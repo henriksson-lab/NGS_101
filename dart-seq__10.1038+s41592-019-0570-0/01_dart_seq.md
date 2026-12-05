@@ -107,3 +107,13 @@ and end preparation. The graph shows these as inferred kit-reference
 stages. The study's exact RNA input processing and kit revision remain
 open. The paired insert bases and occupied primer sites are unassigned.
 [NEBNext Ultra II Directional guide, §§ 1A.1, 1A.3–1A.6](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7760_e7765.pdf)
+
+### USER-opened cDNA recovery before indexing
+
+The later NEB E7760/E7765 guide v7.0_4/25, §1A.8, separates bead
+capture of adapter-ligated DNA, ethanol washes and transfer of the
+DNA-containing eluate to the indexing PCR. The reference route now
+shows these physical fractions and follows the USER-opened cDNA
+into PCR from the eluate. The study names the kit. Its historical bead
+stock, cleanup settings and exact primer contacts remain unresolved.
+[NEBNext Ultra II Directional RNA guide, §1A.8](https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale7760_e7765.pdf#page=10)

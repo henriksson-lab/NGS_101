@@ -113,5 +113,10 @@
       "scope": "Capped source pass, not full validation or a new two-reader absence acceptance.",
       "verification": "local suite 1/1 and page pass; scCOOL consumer suite 1/1/page pass; both pages pairing 0 problems; scNOMe chemistry 0 established/0 conditional/6 unresolved/0 contradictory (consumer now10 unresolved after its separate pass); source guard 1 exact checked, indexed_p7 unrepresented; Markdown build/check and review schema pass"
     }
-  ]
+  ],
+  "prepamp_cycle_handoff_review": {
+    "locations": "eLife PMC5487215 defining Methods, text-twin line 444 (bundle scraped); primary Zymo D5455/D5456 v1.2.0 manual pp. 4–6 (sections 2–4), p. 8 (Appendix).",
+    "finding": "Section 2 distinguishes first PrepAmp mix and intervening fresh polymerase addition before the second extension cycle. Sections 3 and 4 specify separate DCC recoveries before and after LibraryAmp. The study-selected 1:2 primer dilution and ten-cycle amplifier remain explicit.",
+    "limits": "Guide workflow is conditional because exact study revision, internal oligo identities and landing sites remain open."
+  }
 }

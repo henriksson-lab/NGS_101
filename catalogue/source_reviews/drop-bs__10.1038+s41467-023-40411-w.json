@@ -155,5 +155,10 @@
       "scope": "Independent code-only critical review; no new source search or original reading, no accepted absence claim and no complete molecular-proof claim.",
       "verification": "Author reran suite4/4, page build, pairing0 problems and chemistry13 steps/1 established/1 conditional/15 unresolved/0 contradictory after correction. Independent reviewer re-inspected computed paired substrate; source-review schema passes."
     }
-  ]
+  ],
+  "bisulfite_column_handoff_review": {
+    "locations": "Published PMC10400590 Droplet-based bisulfite conversion, JATS text twin line 205; bundle scraper run. Promega N1301 protocol card FB0141 DNA binding, desulphonation, washing and elution, printed p. 2.",
+    "finding": "Retain aqueous DNA after emulsion break, bind and wash on the vendor column, desulphonate while column-bound, elute, and recover separately with the study SPRIselect step before random priming.",
+    "limits": "Study manual revision and exact partition/transfer chemistry remain open."
+  }
 }

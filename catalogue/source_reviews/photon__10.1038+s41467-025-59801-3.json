@@ -107,5 +107,10 @@
     "findings": "Source-qualified public page adds literal stage/reagent inventory with original selected SourceItem retained and covered. Same RT/TS/Q5 supplies expose enzyme, nucleotide and buffer components without fresh duplicate additions. Actual post-WTA Qubit and separate final post-DASH TapeStation allocations preserve analytical/production separation; pre-DASH TapeStation is distinct. Prepared HeLa SG input boundary, exact modified Table1 oligos/local splint, actual10of50ul stock and retainedPCR/no freshenzyme are preserved. Historical NexteraXT/RNP/full occupied cDNA/read geometry remain unassembled. No broad unread obligation was removed.",
     "scope_limit": "Same selected originals only; no new acquisition, inherited vendor recipe, complete version equivalence or accepted absence audit.",
     "verification": "Normalgate0; focusedchecks/build/sourceguard/chemistry/pairing/HTML in /tmp/unlinked-positive-final-b.json"
+  },
+  "analytical_master_handoff_review": {
+    "locations": "Published PMC12078482 Methods on PCR amplification and sequencing library preparation, JATS text twin lines 210–216; defining source bundle scraped.",
+    "finding": "The separate 7.5 µl analytical Q5 master mix supplies both analytical primer contributions, polymerase and dye. Their inventory feeds the supernatant qPCR only. The retained production tube and 0.8× AMPure recovery remain distinct before Nextera XT.",
+    "limits": "Native primer occupancy remains open; no new contribution to production or exact final read layout assigned."
   }
 }

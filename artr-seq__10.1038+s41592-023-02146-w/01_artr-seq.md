@@ -55,3 +55,7 @@ copy of the RT-primer arm for the reverse primer. The ordered
 index member, exact study reagent revision and occupied
 reaction geometry remain open. No reads were sampled.
 [NEB E7335-family manual](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7710)
+
+### Final DNA selection
+
+The standard ARTR-seq Methods specify purification on a 6% Novex TBE gel with a 180–400 bp collection window. The graph shows the selected DNA band and excluded gel regions, then follows recovered DNA into loading. The extraction kit and conditions remain unassigned. The NEB E7335S example in the same paragraph does not identify the exact primer pair used in a specific run.

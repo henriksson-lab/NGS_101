@@ -10,7 +10,7 @@ The graph represents the **published E.coli nicking-enzyme validation preparatio
 
 ## Common preparation
 
-1. Fragment1µg genomic DNA in **three separate restriction preparations**: NciI; HindIII+XhoI; SalI+XbaI+NdeI. Include RNaseA. Qiagen PCR-purify each and pool. These are not six enzymes mixed in one reaction.
+1. Fragment1µg genomic DNA in **three separate restriction preparations**: NciI; HindIII+XhoI; SalI+XbaI+NdeI. Include RNaseA. Qiagen PCR-purify each and pool. The April 2015 QIAquick handbook gives the kit-family reference for PB membrane binding, PE washing and DNA elution. The study's handbook revision and elution settings remain open. [QIAquick Spin Handbook, pp. 18–21](https://c14750.wpmucdn.com/1814/files/2018/06/Manual-QIAquick-PCR-Purification-Kit-Handbook.pdf#page=18)
 2. Shrimp alkaline phosphatase37°C30min removes3′ phosphates; heat70°C10min. PolI with ddNTPs37°C40min blocks pre-existing extendable ends. Add phosphatase37°C30min to process excess ddNTPs, heat75°C10min and DyeEx desalt. Nucleotide-processing products are not physically removed merely by phosphatase catalysis.
 3. Create new nicks with Nb.BsmI and Nb.BsrDI65°C1h, heat80°C20min, cool slowly. The source proceeds without further purification. The new3′OH class is separate from the previously dd-blocked background. Split material between NT and TdT; do not label both halves as the same library chemistry.
 

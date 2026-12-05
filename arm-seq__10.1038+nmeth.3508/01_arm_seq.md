@@ -113,3 +113,15 @@ to the analytical chip, distinguishes the traces from the spent
 physical chip and preserves the concentrated stock for sequencing.
 Study-specific dilution and loading quantities remain open.
 [Agilent High Sensitivity DNA Kit Guide](https://www.agilent.com/library/usermanuals/Public/G2938-90321_SensitivityDNA_KG_EN.pdf#page=14)
+
+### Reverse-transcription mixture entering PCR
+
+The 2015 ARM-seq Methods name the NEBNext Small RNA Library Prep Kit.
+The January 2013 E7300S/L manual v1.2, steps 14–15, heat-inactivates
+reverse transcriptase and adds the PCR reagents to the same reaction
+mixture. The reference workflow now shows the first-strand cDNA paired
+at the inferred SR RT-primer interval, then follows that cDNA into PCR
+through the heat-inactivation step. The preparation retains the RNA
+and other RT constituents. Their post-heating occupancy, the exact
+2015 kit edition and the PCR primer contacts remain unresolved.
+[NEBNext E7300S/L manual v1.2, pp. 5–6](https://www.yumpu.com/en/document/view/11511314/manual-nebnext-multiplex-small-rna-library-prep-set-for-illumina-)

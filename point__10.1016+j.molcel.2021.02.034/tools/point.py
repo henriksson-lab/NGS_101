@@ -225,11 +225,13 @@ def seq_graph():
     dutp_buffer = g.product('kit_dutp', 'Kit-reference second-strand buffer with dUTP',
                             K.MOLECULAR, inferred=True)
     end_mix = g.product('kit_end_mix', 'Kit-reference end-preparation enzyme mix', K.CATALYST)
+    end_buffer = g.product('kit_end_buffer', 'Kit-reference Ultra II End Prep Reaction Buffer',
+                           K.CONDITION, inferred=True, source=VENDOR)
     ligation_mix = g.product('kit_ligation_mix', 'Kit-reference ligation master mix', K.CATALYST)
     enhancer = g.product('kit_ligation_enhancer', 'Kit-reference ligation enhancer', K.CONDITION)
     user = g.product('kit_user', 'Kit-reference USER enzyme', K.CATALYST)
-    g.react('kit_cdna_components', 'Identify the cDNA synthesis contributions in the kit',
-            S.GENERIC, ((kit, R.TEMPLATE),), (random_primer, rt_mix, second_mix, dutp_buffer, end_mix, ligation_mix, enhancer, user),
+    g.react('kit_cdna_components', 'Identify synthesis, end-preparation and ligation contributions in the kit',
+            S.GENERIC, ((kit, R.TEMPLATE),), (random_primer, rt_mix, second_mix, dutp_buffer, end_mix, end_buffer, ligation_mix, enhancer, user),
             changes_molecule=False, source=cdna_source)
     first = g.product('kit_first_cdna', 'RNA-derived first-strand cDNA preparation',
                       K.MOLECULAR, inferred=True)
@@ -268,7 +270,8 @@ def seq_graph():
     ready = g.product("kit_end_prepared", "Conditional dA-tailed cDNA duplex",
                       K.MOLECULAR, state=tailed, inferred=True, source=VENDOR)
     g.react("kit_end_prepare", "INFERRED — end-prepare the recovered directional cDNA",
-            S.END_REPAIR, ((recovered, R.TEMPLATE), (end_mix, R.CATALYST)), (ready,), source=VENDOR)
+            S.END_REPAIR, ((recovered, R.TEMPLATE), (end_mix, R.CATALYST), (end_buffer, R.CONDITION)),
+            (ready,), source=VENDOR)
     contact = Scene()
     contact.strand("cDNA end", [
         role("end-prepared cDNA"), Segment("cDNA dA", "A", inferred=True),
@@ -285,12 +288,19 @@ def seq_graph():
                           state=contact))
     adapter = g.input("kit_adapter", "Separate NEBNext adapter addition; study order unassigned",
                       K.ADAPTER, source=VENDOR)
+    diluent = g.input("kit_adapter_diluent", "Reference adapter dilution buffer",
+                      K.CONDITION, inferred=True, source=VENDOR)
+    diluted = g.product("kit_diluted_adapter", "Prepared diluted NEBNext adapter contribution",
+                        K.ADAPTER, inferred=True, source=VENDOR)
+    g.react("kit_adapter_dilution", "INFERRED — dilute the separately supplied adapter before ligation",
+            S.GENERIC, ((adapter, R.TEMPLATE), (diluent, R.CONDITION)), (diluted,),
+            changes_molecule=False, source=VENDOR)
     adapter_view = Scene()
     adapter_view.strand("adapter", [role("NEBNext adapter; historical member unresolved")])
     ligated = g.product("kit_ligated", "Conditional adapter-ligated directional cDNA",
                         K.MOLECULAR, inferred=True, source=VENDOR)
     g.react("kit_ligate", "INFERRED — ligate NEBNext adapters to end-prepared cDNA",
-            S.LIGATION, ((ready, R.TEMPLATE), (adapter, R.STRUCTURAL),
+            S.LIGATION, ((ready, R.TEMPLATE), (diluted, R.STRUCTURAL),
                          (ligation_mix, R.CATALYST), (enhancer, R.CONDITION)), (ligated,),
             source=VENDOR, geometry=AdapterLigationGeometry.unavailable(
                 "The guide identifies the adapter family and order of operations. Native adapter "
@@ -301,7 +311,7 @@ def seq_graph():
     ], label="Representative USER-opened cDNA strand interval")
     opened = g.product("kit_opened", "USER-treated directional cDNA and reaction products",
                        K.MOLECULAR, state=precursor_region, inferred=True, source=VENDOR)
-    g.react("kit_user_open", "INFERRED — treat the ligated preparation with USER", S.DIGESTION,
+    g.react("kit_user_open", "INFERRED — add USER directly to the ligation mixture", S.DIGESTION,
             ((ligated, R.TEMPLATE), (user, R.CATALYST)), (opened,), source=VENDOR)
     purification = g.input("kit_prepare_beads", "Kit-reference post-ligation SPRI cleanup",
                             K.SELECTION, source=VENDOR)
@@ -353,6 +363,7 @@ def seq_graph():
     remainder = g.product("library_stock", "Untransferred prepared-library stock class", K.LIBRARY)
     g.react('load_allocate','Select source NovaSeq6000 sequencing contribution',S.SPLIT,((purified,R.TEMPLATE),),(load,remainder));g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'Library stock outside selected loading contribution'))
     g.sequence(load,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), limitation='POINT-seq NovaSeq 6000 paired-end reads. Run cycles, index members and exact primer landing remain open.'))
+    g.declare_reviewed_scope(("kit_end_buffer", "kit_adapter_diluent", "kit_adapter_dilution"), VENDOR)
     g.declare_reviewed_scope(SEQ_SCOPE,SOURCE)
     g.declare_reviewed_scope(("pcr_cleanup_beads", "pcr_cleanup"), cleanup_source)
     return g.require_publishable()
@@ -363,7 +374,7 @@ def render_page():
     from page import head,info
     from protocol_views import assemble_page,WorkflowSection
     g=protocol_graph()
-    return assemble_page(g,(head('POINT-seq'),'<main class="wrap" data-protocol-complete="true"><h1>POINT-seq</h1><p>Pol-II affinity capture enriches nascent RNA from source-prepared nuclear/chromatin material. The selected POINT-seq branch fragments that RNA and produces a directional PCR DNA library for NovaSeq6000.</p><p><a href="https://doi.org/10.1016/j.molcel.2021.02.034">Sousa-Luís et al. (2021)</a> · <a href="01_point.html">Research note</a></p>',info('Published POINT-seq preparation from the nuclear/chromatin pellet boundary. Initial crude-nuclear isolation follows the cited mNET-seq protocol and is not reconstructed here. The source reports fragmented RNA entering the E7760S workflow and a directional PCR DNA library leaving it. The April 2017 vendor manual supports the preparation and PCR stages shown. The standard NEBNext adapter interval is inferred. Companion diagrams check primer contacts in sequence on an E7335 reference. The vendor-reference PCR cleanup is a separate handoff before loading. The study bead choice, adapter set, index and native pairing remain open.'),'<p>The first chromatin pellet is collected after modified NUN2 treatment and washed once in PBS before chromatin digestion. The subsequent RNA cleanup uses a fresh DNase treatment. Physical purification rejects, TapeStation analytical material and unassigned RNA/library stocks remain separate. Small-RNA loss is reported during library preparation, rather than declared to occur by RNA fragmentation alone.</p>','<h2>Other POINT branches</h2><p>The defining article also reports unfragmented template-switch POINT-5 and polyadenylated direct-cDNA POINT-nano. Their source-local RNA prefixes remain separate, unresolved models; this schematic completes only POINT-seq. It does not assign direct RNA sequencing or transfer either alternative kit recipe into this branch.</p>','<h2>Source preparation and library handoff</h2>',WorkflowSection('POINT-seq source-selected preparation'),AnnotationSlot.AFTER_WORKFLOW,'</main>'))
+    return assemble_page(g,(head('POINT-seq'),'<main class="wrap" data-protocol-complete="true"><h1>POINT-seq</h1><p>Pol-II affinity capture enriches nascent RNA from source-prepared nuclear/chromatin material. The selected POINT-seq branch fragments that RNA and produces a directional PCR DNA library for NovaSeq6000.</p><p><a href="https://doi.org/10.1016/j.molcel.2021.02.034">Sousa-Luís et al. (2021)</a> · <a href="01_point.html">Research note</a></p>',info('Published POINT-seq preparation from the nuclear/chromatin pellet boundary. Initial crude-nuclear isolation follows the cited mNET-seq protocol and is not reconstructed here. The source reports fragmented RNA entering the E7760S workflow and a directional PCR DNA library leaving it. The April 2017 vendor manual supports the preparation and PCR stages shown. The standard NEBNext adapter interval is inferred. Companion diagrams check primer contacts in sequence on an E7335 reference. The vendor-reference PCR cleanup is a separate handoff before loading. The guide keeps the End Prep Reaction Buffer with the end-preparation inputs, dilutes the separately supplied adapter before ligation, and adds USER directly to the ligation reaction. The study bead choice, adapter set, exact dilution, index and native pairing remain open.'),'<p>The first chromatin pellet is collected after modified NUN2 treatment and washed once in PBS before chromatin digestion. The subsequent RNA cleanup uses a fresh DNase treatment. Physical purification rejects, TapeStation analytical material and unassigned RNA/library stocks remain separate. Small-RNA loss is reported during library preparation, rather than declared to occur by RNA fragmentation alone.</p>','<h2>Other POINT branches</h2><p>The defining article also reports unfragmented template-switch POINT-5 and polyadenylated direct-cDNA POINT-nano. Their source-local RNA prefixes remain separate, unresolved models; this schematic completes only POINT-seq. It does not assign direct RNA sequencing or transfer either alternative kit recipe into this branch.</p>','<h2>Source preparation and library handoff</h2>',WorkflowSection('POINT-seq source-selected preparation'),AnnotationSlot.AFTER_WORKFLOW,'</main>'))
 
 def selftest():
     from checks import Check,Source,have

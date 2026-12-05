@@ -8,7 +8,6 @@ from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPl
                             SourceClaim, SourceDiscrepancy, StepKind)
 from protocol_model import molecule, role
 from endprep import EndPreparedDuplex, dA_tailed_scene, ligation_product_scene
-from protocol_graph import Disposition, Terminal
 
 ORSI_UNIVERSAL_ADAPTER = il.P5[:-4] + il.TRUSEQ_READ1
 
@@ -128,11 +127,13 @@ def _native_library_branch(graph, prefix, template, reviewed):
     repair=graph.input(prefix+"_repair_enzyme","native end-repair reagents; identities unassigned",MaterialKind.CATALYST)
     repaired=graph.product(prefix+"_repaired","end-repaired native fragments",MaterialKind.MOLECULAR,state=Scene.duplex([NATIVE_INSERT], label="blunt end-repaired native duplex"))
     graph.react(prefix+"_repair","End repair (defining FigS1c)",StepKind.END_REPAIR,((template,InputRole.TEMPLATE),(repair,InputRole.CATALYST)),(repaired,))
-    def recover(key, before, label):
-        reagent=graph.input(key+"_reagent",label,MaterialKind.CONDITION)
+    def recover(key, before, label, *, beads=False):
+        reagent = graph.input(key + "_reagent", label,
+                              MaterialKind.SELECTION if beads else MaterialKind.CONDITION)
+        reagent_role = InputRole.SELECTION if beads else InputRole.CONDITION
         kept=graph.product(key+"_kept","recovered "+before.label,MaterialKind.MOLECULAR,state=before.state)
         waste=graph.product(key+"_waste","physically removed recovery fraction",MaterialKind.WASTE)
-        graph.react(key,label,StepKind.CLEANUP,((before,InputRole.TEMPLATE),(reagent,InputRole.CONDITION)),(kept,waste),changes_molecule=False)
+        graph.react(key,label,StepKind.CLEANUP,((before,InputRole.TEMPLATE),(reagent,reagent_role)),(kept,waste),changes_molecule=False)
         graph.discard(waste,"Physical fraction removed; class-specific depletion unassigned.")
         reviewed.extend((key+"_reagent",key));return kept
     clean=recover(prefix+"_repair_phenol",repaired,"Phenol/chloroform after end repair")
@@ -156,15 +157,25 @@ def _native_library_branch(graph, prefix, template, reviewed):
                     "LT/CD paired stem and terminal 3′ dT are inferred from Illumina's "
                     "sequence and product documents. Exact historical distal arms, modification "
                     "pattern and indexes remain unassigned."))
-    adapted=recover(prefix+"_postligation_beads",adapted,"AMPureXP bead purification before PCR (FigS1c)")
+    adapted=recover(prefix+"_postligation_beads",adapted,"AMPure XP bead purification before PCR (Fig. S1c)", beads=True)
     f=graph.input(prefix+"_forward","native library forward-primer role unassigned",MaterialKind.OLIGO,inferred=True)
     r=graph.input(prefix+"_reverse","native library opposite-primer role unassigned",MaterialKind.OLIGO,inferred=True)
     p=graph.input(prefix+"_polymerase","native library-PCR enzyme; identity unassigned",MaterialKind.CATALYST)
-    amplified=graph.product(prefix+"_amplified","INFERRED — native amplified library",MaterialKind.MOLECULAR,state=native_library_state("native copied DNA; end/index scheme unassigned"),inferred=True)
-    residual=graph.product(prefix+"_residual","original adapter-ligated molecules after copying",MaterialKind.MOLECULAR,state=adapted.state)
-    graph.react(prefix+"_pcr","INFERRED boundaries — native library amplification (FigS1c)",StepKind.PCR,((adapted,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(p,InputRole.CATALYST)),(amplified,residual),geometry=PCRGeometry.unavailable(adapted.state,reason="Actual recovered native adapter-ligated molecules; native primer identities and first-cycle boundaries remain unassigned, not inherited from the later reference."))
-    graph.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,"PCR copying does not physically remove original templates; their post-PCR bead recovery is unassigned."))
-    final=recover(prefix+"_postpcr_beads",amplified,"AMPureXP bead purification after PCR (FigS1c)")
+    amplified = graph.product(
+        prefix + "_amplified", "Native PCR mixture with amplicons and remaining templates",
+        MaterialKind.MOLECULAR,
+        state=native_library_state("native copied DNA; end/index scheme unassigned"),
+        inferred=True,
+    )
+    graph.react(prefix + "_pcr", "INFERRED boundaries — native library amplification (Fig. S1c)",
+                StepKind.PCR,
+                ((adapted, InputRole.TEMPLATE), (f, InputRole.STRUCTURAL),
+                 (r, InputRole.STRUCTURAL), (p, InputRole.CATALYST)),
+                (amplified,), geometry=PCRGeometry.unavailable(
+                    adapted.state,
+                    reason="The native primer identities and first-cycle boundaries remain open."))
+    final = recover(prefix + "_postpcr_beads", amplified,
+                    "Purify the whole PCR reaction with AMPure XP (Fig. S1c)", beads=True)
     library=graph.product(prefix+"_library","native "+prefix+" library",MaterialKind.LIBRARY,state=final.state,inferred=True)
     graph.react(prefix+"_retain","Retain recovered library",StepKind.GENERIC,((final,InputRole.TEMPLATE),),(library,),changes_molecule=False)
     graph.sequence(library,SequencingPlan(acquired_roles=("Read 1","Read 2"),read_lengths=READ_LENGTHS,limitation=SEQUENCING_ENDING))

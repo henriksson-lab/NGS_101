@@ -44,3 +44,16 @@ now shows these stages individually. The study's exact manual revision,
 primer orders, product ends and index assignment remain open.
 [Published study](https://elifesciences.org/articles/28306)
 [Vendor manual, sections 2–5](https://files.zymoresearch.com/protocols/_d5455_d5456_picomethylseq.pdf#page=5)
+
+### PrepAmp cycle handoff
+
+The published eLife v2 “DNA library preparation” section names the
+Zymo Pico Methyl-Seq kit, follows its library preparation instructions,
+and omits the kit's separate bisulfite treatment. The D5455/D5456
+manual v1.2.0, §2, starts with DNA, random primer and priming buffer.
+The first extension receives PrepAmp mix. After the same sample is
+denatured and cooled again, the second extension receives fresh
+polymerase alone. The maintenance graph now tracks those two
+additions and the shared reaction into cleanup. The historical study
+kit revision, primer sequences and occupied end geometry remain open.
+[Zymo Pico Methyl-Seq manual, §2](https://files.zymoresearch.com/protocols/_d5455_d5456_picomethylseq.pdf#page=5)

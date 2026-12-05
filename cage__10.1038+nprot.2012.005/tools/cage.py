@@ -452,16 +452,54 @@ def protocol_graph():
     graph.react("exo_cleanup", "Digest excess single-stranded PCR primers in each pool",
                 StepKind.DIGESTION, ((pool, InputRole.TEMPLATE), (exo, InputRole.CATALYST)),
                 (treated,))
-    column = graph.input("qiaquick", "QIAquick PCR purification kit and EB elution",
-                         MaterialKind.SELECTION)
-    eluate = graph.product("purified_tags", "Purified CAGE tag eluate", MaterialKind.MOLECULAR,
-                           state=FINAL_LIBRARY)
-    excluded = graph.product("column_waste", "Excluded column fractions including primer digestion products",
-                             MaterialKind.WASTE)
-    graph.react("purify_tags", "Purify each Exonuclease I-treated pool and elute in EB",
-                StepKind.CLEANUP, ((treated, InputRole.TEMPLATE), (column, InputRole.SELECTION)),
-                (eluate, excluded))
-    graph.discard(excluded, "Excluded column workup fractions; molecular recovery unassigned")
+    qiaquick = ("Takahashi et al., Procedure step 57; QIAGEN QIAquick Spin Handbook "
+                "07/2002, pp. 18–20, shared PCR-purification steps.")
+    column = graph.input("qiaquick", "QIAquick PCR purification membrane",
+                         MaterialKind.SELECTION, source=qiaquick)
+    binding_buffer = graph.input("qiaquick_binding", "Kit Buffer PB",
+                                 MaterialKind.CONDITION, source=qiaquick)
+    retained = graph.product("column_bound_tags", "Representative membrane-bound CAGE tag fraction",
+                             MaterialKind.MOLECULAR, state=treated.state, inferred=True)
+    flow = graph.product("column_flowthrough", "Separated load flow-through",
+                         MaterialKind.WASTE, inferred=True)
+    graph.react("bind_tags", "Bind tags from the Exonuclease I-treated pool",
+                StepKind.AFFINITY_CAPTURE,
+                ((treated, InputRole.TEMPLATE), (binding_buffer, InputRole.CONDITION),
+                 (column, InputRole.SELECTION)), (retained, flow), source=qiaquick)
+    graph.discard(flow, "The reference kit workup removes the flow-through.")
+    wash_buffer = graph.input("qiaquick_wash", "Kit Buffer PE",
+                              MaterialKind.CONDITION, source=qiaquick)
+    washed = graph.product("column_washed_tags", "Representative CAGE tags on the washed membrane",
+                           MaterialKind.MOLECULAR, state=retained.state, inferred=True)
+    wash = graph.product("column_waste", "Separated column wash and residual buffer",
+                         MaterialKind.WASTE, inferred=True)
+    graph.react("wash_tags", "Wash the membrane and clear residual Buffer PE",
+                StepKind.CLEANUP, ((retained, InputRole.TEMPLATE), (wash_buffer, InputRole.CONDITION)),
+                (washed, wash), source=qiaquick)
+    graph.discard(wash, "The reference wash fractions are excluded before the eluate is collected.")
+    eb = graph.input("qiaquick_elution", "Procedure step 57 specifies 10 µl Buffer EB",
+                     MaterialKind.CONDITION, source=qiaquick)
+    eluate = graph.product("purified_tags", "Recovered CAGE tag eluate",
+                           MaterialKind.MOLECULAR, state=washed.state)
+    residual = graph.product("column_residual", "Used column with possible DNA carryover",
+                             MaterialKind.MOLECULAR, inferred=True)
+    graph.react("purify_tags", "Recover CAGE tags in the source 10 µl EB eluate",
+                StepKind.EXTRACTION, ((washed, InputRole.TEMPLATE), (eb, InputRole.CONDITION)),
+                (eluate, residual), source=qiaquick)
+    graph.mark_terminal(Terminal(residual.id, Disposition.UNRESOLVED,
+                                 "The used column lies outside the recovered CAGE library."))
+    graph.annotate(SourceDiscrepancy(
+        "purify_tags", "CAGE-specific QIAquick conditions",
+        (SourceClaim("Takahashi Procedure steps 57–58 and Fig. 5", "96 bp product; 10 µl EB"),
+         SourceClaim("QIAGEN QIAquick Spin Handbook 07/2002, pp. 17–20",
+                     "Nominal 100 bp lower size limit; 30 or 50 µl elution options")),
+        "The schematic follows the CAGE protocol’s 96 bp tag and 10 µl EB recovery.",
+        "The kit source establishes binding and wash roles. The CAGE protocol specifies "
+        "its own elution volume.", "Recovery efficiency for the 96 bp product remains unassigned."))
+    graph.declare_reviewed_scope((
+        "qiaquick", "qiaquick_binding", "bind_tags", "qiaquick_wash", "wash_tags",
+        "qiaquick_elution", "purify_tags",
+    ), qiaquick)
     library = graph.product("library", FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=FINAL_LIBRARY)
     final_qc = graph.product("final_qc", "1 µl purified eluate for Bioanalyzer DNA 1000",
                              MaterialKind.QC)
@@ -479,5 +517,5 @@ def protocol_graph():
         "three_prime_ligase","ligate_three_prime","tag_streptavidin","remove_three_linker",
         "allocate_pcr","trial_forward","trial_reverse","trial_polymerase","trial_pcr",
         "bulk_forward","bulk_reverse","bulk_polymerase","bulk_pcr","allocate_trial_qc","bulk_pcr_peers","pool_bulk_pcr","exonuclease_i",
-        "exo_cleanup","qiaquick","purify_tags","allocate_final_qc","library"),SOURCE)
+        "exo_cleanup","allocate_final_qc","library"),SOURCE)
     return graph.require_publishable()

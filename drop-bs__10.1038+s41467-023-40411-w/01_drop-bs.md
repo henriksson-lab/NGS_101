@@ -47,3 +47,7 @@ The public schematic follows the aqueous fraction through both
 recoveries into bisulfite treatment and tracks the removed oil and bead
 workup liquids separately.
 [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10400590/)
+
+### Post-conversion recovery
+
+The published droplet bisulfite Methods transfer the aqueous phase to a fresh tube before using the MethylEdge N1301 column workup. Promega protocol card FB0141 shows binding and washing before on-column desulphonation, followed by washing and elution. The study adds a separate 1.1× SPRIselect recovery and elutes into 11 µl low-EDTA TE for random priming. The exact study manual revision remains open. [MethylEdge protocol card](https://www.promega.com/-/media/files/resources/protcards/methyledge-bisulfite-conversion-system-quick-protocol.pdf)

@@ -98,3 +98,15 @@ then washes the retained beads twice with fresh PBSt. The schematic
 shows each EDTA treatment before the corresponding physical wash.
 The selected blunt duplex carries into dA-tailing, and the selected
 dA-tailed duplex carries into DPM ligation.
+
+### Preparative gel recovery
+
+The published Supplementary Information, “Library Preparation,” specifies
+a 2% Invitrogen G401002 gel after SPRI cleanup to remove unused primers.
+The manufacturer identifies G401002 as a 2% E-Gel EX cassette. The E-Gel
+user guide describes excision of the selected agarose slice for DNA
+isolation. The graph follows the selected slice into a separate DNA
+recovery step and preserves both indexed DNA classes. ChIP-DIP’s
+size window, extraction reagent and electrophoresis settings remain open.
+[Invitrogen G401002 certificate](https://documents.thermofisher.com/TFS-Assets/certificate/ISR/COA/COA_G401002_U291122-02_1.pdf) ·
+[E-Gel manual MAN0017050, pp. 44–45](https://www.thermofisher.com/TFS-Assets/LSG/manuals/MAN0017050_egel_powersnapsystem_UG.pdf#page=45)

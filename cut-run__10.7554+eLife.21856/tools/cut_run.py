@@ -59,16 +59,32 @@ def protocol_graph() -> ProtocolGraph:
     graph=ProtocolGraph(TITLE,authority=SOURCE)
     nuclei=graph.input("nuclei","native yeast nuclei (selected bead-based branch)",MaterialKind.BIOLOGICAL,
                         primary=True,state=state("native yeast nuclei","chromatin in permeabilized nuclei"))
-    beads=graph.input("cona_beads","concanavalin-A magnetic beads",MaterialKind.SELECTION)
+    bead_stock = graph.input("cona_beads", "Bio-Mag Plus Concanavalin A coated beads",
+                             MaterialKind.MOLECULAR)
+    activation_buffer = graph.input("cona_activation_buffer", "Appendix 2 HNT with calcium and manganese",
+                                    MaterialKind.CONDITION)
+    beads = graph.product("equilibrated_cona_beads", "Equilibrated ConA beads in HNT",
+                          MaterialKind.SELECTION)
+    spent_buffer = graph.product("cona_equilibration_waste", "Removed bead-equilibration liquid",
+                                 MaterialKind.WASTE)
+    graph.react("equilibrate_cona", "Equilibrate the ConA beads before adding nuclei",
+                StepKind.CLEANUP, ((bead_stock, InputRole.TEMPLATE),
+                                   (activation_buffer, InputRole.CONDITION)),
+                (beads, spent_buffer), changes_molecule=False)
+    graph.discard(spent_buffer, "Bead equilibration liquid outside the retained bead suspension.")
     antibody=graph.input("primary_antibody","target-specific primary antibody",MaterialKind.SELECTION)
     secondary=graph.input("secondary_antibody","secondary IgG for the selected mouse-antibody example",MaterialKind.SELECTION)
     mnase=graph.input("pa_mnase","Protein A–MNase",MaterialKind.CATALYST)
     tethered=graph.product("tethered_nuclei","washed antibody/pA–MNase nuclei",MaterialKind.MOLECULAR)
     immobilized = graph.product("immobilized_nuclei", "Concanavalin A bead-associated nuclei",
                                 MaterialKind.MOLECULAR, state=nuclei.state)
-    graph.react("immobilize_nuclei", "Immobilize nuclei on Concanavalin A beads",
-                StepKind.BINDING, ((nuclei, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
-                (immobilized,), changes_molecule=False)
+    decanted = graph.product("cona_capture_supernatant", "Decanted nuclei-binding supernatant",
+                             MaterialKind.WASTE)
+    graph.react("immobilize_nuclei", "Bind nuclei to ConA beads and decant on a magnet",
+                StepKind.AFFINITY_CAPTURE,
+                ((nuclei, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+                (immobilized, decanted), changes_molecule=False)
+    graph.discard(decanted, "The yeast Methods removes the non-retained liquid on a magnet.")
     targeting_wash = graph.input("targeting_wash_buffer", "HNT-Pi wash buffer", MaterialKind.SELECTION)
     bound = immobilized
     for key, reagent, port, kind, label, wash_label in (
@@ -100,7 +116,7 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.CLEANUP, ((bound, InputRole.TEMPLATE), (digestion_buffer, InputRole.CONDITION)),
                 (tethered, buffer_waste), changes_molecule=False)
     graph.discard(buffer_waste, "Removed during buffer exchange before calcium activation.")
-    graph.declare_reviewed_scope(("immobilize_nuclei", "bind_primary", "bind_secondary",
+    graph.declare_reviewed_scope(("cona_activation_buffer", "equilibrate_cona", "immobilize_nuclei", "bind_primary", "bind_secondary",
                                   "bind_mnase", "targeting_wash_buffer",
                                   "bind_primary_wash", "bind_secondary_wash", "bind_mnase_wash",
                                   "digestion_buffer"), SOURCE)

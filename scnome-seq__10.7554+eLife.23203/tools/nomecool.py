@@ -190,23 +190,38 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
         graph.discard(discarded, "Column flowthrough remains outside the recovered DNA.")
         kit = graph.input("pico_kit_primers", "Pico Methyl-Seq PrepAmp random primer, diluted 1:2",
                           MaterialKind.OLIGO, source=PICO_AUTHORITY)
-        polymerase = graph.input("kit_polymerase", "Pico Methyl-Seq PrepAmp polymerase",
-                                 MaterialKind.CATALYST)
-        primed = graph.product("prepamp_products", "Random-primed copies of converted DNA",
+        prepamp_mix = graph.input("prepamp_first_mix", "First PrepAmp mix: buffer, pre-mix and polymerase",
+                                  MaterialKind.MOLECULAR, inferred=True, source=PICO_AUTHORITY)
+        polymerase = graph.product("kit_polymerase", "Polymerase from the first PrepAmp mix",
+                                   MaterialKind.CATALYST, inferred=True)
+        other_mix = graph.product("prepamp_first_conditions", "Buffer and pre-mix from the same stock",
+                                  MaterialKind.CONDITION, inferred=True)
+        graph.react("prepamp_first_components", "INFERRED — identify the first PrepAmp mix contributions",
+                    StepKind.GENERIC, ((prepamp_mix, InputRole.TEMPLATE),),
+                    (polymerase, other_mix), changes_molecule=False, source=PICO_AUTHORITY)
+        primed = graph.product("prepamp_first_products", "First random-primed PrepAmp products",
                                MaterialKind.MOLECULAR, state=molecule("PrepAmp products", (
                                    role("PrepAmp-derived region with unassigned sequence"),
                                    role("Copy of converted DNA"))))
-        graph.react("pico_library_generation", "Random-prime the converted DNA with the diluted PrepAmp stock",
+        graph.react("pico_library_generation", "INFERRED — first random-primed extension with PrepAmp mix",
                     StepKind.EXTENSION,
                     ((converted_clean, InputRole.TEMPLATE), (kit, InputRole.STRUCTURAL),
-                     (polymerase, InputRole.CATALYST)), (primed,), source=PICO_AUTHORITY)
+                     (polymerase, InputRole.CATALYST), (other_mix, InputRole.CONDITION)),
+                    (primed,), source=PICO_AUTHORITY)
+        fresh = graph.input("prepamp_second_polymerase", "Fresh PrepAmp polymerase for the second guide cycle",
+                            MaterialKind.CATALYST, inferred=True, source=PICO_AUTHORITY)
+        continued = graph.product("prepamp_products", "PrepAmp products after the second extension cycle",
+                                  MaterialKind.MOLECULAR, state=primed.state, inferred=True)
+        graph.react("prepamp_second_extension", "INFERRED — add fresh polymerase and continue PrepAmp",
+                    StepKind.EXTENSION, ((primed, InputRole.TEMPLATE), (fresh, InputRole.CATALYST)),
+                    (continued,), source=PICO_AUTHORITY)
         prep_column = graph.input("prepamp_column", "Pico DNA Clean & Concentrator column",
                                   MaterialKind.SELECTION)
         prepared = graph.product("prepamp_clean", "Purified PrepAmp products",
                                  MaterialKind.MOLECULAR, state=primed.state)
         prep_waste = graph.product("prepamp_waste", "Removed PrepAmp cleanup fractions", MaterialKind.WASTE)
         graph.react("prepamp_cleanup", "Purify the random-primed products", StepKind.CLEANUP,
-                    ((primed, InputRole.TEMPLATE), (prep_column, InputRole.SELECTION)),
+                    ((continued, InputRole.TEMPLATE), (prep_column, InputRole.SELECTION)),
                     (prepared, prep_waste), source=PICO_AUTHORITY)
         graph.discard(prep_waste, "Column flowthrough stays outside recovered PrepAmp products.")
         libraryamp_forward = graph.input(
@@ -232,12 +247,14 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
                         reason="The guide places priming regions at both ends of this product. "
                                "Their ordered bodies and binding sites remain open."),
                     source=source + "; " + PICO_AUTHORITY + " (low-input Appendix and section 4)")
+        library_column = graph.input("libraryamp_column", "Separate Pico DCC column for LibraryAmp recovery",
+                                     MaterialKind.SELECTION, inferred=True, source=PICO_AUTHORITY)
         inner_clean = graph.product("libraryamp_clean", "Purified LibraryAmp DNA products",
                                     MaterialKind.MOLECULAR, state=libraryamp_state)
         inner_waste = graph.product("libraryamp_waste", "Removed LibraryAmp cleanup fractions",
                                     MaterialKind.WASTE)
         graph.react("libraryamp_cleanup", "Purify LibraryAmp products before indexing", StepKind.CLEANUP,
-                    ((preamp, InputRole.TEMPLATE), (prep_column, InputRole.SELECTION)),
+                    ((preamp, InputRole.TEMPLATE), (library_column, InputRole.SELECTION)),
                     (inner_clean, inner_waste), source=PICO_AUTHORITY)
         graph.discard(inner_waste, "The recovered LibraryAmp products carry forward.")
         forward = graph.input("forward_p5", "Published forward_p5 primer", MaterialKind.OLIGO,
@@ -252,8 +269,9 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
         pcr_label = "Amplify with published forward_p5 and GM_3 INDEX16 primers"
         reviewed = (*prefix_reviewed, "genome", "mcvi", "gpc_marking", "bisulfite",
                     "bisulfite_conversion", "conversion_column", "recover_converted", "pico_kit_primers",
-                    "kit_polymerase", "pico_library_generation", "prepamp_column", "prepamp_cleanup",
-                    "libraryamp_forward", "libraryamp_reverse", "libraryamp_polymerase", "libraryamp", "libraryamp_cleanup",
+                    "prepamp_first_mix", "kit_polymerase", "prepamp_first_components", "pico_library_generation",
+                    "prepamp_second_polymerase", "prepamp_second_extension", "prepamp_column", "prepamp_cleanup",
+                    "libraryamp_forward", "libraryamp_reverse", "libraryamp_polymerase", "libraryamp", "libraryamp_column", "libraryamp_cleanup",
                     "forward_p5", "indexed_p7")
     else:
         p1 = graph.input("random_primer1", "biotinylated random primer 1",

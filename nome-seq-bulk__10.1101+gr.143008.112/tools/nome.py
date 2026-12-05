@@ -199,18 +199,36 @@ def protocol_graph():
     g.react('desulphonate', 'INFERRED — remove the sulphonate from selected deaminated DNA',
             S.CHEMICAL_CONVERSION, ((bound, R.TEMPLATE), (desulphonation, R.CONDITION)),
             (converted,), source=ZYMO_WORKUP + '; ' + ZYMO_CHEMISTRY)
-    workup = g.input('kit_workup', 'Reference final wash and elution supplies',
+    wash_buffer = g.input('kit_wash_buffer', 'Reference M-Wash Buffer',
+                          K.CONDITION, source=ZYMO_WORKUP, inferred=True)
+    retained = converted
+    wash_steps = []
+    for number in (1, 2):
+        washed = g.product(f'kit_washed_{number}', 'Desulphonated DNA retained on the column',
+                           K.MOLECULAR, state=retained.state, inferred=True)
+        wash_waste = g.product(f'kit_wash_waste_{number}', 'Separated M-Wash eluate',
+                               K.WASTE, inferred=True)
+        step = f'kit_final_wash_{number}'
+        g.react(step, f'INFERRED — wash the retained DNA after desulphonation ({number} of 2)',
+                S.CLEANUP, ((retained, R.TEMPLATE), (wash_buffer, R.CONDITION)),
+                (washed, wash_waste), source=ZYMO_WORKUP)
+        g.discard(wash_waste, 'The reference wash solution is excluded before DNA recovery.')
+        retained = washed
+        wash_steps.append(step)
+    eluent = g.input('kit_eluent', 'Reference M-Elution Buffer',
                      K.CONDITION, source=ZYMO_WORKUP, inferred=True)
     ready = g.product('ready', 'Recovered bisulfite DNA supplied to PCR',
-                      K.MOLECULAR, state=converted.state, inferred=True)
-    washes = g.product('kit_final_washes', 'Reference final washes and column residue', K.WASTE)
-    g.react('workup', 'INFERRED — wash and elute converted DNA before PCR',
-            S.CLEANUP, ((converted, R.TEMPLATE), (workup, R.CONDITION)), (ready, washes),
+                      K.MOLECULAR, state=retained.state, inferred=True)
+    residual = g.product('kit_column_residual', 'Used column with possible DNA carryover',
+                         K.MOLECULAR, inferred=True)
+    g.react('workup', 'INFERRED — recover converted DNA in the eluate for PCR',
+            S.EXTRACTION, ((retained, R.TEMPLATE), (eluent, R.CONDITION)), (ready, residual),
             source=ZYMO_WORKUP, reason='The study names this kit family. Exact edition, '
                                        'format, conditions and recovery are unassigned.')
-    g.discard(washes, 'The reference preparation separates these fractions from the DNA eluate.')
+    g.mark_terminal(Terminal(residual.id, Disposition.UNRESOLVED,
+                             'The used column lies outside the recovered PCR input.'))
     g.declare_reviewed_scope(('kit_column', 'kit_bind', 'kit_desulphonation', 'desulphonate',
-                              'kit_workup', 'workup'), ZYMO_WORKUP)
+                              'kit_wash_buffer', *wash_steps, 'kit_eluent', 'workup'), ZYMO_WORKUP)
     f = g.input('forward', 'Historical source PCR forward primer; polymer unreviewed', K.OLIGO)
     r = g.input('reverse', 'Historical source PCR reverse primer; polymer unreviewed', K.OLIGO)
     pcr = g.input('pcr_condition', 'Source PCR formulation/program not inspected in directly linked originals', K.CONDITION)

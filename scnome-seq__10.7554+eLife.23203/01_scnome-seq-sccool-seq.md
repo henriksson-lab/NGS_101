@@ -367,3 +367,7 @@ retains a pellet of intact marked nuclei, and the supernatant is removed. The
 pellet is resuspended in PBS with Hoechst 33342 and held on ice. The stained
 suspension feeds the single-nucleus and G1 gates described in the next Methods
 section (line 440).
+
+### PrepAmp and LibraryAmp handoffs in scNOMe-seq
+
+The scNOMe-seq Methods specify a 1:2 dilution of the PrepAmp random primer and ten first-amplification cycles. The D5455/D5456 v1.2.0 reference guide describes two PrepAmp extension cycles, first with a premixed polymerase contribution and then with freshly added PrepAmp polymerase. The reference also calls for a separate DCC cleanup after LibraryAmp. The graph shows these distinct handoffs. The guide revision used by the study and the internal oligo sequences remain open. [Pico Methyl-Seq manual](https://files.zymoresearch.com/protocols/_d5455_d5456_picomethylseq.pdf)

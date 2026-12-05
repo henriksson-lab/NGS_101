@@ -61,12 +61,23 @@ def fragment_scene(*,repaired=False,debris='present before physical recovery'):
     return event.scene()
 
 
-def three_prime_ligation_product():
+SR_ADAPTER = 'AGATCGGAAGAGCACACGTCT'
+SR_RT_PRIMER = 'AGACGTGTGCTCTTCCGATCT'
+SR_OLIGO_REFERENCE = 'NEB E7300 v5.0 (May 2018), oligo table p. 19; kit-family reference only'
+
+
+def three_prime_ligation_product(*, primed=False, five_prime=False):
     sc = Scene()
-    adapter = role('3′ adapter; historical bases unassigned', inferred=True)
-    sc.strand('ligated fragment', [role('earlier RNA omitted'), UPSTREAM, adapter],
-              label='INFERRED 3′ adapter product on the selected RNA fragment')
+    adapter = Segment('3′ SR adapter family reference', SR_ADAPTER, inferred=True)
+    parts = [role('earlier RNA omitted'), UPSTREAM, adapter]
+    if five_prime:
+        parts.insert(0, role('5′ adapter', inferred=True))
+    sc.strand('ligated fragment', parts,
+              label='INFERRED 3′-adaptor junction on the selected RNA fragment', mod3='NH₂')
     sc.junction('ligated fragment', UPSTREAM.name, adapter.name, 'RNA 3′ end–adapter junction')
+    if primed:
+        primer = Segment('SR RT primer family reference', SR_RT_PRIMER, inferred=True)
+        sc.anneal('SR RT primer', [primer], to='ligated fragment', pair=(primer.name, adapter.name))
     return sc
 
 
@@ -101,10 +112,13 @@ def walkthrough():
         'The dated NEB kit-family workflow puts the 3′ adapter on the recovered RNA hydroxyl. '
         'The RT primer then anneals to free 3′ adapter before 5′ adapter ligation. '
         'The exact study kit oligos remain open.')
-    add('8 · Convert recovered RNA to the source NEBNext DNA library',dna_library_class(),
+    add('8 · Anneal the RT primer to the 3′ adapter', three_prime_ligation_product(primed=True),
+        'INFERRED — kit-family RT primer contact',
+        'NEB E7300 v5.0 prints a complementary adapter and RT-primer pair. This reference shows the bound adapter on one ligated fragment; native kit edition and occupancy remain open.')
+    add('9 · Convert recovered RNA to the source NEBNext DNA library',dna_library_class(),
         'Conditional historical-kit route; exact adapter and PCR products remain open',
         'The publication uses NEBNext Small RNA Library kit and manufacturer instructions. The reference route continues through 5′ adapter ligation, reverse transcription and PCR. The study revision, whole oligos, index members, binding sites and workups remain open.')
-    add('9 · QC, multiplex and load a selected DNA-library contribution',dna_library_class(),
+    add('10 · QC, multiplex and load a selected DNA-library contribution',dna_library_class(),
         'Source physical aliquots/pool; full acquired primer geometry unassembled',
         'BioAnalyzer High Sensitivity DNA andQubit consume analytical material distinct from retained library stock. Select source library contributions into a multiplex pool with other source libraries; select loading material at10–12pM forHiSeq1000 single-read50bp. Pool members/index mask and exact loaded primers remain unassembled. Read starts atN+1 report adjacentU cleavage; calibrated protection scoring and background normalization are computational, not further physical RNA removal or a proof of Ψ identity.')
     return w
@@ -175,12 +189,12 @@ def protocol_graph():
                 'The period reference specifies a single-stranded 3′ ligation. Exact study adapter ends remain open.',
                 extract.state))
     primed = g.product('kit_rt_primer_annealed','RNA–adapter mixture after addition of the RT primer',
-                       MaterialKind.MOLECULAR,state=joined.state,inferred=True)
+                       MaterialKind.MOLECULAR,state=three_prime_ligation_product(primed=True),inferred=True)
     carried_primer = g.product('kit_carried_rt_primer', 'RT primer retained from the annealing addition',
                                MaterialKind.OLIGO, state=primer.state, inferred=True)
     g.react('kit_anneal_rt_primer','INFERRED — anneal RT primer before 5′ adapter ligation',
             StepKind.HYBRIDIZATION,((joined,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL)),
-            (primed, carried_primer),source=guide)
+            (primed, carried_primer),source=guide + '; ' + SR_OLIGO_REFERENCE)
     finishing_guide = ('NEB E7300/E7330 manual v3.0 (November 2015), pp. 6–7. '
                        'Conditional family reference; exact study revision remains unassigned.')
     adapter5 = g.product('kit_5prime_adapter', '5′ adapter contribution of the reference kit',
@@ -194,13 +208,9 @@ def protocol_graph():
             StepKind.GENERIC, ((other_kit, InputRole.TEMPLATE),),
             (adapter5, ligase5, rt, forward, reverse, pcr_mix),
             changes_molecule=False, source=finishing_guide)
-    doubly_adapted = Scene()
-    doubly_adapted.strand('adapted RNA', [
-        role('5′ adapter', inferred=True), role('RNA fragment; full interval unassigned'),
-        UPSTREAM, role('3′ adapter', inferred=True),
-    ], label='INFERRED — representative doubly adapted RNA')
     adapted = g.product('kit_doubly_adapted', 'Doubly adapter-bearing RNA preparation',
-                        MaterialKind.MOLECULAR, state=doubly_adapted, inferred=True)
+                        MaterialKind.MOLECULAR,
+                        state=three_prime_ligation_product(primed=True, five_prime=True), inferred=True)
     g.react('kit_5prime_ligation', 'INFERRED — ligate the 5′ adapter to the primed preparation',
             StepKind.LIGATION, ((primed, InputRole.TEMPLATE), (adapter5, InputRole.STRUCTURAL),
                                 (ligase5, InputRole.CATALYST)), (adapted,),

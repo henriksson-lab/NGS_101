@@ -105,5 +105,10 @@
       "scraper": "/tmp/unlinked-final-artr-scraper.log16candidates/3files",
       "limits": "No complete reaction validation, source absence audit, or unrelated SI review."
     }
-  ]
+  ],
+  "final_gel_selection_review": {
+    "locations": "Published PMC10864177 standard ARTR-seq Methods, JATS text twin line 220. Mandatory bundle scrape yielded 16 sequences in three files; scope checked against defining Methods.",
+    "finding": "The source specifies final purification on 6% Novex TBE gel and a 180–400 bp collection window. The graph now selects the excised DNA band, records excluded fractions, and separately recovers DNA for sequencing.",
+    "limits": "Extraction kit and conditions remain open. The named gel is selection equipment, and example PCR kit E7335S does not establish exact study primer identity."
+  }
 }

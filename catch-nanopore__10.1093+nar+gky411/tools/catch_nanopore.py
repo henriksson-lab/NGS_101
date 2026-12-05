@@ -43,11 +43,25 @@ def build_graph(g):
     background=g.product('background','non-selected gel material',K.WASTE)
     g.react('isolate','PFGE and excise target-band branch',S.SELECTION,[(m,R.TEMPLATE) for m in (treated,*treated_flanks)]+[(selection,R.SELECTION)],[band,background],reason='Reference tracking does not predict migration, co-migration, purity or recovery.')
     g.discard(background,'Non-excised gel is physically left behind; complete background removal is not established.')
-    recovery=g.input('recovery','source agarase and precipitation recovery',K.SELECTION)
-    native=g.product('native','INFERRED — recovered native reference',K.MOLECULAR,state=duplex(target),chemical_state=target)
-    lost=g.product('loss','unresolved recovery loss',K.MOLECULAR,state=limitation('Recovery losses and co-isolated DNA remain unassigned.'))
-    g.react('recover','Recover DNA from the selected band',S.EXTRACTION,[(band,R.TEMPLATE),(recovery,R.SELECTION)],[native,lost])
-    g.mark_terminal(Terminal(lost.id,Disposition.UNRESOLVED,'No yield or purity is inferred.'))
+    agarase = g.input('agarase', 'Source agarase', K.CATALYST)
+    melt = g.input('agarose_conditions', 'Source TE washes and low-melting agarose dissolution',
+                   K.CONDITION)
+    digest = g.product('agarose_digest', 'Reference DNA in the agarose digest',
+                       K.MOLECULAR, state=duplex(target), chemical_state=target)
+    g.react('digest_agarose', 'Digest the dissolved gel matrix with agarase', S.DIGESTION,
+            ((band, R.TEMPLATE), (agarase, R.CATALYST), (melt, R.CONDITION)), (digest,))
+    recovery = g.input('recovery', 'Source sodium acetate and isopropanol precipitation',
+                       K.SELECTION)
+    ethanol = g.input('ethanol_wash', 'Source ethanol pellet wash', K.CONDITION)
+    water = g.input('resuspension_water', 'Source RNase-free water', K.CONDITION)
+    native = g.product('native', 'INFERRED — recovered native reference',
+                       K.MOLECULAR, state=duplex(target), chemical_state=target)
+    removed = g.product('recovery_waste', 'Removed precipitation supernatant and pellet wash',
+                        K.WASTE)
+    g.react('recover', 'Wash the precipitated DNA pellet and recover it in water', S.CLEANUP,
+            ((digest, R.TEMPLATE), (recovery, R.SELECTION), (ethanol, R.CONDITION),
+             (water, R.CONDITION)), (native, removed))
+    g.discard(removed, 'The source discards both liquid fractions. Recovery and purity remain open.')
     return finish_graph(g,native)
 
 def finish_graph(g,native):
@@ -58,7 +72,7 @@ def finish_graph(g,native):
     g.react('prepare','Historical kit preparation boundary; source branch is unamplified',S.MAGIC,[(native,R.TEMPLATE),(kit,R.STRUCTURAL)],[library,other],geometry=unknown,reason='Kit identity and sequencing endpoint are source-established. Historical kit chemistry remains unresolved; no end-prep, ligase, motor or hairpin geometry is inferred.')
     g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'Historical-kit byproducts and complete conversion remain unassigned.'))
     g.sequence(library,SequencingPlan(limitation='Published native-DNA branch: low input expansion pack plus SQK-MAP007 R9, sequenced on R9.4 flow cells. Adapter geometry, strand acquisition and per-molecule read length remain unassigned. Human MDA/T7-endonuclease/SQK-LSK308 R9.5 and companion Illumina branches are outside scope.',acquired_roles=('Sequencing output',),read_uses={'Sequencing output':'include'}))
-    g.declare_reviewed_scope(('parent','guides','nuclease','cut','proteinase','deproteinize','pfge','isolate','recovery','recover','kit','prepare','library'),SOURCE+' Example DNA and boundaries are invented; historical kit protocol is deferred, not claimed absent.')
+    g.declare_reviewed_scope(('parent','guides','nuclease','cut','proteinase','deproteinize','pfge','isolate','agarase','agarose_conditions','digest_agarose','recovery','ethanol_wash','resuspension_water','recover','kit','prepare','library'),SOURCE+' Example DNA and boundaries are invented; historical kit protocol is deferred, not claimed absent.')
     return g.require_publishable()
 
 def render_page():

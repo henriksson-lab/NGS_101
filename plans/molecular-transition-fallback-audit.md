@@ -2175,3 +2175,13 @@ footprint. Show a guide-supported reference conditionally when the study's
 specific stock or precursor is open. Keep source-access blockers and
 remaining publication gates visible in the ledger, and continue auditing
 independent entries while those dependencies remain open.
+
+### Checkpoint 3220 source priorities
+
+Prioritize disabled entries with a concrete publication blocker that can
+be checked using a cached original or directly named guide. Record the
+actual verifier failure and whether the repaired graph clears it. For
+published entries, prioritize opaque joins and primer contacts where
+the checked source provides a reaction component or a visible sequence
+window. Record any public-read follow-up only after reviewing the
+procedural citations for that specific library preparation.

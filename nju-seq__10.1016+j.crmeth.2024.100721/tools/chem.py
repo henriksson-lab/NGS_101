@@ -153,8 +153,21 @@ def protocol_graph():
         y=g.product(key('phosphorylated'),'Source5phosphorylatedRNAclasses;3endphosphatesnotconvertedby3phosphataseminusassumption',K.MOLECULAR)
         g.react(key('phosphorylate'),'Source5phosphorylationAFTERMgR/controlcleanup',S.PHOSPHORYLATION,((start,R.TEMPLATE),(pnk,R.CATALYST),(atp,R.STRUCTURAL),(pnkbuf,R.CONDITION)),(y,));start=y
         start = small_rna_library(g, arm, start)
-        cleanup('gel', 'Source 6% PAGE; fragments smaller than 50 nt as written, with size assignment unresolved',
-                kept_kind=K.LIBRARY, kept_label=f"Gel-recovered {arm.upper()} sequencing library")
+        gel = g.input(key('gel_condition'), '6% PAGE; source specifies “fragments smaller than 50 nt”',
+                      K.SELECTION)
+        excised = g.product(key('gel_band'), 'Selected sequencing-library fraction in the excised gel',
+                            K.MOLECULAR)
+        excluded = g.product(key('gel_excluded'), 'Unselected gel fractions', K.WASTE)
+        g.react(key('gel'), 'Select the reported fragment class on 6% PAGE', S.SELECTION,
+                ((start, R.TEMPLATE), (gel, R.SELECTION)), (excised, excluded),
+                source=SOURCE, reason='The source does not identify whether the threshold denotes insert or whole-library size.')
+        g.discard(excluded, 'Gel fractions outside the selected material.')
+        extraction = g.input(key('gel_recovery_condition'), 'Gel extraction conditions unresolved', K.CONDITION)
+        start = g.product(key('gel_kept'), f'Gel-recovered {arm.upper()} sequencing library', K.LIBRARY)
+        matrix = g.product(key('gel_matrix'), 'Spent excised gel matrix', K.WASTE)
+        g.react(key('gel_recover'), 'Extract the library from the selected gel fraction', S.EXTRACTION,
+                ((excised, R.TEMPLATE), (extraction, R.CONDITION)), (start, matrix), source=SOURCE)
+        g.discard(matrix, 'Matrix remaining after library extraction; residual DNA and recovery are unassigned.')
         g.sequence(start,SequencingPlan(limitation='SourceIlluminaX-Ten;actualrun/read/indexcyclesunassigned. MgRtreatedTRandwithoutMgRNCareonepairedmethod,notextraprotocols.'))
     g.add_source_item(SourceItem('selected',SOURCE,'KnownpolyA-RNAtailorderingand5PNKsourcequalified;sealedend/readstatesunassembled.'));return _publication_coverage(g)
 
@@ -177,7 +190,7 @@ def selftest():
 
 
 PAGE_FILE='nju-seq.html'
-SOURCE_TARGETS=(('Publishedmain504/508 selectedHeLatotalRNA/rRNAdepletion/DNase/fragmentation/actualprecipitantamounts/matchedTRNC1ugallocations. 5/3repeatassignment remains sourcequalified, not silentlynormalized.', ('hela_rna', 'rrna_probe', 'rnaseh', 'deplete_condition', 'rrna_hybridize', 'rnaseh_condition', 'rrna_deplete', 'dnase', 'digest_probe', 'deplete_clean_condition', 'deplete_clean', 'fragment_stock', 'fragment', 'fragment_precipitants', 'add_precipitants', 'fragment_precipitate_condition', 'fragment_precipitate', 'allocate_pair')), ('Samepublishedmain508 actualTRtailbeforeMgR/RNAClean/5primePNKATP/historicalNEBsmallRNAkit/PAGE/XTen. Bothliteralterminalpmarks retained; wholeends/kitintermediates/readmaskunassembled.', ('tr_tail', 'tr_tail_ligation_stock', 'tr_tail_ligate', 'tr_mgr', 'tr_digest', 'tr_rna_clean_condition', 'tr_rna_clean', 'tr_pnk', 'tr_atp', 'tr_pnk_buffer', 'tr_phosphorylate', 'tr_gel_condition', 'tr_gel', 'tr_gel_kept')), ('Samepublishedmain508 says exactsameprocess forNCwithoutMgRprotein. Separateactualcontrolproducer; no pooling or enzyme introducedintoNC.', ('nc_tail', 'nc_tail_ligation_stock', 'nc_tail_ligate', 'nc_mock', 'nc_digest', 'nc_rna_clean_condition', 'nc_rna_clean', 'nc_pnk', 'nc_atp', 'nc_pnk_buffer', 'nc_phosphorylate', 'nc_gel_condition', 'nc_gel', 'nc_gel_kept')))
+SOURCE_TARGETS=(('Publishedmain504/508 selectedHeLatotalRNA/rRNAdepletion/DNase/fragmentation/actualprecipitantamounts/matchedTRNC1ugallocations. 5/3repeatassignment remains sourcequalified, not silentlynormalized.', ('hela_rna', 'rrna_probe', 'rnaseh', 'deplete_condition', 'rrna_hybridize', 'rnaseh_condition', 'rrna_deplete', 'dnase', 'digest_probe', 'deplete_clean_condition', 'deplete_clean', 'fragment_stock', 'fragment', 'fragment_precipitants', 'add_precipitants', 'fragment_precipitate_condition', 'fragment_precipitate', 'allocate_pair')), ('Samepublishedmain508 actualTRtailbeforeMgR/RNAClean/5primePNKATP/historicalNEBsmallRNAkit/PAGE/XTen. Bothliteralterminalpmarks retained; wholeends/kitintermediates/readmaskunassembled.', ('tr_tail', 'tr_tail_ligation_stock', 'tr_tail_ligate', 'tr_mgr', 'tr_digest', 'tr_rna_clean_condition', 'tr_rna_clean', 'tr_pnk', 'tr_atp', 'tr_pnk_buffer', 'tr_phosphorylate', 'tr_gel_condition', 'tr_gel', 'tr_gel_recovery_condition', 'tr_gel_recover', 'tr_gel_kept')), ('Samepublishedmain508 says exactsameprocess forNCwithoutMgRprotein. Separateactualcontrolproducer; no pooling or enzyme introducedintoNC.', ('nc_tail', 'nc_tail_ligation_stock', 'nc_tail_ligate', 'nc_mock', 'nc_digest', 'nc_rna_clean_condition', 'nc_rna_clean', 'nc_pnk', 'nc_atp', 'nc_pnk_buffer', 'nc_phosphorylate', 'nc_gel_condition', 'nc_gel', 'nc_gel_recovery_condition', 'nc_gel_recover', 'nc_gel_kept')))
 
 def _publication_coverage(g):
     g.cover_source_item(SourceCoverage('selected','modelled','tr_gel_kept'))

@@ -123,21 +123,55 @@ def oligos():
 
 def protocol_graph():
     graph = ProtocolGraph(TITLE, authority='Kaya-Okur2019 bulk Methods; Picelli2014 oligos; protocols.io wnufdew v1')
-    cells = graph.input('cells', 'permeabilized, ConA-bound cells (bulk entry)', MaterialKind.BIOLOGICAL,
-                         state=chromatin_scene('chromatin in prepared cells'), primary=True)
-    primary = graph.input('primary_antibody', 'target-specific primary antibody', MaterialKind.SELECTION)
-    secondary = graph.input('secondary_antibody', 'appropriate secondary antibody for Protein A recruitment', MaterialKind.SELECTION)
+    cells = graph.input('cells', 'Washed bulk cells before bead capture', MaterialKind.BIOLOGICAL,
+                        state=chromatin_scene('chromatin in bulk cells'), primary=True)
+    cona = graph.input('activated_cona', 'Activated Concanavalin A magnetic beads',
+                       MaterialKind.SELECTION)
+    bead_cells = graph.product('bead_cells', 'ConA-bound cells retained on the magnet',
+                               MaterialKind.MOLECULAR, state=cells.state)
+    cell_supernatant = graph.product('cell_supernatant', 'Non-retained capture supernatant',
+                                     MaterialKind.WASTE)
+    graph.react('capture_cells', 'Bind washed cells to ConA beads and remove the supernatant',
+                StepKind.AFFINITY_CAPTURE, ((cells, InputRole.TEMPLATE), (cona, InputRole.SELECTION)),
+                (bead_cells, cell_supernatant))
+    graph.discard(cell_supernatant, 'The bench-top Methods removes the unbound supernatant.')
+
+    primary = graph.input('primary_antibody', 'Target-specific primary antibody', MaterialKind.SELECTION)
+    primary_buffer = graph.input('primary_buffer', 'Primary incubation in digitonin Dig-Wash with EDTA',
+                                 MaterialKind.CONDITION)
+    marked = graph.product('primary_marked', 'Primary-antibody-bound, permeabilized cells on beads',
+                           MaterialKind.MOLECULAR)
+    primary_waste = graph.product('primary_waste', 'Removed primary incubation liquid', MaterialKind.WASTE)
+    graph.react('bind_primary', 'Permeabilize bead-bound cells and bind the primary antibody',
+                StepKind.AFFINITY_CAPTURE,
+                ((bead_cells, InputRole.TEMPLATE), (primary, InputRole.SELECTION),
+                 (primary_buffer, InputRole.CONDITION)), (marked, primary_waste))
+    graph.discard(primary_waste, 'The source withdraws this liquid on the magnet.')
+
+    secondary = graph.input('secondary_antibody', 'Secondary antibody for Protein A recruitment',
+                            MaterialKind.SELECTION)
+    secondary_buffer = graph.input('secondary_buffer', 'Secondary incubation and Dig-Wash',
+                                   MaterialKind.CONDITION)
+    tether_sites = graph.product('secondary_marked', 'Washed cells with secondary antibody bound',
+                                 MaterialKind.MOLECULAR)
+    secondary_waste = graph.product('secondary_waste', 'Removed secondary antibody washes',
+                                    MaterialKind.WASTE)
+    graph.react('bind_secondary', 'Bind secondary antibody and wash',
+                StepKind.AFFINITY_CAPTURE,
+                ((marked, InputRole.TEMPLATE), (secondary, InputRole.SELECTION),
+                 (secondary_buffer, InputRole.CONDITION)), (tether_sites, secondary_waste))
+    graph.discard(secondary_waste, 'The source removes unbound antibodies before pA–Tn5 incubation.')
+
     adapters = graph.input('loaded_adapter_pool', 'equimolar preannealed ME-A/ME-B adapter pool', MaterialKind.ADAPTER,
                             state=adapter_pool_scene(), source='Picelli2014 Methods110; Kaya-Okur2019 transposome preparation')
     tn5 = graph.input('pa_tn5', 'Protein A–Tn5 adapter complex', MaterialKind.CATALYST)
     targeted = graph.product('targeted_cells', 'washed antibody-tethered pA–Tn5 cells', MaterialKind.MOLECULAR,
         state=chromatin_scene('antibody-targeted chromatin', 'antibodies and pA–Tn5 interact noncovalently; dimer adapter pairing unassigned'))
-    unbound = graph.product('unbound_reagents', 'unbound antibody and pA–Tn5', MaterialKind.WASTE,
-                            state=molecule('wash material', (role('unbound targeting reagents'),)))
-    graph.react('target_chromatin', 'Bind antibodies and adapter-loaded pA–Tn5; wash', StepKind.AFFINITY_CAPTURE,
-                ((cells, InputRole.TEMPLATE), (primary, InputRole.SELECTION), (secondary, InputRole.SELECTION),
-                 (adapters, InputRole.STRUCTURAL), (tn5, InputRole.CATALYST)), (targeted, unbound))
-    graph.discard(unbound, 'The published bulk method washes away unbound antibodies and pA–Tn5 before activation.')
+    unbound = graph.product('unbound_reagents', 'unbound pA–Tn5 wash fraction', MaterialKind.WASTE)
+    graph.react('target_chromatin', 'Recruit loaded pA–Tn5 and wash before activation', StepKind.BINDING,
+                ((tether_sites, InputRole.TEMPLATE), (adapters, InputRole.STRUCTURAL),
+                 (tn5, InputRole.CATALYST)), (targeted, unbound))
+    graph.discard(unbound, 'The published bulk method washes away unbound pA–Tn5 before activation.')
     magnesium = graph.input('magnesium', 'magnesium activation condition', MaterialKind.CONDITION)
     tagged = graph.product('gapped_ab', 'INFERRED — target-proximal A/B gapped product', MaterialKind.MOLECULAR,
         state=gapped_ab_scene(),
@@ -191,5 +225,6 @@ def protocol_graph():
     graph.discard(cleanup_waste, 'The article removes the bead supernatant and ethanol washes and elutes the library in 30 µL Tris.')
     graph.sequence(library, SequencingPlan(library=FINAL_LIBRARY, limitation=SEQUENCING_UNAVAILABLE))
     graph.declare_reviewed_scope(
-        ('target_chromatin', 'tagment', 'tagmentation_stop', 'extraction_proteinase_k', 'stop_tagmentation', 'extract_dna', 'gap_fill', 'pcr', 'cells', 'primary_antibody', 'secondary_antibody', 'loaded_adapter_pool', 'pa_tn5', 'targeted_cells', 'unbound_reagents', 'magnesium', 'gapped_ab', 'same_end_possibilities', 'dna_extraction', 'recovered_dna', 'extraction_waste', 'pcr_mix', 'gap_filled', 'universal_i5', 'barcoded_i7', 'amplified_library', 'post_pcr_cleanup', 'post_pcr_ampure', 'post_pcr_waste', 'library'), graph.authority)
+        ('activated_cona', 'capture_cells', 'primary_buffer', 'bind_primary',
+         'secondary_buffer', 'bind_secondary', 'target_chromatin', 'tagment', 'tagmentation_stop', 'extraction_proteinase_k', 'stop_tagmentation', 'extract_dna', 'gap_fill', 'pcr', 'cells', 'primary_antibody', 'secondary_antibody', 'loaded_adapter_pool', 'pa_tn5', 'targeted_cells', 'unbound_reagents', 'magnesium', 'gapped_ab', 'same_end_possibilities', 'dna_extraction', 'recovered_dna', 'extraction_waste', 'pcr_mix', 'gap_filled', 'universal_i5', 'barcoded_i7', 'amplified_library', 'post_pcr_cleanup', 'post_pcr_ampure', 'post_pcr_waste', 'library'), graph.authority)
     return graph.require_publishable()

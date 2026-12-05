@@ -89,11 +89,11 @@ READ_SPECS=(sp.read_spec('Read 1',75,'NT- or TdT-derived genomic sequence; sourc
 def protocol_graph():
  g=ProtocolGraph(TITLE,representation='published_instance',authority='Cao2020 published Materials and Methods; positive nickase-validation NT/TdT branches')
  dna=g.input('dna','E.coliDH10B genomic DNA supplies for three separate1µg restriction reactions; total stock unassigned',K.MOLECULAR,state=NickState('starting DNA end mixture',carryover='possible RNA carryover'),primary=True)
- def recover(prefix,template,label,*,state=None,kind=K.MOLECULAR):
+ def recover(prefix,template,label,*,state=None,kind=K.MOLECULAR,source=None):
   cond=g.input(prefix+'_condition',label,K.CONDITION)
   retained=g.product(prefix+'_dna','retained DNA',kind,state=template.state if state is None else state)
   waste=g.product(prefix+'_waste','removed recovery fractions',K.WASTE)
-  g.react(prefix,label,S.CLEANUP,((template,R.TEMPLATE),(cond,R.CONDITION)),(retained,waste))
+  g.react(prefix,label,S.CLEANUP,((template,R.TEMPLATE),(cond,R.CONDITION)),(retained,waste),source=source)
   g.discard(waste,'Physical source cleanup removes separated fractions; exact composition and recovery efficiency unassigned.')
   return retained
 
@@ -105,17 +105,23 @@ def protocol_graph():
  rnase=g.input('fragment_rnase','RNase A reagent for each digest',K.CATALYST)
  recovered=[]
  digest_scope=['allocate_digests','fragment_rnase','pool_digests']
+ qiaquick = 'Published Nick-seq Methods and QIAquick Spin Handbook 04/2015 pp. 18–21; study revision and settings unassigned'
  for (key,name),aliquot in zip(digests,aliquots,strict=True):
   enzyme=g.input(key+'_enzymes',name,K.CATALYST)
   fragments=g.product(key+'_fragments',name+' restriction fragments',K.MOLECULAR,
                       state=NickState('pre-existing 3′ end mixture',carryover='RNA digestion products'))
   g.react(key+'_digest','Digest with '+name+' and RNase A',S.DIGESTION,
           ((aliquot,R.TEMPLATE),(enzyme,R.CATALYST),(rnase,R.CATALYST)),(fragments,))
-  cleanup=key+'_cleanup'
-  recovered.append(recover(cleanup,fragments,'Purify the '+name+' digest',
-                           state=NickState('pre-existing DNA end mixture')))
-  digest_scope.extend((aliquot.id,enzyme.id,key+'_digest',cleanup,cleanup+'_condition',
-                       cleanup+'_dna',cleanup+'_waste'))
+  retained=fragments
+  for stage,label in (('bind', 'Bind DNA to the QIAquick membrane with PB and remove flow-through'),
+                      ('wash', 'Wash the membrane with PE and remove the wash fraction'),
+                      ('cleanup', 'Elute DNA for pooling')):
+   operation=key+'_'+stage
+   retained=recover(operation,retained,'INFERRED — '+label,
+                    state=NickState('pre-existing DNA end mixture'),source=qiaquick)
+   digest_scope.extend((operation,operation+'_condition',operation+'_dna',operation+'_waste'))
+  recovered.append(retained)
+  digest_scope.extend((aliquot.id,enzyme.id,key+'_digest'))
  current=g.product('pooled_digests','Pooled purified restriction fragments',K.MOLECULAR,
                    state=NickState('pre-existing DNA end mixture'))
  g.react('pool_digests','Pool the three purified DNA preparations',S.POOL,

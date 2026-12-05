@@ -74,8 +74,14 @@ The visible workflow derives the terminal stem and representative
 dA/dT junctions from this named family. The projection omits distal
 adapter loops and leaves the exact historical reagent revision, sample
 index assignment and full PCR/read geometry open. The detailed graph
-still represents kit finishing as a combined interface. No public
-reads were sampled.
+now uses the manual’s §§2.5–2.13 as a reference for random-primed first-strand
+synthesis, dUTP-marked second-strand synthesis and cDNA recovery. The
+study already fragments RNA by sonication, so the graph does not assign
+an additional guide fragmentation treatment. The recovered cDNA passes through
+end preparation and dA tailing, hairpin ligation, USER treatment, cleanup,
+index PCR and final recovery. The ligation view shows a local family-reference
+junction. The study's occupied junctions and primer contacts remain unresolved.
+No public reads were sampled.
 
 ## Separation and precipitation of run-on RNA
 

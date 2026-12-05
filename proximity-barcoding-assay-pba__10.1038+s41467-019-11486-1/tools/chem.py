@@ -153,8 +153,9 @@ def selftest():
       extended.strands['rca'].segs, bound.strands['rca'].segs)
     c('Extension retains the complete bound Ab1 prefix',
       extended.strands['reporter'].segs[:-1], bound.strands['reporter'].segs)
+    template_features = [part.feature for part in bound.strands['rca'].segs if part.feature]
     c('ComplexTag keeps the template feature identity',
-      extended.strands['reporter'].segs[-1].feature, bound.strands['rca'].segs[0].feature)
+      [extended.strands['reporter'].segs[-1].feature], template_features)
     c('UNG and Phusion are components of the same PCR mix',
       tuple(g.producer_of(name).id for name in ('first_mix_ung', 'first_mix_enzyme')),
       ('first_mix_components', 'first_mix_components'))
@@ -203,9 +204,16 @@ def rca_copy(parts):
 
 
 def proximity_copy_scene(*, extended):
-    """Align the source Ab1 3′ end to one local RCA repeat and derive its copied tag."""
-    padlock_start, complex_tag, _ = circular_parts()
-    template_tag, binding_site = rca_copy((padlock_start, complex_tag))
+    """Align the Ab1 reporter and blocker to one source-derived RCA repeat."""
+    template_tail, template_tag, binding_site = rca_copy(circular_parts())
+    blocker_core = Segment('blocker DNA core', BLOCK[:-5])
+    blocker_tail = Segment('blocker 3′ modified tail', BLOCK[-5:],
+                           note='Five terminal 2′-O-methyl U residues')
+    blocker_length = len(blocker_core.top)
+    blocker_site = replace(template_tail, name='RCA blocker contact',
+                           top=template_tail.top[:blocker_length])
+    between = replace(template_tail, name='RCA interval between blocker and complexTag',
+                      top=template_tail.top[blocker_length:])
     *reporter, arm = inventory('ab1').strands['ab1'].segs
     footprint = len(binding_site.top)
     # Table 1 has one additional 5′ base in the reporter common arm. Show it
@@ -218,7 +226,12 @@ def proximity_copy_scene(*, extended):
         reporter.append(replace(copied_tag, name='copied complexTag', top=copied_tag.top.upper()))
 
     sc = Scene()
-    sc.strand('rca', (template_tag, binding_site), label='INFERRED local RCA DNA')
+    sc.strand('rca', (blocker_site, between, template_tag, binding_site),
+              label='INFERRED local RCA DNA')
+    sc.anneal('blocker', (blocker_core, blocker_tail), to='rca',
+              pair=(blocker_core.name, blocker_site.name),
+              label='Source blocking oligo at an inferred repeat contact')
+    sc.note('blocker', 'The five 3′ modified residues extend beyond this repeat excerpt.')
     sc.anneal('reporter', reporter, to='rca', pair=(arm_site.name, binding_site.name),
               label='INFERRED Ab1 copy through complexTag' if extended else 'Source Ab1 reporter',
               mod5='thiol-MC6-D')
@@ -264,7 +277,7 @@ def molecular_walkthroughs(g):
     assay.react('2E · INFERRED — Bind RCA templates and the extension-blocking oligo; wash',g.materials['wash2_kept'].state.rows(),
         note='After two washes add 25 µl RCA product at 1 nM plus 500 nM blocking oligo; 37°C 15 min, then wash twice. One repeated RCA template can associate with nearby antibody reporters. The blocker prevents extension into adjacent complexTag monomers; its five terminal mU residues are 2′-O-methyl RNA, not a non-nucleotide spacer. Whole occupied complexes and blocking efficiency remain unassembled.')
     assay.react('3E · INFERRED — T4 DNA polymerase extends reporters across complexTag',g.materials['extended'].state.rows(),
-        note='25 µl T4 DNA polymerase buffer, 1.25 U enzyme and 100 µM d(A,T,G,C)TP, room temperature 15 min. This copies a shared physical complex identifier onto reporters already carrying a protein identifier and eight-base molecule identifier. It is not ligation of neighboring antibodies or computational installation of a tag. The excerpt ends after the copied complexTag. Figure 1c also describes a copied amplification motif. The paired blocker position, ultimate stop and full product remain unresolved here.')
+        note='25 µl T4 DNA polymerase buffer, 1.25 U enzyme and 100 µM d(A,T,G,C)TP, room temperature 15 min. This copies a shared physical complex identifier onto reporters already carrying a protein identifier and eight-base molecule identifier. It is not ligation of neighboring antibodies or computational installation of a tag. The excerpt ends after the copied complexTag. Figure 1c also describes a copied amplification motif. The source blocker core pairs to the adjacent source-derived RCA window. Exact occupancy, terminal-tail pairing in the full construct, ultimate stop and full product remain unresolved.')
     assay.react('4E · One source UNG/Phusion addition processes uracil templates and amplifies',molecular_class('library'),
         note='After washing, add the single 30 µl source bulk mixture: Phusion 0.02 U/µl, UNG 0.02 U/µl, pba-fwd/rev, nucleotides and buffer. Incubate 37°C 15 min, 95°C 2 min, then 30 PCR cycles. UNG removes uracil bases; abasic/fragment classes and companions are not asserted physically removed. The source bulk addition supplies both enzymes, not invented separate fresh doses.')
     assay.react('5E · Two index cycles, then 20-fold dilution and 15 library-PCR cycles',molecular_class('library'),

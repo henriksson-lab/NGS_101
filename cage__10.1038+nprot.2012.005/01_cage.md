@@ -75,3 +75,16 @@ cap-trapper methods (refs 22, 23, 28) and the Illumina cluster/sequencing
 kit documents were not inspected in this capped pass.
 
 Procedure steps 51–54 specify separate bead-bound cDNA aliquots for cycle testing and bulk amplification. Transfer 1 µl from each test reaction for Bioanalyzer size and concentration checks. Use those measurements to choose the cycle count for the six bulk reactions, which receive 12 µl of the remaining bead-bound cDNA in total. The schematic carries only the bulk PCR products into Exonuclease I treatment and QIAquick purification. [Takahashi et al., Procedure steps 51–57](https://pmc.ncbi.nlm.nih.gov/articles/PMC4094379/)
+
+### QIAquick recovery of the amplified tag
+
+Procedure step 57 directs the operator to QIAquick PCR purification
+for each Exonuclease I-treated pool and specifies 10 µl Buffer EB.
+The historical QIAquick handbook, July 2002, pp. 17–20, covers
+Buffer PB binding, Buffer PE washing and elution. The graph follows
+the DNA through those operations and keeps the flow-through and wash
+away from the final analytical aliquot and sequencing contribution.
+The study uses its own 10 µl elution volume. Its 96 bp CAGE tag lies
+just below the handbook's nominal 100 bp lower limit, so the diagram
+does not assign a recovery efficiency.
+[QIAGEN QIAquick Spin Handbook, July 2002](https://kirschner.med.harvard.edu/files/protocols/QIAGEN_QIAquickSpin_EN.pdf#page=18)

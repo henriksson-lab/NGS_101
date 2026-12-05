@@ -89,3 +89,7 @@ serves as a kit reference. Actual adapter contacts, index members,
 cycle counts and the study’s guide revision remain open.
 [Published PHOTON Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC12078482/)
 [Illumina Nextera XT guide v07](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_nextera/nextera-xt/15031942_07_nextera-xt-product-documentation.pdf)
+
+### Analytical PCR and retained production stock
+
+The published Methods distinguish the 2.5 µl supernatant aliquot and its separate 7.5 µl analytical master mix from the retained production reaction. The analytical mix supplies PCR_TSO, PCR_P7, SYBR Green and Q5. Only the qPCR-derived cycle count feeds back to production; the analytical reaction does not. After additional production cycles, the soluble PCR products proceed through 0.8× AMPure XP recovery before Nextera XT preparation.

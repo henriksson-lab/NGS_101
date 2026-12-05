@@ -101,15 +101,43 @@ def protocol_graph():
     clean('post_ip_chloroform','Source400ulchloroform/2min18400g/supernatanttransfer')
     clean('precipitate','Source20ugglycogen-assistedethanolprecipitation48h')
     op('shear','SourceCovarisS2fragmentation~300bp',S.FRAGMENTATION,'150ul1xTE;4C/intensity5/duty10percent/200cyclesburst/140s','SonicatedDNAclasses containingselectedbisulfiteconversions plusothernucleicacids/remnants')
+    prepamp_reference = 'Zymo D5455/D5456 Pico Methyl-Seq manual v1.2.0, §2; study kit revision open.'
     prep_primer = g.input('prepamp_primer', 'PrepAmp random primer stock', K.OLIGO,
-                          source=kit_reference)
-    prep_mix = g.input('prepamp_mix', 'PrepAmp polymerase and associated supplies', K.CATALYST,
-                       source=kit_reference)
-    primed = g.product('prepamp_product', 'Random-primed DNA copies and reaction companions',
-                       K.MOLECULAR)
-    g.react('prepamp', 'Random-prime and extend the prepared DNA', S.EXTENSION,
-            ((x, R.TEMPLATE), (prep_primer, R.STRUCTURAL), (prep_mix, R.CATALYST)), (primed,),
-            source=kit_reference)
+                          source=prepamp_reference)
+    priming_buffer = g.input('prepamp_priming_buffer', 'Separate PrepAmp priming buffer',
+                             K.CONDITION, source=prepamp_reference)
+    priming_mix = g.product('prepamp_priming_mix', 'Prepared DNA and random primer in one reaction',
+                           K.MOLECULAR, inferred=True)
+    g.react('assemble_prepamp', 'INFERRED — set up the PrepAmp priming reaction on ice',
+            S.GENERIC, ((x, R.TEMPLATE), (prep_primer, R.STRUCTURAL),
+                        (priming_buffer, R.CONDITION)), (priming_mix,),
+            changes_molecule=False, source=prepamp_reference)
+    prep_mix = g.input('prepamp_mix', 'First PrepAmp mix containing polymerase, buffer and pre-mix',
+                       K.CATALYST, source=prepamp_reference)
+    first_cycle = g.product('prepamp_first_cycle', 'First-cycle copies and remaining priming reaction',
+                            K.MOLECULAR, inferred=True)
+    g.react('prepamp', 'INFERRED — add PrepAmp mix and perform the first extension cycle',
+            S.EXTENSION, ((priming_mix, R.TEMPLATE), (prep_mix, R.CATALYST)),
+            (first_cycle,), source=prepamp_reference)
+    reset_conditions = g.input('prepamp_reset_conditions', 'Reference denaturation and cooling',
+                               K.CONDITION, source=prepamp_reference)
+    cooled = g.product('prepamp_cooled', 'Same priming reaction after denaturation and cooling',
+                       K.MOLECULAR, inferred=True)
+    g.react('prepamp_reset', 'INFERRED — denature and cool the first-cycle reaction',
+            S.THERMAL_TREATMENT, ((first_cycle, R.TEMPLATE), (reset_conditions, R.CONDITION)),
+            (cooled,), source=prepamp_reference)
+    fresh_polymerase = g.input('prepamp_fresh_polymerase', 'Fresh PrepAmp polymerase for cycle two',
+                              K.CATALYST, source=prepamp_reference)
+    primed = g.product('prepamp_product', 'Reference two-cycle products and reaction companions',
+                       K.MOLECULAR, inferred=True)
+    g.react('prepamp_repeat', 'INFERRED — add only fresh PrepAmp polymerase for the second extension',
+            S.EXTENSION, ((cooled, R.TEMPLATE), (fresh_polymerase, R.CATALYST)),
+            (primed,), source=prepamp_reference)
+    g.declare_reviewed_scope((
+        'prepamp_primer', 'prepamp_priming_buffer', 'assemble_prepamp', 'prepamp_mix',
+        'prepamp', 'prepamp_reset_conditions', 'prepamp_reset',
+        'prepamp_fresh_polymerase', 'prepamp_repeat',
+    ), prepamp_reference)
     x = primed
     clean('prepamp_cleanup', 'Recover PrepAmp products by column purification')
 

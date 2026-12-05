@@ -73,3 +73,7 @@ fraction. The separate K562 centrifugation route remains outside
 this workflow.
 
 Appendix 2 divides the digestion-buffer suspension into eight time-point aliquots before calcium activation. The selected soluble-DNA route follows one aliquot through digestion and recovery. The other seven aliquots represent independent time points. [Published Appendix 2](https://elifesciences.org/articles/21856#app2).
+
+## ConA equilibration and nuclei capture
+
+The yeast Methods and Appendix 2 distinguish bead equilibration from the later binding of nuclei. The diagram now carries the equilibrated ConA beads into the magnetic nuclei capture and shows the decanted supernatant. The selected Appendix 2 buffer uses calcium and manganese for lectin activity. The Methods also report an equilibration buffer with magnesium, and both sources say magnesium can be omitted. Later calcium activation of tethered MNase remains a separate operation. [Published yeast Methods and Appendix 2](https://elifesciences.org/articles/21856#app2)

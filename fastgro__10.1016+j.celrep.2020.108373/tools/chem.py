@@ -3,8 +3,10 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, bases_pair, feature, MolecularState, Workflow, workflow_panel, complement_segments
+from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene, ligation_product_scene
 from illumina import NEBNEXT_HAIRPIN_MODEL
+from pcr import PCRGeometry
 from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceCoverage,SequencingPlan,Terminal,Disposition
 class B:
@@ -12,13 +14,12 @@ class B:
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',label,K.BIOLOGICAL,primary=True)
     def stock(self,key,label,kind=K.MOLECULAR,role=R.STRUCTURAL,**kw):return(self.g.input(key,label,kind,**kw),role)
     def cond(self,key,label):return self.stock(key,label,K.CONDITION,R.CONDITION)
-    def op(self,key,label,kind=S.MAGIC,inputs=(),product='Source preparation; whole occupied molecules, conversion and side products unassembled',chemical_state=None,**kw):
-        y=self.g.product(key+'_product',product,K.MOLECULAR,chemical_state=chemical_state)
-        if kind==S.MAGIC:kw.setdefault('reason','Positive source boundary; detailed occupied molecules, molecular products and conversion unassembled. Not source-absence evidence.')
+    def op(self,key,label,kind,inputs=(),product='Source preparation; whole occupied molecules, conversion and side products unassembled',chemical_state=None,state=None,**kw):
+        y=self.g.product(key+'_product',product,K.MOLECULAR,chemical_state=chemical_state,state=state)
         if kind==S.GENERIC:kw['changes_molecule']=False
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
     def clean(self,key,label):
-        y=self.g.product(key+'_kept','Actual retained source workup fraction; carryover and yield unassigned',K.MOLECULAR);w=self.g.product(key+'_waste','Excluded source workup fraction',K.WASTE)
+        y=self.g.product(key+'_kept','Actual retained source workup fraction; carryover and yield unassigned',K.MOLECULAR,state=self.x.state);w=self.g.product(key+'_waste','Excluded source workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label)),(y,w));self.g.discard(w,'Source workup excludes this fraction; no perfect purification claim.');self.x=y;return y
     def aliquot(self,key,label,qc=False):
         y=self.g.product(key+'_selected','Actual selected allocation: '+label,K.QC if qc else K.MOLECULAR);r=self.g.product(key+'_remainder','Untransferred stock; amount and later fate unassigned',K.MOLECULAR)
@@ -118,11 +119,50 @@ def protocol_graph():
     b.clean('column_wash_elute','Source column purification/water elution after DNase')
     b.aliquot('enriched_qubit','Actual Qubit RNAHS analytical allocation',qc=True)
     b.aliquot('library_rna','Actual enriched RNA allocation for NEBNext UltraII Directional library; amount unassigned')
-    kit=g.input('library_supplies','NEBNext Ultra II Directional E7760S and separately supplied E7335S/E7500S oligos from the Key Resources Table',K.MOLECULAR)
-    ol=g.product('kit_oligos','E7335S/E7500S family oligos supplying the historical hairpin adapter and PCR index primers; exact member and revision open',K.OLIGO,chemical_state={'sample_index':feature('fastgro.sample','sample_index','unknown',note='Published barcoded library; whole oligo, index width/value/coordinate and layout unassembled')})
-    other=g.product('kit_other','Other actual kit molecular supplies; exact source stock identities and internal order unassembled',K.MOLECULAR)
-    g.react('library_components','Inventory bookkeeping, not claim of one prepared kit mix or extra fresh stock',S.GENERIC,((kit,R.TEMPLATE),),(ol,other),changes_molecule=False)
-    b.op('library_finish','Source NEBNext UltraII Directional barcoded RNA-library preparation; internal molecular recipe unassembled',inputs=((ol,R.STRUCTURAL),(other,R.STRUCTURAL)))
+    cdna_source = 'NEBNext Ultra II Directional RNA E7760/E7765 manual, §§2.5–2.8; kit named in the published Key Resources Table'
+    b.op('kit_first_strand', 'INFERRED — random-prime and reverse transcribe the enriched RNA',
+         S.REVERSE_TRANSCRIPTION,
+         inputs=(b.stock('kit_random_primers', 'NEBNext Random Primers', K.OLIGO),
+                 b.stock('kit_rt_mix', 'First Strand Synthesis Enzyme Mix', K.CATALYST, R.CATALYST),
+                 b.cond('kit_rt_conditions', 'Strand Specificity Reagent and first-strand synthesis conditions')),
+         product='Kit-reference RNA–cDNA preparation with residual primers and RNA', source=cdna_source)
+    b.op('kit_second_strand', 'INFERRED — synthesize the dUTP-marked second DNA strand',
+         S.EXTENSION,
+         inputs=(b.stock('kit_second_mix', 'Second Strand Synthesis Enzyme Mix', K.CATALYST, R.CATALYST),
+                 b.stock('kit_second_buffer', 'Second Strand Synthesis Reaction Buffer with dUTP Mix')),
+         product='Directional cDNA duplex preparation with dU on the second DNA strand', source=cdna_source)
+    b.clean('kit_cdna_cleanup', 'INFERRED — recover the duplex cDNA eluate with SPRI beads')
+    finish_source = 'NEBNext Ultra II Directional RNA E7760/E7765 manual, §§2.9–2.13 and published Key Resources Table'
+    tailed, joined = nebnext_join_views()
+    b.op('kit_end_prep', 'INFERRED — end-prepare and dA-tail the recovered cDNA',
+         S.END_REPAIR,
+         inputs=(b.stock('kit_end_mix', 'Ultra II End Prep Enzyme Mix', K.CATALYST, R.CATALYST),
+                 b.cond('kit_end_buffer', 'Ultra II End Prep Reaction Buffer')),
+         product='Reference cDNA duplex with opposing 3′ dA overhangs', state=tailed, source=finish_source)
+    b.op('kit_ligate', 'INFERRED — ligate the NEBNext hairpin adapters', S.LIGATION,
+         inputs=(b.stock('kit_adapter', 'NEBNext dU hairpin adapter family', K.ADAPTER),
+                 b.stock('kit_ligation_mix', 'Ultra II Ligation Master Mix', K.CATALYST, R.CATALYST),
+                 b.cond('kit_ligation_enhancer', 'NEBNext Ligation Enhancer')),
+         product='Reference adapter-ligated duplex with a representative junction', state=joined,
+         geometry=AdapterLigationGeometry.unavailable('The study adapter revision and whole occupied junctions remain open.', tailed),
+         source=finish_source)
+    b.op('kit_user', 'INFERRED — open the ligated hairpins with USER', S.DIGESTION,
+         inputs=(b.stock('kit_user_enzyme', 'USER Enzyme', K.CATALYST, R.CATALYST),),
+         product='Adapter-bearing cDNA after USER treatment with local ligation junctions retained',
+         state=joined, source=finish_source)
+    b.clean('kit_ligation_cleanup', 'INFERRED — recover the USER-treated PCR precursor')
+    index_stock = g.input('kit_index_stock', 'Selected indexing primer mixture from the listed oligo families', K.MOLECULAR)
+    forward = g.product('kit_forward_primer', 'Forward indexing primer contribution', K.OLIGO)
+    reverse = g.product('kit_reverse_primer', 'Reverse indexing primer contribution', K.OLIGO)
+    g.react('kit_primer_components', 'Identify the two indexing primer roles in the selected mixture',
+            S.GENERIC, ((index_stock, R.TEMPLATE),), (forward, reverse), changes_molecule=False)
+    b.op('library_finish', 'INFERRED — enrich and index the recovered library precursor', S.PCR,
+         inputs=((forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
+                 b.stock('kit_q5', 'Ultra II Q5 Master Mix', K.CATALYST, R.CATALYST)),
+         product='Indexed library and remaining PCR reagents',
+         geometry=PCRGeometry.unavailable(b.x.state, reason='The study primer members, occupied sites and cycle count remain open.'),
+         source=finish_source)
+    b.clean('kit_pcr_cleanup', 'INFERRED — recover the indexed library after PCR')
     b.aliquot('loading','Actual NextSeq500 loading allocation; volume/mass unassigned')
     b.finish('Source selected fastGRO barcoded sequencing library; whole occupied construct unassembled','Published NextSeq500 endpoint; read lengths, primer sites, index values/whole oligos and pooled-sample physical schedule unassembled. No implicit modern kit recipe, RT/PCR cycles or read mask.')
     declare_page_scope(g)
@@ -144,8 +184,8 @@ def selftest():
     c('DTT acts on labelledRNA-biotin disulfide class','disulfide' in g.materials['released_rna'].chemical_state['source_relation'],True)
     c('Residual beads not automatic discard',g.terminals['residual_beads'].disposition,Disposition.UNRESOLVED)
     c('DNase after capture/release',g.steps['column_dnase'].inputs[0].material,'column_bind_product')
-    c('Library oligos explicitly unassembled',g.materials['kit_oligos'].state,None)
-    c('Library kit oligo component consumed',g.steps['library_finish'].inputs[1].material,'kit_oligos')
+    c('Library index primer orders remain unresolved',g.materials['kit_reverse_primer'].state,None)
+    c('Index PCR receives the recovered USER-treated cDNA',g.steps['library_finish'].inputs[0].material,'kit_ligation_cleanup_kept')
     c('Both fragment comparison allocations QC',tuple(g.terminals[k].disposition for k in ('unfragmented_qc_selected','fragmented_qc_selected')),(Disposition.QC,Disposition.QC))
     c('Final loading stock remainder retained','loading_remainder' in g.terminals,True)
     c('No automatic LI chemistry stock',any('mts' in m.id for m in g.materials.values()),False)
@@ -172,7 +212,12 @@ def declare_page_scope(g):
         'hot_wash','rt_wash_condition','rt_wash','dtt','dtt_release_condition','dtt_release',
         'column_inventory','column_bind','dnase','dnase_buffer','column_dnase',
         'column_wash_elute_condition','column_wash_elute','enriched_qubit',
-        'library_rna','library_supplies','library_components','library_finish',
+        'library_rna','kit_random_primers','kit_rt_mix','kit_rt_conditions','kit_first_strand',
+        'kit_second_mix','kit_second_buffer','kit_second_strand','kit_cdna_cleanup_condition',
+        'kit_cdna_cleanup','kit_end_mix','kit_end_buffer','kit_end_prep','kit_adapter',
+        'kit_ligation_mix','kit_ligation_enhancer','kit_ligate','kit_user_enzyme','kit_user',
+        'kit_ligation_cleanup_condition','kit_ligation_cleanup','kit_index_stock',
+        'kit_primer_components','kit_q5','library_finish','kit_pcr_cleanup_condition','kit_pcr_cleanup',
         'loading','load_library','library',
     ), AUTHORITY)
 
@@ -278,8 +323,8 @@ def render_page():
               'published Methods page e3 and Results. The cited <a href="https://doi.org/10.17504/protocols.io.bbmgik3w">detailed protocol</a> '
               'was inspected as export ID32136 and remains version-qualified. The low-input MTS-biotin route is separate.')
         +caveat('This page declares the run-on, label/capture/release chemistry and source sequencing endpoint. '
-                'The historical NEBNext Ultra II Directional kit continuation is explicit but molecularly unassembled: '
-                'whole kit oligos, primer landing, index assignments, internal reaction schedule and exact acquired read lengths are not supplied by this model. '
+                'The named kit manual supplies a reference for directional cDNA synthesis and recovery. '
+                'The study kit revision, primer landing, index assignments and acquired read lengths remain open. '
                 'These are review boundaries, not confirmed publication omissions.')
         +'<h2>Label, capture and release</h2>'
         +table(('Stage','Source operation','Chemical meaning'),(

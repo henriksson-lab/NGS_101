@@ -180,7 +180,6 @@ def protocol_graph():
         if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(first_pcr_contacts(), reason='PCR_TSO binds copied TSO first. PCR_P7 binds the copied P7 interval on the daughter. Exact sample transcript and switch junction remain open.')
         if kind==S.LIGATION:kw['geometry']=AdapterLigationGeometry.known('splinted',local_interface(),statement='SourceTable1wholeP7/splint and RT5primehandle align adjacent nick; remainingcDNA and sealedproductunassembled.')
         if kind==S.GENERIC:kw['changes_molecule']=False
-        if kind==S.MAGIC:kw['reason']='Sourcekit boundary known; complete molecular inputs, products and internal transformations not assembled locally.'
         y=g.product(key+'_product',product,K.MOLECULAR,state=state);g.react(key,label,kind,ins,(y,),**kw);x=y
     def clean(key,label):
         nonlocal x
@@ -210,14 +209,20 @@ def protocol_graph():
                     K.MOLECULAR, state=x.state)
     g.react('qpcr_split', 'Separate the qPCR supernatant aliquot from the production tube',
             S.SPLIT, ((x, R.TEMPLATE),), (ret, qc), changes_molecule=False)
-    forward = g.materials['pcr5_oligo_0']
-    reverse = g.materials['pcr5_oligo_1']
-    qmix = g.input('qpcr_mix', 'Separate Q5 qPCR master mix', K.CATALYST)
-    dye = g.input('qpcr_dye', 'SYBR Green for analytical qPCR', K.CONDITION)
+    qmix = g.input('qpcr_mix', 'Separate 7.5 µl analytical qPCR master mix', K.MOLECULAR)
+    qpolymerase = g.product('qpcr_polymerase', 'Q5 contribution from the analytical master mix',
+                            K.CATALYST)
+    dye = g.product('qpcr_dye', 'SYBR Green from the analytical master mix', K.CONDITION)
+    qforward = g.product('qpcr_forward', 'PCR_TSO from the analytical master mix', K.OLIGO,
+                         state=inventory('pcr_tso'))
+    qreverse = g.product('qpcr_reverse', 'PCR_P7 from the analytical master mix', K.OLIGO,
+                         state=inventory('pcr_p7'))
+    g.react('qpcr_components', 'Identify the co-present analytical qPCR reagents', S.GENERIC,
+            ((qmix, R.TEMPLATE),), (qpolymerase, dye, qforward, qreverse), changes_molecule=False)
     measured = g.product('qpcr_amplified', 'Analytical qPCR products', K.MOLECULAR, state=x.state)
     g.react('qpcr_amplify', 'Amplify the supernatant aliquot in the analytical qPCR',
-            S.PCR, ((qc, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
-                    (qmix, R.CATALYST), (dye, R.CONDITION)), (measured,),
+            S.PCR, ((qc, R.TEMPLATE), (qforward, R.STRUCTURAL), (qreverse, R.STRUCTURAL),
+                    (qpolymerase, R.CATALYST), (dye, R.CONDITION)), (measured,),
             geometry=PCRGeometry.unavailable(
                 qc.state, reason='The assay samples the post-PCR supernatant. Native primer occupancy remains open.'))
     assay = g.product('qpcr_assessment', 'Measured analytical qPCR fraction', K.QC)
@@ -238,7 +243,7 @@ def protocol_graph():
             changes_molecule=False)
     g.discard(removed_beads, 'Outside the collected supernatant.')
     x = solution
-    clean('pcr_recover', 'Recover soluble PCR products with AMPure XP')
+    clean('pcr_recover', 'Recover soluble PCR products with 0.8× AMPure XP')
     analytical_allocation('qubit_qc','Actual source Qubit dsDNA HS aliquot after WTA recovery; volume unassigned')
     xt_guide = 'Illumina Nextera XT 15031942 v07, Tagment Genomic DNA and Amplify Libraries'
     stock = g.input('xt_stock', 'Amplicon Tagment Mix from Nextera XT FC-131-1024', K.MOLECULAR)
@@ -295,7 +300,7 @@ def selftest():
 
 
 PAGE_FILE='photon.html'
-SOURCE_TARGETS=(('Publishedmain192–200 selectedpreparedHeLaSG/fix/permeabilize/RT/uncaging/release andSI1Table1 originalp6wholemodifiedprimers; fixedcells are sourceinputs, not invented biologicalsequence.', ('cells', 'fix_stock', 'fix_environment', 'fix', 'pbs1_buffer', 'pbs1', 'permeabilize_stock', 'permeabilize_environment', 'permeabilize', 'pbs2_buffer', 'pbs2', 'rt_stock', 'rt_components', 'rt', 'rt_oligo_0', 'rt_oligo_1', 'uncage_stock', 'uncage', 'release_stock', 'release', 'extract_buffer', 'extract')), ('Publishedmain200–214 adapterstock10of50ul/splintedligation/C1capture/continuedTS/5cycleQ5/actualqPCRaliquot/retainedPCR; exactlocalinterface fromsameSI1Table1.', ('splint', 'p7handle', 'adapter_buffer', 'anneal_adapter', 'adapter_aliquot', 'ligation_stock', 'ligation', 'dilute_stock', 'dilute', 'beads', 'capture_buffer', 'capture', 'beadwash_buffer', 'beadwash', 'ts_stock', 'ts_components', 'ts', 'ts_oligo_0', 'tswash_buffer', 'tswash', 'pcr5_stock', 'pcr5_components', 'pcr5', 'pcr5_oligo_0', 'pcr5_oligo_1', 'qpcr_split', 'qpcr_mix', 'qpcr_dye', 'qpcr_amplify', 'qpcr_cycle_choice', 'additional_cycles', 'pcr_extra', 'pcr_recovery_magnet', 'recover_pcr_supernatant', 'pcr_recover_buffer', 'pcr_recover', 'qubit_qc')), ('Publishedmain212–222 NexteraXTmanufacturerinterface/cleanup/TapeStation/selectedDASHRNP/PK/cleanup/acquisition. Historical kitwholeoligos andexactrun masks unassembled, not inheritedfromkitname.', ('xt_stock', 'xt_components', 'xt_buffer', 'xt', 'xt_stop_buffer', 'xt_neutralize', 'xt_i5', 'xt_i7', 'xt_pcr_mix', 'xt_index_pcr', 'xtclean_buffer', 'xtclean', 'qc', 'cas9_rnp', 'dash_stock', 'dash', 'dash_release_stock', 'dash_release', 'dashclean_buffer', 'dashclean', 'post_dash_qc', 'identity')))
+SOURCE_TARGETS=(('Publishedmain192–200 selectedpreparedHeLaSG/fix/permeabilize/RT/uncaging/release andSI1Table1 originalp6wholemodifiedprimers; fixedcells are sourceinputs, not invented biologicalsequence.', ('cells', 'fix_stock', 'fix_environment', 'fix', 'pbs1_buffer', 'pbs1', 'permeabilize_stock', 'permeabilize_environment', 'permeabilize', 'pbs2_buffer', 'pbs2', 'rt_stock', 'rt_components', 'rt', 'rt_oligo_0', 'rt_oligo_1', 'uncage_stock', 'uncage', 'release_stock', 'release', 'extract_buffer', 'extract')), ('Publishedmain200–214 adapterstock10of50ul/splintedligation/C1capture/continuedTS/5cycleQ5/actualqPCRaliquot/retainedPCR; exactlocalinterface fromsameSI1Table1.', ('splint', 'p7handle', 'adapter_buffer', 'anneal_adapter', 'adapter_aliquot', 'ligation_stock', 'ligation', 'dilute_stock', 'dilute', 'beads', 'capture_buffer', 'capture', 'beadwash_buffer', 'beadwash', 'ts_stock', 'ts_components', 'ts', 'ts_oligo_0', 'tswash_buffer', 'tswash', 'pcr5_stock', 'pcr5_components', 'pcr5', 'pcr5_oligo_0', 'pcr5_oligo_1', 'qpcr_split', 'qpcr_mix', 'qpcr_components', 'qpcr_dye', 'qpcr_amplify', 'qpcr_cycle_choice', 'additional_cycles', 'pcr_extra', 'pcr_recovery_magnet', 'recover_pcr_supernatant', 'pcr_recover_buffer', 'pcr_recover', 'qubit_qc')), ('Publishedmain212–222 NexteraXTmanufacturerinterface/cleanup/TapeStation/selectedDASHRNP/PK/cleanup/acquisition. Historical kitwholeoligos andexactrun masks unassembled, not inheritedfromkitname.', ('xt_stock', 'xt_components', 'xt_buffer', 'xt', 'xt_stop_buffer', 'xt_neutralize', 'xt_i5', 'xt_i7', 'xt_pcr_mix', 'xt_index_pcr', 'xtclean_buffer', 'xtclean', 'qc', 'cas9_rnp', 'dash_stock', 'dash', 'dash_release_stock', 'dash_release', 'dashclean_buffer', 'dashclean', 'post_dash_qc', 'identity')))
 
 def _publication_coverage(g):
     g.cover_source_item(SourceCoverage('selected','modelled','library'))

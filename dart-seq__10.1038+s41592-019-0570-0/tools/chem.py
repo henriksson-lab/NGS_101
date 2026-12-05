@@ -192,6 +192,43 @@ def protocol_graph():
     g.react("kit_user", "INFERRED adapter regions — open the distal loops with USER",
             StepKind.DIGESTION, ((ligated, InputRole.TEMPLATE), (user, InputRole.CATALYST)),
             (template,), source=vendor)
+    cleanup_reference = "NEB E7760/E7765 guide v7.0_4/25, §1A.8; reference kit workup"
+    cleanup_beads = g.input("opened_cdna_beads", "Guide SPRIselect or NEBNext beads",
+                            MaterialKind.SELECTION, inferred=True, source=cleanup_reference)
+    bound = g.product("opened_cdna_bound", "Reference adapter-ligated DNA retained on beads",
+                      MaterialKind.MOLECULAR, state=template.state, inferred=True)
+    depleted = g.product("opened_cdna_supernatant", "Removed reference bead supernatant",
+                         MaterialKind.WASTE, inferred=True)
+    g.react("kit_capture_opened_cdna", "INFERRED — bind the USER-opened cDNA to beads",
+            StepKind.AFFINITY_CAPTURE,
+            ((template, InputRole.TEMPLATE), (cleanup_beads, InputRole.SELECTION)),
+            (bound, depleted), source=cleanup_reference)
+    g.discard(depleted, "This solution is removed in the reference cleanup.")
+    ethanol = g.input("opened_cdna_wash", "Guide ethanol wash solution",
+                      MaterialKind.CONDITION, inferred=True, source=cleanup_reference)
+    washed = g.product("opened_cdna_washed", "Reference DNA retained on washed beads",
+                       MaterialKind.MOLECULAR, state=bound.state, inferred=True)
+    wash_waste = g.product("opened_cdna_wash_waste", "Removed ethanol wash fractions",
+                           MaterialKind.WASTE, inferred=True)
+    g.react("kit_wash_opened_cdna", "INFERRED — wash the retained bead fraction",
+            StepKind.CLEANUP, ((bound, InputRole.TEMPLATE), (ethanol, InputRole.CONDITION)),
+            (washed, wash_waste), source=cleanup_reference)
+    g.discard(wash_waste, "The guide removes the wash fractions before elution.")
+    eluent = g.input("opened_cdna_eluent", "Guide dilute TE elution solution",
+                     MaterialKind.CONDITION, inferred=True, source=cleanup_reference)
+    eluate = g.product("opened_cdna_eluate", "Reference adapter-ligated DNA eluate for PCR",
+                       MaterialKind.MOLECULAR, state=washed.state, inferred=True)
+    bead_residue = g.product("opened_cdna_bead_residue", "Used beads and possible DNA carryover",
+                             MaterialKind.MOLECULAR, inferred=True)
+    g.react("kit_elute_opened_cdna", "INFERRED — transfer the recovered DNA solution for PCR",
+            StepKind.EXTRACTION, ((washed, InputRole.TEMPLATE), (eluent, InputRole.CONDITION)),
+            (eluate, bead_residue), source=cleanup_reference)
+    g.mark_terminal(Terminal(bead_residue.id, Disposition.UNRESOLVED,
+                             "Used beads lie outside the recovered PCR input."))
+    g.declare_reviewed_scope((
+        "opened_cdna_beads", "kit_capture_opened_cdna", "opened_cdna_wash",
+        "kit_wash_opened_cdna", "opened_cdna_eluent", "kit_elute_opened_cdna",
+    ), cleanup_reference)
     polymerase = g.input("pcr_polymerase", "NEBNext Ultra II Q5 Master Mix",
                          MaterialKind.CATALYST, source=vendor)
     forward = g.input("pcr_forward", "NEBNext forward primer; set open", MaterialKind.OLIGO)
@@ -199,10 +236,10 @@ def protocol_graph():
     library = g.product("library", "DART-seq directional indexed library", MaterialKind.LIBRARY,
                         state=FINAL_LIBRARY, inferred=True)
     g.react("kit_pcr", "INFERRED adapter interval — amplify and index the library", StepKind.PCR,
-            ((template, InputRole.TEMPLATE), (polymerase, InputRole.CATALYST),
+            ((eluate, InputRole.TEMPLATE), (polymerase, InputRole.CATALYST),
              (forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL)), (library,),
             source=vendor, geometry=PCRGeometry.unavailable(
-                template.state, reason="The USER-opened cDNA is the template; exact first-copy "
+                eluate.state, reason="The recovered USER-opened cDNA is the template; exact first-copy "
                                        "landings and ordered index primers remain open."))
     g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,acquired_roles=("Read 1",),read_lengths=READ_LENGTHS,
         limitation=SEQUENCING_UNAVAILABLE+" "+SEQUENCING_ENDING))

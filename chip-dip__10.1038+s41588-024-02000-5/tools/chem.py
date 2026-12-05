@@ -32,6 +32,8 @@ PAGE_FILE = 'chip-dip.html'
 AUTHORITY='Published final PerezGoronzy2024 PDF mainMethods3235–3285; publishedSI1 Methods380–587/originalp26; publishedSupplementaryData1(MOESM4) originalZIP/XMLA1–A97. Three originals; AM/preprint excluded.'
 ZYMOSPIN = ('Published Supplementary Information, Library Preparation; Zymo Research DNA Clean & '
             'Concentrator-5 D4014 guide v1.2.1, Product Contents and Protocol.')
+EGEL = ('Published Supplementary Information, Library Preparation; Invitrogen E-Gel EX '
+        'G401002 certificate and E-Gel user guide MAN0017050, pp. 44–45.')
 ANTIBODY_ORDERING='/5phos/TGACTTGNNNNNNNNTATTATGGTAGATCGGAAGAGCGTCGTGTACACAGAGTC/3Bio/'
 WORKBOOK_FIRST='/5phos/TGACTTGNNNNNNNNAACTGTTCCAGATCGGAAGAGCGTCGTGTACACAGAGTC/3Bio/'
 def antibody_scene():
@@ -208,11 +210,28 @@ def protocol_graph():
         'primer contacts, full primer orders and occupied tag sequences remain open.'),
         product='Mixed indexed genomic DNA and antibody-ID amplicons', state=tagged_dna(indexed=True))
     b.clean('library_clean', 'Purify PCR products by 1.2× SPRI', state=b.x.state)
-    b.clean('library_gel', 'Recover gel-purified indexed DNA', state=b.x.state)
-    lib = g.product('joint_library', 'Indexed genomic and antibody-ID DNA classes',
-                    K.LIBRARY, state=b.x.state)
-    g.react('load', 'Load the purified indexed DNA', S.GENERIC,
-            ((b.x, R.TEMPLATE),), (lib,), changes_molecule=False)
+    cassette = g.input('library_gel_cassette', 'Invitrogen E-Gel EX 2% agarose, G401002',
+                        K.SELECTION, source=EGEL)
+    gel_slice = g.product('library_gel_slice', 'Selected DNA-bearing agarose slice',
+                          K.MOLECULAR, state=b.x.state, source=EGEL, inferred=True)
+    gel_excluded = g.product('library_gel_excluded', 'Other gel regions and excluded DNA',
+                             K.WASTE, source=EGEL, inferred=True)
+    g.react('library_gel', 'Separate the indexed libraries from excess primers on the 2% E-Gel',
+            S.SELECTION, ((b.x, R.TEMPLATE), (cassette, R.SELECTION)),
+            (gel_slice, gel_excluded), source=EGEL)
+    g.discard(gel_excluded, 'Gel regions outside the selected library fraction do not proceed.')
+    lib = g.product('joint_library', 'Indexed genomic and antibody-ID DNA recovered from agarose',
+                    K.LIBRARY, state=gel_slice.state)
+    residual = g.product('library_gel_residual', 'Remaining agarose and possible residual DNA',
+                         K.MOLECULAR, source=EGEL, inferred=True)
+    recovery = g.input('library_gel_recovery_conditions',
+                       'Study gel extraction chemistry and conditions unresolved', K.CONDITION, source=EGEL)
+    g.react('load', 'Recover the selected DNA from the gel slice for sequencing', S.EXTRACTION,
+            ((gel_slice, R.TEMPLATE), (recovery, R.CONDITION)), (lib, residual), source=EGEL,
+            reason='The study reports gel purification. Its target size window remains open.')
+    g.mark_terminal(Terminal(residual.id, Disposition.UNRESOLVED,
+                             'The residual matrix lies outside the recovered library.'))
+    g.declare_reviewed_scope(('library_gel_cassette', 'library_gel', 'library_gel_recovery_conditions', 'load'), EGEL)
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 100, 'Read 2': 200},
         limitation='Selected Supplementary Information 300-cycle Illumina run. '
@@ -268,8 +287,8 @@ def protocol_graph():
         'tag_plates', 'tag_ligase', 'tag_blockers', 'split_pool', 'library_aliquot',
         'pk', 'deproteinize', 'reversal_conditions', 'reverse_crosslinks',
         'pcr_mix', 'pcr_i5', 'pcr_i7', 'pcr',
-        'library_clean_condition', 'library_clean', 'library_gel_condition', 'library_gel',
-        'load', 'joint_library',
+        'library_clean_condition', 'library_clean',
+        'joint_library',
     ), AUTHORITY)
     return g
 

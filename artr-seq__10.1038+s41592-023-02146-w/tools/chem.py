@@ -74,7 +74,7 @@ rna_digest preblock_conditions preblock_c1 c1_allocate capture'''.split()
 REVIEWED_LIBRARY = '''cdna_adapter rnl1 ligation_atp ligation_conditions release_conditions
 cdna_precip_condition pcr_master pcr_primer_inventory pcr_conditions gel_conditions
 gel_supplies adapter_ligate release cdna_precip pcr_components pcr_primer_components pcr
-library_gel library_band gel_recovery loading load library'''.split()
+library_band gel_recovery loading load library'''.split()
 def oligo_scene(name):
     s=Scene()
     if name=='rt':s.strand('oligo',[Segment('source_RT_handle',RT_ARM),Segment('random_priming_N10','N'*10,note='Source10ntrandompriming; notassignedUMI/cellbarcode')])
@@ -153,9 +153,27 @@ def protocol_graph():
                               extension.statement + ' E7335S is a published example; the study primer pair is open.',
                               state=extension.rows()))
     b.op('pcr','Source40ul/all10ulcDNA/13PCRcycles',S.PCR,inputs=((pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(enz,R.CATALYST),(pn,R.STRUCTURAL),(pb,R.CONDITION),b.cond('pcr_conditions','Source98C30s;13x98C10s/60C30s/65C45s;65C5min')),geometry=PCRGeometry.unavailable(b.x.state,reason='SourceactualPCRwithtwofunctionalprimerclasses; wholehistoricalprimerorders/landing/occupiedtemplateandampliconunassembled. E7335Sisexample, noconstructororabsenceinherited.'),product='Sourceamplifiedlibraryclasses; originalbiotin-strands/copiedDNA/readlayoutunassembled')
-    b.op('library_gel','Source6percentNovexTBEgel180to400bpselection',inputs=(b.cond('gel_conditions','Actualsource180to400bpbandwindow'),))
-    b.aliquot('library_band','Actual180to400bpbandexcision','Actualselected180to400bplibrarygelpiece','Unselectedgelbands/material; fateunassigned')
-    b.op('gel_recovery','Sourcegelpurifiedsequencinglibrary; internalextractionconditionsunassembled',inputs=(b.stock('gel_supplies','Actualgel-purificationreagents/physicalworkupinventory; identities/amountsunassembled'),),product='Sourcegel-purifiedlibrarypreparation; fullmolecules/recoveryunassembled')
+    gel = g.input('gel_conditions', 'Source 6% Novex TBE gel, 180–400 bp collection window',
+                  K.SELECTION)
+    band = g.product('library_selected_band', 'Excised 180–400 bp DNA band',
+                     K.MOLECULAR, state=b.x.state)
+    other_bands = g.product('library_other_bands', 'Gel regions outside the collection window',
+                            K.WASTE)
+    g.react('library_band', 'Resolve PCR DNA and select the 180–400 bp band', S.SELECTION,
+            ((b.x, R.TEMPLATE), (gel, R.SELECTION)), (band, other_bands),
+            changes_molecule=False)
+    g.discard(other_bands, 'Excluded from the selected production fraction.')
+    recovery = g.input('gel_supplies', 'Source gel recovery; extraction conditions unassigned',
+                       K.CONDITION)
+    recovered = g.product('library_gel_eluate', 'Gel-recovered sequencing DNA',
+                          K.MOLECULAR, state=band.state)
+    spent_gel = g.product('library_spent_gel', 'Gel matrix and excluded recovery fractions',
+                          K.WASTE)
+    g.react('gel_recovery', 'Recover DNA from the selected gel band', S.EXTRACTION,
+            ((band, R.TEMPLATE), (recovery, R.CONDITION)), (recovered, spent_gel),
+            changes_molecule=False)
+    g.discard(spent_gel, 'Outside the recovered sequencing DNA fraction.')
+    b.x = recovered
     b.aliquot('loading','Actualsequencingloadingallocation; amountunassigned')
     lib=g.product('library','SourceARTRsequencinglibraryclass; exactfullconstruct/readlandingunassembled',K.LIBRARY);g.react('load','SourceNextSeq550/2000orNovaSeq6000',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation='SourceplatformsNextSeq550/2000/NovaSeq6000; exactstandardrunlengths/fullPCRprimer/strand/index/readlandingunassembled. Optionalbarcodedlowinput/tissueRead2processingnotautomaticallyassignedtobaselinerun.'))
     g.cover_source_item(SourceCoverage('proximity_scope','modelled','localize_rt'))

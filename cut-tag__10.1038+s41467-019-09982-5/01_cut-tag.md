@@ -63,3 +63,7 @@ universal i5 oligo and study-selected i7 member unresolved.
 ### Bulk recovery and the single-cell route
 
 The [defining Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6488672/) place the EDTA, SDS and Proteinase K treatment before AMPure recovery in the bulk route. The diagram shows that recovery as a separate step. In the single-cell route, the authors use an EDTA/DAPI stop before ICELL8 dispensing. Selected wells receive combinations from 72 i5 and 72 i7 indices, undergo on-chip PCR, and are collected and purified in a pool before a 25 × 8 × 8 × 25 run. Reference 33 is the Buenrostro workbook listed above. Its index orders identify available families, and the study-specific well assignments remain unassigned in this model.
+
+### Cell capture and antibody handoff
+
+The bench-top Methods put washed cells onto activated ConA beads before the primary incubation in digitonin and EDTA. The diagram now carries the retained cells through the primary and secondary incubations and shows the separate removed liquid fractions before pA–Tn5 recruitment. Prepared ConA beads remain an input. Their upstream activation is delegated to the cited CUT&RUN procedure. These steps depict the bench-top route. The published 96-well route uses a different capture order. [Published CUT&Tag Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6488672/)

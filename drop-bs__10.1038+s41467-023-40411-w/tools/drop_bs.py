@@ -195,12 +195,52 @@ def protocol_graph():
  graph.react("bisulfite_conversion","Bisulfite-convert the barcoded DNA in droplets",
              StepKind.CHEMICAL_CONVERSION,
              ((recovered,InputRole.TEMPLATE),(bisulfite,InputRole.CONDITION)),(converted,))
- desulph=graph.input("desulphonation","MethylEdge desulphonation/column cleanup, 1.1× SPRIselect",MaterialKind.SELECTION)
- clean_converted=graph.product("clean_converted_dna","desulphonated converted single-stranded DNA",MaterialKind.MOLECULAR)
- bs_waste=graph.product("bisulfite_waste","bisulfite reagent and column/SPRI flow-through",MaterialKind.WASTE)
- graph.react("desulphonate","Desulphonate and clean up converted DNA",StepKind.CLEANUP,
-             ((converted,InputRole.TEMPLATE),(desulph,InputRole.SELECTION)),(clean_converted,bs_waste))
- graph.discard(bs_waste,"removed in the kit column and SPRIselect cleanup")
+ conversion_source = "Published Drop-BS Methods, Droplet-based bisulfite conversion"
+ methyledge_source = "Promega MethylEdge N1301 protocol card FB0141, column cleanup; exact study revision open"
+ breaker = graph.input("bisulfite_emulsion_break", "Study droplet break and aqueous transfer",
+                       MaterialKind.CONDITION)
+ aqueous = graph.product("bisulfite_aqueous", "Aqueous bisulfite-treated DNA after breaking the droplets",
+                         MaterialKind.MOLECULAR)
+ oil = graph.product("bisulfite_oil", "Separated emulsion fraction", MaterialKind.WASTE)
+ graph.react("break_bisulfite_droplets", "Break the conversion droplets and transfer the aqueous phase",
+             StepKind.EXTRACTION, ((converted, InputRole.TEMPLATE), (breaker, InputRole.CONDITION)),
+             (aqueous, oil), changes_molecule=False, source=conversion_source)
+ graph.discard(oil, "Outside the transferred aqueous fraction.")
+ spin = graph.input("bisulfite_column", "MethylEdge spin column and ME Binding/Wash Buffers",
+                    MaterialKind.SELECTION)
+ bound = graph.product("bisulfite_bound", "Washed bisulfite-treated DNA on the spin column",
+                       MaterialKind.MOLECULAR)
+ flow = graph.product("bisulfite_flowthrough", "Column flowthrough and initial wash", MaterialKind.WASTE)
+ graph.react("bind_converted_dna", "Bind and wash converted DNA on the MethylEdge column",
+             StepKind.CLEANUP, ((aqueous, InputRole.TEMPLATE), (spin, InputRole.SELECTION)),
+             (bound, flow), changes_molecule=False, source=methyledge_source)
+ graph.discard(flow, "Outside the retained column fraction.")
+ desulph = graph.input("desulphonation", "ME Desulphonation Buffer", MaterialKind.CONDITION)
+ desulphonated = graph.product("desulphonated_dna", "Desulphonated DNA retained on the column",
+                               MaterialKind.MOLECULAR)
+ graph.react("desulphonate", "Desulphonate the column-bound DNA", StepKind.CHEMICAL_CONVERSION,
+             ((bound, InputRole.TEMPLATE), (desulph, InputRole.CONDITION)), (desulphonated,),
+             source=methyledge_source)
+ wash = graph.input("column_wash_elute", "MethylEdge wash and elution buffers", MaterialKind.CONDITION)
+ column_eluate = graph.product("bisulfite_column_eluate", "Eluted desulphonated DNA",
+                               MaterialKind.MOLECULAR)
+ bs_waste = graph.product("bisulfite_waste", "Removed column wash fractions", MaterialKind.WASTE)
+ graph.react("elute_converted_dna", "Wash the column and recover the desulphonated DNA eluate",
+             StepKind.CLEANUP, ((desulphonated, InputRole.TEMPLATE), (wash, InputRole.CONDITION)),
+             (column_eluate, bs_waste), changes_molecule=False, source=methyledge_source)
+ graph.discard(bs_waste, "Outside the desulphonated DNA eluate.")
+ bs_beads = graph.input("bisulfite_spri_beads", "1.1× SPRIselect", MaterialKind.SELECTION)
+ clean_converted = graph.product("clean_converted_dna", "Recovered DNA in 11 µl low-EDTA TE",
+                                 MaterialKind.MOLECULAR)
+ bs_bead_waste = graph.product("bisulfite_spri_waste", "Excluded SPRIselect fractions", MaterialKind.WASTE)
+ graph.react("recover_bisulfite_spri", "Recover converted DNA by 1.1× SPRIselect and elute",
+             StepKind.CLEANUP, ((column_eluate, InputRole.TEMPLATE), (bs_beads, InputRole.SELECTION)),
+             (clean_converted, bs_bead_waste), changes_molecule=False, source=conversion_source)
+ graph.discard(bs_bead_waste, "Outside the eluate that feeds random priming.")
+ graph.declare_reviewed_scope(("bisulfite_column", "bind_converted_dna", "desulphonation",
+                               "desulphonate", "column_wash_elute", "elute_converted_dna"), methyledge_source)
+ graph.declare_reviewed_scope(("bisulfite_emulsion_break", "break_bisulfite_droplets",
+                               "bisulfite_spri_beads", "recover_bisulfite_spri"), conversion_source)
  rp=graph.input("random_primer","S5–ME–N9 random primer",MaterialKind.OLIGO,state=random_primer())
  klenow=graph.input("klenow","Klenow exo− (Enzymatics), slow ramp 4→37 °C, 37 °C 60 min",MaterialKind.CATALYST)
  original_template=graph.product("original_converted_template","original converted DNA templates after random extension",MaterialKind.MOLECULAR)
@@ -295,7 +335,7 @@ def protocol_graph():
      "anneal_complement","fusion_condition","droplet_fusion","paired_droplet","fusion_loss",
      "repair_enzymes","end_repair","repaired_fragments","uv_release","ligase","barcode_ligation","barcoded_dna",
      "recovery","recover_barcoded","bisulfite",
-     "bisulfite_conversion","converted_dna","desulphonation","desulphonate","clean_converted_dna","bisulfite_waste",
+     "bisulfite_conversion","converted_dna","clean_converted_dna","bisulfite_waste",
      "random_primer","klenow","random_extension","original_converted_template","extended_dna","rp_cleanup","recover_random_extension","random_copy_heat","denature_random_copy","second_rp_cleanup","denature_cleanup","single_stranded_copy",
      "random_priming_waste","p5_transposon_primer","p7_transposon_bs_primer","kapa_uracil","allocate_p7","pre_pcr_first_copy","pre_pcr","pre_pcr_product",
      "i5_primer","i7_primer","kapa_uracil_index","library_pcr","indexed_library","final_spri","final_cleanup",

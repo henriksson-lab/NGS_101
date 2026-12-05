@@ -137,5 +137,10 @@
     "selftest_checks": 3,
     "result": "pass",
     "scope": "Local behavior/source-transcription checks only. Default-graph shared chemistry claims remain unresolved; not complete reaction/source validation."
+  },
+  "end_prep_adapter_handoff_review": {
+    "locations": "Sousa-Luís et al. published PMC8122139, Key Resources Table E7760S and POINT sequencing library preparation (text-twin lines 405 and 493); historical original NEB manuale7760_e7765.pdf v1.0 April 2017, §§4.5–4.6, printed pp.43–44. Both bundles scraped.",
+    "finding": "End Prep Reaction Buffer is represented as a contribution from the kit. The separately supplied adapter enters ligation after its own dilution; USER goes directly into the resulting ligation mixture.",
+    "limits": "Guide scope is conditional. The paper does not establish exact adapter set, dilution, index or native pairing."
   }
 }

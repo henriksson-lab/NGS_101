@@ -115,3 +115,7 @@ junction remain open.
 [NEBNext Multiplex Oligos manual](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7335.pdf)
 
 The original chromatin digest contains Turbo DNase, RiboLock and the stated digestion buffer. The centrifuged soluble fraction continues to NET-2E dilution, while the insoluble residue leaves the preparation. Figure S1 compares RNA sizing of digested chromatin, IgG and Pol II immunoprecipitates. The selected routine POINT-seq aliquot is 50 ng as reported in the source comparison with POINT-nano. [Published STAR Methods, Results and Supplementary Figure S1](https://pmc.ncbi.nlm.nih.gov/articles/PMC8122139/).
+
+### End preparation and adapter handoff
+
+The historical E7760S guide, April 2017 v1.0 §§4.5–4.6, supplies both the End Prep Reaction Buffer and enzyme mix for the recovered cDNA duplex. The adapter comes from a separate oligo kit and is diluted before addition to the end-prepared DNA. USER is added directly to the ligation mixture before cleanup. The study names E7760S and its RNA fragmentation conditions. Its adapter set, applied dilution and index assignment remain unresolved.

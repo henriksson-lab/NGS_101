@@ -115,3 +115,9 @@ other RNA and unbound reagents in the preparation. The study's
 exact kit edition, adaptor orders, occupancies and later products
 remain open. No reads were sampled.
 [Contemporaneous NEB kit-family protocol](https://labettor.com/uploads/products/protocols/1023.pdf)
+
+The NEB E7300 May 2018 oligo table prints complementary 3′ adapter and
+SR RT-primer orders. The schematic uses that pair as a family reference
+and carries the annealed primer through 5′ adapter ligation. The study's
+exact kit edition and occupied adapter and PCR sites remain open.
+[NEB E7300 v5.0 manual, oligo table](https://s3.amazonaws.com/pr-journal/77pfw26.pdf#page=20)

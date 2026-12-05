@@ -142,21 +142,42 @@ def protocol_graph():
                 geometry=ligation_geometry(five_prime=True), source=KIT_AUTHORITY)
         rt = g.input(prefix + "kit_rt_enzyme", "NEBNext kit reverse transcriptase, exact formulation open",
                      MaterialKind.CATALYST)
-        copied = g.product(prefix + "kit_cdna", "Primed first-strand cDNA", MaterialKind.MOLECULAR,
-                           state=molecule("First-strand cDNA", (
-                               RT_PRIMER, role("RNA-derived cDNA"), role("Copy of 5′ RNA adapter"))))
+        cdna_parts = (RT_PRIMER, role("RNA-derived cDNA"), role("Copy of 5′ RNA adapter"))
+        hybrid = Scene()
+        hybrid.strand("adapted RNA", (ADAPTER_5, RNA, ADAPTER_3), mod3="NH2",
+                      label="INFERRED — adapter-ligated RNA template")
+        hybrid.anneal("first cDNA strand", cdna_parts, to="adapted RNA",
+                      pair=(RT_PRIMER.name, ADAPTER_3.name),
+                      unpaired=tuple(part.name for part in cdna_parts if part.is_role_token()),
+                      label="INFERRED — copied strand from the SR RT primer")
+        copied = g.product(prefix + "kit_cdna", "Reference first-strand cDNA with RNA template",
+                           MaterialKind.MOLECULAR, state=hybrid, inferred=True)
         g.react(prefix + "kit_rt", "INFERRED — extend the retained adapter-bound RT primer",
                 StepKind.REVERSE_TRANSCRIPTION, ((ligated5, InputRole.TEMPLATE),
                                                 (ligated5, InputRole.SELF_PRIMER), (rt, InputRole.CATALYST)),
                 (copied,), source=KIT_AUTHORITY)
+        rt_handoff = "NEB E7300S/L January 2013 manual v1.2, steps 14–15, pp. 5–6"
+        heat = g.input(prefix + "kit_rt_heat", "Reference 70 °C heat-inactivation step",
+                       MaterialKind.CONDITION, source=rt_handoff, inferred=True)
+        heated = g.product(prefix + "kit_rt_inactivated", "cDNA and RNA in the same heated RT mixture",
+                           MaterialKind.MOLECULAR,
+                           state=molecule("PCR input cDNA class in the retained RT mixture", cdna_parts),
+                           inferred=True)
+        g.react(prefix + "kit_inactivate_rt", "INFERRED — heat-inactivate RT before adding PCR reagents",
+                StepKind.THERMAL_TREATMENT, ((copied, InputRole.TEMPLATE), (heat, InputRole.CONDITION)),
+                (heated,), source=rt_handoff,
+                reason="The guide brings the RT mixture directly into PCR. RNA and other reaction "
+                       "constituents remain present, and post-heating hybrid occupancy is open.")
+        g.declare_reviewed_scope((prefix + "kit_rt_heat", prefix + "kit_inactivate_rt",
+                                  prefix + "kit_rt_inactivated"), rt_handoff)
         fwd = g.input(prefix + "kit_forward", "NEBNext SR PCR forward primer, 2015 stock unassigned", MaterialKind.OLIGO)
         idx = g.input(prefix + "kit_index", "NEBNext index PCR primer, selected member unassigned", MaterialKind.OLIGO)
         pol = g.input(prefix + "kit_polymerase", "NEBNext kit library PCR polymerase", MaterialKind.CATALYST)
         dna = g.product(prefix + "kit_library", "Adapter-derived indexed DNA library", MaterialKind.LIBRARY)
         g.react(prefix + "kit_prepare", "Amplify and index the adapter-derived cDNA library", StepKind.PCR,
-                ((copied, InputRole.TEMPLATE), (fwd, InputRole.STRUCTURAL), (idx, InputRole.STRUCTURAL),
+                ((heated, InputRole.TEMPLATE), (fwd, InputRole.STRUCTURAL), (idx, InputRole.STRUCTURAL),
                  (pol, InputRole.CATALYST)), (dna,), geometry=PCRGeometry.unavailable(
-                    copied.state, reason="Historical ordered PCR primers and their first-copy sites remain open."),
+                    heated.state, reason="Historical ordered PCR primers and their first-copy sites remain open."),
                 source=KIT_AUTHORITY)
         template = dna
         gel_source = SOURCE + "; Life Technologies E-Gel SizeSelect, MAN0006812 (2012), Run Conditions"

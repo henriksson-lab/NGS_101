@@ -116,3 +116,13 @@ adapter-adjacent reannealing as a possible source of incomplete
 conversion. The cited Berman method supports methylated adapter
 cytosines, but the inspected Methods do not identify their order or
 exact NOMe-seq ligation geometry.
+
+### Post-desulphonation recovery for PCR
+
+Kelly et al. “Library construction and sequencing” names Zymo EZ DNA
+Methylation before PCR. The archived D5001/D5002 manual v1.2.2, p. 5,
+steps 11–12 separates two M-Wash rinses from recovery in M-Elution
+Buffer. The reference graph now preserves desulphonated DNA on the
+column through both washes and feeds the separate eluate to PCR.
+The exact study kit format, edition, recovery and primer sites remain open.
+[Zymo EZ DNA Methylation manual v1.2.2, p. 5](https://msimg.bioon.com/bionline/ewebeditor/uploadfile/200904/20090414114356327.pdf#page=6)
