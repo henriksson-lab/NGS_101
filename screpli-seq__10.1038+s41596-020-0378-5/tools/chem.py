@@ -226,8 +226,13 @@ def protocol_graph():
         amplified=prod("pcr_product","TPC-initiated library daughters and possible carried originals","pcr")
         react("library_pcr","Amplify separate bulk-library aliquot with TPC1/TPC2",K.PCR,((bulk,I.TEMPLATE),(pf,I.STRUCTURAL),(pr,I.STRUCTURAL),(mix,I.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(bulk.state,reason="Actual7µl native ligated aliquot; Catalogue-derived regional footprints do not establish complete native first-cycle product ends."))
         x=cleanup("post_pcr_cleanup",amplified,"0.9×AMPure XP;repeat if adaptor dimers remain;Steps72–78","pcr")
-        library=prod("library","individual index-adaptor-bearing library for pooled sequencing","pcr",kind=M.LIBRARY)
-        react("library_recovery","Carry recovered library to sequencing;analytical QC volumes unassigned",K.GENERIC,((x,I.TEMPLATE),),(library,),changes_molecule=False)
+        library=prod("library","individual indexed library retained for pooled sequencing","pcr",kind=M.LIBRARY)
+        qc=prod("final_library_qc","Material for library size and concentration checks",kind=M.QC)
+        react("library_recovery","Allocate material for size and concentration checks",
+              K.SPLIT,((x,I.TEMPLATE),),(qc,library),changes_molecule=False)
+        g.mark_terminal(Terminal(qc.id,Disposition.QC,
+                                "Step 78 lists MultiNA or TapeStation for sizing and Qubit, PicoGreen, "
+                                "TapeStation or real-time PCR for concentration. Sample volumes are unspecified."))
         reviewed.append(library.id)
         g.sequence(library,SequencingPlan(acquired_roles=("Read 1","Index 1 (i7)"),read_lengths={"Read 1":80},limitation="Published HiSeq1500 80bp single-read example;Step79 recommends>80bp. This graph selects source NEXTflex–48 single-index variant; native primer sites, index width/member and index cycle count remain unassigned. Separate cell libraries are pooled(~40cells/lane); full pool membership/volumes are unexpanded. Read trimming and G1 normalization are computational, not molecular disposal."))
     branch("s_phase",s,"S-phase cell")

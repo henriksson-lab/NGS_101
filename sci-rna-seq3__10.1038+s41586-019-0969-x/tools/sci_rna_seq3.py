@@ -238,6 +238,37 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.LIGATION,
                 ((ligation_well,InputRole.TEMPLATE),(hairpin,InputRole.STRUCTURAL),
                  (ligase,InputRole.CATALYST)),(ligated,),geometry=ligation_geometry)
+    recovery_source = "Cao et al. 2019, Methods, nuclei redistribution before second-strand synthesis"
+    peers = graph.input("other_hairpin_wells", "Nuclei from the other hairpin ligation wells",
+                        MaterialKind.MOLECULAR)
+    ligation_pool = graph.product("ligation_pool", "Pool of hairpin-indexed nuclei",
+                                  MaterialKind.MOLECULAR, state=ligated.state)
+    graph.react("pool_ligation_wells", "Pool nuclei from the hairpin ligation wells",
+                StepKind.POOL, ((ligated, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)),
+                (ligation_pool,), changes_molecule=False)
+    recovery = graph.input("ligation_recovery", "Nuclei dilution and wash buffers and Flowmi strainers",
+                           MaterialKind.SELECTION)
+    filtered = graph.product("filtered_ligation_pool", "Washed and filtered hairpin-indexed nuclei",
+                             MaterialKind.MOLECULAR, state=ligated.state)
+    removed = graph.product("ligation_recovery_removed", "Removed liquids and strainer-retained material",
+                            MaterialKind.WASTE)
+    graph.react("recover_ligation_pool", "Pellet, wash and filter the pooled nuclei",
+                StepKind.CLEANUP,
+                ((ligation_pool, InputRole.TEMPLATE), (recovery, InputRole.SELECTION)),
+                (filtered, removed), changes_molecule=False)
+    graph.discard(removed, "Excluded from the recovered and filtered nuclei.")
+    second_strand_well = graph.product("second_strand_well", "Nuclei in one second-strand well",
+                                       MaterialKind.MOLECULAR, state=ligated.state)
+    other_wells = graph.product("other_second_strand_wells", "Nuclei in other second-strand wells",
+                                MaterialKind.MOLECULAR)
+    graph.react("redistribute_for_second_strand", "Allocate the recovered nuclei to second-strand wells",
+                StepKind.SPLIT, ((filtered, InputRole.TEMPLATE),),
+                (second_strand_well, other_wells), changes_molecule=False)
+    graph.mark_terminal(Terminal(other_wells.id, Disposition.UNRESOLVED,
+                                 "The graph follows one representative second-strand well."))
+    graph.declare_reviewed_scope(
+        (peers.id, "pool_ligation_wells", recovery.id, "recover_ligation_pool",
+         "redistribute_for_second_strand"), recovery_source)
     # The Methods name only the NEB mRNA Second Strand Synthesis buffer and enzyme;
     # no separate second-strand primer is printed, so none is declared.
     second_pol=graph.input("second_strand_enzyme",
@@ -246,7 +277,7 @@ def protocol_graph() -> ProtocolGraph:
     duplex=graph.product("double_stranded_cdna","double-stranded hairpin-ligated cDNA",
                          MaterialKind.MOLECULAR,state=ligated_product())
     graph.react("second_strand","Synthesize the second cDNA strand",StepKind.EXTENSION,
-                ((ligated,InputRole.TEMPLATE),(second_pol,InputRole.CATALYST)),(duplex,))
+                ((second_strand_well,InputRole.TEMPLATE),(second_pol,InputRole.CATALYST)),(duplex,))
     transposome=graph.input("n7_transposome","N7 adapter of i7-only TDE1 (Illumina)",
                             MaterialKind.ADAPTER)
     tn5=graph.input("tn5","Tn5 of i7-only TDE1 (62.5 nM) in Nextera TD buffer; 55 C, 5 min",

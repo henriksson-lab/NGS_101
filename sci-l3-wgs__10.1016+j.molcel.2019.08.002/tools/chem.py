@@ -107,14 +107,38 @@ def protocol_graph():
     clean('post_xsds','Two1mllysisbufferwashes/resuspend20000nucleiul')
     op('bc1','1.5ulnuclei/6.5ulwater/0.7ul50mMMgCl2/1.2ultransposome55C20min',S.TAGMENTATION,'LucigenTn50.2uMstock; source24first-roundwells','Sourcebc1-tagmentedDNAwithinnucleiclasses plusunprocessedsubstrates',('SourceTn5short5P-MErc','SourceTn5long5P-GTCTTG-bc1-ME'))
     op('stop1','Source5ulstop40mMEDTA/1mMspermidine',S.QUENCHING,'EDTA/spermidine','Stoppedbc1nucleipreparation')
-    op('pool1','Sourcephysicallypoolwellsintrough',S.GENERIC,'Wholewellclasspool; exactindividualinputsaggregated','Sourcefirst-roundphysicalnucleipool')
+    def pool_round(key, label):
+        peers = g.input(key + '_other_wells', 'Other stopped wells in this indexing round', K.MOLECULAR)
+        pooled = g.product(key + '_out', 'Combined nuclei from the stopped wells',
+                           K.MOLECULAR, state=x.state)
+        g.react(key, label, S.POOL, ((x, R.TEMPLATE), (peers, R.TEMPLATE)), (pooled,),
+                changes_molecule=False)
+        return pooled
+
+    x = pool_round('pool1', 'Pool the stopped first-round wells in a trough')
     clean('pool1_wash','Add1mllysisbuffer/pellet/resuspend312uldNTP/MgTrisbuffer/water/lysisbuffer')
     op('redistribute','Source4.7ulnucleimixpernewwell',S.MAGIC,'Source64second-roundwells;actualpartitionoccupanciesunassembled','Sourceredistributednucleiclasses')
     bc2_geometry, bc2_joined = bc2_ligation_views()
     op('bc2_ligate','0.8ul1.5uMhairpin/1.18ulligasemix20C30min',S.LIGATION,'Source0.6ul10xligasebuffer/0.48ulPEG4000/0.1ulT4ligase','Sourcebc2-hairpinligatedDNAclasses;one-sided/two-sided/unligatedclassesremain',('Sourcebc2hairpin T7loop inventory',),
        geometry=bc2_geometry, state=bc2_joined)
     op('stop2','Add4ulstopsolution',S.QUENCHING,'SourceEDTA/spermidine','Stoppedligationpreparation',state=x.state)
-    op('pool2_sort','Sourcepool~630ul/DAPI5ugml;sort100–300nucleiperwellinto3ullysisbuffer',S.MAGIC,'SourceFACS;wholeunselectedsortingfractionnotreconstructed','Sourcechosen100–300nucleiperwellplusunassignedsortedwellclasses;notasingle-nucleuswell',state=x.state)
+    x = pool_round('pool2', 'Pool the stopped second-round wells in a new trough')
+    stain = g.input('dapi', 'DAPI for nuclear sorting', K.CONDITION)
+    stained = g.product('stained_nuclear_pool', 'Pooled nuclei stained for sorting',
+                        K.MOLECULAR, state=x.state)
+    g.react('stain_for_sort', 'Stain the pooled nuclei with DAPI', S.GENERIC,
+            ((x, R.TEMPLATE), (stain, R.CONDITION)), (stained,), changes_molecule=False)
+    sorter = g.input('nuclei_sort', 'FACS allocation into wells containing lysis buffer', K.SELECTION)
+    sorted_wells = g.product('sorted_well_collection', 'Sorted wells with 100–300 nuclei per well',
+                             K.MOLECULAR, state=stained.state)
+    unallocated = g.product('unallocated_nuclear_pool', 'Nuclei outside the collected wells',
+                             K.MOLECULAR)
+    g.react('pool2_sort', 'Sort nuclei into final-round wells', S.SELECTION,
+            ((stained, R.TEMPLATE), (sorter, R.SELECTION)), (sorted_wells, unallocated),
+            changes_molecule=False)
+    g.mark_terminal(Terminal(unallocated.id, Disposition.UNRESOLVED,
+                             'The source does not assign a downstream fate to uncollected nuclei.'))
+    x = sorted_wells
     aliquot('chosen_sorted_well','Sourcechosenwell100–300nuclei;otherwells/uncollectednucleiremainunassigned')
     op('lysis','Source75C45min/4C;Qiagenprotease2mgml55C8h/75C30min',S.DEPROTEINIZATION,'SourceQiagenprotease','SourceDNAlysateandprotein/RNAremnants; optional-80Cstorage',state=x.state)
     op('gap','SourceBstWarmStart2.0/68C5min',S.EXTENSION,'2ulwater/0.7ul10xtagmentbuffer/0.35ul10mMdNTP/0.35ulBst','Sourcegap-extendedpromoterduplexclasses;one/two/noT7ligationclassesremainunassembled')

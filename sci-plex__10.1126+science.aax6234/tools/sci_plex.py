@@ -146,14 +146,23 @@ def protocol_graph():
                 (redistributed,outside_wells),source="Cao et al. 2017, overview and Fig. 1A.")
     graph.mark_terminal(Terminal(outside_wells.id,Disposition.UNRESOLVED,
         "The sci-Plex pilot sources do not assign the other material's fate."))
-    library=graph.product("library","Shared pilot sequencing library containing transcript and hash classes",
-                          MaterialKind.LIBRARY,state=FINAL_LIBRARY)
-    graph.react("sci_rna_indexing","Complete the second index and pool the pilot library",
-                StepKind.MAGIC,((redistributed,InputRole.TEMPLATE),),(library,),
+    indexed_well = graph.product("indexed_pilot_well", "Representative second-indexed pilot well",
+                                 MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
+    graph.react("sci_rna_indexing","Prepare and second-index a pilot well",
+                StepKind.MAGIC,((redistributed,InputRole.TEMPLATE),),(indexed_well,),
                 reason="The published pilot uses the named two-level sci-RNA-seq workflow. Exact study "
                        "second-index primer assignments, detailed molecular geometry and physical recoveries "
                        "remain gated by the defining supplement.",
                 source="PMC7289078 Results line 85 and Fig. 1B; GEO GSM4150376")
+    pooling_source = "sci-Plex pilot Results and Fig. 1B; cited Cao et al. 2017, Fig. 1A"
+    other_wells = graph.input("other_indexed_pilot_wells", "Second-indexed products from other pilot wells",
+                             MaterialKind.MOLECULAR, source=pooling_source)
+    library=graph.product("library","Shared pilot sequencing library containing transcript and hash classes",
+                          MaterialKind.LIBRARY,state=FINAL_LIBRARY)
+    graph.react("pool_indexed_pilot", "Pool the indexed pilot-well libraries", StepKind.POOL,
+                ((indexed_well, InputRole.TEMPLATE), (other_wells, InputRole.TEMPLATE)),
+                (library,), source=pooling_source, changes_molecule=False)
+    graph.declare_reviewed_scope((other_wells.id, "pool_indexed_pilot"), pooling_source)
     graph.sequence(library,SequencingPlan(
         library=FINAL_LIBRARY,primers=SEQ_PRIMERS,acquired_roles=("Read 2",),
         read_uses={"Read 2":"extract_then_include"},

@@ -68,9 +68,9 @@ def protocol_graph() -> ProtocolGraph:
         "tagmented_fragments", "heterologous T5/T7 tagmentation products",
         MaterialKind.MOLECULAR, state=two_tagmented())
     t5_t5 = graph.product("t5_t5", "T5/T5 tagmentation product",
-                          MaterialKind.WASTE, state=S.tagmented_pair("T5", "T5"))
+                          MaterialKind.MOLECULAR, state=S.tagmented_pair("T5", "T5"))
     t7_t7 = graph.product("t7_t7", "T7/T7 tagmentation product",
-                          MaterialKind.WASTE, state=S.tagmented_pair("T7", "T7"))
+                          MaterialKind.MOLECULAR, state=S.tagmented_pair("T7", "T7"))
     graph.react("tagment", "Tagment nuclei in the first indexing plate",
                 StepKind.TAGMENTATION,
                 ((nuclei, InputRole.TEMPLATE),
@@ -84,15 +84,14 @@ def protocol_graph() -> ProtocolGraph:
                      EndProductGroup("t7_t7", (("T7", "T7"),))),
                     "index_pcr"),
                 relations=(MolecularRelation.END_COMBINATIONS,))
-    graph.discard(t5_t5, "lacks the T7 PCR entry site")
-    graph.discard(t7_t7, "lacks the T5 PCR entry site")
     stop = graph.input("stop_buffer", "20 µl 40 mM EDTA + 1 mM spermidine, 37 °C 15 min",
                        MaterialKind.CONDITION)
     stopped = graph.product("stopped_fragments", "EDTA-stopped tagmented nuclei",
                             MaterialKind.MOLECULAR, state=two_tagmented())
     graph.react("stop_tagmentation", "Stop tagmentation with EDTA/spermidine",
                 StepKind.QUENCHING,
-                ((tagmented, InputRole.TEMPLATE), (stop, InputRole.CONDITION)),
+                ((tagmented, InputRole.TEMPLATE), (t5_t5, InputRole.TEMPLATE),
+                 (t7_t7, InputRole.TEMPLATE), (stop, InputRole.CONDITION)),
                 (stopped,), changes_molecule=False)
     pooled, pool_reviewed = pool_indexed_nuclei(
         graph, stopped, prefix="round1", state=two_tagmented(),
@@ -215,8 +214,8 @@ def protocol_graph() -> ProtocolGraph:
     graph.annotate(Highlight(
         "tagment", "Which Tn5 products enter the library",
         "The T5/T7 end pair supplies both second-round PCR primer sites. "
-        "T5/T5 and T7/T7 products are separate discarded graph outputs drawn below; "
-        "the declared end-combination check tests those primer-site assignments."))
+        "T5/T5 and T7/T7 products remain in the stopped mixture before pooling. "
+        "The end-combination check establishes primer-site assignments only."))
     graph.annotate(DetailView(
         "tagmented_fragments", "Retained first-round fragment",
         "The T5/T7 product carries first-round indexing at both ends before gap fill."))
@@ -269,12 +268,9 @@ def selftest() -> None:
           [(s.name, s.inferred) for s in FINAL_LIBRARY
            if s.name in ("PCR i5", "PCR i7'")],
           [("PCR i5", False), ("PCR i7'", False)])
-    page = render_page()
-    check("both discarded Tn5 branches have molecular panels on the public page",
-          [f'<section data-graph-target="{target}" data-graph-disposition="discard">'
-           in page and
-           '<svg' in page.split(f'<section data-graph-target="{target}"', 1)[1].split(
-               '</section>', 1)[0]
-           for target in ("t5_t5", "t7_t7")],
-          [True, True])
+    graph = protocol_graph()
+    check("same-end products enter the same transposition stop as T5/T7",
+          tuple(port.material for port in graph.steps["stop_tagmentation"].inputs
+                if port.role == InputRole.TEMPLATE),
+          ("tagmented_fragments", "t5_t5", "t7_t7"))
     check.report()

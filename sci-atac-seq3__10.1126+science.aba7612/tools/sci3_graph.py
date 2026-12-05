@@ -142,16 +142,38 @@ def protocol_graph() -> ProtocolGraph:
         seg("s5", nx.S5, "s5"), seg("ME", nx.ME, "me"),
         seg("genomic insert", "X" * 30, placeholder=True),
         seg("ME'", nx.ME_RC, "me"), seg("s7'", nx.S7_RC, "s7")])
-    tagged = graph.product("tagmented_fragments", "plain tagmented chromatin",
+    tagged = graph.product("tagmented_fragments", "Tagmented nuclei with representative s5/s7 and other end classes",
                            MaterialKind.MOLECULAR, state=tagged_state)
-    tagment_waste = graph.product("tagment_waste", "non-library tagmentation products",
-                                  MaterialKind.WASTE)
-    graph.react("tagment", "Tagment nuclei with plain Nextera Tn5 (55 °C 30 min; EDTA/spermidine stop)",
+    graph.react("tagment", "Tagment nuclei with plain Nextera Tn5",
                 StepKind.TAGMENTATION,
                 ((nuclei, InputRole.TEMPLATE),
                  (transposome, InputRole.STRUCTURAL),
-                 (tn5, InputRole.CATALYST)), (tagged, tagment_waste))
-    graph.discard(tagment_waste, "does not retain the heterologous s5/s7 topology")
+                 (tn5, InputRole.CATALYST)), (tagged,))
+    stop = graph.input("tagment_stop", "EDTA and spermidine stop mixture", MaterialKind.CONDITION)
+    stopped = graph.product("stopped_tagmentation", "Stopped tagmentation mixture in the traced well",
+                            MaterialKind.MOLECULAR, state=tagged.state)
+    graph.react("stop_tagmentation", "Stop tagmentation in each well", StepKind.QUENCHING,
+                ((tagged, InputRole.TEMPLATE), (stop, InputRole.CONDITION)),
+                (stopped,), changes_molecule=False)
+    peers = graph.input("other_tagmented_sample_wells", "Other stopped wells from the same tissue sample",
+                        MaterialKind.MOLECULAR)
+    pooled = graph.product("pooled_tagmented_nuclei", "Tagmented nuclei pooled by tissue sample",
+                           MaterialKind.MOLECULAR, state=tagged.state)
+    graph.react("pool_tagmented_nuclei", "Pool the stopped wells within their original sample",
+                StepKind.POOL, ((stopped, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)),
+                (pooled,), changes_molecule=False)
+    wash = graph.input("post_tagmentation_wash", "ATAC-RSB with Tween-20", MaterialKind.CONDITION)
+    recovered = graph.product("washed_tagmented_nuclei", "Washed nuclei resuspended for phosphorylation",
+                              MaterialKind.MOLECULAR, state=tagged.state)
+    removed = graph.product("post_tagmentation_waste", "Removed pelleting and wash supernatants",
+                            MaterialKind.WASTE)
+    graph.react("wash_tagmented_nuclei", "Pellet, wash and resuspend the tagmented nuclei",
+                StepKind.CLEANUP, ((pooled, InputRole.TEMPLATE), (wash, InputRole.CONDITION)),
+                (recovered, removed), changes_molecule=False)
+    graph.discard(removed, "Excluded during nuclear recovery; fragment-class recovery is unassigned.")
+    graph.declare_reviewed_scope((stop.id, "stop_tagmentation", peers.id, "pool_tagmented_nuclei",
+                                  wash.id, "wash_tagmented_nuclei"),
+                                 "Defining Methods, three-level combinatorial indexing")
     pnk = graph.input("pnk", "T4 polynucleotide kinase (NEB M0201) with 1 mM rATP",
                       MaterialKind.CATALYST)
     phosphorylated = graph.product("phosphorylated_fragments",
@@ -159,7 +181,7 @@ def protocol_graph() -> ProtocolGraph:
                                    MaterialKind.MOLECULAR, state=tagged_state)
     graph.react("phosphorylate", "Phosphorylate transferred 5′ ends (pooled nuclei, 37 °C 30 min)",
                 StepKind.PHOSPHORYLATION,
-                ((tagged, InputRole.TEMPLATE), (pnk, InputRole.CATALYST)),
+                ((recovered, InputRole.TEMPLATE), (pnk, InputRole.CATALYST)),
                 (phosphorylated,))
     ligase = graph.input("dna_ligase", "T7 DNA ligase (NEB M0318) in 1X T7 ligase buffer",
                          MaterialKind.CATALYST)
@@ -169,6 +191,31 @@ def protocol_graph() -> ProtocolGraph:
     n7_splint = graph.input("n7_splint", "3LV2_N7_Splint (3′-ddC), in ligation master mix",
                             MaterialKind.OLIGO,
                             state=Construct(splint_segments("N7")))
+    def stop_ligation_and_recover(prefix, ligated, buffer_label, peer_label):
+        evidence = "Defining Methods, three-level combinatorial indexing, ligation rounds"
+        stop_buffer = graph.input(prefix + "_stop_buffer", "Ligation stop mixture",
+                                  MaterialKind.CONDITION, source=evidence)
+        stopped = graph.product(prefix + "_stopped_well", "Nuclei after the per-well ligation stop",
+                                MaterialKind.MOLECULAR, state=ligated.state)
+        graph.react(prefix + "_stop", f"Stop {prefix.upper()} ligation in each well",
+                    StepKind.QUENCHING, ((ligated, InputRole.TEMPLATE), (stop_buffer, InputRole.CONDITION)),
+                    (stopped,), source=evidence, changes_molecule=False)
+        pooled, reviewed_ids = pool_indexed_nuclei(graph, stopped, prefix=prefix + "_round",
+                                                  state=ligated.state, label=peer_label)
+        buffer = graph.input(prefix + "_recovery_buffer", buffer_label,
+                             MaterialKind.CONDITION, source=evidence)
+        recovered = graph.product(prefix + "_recovered_nuclei", "Recovered and resuspended nuclei",
+                                  MaterialKind.MOLECULAR, state=ligated.state)
+        waste = graph.product(prefix + "_recovery_waste", "Removed recovery supernatant",
+                              MaterialKind.WASTE)
+        graph.react(prefix + "_recover", f"Pellet and recover nuclei after {prefix.upper()} pooling",
+                    StepKind.CLEANUP, ((pooled, InputRole.TEMPLATE), (buffer, InputRole.CONDITION)),
+                    (recovered, waste), source=evidence, changes_molecule=False)
+        graph.discard(waste, "Removed while recovering the nuclei from the pool.")
+        graph.declare_reviewed_scope((stop_buffer.id, prefix + "_stop", buffer.id,
+                                      prefix + "_recover"), evidence)
+        return recovered, reviewed_ids
+
     n5_state = Construct([
         seg("N5 head", S.N5_HEAD), seg("N5 barcode", "N" * 10,
                                        placeholder=True), seg("N5 tail", S.N5_TAIL)])
@@ -177,7 +224,7 @@ def protocol_graph() -> ProtocolGraph:
     first_ligated = graph.product("n5_ligated", "N5-barcoded s5 fragments",
                                   MaterialKind.MOLECULAR,
                                   state=ligation_scene("N5"))
-    graph.react("n5_ligation", "Ligate the first-round N5 barcode through its splint (25 °C 1 h; EDTA/spermidine stop)",
+    graph.react("n5_ligation", "Ligate the first-round N5 barcode through its splint (25 °C 1 h)",
                 StepKind.LIGATION,
                 ((phosphorylated, InputRole.TEMPLATE),
                  (n5, InputRole.STRUCTURAL),
@@ -186,9 +233,9 @@ def protocol_graph() -> ProtocolGraph:
                 geometry=AdapterLigationGeometry.known(
                     "splinted", ligation_reagent_scene("N5"),
                     statement="Table S7 prints the N5 oligo and the 3′-ddC N5 splint; the splint pairs 8 nt of the oligo tail and 8 nt of s5."))
-    pooled1, pool1_reviewed = pool_indexed_nuclei(
-        graph, first_ligated, prefix="n5_round", state=ligation_scene("N5"),
-        label="N5-barcoded fragments from other first-round wells")
+    pooled1, pool1_reviewed = stop_ligation_and_recover(
+        "n5", first_ligated, "ATAC-RSB with Tween-20 for the nuclear wash",
+        "Stopped N5-barcoded nuclei from other first-round wells")
     n7_state = Construct([
         seg("N7 head", S.N7_HEAD), seg("N7 barcode", "N" * 10,
                                        placeholder=True), seg("N7 tail", S.N7_TAIL)])
@@ -198,7 +245,7 @@ def protocol_graph() -> ProtocolGraph:
     ligated_ends = (ligation_scene("N5"), ligation_scene("N7"))
     second_ligated = graph.product("n7_ligated", "N5/N7 ligation-barcoded fragments",
                                    MaterialKind.MOLECULAR, state=ligated_ends)
-    graph.react("n7_ligation", "Ligate the second-round N7 barcode through its splint (25 °C 1 h; EDTA/spermidine stop)",
+    graph.react("n7_ligation", "Ligate the second-round N7 barcode through its splint (25 °C 1 h)",
                 StepKind.LIGATION,
                 ((pooled1, InputRole.TEMPLATE),
                  (n7, InputRole.STRUCTURAL),
@@ -207,9 +254,9 @@ def protocol_graph() -> ProtocolGraph:
                 geometry=AdapterLigationGeometry.known(
                     "splinted", ligation_reagent_scene("N7"),
                     statement="Table S7 prints the N7 oligo and the 3′-ddC N7 splint; the splint pairs 8 nt of the oligo tail and 8 nt of s7."))
-    pooled2, pool2_reviewed = pool_indexed_nuclei(
-        graph, second_ligated, prefix="n7_round", state=ligated_ends,
-        label="N5/N7-barcoded fragments from other second-round wells")
+    pooled2, pool2_reviewed = stop_ligation_and_recover(
+        "n7", second_ligated, "Qiagen EB for resuspending the nuclear pellet",
+        "Stopped N5/N7-barcoded nuclei from other second-round wells")
     reversal = graph.input("reverse_crosslink_mix",
                            "EB buffer, Proteinase K and 1% SDS; 65 °C 16 h",
                            MaterialKind.CONDITION, source=PROTOCOLS_IO)

@@ -92,23 +92,31 @@ def protocol_graph(protocol: str, *, doi: str | None = None,
             source=(source + " (early 2015 standard Nextera layout inferred)"
                     if inferred else None))
         tn5 = graph.input("tn5", ("indexed Tn5 2.5 µM in Nextera TD buffer, 2,500 cells per "
-                                  "well, 37 °C 30 min; stop 40 mM EDTA, 37 °C 15 min (2015 SM)"
+                                  "well, 37 °C 30 min (2015 SM)"
                                   if protocol == S.SCI15 else "Tn5 transposase"),
                           MaterialKind.CATALYST)
         tagmented = graph.product(
-            "tagmented_fragments", "heterologous T5/T7 tagmentation products",
+            "tagmented_fragments", "Tagmented nuclei containing representative T5/T7 and other fragment classes",
             MaterialKind.MOLECULAR, state=two_tagmented(), inferred=inferred,
             source=(source + " (2015 PCR-index layout inferred from compatible kit)"
                     if inferred else None))
-        tagment_waste = graph.product("tagment_waste", "same-end tagmentation products",
-                                      MaterialKind.WASTE)
         graph.react("tagment", "Tagment nuclei in the first indexing plate",
                     StepKind.TAGMENTATION,
                     ((nuclei, InputRole.TEMPLATE),
                      (transposome, InputRole.STRUCTURAL),
-                     (tn5, InputRole.CATALYST)), (tagmented, tagment_waste))
-        graph.discard(tagment_waste,
-                      "same-end T5/T5 and T7/T7 products lack one terminal PCR site")
+                     (tn5, InputRole.CATALYST)), (tagmented,))
+        if protocol == S.SCI15:
+            stop_source = source + " (2015 Supplementary Methods, transposition)"
+            edta = graph.input("tagmentation_edta", "EDTA for the per-well transposition stop",
+                               MaterialKind.CONDITION, source=stop_source)
+            stopped = graph.product("stopped_tagmented_nuclei",
+                                    "Tagmented nuclei after EDTA, including unselected fragment classes",
+                                    MaterialKind.MOLECULAR, state=tagmented.state, inferred=inferred)
+            graph.react("stop_tagmentation", "Stop transposition in each well with EDTA",
+                        StepKind.QUENCHING, ((tagmented, InputRole.TEMPLATE), (edta, InputRole.CONDITION)),
+                        (stopped,), source=stop_source, changes_molecule=False)
+            graph.declare_reviewed_scope((edta.id, "stop_tagmentation"), stop_source)
+            tagmented = stopped
         pooled, pool_reviewed = pool_indexed_nuclei(
             graph, tagmented, prefix="round1", state=two_tagmented(),
             label="first-round indexed tagmented nuclei from other wells")

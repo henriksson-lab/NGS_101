@@ -3,7 +3,7 @@ from types import SimpleNamespace
 from chemdraw import Construct, Scene, Segment, complement_segments, feature
 from illumina import TRUSEQ_READ1, TRUSEQ_READ2
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
+from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import molecule, role
 
 DEFINITION = SimpleNamespace(
@@ -118,12 +118,25 @@ def protocol_graph() -> ProtocolGraph:
                 (amplicons,), geometry=PCRGeometry.unavailable(
                     converted.state,
                     reason="The printed A1 primers are source-positive, but exact sites across the genomic bisulfite-converted Alu population are not declared. Primer-derived candidate ends do not establish genomic target coordinates or amplification specificity."))
-    cleanup = graph.input("ampure_cleanup", "1.2x AMPure purification and normalized pooling", MaterialKind.SELECTION)
-    pooled = graph.product("pooled_amplicons", "purified pooled TE amplicons", MaterialKind.MOLECULAR, state=amplicons.state)
+    cleanup = graph.input("ampure_cleanup", "1.2× AMPure XP", MaterialKind.SELECTION)
+    clean_amplicons = graph.product("clean_amplicons", "Purified TE amplicons from one well", MaterialKind.MOLECULAR, state=amplicons.state)
     wash = graph.product("ampure_wash", "AMPure supernatant and wash fraction", MaterialKind.WASTE)
-    graph.react("purify_pool", "Purify TE amplicons (1.2x AMPure), normalize and pool", StepKind.CLEANUP,
-                ((amplicons, InputRole.TEMPLATE), (cleanup, InputRole.SELECTION)), (pooled, wash), changes_molecule=False)
+    graph.react("purify_pool", "Purify TE amplicons (1.2× AMPure)", StepKind.CLEANUP,
+                ((amplicons, InputRole.TEMPLATE), (cleanup, InputRole.SELECTION)), (clean_amplicons, wash), changes_molecule=False)
     graph.discard(wash, "physical AMPure purification fraction")
+    qubit = graph.product("qubit_sample", "Qubit dsDNA HS quantification sample", MaterialKind.QC)
+    well_stock = graph.product("quantified_well_stock", "Purified well stock retained after quantification",
+                               MaterialKind.MOLECULAR, state=amplicons.state)
+    graph.react("allocate_qubit", "Reserve material for Qubit quantification", StepKind.SPLIT,
+                ((clean_amplicons, InputRole.TEMPLATE),), (qubit, well_stock), changes_molecule=False)
+    graph.mark_terminal(Terminal(qubit.id, Disposition.QC, "Used for Qubit dsDNA HS quantification."))
+    peer_wells = graph.input("peer_well_amplicons", "Other purified, quantified TE well stocks",
+                             MaterialKind.MOLECULAR)
+    pooled = graph.product("pooled_amplicons", "Normalized pool of purified well amplicons",
+                           MaterialKind.MOLECULAR, state=amplicons.state)
+    graph.react("pool_well_amplicons", "Normalize and pool the well amplicons", StepKind.POOL,
+                ((well_stock, InputRole.TEMPLATE), (peer_wells, InputRole.TEMPLATE)),
+                (pooled,), changes_molecule=False)
     index_primers = graph.input("nebnext_indexes", "NEBNext dual-index oligos E7780S", MaterialKind.OLIGO)
     index_reverse = graph.input("nebnext_reverse", "NEBNext opposite-end dual-index oligo E7780S", MaterialKind.OLIGO)
     index_polymerase = graph.input("index_polymerase", "KAPA HiFi HotStart polymerase", MaterialKind.CATALYST)
@@ -138,10 +151,18 @@ def protocol_graph() -> ProtocolGraph:
     postbeads = graph.input("post_index_beads", "0.9X AMPure XP", MaterialKind.SELECTION)
     purified_library = graph.product("dna_purified_library", "purified dual-indexed Alu A1 candidate library", MaterialKind.LIBRARY, state=final)
     postwaste = graph.product("post_index_waste", "post-index-PCR supernatant and washes", MaterialKind.WASTE)
-    graph.react("post_index_cleanup", "Purify indexed TE libraries (0.9X AMPure), normalize and combine", StepKind.CLEANUP,
+    graph.react("post_index_cleanup", "Purify indexed TE libraries (0.9× AMPure)", StepKind.CLEANUP,
                 ((dna_library, InputRole.TEMPLATE), (postbeads, InputRole.SELECTION)), (purified_library, postwaste), changes_molecule=False)
     graph.discard(postwaste, "removed during source-stated 0.9X AMPure cleanup")
-    graph.sequence(purified_library, SequencingPlan(library=final, acquired_roles=("Read 1", "Read 2"),
+    peer_libraries = graph.input("peer_indexed_pools", "Other purified, dual-indexed TE pools",
+                                 MaterialKind.LIBRARY)
+    sequencing_pool = graph.product("dna_sequencing_pool", "Combined normalized TE sequencing pool",
+                                    MaterialKind.LIBRARY, state=final)
+    graph.react("combine_indexed_pools", "Normalize and combine indexed pools for sequencing",
+                StepKind.POOL,
+                ((purified_library, InputRole.TEMPLATE), (peer_libraries, InputRole.TEMPLATE)),
+                (sequencing_pool,), changes_molecule=False)
+    graph.sequence(sequencing_pool, SequencingPlan(library=final, acquired_roles=("Read 1", "Read 2"),
         limitation="DNA branch: paired MiSeq reads are source-stated, but acquired cycle counts and selected NEBNext primer/site assignments are not declared here. The two internal eight-base well indexes are not the outer kit indexes."))
     # Published Methods points to refs 9/17 for the independent matched RNA route.
     # No shared RT/PCR endpoint is used to invent a selected RNA implementation.
@@ -159,7 +180,7 @@ def protocol_graph() -> ProtocolGraph:
         limitation="Matched RNA libraries use NextSeq according to published Methods; the acquired read roles/cycles and implementation-specific primers are not declared here."))
     reviewed = ["cell", "separate_modalities", "bisulfite", "bisulfite_conversion",
                 "te_forward", "te_reverse", "te_polymerase", "te_pcr", "dna_library",
-                "ampure_cleanup", "purify_pool", "nebnext_indexes", "nebnext_reverse", "index_polymerase", "index_pcr",
-                "post_index_beads", "post_index_cleanup", "dna_purified_library", "rna_preparation", "rna_library"]
+                "ampure_cleanup", "purify_pool", "allocate_qubit", "peer_well_amplicons", "pool_well_amplicons", "nebnext_indexes", "nebnext_reverse", "index_polymerase", "index_pcr",
+                "post_index_beads", "post_index_cleanup", "dna_purified_library", "peer_indexed_pools", "combine_indexed_pools", "dna_sequencing_pool", "rna_preparation", "rna_library"]
     graph.declare_reviewed_scope(reviewed, source)
     return graph.require_publishable()

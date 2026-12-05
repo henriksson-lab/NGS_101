@@ -340,12 +340,32 @@ def protocol_graph() -> ProtocolGraph:
         selected = eluate
     peers = g.input("peer_indexed_libraries", "Other independently prepared indexed libraries",
                     MaterialKind.MOLECULAR, source=SOURCE)
-    sequencing_pool = g.product("library", "Multiplexed scMethyl-HiC library pool",
+    sequencing_pool = g.product("indexed_library_pool", "Multiplexed scMethyl-HiC library pool",
                                 MaterialKind.LIBRARY, state=library.state, inferred=True)
     g.react("pool_libraries", "Pool recovered indexed libraries for sequencing",
             StepKind.POOL, ((selected, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)),
             (sequencing_pool,), source=SOURCE)
-    g.sequence(sequencing_pool, SequencingPlan(
+    finishing_source = SOURCE + " (Single cell Methyl-HiC and Sequencing of DNA libraries)"
+    size_rule = g.input("pooled_size_selection_rule", "Single-cell pool size selection; bounds unreported in Methods",
+                        MaterialKind.SELECTION, source=finishing_source)
+    size_selected = g.product("size_selected_pool", "Size-selected indexed scMethyl-HiC pool",
+                              MaterialKind.LIBRARY, state=library.state, inferred=True)
+    excluded = g.product("excluded_pool_sizes", "Material outside the retained size fraction",
+                         MaterialKind.MOLECULAR)
+    g.react("select_pool_sizes", "Size-select the pooled indexed libraries", StepKind.SELECTION,
+            ((sequencing_pool, InputRole.TEMPLATE), (size_rule, InputRole.SELECTION)),
+            (size_selected, excluded), changes_molecule=False, source=finishing_source)
+    g.mark_terminal(Terminal(excluded.id, Disposition.UNRESOLVED,
+                             "The single-cell Methods do not specify the fate of excluded sizes."))
+    qc = g.product("pool_quantification_sample", "Library quantification sample", MaterialKind.QC)
+    retained = g.product("library", "Size-selected pool retained for sequencing",
+                         MaterialKind.LIBRARY, state=library.state, inferred=True)
+    g.react("allocate_pool_quantification", "Reserve material for library quantification", StepKind.SPLIT,
+            ((size_selected, InputRole.TEMPLATE),), (qc, retained), changes_molecule=False,
+            source=finishing_source)
+    g.mark_terminal(Terminal(qc.id, Disposition.QC,
+                             "The sequencing Methods name qPCR and TapeStation; aliquot volumes are unspecified."))
+    g.sequence(retained, SequencingPlan(
         acquired_roles=("Read 1", "Index 1 (i7)", "Index 2 (i5)", "Read 2"),
         limitation="The 2019 Adaptase junction and selected PCR index members are unresolved; only Read 1 has a source-derived exact site in this representative shell."))
     g.declare_reviewed_scope(tuple(g.steps) + tuple(g.materials), SOURCE)

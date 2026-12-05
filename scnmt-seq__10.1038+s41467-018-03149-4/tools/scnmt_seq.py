@@ -304,9 +304,16 @@ def protocol_graph():
     g.react('final_dna_cleanup', 'Purify DNA library0.7×AMPure', StepKind.CLEANUP,
             ((amplified_dna, InputRole.TEMPLATE), (ampure, InputRole.SELECTION)), (dna_library, final_waste))
     g.mark_terminal(Terminal(final_waste.id, Disposition.DISCARD, reason='Physical final library cleanup fraction.'))
+    dna_peers = g.input('peer_dna_libraries', 'Other purified indexed scBS-seq libraries',
+                        MaterialKind.LIBRARY)
+    dna_pool = g.product('dna_sequencing_pool', 'Multiplexed pool of purified scBS-seq libraries',
+                         MaterialKind.LIBRARY, state=DNA_LIBRARY)
+    g.react('pool_dna_libraries', 'Pool purified DNA libraries for sequencing', StepKind.POOL,
+            ((dna_library, InputRole.TEMPLATE), (dna_peers, InputRole.TEMPLATE)),
+            (dna_pool,), changes_molecule=False)
     g.sequence(rna_library, SequencingPlan(library=RNA_LIBRARY, primers=(),
                limitation='Selected EL16 RNA PE125; native primer landing and index acquisition unassigned.'))
-    g.sequence(dna_library, SequencingPlan(library=DNA_LIBRARY, primers=(),
+    g.sequence(dna_pool, SequencingPlan(library=DNA_LIBRARY, primers=(),
                limitation='Selected EL16 DNA PE125; native primer landing and index acquisition unassigned. GCG and CCG interpretation exclusions are computational.'))
     g.declare_reviewed_scope((
         'cell','mcvi_pi','sam','mark_accessibility','marked','rlt_plus','stop_marking','lysate',
@@ -319,5 +326,6 @@ def protocol_graph():
         'klenow_first','first_synthesis','dna_first_copy','exoi','digest_exoi','exoi_treated',
         'purify_first','clean_first','six_nf_second','second_heat','second_anneal','denatured','klenow_second',
         'second_synthesis','second_copy','clean_second','dna_pre_pcr','pe1','itag','dna_pcr',
-        'dna_amplified','final_dna_cleanup','dna_library'), SOURCE)
+        'dna_amplified','final_dna_cleanup','dna_library','peer_dna_libraries',
+        'pool_dna_libraries','dna_sequencing_pool'), SOURCE)
     return g.require_publishable()

@@ -58,10 +58,10 @@ def identity_components():
     return sc
 
 def cleanup(g,key,template,label,kind=K.MOLECULAR):
-    r=g.input(key+'_column','QIAquick purification and source cleanup; exact recovery not predicted',K.SELECTION)
+    r=g.input(key+'_column','QIAquick PCR Purification Kit',K.SELECTION)
     out=g.product(key+'_kept',label,kind);w=g.product(key+'_waste','Unretained '+key+' material',K.WASTE)
     g.react(key,key.replace('_',' '),S.CLEANUP,((template,R.TEMPLATE),(r,R.SELECTION)),(out,w))
-    g.discard(w,'Removed at column purification/oil separation as applicable');return out
+    g.discard(w,'Removed during column purification.');return out
 
 def well_branch(g,key,forward,reverse,enzyme,nts,buffer,release):
     # Two symbolic input classes expose the actual plate pooling operation. No
@@ -92,7 +92,12 @@ def protocol_graph():
     a=well_branch(g,'a',fw,rv,enzyme,nts,buffer,release);b=well_branch(g,'b',fw,rv,enzyme,nts,buffer,release)
     pooled=g.product('pooled','Pooled per-plate well-barcoded reporters',K.MOLECULAR)
     g.react('plate_pool','Pool well-specific products per plate',S.POOL,((a,R.TEMPLATE),(b,R.TEMPLATE)),(pooled,))
-    clean=cleanup(g,'plate_cleanup',pooled,'Purified pooled DNA after Vapor-lock removal')
+    aqueous = g.product('aqueous_pool', 'Pooled DNA after Vapor-lock removal', K.MOLECULAR)
+    oil = g.product('removed_vapor_lock', 'Removed Vapor-lock fraction', K.WASTE)
+    g.react('remove_vapor_lock', 'Remove Vapor-lock from the pooled material', S.CLEANUP,
+            ((pooled, R.TEMPLATE),), (aqueous, oil), changes_molecule=False)
+    g.discard(oil, 'Separated from the pooled DNA before column purification.')
+    clean=cleanup(g,'plate_cleanup',aqueous,'QIAquick-purified pooled DNA')
     exo=g.input('exonuclease','ExonucleaseI',K.CATALYST)
     treated=g.product('exo_treated','Pooled DNA after free-primer digestion',K.MOLECULAR)
     g.react('exo','Digest remaining primers with EXO1',S.DIGESTION,((clean,R.TEMPLATE),(exo,R.CATALYST)),(treated,))
@@ -120,7 +125,7 @@ def protocol_graph():
     g.declare_reviewed_scope(('dntp','pcr1_buffer','a_release_conditions','b_release_conditions','a_well_mix','b_well_mix','plate_enzyme','plate_nt','plate_buffer','select_qc','final_qc','select_loading','loading_aliquot','library_remainder','forward','reverse','herculase','release_buffer',
         'a_cell','a_released','a_release','a_preamplified','a_preamp','a_well_primer','a_barcoded','a_well_pcr',
         'b_cell','b_released','b_release','b_preamplified','b_preamp','b_well_primer','b_barcoded','b_well_pcr',
-        'pooled','plate_pool','plate_cleanup_column','plate_cleanup_kept','plate_cleanup_waste','plate_cleanup',
+        'pooled','plate_pool','remove_vapor_lock','aqueous_pool','removed_vapor_lock','plate_cleanup_column','plate_cleanup_kept','plate_cleanup_waste','plate_cleanup',
         'exonuclease','exo_treated','exo','post_exo_cleanup_column','post_exo_cleanup_kept','post_exo_cleanup_waste','post_exo_cleanup',
         'fw_long','plate_reverse','plate_amplified','plate_pcr','final_cleanup_column','final_cleanup_kept','final_cleanup_waste','final_cleanup'),SOURCE)
     return g.require_publishable()

@@ -154,16 +154,29 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.REVERSE_TRANSCRIPTION,
                 ((cells,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL),
                  (rt,InputRole.CATALYST),(rt_stop,InputRole.CONDITION)),(first,))
-    sorter=graph.input("facs","FACS well assignment",MaterialKind.SELECTION)
-    dapi=graph.input("dapi","DAPI stain (3 µM) for singlet gating",MaterialKind.CONDITION)
-    sorted_cdna=graph.product("sorted_cdna","first-strand cDNA retained in sorted cells",
-                              MaterialKind.MOLECULAR,state=first_strand())
-    rejected=graph.product("sorting_waste","cells not retained for library construction",
-                           MaterialKind.WASTE)
-    graph.react("sort","Pool cells, stain with DAPI and sort them into PCR wells",StepKind.SAMPLING,
-                ((first,InputRole.TEMPLATE),(dapi,InputRole.CONDITION),(sorter,InputRole.SELECTION)),
-                (sorted_cdna,rejected),changes_molecule=False)
-    graph.discard(rejected,"cells outside the selected PCR wells do not enter the library")
+    other_rt_wells = graph.input("other_rt_wells", "Indexed cells from the other RT wells",
+                                  MaterialKind.MOLECULAR)
+    pooled_cells = graph.product("pooled_rt_cells", "Pool of RT-indexed cells",
+                                 MaterialKind.MOLECULAR, state=first.state)
+    graph.react("pool_rt_wells", "Pool the cells from the RT wells", StepKind.POOL,
+                ((first, InputRole.TEMPLATE), (other_rt_wells, InputRole.TEMPLATE)),
+                (pooled_cells,), changes_molecule=False)
+    dapi = graph.input("dapi", "DAPI stain (3 µM) for singlet gating", MaterialKind.CONDITION)
+    stained = graph.product("stained_cells", "DAPI-stained RT-indexed cells",
+                            MaterialKind.MOLECULAR, state=first.state)
+    graph.react("stain_cells", "Stain the pooled cells with DAPI", StepKind.GENERIC,
+                ((pooled_cells, InputRole.TEMPLATE), (dapi, InputRole.CONDITION)),
+                (stained,), changes_molecule=False)
+    sorter = graph.input("facs", "FACS well assignment", MaterialKind.SELECTION)
+    sorted_cdna = graph.product("sorted_cdna", "First-strand cDNA retained in sorted cells",
+                                MaterialKind.MOLECULAR, state=first.state)
+    outside_wells = graph.product("outside_sorted_wells", "Cells outside the collected wells",
+                                  MaterialKind.MOLECULAR)
+    graph.react("sort", "Sort the stained cells into PCR wells", StepKind.SAMPLING,
+                ((stained, InputRole.TEMPLATE), (sorter, InputRole.SELECTION)),
+                (sorted_cdna, outside_wells), changes_molecule=False)
+    graph.mark_terminal(Terminal(outside_wells.id, Disposition.UNRESOLVED,
+                                 "Only the collected wells feed second-strand synthesis."))
     second_pol=graph.input("second_strand_polymerase","NEB mRNA Second Strand Synthesis enzyme mix",
                            MaterialKind.CATALYST)
     duplex=graph.product("double_stranded_cdna","double-stranded barcoded cDNA",
@@ -259,7 +272,7 @@ def protocol_graph() -> ProtocolGraph:
                    "Index 2 (i5)":"demultiplex","Read 2":"include"}))
     graph.declare_reviewed_scope((
         "fixed_cells","rt_primer","reverse_transcriptase","rt_stop_solution","reverse_transcribe",
-        "facs","dapi","sort","second_strand_polymerase","second_strand",
+        "other_rt_wells","pool_rt_wells","dapi","stain_cells","facs","sort","second_strand_polymerase","second_strand",
         "carrier_dna","nextera_transposome","tn5","tagment","p5_primer","p7_primer",
         "dna_binding_buffer","stop_tagmentation","cleanup_beads","tagmentation_cleanup",
         "pcr_polymerase","initial_extension","library_pcr","pcr_products","other_pcr_wells","pool_pcr","pcr_cleanup_beads","pcr_cleanup","allocate_qc",

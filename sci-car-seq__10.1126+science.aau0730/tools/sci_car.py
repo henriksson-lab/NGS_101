@@ -297,11 +297,19 @@ def protocol_graph():
   g.react(prefix+"_pcr",f"Copy the indexed tails and amplify the {prefix.upper()}-directed aliquot in the same PCR mix ({anneal} °C anneal)",
           StepKind.PCR,((filled,InputRole.TEMPLATE),*ports),(amp,residual),
           geometry=geometry)
-  g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,"Both physical aliquots retain the mixture; modality-directed PCR does not prove class-specific removal or no amplification at downstream pooling/cleanup."))
+  peer_wells=g.input(prefix+"_peer_wells",f"Other indexed {prefix.upper()} wells in the same pool",
+                     MaterialKind.MOLECULAR,source=SM)
+  pool=g.product(prefix+"_pcr_pool",f"Pooled {prefix.upper()} PCR mixtures",
+                 MaterialKind.MOLECULAR,state=library)
+  pool_step=prefix+"_pool_pcr"
+  g.react(pool_step,f"Pool the indexed {prefix.upper()} wells",StepKind.POOL,
+          ((amp,InputRole.TEMPLATE),(residual,InputRole.TEMPLATE),(peer_wells,InputRole.TEMPLATE)),
+          (pool,),source=SM,changes_molecule=False)
+  g.declare_reviewed_scope((peer_wells.id,pool_step),SM)
   beads=g.input(prefix+"_beads",ratio+" AMPure XP after pooling",MaterialKind.SELECTION,source=SM)
   recovered=g.product(prefix+"_recovered","pooled bead-recovered indexed material",MaterialKind.LIBRARY if prefix=="rna" else MaterialKind.MOLECULAR,state=library)
   waste=g.product(prefix+"_cleanup_waste","bead supernatant/washes",MaterialKind.WASTE)
-  g.react(prefix+"_cleanup","Pool and purify with "+ratio+" AMPure",StepKind.CLEANUP,((amp,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),(recovered,waste),changes_molecule=False)
+  g.react(prefix+"_cleanup","Purify the pool with "+ratio+" AMPure",StepKind.CLEANUP,((pool,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),(recovered,waste),changes_molecule=False)
   g.discard(waste,"physical bead supernatant/washes; off-target polymer class recovery unassigned")
   if prefix=="atac":
    gel=g.input("atac_gel","gel extraction excluding fragments below 200 bp",MaterialKind.SELECTION,source=SM)

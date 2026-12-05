@@ -9,7 +9,7 @@ from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, MolecularState, Row, Scene, Segment, Workflow, feature, revcomp
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
 from restriction import DPNII, Digest
 from single_cell_hic import ContactWorkflow
@@ -395,17 +395,41 @@ def protocol_graph() -> ProtocolGraph:
                            MaterialKind.LIBRARY, state=final)
     graph.react("pool_library_pcrs", "Pool the three library PCR products", StepKind.POOL,
                 ((library, InputRole.TEMPLATE), (peer_pcrs, InputRole.TEMPLATE)), (pooled,))
-    cleanup = graph.input("post_pcr_beads", "AMPure beads and buffer for the repeated library workup",
+    cleanup = graph.input("post_pcr_beads", "AMPure beads and binding buffer",
                           MaterialKind.SELECTION)
+    initial = graph.product("initial_library_bead_fraction", "PCR pool retained on washed AMPure beads",
+                            MaterialKind.MOLECULAR, state=final)
+    initial_waste = graph.product("initial_library_cleanup_waste", "Initial binding supernatant and wash",
+                                  MaterialKind.WASTE)
+    graph.react("bind_library_pool", "Bind the pooled PCR products to AMPure beads and wash",
+                StepKind.CLEANUP, ((pooled, InputRole.TEMPLATE), (cleanup, InputRole.SELECTION)),
+                (initial, initial_waste), changes_molecule=False)
+    graph.discard(initial_waste, "Removed while the initial bead fraction is retained.")
+    buffer = graph.input("post_pcr_rebinding_buffer", "Water and AMPure buffer for repeated workups",
+                         MaterialKind.CONDITION)
     cleaned = graph.product("sequencing_pool", "Purified sci-Hi-C PCR pool in EB",
                             MaterialKind.LIBRARY, state=final)
-    waste = graph.product("post_pcr_waste", "Nonretained bead cleanup material",
+    waste = graph.product("post_pcr_waste", "Removed liquids from repeated bead workups",
                           MaterialKind.WASTE)
-    graph.react("clean_library_pool", "Purify pooled PCR products with repeated AMPure workup",
-                StepKind.CLEANUP, ((pooled, InputRole.TEMPLATE), (cleanup, InputRole.SELECTION)),
-                (cleaned, waste))
-    graph.discard(waste, "Removed with cleanup supernatants and washes.")
-    graph.sequence(cleaned, SequencingPlan(
+    graph.react("clean_library_pool", "Repeat the resuspension and washes, then elute the library",
+                StepKind.CLEANUP, ((initial, InputRole.TEMPLATE), (buffer, InputRole.CONDITION)),
+                (cleaned, waste), changes_molecule=False)
+    graph.discard(waste, "Removed during repeated workups before the final elution.")
+    graph.declare_reviewed_scope(("bind_library_pool", buffer.id), source + " Supplementary Protocol §13.4–13.9")
+    qc_source = source + " Supplementary Protocol §§13.9 and 14.1"
+    qubit = graph.product("library_qubit", "Qubit concentration aliquot", MaterialKind.QC)
+    junction_qc = graph.product("library_junction_qc", "Library aliquot for EcoRI junction validation",
+                               MaterialKind.QC)
+    retained = graph.product("retained_sequencing_pool", "Purified sci-Hi-C stock for sequencing",
+                             MaterialKind.LIBRARY, state=cleaned.state)
+    graph.react("allocate_final_qc", "Separate concentration and junction-validation samples",
+                StepKind.SPLIT, ((cleaned, InputRole.TEMPLATE),), (qubit, junction_qc, retained),
+                changes_molecule=False, source=qc_source)
+    graph.mark_terminal(Terminal(qubit.id, Disposition.QC, "Used for Qubit measurement."))
+    graph.mark_terminal(Terminal(junction_qc.id, Disposition.QC,
+                                 "Used in the separate EcoRI ligation-junction validation assay."))
+    graph.declare_reviewed_scope(("allocate_final_qc", retained.id), qc_source)
+    graph.sequence(retained, SequencingPlan(
         library=final, primers=SEQ_PRIMERS, acquired_roles=REQUIRED_ROLES,
         read_lengths=READ_LENGTHS, limitation="The published ten-base PCR barcode has no acquired index-read recipe assigned here; the printed reverse-primer junction differs from the canonical Read-2 arm shown."))
     graph.declare_reviewed_scope((

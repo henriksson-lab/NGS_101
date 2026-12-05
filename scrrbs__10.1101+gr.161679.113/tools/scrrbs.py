@@ -6,7 +6,7 @@ from chemdraw import Construct, Scene, Segment, complement_segments, feature
 from restriction import Digest, MSPI
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import (DetailView, InputRole as I, MaterialKind as M, ProtocolGraph,
+from protocol_graph import (DetailView, Disposition, Terminal, InputRole as I, MaterialKind as M, ProtocolGraph,
                             SequencingPlan, StepKind as K)
 import seqprimers as sp
 
@@ -190,10 +190,19 @@ def protocol_graph():
     g.annotate(DetailView(template.id, 'INFERRED — PCR contacts for the separate 2015 protocol',
                           later_contacts.statement, state=later_contacts.rows()))
     gel=g.input("gel","12%native polyacrylamide TBE gel;recover200–500bp",M.SELECTION)
-    library=g.product("library","recovered200–500bp native indexed scRRBS library",M.LIBRARY,state=population("second_pcr",carrier=True))
+    library=g.product("size_selected_library","recovered200–500bp native indexed scRRBS library",M.LIBRARY,state=population("second_pcr",carrier=True))
     off=g.product("gel_waste","physical material outside recovered gel interval",M.WASTE)
     g.react("size_selection","Recover source200–500bp native-PAGE fraction",K.SELECTION,((second,I.TEMPLATE),(gel,I.SELECTION)),(library,off),changes_molecule=False)
     g.discard(off,"Physically excluded gel fraction; co-migrating originalDNA/tRNA/adaptor classes within the slice remain unresolved. Read filtering is computational, not physical removal.")
-    g.sequence(library,SequencingPlan(acquired_roles=("Read 1","Read 2"),limitation=SEQUENCING_ENDING+" Lambda reads estimate conversion; sample-index member/width/readrole are unassigned. FragmentAnalyzer and qPCR analytical sampling are summarized without invented volumes."))
-    g.declare_reviewed_scope(("cell","lysis","lambda","lyse","mspi","mspi_digest","klenow","nucleotides","end_prepare","methylated_adapters","ligase","adapter_ligation","bisulfite","bisulfite_conversion","trna","column","column_bind","desulfonation_buffer","desulfonate","column_elution_buffer","column_recovery","forward","reverse","cx","library_pcr","between_rounds","second_forward","second_reverse","phusion","second_pcr","gel","size_selection","library"),AUTHORITY)
+    size_qc = g.product("fragment_analyzer_sample", "Fragment Analyzer sizing sample", M.QC)
+    quant_qc = g.product("library_qpcr_sample", "Standard-curve qPCR quantification sample", M.QC)
+    retained = g.product("library", "Size-selected library retained for sequencing",
+                         M.LIBRARY, state=library.state)
+    g.react("allocate_final_qc", "Withdraw material for sizing and quantification",
+            K.SPLIT, ((library, I.TEMPLATE),), (size_qc, quant_qc, retained),
+            changes_molecule=False)
+    g.mark_terminal(Terminal(size_qc.id, Disposition.QC, "Used for Fragment Analyzer sizing."))
+    g.mark_terminal(Terminal(quant_qc.id, Disposition.QC, "Used for standard-curve qPCR."))
+    g.sequence(retained,SequencingPlan(acquired_roles=("Read 1","Read 2"),limitation=SEQUENCING_ENDING+" Lambda reads estimate conversion; sample-index member/width/readrole are unassigned."))
+    g.declare_reviewed_scope(("cell","lysis","lambda","lyse","mspi","mspi_digest","klenow","nucleotides","end_prepare","methylated_adapters","ligase","adapter_ligation","bisulfite","bisulfite_conversion","trna","column","column_bind","desulfonation_buffer","desulfonate","column_elution_buffer","column_recovery","forward","reverse","cx","library_pcr","between_rounds","second_forward","second_reverse","phusion","second_pcr","gel","size_selection","size_selected_library","allocate_final_qc","library"),AUTHORITY)
     return g.require_publishable()

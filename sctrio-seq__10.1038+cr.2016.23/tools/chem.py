@@ -297,8 +297,21 @@ def protocol_graph():
  rejected=g.product("page_waste","nonrecovered PAGE size fraction",MaterialKind.WASTE)
  g.react("size_select","Retain200–500bp DNA library after twoPCRrounds",StepKind.SELECTION,((current,InputRole.TEMPLATE),(page,InputRole.SELECTION)),(dna,rejected))
  g.discard(rejected,"Physically nonrecovered PAGE size fraction; tRNA/other species class recovery unassigned.")
- for lib,endpoint in ((rna,RNA),(dna,DNA)):g.sequence(lib,SequencingPlan(library=endpoint,acquired_roles=("Read 1","Read 2"),read_lengths=READ_LENGTHS,limitation="PublishedPE100; native read-primer/index acquisition unassigned."))
+ qc=g.product("dna_qc_sample","Aliquot for qPCR of the two genomic loci",MaterialKind.QC)
+ retained=g.product("dna_retained_for_qc","Size-selected DNA library stock pending QC",
+                    MaterialKind.LIBRARY,state=DNA)
+ g.react("allocate_dna_qc","Reserve a DNA library aliquot for two-locus qPCR",StepKind.SPLIT,
+         ((dna,InputRole.TEMPLATE),),(qc,retained),changes_molecule=False)
+ g.mark_terminal(Terminal(qc.id,Disposition.QC,"Assayed for presence of both genomic loci."))
+ rule=g.input("dna_qc_rule","Both genomic loci detected by qPCR",MaterialKind.SELECTION)
+ passed=g.product("dna_sequencing_library","DNA library meeting the two-locus QC criterion",
+                  MaterialKind.LIBRARY,state=DNA)
+ failed=g.product("dna_failed_qc","DNA library stock outside the sequencing criterion",MaterialKind.LIBRARY)
+ g.react("select_dna_for_sequencing","Select DNA libraries with both loci detected",StepKind.SELECTION,
+         ((retained,InputRole.TEMPLATE),(rule,InputRole.SELECTION)),(passed,failed),changes_molecule=False)
+ g.mark_terminal(Terminal(failed.id,Disposition.UNRESOLVED,"Excluded from sequencing; physical fate unspecified."))
+ for lib,endpoint in ((rna,RNA),(passed,DNA)):g.sequence(lib,SequencingPlan(library=endpoint,acquired_roles=("Read 1","Read 2"),read_lengths=READ_LENGTHS,limitation="PublishedPE100; native read-primer/index acquisition unassigned."))
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
 
-REVIEWED=("cell","soft_lysis","separate","ercc","up1","rt","rt_copy","exo","digest_up1","tdt","tail","up2","copy_polymerase","second_copy","cdna_polymerase","cdna_pcr","aup1","aup2","amine_pcr","unmodified_cdna_precursors","cdna_column_selection","cdna_column","cdna_gel_selection","cdna_gel","covaris","shear","e7370","e7370_prepare","rna_forward","rna_reverse","rna_polymerase","rna_index_pcr","rna_library","protease","lambda","release_dna","mspi","digest_mspi","klenow","endprep","dna_adapter","ligase","ligate","bisulfite","convert","trna","bs_column","recover_conversion","dna_round1_forward","dna_round1_reverse","dna_round1_polymerase","dna_round1_pcr","dna_round2_forward","dna_round2_reverse","dna_round2_polymerase","dna_round2_pcr","page","size_select","dna_library")
+REVIEWED=("cell","soft_lysis","separate","ercc","up1","rt","rt_copy","exo","digest_up1","tdt","tail","up2","copy_polymerase","second_copy","cdna_polymerase","cdna_pcr","aup1","aup2","amine_pcr","unmodified_cdna_precursors","cdna_column_selection","cdna_column","cdna_gel_selection","cdna_gel","covaris","shear","e7370","e7370_prepare","rna_forward","rna_reverse","rna_polymerase","rna_index_pcr","rna_library","protease","lambda","release_dna","mspi","digest_mspi","klenow","endprep","dna_adapter","ligase","ligate","bisulfite","convert","trna","bs_column","recover_conversion","dna_round1_forward","dna_round1_reverse","dna_round1_polymerase","dna_round1_pcr","dna_round2_forward","dna_round2_reverse","dna_round2_polymerase","dna_round2_pcr","page","size_select","dna_library","allocate_dna_qc","dna_qc_rule","select_dna_for_sequencing","dna_sequencing_library")

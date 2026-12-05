@@ -168,8 +168,28 @@ def protocol_graph():
                 ((extended,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),
                  (i7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
                 (library,),geometry=geometry)
-    graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,
-                                          primers=tuple(SEQ_PRIMERS)))
+    finishing_source = SOURCE + " Online Methods, combinatorial indexing"
+    other_wells = graph.input(
+        "other_pcr_wells", "Indexed PCR products from the other wells", MaterialKind.LIBRARY)
+    pooled = graph.product("pooled_pcr_library", "Pool of indexed PCR aliquots",
+                           MaterialKind.LIBRARY, state=FINAL_LIBRARY)
+    graph.react("pool_pcr_library", "Pool 5 µL from each PCR well", StepKind.POOL,
+                ((library, InputRole.TEMPLATE), (other_wells, InputRole.TEMPLATE)),
+                (pooled,), changes_molecule=False)
+    column = graph.input("qiagen_column", "QIAquick PCR Purification column (Qiagen 28104)",
+                         MaterialKind.SELECTION)
+    eluate = graph.product("library_eluate", "Purified indexed library in EB",
+                           MaterialKind.LIBRARY, state=FINAL_LIBRARY)
+    removed = graph.product("column_removed", "Material removed by column purification",
+                            MaterialKind.WASTE)
+    graph.react("purify_pcr_pool", "Purify on the QIAquick column and elute in 30 µL EB",
+                StepKind.CLEANUP, ((pooled, InputRole.TEMPLATE), (column, InputRole.SELECTION)),
+                (eluate, removed), changes_molecule=False)
+    graph.discard(removed, "Column purification removes material from the sequencing pool.")
+    graph.declare_reviewed_scope(
+        (other_wells.id, "pool_pcr_library", column.id, "purify_pcr_pool", eluate.id),
+        finishing_source)
+    graph.sequence(eluate, SequencingPlan(library=FINAL_LIBRARY, primers=tuple(SEQ_PRIMERS)))
     graph.declare_reviewed_scope((
         "nuclei","depletion_condition","deplete_nucleosomes","indexed_transposome",
         "tn5","tagment","sorting_rule","resort","gap_polymerase","gap_extend",

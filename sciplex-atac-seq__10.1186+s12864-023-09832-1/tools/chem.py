@@ -204,8 +204,23 @@ def protocol_graph():
  unresolved(original,'PCR doesnot erase originalhash/captureLNA/genomicclasses; component-specificlaterrecoveryunassigned.')
  pcrpeers=inp('pcrwell_peers','independently PCR-indexed otherwell libraries',M.MOLECULAR,product.state)
  x=op('pool_pcr','Pool independentPCRwells',K.POOL,product,product.state,((pcrpeers,I.TEMPLATE),),changes_molecule=False)
- x=recover('column_bind','Bind the pooled libraries to the concentration column using DNA binding buffer',x)
- x=recover('column','Recover the pooled libraries in 100 µL EB',x)
+ column=inp('column_bind_selection','DNA Clean & Concentrator column and DNA binding buffer',M.SELECTION)
+ bound=g.product('column_bind_out','Pooled DNA retained on the concentration column',
+                 M.MOLECULAR,state=x.state)
+ flowthrough=g.product('column_bind_waste','Unretained column fraction',M.WASTE)
+ g.react('column_bind','Bind the pooled libraries to the concentration column',
+         K.CLEANUP,((x,I.TEMPLATE),(column,I.SELECTION)),(bound,flowthrough),
+         changes_molecule=False)
+ g.discard(flowthrough,'Excluded from the retained column fraction.')
+ eb=inp('column_selection','EB elution buffer')
+ concentrated=g.product('column_out','Concentrated library pool in 100 µL EB',
+                        M.MOLECULAR,state=bound.state)
+ column_residue=g.product('column_waste','Used column and uneluted residual material',M.WASTE)
+ g.react('column','Elute the concentrated libraries in 100 µL EB',
+         K.CLEANUP,((bound,I.TEMPLATE),(eb,I.CONDITION)),(concentrated,column_residue),
+         changes_molecule=False)
+ g.discard(column_residue,'Outside the recovered eluate; species-specific retention remains open.')
+ x=concentrated
  gel_condition=inp('gel_run_conditions','Published 1% agarose gel')
  x=op('gel_run','Resolve the concentrated pool by agarose gel electrophoresis',
       K.GENERIC,x,x.state,((gel_condition,I.CONDITION),),changes_molecule=False)
