@@ -178,12 +178,45 @@ def protocol_graph():
  f=g.input('pcr_forward','native2018-family P5 indexed PCR primer; member unassigned',MaterialKind.OLIGO);r=g.input('pcr_reverse','native2018-family P7 indexed PCR primer; member unassigned',MaterialKind.OLIGO);kapa=g.input('kapa','KAPA HiFi library PCR',MaterialKind.CATALYST)
  amp=g.product('library_amp','native indexed mixed-library pool',MaterialKind.LIBRARY,state=POST_PCR_STATE)
  g.react('library_pcr','Inherited2018 library amplification15cycles',StepKind.PCR,((adapted,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(kapa,InputRole.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(adapted.state,reason='Actual native ss Adaptase products of two molecule classes; selected primer members and adapter-site geometry unassigned.'))
- clean1=g.product('clean1','first recovered library pool',MaterialKind.LIBRARY,state=POST_PCR_STATE);w1=g.product('waste1','first cleanup non-retained fraction',MaterialKind.WASTE)
- g.react('cleanup1','Inherited final0.8×SPRI cleanup1',StepKind.CLEANUP,((amp,InputRole.TEMPLATE),(spri,InputRole.SELECTION)),(clean1,w1));g.discard(w1,'Physical cleanup fraction.')
- clean2=g.product('clean2','second recovered library pool',MaterialKind.LIBRARY,state=POST_PCR_STATE);w2=g.product('waste2','second cleanup non-retained fraction',MaterialKind.WASTE)
- g.react('cleanup2','Inherited final0.8×SPRI cleanup2',StepKind.CLEANUP,((clean1,InputRole.TEMPLATE),(spri,InputRole.SELECTION)),(clean2,w2));g.discard(w2,'Physical cleanup fraction.')
- library=g.product('library',FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=POST_PCR_STATE);w3=g.product('waste3','third cleanup non-retained fraction',MaterialKind.WASTE)
- g.react('cleanup3','Inherited final0.8×SPRI cleanup3',StepKind.CLEANUP,((clean2,InputRole.TEMPLATE),(spri,InputRole.SELECTION)),(library,w3));g.discard(w3,'Physical cleanup fraction.')
+ paired_amp=g.input('paired_amp','Indexed library in the corresponding well of the other PCR plate',
+                    MaterialKind.MOLECULAR)
+ clean1=g.product('clean1','First recovered library pool',MaterialKind.LIBRARY,state=POST_PCR_STATE)
+ w1=g.product('waste1','First cleanup non-retained fraction',MaterialKind.WASTE)
+ g.react('cleanup1','Combine corresponding PCR wells from four plates into two with SPRI beads',
+         StepKind.CLEANUP,((amp,InputRole.TEMPLATE),(paired_amp,InputRole.TEMPLATE),
+                           (spri,InputRole.SELECTION)),(clean1,w1))
+ g.discard(w1,'Physical cleanup fraction.')
+ paired_eluate=g.input('paired_eluate','First cleanup eluate from the corresponding well of the other plate',
+                       MaterialKind.MOLECULAR)
+ clean2=g.product('clean2','Second recovered library pool',MaterialKind.LIBRARY,state=POST_PCR_STATE)
+ w2=g.product('waste2','Second cleanup non-retained fraction',MaterialKind.WASTE)
+ g.react('cleanup2','Combine corresponding eluted wells from two plates into one with SPRI beads',
+         StepKind.CLEANUP,((clean1,InputRole.TEMPLATE),(paired_eluate,InputRole.TEMPLATE),
+                           (spri,InputRole.SELECTION)),(clean2,w2))
+ g.discard(w2,'Physical cleanup fraction.')
+ other_wells=g.input('other_column_wells','Seven other recovered well eluates from this column',
+                     MaterialKind.MOLECULAR)
+ column=g.product('column_pool','Eight column eluates combined in one tube',
+                  MaterialKind.LIBRARY,state=POST_PCR_STATE)
+ g.react('pool_column','Pool the recovered eluates by plate column',StepKind.POOL,
+         ((clean2,InputRole.TEMPLATE),(other_wells,InputRole.TEMPLATE)),(column,))
+ clean3=g.product('clean3','Third SPRI-recovered column pool',MaterialKind.LIBRARY,state=POST_PCR_STATE)
+ w3=g.product('waste3','Third cleanup non-retained fraction',MaterialKind.WASTE)
+ g.react('cleanup3','Recover the column pool by the third 0.8× SPRI cleanup',StepKind.CLEANUP,
+         ((column,InputRole.TEMPLATE),(spri,InputRole.SELECTION)),(clean3,w3))
+ g.discard(w3,'Physical cleanup fraction.')
+ measured=g.product('measured_pool','Column pool retained for sequencing',MaterialKind.LIBRARY,
+                    state=POST_PCR_STATE)
+ qc=g.product('qubit_qc','Qubit dsDNA BR concentration assay sample',MaterialKind.QC)
+ g.react('quantify_pool','Sample the column pool for Qubit quantification',StepKind.SPLIT,
+         ((clean3,InputRole.TEMPLATE),),(measured,qc),changes_molecule=False)
+ g.mark_terminal(Terminal(qc.id,Disposition.QC,'Analytical sample outside the sequencing pool.'))
+ siblings=g.input('other_measured_pools','Other column pools after Qubit measurement',MaterialKind.MOLECULAR)
+ library=g.product('library',FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=POST_PCR_STATE)
+ g.react('pool_sequencing','Normalize the column pools and combine for sequencing',StepKind.POOL,
+         ((measured,InputRole.TEMPLATE),(siblings,InputRole.TEMPLATE)),(library,))
  g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,primers=(),read_lengths={'Read 1':150,'Read 2':150},limitation='Brain nuclear NovaSeq6000 S4 PE150; native sequencing primer/index allocation unassigned. RNA/DNA partitioning by mCH is computational.'))
- g.declare_reviewed_scope(('nucleus','rt_primers','rt','methyl_dctp','reverse_transcribe','first','tso','template_switch','switched','ispcr','kapa2g','cdna_pcr','amplified','udg','udg_treat','treated','bisulfite','convert','converted','binding','bind_converted','desulfonation_buffer','desulfonate','wash_elute','recover_bs','recovered','random_primer','denature','denature_originals','denatured','klenow','random_prime','primed','exo','rsap','exo_rsap','exo_treated','other_reactions','pool_eight','pooled','spri','purify_primed','purified','adapt_heat','denature_copies','ss_copies','adaptase','adapter','adaptase_complete','adapted','pcr_forward','pcr_reverse','kapa','library_pcr','library_amp','cleanup1','clean1','cleanup2','clean2','cleanup3','library'),SOURCE)
+ g.declare_reviewed_scope(('nucleus','rt_primers','rt','methyl_dctp','reverse_transcribe','first','tso','template_switch','switched','ispcr','kapa2g','cdna_pcr','amplified','udg','udg_treat','treated','bisulfite','convert','converted','binding','bind_converted','desulfonation_buffer','desulfonate','wash_elute','recover_bs','recovered','random_primer','denature','denature_originals','denatured','klenow','random_prime','primed','exo','rsap','exo_rsap','exo_treated','other_reactions','pool_eight','pooled','spri','purify_primed','purified','adapt_heat','denature_copies','ss_copies','adaptase','adapter','adaptase_complete','adapted','pcr_forward','pcr_reverse','kapa','library_pcr','library_amp','paired_amp','cleanup1','clean1','paired_eluate','cleanup2','clean2',
+                           'other_column_wells','pool_column','cleanup3','quantify_pool',
+                           'other_measured_pools','pool_sequencing','library'),SOURCE)
  return g.require_publishable()

@@ -275,17 +275,41 @@ def _hybrid_graph(definition, final: Construct) -> ProtocolGraph:
     reverse_p = graph.input('library_reverse_primer', 'barcode primer (Table 1)', MaterialKind.OLIGO, state=_barcode_pcr_primer())
     pcr_polymerase = graph.input('pcr_polymerase', 'Phusion High-Fidelity DNA polymerase', MaterialKind.CATALYST)
     stock = graph.product('ligation_stock','remaining native ligation stock for finalPCR',MaterialKind.MOLECULAR,state=tagged.state)
-    test = graph.product('ligation_test','testPCR0.5µl aliquots',MaterialKind.MOLECULAR,state=tagged.state)
-    graph.react('pcr_aliquots','Take source test aliquots; preserve finalPCR stock',StepKind.SPLIT,((tagged,InputRole.TEMPLATE),),(stock,test),changes_molecule=False)
-    test, test_geometry, test_steps = _founding_pcr_copies(graph, 'test', test, forward, reverse_p, pcr_polymerase, final)
-    reviewed.extend(test_steps)
-    tested=graph.product('test_pcr_products','test14/16cyclePCR products',MaterialKind.QC,state=final)
-    graph.react('test_pcr','Test source14/16cycles and choose finalcycle count by gel',StepKind.PCR,((test,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),(reverse_p,InputRole.STRUCTURAL),(pcr_polymerase,InputRole.CATALYST)),(tested,),geometry=test_geometry)
-    graph.mark_terminal(Terminal(tested.id,Disposition.QC,'All testPCR mixtures resolved on2%agarose to selectcycle count; subsequent bandfates unassigned.'))
+    trial_inputs = tuple(
+        graph.product(f'ligation_test_{count}', f'Ligation aliquot for the {count}-cycle test',
+                      MaterialKind.MOLECULAR, state=tagged.state)
+        for count in (14, 16))
+    graph.react('pcr_aliquots', 'Take two test aliquots and retain the production stock',
+                StepKind.SPLIT, ((tagged, InputRole.TEMPLATE),), (stock, *trial_inputs),
+                changes_molecule=False)
+    test_products = []
+    for count, aliquot in zip((14, 16), trial_inputs, strict=True):
+        key = f'test_{count}'
+        test, test_geometry, test_steps = _founding_pcr_copies(
+            graph, key, aliquot, forward, reverse_p, pcr_polymerase, final)
+        reviewed.extend(test_steps)
+        tested = graph.product(key + '_products', f'{count}-cycle test PCR products',
+                               MaterialKind.MOLECULAR, state=final)
+        graph.react(key + '_pcr', f'Amplify the independent {count}-cycle test aliquot',
+                    StepKind.PCR, ((test, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                                   (reverse_p, InputRole.STRUCTURAL),
+                                   (pcr_polymerase, InputRole.CATALYST)),
+                    (tested,), geometry=test_geometry)
+        reviewed.append(key + '_pcr')
+        test_products.append(tested)
+    gel_check = graph.product('test_gel_assessment', 'Separate test products resolved on 2% agarose',
+                              MaterialKind.QC)
+    chosen = graph.product('production_cycles', 'Production cycle count selected by the test gel',
+                           MaterialKind.CONDITION)
+    graph.react('assess_trial_pcr', 'Compare both test reactions on agarose and select production cycles',
+                StepKind.GENERIC, tuple((product, InputRole.TEMPLATE) for product in test_products),
+                (gel_check, chosen), changes_molecule=False)
+    graph.mark_terminal(Terminal(gel_check.id, Disposition.QC, 'Analytical gel comparison.'))
+    reviewed.extend(('assess_trial_pcr', 'production_cycles'))
     stock, library_geometry, library_steps = _founding_pcr_copies(graph, 'production', stock, forward, reverse_p, pcr_polymerase, final)
     reviewed.extend(library_steps)
     amplified = graph.product('amplified_library', 'amplified R-ChIP library', MaterialKind.MOLECULAR, state=final)
-    graph.react('library_pcr', '2019reference: select14/16cycle test,18ifweak; finalPCR at chosen cycle count', StepKind.PCR, ((stock, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL), (reverse_p, InputRole.STRUCTURAL), (pcr_polymerase, InputRole.CATALYST)), (amplified,),
+    graph.react('library_pcr', '2019 reference: amplify the retained library at the gel-selected cycle count', StepKind.PCR, ((stock, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL), (reverse_p, InputRole.STRUCTURAL), (pcr_polymerase, InputRole.CATALYST), (chosen, InputRole.CONDITION)), (amplified,),
                 geometry=library_geometry)
     amplified = _cleanup(graph,'pcr_precipitation',amplified,'glycogen/sodiumacetate/ethanol;−80°C30min;centrifuge/recoverpellet, dissolve20µlloadingbuffer')
     gel = graph.input('gel_isolation', '2019reference2%agarose;140–350bp excision;PureLinkQuickGelExtraction15µlwater', MaterialKind.SELECTION)
@@ -302,7 +326,7 @@ def _hybrid_graph(definition, final: Construct) -> ProtocolGraph:
         'The later detailed reference implementation is not proof of exact original2017 execution; source versions are kept distinct.',
         'Which range applied to a given deposited dataset is not resolved by these passages.'))
     reviewed.extend(('library_forward_primer', 'library_reverse_primer', 'pcr_polymerase', 'library_pcr', 'amplified_library', 'gel_isolation', 'size_select', 'sequencing_library'))
-    reviewed.extend(('extension_cleanup_selection','extension_cleanup','tailing_cleanup_selection','tailing_cleanup','pcr_aliquots','test_pcr','pcr_precipitation_selection','pcr_precipitation'))
+    reviewed.extend(('extension_cleanup_selection','extension_cleanup','tailing_cleanup_selection','tailing_cleanup','pcr_aliquots','pcr_precipitation_selection','pcr_precipitation'))
     graph.annotate(Highlight('pcr_precipitation','Printed centrifugation temperature remains unresolved','The2019 PCR recovery passage prints16000g15min at80°C after−80°C precipitation. No corrected centrifugation temperature is assigned here; this graph records pellet recovery only.'))
     graph.declare_reviewed_scope(tuple(reviewed), source)
     return graph.require_publishable()

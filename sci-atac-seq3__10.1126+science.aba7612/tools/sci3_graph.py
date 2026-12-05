@@ -14,7 +14,8 @@ from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, oligo, revcomp
 from dataclasses import replace
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
+from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
+                            SequencingPlan, StepKind, Terminal)
 
 
 def seg(name: str, top: str, tag: str | None = None, **kw) -> Segment:
@@ -257,6 +258,13 @@ def protocol_graph() -> ProtocolGraph:
     pooled2, pool2_reviewed = stop_ligation_and_recover(
         "n7", second_ligated, "Qiagen EB for resuspending the nuclear pellet",
         "Stopped N5/N7-barcoded nuclei from other second-round wells")
+    test_nuclei = graph.product("test_nuclei", "N5/N7-barcoded nuclei in the test wells",
+                                MaterialKind.MOLECULAR, state=pooled2.state)
+    production_nuclei = graph.product("production_nuclei", "N5/N7-barcoded nuclei in the production wells",
+                                      MaterialKind.MOLECULAR, state=pooled2.state)
+    graph.react("allocate_pcr_wells", "Allocate separate test wells and production plates",
+                StepKind.SPLIT, ((pooled2, InputRole.TEMPLATE),),
+                (test_nuclei, production_nuclei), changes_molecule=False)
     reversal = graph.input("reverse_crosslink_mix",
                            "EB buffer, Proteinase K and 1% SDS; 65 °C 16 h",
                            MaterialKind.CONDITION, source=PROTOCOLS_IO)
@@ -264,9 +272,9 @@ def protocol_graph() -> ProtocolGraph:
                              "N5/N7 fragments released from 1,000–3,000 nuclei per PCR well",
                              MaterialKind.MOLECULAR, state=ligated_ends)
     graph.react("reverse_crosslink",
-                "Redistribute 1,000–3,000 nuclei per well and reverse cross-links",
+                "Reverse cross-links in the production wells",
                 StepKind.DEPROTEINIZATION,
-                ((pooled2, InputRole.TEMPLATE), (reversal, InputRole.CONDITION)),
+                ((production_nuclei, InputRole.TEMPLATE), (reversal, InputRole.CONDITION)),
                 (released,))
     polymerase = graph.input("pcr_polymerase",
                              "NEBNext High-Fidelity 2X PCR Master Mix (NEB M0541) with BSA",
@@ -287,13 +295,40 @@ def protocol_graph() -> ProtocolGraph:
     p7_primer = PCRPrimer("P7/N7 index primer", p7_state.top(), anneal_nt=len(S.N7_HEAD))
     p5 = graph.input("p5_index_primer", p5_primer.name, MaterialKind.OLIGO, state=p5_state)
     p7 = graph.input("p7_index_primer", p7_primer.name, MaterialKind.OLIGO, state=p7_state)
+    trial = graph.product("released_test", "N5/N7 fragments in uncrosslinked test wells",
+                          MaterialKind.MOLECULAR, state=ligated_ends)
+    graph.react("reverse_test", "Reverse cross-links in the test wells", StepKind.DEPROTEINIZATION,
+                ((test_nuclei, InputRole.TEMPLATE), (reversal, InputRole.CONDITION)), (trial,))
+    sybr = graph.input("test_sybr", "SYBR Green for fluorescence monitoring", MaterialKind.CONDITION)
+    test_product = graph.product("test_product", "Amplified material from analytical wells",
+                                 MaterialKind.MOLECULAR)
+    cycles = graph.product("production_cycles", "Cycle count selected before test fluorescence saturates",
+                           MaterialKind.CONDITION)
+    graph.react("test_pcr", "Monitor test PCR fluorescence and choose the production cycle count",
+                StepKind.PCR,
+                ((trial, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
+                 (p7, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
+                 (sybr, InputRole.CONDITION)), (test_product, cycles),
+                geometry=PCRGeometry.unavailable(
+                    trial.state, reason="The native test material includes staggered ends before "
+                                        "the opening extension. Individual test-well index IDs are unassigned."))
+    gel_sample = graph.product("test_gel_sample", "One microlitre of test PCR product for PAGE",
+                               MaterialKind.QC)
+    unused_test = graph.product("unused_test", "Test PCR material outside the gel aliquot",
+                                MaterialKind.MOLECULAR)
+    graph.react("allocate_test_gel", "Withdraw a test PCR aliquot for gel QC",
+                StepKind.SPLIT, ((test_product, InputRole.TEMPLATE),), (gel_sample, unused_test),
+                changes_molecule=False)
+    graph.mark_terminal(Terminal(gel_sample.id, Disposition.QC, "Test PCR gel quality check."))
+    graph.mark_terminal(Terminal(unused_test.id, Disposition.UNRESOLVED,
+                                 "Subsequent disposition of unwithdrawn test material is unassigned."))
     amplified = graph.product("amplified_library", "indexed PCR products",
                               MaterialKind.MOLECULAR, state=final)
-    graph.react("index_pcr", "Add the third-round P5/P7 indices by PCR (98/63/72 °C; cycle number from a SYBR test PCR)",
+    graph.react("index_pcr", "Add the third-round P5/P7 indices at the test-selected cycle count",
                 StepKind.PCR,
                 ((filled, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
                  (p7, InputRole.STRUCTURAL),
-                 (polymerase, InputRole.CATALYST)), (amplified,),
+                 (polymerase, InputRole.CATALYST), (cycles, InputRole.CONDITION)), (amplified,),
                 geometry=PCRGeometry.exact(
                     precursor, p5_primer, p7_primer,
                     statement="Table S7 specifies the N5 and N7 head contacts. "
@@ -331,7 +366,8 @@ def protocol_graph() -> ProtocolGraph:
         "plain_transposome", "tn5", "tagment", "pnk", "phosphorylate",
         "dna_ligase", "n5_splint", "n7_splint", "n5_adapter", "n5_ligation", *pool1_reviewed,
         "n7_adapter", "n7_ligation", *pool2_reviewed, "reverse_crosslink_mix",
-        "reverse_crosslink", "gap_fill", "p5_index_primer", "p7_index_primer", "pcr_polymerase",
+        "allocate_pcr_wells", "reverse_crosslink", "reverse_test", "test_sybr", "test_pcr",
+        "production_cycles", "allocate_test_gel", "gap_fill", "p5_index_primer", "p7_index_primer", "pcr_polymerase",
         "index_pcr", "amplified_library", "peer_indexed_wells", "pool_indexed_wells",
         "zymo_column", "column_cleanup", "ampure_beads", "cleanup",
         "pcr_cleanup_waste", "library",

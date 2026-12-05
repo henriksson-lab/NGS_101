@@ -285,6 +285,18 @@ def protocol_graph():
     graph.annotate(DetailView(
         "reverse_transcribe", "INFERRED — RT contact in the cited GX option",
         gx2_reference.statement, state=gx2_reference.rows()))
+    gx1_contact = Construct((
+        Segment("Candidate GX1 3′ contact", gx_rna.segments[0].top, inferred=True),
+    ), name="Cited GX option, candidate GX1 contact")
+    gx_pcr_reference = PrimerExtension(
+        gx2_reference.product("Candidate GX-derived single-stranded cDNA"),
+        gx1_contact, len(gx1_contact.top()),
+        "If the cited GX option was used, a GX1 primer with this 3′ contact could copy "
+        "the cDNA from its VRA5-derived end. Excess GX2 supplied the other PCR primer "
+        "in the cited workflow. The full GX1 order and its use in Jurkat ChRO are unassigned.")
+    graph.annotate(DetailView(
+        "library_pcr", "INFERRED — first copy in the cited GX option",
+        gx_pcr_reference.statement, state=gx_pcr_reference.rows()))
     graph.sequence(final, SequencingPlan(library=FINAL_LIBRARY, limitation=SEQUENCING_ENDING))
     graph.annotate(Highlight("hydrolyse", "ChRO and leChRO are different source branches",
                             "leChRO is length-extension ChRO: RNase cocktail replaces inhibitor during initial isolation and post-run-on hydrolysis is omitted. It is not a linear-amplification branch."))

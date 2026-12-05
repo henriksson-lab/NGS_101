@@ -221,16 +221,23 @@ def protocol_graph():
         state=Construct((role('original primer-derived region unassigned'),
                          role('reverse-transcribed nascent RNA'), copied_adapter),
                         name='Selected first-strand cDNA reaching the 5′ RNA adapter'), inferred=True)
+    excess_rt_primer = graph.product(
+        'excess_rt_primer', 'Unincorporated RT primer remaining in the RT reaction',
+        MaterialKind.OLIGO)
     graph.react('reverse_transcribe', 'INFERRED — selected cDNA copy from the original standard Illumina RT reaction', StepKind.REVERSE_TRANSCRIPTION,
-        ((enriched5,InputRole.TEMPLATE),(rt_primer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(cdna,))
+        ((enriched5,InputRole.TEMPLATE),(rt_primer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(cdna,excess_rt_primer))
     trial = graph.product('trial_pcr_aliquot', 'RT product removed for trial amplification',
                           MaterialKind.MOLECULAR, state=cdna.state, inferred=True)
     production = graph.product(
         'production_rt_remainder', 'RT product retained for library PCR',
         MaterialKind.MOLECULAR, state=cdna.state, inferred=True,
     )
+    carried_primer = graph.product(
+        'production_rt_primer', 'Excess RT primer carried into production PCR',
+        MaterialKind.OLIGO)
     graph.react('allocate_rt', 'Remove an RT-product aliquot for trial amplification',
-                StepKind.SPLIT, ((cdna, InputRole.TEMPLATE),), (trial, production),
+                StepKind.SPLIT, ((cdna, InputRole.TEMPLATE), (excess_rt_primer, InputRole.TEMPLATE)),
+                (trial, production, carried_primer),
                 changes_molecule=False)
     trial_forward = graph.input('trial_forward', 'Trial PCR forward primer contribution',
                                 MaterialKind.OLIGO)
@@ -256,7 +263,7 @@ def protocol_graph():
     polymerase = graph.input('pcr_polymerase', 'Phusion polymerase (original SOM)', MaterialKind.CATALYST)
     library = graph.product('library', final.name, MaterialKind.LIBRARY, state=final)
     graph.react('library_pcr', 'Amplify retained RT product for the trial-selected 12–18 cycles', StepKind.PCR,
-        ((production,InputRole.TEMPLATE),(rt_primer,InputRole.STRUCTURAL),(pcr_reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST),
+        ((production,InputRole.TEMPLATE),(carried_primer,InputRole.STRUCTURAL),(pcr_reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST),
          (cycle_choice, InputRole.CONDITION)),(library,),
         geometry=PCRGeometry.unavailable(production.state,reason='The selected first strand carries '
             'the copied 5′ RNA adapter. The original PRO-cap primer orders, occupied contacts '

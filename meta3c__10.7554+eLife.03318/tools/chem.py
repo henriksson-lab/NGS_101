@@ -4,7 +4,7 @@ from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, featu
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind)
 from protocol_model import molecule, role
 TITLE="meta3C — metagenomic chromosome-conformation capture"
@@ -192,15 +192,36 @@ def protocol_graph():
                           source=SOURCE + " (primer sequence not printed)")
     polymerase = graph.input("pcr_polymerase", "library PCR polymerase (not named in the paper)",
                              MaterialKind.CATALYST)
+    trial = graph.product("trial_template", "Size-selected material allocated to test PCRs",
+                          MaterialKind.MOLECULAR, state=selected.state)
+    production = graph.product("production_template", "Size-selected material for eight production PCRs",
+                               MaterialKind.MOLECULAR, state=selected.state)
+    graph.react("allocate_pcr", "Separate test and production library material", StepKind.SPLIT,
+                ((selected, InputRole.TEMPLATE),), (trial, production), changes_molecule=False)
+    trial_amplified = graph.product("trial_amplified", "Test PCR products used to choose the cycle count",
+                                    MaterialKind.MOLECULAR)
+    graph.react("trial_pcr", "Run test PCRs on the size-selected library", StepKind.PCR,
+                ((trial, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                 (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
+                (trial_amplified,), geometry=PCRGeometry.unavailable(
+                    trial.state, reason="Trial-specific primer orders and binding sites are unassigned."))
+    assessment = graph.product("trial_assessment", "Test PCR assessment", MaterialKind.QC)
+    cycles = graph.product("cycle_decision", "Production cycle count selected from the test reactions",
+                           MaterialKind.CONDITION)
+    graph.react("assess_trial", "Use the test PCRs to select production cycles", StepKind.GENERIC,
+                ((trial_amplified, InputRole.TEMPLATE),), (assessment, cycles), changes_molecule=False)
+    graph.mark_terminal(Terminal(assessment.id, Disposition.QC,
+                                "Analytical assessment outside the production library."))
     library = graph.product(
         "amplified_library", "PCR-amplified meta3C library",
         MaterialKind.LIBRARY, state=FINAL_LIBRARY, inferred=True,
         source=SOURCE + " (role-only endpoint; historical kit geometry unresolved)")
-    graph.react("library_pcr", "Test PCRs set the cycle number; eight large-scale PCRs amplify the library", StepKind.PCR,
-                ((selected, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
-                 (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
+    graph.react("library_pcr", "Amplify the production library in eight reactions at the selected cycle count", StepKind.PCR,
+                ((production, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                 (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
+                 (cycles, InputRole.CONDITION)),
                 (library,), geometry=PCRGeometry.unavailable(
-                    selected.state,
+                    production.state,
                     reason="The defining paper does not print the custom paired-end PCR primers."))
     minelute = graph.input("minelute", "Qiagen MinElute column recovery", MaterialKind.SELECTION)
     clean = graph.product("sequencing_library", "MinElute-purified meta3C sequencing library",
@@ -226,7 +247,8 @@ def protocol_graph():
         "digest", "lysis", "lyse", "proximity_ligase", "proximity_ligation", "crosslink_reversal",
         "reverse_crosslinks", "covaris", "shear", "paired_end_adapter",
         "adapter_ligase", "ligate_adapters", "size_selection", "size_select",
-        "pcr_forward", "pcr_reverse", "pcr_polymerase", "library_pcr",
+        "pcr_forward", "pcr_reverse", "pcr_polymerase", "allocate_pcr", "trial_pcr",
+        "assess_trial", "cycle_decision", "library_pcr",
         "sequencing_library", "qiaquick", "column_cleanup", "library_kit", "kit_processing",
         "minelute", "final_cleanup"), SOURCE)
     return graph.require_publishable()

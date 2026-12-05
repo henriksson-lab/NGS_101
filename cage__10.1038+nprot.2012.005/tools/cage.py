@@ -436,14 +436,21 @@ def protocol_graph():
     graph.mark_terminal(Terminal(trial_remainder.id, Disposition.UNRESOLVED,
                                  "Procedure step 53 permits storage and gives no further transfer."))
     amplified = amplify("bulk", bulk_template,
-                        "Amplify the remaining bead-bound cDNA in six reactions using the tested cycle count",
+                        "Amplify a representative bulk reaction at the tested cycle count",
                         ((chosen_cycles, InputRole.CONDITION),))
+    peers = graph.input("bulk_pcr_peers", "Products from two other bulk PCRs of the same library",
+                        MaterialKind.MOLECULAR)
+    pool = graph.product("bulk_pcr_pool", "One of two independent three-reaction PCR pools",
+                         MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
+    graph.react("pool_bulk_pcr", "Combine three bulk PCRs per tube to make two separate pools",
+                StepKind.POOL, ((amplified, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)),
+                (pool,))
     exo = graph.input("exonuclease_i", "Exonuclease I for each three-reaction PCR pool",
                       MaterialKind.CATALYST)
     treated = graph.product("exo_treated", "Duplex tags and digestion products in the same pooled reactions",
                             MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
     graph.react("exo_cleanup", "Digest excess single-stranded PCR primers in each pool",
-                StepKind.DIGESTION, ((amplified, InputRole.TEMPLATE), (exo, InputRole.CATALYST)),
+                StepKind.DIGESTION, ((pool, InputRole.TEMPLATE), (exo, InputRole.CATALYST)),
                 (treated,))
     column = graph.input("qiaquick", "QIAquick PCR purification kit and EB elution",
                          MaterialKind.SELECTION)
@@ -451,7 +458,7 @@ def protocol_graph():
                            state=FINAL_LIBRARY)
     excluded = graph.product("column_waste", "Excluded column fractions including primer digestion products",
                              MaterialKind.WASTE)
-    graph.react("purify_tags", "Purify Exonuclease I-treated tags and elute in EB",
+    graph.react("purify_tags", "Purify each Exonuclease I-treated pool and elute in EB",
                 StepKind.CLEANUP, ((treated, InputRole.TEMPLATE), (column, InputRole.SELECTION)),
                 (eluate, excluded))
     graph.discard(excluded, "Excluded column workup fractions; molecular recovery unassigned")
@@ -471,6 +478,6 @@ def protocol_graph():
         "phosphatase","dephosphorylate","ecop15i","digest","three_prime_linker",
         "three_prime_ligase","ligate_three_prime","tag_streptavidin","remove_three_linker",
         "allocate_pcr","trial_forward","trial_reverse","trial_polymerase","trial_pcr",
-        "bulk_forward","bulk_reverse","bulk_polymerase","bulk_pcr","allocate_trial_qc","exonuclease_i",
+        "bulk_forward","bulk_reverse","bulk_polymerase","bulk_pcr","allocate_trial_qc","bulk_pcr_peers","pool_bulk_pcr","exonuclease_i",
         "exo_cleanup","qiaquick","purify_tags","allocate_final_qc","library"),SOURCE)
     return graph.require_publishable()

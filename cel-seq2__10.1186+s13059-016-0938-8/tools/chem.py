@@ -309,6 +309,18 @@ def protocol_graph() -> ProtocolGraph:
 
     randomhex = graph.input("randomhex_rt", "randomhexRT primer",
                             MaterialKind.OLIGO, state=C.random_rt_scene(design))
+    rt_dntps = graph.input("randomhex_dntps", "Deoxynucleotides added with randomhexRT",
+                           MaterialKind.MOLECULAR)
+    rt_heat = graph.input("randomhex_heat", "65 °C incubation followed by a quick chill",
+                          MaterialKind.CONDITION)
+    rt_input = graph.product("randomhex_rt_input", "Fragmented aRNA with randomhexRT and dNTPs",
+                             MaterialKind.MOLECULAR, state=clean_fragments.state)
+    carried_primer = graph.product("prepared_randomhex", "RandomhexRT already added to the RNA mixture",
+                                   MaterialKind.OLIGO, state=randomhex.state)
+    graph.react("prepare_randomhex_rt", "Heat and chill fragmented aRNA with randomhexRT and dNTPs",
+                StepKind.THERMAL_TREATMENT,
+                ((clean_fragments, InputRole.TEMPLATE), (randomhex, InputRole.STRUCTURAL),
+                 (rt_dntps, InputRole.STRUCTURAL), (rt_heat, InputRole.CONDITION)), (rt_input, carried_primer))
     library_rt = graph.input("library_reverse_transcriptase",
                              "SuperScript II (25 °C 10 min, then 42 °C 1 h)",
                              MaterialKind.CATALYST)
@@ -320,10 +332,10 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("library_reverse_transcription",
                 "Reverse-transcribe fragmented aRNA with randomhexRT",
                 StepKind.REVERSE_TRANSCRIPTION,
-                ((clean_fragments, InputRole.TEMPLATE),
-                 (randomhex, InputRole.STRUCTURAL),
+                ((rt_input, InputRole.TEMPLATE), (carried_primer, InputRole.STRUCTURAL),
                  (library_rt, InputRole.CATALYST)), (pcr_template,))
-    note("randomhex_rt", "library_reverse_transcriptase",
+    note("randomhex_rt", "randomhex_dntps", "randomhex_heat", "prepare_randomhex_rt",
+         "library_reverse_transcriptase",
          "library_reverse_transcription")
     forward = graph.input("pcr_forward", "Illumina RP1 library-PCR primer",
                           MaterialKind.OLIGO, state=RP1, source=VENDOR_SOURCE,

@@ -1859,3 +1859,10 @@ source specifies a physical workup. Record the workup without assigning
 species-specific recovery. For the next batch, look for the same omissions in
 delegated finishing protocols, including primer mixes, independent analytical
 aliquots, and pooling or recovery before sequencing.
+
+Checkpoint 2520 reviews 20 preparations. The batch made diagnostic PCR
+decisions, primer carryover and delegated recovery steps explicit. For the
+next batch, check remaining transitions where a reagent already present in
+one mixture is depicted as a new addition. Where the source identifies a
+qualifying kit-family route, show its supported physical operations and
+retain the unresolved historical reagent and study-specific assignments.

@@ -7,8 +7,8 @@ from chemdraw import Scene, Segment, feature, workflow_from_protocol_graph, work
 from page import head, info
 from pcr import PCRGeometry
 from protocol_graph import (
-    InputRole as R, MaterialKind as K, ProtocolGraph, SequencingPlan,
-    SourceItem, StepKind as S,
+    Disposition, InputRole as R, MaterialKind as K, ProtocolGraph, SequencingPlan,
+    SourceItem, StepKind as S, Terminal,
 )
 
 PAGE_FILE = 'proximid.html'
@@ -118,15 +118,29 @@ def protocol_graph():
                  (pcr_mix, R.CATALYST)), (pcr_product,), source=delegate,
                 geometry=PCRGeometry.unavailable(None, reason='The delegate names the two primer families. '
                                                  'The study product and occupied contacts remain unresolved.'))
-    library = graph.product('sequencing_library', 'Mouse intestinal library after post-PCR cleanup',
+    recovered = pcr_product
+    for repeat in (1, 2):
+        cleanup_stock = graph.input(f'library_cleanup_beads_{repeat}',
+                                    f'CEL-Seq2 AMPure XP for cleanup {repeat}', K.SELECTION,
+                                    source=delegate)
+        eluate = graph.product(f'library_eluate_{repeat}', f'Indexed library eluate after cleanup {repeat}',
+                               K.MOLECULAR, inferred=True)
+        cleanup_waste = graph.product(f'library_cleanup_excluded_{repeat}', 'Excluded cleanup fractions',
+                                      K.WASTE)
+        graph.react(f'library_cleanup_{repeat}', f'INFERRED — recover the library from AMPure cleanup {repeat}',
+                    S.CLEANUP, ((recovered, R.TEMPLATE), (cleanup_stock, R.SELECTION)),
+                    (eluate, cleanup_waste), source=delegate)
+        graph.discard(cleanup_waste, 'Separated fractions from the delegate PCR cleanup.')
+        recovered = eluate
+    library = graph.product('sequencing_library', 'Mouse intestinal library retained for sequencing',
                             K.LIBRARY, inferred=True)
-    cleanup_stock = graph.input('library_cleanup_beads', 'CEL-Seq2 AMPure XP cleanup material',
-                                K.SELECTION, source=delegate)
-    cleanup_waste = graph.product('library_cleanup_excluded', 'Excluded PCR cleanup fractions', K.WASTE)
-    graph.react('library_cleanup', 'INFERRED — recover indexed library through bead cleanups',
-                S.CLEANUP, ((pcr_product, R.TEMPLATE), (cleanup_stock, R.SELECTION)),
-                (library, cleanup_waste), source=delegate)
-    graph.discard(cleanup_waste, 'Separated fractions from the delegate PCR cleanups.')
+    qubit = graph.product('qubit_qc', 'Delegate Qubit quantification aliquot', K.QC)
+    bioanalyzer = graph.product('bioanalyzer_qc', 'Delegate Bioanalyzer size-check aliquot', K.QC)
+    graph.react('allocate_library_qc', 'INFERRED — reserve Qubit and Bioanalyzer aliquots',
+                S.SPLIT, ((recovered, R.TEMPLATE),), (library, qubit, bioanalyzer),
+                changes_molecule=False, source=delegate)
+    graph.mark_terminal(Terminal(qubit.id, Disposition.QC, 'Delegate analytical concentration check.'))
+    graph.mark_terminal(Terminal(bioanalyzer.id, Disposition.QC, 'Delegate analytical size check.'))
     graph.sequence(library, SequencingPlan(limitation='ProximID reports HiSeq 2500 and '
                    'NextSeq 500 across libraries; this library’s assigned instrument, '
                    'cycles and primer binding sites remain open.'))

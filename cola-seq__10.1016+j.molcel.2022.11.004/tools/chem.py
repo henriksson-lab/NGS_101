@@ -260,7 +260,9 @@ def protocol_graph():
          (p.condition('naoh','Actual 10 µL of 1 N NaOH added after EDTA'),),
          kind=S.CHEMICAL_CONVERSION)
     cdna = Construct([
-        Segment('RT primer-derived region', '[primer-derived region]', placeholder=True),
+        Segment('RT primer 5′ arm', RT_5P),
+        Segment('RT primer internal spacer', '[iSp18]', placeholder=True),
+        Segment('RT primer 3′ arm', RT_3P),
         Segment('copied DNA', '[cDNA sequence unresolved]', placeholder=True),
     ])
     linear_view = Scene()
@@ -283,7 +285,8 @@ def protocol_graph():
              'single-strand intramolecular ligation',
              statement='The accepted STAR Methods names CircLigase CL4115K. EPILIT222 Rev. A '
                        'describes direct closure of a 5′-phosphorylated, 3′-hydroxyl ssDNA. '
-                       'The shown class omits full circle assembly and the primer spacer placement within it.'))
+                       'The representative circle retains the ordered V3 RT primer arms and their internal '
+                       'iSp18 spacer. The complete copied interval remains unassigned.'))
     primers=g.input('pcr_supplies','Actual PCR primer inventory; two functional classes, stock count/packaging unassigned',K.MOLECULAR)
     fw=g.product('pcr_forward','Table S5 V2 adapter-adding forward PCR primer',K.OLIGO,state=Construct([Segment('V2 forward',PCR_F)]))
     rv=g.product('pcr_reverse','Table S5 V2 indexed reverse PCR primer family',K.OLIGO,

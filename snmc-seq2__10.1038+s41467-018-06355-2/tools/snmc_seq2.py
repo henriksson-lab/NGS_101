@@ -205,18 +205,24 @@ def protocol_graph():
                 reverse_region='Adaptase-derived tail and P7 stub; landing unassigned',
                 statement='The exact P5 suffix pairs with a copied RP-H segment after first extension. '
                           'The native P7 site, complete template and absolute pair geometry remain open.'))
-    other_pools = g.input('other_pools', 'other uniquely dual-indexed amplified pools for source plate consolidation', MaterialKind.MOLECULAR)
-    combined = g.product('combined', 'combined amplified libraries; representative lineage shown', MaterialKind.LIBRARY, state=POST_PCR_STATE)
-    g.react('combine_libraries', 'Consolidate indexed source plates during final recovery', StepKind.POOL,
-            ((amplified, InputRole.TEMPLATE), (other_pools, InputRole.TEMPLATE)), (combined,))
-    clean1 = g.product('clean1', 'first0.8×SPRI recovered pool', MaterialKind.LIBRARY, state=POST_PCR_STATE)
-    waste1 = g.product('waste1', 'first library-cleanup non-retained fraction', MaterialKind.WASTE)
-    g.react('cleanup1', 'First final0.8×SPRI cleanup', StepKind.CLEANUP,
-            ((combined, InputRole.TEMPLATE), (spri, InputRole.SELECTION)), (clean1, waste1)); g.discard(waste1, 'Physical cleanup fraction.')
-    clean2 = g.product('clean2', 'second0.8×SPRI recovered pool', MaterialKind.LIBRARY, state=POST_PCR_STATE)
-    waste2 = g.product('waste2', 'second library-cleanup non-retained fraction', MaterialKind.WASTE)
-    g.react('cleanup2', 'Second final0.8×SPRI cleanup', StepKind.CLEANUP,
-            ((clean1, InputRole.TEMPLATE), (spri, InputRole.SELECTION)), (clean2, waste2)); g.discard(waste2, 'Physical cleanup fraction.')
+    paired_amp = g.input('paired_amp', 'Indexed library in the corresponding PCR plate well',
+                         MaterialKind.MOLECULAR)
+    clean1 = g.product('clean1', 'First 0.8× SPRI recovered pool', MaterialKind.LIBRARY,
+                       state=POST_PCR_STATE)
+    waste1 = g.product('waste1', 'First library-cleanup non-retained fraction', MaterialKind.WASTE)
+    g.react('cleanup1', 'Combine corresponding PCR wells from four plates into two with SPRI beads',
+            StepKind.CLEANUP, ((amplified, InputRole.TEMPLATE), (paired_amp, InputRole.TEMPLATE),
+                               (spri, InputRole.SELECTION)), (clean1, waste1))
+    g.discard(waste1, 'Physical cleanup fraction.')
+    paired_eluate = g.input('paired_eluate', 'First cleanup eluate from the corresponding well of the other plate',
+                            MaterialKind.MOLECULAR)
+    clean2 = g.product('clean2', 'Second 0.8× SPRI recovered pool', MaterialKind.LIBRARY,
+                       state=POST_PCR_STATE)
+    waste2 = g.product('waste2', 'Second library-cleanup non-retained fraction', MaterialKind.WASTE)
+    g.react('cleanup2', 'Combine corresponding eluted wells from two plates into one with SPRI beads',
+            StepKind.CLEANUP, ((clean1, InputRole.TEMPLATE), (paired_eluate, InputRole.TEMPLATE),
+                               (spri, InputRole.SELECTION)), (clean2, waste2))
+    g.discard(waste2, 'Physical cleanup fraction.')
     other_wells = g.input('other_column_wells', 'Recovered eluates from the seven other wells in the column',
                           MaterialKind.MOLECULAR)
     column = g.product('column_pool', 'Column eluates pooled in one of 12 tubes',
@@ -248,6 +254,6 @@ def protocol_graph():
         'strand_polymerase','random_prime','primed','exo','rsap','exo_rsap','treated','other_seven',
         'pool_eight','pooled','spri','purify_primed','purified','adapt_heat','denature_copies','denatured',
         'adaptase_end','adaptase','adaptase_complete','adapted','p5','p7','kapa','first_copy','index_pcr','amplified',
-        'other_pools','combine_libraries','combined','cleanup1','clean1','cleanup2','clean2','other_column_wells','pool_column','cleanup3','quantify',
+        'paired_amp','cleanup1','clean1','paired_eluate','cleanup2','clean2','other_column_wells','pool_column','cleanup3','quantify',
         'other_columns','pool_for_sequencing','library'), SOURCE)
     return g.require_publishable()

@@ -164,10 +164,28 @@ def protocol_graph():
  test_input=g.product('test_input','testPCR aliquot',MaterialKind.MOLECULAR,state=opened.state);main_input=g.product('main_input','mainPCR aliquot',MaterialKind.MOLECULAR,state=opened.state)
  g.react('aliquot','Separate test and main USER-eluate inputs',StepKind.PARTITION,((opened,InputRole.TEMPLATE),(aliquot,InputRole.CONDITION)),(test_input,main_input))
  f=g.input('forward','NEBNext Universal primer; native strand unassigned',MaterialKind.OLIGO);r=g.input('reverse','chosen NEBNext Index primer; actual set/member unassigned',MaterialKind.OLIGO);q5=g.input('q5','UltraII Q5 PCR mix',MaterialKind.CATALYST)
- test_amp=g.product('test_amp','18-cycle test amplification for Bioanalyzer cycle choice',MaterialKind.QC,state=POST_PCR)
- g.react('test_pcr','TestPCR18cycles; cleanup/Bioanalyzer QC outside selected sequencing output',StepKind.PCR,((test_input,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(q5,InputRole.CATALYST)),(test_amp,),geometry=PCRGeometry.unavailable(test_input.state,reason='Representative USER-opened precursor shown; exact ordered primer, native termini and first-cycle geometry remain unassigned.'))
- g.mark_terminal(Terminal(test_amp.id,Disposition.QC,reason='Source testPCR/Bioanalyzer branch determines main-cycle choice; not a sequencing endpoint.'))
- choice=g.input('cycle_choice','main ncycles selected using testPCR/Bioanalyzer',MaterialKind.CONDITION)
+ test_amp=g.product('test_amp','18-cycle test amplification for Bioanalyzer cycle choice',MaterialKind.MOLECULAR,state=POST_PCR)
+ g.react('test_pcr','Test PCR for 18 cycles',StepKind.PCR,((test_input,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(q5,InputRole.CATALYST)),(test_amp,),geometry=PCRGeometry.unavailable(test_input.state,reason='Representative USER-opened precursor shown; exact ordered primer, native termini and first-cycle geometry remain unassigned.'))
+ test_beads=g.input('test_beads','AMPure XP test cleanup',MaterialKind.SELECTION)
+ test_clean=g.product('test_clean','Purified test PCR eluate',MaterialKind.MOLECULAR,state=POST_PCR)
+ test_waste=g.product('test_waste','Non-retained test PCR cleanup fraction',MaterialKind.WASTE)
+ g.react('clean_test','Recover test PCR product by AMPure XP cleanup',StepKind.CLEANUP,
+         ((test_amp,InputRole.TEMPLATE),(test_beads,InputRole.SELECTION)),(test_clean,test_waste))
+ g.discard(test_waste,'Physical test cleanup fraction.')
+ test_sample=g.product('test_sample','One microlitre of cleaned test PCR eluate',
+                       MaterialKind.MOLECULAR,state=POST_PCR)
+ test_remainder=g.product('test_remainder','Remaining test PCR eluate',
+                          MaterialKind.MOLECULAR,state=POST_PCR)
+ g.react('sample_test','Withdraw the Bioanalyzer test aliquot',StepKind.SPLIT,
+         ((test_clean,InputRole.TEMPLATE),),(test_sample,test_remainder),changes_molecule=False)
+ g.mark_terminal(Terminal(test_remainder.id,Disposition.UNRESOLVED,
+                          reason='Subsequent use of the remaining test eluate is unassigned.'))
+ trace=g.product('test_trace','High sensitivity Bioanalyzer test assessment',MaterialKind.QC)
+ choice=g.product('cycle_choice','Main PCR cycle count selected from the test assessment',
+                  MaterialKind.CONDITION)
+ g.react('assess_test','Assess the test eluate and choose the production cycle count',
+         StepKind.GENERIC,((test_sample,InputRole.TEMPLATE),),(trace,choice),changes_molecule=False)
+ g.mark_terminal(Terminal(trace.id,Disposition.QC,reason='Analytical branch used to inform production PCR.'))
  amp=g.product('amplified','main amplified capture-library mixture',MaterialKind.LIBRARY,state=POST_PCR)
  g.react('indexed_pcr','MainPCR:98°C30s; n×98°C10s/65°C75s;65°C5min',StepKind.PCR,((main_input,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(q5,InputRole.CATALYST),(choice,InputRole.CONDITION)),(amp,),geometry=PCRGeometry.unavailable(main_input.state,reason='Actual USER-opened mixture; no canonical final library or fixed six-base index primer is used as the substrate.'))
  ampure=g.input('ampure','AMPureXP',MaterialKind.SELECTION)
@@ -191,5 +209,5 @@ def protocol_graph():
          ((eluate, InputRole.TEMPLATE),), (assay, library), changes_molecule=False)
  g.mark_terminal(Terminal(assay.id, Disposition.QC, 'Analytical material is separate from the sequencing library.'))
  g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,primers=(),limitation='Source MiSeq50SR/NextSeq75SE; UMI8 and antisense readout known, native index allocation and primer/USER end geometry unassigned.'))
- g.declare_reviewed_scope(('native_dna','tdt','tail','tailed','adapter1','rna_ligase','ligate1','tagged','plug_wash','wash_plug','washed','agarase','agarose_conditions','remove_agarose','released','ethanol','precipitate1','recovered','bst','extend_hairpin','filled','precipitate2','recovered2','sonication','sonicate','fragmented','beads','capture','captured','endprep_mix','endprep','carrier','prepared','adapter2','ligase2','ligate2','dual','bead_wash','wash_beads','clean','user','user_elute','opened','aliquot_amounts','aliquot','test_input','main_input','forward','reverse','q5','test_pcr','test_amp','cycle_choice','indexed_pcr','amplified','ampure','cleanup1','clean1','allocate_cleanup2','cleanup2','allocate_final_qc','library'),SOURCE)
+ g.declare_reviewed_scope(('native_dna','tdt','tail','tailed','adapter1','rna_ligase','ligate1','tagged','plug_wash','wash_plug','washed','agarase','agarose_conditions','remove_agarose','released','ethanol','precipitate1','recovered','bst','extend_hairpin','filled','precipitate2','recovered2','sonication','sonicate','fragmented','beads','capture','captured','endprep_mix','endprep','carrier','prepared','adapter2','ligase2','ligate2','dual','bead_wash','wash_beads','clean','user','user_elute','opened','aliquot_amounts','aliquot','test_input','main_input','forward','reverse','q5','test_pcr','test_amp','test_beads','clean_test','sample_test','assess_test','cycle_choice','indexed_pcr','amplified','ampure','cleanup1','clean1','allocate_cleanup2','cleanup2','allocate_final_qc','library'),SOURCE)
  return g.require_publishable()

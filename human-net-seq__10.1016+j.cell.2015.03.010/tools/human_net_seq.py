@@ -222,6 +222,8 @@ def protocol_graph():
     amplified=graph.product("amplified",
                             "PCR mixture with amplified NET-seq target and possible primer-derived products",
                             MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
+    selected_library=graph.product("selected_library","PAGE-recovered NET-seq library",
+                                   MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
     library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,
                           state=FINAL_LIBRARY, source=SOURCE+" (outer PCR arm unassigned)")
     graph.react("library_pcr","Amplify and index the depleted circles",StepKind.PCR,
@@ -232,8 +234,16 @@ def protocol_graph():
     final_gel=graph.input("final_gel", "post-PCR PAGE selection in the inherited 2012 procedure", MaterialKind.SELECTION)
     rejected_pcr=graph.product("rejected_pcr", "gel-excluded PCR products, including primer carryover when present", MaterialKind.WASTE)
     graph.react("select_library", "Excise the informative PCR band; avoid primer-carryover bands", StepKind.SELECTION,
-                ((amplified,InputRole.TEMPLATE),(final_gel,InputRole.SELECTION)), (library,rejected_pcr))
+                ((amplified,InputRole.TEMPLATE),(final_gel,InputRole.SELECTION)), (selected_library,rejected_pcr))
     graph.discard(rejected_pcr, "The inherited 2012 procedure physically excludes primer-carryover and undesired PCR gel bands; no complete removal is assumed.")
+    qubit=graph.product("qubit_qc","Final library concentration measured by Qubit",MaterialKind.QC)
+    bioanalyzer=graph.product("bioanalyzer_qc","Final library quality and size distribution by Bioanalyzer",
+                              MaterialKind.QC)
+    graph.react("allocate_final_qc","Reserve final library material for Qubit and Bioanalyzer",
+                StepKind.SPLIT,((selected_library,InputRole.TEMPLATE),),
+                (library,qubit,bioanalyzer),changes_molecule=False)
+    graph.mark_terminal(Terminal(qubit.id,Disposition.QC,"Analytical quantification aliquot."))
+    graph.mark_terminal(Terminal(bioanalyzer.id,Disposition.QC,"Analytical size and quality aliquot."))
     graph.annotate(DetailView("library_pcr", "INFERRED — inherited reverse-primer site",
         "The 2012 oNTI231 sequence pairs with the 2015 RT primer tract. The selected 2015 forward primer and its footprint remain open.",
         state=reverse_primer_region()))
@@ -255,5 +265,5 @@ def protocol_graph():
         "neutralize_cdna","size_rule","size_select",
         "circligase","circularize","allocate_depletion","depletion_oligos","depletion_hybridization",
         "hybridize_depletion","streptavidin_beads","deplete","depletion_isopropanol","recover_depleted","index_forward",
-        "reverse_primer","pcr_polymerase","library_pcr","final_gel","select_library","library"),SOURCE)
+        "reverse_primer","pcr_polymerase","library_pcr","final_gel","select_library","allocate_final_qc","library"),SOURCE)
     return graph.require_publishable()

@@ -195,10 +195,22 @@ def protocol_graph():
     rp1=g.input("pcr_forward","kit RP1-family PCR primer; selected strand unassigned",MaterialKind.OLIGO)
     rpi=g.input("pcr_index","kit RPI-family PCR primer; selected member unassigned",MaterialKind.OLIGO)
     polymerase=g.input("pcr_enzyme","kit PCR mixture; actual 2015 formulation unassigned",MaterialKind.CATALYST)
+    amplified=g.product("amplified_cdna","Amplified TruSeq-family cDNA before gel recovery",
+                         MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
     library=g.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY)
     g.react("library_pcr","Amplify and index the cDNA using the source-named kit",StepKind.PCR,
-            ((cdna,InputRole.TEMPLATE),(rp1,InputRole.STRUCTURAL),(rpi,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(library,),
+            ((cdna,InputRole.TEMPLATE),(rp1,InputRole.STRUCTURAL),(rpi,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(amplified,),
             geometry=PCRGeometry.unavailable(CDNA,reason="Actual 2015 PCR strands and binding geometry are unassembled; named manufacturer-family primers are positive references, not a selected sample-member assignment."))
+    gel_source = "Illumina TruSeq Small RNA guide 15004197 Rev. C, Purify cDNA Construct"
+    gel=g.input("library_gel","TruSeq-family gel purification and cDNA elution",
+                MaterialKind.SELECTION,source=gel_source)
+    excluded=g.product("gel_excluded","Material outside the retained cDNA gel fraction",
+                       MaterialKind.WASTE)
+    g.react("recover_library","Recover the amplified cDNA by kit-family gel purification",
+            StepKind.SELECTION,((amplified,InputRole.TEMPLATE),(gel,InputRole.SELECTION)),
+            (library,excluded),changes_molecule=False,source=gel_source)
+    g.discard(excluded,"Source guide retains the excised cDNA fraction.")
+    g.declare_reviewed_scope(("library_gel","recover_library"),gel_source)
     g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,primers=(),acquired_roles=ACQUIRED_ROLES,
                                      limitation=SEQUENCING_UNAVAILABLE))
     g.annotate(Highlight("phosphorylate","On-bead kinase preserves the informative end",

@@ -303,10 +303,12 @@ def protocol_graph():
     rt=graph.input("reverse_transcriptase","reverse transcriptase",MaterialKind.CATALYST)
     cdna=graph.product("cdna","RP1-primed first-strand cDNA",MaterialKind.MOLECULAR,
                        state=_pre_pcr_template())
+    excess_rp1 = graph.product("excess_rp1", "Unincorporated RP1 in the RT reaction",
+                               MaterialKind.OLIGO, state=rp1.state)
     graph.react("reverse_transcribe","Reverse-transcribe from RP1 annealed to VRA3",
                 StepKind.REVERSE_TRANSCRIPTION,
                 ((third,InputRole.TEMPLATE),(rp1,InputRole.STRUCTURAL),
-                 (rt,InputRole.CATALYST)),(cdna,))
+                 (rt,InputRole.CATALYST)),(cdna,excess_rp1))
     rpi=graph.input("rpi","later 2016 RPI-n comparator; original selected oligo unassigned",MaterialKind.OLIGO, state=Construct([Segment("RPI 2016 comparator",RPI,placeholder=True,inferred=True)]))
     pcr_polymerase=graph.input("pcr_polymerase","Phusion polymerase (original 2013 SOM)",
                                MaterialKind.CATALYST)
@@ -319,8 +321,11 @@ def protocol_graph():
                           state=cdna.state)
     production = graph.product("production_cdna", "Remaining library cDNA", MaterialKind.MOLECULAR,
                                state=cdna.state)
+    carried_rp1 = graph.product("production_rp1", "Excess RP1 carried into production PCR",
+                                MaterialKind.OLIGO, state=rp1.state)
     graph.react("split_trial", "Withdraw a portion of the RT product for trial amplification",
-                StepKind.SPLIT, ((cdna, InputRole.TEMPLATE),), (trial, production))
+                StepKind.SPLIT, ((cdna, InputRole.TEMPLATE), (excess_rp1, InputRole.TEMPLATE)),
+                (trial, production, carried_rp1), changes_molecule=False)
     trial_forward = graph.input("trial_forward", "Trial PCR first primer; exact order unassigned",
                                 MaterialKind.OLIGO)
     trial_reverse = graph.input("trial_reverse", "Trial PCR second primer; exact order unassigned",
@@ -345,7 +350,7 @@ def protocol_graph():
     graph.mark_terminal(Terminal(assay.id, Disposition.QC, "Trial products stay separate."))
     graph.react("library_pcr", "INFERRED — 12–18-cycle library PCR with excess RP1 and later RPI-n comparator",
                 StepKind.PCR,
-                ((production, InputRole.TEMPLATE), (rp1, InputRole.STRUCTURAL),
+                ((production, InputRole.TEMPLATE), (carried_rp1, InputRole.STRUCTURAL),
                  (rpi, InputRole.STRUCTURAL), (pcr_polymerase, InputRole.CATALYST),
                  (cycles, InputRole.CONDITION)), (library,), geometry=geometry)
     page = graph.input('page_selection', 'original PAGE library size purification', MaterialKind.SELECTION)

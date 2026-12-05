@@ -141,9 +141,11 @@ def protocol_graph():
                                    K.CONDITION)
     primed = g.product('rt_primed', 'RTP-primed target RNA preparation', K.MOLECULAR,
                         state=adapted_view, chemical_state=adapted)
+    carried_rtp = g.product('carried_rtp', 'RTP retained in the pre-annealed mixture', K.OLIGO,
+                            state=primer_view, chemical_state=rtp, inferred=True)
     g.react('anneal_rtp', 'Add RTP and anneal before the reverse-transcription mix',
             S.HYBRIDIZATION, ((x, R.TEMPLATE), (primer, R.STRUCTURAL),
-                              (rt_anneal_conditions, R.CONDITION)), (primed,))
+                              (rt_anneal_conditions, R.CONDITION)), (primed, carried_rtp))
     rt_enzyme = g.input('rt_reagent', 'SuperScript III reverse transcriptase', K.CATALYST)
     dntps = g.input('rt_dntps', 'Source RT dNTP mix', K.MOLECULAR)
     copying = PrimerExtension(adapted, rtp, len(ra3),
@@ -155,7 +157,7 @@ def protocol_graph():
     cdna = g.product('rt_product', 'First-strand reaction preparation', K.MOLECULAR,
                      state=rt_view, chemical_state=copied)
     g.react('rt', 'INFERRED — extend the RA3-bound TruSeq RTP',
-            S.EXTENSION, ((primed, R.TEMPLATE), (primer, R.STRUCTURAL),
+            S.EXTENSION, ((primed, R.TEMPLATE), (carried_rtp, R.STRUCTURAL),
                           (rt_enzyme, R.CATALYST), (dntps, R.STRUCTURAL)),
             (cdna,), geometry=copying)
     x = cdna

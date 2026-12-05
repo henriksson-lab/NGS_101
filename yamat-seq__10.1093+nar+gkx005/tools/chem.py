@@ -157,14 +157,27 @@ def protocol_graph():
              ((first,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(pol,R.CATALYST)),(amplified,residual),
              geometry=PCRGeometry.unavailable(first.state,reason='The inspected defining Methods names the library kit primers without assigning native member sequences or first-strand boundaries; assay-control RT-PCR primers are not substituted.'))
     gel=g.input('gel','8% native PAGE; excise mature-tRNA amplified region',M.SELECTION)
+    purified=g.product('purified','INFERRED — gel-purified mature-tRNA PCR products',
+                       M.MOLECULAR,state=amplified.state,inferred=True)
     library=g.product('library','INFERRED — native-PAGE-purified mature-tRNA library',M.LIBRARY,state=amplified.state,inferred=True)
     outside=g.product('gel_remainder','material outside excised native-PAGE region',M.WASTE)
     residual_after=g.product('residual_after_selection','residual-template recovery through selected slice unresolved',M.MOLECULAR,state=residual.state)
     g.react('page','Gel-purify mature-tRNA amplified region',K.SELECTION,
-             ((amplified,R.TEMPLATE),(residual,R.TEMPLATE),(gel,R.SELECTION)),(library,outside,residual_after))
+             ((amplified,R.TEMPLATE),(residual,R.TEMPLATE),(gel,R.SELECTION)),(purified,outside,residual_after))
     g.discard(outside,'outside physically selected gel region; no assignment of a specific RNA class solely from gel selection')
     g.mark_terminal(Terminal(residual_after.id,Disposition.UNRESOLVED,'Source does not assign component-specific recovery of original RNA/cDNA templates.'))
+    clone_input=g.product('clone_input','Gel-purified material for clone-based confirmation',
+                          M.MOLECULAR,state=purified.state)
+    g.react('allocate_clone_check','Allocate gel-purified material for a separate clone check',
+             K.SPLIT,((purified,R.TEMPLATE),),(library,clone_input),changes_molecule=False)
+    cloning=g.input('strataclone','StrataClone Blunt PCR Cloning Kit',M.CONDITION)
+    clone_check=g.product('clone_check','Clone-based confirmation of amplified cDNA sequences',M.QC)
+    g.react('confirm_clone','Clone the analytical cDNA for sequence confirmation',K.MAGIC,
+             ((clone_input,R.TEMPLATE),(cloning,R.CONDITION)),(clone_check,),
+             reason='The defining Methods names the kit and the purpose of the assay. '
+                    'The exact vector and recovered clone structures are unassigned.')
+    g.mark_terminal(Terminal(clone_check.id,Disposition.QC,'Independent clone confirmation.'))
     g.sequence(library,SequencingPlan(acquired_roles=ACQUIRED_ROLES,read_lengths=READ_LENGTHS,limitation=SEQUENCING_ENDING))
     g.declare_reviewed_scope(('trna','alkaline','deacylate','ethanol','precipitate','adapter','annealing','anneal',
-                              'rnl2','seal','rtp','rtp_annealing_condition','anneal_rtp','ssiii','rt_dntps','rt','forward','reverse','pml','pcr','gel','page','library'),SOURCE)
+                              'rnl2','seal','rtp','rtp_annealing_condition','anneal_rtp','ssiii','rt_dntps','rt','forward','reverse','pml','pcr','gel','page','allocate_clone_check','strataclone','confirm_clone','library'),SOURCE)
     return g.require_publishable()

@@ -164,19 +164,22 @@ def protocol_graph():
   "The original protocol permits storage at −80 °C. Actual later use is unassigned.",
  ))
  rtp=inp("rtp","TruSeq RNA RT primer RTP; full native sequence unassigned",MaterialKind.OLIGO)
- rt_heat = inp("rtp_anneal_conditions", "Heating and chilling before second reverse transcription",
+ rt_heat = inp("rtp_anneal_conditions", "70 °C incubation followed by immediate chilling",
                MaterialKind.CONDITION)
- primed = op("anneal_rtp", "Anneal the supplied RTP primer to adapter-ligated RNA",
-             StepKind.HYBRIDIZATION,
-             ((rt_aliquot, InputRole.TEMPLATE), (rtp, InputRole.STRUCTURAL),
-              (rt_heat, InputRole.CONDITION)), rt_aliquot.state)
+ primed = out("anneal_rtp_out", "Adapter-ligated RNA after RTP annealing", rt_aliquot.state)
+ carried_rtp = out("carried_rtp", "RTP already added to the adapter-ligated RNA",
+                   rtp.state, MaterialKind.OLIGO)
+ g.react("anneal_rtp", "Anneal the supplied RTP primer to adapter-ligated RNA",
+         StepKind.HYBRIDIZATION,
+         ((rt_aliquot, InputRole.TEMPLATE), (rtp, InputRole.STRUCTURAL),
+          (rt_heat, InputRole.CONDITION)), (primed, carried_rtp))
  rt2 = inp("ssii", "SuperScript II for second reverse transcription")
  rt_dntp = inp("rt2_dntp", "Diluted TruSeq dNTP stock", MaterialKind.MOLECULAR)
  rt_buffer = inp("rt2_buffer", "First-strand buffer, DTT and RNase inhibitor",
                  MaterialKind.CONDITION)
  copied = op("library_reverse_transcription", "Copy the RTP-primed RNA into single-stranded cDNA",
              StepKind.REVERSE_TRANSCRIPTION,
-             ((primed, InputRole.TEMPLATE), (rtp, InputRole.STRUCTURAL),
+             ((primed, InputRole.TEMPLATE), (carried_rtp, InputRole.STRUCTURAL),
               (rt2, InputRole.CATALYST), (rt_dntp, InputRole.STRUCTURAL),
               (rt_buffer, InputRole.CONDITION)), rt2_state())
  f = inp("rp1", "TruSeq RP1; ordered sequence unassigned", MaterialKind.OLIGO)
