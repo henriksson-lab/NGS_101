@@ -121,3 +121,14 @@ long arm. Primer 1.1 pairs on that same computed daughter. The definite
 vendor orders support the reference geometry, while the actual study
 adapter stock and occupied primers remain unresolved.
 [Illumina December 2008 letter, p. 1](https://www.seqanswers.com/filedata/fetch?id=303216#page=1)
+
+### Recovery around initial size separation
+
+The final Online Methods describe phenol extraction and ethanol
+precipitation after MspI digestion, followed by recovery of unstained
+preparative slices with Easy Clean spin filters. A second phenol
+extraction and ethanol precipitation follows the spin-filter recovery
+before Klenow fill-in. The schematic now shows the two recovery stages.
+The 40–120 bp and 120–220 bp fractions remain separate through the run.
+The preview follows one representative fraction.
+[Final Online Methods, MspI RRBS library construction](https://moodle2.units.it/pluginfile.php/465591/mod_folder/content/0/Meissner2008.pdf?forcedownload=1#page=6)

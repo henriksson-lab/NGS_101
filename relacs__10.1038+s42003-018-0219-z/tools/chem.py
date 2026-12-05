@@ -129,8 +129,11 @@ def render_page():
         head(title), f'<main class="wrap"><h1>{title}</h1>',
         '<p><a href="01_relacs.html">Research notes</a></p>',
         info('Supplementary Figure 1C supports the closed and then USER-opened '
-             'representative. Bar1 illustrates one published adapter order. The Methods print '
-             '100 mM stock and 15 mM annealing concentrations. Those values are retained as printed. '
+             'representative. Bar1 illustrates one published adapter order. The study Methods '
+             'report 100 mM hairpin stock, 15 mM for annealing and a 0.9× first post-PCR '
+             'cleanup. The linked Protocol Exchange Appendix I gives 100 µM and 15 µM, '
+             'and its section 7 gives 0.8× for the first cleanup. This schematic follows '
+             'the study report for the selected experiment. The concentration actually used remains open. '
              'Actual molecular occupancy and PCR and sequencing contacts remain open.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         '</main>',
@@ -268,7 +271,7 @@ def protocol_graph():
     op('de_crosslink','SourceRNaseAtreatment/de-crosslink/proteolysis37C30min65C4h',(inp('rnasea','ActualRNaseA',K.CATALYST,R.CATALYST),inp('proteolysis','Actualsourceproteolyticreagentclass; dose/packagingunassembled',K.CATALYST,R.CATALYST),inp('de_crosslink_conditions','ActualChIPsourceprogramme')))
     clean('chip_dna','SourceQiagenMinElutefinal20ul', state=closed)
     alloc('pcr_input','Actual18ulof20ulChIPDNA','Actualnominal2ulof20ulChIPDNAuntransferred')
-    pc=components('pcr_master','ONEactual25ulNEBNextUltraIIPCRmaster',[
+    pc=components('pcr_master','One 25 µL NEBNext Ultra II Q5 Master Mix stock',[
         ('polymerase',K.CATALYST,R.CATALYST,'ActualPCRpolymeraseclasscopresentinsame25ulstock'),('nts',K.MOLECULAR,R.STRUCTURAL,'ActualPCRnucleotideclasscopresentinsame25ulstock'),('conditions',K.CONDITION,R.CONDITION,'ActualPCRbufferco-components')])
     user=g.input('user','Actual3ulUSERenzyme',K.CATALYST)
     primers=components('primer_supplies','Actual2ul10uMuniversal+2ul10uMindexedprimerstocks, aggregateinventorynotpremix',[

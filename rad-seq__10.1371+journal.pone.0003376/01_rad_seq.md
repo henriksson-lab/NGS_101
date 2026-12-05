@@ -89,3 +89,14 @@ loaded primer are still open. No reads were sampled.
 [Defining RAD-seq Methods and Sequence Analysis](https://pmc.ncbi.nlm.nih.gov/articles/PMC2557064/) ·
 [Finnzymes/NEB F-531/F-532 insert](https://web.as.uky.edu/biology/faculty/mirabito/BIO%20510%202009/pdf%20files/neb%20F-531.pdf) ·
 [UMass Solexa genomic DNA SOP](https://cms-tenant2.umassmed.edu/globalassets/deep-sequencing-core/protocols/solexa-genomic-dna-protocol.pdf)
+
+The private preview now draws the primer and its computed landing on
+the selected SbfI duplex. This is a compatibility check for the original
+Illumina document's genomic primer. That document also gives the same
+body for the multiplex Read 1 and paired-end Read 1 primers, so the
+contact cannot distinguish the loaded sequencing kit or establish the
+study's acquisition cycles. Direct legacy SRA submission and study
+lookups did not return a verified run. The later Hohenlohe stickleback
+accessions SRX015871–SRX015877 pertain to a separate data set.
+[Illumina customer oligo document, pp. 1–3](https://www.seqanswers.com/filedata/fetch?id=303216) ·
+[Later data-set attribution](https://pmc.ncbi.nlm.nih.gov/articles/PMC4717917/)

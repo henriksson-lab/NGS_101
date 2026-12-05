@@ -37,3 +37,9 @@ control where they differ from the guide, including reverse transcription
 and PCR conditions. Native adapter stock and sequencing primer geometry
 remain open.
 [Illumina RNA-Seq PE Sample Prep v3.6](https://www.illumina.com/content/dam/illumina-marketing/documents/products/RNASeq_v3.6_PE%282%29.pdf)
+
+The published ICE-seq Methods place the Agilent Bioanalyzer DNA 1000 size
+and quality check after the amplified 300-bp band was extracted. The private
+graph allocates material to that analytical check and follows the retained
+library into Genome Analyzer II sequencing. The analytical aliquot volume
+and recovery are unspecified.

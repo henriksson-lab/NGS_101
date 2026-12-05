@@ -131,5 +131,11 @@
     "verification": "15focusedPASS/privatebuild/pairing0; sourceguard15exact0failed0exceptions; chemistry52steps55unresolved0contradictory. FinalDNAkind and literalterminalinventory repaired; normalgate fails only originaldetailed_source_and_geometry item.",
     "required_source_items_uncovered": true,
     "missing_information_claims": []
+  },
+  "rna_linker_handoff_review": {
+    "defining_locator": "PMC5722686 author manuscript STAR Methods, m1A-MAP, lines 178–180; line 332 names Methods S1",
+    "dependency_locator": "10.1038/nchembio.2040 published Supplementary Information BFnchembio2040_MOESM157_ESM, Supplementary Figures 2 and 5, and the linked Online Methods",
+    "finding": "The defining m1A-MAP manuscript directly supports a selected PNK-generated RNA 3′ hydroxyl joining the preadenylated RiL19 linker. The resulting single-stranded junction survives excess-linker digestion and ethanol recovery. The prior m1A-ID-seq supplement confirms antibody enrichment and delegates detailed procedures to Online Methods. Neither that Online Methods text nor the defining Methods S1 was accessible in this pass.",
+    "remaining": "The unreviewed IP procedure and Methods S1, final-version applicability and exact acquisition still block publication under detailed_source_and_geometry."
   }
 }

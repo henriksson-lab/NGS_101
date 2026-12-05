@@ -197,8 +197,19 @@ def protocol_graph():
     enzyme = g.input('mspi', '10–100 U MspI', K.CATALYST)
     cut = g.product('cut', 'MspI digested genomic DNA; all fragments still present', K.MOLECULAR, state=cut_end)
     g.react('digest', 'MspI digestion', S.DIGESTION, ((dna, R.TEMPLATE), (enzyme, R.CATALYST)), (cut,))
-    selected = cleanup(g, 'select', 'Size selection: 40–120 bp and 120–220 bp fractions', cut, cut_end)
-    selected=selected_stock(g,'fraction_selection',selected,'Selected actual source fraction contribution;40–120/120–220 displayed interval unassigned; source keeps fractions separate')
+    digest_aqueous = cleanup(g, 'digest_extract', 'Recover digested DNA after phenol extraction',
+                             cut, cut_end)
+    digest_pellet = cleanup(g, 'digest_precipitate', 'Recover digested DNA by ethanol precipitation',
+                            digest_aqueous, cut_end)
+    selected = cleanup(g, 'select',
+                       'Excise unstained preparative slices and recover DNA with Easy Clean spin filters',
+                       digest_pellet, cut_end)
+    selected = selected_stock(g, 'fraction_selection', selected,
+                              'Follow one size fraction (40–120 bp or 120–220 bp); both stay separate')
+    slice_aqueous = cleanup(g, 'slice_extract', 'Recover spin-filtered DNA after phenol extraction',
+                            selected, cut_end)
+    selected = cleanup(g, 'slice_precipitate', 'Recover the isolated size fraction by ethanol precipitation',
+                       slice_aqueous, cut_end)
     repair = g.input('repair', 'Klenow exo-minus in NEB buffer 2; 15 min at 25 °C then 15 min at 37 °C', K.CATALYST)
     repair_nt=g.input('repair_nucleotides','0.4 mM dATP, 0.04 mM dGTP, and 0.04 mM 5-methyl-dCTP',K.MOLECULAR)
     ended = g.product('ended', 'filled and 3-prime-A-extended DNA', K.MOLECULAR, state=tailed_end)
@@ -333,6 +344,10 @@ def protocol_graph():
                               'epitect_desulfonated', 'epitect_desulfonate',
                               'epitect_elute_condition', 'epitect_elute_dna', 'epitect_elute_waste',
                               'epitect_elute'), EPITECT_SOURCE + "; Meissner et al. final Online Methods")
+    g.declare_reviewed_scope(
+        ('digest_extract_condition', 'digest_extract', 'digest_precipitate_condition', 'digest_precipitate',
+         'slice_extract_condition', 'slice_extract', 'slice_precipitate_condition', 'slice_precipitate'),
+        'Meissner et al., final Online Methods, MspI RRBS library construction')
     g.declare_reviewed_scope(ADDITIONAL_SOURCE_INVENTORY,g.authority)
     g.add_source_item(SourceItem('unreviewed_original', 'Exact historical kit applicability remains open',
                                  'The study names the historical kit families. The period guides support '

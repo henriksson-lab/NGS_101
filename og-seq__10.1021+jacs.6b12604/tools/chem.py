@@ -66,7 +66,7 @@ EXTENSION_CONTACT = Segment("3′ truncated adapter contact window", "XXXXXXXX",
 EXTENSION_PRIMER = complement_segments((EXTENSION_CONTACT,))[0]
 KIT_SCOPE = (
     'denaturation', 'denature', 'adaptase_mix', 'adaptase', 'extension_mix',
-    'extension_primer', 'extension_buffer', 'extension',
+    'extension_primer', 'extension_buffer', 'extension_y1', 'extension_w2', 'extension_te', 'extension',
     'extension_cleanup_condition', 'extension_cleanup_step', 'ligation_mix', 'ligation_enzyme', 'ligate_second',
     'ligation_cleanup_condition', 'ligation_cleanup_step', 'index_reagents', 'index_components',
     'index_forward', 'index_reverse', 'pcr_enzyme', 'pcr_w2', 'pcr_buffer', 'index_pcr',
@@ -113,15 +113,23 @@ def swift_library(g, template):
                   R.CATALYST, (INSERT, TAIL, FIRST_STUB))
     extended_state = _extension_duplex()
     extension = g.input('extension_mix', 'Swift Extension Enzyme W4', K.CATALYST)
-    primer = g.input('extension_primer', 'Extension primer contribution; stock assignment unverified',
+    primer = g.input('extension_primer', 'Regional primer contribution within the extension mix; stock assignment unverified',
                      K.OLIGO, state=mixture(('Regional extension primer', (EXTENSION_PRIMER,))))
+    reagent_y1 = g.input('extension_y1', 'Swift Reagent Y1; formulation and primer assignment open',
+                         K.MOLECULAR, source=KIT_SOURCE)
+    reagent_w2 = g.input('extension_w2', 'Swift Reagent W2; formulation unassigned',
+                         K.MOLECULAR, source=KIT_SOURCE)
+    dilution = g.input('extension_te', 'Low-EDTA TE for the Swift extension mix',
+                       K.CONDITION, source=KIT_SOURCE)
     buffer = g.input('extension_buffer', 'Swift Buffer W3 and Extension reaction conditions',
-                     K.CONDITION)
+                     K.CONDITION, source=KIT_SOURCE)
     extended = g.product('extension_product', 'source extension mixture', K.MOLECULAR,
                          state=extended_state)
     g.react('extension', 'INFERRED contact — extend from the truncated 3′ adapter',
             S.EXTENSION, ((ready, R.TEMPLATE), (primer, R.STRUCTURAL),
-                          (extension, R.CATALYST), (buffer, R.CONDITION)), (extended,),
+                          (extension, R.CATALYST), (reagent_y1, R.STRUCTURAL),
+                          (reagent_w2, R.STRUCTURAL), (dilution, R.CONDITION),
+                          (buffer, R.CONDITION)), (extended,),
             source=KIT_SOURCE)
     ready = cleanup(g, 'extension_cleanup', 'Post-extension SPRI cleanup', extended, extended.state)
 

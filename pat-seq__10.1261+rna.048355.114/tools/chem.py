@@ -280,9 +280,14 @@ def protocol_graph():
     released = g.product('released', 'Formamide-released DNA-containing liquid',
                          K.MOLECULAR, state=cdna)
     matrix = g.product('matrix', 'Sedimented magnetic matrix and associated material', K.WASTE)
-    c = g.input('formamide', '2× formamide loading buffer: 80 °C, cool and pulse-spin', K.CONDITION)
-    g.react('release', 'Denature and pulse-spin before loading the gel', S.STRAND_SEPARATION,
-            ((x, R.TEMPLATE), (c, R.CONDITION)), (released, matrix))
+    c = g.input('formamide', '2× formamide loading buffer, heating and rapid cooling', K.CONDITION)
+    release_mix = g.product('formamide_release_mix', 'Released cDNA and magnetic matrix in the same tube',
+                            K.MOLECULAR, state=cdna)
+    g.react('release', 'Release the cDNA into formamide loading buffer', S.THERMAL_TREATMENT,
+            ((x, R.TEMPLATE), (c, R.CONDITION)), (release_mix,))
+    spin = g.input('matrix_pulse_spin', 'Pulse centrifugation just before loading PAGE', K.CONDITION)
+    g.react('sediment_matrix', 'Sediment the magnetic beads and take the cDNA-containing liquid',
+            S.CLEANUP, ((release_mix, R.TEMPLATE), (spin, R.CONDITION)), (released, matrix))
     g.discard(matrix, 'Sedimented matrix; no stoichiometric prediction of DNA release')
     page = g.input("page_gel", "6% denaturing urea PAGE", K.SELECTION)
     gel_slice = g.product("page_slice", "Excised 120–300-base yeast cDNA band",
@@ -345,7 +350,7 @@ def protocol_graph():
         'pnk_reagent', 'pnk', 'pnk_wash_condition', 'pnk_wash', 'splint_a', 'splint_b',
         'anneal_splint', 'ligase', 'ligate', 'ligation_wash_condition', 'ligation_wash',
         'rt_preincubation_mix', 'rt_preincubation', 'rt_enzyme', 'rt', 'rt_inactivate_reagent',
-        'rt_inactivate', 'rt_wash_condition', 'rt_wash', 'formamide', 'release', 'page_gel', 'page',
+        'rt_inactivate', 'rt_wash_condition', 'rt_wash', 'formamide', 'release', 'matrix_pulse_spin', 'sediment_matrix', 'page_gel', 'page',
         'page_elution_condition', 'page_elution', 'page_precipitation_condition', 'page_precipitation',
     ), 'Published Supplemental Methods Steps 1–6, Reagent list, and main Methods p. 1507')
     g.declare_reviewed_scope((

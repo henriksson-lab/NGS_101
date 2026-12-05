@@ -46,9 +46,8 @@
     "result": "enumerated",
     "pass_1": null,
     "pass_2": null,
-    "notes": "Directlylinked2018protocol/kit/predecessororiginalsordinaryunread; noinheritanceorabsenceclaim.",
+    "notes": "The 2018 detailed protocol was inspected in a follow-up. Unresolved kit and predecessor originals remain open.",
     "deferred_targets": [
-      "Mainlinkeddetailedprotocol10.1038/protex.2018.098ordinaryunread/notretrieved, notabsenceorfailedaccess.",
       "Historicalkit/formulations/fullPCRprimer-indexbodies/wholeoccupiedgenomicbarcodedchromatin, ligationjunctions/USERopeningDNAendstates/maturePCRproducts andreadlandingunassembled.",
       "Source100mMstock/15mMannealretained; intendedunitinterpretationunassignedwithoutpublicationerrorclaim.",
       "Exactexperimentalnuclearbarcode/ChIPindex/samplecount/poolmolarcontributions andyieldsunassigned; UMIvariants/TFsaltbranch/traditionalChIPcomparatorsnotmerged."
@@ -62,6 +61,12 @@
     "scope": "Same2publishedoriginals:mainMethods145\u2013201; actualSI1Table2p22render/wholemodifiedfamily/Bar1polymer; noabsencepass2.",
     "findings": "Verifiedliteral100mM/15mM,5P/dU/PSbeforeterminalT/leadingcanonicalA andbaseline20populationbarcodesversus15UMIvariants. Actualinitial/digestionQC,25ulbarcodingstock,5000gfirstsupernatantrescue11000g/bothpelletspooled,18of20DNA andsameUSER/PCRcomponentcarry preservephysicalfates. RequestedstructuredRead1/Read2=75declarationnowadded; wholeprimerlanding/indexcyclesremainunassembled.57localchecksPASS;1externalexact/no failures; producedunknownPCRprimersoutsideguard. No fullmolecular/source/absenceaudit.",
     "absence_pass_2": false
+  },
+  "detailed_protocol_followup": {
+    "locator": "https://www.researchsquare.com/article/nprot-6973/v1.pdf",
+    "revision": "Protocol Exchange 10.1038/protex.2018.098, posted August 22, 2018, Research Square v1 mirror",
+    "sections": "Reagents p. 3, section 7 and Appendix I pp. 7–8",
+    "disposition": "Section 7 names the Q5 Master Mix, single-index set alternatives and dual-index option. The study-specific separate universal and indexed additions use the single-index format, with the exact stock unresolved. The schematic displays the cleanup and concentration discrepancies and retains the defining study's printed values. The linked spreadsheet remains open for later review. No reads sampled."
   },
   "swelling_and_publication_review": {
     "locations": "Defining published PMC6281648 JATS lines 145 and 155–161; published MOESM1 Supplementary Fig. 1 caption and Table 2 hairpin order. Bundle scraper run. Companion Protocol Exchange DOI 10.1038/protex.2018.098 did not resolve in the web tool; no cached original found.",

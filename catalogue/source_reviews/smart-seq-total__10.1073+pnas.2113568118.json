@@ -181,5 +181,10 @@
     "source_collected": true,
     "scope": "Capped chemistry-source reading and bounded independent implementation spot review,not full-source/absence review.",
     "result": "Scoped local suites/sourceguard/chemistry checks pass;private/incomplete state preserved. Fullsite490builders/link clean;no new public promotion."
+  },
+  "plate_quantification_handoff_review": {
+    "locator": "Published PMC8713755 JATS Methods line 133",
+    "finding": "Separates the spent KK4923 analytical aliquot from the unassayed plate-pool remainder. Models the CFX96 concentration estimate as a plate-specific input to 2 nM normalization prior to equal-volume pooling.",
+    "remaining": "The native preparation and read geometry gate remains open; no actual analytical primer assignment or experimental concentration was inferred."
   }
 }

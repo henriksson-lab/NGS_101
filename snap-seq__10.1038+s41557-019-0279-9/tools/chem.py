@@ -356,6 +356,10 @@ def protocol_graph():
     g.react('loading_allocate','Actual source library loading contribution',S.SPLIT,((stock,R.TEMPLATE),),(loading,remainder));g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'Untransferred source stock'))
     g.sequence(loading, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
+        read_uses={
+            'Read 1': 'Use filtered alignments in separate strand-specific tracks for genomic AP-site analysis',
+            'Read 2': 'Acquire with Read 1; the published strand-specific genomic tracks select Read 1',
+        },
         limitation='Published Supplementary Table 4 confirms R1 and R2 for HeLa genomic libraries. '
                    'The source reports MiSeq or NextSeq. Study-specific cycle counts, '
                    'complete read primer sites and sample index assignments remain unresolved.'))

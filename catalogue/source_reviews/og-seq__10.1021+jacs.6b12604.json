@@ -132,5 +132,13 @@
     }
   ],
   "pass_1": null,
-  "pass_2": null
+  "pass_2": null,
+  "swift_extension_inventory_review": {
+    "originals": [
+      "ACS Supporting Information 10.1021/jacs.6b12604.s001 p. S3",
+      "Swift Accel-NGS 1S Plus DL-IL1SP-12/48 manufacturer manual p. 7, Extension reaction mix table and step 3"
+    ],
+    "finding": "The conditional Swift extension consumes Y1, W2, W3, low-EDTA TE and W4. The reference annealing arm represents a contribution to this mix with unknown stock assignment.",
+    "remaining": "The study kit revision, actual primer stock identity, adapter contacts and occupied index/read topology still leave study_adapter_layout open."
+  }
 }

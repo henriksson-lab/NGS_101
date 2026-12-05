@@ -121,6 +121,19 @@ def protocol_graph():
                 'adapter ends and occupied junctions remain unresolved.', adapter_view)
         adapter = g.input(f'{key}_adapter', f'Reference {end} adapter', K.ADAPTER,
                           state=adapter_view, inferred=True, source=guide)
+        ligation_inputs = ()
+        if key == 'five':
+            heat = g.input('five_adapter_heat', 'Reference adapter heat treatment and cooling',
+                           K.CONDITION, inferred=True, source=guide)
+            heated = g.product('five_heated_adapter', 'Reference separately heat-treated SRA adapter',
+                               K.ADAPTER, state=adapter_view, inferred=True)
+            g.react('heat_five_adapter', 'INFERRED — Heat and cool the 5′ adapter separately',
+                    S.THERMAL_TREATMENT, ((adapter, R.TEMPLATE), (heat, R.CONDITION)),
+                    (heated,), changes_molecule=False, source=guide)
+            adapter = heated
+            atp = g.input('five_ligation_atp', 'Reference ATP added for 5′ adapter ligation',
+                          K.MOLECULAR, inferred=True, source=guide)
+            ligation_inputs = ((atp, R.STRUCTURAL),)
         ligase = g.input(f'{key}_ligase', catalyst, K.CATALYST, inferred=True, source=guide)
         parts = [*parts, tag] if key == 'three' else [tag, *parts]
         output_view = Scene()
@@ -132,7 +145,7 @@ def protocol_graph():
                             K.MOLECULAR, state=output_view, inferred=True)
         g.react(f'{key}_ligation', f'INFERRED — attach the {end} directional adapter',
                 S.LIGATION, ((substrate, R.TEMPLATE), (adapter, R.STRUCTURAL),
-                             (ligase, R.CATALYST)), (adapted,),
+                             (ligase, R.CATALYST), *ligation_inputs), (adapted,),
                 geometry=geometry, source=guide + ' ' + OLIGO_REFERENCE if key == 'three' else guide)
         substrate = adapted
 

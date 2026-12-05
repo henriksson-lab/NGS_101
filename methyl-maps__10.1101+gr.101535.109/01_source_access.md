@@ -49,3 +49,21 @@ the terminal transferase and dUTP inputs for the last operation.
 The study-specific historical revision, preparation scale, occupied
 contacts and raw sequencing geometry remain open.
 [Applied Biosystems 4442695A, pp. 1–3 and 8–11](https://tools.thermofisher.com/content/sfs/manuals/4442695.pdf#page=9)
+
+### SOLiD System 2 historical procedure
+
+The December 2008 SOLiD System 2 procedure, PN 4415134 Rev. A, specifies
+on-bead nick translation with DNA polymerase I followed by test and
+production PCR. Edwards et al.'s paired-end library Methods give the
+corresponding retained-bead reaction and their own PCR settings. The
+schematic identifies nick translation before the split and shows the
+different functions supplied by Platinum PCR SuperMix in each PCR.
+A later Methyl-MAPS sample record links the 2008 procedure explicitly.
+It supports the document's provenance as a Methyl-MAPS comparator.
+The 2010 study's exact revision and ordered oligos remain unresolved.
+The 2008 procedure names P1/P2 and the library primers without printing
+their bases in the relevant sections. The separately cited 2009 sequence
+reference remains conditional.
+[Edwards et al., Paired-end library preparation](https://pmc.ncbi.nlm.nih.gov/articles/PMC2892098/) ·
+[SOLiD System 2 procedure, pp. 4–6](https://tools.thermofisher.com/content/sfs/manuals/cms_059675.pdf#page=4) ·
+[Later Methyl-MAPS sample metadata](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM809301)

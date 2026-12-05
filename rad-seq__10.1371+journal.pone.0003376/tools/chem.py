@@ -14,6 +14,10 @@ import seqprimers as sp
 PAGE_FILE = 'rad-seq.html'
 SOURCE = 'Baird et al.2008 DOI10.1371/journal.pone.0003376;published PMC2557064 Results72/Fig1 and Methods141/145.'
 RUN_ARCHIVE = 'SRA001825.1'
+GENOMIC_PRIMER_REFERENCE = sp.custom(
+    'Read 1', 'Genome Analyzer genomic DNA sequencing primer', il.TRUSEQ_READ1,
+    'Illumina Sequence Information for Customers, December 2008, p. 1',
+)
 P1_HEAD = il.NEBNEXT_UNIVERSAL_PRIMER
 P2_A = 'CTCAGGCATCACTCGATTCCTCCGAGAACAA'
 P2_B = il.P7[:21] + 'CGGAGGAATCGAGTGATGCCTGAGT'
@@ -225,7 +229,7 @@ def render_page():
     graph = protocol_graph()
     first, second = selective_pcr_reference()
     daughter = first.product()
-    read1 = sp.locate(daughter, sp.TRUSEQ['R1'])
+    read1 = sp.locate(daughter, GENOMIC_PRIMER_REFERENCE)
     barcode = next(s for s in daughter if s.feature == INDEX)
     if read1 is None or not read1.reads.startswith(barcode.top):
         raise ValueError('The period genomic sequencing primer must read the inline barcode first')
@@ -241,6 +245,9 @@ def render_page():
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         panel(first.rows(), caption='INFERRED — P1-forward primer creates the first RAD library strand'),
         panel(second.rows(), caption='INFERRED — P2-reverse primer contacts the copied P2 arm'),
+        sp.diagram(daughter, (GENOMIC_PRIMER_REFERENCE,),
+                   caption='INFERRED — period genomic primer landing on the SbfI library reference'),
+        info('Oligonucleotide sequences © 2006-2008 Illumina, Inc. All rights reserved.'),
         info('The December 2008 Illumina genomic sequencing primer is compatible with the '
              'selected RAD product. It starts at the inline barcode and then reads the '
              'restriction-site remnant. The paper cites SRA submission ' + RUN_ARCHIVE +

@@ -2217,3 +2217,13 @@ supports its applicability. Recheck the public schematic, its visible
 reaction sequence, and the catalogue entry before promotion. Where the
 original leaves actual reagent or run assignments open, record that
 limit and continue with other protocols.
+
+### Checkpoint 3300 source priorities
+
+Prioritize audits where an exact protocol revision, primer stock table, or
+run record could close the remaining publication obligation. For each
+candidate, identify the specific evidence that would close it before opening
+the sources. When a companion protocol and a defining study print different
+values, show both in the schematic and retain the value for the experiment
+shown. If necessary original methods remain open, keep the entry disabled
+and carry their exact locators into the next source review.

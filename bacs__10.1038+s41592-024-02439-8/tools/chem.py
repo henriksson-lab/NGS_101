@@ -118,13 +118,22 @@ def protocol_graph():
                      MaterialKind.OLIGO)
     graph.react("declare_index_components", "Identify the two oligos supplied by one primer pair",
                 StepKind.GENERIC, ((index_stock, InputRole.TEMPLATE),), (i5, i7), changes_molecule=False)
+    q5_source = "NEB 2023–24 Catalog and Technical Reference, PDF p. 173, M0544"
     master_mix = graph.input("q5_master_mix", "NEBNext Ultra II Q5 Master Mix",
-                             MaterialKind.CATALYST)
+                             MaterialKind.MOLECULAR, source=q5_source)
+    q5 = graph.product("q5_polymerase", "Q5 polymerase component", MaterialKind.CATALYST)
+    q5_nts = graph.product("q5_dntps", "Deoxynucleotides in the Q5 stock", MaterialKind.MOLECULAR)
+    q5_buffer = graph.product("q5_buffer", "Q5 stock buffer containing magnesium",
+                              MaterialKind.CONDITION)
+    graph.react("declare_q5_components", "Identify the components supplied by one Q5 stock",
+                StepKind.GENERIC, ((master_mix, InputRole.TEMPLATE),), (q5, q5_nts, q5_buffer),
+                changes_molecule=False, source=q5_source)
     indexed = graph.product("indexed_cdna", "Dual-indexed control cDNA", MaterialKind.MOLECULAR)
     graph.react("index_pcr", "Amplify with a unique dual-index pair for 10–12 cycles",
                 StepKind.PCR,
                 ((recovered, InputRole.TEMPLATE), (i5, InputRole.STRUCTURAL),
-                 (i7, InputRole.STRUCTURAL), (master_mix, InputRole.CATALYST)),
+                 (i7, InputRole.STRUCTURAL), (q5, InputRole.CATALYST),
+                 (q5_nts, InputRole.STRUCTURAL), (q5_buffer, InputRole.CONDITION)),
                 (indexed,), geometry=PCRGeometry.unavailable(
                     recovered.state, reason="Actual index-pair assignment and primer footprints remain open."))
     ampure = graph.input("ampure", "0.8× AMPure XP cleanup", MaterialKind.SELECTION)
@@ -154,7 +163,7 @@ def protocol_graph():
          "copy_rna", "exoi", "remove_excess_primer", "rna_hydrolysis", "remove_rna",
          "cdna", "before_ligation_beads", "before_ligation", "cdna_adapter", "ligase", "attach_cdna_adapter",
          "after_ligation_beads", "after_ligation", "dual_index_stock", "declare_index_components",
-         "q5_master_mix", "index_pcr", "ampure", "cleanup_indexed_cdna",
+         "q5_master_mix", "declare_q5_components", "index_pcr", "ampure", "cleanup_indexed_cdna",
          "allocate_qubit", "sequencing_library"),
         SOURCE,
     )

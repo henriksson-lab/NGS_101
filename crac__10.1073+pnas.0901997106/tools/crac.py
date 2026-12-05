@@ -158,7 +158,18 @@ def protocol_graph():
     def select(key,x,label,procedure,kind=K.MOLECULAR):
         reagent=g.input(key+'_reagent',procedure,K.MOLECULAR if key=='tca_recovery' else K.SELECTION);keep=g.product(key+'_kept',label,kind);waste=g.product(key+'_waste','Physical '+key+' rejects; exact composition unassigned',K.WASTE)
         g.react(key,label,S.CLEANUP if key=='tca_recovery' else S.SELECTION,((x,R.TEMPLATE),(reagent,R.STRUCTURAL if key=='tca_recovery' else R.SELECTION)),(keep,waste));g.discard(waste,'Actual physical selection rejects only');return keep
-    captured=select('nickel_capture',denatured,'Nickel-bound His-tagged RNP after source washing','Source nickel affinity resin and extensive guanidine-removing washes')
+    bound = select('nickel_capture', denatured, 'His-tagged complexes bound to nickel resin',
+                   'Source nickel affinity resin')
+    wash = g.input('nickel_wash_solution', 'Source guanidine-removing wash solution',
+                   K.CONDITION)
+    captured = g.product('nickel_washed', 'Washed nickel resin retaining covalently linked RNA–protein complexes',
+                         K.MOLECULAR)
+    wash_effluent = g.product('nickel_wash_effluent', 'Removed wash fractions containing guanidine',
+                               K.WASTE)
+    g.react('nickel_wash', 'Wash bound complexes to remove guanidine before on-bead end repair',
+            S.CLEANUP, ((bound, R.TEMPLATE), (wash, R.CONDITION)), (captured, wash_effluent),
+            source=SOURCE)
+    g.discard(wash_effluent, 'Removed wash fractions; exact composition remains unresolved.')
     ap=g.input('phosphatase','Source alkaline phosphatase for terminal2′/3′phosphates',K.CATALYST)
     repaired=g.product('repaired','Dephosphorylated RNA-containing RNP population; end fractions and exact structures unassigned',
                        K.MOLECULAR, state=candidate_repaired_rna())
@@ -237,7 +248,7 @@ def protocol_graph():
     final=select('pcr_gel',amplified,'Source gel-purified PCR material for Solexa; applicable NGS size window unassembled','Source PCR-product gel purification; Sanger>60bp criterion not silently assigned to NGS',K.LIBRARY)
     g.sequence(final,SequencingPlan(acquired_roles=('Read 1',),limitation='Source direct Solexa single-end readout; actual run cycles and full library/run-primer geometry unreviewed.'))
     g.declare_reviewed_scope(['yeast','uv_conditions','crosslink','extract_cells','igg_beads','capture_igg',
-        'tev_protease','release_tev','tev_eluate','rnases','trim_rna','guanidine','denature','nickel_capture_reagent','nickel_capture','phosphatase','repair3','ligation_enzyme','solexa_adapter3','ligate3','pnk','gamma_atp','label5','solexa_adapter5','ligate5','imidazole','elute','tca_recovery_reagent','tca_recovery','rnp_electrophoresis_conditions','rnp_electrophoresis','nitrocellulose','rnp_transfer','gel_membrane_reagent','gel_membrane','proteinase','proteolyze','pcr','pcr_gel_reagent','pcr_gel'],SOURCE)
+        'tev_protease','release_tev','tev_eluate','rnases','trim_rna','guanidine','denature','nickel_capture_reagent','nickel_capture','nickel_wash_solution','nickel_wash','phosphatase','repair3','ligation_enzyme','solexa_adapter3','ligate3','pnk','gamma_atp','label5','solexa_adapter5','ligate5','imidazole','elute','tca_recovery_reagent','tca_recovery','rnp_electrophoresis_conditions','rnp_electrophoresis','nitrocellulose','rnp_transfer','gel_membrane_reagent','gel_membrane','proteinase','proteolyze','pcr','pcr_gel_reagent','pcr_gel'],SOURCE)
     g.declare_reviewed_scope(('rt_supplies','rt_inventory','rt_nts','rt_buffer','pcr_supplies','pcr_inventory','pcr_nts','pcr_buffer','rna_recovery','rt_enzyme','rt_primer','pcr_forward','pcr_reverse','polymerase','pcr_gel_kept'),SOURCE)
     g.declare_reviewed_scope(('anneal_rt_primer', 'rt'), SOURCE + ' ' + HISTORICAL_REFERENCE)
     g.add_source_item(SourceItem('unreviewed_original_si','Original SI/TableS5 and exact Solexa-specific end/primer/workup/read geometry',SUPPLEMENT))

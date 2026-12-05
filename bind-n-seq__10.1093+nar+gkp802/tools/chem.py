@@ -73,8 +73,17 @@ def branch_graph(branch='resin'):
         x=join(g,'resin_capture',(x,resin),'Source30min23°CMBP-amylosecapture,mixeach10min;unboundDNA/protein coexist')
         x=clean('wash',x,'Three10min sourceparameter-specific bufferwashes;keep resin-associated preparation')
         x=op('maltose',x,'Source50µL10mMmaltose10min elution;releasedMBPprotein/DNAclasses+resinremainuntilpellet','10mMmaltose/10mMTrispH8.5',reagent_kind=K.MOLECULAR,reagent_role=R.STRUCTURAL)
-        y=g.product('eluate','Source collected supernatant;protein/DNA association may persist,carryover notperfect',K.MOLECULAR);r=g.product('resin_residue','Source pelletedresinandretainedmaterial',K.WASTE)
-        g.react('pellet_collect','Source resinpellet/supernatanttransfer,thenrepeatpellet/transfer',S.CLEANUP,((x,R.TEMPLATE),),(y,r));g.discard(r,'Actual source resinremoval only;not quantitative separation.');x=y
+        for pass_number in (1, 2):
+            suffix = '' if pass_number == 1 else '_repeat'
+            y = g.product('eluate' + suffix,
+                          'Transferred supernatant; protein–DNA association and resin carryover remain possible',
+                          K.MOLECULAR)
+            residue = g.product('resin_residue' + suffix, 'Pelleted resin and retained material', K.WASTE)
+            g.react('pellet_collect' + suffix,
+                    f'Pellet resin and transfer the supernatant (pass {pass_number})',
+                    S.CLEANUP, ((x, R.TEMPLATE),), (y, residue), source=SOURCE)
+            g.discard(residue, 'The transferred liquid is retained; resin removal is not assumed complete.')
+            x = y
     else:
         x=op('emsa',x,'Source5%TBEpolyacrylamidegel120V30min;FAMcontrol indicatescomplexmobility','FAM-labelledcontrolbindingreaction is separate marker,notlabeloneverylibrarymolecule')
         x=clean('band',x,'Exciseprotein–DNAcomplexband;unbound/othergelregions not baseline sequencing fraction')
@@ -134,7 +143,7 @@ def branch_graph(branch='resin'):
 # Independently curated source inventory: main Methods25-59, with actual opaque
 # production/primer/linked-original limits still behind the unassembled item.
 COMMON_SCOPE=tuple('ss_template extension_primer extension_supplies second_strand binding_protein binding qc_allocate qpcr_supplies qpcr pcr_forward pcr_reverse choose_cycles production_polymerase production_forward production_reverse normalization other_barcoded_libraries pool pool_product'.split())
-RESIN_SCOPE=tuple('amylose resin_capture wash_selection wash maltose_reagent maltose pellet_collect'.split())
+RESIN_SCOPE=tuple('amylose resin_capture wash_selection wash maltose_reagent maltose pellet_collect pellet_collect_repeat'.split())
 GEL_SCOPE=tuple('emsa_reagent emsa band_selection band elute_gel gel_liquid_selection gel_liquid ethanol_selection ethanol'.split())
 
 def protocol_graph():return branch_graph()

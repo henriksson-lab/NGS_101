@@ -291,5 +291,13 @@
       "oligo_scraper": "Ran the acquired bundle scraper.",
       "verification": "5 local tests, private HTML build, zero duplex lint and direct molecular and visible-sequence assertions."
     }
-  ]
+  ],
+  "five_adapter_handoff_review": {
+    "originals": [
+      "Illumina Directional mRNA-Seq guide 15018460 Rev. A, October 2010, p. 20, steps 11–16",
+      "Khoddami and Cairns, doi:10.1038/nprot.2014.014, publisher abstract and contents only"
+    ],
+    "finding": "The conditional guide route heats and cools the SRA 5′ adapter independently. The heated stock enters the existing ligation mixture with ATP and T4 RNA ligase. The native Aza-IP library stock and exact guide revision remain unassigned.",
+    "remaining": "The 2014 procedural full text is behind the publisher subscription gate. Complete study-specific library geometry and ring-opening mechanism applicability remain under unreviewed_full_library."
+  }
 }

@@ -17,6 +17,8 @@ SOURCE = "Edwards et al., doi:10.1101/gr.101535.109, Methods: Paired-end library
 
 SOLID_GUIDE = ('Applied Biosystems SOLiD 3 Plus System Library Preparation Guide PN 4442697A, '
                'October 2009, §3.2 Fig. 9 and Appendix D pp. 216, 218; historical comparator')
+SOLID_2_PROTOCOL = ('Applied Biosystems SOLiD System 2 Mate-Paired Library Preparation, '
+                    'PN 4415134 Rev. A, December 2008, pp. 4–6')
 P1_PRIMER = 'CCACTACGCCTCCGCTTTCCTCTCTATG'
 P2_PRIMER = 'CTGCCCCGGGTTCCTCATTCT'
 P1_ADAPTOR = 'CCACTACGCCTCCGCTTTCCTCTCTATGGGCAGTCGGTGAT'
@@ -74,13 +76,17 @@ def protocol_graph():
 
     polymerase = graph.input("pol_i", "DNA polymerase I", MaterialKind.CATALYST)
     dntps = graph.input("dntps", "Deoxynucleotides", MaterialKind.MOLECULAR)
+    nick_translation = graph.input("nick_translation_condition",
+                                   "NEB Buffer 2 and the study’s on-bead incubation",
+                                   MaterialKind.CONDITION)
     bound_template = graph.product(
         "bead_pcr_input", "Polymerase-treated on-bead template for the L-PCR primers", MaterialKind.MOLECULAR,
         state=molecule("Bead template", (role("polymerase-treated mate-pair DNA retained on beads"),)),
     )
-    graph.react("pol_i_treatment", "Treat the washed bead-bound DNA with DNA polymerase I", StepKind.EXTENSION,
-                ((washed, InputRole.TEMPLATE), (polymerase, InputRole.CATALYST), (dntps, InputRole.STRUCTURAL)),
-                (bound_template,))
+    graph.react("pol_i_treatment", "Nick-translate bead-bound mate-pair DNA with DNA polymerase I", StepKind.EXTENSION,
+                ((washed, InputRole.TEMPLATE), (polymerase, InputRole.CATALYST),
+                 (dntps, InputRole.STRUCTURAL), (nick_translation, InputRole.CONDITION)),
+                (bound_template,), source=SOURCE + "; nick-translation role corroborated by " + SOLID_2_PROTOCOL)
     test_input = graph.product("test_template", "Bead-associated template for the test PCR",
                                MaterialKind.MOLECULAR, state=bound_template.state)
     production_input = graph.product("production_template", "Bead-associated template for production PCR",
@@ -105,13 +111,21 @@ def protocol_graph():
         p2 = graph.input(label + "_p2", "L-PCR-P2; guide comparator shown", MaterialKind.OLIGO,
                          state=Construct([Segment('Guide primer P2', P2_PRIMER, inferred=True)]),
                          inferred=True, source=SOLID_GUIDE)
-        mix = graph.input(label + "_mix", "Platinum PCR SuperMix", MaterialKind.CATALYST)
+        mix = graph.input(label + "_mix", "Platinum PCR SuperMix", MaterialKind.MOLECULAR)
+        enzyme = graph.product(label + "_enzyme", "Catalytic contribution of Platinum PCR SuperMix",
+                               MaterialKind.CATALYST)
+        reagents = graph.product(label + "_pcr_components", "Other contributions of the same PCR SuperMix",
+                                 MaterialKind.CONDITION)
+        graph.react(label + "_mix_components", "Identify functions within the supplied PCR SuperMix",
+                    StepKind.GENERIC, ((mix, InputRole.TEMPLATE),), (enzyme, reagents),
+                    changes_molecule=False, source=SOURCE)
         graph.react(label + "_pcr",
                     "INFERRED product — test PCR for the expected 156-base band" if label == "test"
                     else "INFERRED product — amplify on-bead mate-pair DNA for 18–22 cycles",
                     StepKind.PCR,
                     ((substrate, InputRole.TEMPLATE), (p1, InputRole.STRUCTURAL),
-                     (p2, InputRole.STRUCTURAL), (mix, InputRole.CATALYST)),
+                     (p2, InputRole.STRUCTURAL), (enzyme, InputRole.CATALYST),
+                     (reagents, InputRole.CONDITION)),
                     (product,), geometry=PCRGeometry.unavailable(
                         substrate.state,
                         reason="The guide reference supports both primer contacts. Study "
@@ -179,14 +193,14 @@ def protocol_graph():
         limitation="The SOLiD acquisition reports 25-base R2 and F2 tags. "
                    "Exact sequencing primer contacts and platform read geometry remain open."))
     graph.declare_reviewed_scope(
-        ("linked_tags", "m280", "capture", "bbw_wash", "bw_wash", "neb_wash", "wash_1", "wash_2", "wash_3", "wash_4", "pol_i", "dntps", "pol_i_treatment",
-         "allocate_pcr", "test_p1", "test_p2", "test_mix", "test_pcr",
-         "production_p1", "production_p2", "production_mix", "production_pcr",
+        ("linked_tags", "m280", "capture", "bbw_wash", "bw_wash", "neb_wash", "wash_1", "wash_2", "wash_3", "wash_4", "pol_i", "dntps", "nick_translation_condition", "pol_i_treatment",
+         "allocate_pcr", "test_p1", "test_p2", "test_mix", "test_mix_components", "test_pcr",
+         "production_p1", "production_p2", "production_mix", "production_mix_components", "production_pcr",
          "page_selection", "select_band", "solid_emulsion", "emulsion_pcr", "library"),
         SOURCE,
     )
     graph.add_source_item(SourceItem("solid_protocol", "Exact source mate-pair adaptors and primer geometry",
-                                     "Applied Biosystems SOLiD System Mate-paired Library Preparation Protocol"))
+                                     SOLID_2_PROTOCOL + "; the study-specific revision and ordered oligos remain unresolved."))
     return graph
 
 

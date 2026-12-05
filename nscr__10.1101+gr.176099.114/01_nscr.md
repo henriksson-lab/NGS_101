@@ -89,3 +89,19 @@ revision, adapter option, PCR and sequencing contacts remain open.
 Experiment 2 retains its separate IntegenX PrepX workflow.
 [Original NSCR Results](https://pmc.ncbi.nlm.nih.gov/articles/PMC4381527/)
 [NEB E6200 v6.0 manual](https://www.neb.com/en/-/media/nebus/files/manuals/manuale6200.pdf)
+
+### Thiophosphate transfer and historical kit scope
+
+The published Supplemental Methods, step IV, specify T4 polynucleotide
+kinase, Vector MB-9001 and SP-1501 biotin maleimide. Vector's accessible
+MB-9001 guide LBL02301 identifies ATPγS as the thiophosphate donor. The
+schematic shows that catalog-matched donor and the 5′ thiophosphate on
+the potentially labeled RNA–DNA and broken-DNA classes. The reference
+guide also describes phosphatase for phosphate-bearing inputs. The
+specific historical kit revision and phosphatase use in NSCR remain
+unassigned. The available contemporaneous Apollo 324 PrepX DNA workflow
+is a genomic-DNA protocol. Its matching applicability to experiment 2's
+named PrepX DNA ChIP kit remains unverified.
+[Published article and Supplemental Information](https://pmc.ncbi.nlm.nih.gov/articles/PMC4381527/) ·
+[Vector MB-9001 guide, p. 1](https://prod-vector-labs-wordpress-media.s3.amazonaws.com/productattachments/protocol/VL_MB-9001_UserGuide_LBL02301.pdf#page=1) ·
+[IntegenX Apollo 324 genomic-DNA guide, p. 4](https://genome.med.harvard.edu/documents/illumina/IntegenX_Apollo324_PrepX_1_8_Genomic-Seq_Protocol_10012012.pdf#page=4)

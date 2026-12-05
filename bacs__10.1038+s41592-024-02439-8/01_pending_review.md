@@ -40,3 +40,11 @@ remain open.
 ### Quantification and sequencing of the untreated control
 
 The published BACS Methods place Qubit dsDNA HS quantification after the final 0.8× AMPure PCR cleanup. The preview shows the analytical fraction separately from the retained library, which enters the published NextSeq 2000 paired-end 60-base run. Read processing extracts the six-base UMI before deduplication. The accessible NEB E6440-family manual confirms one dual-index primer pair per well. The study-era kit revision, selected well and exact primer binding sites remain open.
+
+The study-era NEB 2023–24 Catalog and Technical Reference, PDF page 173
+(M0544), identifies DNA polymerase, dNTPs, magnesium and buffer in the named
+NEBNext Ultra II Q5 Master Mix. The indexing graph accounts for those
+contributions from one stock. The manufacturer's current dual-index plate
+guide still does not determine the pair used for the selected BACS sample.
+
+[NEB catalog and technical reference](https://www.neb.com/-/media/nebus/files/catalogs/us_neb_catalog_technicalreference_2023_24.pdf?rev=6dcf66d74d5143bf95a30392599457b3#page=173)

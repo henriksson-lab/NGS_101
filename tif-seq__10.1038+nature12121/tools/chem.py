@@ -61,7 +61,9 @@ def qc(g, key, x, label):
 def finish(g, x, label, limitation):
     lib = g.product('library', label, K.LIBRARY)
     g.react('library_identity', 'Physical library interface; complete molecular state unassembled', S.GENERIC, ((x, R.TEMPLATE),), (lib,), changes_molecule=False)
-    g.sequence(lib, SequencingPlan(limitation=limitation))
+    g.sequence(lib, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
+                                    read_lengths={'Read 1': 105, 'Read 2': 105},
+                                    limitation=limitation))
     g.add_source_item(SourceItem('pending', 'Historical exact kit, substrate and sequencing geometry; fixed A/B inline-control feature spans unassembled', 'Private partial graph; no full source audit or accepted absence.'))
     return g
 
@@ -295,13 +297,28 @@ def protocol_graph():
     x = clean(g, 'wash', bound,
               'Wash the captured beads according to the cited manufacturer instructions '
               '(historical instructions pending review)')
-    x = op(g, 'nebnext', x, 'Prepare ends and add forked adapters on captured DNA',
-           reagent='Historical NEBNext Master Mixes and barcoded forked adapters; '
-                   'the associated manuscript specifies magnetic bead separation in place of AMPure during library preparation',
-           product='Bead-associated adapted library classes and unresolved reaction companions',
-           state=scene('PCR precursor', '[bead-associated adapted DNA; strand assembly unresolved]'))
+    x = op(g, 'nebnext_end_prep', x, 'INFERRED — prepare ends on captured DNA', S.END_REPAIR,
+           reagent='Historical NEBNext end-preparation contribution; exact formulation unassigned',
+           product='End-prepared DNA retained on the streptavidin beads',
+           state=scene('End-prepared DNA', '[bead-associated duplex; native termini unresolved]'))
+    x = op(g, 'nebnext', x, 'Ligate the barcoded forked adapters to captured DNA', S.LIGATION,
+           reagent='Historical NEBNext ligation contribution',
+           product='Bead-associated adapted DNA and reaction companions',
+           state=scene('Adapted DNA', '[bead-associated adapted DNA; junctions unresolved]'))
+    x = clean(g, 'adapted_bead_cleanup', x,
+              'Use magnetic separation of the captured DNA instead of AMPure cleanup')
     x = op(g,'final_pcr',x,'Source Phusion20-cycle library enrichment',S.PCR,reagent='HistoricalPhusion/Illuminalibraryprimers')
-    x = clean(g,'size',x,'Source eGel2percent SizeSelect300bp recovery')
+    gel = g.input('library_egel', '2% E-Gel SizeSelect cassette', K.SELECTION)
+    selected = g.product('selected_library_band', 'Source approximately 300 bp library fraction', K.MOLECULAR)
+    excluded = g.product('outside_library_band', 'Fractions outside the collected size class', K.WASTE)
+    g.react('select_library_band', 'Select the approximately 300 bp library fraction', S.SELECTION,
+            ((x, R.TEMPLATE), (gel, R.SELECTION)), (selected, excluded), source=SOURCE)
+    g.discard(excluded, 'Outside the collected library size fraction.')
+    x = clean(g, 'size', selected, 'Recover the selected E-Gel library fraction')
+    g.declare_reviewed_scope(('nebnext_end_prep_reagent', 'nebnext_end_prep', 'nebnext_reagent',
+                              'nebnext_adapter', 'nebnext', 'adapted_bead_cleanup_condition',
+                              'adapted_bead_cleanup', 'library_egel', 'select_library_band',
+                              'size_condition', 'size'), SOURCE)
     return finish(g,x,'Physical TIF-seq junction-fragment DNA library; full oligo landing unassembled','Associated AM and published SI state HiSeq2000 paired-end105bp; exact primer/index geometry unassembled. Chimera filtering follows acquisition and never physically removes library molecules.')
 
 def selftest():

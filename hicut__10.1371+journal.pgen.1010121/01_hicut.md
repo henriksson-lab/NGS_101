@@ -86,3 +86,12 @@ genomic fragments, cleavage sites and loaded adapter structures remain open.
 ## Period pAG–Tn5 adapter reference
 
 The supplier's 20× CUTANA pAG–Tn5 data sheet for catalog 15-1117, lot 20142001-C1, names the two adapter orders and the 5′-phosphorylated reverse oligo. The private model pairs each long strand to its shared reverse partner as a conditional vendor-lot view. The studied reagent matches the named product family and stock concentration. The defining Methods give neither a catalog number nor a lot, so the exact study stock, retained adapter occupancy and occupied PCR geometry remain unresolved. The Qubit and qPCR allocations are now typed as QC material. Source inventory coverage is still required for publication. [Period EpiCypher data sheet](https://d1lqgfmy9cwjff.cloudfront.net/bio/pdf/admin/ep_15-1117_datasheet.pdf)
+
+The study calls the cleanup “ChIP DNA Clean & Concentrator” and specifies
+catalogue number D5210. Zymo's D5210 Zymo-Spin ChIP Kit manual section 5 and
+its separate Clean & Concentrator guide both describe spin-column binding,
+washing and elution. The graph follows the D5210 purification subsection for
+the column workup and uses the study's 21 µL eluate. The number of study
+elution passes remains open.
+[Zymo D5209/D5210 manual](https://files.zymoresearch.com/protocols/_d5209_d5210_zymo-spin_chip_kit.pdf)
+[Zymo D5201/D5205 guide](https://files.zymoresearch.com/protocols/_d5201_d5205_chip_dna_clean_concentrator_kit.pdf)

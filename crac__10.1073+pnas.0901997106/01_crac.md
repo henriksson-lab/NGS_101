@@ -97,3 +97,10 @@ native occupancy and the PCR precursor unresolved. No reads were sampled.
 Figure 1C and the published linker discussion place 3′ dephosphorylation before the first ligation and PNK phosphorylation before the second. The preview labels both single-strand donor and acceptor ends. In the first candidate attachment, the repaired RNA 3′ hydroxyl receives the preadenylated miRCat33 5′ end. In the second, the Solexa candidate linker’s 3′ hydroxyl receives the PNK-installed RNA 5′ phosphate. The inverted ddT remains at the distal end of that linker. These views use the historical candidate orders. Exact Table S5 orders and the original Solexa reaction conditions remain open.
 
 The original reference for preadenylated linker ligation, [Pak and Fire 2007](https://doi.org/10.1126/science.1132839), describes a separate small-RNA library strategy. Its main text supplies no Solexa sequence assignment for CRAC. The associated methods supplement and original CRAC Table S5 remain unresolved. No reads were sampled.
+
+The published Results paragraph describing Figure 1C places guanidine-removing
+washes between nickel capture and on-bead phosphatase treatment. The private
+graph now follows the bead-bound complexes through the wash and accounts for
+the removed liquid separately. The wash formulation is still open. The
+current PMC attachment and Europe PMC supplement routes did not yield the SI
+body or Table S5 in this pass.

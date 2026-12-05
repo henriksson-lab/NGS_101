@@ -124,3 +124,8 @@ chemical identity of rT open.
 ### Conditional indexed amplicon
 
 Supplemental Methods Step 7 supplies the universal PCR primer and names the ScriptSeq reverse index primer. The original Epicentre Lit. 312 (August 2012), §3.B, supplies the invariant reverse primer sequence around the unassigned six-base index. The preview now computes a single conditional complete duplex by extending the universal primer on a full-copy Splint A strand and then extending the indexed primer on its complementary copy through the Bio-EE interval. The study-selected index, actual first-strand length, and the identity of the printed rT residues remain unresolved.
+
+Published Supplemental Methods Step 6 distinguishes heating and rapid cooling
+in formamide from the pulse centrifugation just before loading PAGE. The
+private graph retains the released cDNA and magnetic matrix in the same tube
+until the spin, then follows the cDNA-containing liquid to the gel.

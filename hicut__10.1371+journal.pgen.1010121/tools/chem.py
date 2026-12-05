@@ -63,10 +63,10 @@ def protocol_graph():
         if kind==S.MAGIC:kw.setdefault('reason','Sourcepositiveoperation; occupiedmolecules/endstates/fullproductsunassembled, noabsenceclaim.')
         if kind==S.GENERIC:kw['changes_molecule']=False
         g.react(k,label,kind,((x,R.TEMPLATE),)+tuple(ports),(y,),**kw);x=y
-    def clean(k,label,ports=()):
+    def clean(k,label,ports=(),*,source=None):
         nonlocal x
         y=g.product(k+'_kept','Actualretainedproductionfraction; recovery/carryoverunassigned',K.MOLECULAR);w=g.product(k+'_removed','Actualremovedworkupfraction',K.WASTE)
-        g.react(k,label,S.CLEANUP,((x,R.TEMPLATE),inp(k+'_conditions',label))+tuple(ports),(y,w));g.discard(w,'Actualremovedphysicalfraction; noperfectspecificityclaim');x=y
+        g.react(k,label,S.CLEANUP,((x,R.TEMPLATE),inp(k+'_conditions',label))+tuple(ports),(y,w),source=source);g.discard(w,'Actualremovedphysicalfraction; noperfectspecificityclaim');x=y
     def components(k,label,spec):
         st=g.input(k,label,K.MOLECULAR);outs=[];ports=[]
         for suffix,kind,role,text in spec:
@@ -148,7 +148,15 @@ def protocol_graph():
     g.mark_terminal(Terminal(pellet.id,Disposition.UNRESOLVED,
                              'Residual material outside the collected supernatant; subsequent fate unassigned.'))
     x=released
-    clean('dna_clean','SourceZymoD5210/elute21ulPCRreadyDNA')
+    cleanup_source = ('HiCuT, directed tagmentation Methods; Zymo D5209/D5210 manual '
+                      'section 5, adapted to the study’s reported 21 µL eluate')
+    clean('bind_release_dna', 'Bind released DNA to the Zymo-Spin IC column and discard flow-through',
+          (inp('chip_dna_binding_buffer', 'ChIP DNA Binding Buffer'),), source=cleanup_source)
+    clean('wash_bound_dna', 'Wash the DNA-loaded column twice',
+          (inp('chip_dna_wash_buffer', 'DNA Wash Buffer'),), source=cleanup_source)
+    clean('dna_clean', 'Elute the PCR-ready DNA in the study-reported 21 µL volume',
+          (inp('chip_dna_elution_buffer', 'DNA Elution Buffer'),), source=cleanup_source)
+    g.declare_reviewed_scope(('bind_release_dna', 'wash_bound_dna', 'dna_clean'), cleanup_source)
     f=g.input('universal_i5','Actual2ulsourceuniversal i5',K.OLIGO,state=primer_scene('i5'));i=g.input('indexed_i7','Actualsource10uMi7primer, VOLUMEunassigned/notassumed2ul; studyindexunassigned',K.OLIGO,state=primer_scene('i7'))
     pm=components('pcr_master','ONEactual25ulCUTANAHighFidelity2xPCRMasterMix',[
         ('polymerase',K.CATALYST,R.CATALYST,'ActualPCRpolymeraseclasscopresentinsame25ulstock'),('nts',K.MOLECULAR,R.STRUCTURAL,'ActualPCRnucleotideclasscopresentinsame25ulstock'),('conditions',K.CONDITION,R.CONDITION,'ActualPCRbufferco-componentsinsame25ulstock')])
@@ -206,7 +214,9 @@ def selftest():
     c('Nucleiremainderunresolved',g.terminals['nuclei_75'].disposition,Disposition.UNRESOLVED)
     c('ConAuses25ulallocation',g.steps['cona_bind'].inputs[0].material,'nuclei_25')
     c('Releaseusesretainedposttagmentmaterial',g.steps['release'].inputs[0].material,'tagment_supernatant_kept')
-    c('PCRDNAfromnewreleasesupernatant',g.steps['dna_clean'].inputs[0].material,'release_supernatant')
+    c('Column capture uses the release supernatant',
+      g.steps['bind_release_dna'].inputs[0].material, 'release_supernatant')
+    c('PCR fill-in uses the column eluate', g.steps['pcr_fill'].inputs[0].material, 'dna_clean_kept')
     c('Removedtagmentfractiondiscarded',g.terminals['tagment_supernatant_removed'].disposition,Disposition.DISCARD)
     c('PCRNTsfromsame25ulmaster',g.producer_of('pcr_master_nts').id,'pcr_master_components')
     c('FillNTsfromsameactualmaster',g.producer_of('fill_master_nts').id,'fill_master_components')

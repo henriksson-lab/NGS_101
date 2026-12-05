@@ -86,11 +86,16 @@ def rt_binding_scene():
     return sc
 
 
-def unassembled_ligation(which, group):
-    sc = adapter_scene(which, group)
-    sc.note('adapter', 'Printed reagent ends retained; complete substrate/junction geometry and historical Methods S1 remain unassembled.')
-    return AdapterLigationGeometry('unavailable', 'unavailable', (sc,),
-                                  'Source reagent known; exact RNA/cDNA substrate end geometry unreviewed, not asserted unreported.')
+def rna_end_scene(*, ligated=False):
+    sc = Scene()
+    segments = [role('RNA fragment')]
+    if ligated:
+        segments.append(Segment('RiL19 source body', RIL19))
+    sc.strand('rna', segments, mod3='C3 spacer' if ligated else 'OH',
+              label='Selected ligatable RNA fragment; native sequence and 5′ end unspecified')
+    if ligated:
+        sc.junction('rna', 'RNA fragment', 'RiL19 source body', 'RNA 3′ end joined to linker')
+    return sc
 
 
 def first_strand(group):
@@ -178,21 +183,26 @@ def protocol_graph():
     for group, template in [('input', input_rna), ('minus', minus), ('plus', treated)]:
         def key(name): return group + '_' + name
         pnk = inp(key('pnk'), 'Source PNK3′dephosphorylation37°C1h; heat-inactivate65°C20min', K.CATALYST)
-        repaired = g.product(key('repaired'), 'Source end-treated RNA population; precise end chemistry unassembled', K.MOLECULAR)
+        repaired = g.product(key('repaired'), 'Source end-treated RNA population; selected ligatable 3′-OH fragment shown', K.MOLECULAR, state=rna_end_scene())
         react(key('dephosphorylate'), 'Source RNA3′end dephosphorylation', S.DEPHOSPHORYLATION,
               ((template, R.TEMPLATE), (pnk, R.CATALYST)), (repaired,))
         repaired = cleanup(key('repaired_clean'), repaired, 'Ethanol-recovered RNA', 'Source ethanol precipitation after PNK heat inactivation')
-        linker = inp(key('rna_linker'), 'RiL19:5′rAPP source body3′C3 spacer', K.ADAPTER, state=adapter_scene('rna', group))
+        rna_linker_scene = adapter_scene('rna', group)
+        rna_linker_scene.ligation_end('adapter', 'RiL19 source body', kind='single-strand',
+                                     polarity='5-prime', text='Adenylated 5′ donor')
+        linker = inp(key('rna_linker'), 'RiL19:5′rAPP source body3′C3 spacer', K.ADAPTER, state=rna_linker_scene)
         ligase = inp(key('ligase2'), 'T4 RNA ligase2 truncatedKQ,25°C2h', K.CATALYST)
-        ligated = g.product(key('ligated_rna'), 'Adapter-ligated RNA plus excess adapter and reaction-derived material', K.MOLECULAR)
+        ligated = g.product(key('ligated_rna'), 'Adapter-ligated RNA plus excess adapter and reaction-derived material', K.MOLECULAR, state=rna_end_scene(ligated=True))
         react(key('rna_ligation'), 'Source3′RNA-linker ligation', S.LIGATION,
-              ((repaired, R.TEMPLATE), (linker, R.STRUCTURAL), (ligase, R.CATALYST)), (ligated,), geometry=unassembled_ligation('rna', group))
+              ((repaired, R.TEMPLATE), (linker, R.STRUCTURAL), (ligase, R.CATALYST)), (ligated,), geometry=AdapterLigationGeometry.known(
+                  'single-strand', rna_linker_scene, repaired.state,
+                  statement='The selected RNA 3′ hydroxyl attaches to the preadenylated linker 5′ end.'))
         dead = inp(key('deadenylase'), '5′deadenylase30°C1h', K.CATALYST)
-        deadened = g.product(key('deadened'), 'Reaction after adapter deadenylation; material remains in tube', K.MOLECULAR)
+        deadened = g.product(key('deadened'), 'Reaction after adapter deadenylation; material remains in tube', K.MOLECULAR, state=ligated.state)
         react(key('deadenylate'), 'First source excess-adapter processing enzyme', S.CHEMICAL_CONVERSION,
               ((ligated, R.TEMPLATE), (dead, R.CATALYST)), (deadened,))
         recj = inp(key('recj'), 'RecJf37°C1h, then70°C20min heat inactivation', K.CATALYST)
-        digested = g.product(key('adapter_digested'), 'RNA population and adapter-digestion products before precipitation', K.MOLECULAR)
+        digested = g.product(key('adapter_digested'), 'RNA population and adapter-digestion products before precipitation', K.MOLECULAR, state=deadened.state)
         react(key('digest_adapter'), 'Second source excess-adapter processing enzyme', S.DIGESTION,
               ((deadened, R.TEMPLATE), (recj, R.CATALYST)), (digested,))
         recovered = cleanup(key('rna_clean'), digested, 'Source ethanol-recovered RNA', 'Ethanol precipitation after adapter digestion/inactivation')

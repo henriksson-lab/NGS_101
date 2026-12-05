@@ -69,3 +69,19 @@ polyamide application specifies a separate normalization and amplification
 procedure and was not used to fill the original protocol's gaps.
 [Defining article](https://pmc.ncbi.nlm.nih.gov/articles/PMC2794170/)
 [2012 polyamide application, Experimental Section](https://pmc.ncbi.nlm.nih.gov/articles/PMC3483022/)
+
+### Resin eluate and original readout materials
+
+The resin enrichment Methods specify two successive pelleting and
+transfer operations after maltose elution. The liquid from the first
+operation is now the physical input to the second. Both resin pellets
+are separate from the retained supernatant that supplies the qPCR aliquot
+and production normalization.
+
+The Bioinformatics section gives the author's original BnS download page
+as the source of the read-parsing script and raw output. The cited host
+did not return the archive in this pass. No reads were sampled. The
+study's complete 93-mer flanks, Pr4-f and Pr3-r orders, and run length
+remain open.
+[Published article, Resin-based enrichment and Bioinformatics](https://pmc.ncbi.nlm.nih.gov/articles/PMC2794170/) ·
+[Original lab archive locator](http://korflab.ucdavis.edu/BnS)

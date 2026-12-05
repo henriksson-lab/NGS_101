@@ -12,7 +12,7 @@ from illumina import PE_PCR_PRIMER_2, PE_READ2_PRIMER, TRUSEQ_P5_FULL, TRUSEQ_RE
 import seqprimers as sp
 from page import head, info
 from pcr import PCRGeometry, PrimerExtension
-from protocol_graph import AnnotationSlot, DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind
+from protocol_graph import AnnotationSlot, DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, Terminal, StepKind
 from protocol_model import molecule, role
 from protocol_views import render_annotations
 
@@ -142,7 +142,21 @@ def protocol_graph():
         ))
     library = recover_gel(graph, "after_pcr", amplified, "Recover the amplified 300-bp library band",
                           MaterialKind.LIBRARY)
-    graph.sequence(library, SequencingPlan(
+    qc_aliquot = graph.product("bioanalyzer_aliquot", "Analytical aliquot from the recovered 300-bp band",
+                               MaterialKind.QC, state=library.state)
+    sequencing_stock = graph.product("sequencing_stock", "Retained 300-bp library for Genome Analyzer II",
+                                     MaterialKind.LIBRARY, state=library.state)
+    graph.react("allocate_bioanalyzer", "Allocate a separate aliquot for library quality assessment",
+                StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (qc_aliquot, sequencing_stock))
+    dna_1000 = graph.input("dna_1000", "Agilent Bioanalyzer DNA 1000 assay",
+                           MaterialKind.CONDITION)
+    qc_checked = graph.product("bioanalyzer_checked", "Analyzed aliquot used to measure library size and quality",
+                               MaterialKind.QC)
+    graph.react("measure_bioanalyzer", "Measure size and quality of the library aliquot",
+                StepKind.GENERIC, ((qc_aliquot, InputRole.TEMPLATE), (dna_1000, InputRole.CONDITION)),
+                (qc_checked,), changes_molecule=False)
+    graph.mark_terminal(Terminal(qc_checked.id, Disposition.QC, "Material allocated to library assessment."))
+    graph.sequence(sequencing_stock, SequencingPlan(
         acquired_roles=("Read 1", "Read 2"),
         read_lengths={"Read 1": 75, "Read 2": 75},
         limitation="Published Genome Analyzer II paired-end acquisition. The exact study library "
@@ -150,7 +164,8 @@ def protocol_graph():
     ))
     graph.declare_reviewed_scope(
         ("before_pcr_gel", "before_pcr", "forward", "reverse", "pcr_polymerase",
-         "amplify", "after_pcr_gel", "after_pcr", "after_pcr_eluate"),
+         "amplify", "after_pcr_gel", "after_pcr", "after_pcr_eluate", "allocate_bioanalyzer", "dna_1000", "measure_bioanalyzer",
+         "sequencing_stock"),
         SOURCE,
     )
     graph.add_source_item(SourceItem("geometry", "Exact adapter, primer and paired-end read geometry",
@@ -166,7 +181,7 @@ def render_page():
         info("Private preview of the untreated human-brain branch from RNA fragmentation through both library gel recoveries."),
         info("The study uses 20 amplification cycles. The cited Illumina v3.6 reference describes 15 cycles."),
         info("INFERRED — the displayed legacy PE amplicon is a reference. Both study reads were 75 nt."),
-        workflow_panel(workflow_from_protocol_graph(graph, "after_pcr_eluate")),
+        workflow_panel(workflow_from_protocol_graph(graph, "sequencing_stock")),
         sp.diagram(graph.materials["pcr_product"].state, (
             sp.SeqPrimer("Read 1", "Legacy PE Read 1", TRUSEQ_READ1, "Illumina legacy PE oligo table"),
             sp.SeqPrimer("Read 2", "Legacy PE Read 2", PE_READ2_PRIMER, "Illumina legacy PE oligo table"),

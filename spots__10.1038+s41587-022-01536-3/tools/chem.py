@@ -41,7 +41,7 @@ def end(g,x,label):g.sequence(x,SequencingPlan(acquisition='unspecified',limitat
 def incomplete(g):
     # Literal reviewed source scope; unread Visium capture/library internals
     # and whole products are not covered by iterating over constructed nodes.
-    g.declare_reviewed_scope(('section','antibodies','antibody_buffer_exchange_selection','antibody_buffer_exchange','fix_reagent','fix_conditions','fix','fixation_rinse_selection','fixation_rinse','block_reagent','block','saponin_reagent','saponin','polyt_block','stain','stain_wash_selection','stain_wash','stain_ssc_rinse_selection','stain_ssc_rinse','image','permeabilize_reagent','permeabilize_time','permeabilize','permeabilization_wash_selection','permeabilization_wash','additive','second_strand','qpcr_allocation','qpcr_reagent','qpcr','amplification_additive','cdna_amp_mix','cdna_primer_stock','cdna_primer_roles','amplify','size_reagent','size_separate','adt_cleanup1_selection','adt_cleanup1','adt_cleanup2_selection','adt_cleanup2','si_pcr','rpi','adt_amp_mix','adt_pcr','adt_final_selection','adt_final','adt_elution_selection','adt_elution','allocate_adt_qc','adt_sequencing_library'),SOURCE)
+    g.declare_reviewed_scope(('section','antibodies','antibody_buffer_exchange_selection','antibody_buffer_exchange','fix_reagent','fix_conditions','fix','fixation_rinse_selection','fixation_rinse','block_reagent','block','saponin_reagent','saponin','polyt_block','stain','stain_wash_selection','stain_wash','stain_ssc_rinse_selection','stain_ssc_rinse','image','permeabilize_reagent','permeabilize_time','permeabilize','permeabilization_wash_selection','permeabilization_wash','additive','second_strand','qpcr_allocation','qpcr_reagent','qpcr','amplification_additive','cdna_amp_mix','cdna_primer_stock','cdna_primer_roles','amplify','size_reagent','size_separate','adt_cleanup1_selection','adt_cleanup1','adt_cleanup2_selection','adt_cleanup2','adt_pre_pcr_elution_selection','adt_pre_pcr_elution','si_pcr','rpi','adt_amp_mix','adt_pcr','adt_final_selection','adt_final','adt_elution_selection','adt_elution','allocate_adt_qc','adt_sequencing_library'),SOURCE)
     g.add_source_item(SourceItem('unassembled','Unreviewed linked originals and full molecular geometry',LIMIT));return g
 
 from dataclasses import dataclass
@@ -381,7 +381,10 @@ def protocol_graph():
                 "First 1.9× SPRI: discard supernatant, wash and resuspend the beads in 50 µl water",
                 kept_label="Resuspended first-cleanup beads and retained ADT preparation")
     adt = clean("adt_cleanup2", adt,
-                "Add 95 µl beads directly to the resuspension; wash, elute and transfer clear supernatant",
+                "Add 95 µl beads directly to the resuspension, retain the pellet and wash twice",
+                kept_label="Washed beads retaining the selected ADT products")
+    adt = clean("adt_pre_pcr_elution", adt,
+                "Resuspend beads in 45 µl water, magnetically clear and transfer the supernatant",
                 kept_label="45 µl bead-cleared ADT eluate for indexing PCR")
     f=g.input('si_pcr','Published SI-PCR',K.OLIGO,state=Construct([Segment('SI-PCR',il.P5+'TCTTTCCCTACACGACGCTC')]))
     r=g.input('rpi','Published RPI_B1 example;no assignment to experiment',K.OLIGO,state=rpi_example())
@@ -418,7 +421,7 @@ def selftest():
     c('ADT cleanup uses retained supernatant',g.steps['adt_cleanup1'].inputs[0].material,'adt_supernatant')
     c('Second cleanup follows first physical recovery',g.steps['adt_cleanup2'].inputs[0].material,'adt_cleanup1_kept')
     c("ADT PCR receives the 45 µl bead-cleared eluate",
-      g.steps["adt_pcr"].inputs[0].material, "adt_cleanup2_kept")
+      g.steps["adt_pcr"].inputs[0].material, "adt_pre_pcr_elution_kept")
     c("ADT library QC remains separate from the sequencing product",
       "adt_library_qc" in g.sequencing, False)
     c('Blocker inversion retained',g.materials['polyt_block'].state.source_oligo.modifications[-1],'3-prime inverted dT')

@@ -107,5 +107,10 @@
     "Final published main Methods and applicability of accepted-manuscript-only values",
     "Whole capture/ADT polymers,all identifier widths/placements and read-primer geometry",
     "Remaining SI/linked source review and independent absence-audit passes"
-  ]
+  ],
+  "antibody_pre_pcr_recovery_review": {
+    "locator": "Published MOESM1 Supplementary Note 2, Antibody-product cleanup, extracted lines 1091–1111",
+    "finding": "The second SPRI round passes a retained, washed bead pellet into separate water elution, magnetic clarification and transfer. Only the bead-cleared eluate enters ADT indexing PCR. Associated PMC10272089 Methods line 110 confirms the 45 µl elution endpoint.",
+    "remaining": "The native Visium revision, actual occupied primer sites and complete read geometry retain the unassembled gate."
+  }
 }

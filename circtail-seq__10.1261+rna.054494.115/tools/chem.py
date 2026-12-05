@@ -142,7 +142,18 @@ def protocol_graph_for(gene='co1',replicate='a'):
             tuple((product, R.TEMPLATE) for product in products), (x,),
             changes_molecule=False,source=production_source)
     g.declare_reviewed_scope(('recombine',), production_source)
-    x = clean(g, 'page', x, 'Excise selected slabs after 6% native PAGE')
+    gel_source = 'Gazestani et al., Methods: Generation of circTAIL amplicon libraries'
+    gel = g.input('size_selection_gel', '6% native polyacrylamide–TBE gel',
+                  K.SELECTION, source=gel_source)
+    selected = g.product('selected_gel_slabs', 'Excised slabs containing the selected amplicons',
+                         K.MOLECULAR, state=x.state, source=gel_source)
+    excluded = g.product('unselected_gel', 'Gel outside the excised slabs', K.WASTE,
+                         source=gel_source)
+    g.react('page', 'Excise from just below the expected minimum size through 150 bp above it',
+            S.SELECTION, ((x, R.TEMPLATE), (gel, R.SELECTION)), (selected, excluded),
+            changes_molecule=False, source=gel_source)
+    g.discard(excluded, 'Gel outside the selected interval does not enter the elution.')
+    x = selected
     recovery_source = ('Gazestani et al., Methods: library generation, adapting Riley et al. '
                        '2014, PMC4265583 author manuscript §3.4 steps 5–7')
     eluent = g.input('gel_eluent', 'DNA elution buffer; circTAIL-seq uses 400 µL',

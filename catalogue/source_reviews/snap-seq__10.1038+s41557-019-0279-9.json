@@ -137,5 +137,11 @@
     "verification": "14focusedPASS/privatebuild/pairing0; sourceguard7exact0failed0exceptions; chemistry28steps2established29unresolved0contradictory.",
     "source_item_not_excluded_or_redefined": true,
     "missing_information_claims": []
+  },
+  "genomic_read_role_review": {
+    "locator": "Published MOESM1 Supplementary Information, Sequencing data processing and Alignment, extracted lines 255–270; Supplementary Table 4 HeLa reads",
+    "finding": "Both mates are acquired for the genomic HeLa libraries. After adapter trimming and alignment filtering, the strand-specific genomic tracks use Read 1 aligned separately on each strand. The terminal graph distinguishes that analysis from acquisition.",
+    "availability": "Full VOR procedural section remained inaccessible on the publisher tool route when checked.",
+    "remaining": "The exact acquired lengths, kit revision and native read/adapter/index occupancy remain under vor_and_kit_assembly."
   }
 }

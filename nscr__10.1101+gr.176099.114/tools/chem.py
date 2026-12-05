@@ -240,7 +240,24 @@ def experiment_graph(experiment):
             (x, excluded))
     g.mark_terminal(Terminal(excluded.id, Disposition.UNRESOLVED,
                              'These fractions do not enter labeling; their later fate is unassigned.'))
-    x=op(g,'thiophosphate','Source T4PNK-mediated5′ thiophosphorylation; RNA leaders and brokenDNA can be labelled',S.MAGIC,x,pop('5′thiophosphorylated RNA-DNA and brokenDNA classes plus unreacted species'),'Source T4PNK catalyst; thiophosphate donor/end and kit geometry remain unreviewed',K.CATALYST,R.CATALYST)
+    kinase = g.input('thiophosphate_stock', 'T4 polynucleotide kinase', K.CATALYST)
+    endtag = 'Vector Laboratories MB-9001 User Guide LBL02301, p. 1; catalog-matched reference'
+    donor = g.input('thiophosphate_donor', 'ATPγS thiophosphate donor in the MB-9001 reference',
+                    K.MOLECULAR, source=endtag)
+    modified_ends = Scene()
+    modified_ends.strand('chimera', [role('RNA leader'), role('nascent DNA')],
+                         mod5='thiophosphate', label='Labeled nascent RNA–DNA chain')
+    modified_ends.strand('background', [role('genomic breakage product')],
+                         mod5='thiophosphate', label='Labeled broken DNA')
+    modified_ends.strand('remaining', [role('other chains and reaction remnants')],
+                         label='Other physical material')
+    phosphorylated = g.product('thiophosphate_product', 'Population after 5′ thiophosphate transfer',
+                              K.MOLECULAR, state=modified_ends)
+    g.react('thiophosphate', 'Transfer thiophosphate to labelable 5′ ends', S.CHEMICAL_CONVERSION,
+            ((x, R.TEMPLATE), (kinase, R.CATALYST), (donor, R.STRUCTURAL)),
+            (phosphorylated,), source=SOURCE + ' Donor identity supported by ' + endtag)
+    g.declare_reviewed_scope(('thiophosphate_donor',), endtag)
+    x = phosphorylated
     maleimide=g.input('maleimide_stock','Actual source biotin-maleimide SP1501 molecular supply; dose and whole covalent adduct unassembled',K.MOLECULAR)
     coupling=g.input('maleimide_conditions','Source MB9001 coupling conditions remain under historical-kit review; no numerical defaults',K.CONDITION)
     tagged=g.product('maleimide_product','Source5primebiotin-linked RNA-DNA/brokenDNA classes and possible uncoupled molecules',K.MOLECULAR,state=pop('source labelled chain population; exact phosphate/linker/junction chemistry unassembled'))

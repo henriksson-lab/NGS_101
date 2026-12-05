@@ -125,7 +125,20 @@ def graph_for_route(route='core'):
         x=op('core_ligate',x,'Source NEBNext loop-adapter ligation',S.LIGATION,((adapter,R.STRUCTURAL),(ligase,R.CATALYST)),geometry=geometry)
         user=inp('loop_user','SourceUSER37°C15min')
         x=op('loop_open',x,'SourceUSER processes uracil-containing loop;other susceptible DNA/products not assigned vanished',S.DIGESTION,((user,R.CATALYST),),state=unknown('USER-treated CoRE library precursor; native opened ends unassigned'))
-        x=clean('loop_cleanup',x,'Source50µLAMPureXP purification beforePCR')
+        beads = inp('loop_beads', 'Source AMPure XP bead suspension (50 µL)', K.SELECTION)
+        bound = g.product('loop_bead_bound', 'CoRE library precursor retained on AMPure XP beads',
+                          K.MOLECULAR, state=x.state)
+        rejected = g.product('loop_cleanup_reject', 'Removed material enriched in unligated adapter',
+                             K.WASTE)
+        g.react('loop_bead_capture', 'Capture the CoRE precursor and remove excess unligated adapter',
+                S.CLEANUP, ((x, R.TEMPLATE), (beads, R.SELECTION)), (bound, rejected))
+        g.discard(rejected, 'Removed workup fractions; exact composition and recovery remain open.')
+        water = inp('loop_elution_water', 'Source water for elution (20 µL)', K.CONDITION)
+        x = g.product('loop_cleanup', 'Water eluate of the CoRE library precursor',
+                      K.MOLECULAR, state=bound.state)
+        g.react('loop_water_elution', 'Elute the bead-retained CoRE precursor for indexed PCR',
+                S.GENERIC, ((bound, R.TEMPLATE), (water, R.CONDITION)), (x,),
+                changes_molecule=False)
         f=inp('core_f','SourceforwardPCRprimer;historical exactpolymer unreviewed',K.OLIGO)
         r=inp('core_index','SourceNEBNext sequencing index primer;actualchambermember/width unassigned',K.OLIGO,state=index_inventory('Chamber sequencing index'))
         poly=inp('core_poly','SourceKAPASYBRmastermix;12cycles98/65/72')
@@ -189,7 +202,7 @@ def graph_for_route(route='core'):
 # Literal source inventory from main Fig1/Results74/Methods164 and SI I.3-I.5.
 # Source-dependent unresolved polymers stay behind historical_geometry.
 COMMON_SCOPE=tuple('cell device capture als lyse_separate partition ns neutralize mda_mix mda_components mda retrieval retrieve inactivate_phi29 mda_heat parallel_preparations pool_libraries cell_pool'.split())
-CORE_SCOPE=tuple('core_enzymes core_incision core_klenow core_dntps core_fill neb_loop core_ligation core_ligate loop_user loop_open loop_cleanup_procedure loop_cleanup_step core_f core_index core_poly core_pcr core_library_procedure core_library_step'.split())
+CORE_SCOPE=tuple('core_enzymes core_incision core_klenow core_dntps core_fill neb_loop core_ligation core_ligate loop_user loop_open loop_beads loop_bead_capture loop_elution_water loop_water_elution core_f core_index core_poly core_pcr core_library_procedure core_library_step'.split())
 TRANSPOSON_SCOPE=tuple('library_als mda_denature library_ns library_neutralize unmodified_hexamers pol1 second_strand ampligase nick_seal ethanol_recovery_procedure ethanol_recovery_step nextera tag_adapters tagment transposase_protease inactivate_transposase tag_klenow tag_fill_dntp tag_fill_condition tag_fill adapter1 barcode_adapter tag_poly tag_pcr1 illumina1 illumina2 tag_pcr2 tag_ampure_procedure tag_ampure_step tag_library_procedure tag_library_step'.split())
 
 def protocol_graph():return graph_for_route('core')

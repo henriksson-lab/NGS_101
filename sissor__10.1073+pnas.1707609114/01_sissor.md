@@ -81,3 +81,9 @@ Nextera adapter strands and the primer landing remain open.
 ### Library size-selection handoff
 
 The SISSOR Appendix §§ I.3–I.4 describes selection and extraction of 300–700 bp products on both library routes. The transposon route first verifies PCR products by PAGE and recovers the production stock by AMPure XP. The preview shows the distinct size-selected fraction entering gel extraction and then same-cell pooling. Adey et al. describes Tn5 adaptor insertion, but its methods do not establish the SISSOR primer or index member. Peters et al. directs readers to its Supplementary Methods for the detailed LFR workflow. [Adey et al.](https://doi.org/10.1186/gb-2010-11-12-r119) · [Peters et al.](https://doi.org/10.1038/nature11236)
+
+Published SI §I.3, lines 119–124, follows CoRE loop opening with 50 µL of
+AMPure XP bead suspension to remove unligated adapter. The library used in
+the indexed PCR is the material eluted from those beads with 20 µL water.
+The private graph preserves the same unresolved opened-end state through
+bead retention and elution.
