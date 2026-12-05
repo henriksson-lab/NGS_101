@@ -28,3 +28,14 @@ The complete ligated molecule, first-copy pairing and acquired run
 remain open. No public sequencing reads were examined.
 [NEBNext Multiplex Oligos v8.0, pp. 5 and 9](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7335.pdf)
 [NEB USER enzyme](https://www.neb.com/en-us/products/m5505-user-enzyme)
+
+## Final library recovery and quality control
+
+The E7760/E7765 manual v7.0 sections 4.9–4.10 distinguish bead binding,
+washed bead retention, and transfer of 20 µl of cleared library eluate
+after adding 23 µl of elution buffer. The schematic now shows these
+physical handoffs and a separate 1 µl Bioanalyzer aliquot. The manual
+calls for another bead cleanup only when the quality trace shows
+primer or adapter-dimer peaks. The graph follows the route where a
+repeat is unnecessary.
+[NEB kit manual](https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale7760_e7765.pdf)

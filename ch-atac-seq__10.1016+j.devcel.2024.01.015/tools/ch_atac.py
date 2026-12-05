@@ -312,12 +312,21 @@ def protocol_graph() -> ProtocolGraph:
     lysis=graph.input("nuclei_lysis","proteinase K/SDS nuclei lysis buffer",MaterialKind.CATALYST)
     released={}
     for suffix,filled in (("a",filled_a),("b",filled_b)):
-        released[suffix]=graph.product("released_"+suffix,"released fragments in PCR well "+suffix.upper(),
+        lysate=graph.product("released_"+suffix,"released fragments in PCR well "+suffix.upper(),
                                        MaterialKind.MOLECULAR,state=filled.state,inferred=True)
         graph.react("lyse_"+suffix,"Release fragments with proteinase K/SDS in PCR well "+suffix.upper(),
                     StepKind.DEPROTEINIZATION,
-                    ((filled,InputRole.TEMPLATE),(lysis,InputRole.CATALYST)),(released[suffix],),
+                    ((filled,InputRole.TEMPLATE),(lysis,InputRole.CATALYST)),(lysate,),
                     source=METHODS,changes_molecule=False)
+        tween = graph.input("tween_" + suffix, "Tween-10 allocation for SDS quench",
+                            MaterialKind.CONDITION, source=METHODS)
+        released[suffix] = graph.product("quenched_" + suffix, "Quenched lysate in the same PCR well",
+                                         MaterialKind.MOLECULAR, state=lysate.state, inferred=True)
+        step_id = "quench_sds_" + suffix
+        graph.react(step_id, "Quench SDS before adding PCR mix", StepKind.QUENCHING,
+                    ((lysate, InputRole.TEMPLATE), (tween, InputRole.CONDITION)),
+                    (released[suffix],), source=METHODS, changes_molecule=False)
+        graph.declare_reviewed_scope((tween.id, step_id), METHODS)
     # Supplementary Table 1, "PCR P5 primer" (5'-phosphorylated) and MGI_P7_index_1.
     p5=graph.input("mgi_p5_primer","MGI P5-side PCR primer",MaterialKind.OLIGO,
                    state=(seg("MGI P5",MGI_P5,"p5"),seg("s5",nx.S5,"s5")))

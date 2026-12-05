@@ -86,3 +86,13 @@ The published Methods place one Tso-PCR-only enrichment between two separate 0.6
 ## Nextera XT tagmentation and cDNA index PCR
 
 The defining library Methods cites Drop-seq for making the RNA-derived sequencing library with Nextera XT. The cited Cell supplement, “Preparation of Drop-Seq cDNA Library for Sequencing” and Table S6, identifies tagmentation and an ensuing PCR with P5-TSO Hybrid and Nextera N701 for its reported route. The graph now shows the two operations separately. The PCR consumes tagmented cDNA and has two oligo contributions with study-specific orders unassigned. Its separate contact view uses the cited primer pair on a conditional duplex that retains the bead handle and carries the copied Nextera end. The exact SNARE-seq fragment-end mixture and native first copies remain open.
+
+## Chromatin library recovery after PAGE
+
+The defining Methods (PMC6893138, JATS line 68) specify excising
+225–1000 bp chromatin library DNA from PAGE and purifying it on a
+column. The schematic now shows the excised DNA as an intermediate.
+The column eluate is the sequencing library, with gel exclusions and
+column workup fractions tracked separately. The source does not assign
+a specific column model in this paragraph.
+[Defining paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC6893138/)

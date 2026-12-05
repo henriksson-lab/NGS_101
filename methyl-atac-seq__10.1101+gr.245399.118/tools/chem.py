@@ -133,7 +133,15 @@ def protocol_graph():
     g.react('tagment','Source7ul methylated transposome37C30min',S.TAGMENTATION,((x,R.TEMPLATE),(loaded_adapters,R.STRUCTURAL),(loaded_enzyme,R.CATALYST),(loaded_other,R.STRUCTURAL),(spike,R.SPIKE_IN)),(y,))
     sds=g.input('sds_buffer','Actual5volumesSDSlysisbuffer(100mMTris7.4/50mMNaCl/10mMEDTA/.5percentSDS), source totalvolume unassigned',K.MOLECULAR)
     x=op(g,'proteinase',y,'SourceSDS/100ugPK55C30min inactivation',S.DEPROTEINIZATION,reagent='Actual100ugProteinaseK',catalyst=True,additional=((sds,R.STRUCTURAL),))
-    x=clean(g,'precipitate',x,'Sourceisopropanol/GlycoBlue DNA recovery')
+    carrier = g.input('glycoblue', 'GlycoBlue precipitation carrier', K.MOLECULAR)
+    precipitation = g.input('precipitate_condition', 'Isopropanol precipitation', K.CONDITION)
+    recovered = g.product('precipitate_kept', 'Recovered DNA precipitate with carrier', K.MOLECULAR)
+    supernatant = g.product('precipitate_waste', 'Excluded precipitation supernatant', K.WASTE)
+    g.react('precipitate', 'Recover DNA by isopropanol precipitation', S.CLEANUP,
+            ((x, R.TEMPLATE), (carrier, R.STRUCTURAL), (precipitation, R.CONDITION)),
+            (recovered, supernatant))
+    g.discard(supernatant, 'Excluded during DNA recovery; composition unresolved')
+    x = recovered
     first_beads = g.input('large_fragment_beads', 'AMPure XP, first 0.5× selection', K.SELECTION)
     smaller_fraction = g.product('size_select_supernatant',
                                  'Supernatant after removal of large-fragment bead fraction',

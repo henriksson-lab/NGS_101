@@ -36,7 +36,11 @@ def pcr(g,key,template,state,label,forward,reverse,polymerase,symmetric=False):
 
 def sequence(g,current,endpoint):
  lib=g.product('library','source-qualified sequencing library',M.LIBRARY,state=endpoint)
- g.react('retain_library','Retain recovered library for sequencing',K.GENERIC,((current,I.TEMPLATE),),(lib,),changes_molecule=False)
+ qc=g.product('library_qc','Analytical sample for library size and concentration',M.QC,state=endpoint)
+ g.react('allocate_library_qc','Allocate a sample for fragment analysis (§9)',K.SPLIT,
+         ((current,I.TEMPLATE),),(lib,qc))
+ g.mark_terminal(Terminal(qc.id,Disposition.QC,
+                          'Vendor recommends TapeStation, Bioanalyzer or a comparable analyzer.'))
  g.sequence(lib,SequencingPlan(library=endpoint,limitation=SEQUENCING_UNAVAILABLE))
  return lib
 
@@ -123,4 +127,4 @@ def protocol_graph():
  sequence(g,final,FINAL_LIBRARY)
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
-REVIEWED=('rna','heat','denature','adapter3','ligase3','ligate3','adapter_processing','process_adapter','adapter5','splint','ligase5','ligate5','generated_rt_primer','rt','rt_copy','rt_beads1','rt_first_bind','rt_second_bind_selection','rt_second_bind','forward','reverse','polymerase','pcr','post_first_beads','post_first_bind','post_second_bind_selection','post_second_bind','retain_library','library')
+REVIEWED=('rna','heat','denature','adapter3','ligase3','ligate3','adapter_processing','process_adapter','adapter5','splint','ligase5','ligate5','generated_rt_primer','rt','rt_copy','rt_beads1','rt_first_bind','rt_second_bind_selection','rt_second_bind','forward','reverse','polymerase','pcr','post_first_beads','post_first_bind','post_second_bind_selection','post_second_bind','allocate_library_qc','library')

@@ -29,7 +29,7 @@ c("ATAC P5 primer 3' S5 part",nx.S5,"TCGTCGGCAGCGTC")
 c("RNA cycles",M.READ_LENGTHS["RNA library"],{"Read 1":18,"Index 1 (i7)":10,"Index 2 (i5)":10,"Read 2":52})
 c.section("mixed aliquots through local extension and index cycling")
 g = M.protocol_graph()
-for prefix, precursor, forward_nt in (("rna", "rna_released", 18), ("atac", "atac_branch", 14)):
+for prefix, precursor, forward_nt in (("rna", "rna_quenched", 18), ("atac", "atac_branch", 14)):
     hold = g.steps[prefix+"_initial_extension"]
     pcr = g.steps[prefix+"_pcr"]
     c(prefix+" initial hold follows the incoming mixed aliquot", hold.inputs[0].material, precursor)

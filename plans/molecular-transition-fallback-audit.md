@@ -1749,3 +1749,11 @@ boundaries that determine which material actually enters amplification.
 Check kit revisions and delegated methods when the identity of that material
 depends on them. Keep representative PCR contacts and verified native
 contacts distinguishable in visible reaction steps.
+
+Checkpoint 2160 traced ATAC and RNA precursors through shared cleanup and into
+separate assay and amplification inputs. The next batch should prioritize
+declared same-stock PCR primers and reagent mixes, including reactions with
+known contacts that are still shown only in reference panels. Check the
+specific incoming material and any cited original before changing a PCR
+geometry declaration. Carry unresolved material alongside the productive
+class until a source describes a physical separation.

@@ -168,11 +168,38 @@ def protocol_graph():
     atac_bead=g.input("atac_bead","ATAC gel-bead oligo (Gel Beads A PN-2000261)",MaterialKind.OLIGO,state=ATAC_BEAD,source=SOURCE+" (Rev G Appendix p. 80)")
     barcoded=g.product("barcoded_gem","GEM mixture with barcoded cDNA and barcoded ATAC fragments",MaterialKind.MOLECULAR,state=mixed_population("GEM products","cell-barcoded cDNA","P5 + cell barcode + spacer joined to s5 fragments"))
     g.react("barcode_atac","INFERRED — join the P5/barcode/spacer oligo to the s5 end of tagged fragments",StepKind.MAGIC,((switched,InputRole.TEMPLATE),(atac_bead,InputRole.STRUCTURAL)),(barcoded,),reason="CG000338 Rev G states only that GEM incubation produces 10x Barcoded DNA from transposed DNA; the final library places the CGCGTCTG spacer directly 5′ of s5, but the joining reagent (including any splint) and its geometry have not been reconstructed from checked sources; adjacency in the final layout is not a bond-formation mechanism.")
-    quench=g.input("quench","Quenching Agent PN-2000269; Dynabeads MyOne SILANE and SPRIselect cleanup",MaterialKind.CONDITION)
-    recovered=g.product("recovered","recovered barcoded GEM products",MaterialKind.MOLECULAR,state=barcoded.state)
-    gem_waste=g.product("gem_waste","partitioning oil, leftover reagents and primers removed by bead cleanup",MaterialKind.WASTE)
-    g.react("recover","Quench, break GEMs and purify (Dynabeads, SPRIselect)",StepKind.CLEANUP,((barcoded,InputRole.TEMPLATE),(quench,InputRole.CONDITION)),(recovered,gem_waste),changes_molecule=False)
-    g.discard(gem_waste,"Rev G Step 3: silane beads purify products from leftover biochemical reagents and primers; supernatants are removed.")
+    quench = g.input("quench", "Quenching Agent PN-2000269", MaterialKind.CONDITION)
+    quenched = g.product("quenched_gem", "Quenched GEM sample",
+                         MaterialKind.MOLECULAR, state=barcoded.state)
+    g.react("quench_gem", "Stop the GEM incubation reaction", StepKind.QUENCHING,
+            ((barcoded, InputRole.TEMPLATE), (quench, InputRole.CONDITION)), (quenched,))
+
+    recovery_agent = g.input("recovery_agent", "Recovery Agent", MaterialKind.SELECTION)
+    aqueous = g.product("gem_aqueous", "Aqueous barcoded ATAC and cDNA products",
+                        MaterialKind.MOLECULAR, state=barcoded.state)
+    oil = g.product("gem_waste", "Removed Recovery Agent and partitioning oil phase", MaterialKind.WASTE)
+    g.react("recover_aqueous", "Break the emulsion and retain the aqueous phase", StepKind.CLEANUP,
+            ((quenched, InputRole.TEMPLATE), (recovery_agent, InputRole.SELECTION)), (aqueous, oil),
+            changes_molecule=False)
+    g.discard(oil, "Rev G step 3.1 removes the lower Recovery Agent and partitioning oil phase.")
+
+    silane = g.input("silane", "Dynabeads MyOne SILANE cleanup mix", MaterialKind.SELECTION)
+    silane_eluate = g.product("silane_eluate", "Silane-purified barcoded ATAC and cDNA products",
+                              MaterialKind.MOLECULAR, state=barcoded.state)
+    silane_waste = g.product("silane_waste", "Silane cleanup rejects", MaterialKind.WASTE)
+    g.react("recover_silane", "Purify aqueous GEM products using Dynabeads MyOne SILANE",
+            StepKind.CLEANUP, ((aqueous, InputRole.TEMPLATE), (silane, InputRole.SELECTION)),
+            (silane_eluate, silane_waste), changes_molecule=False)
+    g.discard(silane_waste, "Rev G step 3.1 removes the discarded supernatant and washes.")
+
+    spri = g.input("gem_spri", "SPRIselect cleanup reagent", MaterialKind.SELECTION)
+    recovered = g.product("recovered", "Recovered barcoded GEM products",
+                          MaterialKind.MOLECULAR, state=barcoded.state)
+    spri_waste = g.product("gem_spri_waste", "SPRIselect cleanup rejects", MaterialKind.WASTE)
+    g.react("recover", "Purify the silane eluate using SPRIselect", StepKind.CLEANUP,
+            ((silane_eluate, InputRole.TEMPLATE), (spri, InputRole.SELECTION)),
+            (recovered, spri_waste), changes_molecule=False)
+    g.discard(spri_waste, "Rev G step 3.2 recovers the purified products and discards the supernatant and washes.")
     pre_primers = g.input("preamp_primers", "Pre-Amp Primers PN-2000271 (one primer stock)",
                           MaterialKind.OLIGO, inferred=True,
                           source=SOURCE+" Step 4.1; individual primers unassigned")
@@ -229,7 +256,8 @@ def protocol_graph():
         "unavailable", "unavailable", (tailed.state, adaptor.state),
         "CG000338 Rev G §7.1 and §7.3 establish the prepared cDNA and named adapter stock. "
         "Adapter ends and sealed junctions remain unassigned."))
-    reviewed=["nucleus","transposome","tn5","tagment","droplets","partition","rt_primer","rt","reverse_transcribe","tso","template_switch","atac_bead","barcode_atac","quench","recover","gem_waste","preamp_primers","preamp_primers_2","preamp_mix","preamp_fill","preamp_pcr","split","cdna_forward","cdna_reverse","cdna_amp","cdna_amplification","fragmentase","frag_er_at","adaptor","ligase","ligate"]
+    reviewed=["nucleus","transposome","tn5","tagment","droplets","partition","rt_primer","rt","reverse_transcribe","tso","template_switch","atac_bead","barcode_atac","quench","quench_gem","recovery_agent","recover_aqueous","gem_waste",
+              "silane","recover_silane","gem_spri","recover","preamp_primers","preamp_primers_2","preamp_mix","preamp_fill","preamp_pcr","split","cdna_forward","cdna_reverse","cdna_amp","cdna_amplification","fragmentase","frag_er_at","adaptor","ligase","ligate"]
     # Guide-specific index PCR declarations use the actual precursor states.
     # A complete final-library arm cannot supply an unassigned pre-PCR primer site.
     gex_f=g.input("gex_forward","Dual Index TT Set A i5 primer (physical sequence unassigned)",MaterialKind.OLIGO)

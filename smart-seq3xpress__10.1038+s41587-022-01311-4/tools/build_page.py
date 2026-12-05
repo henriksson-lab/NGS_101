@@ -266,16 +266,23 @@ def protocol_graph() -> ProtocolGraph:
                 geometry=preamp_geometry)
     graph.annotate(DetailView("preamp", "Asymmetric pre-amplification primer binding",
                               preamp_geometry.statement, state=preamp_geometry))
-    diluted = graph.product("diluted_cdna", "Diluted cDNA; 1 uL of the well transferred", MaterialKind.MOLECULAR,
-                            state=preamp)
-    water = graph.input("dilution_water", "9 uL water added per well (no bead cleanup)", MaterialKind.CONDITION)
+    diluted_stock = graph.product("diluted_well", "Pre-amplified cDNA diluted in its source well",
+                                   MaterialKind.MOLECULAR, state=preamp)
+    water = graph.input("dilution_water", "9 µL water added per well", MaterialKind.CONDITION)
+    graph.react("dilute", "Dilute the pre-amplified cDNA in the well", StepKind.GENERIC,
+                ((amplified, InputRole.TEMPLATE), (water, InputRole.CONDITION)),
+                (diluted_stock,), changes_molecule=False)
+    diluted = graph.product("diluted_cdna", "1 µL of diluted cDNA transferred to tagmentation",
+                            MaterialKind.MOLECULAR, state=preamp)
     remainder = graph.product("cdna_remainder", "Diluted cDNA remaining in the pre-amplification well",
                               MaterialKind.MOLECULAR, state=preamp)
-    graph.react("dilute", "Dilute pre-amplified cDNA and transfer 1 uL into tagmentation", StepKind.SAMPLING,
-                ((amplified, InputRole.TEMPLATE), (water, InputRole.CONDITION)), (diluted, remainder),
+    transfer = graph.input("cdna_transfer_volume", "1 µL per diluted well", MaterialKind.CONDITION)
+    graph.react("sample_diluted_cdna", "Transfer 1 µL of diluted cDNA into tagmentation",
+                StepKind.SAMPLING, ((diluted_stock, InputRole.TEMPLATE), (transfer, InputRole.CONDITION)),
+                (diluted, remainder),
                 changes_molecule=False)
-    graph.mark_terminal(Terminal(remainder.id, Disposition.STORED,
-                                 "Not carried into this library; its later use is not represented."))
+    graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                                 "Untransferred well stock. The Methods do not assign its later fate."))
     transposome = graph.input("transposome", "Commercial ATM (Nextera XT) or TDE1 loaded transposome (published options)", MaterialKind.ADAPTER)
     tn5 = graph.input("tn5", "Tn5 activity in the commercial transposome", MaterialKind.CATALYST)
     td = graph.input("td_buffer", "1x tagmentation buffer: 10 mM Tris pH 7.5, 5 mM MgCl2, 5% DMF; 55 C 10 min",
@@ -300,7 +307,7 @@ def protocol_graph() -> ProtocolGraph:
         "tso", "template_switch", "preamp_forward", "preamp_reverse", "preamp_polymerase", "preamp_first_extension", "preamp",
         "transposome", "tn5", "tagment", "gap_fill", "index_forward", "index_reverse",
         "index_polymerase", "index_pcr", "library", "internal_library", "lysis", "rt_buffer",
-        "diluted_cdna", "cdna_remainder", "dilution_water", "dilute", "td_buffer", "sds", "tn5_released", "strip_tn5",
+        "diluted_cdna", "cdna_remainder", "dilution_water", "dilute", "cdna_transfer_volume", "sample_diluted_cdna", "td_buffer", "sds", "tn5_released", "strip_tn5",
         "indexed_library", "indexed_internal", "other_indexed_wells", "pool_plates", "library_beads", "library_cleanup"), SOURCE)
     graph.annotate(SourceDiscrepancy(
         "index_pcr", "Index length and the published processing example",

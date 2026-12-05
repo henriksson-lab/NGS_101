@@ -281,8 +281,20 @@ def protocol_graph():
                         state=FINAL_LIBRARY)
     dna_rej = g.product("dna_size_rejects", "fragments outside the 0.55×/0.8× window",
                         MaterialKind.WASTE)
-    g.react("dna_size_select", "1× SPRI, then double-sided 0.55×/0.8× SPRI", StepKind.CLEANUP,
-            ((dna_idx, R), (spri, InputRole.SELECTION)), (dna_lib, dna_rej),
+    purified_dna = g.product("dna_index_purified", "Recovered DNA after 1× SPRI", M)
+    first_waste = g.product("dna_index_cleanup_waste", "1× SPRI excluded fractions", MaterialKind.WASTE)
+    g.react("dna_index_cleanup", "Purify indexed DNA with 1× SPRI", StepKind.CLEANUP,
+            ((dna_idx, R), (spri, InputRole.SELECTION)), (purified_dna, first_waste),
+            changes_molecule=False)
+    g.discard(first_waste, "Excluded during initial indexed DNA cleanup")
+    size_input = g.product("dna_size_supernatant", "Supernatant retained after the 0.55× cut", M)
+    size_pellet = g.product("dna_size_first_pellet", "Excluded 0.55× bead fraction", MaterialKind.WASTE)
+    g.react("dna_size_first", "Retain the supernatant from the 0.55× bead cut", StepKind.CLEANUP,
+            ((purified_dna, R), (spri, InputRole.SELECTION)), (size_input, size_pellet),
+            changes_molecule=False)
+    g.discard(size_pellet, "Separated before adding the second bead aliquot")
+    g.react("dna_size_select", "Recover the ChAIR-DNA library at 0.8× SPRI", StepKind.CLEANUP,
+            ((size_input, R), (spri, InputRole.SELECTION)), (dna_lib, dna_rej),
             changes_molecule=False)
     g.discard(dna_rej, "excluded by double-sided SPRI selection")
     g.sequence(dna_lib, SequencingPlan(limitation=SEQUENCING_ENDING))

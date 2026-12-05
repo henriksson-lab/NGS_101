@@ -154,10 +154,22 @@ def protocol_graph():
     g.react("stop_atac_tn5", "Stop chromatin tagmentation with EDTA", StepKind.QUENCHING,
             ((atac_tagmented, InputRole.TEMPLATE), (edta, InputRole.CONDITION)), (stopped_atac,))
     carrier=g.input("carrier_plasmid","30 ng carrier plasmid DNA added with RLT Plus buffer",MaterialKind.MOLECULAR)
+    rlt = g.input("atac_lysis_buffer", "3 µL RLT Plus buffer", MaterialKind.CONDITION)
+    lysed = g.product("atac_lysate", "Lysed nuclear mixture containing transposed DNA and carrier",
+                     MaterialKind.MOLECULAR)
+    debris = g.product("atac_lysis_debris", "Residual insoluble material in the lysis mixture",
+                       MaterialKind.MOLECULAR)
+    g.react("lyse_atac", "Lyse stopped nuclei in RLT Plus with carrier DNA",
+            StepKind.SOLUBILIZATION,
+            ((stopped_atac, InputRole.TEMPLATE), (carrier, InputRole.SPIKE_IN), (rlt, InputRole.CONDITION)),
+            (lysed, debris))
     beads18=g.input("xp_beads_18","AMPure XP beads, 1:1.8 on KingFisher Flex",MaterialKind.SELECTION)
     atac_clean=g.product("atac_clean","purified transposed DNA with carrier plasmid",MaterialKind.MOLECULAR)
     atac_clean_waste=g.product("atac_clean_waste","bead supernatant: protein, buffer and unbound material",MaterialKind.WASTE)
-    g.react("purify_atac","Add carrier plasmid and RLT Plus, lyse 15 min at 37 °C, purify with 1.8x XP beads",StepKind.CLEANUP,((stopped_atac,InputRole.TEMPLATE),(carrier,InputRole.SPIKE_IN),(beads18,InputRole.SELECTION)),(atac_clean,atac_clean_waste));g.discard(atac_clean_waste,"bead supernatant removed")
+    g.react("purify_atac", "Purify DNA with 1.8× XP beads and elute in water", StepKind.CLEANUP,
+            ((lysed, InputRole.TEMPLATE), (debris, InputRole.TEMPLATE), (beads18, InputRole.SELECTION)),
+            (atac_clean, atac_clean_waste))
+    g.discard(atac_clean_waste, "Removed bead supernatant.")
     ad1=g.input("atac_adapter1","published transposase adapter 1 primer",MaterialKind.OLIGO,state=Construct((Segment("adapter 1",ATAC_PREAMP_FORWARD),)))
     ad2=g.input("atac_adapter2","published transposase adapter 2 primer",MaterialKind.OLIGO,state=Construct((Segment("adapter 2",ATAC_PREAMP_REVERSE),)))
     neb=g.input("atac_preamp_polymerase","NEBNext High-Fidelity 2x PCR Master Mix",MaterialKind.CATALYST)
@@ -193,7 +205,7 @@ def protocol_graph():
             (atac_pre, waste), changes_molecule=False, source=SOURCE_METHODS)
     g.discard(waste, "Nonretained cleanup material; native molecular partition remains unassigned")
 
-    reviewed=["cell","separate","oligo_dt","reverse_transcriptase","reverse_transcribe","tso","template_switch","ispcr","preamp_polymerase","first_ispcr_copy","preamp","rna_xp_beads","clean_cdna","rna_transposome","rna_tn5","tagment_rna","rna_tn5_stop","release_rna_tn5","atac_transposome","atac_tn5","tagment_atac","atac_tn5_stop","stop_atac_tn5","carrier_plasmid","xp_beads_18","purify_atac","atac_adapter1","atac_adapter2","atac_preamp_polymerase","atac_initial_hold","atac_preamp","xp_beads_10","cleanup_atac_preamp","atac_preamplified"]
+    reviewed=["cell","separate","oligo_dt","reverse_transcriptase","reverse_transcribe","tso","template_switch","ispcr","preamp_polymerase","first_ispcr_copy","preamp","rna_xp_beads","clean_cdna","rna_transposome","rna_tn5","tagment_rna","rna_tn5_stop","release_rna_tn5","atac_transposome","atac_tn5","tagment_atac","atac_tn5_stop","stop_atac_tn5","carrier_plasmid","atac_lysis_buffer","lyse_atac","xp_beads_18","purify_atac","atac_adapter1","atac_adapter2","atac_preamp_polymerase","atac_initial_hold","atac_preamp","xp_beads_10","cleanup_atac_preamp","atac_preamplified"]
     def convert_for_bgiseq(prefix, linear, label):
         reference = ('Liu et al. sequencing Methods; Huang et al. 2017, '
                      'Sequencing library preparation and Sequencing, Fig. 1.')

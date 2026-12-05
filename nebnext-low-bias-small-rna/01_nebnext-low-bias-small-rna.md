@@ -37,3 +37,9 @@ The vendor says a single 56-base read is typically sufficient and allows longer 
 ## Bounded migration pass
 
 Read E3420 v2.0_5/26 and the later LV UDI reference only. Mandatory scraper hits followed to manual text; no new predecessor/FAQ hunt. Exact native chemistry, variant 8B, historical primer applicability and run selection remain deferred. No missing-information claim or historical status is upgraded.
+
+The E3420 manual's library quantification section calls for measuring
+size distribution and concentration after purification. The graph now
+shows the analytical sample separately from the retained sequencing
+library. The analytical volume and executed sequencing plan remain
+unassigned. [NEB E3420 manual, §9](https://www.neb.com/en/-/media/nebus/files/manuals/manuale3420.pdf)

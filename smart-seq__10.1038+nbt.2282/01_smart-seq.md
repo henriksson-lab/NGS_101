@@ -40,3 +40,8 @@ the complete PCR duplex and the Epicentre indexing primers remain open.
 ### Transposase stripping and DNA recovery
 
 The [original Smart-seq Methods, Construction and sequencing of Smart-Seq sequencing libraries](https://pmc.ncbi.nlm.nih.gov/articles/PMC3467340/) add PB to strip the Epicentre Nextera transposase, then use SPRI XP beads to retain the DNA. The graph shows these as separate steps. Tagged fragment classes remain together through stripping, and the molecular composition of the retained and discarded SPRI fractions remains unassigned.
+
+The original Methods use approximately 5 ng of amplified cDNA for
+Nextera library construction. The graph now follows that selected
+portion into tagmentation. Any remaining cDNA and its later use are
+unassigned. [Original Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3467340/)

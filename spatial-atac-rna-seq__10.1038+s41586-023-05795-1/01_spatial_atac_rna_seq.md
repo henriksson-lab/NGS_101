@@ -83,3 +83,13 @@ beads, and the daughter copies the corresponding base without biotin.
 The two views belong to the same five-cycle PCR. Complete paired cycling,
 the yield of each molecular class and later exact indexing chemistry remain
 unresolved. The later Nature Protocols preparation was outside this pass.
+
+## Continuation of RNA preamplification after bead removal
+
+The defining Methods (PMC10076218, JATS line 280) specify bead removal
+after five cycles, addition of SYBR Green to the recovered reaction
+solution, and return of that reaction to the qPCR instrument. The
+workflow now shows dye addition separately and carries the original
+KAPA mix and primers into continued amplification. Complete primer
+geometry and the distribution of retained molecular classes remain open.
+[Defining paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC10076218/)

@@ -464,17 +464,26 @@ def protocol_graph() -> ProtocolGraph:
                  ATAC, PCRPrimer("P501-Tso", P501_TSO), PCRPrimer("Ad2.1_TAAGGCGA", AD2_1),
                  statement="Supplementary Table 4; P501-Tso and Ad2.1 represent index families "
                  "whose per-library members are not stated."))
-    add_input("page_gel", "PAGE gel excision of 225–1000 bp, column purification",
-              MaterialKind.SELECTION)
-    atac_library = mol("atac_library", "SNARE-seq accessibility library", ATAC,
-                       MaterialKind.LIBRARY)
+    add_input("page_gel", "PAGE gel for selection of 225–1000 bp DNA", MaterialKind.SELECTION)
+    atac_slice = mol("atac_slice", "Excised chromatin library band", ATAC)
     atac_off = mol("atac_out_of_range", "chromatin amplicons outside 225–1000 bp",
                    kind=MaterialKind.WASTE)
     add_step("size_atac", "Excise 225–1000 bp from PAGE gel", StepKind.SELECTION,
              (Input(atac_pcr.id, InputRole.TEMPLATE), Input("page_gel", InputRole.SELECTION)),
-             (atac_library, atac_off))
+             (atac_slice, atac_off))
     graph.mark_terminal(Terminal(atac_off.id, Disposition.DISCARD,
                                  "left in the gel outside the excised 225–1000 bp band"))
+
+    add_input("atac_column", "Column purification of the excised chromatin library",
+              MaterialKind.SELECTION)
+    atac_library = mol("atac_library", "Column-purified SNARE-seq accessibility library", ATAC,
+                       MaterialKind.LIBRARY)
+    atac_column_waste = mol("atac_column_waste", "Unretained column workup fraction",
+                            kind=MaterialKind.WASTE)
+    add_step("purify_atac", "Column-purify the DNA from the excised band", StepKind.CLEANUP,
+             (Input(atac_slice.id, InputRole.TEMPLATE), Input("atac_column", InputRole.SELECTION)),
+             (atac_library, atac_column_waste))
+    graph.discard(atac_column_waste, "Physical column workup material excluded from the eluate.")
 
     graph.mark_terminal(Terminal(rna_library.id, Disposition.SEQUENCING),
                         SequencingPlan(RNA, RP, tuple(p.role for p in RP),
@@ -495,7 +504,7 @@ def protocol_graph() -> ProtocolGraph:
         "exonuclease_i", "exo_i", "allocate_preamp_beads", "tso_pcr", "nextera_r2", "pcr_polymerase", "preamp_pcr",
         "preamp_column", "purify_preamp", "split_halves", "spri_06x", "rna_pre_selection", "rna_enrich",
         "spri_06x_second", "rna_post_selection", "nextera_xt", "rna_xt_inventory",
-        "rna_xt_tagment", "rna_finish_p5", "rna_finish_p7", "rna_xt_pcr_mix", "finish_rna", "p5xx_tso", "ad2x", "finish_atac", "page_gel", "size_atac",
+        "rna_xt_tagment", "rna_finish_p5", "rna_finish_p7", "rna_xt_pcr_mix", "finish_rna", "p5xx_tso", "ad2x", "finish_atac", "page_gel", "size_atac", "atac_column", "purify_atac",
         "rna_library", "atac_library",
     )
     graph.declare_reviewed_scope(reviewed_targets, source)

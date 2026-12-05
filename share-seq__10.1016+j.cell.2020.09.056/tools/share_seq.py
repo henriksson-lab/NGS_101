@@ -485,8 +485,6 @@ def protocol_graph():
  g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,
                           "Recovery of other end classes through the following cleanup is unassigned."))
  rna_clean=_clean(g,"rna_final_cleanup",amplified,"0.7×AMPure;10µlTris elution")
- rna_library=g.product("rna_library",RNA.name,MaterialKind.LIBRARY,state=RNA)
- g.react("rna_qc","Quantify recovered RNA library withKAPA;retain for sequencing",StepKind.GENERIC,((rna_clean,InputRole.TEMPLATE),),(rna_library,),changes_molecule=False)
  atac, atac_geometry=_index_pcr_geometry(g,"atac",atac,ad1,p7,pol)
  indexed_reference=Construct([replace(part,top=AD1_A1_INDEX,placeholder=False)
                               if part.feature == AD1_I5_FEATURE else part for part in ATAC],
@@ -495,9 +493,13 @@ def protocol_graph():
      statement="The checked A1 amplicon has the same two primer sites in subsequent aliquots.")
  atac_amp=_controlled_pcr(g,"atac",atac,ad1,p7,pol,ATAC,"25µl","0.6×SYBRgreen",
                           atac_geometry,later_geometry=atac_later)
- atac_library=g.product("atac_library",ATAC.name,MaterialKind.LIBRARY,state=ATAC)
- g.react("atac_qc","Quantify source ATAC library withKAPA;retain for sequencing",StepKind.GENERIC,((atac_amp,InputRole.TEMPLATE),),(atac_library,),changes_molecule=False)
- for lib,endpoint,primers in ((rna_library,RNA,RNA_P),(atac_library,ATAC,ATAC_P)):
+ for name, stock, endpoint, primers in (("rna", rna_clean, RNA, RNA_P),
+                                        ("atac", atac_amp, ATAC, ATAC_P)):
+  lib = g.product(name + "_library", endpoint.name, MaterialKind.LIBRARY, state=endpoint)
+  qc = g.product(name + "_kapa_sample", "KAPA library quantification aliquot", MaterialKind.QC)
+  g.react(name + "_qc", "Allocate a KAPA quantification sample",
+          StepKind.SPLIT, ((stock, InputRole.TEMPLATE),), (qc, lib), changes_molecule=False)
+  g.mark_terminal(Terminal(qc.id, Disposition.QC, "Assay aliquot volume unassigned."))
   g.sequence(lib,SequencingPlan(library=endpoint,primers=tuple(primers),acquired_roles=tuple(READ_LENGTHS_NEXTSEQ),read_lengths=READ_LENGTHS_NEXTSEQ,limitation="Compatible Nextera sequencing primers inferred from source arms; acquired NextSeq30/99/8/30 source-positive, NovaSeq50/99/8/50 separate."))
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()

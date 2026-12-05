@@ -212,11 +212,12 @@ def droplet_library(graph: ProtocolGraph, tagged, *, protocol: str):
     graph.mark_terminal(Terminal("same_end_amplicons", Disposition.UNRESOLVED,
         "Candidate products lacking one of P5/P7; no represented separation removes them, "
         "and they are not expected to form clusters."))
-    broken = graph.product("pooled_products", "pooled products after breaking the emulsion",
+    broken = graph.product("broken_emulsion", "Released droplet contents before AMPure recovery",
                            MaterialKind.MOLECULAR)
-    graph.react("break_emulsion", "Break the emulsion, pooling all droplets", StepKind.POOL,
+    graph.react("break_emulsion", "Disrupt the droplet emulsions before AMPure recovery",
+                StepKind.GENERIC,
                 ((amplicons, InputRole.TEMPLATE), (cell_free, InputRole.TEMPLATE)), (broken,),
-                source=METHODS)
+                source=METHODS, changes_molecule=False)
     ampure = graph.input("cleanup_beads", "AMPure XP beads", MaterialKind.SELECTION, source=METHODS)
     reamp_view = Scene()
     reamp_view.strand("barcoded amplicons", [role("AMPure-purified droplet PCR products; ends unresolved")])

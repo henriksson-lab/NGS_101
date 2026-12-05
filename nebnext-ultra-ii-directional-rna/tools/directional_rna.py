@@ -154,8 +154,21 @@ def protocol_graph():
  r=g.input('reverse','E7335 Index 1 PCR primer',M.OLIGO,state=REVERSE,source=OLIGOS)
  pol=g.input('polymerase','UltraIIQ5; input-dependent6–13cycles',M.CATALYST)
  amplified=pcr(g,'pcr',clean2,FINAL_LIBRARY,'Copy/amplify actual USER-treated native material §4.8',f,r,pol)
- final=recover(g,'pcr_cleanup',amplified,'§4.9 0.9X beads; twoEtOH washes; recover native library')
+ bound=recover(g,'pcr_cleanup',amplified,'Bind DNA to 0.9× beads and remove the unbound liquid (§4.9.1–4)')
+ washed=recover(g,'pcr_bead_wash',bound,'Wash retained DNA beads twice with ethanol and air-dry (§4.9.5–7)')
+ eluent=g.input('pcr_elution_buffer','23 µL of 0.1× TE',M.CONDITION)
+ eluate=g.product('pcr_eluate','Recovered 20 µL library eluate',M.MOLECULAR,state=washed.state)
+ residual=g.product('pcr_elution_residue','Beads and residual liquid after eluate transfer',M.MOLECULAR)
+ g.react('pcr_elute','Elute the DNA and transfer 20 µL of cleared supernatant (§4.9.8–9)',
+         K.EXTRACTION,((washed,I.TEMPLATE),(eluent,I.CONDITION)),(eluate,residual),
+         changes_molecule=False)
+ g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'The residual volume and DNA recovery are unassigned.'))
+ assay=g.product('library_qc','1 µL analytical library aliquot',M.QC,state=eluate.state)
+ final=g.product('library_stock','Library stock retained after QC sampling',M.MOLECULAR,state=eluate.state)
+ g.react('sample_library_qc','Take a separate Bioanalyzer aliquot (§4.10.1)',K.SPLIT,
+         ((eluate,I.TEMPLATE),),(assay,final),changes_molecule=False)
+ g.mark_terminal(Terminal(assay.id,Disposition.QC,'Separate analytical aliquot for DNA 1000 or High Sensitivity chip.'))
  sequence(g,final,FINAL_LIBRARY)
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
-REVIEWED=('rna','fragment_buffer','fragment','random_primers','strand_reagent','rt','rt_copy','dutp_buffer','second_enzyme','second_copy','ds_cleanup_selection','ds_cleanup','endprep','end_repair','tail','adapter','ligase','ligate','user','user_treat','ligation_cleanup_selection','ligation_cleanup','forward','reverse','polymerase','pcr','pcr_cleanup_selection','pcr_cleanup','retain_library','library')
+REVIEWED=('rna','fragment_buffer','fragment','random_primers','strand_reagent','rt','rt_copy','dutp_buffer','second_enzyme','second_copy','ds_cleanup_selection','ds_cleanup','endprep','end_repair','tail','adapter','ligase','ligate','user','user_treat','ligation_cleanup_selection','ligation_cleanup','forward','reverse','polymerase','pcr','pcr_cleanup_selection','pcr_cleanup','pcr_bead_wash_selection','pcr_bead_wash','pcr_elution_buffer','pcr_elute','sample_library_qc','retain_library','library')

@@ -420,6 +420,13 @@ def protocol_graph():
     graph.react("clean_pool", "Purify the library pool on the Zymo column (Step 32A)", StepKind.CLEANUP,
                 ((pooled, InputRole.TEMPLATE), (cleanup, InputRole.SELECTION)), (cleaned, cleanup_waste))
     graph.discard(cleanup_waste, "Material outside the retained eluate.")
+    qc = graph.product("pooled_library_qc", "Bioanalyzer size-distribution aliquot", MaterialKind.QC)
+    size_input = graph.product("size_selection_input", "Purified library retained after QC sampling",
+                                MaterialKind.LIBRARY, state=cleaned.state)
+    graph.react("allocate_pool_qc", "Sample the purified pool for Bioanalyzer QC (Step 34)",
+                StepKind.SPLIT, ((cleaned, InputRole.TEMPLATE),), (qc, size_input),
+                changes_molecule=False)
+    graph.mark_terminal(Terminal(qc.id, Disposition.QC, "Analytical sample from the purified pool."))
     size=graph.input("size_selection","130–160-bp Pippin or 120–200-bp gel selection",
                      MaterialKind.SELECTION)
     final=library()
@@ -427,7 +434,7 @@ def protocol_graph():
                            source=SOURCE)
     offsize=graph.product("offsize","off-size library and some adapter dimers",MaterialKind.WASTE)
     graph.react("size_select","Select the small-RNA library size range",StepKind.SELECTION,
-                ((cleaned,InputRole.TEMPLATE),(size,InputRole.SELECTION)),(selected,offsize))
+                ((size_input,InputRole.TEMPLATE),(size,InputRole.SELECTION)),(selected,offsize))
     graph.discard(offsize,"off-size molecules are excluded, although the overlapping adapter dimer is not fully removed")
     graph.sequence(selected,SequencingPlan(
         library=final,primers=(SEQ_PRIMERS[0], SEQ_PRIMERS[3]),
@@ -438,6 +445,6 @@ def protocol_graph():
       "ligate_3p","rtp","deadenylase","deadenylate","lambda_exonuclease",
       "digest_free_adapter","ra5","rnl1","ligate_5p","reverse_transcriptase",
       "reverse_transcribe","rp1","polymerase","pcr1","srx","pcr2","allocate_pool","other_indexed_aliquots","pool_libraries",
-      "pool_cleanup_column","clean_pool","size_selection",
+      "pool_cleanup_column","clean_pool","allocate_pool_qc","size_selection",
       "size_select","library"),SOURCE)
     return graph.require_publishable()

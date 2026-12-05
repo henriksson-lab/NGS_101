@@ -74,7 +74,14 @@ def protocol_graph():
                           'This match depends on retaining the copied interval in the switched strand.',
                           state=initial_landing))
     g.mark_terminal(Terminal(residual_rna.id,Disposition.UNRESOLVED,'RNA is not converted into cDNA or physically discarded by PCR. Native thermal fate and carryover through subsequent bead cleanups remain unassigned.'))
-    clean=amp
+    aliquot = g.product('tagmentation_input', 'Approximately 5 ng of amplified cDNA',
+                        M.MOLECULAR, state=amp.state)
+    reserve = g.product('amplified_cdna_reserve', 'Amplified cDNA outside the selected input, if any',
+                         M.MOLECULAR, state=amp.state)
+    g.react('allocate_tagmentation', 'Allocate approximately 5 ng of amplified cDNA',
+            K.SPLIT, ((amp, I.TEMPLATE),), (aliquot, reserve))
+    g.mark_terminal(Terminal(reserve.id, Disposition.UNRESOLVED,
+                             'The paper does not assign remaining cDNA amount or use.'))
     tn=g.input('transposome','Original Epicentre Nextera transposase and 5x HMW buffer; native oligos unassigned',M.ADAPTER)
     tn_enzyme=g.input('tn_enzyme','native Tn5 transposase',M.CATALYST)
     tagged_state=single('native tagged-fragment population',(role('native transferred adapter boundary'),role('cDNA fragment'),role('native opposite fragment end')))
@@ -82,7 +89,7 @@ def protocol_graph():
     tagged_state.strand('other tagged populations', (role('other end combinations and terminal fragments'),),
                         label='Co-present products before SPRI purification')
     g.react('tagment','Tagment approximately 5 ng cDNA: 55 °C for 5 min',K.TAGMENTATION,
-            ((clean,I.TEMPLATE),(tn,I.STRUCTURAL),(tn_enzyme,I.CATALYST)),(tagged,))
+            ((aliquot,I.TEMPLATE),(tn,I.STRUCTURAL),(tn_enzyme,I.CATALYST)),(tagged,))
     pb = g.input('strip_pb', '35 µL PB to strip transposase from tagged DNA', M.CONDITION)
     stripped = g.product('stripped_dna', 'Tagged DNA mixture after transposase stripping',
                          M.MOLECULAR, state=tagged.state)
@@ -100,4 +107,4 @@ def protocol_graph():
     g.declare_reviewed_scope(REVIEWED,SOURCE)
     return g.require_publishable()
 
-REVIEWED=('rna', 'dt', 'rt', 'first', 'reverse_transcription', 'tso', 'switched', 'template_switch', 'preamp_primers', 'preamp_polymerase', 'amplified', 'residual_rna', 'preamp', 'transposome', 'tn_enzyme', 'tagged', 'tagment', 'strip_pb', 'strip_transposase', 'index_primers', 'index_reverse', 'index_polymerase', 'indexed', 'index_pcr', 'strip_cleanup', 'strip_cleanup_recovered', 'strip_cleanup_waste', 'strip_cleanup_selection')
+REVIEWED=('rna', 'dt', 'rt', 'first', 'reverse_transcription', 'tso', 'switched', 'template_switch', 'preamp_primers', 'preamp_polymerase', 'amplified', 'residual_rna', 'preamp', 'allocate_tagmentation', 'transposome', 'tn_enzyme', 'tagged', 'tagment', 'strip_pb', 'strip_transposase', 'index_primers', 'index_reverse', 'index_polymerase', 'indexed', 'index_pcr', 'strip_cleanup', 'strip_cleanup_recovered', 'strip_cleanup_waste', 'strip_cleanup_selection')

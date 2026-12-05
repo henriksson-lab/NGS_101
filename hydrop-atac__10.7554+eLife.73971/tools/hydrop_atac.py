@@ -296,11 +296,12 @@ def protocol_graph() -> ProtocolGraph:
                 ((recovered,InputRole.TEMPLATE),(hyi5,InputRole.STRUCTURAL),
                  (pcr_pol,InputRole.CATALYST)),(paired,),geometry=opening)
     final=final_library()
-    library=graph.product("library",final.name,MaterialKind.LIBRARY,state=final)
+    amplified=graph.product("amplified_library", "Indexed library before size selection",
+                            MaterialKind.MOLECULAR, state=final)
     graph.react("library_pcr","Add flow-cell adapters and sample indexes with HYi5/HYi7",
                 StepKind.PCR,
                 ((paired,InputRole.TEMPLATE),(hyi5,InputRole.STRUCTURAL),
-                 (hyi7,InputRole.STRUCTURAL),(pcr_pol,InputRole.CATALYST)),(library,),
+                 (hyi7,InputRole.STRUCTURAL),(pcr_pol,InputRole.CATALYST)),(amplified,),
                 geometry=PCRGeometry.exact(
                     linear_reference,
                     PCRPrimer("HYi7","".join(s.top for s in hyi7_primer()),
@@ -308,6 +309,26 @@ def protocol_graph() -> ProtocolGraph:
                     PCRPrimer("HYi5","".join(s.top for s in hyi5_primer()),
                               anneal_nt=len(nx.S5)+7),
                     statement="The paired reference follows the first HYi5 extension. HYi7 binds the copied bead-backbone region; HYi5 binds the original s5/ME region. The HYi5 copy retains its indexed P5 overhang."))
+    sizing_source = "Published HyDrop-ATAC Methods and cited protocol bxsbpnan, double-sided purification"
+    first_beads = graph.input("size_first_beads", "0.4× AMPure beads", MaterialKind.SELECTION)
+    supernatant = graph.product("size_supernatant", "Retained supernatant after first bead cut",
+                                MaterialKind.MOLECULAR, state=final)
+    first_pellet = graph.product("size_first_pellet", "Excluded first bead pellet", MaterialKind.WASTE)
+    graph.react("size_first", "Retain the supernatant after the 0.4× bead cut", StepKind.CLEANUP,
+                ((amplified, InputRole.TEMPLATE), (first_beads, InputRole.SELECTION)),
+                (supernatant, first_pellet), changes_molecule=False)
+    graph.discard(first_pellet, "Separated at the first bead cut")
+    second_beads = graph.input("size_second_beads", "AMPure beads to 1.2× total",
+                              MaterialKind.SELECTION)
+    library = graph.product("library", final.name, MaterialKind.LIBRARY, state=final)
+    excluded = graph.product("size_second_excluded", "Second supernatant and wash fractions",
+                             MaterialKind.WASTE)
+    graph.react("size_second", "Recover the final library at 1.2× and elute in EB-DTT",
+                StepKind.CLEANUP, ((supernatant, InputRole.TEMPLATE), (second_beads, InputRole.SELECTION)),
+                (library, excluded), changes_molecule=False)
+    graph.discard(excluded, "Excluded during final bead recovery")
+    graph.declare_reviewed_scope(("size_first_beads", "size_first", "size_second_beads",
+                                  "size_second"), sizing_source)
     lengths={"Read 1":50,"Index 1 (i7)":52,"Index 2 (i5)":10,"Read 2":50}
     graph.sequence(library,SequencingPlan(
         library=final,primers=SEQ_PRIMERS,acquired_roles=tuple(lengths),read_lengths=lengths,

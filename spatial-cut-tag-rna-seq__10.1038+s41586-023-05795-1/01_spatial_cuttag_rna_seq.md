@@ -89,3 +89,9 @@ published PCR, with the remaining paired cycling and molecular fractions
 left open. The bead-associated original and daughter populations stay
 separate through source bead removal. The subsequent Nextera XT PCR
 primer assignments remain unresolved.
+
+Both library-preparation sections describe Bioanalyzer High Sensitivity
+size and concentration measurements before NovaSeq sequencing. The graph
+now separates the analytical sample from the retained sequencing material
+in each library branch. Sample volumes and index acquisition remain open.
+[Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10076218/)

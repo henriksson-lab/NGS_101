@@ -54,3 +54,10 @@ reverse-primer arm and checks RP1’s terminal 20 bases on the resulting
 complement of the installed adapter tail. The model omits the
 unassigned reverse index tail from this local reference. Actual randomer
 registers, occupied contacts and full amplicon geometry remain open.
+
+The associated manuscript's transcriptome-wide second-strand Methods
+(PMC4707952, line 163) specifies two consecutive RNA Clean XP purifications
+at 1:1 bead-to-reaction volume, with the final DNA eluted in 50 µL water.
+The graph carries the retained DNA from the first purification into the
+second before any PCR aliquot is taken. Intermediate eluate volume and the
+composition of each removed fraction remain unassigned.

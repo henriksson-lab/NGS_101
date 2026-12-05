@@ -143,7 +143,8 @@ def graph_for_reaction_count(reaction_count=9):
     paired = selected_second_dna()
     second=g.product('second_dna','Source random-primed secondDNA products, original firstDNA and reaction remnants; priming boundaries unassigned',K.MOLECULAR,state=paired,inferred=True)
     g.react('second_strand','Source Klenow second-strand synthesis',S.EXTENSION,((cdna,R.TEMPLATE),(random,R.STRUCTURAL),(klenow,R.CATALYST),(nts,R.STRUCTURAL)),(second,))
-    second=clean(g,'second_cleanup',second,'Source two1:1RNA CleanXP purifications',drawing=second.state)
+    second=clean(g,'second_cleanup_first',second,'First 1:1 RNA Clean XP purification of second-strand products',drawing=second.state)
+    second=clean(g,'second_cleanup',second,'Second 1:1 RNA Clean XP purification and final 50 µL water elution',drawing=second.state)
     aliquots=[g.product('pcr_'+str(i)+'_template','Illustrative reaction '+str(i)+': actual5uL source-template allocation',K.MOLECULAR,state=second.state)for i in range(1,reaction_count+1)]
     rest=[]
     if reaction_count*5<50:
@@ -177,7 +178,7 @@ def graph_for_reaction_count(reaction_count=9):
     g.react('pcr_pool','Source pools individual PCR reactions before cleanup',S.POOL,tuple((p,R.TEMPLATE)for p in products),(amp,))
     amp=clean(g,'size',amp,'Source twice0.8:1RNA CleanXP size selection; synthetic-standard gel route not substituted')
     g.sequence(amp,SequencingPlan(acquisition='unspecified',limitation='AssociatedAMMethods181 explicitly HiSeq2500 PE50, R1gene identity/R2terminal tag; exact primer landing/end/index geometry and final-VOR applicability remain unassembled.'))
-    g.declare_reviewed_scope(('cells','u_tag_reagent','u_tag','gtp','itp','gi_tail_reagent','gi_tail','gi_tail_second_reagent','gi_tail_second','u_select','ssiii','rt_dntps','rt','rnase_h_reagent','rnase_h','second_primer','klenow','second_dntps','second_strand','pcr_allocation','pcr_pool','size_condition','size'),SOURCE)
+    g.declare_reviewed_scope(('cells','u_tag_reagent','u_tag','gtp','itp','gi_tail_reagent','gi_tail','gi_tail_second_reagent','gi_tail_second','u_select','ssiii','rt_dntps','rt','rnase_h_reagent','rnase_h','second_primer','klenow','second_dntps','second_strand','second_cleanup_first','second_cleanup','pcr_allocation','pcr_pool','size_condition','size'),SOURCE)
     for i in range(1,reaction_count+1):
         key='pcr_'+str(i)
         g.declare_reviewed_scope(tuple(key+suffix for suffix in ('_forward','_reverse','_mix','_water','_components','')),SOURCE+'; actual per-reaction recipe with explicitly illustrative array count.')

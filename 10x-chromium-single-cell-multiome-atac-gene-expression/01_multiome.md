@@ -89,3 +89,10 @@ hold and preserves barcoded cDNA in the same preparation. Cycling consumes
 that mixed product with the same reagent inventory. The gap diagram is
 symbolic. PN-2000271 is one named stock, and individual primer sequences
 and template landings remain unassigned.
+
+CG000338 Rev G separates quenching at the end of Step 2 from Recovery
+Agent phase separation, Dynabeads MyOne SILANE purification (Step 3.1),
+and SPRIselect cleanup (Step 3.2). The schematic follows the aqueous
+mixture through both bead cleanups into preamplification. The removed
+oil phase and the two cleanup rejects are accounted for separately.
+Relative recovery of ATAC and cDNA products remains unassigned.

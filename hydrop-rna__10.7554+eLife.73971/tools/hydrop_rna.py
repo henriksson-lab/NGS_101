@@ -283,16 +283,25 @@ def protocol_graph() -> ProtocolGraph:
                      state=tuple(hyi7_primer()))
     library_pol=graph.input("library_polymerase","library PCR polymerase",MaterialKind.CATALYST)
     final=final_library()
-    library=graph.product("library",final.name,MaterialKind.LIBRARY,state=final)
+    amplified=graph.product("amplified_library", "Indexed library before final bead recovery",
+                            MaterialKind.MOLECULAR, state=final)
     graph.react("library_pcr","Select bead-end fragments and add indexed P5/P7 arms",
                 StepKind.PCR,
                 ((opened,InputRole.TEMPLATE),(hyi5,InputRole.STRUCTURAL),
-                 (hyi7,InputRole.STRUCTURAL),(library_pol,InputRole.CATALYST)),(library,),
+                 (hyi7,InputRole.STRUCTURAL),(library_pol,InputRole.CATALYST)),(amplified,),
                 geometry=PCRGeometry.exact(
                     final,PCRPrimer("HYi5","".join(s.top for s in hyi5_primer())),
                     PCRPrimer("HYi7","".join(s.top for s in hyi7_primer()),
                               anneal_nt=len(HYI7_SITE)),
                     statement="Supplementary file 3 prints HYi5/HYi7 and their TruSeq and bead-backbone landing regions."))
+    beads = graph.input("final_ampure_beads", "0.8× AMPure beads", MaterialKind.SELECTION)
+    library = graph.product("library", final.name, MaterialKind.LIBRARY, state=final)
+    excluded = graph.product("final_ampure_excluded", "Final bead cleanup supernatant and washes",
+                             MaterialKind.WASTE)
+    graph.react("final_ampure", "Purify the amplified library and elute in 30 µL EB",
+                StepKind.CLEANUP, ((amplified, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+                (library, excluded), changes_molecule=False)
+    graph.discard(excluded, "Excluded before sequencing")
     lengths={"Read 1":50,"Index 1 (i7)":10,"Index 2 (i5)":10,"Read 2":58}
     graph.sequence(library,SequencingPlan(
         library=final,primers=SEQ_PRIMERS,acquired_roles=tuple(lengths),read_lengths=lengths,
@@ -305,5 +314,5 @@ def protocol_graph() -> ProtocolGraph:
         "preamp_polymerase","preamp_first_copy","preamp","endprep_mix","end_prepare",
         "end_prep_beads","end_prep_cleanup",
         "nebnext_hairpin","ligase","adapter_ligation","user_enzyme","user_digest","hyi5",
-        "hyi7","library_polymerase","library_pcr","library"),source)
+        "hyi7","library_polymerase","library_pcr","final_ampure_beads","final_ampure","library"),source)
     return graph.require_publishable()

@@ -267,10 +267,15 @@ def protocol_graph():
  g.react("tagment_rna","Tagment second-strand cDNA",StepKind.TAGMENTATION,((rna,InputRole.TEMPLATE),(rna_transposome,InputRole.STRUCTURAL),(rna_tn5,InputRole.CATALYST)),(tagged_rna,rwaste)); g.mark_terminal(Terminal(rwaste.id, Disposition.UNRESOLVED, 'Candidate RNA-side products lacking the RT-primer end remain in the RNA PCR pool. The end-class calculation does not establish absence of amplification or physical removal.'))
  # Only the RNA-directed aliquot receives the source SDS/BSA/P7 incubation.
  p7=g.input("p7","P7-[i7]-S7, printed PCR reverse primer",MaterialKind.OLIGO,state=Construct([seg("P7",il.P7),seg("PCR i7; length unassigned","[i7]","cbc",placeholder=True,feature=feature("pcr_i7","cell_barcode","combinatorial",group="cell_id",part="FACS well i7")),seg("S7",nx.S7)],name="sci-CAR P7 primer"),source=SM)
- release=g.input("rna_release","0.4 µL 1% SDS, 0.4 µL BSA; 55 °C 15 min with P7 primer, then Tween-20",MaterialKind.CONDITION,source=SM)
- released=g.product("rna_released","RNA-directed mixed aliquot after transposase release/quench",MaterialKind.MOLECULAR,state=tagged_rna.state)
- g.react("release_rna_tn5","Release Tn5 with SDS/BSA and P7; quench SDS with Tween-20",StepKind.THERMAL_TREATMENT,((tagged_rna,InputRole.TEMPLATE),(p7,InputRole.STRUCTURAL),(release,InputRole.CONDITION)),(released,),changes_molecule=False)
- for prefix,template,library,primers,arm,ratio,anneal,gap in (("rna",released,RNA,RNA_P,il.TRUSEQ_READ1,"0.8×",66,5),("atac",atac,ATAC,ATAC_P,nx.S5,"1×",63,3)):
+ release=g.input("rna_release","0.4 µL 1% SDS, 0.4 µL BSA; 55 °C 15 min with P7 primer",MaterialKind.CONDITION,source=SM)
+ released=g.product("rna_released","RNA-directed mixture after transposase release",MaterialKind.MOLECULAR,state=tagged_rna.state)
+ g.react("release_rna_tn5","Release Tn5 with SDS/BSA and P7",StepKind.THERMAL_TREATMENT,((tagged_rna,InputRole.TEMPLATE),(p7,InputRole.STRUCTURAL),(release,InputRole.CONDITION)),(released,),changes_molecule=False)
+ tween=g.input("rna_tween","2 µL 10% Tween-20",MaterialKind.CONDITION,source=SM)
+ quenched=g.product("rna_quenched","Quenched RNA-directed PCR mixture",MaterialKind.MOLECULAR,state=released.state)
+ g.react("quench_rna_sds","Quench SDS before RNA-library PCR",StepKind.QUENCHING,
+         ((released,InputRole.TEMPLATE),(tween,InputRole.CONDITION)),(quenched,),changes_molecule=False)
+ g.declare_reviewed_scope(("rna_tween","quench_rna_sds"),SM)
+ for prefix,template,library,primers,arm,ratio,anneal,gap in (("rna",quenched,RNA,RNA_P,il.TRUSEQ_READ1,"0.8×",66,5),("atac",atac,ATAC,ATAC_P,nx.S5,"1×",63,3)):
   f=g.input(prefix+"_p5","printed indexed P5 primer",MaterialKind.OLIGO,state=Construct([seg("P5",il.P5),seg("PCR i5; length unassigned","[i5]","cbc",placeholder=True,feature=feature(prefix+"_pcr_i5","cell_barcode","combinatorial",group="cell_id",part="FACS/PCR well (i5)")),seg("source forward primer arm",arm)],name=prefix+" indexed P5 primer"),source=SM)
   pol=g.input(prefix+"_polymerase",f"NEBNext High-Fidelity 2× PCR Master Mix; 72 °C {gap} min, 18–22 cycles, {anneal} °C anneal",MaterialKind.CATALYST,source=SM)
   ports=((f,InputRole.STRUCTURAL),(p7,InputRole.STRUCTURAL),(pol,InputRole.CATALYST))

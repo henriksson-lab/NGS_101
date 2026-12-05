@@ -63,3 +63,10 @@ as separate additions to both pre-index mixed preparations. The graph
 now carries these inputs and the initial thermal hold explicitly. The
 hold's effect on the native tagged ends and the first-cycle primer
 geometry remain unresolved. [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7231560/)
+
+The defining Paired-seq Methods (PMC7231560, lines 141 and 145) reserves
+1 µL of the 34 µL preamplification eluate for quantification and divides
+the remaining 33 µL for DNA and RNA library construction. The diagram
+keeps the analytical aliquot outside both production branches. Both
+preparative aliquots still contain both molecular classes until their
+respective restriction treatments.

@@ -221,7 +221,7 @@ User Guide (🔴 not obtained).
    droplets; both were repository modelling errors. The release step is a warned
    boundary; s5/s5 and s7/s7 products are an inferred, unresolved off-product (not
    physically separated by any represented step).
-5. **Break emulsion** (pools cell-containing and cell-free droplets), AMPure XP clean-up.
+5. **Break emulsion** to release droplet contents, then perform AMPure XP clean-up.
 6. **Second PCR**: 98 °C 30 s → 7–9 cycles (by cell input) of 98 °C 10 s, 55 °C 30 s,
    72 °C 60 s → 72 °C 5 min. Primers not named in the paper; upstream: the kit's ATAC
    Primer Mix (P5[:17] / P7[:17]) 🟡. AMPure XP, Bioanalyzer HS.
@@ -307,3 +307,12 @@ the remaining cycles of the same droplet PCR.
 The physical gap fill and this selected tagmentation class remain inferred.
 The model leaves the bead-bound precursor’s unpublished 5′ sequence,
 study-specific index member and full paired cycle unassigned.
+
+The defining Droplet library preparation and sequencing Methods
+(PMC10299900, line 167) specifies emulsion disruption followed by AMPure
+cleanup. The graph follows released droplet contents into that cleanup
+and leaves cross-well pooling unassigned. The currently cached Bio-Rad
+10000106678 guide (version 1.0.1, chapter 4, pp. 43–45) independently
+illustrates a well-by-well workup with emulsion disruption before beads.
+Its exact in-well formulation and volumes are outside the evidence for
+the study while the publication-era guide remains unavailable.

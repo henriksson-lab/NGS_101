@@ -114,3 +114,8 @@ adapter tails and splint contacts remain open.
 ### Preserve the separate tagmentation mixtures
 
 The [defining Methods, scCAT-seq library preparation and sequencing](https://pmc.ncbi.nlm.nih.gov/articles/PMC6349937/) stop the accessibility branch with EDTA before carrier addition and bead cleanup. The RNA branch uses SDS to release Tn5 before library PCR. Each stopped reaction carries its DNA products together. The schematic does not assign physical removal to a fragment solely from its adapter configuration.
+
+The original chromatin-library Methods add carrier DNA and RLT Plus
+after stopping tagmentation. The graph now follows the nuclear lysate
+into the subsequent XP bead cleanup. Recovery of individual DNA classes
+remains unassigned. [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6349937/)
