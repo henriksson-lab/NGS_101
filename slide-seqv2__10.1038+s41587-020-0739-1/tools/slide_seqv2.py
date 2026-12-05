@@ -12,7 +12,7 @@ from chemdraw import Construct, MolecularState, Row, Scene, Segment, feature, re
 from multimodal_spatial import surface_capture_rows
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from assembly_geometry import pcr_product
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind)
 
 TITLE="Slide-seqV2"
@@ -270,13 +270,13 @@ def protocol_graph():
     ])
     tagged=graph.product("tagged","tagmented spatial cDNA",MaterialKind.MOLECULAR,state=tagged_view)
     waste=graph.product("tagment_waste","internal and SMART-end fragments without the bead TruSeq handle",
-                        MaterialKind.WASTE)
+                        MaterialKind.MOLECULAR)
     graph.react("tagment","Tagment 600 pg amplified cDNA (Nextera XT, manufacturer's instructions)",
                 StepKind.TAGMENTATION,
                 ((clean,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),
                  (tn5,InputRole.CATALYST)),(tagged,waste))
-    graph.discard(waste,"not exponentially amplified by Truseq P5 + N7xx; carried into the 0.6× "
-                  "AMPure cleanup rather than physically separated by sequence")
+    graph.mark_terminal(Terminal(waste.id,Disposition.UNRESOLVED,
+                                 "Primer selectivity does not establish physical clearance."))
     p5=graph.input("p5_primer","Truseq P5 primer "+TRUSEQ_P5,MaterialKind.OLIGO,
                    source=SOURCE+" Supplementary Table 6")
     i7=graph.input("i7_primer","Nextera XT N700-series i7 index primer",MaterialKind.OLIGO)
@@ -297,7 +297,19 @@ def protocol_graph():
     graph.react("library_cleanup","Purify the library with 0.6× AMPure XP",StepKind.CLEANUP,
                 ((pcr_lib,InputRole.TEMPLATE),(ampure2,InputRole.SELECTION)),(library,lib_waste))
     graph.discard(lib_waste,"removed with the bead supernatant")
-    graph.sequence(library,SequencingPlan(library=final,primers=tuple(primers),
+    qc=graph.product("library_quantification_aliquot","Bioanalyzer library quantification aliquot",MaterialKind.QC)
+    retained=graph.product("measured_library","Purified library retained after quantification",
+                           MaterialKind.LIBRARY,state=final)
+    graph.react("allocate_library_qc","Reserve a Bioanalyzer quantification sample",StepKind.SPLIT,
+                ((library,InputRole.TEMPLATE),),(qc,retained),changes_molecule=False)
+    graph.mark_terminal(Terminal(qc.id,Disposition.QC,"Used for library concentration measurement."))
+    diluent=graph.input("sequencing_diluent","Diluent for 4 nM normalization",MaterialKind.CONDITION)
+    loaded=graph.product("normalized_library","Library normalized to 4 nM for sequencing",
+                         MaterialKind.LIBRARY,state=final)
+    graph.react("normalize_library","Dilute the measured library to 4 nM",StepKind.GENERIC,
+                ((retained,InputRole.TEMPLATE),(diluent,InputRole.CONDITION)),(loaded,),
+                changes_molecule=False)
+    graph.sequence(loaded,SequencingPlan(library=final,primers=tuple(primers),
                                           read_lengths=READ_LENGTHS,read_uses=READ_USES))
     graph.annotate(SourceDiscrepancy("decode","Custom bead version 2 barcode length",
         (SourceClaim("Online Methods 'Barcoded beads', JATS text line 105 (vs2 oligo)",
@@ -315,5 +327,5 @@ def protocol_graph():
         "second_polymerase","second_strand","preamp_forward","preamp_reverse",
         "preamp_polymerase","allocate_truseq","preamp_first_copy","preamp","ampure_cdna","cdna_cleanup","transposome","tn5","tagment",
         "p5_primer","i7_primer","index_polymerase","index_pcr","ampure_library",
-        "library_cleanup","library"),SOURCE)
+        "library_cleanup","library","allocate_library_qc",diluent.id,"normalize_library",loaded.id),SOURCE)
     return graph.require_publishable()

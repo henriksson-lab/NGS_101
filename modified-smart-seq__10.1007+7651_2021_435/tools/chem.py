@@ -166,6 +166,18 @@ def protocol_graph():
  graph.react("spri_cdna","Purify full-length cDNA with 0.7× SPRI beads",StepKind.CLEANUP,
              ((digested,InputRole.TEMPLATE),(spri1,InputRole.SELECTION)),(cleaned,waste),changes_molecule=False)
  graph.discard(waste,"The 0.7× bead supernatant is removed.")
+ qubit=graph.product("cdna_qubit_sample","Qubit dsDNA HS concentration sample",MaterialKind.QC)
+ sizing=graph.product("cdna_bioanalyzer_sample","Bioanalyzer cDNA integrity sample",MaterialKind.QC)
+ retained=graph.product("measured_cdna","Full-length cDNA retained after assessment",MaterialKind.MOLECULAR)
+ graph.react("allocate_cdna_qc","Reserve cDNA for concentration and integrity checks",StepKind.SPLIT,
+             ((cleaned,InputRole.TEMPLATE),),(qubit,sizing,retained),changes_molecule=False)
+ graph.mark_terminal(Terminal(qubit.id,Disposition.QC,"Used for Qubit quantification."))
+ graph.mark_terminal(Terminal(sizing.id,Disposition.QC,"Used for Bioanalyzer integrity assessment."))
+ aliquot=graph.product("tagmentation_aliquot","50 ng full-length cDNA for tagmentation",MaterialKind.MOLECULAR)
+ reserve=graph.product("untagmented_cdna_reserve","cDNA stock outside the tagmentation aliquot",MaterialKind.MOLECULAR)
+ graph.react("allocate_tagmentation_cdna","Take the cDNA aliquot for tagmentation",StepKind.SPLIT,
+             ((retained,InputRole.TEMPLATE),),(aliquot,reserve),changes_molecule=False)
+ graph.mark_terminal(Terminal(reserve.id,Disposition.UNRESOLVED,"Outside the traced tagmentation aliquot."))
  transposome=graph.input("transposome","Tn5 transposome (TDE1, other vendor or in-house; Note 10) with 2× TD buffer; adapter oligos not printed",MaterialKind.ADAPTER)
  tn5=graph.input("tn5","Tn5 transposase, 50 ng cDNA, 55 °C 5 min, stopped with 0.2% SDS at 55 °C 5 min",MaterialKind.CATALYST)
  tagged_end=seg("compatible transferred S7–ME",nx.ADAPTOR_S7,"me",inferred=True)
@@ -177,7 +189,7 @@ def protocol_graph():
  tagged=graph.product("tagmented_cdna","tagmented well-barcoded cDNA",MaterialKind.MOLECULAR,state=tagged_view,inferred=True)
  offtarget=graph.product("tagmentation_off_products","Tn5–Tn5 and Tn5–TSO-end fragments lacking the RT-primer handle",MaterialKind.MOLECULAR)
  graph.react("tagment","Tagment pooled cDNA",StepKind.TAGMENTATION,
-             ((cleaned,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),(tn5,InputRole.CATALYST)),
+             ((aliquot,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),(tn5,InputRole.CATALYST)),
              (tagged,offtarget))
  graph.mark_terminal(Terminal(offtarget.id,Disposition.UNRESOLVED,
      "These fragments lack the RT-primer handle bound by the universal primer and so cannot form the declared P5 library end; "

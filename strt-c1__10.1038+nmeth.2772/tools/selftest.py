@@ -18,9 +18,9 @@ if __name__ == "__main__":
     check("STRT-C1 names its own defining source",
           graph.authority, "https://doi.org/10.1038/nmeth.2772")
     check("C1 recovery preserves the published operation order",
-          [step.id for step in graph.steps.values()][-6:],
+          [step.id for step in graph.steps.values()][-7:],
           ["pooled_capture_step", "remove_internal", "digest_three_prime",
-           "wash_digest", "release_strand", "neutralize_eluate"])
+           "wash_digest", "release_strand", "clear_alkaline_eluate", "neutralize_eluate"])
     check("Neutralized sample carries one modeled DNA strand",
           len(graph.materials["library"].state.strands), 1)
     check.report()

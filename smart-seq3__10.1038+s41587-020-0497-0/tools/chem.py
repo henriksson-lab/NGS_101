@@ -182,8 +182,21 @@ def protocol_graph():
     waste=g.product('library_cleanup_waste','removed supernatant and washes',M.WASTE)
     g.react('library_cleanup','Purify the common pool with 0.6:1 PEG/Sera-Mag beads and elute in water',K.CLEANUP,((pooled,I.TEMPLATE),(beads,I.SELECTION)),(final,final_internal,waste),changes_molecule=False)
     g.discard(waste,'Physically removed bead supernatant and ethanol washes')
-    g.sequence(final_internal,SequencingPlan(library=INTERNAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE))
-    g.sequence(final,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE))
+    qc_source = SOURCE + ' Author protocol step 15, after bead cleanup on the route without the optional gel cut.'
+    sizing = g.product('final_library_sizing', 'Bioanalyzer library sizing aliquot', M.QC)
+    quant = g.product('final_library_quantification', 'Qubit or equivalent quantification aliquot', M.QC)
+    retained_tso = g.product('sequencing_tso_class', 'TSO-retaining component of the sequencing stock',
+                             M.LIBRARY,state=FINAL_LIBRARY)
+    retained_internal = g.product('sequencing_internal_class', 'Internal component of the same sequencing stock',
+                                  M.LIBRARY,state=INTERNAL_LIBRARY)
+    g.react('allocate_library_qc','Reserve sizing and concentration samples from the common pool',K.SPLIT,
+            ((final,I.TEMPLATE),(final_internal,I.TEMPLATE)),
+            (sizing,quant,retained_tso,retained_internal),changes_molecule=False,source=qc_source)
+    g.mark_terminal(Terminal(sizing.id,Disposition.QC,'Used for Bioanalyzer library quality and size assessment.'))
+    g.mark_terminal(Terminal(quant.id,Disposition.QC,'Used for fluorometric library quantification.'))
+    g.declare_reviewed_scope(('allocate_library_qc',retained_tso.id,retained_internal.id),qc_source)
+    g.sequence(retained_internal,SequencingPlan(library=INTERNAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE))
+    g.sequence(retained_tso,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE))
     g.declare_reviewed_scope(REVIEWED,SOURCE)
     return g.require_publishable()
 

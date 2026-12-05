@@ -18,7 +18,7 @@ import illumina as il
 import nextera as nx
 from page import head, info, table
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import (AnnotationSlot, InputRole, MaterialKind, ProtocolGraph,
+from protocol_graph import (Disposition, Terminal, AnnotationSlot, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind)
 from protocol_views import assemble_page
 import seqprimers as sp
@@ -285,6 +285,21 @@ def graph_for(protocol: str) -> ProtocolGraph:
                 geometry=PCRGeometry.symmetric(
                     preamp_state, primer,
                     statement="STRT-PCR binds the shared SMART handle at both ends."))
+    qc_template = graph.product("preamp_qc_aliquot", "5 µL cDNA aliquot for the sizing check",
+                                MaterialKind.MOLECULAR,state=preamp_state)
+    retained_preamp = graph.product("preamp_production_stock", "Remaining 45 µL of amplified cDNA",
+                                    MaterialKind.MOLECULAR,state=preamp_state)
+    graph.react("allocate_preamp_qc", "Withdraw a preamplification sizing aliquot",
+                StepKind.SPLIT,((amplified,InputRole.TEMPLATE),),(qc_template,retained_preamp),
+                changes_molecule=False)
+    gel_sample = graph.product("preamp_gel_sample", "Analytical cDNA for the agarose sizing gel",
+                               MaterialKind.QC,state=preamp_state)
+    graph.react("amplify_preamp_qc", "Amplify the analytical aliquot for five additional cycles",
+                StepKind.PCR,((qc_template,InputRole.TEMPLATE),(preamp_primer,InputRole.STRUCTURAL),
+                              (polymerase,InputRole.CATALYST)),(gel_sample,),
+                geometry=PCRGeometry.symmetric(preamp_state,primer,
+                    statement="The QC reaction continues the same single-primer amplification."))
+    graph.mark_terminal(Terminal(gel_sample.id,Disposition.QC,"Visualized on a 1.2% agarose E-gel."))
     capture = graph.input("streptavidin_beads", "streptavidin beads",
                           MaterialKind.SELECTION)
     bound = graph.product("bead_bound_cdna", "streptavidin-bound amplified cDNA",
@@ -292,7 +307,7 @@ def graph_for(protocol: str) -> ProtocolGraph:
     unbound = graph.product("capture_waste", "unbound amplification material",
                             MaterialKind.WASTE)
     graph.react("immobilize", "Immobilize biotinylated cDNA", StepKind.AFFINITY_CAPTURE,
-                ((amplified, InputRole.TEMPLATE),
+                ((retained_preamp, InputRole.TEMPLATE),
                  (capture, InputRole.SELECTION)), (bound, unbound),
                 changes_molecule=False)
     graph.discard(unbound, "not retained by streptavidin capture")
@@ -408,7 +423,7 @@ def graph_for(protocol: str) -> ProtocolGraph:
         read_lengths={"Read 1": 55}, limitation="Custom primer is a derived reference site; original supplement remains deferred."))
     reviewed.extend([
         "cleanup_beads", "bind_well_cdna", "pooled_bead_workup", "pool_cleanup", "preamp_primer", "preamp_polymerase",
-        "preamp", "streptavidin_beads", "immobilize", "dnase_i", "fragment",
+        "preamp", "allocate_preamp_qc", "amplify_preamp_qc", "streptavidin_beads", "immobilize", "dnase_i", "fragment",
         "end_repair_enzymes", "end_repair", "da_tailing_enzyme", "da_tail",
         "p2_adapter", "dna_ligase", "ligate_p2", "sali", "sali_select", "ebt_wash", "wash_ligated",
         "library_pcr1", "library_pcr2", "library_polymerase", "library_pcr",

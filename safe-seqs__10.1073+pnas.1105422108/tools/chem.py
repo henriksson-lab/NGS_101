@@ -148,7 +148,7 @@ def assignment_scene() -> Scene:
 
 
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
+from protocol_graph import Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import molecule, role
 
 
@@ -179,13 +179,14 @@ def safe_seqs_graph(authority: str, final: Construct, primers) -> ProtocolGraph:
     cleared = graph.product("primer_cleared", "primer-cleared UID-tagged fragments",
                             MaterialKind.MOLECULAR, state=family)
     excess = graph.product("digested_primers", "digested excess UID-assignment primers",
-                           MaterialKind.WASTE)
+                           MaterialKind.MOLECULAR)
     graph.react("remove_excess_primers",
                 "Digest single-stranded primers with Exonuclease I, 37 °C 1 h; 98 °C 5 min",
                 StepKind.DIGESTION,
                 ((assigned, InputRole.TEMPLATE), (exoi, InputRole.CATALYST)),
                 (cleared, excess))
-    graph.discard(excess, "single-stranded primers are degraded in the well; no purification follows")
+    graph.mark_terminal(Terminal(excess.id,Disposition.UNRESOLVED,
+                                 "Digestion products remain in the well before the second PCR."))
     forward_primer = PCRPrimer("Library amplification for", LIB_FOR_WRITTEN.replace("*", ""),
                                anneal_nt=len(FWD_TAG))
     reverse_order = LIB_REV_WRITTEN.format(index=REV_INDICES[0])
@@ -213,18 +214,29 @@ def safe_seqs_graph(authority: str, final: Construct, primers) -> ProtocolGraph:
                     statement="Table S4 primers bind the inherited universal tags. "
                     "The indexed reverse primer shown is rev-1; the UID and "
                     "CTNNB1 interior remain symbolic."))
-    gel = graph.input("page_gel", "QIAquick column, then 10% TBE polyacrylamide gel",
-                      MaterialKind.SELECTION)
-    library = graph.product("library", "size-selected Safe-SeqS CTNNB1 library",
-                            MaterialKind.LIBRARY, state=final)
-    rejected = graph.product("gel_rejected", "fragments outside the excised band",
-                             MaterialKind.WASTE)
-    graph.react("purify_library",
-                "Pool wells, QIAquick purify, excise expected-size band from 10% TBE PAGE",
-                StepKind.CLEANUP,
-                ((amplified, InputRole.TEMPLATE), (gel, InputRole.SELECTION)),
-                (library, rejected))
-    graph.discard(rejected, "left in the gel; size composition not represented")
+    peers = graph.input("other_amplified_wells", "Other indexed PCR wells",MaterialKind.MOLECULAR)
+    pool = graph.product("consolidated_wells", "Consolidated Safe-SeqS amplicons",
+                         MaterialKind.MOLECULAR,state=final)
+    graph.react("pool_wells","Consolidate PCR wells",StepKind.POOL,
+                ((amplified,InputRole.TEMPLATE),(peers,InputRole.TEMPLATE)),(pool,),changes_molecule=False)
+    column = graph.input("cleanup_column","QIAquick PCR Purification Kit",MaterialKind.SELECTION)
+    eluate = graph.product("column_eluate","Purified PCR pool in EB",MaterialKind.MOLECULAR,state=final)
+    waste = graph.product("column_waste","Removed column fractions",MaterialKind.WASTE)
+    graph.react("purify_pcr_pool","Purify the consolidated PCR pool on a QIAquick column",StepKind.CLEANUP,
+                ((pool,InputRole.TEMPLATE),(column,InputRole.SELECTION)),(eluate,waste),changes_molecule=False)
+    graph.discard(waste,"Excluded from the column eluate.")
+    gel = graph.input("page_gel","10% TBE polyacrylamide gel",MaterialKind.SELECTION)
+    band = graph.product("excised_band","Excised expected-size fragments",MaterialKind.MOLECULAR,state=final)
+    rejected = graph.product("gel_rejected","Fragments outside the excised band",MaterialKind.WASTE)
+    graph.react("select_expected_band","Excise the expected-size PAGE band",StepKind.SELECTION,
+                ((eluate,InputRole.TEMPLATE),(gel,InputRole.SELECTION)),(band,rejected),changes_molecule=False)
+    graph.discard(rejected,"Left in the uncollected gel.")
+    library = graph.product("library","Size-selected Safe-SeqS CTNNB1 library",MaterialKind.LIBRARY,state=final)
+    residue = graph.product("gel_residue","Unrecovered gel residue",MaterialKind.WASTE)
+    gel_elution = graph.input("gel_elution","Cited gel-elution workup",MaterialKind.CONDITION)
+    graph.react("purify_library","Crush the excised gel and recover the library eluate",StepKind.EXTRACTION,
+                ((band,InputRole.TEMPLATE),(gel_elution,InputRole.CONDITION)),(library,residue),changes_molecule=False)
+    graph.discard(residue,"Excluded from the recovered library.")
     graph.sequence(library, SequencingPlan(
         library=final, primers=tuple(primers),
         acquired_roles=tuple(p.role for p in primers)))
@@ -232,8 +244,9 @@ def safe_seqs_graph(authority: str, final: Construct, primers) -> ProtocolGraph:
         "target_dna", "uid_primer", "opposing_primer", "assignment_polymerase",
         "assign_uid", "exonuclease_i", "primer_cleared", "digested_primers",
         "remove_excess_primers", "universal_forward", "universal_reverse",
-        "family_polymerase", "amplify_families", "amplified", "page_gel",
-        "purify_library", "gel_rejected", "library"], authority)
+        "family_polymerase", "amplify_families", "amplified", "other_amplified_wells", "pool_wells", "cleanup_column", "purify_pcr_pool",
+        "page_gel", "select_expected_band",
+        "gel_elution", "purify_library", "gel_rejected", "library"], authority)
     return graph.require_publishable()
 
 

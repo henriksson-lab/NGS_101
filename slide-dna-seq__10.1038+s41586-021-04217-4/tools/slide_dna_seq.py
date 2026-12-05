@@ -8,7 +8,7 @@ import seqprimers as sp
 from chemdraw import Construct,Row,Scene,Segment,feature,oligo,revcomp
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph,
+from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind)
 
 # Supplementary Table 1 (Supplementary Information file 3, sheet 1), verbatim.
@@ -227,7 +227,23 @@ def protocol_graph():
               (p7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(library,),
              geometry=PCRGeometry.unavailable(
                  precursor.state,reason="Buenrostro 2015 supplies end extension before PCR, and the source changes the annealing temperature to 65 °C. Both primer sites on the partially copied custom transposition product remain unverified."))
- graph.sequence(library,SequencingPlan(
+ finishing_source = source + " Supplementary Methods, final library cleanup and loading."
+ beads=graph.input("final_ampure","0.9× AMPure XP",MaterialKind.SELECTION)
+ eluate=graph.product("final_bead_eluate","Purified Slide-DNA-seq library",MaterialKind.LIBRARY,state=FINAL_LIBRARY)
+ removed=graph.product("final_bead_waste","Removed bead supernatant and washes",MaterialKind.WASTE)
+ graph.react("final_bead_cleanup","Purify the amplified library with AMPure XP",StepKind.CLEANUP,
+             ((library,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),(eluate,removed),
+             changes_molecule=False,source=finishing_source)
+ graph.discard(removed,"Excluded from the recovered library.")
+ quant=graph.product("kapa_qc_aliquot","Sample for KAPA Library Quantification Kit KK4824",MaterialKind.QC)
+ retained=graph.product("sequencing_stock","Purified library retained after quantification",
+                        MaterialKind.LIBRARY,state=FINAL_LIBRARY)
+ graph.react("allocate_final_qc","Reserve a KAPA quantification sample",StepKind.SPLIT,
+             ((eluate,InputRole.TEMPLATE),),(quant,retained),changes_molecule=False,
+             source=finishing_source)
+ graph.mark_terminal(Terminal(quant.id,Disposition.QC,"Used for library concentration measurement."))
+ graph.declare_reviewed_scope((beads.id,"final_bead_cleanup","allocate_final_qc",retained.id),finishing_source)
+ graph.sequence(retained,SequencingPlan(
      library=FINAL_LIBRARY,primers=SEQ_PRIMERS,
      acquired_roles=("Read 1","Index 1 (i7)","Index 2 (i5)","Read 2"),
      read_lengths=READ_LENGTHS,

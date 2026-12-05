@@ -316,14 +316,31 @@ def protocol_graph():
                 ((cleaned,InputRole.TEMPLATE),), (gel_input,remainder),changes_molecule=False)
     graph.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,"Outside the reported gel allocation."))
     page = graph.input("page_selection", "175–185-bp PAGE selection", MaterialKind.SELECTION)
-    selected = graph.product("library", FINAL_LIBRARY.name, MaterialKind.LIBRARY,
+    selected = graph.product("excised_page_band", "Excised footprint-sized PAGE band", MaterialKind.MOLECULAR,
                              state=FINAL_LIBRARY)
     offsize = graph.product("offsize_library", "off-size library molecules", MaterialKind.WASTE)
     graph.react("size_select", "Select the footprint-sized library band", StepKind.SELECTION,
                 ((gel_input, InputRole.TEMPLATE), (page, InputRole.SELECTION)),
                 (selected, offsize))
     graph.discard(offsize, "molecules outside the 175–185-bp PAGE band are excluded")
-    graph.sequence(selected, SequencingPlan(library=FINAL_LIBRARY,
+    elution_buffer = graph.input("page_elution_buffer", "LoTET and ammonium acetate",
+                                 MaterialKind.CONDITION)
+    eluate = graph.product("page_eluate", "DNA eluted from the crushed PAGE band",
+                           MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
+    gel_residue = graph.product("page_residue", "Gel material excluded from the eluate",MaterialKind.WASTE)
+    graph.react("elute_page_band", "Crush the excised band and elute its DNA",StepKind.EXTRACTION,
+                ((selected,InputRole.TEMPLATE),(elution_buffer,InputRole.CONDITION)),
+                (eluate,gel_residue),changes_molecule=False)
+    graph.discard(gel_residue,"Outside the recovered gel eluate.")
+    ethanol = graph.input("page_ethanol", "Ethanol precipitation",MaterialKind.SELECTION)
+    library = graph.product("library", FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY)
+    unretained = graph.product("page_precipitation_waste", "Unretained precipitation fraction",
+                               MaterialKind.WASTE)
+    graph.react("precipitate_page_eluate", "Precipitate the eluted DNA with ethanol",StepKind.CLEANUP,
+                ((eluate,InputRole.TEMPLATE),(ethanol,InputRole.SELECTION)),
+                (library,unretained),changes_molecule=False)
+    graph.discard(unretained,"Excluded from the precipitated sequencing library.")
+    graph.sequence(library, SequencingPlan(library=FINAL_LIBRARY,
                                             primers=tuple(SEQ_PRIMERS),
                                             read_lengths=READ_LENGTHS))
     graph.declare_reviewed_scope((
@@ -332,6 +349,7 @@ def protocol_graph():
         "reverse_transcriptase", "reverse_transcribe", "well_forward_primer",
         "rpi_reverse_primer", "pcr_polymerase", "allocate_forward", "first_forward",
         "remaining_forward", "first_index_copy", "indexed_copied_region", "index_pcr", "page_selection",
-        "size_select", "library", "other_indexed_wells", "pool_indexed_wells", "concentration_conditions",
+        "size_select", "page_elution_buffer", "elute_page_band", "page_ethanol",
+        "precipitate_page_eluate", "library", "other_indexed_wells", "pool_indexed_wells", "concentration_conditions",
         "recover_plate_aqueous", "library_ampure", "clean_plate_pool", "allocate_page"), SOURCE)
     return graph.require_publishable()

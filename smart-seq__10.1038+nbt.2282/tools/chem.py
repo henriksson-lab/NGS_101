@@ -102,8 +102,10 @@ def protocol_graph():
     ipol=g.input('index_polymerase','Original standard Nextera PCR polymerase',M.CATALYST)
     lib=g.product('indexed','indexed cDNA library',M.LIBRARY,state=FINAL_LIBRARY)
     g.react('index_pcr','Nine cycles of original standard Nextera PCR',K.PCR,((pcr_input,I.TEMPLATE),(ip,I.STRUCTURAL),(ip_reverse,I.STRUCTURAL),(ipol,I.CATALYST)),(lib,),geometry=PCRGeometry.unavailable(pcr_input.state,reason='Native tagged input, not completed indexed library, is the PCR substrate; native adapter/index primer geometry remains unvalidated.'))
-    final=lib
-    g.sequence(final,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE))
+    g.sequence(lib, SequencingPlan(
+        library=FINAL_LIBRARY, acquired_roles=("Read 1",), read_lengths={"Read 1": 50},
+        limitation="Supplementary Table 1 lists 50-base single-end GAIIx reads for the "
+                   "tagmented mouse-brain dilution samples. " + SEQUENCING_UNAVAILABLE))
     g.declare_reviewed_scope(REVIEWED,SOURCE)
     return g.require_publishable()
 

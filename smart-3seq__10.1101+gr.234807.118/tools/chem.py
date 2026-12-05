@@ -144,7 +144,14 @@ def protocol_graph():
             'Transferred sequencing-ready library supernatant', 'Residual magnetic bead pellet')
     b.aliquot('tapestation','SourceTapeStationHSsizeQC analyticalamountunassigned',qc=True)
     b.aliquot('qpcr','SourceqPCRdualprobequantification analyticalamountunassigned',qc=True)
-    b.aliquot('loading','Sourcequantifiedsequencingpoolallocation; equimolnormalizationamounts/membershipunassembled','Actualsequencingpoolaliquot','Untransferredsourcepurifiedindexedpool')
+    peers=g.input('other_quantified_library_stocks','Other quantified library stocks for equimolar mixing',
+                  K.MOLECULAR)
+    normalized_pool=g.product('equimolar_pool','Sequencing pool mixed according to qPCR measurements',
+                              K.MOLECULAR)
+    g.react('mix_quantified_libraries','Combine quantified library contributions at equimolar amounts',
+            S.POOL,((b.x,R.TEMPLATE),(peers,R.TEMPLATE)),(normalized_pool,),changes_molecule=False)
+    b.x=normalized_pool
+    b.aliquot('loading','Allocate material from the quantified sequencing pool','Actualsequencingpoolaliquot','Untransferredsourcepurifiedindexedpool')
     phix=g.input('phix','Actualsource1%PhiX174DNAcontrolsequencinglibrary, concentration/volumeunassigned',K.MOLECULAR)
     mix=g.product('spiked_pool','ActualDNAlibrarysequencingmixture withPhiXcontrol',K.MOLECULAR)
     g.react('spike','Sourcephysical1%PhiXcontroladdition tosequencingpreparation',S.GENERIC,((b.x,R.TEMPLATE),(phix,R.SPIKE_IN),b.cond('loading_buffer','Actualinstrumentloadingdilutionbuffer')),(mix,),changes_molecule=False);b.x=mix
@@ -155,7 +162,7 @@ def protocol_graph():
         'source','first_primer','fragment_nt','frag_buffer','fragment','second_primer',
         'smartscribe','rt_inhib','tsrt_buffer','rt_ts','rt_heat_condition','rt_heat','pcr_stock','pcr_components','pcr',
         'other_indexed_pcr','pool','spri1_condition','spri1','respri_condition','respri','spri_elute_condition','spri_elute',
-        'tapestation','qpcr','loading','phix','loading_buffer','spike','library_load','library',
+        'tapestation','qpcr','other_quantified_library_stocks','mix_quantified_libraries','loading','phix','loading_buffer','spike','library_load','library',
     ), AUTHORITY)
     return g.require_publishable()
 

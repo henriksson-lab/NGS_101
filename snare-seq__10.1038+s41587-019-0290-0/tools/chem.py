@@ -485,7 +485,21 @@ def protocol_graph() -> ProtocolGraph:
              (atac_library, atac_column_waste))
     graph.discard(atac_column_waste, "Physical column workup material excluded from the eluate.")
 
-    graph.mark_terminal(Terminal(rna_library.id, Disposition.SEQUENCING),
+    rna_workup_source = ("SNARE-seq Methods; cited Macosko et al. 2015 Supplemental Experimental Procedures, "
+                          "Preparation of Drop-Seq cDNA Library for Sequencing.")
+    rna_beads = graph.input("rna_library_cleanup_beads", "AMPure XP in the cited Drop-seq workup",
+                            MaterialKind.SELECTION,source=rna_workup_source)
+    purified_rna = mol("rna_library_eluate", "RNA library recovered after the reference workup",
+                       RNA,MaterialKind.LIBRARY)
+    rna_waste = mol("rna_library_cleanup_waste", "Unretained bead cleanup material",kind=MaterialKind.WASTE)
+    graph.react("purify_rna_library", "INFERRED — purify the indexed RNA library on AMPure XP",
+                StepKind.CLEANUP,
+                ((rna_library,InputRole.TEMPLATE),(rna_beads,InputRole.SELECTION)),
+                (purified_rna,rna_waste),changes_molecule=False,source=rna_workup_source)
+    graph.discard(rna_waste,"Excluded by the reference bead cleanup; native class recovery is unassigned.")
+    graph.declare_reviewed_scope((rna_beads.id,"purify_rna_library",purified_rna.id),rna_workup_source)
+
+    graph.mark_terminal(Terminal(purified_rna.id, Disposition.SEQUENCING),
                         SequencingPlan(RNA, RP, tuple(p.role for p in RP),
                                        read_lengths={"Read 1": 30, "Read 2": 80},
                                        read_uses={"Read 1": "extract", "Read 2": "include"}))

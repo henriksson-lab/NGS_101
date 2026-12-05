@@ -82,13 +82,22 @@ def protocol_graph() -> ProtocolGraph:
     strand.strand("sequenced_strand", complement_segments(reference.segments),
                   label="released single-stranded library (reference orientation)")
     alkali = graph.input("alkali", "NaOH", MaterialKind.CONDITION)
-    released = graph.product("released_strand", "alkaline single-strand eluate",
-                             MaterialKind.MOLECULAR, state=strand)
-    residual = graph.product("residual_beads", "bead residue after alkaline release",
-                             MaterialKind.WASTE)
-    graph.react("release_strand", "Use NaOH to separate strands and magnetically remove beads",
+    separated = graph.product("alkaline_bead_mixture", "Released single strands before magnetic clarification",
+                              MaterialKind.MOLECULAR,state=strand)
+    bound_strand = graph.product("alkaline_bound_strands", "Beads with retained strands",
+                                  MaterialKind.MOLECULAR)
+    graph.react("release_strand", "Use NaOH to release the single strands",
                 StepKind.STRAND_SEPARATION,
-                ((washed, InputRole.TEMPLATE), (alkali, InputRole.CONDITION)), (released, residual))
+                ((washed, InputRole.TEMPLATE),(alkali, InputRole.CONDITION)),(separated,bound_strand))
+    magnet = graph.input("eluate_magnet", "Magnetic separation of residual beads",MaterialKind.SELECTION)
+    released = graph.product("released_strand", "Cleared alkaline single-strand eluate",
+                             MaterialKind.MOLECULAR,state=strand)
+    residual = graph.product("residual_beads", "Bead residue after alkaline release",
+                             MaterialKind.WASTE)
+    graph.react("clear_alkaline_eluate", "Remove the beads and retain the single-strand eluate",
+                StepKind.CLEANUP,((separated,InputRole.TEMPLATE),(bound_strand,InputRole.TEMPLATE),
+                                  (magnet,InputRole.SELECTION)),
+                (released,residual),changes_molecule=False)
     graph.discard(residual, "Collect the cleared single-strand eluate.")
 
     neutralizer = graph.input("neutralizer", "HCl and neutralization buffer", MaterialKind.CONDITION)
@@ -102,7 +111,7 @@ def protocol_graph() -> ProtocolGraph:
                                            read_lengths=READ_LENGTHS))
     reviewed.extend(("preamp_primer", "preamp_polymerase", "preamp", "streptavidin",
                      "capture_ends", "remove_internal", "pvui", "digest_three_prime",
-                     "wash_digest", "alkali", "release_strand", "neutralizer",
+                     "wash_digest", "alkali", "release_strand", "eluate_magnet", "clear_alkaline_eluate", "neutralizer",
                      "neutralize_eluate", "library"))
 
     graph.declare_reviewed_scope(reviewed, source)

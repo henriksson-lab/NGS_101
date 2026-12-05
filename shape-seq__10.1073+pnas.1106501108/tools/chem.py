@@ -157,12 +157,17 @@ def protocol_graph():
     recovery=inp('modified_recovery','source recovered modified RNA; detailed recovery chemistry not reconstructed')
     recovered=g.product('recovered_rna','recovered modified RNA',M.MOLECULAR,state=modified.state)
     g.react('recover_modified','Recover modified RNA before RT',K.MAGIC,((modified,I.TEMPLATE),(recovery,I.CONDITION)),(recovered,),reason='SI says recovered modified RNA; cited modification protocol details remain outside this source cap. No purification reagent or purity is invented.')
+    heat=inp('pre_rt_heat','Source 95 °C pre-annealing heat step')
+    heated=g.product('heated_rna','Recovered RNA after the pre-annealing heat step',
+                     M.MOLECULAR,state=recovered.state)
+    g.react('heat_before_rt','Heat before RT primer annealing',K.THERMAL_TREATMENT,
+            ((recovered,I.TEMPLATE),(heat,I.CONDITION)),(heated,),changes_molecule=False)
     prim=Scene();prim.strand('primer',rt_parts(),label='native treated RT primer; exact target-specific 3′ sequence unassigned')
     rp=inp('rt_primer','A_adapter_t–RRRY–target-specific DNA RT primer',M.OLIGO,prim)
     rt=inp('rt_enzyme','RT catalyst from cited Mortimer procedure; identity unassigned in inspected SHAPE SI',M.CATALYST)
-    cond=inp('rt_condition','source heat step and primer-extension condition; cited procedure remains deferred')
+    cond=inp('rt_condition','Source primer-extension condition; cited procedure remains deferred')
     cdna=g.product('stop_cdna','RNA plus native primer-extended DNA mixture',M.MOLECULAR,state=native('rt'))
-    g.react('reverse_transcribe','Extend actual handle-tailed primer to RNA stops',K.REVERSE_TRANSCRIPTION,((recovered,I.TEMPLATE),(rp,I.STRUCTURAL),(rt,I.CATALYST),(cond,I.CONDITION)),(cdna,))
+    g.react('reverse_transcribe','Extend actual handle-tailed primer to RNA stops',K.REVERSE_TRANSCRIPTION,((heated,I.TEMPLATE),(rp,I.STRUCTURAL),(rt,I.CATALYST),(cond,I.CONDITION)),(cdna,))
     naoh=inp('naoh','source NaOH/heat RNA hydrolysis')
     hydro=g.product('hydrolysed','native ssDNA plus original RNA hydrolysis products',M.MOLECULAR,state=native('hydrolysed'))
     g.react('hydrolyse','Chemically hydrolyse RNA without asserting physical removal',K.CHEMICAL_CONVERSION,((cdna,I.TEMPLATE),(naoh,I.CONDITION)),(hydro,))
@@ -182,7 +187,7 @@ def protocol_graph():
     r=inp('pcr_reverse','adapter-binding PCR reverse primer; bases unassigned',M.OLIGO)
     pol=inp('pcr_catalyst','PCR catalyst; identity deferred to cited procedure',M.CATALYST)
     library=g.product('library','amplified DNA and native residual mixture',M.LIBRARY,state=native('library'))
-    g.react('library_pcr','PCR of actual native ligated ssDNA mixture',K.PCR,((x,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(pol,I.CATALYST)),(library,),geometry=PCRGeometry.unavailable(x.state,reason='The reaction receives native ssDNA with a terminal C3 spacer and residual classes. Ingolia ref. 5 uses a distinct primer pair on relinearized ribosome-profiling cDNA. The standard paired-end contacts shown here are candidates for the SHAPE adapters. Study primer orders and first-cycle assembly remain unassigned.'))
+    g.react('library_pcr','Amplify ligated ssDNA in the reported 9- or 12-cycle preparations',K.PCR,((x,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(pol,I.CATALYST)),(library,),geometry=PCRGeometry.unavailable(x.state,reason='The reaction receives native ssDNA with a terminal C3 spacer and residual classes. Ingolia ref. 5 uses a distinct primer pair on relinearized ribosome-profiling cDNA. The standard paired-end contacts shown here are candidates for the SHAPE adapters. Study primer orders and first-cycle assembly remain unassigned.'))
     x=clean('library_cleanup','AMPure XP post-PCR cleanup; no size selection',library)
     assay = g.product('bioanalyzer_aliquot', 'Analytical library sample for Bioanalyzer 2100',
                       M.QC, state=x.state)
@@ -205,4 +210,4 @@ def protocol_graph():
     g.declare_reviewed_scope(REVIEWED,SOURCE)
     return g.require_publishable()
 
-REVIEWED=('rna_pool','split_channels','one_m7','modify','modified_recovery','recover_modified','rt_primer','rt_enzyme','rt_condition','reverse_transcribe','naoh','hydrolyse','cdna_precipitation_selection','cdna_precipitation','adapter','circligase','ligate','ligation_stop_condition','stop_ligation','ligation_precipitation_selection','ligation_precipitation','adapter_cleanup_selection','adapter_cleanup','pcr_forward','pcr_reverse','pcr_catalyst','library_pcr','library_cleanup_selection','library_cleanup','library_cleanup_out','allocate_library_qc','sequencing_library')
+REVIEWED=('rna_pool','split_channels','one_m7','modify','modified_recovery','recover_modified','pre_rt_heat','heat_before_rt','rt_primer','rt_enzyme','rt_condition','reverse_transcribe','naoh','hydrolyse','cdna_precipitation_selection','cdna_precipitation','adapter','circligase','ligate','ligation_stop_condition','stop_ligation','ligation_precipitation_selection','ligation_precipitation','adapter_cleanup_selection','adapter_cleanup','pcr_forward','pcr_reverse','pcr_catalyst','library_pcr','library_cleanup_selection','library_cleanup','library_cleanup_out','allocate_library_qc','sequencing_library')

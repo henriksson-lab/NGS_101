@@ -80,6 +80,14 @@ def protocol_graph():
  waste=g.product('purify_waste','bead-purification non-retained fraction; composition unassigned',MaterialKind.WASTE)
  g.react('purify','Purify resulting library at 1:1 bead ratio',StepKind.CLEANUP,((amp,InputRole.TEMPLATE),(beads,InputRole.CONDITION)),(library,waste))
  g.mark_terminal(Terminal(waste.id,Disposition.DISCARD,reason='Non-retained physical fraction at this source-described purification; no species-specific depletion asserted.'))
- g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,primers=(),limitation='Study platforms known; exact cycle allocation and selected indexed primer synthesis unassigned.'))
- g.declare_reviewed_scope(('tn5','opposite_primer','rna','oligo_dt','reverse_transcriptase','reverse_transcribe','hybrid','loaded_transposome','tagged','tagment','q5','extended','gap_extend','indexed_primers','amplified','index_pcr','clean_beads','purify','library'),SOURCE)
+ qubit=g.product('qubit_sample','Library concentration sample for Qubit 2.0',MaterialKind.QC)
+ sizing=g.product('fragment_analyzer_sample','Library sizing sample',MaterialKind.QC)
+ retained=g.product('sequencing_stock','Purified SHERRY library retained after QC',
+                    MaterialKind.LIBRARY,state=FINAL_LIBRARY)
+ g.react('allocate_final_qc','Reserve purified library for quantification and sizing',StepKind.SPLIT,
+         ((library,InputRole.TEMPLATE),),(qubit,sizing,retained),changes_molecule=False)
+ g.mark_terminal(Terminal(qubit.id,Disposition.QC,'Used for Qubit 2.0 quantification.'))
+ g.mark_terminal(Terminal(sizing.id,Disposition.QC,'Used for Fragment Analyzer quality control.'))
+ g.sequence(retained,SequencingPlan(library=FINAL_LIBRARY,primers=(),limitation='Study platforms known; exact cycle allocation and selected indexed primer synthesis unassigned.'))
+ g.declare_reviewed_scope(('tn5','opposite_primer','rna','oligo_dt','reverse_transcriptase','reverse_transcribe','hybrid','loaded_transposome','tagged','tagment','q5','extended','gap_extend','indexed_primers','amplified','index_pcr','clean_beads','purify','library','allocate_final_qc',retained.id),SOURCE)
  return g.require_publishable()

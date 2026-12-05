@@ -229,11 +229,19 @@ def full_v2_graph():
         polymerase=g.product(k+'_enzyme','KAPA HiFi polymerase component from actual source KAPA supply allocations',K.CATALYST)
         nt=g.product(k+'_nt','Nucleotide component of same actual KAPA supply allocations',K.MOLECULAR);buf=g.product(k+'_buf','Buffer component of same actual KAPA supply allocations',K.CONDITION)
         f=g.product(k+'_fw','Source forward/IndexAmp primer component',K.OLIGO,state=Construct([Segment('source primer',fw)]))
-        r=g.product(k+'_rv',('Source reverse primer component' if not index else 'Actual0.4ul each5uM i5/i7 primer allocations; selected index wholeorders unassembled'),K.OLIGO,state=None if index else Construct([Segment('source primer',rv)]))
+        if index:
+            i5=g.product(k+'_i5','Source i5 indexing primer; selected order unresolved',K.OLIGO)
+            i7=g.product(k+'_i7','Source i7 indexing primer; selected order unresolved',K.OLIGO)
+            primer_components=(f,i5,i7)
+        else:
+            reverse=g.product(k+'_rv','Source reverse primer component',K.OLIGO,
+                              state=Construct([Segment('source primer',rv)]))
+            primer_components=(f,reverse)
         g.react(k+'_components','Identify components of the source PCR allocations',S.GENERIC,
-                ((stock,R.TEMPLATE),),(polymerase,nt,buf,f,r),changes_molecule=False,source=SOURCE)
-        inputs = ((f,R.STRUCTURAL),(r,R.STRUCTURAL),(polymerase,R.CATALYST),
-                  (nt,R.STRUCTURAL),(buf,R.CONDITION))
+                ((stock,R.TEMPLATE),),(polymerase,nt,buf,*primer_components),
+                changes_molecule=False,source=SOURCE)
+        inputs = (*((primer,R.STRUCTURAL) for primer in primer_components),
+                  (polymerase,R.CATALYST),(nt,R.STRUCTURAL),(buf,R.CONDITION))
         if index:
             reference = PCRGeometry.single_contact(
                 x.state,
@@ -247,7 +255,7 @@ def full_v2_graph():
                                   reference.statement, state=reference.rows()))
             geometry = PCRGeometry.unavailable(x.state, reason='Actual occupied index sites remain unassigned.')
             return op(k, programme, x, inputs, S.PCR, geometry=geometry)
-        first, second, geom = v2_preamplification_geometry(f.state, r.state)
+        first, second, geom = v2_preamplification_geometry(f.state, reverse.state)
         out = g.product(k+'_product', 'Amplified cDNA collection; representative duplex shown',
                         K.MOLECULAR, state=geom.template, inferred=True, source=SOURCE)
         geometry = PCRGeometry.unavailable(

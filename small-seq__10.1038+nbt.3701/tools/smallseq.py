@@ -436,7 +436,21 @@ def protocol_graph():
     graph.react("size_select","Select the small-RNA library size range",StepKind.SELECTION,
                 ((size_input,InputRole.TEMPLATE),(size,InputRole.SELECTION)),(selected,offsize))
     graph.discard(offsize,"off-size molecules are excluded, although the overlapping adapter dimer is not fully removed")
-    graph.sequence(selected,SequencingPlan(
+    sizing = graph.product("selected_pool_sizing", "Bioanalyzer aliquot of the size-selected pool", MaterialKind.QC)
+    quant = graph.product("selected_pool_quantification", "Qubit aliquot of the size-selected pool", MaterialKind.QC)
+    retained = graph.product("measured_pool", "Pool retained after final size and concentration measurements",
+                             MaterialKind.LIBRARY,state=final)
+    graph.react("allocate_final_qc", "Reserve size-selected pool material for final QC",StepKind.SPLIT,
+                ((selected,InputRole.TEMPLATE),),(sizing,quant,retained),changes_molecule=False)
+    graph.mark_terminal(Terminal(sizing.id,Disposition.QC,"Used to determine average molecular length."))
+    graph.mark_terminal(Terminal(quant.id,Disposition.QC,"Used to determine DNA concentration."))
+    diluent = graph.input("sequencing_diluent", "Diluent for sequencing molarity",MaterialKind.CONDITION)
+    loading_pool = graph.product("loading_pool", "Pool diluted to the required sequencing molarity",
+                                 MaterialKind.LIBRARY,state=final)
+    graph.react("normalize_pool", "Dilute the measured pool for sequencing",StepKind.GENERIC,
+                ((retained,InputRole.TEMPLATE),(diluent,InputRole.CONDITION)),(loading_pool,),
+                changes_molecule=False)
+    graph.sequence(loading_pool,SequencingPlan(
         library=final,primers=(SEQ_PRIMERS[0], SEQ_PRIMERS[3]),
         acquired_roles=("Read 1", "Index 1 (i7)"),
         read_lengths={"Read 1":READ_LEN, "Index 1 (i7)":SRX_INDEX_NT},
@@ -446,5 +460,5 @@ def protocol_graph():
       "digest_free_adapter","ra5","rnl1","ligate_5p","reverse_transcriptase",
       "reverse_transcribe","rp1","polymerase","pcr1","srx","pcr2","allocate_pool","other_indexed_aliquots","pool_libraries",
       "pool_cleanup_column","clean_pool","allocate_pool_qc","size_selection",
-      "size_select","library"),SOURCE)
+      "size_select","library","allocate_final_qc","sequencing_diluent","normalize_pool","loading_pool"),SOURCE)
     return graph.require_publishable()

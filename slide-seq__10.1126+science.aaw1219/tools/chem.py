@@ -136,9 +136,19 @@ def protocol_graph():
  f=inp("pre_forward","TruseqhandlePCRprimer",MaterialKind.OLIGO,TRUSEQ_PCR_HANDLE);r=inp("pre_reverse","sourceSMARTPCRprimer",MaterialKind.OLIGO,SMART);p=inp("pre_pol","KAPAHiFiHotStart;4cycles65°C+9cycles67°C")
  amp=out("preamp","native preamplified DNA plus possible originals",preamp_scene())
  g.react("pre_pcr","INFERRED SMART junction—amplify actual bead-bound ssDNA",StepKind.PCR,((cdna,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(p,InputRole.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(cdna.state,reason="Actual full-prefix beadssDNA provided; source printedTSO/SMART discrepancy leaves opposite-end/firstcycle geometry unresolved."))
- amp=clean("pre_cleanup","0.6×AMPure;10µlrecovery;600pgDNA selected forNexteraXT",amp)
+ amp=clean("pre_cleanup","Recover preamplified cDNA by 0.6× AMPure cleanup",amp)
+ pre_qc=out("preamp_bioanalyzer_sample","Bioanalyzer aliquot of purified preamplified cDNA",kind=MaterialKind.QC)
+ retained=out("measured_preamp","Preamplified cDNA retained after measurement",amp.state)
+ g.react("allocate_preamp_qc","Reserve a Bioanalyzer quantification sample",StepKind.SPLIT,
+         ((amp,InputRole.TEMPLATE),),(pre_qc,retained),changes_molecule=False)
+ g.mark_terminal(Terminal(pre_qc.id,Disposition.QC,"Used for the High Sensitivity DNA chip."))
+ tag_aliquot=out("tag_aliquot","600 pg purified cDNA for Nextera XT",amp.state)
+ reserve=out("preamp_reserve","Preamplified cDNA outside the tagmentation aliquot",amp.state)
+ g.react("allocate_tagmentation","Select the cDNA aliquot for tagmentation",StepKind.SPLIT,
+         ((retained,InputRole.TEMPLATE),),(tag_aliquot,reserve),changes_molecule=False)
+ g.mark_terminal(Terminal(reserve.id,Disposition.UNRESOLVED,"Outside the traced tagmentation aliquot."))
  transposome=inp("transposome","native NexteraXT loadedTn5 adapter; full strands unassigned",MaterialKind.ADAPTER);tn5=inp("tn5","NexteraXT tagmentation mix; native member/geometry unassigned")
- tagged=op("tagment","Tagment actual preamplified DNA with NexteraXT",StepKind.TAGMENTATION,((amp,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),(tn5,InputRole.CATALYST)),tagged_scene())
+ tagged=op("tagment","Tagment actual preamplified DNA with NexteraXT",StepKind.TAGMENTATION,((tag_aliquot,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),(tn5,InputRole.CATALYST)),tagged_scene())
  nt_buffer=inp("kit_conditions","Neutralize Tagment Buffer, Nextera XT reference guide 15031942 Rev. C",MaterialKind.CONDITION)
  stopped=out("native_handoff_out","stopped tagmentation mixture",tagged.state)
  g.react("native_handoff","Neutralize the Nextera XT tagmentation mix (Rev. C reference)",
@@ -153,9 +163,18 @@ def protocol_graph():
  g.annotate(DetailView("library_pcr","INFERRED — native bead-side Truseq5 binding",
      "The printed Truseq5 3′ arm pairs with the complement of the printed bead handle. The opposite N700 footprint and native complete paired substrate remain open.",
      state=library_forward_region()))
- library=clean("final_cleanup","0.6×AMPure;10µlrecovery;4nMnormalization",library)
- g.sequence(library,SequencingPlan(acquired_roles=("Read 1","Index 1 (i7)","Read 2"),read_lengths={"Read 1":42,"Index 1 (i7)":8,"Read 2":50},limitation=SEQUENCING_ENDING))
- g.declare_reviewed_scope(("bead","decoder","decoder_hybridize","solid_probes","decoding_ligase","decode_ligate","cleave_buffers","decode_cleave","decode_strip_selection","decode_strip","tissue_rna","capture_rna","bead_primer","rt","tso","rt_switch","proteinase","digest_tissue","recover_beads_selection","recover_beads","pre_forward","pre_reverse","pre_pol","pre_pcr","pre_cleanup_selection","pre_cleanup","transposome","tn5","tagment","kit_conditions","native_handoff","library_forward","library_reverse","library_pol","initial_extension","library_pcr","final_cleanup_selection","final_cleanup","final_cleanup_out"),SOURCE)
+ library=clean("final_cleanup","Recover indexed library by 0.6× AMPure cleanup",library)
+ qc=out("library_bioanalyzer_sample","Bioanalyzer aliquot of purified library",kind=MaterialKind.QC)
+ measured=out("measured_library","Purified library retained after measurement",library.state,MaterialKind.LIBRARY)
+ g.react("allocate_library_qc","Reserve purified library for Bioanalyzer quantification",StepKind.SPLIT,
+         ((library,InputRole.TEMPLATE),),(qc,measured),changes_molecule=False)
+ g.mark_terminal(Terminal(qc.id,Disposition.QC,"Used for final library quantification."))
+ diluent=inp("normalization_diluent","Diluent for 4 nM normalization",MaterialKind.CONDITION)
+ loaded=out("normalized_library","Library normalized to 4 nM for sequencing",library.state,MaterialKind.LIBRARY)
+ g.react("normalize_library","Dilute the measured library to 4 nM",StepKind.GENERIC,
+         ((measured,InputRole.TEMPLATE),(diluent,InputRole.CONDITION)),(loaded,),changes_molecule=False)
+ g.sequence(loaded,SequencingPlan(acquired_roles=("Read 1","Index 1 (i7)","Read 2"),read_lengths={"Read 1":42,"Index 1 (i7)":8,"Read 2":50},limitation=SEQUENCING_ENDING))
+ g.declare_reviewed_scope(("bead","decoder","decoder_hybridize","solid_probes","decoding_ligase","decode_ligate","cleave_buffers","decode_cleave","decode_strip_selection","decode_strip","tissue_rna","capture_rna","bead_primer","rt","tso","rt_switch","proteinase","digest_tissue","recover_beads_selection","recover_beads","pre_forward","pre_reverse","pre_pol","pre_pcr","pre_cleanup_selection","pre_cleanup","allocate_preamp_qc","allocate_tagmentation","transposome","tn5","tagment","kit_conditions","native_handoff","library_forward","library_reverse","library_pol","initial_extension","library_pcr","final_cleanup_selection","final_cleanup","final_cleanup_out","allocate_library_qc","normalization_diluent","normalize_library","normalized_library"),SOURCE)
  graph.annotate(SourceDiscrepancy("tso", "Template-switch oligo versus SMART PCR primer",
      (SourceClaim("Published supplement Table S1 (PMC NIHMS1036108 supplement-1.docx, text line 316)",
                   "TSO AAGCTGGTATCAACGCAGAGTGAATrG+GrG"),

@@ -284,13 +284,22 @@ def protocol_graph() -> ProtocolGraph:
                 ((pcr_library, InputRole.TEMPLATE), (final_beads, InputRole.SELECTION)),
                 (main_library, final_waste))
     graph.discard(final_waste, "bead supernatant removed")
+    chip = graph.product("final_size_qc", "High-Sensitivity DNA chip sample", MaterialKind.QC)
+    qubit = graph.product("final_concentration_qc", "Qubit dsDNA HS sample", MaterialKind.QC)
+    retained = graph.product("quantified_library", "Purified library retained after QC",
+                             MaterialKind.LIBRARY,state=final)
+    graph.react("allocate_final_qc", "Reserve purified library material for sizing and quantification",
+                StepKind.SPLIT,((main_library,InputRole.TEMPLATE),),(chip,qubit,retained),
+                changes_molecule=False)
+    graph.mark_terminal(Terminal(chip.id,Disposition.QC,"Used for the High-Sensitivity DNA chip."))
+    graph.mark_terminal(Terminal(qubit.id,Disposition.QC,"Used for Qubit quantification before normalization."))
     normalization = graph.input("normalization", "Dilute purified library to 2 nM",
                                 MaterialKind.CONDITION)
     normalized = graph.product("normalized_library", "Diluted single-library contribution",
                                MaterialKind.LIBRARY, state=final)
     graph.react("normalize_library", "Dilute the indexed library to 2 nM",
                 StepKind.GENERIC,
-                ((main_library, InputRole.TEMPLATE), (normalization, InputRole.CONDITION)),
+                ((retained, InputRole.TEMPLATE), (normalization, InputRole.CONDITION)),
                 (normalized,), changes_molecule=False)
     peers = graph.input("other_normalized_libraries", "Other purified, diluted indexed libraries",
                         MaterialKind.LIBRARY)
@@ -315,7 +324,7 @@ def protocol_graph() -> ProtocolGraph:
         "tagmentation_input_mass", "allocate_tagmentation_input", "transposome", "tn5", "tagment",
         "zymo", "tagment_cleanup", "gap_fill",
         "index_forward", "index_reverse", "ppc", "index_polymerase", "index_pcr",
-        "final_beads", "final_cleanup", "cleaned_library", "normalization",
+        "final_beads", "final_cleanup", "cleaned_library", "allocate_final_qc", "quantified_library", "normalization",
         "normalize_library", "other_normalized_libraries", "pool_libraries", "library",
     ]
     graph.declare_reviewed_scope(reviewed, source)

@@ -243,8 +243,23 @@ def protocol_graph():
   tissue=tissues[design]
   tagged=g.product(design+"_tagged","tagged tissue/nuclear mixture including possible free spatialtags",MaterialKind.MOLECULAR,state=mixed(design,"initial"))
   g.react(design+"_transfer","Transfer local spatialtags into tissue nuclei",StepKind.BINDING,((tissue,InputRole.TEMPLATE),(freed,InputRole.ANALYTE)),(tagged,))
-  recovered=_clean(g,design+"_pellet600",tagged,"Nucleusisolation/600gpellet; physicalsupernatant removed")
-  recovered=_clean(g,design+"_filter40",recovered,"40µmfiltration; retainfiltrate andremove filterretentate")
+  tube_a=g.product(design+"_tube_a","Tagged nuclear suspension in first recovery tube",
+                   MaterialKind.MOLECULAR,state=tagged.state)
+  tube_b=g.product(design+"_tube_b","Tagged nuclear suspension in second recovery tube",
+                   MaterialKind.MOLECULAR,state=tagged.state)
+  g.react(design+"_allocate_recovery_tubes","Divide the nuclear suspension between recovery tubes",
+          StepKind.SPLIT,((tagged,InputRole.TEMPLATE),),(tube_a,tube_b),changes_molecule=False)
+  pellet_a=_clean(g,design+"_pellet600",tube_a,"Recover first nuclear pellet and remove supernatant")
+  pellet_b=_clean(g,design+"_pellet600_b",tube_b,"Recover second nuclear pellet and remove supernatant")
+  pool=g.product(design+"_recovered_nuclear_pool","Pool of the resuspended nuclear pellets",
+                 MaterialKind.MOLECULAR,state=tagged.state)
+  g.react(design+"_pool_pellets","Combine the resuspended nuclei before filtration",
+          StepKind.POOL,((pellet_a,InputRole.TEMPLATE),(pellet_b,InputRole.TEMPLATE)),(pool,),
+          changes_molecule=False)
+  recovered=_clean(g,design+"_filter40",pool,"40 µm filtration; retain filtrate and remove filter residue")
+  g.declare_reviewed_scope(tuple(design+suffix for suffix in (
+      "_allocate_recovery_tubes","_pellet600_b_reagent","_pellet600_b","_pool_pellets")),
+      SOURCE + " Nuclei extraction Methods")
   dapi=g.input(design+"_dapi","DAPI staining",MaterialKind.CONDITION)
   stained=g.product(design+"_stained","DAPI-stained nuclear mixture",MaterialKind.MOLECULAR,state=recovered.state)
   g.react(design+"_stain","Stain isolated nuclei withDAPI",StepKind.GENERIC,((recovered,InputRole.TEMPLATE),(dapi,InputRole.CONDITION)),(stained,),changes_molecule=False)

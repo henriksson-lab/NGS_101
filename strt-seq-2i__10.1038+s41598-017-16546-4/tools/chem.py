@@ -7,6 +7,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE.parents[1] / "strt-seq__10.1101+gr.110882.110" / "tools"), str(HERE.parents[1] / "lib")]
 import strt as S
 import illumina as il
+from seqprimers import read_spec
 from chemdraw import Construct, Scene, complement_segments
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph,
@@ -227,16 +228,26 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.SELECTION,
                 ((upper_pass, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (library, size_waste))
     graph.discard(size_waste, "The library is recovered from the second bound fraction; exact fragment recovery is unassigned.")
-    graph.sequence(library, SequencingPlan(
+    qc = graph.product("final_bioanalyzer_sample", "Bioanalyzer quality and molarity sample",
+                       MaterialKind.QC)
+    retained = graph.product("sequencing_stock", "Size-selected library retained after assessment",
+                             MaterialKind.LIBRARY,state=final,inferred=True,source=source)
+    graph.react("allocate_final_qc", "Reserve a library aliquot for Bioanalyzer assessment",
+                StepKind.SPLIT,((library, InputRole.TEMPLATE),),(qc,retained),changes_molecule=False)
+    graph.mark_terminal(Terminal(qc.id,Disposition.QC,"Used to assess library quality and molar concentration."))
+    graph.sequence(retained, SequencingPlan(
         library=final, primers=S.TWO_I_INDEX_PRIMERS,
-        acquired_roles=tuple(p.role for p in S.TWO_I_INDEX_PRIMERS)))
+        acquired_roles=tuple(p.role for p in S.TWO_I_INDEX_PRIMERS),
+        read_lengths={"Index 1 (i7)":8,"Index 2 (i5)":5},
+        unplaced_reads=(read_spec("Read 1",45,"6-base UMI, 3 G bases and transcript",
+                                  "extract_then_include"),)))
     reviewed.extend([
         "indexed_p1b_primer", "indexed_pcr_polymerase", "graft_well_index",
         "p1a_primer", "indexed_pcr", "streptavidin_beads", "capture", "capture_tnt", "wash_capture", "exosap",
         "remove_adapters", "post_digest_buffers", "wash_after_digest", "heat_elution", "strand_elution", "p1_second_pcr",
         "p2_second_pcr", "second_pcr_polymerase", "copy_p1", "second_pcr",
         "first_size_selection_beads", "remove_first_bound_fraction",
-        "size_selection_beads", "size_select", "library",
+        "size_selection_beads", "size_select", "library", "allocate_final_qc", retained.id,
         "captured_dt_end_fragments", "ampure_binding_beads", "ampure_bind",
         "pcr_cleanup_beads", "pcr_cleanup",
     ])

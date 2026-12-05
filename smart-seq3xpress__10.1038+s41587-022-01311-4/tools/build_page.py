@@ -163,7 +163,10 @@ def index_pcr(graph, filled, polymerase):
                 "12-14x(95 C 10 s, 55 C 30 s, 72 C 30-60 s), 72 C 5 min", StepKind.PCR,
                 ((filled, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
-                (library, other), geometry=require_index_sites(five))
+                (library, other), geometry=PCRGeometry.unavailable(
+                    filled.state, reason="The native gap-filled tagmentation products are the PCR input. "
+                                         "The indexed A1/A1 endpoint establishes primer-derived ends; "
+                                         "the precursor binding footprints remain unresolved."))
     peers = graph.input("other_indexed_wells", "Independently indexed products from other wells",
                         MaterialKind.MOLECULAR, primary=True)
     pool_view = Scene()
@@ -298,7 +301,12 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("strip_tn5", "Stop tagmentation and strip Tn5 with SDS", StepKind.DEPROTEINIZATION,
                 ((tagged, InputRole.TEMPLATE), (other, InputRole.TEMPLATE), (sds, InputRole.CONDITION)), (released,), changes_molecule=False)
     index_polymerase = graph.input("index_polymerase", "Phusion DNA polymerase, 0.01 U/uL in the index-PCR mix", MaterialKind.CATALYST)
-    filled = graph.product("gap_filled", "Extension intermediate before index PCR; exact end state unassigned", MaterialKind.MOLECULAR)
+    precursor = Scene()
+    precursor.strand("gap_filled_fragments",
+                     [Segment("cDNA insert and unresolved pre-index ends",
+                              "[gap-filled tagmentation products]", placeholder=True)])
+    filled = graph.product("gap_filled", "Extension intermediate before index PCR; exact end state unassigned",
+                           MaterialKind.MOLECULAR, state=precursor)
     graph.react("gap_fill", "Initial 72 C 3 min extension hold before index PCR", StepKind.EXTENSION,
                 ((released, InputRole.TEMPLATE), (index_polymerase, InputRole.CATALYST)), (filled,))
     index_pcr(graph, filled, index_polymerase)
