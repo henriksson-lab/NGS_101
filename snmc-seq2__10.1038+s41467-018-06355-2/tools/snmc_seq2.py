@@ -169,12 +169,33 @@ def protocol_graph():
     g.react('pool_eight', 'Pool eight quadrants with distinct RP-H inline barcodes', StepKind.POOL,
             ((treated, InputRole.TEMPLATE), (chemistry_products, InputRole.TEMPLATE),
              (others, InputRole.TEMPLATE)), (pooled,))
-    spri = g.input('spri', 'SPRI beads', MaterialKind.SELECTION)
-    purified = g.product('purified', 'pooled copies recovered in10µl EB', MaterialKind.MOLECULAR, state=pooled.state)
-    waste = g.product('priming_waste', '0.8×SPRI non-retained fraction', MaterialKind.WASTE)
-    g.react('purify_primed', 'Pool cleanup0.8×SPRI; three80%EtOH washes;10µlEB', StepKind.CLEANUP,
-            ((pooled, InputRole.TEMPLATE), (spri, InputRole.SELECTION)), (purified, waste))
-    g.discard(waste, 'Source SPRI non-retained fraction; exact molecular depletion unassigned.')
+    recovery_source = "Luo et al. (2018), Supplementary Methods, Steps 6–10"
+    spri = g.input('spri', '0.8× SPRI beads', MaterialKind.SELECTION)
+    bound = g.product('priming_bound', 'Pooled DNA retained on SPRI beads',
+                      MaterialKind.MOLECULAR, state=pooled.state)
+    waste = g.product('priming_waste', 'Removed binding supernatant', MaterialKind.WASTE)
+    g.react('purify_primed', 'Bind pooled DNA to SPRI beads and remove the supernatant',
+            StepKind.CLEANUP, ((pooled, InputRole.TEMPLATE), (spri, InputRole.SELECTION)),
+            (bound, waste), source=recovery_source)
+    g.discard(waste, 'Removed on the magnet. Molecular composition remains open.')
+    ethanol = g.input('priming_ethanol', 'Fresh 80% ethanol', MaterialKind.CONDITION)
+    washed = g.product('priming_washed', 'Washed bead-bound priming products',
+                       MaterialKind.MOLECULAR, state=pooled.state)
+    washes = g.product('priming_wash_waste', 'Three removed ethanol washes', MaterialKind.WASTE)
+    g.react('wash_priming_beads', 'Wash the bead-bound DNA three times with ethanol',
+            StepKind.CLEANUP, ((bound, InputRole.TEMPLATE), (ethanol, InputRole.CONDITION)),
+            (washed, washes), source=recovery_source)
+    g.discard(washes, 'Removed before EB elution.')
+    eb = g.input('priming_eb', '10 µL EB buffer', MaterialKind.CONDITION)
+    purified = g.product('purified', 'SPRI eluate transferred to a clean 96-well plate',
+                         MaterialKind.MOLECULAR, state=pooled.state)
+    beads_left = g.product('priming_spent_beads', 'Excluded SPRI beads', MaterialKind.WASTE)
+    g.react('transfer_priming_eluate', 'Elute DNA and transfer the supernatant to a clean plate',
+            StepKind.CLEANUP, ((washed, InputRole.TEMPLATE), (eb, InputRole.CONDITION)),
+            (purified, beads_left), source=recovery_source)
+    g.discard(beads_left, 'Magnet-retained beads excluded from eluate transfer.')
+    g.declare_reviewed_scope(('priming_ethanol', 'wash_priming_beads', 'priming_eb',
+                              'transfer_priming_eluate'), recovery_source)
     adapt_heat = g.input('adapt_heat', '95°C3min then ice2min', MaterialKind.CONDITION)
     denatured = g.product('denatured', 'denatured RP-H copies for Adaptase', MaterialKind.MOLECULAR, state=primed_state(denatured=True))
     g.react('denature_copies', 'Denature recovered copies before Adaptase', StepKind.THERMAL_TREATMENT,

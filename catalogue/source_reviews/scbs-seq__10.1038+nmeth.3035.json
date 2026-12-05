@@ -217,6 +217,20 @@
         "Original supplements, cited Quail primer table and historical vendor documents not re-read; exact index acquisition and full intermediates"
       ],
       "scope": "Bounded original-source check, not a complete review; no publication-wide absence accepted."
+    },
+    {
+      "round": "molecular-transition-checkpoint-2980",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-05",
+      "documents": 1,
+      "scope": "Representative biotinylated first-extension product in the original mouse single-cell route",
+      "locations": "Smallwood et al. Nature Methods 2014, PMC4117646 JATS text line 72 Figure 1a and lines 100–102 Single-Cell Library Preparation.",
+      "findings": "The graph now displays the 5′ biotin/oligo1/N9/copy state after extension and preserves it through exonuclease treatment, AMPure cleanup, streptavidin capture and both bead washes. The retained original strand is shown alongside the selected oligo2 extension product without assigning its genomic priming position.",
+      "deferred": [
+        "Full original PCR population and sample-specific iPCRTag assignment remain open. No later optimized chemistry used."
+      ],
+      "verification": "4 local checks, source guard, page build, pairing lint, focused graph checks, source review validator and diff check",
+      "oligo_scraper": "Scanned cached bundle and verified the oligo1 [Btn] handle and oligo2 N9 rows in the defining Online Methods."
     }
   ]
 }

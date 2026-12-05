@@ -263,3 +263,13 @@ bind its copy. The resulting strand then provides the copied oligo2
 handle for the example iPCRTag primer. The views show those two
 successive landings on a representative product. Neither N9 is
 assigned a UMI function, and the study-specific index remains open.
+
+
+## Molecule retained during streptavidin capture
+
+The first-extension product carries the printed oligo1 handle and N9
+from its 5′ biotinylated primer. The construction follows a representative
+strand through exonuclease treatment, AMPure cleanup, streptavidin capture,
+and the NaOH and Tris washes. The bead-bound first-extension strand remains
+the template for oligo2. The oligo2 copy is shown alongside it, with priming
+position and genomic insert sequence left unspecified.

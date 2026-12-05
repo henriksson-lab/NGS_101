@@ -107,3 +107,5 @@ the inline index and contact insert as the P5L primer extends, and shows both ea
 copies as part of the one 17-cycle indexing PCR. The 2022 IDT successor manual
 supports this orientation and mechanism. Its R2 stub and synthetic tail do not
 establish the exact 2019 sequence.
+
+The four-plex branch washes the pooled SPRI beads three times before eluting the retained DNA in EB. The eluate carries the representative indexed strand into the pre-Adaptase denaturation step. [Li et al., Supplementary Protocol, Step 9](https://pmc.ncbi.nlm.nih.gov/articles/PMC6765429/).

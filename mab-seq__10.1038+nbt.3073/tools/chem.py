@@ -116,12 +116,32 @@ def protocol_graph():
   return retained
  current=cleanup('adapter_cleanup',ligated,'1.2xAMPure cleanup')
  enzyme=g.input('msssi','M.SssI CpG methyltransferase M0226M',K.CATALYST)
+ methylation_source = "Associated manuscript PMC4269366, genome-scale MAB-seq Methods, JATS line 110"
  for number,buffer in [(1,'Mg-free Tris/NaCl/EDTA'),(2,'NEBbuffer2 with10mMMgCl2')]:
-  cond=g.input('round'+str(number)+'_conditions',buffer+';1U/µL M.SssI,640µMSAM;4h in25µL then add25µL and8h',K.CONDITION)
-  sam=g.input('round'+str(number)+'_sam','Actual SAM supply for this round: initial and supplemental reaction inventories,640µM source concentration; not a buffer-only condition',K.MOLECULAR)
-  product=g.product('protected'+str(number),'CpG-protected DNA,round'+str(number),K.MOLECULAR,state=CpGState('protected',True))
-  g.react('methylate'+str(number),'Round'+str(number)+' compound M.SssI/SAM protection',S.CHEMICAL_CONVERSION,((current,R.TEMPLATE),(enzyme,R.CATALYST),(sam,R.STRUCTURAL),(cond,R.CONDITION)),(product,),reason='One compound source round: initial25µL for4h then fresh25µL same-concentration M.SssI/SAM for8h. Aggregate reagent inventory, not a single simultaneous50µL incubation. Source concentrations do not establish complete protection or yield.')
-  current=cleanup('round'+str(number)+'_purify',product,'PCI extraction and ethanol precipitation after this round')
+  key = 'round'+str(number)
+  cond=g.input(key+'_conditions',buffer+' for the initial 25 µL, 4 h incubation',K.CONDITION)
+  sam=g.input(key+'_sam','SAM contribution to the initial M.SssI reaction',K.MOLECULAR)
+  treated=g.product(key+'_initial','DNA and reaction material after the initial incubation',
+                    K.MOLECULAR,state=CpGState('protected',True))
+  g.react('methylate'+str(number),'Start M.SssI protection in the '+buffer+' reaction',
+          S.CHEMICAL_CONVERSION,((current,R.TEMPLATE),(enzyme,R.CATALYST),
+                                 (sam,R.STRUCTURAL),(cond,R.CONDITION)),(treated,),source=methylation_source)
+  fresh_enzyme=g.input(key+'_fresh_msssi','M.SssI supplied with the second reaction volume',K.CATALYST)
+  fresh_sam=g.input(key+'_fresh_sam','SAM supplied with the second reaction volume',K.MOLECULAR)
+  supplement=g.input(key+'_supplement_conditions','Additional 25 µL with matching M.SssI and SAM concentrations, then 8 h',
+                     K.CONDITION)
+  product=g.product('protected'+str(number),'DNA after supplemental M.SssI incubation',
+                    K.MOLECULAR,state=treated.state)
+  g.react(key+'_supplement','Add fresh M.SssI and SAM to the same tube and continue incubation',
+          S.CHEMICAL_CONVERSION,((treated,R.TEMPLATE),(fresh_enzyme,R.CATALYST),
+                                 (fresh_sam,R.STRUCTURAL),(supplement,R.CONDITION)),(product,),
+          source=methylation_source)
+  aqueous=cleanup(key+'_extract',product,'Transfer the DNA-containing aqueous phase after PCI extraction')
+  current=cleanup(key+'_purify',aqueous,'Recover DNA by ethanol precipitation after this round')
+  g.declare_reviewed_scope((
+      key+'_fresh_msssi',key+'_fresh_sam',key+'_supplement_conditions',key+'_supplement',
+      key+'_extract_condition',key+'_extract',
+  ),methylation_source)
  bs=g.input('bisulfite_condition','EpiTect59104; kit thermal cycle repeated twice',K.CONDITION)
  native = FIRST_COPY.template
  native_scene = molecule(native.name, tuple(native))

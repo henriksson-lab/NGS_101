@@ -152,6 +152,20 @@
       "deferred": [
         "Exact Illumina 2008 revision, original EpiTect workup, original RRBS 2005 precursor and full library/run geometry. No public sequencing reads sampled."
       ]
+    },
+    {
+      "round": "molecular-transition-checkpoint-2980",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-05",
+      "documents": 2,
+      "scope": "Retained mammalian MspI fragment geometry through fill-in and dA tailing",
+      "locations": "Final Meissner et al. Nature 2008 published PDF, p. 6, MspI RRBS library construction, especially rendered lines 612–627; Supplementary Figure S2, MOESM261 p. 11, actual rendered figure and text lines 1012–1087 and 1182–1186.",
+      "findings": "The graph preserves motifs from opposite MspI ends on a representative fragment and its unknown paired interior through size selection and end processing. It labels the newly installed cytosines as 5mC from the nucleotide mix and records the divergent illustrated bisulfite base paths in S2.",
+      "deferred": [
+        "Actual 2008 adapter revision, exact occupied converted precursor and PCR contacts, and run-primer geometry remain open. The existing required source hold remains active."
+      ],
+      "verification": "12 local checks, private page build, pairing lint, source guard, focused graph checks, source review validator and diff check",
+      "oligo_scraper": "Scanned the cached bundle; three hits are the S2 genomic illustration and not ordered oligos. No nucleotide order changed."
     }
   ]
 }

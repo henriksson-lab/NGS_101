@@ -4,7 +4,8 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
 from chemdraw import Construct,Scene,Segment,feature,revcomp
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
-from protocol_graph import InputRole,MaterialKind,ProtocolGraph,SequencingPlan,StepKind,Highlight
+from protocol_graph import (Disposition, Highlight, InputRole, MaterialKind, ProtocolGraph,
+                            SequencingPlan, StepKind, Terminal)
 from protocol_model import molecule,role
 import seqprimers as sp
 
@@ -185,13 +186,24 @@ def protocol_graph():
     g.react("rna_cleanup","Clean WTA product with1:1AMPure",StepKind.CLEANUP,((rwta,InputRole.TEMPLATE),(rbeads,InputRole.SELECTION)),(rclean,rwaste),changes_molecule=False,source=source)
     g.discard(rwaste,"sourceAMPure supernatant/wash removal; exact component recovery unassigned")
     dbeads=g.input("dna_precipitation_beads","0.6×AMPure precipitation from pooledDNAfractions",MaterialKind.SELECTION)
-    dclean=g.product("dna_precipitated","genomicDNA eluted into chosenWGA reaction",MaterialKind.MOLECULAR,state=dna.state)
+    dclean=g.product("dna_precipitated","Genomic DNA retained on AMPure beads",MaterialKind.MOLECULAR,state=dna.state)
     dwaste=g.product("dna_precipitation_waste","0.6×AMPure removed supernatant/washes",MaterialKind.WASTE)
     g.react("dna_precipitation","Precipitate retained genomicDNA with0.6×AMPure",StepKind.CLEANUP,((dna,InputRole.TEMPLATE),(dbeads,InputRole.SELECTION)),(dclean,dwaste),changes_molecule=False,source=source)
     g.discard(dwaste,"sourcebead precipitation removes liquidfractions; not rejection by sequence amplification")
     wga_kit=g.input("wga_kit","GenomiPhiV2 MDA or PicoPLEX alternative kit; component-specific primer/enzyme recipes unassigned",MaterialKind.CONDITION)
+    wga_scope = source + "; Online Methods, Genomic DNA precipitation and amplification"
+    wga_input = g.product("wga_input", "Bead eluate directly in the selected WGA reaction mixture",
+                          MaterialKind.MOLECULAR, state=dclean.state)
+    wga_residue = g.product("wga_elution_residue", "AMPure beads and any material outside the eluate",
+                            MaterialKind.MOLECULAR)
+    g.react("elute_genomic_dna", "Elute the genomic DNA directly into the selected WGA reaction mix",
+            StepKind.EXTRACTION, ((dclean, InputRole.TEMPLATE), (wga_kit, InputRole.CONDITION)),
+            (wga_input, wga_residue), source=wga_scope)
+    g.mark_terminal(Terminal(wga_residue.id, Disposition.UNRESOLVED,
+                             "Material outside the transferred eluate; genomic carryover is unassigned."))
+    g.declare_reviewed_scope(("elute_genomic_dna",), wga_scope)
     wga=g.product("wga","whole-genome-amplified DNA from chosen kit",MaterialKind.MOLECULAR,state=molecule("WGA population",(role("genome-derived amplifiedDNA; kit-dependent branching/ends unassigned"),)))
-    g.react("amplify_dna","Amplify genomicDNA using chosen source WGAkit",StepKind.MAGIC,((dclean,InputRole.TEMPLATE),(wga_kit,InputRole.CONDITION)),(wga,),
+    g.react("amplify_dna","Amplify genomicDNA using chosen source WGAkit",StepKind.MAGIC, ((wga_input, InputRole.TEMPLATE),), (wga,),
         reason="Source used both MDA and PicoPLEX alternatives. Native primer/enzyme and amplification architecture are not reconstructed as one interchangeable reaction.",source=source)
     wbeads=g.input("wga_cleanup_beads","1:1AMPure,25µlEB",MaterialKind.SELECTION)
     wclean=g.product("wga_clean","purified WGAproduct",MaterialKind.MOLECULAR,state=wga.state)
@@ -201,6 +213,17 @@ def protocol_graph():
     guide = ('Illumina Nextera XT Sample Preparation Guide 15031942 Rev. C, '
              'Tagmentation of Input DNA, PCR Amplification and PCR Clean-Up')
     for prefix, template, final in (("rna", rclean, RNA), ("dna", wclean, DNA)):
+        allocation_scope = source + "; Online Methods, Library preparation and sequencing"
+        selected = g.product(prefix + "_xt_input", "Selected 1–5 ng of purified amplified material",
+                             MaterialKind.MOLECULAR, state=template.state)
+        remainder = g.product(prefix + "_xt_source_remainder", "Material outside the selected input",
+                              MaterialKind.MOLECULAR, state=template.state)
+        g.react(prefix + "_xt_allocate", "Select the reported Nextera XT input from the purified stock",
+                StepKind.SPLIT, ((template, InputRole.TEMPLATE),), (selected, remainder),
+                changes_molecule=False, source=allocation_scope)
+        g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                                 "Untransferred amount and fate remain open."))
+        g.declare_reviewed_scope((prefix + "_xt_allocate",), allocation_scope)
         transposase = g.input(prefix + "_xt_transposase", "Amplicon Tagment Mix transposase contribution",
                               MaterialKind.CATALYST, source=guide)
         oligos = g.input(prefix + "_xt_oligos", "Loaded tagmentation oligo classes",
@@ -208,7 +231,7 @@ def protocol_graph():
         buffer = g.input(prefix + "_xt_buffer", "Tagment DNA Buffer", MaterialKind.CONDITION, source=guide)
         tagged = g.product(prefix + "_xt_tagged", "Tagmented " + prefix + " material", MaterialKind.MOLECULAR)
         g.react(prefix + "_xt_tagment", "Tagment 1–5 ng of the amplified material",
-                StepKind.TAGMENTATION, ((template, InputRole.TEMPLATE),
+                StepKind.TAGMENTATION, ((selected, InputRole.TEMPLATE),
                     (transposase, InputRole.CATALYST), (oligos, InputRole.STRUCTURAL),
                     (buffer, InputRole.CONDITION)), (tagged,), source=source + "; " + guide)
         stop = g.input(prefix + "_xt_stop", "Neutralize Tagment Buffer", MaterialKind.CONDITION, source=guide)

@@ -125,3 +125,13 @@ contribute to the genomic-DNA pool from that same cell. The washed
 RNA beads enter reverse transcription. The combined DNA fractions
 enter the AMPure workup. Recovery and purity of the two branches
 remain unassigned.
+
+### Genomic DNA elution and Nextera XT allocation
+
+The 2015 Online Methods (pp. 14–15) elute the genomic DNA directly
+from the AMPure workup into either the MDA or PicoPLEX reaction mix.
+The graph now distinguishes bead-retained genomic DNA from that
+eluate. The internal chemistry of the alternative WGA kits remains
+open. For both purified amplification products, the Methods specify
+a 1–5 ng Nextera XT input. Each branch now separates that contribution
+from material outside the selected input.

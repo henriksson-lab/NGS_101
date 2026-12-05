@@ -93,3 +93,5 @@ Kit v2 PCR Primer Cocktail. This describes the vendor reference. The
 cited Rev A PDF still failed retrieval, and the original Cell
 supplement and selected PCR footprints remain open.
 [Illumina WGBS guide Rev B, pp. 17–18](https://sapac.support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_legacy/WGBS_for_Methylation_Analysis_Guide_15021861_B.pdf#page=17)
+
+The 2012 oxidation reaction supplies ferrous iron and α-ketoglutarate alongside recombinant mTet1. The schematic now shows the paired DNA windows during glucosylation, oxidation and recovery before adapter preparation. Only the informative cytosine position is assigned, and the original WGBS oligo orders remain unresolved. [Yu et al., Experimental Procedures](https://pmc.ncbi.nlm.nih.gov/articles/PMC3589129/).

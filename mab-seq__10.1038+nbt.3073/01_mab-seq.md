@@ -81,3 +81,9 @@ copies within the same five-cycle operation. The later scaled-up PCR uses the
 candidate indexed duplex after the separately tracked qPCR allocation. Genomic
 bases, bisulfite states at specific positions and actual library proportions remain
 unassigned.
+
+Each genome-scale methylation round starts with a 25 µL incubation
+and receives a fresh 25 µL contribution of M.SssI and SAM before
+continuing in the same tube. The retained DNA-bearing aqueous phase
+then passes to ethanol precipitation before the next treatment.
+[Associated manuscript, genome-scale MAB-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4269366/)

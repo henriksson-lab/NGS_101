@@ -106,16 +106,40 @@ def protocol_graph():
  primer_sc=Scene();primer_sc.strand('dT',[Segment('dT30VN_4',DT30VN,placeholder=True,note='DNA deoxyuridines as printed')],label='brain dT primer',mod5='SpC3');primer_sc.strand('N6',[Segment('N6_2',N6,placeholder=True,note='DNA deoxyuridines and randomN6 as printed')],label='nuclear random RT primer',mod5='SpC3')
  primers=g.input('rt_primers','source dT30VN_4 plus nuclear N6_2',MaterialKind.OLIGO,state=primer_sc)
  rt=g.input('rt','10U SuperScriptII',MaterialKind.CATALYST)
- mdctp=g.input('methyl_dctp','5-methyl-dCTP replaces dCTP',MaterialKind.CONDITION)
+ rt_nucleotides=g.input('methyl_dctp','RT nucleotide supply: 5-methyl-dCTP, dATP, dTTP and dGTP',
+                         MaterialKind.MOLECULAR)
  first=g.product('first','methylated first-strand cDNA alongside RNA and genome',MaterialKind.MOLECULAR,state=mixture('first'))
- g.react('reverse_transcribe','RT25°C5min,42°C90min,70°C15min',StepKind.REVERSE_TRANSCRIPTION,((nucleus,InputRole.TEMPLATE),(primers,InputRole.STRUCTURAL),(rt,InputRole.CATALYST),(mdctp,InputRole.CONDITION)),(first,))
+ residual_nt=g.product('rt_nucleotide_remainder','Nucleotide supply remaining in the RT well',
+                        MaterialKind.MOLECULAR)
+ g.react('reverse_transcribe','Copy nuclear RNA with the methylated nucleotide supply',
+         StepKind.REVERSE_TRANSCRIPTION,((nucleus,InputRole.TEMPLATE),(primers,InputRole.STRUCTURAL),
+                                         (rt,InputRole.CATALYST),(rt_nucleotides,InputRole.STRUCTURAL)),
+         (first,residual_nt))
  tso=g.input('tso','source TSO_3 with5′C3 and rGrG+G tail',MaterialKind.OLIGO,state=source_oligo(TSO,'TSO_3 as written'))
  switched=g.product('switched','template-switched methylated cDNA reaction',MaterialKind.MOLECULAR,state=cdna_pcr_contacts())
- g.react('template_switch','Template switch nascent cDNA during RT',StepKind.TEMPLATE_SWITCHING,((first,InputRole.TEMPLATE),(tso,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(switched,))
+ switched_nt=g.product('switched_nucleotide_remainder','Nucleotides remaining after template switching',
+                        MaterialKind.MOLECULAR)
+ g.react('template_switch','Template switch nascent cDNA during RT',StepKind.TEMPLATE_SWITCHING,
+         ((first,InputRole.TEMPLATE),(tso,InputRole.STRUCTURAL),(rt,InputRole.CATALYST),
+          (residual_nt,InputRole.STRUCTURAL)),(switched,switched_nt))
+ heat_rt=g.input('rt_terminal_heat','70 °C for 15 minutes after RT, then hold at 4 °C',
+                  MaterialKind.CONDITION)
+ treated_rt=g.product('heat_treated_rt','Heat-treated RT mixture before cDNA amplification',
+                       MaterialKind.MOLECULAR,state=switched.state)
+ carried_nt=g.product('carried_rt_nucleotides','Remaining RT nucleotide contribution for amplification',
+                       MaterialKind.MOLECULAR)
+ rt_source='Published PMC9004682 STAR Methods lines 542 and 546, RT and cDNA amplification'
+ g.react('finish_rt_heating','Heat-treat the completed RT mixture before adding PCR mix',
+         StepKind.THERMAL_TREATMENT,((switched,InputRole.TEMPLATE),(switched_nt,InputRole.STRUCTURAL),
+                                     (heat_rt,InputRole.CONDITION)),(treated_rt,carried_nt),
+         changes_molecule=False,source=rt_source)
+ g.declare_reviewed_scope(('rt_terminal_heat','finish_rt_heating'),rt_source)
  ispcr=g.input('ispcr','source ISPCR23_2',MaterialKind.OLIGO,state=source_oligo(ISPCR23,'ISPCR23_2 as written'))
  kapa2g=g.input('kapa2g','KAPA2G Robust HotStart',MaterialKind.CATALYST)
  amplified=g.product('amplified','amplified methylated cDNA beside genome/RNA',MaterialKind.MOLECULAR,state=mixture('amplified'))
- g.react('cdna_pcr','Brain nuclear cDNA amplification14cycles; cultured nuclei15 is a separate condition',StepKind.PCR,((switched,InputRole.TEMPLATE),(ispcr,InputRole.STRUCTURAL),(kapa2g,InputRole.CATALYST),(mdctp,InputRole.CONDITION)),(amplified,),geometry=PCRGeometry.unavailable(cdna_pcr_contacts(show_primers=True), reason='The same ISPCR23 species binds the copied TSO on the parent and the copied RT handle on a daughter. Exact switch and insert geometry remain open.',symmetric_species=True))
+ g.react('cdna_pcr','Brain nuclear cDNA amplification14cycles; cultured nuclei15 is a separate condition',StepKind.PCR,
+         ((treated_rt,InputRole.TEMPLATE),(ispcr,InputRole.STRUCTURAL),(kapa2g,InputRole.CATALYST),
+          (carried_nt,InputRole.STRUCTURAL)),(amplified,),geometry=PCRGeometry.unavailable(cdna_pcr_contacts(show_primers=True), reason='The same ISPCR23 species binds the copied TSO on the parent and the copied RT handle on a daughter. Exact switch and insert geometry remain open.',symmetric_species=True))
  udg=g.input('udg','brain UDG-only primer treatment; no added EndoVIII',MaterialKind.CATALYST)
  treated=g.product('treated','UDG-treated mixed genome/cDNA reaction',MaterialKind.MOLECULAR,state=mixture('treated'))
  abasic=g.product('abasic_oligos','unused-oligo abasic products; later alkaline cleavage',MaterialKind.MOLECULAR)

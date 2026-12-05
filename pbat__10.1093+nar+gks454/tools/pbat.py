@@ -108,10 +108,20 @@ def protocol_graph() -> ProtocolGraph:
                         MaterialKind.OLIGO, state=primer_state("BioPEA2N4", BIOPEA2, random=True, biotin=True))
     polymerase = add_input("strand_synthesis_polymerase", "Klenow fragment (3-prime to 5-prime exo-minus)",
                            MaterialKind.CATALYST)
+    copied_region = Segment("first copied insert", "X" * 36, placeholder=True)
+    first_parts = [Segment("BioPEA2 arm", BIOPEA2, "r1"),
+                   Segment("first random N4", "N" * 4, placeholder=True), copied_region]
+    first_duplex = Scene()
+    first_duplex.strand("biotinylated copy", first_parts, mod5="biotin",
+                        label="Representative first-strand extension product")
+    parental_region = complement_segments([copied_region])[0]
+    first_duplex.anneal("parental strand", [parental_region], to="biotinylated copy",
+                        pair=(parental_region.name, copied_region.name),
+                        label="Paired region of the converted parental strand")
     first_product = Material(
         "first_extension_product", "biotinylated first random-primer extension product",
         MaterialKind.MOLECULAR,
-        state=pbat_priming_scene("first-strand", "BioPEA2", BIOPEA2, mod5="biotin"),
+        state=first_duplex,
         source=source)
     graph.add_step(Step(
         "first_extension", "First random-primer extension", StepKind.EXTENSION,
@@ -157,25 +167,49 @@ def protocol_graph() -> ProtocolGraph:
         uncaptured.id, Disposition.DISCARD,
         "not retained by the streptavidin capture"))
 
-    alkali = add_input("alkaline_denaturation", "alkaline denaturation condition",
+    capture_source = "Miura et al. (2012), Methods, Purification of first-strand DNA"
+    retained_copy = Scene()
+    retained_copy.strand("biotinylated copy", first_parts, mod5="biotin",
+                         label="First strand retained on streptavidin beads")
+    bw_buffer = add_input("capture_bw_buffer", "2× B&W buffer", MaterialKind.CONDITION)
+    tris_buffer = add_input("capture_tris_buffer", "Tris–HCl buffer",
+                            MaterialKind.CONDITION)
+    alkali = add_input("alkaline_denaturation", "Sodium hydroxide for alkaline washes",
                        MaterialKind.CONDITION)
-    bead_strand = Material(
-        "bead_bound_first_strand", "bead-bound first extension strand",
-        MaterialKind.MOLECULAR,
-        state=(Row(chunks=[("5′-biotin—BioPEA2—N4—copied converted strand", None, False)]),),
-        source=source)
-    released_parent = Material(
-        "released_parental_strand", "released bisulfite-converted parental strand",
-        MaterialKind.WASTE, source=source)
-    graph.add_step(Step(
-        "strand_separation", "Alkaline-denature the captured duplex",
-        StepKind.STRAND_SEPARATION,
-        (Input(captured.id, InputRole.TEMPLATE), Input(alkali.id, InputRole.CONDITION)),
-        (bead_strand.id, released_parent.id), source=source),
-        (bead_strand, released_parent))
-    graph.mark_terminal(Terminal(
-        released_parent.id, Disposition.DISCARD,
-        "released by alkaline denaturation while the biotinylated copy remains bead-bound"))
+    washed_capture = graph.product("washed_capture", "Washed bead-captured duplex",
+                                   MaterialKind.MOLECULAR, state=first_duplex)
+    capture_rinse = graph.product("capture_rinse", "Removed B&W capture wash", MaterialKind.WASTE)
+    graph.react("wash_capture", "Wash captured DNA before alkaline denaturation",
+                StepKind.CLEANUP, ((captured, InputRole.TEMPLATE),
+                                   (bw_buffer, InputRole.CONDITION)),
+                (washed_capture, capture_rinse), source=capture_source)
+    graph.discard(capture_rinse, "Removed while the captured DNA remains on the beads.")
+    bead_strand = graph.product("bead_bound_first_strand", "Bead-bound first extension strand",
+                                MaterialKind.MOLECULAR, state=retained_copy)
+    released_parent = graph.product("released_parental_strand",
+                                    "Released bisulfite-converted parental strand",
+                                    MaterialKind.WASTE)
+    graph.react("strand_separation", "Alkaline-denature the captured duplex and remove the wash",
+                StepKind.STRAND_SEPARATION, ((washed_capture, InputRole.TEMPLATE),
+                                             (alkali, InputRole.CONDITION)),
+                (bead_strand, released_parent), source=capture_source)
+    graph.discard(released_parent, "The released parent leaves with the alkaline wash.")
+    wash_scope = ["capture_bw_buffer", "capture_tris_buffer", "wash_capture"]
+    for key, label, reagent in (
+        ("repeat_alkaline_wash", "Repeat the alkaline wash", alkali),
+        ("wash_bead_strand_bw", "Wash the retained strand with B&W buffer", bw_buffer),
+        ("wash_bead_strand_tris", "Wash the retained strand with Tris–HCl", tris_buffer),
+    ):
+        washed = graph.product(key + "_kept", "Washed bead-bound biotinylated DNA",
+                               MaterialKind.MOLECULAR, state=retained_copy)
+        waste = graph.product(key + "_waste", "Removed wash liquid", MaterialKind.WASTE)
+        graph.react(key, label, StepKind.CLEANUP,
+                    ((bead_strand, InputRole.TEMPLATE), (reagent, InputRole.CONDITION)),
+                    (washed, waste), source=capture_source)
+        graph.discard(waste, "Removed while the biotinylated DNA remains on the beads.")
+        bead_strand = washed
+        wash_scope.append(key)
+    graph.declare_reviewed_scope(wash_scope, capture_source)
 
     pe_reverse = add_input("pe_reverse_n4", "PE-reverse-N4 second random primer",
                            MaterialKind.OLIGO, state=primer_state("PE-reverse-N4", PE_REVERSE, random=True))

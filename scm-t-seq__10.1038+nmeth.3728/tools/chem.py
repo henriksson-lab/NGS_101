@@ -157,9 +157,38 @@ def protocol_graph():
                       'INFERRED — AMPure XP PCR Clean-Up, ' + xt_guide, library=True)
     g.sequence(rna_lib,SequencingPlan(library=RNA,acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':125,'Read 2':125},limitation=SEQUENCING_UNAVAILABLE))
     dna=cleanup(g,'dna_recovery',dna,'G&T-style AMPure recovery; defining2016 DNA elution10µlH2O')
-    reagent=g.input('bisulfite','EZMethylationDirect reagent with AMPureXP present; magnetic desulphonation/purification',MaterialKind.CONDITION)
-    converted=g.product('dna_converted','recovered converted genomic DNA originals',MaterialKind.MOLECULAR,state=populations('native bisulfite-converted DNA: C deamination to U before copying; protected methylcytosines retained'))
-    g.react('dna_bisulfite','Convert purified genomic DNA and recover into first-strand mixture',StepKind.CHEMICAL_CONVERSION,((dna,InputRole.TEMPLATE),(reagent,InputRole.CONDITION)),(converted,))
+    bisulfite_source = "Angermueller et al. (2016), Online Methods, Library preparation and sequencing"
+    reagent = g.input('bisulfite', 'EZ DNA Methylation-Direct bisulfite reagent',
+                      MaterialKind.CONDITION, source=bisulfite_source)
+    conversion_beads = g.input('bisulfite_ampure', 'AMPure XP beads present during conversion',
+                               MaterialKind.CONDITION, source=bisulfite_source)
+    converted_mixture = g.product(
+        'dna_conversion_mixture', 'Bisulfite-treated genomic DNA before desulfonation',
+        MaterialKind.MOLECULAR,
+        state=populations('Bisulfite-treated genomic DNA; sulfonated intermediates can remain'))
+    g.react('dna_bisulfite', 'Bisulfite-treat purified genomic DNA with AMPure XP present',
+            StepKind.CHEMICAL_CONVERSION, ((dna, InputRole.TEMPLATE),
+                                           (reagent, InputRole.CONDITION),
+                                           (conversion_beads, InputRole.CONDITION)),
+            (converted_mixture,), source=bisulfite_source)
+    recovery_beads = g.input('bisulfite_zymo_beads', 'Zymo magnetic purification beads',
+                             MaterialKind.SELECTION, source=bisulfite_source)
+    recovery_buffer = g.input('bisulfite_workup', 'Desulfonation and first-strand synthesis elution',
+                              MaterialKind.CONDITION, source=bisulfite_source)
+    converted = g.product(
+        'dna_converted', 'Converted genomic DNA recovered directly in first-strand synthesis mix',
+        MaterialKind.MOLECULAR,
+        state=populations('Converted DNA after desulfonation: U at deaminated C sites; retained methylcytosines'))
+    discarded = g.product('bisulfite_discarded', 'Removed magnetic-purification and desulfonation fractions',
+                          MaterialKind.WASTE)
+    g.react('recover_converted_dna', 'Desulfonate and purify DNA on magnetic beads',
+            StepKind.CLEANUP, ((converted_mixture, InputRole.TEMPLATE),
+                               (recovery_beads, InputRole.SELECTION),
+                               (recovery_buffer, InputRole.CONDITION)), (converted, discarded),
+            source=bisulfite_source)
+    g.discard(discarded, 'Removed during DNA recovery. Molecular carryover remains open.')
+    g.declare_reviewed_scope(('bisulfite_ampure', 'bisulfite_zymo_beads', 'bisulfite_workup',
+                              'recover_converted_dna'), bisulfite_source)
     one_state=Scene();one_state.strand('oligo1',[Segment('inherited handle',DNA_H1),Segment('random hexamer','N'*N_RANDOM,placeholder=True)],label='source-qualified scBS handle,2016 N6 substitution;5′modification unassigned',mod5='native5′chemistry unassigned')
     one=g.input('dna_oligo1','oligo1 with source N6 substitution; biotin capture omitted',MaterialKind.OLIGO,state=one_state)
     kl=g.input('dna_klenow','inherited scBS Klenowexo− strand synthesis',MaterialKind.CATALYST)

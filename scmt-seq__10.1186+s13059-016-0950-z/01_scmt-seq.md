@@ -77,3 +77,14 @@ Hu workflow. The separate Table 1 inset retains the alternative
 design’s explicitly documented strand chemistry. The study’s actual
 stock and sealed junction remain open.
 [Illumina TruSeq DNA Guide 15026486 Rev. C, pp. 27 and 67](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqdna/TruSeq_DNA_SamplePrep_Guide_15026486_C.pdf)
+
+
+## Separate storage of the two cell fractions
+
+In the mouse DRG neuron workflow, Hu et al. pipette the nucleus into
+RRBS lysis buffer and leave cytosol with ERCC in its own tube. They add
+oligo(dT) and dNTPs to the cytosol before a brief spin, freezing on dry
+ice and storage at −80 °C. The printed dNTP volume unit is incomplete.
+Both tubes enter the next stage independently.
+The graph carries the loaded cytosol to reverse transcription and the
+separately stored nucleus to DNA release.

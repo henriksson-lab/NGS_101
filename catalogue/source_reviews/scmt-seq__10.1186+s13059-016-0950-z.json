@@ -124,6 +124,20 @@
         "Residual polymer/class-specific cleanup recovery"
       ],
       "verification": "Read-only critical implementation review except this documents0 record. Owner reports focused suites/pages/chemistry/sourceguard/pairing passed; shared/final verification remains parent-owned."
+    },
+    {
+      "round": "molecular-transition-checkpoint-2980",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-05",
+      "documents": 1,
+      "scope": "Mouse DRG cell fractions and pre-library storage",
+      "locations": "Hu et al., Genome Biology 2016, PMC4858893 JATS lines 203–219 and PDF text lines 725–736, Isolation of nucleus and cytoplasma from a single DRG neuron and subsequent single-cell library preparation.",
+      "findings": "The graph now loads the source oligo(dT) and dNTPs into the cytosol fraction, then carries it through its own cold-storage handoff into RT. The nucleus has a separate cold-storage handoff into DNA release. The defining printout leaves the dNTP volume unit incomplete, so the graph states only the stock concentration.",
+      "deferred": [
+        "Native historical library primer/index geometry and exact tagmentation or methylome PCR contacts remain open. No downstream inherited chemistry assigned in this pass."
+      ],
+      "verification": "4 local checks, source guard, page build, pairing lint, focused graph checks, source review validator and diff check",
+      "oligo_scraper": "Scanned the cached bundle; the isolation section specifies oligo(dT) amount but no sequence, and the graph keeps its existing conditional predecessor sequence assignment."
     }
   ]
 }

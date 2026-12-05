@@ -42,11 +42,22 @@ def sites(stage, context=False, include_controls=True):
             state = tab_path(origin).after(reaction)
             symbol = state if state in ("C", "U", "T") else "C"
             base = Segment(f"Site originally {origin}", symbol, note=f"Physical base state: {state}")
-            parts = [role("upstream flank"), base, role("downstream flank")]
+            paired = stage in ("initial", "protected", "oxidized") and not context
+            if paired:
+                parts = [Segment("upstream flank", "X" * 8, placeholder=True),
+                         base, Segment("downstream flank", "X" * 8, placeholder=True)]
+            else:
+                parts = [role("upstream flank"), base, role("downstream flank")]
             if context:
                 parts = [role("unassigned WGBS end A"), *parts, role("unassigned WGBS end B")]
             name = f"{population}, original {origin}"
             scene.strand(name, parts, label=f"{name} → {state}")
+            if paired:
+                opposite = complement_segments(parts)
+                opposite_base = opposite[1]
+                scene.anneal(name + ", opposite strand", opposite, to=name,
+                             pair=(opposite_base.name, base.name),
+                             label="Representative paired genomic window")
     return scene
 
 def wgbs_rev_b_contact(*, sealed=False):
@@ -101,9 +112,19 @@ def protocol_graph():
           (udp,InputRole.STRUCTURAL),(glucosylation_buffer,InputRole.CONDITION)),(protected,))
  protected=clean(g,'glucose_cleanup',protected,'2012 QIAquick Nucleotide Removal Kit')
  tet=g.input('mtet1',f'recombinant mTet1;2012 source3µM,37°C{OXIDATION_2012_MIN}min',MaterialKind.CATALYST)
- cofactors=g.input('tet_cofactors','HEPES,FeII,αKG,ascorbate,DTT,NaCl,ATP per2012 reaction',MaterialKind.CONDITION)
+ oxidation_source = "Yu et al. (2012), Experimental Procedures, Glucosylation and Oxidation of Genomic DNA"
+ iron = g.input('tet_iron', 'Ammonium iron(II) sulfate, Fe(II) cofactor', MaterialKind.MOLECULAR,
+                source=oxidation_source)
+ ketoglutarate = g.input('tet_ketoglutarate', 'α-Ketoglutarate co-substrate',
+                         MaterialKind.MOLECULAR, source=oxidation_source)
+ cofactors = g.input('tet_cofactors', 'HEPES, ascorbate, DTT, NaCl and ATP',
+                     MaterialKind.CONDITION, source=oxidation_source)
  oxidized=g.product('oxidized','protected DNA after5mC oxidation to5caC',MaterialKind.MOLECULAR,state=sites('oxidized'))
- g.react('oxidize','Oxidize5mC while protected5gmC retained',StepKind.CHEMICAL_CONVERSION,((protected,InputRole.TEMPLATE),(tet,InputRole.CATALYST),(cofactors,InputRole.CONDITION)),(oxidized,))
+ g.react('oxidize','Oxidize 5mC while protected 5gmC remains',StepKind.CHEMICAL_CONVERSION,
+         ((protected,InputRole.TEMPLATE),(tet,InputRole.CATALYST),
+          (iron,InputRole.STRUCTURAL),(ketoglutarate,InputRole.STRUCTURAL),
+          (cofactors,InputRole.CONDITION)),(oxidized,),source=oxidation_source)
+ g.declare_reviewed_scope(('tet_iron', 'tet_ketoglutarate'), oxidation_source)
  protease=g.input('proteinase','source proteinaseK treatment; exact2012 conditions unassigned',MaterialKind.CATALYST)
  deprot=g.product('deproteinized','deproteinized oxidized DNA',MaterialKind.MOLECULAR,state=oxidized.state)
  g.react('proteolyse','ProteinaseK treatment after oxidation',StepKind.DEPROTEINIZATION,((oxidized,InputRole.TEMPLATE),(protease,InputRole.CATALYST)),(deprot,))

@@ -75,3 +75,15 @@ primer set nor a genomic coordinate is assigned to this digest.
 [NEB MspI cleavage specification](https://www.neb.com/products/r0106-mspi)
 
 The private PCR view checks the historical primer 2.1 match across the selected insert-derived dA and retained methylated donor arm. Adapter C denotes 5mC in this conditional view. The genomic U illustrates a separate converted base outside the primer contact. The actual study strands, opposite contact and full amplification remain unresolved. [Illumina Adapter Sequences, v22, p. 99](https://support-docs.illumina.com/SHARE/AdapterSequences/1000000002694_22_ilmn-adapter-sequences.pdf)
+
+
+## MspI fragment ends before adapter ligation
+
+Supplementary Figure S2 shows two 5′ CG overhangs on a retained
+MspI fragment with an unknown genomic interior. The published Methods
+specify Klenow fill-in with 5-methyl-dCTP as the cytosine nucleotide, and
+3′ dA tailing. The schematic uses that mix to label the newly filled
+cytosine on each strand as 5mC. Figure S2 depicts UUG/GUU after bisulfite
+treatment at the illustrated CCG/GCC filled ends, including both
+cytosines in those triplets. The reason for the difference between the
+reagent list and the figure is unresolved.

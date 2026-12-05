@@ -97,10 +97,10 @@ def representative_up_copies():
 def oligo_state(name,seq,amine=False):
  sc=Scene();sc.strand(name,[Segment(name,seq)],mod5="NH2" if amine else "",label=name);return sc
 
-def dna_population(stage,converted=False,carrier=False):
+def dna_population(stage,converted=False,carrier=False,*,strand_label="physical converted strand; U before PCR"):
  sc=Scene()
  for name in ("nuclear genomic DNA","unmethylated lambda spike-in"):
-  for n in range(2 if converted else 1):sc.strand(name+str(n),[role(name+": "+stage)],label="physical converted strand; U before PCR" if converted else name)
+  for n in range(2 if converted else 1):sc.strand(name+str(n),[role(name+": "+stage)],label=strand_label if converted else name)
  if stage.startswith("PCR"):
   for name in ("nuclear genomic DNA","unmethylated lambda spike-in"):
    sc.strand(name+" carried originals",[role("carried converted U-bearing original "+name+"; native survival/recovery unassigned")],label="original templates are not assumed chemically erased by PCR")
@@ -249,11 +249,19 @@ def protocol_graph():
  mspi=g.input("mspi","inherited scRRBS9U MspI,37°C3h",MaterialKind.CATALYST)
  restriction=g.product("restriction","MspI fragments with opposed5′CG ends",MaterialKind.MOLECULAR,state=restriction_state())
  g.react("digest_mspi","Digest nuclear/lambda DNA with MspI",StepKind.DIGESTION,((naked,InputRole.TEMPLATE),(mspi,InputRole.CATALYST)),(restriction,))
- klenow=g.input("klenow","5U Klenowexo−,1mM dATP/0.1mM dGTP/0.1mM dCTP",MaterialKind.CATALYST)
+ endprep_source = ("Hou et al. (2016), Single-cell segregation and library construction; "
+                   "Guo et al. (2013), PMC3847781, Methods, single-cell RRBS")
+ klenow = g.input("klenow", "Klenow fragment (exo−)", MaterialKind.CATALYST,
+                  source=endprep_source)
+ substrates = g.input("endprep_dntps", "dATP, dGTP and dCTP from the cited scRRBS end-prep reaction",
+                      MaterialKind.MOLECULAR, source=endprep_source)
  prepared = prepared_scenes()
  prep=g.product("dna_prepared","filled and3′dA-tailed fragments",MaterialKind.MOLECULAR,
                 state=tuple(row for scene in prepared for row in scene.rows()))
- g.react("endprep","Fill recessed ends and add3′A with source Klenow mixture",StepKind.END_REPAIR,((restriction,InputRole.TEMPLATE),(klenow,InputRole.CATALYST)),(prep,))
+ g.react("endprep", "Fill recessed ends and add 3′ dA with the cited Klenow reaction",
+         StepKind.END_REPAIR, ((restriction, InputRole.TEMPLATE), (klenow, InputRole.CATALYST),
+                               (substrates, InputRole.STRUCTURAL)), (prep,), source=endprep_source)
+ g.declare_reviewed_scope(("endprep_dntps",), endprep_source)
  adapter_view = Scene()
  adapter_view.strand("adapter stock", [role("premethylated indexed Illumina adapters")],
                      label="Stock strands, ligating ends and index member unassigned")
@@ -276,14 +284,28 @@ def protocol_graph():
      "and selected index remain unassigned.",
      state=joined_ref))
  bs=g.input("bisulfite","MethyCode:98°C10min then64°C2.5h",MaterialKind.CONDITION)
- converted=g.product("converted","physical converted single strands",MaterialKind.MOLECULAR,state=dna_population("unprotectedC→U; protected methyl-C retained",converted=True))
- g.react("convert","Bisulfite-convert adapter-ligated DNA",StepKind.CHEMICAL_CONVERSION,((ligated,InputRole.TEMPLATE),(bs,InputRole.CONDITION)),(converted,))
- trna=g.input("trna","10ng tRNA carrier at conversion-column recovery",MaterialKind.MOLECULAR)
- recovery=g.input("bs_column","on-column desulfonation/ZymoSpin recovery;30µl elution",MaterialKind.SELECTION)
- recovered=g.product("recovered","column-recovered converted DNA plus carrier; exact carrier recovery unassigned",MaterialKind.MOLECULAR,state=dna_population("converted U-bearing originals",converted=True,carrier=True))
- waste=g.product("conversion_waste","physical column fractions",MaterialKind.WASTE)
- g.react("recover_conversion","Desulfonate/purify converted DNA with tRNA carrier",StepKind.CLEANUP,((converted,InputRole.TEMPLATE),(trna,InputRole.SPIKE_IN),(recovery,InputRole.SELECTION)),(recovered,waste))
- g.discard(waste,"Source column flowthrough/washes; individual carrier/DNA recovery unassigned.")
+ converted=g.product("converted","Single-stranded DNA before column desulfonation",
+                     MaterialKind.MOLECULAR,state=dna_population(
+                         "Bisulfite-treated bases including sulfonated uracil",
+                         converted=True,strand_label="Bisulfite-treated strand before desulfonation"))
+ g.react("convert","Bisulfite-convert adapter-ligated DNA",StepKind.CHEMICAL_CONVERSION,
+         ((ligated,InputRole.TEMPLATE),(bs,InputRole.CONDITION)),(converted,))
+ column=g.input("bs_column","Zymo-Spin column with desulfonation conditions",MaterialKind.CONDITION)
+ desulfonated=g.product("desulfonated","Desulfonated single-stranded DNA on the recovery column",
+                        MaterialKind.MOLECULAR,state=dna_population(
+                            "Converted U-bearing strands on the recovery column",converted=True))
+ g.react("desulfonate_conversion","Desulfonate the converted DNA on the column",StepKind.CHEMICAL_CONVERSION,
+         ((converted,InputRole.TEMPLATE),(column,InputRole.CONDITION)),(desulfonated,))
+ trna=g.input("trna","10 ng tRNA carrier for conversion-column recovery",MaterialKind.MOLECULAR)
+ elution=g.input("bs_elution","30 µL elution buffer",MaterialKind.SELECTION)
+ recovered=g.product("recovered","Column eluate containing converted DNA; carrier recovery unassigned",
+                     MaterialKind.MOLECULAR,state=dna_population(
+                         "Converted U-bearing originals",converted=True,carrier=True))
+ waste=g.product("conversion_waste","Removed column fractions",MaterialKind.WASTE)
+ g.react("recover_conversion","Recover converted DNA from the column with tRNA carrier",StepKind.CLEANUP,
+         ((desulfonated,InputRole.TEMPLATE),(trna,InputRole.SPIKE_IN),(elution,InputRole.SELECTION)),
+         (recovered,waste),changes_molecule=False)
+ g.discard(waste,"Column fractions removed during recovery; individual DNA and carrier recovery unassigned.")
  current=recovered
  for key,cycles,enzyme in (("dna_round1",25,"PfuTurboCx uracil-stalling-free"),("dna_round2",22,"PhusionHighFidelity")):
   f=g.input(key+"_forward","native scRRBS forward primer; sequence unassigned",MaterialKind.OLIGO)
@@ -297,12 +319,35 @@ def protocol_graph():
  rejected=g.product("page_waste","nonrecovered PAGE size fraction",MaterialKind.WASTE)
  g.react("size_select","Retain200–500bp DNA library after twoPCRrounds",StepKind.SELECTION,((current,InputRole.TEMPLATE),(page,InputRole.SELECTION)),(dna,rejected))
  g.discard(rejected,"Physically nonrecovered PAGE size fraction; tRNA/other species class recovery unassigned.")
- qc=g.product("dna_qc_sample","Aliquot for qPCR of the two genomic loci",MaterialKind.QC)
+ qc_source = "Hou et al. (2016), Sample quality control and library construction for sequencing"
+ qc=g.product("dna_qc_sample", "Aliquot for qPCR of the two genomic loci", MaterialKind.QC)
  retained=g.product("dna_retained_for_qc","Size-selected DNA library stock pending QC",
                     MaterialKind.LIBRARY,state=DNA)
  g.react("allocate_dna_qc","Reserve a DNA library aliquot for two-locus qPCR",StepKind.SPLIT,
          ((dna,InputRole.TEMPLATE),),(qc,retained),changes_molecule=False)
- g.mark_terminal(Terminal(qc.id,Disposition.QC,"Assayed for presence of both genomic loci."))
+ qc_scope = []
+ primer_ports = []
+ for locus, direction, sequence in (
+     ("Chr3", "forward", "GTTAGGGAAGAGTTGGTTAGAG"),
+     ("Chr3", "reverse", "TCTAAAACCAAATCTAAATCCTAAA"),
+     ("Chr17", "forward", "GGTTTTTGGTGAGTTTTTTTT"),
+     ("Chr17", "reverse", "AACCTACACAAACCCAAAAT"),
+ ):
+  primer_id = f"qc_{locus.lower()}_{direction}"
+  label = f"{locus} {direction} qPCR primer"
+  primer = g.input(primer_id, label, MaterialKind.OLIGO,
+                   state=Construct([Segment(label, sequence)]), source=qc_source)
+  primer_ports.append((primer, InputRole.STRUCTURAL))
+  qc_scope.append(primer_id)
+ assay = g.product("dna_two_locus_qc", "Analytical two-locus qPCR preparation",
+                   MaterialKind.QC)
+ g.react("assign_qc_primers", "Assign the two reported primer pairs to the analytical aliquot",
+         StepKind.GENERIC, ((qc, InputRole.TEMPLATE), *primer_ports), (assay,),
+         changes_molecule=False, source=qc_source)
+ g.mark_terminal(Terminal(
+     assay.id, Disposition.QC,
+     "The original checks both loci. The assay layout and exact amplified templates remain open."))
+ g.declare_reviewed_scope((*qc_scope, "assign_qc_primers"), qc_source)
  rule=g.input("dna_qc_rule","Both genomic loci detected by qPCR",MaterialKind.SELECTION)
  passed=g.product("dna_sequencing_library","DNA library meeting the two-locus QC criterion",
                   MaterialKind.LIBRARY,state=DNA)
@@ -314,4 +359,4 @@ def protocol_graph():
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
 
-REVIEWED=("cell","soft_lysis","separate","ercc","up1","rt","rt_copy","exo","digest_up1","tdt","tail","up2","copy_polymerase","second_copy","cdna_polymerase","cdna_pcr","aup1","aup2","amine_pcr","unmodified_cdna_precursors","cdna_column_selection","cdna_column","cdna_gel_selection","cdna_gel","covaris","shear","e7370","e7370_prepare","rna_forward","rna_reverse","rna_polymerase","rna_index_pcr","rna_library","protease","lambda","release_dna","mspi","digest_mspi","klenow","endprep","dna_adapter","ligase","ligate","bisulfite","convert","trna","bs_column","recover_conversion","dna_round1_forward","dna_round1_reverse","dna_round1_polymerase","dna_round1_pcr","dna_round2_forward","dna_round2_reverse","dna_round2_polymerase","dna_round2_pcr","page","size_select","dna_library","allocate_dna_qc","dna_qc_rule","select_dna_for_sequencing","dna_sequencing_library")
+REVIEWED=("cell","soft_lysis","separate","ercc","up1","rt","rt_copy","exo","digest_up1","tdt","tail","up2","copy_polymerase","second_copy","cdna_polymerase","cdna_pcr","aup1","aup2","amine_pcr","unmodified_cdna_precursors","cdna_column_selection","cdna_column","cdna_gel_selection","cdna_gel","covaris","shear","e7370","e7370_prepare","rna_forward","rna_reverse","rna_polymerase","rna_index_pcr","rna_library","protease","lambda","release_dna","mspi","digest_mspi","klenow","endprep","dna_adapter","ligase","ligate","bisulfite","convert","trna","bs_column","desulfonate_conversion","bs_elution","recover_conversion","dna_round1_forward","dna_round1_reverse","dna_round1_polymerase","dna_round1_pcr","dna_round2_forward","dna_round2_reverse","dna_round2_polymerase","dna_round2_pcr","page","size_select","dna_library","allocate_dna_qc","dna_qc_rule","select_dna_for_sequencing","dna_sequencing_library")

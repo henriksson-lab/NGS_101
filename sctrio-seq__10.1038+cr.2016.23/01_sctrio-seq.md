@@ -96,3 +96,15 @@ documents a methylated adapter with a single-base T overhang compatible with
 sealed junctions. Guo et al. identify standard premethylated indexed
 Illumina adapters but specify no lot or ordering sequence. The exact
 scRRBS donor and occupied strand arrangement remain unresolved.
+
+
+## scRRBS conversion and column recovery
+
+Hou et al. delegate nuclear DNA conversion to Guo et al. The cited
+scRRBS methods place on-column desulfonation after the thermal bisulfite
+treatment. They specify 10 ng tRNA as a recovery carrier and 30 µL
+elution buffer. The schematic now shows the sulfonated intermediate,
+desulfonated DNA on the column, and the recovered eluate that feeds the
+first PCR. The carrier is an independent supply within this workup.
+
+The methylome branch uses the cited scRRBS Klenow reaction with dATP, dGTP and dCTP as nucleotide substrates. The four primer orders printed in the scTrio-seq methods belong to the two-locus library QC assay. The graph assigns them to the analytical aliquot and keeps the retained sequencing stock separate. [Guo et al., Single-cell RRBS](https://pmc.ncbi.nlm.nih.gov/articles/PMC3847781/) and [Hou et al., Sample quality control](https://pmc.ncbi.nlm.nih.gov/articles/PMC4783472/).

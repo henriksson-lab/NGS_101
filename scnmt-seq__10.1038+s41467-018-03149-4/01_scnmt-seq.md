@@ -52,3 +52,12 @@ copy of that handle. The same ISPCR primer can then bind this second
 site. The preview checks both contacts on consecutive reference strands.
 The native TSO linker, occupied precursor population and full amplicons
 remain open. [G&T-seq reagent list](https://www.research.ed.ac.uk/files/181359881/Separation_and_parallel_sequencing_of_the_genomes_and_transcriptomes_of_single_cells_using_G_T_seq.pdf#page=14)
+
+### Converted DNA into first-strand synthesis
+
+The defining Methods (PMC5823944, text line 136) elute the converted DNA
+into the first-strand mix containing Blue Buffer, dNTPs and 6NF. They heat
+and chill that mixture before adding Klenow. The schematic now follows the
+converted DNA through that elution and thermal setup into first-strand
+synthesis, with the primer and nucleotides carried from the same mix.
+The exact MagBead recovery chemistry and native 6NF contact remain open.

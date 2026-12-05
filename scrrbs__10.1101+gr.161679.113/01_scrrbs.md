@@ -87,3 +87,9 @@ supplies the 2015 Materials, Table 1 and steps 24–31.
 ## Later scRRBS protocol primer contacts
 
 The 2015 Materials identify TruSeq DNA FC-121-2001 or separately ordered methylated adapters, and QP1 and QP2 for both rounds. Table 1 lists the universal and indexed strands. The separate reference diagram checks both PCR contacts on a derived duplex carrying the 2015 adapter windows. The 2015 recipe describes two bead cleanups after the first PCR and 25 cycles in the second PCR, while the 2013 Methods specifies 22 cycles and leaves the inter-round procedure unassigned. The original study's adapter member, contact occupancy and transfer remain open. No public sequencing reads were sampled.
+
+The original single-cell Methods place protease inactivation between
+lysis and MspI digestion. The schematic now shows that heat treatment
+separately. It also carries the existing Klenow and nucleotide supply
+from fill-in into dA-tailing within the same end-preparation reaction.
+[Original scRRBS Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3847781/)

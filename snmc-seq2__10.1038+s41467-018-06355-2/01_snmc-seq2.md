@@ -34,3 +34,5 @@ provides an 18-base site for the printed P5 primer. The indexing PCR shows that
 regional inference within the same 15-cycle program. The original 33096 kit
 specification and exact native P7 landing remain open. No predecessor primer
 bases, fixed tail length or read-trimming parameter is transferred to snmC-seq2.
+
+The first pooled SPRI workup retains the priming products on the beads, washes them three times, and elutes them in EB. The physically transferred supernatant enters a clean plate for denaturation and Adaptase. The selected indexed priming product remains visible throughout the workup. [Luo et al., Supplementary Methods, Steps 6–10](https://pmc.ncbi.nlm.nih.gov/articles/PMC6147798/).

@@ -90,11 +90,12 @@ def reference_scene(stage):
     return sc
 
 
-def unknown_ligation():
+def unknown_ligation(precursor):
     sc = Scene()
     sc.strand('adapter', [Segment('historical adapter end', '[unreviewed methylated adapter end]', placeholder=True)])
-    return AdapterLigationGeometry('unavailable', 'unavailable', (sc,),
-                                  'Source specifies methylated Illumina adapters, but historical full polymers/end geometry and linked originals are unreviewed.')
+    return AdapterLigationGeometry.unavailable(
+        'The repaired duplex is a kit reference. The study ligating end and both native adapter strands remain open.',
+        precursor, sc)
 
 
 def protocol_graph():
@@ -135,15 +136,23 @@ def protocol_graph():
     fragments = g.product('fragments', 'Genomic fragment mixture; no selection inferred from target size', K.MOLECULAR, state=dna.state)
     g.react('fragment', 'Fragment extracted DNA before library end processing', S.FRAGMENTATION,
             ((dna, R.TEMPLATE), (fragmenter, R.CONDITION)), (fragments,))
-    repair = g.input('repair_enzyme', 'Epicentre end-repair reagent; precise historical formulation unreviewed', K.CATALYST)
-    repaired = g.product('repaired', 'Source end-repaired DNA; exact terminal geometry unassembled', K.MOLECULAR, state=dna.state)
-    g.react('repair', 'End-repair source fragments', S.END_REPAIR,
-            ((fragments, R.TEMPLATE), (repair, R.CATALYST)), (repaired,))
+    end_repair_reference = 'Epicentre End-It DNA End-Repair Kit EPILIT153 Rev. A, p. 1, conditional comparison'
+    repair = g.input('repair_enzyme', 'Epicentre end-repair reagent; exact historical stock unassigned', K.CATALYST)
+    repaired_view = Scene.duplex(
+        [Segment('Genomic duplex interval', 'XXXXXXXX', placeholder=True, inferred=True)],
+        label='INFERRED — representative blunt duplex after Epicentre end repair',
+        mod5='phosphate', mod3='OH')
+    repaired = g.product('repaired', 'End-repaired DNA with reference blunt geometry',
+                         K.MOLECULAR, state=repaired_view, inferred=True)
+    g.react('repair', 'INFERRED ends — repair the genomic fragments', S.END_REPAIR,
+            ((fragments, R.TEMPLATE), (repair, R.CATALYST)), (repaired,),
+            source=SOURCE + '; ' + end_repair_reference)
     adapters = g.input('adapters', 'Historical methylated Illumina adapters; polymers/modifications unassembled', K.ADAPTER)
     ligase = g.input('ligation_reagents', 'Source ligation formulation; historical linked-original details unreviewed', K.CONDITION)
     ligated = g.product('ligated', 'Methylated adapter-bearing genomic DNA; possible other molecular classes unquantified', K.MOLECULAR, state=dna.state)
     g.react('ligate', 'Ligate methylated adapters BEFORE bisulfite conversion', S.LIGATION,
-            ((repaired, R.TEMPLATE), (adapters, R.STRUCTURAL), (ligase, R.CONDITION)), (ligated,), geometry=unknown_ligation())
+            ((repaired, R.TEMPLATE), (adapters, R.STRUCTURAL), (ligase, R.CONDITION)), (ligated,),
+            geometry=unknown_ligation(repaired.state))
     bisulfite = g.input('bisulfite', 'Zymo EZ DNA Methylation conversion reagent', K.CONDITION)
     treated = g.product('sulphonated', 'Selected DNA bearing uracil sulphonate before workup',
                         K.MOLECULAR, state=reference_scene('sulphonated'), inferred=True)

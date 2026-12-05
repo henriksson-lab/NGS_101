@@ -4,8 +4,8 @@ from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
-from chemdraw import Construct, Scene, Segment, panel, oligo, revcomp
-from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SequencingPlan, SourceItem, Terminal, Disposition
+from chemdraw import Construct, Scene, Segment, complement_segments, panel, oligo, revcomp
+from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SequencingPlan, SourceClaim, SourceDiscrepancy, SourceItem, Terminal, Disposition
 from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
@@ -51,7 +51,7 @@ def render_page():
     # Intentionally private: the original required source item remains unmet.
     assert not g.publishable
     return assemble_page(g,(head(TITLE),'<main class="wrap"><h1>'+html.escape(TITLE)+'</h1>',
-        info('PRIVATE SOURCE-SCOPE HOLD — this page is not a published complete protocol.'),info(SOURCE),'<p>'+SUMMARY+'</p>',info(CAVEAT),
+        info('PRIVATE SOURCE-SCOPE HOLD — this page is not a published complete protocol.'),info(SOURCE),'<p>'+SUMMARY+'</p>',info(CAVEAT),AnnotationSlot.INTRO,
         '<h2>Source-supported preparation</h2><p>'+'MspI-selected mouse genomic fractions are A-extended, ligated to methylated adapters, bisulfite treated, PCR copied and gel recovered. Then-current Illumina documentation supports the inferred 3′ dA/dT adapter junction and PCR primer bodies. Chemical U precedes copied/read T; the diagram is a source idealization, not a conversion-efficiency model.'+'</p>',
         '<h2>Readout and limits</h2><p>Source Illumina 1G 36-base 5′ end reads. '
         'Historical kit-family oligos resolve a representative ligation-ready adapter. '
@@ -105,8 +105,7 @@ PCR_FORWARD = il.TRUSEQ_P5_FULL  # Exact match to the historical genomic-DNA pri
 PCR_REVERSE = "CAAGCAGAAGACGGCATACGAGCTCTTCCGATCT"
 ADAPTER_LONG = il.TRUSEQ_READ1  # Same sequence printed for the historic adapter in the 2012 letter.
 ADAPTER_PHOSPHORYLATED = "GATCGGAAGAGCTCGTATGCCGTCTTCTGCTTG"
-TAILED_INSERT = EndPreparedDuplex(Construct((Segment("unknown mouse insert", "XXX", placeholder=True),)),
-                                 three_prime_overhang="A")
+
 
 
 def methylated_adapter_reference():
@@ -161,28 +160,38 @@ READ_SPECS = (sp.read_spec('Read 1', 36, 'bisulfite-derived genomic copy', 'incl
 
 
 def mspi_views():
-    """Local reference for the source-named enzyme and one cut end."""
-    digest = Digest(MSPI, 'N', 'N')
-    site = Segment('MspI recognition site', digest.enzyme.site)
-    left = Segment('Unknown left flank', 'N', placeholder=True)
-    right = Segment('Unknown right flank', 'N', placeholder=True)
-    intact = Scene.duplex([left, site, right], on=site.name,
-                          label='Representative genomic duplex')
-    overhang = Segment('5′ overhang', digest.enzyme.overhang)
-    paired = Segment('Paired end base', digest.right_top[-2])
-    opposite = Segment('Complementary end base', digest.right_bottom_drawn[0])
-    end = Scene()
-    end.strand('cut top', [overhang, paired, right], mod5='p',
-               label='Representative right-hand cut fragment')
-    end.anneal('cut bottom', [Segment('Complementary flank', 'N', placeholder=True), opposite],
-               to='cut top', pair=(opposite.name, paired.name))
-    end.overhang('cut top', overhang.name, polarity='5-prime', owner='substrate', text='5′ CG')
-    return intact, end
+    """Track a representative fragment bracketed by two MspI sites."""
+    digest = Digest(MSPI, "N", "N")
+    site = Segment("MspI recognition site", digest.enzyme.site)
+    unknown = Segment("Unknown mouse insert", "NNN", placeholder=True)
+    intact = Scene.duplex([site, unknown, Segment("Opposite MspI site", site.top)],
+                          on=site.name, label="Representative genomic duplex with two MspI sites")
+
+    first_overhang = Segment("Top 5′ overhang", digest.enzyme.overhang)
+    opposite_overhang = Segment("Bottom 5′ overhang", revcomp(first_overhang.top))
+    left_base = Segment("Left paired base", digest.right_top[-2])
+    right_base = Segment("Right paired base", digest.left_top[-1])
+    paired_core = [left_base, unknown, right_base]
+    cut = Scene()
+    cut.strand("top", [first_overhang, *paired_core], mod5="p")
+    bottom_core = complement_segments(paired_core)
+    cut.anneal("bottom", [opposite_overhang, *bottom_core], to="top",
+               pair=(bottom_core[-1].name, left_base.name), mod5="p")
+    for strand, overhang in (("top", first_overhang), ("bottom", opposite_overhang)):
+        cut.overhang(strand, overhang.name, polarity="5-prime", owner="substrate", text="5′ CG")
+
+    filled = digest.fill_in()
+    new_right = Segment("Klenow fill-in on the top strand", filled.left_new_top)
+    filled_duplex = Construct((first_overhang, *paired_core, new_right))
+    tailed = dA_tailed_scene(EndPreparedDuplex(filled_duplex), label="Filled and 3′ dA-tailed fragment")
+    tailed.note("top", "At the right end, Klenow fills in CG using 5mC in place of dC.")
+    tailed.note("bottom", "At the left end, the opposite strand receives the same 5mC-containing fill-in.")
+    return intact, cut, tailed
 
 
 def protocol_graph():
     g = ProtocolGraph(TITLE, representation='published_instance', authority='Meissner 2008 final published Online Methods and Supplementary Figure S2')
-    intact, cut_end = mspi_views()
+    intact, cut_end, tailed_end = mspi_views()
     dna = g.input('dna', '1–10 µg purified mouse genomic DNA', K.MOLECULAR, state=intact, primary=True)
     enzyme = g.input('mspi', '10–100 U MspI', K.CATALYST)
     cut = g.product('cut', 'MspI digested genomic DNA; all fragments still present', K.MOLECULAR, state=cut_end)
@@ -191,8 +200,17 @@ def protocol_graph():
     selected=selected_stock(g,'fraction_selection',selected,'Selected actual source fraction contribution;40–120/120–220 displayed interval unassigned; source keeps fractions separate')
     repair = g.input('repair', 'Klenow exo-minus in NEB buffer 2; 15 min at 25 °C then 15 min at 37 °C', K.CATALYST)
     repair_nt=g.input('repair_nucleotides','0.4 mM dATP, 0.04 mM dGTP, and 0.04 mM 5-methyl-dCTP',K.MOLECULAR)
-    ended = g.product('ended', 'filled and 3-prime-A-extended DNA', K.MOLECULAR, state=dA_tailed_scene(TAILED_INSERT))
+    ended = g.product('ended', 'filled and 3-prime-A-extended DNA', K.MOLECULAR, state=tailed_end)
     g.react('end_processing', 'Fill in and add terminal 3-prime A', S.END_REPAIR, ((selected, R.TEMPLATE), (repair, R.CATALYST),(repair_nt,R.STRUCTURAL)), (ended,))
+    g.annotate(SourceDiscrepancy(
+        "end_processing", "Methylation of fill-in cytosines",
+        (SourceClaim("Meissner et al., published Methods, MspI RRBS library construction",
+                     "The only supplied cytosine nucleotide in the Klenow fill-in is 5-methyl-dCTP."),
+         SourceClaim("Supplementary Figure S2, p. 11, end repair and subsequent bisulfite schematic",
+                     "The CCG/GCC filled ends are followed by UUG/GUU examples with both cytosines converted.")),
+        "The fill-in view labels the newly incorporated C as 5mC, following the stated nucleotide mix.",
+        "The schematic figure gives an illustrative bisulfite path and does not specify the reagent mix.",
+        "The difference between the reagent description and the illustrated base paths is unresolved."))
     ready = cleanup(g, 'end_cleanup', 'Phenol extraction and ethanol precipitation', ended, ended.state)
     adapter = g.input('adapter', 'pre-annealed Illumina adapter with 5mC instead of C; original polymer unresolved', K.OLIGO, state=methylated_adapter_reference(), inferred=True)
     kit = g.input('ligation_kit', 'source Illumina DNA preparation kit and protocol', K.CONDITION)

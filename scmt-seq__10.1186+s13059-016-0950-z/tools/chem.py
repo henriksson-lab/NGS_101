@@ -133,13 +133,34 @@ def protocol_graph():
     g.react('separate', 'Lyse and physically pipette the nucleus away from cytosol', StepKind.SPLIT,
             ((cell, InputRole.TEMPLATE), (lysis, InputRole.CONDITION), (ercc, InputRole.SPIKE_IN)),
             (cytosol, nucleus))
-    rtp = g.input('rt_primer', 'Picelli 2014 Smart2-seq oligo-dT30VN primer reference', MaterialKind.OLIGO,
+    rtp = g.input('rt_primer', '1 µL of 10 µM oligo(dT); Picelli 2014 oligo-dT30VN reference', MaterialKind.OLIGO,
                   inferred=True, source=SMART_SOURCE)
+    isolation_source = "Hu et al., Isolation of nucleus and cytoplasma from a single DRG neuron"
+    prestorage_dntps = g.input('cytosol_dntps', '10 mM dNTP stock added to the cytosol tube; printed volume unit incomplete',
+                                MaterialKind.MOLECULAR, source=isolation_source)
+    prepared_cytosol = g.product('prepared_cytosol', 'Cytosol with ERCC, oligo(dT) and dNTPs',
+                                 MaterialKind.MOLECULAR, state=cytosol.state)
+    g.react('prepare_cytosol', 'Add oligo(dT) and dNTPs to the cytosol tube before freezing',
+            StepKind.GENERIC, ((cytosol, InputRole.TEMPLATE), (rtp, InputRole.STRUCTURAL),
+                               (prestorage_dntps, InputRole.STRUCTURAL)),
+            (prepared_cytosol,), changes_molecule=False, source=isolation_source)
+    cold = g.input('isolation_storage', 'Brief spin, dry ice, then −80 °C storage',
+                   MaterialKind.CONDITION, source=isolation_source)
+    stored_cytosol = g.product('stored_cytosol', 'Prepared cytosol recovered from separate storage',
+                               MaterialKind.MOLECULAR, state=prepared_cytosol.state)
+    stored_nucleus = g.product('stored_nucleus', 'Nucleus in RRBS lysis buffer recovered from separate storage',
+                               MaterialKind.BIOLOGICAL, state=nucleus.state)
+    g.react('store_cytosol', 'Spin and freeze the prepared cytosol tube', StepKind.THERMAL_TREATMENT,
+            ((prepared_cytosol, InputRole.TEMPLATE), (cold, InputRole.CONDITION)),
+            (stored_cytosol,), changes_molecule=False, source=isolation_source)
+    g.react('store_nucleus', 'Spin and freeze the separate nucleus tube', StepKind.THERMAL_TREATMENT,
+            ((nucleus, InputRole.TEMPLATE), (cold, InputRole.CONDITION)),
+            (stored_nucleus,), changes_molecule=False, source=isolation_source)
     rt = g.input('rt', 'SuperScript III replaces SuperScript II', MaterialKind.CATALYST)
     copied = g.product('copied', 'first-strand RNA/cDNA mixture', MaterialKind.MOLECULAR,
                        state=rna_population('copied'))
     g.react('reverse_transcribe', 'Reverse-transcribe cytosolic poly(A) RNA and RNA spike-ins',
-            StepKind.REVERSE_TRANSCRIPTION, ((cytosol, InputRole.TEMPLATE),
+            StepKind.REVERSE_TRANSCRIPTION, ((stored_cytosol, InputRole.TEMPLATE),
             (rtp, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)), (copied,))
     tso = g.input('tso', 'Picelli 2014 Smart2-seq TSO reference', MaterialKind.OLIGO,
                   inferred=True, source=SMART_SOURCE)
@@ -238,7 +259,7 @@ def protocol_graph():
     genome = g.product('genome', 'released nuclear genomic DNA', MaterialKind.MOLECULAR,
                        state=duplex([role('released nuclear genomic DNA')], 'genomic DNA before lambda addition'))
     g.react('release_dna', 'Release DNA from separated nucleus', StepKind.EXTRACTION,
-            ((nucleus, InputRole.TEMPLATE), (rrbs_lysis, InputRole.CONDITION)), (genome,))
+            ((stored_nucleus, InputRole.TEMPLATE), (rrbs_lysis, InputRole.CONDITION)), (genome,))
     lambda_dna = g.input('lambda', 'lambda DNA spike-in', MaterialKind.MOLECULAR)
     mspi = g.input('mspi', 'MspI', MaterialKind.CATALYST)
     fragments = g.product('fragments', 'MspI-digested genomic and lambda DNA', MaterialKind.MOLECULAR,
@@ -354,7 +375,8 @@ def protocol_graph():
     g.sequence(rna_library, SequencingPlan(library=RNA, primers=(), limitation='Native RNA sequencing/index primers and acquired cycle allocation unassigned.'))
     g.sequence(dna_library, SequencingPlan(library=DNA, primers=(), limitation='HiSeq2500 known; native DNA sequencing/index primers and cycle allocation unassigned.'))
     g.declare_reviewed_scope((
-        'cell','lysis','ercc','separate','cytosol','nucleus','rt_primer','rt','reverse_transcribe',
+        'cell','lysis','ercc','separate','cytosol','nucleus','rt_primer','cytosol_dntps','prepare_cytosol','isolation_storage',
+        'store_cytosol','store_nucleus','rt','reverse_transcribe',
         'copied','tso','template_switch','switched','ispcr','pre_pol','preamp_classes','ispcr_copy_tso','ispcr_copy_rt','preamp','amplified',
         'cdna_recovery','purify_cdna','purified_cdna','cdna_amount','take_cdna','cdna_aliquot',
         'transposome','tn5','tagment','tagged','rna_f','rna_r','rna_pol','rna_pcr','rna_pcr_product',

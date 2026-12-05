@@ -133,12 +133,28 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
                 ((genome, InputRole.TEMPLATE), (mcvi, InputRole.CATALYST)), (marked,))
     prefix_reviewed = ()
     if protocol == SCNOME:
+        stop_buffer = graph.input("gpc_stop_buffer", "PBS to stop GpC marking by dilution",
+                                  MaterialKind.CONDITION)
+        pellet = graph.product("marked_nuclei_pellet", "Pellet of intact GpC-marked nuclei",
+                               MaterialKind.MOLECULAR)
+        marking_supernatant = graph.product(
+            "marking_supernatant", "Removed diluted GpC methylation supernatant", MaterialKind.WASTE)
+        graph.react("recover_marked_nuclei", "Dilute with PBS and pellet marked nuclei",
+                    StepKind.CLEANUP, ((marked, InputRole.TEMPLATE), (stop_buffer, InputRole.CONDITION)),
+                    (pellet, marking_supernatant))
+        graph.discard(marking_supernatant, "Remove the supernatant before resuspending the nuclear pellet.")
+        stain = graph.input("nuclear_stain", "PBS containing Hoechst 33342", MaterialKind.CONDITION)
+        stained = graph.product("stained_nuclei", "Hoechst-stained nuclei in suspension on ice",
+                                MaterialKind.MOLECULAR)
+        graph.react("resuspend_marked_nuclei", "Resuspend the nuclear pellet in PBS with Hoechst",
+                    StepKind.GENERIC, ((pellet, InputRole.TEMPLATE), (stain, InputRole.CONDITION)),
+                    (stained,), changes_molecule=False)
         sorting_rule = graph.input("g1_gate", "Intact single-nucleus and G1 FACS gates", MaterialKind.SELECTION)
         selected = graph.product("sorted_nucleus", "One marked G1 nucleus in the selected well",
                                  MaterialKind.MOLECULAR)
         outside = graph.product("unsorted_nuclei", "Nuclei outside the selected well", MaterialKind.MOLECULAR)
-        graph.react("sort", "Dilute to stop marking, collect nuclei and sort single G1 nuclei",
-                    StepKind.SELECTION, ((marked, InputRole.TEMPLATE), (sorting_rule, InputRole.SELECTION)),
+        graph.react("sort", "Sort single G1 nuclei",
+                    StepKind.SELECTION, ((stained, InputRole.TEMPLATE), (sorting_rule, InputRole.SELECTION)),
                     (selected, outside))
         graph.mark_terminal(Terminal(outside.id, Disposition.UNRESOLVED,
                                      "Material outside the illustrated well has an independent fate."))
@@ -148,7 +164,10 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
                                MaterialKind.MOLECULAR)
         graph.react("lyse", "Lyse the single nucleus in its well", StepKind.EXTRACTION,
                     ((selected, InputRole.TEMPLATE), (proteinase, InputRole.CONDITION)), (marked,))
-        prefix_reviewed = ("cells", "bulk_lysis", "isolate_nuclei", "g1_gate", "sort", "proteinase", "lyse")
+        prefix_reviewed = (
+            "cells", "bulk_lysis", "isolate_nuclei", "gpc_stop_buffer", "recover_marked_nuclei",
+            "nuclear_stain", "resuspend_marked_nuclei", "g1_gate", "sort", "proteinase", "lyse",
+        )
     bisulfite = graph.input("bisulfite", "bisulfite-conversion conditions",
                             MaterialKind.CONDITION)
     converted = graph.product("converted_dna", "bisulfite-converted marked DNA",

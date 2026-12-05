@@ -129,10 +129,19 @@ def population(stage,*,carrier=False):
 def protocol_graph():
     g=ProtocolGraph("scRRBS",authority=AUTHORITY)
     cell=g.input("cell","one picked mouse cell",M.BIOLOGICAL,primary=True)
-    lysis=g.input("lysis","5µl lysis buffer:20mM Tris-EDTA pH8,20mM KCl,0.3%TritonX100;1mg/ml Qiagen protease;50°C3h,75°C30min",M.CONDITION)
+    lysis=g.input("lysis","Tris–EDTA, KCl and Triton X-100 lysis buffer; 50 °C for 3 h",M.CONDITION)
+    protease=g.input("lysis_protease","QIAGEN protease in the lysis reaction",M.CATALYST)
     lam=g.input("lambda","60fg unmethylated lambda DNA",M.MOLECULAR)
+    lysate=g.product("cell_lysate","Released mouse DNA and lambda DNA in the protease-treated lysate",
+                     M.MOLECULAR,state=population("released"))
+    g.react("lyse","Lyse the cell with the lambda spike-in",K.EXTRACTION,
+            ((cell,I.TEMPLATE),(lam,I.SPIKE_IN),(lysis,I.CONDITION),(protease,I.CATALYST)),(lysate,))
+    protease_heat=g.input("protease_heat","75 °C for 30 min",M.CONDITION)
     dna=g.product("released","released mouse DNA plus independent lambda spike-in",M.MOLECULAR,state=population("released"))
-    g.react("lyse","Lyse cell with lambda spike-in;heat-inactivate protease",K.EXTRACTION,((cell,I.TEMPLATE),(lam,I.SPIKE_IN),(lysis,I.CONDITION)),(dna,))
+    g.react("inactivate_lysis_protease","Heat-inactivate the protease before MspI digestion",
+            K.THERMAL_TREATMENT,((lysate,I.TEMPLATE),(protease_heat,I.CONDITION)),(dna,),
+            changes_molecule=False)
+    g.declare_reviewed_scope(("lysis_protease","protease_heat","inactivate_lysis_protease"),AUTHORITY)
     mspi=g.input("mspi","9U MspI;18µl reaction;37°C3h",M.CATALYST)
     digested=g.product("mspi_fragments","MspI-digested mouse and lambda fragments",M.MOLECULAR,state=population("digested"))
     g.react("mspi_digest","Digest at source C^CGG sites",K.DIGESTION,((dna,I.TEMPLATE),(mspi,I.CATALYST)),(digested,))
@@ -140,13 +149,15 @@ def protocol_graph():
     nucleotides=g.input("nucleotides","1mM dATP +0.1mM dGTP +0.1mM unmodified dCTP",M.MOLECULAR)
     filled = g.product("filled", "Representative blunt fragments after MspI end fill-in",
                        M.MOLECULAR, state=population("filled"))
+    carried_klenow=g.product("carried_klenow","Klenow retained in the same reaction",M.CATALYST)
+    carried_nt=g.product("carried_endprep_nt","Nucleotide supply remaining after fill-in",M.MOLECULAR)
     g.react("end_prepare", "Fill the recessed MspI ends in the Klenow reaction", K.END_REPAIR,
             ((digested, I.TEMPLATE), (klenow, I.CATALYST), (nucleotides, I.STRUCTURAL)),
-            (filled,))
+            (filled,carried_klenow,carried_nt))
     prepared = g.product("prepared", "Filled fragments with opposing 3′ dA overhangs",
                          M.MOLECULAR, state=population("prepared"))
     g.react("a_tail", "Add dA to the blunt ends in the same Klenow reaction", K.TAILING,
-            ((filled, I.TEMPLATE), (klenow, I.CATALYST), (nucleotides, I.STRUCTURAL)),
+            ((filled, I.TEMPLATE), (carried_klenow, I.CATALYST), (carried_nt, I.STRUCTURAL)),
             (prepared,))
     adapter_view = Scene()
     adapter_view.strand("premethylated adapter", [

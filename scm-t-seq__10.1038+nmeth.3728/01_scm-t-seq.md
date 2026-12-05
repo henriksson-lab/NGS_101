@@ -104,3 +104,5 @@ The RNA branch now carries the tagged cDNA through the kit's neutralization befo
 ### First-strand cleanup
 
 The [scBS-seq predecessor, Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4117646/#S4) places Exonuclease I treatment before 0.8× AMPure XP purification. The [defining scM&T-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4770512/) omit first-strand biotin capture and retain pre-PCR AMPure cleanup. The schematic carries the DNA and primer digestion products together into bead cleanup. Individual species recovery remains unassigned.
+
+The original methylome branch performs bisulfite conversion with AMPure XP present, then desulfonates and recovers the converted DNA using Zymo magnetic beads. The selected DNA elutes directly into the first-strand synthesis mix. The schematic shows the retained converted DNA and the removed workup fractions separately. [Angermueller et al., Online Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4770512/).

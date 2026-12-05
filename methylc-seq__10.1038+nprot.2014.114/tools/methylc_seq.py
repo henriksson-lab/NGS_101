@@ -253,18 +253,54 @@ def protocol_graph() -> ProtocolGraph:
                         MaterialKind.OLIGO)
     polymerase = add_input("uracil_tolerant_polymerase", "KAPA HiFi uracil+ Readymix",
                            MaterialKind.CATALYST)
-    library = Material("methylc_library", "MethylC-seq sequencing library",
-                       MaterialKind.LIBRARY, state=FINAL_LIBRARY, source=source)
+    amplified = Material("amplified_library", "MethylC-seq PCR products and reaction companions",
+                         MaterialKind.MOLECULAR, state=FINAL_LIBRARY, source=source)
     graph.add_step(Step(
         "library_pcr", "Four-cycle uracil-tolerant library PCR", StepKind.PCR,
         (Input(converted.id, InputRole.TEMPLATE),
          Input(forward.id, InputRole.STRUCTURAL),
          Input(reverse.id, InputRole.STRUCTURAL),
          Input(polymerase.id, InputRole.CATALYST)),
-        (library.id,), geometry=PCRGeometry.unavailable(
+        (amplified.id,), geometry=PCRGeometry.unavailable(
             converted.state,
             reason="The protocol names the commercial NEXTflex primer mix but does not print one selected primer pair."),
-        source=source), (library,))
+        source=source), (amplified,))
+    recovery_scope = source + ", Procedure steps 38–41 and referenced steps 8–15"
+    beads = add_input("post_pcr_beads", "AMPure XP, one volume per volume of library PCR",
+                      MaterialKind.SELECTION)
+    wash = add_input("post_pcr_ethanol", "Fresh ethanol for the specified bead washes",
+                     MaterialKind.CONDITION)
+    bound = graph.product("post_pcr_washed", "Indexed DNA retained on washed beads",
+                          MaterialKind.MOLECULAR, state=amplified.state)
+    separated = graph.product("post_pcr_removed", "Removed PCR supernatant and wash liquids",
+                              MaterialKind.WASTE)
+    graph.react("wash_post_pcr", "Bind amplified libraries to AMPure XP and wash the beads",
+                StepKind.CLEANUP, ((amplified, InputRole.TEMPLATE), (beads, InputRole.SELECTION),
+                                   (wash, InputRole.CONDITION)),
+                (bound, separated), source=recovery_scope)
+    graph.discard(separated, "Outside the retained library fraction.")
+    tris = add_input("post_pcr_tris", "10 mM Tris-Cl elution buffer",
+                     MaterialKind.CONDITION)
+    eluate = graph.product("post_pcr_eluate", "Recovered 16 µL library eluate",
+                           MaterialKind.LIBRARY, state=bound.state)
+    residue = graph.product("post_pcr_bead_residue", "Residual bead-associated material",
+                            MaterialKind.MOLECULAR)
+    graph.react("elute_post_pcr", "Elute DNA and transfer it away from residual beads",
+                StepKind.CLEANUP, ((bound, InputRole.TEMPLATE), (tris, InputRole.CONDITION)),
+                (eluate, residue), source=recovery_scope)
+    graph.mark_terminal(Terminal(residue.id, Disposition.UNRESOLVED,
+                                 "Outside the transferred eluate where retained by the magnet."))
+    qc = graph.product("final_qubit_sample", "One microliter of eluate for Qubit",
+                       MaterialKind.QC)
+    library = graph.product("methylc_library", "Remaining purified MethylC-seq library",
+                            MaterialKind.LIBRARY, state=eluate.state)
+    graph.react("allocate_final_qubit", "Reserve the final quantification aliquot",
+                StepKind.SPLIT, ((eluate, InputRole.TEMPLATE),), (qc, library),
+                changes_molecule=False, source=recovery_scope)
+    graph.mark_terminal(Terminal(qc.id, Disposition.QC, "Source final DNA concentration assay."))
+    graph.declare_reviewed_scope(("post_pcr_beads", "post_pcr_ethanol", "wash_post_pcr",
+                                  "post_pcr_tris", "elute_post_pcr", "allocate_final_qubit"),
+                                 recovery_scope)
     graph.mark_terminal(Terminal(library.id, Disposition.SEQUENCING), SequencingPlan(
         FINAL_LIBRARY, tuple(SEQ_PRIMERS), tuple(p.role for p in SEQ_PRIMERS)))
 

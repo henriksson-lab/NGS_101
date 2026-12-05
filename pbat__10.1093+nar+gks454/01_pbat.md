@@ -78,3 +78,5 @@ absence or complete the two-reader gate.
 Primer-3 uses the copied BioPEA2 site on the completed second strand. The model calculates how its 5′ tail supplies P5 and how extension copies the two random-priming regions and genomic insert. The resulting duplex travels in the transferred supernatant to Exonuclease I. The original beads stay behind at transfer. The individual random primer members and genomic coordinates remain unassigned.
 
 [Published Methods, Second-strand DNA synthesis and Elution and size fractionation](https://doi.org/10.1093/nar/gks454)
+
+After streptavidin capture, the B&W wash retains the paired product. Two alkaline washes remove the converted parental strand, and the final B&W and Tris–HCl washes carry the bead-bound first strand into the next priming reaction. The drawing follows the known BioPEA2 handle and leaves the random tetramer and insert bases unassigned. [Miura et al., Purification of first-strand DNA](https://pmc.ncbi.nlm.nih.gov/articles/PMC3458524/).

@@ -263,12 +263,30 @@ def protocol_graph() -> ProtocolGraph:
                             *((plate, InputRole.TEMPLATE) for plate in other_plates)), (pooled,),
             changes_molecule=False)
 
-    washes = g.input("pool_washes", "three 80% ethanol washes and EB elution for four-plex route", MaterialKind.SELECTION)
-    eluted = g.product("eluted_pool", "washed and eluted four-plex DNA", MaterialKind.MOLECULAR, state=primed.state)
-    wash_waste = g.product("pool_wash_waste", "material removed by pooled bead washes", MaterialKind.WASTE)
-    g.react("wash_elute_pool", "Wash pooled beads three times and elute before Adaptase", StepKind.CLEANUP,
-            ((pooled, InputRole.TEMPLATE), (washes, InputRole.SELECTION)), (eluted, wash_waste))
-    g.discard(wash_waste, "removed in pooled bead washes; no exact composition assigned")
+    recovery_source = SUPPLEMENT + " (four-plex recovery, step 9)"
+    washes = g.input("pool_washes", "80% ethanol for three pooled bead washes",
+                     MaterialKind.CONDITION, source=recovery_source)
+    washed = g.product("washed_pooled_beads", "Washed four-plex DNA on SPRI beads",
+                       MaterialKind.MOLECULAR, state=pooled.state)
+    wash_waste = g.product("pool_wash_waste", "Removed liquid and pooled bead washes",
+                           MaterialKind.WASTE)
+    g.react("wash_four_plex_beads", "Wash the pooled SPRI beads three times", StepKind.CLEANUP,
+            ((pooled, InputRole.TEMPLATE), (washes, InputRole.CONDITION)),
+            (washed, wash_waste), source=recovery_source)
+    g.discard(wash_waste, "Removed while the retained DNA remains on the beads.")
+    eb = g.input("pool_elution_buffer", "10 µL EB for four-plex DNA recovery",
+                 MaterialKind.CONDITION, source=recovery_source)
+    eluted = g.product("eluted_pool", "Recovered four-plex DNA eluate",
+                       MaterialKind.MOLECULAR, state=washed.state)
+    spent = g.product("pool_spent_beads", "SPRI beads excluded from the eluate",
+                      MaterialKind.WASTE)
+    g.react("recover_four_plex_eluate", "Elute the washed four-plex DNA",
+            StepKind.CLEANUP, ((washed, InputRole.TEMPLATE), (eb, InputRole.CONDITION)),
+            (eluted, spent), source=recovery_source)
+    g.discard(spent, "Spent beads and unassigned retained material.")
+    four_plex_scope = ("pool_washes", "wash_four_plex_beads", "pool_elution_buffer",
+                       "recover_four_plex_eluate")
+    g.declare_reviewed_scope(four_plex_scope, recovery_source)
     heat_chill = g.input("adaptase_denaturation_conditions", "Pre-Adaptase heat and immediate chill",
                          MaterialKind.CONDITION, source=SUPPLEMENT + " (step 11)")
     denatured = g.product("denatured_pool", "Denatured four-plex DNA ready for Adaptase",
@@ -376,7 +394,8 @@ def protocol_graph() -> ProtocolGraph:
     g.sequence(retained, SequencingPlan(
         acquired_roles=("Read 1", "Index 1 (i7)", "Index 2 (i5)", "Read 2"),
         limitation="The 2019 Adaptase junction and selected PCR index members are unresolved; only Read 1 has a source-derived exact site in this representative shell."))
-    g.declare_reviewed_scope(tuple(g.steps) + tuple(g.materials), SOURCE)
+    g.declare_reviewed_scope(
+        (target for target in (*g.steps, *g.materials) if target not in four_plex_scope), SOURCE)
     return g.require_publishable()
 
 

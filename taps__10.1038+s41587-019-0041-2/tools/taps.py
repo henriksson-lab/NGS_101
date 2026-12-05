@@ -9,8 +9,8 @@ from base_conversion import BasePath
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Row, Scene, Segment, complement_segments, feature, revcomp
 from endprep import dA_tailed_scene, repair_and_dA_tail
-from pcr import PCRGeometry
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from pcr import PCRGeometry, PrimerExtension
+from protocol_graph import (DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind)
 
 
@@ -240,6 +240,21 @@ def protocol_graph() -> ProtocolGraph:
             ((reduced_clean, InputRole.TEMPLATE), (fwd, InputRole.STRUCTURAL), (rev, InputRole.STRUCTURAL),
              (pol, InputRole.CATALYST)), (amplified,),
             geometry=PCRGeometry.unavailable(reduced_clean.state, reason=NEB_LIMIT))
+    template = Construct(reduced_clean.state.strands["top"].segs,
+                         name="Representative converted strand with printed ligated adapters")
+    index_one = Construct([
+        Segment("P7 arm", il.P7, inferred=True),
+        Segment("E7335 Index 1", "CGTGAT", inferred=True,
+                feature=feature("taps_e7335_reference_i7", "sample_index", "fixed")),
+        Segment("Common index-primer arm", il.TRUSEQ_READ2, inferred=True,
+                note="NEB prints a phosphorothioate bond before the terminal T"),
+    ], name="Conditional E7335 Index 1 primer")
+    contact = PrimerExtension(
+        template, index_one, 1 + len(ADAPTER_BOTTOM),
+        "The NEB E7335 Set 1 primer pairs across the printed short adapter and adjacent insert dA. "
+        "Index 1 supplies an example of the vendor primer body; the study primer member remains open.")
+    g.annotate(DetailView("library_pcr", "INFERRED — E7335 index-primer contact on the converted strand",
+                          contact.statement, state=contact.rows()))
     final_beads = g.input("final_cleanup", "1X AMPure XP", MaterialKind.SELECTION)
     final = g.product("taps_library", "amplified TAPS sequencing library", MaterialKind.LIBRARY,
                       state=FINAL_LIBRARY)

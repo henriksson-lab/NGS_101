@@ -189,6 +189,14 @@ def protocol_graph():
             ((oxidized, InputRole.TEMPLATE), (p6, InputRole.SELECTION)), (recovered, ow))
     g.discard(ow, 'column-retained components separated from recovered DNA eluate')
     bisulfite = g.input('bisulfite', 'EpiTect FFPE kit with modified conversion program (Steps 20–22)', MaterialKind.CONDITION)
+    epitect = (DETAIL + '; Step 22 delegates purification to QIAGEN EpiTect Bisulfite Handbook '
+               '09/2009, FFPE protocol, printed pp. 23–24; period reference')
+    column = g.input('epitect_column', 'EpiTect membrane column and binding mixture',
+                     MaterialKind.SELECTION, source=epitect)
+    bd = g.input('epitect_desulfonation', 'EpiTect Buffer BD',
+                 MaterialKind.CONDITION, source=epitect)
+    eb = g.input('epitect_elution', 'EpiTect membrane wash and elution solutions',
+                 MaterialKind.CONDITION, source=epitect)
     forward = g.input('truseq_pcr_forward', 'TruSeq PCR primer cocktail: forward species unassigned', MaterialKind.OLIGO, inferred=True)
     reverse = g.input('truseq_pcr_reverse', 'TruSeq PCR primer cocktail: reverse species unassigned', MaterialKind.OLIGO, inferred=True)
     polymerase = g.input('pfuturbo_cx', 'Agilent PfuTurbo Cx DNA polymerase', MaterialKind.CATALYST)
@@ -197,10 +205,39 @@ def protocol_graph():
     for branch, precursor, signal, final in (
             ('oxbs', recovered, 'original C→U; 5mC retained; original 5hmC→5fC→U', OX_LIBRARY),
             ('bs', bs, 'original C→U; 5mC retained; 5hmC→stable methylsulfonate adduct (reads C)', BS_LIBRARY)):
-        converted = g.product(branch + '_converted', branch + ' physical product before PCR', MaterialKind.MOLECULAR,
-                              state=_state('native single-strand library: ' + signal, controls=True, digestion=branch == 'oxbs'))
-        g.react(branch + '_bisulfite', 'Bisulfite-convert ' + branch + ' aliquot (Steps 20–22)', StepKind.CHEMICAL_CONVERSION,
-                ((precursor, InputRole.TEMPLATE), (bisulfite, InputRole.CONDITION)), (converted,))
+        incubated = g.product(branch + '_bisulfite_incubated', branch + ' bisulfite reaction mixture',
+                              MaterialKind.MOLECULAR,
+                              state=_state('Native strands and sulfonated products before column workup',
+                                           controls=True, digestion=branch == 'oxbs'))
+        g.react(branch + '_bisulfite', 'Incubate the ' + branch + ' aliquot with bisulfite (Steps 20–21)',
+                StepKind.CHEMICAL_CONVERSION,
+                ((precursor, InputRole.TEMPLATE), (bisulfite, InputRole.CONDITION)), (incubated,))
+        bound = g.product(branch + '_epitect_bound', 'Converted DNA retained on the EpiTect membrane',
+                          MaterialKind.MOLECULAR, state=incubated.state)
+        flowthrough = g.product(branch + '_epitect_flowthrough', 'Removed binding and initial wash liquids',
+                                MaterialKind.WASTE)
+        g.react(branch + '_epitect_bind', 'Bind converted DNA to the membrane and wash',
+                StepKind.CLEANUP, ((incubated, InputRole.TEMPLATE), (column, InputRole.SELECTION)),
+                (bound, flowthrough), source=epitect)
+        g.discard(flowthrough, 'Discarded by the delegated column workup.')
+        desulfonated = g.product(
+            branch + '_epitect_desulfonated', 'Membrane-bound DNA after desulfonation',
+            MaterialKind.MOLECULAR,
+            state=_state('Native single-strand library: ' + signal, controls=True,
+                         digestion=branch == 'oxbs'))
+        g.react(branch + '_epitect_desulfonate', 'Desulfonate the membrane-bound DNA',
+                StepKind.CHEMICAL_CONVERSION, ((bound, InputRole.TEMPLATE), (bd, InputRole.CONDITION)),
+                (desulfonated,), source=epitect)
+        converted = g.product(branch + '_converted', branch + ' purified library DNA before PCR',
+                              MaterialKind.MOLECULAR, state=desulfonated.state)
+        washed_out = g.product(branch + '_epitect_removed', 'Removed Buffer BD and final wash liquids',
+                              MaterialKind.WASTE)
+        g.react(branch + '_epitect_recover', 'Wash the membrane and recover the DNA eluate (Step 22)',
+                StepKind.CLEANUP, ((desulfonated, InputRole.TEMPLATE), (eb, InputRole.CONDITION)),
+                (converted, washed_out), source=epitect)
+        g.discard(washed_out, 'Removed before the recovered eluate enters amplification.')
+        g.declare_reviewed_scope((branch + '_epitect_bind', branch + '_epitect_desulfonate',
+                                  branch + '_epitect_recover'), epitect)
         amplified = g.product(branch + '_amplified', branch + ' amplified library', MaterialKind.MOLECULAR, state=final)
         control_products = g.product(branch + '_control_products', branch + ' control-derived products: native identities unassigned',
                                      MaterialKind.MOLECULAR,
@@ -218,6 +255,7 @@ def protocol_graph():
                 ((amplified, InputRole.TEMPLATE), (cleanup, InputRole.SELECTION)), (library, w))
         g.discard(w, 'supernatant and washes physically removed during bead recovery')
         g.sequence(library, SequencingPlan(final, (), limitation='2013 reference MiSeq/HiSeq endpoint; acquired roles, cycles and native primer sites unassigned.'))
+    g.declare_reviewed_scope(('epitect_column', 'epitect_desulfonation', 'epitect_elution'), epitect)
     g.annotate(Highlight('native_library_prep', 'Implementation boundary',
         'The detailed graph is the separately labelled 2013 sonicated TruSeq reference, not the 2012 oxRRBS recipe. '
         'The guide supports the conditional end-repair, dA-tailing and ligation sequence. The first declared amplification follows conversion. Control DNA species remain independent molecules. Their exact modification patterns and Step 23–31 digestion QC '

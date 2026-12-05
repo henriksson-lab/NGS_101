@@ -85,3 +85,11 @@ study's precise edition, format, conditions, and recovered product
 distribution remain open. No reads were sampled.
 [Archived Zymo manual](https://msimg.bioon.com/bionline/ewebeditor/uploadfile/200904/20090414114356327.pdf)
 [Zymo chemistry, Figure 2](https://files.zymoresearch.com/posters/bisulfite_treatment_of_dna-_perfecting_the_deamination_of_cytosine_into_uracil.pdf)
+
+The IMR90 Methods name Epicentre end repair before methylated adapter
+ligation. Epicentre's period End-It manual supports a conditional
+5′-phosphorylated blunt duplex. The private page carries that
+reference geometry into the ligation boundary. The study's exact
+reagent revision, any further end preparation, and the ligating
+adapter strands remain open.
+[Epicentre End-It manual, EPILIT153 Rev. A](https://studyres.com/doc/22634942/protocol-for-end-it%E2%84%A2-dna-end-repair-kit)

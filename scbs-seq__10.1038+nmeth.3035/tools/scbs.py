@@ -42,6 +42,10 @@ def oligo1_segments() -> list[Segment]:
             _seg("N9", "N" * RANDOM_NT, placeholder=True)]
 
 
+def oligo1_product_segments() -> list[Segment]:
+    return [*oligo1_segments(), _seg("Copy of converted genomic DNA", "XXX", placeholder=True)]
+
+
 def oligo2_segments() -> list[Segment]:
     return [_seg("oligo2 handle", OLIGO2_HANDLE, "r2"),
             _seg("N9", "N" * RANDOM_NT, placeholder=True)]
@@ -132,8 +136,11 @@ def protocol_graph() -> ProtocolGraph:
                          source=source + "; Online Methods, [Btn]oligo1")
     klenow = graph.input("klenow", "Klenow exo- polymerase",
                          MaterialKind.CATALYST)
+    soluble_oligo1 = Scene()
+    soluble_oligo1.strand("oligo1_copy", oligo1_product_segments(), mod5="biotin",
+                          label="Selected first-extension product")
     first = graph.product("oligo1_products", "displaced oligo1 extension products",
-                          MaterialKind.MOLECULAR)
+                          MaterialKind.MOLECULAR, state=soluble_oligo1)
     graph.react("oligo1_extension", "Random-prime for five extension cycles",
                 StepKind.EXTENSION,
                 ((converted, InputRole.TEMPLATE), (oligo1, InputRole.STRUCTURAL),
@@ -141,14 +148,14 @@ def protocol_graph() -> ProtocolGraph:
     exo = graph.input("exonuclease_i", "Exonuclease I for unused oligo1",
                       MaterialKind.CATALYST)
     cleaned = graph.product("primer_cleaned", "Oligo1 extension products with primer-digestion products",
-                            MaterialKind.MOLECULAR)
+                            MaterialKind.MOLECULAR, state=first.state)
     graph.react("remove_free_oligo1", "Digest unused oligo1 with Exonuclease I",
                 StepKind.DIGESTION,
                 ((first, InputRole.TEMPLATE), (exo, InputRole.CATALYST)),
                 (cleaned,))
     ampure = graph.input("ampure", "AMPure XP cleanup beads", MaterialKind.SELECTION)
     purified = graph.product("purified_oligo1_products", "purified oligo1 extension products",
-                             MaterialKind.MOLECULAR)
+                             MaterialKind.MOLECULAR, state=cleaned.state)
     ampure_waste = graph.product("ampure_waste", "removed short fragments and buffer",
                                  MaterialKind.WASTE)
     graph.react("ampure_cleanup", "Purify oligo1 products with AMPure XP",
@@ -158,8 +165,11 @@ def protocol_graph() -> ProtocolGraph:
     graph.discard(ampure_waste, "unretained material is removed during AMPure purification")
     beads = graph.input("streptavidin_beads", "streptavidin capture beads",
                         MaterialKind.SELECTION)
+    bound_oligo1 = Scene()
+    bound_oligo1.strand("oligo1_copy", oligo1_product_segments(), mod5="biotin",
+                        label="First-extension product on streptavidin beads")
     captured = graph.product("captured_products", "bead-bound oligo1 products",
-                             MaterialKind.MOLECULAR)
+                             MaterialKind.MOLECULAR, state=bound_oligo1)
     rejected = graph.product("uncaptured_material", "uncaptured conversion products",
                              MaterialKind.WASTE)
     graph.react("capture", "Capture biotinylated products on streptavidin beads",
@@ -186,6 +196,8 @@ def protocol_graph() -> ProtocolGraph:
                          source=source + "; Online Methods, oligo2")
     first_copy, _ = initial_pcr_copies()
     dual_handle_state = Scene()
+    dual_handle_state.strand("bead_bound_oligo1", oligo1_product_segments(), mod5="biotin",
+                             label="Retained bead-bound first-extension template")
     dual_handle_state.strand("oligo2_copy", list(first_copy.template),
                              label=first_copy.template.name)
     second = graph.product("dual_handle_products", "dual-handle extension products",

@@ -2050,3 +2050,12 @@ the selected material through the original procedure and verify the
 rendered reaction as well as the graph. For disabled protocols, look
 first for an original that can resolve a named verifier issue, and
 record which parts still prevent publication.
+
+### Checkpoint 2980 source priorities
+
+Follow the retained molecular state through each conversion and
+cleanup in the selected route. Prioritize a verified primer contact
+or an adapter-ready end that can replace an opaque molecular boundary.
+Where the source establishes only a physical workup, show which
+fraction continues and preserve the uncertainty about its composition.
+Keep assay samples separate from production stocks.

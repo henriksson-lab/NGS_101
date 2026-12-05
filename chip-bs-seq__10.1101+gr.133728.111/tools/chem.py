@@ -94,13 +94,15 @@ def protocol_graph():
     g.react('add_carrier', 'Add source carrier for gel isolation and bisulfite conversion', S.GENERIC, ((dna, R.TEMPLATE), (carrier, R.SPIKE_IN)), (mixed,), changes_molecule=False)
     before_conversion = molecule('pre-conversion DNA', (role('adapter-ligated DNA'), role('possible carrier and carryover')))
     after_conversion = molecule('converted DNA', (role('bisulfite-treated adapter-ligated DNA'), role('possible carrier and degradation products')))
-    low = g.product('low', 'Low-size source fraction:80–280bp insert plus possible carrier/carryover', K.MOLECULAR, state=before_conversion)
-    high = g.product('high', 'High-size source fraction:280–430bp insert plus possible carrier/carryover', K.MOLECULAR, state=before_conversion)
+    low = g.product('low', 'Excised low-size gel slice containing DNA and possible carrier', K.MOLECULAR, state=before_conversion)
+    high = g.product('high', 'Excised high-size gel slice containing DNA and possible carrier', K.MOLECULAR, state=before_conversion)
     rejected = g.product('gel_reject', 'Physically excluded gel fractions; composition unassigned', K.WASTE)
-    gel = g.input('gel', 'Source2.5%Nusieve gel; cut apparent200–400bp and400–550bp regions separately, MinElute extraction', K.SELECTION)
-    g.react('size_split', 'Physically isolate low and high libraries; do not pool molecules before conversion', S.CLEANUP, ((mixed, R.TEMPLATE), (gel, R.SELECTION)), (low, high, rejected))
+    gel = g.input('gel', '2.5% NuSieve agarose; separate apparent 200–400 bp and 400–550 bp windows', K.SELECTION)
+    g.react('size_split', 'Excise separate low and high gel slices', S.SELECTION,
+            ((mixed, R.TEMPLATE), (gel, R.SELECTION)), (low, high, rejected))
     g.discard(rejected, 'Actual unexcised gel fractions; migration ranges are not exact final molecular lengths.')
     for branch, sample in (('low', low), ('high', high)):
+        sample = recover(branch + '_gel_extract', sample, 'Recover DNA from this slice using MinElute Gel Extraction')
         # Diagnostic PCR consumes an aliquot; it is never the preparative bisulfite input.
         def diagnostic(key, material, stage):
             main=g.product(key+'_retained','Retained source preparation after analytical consumption; actual volume unassigned',K.MOLECULAR,state=material.state)
@@ -146,6 +148,9 @@ def protocol_graph():
         g.mark_terminal(Terminal(gel_qa.id,Disposition.QC,'Source analytical gel material, not loaded productionDNA.'))
         g.mark_terminal(Terminal(quant_qa.id,Disposition.QC,'Source analytical Quant-iT material, not productionDNA.'))
         g.sequence(lib, SequencingPlan(limitation='Source GenomeAnalyzerIIx or HiSeq2000 standard36-base protocol; exact acquired index/read-primer geometry unassembled. Low/high reads combined computationally only after sequencing.'))
+    g.declare_reviewed_scope(('gel','size_split','low_gel_extract_procedure','low_gel_extract_step',
+                              'high_gel_extract_procedure','high_gel_extract_step'),
+                             'Published PMC3371717 Methods, gel selection and analytical PCR, JATS lines 146–148')
     g.add_source_item(SourceItem('predecessors', 'Unreviewed directly cited originals and historical kit geometry', 'Denissov2007 ChIP;Smith2009/Gu2010/Gu2011 library preparation; exact source versions/components not inherited.'))
     return g
 

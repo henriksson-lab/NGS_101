@@ -25,3 +25,10 @@ The TSO physical state separates the DNA/deoxyuridine tract, two RNA guanosines 
 ## Founding ISPCR contacts
 
 The published RT, TSO, and ISPCR23 oligos share the same handle. The selected switched cDNA model shows the first ISPCR23 contact on the copied TSO and the same primer binding a copied RT-primer interval on a daughter. Physical deoxyuridines in the primer and unassembled switch-junction geometry remain explicit. Later Adaptase PCR is a separate reaction.
+
+The published RT mix supplies 5-methyl-dCTP and the other three
+dNTPs. The amplification mix is added to the same well after the
+RT temperature program. The schematic now follows the remaining
+RT nucleotide supply into amplification and places the terminal
+RT heat treatment after template switching.
+[Published STAR Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC9004682/)

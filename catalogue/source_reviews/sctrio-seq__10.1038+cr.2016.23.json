@@ -194,6 +194,21 @@
       ],
       "scope": "Independent critical code/record review within supplied source scope; no independent original-source absence pass and no status upgrade.",
       "verification": "Focused suites7/1/1 pass; all3pages build; chemistry3established86unresolved0contradictory; sourceguard26checked0failed17unassigned0exemptions; pairing0problems; review-schema checked."
+    },
+    {
+      "round": "molecular-transition-checkpoint-2980",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-05",
+      "documents": 2,
+      "scope": "Delegated mammalian nuclear scRRBS conversion and column recovery",
+      "locations": "Hou et al. Cell Research 2016, PMC4783472 JATS lines 152–158, single-cell segregation and library construction; Guo et al. Genome Research 2013, PMC3847781 JATS lines 103–105, Construction of single-cell RRBS sequencing libraries.",
+      "findings": "The graph now represents the sulfonated product before desulfonation, on-column desulfonation as its own reaction, and 30 µL eluate as the source for the first PCR. The 10 ng tRNA carrier is a separate recovery supply with quantitative recovery unassigned.",
+      "deferred": [
+        "The precise carrier addition point within the column workup and individual recovery remain unspecified.",
+        "Historical kit adapter, primer contacts, inter-PCR handling and index selection remain outside this repair."
+      ],
+      "verification": "3 local checks, source guard, page build, pairing lint, focused graph checks, source review validator and diff check",
+      "oligo_scraper": "Scanned the cached bundle; the defining article primer hits are DNA QC primers. No library oligo added or changed by the workup repair."
     }
   ]
 }

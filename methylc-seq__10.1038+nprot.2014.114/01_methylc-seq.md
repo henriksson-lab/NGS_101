@@ -66,3 +66,12 @@ less. The concentration measurement informs the allocation and the spent
 assay material remains outside the library. Each cleanup has its own
 excluded fraction. Exact material retained by fragment class and any
 untransferred library stock remain unassigned.
+
+### Final purification and Qubit allocation
+
+The defining procedure (Steps 38–41) uses a 1:1 AMPure XP cleanup after
+library PCR, washes the retained beads and elutes the library in 16 µL
+of Tris-Cl. It then reserves 1 µL of eluate for Qubit. The schematic
+follows the indexed DNA through bead recovery and elution, then carries
+the remaining library into sequencing. Exact recovery of individual
+library molecules remains unassigned.

@@ -254,16 +254,58 @@ def protocol_graph():
     g.react('clean_dna', 'Purify combined DNA0.8×AMPure; elute10µl water', StepKind.CLEANUP,
             ((dna, InputRole.TEMPLATE), (ampure, InputRole.SELECTION)), (dna_clean, dna_waste))
     g.mark_terminal(Terminal(dna_waste.id, Disposition.DISCARD, reason='Physical DNA cleanup non-retained fraction.'))
-    bisulfite = g.input('bisulfite', 'EZ Methylation Direct MagBead kit, half-volume', MaterialKind.CONDITION)
-    converted = g.product('converted', 'converted original DNA strands', MaterialKind.MOLECULAR, state=converted_state())
-    g.react('bisulfite_convert', 'Bisulfite-convert original marked DNA in half-volume kit', StepKind.CHEMICAL_CONVERSION,
-            ((dna_clean, InputRole.TEMPLATE), (bisulfite, InputRole.CONDITION)), (converted,))
-    six_nf_first = g.input('six_nf_first', '6NF first-stage primer; sequence/handle/tail width unassigned', MaterialKind.OLIGO)
-    klenow_first = g.input('klenow_first', '50U Klenow first-stage reaction', MaterialKind.CATALYST)
-    copied = g.product('dna_first_copy', 'first-stage copied DNA reaction', MaterialKind.MOLECULAR, state=first_copy_state())
-    g.react('first_synthesis', 'First synthesis:37°C30min, repeated four more times; five total', StepKind.EXTENSION,
-            ((converted, InputRole.TEMPLATE), (six_nf_first, InputRole.STRUCTURAL),
-             (klenow_first, InputRole.CATALYST)), (copied,))
+    dna_copy_scope = SOURCE + '; Methods, Single-cell library preparation (PMC5823944 JATS 136)'
+    bisulfite = g.input('bisulfite', 'EZ DNA Methylation-Direct MagBead kit, half-volume',
+                        MaterialKind.CONDITION)
+    converted = g.product('converted', 'Bisulfite-converted original DNA in the kit workup',
+                          MaterialKind.MOLECULAR, state=converted_state())
+    g.react('bisulfite_convert', 'Bisulfite-convert original marked DNA in half-volume kit',
+            StepKind.CHEMICAL_CONVERSION, ((dna_clean, InputRole.TEMPLATE), (bisulfite, InputRole.CONDITION)),
+            (converted,))
+    first_mix = g.input('first_strand_mastermix', 'Source first-strand master mix for elution',
+                        MaterialKind.MOLECULAR)
+    six_nf_first = g.product('six_nf_first', '6NF contribution from the first-strand mix',
+                             MaterialKind.OLIGO)
+    first_nt = g.product('dna_first_dntp', 'dNTPs from the same first-strand mix',
+                         MaterialKind.MOLECULAR)
+    first_buffer = g.product('dna_first_buffer', 'Blue Buffer from the same first-strand mix',
+                             MaterialKind.CONDITION)
+    g.react('first_strand_mix_inventory', 'Identify the contributions of the first-strand master mix',
+            StepKind.GENERIC, ((first_mix, InputRole.TEMPLATE),), (six_nf_first, first_nt, first_buffer),
+            changes_molecule=False, source=dna_copy_scope)
+    eluate = g.product('converted_eluted', 'DNA eluted directly into the 40 µL first-strand mix',
+                       MaterialKind.MOLECULAR, state=converted.state)
+    priming_stock = g.product('first_primer_in_eluate', '6NF primer carried in the DNA eluate',
+                              MaterialKind.OLIGO)
+    nt_stock = g.product('first_dntp_in_eluate', 'dNTPs carried in the DNA eluate',
+                         MaterialKind.MOLECULAR)
+    kit_residue = g.product('dna_conversion_residue', 'Kit workup material outside the transferred eluate',
+                            MaterialKind.MOLECULAR)
+    g.react('elute_converted_dna', 'Recover converted DNA directly into the first-strand reaction mix',
+            StepKind.EXTRACTION, ((converted, InputRole.TEMPLATE), (six_nf_first, InputRole.STRUCTURAL),
+                           (first_nt, InputRole.STRUCTURAL), (first_buffer, InputRole.CONDITION)),
+            (eluate, priming_stock, nt_stock, kit_residue), source=dna_copy_scope)
+    g.mark_terminal(Terminal(kit_residue.id, Disposition.UNRESOLVED,
+                             'Material outside the transferred eluate; composition unassigned.'))
+    first_heat = g.input('dna_first_heat', 'Source 65 °C incubation followed by chilling on ice',
+                         MaterialKind.CONDITION)
+    warmed = g.product('dna_first_prepared', 'Converted DNA and carried 6NF ready for Klenow',
+                       MaterialKind.MOLECULAR, state=eluate.state)
+    g.react('prepare_first_copy', 'Heat and chill the converted DNA in the priming mix',
+            StepKind.THERMAL_TREATMENT, ((eluate, InputRole.TEMPLATE), (first_heat, InputRole.CONDITION)),
+            (warmed,), source=dna_copy_scope)
+    klenow_first = g.input('klenow_first', '50 U Klenow in the first synthesis',
+                          MaterialKind.CATALYST)
+    copied = g.product('dna_first_copy', 'First-stage copied DNA reaction',
+                       MaterialKind.MOLECULAR, state=first_copy_state())
+    g.react('first_synthesis', 'First synthesis: 37 °C for 30 min, repeated four more times',
+            StepKind.EXTENSION, ((warmed, InputRole.TEMPLATE), (priming_stock, InputRole.STRUCTURAL),
+                          (nt_stock, InputRole.STRUCTURAL), (klenow_first, InputRole.CATALYST)),
+            (copied,), source=dna_copy_scope)
+    g.declare_reviewed_scope((
+        'first_strand_mastermix', 'first_strand_mix_inventory', 'elute_converted_dna',
+        'dna_first_heat', 'prepare_first_copy',
+    ), dna_copy_scope)
     exoi = g.input('exoi', '20U Exonuclease I', MaterialKind.CATALYST)
     digested = g.product('exoi_treated', 'ExoI-treated first-stage reaction; selected substrate spectrum unassigned',
                         MaterialKind.MOLECULAR, state=post_exoi_state())

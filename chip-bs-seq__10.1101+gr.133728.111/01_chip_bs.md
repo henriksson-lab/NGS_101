@@ -64,3 +64,9 @@ describes forked methylated adapters and LPX 1.1/2.1 diagnostic PCR.
 🟡 The diagram shows the inferred local dA/dT cohesive contact. The study's
 ATDBio adapter orders, full sealed product and LPX primer contacts remain
 open. Gu et al. 2010 and 2011 remain for follow-up review.
+
+The original Methods excise separate low- and high-size gel slices,
+then recover DNA from each using MinElute Gel Extraction. The private
+schematic now follows each slice through its own extraction and
+into its own diagnostic aliquot and bisulfite route.
+[Defining library Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3371717/)

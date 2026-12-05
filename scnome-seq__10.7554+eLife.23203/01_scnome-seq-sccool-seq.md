@@ -359,3 +359,11 @@ PCR, the graph shows the actual Pico LibraryAmp precursor with
 symbolic ends. The visible workflow follows bulk GpC marking, G1
 single-nucleus sorting, lysis, conversion recovery, separate Pico
 stages and post-PCR QC. No public reads were sampled.
+
+The selected GM12878 workflow follows the defining Methods section “Cell culture,
+nuclei isolation, and GpC methylase treatment” (PMC5487215 JATS line 436) for the
+handoff to sorting. PBS dilution ends the marking incubation, centrifugation
+retains a pellet of intact marked nuclei, and the supernatant is removed. The
+pellet is resuspended in PBS with Hoechst 33342 and held on ice. The stained
+suspension feeds the single-nucleus and G1 gates described in the next Methods
+section (line 440).
