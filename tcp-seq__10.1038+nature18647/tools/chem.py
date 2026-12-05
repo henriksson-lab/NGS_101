@@ -70,9 +70,9 @@ def protocol_graph():
     g.react('pdd_hybridize', 'INFERRED — regional 18S-1 pairing before cDNA degradation',
             S.HYBRIDIZATION, ((b.x, R.TEMPLATE), *probes), (hybridized,))
     b.x = hybridized
-    b.op('pdd', 'Degrade probe-targeted cDNA; fragment fates unassigned',
-         inputs=(b.stock('pdd_supplies', 'Other PDD supplies; executed formulation unresolved'),),
-         product='PDD-treated footprint cDNA preparation; retained products unassembled')
+    b.op('pdd', 'Digest probe-targeted cDNA in the footprint library', S.DIGESTION,
+         inputs=(b.stock('pdd_supplies', 'Nuclease activity for probe-directed degradation; exact formulation unresolved', K.CATALYST, R.CATALYST),),
+         product='PDD-treated cDNA mixture with digestion products and residual cDNA; physical recovery unassigned')
     b.op('finish','Source applied TCP-seq library finish, PCR presence from Discussion2a; order/primers/cycles unassembled',inputs=(b.stock('finish_supplies','Actual source library-finishing supplies; whole primer/index inventory and packaging unassembled',K.OLIGO),))
     b.aliquot('loading','Actual selected TCP-seq sequencing allocation; amount and instrument/read plan unassembled')
     b.finish('Actual source selectedSSU TCP-seq library; complete molecular construct unassembled','Inspected2016publishedappliedworkflow/abstract confirmssequencedfootprints; platform, run lengths, wholeprimerlanding and full preparation remain unassembled. No standard Ribo-seq kit,2017recipe or readmask imported.');return _publication_coverage(g)

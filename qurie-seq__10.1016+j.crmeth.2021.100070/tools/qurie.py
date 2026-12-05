@@ -194,7 +194,23 @@ def protocol_graph():
     copied=g.product('barcoded_mix','Barcoded RNA-derived cDNA and antibody-derived DNA products',K.MOLECULAR)
     g.react('barcode','Prime poly(A)/poly(dA) and copy in droplets:50°C2h,70°C15min',S.REVERSE_TRANSCRIPTION,
             ((photo_material,R.TEMPLATE),(primers,R.STRUCTURAL),(rt,R.CATALYST),(rnaseout,R.CATALYST),(rt_buffer,R.CONDITION)),(copied,))
-    recovered=_cleanup(g,'recover',copied,'PFO emulsion break; pellet debris; separate aqueous phase and Spin-X purification',extra=((continuous,R.TEMPLATE),))
+    breaker = g.input('emulsion_breaker', 'Perfluorooctanol followed by HFE-7500', K.CONDITION)
+    broken = g.product('broken_emulsion', 'Broken post-RT emulsion before frozen storage and thaw',
+                       K.MOLECULAR)
+    g.react('break_emulsion', 'Break the post-RT emulsion', S.GENERIC,
+            ((copied, R.TEMPLATE), (continuous, R.TEMPLATE), (breaker, R.CONDITION)),
+            (broken,), changes_molecule=False)
+    centrifugation = g.input('post_rt_centrifugation', 'Thaw and centrifuge to pellet cell debris', K.CONDITION)
+    aqueous = g.product('post_rt_aqueous', 'Recovered upper aqueous layer containing both library precursors',
+                        K.MOLECULAR)
+    oil_waste = g.product('post_rt_oil', 'Bottom fluorinated oil layer', K.WASTE)
+    debris = g.product('post_rt_debris', 'Sedimented cell debris', K.WASTE)
+    g.react('recover_aqueous', 'Recover the upper aqueous layer after thaw and centrifugation',
+            S.CLEANUP, ((broken, R.TEMPLATE), (centrifugation, R.CONDITION)),
+            (aqueous, oil_waste, debris), changes_molecule=False)
+    g.discard(oil_waste, 'The bottom layer is excluded from the aqueous transfer')
+    g.discard(debris, 'The pellet is excluded from the aqueous transfer')
+    recovered = _cleanup(g, 'recover', aqueous, 'Spin-X column purification of the recovered aqueous material')
     exo=_one(g,'exo','Exonuclease I treatment:37°C30min',S.DIGESTION,recovered,'Exonuclease I in FastDigest buffer',R.CATALYST)
     fractionator=g.input('fractionator','0.6× AMPure XP size separation',K.SELECTION)
     rna=g.product('rna_fraction','Long RNA-derived material retained on beads',K.MOLECULAR)
@@ -259,7 +275,8 @@ def protocol_graph():
         'cells','fix_reagent','fix_product','fix','permeabilize_reagent','permeabilize_product','permeabilize',
         'antibody_tags','stained','stain','cell_wash_beads','cell_wash_kept','cell_wash_waste','cell_wash',
         'reduce_product','reduce','bead_primers','uv','released_primers','release_primers',
-        'superscript','barcoded_mix','barcode','recover_beads','recover_kept','recover_waste','recover',
+        'superscript','barcoded_mix','barcode','emulsion_breaker','break_emulsion',
+        'post_rt_centrifugation','recover_aqueous','recover_beads','recover_kept','recover_waste','recover',
         'exo_reagent','exo_product','exo','fractionator','rna_fraction','protein_fraction','fractionate','pe1','pe2',
         'rna_sss_reagent','rna_sss_product','rna_sss','rna_ivt_reagent','rna_ivt_product','rna_ivt',
         'rna_ivt_cleanup_beads','rna_ivt_cleanup_kept','rna_ivt_cleanup_waste','rna_ivt_cleanup',

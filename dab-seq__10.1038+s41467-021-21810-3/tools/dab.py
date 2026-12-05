@@ -144,7 +144,7 @@ def protocol_graph():
     probe_scene=Scene();probe_scene.strand('capture',[Segment('capture probe',TAG_PREFIX)],mod5='biotin',mod3='C6 spacer')
     probe=g.input('capture_probe','Actualsource /5Biosg/.../3C6/ probe supply;0.6uM in antibody fraction before denaturation',K.OLIGO,state=probe_scene)
     streptavidin=g.input('streptavidin','Actual10uLprewashedstreptavidinbeads perrecoverypool; prepared reagent interface, washdetails outside scope',K.SELECTION)
-    capture_wash=g.input('capture_wash','Source15minroomtemperature capture, twoPBSwashes, resuspend30uLwater',K.CONDITION)
+    capture_condition=g.input('capture_condition','Incubate with prewashed beads at room temperature for 15 minutes',K.CONDITION)
     denature=g.input('denature','Source95C5min then snapcool on ice',K.CONDITION)
     p5=g.input('p5','ActualsourcecustomP5primer family; sample memberunassigned',K.OLIGO,state=Construct((Segment('P5',il.P5),Segment('unassignedsourcei5member','N'*8,placeholder=True,feature=feature('dab.sample.i5','sample_index','unknown')),Segment('customP5arm',P5_ARM))))
     dp7=g.input('dna_p7','SourceNexteraP7N7XXprimer family; exact selectedmember unassigned',K.OLIGO)
@@ -171,9 +171,21 @@ def protocol_graph():
         g.react(pair+'_denature','Heat then snapcool actualprobe/product mixture',S.THERMAL_TREATMENT,((premix,R.TEMPLATE),(denature,R.CONDITION)),(single,))
         hybrid=g.product(pair+'_hybrid','Sourcecapture interface on complementary tagcopy; wholebarcodedproduct unassembled',K.MOLECULAR,state=capture_binding())
         g.react(pair+'_hybridize','Hybridize copresent captureprobe after snapcool',S.HYBRIDIZATION,((single,R.TEMPLATE),(probe,R.STRUCTURAL)),(hybrid,))
-        ab=g.product(pair+'_captured','Sourcebeadbound antibodyproducts resuspended30uLwater',K.MOLECULAR,state=hybrid.state)
-        reject=g.product(pair+'_capture_waste','Unbound antibodyfraction and washmaterial',K.WASTE)
-        g.react(pair+'_capture','Capture on streptavidin, isolate and wash',S.AFFINITY_CAPTURE,((hybrid,R.TEMPLATE),(streptavidin,R.SELECTION),(capture_wash,R.CONDITION)),(ab,reject));g.discard(reject,'Actual magnetic separation/twoPBSwashes; efficiency unassigned.')
+        bound=g.product(pair+'_captured', 'Magnetically isolated bead-bound antibody products',
+                        K.MOLECULAR, state=hybrid.state)
+        reject=g.product(pair+'_capture_waste', 'Unbound antibody-fraction liquid',K.WASTE)
+        g.react(pair+'_capture', 'Capture on streptavidin and isolate the beads',
+                S.AFFINITY_CAPTURE,
+                ((hybrid,R.TEMPLATE),(streptavidin,R.SELECTION),(capture_condition,R.CONDITION)),
+                (bound,reject))
+        g.discard(reject, 'Removed during magnetic isolation')
+        wash=g.input(pair+'_capture_wash', 'Two PBS washes followed by resuspension in water', K.CONDITION)
+        ab=g.product(pair+'_washed_capture', 'Washed bead-bound antibody products resuspended in 30 µL water',
+                     K.MOLECULAR, state=bound.state)
+        wash_waste=g.product(pair+'_capture_wash_waste', 'Removed PBS washes and released material',K.WASTE)
+        g.react(pair+'_wash_capture', 'Wash and resuspend the captured antibody products', S.CLEANUP,
+                ((bound,R.TEMPLATE),(wash,R.CONDITION)),(ab,wash_waste),changes_molecule=False)
+        g.discard(wash_waste, 'Removed during the two PBS washes')
         for assay,stock,primer,cycles,plan in (('dna',dna,dp7,10,dna_plan),('antibody',ab,ap7,20,ab_plan)):
             key=pair+'_'+assay
             template=g.product(key+'_template','Selected4ngDNA; template+water15uL, sourceeluateallocationvolumeunassigned' if assay=='dna' else 'Actual15uL beadbound antibodytemplate selectedfrom30uL',K.MOLECULAR,
@@ -211,9 +223,9 @@ def protocol_graph():
         'blocking_dextran','blocking_dna','staining_wash_conditions','joint_program','library_program','cells','antibody_conjugates','blocking_supply','stain','staining_washes_reagent','staining_washes',
         'lysis_supply','lysis_supply_components','lysis_oil','encapsulate_lysis','lysis','heat','heat_inactivate',
         'barcoded_beads','reverse_panel','polymerase','polymerase_components','barcoding_oil','encapsulate_barcoding','distribute_tubes','uv',
-        'capture_probe','streptavidin','capture_wash','denature','p5','dna_p7','antibody_p7','library_mix','library_mix_components','phix',
+        'capture_probe','streptavidin','capture_condition','denature','p5','dna_p7','antibody_p7','library_mix','library_mix_components','phix',
     )+tuple(key+suffix for key in ('p1a','p1b','p2a','p2b','p3a','p3b','p4a','p4b') for suffix in ('_photorelease','_joint_pcr'))
-     +tuple(pair+suffix for pair in ('p1','p2','p3','p4') for suffix in ('_pool','_recover_reagent','_recover','_size_beads','_size_split','_dna_wash_reagent','_dna_wash','_add_probe','_denature','_hybridize','_capture'))
+     +tuple(pair+suffix for pair in ('p1','p2','p3','p4') for suffix in ('_pool','_recover_reagent','_recover','_size_beads','_size_split','_dna_wash_reagent','_dna_wash','_add_probe','_denature','_hybridize','_capture','_capture_wash','_wash_capture'))
      +tuple(pair+'_'+assay+suffix for pair in ('p1','p2','p3','p4') for assay in ('dna','antibody') for suffix in ('_select_template','_template_remainder','_library_pcr','_final_cleanup_reagent','_final_cleanup','_select_qc','_qc','_select_contribution','_library_remainder','_control_mix','_select_loading','_loading_remainder','_loading')),SOURCE)
     return g.require_publishable()
 

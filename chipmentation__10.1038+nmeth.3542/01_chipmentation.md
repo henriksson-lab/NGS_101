@@ -102,3 +102,9 @@ The [defining Methods, Amplification and sequencing](https://pmc.ncbi.nlm.nih.go
 ### Version 2 eluate transfer
 
 The [defining ChIPmentation Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4589892/) specify magnesium in the on-bead tagmentation reaction. The Supplementary Note, **ChIP version 2**, then distinguishes the Proteinase K incubation from transfer of the DNA-containing supernatant. The graph shows the transferred DNA entering the stated AMPure or MinElute purification. The alternate second extraction in versions 1 and 3 does not apply to this selected branch.
+
+The published Methods distinguish the first AMPure size cut from the
+second bead recovery. The graph now follows the supernatant from the
+first cut into the second treatment and carries the recovered library
+directly into sequencing. Exact recovery by fragment size remains open.
+[Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4589892/)

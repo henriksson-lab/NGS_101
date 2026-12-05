@@ -99,3 +99,14 @@ checklists retain deferred linked originals; no accepted absence claim or comple
 chemistry/source audit is asserted.
 
 The 2026-12-03 visible-sequence recheck used the published mRNA library-preparation section and the original rendered Table S3. They agree on the named PE2-N6 primer and leave the variable tract length discrepancy open. No public reads were analyzed.
+
+## Post-RT aqueous recovery
+
+The published detailed Methods (mmc2, lines 791–800) place emulsion
+break before frozen storage. After thawing, centrifugation pellets cell
+debris and the upper aqueous layer is transferred away from the lower
+oil phase into the Spin-X column. The schematic now distinguishes
+emulsion break, aqueous transfer and column cleanup before Exonuclease I
+treatment. The two library precursors remain together through recovery
+and enter their separate branches at the later AMPure size split.
+[Defining paper and supplement](https://pmc.ncbi.nlm.nih.gov/articles/PMC9017125/)

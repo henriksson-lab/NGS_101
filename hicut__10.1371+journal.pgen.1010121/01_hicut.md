@@ -64,3 +64,9 @@ remain unresolved.
 ### DNA release before column purification
 
 The [published HiCuT Methods, Chromatin cleavage and tagmentation](https://pmc.ncbi.nlm.nih.gov/articles/PMC8979432/) remove the tagmentation supernatant, incubate the retained material with Proteinase K and Release Buffer, then collect a new DNA-containing supernatant for column purification. The private model represents the protease treatment and the later physical transfer separately. The source's two EDTA values remain unresolved.
+
+The published In situ contact generation Methods (PMC8979432, line 147)
+separates the DdeI/DpnII digestion from a 65 °C heat-inactivation hold
+before adding the DNA polymerase I fill-in mix. The schematic now shows the
+digested chromatin passing through that hold before fill-in. Occupied cut
+sites, fragment classes and any residual enzyme activity remain unassigned.

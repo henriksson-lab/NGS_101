@@ -1742,3 +1742,10 @@ ledger. For the next batch, use the presentation audit and the publication
 checks to prioritize documented schematics with a visible gap at a
 preparative transfer. Also revisit disabled entries when an identified
 original or a verified molecular model can resolve their blocker.
+
+Checkpoint 2140 found several preparations where capture, washing and recovery
+were compressed into one operation. In the next batch, prioritize the source
+boundaries that determine which material actually enters amplification.
+Check kit revisions and delegated methods when the identity of that material
+depends on them. Keep representative PCR contacts and verified native
+contacts distinguishable in visible reaction steps.

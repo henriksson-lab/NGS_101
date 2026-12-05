@@ -142,9 +142,15 @@ def protocol_graph():
     g.react('bulk_pcr','Second bulk PCR supplies sequencing input',S.PCR,
         ((treated,R.TEMPLATE),(bulk_f,R.STRUCTURAL),(bulk_r,R.STRUCTURAL),(bulk_pol,R.CATALYST),(bulk_nt,R.STRUCTURAL),(bulk_buf,R.CONDITION)),(library,),
         geometry=PCRGeometry.unavailable(treated.state,reason='Bulk-PCR strand architecture and conditions remain unassigned in this bounded pass.'))
-    qc=g.product('final_qc','Actual Qubit/Bioanalyzer/qPCR analytical allocations; amounts unassigned',K.QC)
+    qubit = g.product('qubit_qc', 'Qubit fluorescence quantification aliquot', K.QC)
+    bioanalyzer = g.product('bioanalyzer_qc', 'Bioanalyzer library characterization aliquot', K.QC)
+    qpcr = g.product('qpcr_qc', 'qPCR quantification aliquot', K.QC)
     stock=g.product('final_stock','Library stock after actual analytical allocations',K.LIBRARY)
-    g.react('final_qc_allocate','Actual source library QC allocations, not production DNA',S.SPLIT,((library,R.TEMPLATE),),(qc,stock));g.mark_terminal(Terminal(qc.id,Disposition.QC,'Source analytical allocations'))
+    g.react('final_qc_allocate', 'Allocate aliquots for library QC and quantification',
+            S.SPLIT, ((library, R.TEMPLATE),), (qubit, bioanalyzer, qpcr, stock),
+            changes_molecule=False)
+    for aliquot in (qubit, bioanalyzer, qpcr):
+        g.mark_terminal(Terminal(aliquot.id, Disposition.QC, 'Assay aliquot volume unassigned.'))
     load=g.product('sequenced','Actual selected 15 pM MiSeq loading allocation',K.LIBRARY);rest=g.product('library_stock','Untransferred prepared library stock; amount unassigned',K.LIBRARY)
     g.react('load_allocate','Actual sequencing loading contribution',S.SPLIT,((stock,R.TEMPLATE),),(load,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Untransferred source stock'))
     g.sequence(load,SequencingPlan(acquired_roles=('Read 1',),read_lengths={'Read 1':50},
@@ -196,7 +202,9 @@ def selftest():
       tuple(port.material for port in g.steps['break_emulsion'].inputs if port.role is R.TEMPLATE),
       tuple(f'linked_{i}' for i in range(1, 5)))
     c('Bulk reagents not inherited from SOE',any(i.material=='bulk_supplies_enzyme'for i in g.steps['bulk_pcr'].inputs),True)
-    c('QC is separate from production',g.terminals['final_qc'].disposition,Disposition.QC)
+    c('All three QC aliquots are separate from production',
+      tuple(g.terminals[key].disposition for key in ('qubit_qc', 'bioanalyzer_qc', 'qpcr_qc')),
+      (Disposition.QC, Disposition.QC, Disposition.QC))
     c('Known phenotype barcode meaning retained',g.materials['barcode_template'].chemical_state['unpositioned_identifier'].role,'cell_barcode')
     c('Normal publication gate',g.publication_problems(),[])
     c.report()

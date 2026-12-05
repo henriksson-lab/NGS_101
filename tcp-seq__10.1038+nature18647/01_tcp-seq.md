@@ -91,3 +91,10 @@ The schematic now shows digestion and physical fractionation as distinct
 steps before the selected SSU library workflow. The nuclease identity,
 digestion conditions and exact fraction boundaries remain open.
 [Published supplementary discussion](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature18647/MediaObjects/41586_2016_BFnature18647_MOESM91_ESM.pdf)
+
+The original Supplementary Discussion specifies cDNA-based
+probe-directed degradation. The graph now identifies this operation
+as digestion following DNA probe hybridization. The treated mixture
+continues into library finishing, with the exact digestion recipe
+and physical recovery of its products unassigned.
+[Published supplementary discussion](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature18647/MediaObjects/41586_2016_BFnature18647_MOESM91_ESM.pdf)

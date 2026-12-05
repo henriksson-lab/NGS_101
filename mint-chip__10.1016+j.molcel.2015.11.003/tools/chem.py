@@ -173,7 +173,10 @@ def protocol_graph():
         b.x=start;b.op(name+'_ab','Source '+ab+' overnight4C',S.BINDING,(b.stock(name+'_abstock','Actual antibody '+ab,K.MOLECULAR,R.STRUCTURAL),b.cond(name+'_abcond','Rotate overnight4C')))
         bound=g.product(name+'_bound','Actual ProteinG retained fraction, occupancy/carryover unassigned',K.MOLECULAR);flow=g.product(name+'_flow','Actual nonretained fraction',K.WASTE)
         g.react(name+'_capture','25ulProteinG Dynabeads2–4h4C',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),b.stock(name+'_beads','Actual25ulProteinG',K.SELECTION,R.SELECTION)),(bound,flow));g.discard(flow,'Source magnetic nonretained fraction');b.x=bound
-        b.clean(name+'_wash','Source2xRIPA/1x360mMNaClRIPA/1x250mMLiCl/1xTE200ul each')
+        b.clean(name+'_wash', 'Wash twice with 200 µL RIPA buffer')
+        b.clean(name+'_high_salt_wash', 'Wash with 200 µL RIPA buffer containing 360 mM NaCl')
+        b.clean(name+'_licl_wash', 'Wash with 200 µL buffer containing 250 mM LiCl')
+        b.clean(name+'_te_wash', 'Wash with 200 µL TE buffer before elution')
         b.op(name+'_elute','Proteinase K treatment and DNA elution at 62°C for 1 h',S.DEPROTEINIZATION,(b.stock(name+'_pk','Actual.25mgmlProteinaseK'),b.cond(name+'_elution','10mMTris8/1mMEDTA/.1percentSDS/300mMNaCl')))
         b.clean(name+'_dna','1xSPRI >100bp')
         b.op(name+'_ivt','HiScribe T7 transcription at 37°C',S.TRANSCRIPTION,(b.stock(name+'_t7','ActualT7RNApolymerase mix'),b.stock(name+'_rntp','ActualkitNTPbuffermix',K.MOLECULAR,R.STRUCTURAL)),product='T7-derived RNA and residual DNA, including carrier DNA; transcript and template end details remain unassigned')

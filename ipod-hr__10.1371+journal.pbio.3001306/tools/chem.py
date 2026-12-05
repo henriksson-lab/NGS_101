@@ -82,7 +82,18 @@ def protocol_graph():
         b.op(name+'_reverse','Source65C6–16hcrosslinkreversal',S.THERMAL_TREATMENT,(b.cond(name+'_reverse_conditions','Actualsourcecommoncrosslinkreversal'),))
         b.op(name+'_rnase','Source100ugRNaseA37C2h',S.DIGESTION,(b.stock(name+'_rnase_stock','Actual100ugRNaseA',K.CATALYST,R.CATALYST),b.cond(name+'_rnase_conditions','Source37C2h')))
         b.op(name+'_pk','Source200ugProteinaseK50C2h',S.DEPROTEINIZATION,(b.stock(name+'_pk_stock','Actual200ugProteinaseK',K.CATALYST,R.CATALYST),b.cond(name+'_pk_conditions','Source50C2h')))
-        b.clean(name+'_dna_recover','SourcePCI/ethanolprecipitation/NaClsalt/ice95percentethanolwash',extra=(b.stock(name+'_glycoblue','ActualGlycoBluecoprecipitantmolecularcarrier, quantityunassigned',K.MOLECULAR,R.STRUCTURAL),))
+        extraction = b.cond(name+'_extraction_reagents', 'Phenol–chloroform extraction reagents')
+        aqueous_dna = g.product(name+'_extracted_dna', 'DNA-containing aqueous extract', K.MOLECULAR)
+        extraction_waste = g.product(name+'_extraction_waste', 'Excluded extraction fractions', K.WASTE)
+        g.react(name+'_dna_extract', 'Recover the DNA-containing aqueous extract', S.EXTRACTION,
+                ((b.x, R.TEMPLATE), extraction), (aqueous_dna, extraction_waste),
+                changes_molecule=False)
+        g.discard(extraction_waste, 'Excluded during phenol–chloroform extraction')
+        b.x = aqueous_dna
+        b.clean(name+'_dna_recover',
+                'Ethanol-precipitate DNA with NaCl and wash the pellet with ice-cold 95% ethanol',
+                extra=(b.stock(name+'_glycoblue', 'GlycoBlue coprecipitant',
+                               K.MOLECULAR, R.STRUCTURAL),))
         q=g.product(name+'_qc','Actualfluorescentquantitationaliquot(PicoGreenorQuantIT),amountunassigned',K.QC);keep=g.product(name+'_dna_stock','ActualremainingproductionDNAstock',K.MOLECULAR)
         g.react(name+'_quant','SourceanalyticalDNAquantitation; optional2percentgelallocationsunassembled',S.SPLIT,((b.x,R.TEMPLATE),),(q,keep));g.mark_terminal(Terminal(q.id,Disposition.QC,'Actualanalyticalaliquotnotreturnedtoproduction.'));b.x=keep
         precursor_view = Scene()

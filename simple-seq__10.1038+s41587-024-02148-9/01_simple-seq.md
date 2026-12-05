@@ -210,3 +210,10 @@ Known local structures retain source5′P, the **additional terminal ddC nucleot
 Actual loaded-stock enzymes/adapters, ligation barcode/linker/enzyme/BSA/buffer supplies, blocking/termination components and final PCR enzyme/nucleotides/primer functions are copresent components of their actual source supplies. Their bookkeeping is not a fresh duplicate reagent addition or an assertion that every source recipe was sold premixed. The final KAPAU+HiFi master mix is explicitly named by the publication.
 
 5hmC-derived complementary copied DNA and5mC-derived original DNA remain distinct source-qualified classes. Oxidation, malononitrile and pic-borane steps are not implemented as quantitative universal literal C-to-T mutation. Whole occupied genomic strands, conversion/yield, primer landings, exact library junctions and a complete acquired read mask remain unassembled. The public page retains the published-versus-workbook5′phosphate difference, published-versus-bench versions and unresolved run/index details listed above.
+
+The published Barcoded tagmentation Methods (article PDF text, lines
+2731–2737) places pooling after EDTA quenching, followed by 20 µm filtration,
+centrifugal recovery and NEBuffer 3.1 resuspension before the first ligation
+array. The diagram keeps these operations separate and follows the filtered
+suspension and recovered pellet into the first ligation. Material lost at
+each recovery is recorded without assigning composition or yield.

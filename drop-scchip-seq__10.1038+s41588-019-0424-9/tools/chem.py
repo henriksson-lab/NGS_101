@@ -318,6 +318,15 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("ivt", "Transcribe selected templates from the T7 promoter",
                 StepKind.TRANSCRIPTION,
                 ((selected, InputRole.TEMPLATE), (t7, InputRole.CATALYST)), (rna,))
+    rna_beads = graph.input("rna_cleanup_beads", "1× RNAClean XP beads", MaterialKind.SELECTION)
+    recovered_rna = graph.product("recovered_ivt_rna", "Recovered amplified RNA",
+                                  MaterialKind.MOLECULAR, state=rna.state)
+    rna_waste = graph.product("rna_cleanup_waste", "Fractions excluded by RNA bead cleanup",
+                               MaterialKind.WASTE)
+    graph.react("rna_cleanup", "Purify transcribed RNA before reverse transcription",
+                StepKind.CLEANUP, ((rna, InputRole.TEMPLATE), (rna_beads, InputRole.SELECTION)),
+                (recovered_rna, rna_waste), changes_molecule=False)
+    graph.discard(rna_waste, "Excluded during RNA bead recovery")
     rt_primer = graph.input("random_rt_primer", "SEQ4 random RT primer", MaterialKind.OLIGO,
                             state=_rt_scene())
     reverse_transcriptase = graph.input("reverse_transcriptase", "reverse transcriptase",
@@ -326,23 +335,23 @@ def protocol_graph() -> ProtocolGraph:
                          state=_rt_scene())
     graph.react("reverse_transcription", "Random-prime reverse transcription with SEQ4",
                 StepKind.REVERSE_TRANSCRIPTION,
-                ((rna, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL),
+                ((recovered_rna, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL),
                  (reverse_transcriptase, InputRole.CATALYST)), (cdna,))
     rna_digestion = graph.input("rna_digestion", "RNA digestion after reverse transcription", MaterialKind.CONDITION)
     cdna_state = Scene()
     cdna_state.strand("cDNA", _cdna_segments())
-    dna_only = graph.product("rna_depleted_cdna", "cDNA after source-described RNA digestion",
+    digested = graph.product("rna_depleted_cdna", "cDNA in the RNA-digested mixture",
                              MaterialKind.MOLECULAR, state=cdna_state)
     graph.react("digest_rna", "Digest RNA before PCR", StepKind.MAGIC,
-                ((cdna, InputRole.TEMPLATE), (rna_digestion, InputRole.CONDITION)), (dna_only,),
-                reason="The inspected Methods specify RNA digestion after RT but its exact reagent and products remain unassigned in this pass.")
+                ((cdna, InputRole.TEMPLATE), (rna_digestion, InputRole.CONDITION)), (digested,),
+                reason="The inspected Methods give the operation but leave its reagent and digestion products unspecified.")
     p5 = graph.input("p5_primer", "exact P5 PCR primer", MaterialKind.OLIGO)
     p7 = graph.input("p7_primer", "indexed P7 PCR primer", MaterialKind.OLIGO)
     polymerase = graph.input("pcr_polymerase", "PCR polymerase", MaterialKind.CATALYST)
     library = graph.product("library", FINAL_LIBRARY.name, MaterialKind.LIBRARY,
                             state=FINAL_LIBRARY)
     graph.react("library_pcr", "PCR with the exact P5 and indexed P7 primers", StepKind.PCR,
-                ((dna_only, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
+                ((digested, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
                  (p7, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (library,),
                 geometry=PCRGeometry.unavailable(
                     _pcr_contacts(), reason="The two founding contacts are shown on different template strands. The full occupied spans across the unknown insert are unresolved."))
@@ -355,6 +364,7 @@ def protocol_graph() -> ProtocolGraph:
         "barcode_ligation_3", "terminal_flank", "terminal_ligation",
         "droplet_condition", "droplet_barcoding", "antibody", "immunoprecipitation",
         "t7_polymerase", "ivt", "random_rt_primer", "reverse_transcriptase",
-        "reverse_transcription", "rna_digestion", "digest_rna", "p5_primer", "p7_primer", "pcr_polymerase",
+        "rna_cleanup_beads", "rna_cleanup", "reverse_transcription", "rna_digestion", "digest_rna",
+        "p5_primer", "p7_primer", "pcr_polymerase",
         "library_pcr", "library"), source)
     return graph.require_publishable()

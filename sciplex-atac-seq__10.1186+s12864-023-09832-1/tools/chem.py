@@ -204,8 +204,12 @@ def protocol_graph():
  unresolved(original,'PCR doesnot erase originalhash/captureLNA/genomicclasses; component-specificlaterrecoveryunassigned.')
  pcrpeers=inp('pcrwell_peers','independently PCR-indexed otherwell libraries',M.MOLECULAR,product.state)
  x=op('pool_pcr','Pool independentPCRwells',K.POOL,product,product.state,((pcrpeers,I.TEMPLATE),),changes_molecule=False)
- x=recover('column','Zymoclean/concentrate5Xbindingbuffer;elute100µlEB',x)
- gel=inp('gel_selection','1%agarose;publishedhash199bp/ATAC~200–3000bp',M.SELECTION)
+ x=recover('column_bind','Bind the pooled libraries to the concentration column using DNA binding buffer',x)
+ x=recover('column','Recover the pooled libraries in 100 µL EB',x)
+ gel_condition=inp('gel_run_conditions','Published 1% agarose gel')
+ x=op('gel_run','Resolve the concentrated pool by agarose gel electrophoresis',
+      K.GENERIC,x,x.state,((gel_condition,I.CONDITION),),changes_molecule=False)
+ gel=inp('gel_selection','Published hash 199 bp and ATAC approximately 200–3000 bp cut intervals',M.SELECTION)
  atac_slice=g.product('atac_gel_slice','Excised genomic ATAC gel interval',M.MOLECULAR,
                       state=state(tagged=True,copied=True,atac_only=True))
  hash_slice=g.product('hash_gel_slice','Excised sample-hash gel band',M.MOLECULAR,
@@ -230,4 +234,4 @@ def protocol_graph():
  g.sequence(atac,SequencingPlan(acquired_roles=sp.ROLES,read_lengths={'Read 1':51,'Read 2':51,'Index 1 (i7)':18,'Index 2 (i5)':18},limitation='Sourcecustomsequencingprimerinventory shownabove. I1=8+27dark+10 andI2=10+21dark+8;18acquiredbases each. Complete nativeprimerlanding/endstructureunassigned; no samplehash isagenomicinsertsegment.'))
  g.sequence(hashes,SequencingPlan(acquired_roles=sp.ROLES,read_lengths={'Read 1':18,'Index 1 (i7)':10,'Index 2 (i5)':10},limitation='SourcehashRead2≥16,Read1=18,index1/index2=10. PublishedUMI/P5-versuscapture-well assignmentconflictswithorderedcapturegeometry; cycles arenotassignedtobarcodeuntilresolved. Complete nativeprimerlandingunassigned.'))
  g.declare_reviewed_scope(REVIEWED,SOURCE);return g.require_publishable()
-REVIEWED=('nuclei','hash_oligo','hash','fixative','fix','sample_peers','pool_samples','fix_wash_selection','fix_wash','freeze','freeze_thaw','firstwell_rule','firstwell','capture_oligo','anneal_conditions','anneal','capture_pol','extend_hash','indexed_tn5_adapters','tn5','tagment','stop_mix','stop','firstwell_peers','pool_firstwell','sort_dapi','stain_for_sort','sort_rule','second_well_buffer','sort','proteinase','reverse_crosslinks','pcr_p5','pcr_p7','pcr_mix','initial_hold','initial_extension','pcr','pcrwell_peers','pool_pcr','column_selection','column','gel_selection','gel','atac_gel_extraction_kit','atac_gel_extraction','hash_gel_extraction_kit','hash_gel_extraction','atac_library','hash_library')
+REVIEWED=('nuclei','hash_oligo','hash','fixative','fix','sample_peers','pool_samples','fix_wash_selection','fix_wash','freeze','freeze_thaw','firstwell_rule','firstwell','capture_oligo','anneal_conditions','anneal','capture_pol','extend_hash','indexed_tn5_adapters','tn5','tagment','stop_mix','stop','firstwell_peers','pool_firstwell','sort_dapi','stain_for_sort','sort_rule','second_well_buffer','sort','proteinase','reverse_crosslinks','pcr_p5','pcr_p7','pcr_mix','initial_hold','initial_extension','pcr','pcrwell_peers','pool_pcr','column_bind_selection','column_bind','column_selection','column','gel_run_conditions','gel_run','gel_selection','gel','atac_gel_extraction_kit','atac_gel_extraction','hash_gel_extraction_kit','hash_gel_extraction','atac_library','hash_library')

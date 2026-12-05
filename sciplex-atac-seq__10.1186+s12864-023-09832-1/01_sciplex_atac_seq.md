@@ -91,3 +91,12 @@ before PCR. DAPI is a sorting label. Exact molecular crosslink
 occupancy and the PCR primer contacts remain open.
 [Published two-level Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10696879/)
 [Linked two-level author protocol](https://www.protocols.io/view/sciplex-atac-2-level-cz56x89e)
+
+The published two-level Methods (PMC10696879, line 197) orders column
+binding, elution in 100 µL EB, and electrophoresis on 1% agarose before
+the two cut intervals are excised. The linked two-level protocols.io
+export (steps 7–8) describes binding followed by recovery and verifies
+the broad order. Its four-column example, separate gel cut ranges and
+alternate extraction kit do not establish those details for the
+published preparation. The graph follows the published cut windows and
+keeps composition of removed column fractions open.

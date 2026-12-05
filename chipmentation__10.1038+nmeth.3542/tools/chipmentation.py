@@ -133,9 +133,18 @@ def protocol_graph():
      'The eight-base window describes that reference family. Its member and width in the '
      'selected ChIPmentation library, and both native annealing sites, remain unassigned.',
      state=atac_primer_reference()))
- x=recover('size_upper','0.7×AMPure removes long>600bp fraction; retain supernatant',amp)
- x=recover('size_lower','2×AMPure recovery from remaining reaction DNA',x)
- lib=g.product('library',FINAL_LIBRARY.name,M.LIBRARY,state=x.state);g.react('retain','Retain recovered library',K.GENERIC,((x,I.TEMPLATE),),(lib,),changes_molecule=False)
+ upper=inp('size_upper_selection','0.7:1 AMPure XP beads to sample',M.SELECTION)
+ supernatant=g.product('size_upper_out','DNA remaining in the first supernatant',M.MOLECULAR,state=amp.state)
+ long_fraction=g.product('size_upper_waste','First bead-bound fraction enriched for long DNA',M.WASTE)
+ g.react('size_upper','Remove the long-fragment bead fraction and keep the supernatant',K.SELECTION,
+         ((amp,I.TEMPLATE),(upper,I.SELECTION)),(supernatant,long_fraction))
+ g.discard(long_fraction,'The source uses this cut to remove fragments longer than 600 bp.')
+ lower=inp('size_lower_selection','2:1 AMPure XP recovery from the retained reaction DNA',M.SELECTION)
+ lib=g.product('library',FINAL_LIBRARY.name,M.LIBRARY,state=supernatant.state)
+ unretained=g.product('size_lower_waste','Nonretained fraction from the recovery step',M.WASTE)
+ g.react('size_lower','Recover library DNA from the first supernatant',K.CLEANUP,
+         ((supernatant,I.TEMPLATE),(lower,I.SELECTION)),(lib,unretained))
+ g.discard(unretained,'Outside the retained library after the second bead treatment.')
  g.sequence(lib,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_ENDING))
- g.declare_reviewed_scope(('chromatin','sonication','sonicate','antibody','chip','chip_ripa','chip_ripa_selection','pretag_wash','pretag_wash_selection','tde1_stock','tde1_components','loaded_ends','tn5','tag_buffer','tagment','posttag_wash','posttag_wash_selection','final_chip_wash','final_chip_wash_selection','chip_elution','chip_protease','reverse_crosslinks','eluate_transfer_conditions','transfer_eluate','dna_purification','dna_purification_selection','q_aliquot','aliquot','forward','reverse','kapa','preactivation_heat','preactivate','allocate_kapa','qpcr_sybr','q_nick','qpcr','qamp','main_nick','cycles','enrich','size_upper','size_upper_selection','size_lower','size_lower_selection','retain','library'),SOURCE)
+ g.declare_reviewed_scope(('chromatin','sonication','sonicate','antibody','chip','chip_ripa','chip_ripa_selection','pretag_wash','pretag_wash_selection','tde1_stock','tde1_components','loaded_ends','tn5','tag_buffer','tagment','posttag_wash','posttag_wash_selection','final_chip_wash','final_chip_wash_selection','chip_elution','chip_protease','reverse_crosslinks','eluate_transfer_conditions','transfer_eluate','dna_purification','dna_purification_selection','q_aliquot','aliquot','forward','reverse','kapa','preactivation_heat','preactivate','allocate_kapa','qpcr_sybr','q_nick','qpcr','qamp','main_nick','cycles','enrich','size_upper','size_upper_selection','size_lower','size_lower_selection','library'),SOURCE)
  return g.require_publishable()

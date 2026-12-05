@@ -65,7 +65,15 @@ def protocol_graph():
     clean('second_wash','Source.05percentBSA/PBSwash/2000g5min',(inp('second_bsa','ActualfreshBSAwashmolecularcarrier',K.MOLECULAR,R.STRUCTURAL),))
     clean('nuclei','SourceHiClysis30minice/2500g5min/NEBuffer3.1wash')
     op('permeabilize','Source161ulNEBuffer3.1+19ul1percentSDS65C10minice/21.5ul10percentTriton37C15min900rpm',(inp('permeabilization_supplies','ActualSDS/Tritonchemicalsupplies; packagingunassigned',K.MOLECULAR,R.STRUCTURAL),))
-    op('digest','Source20ul10UulDdeI/4ul50UulDpnII/2ulNEBuffer;37C3horovernight/65C20min',(inp('ddei','Actual200UDdeI',K.CATALYST,R.CATALYST),inp('dpnii','Actual200UDpnII',K.CATALYST,R.CATALYST),inp('digest_conditions','Actual30son/4minoff900rpm programme')))
+    op('digest','Digest chromatin with DdeI and DpnII at 37 °C',
+       (inp('ddei','Actual 200 U DdeI',K.CATALYST,R.CATALYST),
+        inp('dpnii','Actual 200 U DpnII',K.CATALYST,R.CATALYST),
+        inp('digest_conditions','NEBuffer 3.1; 3 hours or overnight, with intermittent shaking')),
+       kind=S.DIGESTION,
+       product='Restriction-digested chromatin; occupied cut sites and fragment classes unresolved')
+    op('inactivate_digest','Heat-inactivate the restriction enzymes at 65 °C for 20 minutes',
+       (inp('digest_heat','Published 65 °C hold without shaking'),),kind=S.THERMAL_TREATMENT,
+       product='Restriction digest after heat inactivation, ready for overhang fill-in')
     fill=components('fill_master','Actual35ulendfillingmaster; printedlistedamountsnotnormalized',[
         ('polymerase',K.CATALYST,R.CATALYST,'Actual5ulDNApolymeraseI'),('nts',K.MOLECULAR,R.STRUCTURAL,'Actual18.75ul.4mMPLAINdATP andprinted.75ul dTTP/dGTP/dCTP10mMeach; wording/balanceunassigned; nobiotin'),('other',K.CONDITION,R.CONDITION,'Actualmastermixremainingcomposition/volumebalanceunassigned')])
     op('fill','Sourceplainnucleotidefill37C2–3hrotation; notbiotinlabeling',fill)

@@ -107,7 +107,11 @@ def protocol_graph():
          S.MAGIC,((amplified,R.TEMPLATE),(spike,R.SPIKE_IN)),(library,),
          reason='The spike is a dependency of the reported library. Its addition stage and processing '
                 'relative to the inherited molecular steps remain unassigned.')
- g.sequence(library,SequencingPlan(limitation='Publishedpaired-end50HiSeq2500,4barcodedsamples/lane; exactindexcycles/primers/wholelibrarygeometryunassembled. NoTruSeqRNAkitborrowedfromseparateRNA-seqbranch.'))
+ g.sequence(library,SequencingPlan(
+         acquired_roles=('Read 1', 'Read 2'),
+         read_lengths={'Read 1': 50, 'Read 2': 50},
+         limitation='HiSeq 2500, four barcoded samples per lane. Index cycles, sequencing '
+                    'primer contacts and complete library geometry remain unresolved.'))
  g.add_source_item(SourceItem('pending','WholeBowman2013librarychemistry/source5controlsphysicalends/other3timepointlibraryarms','Selectedsourcepreparativefront-end only; notfullsourceorabsenceaudit.'))
  return g
 

@@ -141,3 +141,13 @@ modifications for the reactions shown. No public sequencing reads
 were sampled.
 [Detailed protocol, Version 2](https://doi.org/10.17504/protocols.io.bn4ymgxw)
 [Linked Mission Bio guide body](https://content.protocols.io/public/42873d4a470fa94e903d34a732cf78eb92a5c469a7639700912c714a2598d1a8/cpnjbg3hp.pdf)
+
+## Antibody-library capture cleanup
+
+The published Methods (PMC7952600, PDF lines 1549–1556) and detailed
+protocol steps 30–33 distinguish capture on prewashed streptavidin beads,
+magnetic isolation, and PBS washing. The workflow now tracks the removed
+unbound liquid and the later PBS washes separately. The resuspended
+bead-bound antibody products feed library PCR, and the recovered DNA
+panel follows its own branch.
+[Defining paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC7952600/)

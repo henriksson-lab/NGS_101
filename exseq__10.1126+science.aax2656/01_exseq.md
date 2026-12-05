@@ -23,3 +23,9 @@ This pass checked the published Figure 1 and supplementary *Library preparation 
 ### Ex-situ tagmentation quench
 
 The [published supplementary Methods, Ex situ sequencing](https://synthneuro.org/wp-content/uploads/2021/08/21-01-alon-FULL.pdf#page=26) name Nextera XT for tagging the duplex DNA and the separate XT Index Kit for PCR. The [Illumina Nextera XT guide, 15031942 v07, p. 12](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_nextera/nextera-xt/15031942_07_nextera-xt-product-documentation.pdf) places Neutralize Tagment Buffer after tagmentation and before indexed amplification. 🟡 The schematic inserts this inferred kit step without assigning the study's guide revision, quench implementation, or fragment junctions.
+
+The ex-situ library now declares both acquired 150-base reads in its
+sequencing plan. This follows the 50 µm mouse hippocampal specimen.
+The separate 15 µm slice used MiSeq 2 × 300, and the optical in-situ
+rounds have their own acquisition. Index acquisition remains unassigned.
+[Published supplementary methods, Ex situ sequencing](https://synthneuro.org/wp-content/uploads/2021/08/21-01-alon-FULL.pdf#page=26)

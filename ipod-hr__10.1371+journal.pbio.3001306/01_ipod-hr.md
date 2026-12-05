@@ -42,3 +42,16 @@ The study predates that revision, and the reagent lot, actual end
 distribution, adapter sequence and primer contacts remain open.
 This reference does not assign an archived vendor procedure to the
 2021 runs. No reads were sampled.
+
+## DNA recovery after deproteinization
+
+The defining Methods (PMC8282354, JATS line 298) specify phenol–chloroform
+extraction followed by ethanol precipitation and a cold ethanol wash for
+the input, IPOD interface, and RNAP ChIP fractions. Each branch now
+transfers its aqueous DNA extract into a separate precipitation step
+and tracks the waste from each operation. The Methods identify GlycoBlue
+as the coprecipitant and NaCl as the salt. The cited 1998 edition of
+Ausubel's Current Protocols in Molecular Biology (ref. 57) remains
+unread in this pass. The model uses the defining article's stated
+sequence of operations and its local modifications.
+[Defining paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC8282354/)

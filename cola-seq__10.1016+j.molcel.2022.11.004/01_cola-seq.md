@@ -59,3 +59,9 @@ Table S5 prints the adapter order as `/5Phos/NNNNNNAGATCGGAAGAGCACACGTCTGAA/3ddC
 The published V2 forward whole sequence and V2 indexed reverse family are used as the named adapter-adding PCR stock reference. The latter has a six-base sample index and a phosphorothioate bond before its terminal G. The separate V3 PCR1 pair is present in the workbook. Its stage assignment, actual V2 index members, complete circular cDNA structure and occupied PCR geometry remain open.
 
 Table S4 was identified by its worksheet title and first depletion-oligo row. Table S6 was identified as PlaB validation primers, separate from the selected NGS route. Historical kit instructions still need follow-up. No reads were sampled. [Published Table S4](https://ars.els-cdn.com/content/image/1-s2.0-S1097276522010668-mmc5.xlsx) · [Published Table S6](https://ars.els-cdn.com/content/image/1-s2.0-S1097276522010668-mmc7.xlsx)
+
+The accepted STAR Methods (PMC10448999, line 230) gives the order after
+ExoSAP-IT treatment: quench with EDTA, add NaOH to degrade RNA, then clean
+up the resulting cDNA before circularization. The schematic separates the
+quench and alkaline hydrolysis. Products of RNA hydrolysis and their
+individual recoveries through the cDNA cleanup remain unassigned.

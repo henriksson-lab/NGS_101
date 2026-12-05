@@ -107,7 +107,8 @@ def protocol_graph():
         if name=='histone':extra.append(b.stock('histone_extract_glycogen','Actual40ugmlglycogen extractionbuffer',K.MOLECULAR,R.STRUCTURAL))
         b.op(name+'_extract','Digest proteins in the DNA extraction mixture',S.DEPROTEINIZATION,tuple(extra),
              product='DNA-bearing mixture with proteolysis products before solvent extraction')
-        b.clean(name+'_pci','Sourcebuffered25:24:1PCI then phase-lockCHCl3 re-extraction')
+        b.clean(name+'_pci', 'Recover aqueous DNA after buffered 25:24:1 phenol–chloroform–isoamyl alcohol extraction')
+        b.clean(name+'_chloroform', 'Re-extract the recovered aqueous phase with one volume of chloroform in a phase-lock tube')
         b.clean(name+'_ethanol','Fresh2ul2mgmlglycogen/2–2.5volEtOH overnight-20C,13000rpm10min4C/100percentEtOHwash/airdry',extra=(b.stock(name+'_precip_carrier','Actual fresh4ug glycogen',K.MOLECULAR,R.STRUCTURAL),))
         b.op(name+'_elute','Source25ul.1xTE resuspend',S.GENERIC,(b.cond(name+'_te','1mMTris8/.1mMEDTA'),))
         prepared, ligation, joined = library_geometry()

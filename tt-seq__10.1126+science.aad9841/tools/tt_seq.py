@@ -151,14 +151,12 @@ def protocol_graph():
     graph.react("release","Release captured RNA with DTT",StepKind.CHEMICAL_CONVERSION,
                 ((captured,InputRole.TEMPLATE),(dtt,InputRole.CONDITION)),(eluted,))
     dnase=graph.input("turbo_dnase","2 U Turbo DNase",MaterialKind.CATALYST,source=SOURCE)
-    dnase_treated=graph.product("dnase_treated","DNase-treated labelled RNA fragments",
+    dnase_treated=graph.product("dnase_treated","Labelled RNA in the DNase-treated mixture",
                                 MaterialKind.MOLECULAR)
-    dna_digest=graph.product("dna_digest","digested contaminating DNA",MaterialKind.WASTE)
     graph.react("dnase","Treat purified labelled RNA with Turbo DNase",StepKind.DIGESTION,
                 ((eluted,InputRole.TEMPLATE),(dnase,InputRole.CATALYST)),
-                (dnase_treated,dna_digest))
-    graph.discard(dna_digest,"digested DNA is not carried as library substrate; no separate "
-                  "cleanup is printed before the commercial kit")
+                (dnase_treated,))
+    # The supplement names no separation between digestion and library preparation.
     rt_primer=graph.input("rt_primer","NuGEN strand-specific RT primer",MaterialKind.OLIGO,
                           inferred=True,source=SOURCE+" (kit oligo unverified in checked sources)")
     rt=graph.input("reverse_transcriptase","NuGEN reverse transcriptase",

@@ -259,7 +259,15 @@ def protocol_graph():
              tagged, reason='The source names the index kit; primer sites and selected index members are unresolved.'),
          product='Indexed ex-situ sequencing library; complete molecular species unresolved')
     selected=g.product('selected_loading','Actualselectedex-situsequencingloadingallocation; amountunassigned',K.MOLECULAR);rem=g.product('loading_remainder','Untransferredex-situlibrarystock; fateunassigned',K.MOLECULAR);g.react('loading_allocate','Actualsequencingallocationseparatefromwholestock',S.SPLIT,((b.x,R.TEMPLATE),),(selected,rem));g.mark_terminal(Terminal(rem.id,Disposition.UNRESOLVED,'Untransferredsequencingstockretained.'))
-    lib=g.product('library','Sourceex-situIlluminaresequencinglibrary; wholemolecularconstructunassembled',K.LIBRARY);g.react('load','Sequence the selected library on NextSeq 500 with paired-end 2 × 150 reads',S.GENERIC,((selected,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation='PublishedFig1in-situ17roundexample,variablein-situ5–30basestypically; ex-situIlluminareadscontainedcDNArepeats. The 50 µm mouse hippocampal sample used a NextSeq 500 Mid Output v2 paired-end 2 × 150 run. Ex-situ adaptor bodies and primer landing remain unassigned.'))
+    lib = g.product('library', 'Selected ex-situ library for NextSeq 500', K.LIBRARY)
+    g.react('load', 'Allocate the selected library to ex-situ sequencing',
+            S.GENERIC, ((selected, R.TEMPLATE),), (lib,), changes_molecule=False)
+    g.sequence(lib, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'),
+        read_lengths={'Read 1': 150, 'Read 2': 150},
+        limitation='The 50 µm mouse hippocampal slice used NextSeq 500 Mid Output v2. '
+                   'Ex-situ adapter bodies, index acquisition and primer landing remain unassigned.',
+    ))
     g.add_source_item(SourceItem('source_scope',AUTHORITY,'Mainarticle-supporteduntargetedpreparationonly. ActualLabelX/unchargedreembed/passivationandampliconrecoveryboundariessupportidentitybeyondphysicalresolution/software. Supplementary Methods support the selected 50 µm specimen RT primer.'))
     g.add_source_item(SourceItem('computational_matching','SourceFig1C/MethodsSummaryusesrecoveredampliconsequenceasdictionaryanduniquematchesin-situreads.','Matching/segmentation/barcode-likeendogenoussequenceidentificationarecomputational, notnewwetligation or syntheticUMIinstallation.'))
     reviewed_inventory(g)

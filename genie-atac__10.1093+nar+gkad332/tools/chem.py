@@ -227,7 +227,17 @@ def protocol_graph() -> ProtocolGraph:
     uncaptured=graph.product("uncaptured_products","unrelated MEDS-A fragments",MaterialKind.WASTE)
     graph.react("capture","Capture biotinylated targeted extension products",StepKind.AFFINITY_CAPTURE,
                 ((linear,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),(captured,uncaptured))
-    graph.discard(uncaptured,"fragments lacking locus-primer-derived biotin wash away")
+    graph.discard(uncaptured,"Supernatant removed after magnetic capture")
+    wash = graph.input("capture_wash", "Water wash followed by resuspension in EB",
+                       MaterialKind.SELECTION)
+    washed = graph.product("washed_capture", "Washed bead-bound DNA resuspended in EB",
+                            MaterialKind.MOLECULAR, state=captured.state,
+                            chemical_state=captured.chemical_state)
+    wash_waste = graph.product("capture_waste", "Removed water wash", MaterialKind.WASTE)
+    graph.react("wash_capture", "Wash captured DNA and resuspend the beads", StepKind.CLEANUP,
+                ((captured, InputRole.TEMPLATE), (wash, InputRole.SELECTION)),
+                (washed, wash_waste), changes_molecule=False)
+    graph.discard(wash_waste, "Removed before resuspending the bead template")
     nested_body=Construct([Segment("Nested 5′ tail",NESTED_TAIL),
                            Segment("Nested locus primer",NESTED_LOCUS)],name="Nested forward primer")
     tn5a_body=Construct([Segment("Common Tn5A primer",TN5A_PRIMER)],name="Common Tn5A primer")
@@ -256,7 +266,7 @@ def protocol_graph() -> ProtocolGraph:
     paired=graph.product("paired_nested_input","Representative paired nested precursor",
                          MaterialKind.MOLECULAR,state=paired_scene,chemical_state=copied_reference)
     graph.react("nested_first_copy","Copy the captured strand within the nested PCR",
-        StepKind.EXTENSION,((captured,InputRole.TEMPLATE),(first_tn5a,InputRole.STRUCTURAL),
+        StepKind.EXTENSION,((washed,InputRole.TEMPLATE),(first_tn5a,InputRole.STRUCTURAL),
         (nested_polymerase,InputRole.CATALYST)),(paired,),geometry=extension)
     geometry=PCRGeometry.exact(native_linear,
         PCRPrimer("Nested locus primer",NESTED_FORWARD,anneal_nt=len(NESTED_LOCUS)),
@@ -292,7 +302,7 @@ def protocol_graph() -> ProtocolGraph:
                     ". Index cycles are therefore not represented as acquired reads.")))
     graph.declare_reviewed_scope((
         "chromatin","meds_a_transposome","tn5","tagment","polymerase","gap_fill",
-        "biotin_linear_primer","linear_extension","streptavidin_beads","capture",
+        "biotin_linear_primer","linear_extension","streptavidin_beads","capture","capture_wash","wash_capture",
         "nested_locus_primer","tn5a_primer","allocate_tn5a","nested_polymerase","nested_first_copy","nested_pcr","miseq_i5","miseq_i7",
         "barcoding_pcr","library"),source)
     return graph.require_publishable()
