@@ -115,11 +115,39 @@ def protocol_graph():
     hybrid=g.product("hybrid","bead-captured mRNA alongside genomic-DNA supernatant",MaterialKind.MOLECULAR,state=capture_scene(with_dna=True))
     g.react("hybridize","Capture poly(A)RNA20min with mixing",StepKind.HYBRIDIZATION,
         ((lysate,InputRole.TEMPLATE),(capture,InputRole.STRUCTURAL),(bead,InputRole.SELECTION)),(hybrid,),source=source)
-    wash=g.input("wash_condition","fourTris/KCl/MgCl2/DTT/Tween/RNaseinhibitor washes; tipwash10µl",MaterialKind.CONDITION)
-    rna=g.product("rna_fraction","bead-retained mRNA/capture-oligo hybrid",MaterialKind.MOLECULAR,state=capture_scene())
-    dna=g.product("dna_fraction","pooled genomic-DNA supernatant plus bead/tipwashes",MaterialKind.MOLECULAR,state=molecule("DNA supernatant/washes",(role("genomic DNA; recovery/purity not quantitative"),)))
-    g.react("separate","Transfer genomic-DNA supernatant and pool all fourwashes",StepKind.AFFINITY_CAPTURE,
-        ((hybrid,InputRole.TEMPLATE),(bead,InputRole.SELECTION),(wash,InputRole.CONDITION)),(rna,dna),changes_molecule=False,source=source)
+    dna_view = molecule("DNA-containing liquid fractions",
+                        (role("genomic DNA; recovery and purity unassigned"),))
+    supernatant = g.product("dna_supernatant", "Initial genomic-DNA-containing supernatant",
+                            MaterialKind.MOLECULAR, state=dna_view)
+    captured = g.product("retained_rna_beads", "mRNA held on the magnet with its capture oligo",
+                         MaterialKind.MOLECULAR, state=capture_scene())
+    g.react("separate", "Hold the mRNA beads on a magnet and transfer the genomic-DNA supernatant",
+            StepKind.CLEANUP, ((hybrid, InputRole.TEMPLATE),), (captured, supernatant),
+            changes_molecule=False, source=source)
+    wash = g.input("wash_condition", "Tris/KCl/MgCl₂/DTT/Tween wash buffer with RNase inhibitor",
+                   MaterialKind.CONDITION)
+    rna = g.product("rna_fraction", "Washed bead-retained mRNA/capture-oligo hybrid",
+                    MaterialKind.MOLECULAR, state=capture_scene())
+    washes = g.product("dna_bead_washes", "Four collected bead wash fractions",
+                       MaterialKind.MOLECULAR, state=dna_view)
+    tips = g.product("used_separation_tips", "Used tips with any residual sample",
+                     MaterialKind.MOLECULAR)
+    g.react("wash_rna_beads", "Wash the mRNA beads four times and retain the wash liquids",
+            StepKind.CLEANUP, ((captured, InputRole.TEMPLATE), (wash, InputRole.CONDITION)),
+            (rna, washes, tips), changes_molecule=False, source=source)
+    tip_buffer = g.input("tip_wash_buffer", "10 µL of wash buffer for the used tips",
+                         MaterialKind.CONDITION)
+    tip_rinse = g.product("dna_tip_rinse", "Collected pipette-tip rinse",
+                          MaterialKind.MOLECULAR, state=dna_view)
+    g.react("rinse_separation_tips", "Rinse the tips used for collection and retain the rinse",
+            StepKind.EXTRACTION, ((tips, InputRole.TEMPLATE), (tip_buffer, InputRole.CONDITION)),
+            (tip_rinse,), changes_molecule=False, source=source)
+    dna = g.product("dna_fraction", "Combined genomic-DNA supernatant, bead washes and tip rinse",
+                    MaterialKind.MOLECULAR, state=dna_view)
+    g.react("pool_dna_fractions", "Combine the supernatant, bead washes and tip rinse from one cell",
+            StepKind.POOL, ((supernatant, InputRole.TEMPLATE), (washes, InputRole.TEMPLATE),
+                            (tip_rinse, InputRole.TEMPLATE)), (dna,),
+            changes_molecule=False, source=source)
     rt=g.input("rt","SuperScriptII;42°C60min,50°C30min,60°C10min",MaterialKind.CATALYST,source=source)
     first=g.product("first_strand","single-strand oligo(dT)-primed cDNA",MaterialKind.MOLECULAR,state=molecule("first-strand cDNA",tuple(first_parts())))
     g.react("reverse_transcribe","Reverse-transcribe capturedmRNA using its bound oligo",StepKind.REVERSE_TRANSCRIPTION,
@@ -223,5 +251,5 @@ def protocol_graph():
         "Illumina guide 15031942 Rev. C is a period reference. The study guide revision and "
         "exact adapter and index stocks remain open."))
     g.annotate(Highlight("reverse_transcribe","RNA-template fate is unassigned","The output tracks first-strandcDNA. Subsequent physicalRNA recovery/degradation is not assigned or called a discard."))
-    g.declare_reviewed_scope(("lysate","capture_oligo","streptavidin","hybridize","wash_condition","separate","rt","reverse_transcribe","tso","template_switch","rna_wta_primer","rna_wta_polymerase","wta_copy_tso","wta_copy_capture","amplify_rna","rna_cleanup_beads","rna_cleanup","dna_precipitation_beads","dna_precipitation","wga_kit","amplify_dna","wga_cleanup_beads","wga_cleanup"),source)
+    g.declare_reviewed_scope(("lysate","capture_oligo","streptavidin","hybridize","wash_condition","separate","wash_rna_beads","tip_wash_buffer","rinse_separation_tips","pool_dna_fractions","rt","reverse_transcribe","tso","template_switch","rna_wta_primer","rna_wta_polymerase","wta_copy_tso","wta_copy_capture","amplify_rna","rna_cleanup_beads","rna_cleanup","dna_precipitation_beads","dna_precipitation","wga_kit","amplify_dna","wga_cleanup_beads","wga_cleanup"),source)
     return g.require_publishable()

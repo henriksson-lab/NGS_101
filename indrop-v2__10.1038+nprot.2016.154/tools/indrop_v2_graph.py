@@ -144,26 +144,52 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.REVERSE_TRANSCRIPTION,
                 ((droplets, InputRole.TEMPLATE), (bead, InputRole.STRUCTURAL),
                  (rt, InputRole.CATALYST)), (first,), source=MAIN)
-    digest = graph.input("exo_hinfi_mix", "ExoI (1 U/µl) + FastDigest HinfI after PFO "
-                         "emulsion breaking; 37 °C 30 min (Steps 131-137)",
+    demulsifier = graph.input("rt_demulsifier", "PFO followed by HFE-7500 oil",
+                              MaterialKind.CONDITION, source=MAIN)
+    upper = graph.product("post_rt_top_phase", "Upper aqueous post-RT fraction", MaterialKind.MOLECULAR)
+    tube = graph.product("original_rt_tube", "Original tube with oil, pellet and residual sample",
+                         MaterialKind.MOLECULAR)
+    graph.react("recover_post_rt_aqueous", "Break the emulsion, centrifuge and transfer the upper phase",
+                StepKind.EXTRACTION, ((first, InputRole.TEMPLATE), (demulsifier, InputRole.CONDITION)),
+                (upper, tube), source=MAIN)
+    filter_stock = graph.input("post_rt_filter", "0.45 µm Spin-X filter", MaterialKind.SELECTION)
+    filtrate = graph.product("post_rt_filtrate", "First post-RT filter flow-through", MaterialKind.MOLECULAR)
+    retained_filter = graph.product("retained_filter", "Filter with hydrogel beads retained",
+                                    MaterialKind.MOLECULAR)
+    graph.react("filter_post_rt", "Collect the first flow-through and keep the filter in the tube",
+                StepKind.CLEANUP, ((upper, InputRole.TEMPLATE), (filter_stock, InputRole.SELECTION)),
+                (filtrate, retained_filter), source=MAIN)
+    digest = graph.input("exo_hinfi_mix", "Digestion mix containing ExoI and FastDigest HinfI",
                          MaterialKind.CATALYST, source=MAIN)
-    cleaned = graph.product("cleaned_cdna", "cDNA:mRNA hybrid after digestion and 1.2x "
-                            "AMPure (Step 138)", MaterialKind.MOLECULAR, source=MAIN)
-    leftovers = graph.product("digested_primers", "unused ssDNA primers (ExoI) and "
-                              "T7-promoter primer dimers/hairpins (HinfI)",
-                              MaterialKind.WASTE, source=MAIN)
-    spent_beads = graph.product("spent_hydrogel_beads", "hydrogel beads retained on the "
-                                "0.45 µm filter", MaterialKind.WASTE, source=MAIN)
-    graph.react("post_rt_digest", "Digest unused primers (ExoI) and primer dimers (HinfI); "
-                "remove beads by filtration; 1.2x AMPure", StepKind.DIGESTION,
-                ((first, InputRole.TEMPLATE), (digest, InputRole.CATALYST)),
-                (cleaned, leftovers, spent_beads), source=MAIN)
-    graph.mark_terminal(Terminal(leftovers.id, Disposition.UNRESOLVED,
-        "Fig. 3 legend: the target is immune because it is a cDNA:mRNA hybrid with a "
-        "single-stranded T7 promoter. The 1.2x AMPure clean-up follows, but the source does "
-        "not state that the digestion products are removed by it."))
-    graph.mark_terminal(Terminal(spent_beads.id, Disposition.DISCARD,
-        "Step 136: the filter membrane containing the barcoded hydrogel beads is discarded."))
+    rinse = graph.product("post_rt_rinse", "Residual post-RT material recovered in digestion mix",
+                          MaterialKind.MOLECULAR)
+    original_waste = graph.product("post_rt_oil_waste", "Original tube with oil and debris",
+                                   MaterialKind.WASTE)
+    graph.react("rinse_rt_tube", "Use the digestion mix to recover residual material from the original tube",
+                StepKind.CLEANUP, ((tube, InputRole.TEMPLATE), (digest, InputRole.CATALYST)),
+                (rinse, original_waste), source=MAIN)
+    graph.discard(original_waste, "Outside the transferred digestion mix")
+    combined = graph.product("post_rt_combined", "Combined flow-throughs with digestion mix",
+                             MaterialKind.MOLECULAR)
+    spent_beads = graph.product("spent_hydrogel_beads", "Discarded filter with retained hydrogel beads",
+                                MaterialKind.WASTE)
+    graph.react("filter_digest_mix", "Pass the rinse through the retained filter into the first flow-through",
+                StepKind.CLEANUP, ((rinse, InputRole.TEMPLATE), (retained_filter, InputRole.TEMPLATE),
+                                   (filtrate, InputRole.TEMPLATE)), (combined, spent_beads), source=MAIN)
+    graph.discard(spent_beads, "Step 136 removes the membrane and retained hydrogel beads.")
+    treated = graph.product("post_rt_treated", "cDNA:mRNA hybrids and digestion products in one mixture",
+                            MaterialKind.MOLECULAR)
+    graph.react("post_rt_digest", "Digest free primers and primer dimers in the collected fraction",
+                StepKind.DIGESTION, ((combined, InputRole.TEMPLATE), (digest, InputRole.CATALYST)),
+                (treated,), source=MAIN)
+    beads_post_rt = graph.input("post_rt_ampure", "AMPure beads for the 1.2× recovery", MaterialKind.SELECTION)
+    cleaned = graph.product("cleaned_cdna", "Purified cDNA:mRNA hybrid",
+                            MaterialKind.MOLECULAR, source=MAIN)
+    rejected = graph.product("post_rt_ampure_waste", "Excluded bead cleanup fractions", MaterialKind.WASTE)
+    graph.react("purify_post_rt", "Recover cDNA:mRNA hybrids by AMPure cleanup",
+                StepKind.CLEANUP, ((treated, InputRole.TEMPLATE), (beads_post_rt, InputRole.SELECTION)),
+                (cleaned, rejected), source=MAIN)
+    graph.discard(rejected, "Separated during AMPure cleanup; exact species recovery remains open.")
     second_pol = graph.input("second_strand_polymerase", "NEBNext mRNA Second Strand "
                              "Synthesis Module (16 °C 2.5 h, 65 °C 20 min; Steps 139-140)",
                              MaterialKind.CATALYST, source=MAIN)
@@ -340,7 +366,9 @@ def protocol_graph() -> ProtocolGraph:
         "ba19_hybridization", "exonuclease_i", "bead_cleanup", "bead_denaturation",
         "ba19_removal",
         "cells", "droplet_loading", "partition", "reverse_transcriptase",
-        "reverse_transcription", "exo_hinfi_mix", "post_rt_digest",
+        "reverse_transcription", "rt_demulsifier", "recover_post_rt_aqueous", "post_rt_filter",
+        "filter_post_rt", "exo_hinfi_mix", "rinse_rt_tube", "filter_digest_mix",
+        "post_rt_digest", "post_rt_ampure", "purify_post_rt",
         "second_strand_polymerase", "second_strand", "t7_polymerase", "ivt",
         "zinc_fragmentation", "arna_fragmentation", "arna_stop_mix", "stop_arna_fragmentation",
         "arna_cleanup_magnet", "recover_fragmented_arna", "pe2_n6", "primescript_rt",

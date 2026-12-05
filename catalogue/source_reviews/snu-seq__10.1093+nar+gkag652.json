@@ -558,6 +558,20 @@
         "Exact study guide revision, ordered kit oligos, random priming register and physical PCR footprints."
       ],
       "verification": "Sixteen checks, page build, pairing lint and diff check passed."
+    },
+    {
+      "round": "2026-12-05-quantseq-rs2-handoff",
+      "date": "2026-12-05",
+      "reviewer": "protocol_curator",
+      "documents": 4,
+      "scope": "The article Methods context was rechecked in addition to the three selected published supplement and manufacturer originals. This exceeds the three-original cap by one. Bundle scraper run.",
+      "locations": "Published PMC13309788 JATS SNU Methods 118–120; official supplemental SNU methods pp. 19–20 lines 360–391; Lexogen Ion 012UG036V0130 steps 5–7 lines 578–601 and FWD 015UG009V0260 steps 5–6 lines 712–737.",
+      "findings": "Preserve RNA degradation products in the first-strand reaction until physical cleanup. Type the Ion guide Solution 2 addition before second-strand synthesis.",
+      "deferred": [
+        "Actual historical kit revision, primer sequences and occupied end geometry",
+        "Reagent formulation and physical recovery of RNA degradation products"
+      ],
+      "verification": "16 tests, public build, both graph dependency and sequence assertions, duplex lint, source registry and diff validation."
     }
   ]
 }

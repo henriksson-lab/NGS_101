@@ -221,6 +221,21 @@ def cell_population(*,copied=False):
     return sc
 
 
+def dna_column_recovery(graph, key, template, label, source):
+    column = graph.input(key + "_column", "Qiagen PCR purification column",
+                         MaterialKind.SELECTION, source=source)
+    recovered = graph.product(key + "_recovered", label,
+                              MaterialKind.MOLECULAR, state=template.state)
+    waste = graph.product(key + "_waste", "Removed column flow-through and washes",
+                          MaterialKind.WASTE)
+    graph.react(key, "Recover DNA from the PCR purification column", StepKind.CLEANUP,
+                ((template, InputRole.TEMPLATE), (column, InputRole.SELECTION)),
+                (recovered, waste), changes_molecule=False, source=source)
+    graph.discard(waste, "Removed while the DNA eluate is retained.")
+    graph.declare_reviewed_scope((key, column.id), source)
+    return recovered
+
+
 def protocol_graph():
     """Typed provenance for DR-seq's common amplification and two finishes."""
     g = ProtocolGraph(TITLE, authority=SOURCE)
@@ -292,10 +307,31 @@ def protocol_graph():
         dna.id, "INFERRED — P2 sites on the representative genomic amplicon",
         p2_geometry.statement, state=p2_geometry.rows()))
     g.react(
-        "p2_pcr", "Amplify the genome aliquot with P2 (21 cycles), column clean-up", StepKind.PCR,
+        "p2_pcr", "Amplify the genome aliquot with P2 (21 cycles)", StepKind.PCR,
         ((dna, InputRole.TEMPLATE), (p2_forward, InputRole.STRUCTURAL),
          (p2_polymerase, InputRole.CATALYST)), (p2_product,),
         geometry=p2_geometry)
+
+    dna_methods = "Dey et al., associated PMC4374170 PDF, Methods, For DNA sequencing, p. 8"
+    p2_qc = g.product("p2_gel_qc", "P2 product aliquot for analytical agarose gel",
+                       MaterialKind.QC)
+    p2_bulk = g.product("p2_bulk", "P2 product retained for preparative cleanup",
+                        MaterialKind.MOLECULAR, state=p2_product.state)
+    g.react("p2_assay_allocation", "Reserve an agarose gel sample from the P2 product",
+            StepKind.SPLIT, ((p2_product, InputRole.TEMPLATE),), (p2_qc, p2_bulk),
+            changes_molecule=False, source=dna_methods)
+    g.mark_terminal(Terminal(p2_qc.id, Disposition.QC, "Agarose gel check of P2 product."))
+    p2_clean = dna_column_recovery(g, "p2_cleanup", p2_bulk, "Column-purified P2 product",
+                                  dna_methods)
+
+    p3_input = g.product("p3_input", "80 ng of the column-purified P2 product for P3",
+                         MaterialKind.MOLECULAR, state=p2_clean.state)
+    p2_remainder = g.product("p2_remainder", "P2 product outside the selected 80 ng aliquot",
+                             MaterialKind.MOLECULAR)
+    g.react("p3_allocation", "Allocate 80 ng of purified P2 product for P3 amplification",
+            StepKind.SPLIT, ((p2_clean, InputRole.TEMPLATE),), (p3_input, p2_remainder),
+            changes_molecule=False, source=dna_methods)
+    g.mark_terminal(Terminal(p2_remainder.id, Disposition.UNRESOLVED, "Outside the selected P3 aliquot."))
 
     p3 = g.input("p3_biotin", "5-prime-biotin P3 primer", MaterialKind.OLIGO,
                  state=Construct([seg("5'-biotin P3", P3)], name="5'-biotin P3"))
@@ -305,33 +341,75 @@ def protocol_graph():
     g.react(
         "p3_pcr", "Re-amplify 80 ng with 5-prime-biotin P3 (4 cycles 46 °C, 9 cycles 59 °C)",
         StepKind.PCR,
-        ((p2_product, InputRole.TEMPLATE), (p3, InputRole.STRUCTURAL),
+        ((p3_input, InputRole.TEMPLATE), (p3, InputRole.STRUCTURAL),
          (p2_polymerase, InputRole.CATALYST)), (p3_product,),
         geometry=PCRGeometry.unavailable(
-            p2_product.state,symmetric_species=True,
+            p3_input.state,symmetric_species=True,
             reason="The Methods list only biotin-P3, which differs from the Ad-2 handle at positions "
                    + ", ".join(map(str, p3_mismatch_positions()))
                    + "; the priming geometry of the mismatched first cycles is not modelled."))
-    shear = g.input("shearing", "sonication condition", MaterialKind.CONDITION)
+    shear = g.input("shearing", "Bioruptor low, 15 one-minute cycles with cooling", MaterialKind.CONDITION)
     fragmented = g.product("fragmented_dna", "sonicated genome amplicons",
                            MaterialKind.MOLECULAR, state=molecule("sonicated population",(role("internal fragments and biotin-P3 end fragments; lengths/end positions unassigned"),)))
-    g.react("sonicate", "Sonicate (Bioruptor, low, 15 cycles) to ~300 bp and column-purify",
+    g.react("sonicate", "Sonicate genomic amplicons with the Bioruptor",
             StepKind.FRAGMENTATION,
             ((p3_product, InputRole.TEMPLATE), (shear, InputRole.CONDITION)),
             (fragmented,))
-    streptavidin = g.input("streptavidin", "streptavidin depletion matrix",
-                           MaterialKind.SELECTION)
-    depleted = g.product("depleted_dna", "Ad-2-depleted sonicated DNA",
-                         MaterialKind.MOLECULAR, state=molecule("retained supernatant+wash DNA",(role("sonicated Ad-2-depleted DNA; transcript carryover unquantified"),)))
-    bound = g.product("bound_ad2", "streptavidin-bound Ad-2 end fragments",
+    sheared_clean = dna_column_recovery(g, "sheared_cleanup", fragmented,
+                                       "Column-purified sheared DNA in water", dna_methods)
+    sheared_qc = g.product("sheared_dna_qc", "Sheared DNA for Bioanalyzer sizing",
+                           MaterialKind.QC)
+    sheared_bulk = g.product("sheared_dna_bulk", "Sheared DNA retained for depletion",
+                             MaterialKind.MOLECULAR, state=sheared_clean.state)
+    g.react("sheared_dna_assay_allocation", "Reserve a Bioanalyzer High Sensitivity DNA sample",
+            StepKind.SPLIT, ((sheared_clean, InputRole.TEMPLATE),), (sheared_qc, sheared_bulk),
+            changes_molecule=False, source=dna_methods)
+    g.mark_terminal(Terminal(sheared_qc.id, Disposition.QC, "Source reported mean fragment size of approximately 300 bp."))
+    streptavidin = g.input("streptavidin", "MyOne Streptavidin C1 beads in binding/wash buffer",
+                          MaterialKind.SELECTION)
+    supernatant = g.product("first_depletion_supernatant", "Saved first magnetic supernatant",
+                            MaterialKind.MOLECULAR)
+    bound = g.product("bound_ad2", "Beads with immobilized biotinylated DNA",
+                      MaterialKind.MOLECULAR)
+    g.react("deplete_ad2", "Collect the first supernatant after streptavidin capture",
+            StepKind.AFFINITY_CAPTURE,
+            ((sheared_bulk, InputRole.TEMPLATE), (streptavidin, InputRole.SELECTION)),
+            (supernatant, bound), source=dna_methods)
+    digest_agent = g.input("bound_digest_reagent", "Source on-bead DNA digestion reagent, identity unassigned",
+                           MaterialKind.CATALYST)
+    digested = g.product("digested_bound_ad2", "Magnetic bead preparation after bound DNA digestion",
+                         MaterialKind.MOLECULAR)
+    g.react("digest_bound_ad2", "Digest the immobilized DNA on the magnetic beads",
+            StepKind.DIGESTION,
+            ((bound, InputRole.TEMPLATE), (digest_agent, InputRole.CATALYST)),
+            (digested,), source=dna_methods)
+    wash_buffer = g.input("depletion_wash_buffer", "1× binding/wash buffer",
+                          MaterialKind.CONDITION)
+    washes = g.product("depletion_washes", "Saved liquid from both bead washes",
+                       MaterialKind.MOLECULAR)
+    spent = g.product("depletion_spent_beads", "Bead fraction outside the recovered washes",
                       MaterialKind.WASTE)
-    g.react(
-        "deplete_ad2", "Deplete biotin-labelled Ad-2 ends with streptavidin",
-        StepKind.SELECTION,
-        ((fragmented, InputRole.TEMPLATE),
-         (streptavidin, InputRole.SELECTION)), (depleted, bound),
-        changes_molecule=False)
-    g.discard(bound, "contains the biotin-labelled Ad-2 ends removed before library prep")
+    g.react("wash_depletion_beads", "Wash the magnetic beads twice and save both washes",
+            StepKind.CLEANUP,
+            ((digested, InputRole.TEMPLATE), (wash_buffer, InputRole.CONDITION)),
+            (washes, spent), source=dna_methods, changes_molecule=False)
+    g.discard(spent, "The remaining bead fraction is outside the saved liquids.")
+    combined = g.product("combined_depletion_liquids", "Pooled supernatant and both washes",
+                         MaterialKind.MOLECULAR,
+                         state=molecule("retained supernatant and wash DNA", (
+                             role("Sonicated Ad-2-depleted DNA, with carryover unassigned"),)))
+    g.react("pool_depletion_liquids", "Combine both washes with the first saved supernatant",
+            StepKind.POOL,
+            ((supernatant, InputRole.TEMPLATE), (washes, InputRole.TEMPLATE)),
+            (combined,), source=dna_methods, changes_molecule=False)
+    depleted = dna_column_recovery(g, "depletion_cleanup", combined,
+                                   "Column-purified Ad-2-depleted DNA", dna_methods)
+    g.declare_reviewed_scope((
+        "p2_assay_allocation", "p3_allocation", "sheared_dna_assay_allocation",
+        "bound_digest_reagent",
+        "digest_bound_ad2", "depletion_wash_buffer", "wash_depletion_beads",
+        "pool_depletion_liquids",
+    ), dna_methods)
     neb_kit=g.input("neb_kit","NEBNext Ultra DNA Library Prep Kit with distinct index primers per cell",MaterialKind.CONDITION)
     dna_library=g.product("dna_library","indexed genome sequencing library",MaterialKind.LIBRARY,state=DNA)
     g.react("dna_library_prep","Prepare indexed DNA library using NEBNext Ultra",StepKind.MAGIC,

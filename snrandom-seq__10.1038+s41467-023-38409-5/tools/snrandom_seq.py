@@ -13,7 +13,7 @@ TITLE='snRandom-seq — FFPE single-nucleus total RNA'
 NOTES='01_snrandom-seq.html'
 SOURCE='Defining source: <a href="https://doi.org/10.1038/s41467-023-38409-5">Xu et al., Nature Communications (2023)</a>; published Methods and SI Table1.'
 SUMMARY='Nuclear DNA blocking, random/oligo(dT) RT and variable dA tailing precede droplet bead extension, PFO recovery, cDNA PCR and ND607-01 library preparation.'
-CAVEAT='The 3′ dT adapter end is inferred from the matching ND607 kit-family guide. The study stock strands, PCR ends and index allocation remain unassigned. No TruSeq shell or fixed index lengths are supplied. The molecular release site at the bead deoxyuridine is not assigned from the inspected Methods; no cleavage reaction is invented.'
+CAVEAT='The 3′ dT adapter end is inferred from the matching ND607 kit-family guide. The study stock strands, PCR ends and index allocation remain unassigned. No TruSeq shell or fixed index lengths are supplied. The molecular release site at the bead deoxyuridine is not assigned from the inspected Methods; no cleavage reaction is invented. For the human–mouse mixture, Results (Fig. 2c) describe amplified cDNA as suitable for sequencing without further fragmentation. Library preparation Methods call the end-prep input “fragmented DNA” and do not describe a separate cut. The graph takes the purified amplicons directly into end preparation for the Fig. 2c example. Fragmentation for other preparations remains unresolved.'
 BLOCK_PRIMER="GAGAATGTGAGTGAAGATGTATGGTGANNNNNNN"
 RT_HANDLE="GGAGTTGGAGTGAGTGGATGAGTGATGGAAGGAAT"
 BEAD_LINKER_12="TGGT"
@@ -131,18 +131,15 @@ def protocol_graph():
  waste=g.product('clean_amplicon_waste','post-PCR AMPure non-retained fraction; composition unassigned',MaterialKind.WASTE)
  g.react('clean_amplicon','AMPure purification after cDNA amplification',StepKind.CLEANUP,((amp,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),(clean,waste))
  g.mark_terminal(Terminal(waste.id,Disposition.DISCARD,reason='Non-retained physical fraction at this source-described purification; no species-specific depletion asserted.'))
- frag_sc=native_duplex([*barcode_parts(),role('barcoded amplified cDNA fragment; exact cut boundary unassigned')],label='fragmented DNA')
- fragmented=g.product('fragmented','50ng fragmented DNA for named kit',MaterialKind.MOLECULAR,state=frag_sc)
- g.react('fragment','Fragmentation boundary before kit end preparation',StepKind.MAGIC,((clean,InputRole.TEMPLATE),),(fragmented,),reason='Published library-preparation paragraph names fragmented DNA but does not assign the fragmentation mechanism in the inspected scope; no generic nuclease is substituted.')
  endmix=g.input('endprep_reagents','ND607-01 end-repair/adenylation reagents',MaterialKind.CATALYST)
  insert = Construct([Segment('barcoded cDNA fragment','XXXX',placeholder=True,
-                             note='Representative duplex region; bases, length and cut boundaries unassigned')])
+                             note='Representative duplex region; insert bases and length unassigned')])
  prepared = dA_tailed_scene(EndPreparedDuplex(
      insert, five_prime_phosphate=True, three_prime_overhang='A'),
      label='End-repaired and dA-tailed cDNA')
  repaired=g.product('endprepped','end-repaired and adenylated barcoded DNA fragments',
                     MaterialKind.MOLECULAR,state=prepared)
- g.react('endprep','End repair+adenylation:30°C30min,65°C30min',StepKind.END_REPAIR,((fragmented,InputRole.TEMPLATE),(endmix,InputRole.CATALYST)),(repaired,))
+ g.react('endprep','End repair+adenylation:30°C30min,65°C30min',StepKind.END_REPAIR,((clean,InputRole.TEMPLATE),(endmix,InputRole.CATALYST)),(repaired,))
  adapter_source = 'snRandom-seq Methods, Library preparation; Vazyme ND607 v8.1 manual, Fig. 2 and Steps 1–2.'
  geometry = reported_adapter_end(
      'ND607-family working adapter', kind='cohesive', polarity='3-prime',
@@ -184,5 +181,5 @@ def protocol_graph():
  g.mark_terminal(Terminal(waste.id,Disposition.DISCARD,reason='Non-retained physical fraction at this source-described purification; no species-specific depletion asserted.'))
  g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,primers=(),read_lengths={'Read 1':150,'Read 2':150},limitation='PE150 and identifier extraction source-declared; exact native sequencing primer landing and index allocation unassigned.'))
  g.declare_reviewed_scope(('kit_primers','kit_primer_inventory'),primer_reference)
- g.declare_reviewed_scope(('preamp_reverse','nucleus','block_primer','block_polymerase','block_dna','blocked','wash_buffer','wash_block','washed_block','rt_primers','reverse_transcriptase','reverse_transcribe','cdna','wash_rt','washed_rt','tdt','da_tail','tailed','wash_tail','washed_tail','barcoded_bead','extension_mix','bead_extend','barcoded','pfo','break_emulsion','aqueous','ampure','purify_preamp','purified','preamp_primers','preamp','amplified','clean_amplicon','clean_amp','fragment','fragmented','endprep','endprep_reagents','endprepped','adapter','ligase','ligate_adapter','adapted','select_library','selected','kit_pcr','library_pcr','library_amp','final_cleanup','library'),SOURCE)
+ g.declare_reviewed_scope(('preamp_reverse','nucleus','block_primer','block_polymerase','block_dna','blocked','wash_buffer','wash_block','washed_block','rt_primers','reverse_transcriptase','reverse_transcribe','cdna','wash_rt','washed_rt','tdt','da_tail','tailed','wash_tail','washed_tail','barcoded_bead','extension_mix','bead_extend','barcoded','pfo','break_emulsion','aqueous','ampure','purify_preamp','purified','preamp_primers','preamp','amplified','clean_amplicon','clean_amp','endprep','endprep_reagents','endprepped','adapter','ligase','ligate_adapter','adapted','select_library','selected','kit_pcr','library_pcr','library_amp','final_cleanup','library'),SOURCE)
  return g.require_publishable()

@@ -265,6 +265,20 @@
         "Existing native geometry/source follow-ups and linked-source obligations remain unchanged."
       ],
       "scope": "Implementation-only independent review, not new source or absence acceptance."
+    },
+    {
+      "round": "2026-12-05-genomic-dna-fraction-recovery",
+      "date": "2026-12-05",
+      "reviewer": "protocol_curator",
+      "documents": 1,
+      "scope": "Original accepted 2015 capture and within-cell physical recovery. Defining source bundle scraped.",
+      "locations": "Macaulay accepted 2015 Online Methods, zenodo895966 PDF text lines 319–335 (printed pp. 13–14).",
+      "findings": "Separate the initial genomic-DNA supernatant transfer, four collected bead washes and used-tip rinse. Combine the DNA fractions from one cell and carry the washed RNA beads independently to reverse transcription.",
+      "deferred": [
+        "Recovery and purity by molecular class",
+        "Exact WGA and Nextera XT chemistry/oligo assignments"
+      ],
+      "verification": "Three checks, standard public build, both sequencing endpoints and material-flow assertions, duplex lint, sequence gate, source registry and diff validation."
     }
   ]
 }

@@ -22,6 +22,17 @@ def bead_published_segments():
             _s("BC2","N"*BC_NT,"cbc",placeholder=True,feature=feature("cell_bc2","cell_barcode","whitelist",whitelist="published bead barcode set",group="cell_id",part="BC2")),_s("constant 2",C2),
             _s("BC3","N"*BC_NT,"cbc",placeholder=True,feature=feature("cell_bc3","cell_barcode","whitelist",whitelist="published bead barcode set",group="cell_id",part="BC3")),_s("s5 primer",nx.S5,"s5")]
 
+def bead_tether_view(*, with_template=False):
+    view = Scene()
+    view.strand("bead-linked oligo", [
+        role("Bead-side attachment, linker chemistry unresolved"),
+        *bead_published_segments(),
+    ], label="Barcode oligo attached to the bead through its unresolved 5′ region")
+    if with_template:
+        view.strand("co-present DNA", [role("Tagmented chromatin in the same droplet")])
+    return view
+
+
 def tn5_r1(protocol):
     if protocol=="dscATAC-seq": return [_s("s5",nx.S5,"s5"),_s("ME",nx.ME,"me")]
     if protocol=="dsciATAC-seq": return [_s("s5",nx.S5,"s5"),
@@ -122,18 +133,20 @@ def droplet_library(graph: ProtocolGraph, tagged, *, protocol: str):
     Order follows the Methods PCR programme: 37 C 30 min, 85 C 10 min, 72 C 5 min,
     98 C 30 s, 8 cycles, 72 C 5 min; then emulsion break, AMPure XP, 7-9 cycle second
     PCR, AMPure XP.  Bead-release chemistry, the 85 C purpose and the 72 C purpose are
-    not stated in the article; they are kept as a warned boundary and an inferred step.
+    not stated in the article. The supplement directly identifies bead-oligo cleavage,
+    while the 72 C gap fill is inferred.
     """
     sci = protocol == "dsciATAC-seq"
     beads = graph.input("beads", "super-loaded barcode beads (published 3' bead-oligo portion; 5' arm unpublished)",
-                        MaterialKind.OLIGO, state=tuple(bead_published_segments()), inferred=True,
+                        MaterialKind.OLIGO, state=bead_tether_view(), inferred=True,
                         source=TABLE6 + "; bead linker cell is empty")
     loading = graph.input("droplet_loading",
                           "ddSEQ Single-Cell Isolator co-encapsulation with PCR mix; beads super-loaded",
                           MaterialKind.CONDITION, source=METHODS)
     cell_label = ("droplets with several Tn5-barcoded cells and one or more beads" if sci else
                   "droplets with a tagmented cell and one or more beads")
-    droplets = graph.product("cell_droplets", cell_label, MaterialKind.MOLECULAR)
+    droplets = graph.product("cell_droplets", cell_label, MaterialKind.MOLECULAR,
+                             state=bead_tether_view(with_template=True))
     cell_free = graph.product("cell_free_droplets", "droplets without a cell (beads and PCR mix only)",
                               MaterialKind.MOLECULAR)
     graph.react("partition",
@@ -149,9 +162,13 @@ def droplet_library(graph: ProtocolGraph, tagged, *, protocol: str):
     bead = graph.product("bead_oligo", "Released barcode oligos in the same droplets",
                          MaterialKind.OLIGO, state=bead_state, inferred=True,
                          source=SUPP_NOTE + "; 5-prime bead/P5 arm is unpublished")
+    remnants = Scene()
+    remnants.strand("co-present DNA", [role("Tagmented fragments in the same droplet")])
+    remnants.strand("bead material", [role("Beads and unresolved products of the attachment cleavage")])
     released = graph.product("released_droplets", "Co-present tagmented fragments and bead material",
-                             MaterialKind.MOLECULAR, source=SUPP_NOTE)
-    graph.react("bead_release", "Release bead oligos into droplets", StepKind.MAGIC,
+                             MaterialKind.MOLECULAR, state=remnants, source=SUPP_NOTE)
+    graph.react("bead_release", "Cleave bead-linked barcode oligos in the droplets",
+                StepKind.CHEMICAL_CONVERSION,
                 ((droplets, InputRole.TEMPLATE), (release_condition, InputRole.CONDITION)),
                 (released, bead), source=SUPP_NOTE,
                 reason="The Supplementary Note specifies bead-oligo cleavage and later priming. "

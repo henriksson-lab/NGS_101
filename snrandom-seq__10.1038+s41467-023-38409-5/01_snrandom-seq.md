@@ -14,7 +14,7 @@ Defining paper: Xu et al., *Nature Communications* 2023, [doi:10.1038/s41467-023
 - 🟢 TdT plus dATP adds a dA tail to cDNA.
 - 🟢 Acrydite hydrogel beads carry a deoxyuridine-containing oligo and are assembled through three split-pool ligations. The published product is `[10-base barcode1]TGGT[10-base barcode2]GAGA[10-base barcode3]N8T20`.
 - 🟢 Droplet extension transfers the bead barcode to cDNA; PCR follows emulsion breakage.
-- 🟢 A named Vazyme universal Illumina kit receives fragmented DNA and performs end repair/adenylation, adapter ligation and library PCR; the inspected paragraph does not assign the fragmentation mechanism. Paired-end 150-base NovaSeq data use Read 1 for the 30-nt cell barcode plus 8-nt UMI and Read 2 for expression.
+- 🟢 The named Vazyme universal Illumina kit performs end repair/adenylation, adapter ligation and library PCR. For the human–mouse mixture, Results (Fig. 2c) say the amplified cDNA was already suitable for sequencing without further fragmentation. The Library preparation Methods call the end-prep substrate “fragmented DNA” and describe no separate cutting operation. The schematic sends the purified amplicons from the Fig. 2c example directly into end preparation. Fragmentation for other preparations remains unresolved. Paired-end 150-base NovaSeq data use Read 1 for the 30-nt cell barcode plus 8-nt UMI and Read 2 for expression.
 - 🟡 Native Vazyme adapter strands and index allocation are unassigned in the current model; the version-matched vendor original remains deferred. The earlier inferred canonical outer arms have been removed.
 
 ## Oligos as printed

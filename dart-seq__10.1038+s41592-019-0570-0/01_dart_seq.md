@@ -96,3 +96,14 @@ first-copy primer landings remain open. No public sequencing reads were
 inspected in this pass.
 [NEB Ultra II Directional RNA manual](https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale7760_e7765.pdf)
 [NEBNext Multiplex Oligos manual](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7335.pdf)
+
+## Directional cDNA synthesis and end preparation
+
+The associated manuscript and Supplementary Protocol C identify the
+NEBNext Ultra II Directional kit for the 1 µg total RNA route. The
+available manufacturer guide v7.0 describes random priming, first-strand
+synthesis, a dUTP-marked second strand, bead recovery of paired cDNA
+and end preparation. The graph shows these as inferred kit-reference
+stages. The study's exact RNA input processing and kit revision remain
+open. The paired insert bases and occupied primer sites are unassigned.
+[NEBNext Ultra II Directional guide, §§ 1A.1, 1A.3–1A.6](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7760_e7765.pdf)

@@ -58,7 +58,8 @@ FINAL_CAPTION = DEFINITION.endpoint
 SEQUENCING_INTRO = DEFINITION.endpoint
 READ_LENGTHS = None
 SEQUENCING_ENDING = DEFINITION.endpoint
-SEQUENCING_UNAVAILABLE = "DNA uses paired MiSeq reads and RNA uses NextSeq, but their exact primer assignments and acquired cycle counts are not declared in this model."
+SEQUENCING_UNAVAILABLE = ("The DNA libraries use paired MiSeq reads and the RNA libraries use paired NextSeq reads. "
+                          "Exact primer assignments and acquisition cycle counts remain open.")
 
 def oligos():
     return ("Second-generation SINE Alu A1 example forward, 5′-" + ALU_A1_FORWARD + "-3′",
@@ -164,23 +165,42 @@ def protocol_graph() -> ProtocolGraph:
                 (sequencing_pool,), changes_molecule=False)
     graph.sequence(sequencing_pool, SequencingPlan(library=final, acquired_roles=("Read 1", "Read 2"),
         limitation="DNA branch: paired MiSeq reads are source-stated, but acquired cycle counts and selected NEBNext primer/site assignments are not declared here. The two internal eight-base well indexes are not the outer kit indexes."))
-    # Published Methods points to refs 9/17 for the independent matched RNA route.
-    # No shared RT/PCR endpoint is used to invent a selected RNA implementation.
-    rna_final = Construct([role("Smart-seq2 transcriptome left library end; not yet declared"),
-                           role("full-length transcript-derived insert"),
-                           role("Smart-seq2 transcriptome right library end; not yet declared")],
+    rna_source = ("Hunt et al. Results and Library preparation; Angermueller et al. "
+                  "2016 Online Methods, Sample collection & Single-cell sequencing")
+    rna_cdna = graph.product("rna_cdna", "Matched single-cell cDNA",
+                             MaterialKind.MOLECULAR)
+    graph.react("rna_preparation", "Make matched Smart-seq2 cDNA", StepKind.MAGIC,
+                ((rna, InputRole.TEMPLATE),), (rna_cdna,),
+                reason="The Results name Smart-seq2. The exact local RT and preamplification "
+                       "reagents and contacts remain open.", source=rna_source)
+    rna_final = Construct([role("Smart-seq2 transcriptome left library end"),
+                           role("transcript-derived insert"),
+                           role("Smart-seq2 transcriptome right library end")],
                           name="scTEM matched transcriptome endpoint roles")
-    rna_library = graph.product("rna_library", "matched scTEM Smart-seq2 transcriptome library", MaterialKind.LIBRARY, state=rna_final)
-    graph.react("rna_preparation", "Prepare matched scRNA-seq libraries by the cited Smart-seq2 route", StepKind.MAGIC,
-                ((rna, InputRole.TEMPLATE),), (rna_library,),
-                reason="Hunt et al. published Methods, Library preparation, delegates matched RNA libraries to refs 9/17. "
-                       "The current declaration has not mapped the cited implementation's RT, template switch, cDNA amplification, "
-                       "tagmentation, library PCR or sample-index choices; it adds no generic terminal PCR or synthetic cell barcode.")
-    graph.sequence(rna_library, SequencingPlan(library=rna_final, acquisition="unspecified",
-        limitation="Matched RNA libraries use NextSeq according to published Methods; the acquired read roles/cycles and implementation-specific primers are not declared here."))
+    rna_kit = graph.input("rna_library_kit", "Nextera XT library kit in the cited scM&T-seq route",
+                          MaterialKind.CONDITION, inferred=True, source=rna_source)
+    rna_library = graph.product("rna_library", "Matched transcriptome library",
+                                MaterialKind.LIBRARY, state=rna_final)
+    graph.react("rna_library_construction", "INFERRED — prepare a sequencing library from cDNA",
+                StepKind.MAGIC, ((rna_cdna, InputRole.TEMPLATE), (rna_kit, InputRole.CONDITION)),
+                (rna_library,), source=rna_source,
+                reason="The cited scM&T-seq method names Nextera XT for this preparation stage. "
+                       "The local kit revision, primer assignments and native junctions remain open.")
+    phix = graph.input("rna_phix", "PhiX sequencing control", MaterialKind.MOLECULAR)
+    rna_pool = graph.product("rna_sequencing_pool", "Matched RNA sequencing preparation with PhiX",
+                             MaterialKind.LIBRARY)
+    graph.react("rna_add_phix", "Add PhiX to the matched RNA library for NextSeq loading",
+                StepKind.POOL, ((rna_library, InputRole.TEMPLATE), (phix, InputRole.TEMPLATE)),
+                (rna_pool,), changes_molecule=False)
+    graph.sequence(rna_pool, SequencingPlan(acquired_roles=("Read 1", "Read 2"),
+        limitation="Published Methods report paired-end processing on NextSeq. The insert read "
+                   "cycle counts, index reads and exact primer landing remain open."))
+    graph.declare_reviewed_scope(("rna_preparation", "rna_library_kit", "rna_library_construction"),
+                                 rna_source)
     reviewed = ["cell", "separate_modalities", "bisulfite", "bisulfite_conversion",
                 "te_forward", "te_reverse", "te_polymerase", "te_pcr", "dna_library",
                 "ampure_cleanup", "purify_pool", "allocate_qubit", "peer_well_amplicons", "pool_well_amplicons", "nebnext_indexes", "nebnext_reverse", "index_polymerase", "index_pcr",
-                "post_index_beads", "post_index_cleanup", "dna_purified_library", "peer_indexed_pools", "combine_indexed_pools", "dna_sequencing_pool", "rna_preparation", "rna_library"]
+                "post_index_beads", "post_index_cleanup", "dna_purified_library", "peer_indexed_pools", "combine_indexed_pools", "dna_sequencing_pool", "rna_library",
+                "rna_phix", "rna_add_phix", "rna_sequencing_pool"]
     graph.declare_reviewed_scope(reviewed, source)
     return graph.require_publishable()

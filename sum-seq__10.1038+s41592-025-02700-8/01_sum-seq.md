@@ -30,3 +30,13 @@
 - Datlinger 2021 (ref. 6) two-stage indexing and Hennig 2018 (ref. 84) Tn5 preparation, and the author SUMseq repository (manual; git.embl.org), were not followed.
 
 The mixed preamplification stays together through its separate 1.2× SPRI cleanup and recovery in 42 µL EB. The Methods then divide the recovered material into two fractions for modality-specific PCR. The graph leaves their individual volumes and composition open. [Defining Methods, Pre- and final library amplification](https://pmc.ncbi.nlm.nih.gov/articles/PMC12165849/)
+
+## GEM recovery before mixed preamplification
+
+After droplet barcoding, the published GEM generation Methods describe
+breaking the emulsion with recovery reagent and removing the pink oil phase.
+The recovered aqueous phase enters a Silane bead workup. Its 42 µL eluate
+then enters the 1.4× SPRI cleanup, whose retained fraction supplies mixed
+preamplification. The graph preserves the RNA-derived and ATAC classes in
+the recovered preparation and records each physical reject separately.
+Their relative recoveries remain unassigned.

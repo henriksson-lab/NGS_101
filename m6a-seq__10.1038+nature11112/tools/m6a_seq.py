@@ -8,6 +8,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
 from chemdraw import Construct, Row, Scene, Segment
+from endprep import EndPreparedDuplex, dA_tailed_scene
 import seqprimers as sp
 from terminal_rna import immunoprecipitation_rows
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
@@ -20,8 +21,8 @@ SOURCE='Defining source: <a href="https://doi.org/10.1038/nature11112">Dominissi
 SUMMARY="Poly(A)-selected RNA is chemically fragmented to about 100 nt, immunoprecipitated with an anti-m6A antibody, competitively eluted with free N6-methyladenosine, and converted with an Illumina mRNA sequencing kit into a library alongside the matched input fragments."
 CAVEAT=("The GenElute selection view shows a short A/T pairing window. Total tract "
         "lengths remain open. The Illumina mRNA sequencing kit member, complete adapters "
-        "and primer orders are unassigned.")
-# Kit geometry is not reconstructed from the historical Illumina kit original;
+        "and primer orders are unassigned. Kit stages are inferred from the authors’ 2013 "
+        "companion and Illumina’s historical Rev. D guide.")
 # do not assign canonical TruSeq arms or sample-index reads to this library.
 FINAL_LIBRARY=Construct([role("Illumina mRNA-seq kit adapter end"),
                          role("IP or input RNA-fragment-derived cDNA"),
@@ -53,6 +54,62 @@ def gen_elute_pairing():
               label="GenElute polystyrene bead–bound oligo(dT)")
  scene.note("rna", "The A/T window shows the binding interaction; neither full tract length is assigned.")
  return scene
+
+
+KIT_CDNA_SOURCE = (
+    "Dominissini et al., Nature Protocols 2013, steps 26–27 and Reagents; "
+    "Illumina 1004898 Rev. D, First and Second Strand cDNA, End Repair and "
+    "Adenylate 3′ Ends. Conditional reconstruction of the kit family."
+)
+
+
+def prepare_kit_cdna(graph, prefix, template):
+    """Trace the period kit’s cDNA chemistry, with the original kit revision open."""
+    fragment = Segment("Transcript-derived sequence", "X" * 24, placeholder=True)
+    cds = Construct([fragment])
+    hybrid = Scene()
+    hybrid.strand("rna", [fragment], label="RNA fragment in a selected hybrid")
+    copied = Segment("First cDNA strand", "x" * 24, placeholder=True)
+    hybrid.anneal("first cDNA strand", [copied], to="rna",
+                  pair=(copied.name, fragment.name), label="First-strand cDNA")
+    duplex = Scene.duplex(list(cds), label="Double-stranded cDNA, regional view")
+    tailed = dA_tailed_scene(EndPreparedDuplex(cds, True, "A"),
+                            label="Blunted and dA-tailed cDNA in the reference kit")
+
+    primer = graph.input(prefix + "_random_primers", "Kit-family random DNA primers",
+                         MaterialKind.OLIGO, inferred=True, source=KIT_CDNA_SOURCE)
+    rt = graph.input(prefix + "_rt_enzyme", "SuperScript II reverse transcriptase",
+                     MaterialKind.CATALYST, inferred=True, source=KIT_CDNA_SOURCE)
+    second_mix = graph.input(prefix + "_second_strand_mix", "RNase H and DNA polymerase I",
+                             MaterialKind.CATALYST, inferred=True, source=KIT_CDNA_SOURCE)
+    repair = graph.input(prefix + "_end_repair_mix", "T4 DNA polymerase, Klenow and T4 PNK",
+                         MaterialKind.CATALYST, inferred=True, source=KIT_CDNA_SOURCE)
+    tail = graph.input(prefix + "_tailing_mix", "Klenow exo-minus",
+                       MaterialKind.CATALYST, inferred=True, source=KIT_CDNA_SOURCE)
+    datp = graph.input(prefix + "_datp", "Reference kit dATP", MaterialKind.MOLECULAR,
+                       inferred=True, source=KIT_CDNA_SOURCE)
+    graph.declare_reviewed_scope(
+        (primer.id, rt.id, second_mix.id, repair.id, tail.id, datp.id), KIT_CDNA_SOURCE)
+    for step, caption, kind, reagents, state in (
+        ("first_strand", "Reverse-transcribe the fragmented RNA with random primers",
+         StepKind.REVERSE_TRANSCRIPTION,
+         ((primer, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)), hybrid),
+        ("second_strand", "Synthesize second-strand cDNA",
+         StepKind.EXTENSION, ((second_mix, InputRole.CATALYST),), duplex),
+        ("end_repair", "Repair the cDNA to blunt, phosphorylated ends",
+         StepKind.END_REPAIR, ((repair, InputRole.CATALYST),),
+         Scene.duplex(list(cds), label="Blunt phosphorylated cDNA in the reference kit")),
+        ("da_tail", "Add one 3′ dA to each end of the cDNA duplex",
+         StepKind.TAILING, ((tail, InputRole.CATALYST), (datp, InputRole.STRUCTURAL)), tailed),
+    ):
+        step_id = prefix + "_" + step
+        product = graph.product(step_id + "_product", caption, MaterialKind.MOLECULAR,
+                                state=state, inferred=True, source=KIT_CDNA_SOURCE)
+        graph.react(step_id, "INFERRED — " + caption, kind,
+                    ((template, InputRole.TEMPLATE), *reagents), (product,), source=KIT_CDNA_SOURCE)
+        graph.declare_reviewed_scope((step_id,), KIT_CDNA_SOURCE)
+        template = product
+    return template
 
 
 def protocol_graph():
@@ -140,11 +197,12 @@ def protocol_graph():
      "recover_ip_eluate_conditions", "recover_ip_eluate",
  ]
  for prefix,template in (("ip",enriched),("input",control)):
+  prepared_cdna = prepare_kit_cdna(graph, prefix, template)
   kit=graph.input(prefix+"_library_kit",prefix+" mRNA sequencing kit reagents (Illumina; catalogue number not given)",MaterialKind.CONDITION)
   library=graph.product(prefix+"_library",prefix+" m6A-seq library",MaterialKind.LIBRARY,state=FINAL_LIBRARY,inferred=True,source=SOURCE+" (role-only endpoint; historical kit geometry unresolved)")
-  graph.react(prefix+"_library_kit_processing","Generate the "+prefix+" library with the Illumina mRNA sequencing kit",StepKind.MAGIC,
-              ((template,InputRole.TEMPLATE),(kit,InputRole.CONDITION)),(library,),
-              reason="The Methods name only an Illumina mRNA sequencing kit; its reverse transcription, adapter and PCR chemistry is not reconstructed from the kit original.")
+  graph.react(prefix+"_library_kit_processing","Finish the "+prefix+" library with the Illumina mRNA sequencing kit",StepKind.MAGIC,
+              ((prepared_cdna,InputRole.TEMPLATE),(kit,InputRole.CONDITION)),(library,),
+              reason="The historical candidate describes adapter ligation, size selection and PCR. The actual study adapter and primer assignments and their geometry are unresolved.")
   graph.sequence(library,SequencingPlan(limitation=SEQUENCING_ENDING))
   reviewed.extend((kit.id,prefix+"_library_kit_processing",library.id))
  graph.declare_reviewed_scope(reviewed,SOURCE)

@@ -1,4 +1,5 @@
 """OAK source-owned fixed-carrier recovery and mixed-input aliquot graph."""
+from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct,Scene,Segment,feature,revcomp
 from protocol_model import molecule,role
 from pcr import PCRGeometry,PCRPrimer,PrimerExtension
@@ -118,6 +119,30 @@ def rna_only_aliquot_priming(g, template, i5):
 
 
 
+def rna_reference_adapter_views(body, a_tail):
+    """Regional right-side ligation in the cited v3 reference."""
+    arm = "GATCGGAAGAGCACACGTCTGAACTCCAGTCA"
+    paired = Segment("Reference adapter paired arm", arm[:12], inferred=True)
+    overhanging = Segment("Reference downstream Read 2 arm", arm[12:], inferred=True)
+    opposite = Segment("Complementary adapter arm", revcomp(paired.top), inferred=True)
+    d_t = Segment("Adapter 3′ dT", "T", inferred=True)
+
+    adapter = Scene()
+    adapter.strand("Read 2 arm", [paired, overhanging], label="Rev A adapter PN 2000094")
+    adapter.anneal("opposite adapter arm", [opposite, d_t], to="Read 2 arm",
+                   pair=(opposite.name, paired.name), unpaired=(d_t.name,))
+    adapter.overhang("opposite adapter arm", d_t.name, polarity="3-prime", owner="adapter")
+
+    product = Scene()
+    product.strand("joined fragment", [body, a_tail, paired],
+                   label="INFERRED — representative adapter–cDNA junction")
+    product.anneal("joined opposite strand", [opposite, d_t, body], to="joined fragment",
+                   pair=(body.name, body.name))
+    product.junction("joined fragment", a_tail.name, paired.name)
+    product.junction("joined opposite strand", d_t.name, body.name)
+    return adapter, product
+
+
 def rna_finish(g,key,template,final):
     i5=g.input(key+"_i5","source example aliquot i5 primer",MaterialKind.OLIGO,state=Construct([Segment("P5",il.P5),Segment("aliquot i5",I5_VALUE,feature=ALIQUOT),Segment("R1",R1_ARM)]))
     tso=g.input(key+"_tso","source TSO recognition primer",MaterialKind.OLIGO,state=RNA_TSO_PCR)
@@ -127,10 +152,8 @@ def rna_finish(g,key,template,final):
         template.state, reason="Mixed preamplified cDNA and ATAC enter this Multiome aliquot. "
                                "Native primer landings remain unassigned.")
     g.react(key+"_cdna_pcr","Amplify cDNA with source i5/TSO primers",StepKind.PCR,((template,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),(tso,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amplified,),geometry=geometry)
-    precursor = amplified
-    construction_limit = "Historical fragmentation, end repair, adaptor ligation and recovery remain unresolved."
     if key == "rna":
-        guide = "10x Chromium Single Cell 3′ v3 CG000183 Rev A, steps 3.1–3.3"
+        guide = "10x Chromium Single Cell 3′ v3 CG000183 Rev A, steps 3.1–3.4 and Appendix p. 54"
         end_mix = g.input("rna_fragmentation_mix", "Reference v3 fragmentation and end-conditioning mix",
                           MaterialKind.CATALYST, source=guide)
         body = Segment("symbolic RNA-derived cDNA duplex interval", "N" * 24, placeholder=True)
@@ -139,16 +162,58 @@ def rna_finish(g,key,template,final):
         view.strand("fragment", [body, a_tail], label="INFERRED v3 ligation-ready GEX fragment")
         view.anneal("opposite strand", [body, a_tail], to="fragment",
                     pair=(body.name, body.name))
+        view.overhang("fragment", a_tail.name, polarity="3-prime", owner="substrate")
+        view.overhang("opposite strand", a_tail.name, polarity="3-prime", owner="substrate")
         precursor = g.product("rna_prepared_ends", "Representative dA-tailed RNA-only cDNA fragment",
                               MaterialKind.MOLECULAR, state=view, inferred=True)
         g.react("rna_fragment_and_prepare", "INFERRED — fragment, repair and dA-tail RNA-only cDNA",
                 StepKind.FRAGMENTATION,
                 ((amplified, InputRole.TEMPLATE), (end_mix, InputRole.CATALYST)),
                 (precursor,), source=guide)
-        construction_limit = "Historical adaptor ligation and pre-PCR recovery remain unresolved."
-    kit=g.input(key+"_kit","Chromium3′v3 librarykit PN1000095; optional2–4aliquot pooling; source fragmentation/endrepair/ligation recipe delegated",MaterialKind.CONDITION)
-    ligated=g.product(key+"_ligated","actual vendor-prepared pre-index cDNA fragments",MaterialKind.MOLECULAR,state=molecule("pre-index cDNA fragments",(role("fragmented/adapter-ligated cDNA; complete native ends unassigned"),)))
-    g.react(key+"_construct","Prepare source cDNA sublibrary before indexing",StepKind.MAGIC,((precursor,InputRole.TEMPLATE),(kit,InputRole.CONDITION)),(ligated,),reason=construction_limit)
+        adapter_view, product_view = rna_reference_adapter_views(body, a_tail)
+        adapter = g.input("rna_reference_adapter", "Reference v3 adapter oligos PN 2000094",
+                          MaterialKind.ADAPTER, state=adapter_view, inferred=True, source=guide)
+        ligase = g.input("rna_reference_ligase", "Reference v3 DNA ligase",
+                         MaterialKind.CATALYST, inferred=True, source=guide)
+        ligated = g.product("rna_ligated", "RNA-only cDNA with a representative adapter junction",
+                           MaterialKind.MOLECULAR, state=product_view, inferred=True, source=guide)
+        g.react("rna_construct", "INFERRED — ligate the reference adapter to dA-tailed cDNA",
+                StepKind.LIGATION,
+                ((precursor, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
+                 (ligase, InputRole.CATALYST)), (ligated,), source=guide,
+                geometry=AdapterLigationGeometry.known(
+                    "cohesive", view, adapter_view,
+                    statement="The Rev A reference pairs a cDNA 3′ dA with the adapter 3′ dT. "
+                              "The view shows one end and leaves the full OAK precursor unassigned."))
+        g.annotate(SourceDiscrepancy(
+            "rna_construct", "Rev A adapter distal end in the oligo and product drawings",
+            (
+                SourceClaim("CG000183 Rev A Appendix p. 54, Adaptor Oligos PN 2000094",
+                            "Partial Read 2 strand ends in …TCA"),
+                SourceClaim("CG000183 Rev A Appendix p. 54, Ligation Product",
+                            "Corresponding product strand ends in …TCAC"),
+            ),
+            model_choice="The stock view uses the oligo drawing and the product view shows the local ligation junction.",
+            evidence="The two drawings agree at the ligating end.",
+            uncertainty="The extra distal C in the product drawing and the native OAK distal end remain unresolved.",
+        ))
+        ligated = clean(g, "rna_ligation_cleanup", ligated,
+                        "Reference v3 post-ligation SPRIselect cleanup and EB elution")
+        g.declare_reviewed_scope((
+            "rna_reference_adapter", "rna_reference_ligase", "rna_ligation_cleanup",
+            "rna_ligation_cleanup_selection",
+        ), guide)
+    else:
+        kit = g.input(key + "_kit", "Chromium 3′ v3 library kit PN 1000095",
+                      MaterialKind.CONDITION)
+        ligated = g.product(key + "_ligated", "Vendor-prepared pre-index cDNA fragments",
+                           MaterialKind.MOLECULAR,
+                           state=molecule("pre-index cDNA fragments",
+                                          (role("Fragmented, adapter-ligated cDNA; native ends unassigned"),)))
+        g.react(key + "_construct", "Prepare source cDNA sublibrary before indexing", StepKind.MAGIC,
+                ((amplified, InputRole.TEMPLATE), (kit, InputRole.CONDITION)), (ligated,),
+                reason="Historical fragmentation, end repair, adapter ligation and recovery "
+                       "remain unresolved for the Multiome RNA branch.")
     p5=g.input(key+"_p5","source partialP5 primer",MaterialKind.OLIGO,state=RNA_PARTIAL_P5)
     i7=g.input(key+"_i7","source representative i7 libraryprimer",MaterialKind.OLIGO,state=Construct([Segment("P7",il.P7),Segment("sample i7",I7_VALUE,feature=LIBRARY_I7),Segment("bindingarm",RNA_LIBRARY_I7[len(il.P7)+10:])] ))
     lp=g.input(key+"_lib_pol","source Chromiumlibrary PCR reagents; formulation/cycle count unassigned",MaterialKind.CATALYST)
@@ -249,4 +314,4 @@ def protocol_graph():
     g.declare_reviewed_scope(REVIEWED_TARGETS,SOURCE)
     return g.require_publishable()
 
-REVIEWED_TARGETS=("starting","assay_routes","rna_fix_condition","rna_fix","rna_overload_rule","rna_bead","rna_partition","rna_gem_reagents","rna_gem_barcode","rna_recovery_selection","rna_recovery","rna_aliquot_rule","rna_redistribute","rna_heat","rna_release","rna_silane_selection","rna_silane","rna_i5","rna_tso","rna_cdna_pol","rna_cdna_pcr","rna_fragmentation_mix","rna_fragment_and_prepare","rna_kit","rna_construct","rna_p5","rna_i7","rna_lib_pol","rna_library_pcr","rna_library","multi_input","multi_fix_condition","multi_fix","multi_transposome","multi_tn5","multi_tagment","multi_tagment_recovery_selection","multi_tagment_recovery","multi_overload_rule","multi_bead","multi_partition","multi_gem_reagents","multi_gem_barcode","multi_recovery_selection","multi_recovery","multi_aliquot_rule","multi_redistribute","multi_heat","multi_release","multi_silane_selection","multi_silane","multi_pre_mix","multi_pre_components","multi_pre_primers","multi_pre_other","multi_pre_pol","multi_preamp_pcr","multi_preamp_cleanup_selection","multi_preamp_cleanup","multi_split","multi_rna_i5","multi_rna_tso","multi_rna_cdna_pol","multi_rna_cdna_pcr","multi_rna_kit","multi_rna_construct","multi_rna_p5","multi_rna_i7","multi_rna_lib_pol","multi_rna_library_pcr","multi_rna_library","atac_p5","atac_i7","atac_pol","atac_pcr","atac_size_selection","atac_size","atac_size_clean")
+REVIEWED_TARGETS=("starting","assay_routes","rna_fix_condition","rna_fix","rna_overload_rule","rna_bead","rna_partition","rna_gem_reagents","rna_gem_barcode","rna_recovery_selection","rna_recovery","rna_aliquot_rule","rna_redistribute","rna_heat","rna_release","rna_silane_selection","rna_silane","rna_i5","rna_tso","rna_cdna_pol","rna_cdna_pcr","rna_fragmentation_mix","rna_fragment_and_prepare","rna_construct","rna_p5","rna_i7","rna_lib_pol","rna_library_pcr","rna_library","multi_input","multi_fix_condition","multi_fix","multi_transposome","multi_tn5","multi_tagment","multi_tagment_recovery_selection","multi_tagment_recovery","multi_overload_rule","multi_bead","multi_partition","multi_gem_reagents","multi_gem_barcode","multi_recovery_selection","multi_recovery","multi_aliquot_rule","multi_redistribute","multi_heat","multi_release","multi_silane_selection","multi_silane","multi_pre_mix","multi_pre_components","multi_pre_primers","multi_pre_other","multi_pre_pol","multi_preamp_pcr","multi_preamp_cleanup_selection","multi_preamp_cleanup","multi_split","multi_rna_i5","multi_rna_tso","multi_rna_cdna_pol","multi_rna_cdna_pcr","multi_rna_kit","multi_rna_construct","multi_rna_p5","multi_rna_i7","multi_rna_lib_pol","multi_rna_library_pcr","multi_rna_library","atac_p5","atac_i7","atac_pol","atac_pcr","atac_size_selection","atac_size","atac_size_clean")

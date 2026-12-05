@@ -91,3 +91,16 @@ cDNA. The exact RPIX member, both physical contacts in a later cycle,
 and the full amplicon remain open. No reads were sampled.
 [CEL-Seq, detailed protocol](https://doi.org/10.1016/j.celrep.2012.08.003)
 [Illumina adapter sequences, TruSeq Small RNA](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/CDIndexes.htm)
+
+## Genomic DNA cleanup and Ad-2 depletion
+
+The DNA sequencing Methods distinguish the analytical agarose gel
+from P2 column purification and the 80 ng allocation for P3.
+After P3 amplification and shearing, a column eluate supplies a
+separate Bioanalyzer sizing sample and the streptavidin capture.
+The first magnetic supernatant is saved while the bound DNA is
+digested on the beads. Both subsequent bead washes are combined
+with that supernatant. The recovered pool passes through a final
+column before NEBNext Ultra library preparation. The schematic
+keeps the digestion reagent and recovery by molecular class open.
+[DR-seq Experimental Procedures](https://pmc.ncbi.nlm.nih.gov/articles/PMC4374170/)

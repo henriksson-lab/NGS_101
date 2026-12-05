@@ -211,9 +211,37 @@ def protocol_graph():
     O=MaterialKind.OLIGO
     sample=g.input("sample","isolated nuclei",MaterialKind.BIOLOGICAL,primary=True)
     fixative=g.input("fixative","formaldehyde 1% (cell lines) or 1.5% (tissue), RT 10 min",MaterialKind.CONDITION)
-    fixed=g.product("fixed","fixed nuclei",MaterialKind.MOLECULAR)
-    g.react("fix","Fix nuclei and wash in PBS-BSA-RNase inhibitor",StepKind.CROSS_LINKING,
-            ((sample,InputRole.TEMPLATE),(fixative,InputRole.CONDITION)),(fixed,))
+    fixation_source = AUTH + ", Fixation of nuclei"
+    fixed = g.product("fixed_suspension", "Fixed nuclei still in fixation liquid",
+                      MaterialKind.MOLECULAR)
+    g.react("fix", "Fix nuclei with formaldehyde", StepKind.CROSS_LINKING,
+            ((sample,InputRole.TEMPLATE),(fixative,InputRole.CONDITION)),(fixed,),
+            source=fixation_source)
+    pellet = g.product("fixed_pellet", "Fixed nuclei collected by centrifugation",
+                       MaterialKind.MOLECULAR)
+    fix_waste = g.product("fixation_supernatant", "Removed fixation supernatant",
+                          MaterialKind.WASTE)
+    g.react("pellet_fixed_nuclei", "Pellet the fixed nuclei and remove the fixation supernatant",
+            StepKind.CLEANUP, ((fixed, InputRole.TEMPLATE),), (pellet, fix_waste),
+            source=fixation_source)
+    g.discard(fix_waste, "Removed after pelleting the fixed nuclei.")
+    wash_buffer = g.input("fixation_wash_buffer", "PBS–BSA with RNase inhibitor",
+                          MaterialKind.CONDITION)
+    washed = g.product("washed_fixed_pellet", "Fixed nucleus pellet after two washes",
+                       MaterialKind.MOLECULAR)
+    wash_waste = g.product("fixation_wash_waste", "Removed PBS–BSA wash liquids",
+                           MaterialKind.WASTE)
+    g.react("wash_fixed_nuclei", "Wash the fixed pellet twice in PBS–BSA with RNase inhibitor",
+            StepKind.CLEANUP, ((pellet, InputRole.TEMPLATE), (wash_buffer, InputRole.CONDITION)),
+            (washed, wash_waste), source=fixation_source)
+    g.discard(wash_waste, "Removed after the two pellet washes.")
+    nuclei_buffer = g.input("fixed_nuclei_buffer", "Chilled diluted 10x nuclei buffer (PN-2000153)",
+                            MaterialKind.CONDITION)
+    fixed = g.product("fixed", "Washed fixed nuclei in chilled diluted nuclei buffer",
+                      MaterialKind.MOLECULAR)
+    g.react("resuspend_fixed_nuclei", "Resuspend the washed fixed nuclei in chilled nuclei buffer",
+            StepKind.GENERIC, ((washed, InputRole.TEMPLATE), (nuclei_buffer, InputRole.CONDITION)),
+            (fixed,), changes_molecule=False, source=fixation_source)
 
     atac_tn5=g.input("atac_transposome","10x ATAC enzyme B (loaded adapters not disclosed)",
                      MaterialKind.ADAPTER,inferred=True,source=KIT)

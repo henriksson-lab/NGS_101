@@ -176,22 +176,58 @@ def protocol_graph():
     graph.react("tagment", "Tagment whole cells with GDN added", StepKind.TAGMENTATION,
                 ((permeable, InputRole.TEMPLATE), (tn5_adapters, InputRole.STRUCTURAL),
                  (tn5, InputRole.CATALYST)), (tagmented,))
-    droplets = graph.input("multiome_droplets", "10x Multiome GEM generation, barcoding, cleanup (CG000338 Rev A Steps 2–3)",
+    droplets = graph.input("multiome_droplets", "10x Multiome GEM generation and barcoding (CG000338 Rev A Step 2)",
                            MaterialKind.CONDITION)
-    barcoded = graph.product("barcoded", "matched cell-barcoded RNA and ATAC products",
+    barcoded = graph.product("barcoded", "GEMs with matched cell-barcoded cDNA and ATAC DNA",
                              MaterialKind.MOLECULAR,
-                             state=cell_state("GEMbarcoded",tagged=True,copied=True))
+                             state=cell_state("GEMbarcoded", tagged=True, copied=True))
     failed = graph.product("failed_partitions", "empty or ambiguous droplet outcomes", MaterialKind.MOLECULAR)
     graph.react("multiome", "Run 10x Multiome barcoding on the tagmented whole cells",
                 StepKind.MAGIC,
                 ((tagmented, InputRole.TEMPLATE), (droplets, InputRole.CONDITION)),
-                (barcoded, failed),reason="Source RevA GEMgeneration/barcoding/postGEMcleanup scope; RT creates ss cDNA beside independently barcoded DNA. Complete native transfer/recovery geometry remains bounded.")
-    graph.mark_terminal(Terminal(failed.id,Disposition.UNRESOLVED,"Droplet occupancy/ambiguity classification is computational, not physical rejection."))
+                (barcoded, failed),
+                reason="Rev A Step 2 describes cDNA synthesis beside independently barcoded DNA. "
+                       "Complete native transfer and product-end geometry remain open.")
+    graph.mark_terminal(Terminal(failed.id, Disposition.UNRESOLVED,
+                                 "Droplet occupancy classification is computational."))
+
+    recovery = graph.input("gem_recovery_agent", "10x Recovery Agent", MaterialKind.CONDITION)
+    aqueous = graph.product("gem_aqueous", "Pooled aqueous fraction of broken GEMs",
+                            MaterialKind.MOLECULAR, state=barcoded.state)
+    oil = graph.product("gem_oil", "Recovery Agent and partitioning oil", MaterialKind.WASTE)
+    graph.react("recover_gem_aqueous", "Break GEMs and recover the pooled aqueous phase",
+                StepKind.EXTRACTION, ((barcoded, InputRole.TEMPLATE), (recovery, InputRole.CONDITION)),
+                (aqueous, oil), changes_molecule=False)
+    graph.discard(oil, "Removed from the biphasic mixture in Rev A Step 3.1")
+
+    silane = graph.input("gem_silane", "MyOne SILANE magnetic beads", MaterialKind.SELECTION)
+    silane_eluate = graph.product("gem_silane_eluate", "Silane-cleaned barcoded products",
+                                 MaterialKind.MOLECULAR, state=aqueous.state)
+    silane_waste = graph.product("gem_silane_waste", "Fractions removed during silane cleanup",
+                                MaterialKind.WASTE)
+    graph.react("cleanup_gem_silane", "Clean up the aqueous fraction on silane beads",
+                StepKind.CLEANUP, ((aqueous, InputRole.TEMPLATE), (silane, InputRole.SELECTION)),
+                (silane_eluate, silane_waste), changes_molecule=False)
+    graph.discard(silane_waste, "Fractions excluded by Rev A Step 3.1")
+
+    spri = graph.input("gem_spri", "SPRIselect cleanup beads", MaterialKind.SELECTION)
+    cleaned = graph.product("cleaned_gem_products", "Cleaned barcoded cDNA and ATAC DNA before PCR",
+                            MaterialKind.MOLECULAR, state=silane_eluate.state)
+    spri_waste = graph.product("gem_spri_waste", "Fractions removed during SPRIselect cleanup",
+                              MaterialKind.WASTE)
+    graph.react("cleanup_gem_spri", "Clean the silane eluate with SPRIselect and recover the eluate",
+                StepKind.CLEANUP, ((silane_eluate, InputRole.TEMPLATE), (spri, InputRole.SELECTION)),
+                (cleaned, spri_waste), changes_molecule=False)
+    graph.discard(spri_waste, "Fractions excluded by Rev A Step 3.2")
+    graph.declare_reviewed_scope(
+        ("gem_recovery_agent", "recover_gem_aqueous", "gem_silane", "cleanup_gem_silane",
+         "gem_spri", "cleanup_gem_spri"),
+        "Published ReDeeM Supplementary Methods; 10x CG000338 Rev A, Step 3.1–3.2 (pp. 39–41).")
     preamp_f=graph.input("preamp_forward","sourceRevA Pre-AmpPrimersPN2000271 first binding role; species unassigned",MaterialKind.OLIGO)
     preamp_r=graph.input("preamp_reverse","same source commercial mix opposite binding role; species unassigned",MaterialKind.OLIGO)
     preamp_pol=graph.input("preamp_polymerase","sourceRevA pre-amplification PCRmix; exactenzyme/formulation unassigned",MaterialKind.CATALYST)
     preamp=graph.product("preamp","pre-amplified mixedMultiome product;100µlEB",MaterialKind.MOLECULAR,state=cell_state("preamp products",tagged=True,copied=True,amplified=True))
-    graph.react("preamplify","Pre-amplify RNA andATAC products before physicalaliquots",StepKind.PCR,((barcoded,InputRole.TEMPLATE),(preamp_f,InputRole.STRUCTURAL),(preamp_r,InputRole.STRUCTURAL),(preamp_pol,InputRole.CATALYST)),(preamp,),geometry=PCRGeometry.unavailable(barcoded.state,reason="Actualss-cDNA beside barcoded nuclear/mitochondrialDNA enters named commercial preampmix; full native first-cycle/primer-to-product geometry unassigned."))
+    graph.react("preamplify","Pre-amplify RNA andATAC products before physicalaliquots",StepKind.PCR,((cleaned,InputRole.TEMPLATE),(preamp_f,InputRole.STRUCTURAL),(preamp_r,InputRole.STRUCTURAL),(preamp_pol,InputRole.CATALYST)),(preamp,),geometry=PCRGeometry.unavailable(cleaned.state,reason="Actualss-cDNA beside barcoded nuclear/mitochondrialDNA enters named commercial preampmix; full native first-cycle/primer-to-product geometry unassigned."))
     atac = graph.product("atac_branch", "pre-amp aliquots for ATAC PCR (8 × 5 µl)",
                          MaterialKind.MOLECULAR, state=preamp.state)
     rna = graph.product("rna_branch", "pre-amp aliquot for RNA library (35 µl)",
@@ -346,7 +382,7 @@ def protocol_graph():
                      "GEM generation and RNA library preparation cite CG000338 Rev A."),
          SourceClaim("Same article, supplementary ReDeeM protocol, extracted lines 144–156 and 416",
                      "The corresponding steps cite CG000338 Rev B.")),
-        "The model uses the fixed 10x library shells of the Rev A Sequences appendix; the Rev B appendix prints the same shells.",
+        "The post-GEM workup follows Rev A Step 3 as cited by the Supplementary Methods. The Rev A Sequences appendix supplies the library shells.",
         "The supplements do not say which revision was used in each experiment.",
         "Procedural differences between the guide revisions remain unresolved."))
     graph.annotate(SourceDiscrepancy(

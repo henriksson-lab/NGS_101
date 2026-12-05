@@ -62,3 +62,14 @@ a representative paired cDNA fragment bearing opposite 3′ dA
 overhangs. The kit revision, actual fragment boundaries and
 adaptor-ligated molecules remain open. The mixed Multiome
 aliquot is outside this inferred region. No reads were sampled.
+
+The same kit guide (steps 3.3–3.4 and Appendix p. 54) shows the
+reference PN 2000094 adapter’s 3′ dT, its ligation to the cDNA
+dA end, and post-ligation SPRIselect cleanup. The RNA-only
+schematic now depicts this local reference junction and carries
+the recovered preparation into the paper’s modified library PCR.
+The guide prints the adapter strand ending in …TCA and its
+ligation-product strand ending in …TCAC. Both drawings show
+the same ligating end. The adapter view uses the printed stock
+sequence, and the product view ends at the local junction region.
+The native OAK distal end and first-cycle PCR geometry remain open.

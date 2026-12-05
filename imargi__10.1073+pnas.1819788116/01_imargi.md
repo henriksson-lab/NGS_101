@@ -115,3 +115,14 @@ These are consecutive synthesis events within the same pilot or
 production PCR. The two reactions remain separate aliquots. The
 six-base index member, acquired index cycles and off-target
 population remain unassigned.
+
+## Linker activation and handoff to the two ligations
+
+The published detailed iMARGI procedure prepares the top strand by
+ATP-dependent Mth RNA ligase adenylation, heat-inactivates the enzyme,
+anneals the phosphorylated bottom strand and recovers the duplex by
+SILANE cleanup. The earlier MARGI procedure supports the same preparation
+order. The graph takes the recovered linker into RNA ligation. After the
+unbound linker washes, the RNA-linked 3′ dT end travels with the retained
+nuclei into DNA ligation. Its RNA-side junction is already sealed at that
+point. Recovery and occupied junctions remain unassigned.

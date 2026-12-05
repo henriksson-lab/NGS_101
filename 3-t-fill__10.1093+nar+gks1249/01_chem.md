@@ -40,3 +40,14 @@ The PCR product passes through AMPure recovery before the separate
 300 bp eGel selection, as specified by the published Methods.
 [Published article and Supplementary Table 3](https://pmc.ncbi.nlm.nih.gov/articles/PMC3597643/) ·
 [Illumina paired-end primer table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsPairedEndDNA.htm)
+
+## Duplex end preparation and acquisition
+
+The selected cDNA is depicted as a blunt duplex after end repair and with a
+single 3′ dA overhang at each end after Klenow treatment. The insert sequence
+and length remain unspecified, and the drawing represents the intended
+product class. The washed dA-tailed preparation feeds the P7 ligation.
+Figure 1 identifies sequence 1 as the poly(A)-proximal cDNA read after
+unlabeled fill and sequence 2 as the multiplexing barcode read. The exact
+genomic sequencing primer V2 and cycle coordinates remain open.
+[Published article, Figure 1 and Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3597643/)

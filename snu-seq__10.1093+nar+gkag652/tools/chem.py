@@ -181,14 +181,23 @@ def protocol_graph():
             'The dated guide places oligo(dT) on the artificial poly(A) tail. The pictured eight bases illustrate a local pairing window; total tail and primer lengths remain open.',
             state=quantseq_capture_window()))
         removal=add('rna_removal',removal_label,MaterialKind.CONDITION)
-        cdna=product('cdna','cDNA after RNA-template degradation',state=first.state)
-        rna_products=product('rna_products','degraded RNA-template products; subsequent fate unassigned')
-        step('remove_rna','Remove the RNA template before second-strand synthesis',StepKind.CHEMICAL_CONVERSION,
-             ((first,InputRole.TEMPLATE),(removal,InputRole.CONDITION)),(cdna,rna_products))
-        g.mark_terminal(Terminal(rna_products.id,Disposition.UNRESOLVED,'RNA degradation is source-described; recovery of individual degradation products through later cleanup is not assigned.'))
+        cdna=product('cdna','First-strand cDNA with RNA degradation products in the same tube',
+                     state=state('first strand after RNA degradation','cDNA and retained kit handles'))
+        step('remove_rna','Degrade the RNA template in the first-strand reaction',StepKind.CHEMICAL_CONVERSION,
+             ((first,InputRole.TEMPLATE),(removal,InputRole.CONDITION)),(cdna,))
+        if prefix == 'ion':
+            rs2 = add('rna_removal_2', 'Ion guide RNA Removal Solution 2', MaterialKind.CONDITION)
+            prepared = product('prepared_cdna', 'Same cDNA reaction after adding RNA Removal Solution 2',
+                               state=cdna.state)
+            step('add_rs2', 'Add RNA Removal Solution 2 before second-strand synthesis',
+                 StepKind.GENERIC, ((cdna,InputRole.TEMPLATE),(rs2,InputRole.CONDITION)), (prepared,),
+                 changes_molecule=False,
+                 source='Lexogen 012UG036V0130 (June 2018), RNA Removal step 7')
+            cdna = prepared
         random=add('random_primer',second_label+'; full ordered strand unassigned',MaterialKind.OLIGO)
         enzyme=add('second_enzyme','dated guide second-strand DNA polymerase mix E2',MaterialKind.CATALYST)
-        ds=product('double_stranded','random-primed double-stranded DNA',state=quantseq_second_strand())
+        ds=product('double_stranded','Random-primed double-stranded DNA and retained reaction companions',
+                   state=quantseq_second_strand())
         step('second_strand','Random-prime the second DNA strand',StepKind.EXTENSION,
              ((cdna,InputRole.TEMPLATE),(random,InputRole.STRUCTURAL),(enzyme,InputRole.CATALYST)),(ds,))
         cleanup=add('cleanup','dated guide magnetic bead purification',MaterialKind.SELECTION)
@@ -215,7 +224,7 @@ def protocol_graph():
                                         limitation='SR100 is source-reported; exact study primer/member assignment and native-end reach remain conditional.'))
 
     library_branch('ion',ion_rna,ION_LIBRARY,'Ion P1-side oligo(dT) primer','Ion A-side random second-strand primer with inline barcode',
-                   'Ion guide RNA Removal Solution 1, heat, then Solution 2')
+                   'Ion guide RNA Removal Solution 1 and heat')
     library_branch('fwd',fwd_rna,FWD_LIBRARY,'Illumina Read-2-side oligo(dT) primer','FWD Read-1-side random second-strand primer',
                    'FWD guide RNA Removal Solution with heat')
     g.annotate(Highlight('polyadenylate','Published route and control choices',

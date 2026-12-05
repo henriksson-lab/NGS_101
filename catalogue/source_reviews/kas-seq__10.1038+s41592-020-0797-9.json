@@ -136,6 +136,20 @@
       "deferred": [
         "Historical Swift30024 and source-loaded Tn5/i5/i7 polymers; full occupied genomic products/run geometry remain unassembled."
       ]
+    },
+    {
+      "round": "2026-12-05-swift-bulk-mechanism",
+      "reviewer": "bounded-curator-2026-12-05",
+      "date": "2026-12-05",
+      "documents": 2,
+      "scope": "Swift 30024 bulk input and enriched library preparation after the respective source heat recovery steps.",
+      "locations": "Published KAS-seq Supplementary Protocol section 1 steps 11–14, text lines 65–77. Original Swift Methyl-Seq 30024 version 2.0, pp. 4, 10–13, Adaptase, Extension, Ligation and Indexing PCR.",
+      "findings": "The named Swift 30024 kit guide supports Adaptase tailing and first truncated adaptor attachment, extension, separate bead workup, second truncated adaptor ligation and workup, then indexing PCR and PCR cleanup. The graph exposes those stages as reference chemistry and keeps source cycle differences and two separate bulk routes.",
+      "oligo_scraper": "Reran the defining cached bundle scan. No new oligo sequences asserted.",
+      "deferred": [
+        "Exact historical kit lot, selected index members, complete ligation and primer sites, and acquired run/index geometry. Low-input route remains separate. No public sequence reads sampled."
+      ],
+      "verification": "19 checks, public build and direct paired bulk route verification, zero duplex lint issues, notes build, and source review validation."
     }
   ],
   "publication_preparation_recheck": {

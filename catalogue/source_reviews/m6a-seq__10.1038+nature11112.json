@@ -51,10 +51,17 @@
     {
       "id": "detailed_protocol",
       "role": "detailed_protocol",
-      "locator": "Dominissini et al. Nature Protocols 2013 doi:10.1038/nprot.2012.148, m6A-seq detailed method",
-      "availability": "unavailable",
+      "locator": "https://doi.org/10.1038/nprot.2012.148",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Detailed companion method identified but full protocol and its supplementary material not yet read."
+      "reason": "Published 2013 companion has multiple library-kit choices. It supports a conditional reference for the 2012 preparation.",
+      "reading_copy": "https://www.researchgate.net/publication/234047734_Transcriptome-wide_mapping_of_N6-methyladenosine_by_m6A-seq_based_on_immunocapturing_and_massively_parallel_sequencing",
+      "pass_1": {
+        "reviewer": "restoration_scope_review",
+        "date": "2026-12-05",
+        "locations": "Reagents, Experimental design Library preparation, and Procedure steps 26–28",
+        "finding": "Names Illumina mRNA-seq box part 1004814, specifically omits repeated selection and fragmentation, and starts library cDNA with random primers and SuperScript II. Later steps specify one of two kit families."
+      }
     },
     {
       "id": "moesm77",
@@ -223,6 +230,22 @@
         "locations": "mRNA-Seq Reagents and Product Specifications, RS-100-0801",
         "finding": "Compatible historical candidate describes Genome Analyzer use and random-primed library preparation. The original article does not identify this catalogue number, so its physical reagents cannot be assigned."
       }
+    },
+    {
+      "id": "illumina_1004898_rev_d",
+      "role": "vendor",
+      "locator": "https://doczz.net/doc/6528633/mrna-sequencing-sample-preparation-guide-topics",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Illumina mRNA Sequencing Sample Preparation Guide, Cat RS-930-1001, part 1004898 Rev. D, September 2009, third-party mirror",
+      "reason": "The Reagents section of the 2013 companion cites the same mRNA-seq box part 1004814 listed in the manufacturer guide. The defining 2012 article gives the kit family.",
+      "pass_1": {
+        "reviewer": "restoration_scope_review",
+        "date": "2026-12-05",
+        "locations": "Cover, mRNA-Seq Sample Preparation Kit Contents, pp. 15–19 cDNA synthesis through adapter ligation, pp. 21–22 template purification and enrichment",
+        "finding": "Specifies the candidate reference DNA synthesis, end repair, A-tailing, 3′ dT adapter geometry and named PCR stocks. The source does not establish that the 2012 experiments used this guide revision."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -244,10 +267,10 @@
     {
       "claim": "The m6A-seq library adapters and primer sequences are absent from the relevant source set",
       "disposition": "blocked",
-      "evidence": "Named Illumina kit and detailed companion protocol remain unreviewed; two independent passes have not occurred."
+      "evidence": "The 2013 companion and a matching period vendor candidate have been reviewed for library construction. Study kit revision and native oligo orders remain open, and the complete supplement set has not passed independent review."
     }
   ],
-  "conclusion": "Original Methods and the GenElute original establish a sequence-bearing poly(A) selection reaction. The exact historical Illumina library kit, detailed companion methods and some supplement contents remain open. No absence claim accepted.",
+  "conclusion": "The defining study and GenElute bulletin establish the sequence-bearing poly(A) selection reaction. The 2013 companion and matching period mRNA-seq guide support conditional cDNA synthesis, end repair and A-tailing. Exact 2012 kit revision and native adapter/PCR/read assignments remain open.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-12",

@@ -154,17 +154,24 @@ def protocol_graph():
     graph.mark_terminal(Terminal(qc.id, Disposition.QC, "Source library QC."))
     other_libraries = graph.input("other_barcoded_libraries", "Other independently barcoded libraries",
                                   MaterialKind.LIBRARY, primary=True)
-    pool = graph.product("pool", "Pooled barcoded libraries", MaterialKind.LIBRARY, state=duplex)
+    pool = graph.product("pool", "Pooled barcoded libraries (selected duplex shown)", MaterialKind.LIBRARY,
+                         state=duplex)
     graph.react("pool_libraries", "Pool the barcoded libraries", StepKind.POOL,
                 ((production, InputRole.TEMPLATE), (other_libraries, InputRole.TEMPLATE)), (pool,))
     one_touch = graph.input("one_touch", "Ion OneTouch 2 and Ion Sphere particles",
                             MaterialKind.MOLECULAR)
-    loaded = graph.product("loaded", "Ion 318 chip template preparation", MaterialKind.LIBRARY,
-                           state=duplex)
-    graph.react("load", "Prepare Ion Sphere templates and load the Ion 318 chip",
+    particles = graph.product("templated_particles", "Ion Sphere particles bearing sequencing templates",
+                              MaterialKind.LIBRARY)
+    graph.react("prepare_ion_templates", "Prepare sequencing templates on Ion Sphere particles",
                 StepKind.MAGIC, ((pool, InputRole.TEMPLATE), (one_touch, InputRole.STRUCTURAL)),
-                (loaded,), reason="The original names the preparation system. Its exact physical "
-                                  "templating and sequencing oligo geometry remain open.")
+                (particles,), reason="The paper identifies the system but leaves the kit version, "
+                                      "particle-bound strand and templating primer geometry open.")
+    chip = graph.input("ion_318_chip", "Ion 318 chip", MaterialKind.MOLECULAR)
+    loaded = graph.product("loaded", "Template-bearing Ion Sphere particles on the Ion 318 chip",
+                           MaterialKind.LIBRARY)
+    graph.react("load", "Load the template-bearing particles onto the Ion 318 chip",
+                StepKind.GENERIC, ((particles, InputRole.TEMPLATE), (chip, InputRole.STRUCTURAL)),
+                (loaded,), changes_molecule=False)
     graph.sequence(loaded, SequencingPlan(acquired_roles=("Read 1",),
                    limitation="Ion PGM acquisition begins at the RC-Ai-ligated end. The actual "
                               "physical sequencing primer and acquired length remain open."))
@@ -180,6 +187,7 @@ def render_page():
         head("LAF-Seq"), '<main class="wrap"><h1>LAF-Seq</h1>',
         '<p><a href="01_laf-seq.html">Research notes</a></p>', info(SOURCE),
         info("Private DNA library preview from the eluate of the first ligation through the inferred P1 join, library PCR and sequencing handoff. The human insert is symbolic."),
+        info("The paper identifies the OneTouch 2 system and the Ion 318 chip. The historical template kit, particle-bound strand and sequencing primer remain open."),
         workflow_panel(workflow_from_protocol_graph(graph, "loaded")),
         "</main>",
     ])

@@ -84,11 +84,11 @@ def protocol_graph():
             options = {'changes_molecule': False} if kind == StepKind.GENERIC else {}
             g.react(prefix+key,label,kind,((template,InputRole.TEMPLATE),)+tuple(extras),(product,), **options)
             template = product
-        def cleanup(key,label,extras=()):
+        def cleanup(key,label,extras=(),*,source=None):
             nonlocal template
             retained=g.product(prefix+key+'_kept','Actual retained '+label+' material; purity/recovery unassigned',MaterialKind.MOLECULAR)
             waste=g.product(prefix+key+'_waste','Actual removed '+label+' fractions',MaterialKind.WASTE)
-            g.react(prefix+key,label,StepKind.CLEANUP,((template,InputRole.TEMPLATE),)+tuple(extras),(retained,waste));g.discard(waste,'Physical source workup reject, not a quantitative recovery assertion');template=retained
+            g.react(prefix+key,label,StepKind.CLEANUP,((template,InputRole.TEMPLATE),)+tuple(extras),(retained,waste),source=source);g.discard(waste,'Physical source workup reject, not a quantitative recovery assertion');template=retained
         common=(reagent('iron','Actual 75 µM ferrous ammonium sulfate; molecular cofactor contribution'),reagent('akg','Actual 1 mM alpha-ketoglutarate'),reagent('ascorbate','Actual 2 mM sodium ascorbate'),reagent('bsa','Actual 50 µg/ml BSA carrier'),reagent('reaction_buffer','Actual fresh HEPES-KOH pH8 reaction buffer; 200 µl reaction,37°C100min',MaterialKind.CONDITION,InputRole.CONDITION))
         if prefix=='treated_':
             enzyme=reagent('alkb','Actual 50 µg wild-type E.coli AlkB',MaterialKind.CATALYST,InputRole.CATALYST)
@@ -159,11 +159,39 @@ def protocol_graph():
                     copied.state, reason="Historical ordered PCR primers and their first-copy sites remain open."),
                 source=KIT_AUTHORITY)
         template = dna
-        cleanup('egel','Actual2%SizeSelect agarose E-Gel retention corresponding to18–120ntRNA inserts',(reagent('gel_material','Actual source E-Gel and50bp ladder contributions; not a claim that whole library DNA is18–120nt',MaterialKind.SELECTION,InputRole.SELECTION),))
-        cleanup('library_column','Actual column cleanup and concentration before source analytical dilutions',(reagent('library_column_material','Actual source library column/concentration materials',MaterialKind.SELECTION,InputRole.SELECTION),))
-        qa=g.product(prefix+'bioanalyzer_input','Actual source library dilution/analytical allocation for BioAnalyzer; amount unassigned',MaterialKind.QC)
-        library=g.product(prefix+'qa_stock','Actual prepared library stock after analytical allocation; amount unassigned',MaterialKind.LIBRARY)
-        g.react(prefix+'qa_allocate','Allocate actual BioAnalyzer dilution apart from production stock',StepKind.SPLIT,((template,InputRole.TEMPLATE),),(qa,library))
+        gel_source = SOURCE + "; Life Technologies E-Gel SizeSelect, MAN0006812 (2012), Run Conditions"
+        gel = g.input(prefix + "gel_material", "2% SizeSelect agarose E-Gel", MaterialKind.SELECTION)
+        ladder = g.input(prefix + "gel_ladder", "50 bp E-Gel ladder in its own marker lane",
+                         MaterialKind.MOLECULAR)
+        band = g.product(prefix + "egel_kept", "DNA in the collection-well size window",
+                         MaterialKind.MOLECULAR)
+        gel_waste = g.product(prefix + "egel_waste", "Other gel regions and the marker lane",
+                              MaterialKind.WASTE)
+        g.react(prefix + "egel", "Run the gel to select library DNA corresponding to 18–120 nt RNA inserts",
+                StepKind.SELECTION,
+                ((template, InputRole.TEMPLATE), (gel, InputRole.SELECTION),
+                 (ladder, InputRole.STRUCTURAL)),
+                (band, gel_waste), changes_molecule=False, source=gel_source)
+        g.discard(gel_waste, "The selected library does not include other gel regions or the marker lane.")
+        template = band
+        cleanup("recover_egel", "Collect the DNA band from the E-Gel recovery well",
+                source=gel_source)
+        cleanup("library_column", "Column-clean and concentrate the recovered library",
+                (reagent("library_column_material", "Source library column and concentration materials",
+                         MaterialKind.SELECTION, InputRole.SELECTION),))
+        aliquot = g.product(prefix + "analytical_library_aliquot",
+                            "Aliquot withdrawn from the concentrated library", MaterialKind.QC)
+        qa = g.product(prefix + "bioanalyzer_input", "Library dilution for BioAnalyzer",
+                       MaterialKind.QC)
+        library = g.product(prefix + "qa_stock", "Concentrated library stock after the analytical withdrawal",
+                            MaterialKind.LIBRARY)
+        g.react(prefix + "qa_allocate", "Withdraw a BioAnalyzer aliquot from the concentrated library",
+                StepKind.SPLIT, ((template, InputRole.TEMPLATE),), (aliquot, library), source=SOURCE)
+        diluent = g.input(prefix + "bioanalyzer_diluent", "Analytical diluent, composition and amount unassigned",
+                          MaterialKind.CONDITION)
+        g.react(prefix + "qa_dilute", "Dilute the withdrawn library sample for BioAnalyzer",
+                StepKind.GENERIC, ((aliquot, InputRole.TEMPLATE), (diluent, InputRole.CONDITION)),
+                (qa,), changes_molecule=False, source=SOURCE)
         qa_reagent=g.input(prefix+'qa_reagents','Actual Agilent High Sensitivity DNA kit analytical contributions; composition unassembled',MaterialKind.MOLECULAR)
         qa_result=g.product(prefix+'qa_readout','Actual BioAnalyzer analytical readout; not production library input',MaterialKind.QC)
         g.react(prefix+'qa','Actual source BioAnalyzer traces',StepKind.MAGIC,((qa,InputRole.TEMPLATE),(qa_reagent,InputRole.STRUCTURAL)),(qa_result,),reason='Source-positive analytical assay; detailed analytical reagent chemistry unassembled.');g.mark_terminal(Terminal(qa_result.id,Disposition.QC,'Source analytical allocation'))
@@ -177,7 +205,7 @@ def protocol_graph():
     return g.require_publishable()
 
 # Curator-written target inventory for the inspected source route. No graph/node enumeration.
-SHARED_TARGETS=tuple("""iron akg ascorbate bsa reaction_buffer stop_reagent stop_condition stop stop_product phenol phenol_extract phenol_extract_kept phenol_extract_waste ethanol ethanol_precipitate ethanol_precipitate_kept ethanol_precipitate_waste pellet_wash pellet_wash_kept pellet_wash_waste water resuspend resuspend_product mirvana_reagent mirvana mirvana_kept mirvana_waste concentration_column concentrate concentrate_kept concentrate_waste dnase_allocate dnase_input small_rna_stock dnase_enzyme dnase dnase_product dnase_column dnase_cleanup dnase_cleanup_kept dnase_cleanup_waste kit_allocate kit_input post_dnase_stock kit_adapter3 kit_ligase3 kit_ligate3 kit_ligated3 kit_rt_primer kit_prime kit_primed kit_adapter5 kit_ligase5 kit_ligate5 kit_ligated5 kit_rt_enzyme kit_rt kit_cdna kit_forward kit_index kit_polymerase kit_prepare kit_library gel_material egel egel_kept egel_waste library_column_material library_column library_column_kept library_column_waste qa_allocate bioanalyzer_input qa_stock qa_reagents qa qa_readout load_allocate loading library_stock""".split())
+SHARED_TARGETS=tuple("""iron akg ascorbate bsa reaction_buffer stop_reagent stop_condition stop stop_product phenol phenol_extract phenol_extract_kept phenol_extract_waste ethanol ethanol_precipitate ethanol_precipitate_kept ethanol_precipitate_waste pellet_wash pellet_wash_kept pellet_wash_waste water resuspend resuspend_product mirvana_reagent mirvana mirvana_kept mirvana_waste concentration_column concentrate concentrate_kept concentrate_waste dnase_allocate dnase_input small_rna_stock dnase_enzyme dnase dnase_product dnase_column dnase_cleanup dnase_cleanup_kept dnase_cleanup_waste kit_allocate kit_input post_dnase_stock kit_adapter3 kit_ligase3 kit_ligate3 kit_ligated3 kit_rt_primer kit_prime kit_primed kit_adapter5 kit_ligase5 kit_ligate5 kit_ligated5 kit_rt_enzyme kit_rt kit_cdna kit_forward kit_index kit_polymerase kit_prepare kit_library gel_material gel_ladder egel egel_kept egel_waste recover_egel recover_egel_kept recover_egel_waste library_column_material library_column library_column_kept library_column_waste qa_allocate analytical_library_aliquot bioanalyzer_diluent qa_dilute bioanalyzer_input qa_stock qa_reagents qa qa_readout load_allocate loading library_stock""".split())
 
 def render_page():
     graph = protocol_graph()

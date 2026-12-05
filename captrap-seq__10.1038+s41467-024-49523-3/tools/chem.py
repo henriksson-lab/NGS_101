@@ -267,28 +267,76 @@ def protocol_graph():
     g.react("second_strand", "Prime on the 5′-linker handle and synthesize the second strand",
             StepKind.EXTENSION, ((handled, InputRole.TEMPLATE), (umi_primer, InputRole.STRUCTURAL),
                                  (kapa, InputRole.CATALYST)), (duplex,), geometry=SECOND_STRAND)
-    exo = g.input("exonuclease_i", "Exonuclease I, 30 min 37 °C; AMPure 1.8x then 1.4x",
-                  MaterialKind.CATALYST)
-    cleaned = g.product("cleaned_second_strand", "purified double-stranded cDNA", MaterialKind.MOLECULAR,
-                        state=duplex.state)
-    spent = g.product("excess_primer", "Exo I-degraded excess single-strand primer", MaterialKind.WASTE)
-    g.react("exo_cleanup", "Degrade excess primer and purify", StepKind.DIGESTION,
-            ((duplex, InputRole.TEMPLATE), (exo, InputRole.CATALYST)), (cleaned, spent))
-    g.discard(spent, "nucleotides and short fragments removed by the two AMPure XP purifications")
+    exo = g.input("exonuclease_i", "Exonuclease I, 30 min at 37 °C", MaterialKind.CATALYST)
+    digested = g.product("exo_i_treated_cdna", "double-stranded cDNA and excess-primer digestion products",
+                         MaterialKind.MOLECULAR, state=duplex.state)
+    g.react("exo_cleanup", "Digest excess single-strand primer", StepKind.DIGESTION,
+            ((duplex, InputRole.TEMPLATE), (exo, InputRole.CATALYST)), (digested,))
+    first_beads = g.input("first_cdna_beads", "1.8× AMPure XP beads", MaterialKind.SELECTION)
+    first_eluate = g.product("first_cdna_eluate", "cDNA recovered from the 1.8× cleanup",
+                             MaterialKind.MOLECULAR, state=digested.state)
+    first_waste = g.product("first_cdna_cleanup_waste", "1.8× cleanup discard fraction",
+                            MaterialKind.WASTE)
+    g.react("first_cdna_cleanup", "Purify Exonuclease I-treated cDNA at 1.8×",
+            StepKind.CLEANUP, ((digested, InputRole.TEMPLATE),
+                               (first_beads, InputRole.SELECTION)), (first_eluate, first_waste),
+            changes_molecule=False)
+    g.discard(first_waste, "Discard during the first cleanup. Recovery by molecular species is unresolved.")
+    second_beads = g.input("second_cdna_beads", "1.4× AMPure XP beads", MaterialKind.SELECTION)
+    cleaned = g.product("cleaned_second_strand", "purified double-stranded cDNA",
+                        MaterialKind.MOLECULAR, state=first_eluate.state)
+    second_waste = g.product("second_cdna_cleanup_waste", "1.4× cleanup discard fraction",
+                             MaterialKind.WASTE)
+    g.react("second_cdna_cleanup", "Purify the recovered cDNA at 1.4×",
+            StepKind.CLEANUP, ((first_eluate, InputRole.TEMPLATE), (second_beads, InputRole.SELECTION)),
+            (cleaned, second_waste), changes_molecule=False)
+    g.discard(second_waste, "Discard during the second cleanup.")
+    concentrated = g.product("concentrated_cdna", "purified cDNA resuspended in 5 µL",
+                             MaterialKind.MOLECULAR, state=cleaned.state)
+    removed_solvent = g.product("removed_cdna_solvent", "solvent removed during SpeedVac drying",
+                               MaterialKind.WASTE)
+    g.react("concentrate_cdna", "Dry the purified cDNA by SpeedVac and resuspend",
+            StepKind.CLEANUP, ((cleaned, InputRole.TEMPLATE),), (concentrated, removed_solvent),
+            changes_molecule=False)
+    g.discard(removed_solvent, "Solvent evaporated before resuspension.")
     la_fwd = g.input("la_pcr_forward", "forward LA-PCR primer", MaterialKind.OLIGO, state=LA_FORWARD)
     la_rev = g.input("la_pcr_reverse", "reverse LA-PCR primer", MaterialKind.OLIGO, state=LA_REVERSE)
-    la_taq = g.input("la_taq", "TaKaRa LA Taq, 16 cycles, two independent reactions merged",
-                     MaterialKind.CATALYST)
-    enriched = g.product("enriched_cdna", LA_PCR_PRODUCT.name, MaterialKind.MOLECULAR,
-                         state=LA_PCR_PRODUCT)
-    g.react("la_pcr", "Amplify between the two handles by LA-PCR (1x AMPure XP)", StepKind.PCR,
-            ((cleaned, InputRole.TEMPLATE), (la_fwd, InputRole.STRUCTURAL), (la_rev, InputRole.STRUCTURAL),
-             (la_taq, InputRole.CATALYST)), (enriched,),
-            geometry=PCRGeometry.exact(
-                cleaned.state, PCRPrimer("forward LA-PCR primer", LA_FORWARD, anneal_nt=len(LA_FORWARD)),
-                PCRPrimer("reverse LA-PCR primer", LA_REVERSE, anneal_nt=len(LA_REVERSE)),
-                statement="Methods print TCGTCGGCAGCGTC (the UMI8-primer 5′ end) and GTCTCGTGGGCTCGG "
-                          "(the 5′ end of the derived 3′-linker lower strand)."))
+    la_taq = g.input("la_taq", "TaKaRa LA Taq, 16 cycles", MaterialKind.CATALYST)
+    first_pcr_input = g.product("first_la_pcr_input", "2.5 µL cDNA for the first LA-PCR",
+                                MaterialKind.MOLECULAR, state=concentrated.state)
+    second_pcr_input = g.product("second_la_pcr_input", "2.5 µL cDNA for the second LA-PCR",
+                                 MaterialKind.MOLECULAR, state=concentrated.state)
+    g.react("split_la_pcr", "Split the 5 µL cDNA into two independent PCR inputs",
+            StepKind.SPLIT, ((concentrated, InputRole.TEMPLATE),), (first_pcr_input, second_pcr_input),
+            changes_molecule=False)
+    products = []
+    for number, aliquot in enumerate((first_pcr_input, second_pcr_input), 1):
+        amplified = g.product(f"la_pcr_product_{number}", f"LA-PCR product {number}",
+                              MaterialKind.MOLECULAR, state=LA_PCR_PRODUCT)
+        g.react(f"la_pcr_{number}", f"Amplify cDNA between the two handles in reaction {number}",
+                StepKind.PCR,
+                ((aliquot, InputRole.TEMPLATE), (la_fwd, InputRole.STRUCTURAL),
+                 (la_rev, InputRole.STRUCTURAL), (la_taq, InputRole.CATALYST)), (amplified,),
+                geometry=PCRGeometry.exact(
+                    aliquot.state, PCRPrimer("forward LA-PCR primer", LA_FORWARD, anneal_nt=len(LA_FORWARD)),
+                    PCRPrimer("reverse LA-PCR primer", LA_REVERSE, anneal_nt=len(LA_REVERSE)),
+                    statement="Methods place the primers at the UMI8-primer 5′ end and the 5′ end of the "
+                              "derived 3′-linker lower strand."))
+        products.append(amplified)
+    pooled = g.product("pooled_la_pcr", "Merged LA-PCR products",
+                       MaterialKind.MOLECULAR, state=LA_PCR_PRODUCT)
+    g.react("pool_la_pcr", "Merge both LA-PCR reactions", StepKind.POOL,
+            tuple((product, InputRole.TEMPLATE) for product in products), (pooled,),
+            changes_molecule=False)
+    pcr_beads = g.input("la_pcr_beads", "1× AMPure XP beads", MaterialKind.SELECTION)
+    enriched = g.product("enriched_cdna", "Purified LA-PCR cDNA in 22 µL",
+                         MaterialKind.MOLECULAR, state=pooled.state)
+    pcr_waste = g.product("la_pcr_cleanup_waste", "LA-PCR bead cleanup discard fraction",
+                          MaterialKind.WASTE)
+    g.react("purify_la_pcr", "Purify merged LA-PCR products and resuspend",
+            StepKind.CLEANUP, ((pooled, InputRole.TEMPLATE), (pcr_beads, InputRole.SELECTION)),
+            (enriched, pcr_waste), changes_molecule=False)
+    g.discard(pcr_waste, "Discard during the reported 1× bead cleanup.")
     ont_input = g.product("ont_cdna_aliquot", "500–1000 ng cDNA aliquot for ONT",
                           MaterialKind.MOLECULAR, state=enriched.state)
     pacbio_input = g.product("pacbio_cdna_aliquot", "500 ng cDNA aliquot for PacBio",
@@ -351,6 +399,9 @@ def protocol_graph():
         "rnase_one_trim", "streptavidin", "cap_capture", "release_digest", "release",
         "linker5", "ligase", "linker5_ligation", "linker3", "linker3_ligation", "sap_user", "sap_user_treatment",
         "umi8_primer", "kapa_hifi", "second_strand", "exonuclease_i", "exo_cleanup",
-        "la_pcr_forward", "la_pcr_reverse", "la_taq", "la_pcr", "ont_adapter", "ont_ligase", "ont_ligation",
+        "first_cdna_beads", "first_cdna_cleanup", "second_cdna_beads", "second_cdna_cleanup",
+        "concentrate_cdna",
+        "la_pcr_forward", "la_pcr_reverse", "la_taq", "split_la_pcr", "la_pcr_1", "la_pcr_2",
+        "pool_la_pcr", "la_pcr_beads", "purify_la_pcr", "ont_adapter", "ont_ligase", "ont_ligation",
         "library"), source)
     return g.require_publishable()

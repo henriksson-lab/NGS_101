@@ -187,14 +187,41 @@ def protocol_graph():
     for modality in ("RNA-derived cDNA", "ATAC DNA"):
         mixed_precursor.strand(
             modality, [Segment(modality, "[barcoded precursor; strands unresolved]", placeholder=True)])
-    recovered=graph.product("recovered","Silane- and 1.4× SPRI-purified barcoded fragments",
+    gem_source = f"{m}, GEM generation"
+    recovery = graph.input("gem_recovery_reagent", "Recovery reagent for the barcoded emulsion",
+                           MaterialKind.CONDITION)
+    aqueous = graph.product("gem_aqueous", "Aqueous phase containing both barcoded modalities",
                             MaterialKind.MOLECULAR, state=mixed_precursor)
-    gem_waste=graph.product("gem_waste","partitioning oil phase and bead-unbound fraction",
-                            MaterialKind.WASTE)
-    graph.react("gem_cleanup","Break emulsion; Dynabeads MyOne Silane then 1.4× SPRI",StepKind.CLEANUP,
-                ((droplet,InputRole.TEMPLATE),),(recovered,gem_waste),changes_molecule=False,
-                source=f"{m}, GEM generation")
-    graph.discard(gem_waste,"oil phase removed after recovery reagent; Silane/SPRI supernatants discarded")
+    oil = graph.product("gem_oil", "Separated pink oil phase", MaterialKind.WASTE)
+    graph.react("break_gems", "Break the emulsion and recover the aqueous phase",
+                StepKind.CLEANUP, ((droplet, InputRole.TEMPLATE), (recovery, InputRole.CONDITION)),
+                (aqueous, oil), changes_molecule=False, source=gem_source)
+    graph.discard(oil, "The pink oil phase is removed after centrifugation.")
+    silane = graph.input("gem_silane_beads", "Dynabeads MyOne Silane", MaterialKind.SELECTION)
+    silane_buffer = graph.input("gem_silane_buffer", "Cleanup buffer and reducing reagent B",
+                                MaterialKind.CONDITION)
+    silane_eluate = graph.product("gem_silane_eluate", "42 µL Silane eluate of barcoded fragments",
+                                  MaterialKind.MOLECULAR, state=mixed_precursor)
+    silane_waste = graph.product("gem_silane_waste", "Silane cleanup supernatant and ethanol washes",
+                                 MaterialKind.WASTE)
+    graph.react("gem_silane_cleanup", "Recover barcoded fragments by Silane bead cleanup",
+                StepKind.CLEANUP, ((aqueous, InputRole.TEMPLATE), (silane, InputRole.SELECTION),
+                                   (silane_buffer, InputRole.CONDITION)),
+                (silane_eluate, silane_waste), changes_molecule=False, source=gem_source)
+    graph.discard(silane_waste, "Physical cleanup fractions separate from the Silane eluate.")
+    spri = graph.input("gem_spri_beads", "1.4× SPRI beads for the Silane eluate",
+                       MaterialKind.SELECTION)
+    recovered = graph.product("recovered", "Silane- and 1.4× SPRI-purified barcoded fragments",
+                              MaterialKind.MOLECULAR, state=mixed_precursor)
+    spri_waste = graph.product("gem_spri_waste", "Excluded SPRI fractions", MaterialKind.WASTE)
+    graph.react("gem_cleanup", "Purify the Silane eluate by 1.4× SPRI", StepKind.CLEANUP,
+                ((silane_eluate, InputRole.TEMPLATE), (spri, InputRole.SELECTION)),
+                (recovered, spri_waste), changes_molecule=False, source=gem_source)
+    graph.discard(spri_waste, "Physically excluded by the SPRI workup; composition remains open.")
+    graph.declare_reviewed_scope((
+        "gem_recovery_reagent", "break_gems", "gem_silane_beads", "gem_silane_buffer",
+        "gem_silane_cleanup", "gem_spri_beads",
+    ), gem_source)
     preamp_mix = graph.input("preamp_mix", "Prepared preamplification master mix",
                              MaterialKind.MOLECULAR)
     preamp_forward = graph.product("preamp_forward", "Partial-P5-PTO common forward primer",

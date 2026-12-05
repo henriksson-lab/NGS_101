@@ -115,3 +115,13 @@ The guide serves as a historical reference. The study’s exact revision,
 loaded oligos, primer binding sites and index assignments remain open.
 [Accepted 2015 Online Methods](https://zenodo.org/records/895966)
 [Illumina Nextera XT guide 15031942 Rev. C](https://hahana.soest.hawaii.edu/cmoreserver/summercourse/2015/documents/Metagenomics_06-22/nextera_xt_sample_preparation_guide_15031942_c.pdf)
+
+## Separate recovery of the RNA and genomic DNA fractions
+
+The accepted 2015 Online Methods collect the RNA-capture beads on a
+magnet and transfer the genomic-DNA-containing supernatant to a fresh
+plate. Four subsequent bead washes and a rinse of the reused tips
+contribute to the genomic-DNA pool from that same cell. The washed
+RNA beads enter reverse transcription. The combined DNA fractions
+enter the AMPure workup. Recovery and purity of the two branches
+remain unassigned.

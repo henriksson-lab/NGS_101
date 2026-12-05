@@ -348,13 +348,23 @@ def protocol_graph() -> ProtocolGraph:
     p5 = graph.input("p5_primer", "exact P5 PCR primer", MaterialKind.OLIGO)
     p7 = graph.input("p7_primer", "indexed P7 PCR primer", MaterialKind.OLIGO)
     polymerase = graph.input("pcr_polymerase", "PCR polymerase", MaterialKind.CATALYST)
-    library = graph.product("library", FINAL_LIBRARY.name, MaterialKind.LIBRARY,
-                            state=FINAL_LIBRARY)
+    amplified = graph.product("pcr_library", "PCR product before gel size selection",
+                              MaterialKind.LIBRARY, state=FINAL_LIBRARY)
     graph.react("library_pcr", "PCR with the exact P5 and indexed P7 primers", StepKind.PCR,
                 ((digested, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
-                 (p7, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (library,),
+                 (p7, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (amplified,),
                 geometry=PCRGeometry.unavailable(
                     _pcr_contacts(), reason="The two founding contacts are shown on different template strands. The full occupied spans across the unknown insert are unresolved."))
+    gel = graph.input("size_selection_gel", "Gel electrophoresis", MaterialKind.SELECTION)
+    library = graph.product("library", "Gel size-selected sequencing library",
+                            MaterialKind.LIBRARY, state=FINAL_LIBRARY)
+    rejected_sizes = graph.product("excluded_gel_fraction", "DNA excluded by gel size selection",
+                                   MaterialKind.WASTE)
+    graph.react("select_library", "Size-select the amplified library by gel electrophoresis",
+                StepKind.SELECTION, ((amplified, InputRole.TEMPLATE), (gel, InputRole.SELECTION)),
+                (library, rejected_sizes), changes_molecule=False,
+                reason="The published Methods specify gel size selection. The recovered interval is unassigned.")
+    graph.discard(rejected_sizes, "Outside the retained gel fraction")
     graph.sequence(library, SequencingPlan(
         library=FINAL_LIBRARY, primers=SEQ_PRIMERS, acquired_roles=ACQUIRED_ROLES,
         read_lengths=READ_LENGTHS, read_uses=READ_USES))
@@ -366,5 +376,5 @@ def protocol_graph() -> ProtocolGraph:
         "t7_polymerase", "ivt", "random_rt_primer", "reverse_transcriptase",
         "rna_cleanup_beads", "rna_cleanup", "reverse_transcription", "rna_digestion", "digest_rna",
         "p5_primer", "p7_primer", "pcr_polymerase",
-        "library_pcr", "library"), source)
+        "library_pcr", "size_selection_gel", "select_library", "library"), source)
     return graph.require_publishable()

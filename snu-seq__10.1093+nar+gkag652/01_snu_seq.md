@@ -98,3 +98,14 @@ and a paired DNA window after random-primed synthesis and RNA removal. Both
 branches carry that paired state into PCR. The drawn window leaves the total
 tail length, physical primer length, randomer register and ordered adapter
 ends unassigned.
+
+## Same-tube RNA degradation and Ion RS2
+
+The dated Lexogen guides degrade the RNA template within the first-strand
+reaction before second-strand synthesis. In the Ion guide, RNA Removal
+Solution 1 and heat are followed by addition of Solution 2 to that same
+reaction. The graph shows the Solution 2 addition as a distinct,
+Ion-specific step. Both branches retain the degradation products in the
+reaction through second-strand synthesis until the bead workup. Exact
+reagent composition and recovery of those products remain unassigned.
+[Ion guide, RNA Removal steps 5–7](https://www.lexogen.com/wp-content/uploads/2018/06/012UG036V0130_QuantSeq-IonTorrent.pdf)

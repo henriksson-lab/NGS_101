@@ -1,10 +1,11 @@
-"""Source-qualified bulk and low-input KAS-seq; no imported kit recipe."""
+"""Source-qualified bulk and low-input KAS-seq."""
 from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 HERE=Path(__file__).resolve().parent
 sys.path[:0]=[str(HERE),str(HERE.parents[1]/'lib')]
-from chemdraw import Construct, Scene, Segment, feature
+from chemdraw import Construct, Scene, Segment, complement_segments, feature
+from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 from protocol_model import molecule, role
 from protocol_graph import InputRole as R, MaterialKind as K, ProtocolGraph, SequencingPlan, StepKind as S, Terminal, Disposition
@@ -14,6 +15,7 @@ PAGE_FILE='kas-seq.html'
 TITLE='KAS-seq — reversible guanine tagging and DNA enrichment'
 NOTES='01_kas-seq.html'
 SOURCE='<a href="https://doi.org/10.1038/s41592-020-0797-9">Wu et al. (2020)</a>, publisher Supplementary Protocol sections1–3; associated accepted manuscript PMC7205578; <a href="https://doi.org/10.1038/s41592-020-0881-1">Author Correction</a>.'
+SWIFT_GUIDE = 'Swift Accel-NGS Methyl-Seq DNA Library Kit 30024, version 2.0, pp. 4, 10–13.'
 SUMMARY='N3-kethoxal tags accessible guanines in single-stranded DNA. Azide–DBCO coupling adds biotin for streptavidin enrichment. Bulk sonication/Swift library preparation and low-input tagmentation/on-bead PCR remain distinct branches.'
 CAVEAT=('INFERRED — the displayed guanine represents a possible accessible site, not an assigned genomic coordinate or complete labeling. '
 'Only fragment enrichment is mapped; the sequencing read does not directly identify the adduct position. '
@@ -125,14 +127,68 @@ def _capture(g,prefix,dna,*,reserve,bead_volume):
 
 
 def _bulk_library(g,prefix,dna,cycles):
- kit=g.input(prefix+'_kit','Actual Swift Accel-NGS Methyl-seq 30024 aggregate supplies; stock packaging/formulation unassembled; no bisulfite recipe inferred',K.MOLECULAR)
- ol=g.product(prefix+'_kit_oligos','Actual source kit oligo inventory for library preparation/PCR; whole bodies/functional partition unassembled',K.OLIGO)
- enzyme=g.product(prefix+'_kit_enzyme','Actual PCR/library enzyme classes from kit supplies; identities/amounts unassigned',K.CATALYST)
- nts=g.product(prefix+'_kit_nt','Actual polymerization nucleotide class from kit supplies; identities/doses unassembled',K.MOLECULAR)
- other=g.product(prefix+'_kit_other','Other actual kit supplies; identities/packaging unassembled',K.MOLECULAR)
- g.react(prefix+'_kit_inventory','Bookkeeping actual kit supply classes, not a premix factory or new independent doses',S.GENERIC,((kit,R.TEMPLATE),),(ol,enzyme,nts,other),changes_molecule=False)
- library=g.product(prefix+'_library','bulk library; source '+cycles+'PCR cycles;200–500bp',K.LIBRARY,state=BULK_LIBRARY)
- g.react(prefix+'_library_prep','UNRESOLVED KIT BOUNDARY — Swift30024 library construction;'+cycles+'PCR cycles',S.MAGIC,((dna,R.TEMPLATE),(ol,R.STRUCTURAL),(enzyme,R.CATALYST),(nts,R.STRUCTURAL),(other,R.STRUCTURAL)),(library,),reason='Source names Swift 30024. The v2.0 guide supplies the regional P5-side output reference and a staged Adaptase pathway; exact study revision, occupied junctions and primer landings remain open. No bisulfite conversion is assigned.')
+ def stock(suffix, label, kind, port):
+  return g.input(prefix+'_'+suffix,label,kind,source=SWIFT_GUIDE),port
+
+ adaptase=stock('swift_adaptase_mix','Reference Adaptase reaction mix',K.CONDITION,R.CONDITION)
+ first=molecule('Adaptase reference product',(
+     role('Heat-recovered genomic DNA',inferred=True),
+     role('3′ Adaptase tail and first truncated adaptor',inferred=True),
+ ))
+ adapted=g.product(prefix+'_swift_adapted','DNA with the first reference adaptor at its 3′ end',
+                   K.MOLECULAR,state=first,inferred=True)
+ g.react(prefix+'_swift_adaptase','INFERRED — tail the selected DNA strand and attach the first truncated adaptor',
+         S.CHEMICAL_CONVERSION,((dna,R.TEMPLATE),adaptase),(adapted,),source=SWIFT_GUIDE)
+ def duplex_view(*, second_adaptor=False):
+  parent=Segment('Genomic DNA interior','XXXXXX',placeholder=True,inferred=True)
+  tail=role('First truncated adaptor and Adaptase tail',inferred=True)
+  complement,=complement_segments((parent,))
+  copied=[complement]
+  if second_adaptor:
+   copied.append(role('Second truncated adaptor',inferred=True))
+  view=Scene()
+  view.strand('parent DNA',[parent,tail],label='INFERRED parent with first adaptor')
+  view.anneal('copied DNA',copied,to='parent DNA',pair=(complement.name,parent.name),
+              label='INFERRED complementary DNA interior and selected adaptor class')
+  return view
+
+ extension=stock('swift_extension_mix','Reference Extension reaction mix',K.CATALYST,R.CATALYST)
+ duplex=g.product(prefix+'_swift_extended','DNA with a complementary strand copied from the adapted parent',
+                  K.MOLECULAR,state=duplex_view(),inferred=True)
+ g.react(prefix+'_swift_extend','INFERRED — extend a primer to make the complementary DNA strand',
+         S.EXTENSION,((adapted,R.TEMPLATE),extension),(duplex,),source=SWIFT_GUIDE)
+ clean=_cleanup(g,prefix+'_swift_extension_cleanup',duplex,
+                'Swift reference — recover extended DNA by bead cleanup')
+ adapter=stock('swift_second_adapter','Reference second truncated adaptor in the ligation reagents',
+               K.ADAPTER,R.STRUCTURAL)
+ ligase=stock('swift_ligase','Reference ligation enzyme B3',K.CATALYST,R.CATALYST)
+ ligated=g.product(prefix+'_swift_ligated','Reference DNA with the second truncated adaptor',
+                   K.MOLECULAR,state=duplex_view(second_adaptor=True),inferred=True)
+ adapter_view=Scene()
+ adapter_view.strand('kit adaptor',[role('Second truncated adaptor; sequence and end geometry open')])
+ g.react(prefix+'_swift_ligate','INFERRED — ligate the second truncated adaptor after extension',
+         S.LIGATION,((clean,R.TEMPLATE),adapter,ligase),(ligated,),source=SWIFT_GUIDE,
+         geometry=AdapterLigationGeometry.unavailable('The exact second-adaptor ligating ends remain open.',
+                                                      adapter_view))
+ prepared=_cleanup(g,prefix+'_swift_ligation_cleanup',ligated,
+                   'Swift reference — recover adaptor-bearing DNA by bead cleanup')
+ primers=(stock('swift_p5','P5-side PCR primer contribution, member unassigned',K.OLIGO,R.STRUCTURAL),
+          stock('swift_p7','P7-side PCR primer contribution, member unassigned',K.OLIGO,R.STRUCTURAL))
+ polymerase=stock('swift_pcr_mix','Reference indexing PCR polymerase',K.CATALYST,R.CATALYST)
+ amplified=g.product(prefix+'_swift_amplified','Indexed PCR DNA before cleanup',K.MOLECULAR,
+                     state=BULK_LIBRARY,inferred=True)
+ g.react(prefix+'_library_prep','Amplify the bulk library for '+cycles+' PCR cycles',S.PCR,
+         ((prepared,R.TEMPLATE),*primers,polymerase),(amplified,),
+         geometry=PCRGeometry.unavailable(prepared.state, reason='Actual Swift primer members and full binding sites remain open.'))
+ library=_cleanup(g,prefix+'_swift_pcr_cleanup',amplified,
+                  'Swift reference — recover the indexed DNA library',output_kind=K.LIBRARY)
+ g.declare_reviewed_scope(tuple(prefix+'_'+suffix for suffix in (
+     'swift_adaptase_mix','swift_adaptase','swift_extension_mix','swift_extend',
+     'swift_extension_cleanup_condition','swift_extension_cleanup','swift_second_adapter',
+     'swift_ligase','swift_ligate','swift_ligation_cleanup_condition','swift_ligation_cleanup',
+     'swift_p5','swift_p7','swift_pcr_mix','swift_pcr_cleanup_condition','swift_pcr_cleanup',
+     'swift_pcr_cleanup_dna',
+ )),SWIFT_GUIDE)
  g.sequence(_loading_portion(g,prefix,library),SequencingPlan(library=BULK_LIBRARY,limitation='Bulk completed arm is a vendor-supported inference; exact run primers and index mask are unassigned. Associated accepted manuscript specifies NextSeq500 SE80; publisher protocol specifies single-end.',read_lengths={'Read 1':80},acquired_roles=('Read 1',)))
 
 
@@ -207,9 +263,9 @@ def protocol_graph():
  _low_library(g,'low_input',low_control,i5,i7)
  _low_library(g,'low_enriched',low_enriched,i5,i7,enriched=True)
  # Curator-written source inventory; do not derive coverage from graph keys.
- targets=('bulk_cells','low_cells','n3_kethoxal','dbco','rnase_a','bulk_labelled','bulk_label','bulk_extraction','bulk_extracted','bulk_extraction_waste','bulk_extract','bulk_clicked','bulk_click','bulk_rnase_treated','bulk_rnase','bulk_click_cleanup_condition','bulk_click_cleanup_dna','bulk_click_cleanup_waste','bulk_click_cleanup','low_labelled','low_label','low_extraction','low_extracted','low_extraction_waste','low_extract','low_clicked','low_click','low_rnase_treated','low_rnase','low_click_cleanup_condition','low_click_cleanup_dna','low_click_cleanup_waste','low_click_cleanup','bulk_sonication_condition','bulk_fragmented','bulk_fragment','bulk_split_condition','bulk_input','bulk_capture_input','bulk_split','bulk_beads','bulk_enriched','bulk_unretained','bulk_capture','bulk_heat','bulk_input_heated','bulk_input_heat','bulk_input_kit','bulk_input_library','bulk_input_library_prep','bulk_enriched_heated','bulk_enriched_heat','bulk_enriched_kit','bulk_enriched_library','bulk_enriched_library_prep','low_tn5','low_tn5_buffer','low_loaded_adapters','low_tagmented','low_tagment','low_tagment_cleanup_condition','low_tagment_cleanup_dna','low_tagment_cleanup_waste','low_tagment_cleanup','low_split_condition','low_input','low_capture_input','low_split','low_beads','low_enriched','low_unretained','low_capture','low_i5','low_i7','low_input_extended','low_input_initial_extension','low_input_amplified','low_input_pcr','low_input_cleanup_condition','low_input_cleanup_dna','low_input_cleanup_waste','low_input_cleanup','low_enriched_extended','low_enriched_initial_extension','low_enriched_amplified','low_enriched_pcr','low_enriched_cleanup_condition','low_enriched_cleanup_dna','low_enriched_cleanup_waste','low_enriched_cleanup')
+ targets=('bulk_cells','low_cells','n3_kethoxal','dbco','rnase_a','bulk_labelled','bulk_label','bulk_extraction','bulk_extracted','bulk_extraction_waste','bulk_extract','bulk_clicked','bulk_click','bulk_rnase_treated','bulk_rnase','bulk_click_cleanup_condition','bulk_click_cleanup_dna','bulk_click_cleanup_waste','bulk_click_cleanup','low_labelled','low_label','low_extraction','low_extracted','low_extraction_waste','low_extract','low_clicked','low_click','low_rnase_treated','low_rnase','low_click_cleanup_condition','low_click_cleanup_dna','low_click_cleanup_waste','low_click_cleanup','bulk_sonication_condition','bulk_fragmented','bulk_fragment','bulk_split_condition','bulk_input','bulk_capture_input','bulk_split','bulk_beads','bulk_enriched','bulk_unretained','bulk_capture','bulk_heat','bulk_input_heated','bulk_input_heat','bulk_input_library_prep','bulk_enriched_heated','bulk_enriched_heat','bulk_enriched_library_prep','low_tn5','low_tn5_buffer','low_loaded_adapters','low_tagmented','low_tagment','low_tagment_cleanup_condition','low_tagment_cleanup_dna','low_tagment_cleanup_waste','low_tagment_cleanup','low_split_condition','low_input','low_capture_input','low_split','low_beads','low_enriched','low_unretained','low_capture','low_i5','low_i7','low_input_extended','low_input_initial_extension','low_input_amplified','low_input_pcr','low_input_cleanup_condition','low_input_cleanup_dna','low_input_cleanup_waste','low_input_cleanup','low_enriched_extended','low_enriched_initial_extension','low_enriched_amplified','low_enriched_pcr','low_enriched_cleanup_condition','low_enriched_cleanup_dna','low_enriched_cleanup_waste','low_enriched_cleanup')
  g.declare_reviewed_scope(targets,g.authority)
- g.declare_reviewed_scope(('bulk_label_conditions','bulk_click_conditions','low_label_conditions','low_click_conditions','bulk_click_dna', 'low_click_dna', 'bulk_shear_dna', 'low_tagment_dna', 'bulk_beads_raw', 'bulk_bead_preparation', 'bulk_prepare_beads', 'low_beads_raw', 'low_bead_preparation', 'low_prepare_beads', 'bulk_input_kit_inventory', 'bulk_enriched_kit_inventory', 'low_input_q5_stock', 'low_input_q5_components', 'low_enriched_q5_stock', 'low_enriched_q5_components', 'bulk_input_load', 'bulk_input_sequenced', 'bulk_enriched_load', 'bulk_enriched_sequenced', 'low_input_load', 'low_input_sequenced', 'low_enriched_load', 'low_enriched_sequenced'),'Published MOESM1 protocol sections 1/3: actual selected DNA contributions, prewashed C1 stock, 25 µl Q5 Master Mix, Swift PCR supply classes and actual sequencing loading fractions. Bookkeeping views preserve known same-stock components, not fresh doses; whole kit formulation unassembled.')
+ g.declare_reviewed_scope(('bulk_label_conditions','bulk_click_conditions','low_label_conditions','low_click_conditions','bulk_click_dna', 'low_click_dna', 'bulk_shear_dna', 'low_tagment_dna', 'bulk_beads_raw', 'bulk_bead_preparation', 'bulk_prepare_beads', 'low_beads_raw', 'low_bead_preparation', 'low_prepare_beads', 'low_input_q5_stock', 'low_input_q5_components', 'low_enriched_q5_stock', 'low_enriched_q5_components', 'bulk_input_load', 'bulk_input_sequenced', 'bulk_enriched_load', 'bulk_enriched_sequenced', 'low_input_load', 'low_input_sequenced', 'low_enriched_load', 'low_enriched_sequenced'),'Published MOESM1 protocol sections 1/3: actual selected DNA contributions, prewashed C1 stock, 25 µl Q5 Master Mix, Swift PCR supply classes and actual sequencing loading fractions. Bookkeeping views preserve known same-stock components, not fresh doses; whole kit formulation unassembled.')
  g.declare_reviewed_scope(
      ('low_input_water', 'low_input_dilute', 'low_enriched_water', 'low_enriched_resuspend',
       'low_input_preheat_condition', 'low_input_preheat',
@@ -251,10 +307,10 @@ def walkthrough(g,branch):
   add('7 · Heat-elute enriched DNA; heat the input in parallel','bulk_enriched_heated',
       'INFERRED — genomic DNA released after reversible tag removal',
       'Resuspend retained beads in 15 µl water, heat 95°C for 10 min, magnetically separate and transfer the supernatant. Heat the separately saved input under the same conditions; immediately ice both. Residual beads and untransferred stocks are retained separately in the reaction graph. This heat-elution step belongs to the bulk branch.')
-  add('8 · INFERRED — complete Swift 30024 library arms in indexing PCR','bulk_enriched_library',
+  add('8 · INFERRED — complete Swift 30024 library arms in indexing PCR','bulk_enriched_swift_pcr_cleanup_dna',
       'INFERRED — common P5-side arm of the published human bulk library',
       'The Swift v2.0 guide shows Adaptase tailing and truncated-adapter attachment, extension, opposite-strand adapter ligation, then indexing PCR. Its LT and HT outcomes share the displayed P5-side arm. The published KAS protocol specifies 7–8 PCR cycles for input and 12–14 for enriched DNA. Kit revision, index set, full primer sites and occupancy remain unassigned.')
-  add('9 · Sequence input and enriched libraries separately','bulk_enriched_library',
+  add('9 · Sequence input and enriched libraries separately','bulk_enriched_swift_pcr_cleanup_dna',
       'Genomic sequence of enriched fragments, not direct adduct calls',
       'The published protocol specifies single-end Illumina sequencing, aiming at 30 million reads per sample. The associated manuscript specifies NextSeq500 single-end80 bp; that qualified context is not inherited by the low-input branch. Actual loaded run primers/index masks remain unassembled. Extending aligned reads to 150 bp during analysis does not mean 150 sequenced bases.')
  else:

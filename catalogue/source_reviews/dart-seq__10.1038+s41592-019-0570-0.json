@@ -386,6 +386,20 @@
         "Native reagent/first-copy chemistry and molecular partitions not reconstructed remain explicit; unresolved RNA recovery does not establish physical removal."
       ],
       "verification": "suite1;5steps0established/0conditional/5unresolved/0contradictory;all pagesbuild;combinedsourceguard4exact/0failed/13unassigned;pairing0;targetedMarkdown/reviewschema checked."
+    },
+    {
+      "round": "2026-12-05-directional-strand-synthesis",
+      "date": "2026-12-05",
+      "reviewer": "protocol_curator",
+      "documents": 3,
+      "scope": "Study assignment and later vendor reference; no 2019 edition equivalence. Source bundle scraped.",
+      "locations": "Associated PMC6884681 PDF Next-generation sequencing pp. 11\u201312, NIHMS1537259 supplement-2 Protocol C, and NEB E7760/E7765 guide v7.0_4/25 \u00a7\u00a7 1A.1 and 1A.3\u20131A.6.",
+      "findings": "Replace the kit-preparation fallback with inferred first-strand synthesis, dUTP second strand, bead recovery and end preparation. Preserve the paired unknown insert into ligation.",
+      "deferred": [
+        "Actual input selection and fragmentation, historical primer/kit orders and occupied contacts",
+        "Exact adapter and index geometry"
+      ],
+      "verification": "One protocol check, normal public build, flow assertions, duplex lint, sequence gate, source registry and diff validation."
     }
   ]
 }

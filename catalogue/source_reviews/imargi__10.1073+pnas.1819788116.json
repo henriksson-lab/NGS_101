@@ -306,6 +306,20 @@
         "Exact selected six-base index member and acquired index cycles",
         "Native off-target species and generic MARGI preparation outside the iMARGI-specific route"
       ]
+    },
+    {
+      "round": "2026-12-05-linker-activation-recovery",
+      "date": "2026-12-05",
+      "reviewer": "protocol_curator",
+      "documents": 3,
+      "scope": "Study linker use, detailed same-method preparation, and cited predecessor checked. Bundle scraper run.",
+      "locations": "Yan PMC6386723 JATS line 203; Wu detailed PMC7314528 steps 34–47 (JATS 703–782); Sridhar 2017 Document S1 lines 215–228.",
+      "findings": "Model ATP-dependent adenylation, heat inactivation, bottom-strand annealing and SILANE recovery before RNA ligation. The RNA-linked 3′ dT end, carried after washing, feeds DNA ligation.",
+      "deferred": [
+        "Exact capture/occupied junctions and physical recovery",
+        "Study modification and index assignments"
+      ],
+      "verification": "Eight checks, standard public build, flow and sequence assertions, duplex lint, source registry and diff validation."
     }
   ]
 }

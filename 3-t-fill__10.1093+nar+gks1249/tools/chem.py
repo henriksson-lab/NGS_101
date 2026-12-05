@@ -3,12 +3,13 @@ from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 import illumina as il
-from chemdraw import Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Scene, Segment, complement_segments, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import (AnnotationSlot, DetailView, ProtocolGraph, MaterialKind as K, InputRole as R,
                             StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition)
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 from protocol_views import render_annotations
+from seqprimers import read_spec, read_spec_table
 
 PAGE_FILE = "3-t-fill.html"
 
@@ -89,7 +90,22 @@ def pe1_contact(rt_primer):
                  label='PE1 on the complementary copy')
     return scene
 
-def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chemistry unassembled', product=None, structural=()):
+def prepared_cdna(tailed=False):
+    insert = Segment("cDNA insert", "X" * 16, placeholder=True, note="Sequence and length vary")
+    top = [insert]
+    bottom = complement_segments(top)
+    if tailed:
+        top.append(Segment("upper 3′ dA", "A", inferred=True))
+        bottom.append(Segment("lower 3′ dA", "A", inferred=True))
+    state = Scene()
+    state.strand("cDNA", top, label="Selected cDNA duplex")
+    state.anneal("opposite cDNA", bottom, to="cDNA",
+                 pair=(bottom[0].name, insert.name))
+    return state
+
+
+def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chemistry unassembled',
+       product=None, structural=(), state=None):
     catalyst = kind in {S.DIGESTION, S.END_REPAIR, S.EXTENSION, S.TAILING, S.REVERSE_TRANSCRIPTION, S.LIGATION, S.DEPHOSPHORYLATION, S.PHOSPHORYLATION}
     stock = g.input(key + '_reagent', reagent, K.CATALYST if catalyst else K.CONDITION)
     inputs = [(x, R.TEMPLATE), (stock, R.CATALYST if catalyst else R.CONDITION)]
@@ -99,12 +115,13 @@ def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chem
         kwargs['reason'] = 'Source operation established; exact molecular transition/kit internals unassembled. No accepted absence claim.'
     if kind == S.REVERSE_TRANSCRIPTION and not structural:
         inputs.append((g.input(key + '_primer', 'Source RT primer; geometry unassembled', K.OLIGO, state=scene(key + '_primer', '[source RT primer]')), R.STRUCTURAL))
-    y = g.product(key + '_product', product or label + '; physical companions retained until separation', K.MOLECULAR)
+    y = g.product(key + '_product', product or label + '; physical companions retained until separation', K.MOLECULAR, state=state)
     g.react(key, label, kind, inputs, (y,), **kwargs); return y
 
-def clean(g, key, x, label):
+def clean(g, key, x, label, *, retain_state=False):
     condition = g.input(key + '_condition', label, K.CONDITION)
-    kept = g.product(key + '_kept', 'Source physically recovered fraction; carryover/yield unquantified', K.MOLECULAR)
+    kept = g.product(key + '_kept', 'Source physically recovered fraction; carryover/yield unquantified',
+                     K.MOLECULAR, state=x.state if retain_state else None)
     waste = g.product(key + '_waste', 'Actual separated cleanup fractions; no perfect classification assumed', K.WASTE)
     g.react(key, label, S.CLEANUP, ((x, R.TEMPLATE), (condition, R.CONDITION)), (kept, waste))
     g.discard(waste, 'Actual physical separation rather than computational removal.'); return kept
@@ -114,6 +131,11 @@ def qc(g, key, x, label):
     assay = g.product(key + '_aliquot', 'Separate analytical aliquot; no return to library assumed', K.QC)
     g.react(key, label, S.SPLIT, ((x, R.TEMPLATE),), (kept, assay))
     g.mark_terminal(Terminal(assay.id, Disposition.QC, 'Source analytical aliquot.')); return kept
+
+READS = (
+    read_spec("Read 1", "unassigned", "Poly(A)-proximal cDNA sequence after unlabeled T-fill", "include"),
+    read_spec("Read 2", "unassigned", "Inline sample barcode from the opposite direction", "demultiplex"),
+)
 
 SOURCE='PublishedPMC3597643 Methods46–59/Fig1; correctionPMC3695521 changesculture sugar1to2percent. Supplementary Table 3 first page reviewed for this ligation pass.'
 def protocol_graph():
@@ -137,10 +159,15 @@ def protocol_graph():
     beads=g.input('beads','SourceM280streptavidin20ul',K.SELECTION);b=g.product('bound','Biotin-associatedDNA/beadfractionwithcarryover',K.MOLECULAR);w=g.product('unbound','Actualphysicalunboundfraction',K.WASTE)
     g.react('capture','M280capture15min25C',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(beads,R.SELECTION)),(b,w));g.discard(w,'Actualunboundseparation')
     x=clean(g,'capture_wash',b,'TwoB&Wwashes/EBwash')
-    x=op(g,'end_repair',x,'NEBNextend-repair20C30min',S.END_REPAIR,reagent='HistoricalNEBNextDNAprepMasterMixSet1')
-    x=clean(g,'end_wash',x,'TwoB&Wwashes/EBwash')
-    x=op(g,'a_tail',x,'Klenowexo-minus/dATP37C30min',S.TAILING,reagent='Klenowexo-minus/NEBuffer2/dATP')
-    x=clean(g,'tail_wash',x,'TwoB&Wwashes/EBwash')
+    x = op(g, 'end_repair', x, 'INFERRED — End repair yields a selected blunt cDNA duplex',
+           S.END_REPAIR, reagent='Historical NEBNext DNA Sample Prep Master Mix Set 1',
+           product='End-repaired bead-associated cDNA', state=prepared_cdna())
+    x = clean(g, 'end_wash', x, 'Wash beads twice with B&W and once with EB', retain_state=True)
+    x = op(g, 'a_tail', x, 'INFERRED — Add opposing 3′ dA overhangs to the selected duplex',
+           S.TAILING, reagent='Klenow exo-minus, NEBuffer 2 and dATP',
+           product='dA-tailed bead-associated cDNA', state=prepared_cdna(tailed=True))
+    x = clean(g, 'tail_wash', x, 'Wash the dA-tailed cDNA and resuspend beads in EB',
+              retain_state=True)
     adapter_state, ligation_geometry, sealed_end = p7_ligation()
     adapter = g.input("p7_adapter", "P7_T1_Mpx stock, displayed Mpx_01",
                       K.ADAPTER, state=adapter_state)
@@ -211,7 +238,9 @@ def protocol_graph():
                           (phusion_fill, R.CATALYST), (taq_fill, R.CATALYST),
                           (fill_buffer, R.CONDITION)), (x,), source=fill_source)
     lib=g.product('library','PhysicalT-filledsurface-boundclustermaterial',K.LIBRARY);g.react('library_identity','Physicalacquisitioninterface',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
-    g.sequence(lib,SequencingPlan(limitation='PublishedHiSeq2000;barcodeviaoppositepaired-endread. Exactrungeometryunassembled;noexactread-cycleclaim. Mapping/polyA/internalprimingfilters occurafteracquisition.'))
+    g.sequence(lib, SequencingPlan(acquired_roles=tuple(read.read for read in READS),
+                                  limitation='Published HiSeq 2000. Exact primer landing, cycle counts '
+                                             'and barcode cycle coordinates remain open.'))
     g.add_source_item(SourceItem('pending', 'Historical genomic sequencing primer V2 and remaining read geometry',
                                'Exact sequencing primer and acquisition geometry remain open.'));return g
 
@@ -228,6 +257,7 @@ def render_page():
              'Native template occupancy and the exact cluster sequencing geometry remain open.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        read_spec_table(READS),
         '</main>',
     ))
 

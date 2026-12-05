@@ -35,7 +35,7 @@ A captured fragment can contain duplex and single-stranded intervals. Sequencing
 1. Label1–5million cells with5mM N3-kethoxal for10min37°C. Isolate DNA with PureLink; borate buffer preserves the adduct. The mouse-liver front end homogenizes tissue, removes large pieces and collects cells before the same labeling/preparation; no additional library chemistry is assumed.
 2. Click2µg DNA with DBCO-PEG4-biotin at37°C90min; add RNaseA15min37°C. DNA Clean & Concentrator purification follows.
 3. Sonicate1µg biotinylated DNA to150–350bp. Reserve5µL of100µL as input; enrich95µL on10µL streptavidinC1 beads15min at room temperature. Wash five times.
-4. Heat beads95°C10min to elute. Heat the input in parallel and immediately ice both. Both fractions proceed to **Swift Accel-NGS Methyl-seq30024** library preparation. The kit name does not imply bisulfite conversion of KAS samples. No unreported conversion, Adaptase tail, adapter bases or Swift formulation is supplied from another protocol.
+4. Heat beads95°C10min to elute. Heat the input in parallel and immediately ice both. Both fractions proceed to **Swift Accel-NGS Methyl-seq30024** library preparation. The kit name does not imply bisulfite conversion of KAS samples. The matched Swift v2.0 guide supplies the reference Adaptase steps below. Exact introduced tail bases and historical primer assignments remain open.
 5. Supplement:7–8PCR cycles for input,12–14for enriched DNA; library200–500bp; single-end Illumina sequencing. Associated manuscript specifies NextSeq500 single-end80bp, with30million reads per library. The exact run mask/index assignments and run-primer molecules remain open.
 
 ## Published low-input route
@@ -53,7 +53,7 @@ Article reference17 explicitly supplies **N3-kethoxal synthesis** from Weng et a
 
 ## Public preparation and inventory wiring
 
-The public page retains the published-protocol/accepted-manuscript differences and correction above. N3-kethoxal and DBCO-biotin are molecular contributors, with conditions declared separately. Actual selected DNA contributions preserve stock remainders. C1 bead prewashing and bulk residual beads are explicit. Low-input PCR components derive from each actual25µlQ5 master-mix allocation; bulk Swift supply classes remain source-qualified and unassembled. Input and enriched library loading portions leave separate prepared stocks. No historical kit sequence or whole polymer architecture is supplied by default.
+The public page retains the published-protocol/accepted-manuscript differences and correction above. N3-kethoxal and DBCO-biotin are molecular contributors, with conditions declared separately. Actual selected DNA contributions preserve stock remainders. C1 bead prewashing and bulk residual beads are explicit. Low-input PCR components derive from each actual25µlQ5 master-mix allocation; bulk Swift operations follow the conditional kit reference described below. Input and enriched library loading portions leave separate prepared stocks. No historical kit sequence or whole polymer architecture is supplied by default.
 
 ## Connected molecular presentation — 17 November 2026
 
@@ -126,3 +126,16 @@ same i5 and i7 reagent inputs. The published protocol adds both before the
 tagmentation index family. The graph follows the article's listed primer
 contributions and leaves the study's selected pair and historical stock
 configuration open. [Illumina catalog mapping](https://support-docs.illumina.com/LP/IlluminaDNAPrep/Content/LP/Illumina_DNA/DNA-Prep/ProductContents_IDP.htm)
+
+
+## Bulk Swift library construction
+
+The published human-cell protocol names Swift 30024 for both heat-recovered
+DNA fractions. The version 2.0 guide describes Adaptase tailing and first
+adaptor attachment, complementary strand extension, a separate bead cleanup,
+second adaptor ligation and cleanup, then indexing PCR and final cleanup.
+The schematic follows that order independently for input and enriched DNA.
+The PCR cycle ranges come from the KAS-seq protocol. Exact occupied
+adaptor ends, index members, primer footprints and the historical lot remain
+open. Neither bulk preparation has a bisulfite conversion step.
+[Published KAS-seq Protocol](https://doi.org/10.1038/s41592-020-0797-9) · [Swift 30024 user guide, v2.0](https://www.genetargetsolutions.com.au/wp-content/uploads/2019/07/Accel-NGS-Methyl-Seq-DNA-Library-Kit-Manual.pdf)

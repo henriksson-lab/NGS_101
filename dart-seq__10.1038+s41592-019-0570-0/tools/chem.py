@@ -36,7 +36,7 @@ NOTES="01_dart_seq.html"
 SOURCE=f'<a href="https://doi.org/{DEFINITION.doi}">{DEFINITION.source_label}</a>.'
 SUMMARY=DEFINITION.summary
 CAVEAT=("The 1 µg total RNA route uses NEBNext Ultra II Directional and NEBNext Multiplex Oligos. "
-        "Inferred adapter intervals come from the vendor's hairpin family. The 2019 adapter revision, "
+        "The strand-synthesis and end-preparation stages follow a later guide for the named kit; actual 2019 input processing remains open. Inferred adapter intervals come from the vendor's hairpin family. The 2019 adapter revision, "
         "PCR primer stocks and sample index remain open. Low-input and long-read routes are separate.")
 FINAL_LIBRARY = Construct([
     role("outer adapter arm"),
@@ -113,15 +113,54 @@ def protocol_graph():
     g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
                              "The amount and fate of any remaining stock are unreported."))
     vendor = "NEB E7760/E7765 §§ 1A.5–1A.9; E7335 Multiplex Oligos manual, adapter table"
-    kit = g.input("kit", KIT, MaterialKind.CONDITION, source=vendor)
+    synthesis_reference = "NEB E7760/E7765 guide v7.0_4/25, §§ 1A.1 and 1A.3–1A.6"
+    primer = g.input("kit_rt_primer", "Guide random RT primer role; occupied sites open",
+                     MaterialKind.OLIGO, inferred=True)
+    rt_enzyme = g.input("kit_rt_enzyme", "Guide first-strand synthesis enzyme mix",
+                        MaterialKind.CATALYST, inferred=True)
+    first_strand = g.product("first_cdna", "Reference first-strand cDNA and RNA template mixture",
+                             MaterialKind.MOLECULAR, inferred=True)
+    g.react("kit_first_strand", "INFERRED — synthesize the first cDNA strand",
+            StepKind.REVERSE_TRANSCRIPTION, ((library_input, InputRole.TEMPLATE),
+                                              (primer, InputRole.STRUCTURAL),
+                                              (rt_enzyme, InputRole.CATALYST)),
+            (first_strand,), source=synthesis_reference,
+            reason="The guide starts from fragmented and primed RNA. The selected RNA input "
+                   "processing and occupied primer sites in this study remain open.")
+    second_enzyme = g.input("kit_second_enzyme", "Guide second-strand enzyme mix",
+                            MaterialKind.CATALYST, inferred=True)
+    dutp_buffer = g.input("kit_dutp_buffer", "Guide second-strand buffer with dUTP",
+                          MaterialKind.MOLECULAR, inferred=True)
     insert = Segment("cDNA interior", "X" * 24, placeholder=True)
+    duplex = Scene.duplex([insert], label="INFERRED — directional cDNA duplex interval")
+    second_strand = g.product("directional_cdna", "Reference paired cDNA with a dUTP-marked second strand",
+                              MaterialKind.MOLECULAR, state=duplex, inferred=True)
+    g.react("kit_second_strand", "INFERRED — synthesize the dUTP-marked second strand",
+            StepKind.EXTENSION, ((first_strand, InputRole.TEMPLATE), (dutp_buffer, InputRole.STRUCTURAL),
+                                 (second_enzyme, InputRole.CATALYST)),
+            (second_strand,), source=synthesis_reference)
+    beads = g.input("kit_cdna_beads", "Guide double-stranded cDNA cleanup beads",
+                    MaterialKind.SELECTION, inferred=True)
+    recovered = g.product("kit_recovered_cdna", "Reference recovered double-stranded cDNA",
+                          MaterialKind.MOLECULAR, state=duplex, inferred=True)
+    waste = g.product("kit_cdna_cleanup_waste", "Excluded bead cleanup fractions", MaterialKind.WASTE)
+    g.react("kit_purify_cdna", "INFERRED — recover the paired cDNA before end preparation",
+            StepKind.CLEANUP, ((second_strand, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+            (recovered, waste), source=synthesis_reference)
+    g.discard(waste, "Excluded by the reference bead cleanup; molecular recovery remains open.")
+    end_prep = g.input("kit_end_prep_mix", "Guide Ultra II End Prep enzyme mix",
+                       MaterialKind.CATALYST, inferred=True)
     ready = EndPreparedDuplex(Construct([insert]), overhang_inferred=True)
     tailed = g.product("tailed_cdna", "Directional, dA-tailed cDNA", MaterialKind.MOLECULAR,
                        state=dA_tailed_scene(ready), inferred=True)
-    g.react("kit_prep", "INFERRED ends — copy RNA to directional cDNA and prepare its ends",
-            StepKind.MAGIC, ((library_input, InputRole.TEMPLATE), (kit, InputRole.CONDITION)), (tailed,),
-            reason="The manual establishes first-strand synthesis, directional second-strand "
-                   "synthesis and end preparation. The study's exact RNA input processing is open.")
+    g.react("kit_prep", "INFERRED — prepare and dA-tail the cDNA ends",
+            StepKind.END_REPAIR, ((recovered, InputRole.TEMPLATE), (end_prep, InputRole.CATALYST)),
+            (tailed,), source=synthesis_reference)
+    g.declare_reviewed_scope((
+        "kit_rt_primer", "kit_rt_enzyme", "kit_first_strand", "kit_second_enzyme",
+        "kit_dutp_buffer", "kit_second_strand", "kit_cdna_beads", "kit_purify_cdna",
+        "kit_end_prep_mix", "kit_prep",
+    ), synthesis_reference)
     hairpin = NEBNEXT_HAIRPIN_MODEL
     ready_to_ligate = Scene()
     ready_to_ligate.strand("fragment", [insert, Segment("dA", "A", inferred=True)])
@@ -168,7 +207,7 @@ def protocol_graph():
     g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,acquired_roles=("Read 1",),read_lengths=READ_LENGTHS,
         limitation=SEQUENCING_UNAVAILABLE+" "+SEQUENCING_ENDING))
     reviewed = ["cells", "fusion_plasmid", "fugene", "transfect", "growth", "deaminate",
-                "trizol", "extract", "dnase", "dnase_step", "allocate_rna", "kit", "kit_prep",
+                "trizol", "extract", "dnase", "dnase_step", "allocate_rna",
                 "multiplex_oligos", "kit_ligase", "kit_ligate", "user_enzyme", "kit_user",
                 "pcr_polymerase", "pcr_forward", "pcr_reverse", "kit_pcr", "library"]
     g.declare_reviewed_scope(reviewed, source)

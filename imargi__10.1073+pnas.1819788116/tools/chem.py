@@ -43,10 +43,26 @@ def index_primer():
 def cut_primer():
  sc=Scene();sc.strand('Cut_oligo',[Segment('sourcecutoligo',CUT),Segment('additional physical inverted terminaldT','T')],label='3′inverted dT blocks extension; not copied');return sc
 
-def linker_scene():
- sc=Scene();sc.strand('top',[Segment('ligationbiasNN','NN'),Segment('unpairedRNA-side tail',TOP[2:10]),Segment('pairedcore',TOP[10:-1]),Segment('3primeT','T')],mod5='App',label='activated linker: original PS after ...TCC; internalbiotin on physicalT in ...GATCT')
- sc.anneal('bottom',[Segment('pairedBOTTOM',BOTTOM)],to='top',pair=('pairedBOTTOM','pairedcore'),mod5='p',label='source5′Pbottom strand')
- sc.ligation_end('top','3primeT',kind='cohesive',polarity='3-prime',owner='adapter',text='source3′T DNA-ligation end');sc.ligation_end('top','ligationbiasNN',kind='single-strand',polarity='5-prime',owner='adapter',text='sourceactivated5′App RNA-ligation end');return sc
+def linker_scene(*, linked_to_rna=False):
+ sc = Scene()
+ rna = role('linked RNA 3′ end')
+ bias = Segment('ligationbiasNN', 'NN')
+ parts = [bias, Segment('unpairedRNA-side tail', TOP[2:10]),
+          Segment('pairedcore', TOP[10:-1]), Segment('3primeT', 'T')]
+ sc.strand('top', [rna, *parts] if linked_to_rna else parts,
+           mod5='' if linked_to_rna else 'App',
+           label=('RNA-linked top strand' if linked_to_rna else 'Activated linker top strand')
+           + '; original phosphorothioate and internal biotin retained')
+ sc.anneal('bottom', [Segment('pairedBOTTOM', BOTTOM)], to='top',
+           pair=('pairedBOTTOM', 'pairedcore'), mod5='p', label='Source 5′ P bottom strand')
+ sc.ligation_end('top', '3primeT', kind='cohesive', polarity='3-prime',
+                 owner='adapter', text='Source 3′ T DNA-ligation end')
+ if linked_to_rna:
+  sc.junction('top', rna.name, bias.name, 'Sealed RNA–linker junction')
+ else:
+  sc.ligation_end('top', bias.name, kind='single-strand', polarity='5-prime',
+                  owner='adapter', text='Source activated 5′ App RNA-ligation end')
+ return sc
 
 def released_parts():
  return [role('genomicDNA original strand'),Segment('original sourcegenomicDNA3′dAtail','A'),Segment('BOTTOM',BOTTOM),Segment('copied RNA-side linker tail',revcomp(TOP[2:10])),role('copiedNN ligationbias; notUMI',length_bp=2),role('RNA-derived cDNA')]
@@ -138,7 +154,7 @@ def copying_state(product):
 
 
 def rna_ligation_geometry():return AdapterLigationGeometry.known('single-strand',linker_scene(),statement='Source activated5′App linker joins RNA3′OH viaRnl2trKQ; original linker3′T remains available.')
-def dna_ligation_geometry():return AdapterLigationGeometry.known('cohesive',native_state('tailed'),linker_scene(),statement='Source genomic3′A and linker3′T cohesive ends; exactsealed strandextent bounded.')
+def dna_ligation_geometry():return AdapterLigationGeometry.known('cohesive',native_state('tailed'),linker_scene(linked_to_rna=True),statement='Source genomic3′A and linker3′T cohesive ends; exactsealed strandextent bounded.')
 FINAL_LIBRARY=Construct([role('nativeP5PCRend'),role('RNAderivedcDNA'),role('contactgenomicDNA'),role('sourcei7index',length_bp=6,molecular_feature=SAMPLE),role('nativeP7PCRend')],name='iMARGI native PCR reference')
 FINAL_CAPTION='INFERRED — source-specific component/identifier reference; actual PCR input is BamHI-relinearized single-strand DNA, not this final readout.'
 
@@ -166,21 +182,54 @@ def protocol_graph():
     graph.react('dna_a_tailing', 'Add a 3′-dA tail to AluI-cut genomic DNA in situ', StepKind.TAILING, ((rna_oh, InputRole.TEMPLATE), (klenow, InputRole.CATALYST)), (tailed,))
     raw_top=graph.input('linker_5p_top','printed5′P TOP oligo withoriginalPS/internalbiotin',MaterialKind.OLIGO,state=top_oligo())
     raw_bottom=graph.input('linker_bottom','printed5′P BOTTOM oligo',MaterialKind.OLIGO,state=bottom_oligo())
-    adenylation=graph.input('adenylation_enzyme','MthRNA ligase/5′DNAadenylationkit; detailedconditionsnotreread',MaterialKind.CATALYST)
-    activated=graph.product('activated_top','5′App activatedTOP retains originalPS/internalbiotin',MaterialKind.OLIGO,state=top_oligo(True))
-    graph.react('activate_top','Adenylate source5′P linkerTOP; conditions bounded',StepKind.MAGIC,((raw_top,InputRole.TEMPLATE),(adenylation,InputRole.CATALYST)),(activated,),reason='Source enzyme and activation are positive; detailed adenylation conditions outside inspected sourcepass.')
-    linker=graph.product('bivalent_linker','5′AppTOP annealed to5′PBOTTOM',MaterialKind.ADAPTER,state=linker_scene())
-    graph.react('anneal_linker','Anneal source asymmetric bivalent linker',StepKind.HYBRIDIZATION,((activated,InputRole.TEMPLATE),(raw_bottom,InputRole.STRUCTURAL)),(linker,))
+    linker_source = ("Wu et al., doi:10.1038/s41596-019-0229-4, steps 34–47; "
+                     "Sridhar et al., doi:10.1016/j.cub.2017.01.011, Document S1, Linker preparation")
+    adenylation = graph.input('adenylation_enzyme', 'Mth RNA ligase', MaterialKind.CATALYST)
+    atp = graph.input('adenylation_atp', 'ATP for the linker adenylation reaction', MaterialKind.MOLECULAR)
+    activated = graph.product('activated_top', '5′-adenylated top oligo with original PS and biotin',
+                              MaterialKind.OLIGO, state=top_oligo(True))
+    graph.react('activate_top', 'Adenylate the phosphorylated linker top strand',
+                StepKind.CHEMICAL_CONVERSION,
+                ((raw_top, InputRole.TEMPLATE), (atp, InputRole.STRUCTURAL),
+                 (adenylation, InputRole.CATALYST)), (activated,), source=linker_source)
+    heat = graph.input('adenylation_heat', 'Heat inactivation after linker adenylation',
+                       MaterialKind.CONDITION)
+    prepared = graph.product('heat_treated_top', 'Activated top strand after enzyme inactivation',
+                              MaterialKind.OLIGO, state=activated.state)
+    graph.react('inactivate_adenylase', 'Heat-inactivate Mth RNA ligase before annealing',
+                StepKind.THERMAL_TREATMENT, ((activated, InputRole.TEMPLATE), (heat, InputRole.CONDITION)),
+                (prepared,), source=linker_source)
+    duplex = graph.product('bivalent_linker', 'Annealed 5′App top and 5′P bottom linker',
+                           MaterialKind.ADAPTER, state=linker_scene())
+    graph.react('anneal_linker', 'Anneal the activated top and phosphorylated bottom strands',
+                StepKind.HYBRIDIZATION, ((prepared, InputRole.TEMPLATE), (raw_bottom, InputRole.STRUCTURAL)),
+                (duplex,), source=linker_source)
+    beads = graph.input('linker_silane_beads', 'Dynabeads SILANE for the annealed linker',
+                        MaterialKind.SELECTION)
+    linker = graph.product('purified_bivalent_linker', 'Recovered annealed bivalent linker',
+                           MaterialKind.ADAPTER, state=duplex.state)
+    linker_waste = graph.product('linker_cleanup_waste', 'Excluded linker cleanup fractions',
+                                 MaterialKind.WASTE)
+    graph.react('purify_annealed_linker', 'Recover the annealed linker by SILANE cleanup',
+                StepKind.CLEANUP, ((duplex, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+                (linker, linker_waste), source=linker_source)
+    graph.discard(linker_waste, 'Removed cleanup fractions; exact recovery remains open.')
+    graph.declare_reviewed_scope((
+        'adenylation_atp', 'adenylation_heat', 'inactivate_adenylase',
+        'linker_silane_beads', 'purify_annealed_linker',
+    ), linker_source)
     rna_ligase = graph.input('rna_ligase', 'T4 RNA ligase 2, truncated KQ (20% PEG 8000)', MaterialKind.CATALYST)
     rna_joined = graph.product('rna_joined', 'RNA-end-ligated bivalent linker contacts', MaterialKind.MOLECULAR, state=native_state('rna_joined'))
     graph.react('rna_ligation', 'Ligate the RNA end of the bivalent linker in situ', StepKind.LIGATION, ((tailed, InputRole.TEMPLATE), (linker, InputRole.STRUCTURAL), (rna_ligase, InputRole.CATALYST)), (rna_joined,), geometry=rna_ligation_geometry())
     washed = graph.product('washed_rna_joined', 'washed nuclei with RNA-ligated linker', MaterialKind.MOLECULAR, state=native_state('rna_joined'))
+    carried_linker = graph.product('carried_rna_linker', 'RNA-linked DNA-ligation end on washed nuclei',
+                                   MaterialKind.ADAPTER, state=linker_scene(linked_to_rna=True))
     free_linker = graph.product('free_linker', 'excess unligated linker', MaterialKind.WASTE)
-    graph.react('free_linker_wash', 'Wash nuclei five times to remove excess free linker', StepKind.CLEANUP, ((rna_joined, InputRole.TEMPLATE),), (washed, free_linker))
+    graph.react('free_linker_wash', 'Wash nuclei five times to remove excess free linker', StepKind.CLEANUP, ((rna_joined, InputRole.TEMPLATE),), (washed, carried_linker, free_linker))
     graph.discard(free_linker, 'removed in PNK-buffer washes of intact nuclei')
     dna_ligase = graph.input('dna_ligase', 'T4 DNA ligase (2 mL proximity-ligation volume)', MaterialKind.CATALYST)
     chimera = graph.product('contact_chimera', 'RNA–linker–DNA chimeras plus incomplete RNA–linker products', MaterialKind.MOLECULAR, state=native_state('joined'))
-    graph.react('dna_ligation', 'Ligate the bridge DNA end to nearby genomic DNA', StepKind.LIGATION, ((washed, InputRole.TEMPLATE), (linker, InputRole.STRUCTURAL), (dna_ligase, InputRole.CATALYST)), (chimera,), geometry=dna_ligation_geometry())
+    graph.react('dna_ligation', 'Ligate the bridge DNA end to nearby genomic DNA', StepKind.LIGATION, ((washed, InputRole.TEMPLATE), (carried_linker, InputRole.STRUCTURAL), (dna_ligase, InputRole.CATALYST)), (chimera,), geometry=dna_ligation_geometry())
     protease = graph.input('proteinase_k', 'Proteinase K extraction buffer (1% SDS, 65 °C, 3 h)', MaterialKind.CATALYST)
     reversed_ = graph.product('decrosslinked', 'cross-link-reversed nucleic acids', MaterialKind.MOLECULAR, state=native_state('joined'))
     graph.react('reverse_crosslinks', 'Lyse nuclei and reverse cross-links', StepKind.DEPROTEINIZATION, ((chimera, InputRole.TEMPLATE), (protease, InputRole.CATALYST)), (reversed_,))

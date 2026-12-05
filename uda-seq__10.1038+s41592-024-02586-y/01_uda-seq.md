@@ -120,3 +120,13 @@ primers or index-read lengths are given in the inspected text.
   protocols.io ref 62 (not read). The sc RNA route uses the Truseq-i5 index + Partial TSO/IS
   well PCR (KAPA, 10–11 cycles) followed by the same i7-only Tn5 library (Methods 349–355).
 - 🔴 ExoSAP-IT and direct-PCR purification alternatives for the RNA route (Methods 347).
+
+## Fixed-nucleus recovery before tagmentation
+
+The published fixation method pellets the nuclei after formaldehyde
+treatment, removes the fixation supernatant, and washes the pellet twice
+with PBS–BSA and RNase inhibitor. The washed pellet is resuspended in
+chilled diluted nuclei buffer. The schematic tracks fixation supernatant
+and wash liquids separately and uses the resuspended nuclei for
+chromatin tagmentation. Molecular carryover from each wash remains
+unassigned.

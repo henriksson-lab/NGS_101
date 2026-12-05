@@ -54,3 +54,14 @@ revision or sequencing-mask discrepancies.
 [10x CG000338 Rev B original guide](https://raw.githubusercontent.com/Teichlab/scg_lib_structs/master/data/10X-Genomics/CG000338_ChromiumNextGEM_Multiome_ATAC_GEX_User_Guide_RevB.pdf)
 
 No public reads were sampled.
+
+
+## Post-GEM recovery before pre-amplification
+
+The published Supplementary Methods delegate the post-GEM cleanup to
+CG000338 Rev A Step 3. The graph now follows the Recovery Agent phase
+separation, MyOne SILANE cleanup, and SPRIselect cleanup before
+pre-amplification. It preserves the matched cDNA and ATAC DNA population
+through the retained fractions. Native RNA partition and exact recovery
+remain open. The separate ReDeeM protocol cites Rev B for this step, so
+the schematic attributes this workup specifically to the Rev A route.

@@ -25,13 +25,13 @@ The extracted text renders the µ sign as “m”, so quantities (RNA input, ant
 
 ## Final library and read layout
 
-🔴 The Methods give no kit catalogue number and no reverse-transcription primer, adapter or PCR oligo sequence. The model therefore treats library construction as a warned kit boundary and draws the final library ends as role tokens. A 2026-10-17 model correction removed the dual-indexed TruSeq shell and 2 × 50 reads drawn earlier: neither the source nor a kit original supports them.
+🔴 The Methods give no kit catalogue number and no reverse-transcription primer, adapter or PCR oligo sequence. The model shows conditional cDNA preparation and retains role tokens for the final library ends. A 2026-10-17 model correction removed the dual-indexed TruSeq shell and 2 × 50 reads drawn earlier: neither the source nor a kit original supports them.
 
 🟡 Read 1 is 36 nt (from the coverage Methods). A second read is not described, and the read's orientation relative to the RNA is not stated. Sample indexing is not described (“10 pM template per sample”).
 
 ## Open questions
 
-- 🔴 The exact 2012 Illumina mRNA sequencing kit generation, its library steps (the kit normally includes its own fragmentation, which the Methods do not discuss for pre-fragmented IP RNA) and its adapter/primer sequences. Next source to read: the historical Illumina kit guide.
+- 🔴 The exact 2012 Illumina mRNA sequencing kit generation, its library steps (the kit normally includes its own fragmentation, which the Methods do not discuss for pre-fragmented IP RNA) and its adapter/primer sequences.
 - The later author protocol, [Dominissini et al. 2013](https://doi.org/10.1038/nprot.2012.148), describes a detailed implementation. It is a later protocol and should not silently determine the 2012 library construct.
 - RNA input, antibody amount and m6A elution concentration need checking against the rendered PDF.
 
@@ -40,3 +40,19 @@ The extracted text renders the µ sign as “m”, so quantities (RNA input, ant
 The defining “RNA preparation” section names one round of Sigma GenElute selection before fragmentation. The MRN10/MRN70 GenElute Technical Bulletin, Product Description and Procedure, identifies oligo(dT) polystyrene beads for binding and a separate elution from the filter-retained beads. The workflow now shows a short A/T pairing window on the mammalian polyadenylated RNA route, followed by elution. Actual tail and bead-oligo lengths remain unassigned. [Sigma GenElute Technical Bulletin](https://www.sigmaaldrich.com/deepweb/assets/sigmaaldrich/product/documents/119/376/mrn10bul.pdf)
 
 The Illumina historical expression guide describes mRNA-Seq kit RS-100-0801 as a Genome Analyzer-compatible option with random-primed cDNA construction, adaptor ligation, size selection, and PCR. The 2012 article identifies its Illumina library kit only by family name. The separately named V2 kit is the sequencing reagent kit, so it does not resolve the library kit member. The publisher preview of the 2013 companion did not provide its complete library methods. Historical library oligo assignments remain open. No public reads were examined. [Illumina historical guide](https://www.illumina.com/content/dam/illumina-marketing/documents/products/guides/2009_product_guide_gene_expression_analysis.pdf#page=5) · [2013 companion](https://doi.org/10.1038/nprot.2012.148)
+
+## Conditional cDNA preparation from the period kit guide
+
+The authors’ 2013 companion lists Illumina mRNA-seq box part 1004814
+and, separately, a TruSeq option. Steps 26–27 start with fragmented
+input and IP RNA and describe random-primer first-strand synthesis
+with SuperScript II. The period Illumina guide 1004898 Rev. D lists
+the same mRNA-seq box part and gives RNase H and DNA polymerase I
+for second-strand synthesis, followed by blunting and dA tailing.
+The public schematic shows those reference stages on both branches,
+beginning with the already selected and fragmented RNA. The defining
+2012 study does not identify a kit revision or establish the
+sample-specific adapter and PCR orders. The final adapter and
+sequencing contacts remain unresolved.
+[2013 companion protocol](https://doi.org/10.1038/nprot.2012.148)
+· [Illumina 1004898 Rev. D mirror](https://doczz.net/doc/6528633/mrna-sequencing-sample-preparation-guide-topics)

@@ -75,3 +75,21 @@ and review limits; no missing-information claim was accepted.
 ## Outer indexing PCR footprints
 
 The terminal portions of the E7780 i5 and i7 common arms in the vendor compatibility reference have computed inward matches on the selected A1 duplex. The vendor document identifies the compatible family sequence. The exact study primer members, outer index assignments, and genomic Alu landing coordinates remain open.
+
+## Matched RNA cDNA and sequencing-library handoff
+
+The defining Results identify Smart-seq2. The Library preparation Methods
+cite Guo and Angermueller. The scM&T-seq Online Methods describe Nextera XT
+library preparation from single-cell cDNA, so the schematic shows that
+separate stage as a reference-based assignment. Guo's published Methods
+cover embryo RNA extraction and expression analysis. That reading leaves
+the contribution of the Guo citation to the matched scTEM RNA preparation
+open. Exact local cDNA oligos, kit revision and first-cycle PCR contacts
+are still unresolved.
+
+The NextSeq section specifies PhiX in the loading preparation, and the
+analysis section specifies paired-end processing. The graph adds PhiX only
+after the matched RNA library has been prepared.
+[scTEM-seq](https://pmc.ncbi.nlm.nih.gov/articles/PMC8986802/) ·
+[scM&T-seq](https://pmc.ncbi.nlm.nih.gov/articles/PMC4770512/) ·
+[Guo et al.](https://doi.org/10.1038/nature13544)

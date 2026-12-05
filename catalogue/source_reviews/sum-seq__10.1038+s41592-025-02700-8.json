@@ -375,6 +375,20 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "selftest 13/13 pass; page builds; pairing 0 problems; chemistry 0 established/0 conditional/17 unresolved/0 contradictory; source guard 12 exact checked, 0 failed, 1 input without exact state (10x bead oligo); Markdown built; review schema checked"
+    },
+    {
+      "round": "2026-12-05-gem-aqueous-recovery",
+      "date": "2026-12-05",
+      "reviewer": "protocol_curator",
+      "documents": 1,
+      "scope": "Defining published GEM generation and mixed preamplification boundary. Bundle scraper run.",
+      "locations": "PMC12165849 published JATS GEM generation line 418 and Pre- and final library amplification lines 420–422.",
+      "findings": "Separate emulsion recovery, Silane bead cleanup and 1.4× SPRI purification, preserving both modalities through each retained handoff.",
+      "deferred": [
+        "Class-specific recovery and mixed preamplification primer contacts",
+        "Exact native bead arm and selected index"
+      ],
+      "verification": "13 tests, standalone page build, flow and both sequencing endpoint assertions, duplex lint, sequence gate, source registry and diff validation."
     }
   ]
 }

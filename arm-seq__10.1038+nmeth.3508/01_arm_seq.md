@@ -89,3 +89,16 @@ chemistry warnings remain visible on the public page. MiSeq paired-end is
 source-positive; exact cycles, index meaning/width and whole read landing stay
 unassigned. No universal demethylation yield, site-specific mutation signature
 or native-end repair is implied.
+
+### Gel recovery and analytical dilution
+
+The Methods specify 2% SizeSelect E-Gels with a 50 bp ladder.
+The contemporary Life Technologies reference describes collecting
+the selected band from the lower recovery well. Both workflows
+now follow that DNA into column cleanup and concentration, with
+the ladder kept in its marker lane. A withdrawn aliquot is then
+diluted for BioAnalyzer. The concentrated stock supplies the
+separate sequencing allocation. The Methods leave the diluent
+and analytical volumes unspecified.
+[ARM-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4553111/)
+· [Life Technologies MAN0006812, 2012](https://assets.fishersci.com/TFS-Assets/LSG/manuals/egel_sizeselect_qrc.pdf)

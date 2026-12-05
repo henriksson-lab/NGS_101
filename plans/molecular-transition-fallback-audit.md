@@ -1960,3 +1960,17 @@ aliquoting and cleanup. The current source report lists 41 disabled entries
 with at least one original marked available and open. Check document identity
 and procedural relevance before assigning these sources, then look for
 sequence and endpoint evidence before changing publication status.
+
+### Checkpoint 2820 source priorities
+
+Prioritize physical identities through release, recovery and pooling.
+Keep two source-described reactions separate even when their molecular
+products share the same sequence schematic. Identify the fraction that
+each next step receives and preserve unknown carryover through the first
+documented separation. For kit-based steps, distinguish the guide’s
+stated operation from a study-specific assignment of the historical stock.
+
+For disabled previews with usable sequence evidence, identify the
+publication gate failures on the existing graph before revisiting sources.
+Keep partially resolved contacts in the underlying molecular context and
+carry concrete acquisition blockers in the source review.

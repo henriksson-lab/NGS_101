@@ -316,3 +316,13 @@ and leaves cross-well pooling unassigned. The currently cached Bio-Rad
 illustrates a well-by-well workup with emulsion disruption before beads.
 Its exact in-well formulation and volumes are outside the evidence for
 the study while the publication-era guide remains unavailable.
+
+### The bead attachment is cleaved before priming
+
+The published Supplementary Note beside Supplementary Fig. 1d
+describes cleavage of the barcoded oligonucleotides from the beads.
+The workflow now shows the bead-linked oligo entering the droplet and
+the released primer appearing alongside tagmented fragments and bead
+material. The attached and released views leave linker chemistry and
+the identity of the cleavage hold unresolved.
+[Published article and supplements](https://pmc.ncbi.nlm.nih.gov/articles/PMC10299900/)
