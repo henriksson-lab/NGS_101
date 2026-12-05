@@ -110,3 +110,17 @@ unlabelled ERCC controls during TRIzol extraction. Purified total RNA is
 then divided, and only the selected fragmented portion enters the TT-seq
 route shown here. The graph preserves the separate unfragmented comparator
 portion at that boundary. [Published article and supplement](https://doi.org/10.1126/science.aad9841)
+
+## Conditional Ovation library selection
+
+The distributor identifies Ovation Human Blood 0337/0338 as the former
+Encore Whole Blood product family. NuGEN's contemporary patent example
+shows synthesis of an analogue-marked second cDNA strand, duplex adaptor
+ligation, and cleavage of the marked strand. It also shows an independent
+insert-dependent step before PCR, in which probe extension makes the
+adjacent adaptor site double-stranded and susceptible to cleavage.
+The workflow represents those operations as kit-family inferences.
+Cleavage disables the affected adaptor without assigning a physical
+cleanup or a recovery fraction. The exact study kit guide and PCR
+primer geometry remain open.
+[NuGEN patent application, Example 4](https://patents.google.com/patent/US20150299767A1/en)

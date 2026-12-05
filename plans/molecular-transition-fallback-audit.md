@@ -1873,3 +1873,24 @@ For the next batch, inspect remaining two-pass recoveries and routes that
 implicitly equate cleavage, failure to prime, or failure to amplify with
 physical rejection. Preserve the recovered state when its known molecular
 geometry is unchanged. Record source limits on species-specific recovery.
+
+### Checkpoint 2680 source and publication follow-up
+
+The catalogue has 839 directories with at least one audit-ledger entry.
+Its current statuses are 468 documented, 33 construct, 4 assay and 334
+disabled. The source-review validator reports 21 reviewed, 1 accepted
+missing, 467 in progress, 348 blocked and 2 pending. These are source-review
+statuses across the whole catalogue. They do not measure publication
+eligibility or count completed repairs.
+
+Start the next batch with disabled protocols that have an available original
+in the open-source report, prioritizing delegated procedures and supplements
+likely to resolve a molecular input or reaction. At this checkpoint, 49
+disabled protocols have at least one such original. Use
+`python3 tools/audit_protocol_sources.py --open-sources` to refresh the queue.
+Review candidate rows for procedural relevance before assigning them. For
+each attempted restoration, check the normal site gate and record any
+remaining blocker. In parallel, use the presentation audit on the current
+assembled site to identify public workflows that still hide a molecular
+transition. Count repeated protocol visits once per push batch and track
+source closure separately from graph or rendering changes.

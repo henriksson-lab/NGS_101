@@ -169,6 +169,20 @@
       "reason": "Selected positive scope only; no full original/linked or absence audit.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "microbexpress_am1905_rev_c",
+      "role": "vendor",
+      "locator": "https://assets.fishersci.com/TFS-Assets/LSG/manuals/fm_1905.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "MICROBExpress PN AM1905 Rev C",
+      "pass_1": {
+        "reviewer": "checkpoint_2680_source_reader",
+        "date": "2026-12-05",
+        "locations": "Fig. 1 and §§II.B–D; compared published Rend-seq Methods lines 1966–1975",
+        "finding": "The named kit anneals capture oligos to rRNA, uses complementary oligo magnetic beads and recovers supernatant plus bead wash. The paper explicitly specifies an isopropanol precipitation after depletion and omits depletion in its Terminator control. The historical study kit revision remains open."
+      }
     }
   ],
   "linked_information": {

@@ -42,3 +42,18 @@ locally published phosphorylated CEW432. The upstream hairpin-blocking
 delegate and any details needed to complete the sequencing-layout review
 remain open. No reads were sampled.
 [Pang et al., 2014](https://doi.org/10.1093/nar/gku945)
+
+## CEW369 tRNA blocking contact
+
+The main Results prints a 3′-NTGG overhang. Supplementary Figure S4
+shows 3′-NGGT in the opposite drawing orientation to the Table S5
+oligo, whose written 5′→3′ sequence ends in TGGN. The model uses the
+ordered Table S5 sequence. Its TGG interval pairs with a mature tRNA
+CCA terminus. The degenerate base aligns with the upstream discriminator
+position and has no assigned identity. Cited LOTTE-seq Figure 1A shows
+how the hairpin presents the tRNA 3′ OH beside the adapter 5′ phosphate.
+The selected blocked product retains the adapter 3′ phosphate, and the
+workup carries it as one class in the recovered mixture. The distinct
+cyPhyRNA-seq conditions control the reaction shown.
+[cyPhyRNA-seq article and supplement](https://doi.org/10.1080/15476286.2021.1999105) ·
+[LOTTE-seq Figure 1A and Methods](https://doi.org/10.1080/15476286.2019.1664250)

@@ -7,12 +7,17 @@
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/cyphyrna-seq__10.1080+15476286.2021.1999105/15476286.2021.1999105_PMC8782182.pdf",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8782182.1/PMC8782182.1.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint_2680_source_reader",
+        "date": "2026-12-05",
+        "locations": "Results text lines 419\u2013425 and Methods text lines 1165\u20131173.",
+        "finding": "Defines T4 DNA ligase and local timing; Results print 3\u2032-NTGG while the Table S5 ordered oligo and Appendix Fig. S4 orientation resolve the CCA-pairing interval."
+      },
       "pass_2": null,
-      "source_version": "Published original or actual uninspected manifest target",
-      "reason": "article PDF (PMC Cloud)"
+      "source_version": "Published RNA Biology 19:1 PDF, selected tRNA blocking sections",
+      "reason": "Selected procedure and published overhang discrepancy reviewed."
     },
     {
       "id": "source_2",
@@ -24,7 +29,7 @@
       "pass_1": {
         "reviewer": "round18_source_reader",
         "date": "2026-10-29",
-        "locations": "Published Version of Record; Fig1/overview87–119, Methods185–247, selected branch preparative/library operations219–247.",
+        "locations": "Published Version of Record; Fig1/overview87\u2013119, Methods185\u2013247, selected branch preparative/library operations219\u2013247.",
         "finding": "Selected positive original reading only; no complete-publication or absence audit."
       },
       "pass_2": null,
@@ -71,6 +76,22 @@
       "pass_2": null,
       "source_version": "Published original or actual uninspected manifest target",
       "reason": "supplementary file (PMC Cloud) (from the zip)"
+    },
+    {
+      "id": "lotte_seq_predecessor",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1080/15476286.2019.1664250",
+      "original": "https://www.tandfonline.com/doi/pdf/10.1080/15476286.2019.1664250",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Published RNA Biology 17:1 pp. 23\u201332",
+      "pass_1": {
+        "reviewer": "checkpoint_2680_source_reader",
+        "date": "2026-12-05",
+        "locations": "Fig. 1A, Fig. 2 and Methods, adapter ligation to the 3\u2032 end of tRNAs.",
+        "finding": "TGGN (5\u2032\u21923\u2032) contacts the tRNA discriminator and CCA, aligning the RNA terminal hydroxyl with the hairpin 5\u2032 phosphate. The predecessor orders the same diphosphorylated DNA hairpin. The study has its own blocking conditions and downstream scope."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -78,7 +99,7 @@
     "pass_1": {
       "reviewer": "round18_source_reader",
       "date": "2026-10-29",
-      "locations": "Published Version of Record; Fig1/overview87–119, Methods185–247, selected branch preparative/library operations219–247.; Published SupplementaryData TableS5 active oligos; original WordXML cells inspected, table5 row46/globalrow73 reversePCR primer and adjacent Index containing six bases. Original TableS5 chemistry modifications retained.",
+      "locations": "Published Version of Record; Fig1/overview87\u2013119, Methods185\u2013247, selected branch preparative/library operations219\u2013247.; Published SupplementaryData TableS5 active oligos; original WordXML cells inspected, table5 row46/globalrow73 reversePCR primer and adjacent Index containing six bases. Original TableS5 chemistry modifications retained.",
       "finding": "Actual linked targets and uninspected scope enumerated; no accepted absence claim."
     },
     "pass_2": null
@@ -90,8 +111,8 @@
       "scope": "Available but uninspected within cap, not an unavailable source."
     },
     {
-      "locator": "Cited tRNA-blocking predecessor reference52 and historical named enzyme/vendor originals",
-      "scope": "Directly linked follow-up deferred; no full recipe inheritance or modern kit defaults."
+      "locator": "Study methods: cited Tpt1 and TS2126 originals and historical named enzyme/vendor documents",
+      "scope": "Retain open review of the downstream original procedures. The directly delegated LOTTE-seq blocking procedure was checked against local Methods, Supplementary Figure S4 and Table S5."
     }
   ],
   "open_questions": [
@@ -105,7 +126,7 @@
       "date": "2026-10-29",
       "documents": 2,
       "scope": "Capped ten minutes/three originals, published first; exact selected scope only.",
-      "locations": "Published Version of Record; Fig1/overview87–119, Methods185–247, selected branch preparative/library operations219–247.; Published SupplementaryData TableS5 active oligos; original WordXML cells inspected, table5 row46/globalrow73 reversePCR primer and adjacent Index containing six bases. Original TableS5 chemistry modifications retained.",
+      "locations": "Published Version of Record; Fig1/overview87\u2013119, Methods185\u2013247, selected branch preparative/library operations219\u2013247.; Published SupplementaryData TableS5 active oligos; original WordXML cells inspected, table5 row46/globalrow73 reversePCR primer and adjacent Index containing six bases. Original TableS5 chemistry modifications retained.",
       "findings": "Physical substrates, modified oligos and separable product/companion fractions retained; chemical state distinguished from sequencing readout.",
       "deferred": [
         "Published Supplementary File1.xlsx and other data/validation sections",
@@ -128,6 +149,21 @@
       ],
       "scope": "Private local primer contacts and physical substrate retention",
       "verification": "19 checks, 5 exact source oligos and scene rendering passed"
+    },
+    {
+      "round": "post-2680",
+      "reviewer": "checkpoint_2680_source_reader",
+      "date": "2026-12-05",
+      "documents": 3,
+      "scope": "Selected hairpin blocking contact and covalent product across all local routes.",
+      "locations": "Defining PDF Results 419\u2013425 and Methods 1165\u20131173; Supplementary Fig. S4 and Table S5 CEW369; cited LOTTE-seq Figures 1A, 2 and Methods tRNA adapter ligation.",
+      "findings": "Use the explicitly ordered CEW369 5\u2032\u21923\u2032 TGGN end for the splinted mature tRNA contact, retain the terminal ambiguous base and phosphate, and mark the covalent RNA\u2013DNA junction after sealing. Source notes retain the conflicting main-text overhang spelling.",
+      "deferred": [
+        "Tpt1 and TS2126 direct originals and historical PCR and sequencing guides",
+        "First adapter and downstream complete PCR and read geometry"
+      ],
+      "oligo_scraper": "Defining source bundle scraped and Table S5 and LOTTE-seq published order individually read.",
+      "verification": "19 local graph tests, all four private route renders and duplex lint, source review validator and diff check."
     }
   ],
   "source_oligo_exemption_review": {
@@ -140,6 +176,6 @@
   "implementation_review": {
     "date": "2026-10-29",
     "reviewer": "independent DNA implementation reader",
-    "finding": "Missing independent ribozyme spike-in input corrected against published Methods preparation subsection:1ng fragment plus1µg E.colitotalRNA before enrichment. No new source acquisition/absence audit."
+    "finding": "Missing independent ribozyme spike-in input corrected against published Methods preparation subsection:1ng fragment plus1\u00b5g E.colitotalRNA before enrichment. No new source acquisition/absence audit."
   }
 }

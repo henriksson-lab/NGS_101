@@ -204,11 +204,16 @@
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/3p-seq__10.1038+nature09616/nature09616_PMC3057491.pdf",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3057491.1/PMC3057491.1.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint_2680_source_reader",
+        "date": "2026-12-05",
+        "locations": "PDF text lines 68\u201377, 383\u2013406, and rendered Figure 1a on page 13, steps 3\u20136.",
+        "finding": "The source shows primer annealing after bead capture and equilibration, followed by dTTP-only extension into poly(A), RNase H digestion and physical collection. The printed primer spans both arms of the mixed adapter."
+      },
       "pass_2": null,
-      "source_version": "AssociatedAMoractualmanifesttarget;exactreadidentityspecifiedinpass_1",
+      "source_version": "Associated author manuscript PDF, PMC3057491",
       "reason": "article PDF (PMC Cloud)"
     },
     {
@@ -250,11 +255,16 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/3p-seq__10.1038+nature09616/nature09616_supp_NIHMS249209-supplement-2.pdf",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3057491.1/NIHMS249209-supplement-2.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint_2680_source_reader",
+        "date": "2026-12-05",
+        "locations": "Supplementary Figure 2 caption, PDF text lines 1258\u20131267.",
+        "finding": "The described histone-transcript RNase H cleavage is a separate blot assay. Its oligos are outside the scope of the modeled library preparation. Other supplement sections were outside this pass."
+      },
       "pass_2": null,
-      "source_version": "Publishedoriginaloractualuninspectedmanifesttarget",
+      "source_version": "PMC-associated supplementary PDF NIHMS249209",
       "reason": "supplementary file (PMC Cloud)"
     },
     {
@@ -274,6 +284,21 @@
       "relevance": "relevant",
       "discovered_from": "guo2010",
       "inspection_scope": "Methods, Small RNA sequencing: 5′ adapter ligation, RT, RNA hydrolysis, neutralization/desalting, PCR and gel purification. The printed 3′ adapter differs from 3P-seq and the RT primer is not inherited."
+    },
+    {
+      "id": "bartel_2010_detailed_protocol",
+      "role": "detailed_protocol",
+      "locator": "https://bartellab.wi.mit.edu/protocols/3PSeqProtocol.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Bartel Lab November 2010 original, linked by the defining article",
+      "pass_1": {
+        "reviewer": "checkpoint_2680_source_reader",
+        "date": "2026-12-05",
+        "locations": "Original PDF pp. 2, 8 and 9, Oligonucleotides, Step 5d and Sequencing",
+        "finding": "The printed Solexa RT and both PCR primers match the private graph. Step 5d assigns these stocks to the finishing reactions. The reverse primer does not exactly match the expected RT-primer prefix and the exact Illumina genomic DNA sequencing primer sequence remains open."
+      },
+      "reason": "The browser-accessible original was checked; local fetch manifest still reports a TLS certificate failure, so this source does not yet satisfy the offline transcription guard."
     }
   ],
   "linked_information": {
@@ -313,6 +338,20 @@
       ],
       "oligo_scraper": "Mandatoryfullbundle scraper;modifiedadoptedoligosverifiedinoriginaltextandpublishedTable1renderwhereapplicable.",
       "verification": "Term8/3P9/3READS12localchecks29totalpass;chemistry47steps49unresolved0contradictory. Sourceguard9checked0failed1independentlyapprovedcapturemacroexemption/5unassembled."
+    },
+    {
+      "round": "post-2680 source and publication follow-up",
+      "reviewer": "checkpoint_2680_source_reader",
+      "date": "2026-12-05",
+      "documents": 2,
+      "scope": "Initial adapter-directed tail copying in the associated main PDF and the scope of the separate supplementary histone assay.",
+      "locations": "Main Methods 3P-Seq Libraries and Figure 1a steps 3\u20136; associated Supplementary Figure 2 caption.",
+      "findings": "The private graph displays the full checked adapter-primer contact and the subsequent extension into an eight-base illustrative poly(A) window. Annealing supplies the same primer that extension consumes in the existing complex. No tail width or recovery claims.",
+      "deferred": [
+        "Exact finishing PCR reverse primer and sequencing primer contacts remain unresolved. No reads sampled."
+      ],
+      "oligo_scraper": "Full local bundle scraper run. Primer and mixed-sugar adapter checked in the associated main PDF Methods.",
+      "verification": "Nine private workflow checks, page build and duplex lint passed. The local oligo guard matched four strands and still flags three unchanged finishing primers whose detailed Solexa protocol text is missing from the local bundle. The full-publication gate remains open."
     }
   ],
   "implementation_review": {

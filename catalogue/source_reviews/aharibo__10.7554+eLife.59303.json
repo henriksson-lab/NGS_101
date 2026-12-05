@@ -295,11 +295,16 @@
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/aharibo__10.7554+eLife.59303/eLife.59303_v2.pdf",
       "original": "https://cdn.elifesciences.org/articles/59303/elife-59303-v2.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint_2680_source_reader",
+        "date": "2026-12-05",
+        "locations": "Ribosome profiling methods text lines 1138–1151",
+        "finding": "The denaturing gel selection recovers 25–35 nt RNA before the named RiboLace RL001_mod2. The 50-base single-end run is downstream of kit preparation. The later All-in-One Gel Free manual is a distinct variant and does not establish historical module applicability."
+      },
       "pass_2": null,
-      "source_version": "Publishedoriginaloractualuninspectedmanifesttarget",
+      "source_version": "Published eLife v2 PDF",
       "reason": "eLife article PDF, v2"
     },
     {

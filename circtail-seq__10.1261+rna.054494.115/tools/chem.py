@@ -1,8 +1,9 @@
 """Protocol-owned source-qualified partial chemistry. No public schematic endpoint."""
+from dataclasses import replace
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
-from chemdraw import Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Scene, Segment, complement_segments, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition
 from pcr import PCRGeometry
 from circular import CircularizationGeometry
@@ -89,12 +90,14 @@ def protocol_graph_for(gene='co1',replicate='a'):
     mix=g.product('production_mix','Source100ulPCRmastermixwithtemplateandpairedprimers',K.MOLECULAR,state=x.state)
     g.react('assemble_pcr','SourceproductionPCRassembly',S.GENERIC,((x,R.TEMPLATE),(fp,R.STRUCTURAL),(rp,R.STRUCTURAL),(c,R.CATALYST)),(mix,))
     g.react('split_reactions','SupplementMethod12divides100ulinto20ulaliquots',S.SPLIT,((mix,R.TEMPLATE),),aliquots)
-    duplex_body = Segment('Paired circTAIL amplicon region', 'N' * 24, placeholder=True,
-                          note='Schematic span. Native junction and full amplicon length remain open.')
-    duplex = Scene()
-    duplex.strand('amplicon', [duplex_body], mod5='…', mod3='…')
-    duplex.anneal('opposite strand', [duplex_body], to='amplicon',
-                  pair=(duplex_body.name, duplex_body.name), mod5='…', mod3='…')
+    junction = Segment('Circle junction interval', 'N' * 24, placeholder=True,
+                       note='Illustrative span. Native sequence and interval length remain open.')
+    reverse_end = rev.strands['rev'].segs
+    forward_end_copy = complement_segments(fwd.strands['fwd'].segs, suffix=' copy')
+    duplex = Scene.duplex(
+        [replace(part, inferred=True) for part in [*reverse_end, junction, *forward_end_copy]],
+        label='Representative full-length amplicon with primer-derived ends',
+    )
     products = []
     cycle_count = 33 if gene == 'co1' else 32
     for i, reaction in enumerate(aliquots):
@@ -107,7 +110,7 @@ def protocol_graph_for(gene='co1',replicate='a'):
         g.react(key + '_components', 'Identify the co-present aliquot components',
                 S.GENERIC, ((reaction, R.TEMPLATE),), (forward, reverse, enzyme),
                 changes_molecule=False)
-        products.append(op(g, key, reaction, f'Amplify one prepared aliquot for {cycle_count} cycles',
+        products.append(op(g, key, reaction, f'INFERRED — primer-derived ends after {cycle_count} cycles in one aliquot',
                            S.PCR, structural=(forward, reverse), catalyst_stock=enzyme,
                            state=duplex))
     x = g.product('recombined', 'Recombined products from the five PCR aliquots',
@@ -152,8 +155,9 @@ def render_page():
         '<p><a href="01_chem.html">Research notes</a></p>',
         info('Private preview of the source-selected library route. The diagram follows one '
              'representative PCR aliquot. All five independent PCR products contribute to '
-             'the recombined material. The native RNA junction, occupied primer sites and '
-             'full polymer assembly remain unresolved.'),
+             'the recombined material. The inferred amplicon illustrates incorporation '
+             'of both printed primers on a full-length copy. Native junction sequence, '
+             'occupied primer sites and sequencing-primer placement remain unresolved.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'with_phix')),
         '</main>',
     ))

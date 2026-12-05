@@ -3,7 +3,8 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment, revcomp, feature
+from chemdraw import Construct, Scene, Segment, revcomp, feature
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
@@ -134,11 +135,45 @@ def protocol_graph():
     dna=op(g,'sonicate',dna,'SourceCovarisM220 mean400bp sonication',S.FRAGMENTATION,reagent='SourceCovaris physicalsonication')
     dna=clean(g,'size_cleanup',dna,'Source1xAMPure sizeselection')
     dna=capture(g,'biotin_capture',dna,'SourceT1streptavidinbiotincaptureRT15min thenwash55C','SourceMyOneT1streptavidin65602')
-    dna=op(g,'repair',dna,'SourceonbeadPNK/T4DNApolymerase/KlenowRT30min',S.END_REPAIR,reagent='SourceT4PNK/T4polymerase/Klenow/dNTPs',product='BeadDNA repairpopulation withsourceunligatedfragmentprocessing products retained untilwash; no completebiotinselection claim')
-    dna=clean(g,'repair_wash',dna,'Sourcetwowashes55C, retainedbeadDNA')
-    dna=op(g,'a_tail',dna,'SourceKlenowexo-minus/dATP37C30min',S.TAILING,reagent='SourceKlenowexo-minusM0212L/dATP')
-    dna=clean(g,'tail_wash',dna,'Sourcetwowashes55C retainedbeadDNA')
-    dna=op(g,'stubby_ligate',dna,'Source0.9uMcytosinemethylatedtruncatedXgeneUniversalStubbyAdapter QuickLigaseRT15min',S.LIGATION,reagent='SourceIDTmethylatedstubbyadapter/QuickLigase; exact historical oligoendsunassembled')
+    endprep_source = 'Additional file 1, Supplementary Methods, pp. 4–5'
+    insert = Construct([Segment('Selected contact DNA', 'NNNNNNNN', placeholder=True,
+                                note='Unknown insert sequence and length')])
+    repaired = Scene.duplex(list(insert), label='Selected end-repaired blunt DNA duplex')
+    dna = op(g, 'repair', dna, 'Repair the ends of DNA retained on the beads', S.END_REPAIR,
+             reagent='T4 PNK, T4 DNA polymerase, Klenow and dNTPs', state=repaired,
+             product='Bead-associated preparation after end repair; selected blunt duplex shown')
+    dna = clean(g, 'repair_wash', dna, 'Wash the bead-associated, end-repaired DNA twice',
+                state=repaired)
+    tailed = dA_tailed_scene(EndPreparedDuplex(insert, five_prime_phosphate=False),
+                             label='Selected duplex with opposing 3′ dA overhangs')
+    d_atp = g.input('tail_datp', 'dATP for the two 3′ additions', K.MOLECULAR)
+    dna = op(g, 'a_tail', dna, 'Add 3′ dA overhangs to the bead-associated DNA', S.TAILING,
+             reagent='Klenow exo-minus in NEBuffer 2', catalyst=True,
+             additional=((d_atp, R.STRUCTURAL),), state=tailed,
+             product='Bead-associated preparation after dA tailing; selected duplex shown')
+    dna = clean(g, 'tail_wash', dna, 'Wash the bead-associated, dA-tailed DNA twice',
+                state=tailed)
+    adapter_view = scene('methylated Stubby adapter', '[historical adapter strands unassigned]')
+    adapter = g.input('stubby_ligate_adapter',
+                      'Truncated cytosine-methylated IDT X-gene Universal Stubby adapter',
+                      K.ADAPTER, state=adapter_view)
+    ligase = g.input('stubby_ligate_ligase', 'Quick Ligase', K.CATALYST)
+    buffer = g.input('stubby_ligate_buffer', 'Quick Ligase buffer', K.CONDITION)
+    ligated = g.product('stubby_ligate_product', 'Stubby-ligated DNA and retained reaction companions',
+                        K.MOLECULAR)
+    g.react('stubby_ligate', 'Ligate the methylated Stubby adapter to the prepared DNA',
+            S.LIGATION, ((dna, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST),
+                         (buffer, R.CONDITION)), (ligated,),
+            geometry=AdapterLigationGeometry.unavailable(
+                'The selected DNA substrate has opposing 3′ dA overhangs. The historical Stubby '
+                'adapter ends and exact joined structure remain unassigned.', dna.state, adapter_view),
+            source=endprep_source)
+    dna = ligated
+    g.declare_reviewed_scope(
+        ('repair_reagent', 'repair_enzyme', 'repair', 'repair_wash_condition', 'repair_wash',
+         'tail_datp', 'a_tail_reagent', 'a_tail', 'tail_wash_condition', 'tail_wash',
+         'stubby_ligate_adapter', 'stubby_ligate_ligase', 'stubby_ligate_buffer', 'stubby_ligate'),
+        endprep_source)
     dna=clean(g,'adapter_wash',dna,'Source55Cwashbuffer thenTriswashes retainedbeadDNA')
     spike=g.input('lambda','SourceSI0.1%400bpstubby-ligatedunmethylatedlambda control; exact adaptergeometryunassembled',K.MOLECULAR);mix=g.product('spiked','BeadDNA andsourceadaptedlambda mixture',K.MOLECULAR);g.react('spike','Sourcecontrolspikebeforeconversion',S.POOL,((dna,R.TEMPLATE),(spike,R.TEMPLATE)),(mix,))
     converted=Scene()

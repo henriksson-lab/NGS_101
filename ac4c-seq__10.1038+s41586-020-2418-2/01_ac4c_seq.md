@@ -72,3 +72,12 @@ the sequencing handoff, with primer-derived ends and read placements
 unresolved. Ref. 40's procedural supplement remains open, so the public
 reads were not sampled.
 [Published supplementary materials](https://www.nature.com/articles/s41586-020-2418-2)
+
+## Original supplement and targeted reporter scope
+
+Published Supplementary Note 1 connects the acidic reduction product to TGIRT
+copying and Sanger validation on a model RNA. The accepted manuscript also
+describes a separate targeted reporter workflow with Turbo DNase, random-primer
+RT, and SILANE cleanup before PCR. Those source sections do not assign either
+workup to the strand-specific ac4C-seq library route. Its treatment-to-FastAP
+handoff remains unresolved.

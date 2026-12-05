@@ -78,6 +78,23 @@ def capture_ligation_geometry(adapter):
     )
 
 
+def tail_copy_view(adapter, *, extended):
+    """Draw the adapter contact and a representative terminal tail window."""
+    tail = Segment('illustrated terminal poly(A) window', 'A' * 8, inferred=True)
+    rna_arm = Segment('RNA arm', adapter.rna)
+    dna_arm = Segment('DNA arm', adapter.dna)
+    primer_5 = Segment('primer paired to DNA arm', RT_PRIMER[:len(dna_arm.top)])
+    primer_3 = Segment('primer paired to RNA arm', RT_PRIMER[len(dna_arm.top):])
+    copied = [Segment('copied dT window', 'T' * len(tail.top), inferred=True)] if extended else []
+    sc = Scene()
+    sc.strand('captured RNA', [Segment('upstream RNA', '[RNA]', placeholder=True),
+                              tail, rna_arm, dna_arm], mod3='biotin')
+    sc.junction('captured RNA', tail.name, rna_arm.name)
+    sc.anneal('DNA copy' if extended else 'tail-copy primer', [primer_5, primer_3, *copied],
+              to='captured RNA', pair=(primer_3.name, rna_arm.name))
+    return sc
+
+
 @dataclass(frozen=True)
 class SelectedRNaseHRelease:
     upstream:str
@@ -114,11 +131,23 @@ def protocol_graph():
     g.react('equilibrate_beads', 'Equilibrate the washed beads in reverse-transcription buffer',
             S.GENERIC, ((w_washed, R.TEMPLATE), (rt_buffer, R.CONDITION)), (x,),
             changes_molecule=False)
-    primer=g.input('tail_rt_primer','Sourceadapter-complementaryRTprimer',K.OLIGO,state=scene('primer','source exact primer below'))
-    # Actual primer is source transcription; complete strand placement unassembled.
-    primer.state.strands.clear();primer.state.strand('primer',[Segment('sourceRT',RT_PRIMER)])
-    dttp=g.input('dttp','SourcedTTPonlynucleotideforinitialRT',K.MOLECULAR);cat=g.input('ssiii','SourceSuperScriptIII',K.CATALYST);rt=g.product('tail_hybrid','Sourceselectedprimer-dTcopiesonRNApolyAtailplusoriginalRNA/mixedadapter/beads,unextendedprimers/remnants;upstreamRNAuncopiedinselectedtail-onlyclass',K.MOLECULAR)
-    g.react('tail_rt','Source48C20mindTTP-onlyRT',S.REVERSE_TRANSCRIPTION,((x,R.TEMPLATE),(primer,R.STRUCTURAL),(dttp,R.STRUCTURAL),(cat,R.CATALYST)),(rt,))
+    tail_source = 'Jan et al., 3P-Seq Libraries and Figure 1a, step 4'
+    primer_view = Scene()
+    primer_view.strand('primer', [Segment('tail-copy primer', RT_PRIMER)])
+    primer = g.input('tail_rt_primer', 'Source adapter-complementary RT primer', K.OLIGO,
+                     state=primer_view, source=tail_source)
+    primed = g.product('tail_primed', 'Bead-bound preparation with a representative primed RNA',
+                       K.MOLECULAR, state=tail_copy_view(a, extended=False))
+    g.react('tail_anneal', 'INFERRED — show the RT primer paired to the mixed adapter',
+            S.HYBRIDIZATION, ((x, R.TEMPLATE), (primer, R.STRUCTURAL)), (primed,),
+            source=tail_source)
+    dttp = g.input('dttp', 'dTTP, the sole nucleotide supplied for tail copying', K.MOLECULAR)
+    cat = g.input('ssiii', 'SuperScript III', K.CATALYST)
+    rt = g.product('tail_hybrid', 'Copied tail hybrids, retained bead-bound RNA and other '
+                   'reaction material', K.MOLECULAR, state=tail_copy_view(a, extended=True))
+    g.react('tail_rt', 'INFERRED — extend the bound primer with reverse transcriptase and dTTP',
+            S.EXTENSION, ((primed, R.TEMPLATE), (dttp, R.STRUCTURAL), (cat, R.CATALYST)), (rt,),
+            source=tail_source)
     x=op(g,'rnase_h',rt,'SourceRNaseH37C25minreleasetail-shortenedRNA',S.DIGESTION,reagent='SourceRNaseH',catalyst=True,product='ReleasedRNAclassespluscleavedRNAresidues,DNAprimer,mixedadapter/biotin/beadsandremnantsbeforephysicalcollection')
     released=g.product('released','SourcecollectedreleasedRNA;remainingterminalAsselectednotfixedcount',K.MOLECULAR);remain=g.product('bead_residue','Bead-associatedmixedadapter/primer/RNAremnantcompanions;laterfateunassigned',K.MOLECULAR);g.react('collect_release','Sourcephysicalreleasefractioncollection',S.CLEANUP,((x,R.TEMPLATE),),(released,remain));g.mark_terminal(Terminal(remain.id,Disposition.UNRESOLVED,'No laterbead/remnantfateinvented.'))
     x=clean(g,'rna_precip',released,'SourceprecipitationofreleasedRNA')
@@ -276,7 +305,8 @@ def render_page():
         '<p><a href="01_chem.html">Research notes</a></p>',
         info('Private schematic based on Jan et al. and the Bartel Lab November 2010 protocol. '
              'The terminal poly(A) illustration and local primer contacts represent selected '
-             'molecules. The selected original L2 run deposited one 36-base read per spot. '
+             'molecules. The dTTP-only view shows an eight-base window of a variable tail. '
+             'The selected original L2 run deposited one 36-base read per spot. '
              'Full PCR and sequencing contacts remain open.'),
         render_annotations(graph, AnnotationSlot.INTRO),
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),

@@ -53,3 +53,16 @@ actual population of complete amplicons remain open.
 ```
 {{scene: chem.first_pcr_contact()}}
 ```
+
+## PstI pool preparation and bisulfite recovery
+
+The 2016 author laboratory protocol identifies this paper and describes
+pooling aliquots from individual ligations within each species, followed
+by QIAquick concentration and an AMPure XP size selection before nick
+translation. It directs an aliquot of the nick-translated pool into
+bisulfite conversion and purification with the EZ DNA Methylation-Lightning
+kit. Its amplification step specifies KAPA HiFi HotStart Uracil+ ReadyMix,
+with the Illumina PE-PCR oligos taken from the paper's supplement. The
+private graph shows these preparation boundaries. The full defining Online
+Methods, kit procedure, and complete post-PCR product geometry remain
+open. [Original author laboratory protocol](https://doi.org/10.1038/protex.2016.006)

@@ -81,10 +81,29 @@
       "role": "predecessor",
       "locator": "https://doi.org/10.1371/journal.pone.0019379",
       "original": "https://doi.org/10.1371/journal.pone.0019379",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Directly attributed adapter design; no constructor imported, no recursive source pass",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "molecular_transition_2700_epiGBS",
+        "date": "2026-12-05",
+        "locations": "Elshire et al. 2011 PLOS ONE, PMC3087801, Choosing REs and Adapter Design, Figure 1 and Preparation of Libraries for Next-Generation Sequencing.",
+        "finding": "ApeKI-compatible barcode/common adapter design is the antecedent cited for Fig. S1. PstI compatibility, methylated oligos, both-end barcoding, and pre-conversion nick translation are supplied by the epiGBS sources."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "lab_protocol_2016",
+      "role": "detailed_protocol",
+      "locator": "https://doi.org/10.1038/protex.2016.006",
+      "original": "https://www.researchsquare.com/article/nprot-4485/latest.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "molecular_transition_2700_epiGBS",
+        "date": "2026-12-05",
+        "locations": "Protocol Exchange original, printed DOI 10.1038/protex.2016.006, dated February 15 2016, sections B\u2013G, Figure 1 and Troubleshooting.",
+        "finding": "The author laboratory companion explicitly identifies the defining paper and its PstI route. It orders per-species pooling of ligation subsamples, QIAquick concentration and AMPure size selection before nick translation. It specifies aliquoting before bisulfite kit conversion and purification, then KAPA Uracil+ PCR."
+      },
       "pass_2": null
     }
   ],
@@ -131,6 +150,23 @@
         "Other directly linked originals, including adapter generator, remain deferred"
       ],
       "oligo_scraper": "Bundle scrape was run; Fig. S1 is image-based and the printed rows were read in the rendered original."
+    },
+    {
+      "round": "molecular-audit-2700",
+      "reviewer": "molecular_transition_2700_epiGBS",
+      "date": "2026-12-05",
+      "documents": 3,
+      "scope": "Defining published landing page, contemporary author lab protocol, directly cited GBS design predecessor. No reads sampled.",
+      "locations": "Nature Methods 10.1038/nmeth.3763 preview; Wagemaker Protocol Exchange 10.1038/protex.2016.006 sections B\u2013G, Fig. 1 and Troubleshooting; Elshire 2011 Fig. 1 and adapter design and library-preparation Methods.",
+      "findings": "The original author lab protocol supports distinct pooling, concentration, size selection, aliquoting, conversion and recovery steps in the PstI route. The Elshire protocol supplies the design precedent only.",
+      "deferred": [
+        "Full defining published Online Methods",
+        "Kit original for the delegated bisulfite procedure",
+        "Parallel PCR allocation, post-PCR QC and final sequencing library geometry",
+        "Private graph still lacks a finished schematic entry point"
+      ],
+      "oligo_scraper": "Reran bundle scraper; no additional oligos in extracted text; large result workbook deferred. Published Fig. S1 oligos were previously checked in the rendered original.",
+      "verification": "Nine private graph checks and diff check passed."
     }
   ],
   "independent_implementation_recheck": {

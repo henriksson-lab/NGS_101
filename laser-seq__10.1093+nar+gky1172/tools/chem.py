@@ -137,6 +137,18 @@ def reverse_contact_on_copy(circle):
         'The study member, occupied sites and actual copy endpoints remain unresolved.')
 
 
+def conditional_pcr_duplex(reverse_contact):
+    """A selected two-primer product if both extensions reach the drawn bounds."""
+    copied = reverse_contact.product('Two-primer product across the circle junction')
+    parts = [
+        Segment('RNA-derived DNA insert', 'NNNNNNNN', placeholder=True,
+                note='Sequence and length unassigned')
+        if part.placeholder and part.feature is None else replace(part, inferred=True)
+        for part in copied
+    ]
+    return Scene.duplex(parts, label='INFERRED representative PCR duplex')
+
+
 
 def linker_scene():
     # ddC is a cytidine nucleotide as well as a 3-prime block; it is not deleted from the template.
@@ -247,10 +259,22 @@ def graph_for_branch(branch='map',rt='ssii',sample='ecoli'):
         'pcr', 'INFERRED — Reverse primer on a conditional oBZ287 copy',
         reverse_contact.statement, state=reverse_contact.rows()))
     amp=clean(g,'final_gel',amp,'Source finalPCR gel purification')
+    g.annotate(DetailView(
+        'final_gel', 'INFERRED — selected spacer-free library duplex',
+        'The two Table S1 primers bound this reference product if the forward copy reaches '
+        'the reverse footprint across the circle junction and the reverse copy reaches '
+        'the forward primer end. The sample index member, observed product boundaries and '
+        'recovery of this class are open.',
+        state=conditional_pcr_duplex(reverse_contact)))
     loaded=g.product('loading_selected','Actualsource selectedsequencinglibrary contribution; amountunassigned',K.MOLECULAR);remaining=g.product('loading_remainder','UntransferredfinalDNAstock; amount/fateunassigned',K.MOLECULAR)
     g.react('loading','Source selectedlibrary contribution, noentirestockconsumptionassumption',S.SPLIT,((amp,R.TEMPLATE),),(loaded,remaining));g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'UntransferredsourceDNAstock.'))
     g.sequence(loaded,SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1': 50}, limitation='Published mainMethods76 HiSeq2500 single-end50bp; exact sequencing-primer landing and circle-to-PCR topology remain unassembled.'))
-    g.add_source_item(SourceItem('predecessors','Actual directly cited library and synthesis predecessors','MainMethods52 and76 references8,22,23,31; source library/linker traversal detail unreviewed at three-original cap.'))
+    g.add_source_item(SourceItem(
+        'predecessors', 'Cited library precedents and outstanding synthesis review',
+        'Methods reference 31 supports the circular cDNA design. References 22 and 23 use '
+        'different library architectures and do not supply the LASER-Seq PCR finishing recipe. '
+        'Review of the reference 8 synthesis route, historical Direct-Zol manual and exact '
+        'finishing geometry remains open.'))
     return g
 
 def protocol_graph():return graph_for_branch()

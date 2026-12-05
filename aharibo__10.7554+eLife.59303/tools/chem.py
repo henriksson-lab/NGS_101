@@ -130,7 +130,10 @@ def graph_for_scope(footprints=False,aha_present=True):
     x=wash_mix
     x=clean(g,'pellet',x,'Source ethanol wash 14000g 10min; air-dry pellet and resuspend 10ul water')
     if footprints:
-        x=clean(g,'rpf_size',x,'SourceTBE-ureagel25–35ntRNAexcision/recovery')
+        footprints_view = scene('selected RNA footprints', '[25–35 nt RNA footprints]')
+        x = clean(g, 'rpf_size', x,
+                  'Recover the 25–35 nt RNA fraction from the denaturing TBE–urea gel',
+                  state=footprints_view)
         x=op(g,'library',x,'Prepare the footprint library with RiboLace module 2',
              reagent='Historical RiboLace RL001_mod2 supplies',
              product='Footprint DNA library with ordered ends and primers unassigned',

@@ -8,6 +8,35 @@ SOURCE='Xiao et al.2018 DOI10.1186/s13059-018-1553-7; published PMC6193298 Metho
 OLIGO_GUIDE = ('https://manualzz.com/doc/23807359/'
                'new-england-biolabs-nebnext-multiplex-oligos-for-illumina...')
 
+ADAPTER_REFERENCE = ('Additional file 4 names E7530 and a USER-treated NEBNext adaptor. '
+                     'Conditional compatible E7335 guide v3.1 (4/16), Fig. 1 and p. 5: '
+                     + OLIGO_GUIDE)
+
+
+def hairpin_ligation_reference(insert, substrate):
+    """Build the adapter-order view and conditional closed intermediate."""
+    from adapter_ligation import AdapterLigationGeometry
+    from chemdraw import Scene, Segment
+    from dumbbell import Dumbbell
+    from illumina import NEBNEXT_HAIRPIN_MODEL as hairpin
+
+    stock = Scene()
+    body = Segment('hairpin adaptor body', hairpin.sequence[:-hairpin.overhang_3_len], inferred=True)
+    terminal = Segment('3′ dT', hairpin.overhang_3, inferred=True)
+    stock.strand('adapter', [body, terminal], label='INFERRED — E7337A hairpin adaptor order', mod5='P')
+    stock.overhang('adapter', terminal.name, polarity='3-prime', owner='adapter',
+                   text='3′ dT with adjacent phosphorothioate linkage')
+    shape = AdapterLigationGeometry.known(
+        'cohesive', substrate, stock,
+        statement='Conditional E7337A topology. Its terminal 3′ dT pairs with an insert dA '
+                  'at either end, with 5′ phosphates and 3′ hydroxyls for sealing.')
+    closed = Dumbbell(insert, hairpin.sequence, hairpin.sequence,
+                      name='INFERRED — cDNA with both hairpin joints sealed',
+                      adapter_overhang=hairpin.overhang_3,
+                      left_stem_length=hairpin.stem_len, right_stem_length=hairpin.stem_len,
+                      overhang_inferred=True)
+    return stock, shape, closed
+
 
 def opened_adapter_reference():
     """Conditional one-end USER product for the compatible 2016 E7337A adaptor."""
@@ -150,7 +179,6 @@ def selftest():
 
 def full_mrna_graph():
     from protocol_graph import SequencingPlan,SourceCoverage
-    from adapter_ligation import AdapterLigationGeometry
     from pcr import PCRGeometry
     from chemdraw import Construct, Scene, Segment
     from endprep import EndPreparedDuplex, dA_tailed_scene
@@ -211,21 +239,22 @@ def full_mrna_graph():
     eb=inp('end_buffer','3.25ul10x End Repair Reaction Buffer',K.CONDITION)
     insert = Construct([Segment('unknown duplex cDNA interval', 'X', placeholder=True)])
     end_view = dA_tailed_scene(
-        EndPreparedDuplex(insert, five_prime_phosphate=False, overhang_inferred=True),
+        EndPreparedDuplex(insert, overhang_inferred=True),
         label='INFERRED — selected end-prepared cDNA duplex')
     ds=op('end_prep','INFERRED — selected dA-tailed duplex after 20 °C then 65 °C end preparation',ds,
           ((end,R.CATALYST),(eb,R.CONDITION)),S.END_REPAIR,state=end_view)
-    adaptor_view = regions("source adaptor stock", "NEBNext adaptor; exact historical polymer unresolved")
-    ad = g.input("adapter", "Actual 1 µL of 20-fold diluted NEBNext adaptor",
-                 K.ADAPTER, state=adaptor_view,
-                 source=SOURCE + '; compatible E7335 guide v3.1 (4/16), Fig. 1 and p. 5: ' + OLIGO_GUIDE)
-    lig=inp('ligase_mix','Actual7.5ul Blunt/TA Ligase Master Mix; same source ligase supply, composition unresolved',K.CATALYST)
-    lw=inp('ligation_water','0.75ulwater in source ligation reaction',K.CONDITION)
-    geom = AdapterLigationGeometry(
-        "unavailable", "unavailable", (ds.state, ad.state),
-        "The kit-conditioned cDNA and separate NEBNext adaptor are shown. "
-        "The study-era adaptor termini and sealed junction remain unresolved.")
-    ds=op('adapter_ligation','Source adaptor ligation20°C15min',ds,((ad,R.STRUCTURAL),(lig,R.CATALYST),(lw,R.CONDITION)),S.LIGATION,geometry=geom,state=regions('ligated reaction','adapter-ligated cDNA; junctions unassigned'))
+    adaptor_view, geom, sealed = hairpin_ligation_reference(insert, end_view)
+    ad = g.input('adapter', 'Actual diluted NEBNext adaptor; E7337A reference shown',
+                 K.ADAPTER, state=adaptor_view, source=ADAPTER_REFERENCE, inferred=True)
+    lig = inp('ligase_mix', 'Blunt/TA Ligase Master Mix; composition unresolved', K.CATALYST)
+    lw = inp('ligation_water', 'Water in source ligation reaction', K.CONDITION)
+    closed = g.product('adapter_ligation_product', 'Selected reference hairpin-ligated cDNA and '
+                       'other ligation material', K.MOLECULAR, state=sealed,
+                       source=ADAPTER_REFERENCE, inferred=True)
+    g.react('adapter_ligation', 'INFERRED — seal both cDNA ends to hairpin adaptors',
+            S.LIGATION, ((ds, R.TEMPLATE), (ad, R.STRUCTURAL), (lig, R.CATALYST),
+                         (lw, R.CONDITION)), (closed,), geometry=geom, source=ADAPTER_REFERENCE)
+    ds = closed
     user=inp('user','Actual1.5ul USER enzyme',K.CATALYST)
     ds=op('user_before_noti','INFERRED — USER at 37 °C for 15 min; opened adaptor shown for the E7337A reference',
           ds,((user,R.CATALYST),),S.DIGESTION,state=opened_adapter_reference())
@@ -246,21 +275,29 @@ def full_mrna_graph():
     pg=PCRGeometry.unavailable(ds.state,reason='Recovered carrier-removal aliquot; native primer and substrate geometry unassembled.')
     ds=op('index_pcr','98°C30s;16cycles98°C10s/65°C75s;65°C5min source indexed PCR',ds,((fw,R.STRUCTURAL),(rv,R.STRUCTURAL),(enz,R.CATALYST),(nt,R.STRUCTURAL),(buf,R.CONDITION)),S.PCR,geometry=pg)
     ds=clean('final_cleanup',ds,'0.9x');ds=aliquot('loading',ds,'Selected finished mRNA library loading contribution; volume unassigned')
-    lib=op('library_handoff','Source purified indexed ds-cDNA library for deep sequencing; no early RNA intermediate is sequenced',ds,outkind=K.LIBRARY)
+    lib = g.product('library_handoff_product', 'Selected purified indexed ds-cDNA library',
+                    K.LIBRARY, state=ds.state)
+    g.react('library_handoff', 'Transfer selected finished DNA to sequencing', S.GENERIC,
+            ((ds, R.TEMPLATE),), (lib,), changes_molecule=False)
     g.sequence(lib,SequencingPlan(acquisition='unspecified',limitation='Illumina-compatible indexed mRNA DNA library; selected read cycles and occupied primer geometry are unassigned in this source-scoped model. Separate degenerate-primer captured-library experiment is not imported.'))
     g.declare_reviewed_scope(('single_cell','carrier_rna','lysis_supplies','lysis','oligodt_beads','polya_capture','fragment_mix','fragment_components','fragment','random_prime','first_template','protoscript','rri','rt_water','first_strand','second_mix','second_buffer','second_strand','ds_cleanup_beads','ds_cleanup','end_template','end_mix','end_buffer','end_prep','adapter','ligase_mix','ligation_water','adapter_ligation','user','user_before_noti','late_dna_carrier','ligation_cleanup_beads','ligation_cleanup','digest_template','noti','cutsmart','digest_noti','digest_cleanup_beads','digest_cleanup','pcr_template','q5_master','q5_components','pcr_i7','pcr_i5','index_pcr','final_cleanup_beads','final_cleanup','loading','library_handoff','library_handoff_product'),SOURCE)
     g.add_source_item(SourceItem('unreviewed_full_library','Historical E7490/E7530/E7420/E7300 polymers, upstream reactions, USER substrate topology and final read plan','Published main Methods177–197 and Additionalfile4 cited kit procedures'))
     return g
 
+PAGE_FILE = 'holo-seq.html'
+
+
 def render_page():
     from page import head,info
-    from protocol_views import assemble_page,WorkflowSection
-    return assemble_page(protocol_graph().require_publishable(),(head('Holo-seq'),'<div class="wrap" data-protocol-complete="true"><h1>Holo-seq</h1>',
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from protocol_views import assemble_page
+    graph = protocol_graph()
+    return assemble_page(graph,(head('Holo-seq'),'<div class="wrap"><h1>Holo-seq</h1>',
       '<p class="research-notes"><a href="01_holo_seq.html">Research notes</a></p>',
       '<p>Single-cell RNA is mixed with carrier RNA, selected on oligo(dT) beads, fragmented and converted to double-stranded cDNA. Adaptor ligation and USER treatment precede NotI digestion. Cleanup, sixteen-cycle indexed PCR and final purification produce the mRNA sequencing library.</p>',
-      info('Selected published mRNA / NotI route. Carrier-derived DNA is cut, not RNA directly. Native DNA containing susceptible sites may also be affected; neither perfect depletion nor fragment recovery is predicted. Historical whole adaptors, USER substrate topology and occupied read geometry remain unassembled. No canonical kit recipe is borrowed.'),
+      info('Private preview of the selected mRNA / NotI route. The inferred E7337A reference shows compatible hairpin joints before USER opening. The actual study adaptor stock, index orders and read placements remain unresolved. NotI can also cut susceptible cellular cDNA.'),
       '<h2>Oligos and readout</h2><p>The selected recipe names bead-bound oligo(dT)25, random primers, NEBNext adaptor and i7/index plus universal/i5 primers. Their whole historical orders are unassembled here. The separate captured-library experiment’s degenerate primers are not substituted. Deep sequencing is declared for the finished DNA library; read cycles remain unassigned.</p>',
       '<h2>Published branch boundaries</h2><p>The mRNA route uses sixteen PCR cycles. The separate small-RNA route prints fifteen cycles in main Methods193 and twenty-two in Additional file4. Neither small-RNA count is applied to this mRNA route. Source carrier mixture polyA-minus:polyA-plus1:20 wording is retained without inversion.</p>',
-      WorkflowSection('Complete selected mRNA preparation and explicit molecular limits'),'</div>'))
+      workflow_panel(workflow_from_protocol_graph(graph, 'library_handoff_product')),'</div>'))
 
 if __name__=='__main__':selftest()

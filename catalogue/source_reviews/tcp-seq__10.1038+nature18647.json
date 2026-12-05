@@ -31,6 +31,23 @@
       "inspection_scope": "Published SupplementaryTable3 original XLSX A4:D53 all50whole DNA orderings/headers/target labels independently verified ZIP/XML, not internal misleading sheetname as authority.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "shirokikh_2017",
+      "role": "detailed_protocol",
+      "locator": "https://doi.org/10.1038/nprot.2016.189",
+      "original": "https://openresearch-repository.anu.edu.au/server/api/core/bitstreams/553b8c83-68c0-4fa5-8fa2-f767092174bc/content",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Nature Protocols 12, 697–731 (2017), publisher export mirrored by ANU",
+      "pass_1": {
+        "reviewer": "tcp_source_reader",
+        "date": "2026-12-05",
+        "locations": "Export pages 35–37, steps 109–122; page 43, Anticipated results; comparison with 2016 Supplementary Discussion 2a lines 323–341",
+        "finding": "The detailed protocol attributes its live-yeast approach to the original study and specifies aqueous recovery and gel filtration after quenching PDD before PCR. Fit to the 2016 route is inferred, with exact original execution unresolved."
+      },
+      "pass_2": null,
+      "reason": "Source-qualified account of the operation between the defining paper’s PDD and PCR boundaries."
     }
   ],
   "bounded_checks": [
@@ -69,7 +86,7 @@
     "result": "enumerated",
     "pass_1": null,
     "pass_2": null,
-    "notes": "Capped selected sources only. Full defining2016Methods response still needed; actual Nature subscriptionpreview did not supply it. 2017detailedprotocol10.1038/nprot.2016.189 and PDDreferences34/35 ordinaryunread; no recipe/component inheritance. WholeRNA/cDNA/adapter/RT/PCR/readlayout and reaction conditions unassembled; publishedTable1/2 datasets ordinaryunread."
+    "notes": "The full 2016 Methods remain open. The 2017 TCP-seq detailed protocol was inspected for the post-PDD handoff; see shirokikh_2017. Exact native cDNA and PCR chemistry and original read layout are unresolved. No scope or absence determination on the uninspected supplements."
   },
   "missing_claims": [],
   "conclusion": "Source-positive selected partial preparation; complete molecular/source/absence audit incomplete.",

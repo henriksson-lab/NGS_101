@@ -55,10 +55,15 @@
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/methyl-atac-seq__10.1101+gr.245399.118/gr.245399.118_PMC6581052.pdf",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6581052.1/PMC6581052.1.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "source_version": "Manifestinventory; originalnotchemistryread",
-      "pass_1": null,
+      "source_version": "Published Genome Research PDF",
+      "pass_1": {
+        "reviewer": "checkpoint_2680_source_reader",
+        "date": "2026-12-05",
+        "locations": "Methods, Methyl-ATAC-seq and Data analysis, text lines 474–501; Discussion text lines 388–396",
+        "finding": "The bulk route names D5030T and directs use of manufacturer instructions before immediate PCR. A 96-well approach is proposed in the single-cell adaptation discussion."
+      },
       "pass_2": null,
       "reason": "article PDF (PMC Cloud)"
     },
@@ -112,6 +117,20 @@
       },
       "pass_2": null,
       "reason": "Sourcecurrentselectedpass; duplicatePDF/XML are oneoriginalarticle."
+    },
+    {
+      "id": "zymo_d5030t_guide",
+      "role": "vendor",
+      "locator": "https://digitalassets.avantorsciences.com/adaptivemedia/rendition?clid=SAPDAM&id=fa4576680568fec3729b4f1b54011fe790149c71&prid=original&vid=dc360b467c7a6ceee078c3b662a545cf71eaea87",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Zymo instruction manual for D5030T/D5030/D5031, distributor mirror; specific study revision unverified",
+      "pass_1": {
+        "reviewer": "checkpoint_2680_source_reader",
+        "date": "2026-12-05",
+        "locations": "pp. 4–5, Overview of Bisulfite Conversion and Protocol steps 1–9",
+        "finding": "Supports separating bisulfite treatment, column recovery and wash, matrix-bound desulfonation, and final wash/elution for the named kit family."
+      }
     }
   ],
   "linked_information": {

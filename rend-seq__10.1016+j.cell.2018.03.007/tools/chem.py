@@ -60,7 +60,26 @@ def protocol_graph_for(exonuclease=False):
         x=op(g,'terminator',x,'7.5ugtotalRNA17ulwater+2ul10xbufferA+1ulTerminator;30C60min',S.DIGESTION,reagent='Terminator5primeP-dependentexonuclease',product='Exonuclease-treated RNA plus digestedcomponents; no perfect elimination assumed')
         x=clean(g,'exo_clean',x,'Source isopropanol precipitation; no rRNAremoval for these samples')
     else:
-        x=op(g,'rrna',x,'MICROBExpressrRNAdepletion BEFORE fragmentation',reagent='SourceMICROBExpresskit; actual separation internals unassembled',product='Source physically rRNA-depletedRNA with residualRNA/carryover; not computational rRNAremoval')
+        guide = 'MICROBExpress AM1905 Rev. C, Fig. 1 and §§II.B–D; study revision open'
+        probes = g.input('rrna_probes', 'MICROBExpress rRNA capture oligonucleotide mix',
+                         K.OLIGO, inferred=True, source=guide)
+        hybrid = g.product('rrna_hybridized', 'RNA with probe-bound rRNA and uncaptured RNA',
+                           K.MOLECULAR, inferred=True)
+        g.react('rrna_anneal', 'INFERRED — anneal capture oligos to rRNA',
+                S.HYBRIDIZATION, ((x, R.TEMPLATE), (probes, R.STRUCTURAL)),
+                (hybrid,), source=guide)
+        beads = g.input('rrna_beads', 'Prepared MICROBExpress oligo magnetic beads',
+                        K.SELECTION, inferred=True, source=guide)
+        depleted = g.product('rrna_kept', 'Recovered RNA in the supernatant and bead wash',
+                             K.MOLECULAR, inferred=True)
+        retained = g.product('rrna_beads_retained', 'Bead-bound rRNA hybrids and carryover',
+                             K.MOLECULAR, inferred=True)
+        g.react('rrna', 'INFERRED — capture the hybrids and recover the unbound RNA',
+                S.AFFINITY_CAPTURE, ((hybrid, R.TEMPLATE), (beads, R.SELECTION)),
+                (depleted, retained), source=guide)
+        g.mark_terminal(Terminal(retained.id, Disposition.UNRESOLVED,
+                                 'Bead-associated fraction excluded from the selected library.'))
+        x = depleted
         x=clean(g,'rrna_clean',x,'Isopropanol precipitation;40ul10mMTrispH7')
     x=op(g,'preheat',x,'RNA95C2min thenice>=1min',S.THERMAL_TREATMENT,reagent='Source heating/cooling',product='Preheated/cooled physical RNA mixture; no cleavage assigned beforefragmentationbuffer')
     x=op(g,'fragment',x,'4.4ul10xRNAfragmentationbufferonice→95C25sec→5ulstopbuffer→ice',S.FRAGMENTATION,reagent='Sourcezinc-mediated sparsefragmentation;25secbaseline only',product='Mixtureof original-end and internallycleaved fragments; no computational extraction of nativeendfragments')

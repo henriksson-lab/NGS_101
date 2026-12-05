@@ -139,11 +139,16 @@
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/poly-a-seq-yu2020__10.1371+journal.pone.0234696/journal.pone.0234696_PMC7297374.pdf",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7297374.1/PMC7297374.1.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "source_version": "Manifest original; version and chemistry not inspected",
-      "reason": "Unreviewed original, not judged irrelevant; article PDF (PMC Cloud)",
-      "pass_1": null,
+      "source_version": "Published PLOS ONE PDF, PMC7297374",
+      "reason": "Positive review of the initial NextSeq branch.",
+      "pass_1": {
+        "reviewer": "checkpoint_2680_source_reader",
+        "date": "2026-12-05",
+        "locations": "Poly(A)-seq library generation and sequencing, text lines 145–155",
+        "finding": "The study substitutes GnomeGen-adapter priming upstream of the named ScriptSeq v2 terminal-tagging reaction, then purifies and amplifies the cDNA for 18 cycles."
+      },
       "pass_2": null
     },
     {
@@ -253,6 +258,20 @@
       "reason": "Unreviewed original, not judged irrelevant; supplementary file (PMC Cloud)",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "scriptseq_v2_epilit329",
+      "role": "vendor",
+      "locator": "https://targetepigenomics.org/docs/library_construction_protocol_perlab/Bartolomei_RNAseq_ScriptSeq.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Epicentre EPILIT329 Rev. C (8/2014), institutional mirror",
+      "pass_1": {
+        "reviewer": "checkpoint_2680_source_reader",
+        "date": "2026-12-05",
+        "locations": "Fig. 1 and sections 3.C–D",
+        "finding": "The 3′-blocked oligo templates cDNA extension with the terminal-tagging DNA polymerase. The depicted use follows the reported local first-strand primer substitution, with the exact stock revision and tag sequence open."
+      }
     }
   ],
   "linked_information": {
@@ -263,11 +282,11 @@
   "missing_claims": [],
   "pending_linked_targets": [
     {
-      "locator": "HistoricalGnomeGen sRNA-seq/K02420-L, ScriptSeqv2 and SMARTerStranded634837 originals: identity/complete internals not inspected, no modern-version substitution.",
+      "locator": "Historical GnomeGen sRNA-seq/K02420-L and complete SMARTer 634837 procedure applicability remain open. The ScriptSeq v2 Rev. C terminal-tagging scope is recorded in the source checklist.",
       "scope": "Actual cited/deferred component or open assignment; no claimed missing disclosure document."
     },
     {
-      "locator": "Source-cited terminal-tagging/strand-synthesis component originals and exact sample size-window assignments remain unreviewed/unassigned.",
+      "locator": "Exact ScriptSeq study revision and sequence, adapted SMARTer strand-synthesis contacts, and sample size-window assignments remain open.",
       "scope": "Actual cited/deferred component or open assignment; no claimed missing disclosure document."
     },
     {

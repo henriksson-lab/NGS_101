@@ -56,3 +56,19 @@ remain unassigned. The cited DMS-MaPseq library-generation section uses
 its own fragmentation and reverse-transcription route; its oligos do
 not specify the LASER-Seq linker or its contacts.
 [DMS-MaPseq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC5508988/)
+
+## Conditional PCR product after gel purification
+
+The private display derives a representative duplex from the two
+Table S1 PCR primers. The reference requires a forward copy that crosses
+the circle ligation junction and reaches the reverse-primer footprint,
+followed by reverse extension to the forward-primer end. That path
+bypasses both non-nucleotide spacers. The sample index member, observed
+copy endpoints, product recovery, and sequencing-primer positions remain
+open. The selected RNA-derived insert is shown as a placeholder with
+unspecified length. [LASER-Seq Methods and Table S1](https://doi.org/10.1093/nar/gky1172)
+
+The cited SHAPE-MaP fragmented-sample method instead describes
+second-strand synthesis and ligation of adapters to double-stranded DNA.
+It supplies no additional specification for the LASER-Seq circular cDNA
+finishing steps. [SHAPE-MaP Methods](https://doi.org/10.1038/nmeth.3029)

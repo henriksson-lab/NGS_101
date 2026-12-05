@@ -98,3 +98,12 @@ as digestion following DNA probe hybridization. The treated mixture
 continues into library finishing, with the exact digestion recipe
 and physical recovery of its products unassigned.
 [Published supplementary discussion](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature18647/MediaObjects/41586_2016_BFnature18647_MOESM91_ESM.pdf)
+
+### Recovery after probe-directed degradation
+
+The authors' 2017 detailed protocol links its live-yeast approach to the
+2016 study. Steps 116–121 place nuclease quenching before organic extraction,
+aqueous-phase transfer and gel filtration. The workflow shows those operations
+as the inferred handoff from PDD to library finishing. Exact execution in the
+2016 libraries, including reagent formulations, PCR oligos and cycling, remains
+open. [Detailed TCP-seq protocol](https://doi.org/10.1038/nprot.2016.189)

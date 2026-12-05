@@ -74,3 +74,14 @@ connections with the opened arms. This reference depends on the named
 study adaptor having the documented E7337A geometry. The sample-specific
 stock, relative populations, native PCR substrate and complete read
 geometry remain open. No public sequencing reads were sampled.
+
+## Conditional hairpin ligation before USER
+
+Additional file 4 uses NEBNext E7530 for the selected mRNA route and
+places USER after adaptor ligation. The compatible April 2016 E7335 guide's
+Figure 1 and E7337A specification show a phosphorylated hairpin with
+a terminal dT and an internal dU. The private page now shows the
+reference dA/dT geometry, the sealed intermediate, and the opened
+adaptor view. The specific adaptor and index orders used in the study,
+final PCR contacts and read layout remain unresolved.
+[NEBNext E7335 guide](https://manualzz.com/doc/23807359/new-england-biolabs-nebnext-multiplex-oligos-for-illumina...)

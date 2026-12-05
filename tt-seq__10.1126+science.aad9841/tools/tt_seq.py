@@ -10,6 +10,7 @@ from batch_ngs import seg
 from chemdraw import Construct, Row, Scene, feature
 from protocol_model import role
 from pcr import PCRGeometry
+from adapter_ligation import AdapterLigationGeometry
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             Disposition, StepKind, Terminal)
 
@@ -29,7 +30,7 @@ CAVEAT = ("The paper names the NuGEN Ovation Human Blood RNA-seq kit but does no
           "run geometry. The supplement delegates 4sU purification to "
           '<a href="https://doi.org/10.1261/rna.1136108">Dölken et al. (2008)</a>, '
           "which specifies EZ-Link Biotin-HPDP, streptavidin capture and DTT release. "
-          "The indicated single-stranded PCR input is inferred from the same kit family’s strand selection. " + KIT_SOURCE)
+          "The indicated single-stranded PCR input and adaptor cleavage are inferred from the named kit family. " + KIT_SOURCE)
 
 FINAL_LIBRARY = Construct([
     # Single-index adapter: P5 and the Read 1 arm are one oligo, so their shared ACAC
@@ -82,6 +83,17 @@ def pcr_input_scene():
         role("3′ adapter-derived region", inferred=True),
     ], label="INFERRED — retained strand before library PCR")
     return scene
+
+
+def cdna_duplex_view():
+    view = Scene()
+    view.strand('first cDNA strand', [seg('insert interval', 'X' * 12, placeholder=True)],
+                label='First cDNA strand, representative interior')
+    view.anneal('marked second strand',
+                [seg('insert complement', 'x' * 12, placeholder=True)],
+                to='first cDNA strand', pair=('insert complement', 'insert interval'),
+                label='INFERRED — analogue-bearing second strand')
+    return view
 
 
 def _capture_cleanup(graph, substrate, key, label, reagent, retained, reject):
@@ -196,28 +208,64 @@ def protocol_graph():
                 StepKind.REVERSE_TRANSCRIPTION,
                 ((dnase_treated,InputRole.TEMPLATE),(rt_primer,InputRole.STRUCTURAL),
                  (rt,InputRole.CATALYST)),(cdna,))
-    adapter=graph.input("adapter","NuGEN Illumina-compatible library adapter",
-                        MaterialKind.ADAPTER,inferred=True,
-                        source=SOURCE+" (kit adapter unverified in checked sources)")
-    adapted=graph.product("adapted","adapter-completed TT-seq cDNA",
-                          MaterialKind.MOLECULAR,inferred=True,
-                          source=SOURCE+" (commercial kit construct)")
-    graph.react("attach_adapter","Install the commercial sequencing adapters",
-                StepKind.ADAPTER_ATTACHMENT,
-                ((cdna,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL)),(adapted,))
-    selector=graph.input("strand_selection_mix","Ovation strand-selection mix",
-                         MaterialKind.CATALYST,inferred=True,source=KIT_SOURCE)
-    selected=graph.product("selected_cdna","retained adapter-bearing first-strand cDNA",
-                           MaterialKind.MOLECULAR,state=pcr_input_scene(),inferred=True,
-                           source=KIT_SOURCE)
-    fragments=graph.product("second_strand_fragments",
-                            "cleaved analogue-bearing second strand and attached adapter fragments",
-                            MaterialKind.MOLECULAR,inferred=True,source=KIT_SOURCE)
-    graph.react("select_strand","INFERRED — remove analogue-bearing second strand before PCR",
-                StepKind.DIGESTION,((adapted,InputRole.TEMPLATE),(selector,InputRole.CATALYST)),
-                (selected,fragments))
-    graph.mark_terminal(Terminal(fragments.id,Disposition.UNRESOLVED,
-                                 "Chemical cleavage established for the kit family; fragment recovery unassigned."))
+    second_strand_mix = graph.input(
+        'second_strand_mix', 'Kit-family second-strand enzyme mixture', MaterialKind.CATALYST,
+        inferred=True, source=KIT_SOURCE)
+    analogue = graph.input('second_strand_analogue', 'Nucleotide analogue in second-strand synthesis',
+                          MaterialKind.MOLECULAR, inferred=True, source=KIT_SOURCE)
+    duplex = graph.product('second_strand_cdna', 'cDNA duplex with analogue in its second strand',
+                           MaterialKind.MOLECULAR, state=cdna_duplex_view(),
+                           inferred=True, source=KIT_SOURCE)
+    graph.react('second_strand', 'INFERRED — synthesize the analogue-marked cDNA strand',
+                StepKind.EXTENSION, ((cdna, InputRole.TEMPLATE),
+                                     (second_strand_mix, InputRole.CATALYST),
+                                     (analogue, InputRole.STRUCTURAL)),
+                (duplex,), source=KIT_SOURCE)
+    adapter = graph.input('adapter', 'Kit-family duplex adaptors with one analogue-bearing strand',
+                          MaterialKind.ADAPTER, inferred=True, source=KIT_SOURCE)
+    ligase = graph.input('adapter_ligase', 'Kit-family adaptor ligation enzyme',
+                         MaterialKind.CATALYST, inferred=True, source=KIT_SOURCE)
+    adapted = graph.product('adapted', 'Adaptor-bearing duplex cDNA containing the marked strand',
+                            MaterialKind.MOLECULAR, inferred=True, source=KIT_SOURCE)
+    graph.react('attach_adapter', 'INFERRED — ligate the analogue-marked duplex adaptors',
+                StepKind.LIGATION, ((duplex, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
+                                    (ligase, InputRole.CATALYST)), (adapted,),
+                geometry=AdapterLigationGeometry.unavailable(
+                    'The kit family ligates duplex adaptors. Exact study-era junction geometry '
+                    'and ligating ends remain unresolved.', duplex.state), source=KIT_SOURCE)
+    selector = graph.input('strand_selection_mix', 'Ovation strand-selection mix',
+                           MaterialKind.CATALYST, inferred=True, source=KIT_SOURCE)
+    stranded = graph.product('selected_cdna',
+                             'Adaptor-bearing first-strand cDNA and strand-cleavage products',
+                             MaterialKind.MOLECULAR, state=pcr_input_scene(), inferred=True,
+                             source=KIT_SOURCE)
+    graph.react('select_strand', 'INFERRED — cleave the analogue-bearing strand and adaptor arms',
+                StepKind.DIGESTION, ((adapted, InputRole.TEMPLATE), (selector, InputRole.CATALYST)),
+                (stranded,), source=KIT_SOURCE)
+    probes = graph.input('indac_probes', 'Kit-family insert-targeting probe mixture',
+                        MaterialKind.OLIGO, inferred=True, source=KIT_SOURCE)
+    primed = graph.product('indac_primed', 'Mixture with bound probes on compatible cDNA targets',
+                           MaterialKind.MOLECULAR, inferred=True, source=KIT_SOURCE)
+    graph.react('indac_hybridization', 'INFERRED — anneal probes to complementary inserts',
+                StepKind.HYBRIDIZATION, ((stranded, InputRole.TEMPLATE),
+                                         (probes, InputRole.STRUCTURAL)), (primed,),
+                source=KIT_SOURCE)
+    extender = graph.input('indac_polymerase', 'Insert-dependent adaptor cleavage polymerase',
+                           MaterialKind.CATALYST, inferred=True, source=KIT_SOURCE)
+    paired = graph.product('indac_duplex_adaptors', 'Probe extension makes the contacted '
+                           'adaptor sites double-stranded in compatible targets',
+                           MaterialKind.MOLECULAR, inferred=True, source=KIT_SOURCE)
+    graph.react('indac_extension', 'INFERRED — extend bound probes into adjacent adaptors',
+                StepKind.EXTENSION, ((primed, InputRole.TEMPLATE), (extender, InputRole.CATALYST)),
+                (paired,), source=KIT_SOURCE)
+    nuclease = graph.input('indac_nuclease', 'Restriction enzyme for duplex adaptor-site cleavage',
+                           MaterialKind.CATALYST, inferred=True, source=KIT_SOURCE)
+    selected = graph.product('indac_pcr_input', 'Adaptor-bearing cDNA and cleavage products '
+                             'carried into PCR', MaterialKind.MOLECULAR, state=pcr_input_scene(),
+                             inferred=True, source=KIT_SOURCE)
+    graph.react('indac_cleavage', 'INFERRED — cut the duplex adaptor sites on affected molecules',
+                StepKind.DIGESTION, ((paired, InputRole.TEMPLATE), (nuclease, InputRole.CATALYST)),
+                (selected,), source=KIT_SOURCE)
     fwd=graph.input("pcr_forward","NuGEN PCR forward primer",MaterialKind.OLIGO,
                     inferred=True,source=SOURCE+" (kit oligo unverified in checked sources)")
     rev=graph.input("pcr_reverse","NuGEN PCR reverse primer",MaterialKind.OLIGO,
@@ -239,8 +287,11 @@ def protocol_graph():
         "split_rna","fragmentation_condition",
         "fragment","biotin_reagent","biotinylate","streptavidin","capture",
         "dtt","release","turbo_dnase","dnase",
-        "rt_primer","reverse_transcriptase","reverse_transcribe","adapter",
-        "attach_adapter","pcr_forward","pcr_reverse","pcr_polymerase",
+        "rt_primer","reverse_transcriptase","reverse_transcribe","pcr_forward","pcr_reverse","pcr_polymerase",
         "library_pcr","library"),SOURCE)
-    graph.declare_reviewed_scope(("strand_selection_mix","select_strand"),KIT_SOURCE)
+    graph.declare_reviewed_scope((
+        'second_strand_mix', 'second_strand_analogue', 'second_strand', 'adapter',
+        'adapter_ligase', 'attach_adapter', 'strand_selection_mix', 'select_strand',
+        'indac_probes', 'indac_hybridization', 'indac_polymerase', 'indac_extension',
+        'indac_nuclease', 'indac_cleavage'), KIT_SOURCE)
     return graph.require_publishable()

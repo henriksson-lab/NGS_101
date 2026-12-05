@@ -70,3 +70,15 @@ and 166–196 bp for the longer footprint library. The graph records these
 as expected DNA product sizes. The exact instrument program and complete
 product population remain open. No reads were sampled.
 [Published Supplementary Protocol, step 109](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-018-0220-y/MediaObjects/41592_2018_220_MOESM3_ESM.pdf)
+
+## Intact-RNA kit handoff
+
+The published Supplementary Protocol names E7530 and specifies 10-minute
+fragmentation for RNA-seq library preparation. It applies rRNA depletion to
+total-RNA controls. The recovered intact capture proceeds to fragmentation.
+The later E7530 manual supports the inferred order of random-primed first-strand
+synthesis, second-strand synthesis, cDNA recovery, end repair and dA-tailing,
+and adapter ligation. The exact study revision, separately supplied adapter
+and primers, any adapter opening, and the indexing and read geometry remain
+unresolved.
+[NEB E7530 manual v10.1, §§3.1A–3.5 and revision history](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7530.pdf?hash=ADE32B2F124ADC2587869B2DAAF1094F&rev=071d46347b5c4d1aa116f27abd8f1d22)

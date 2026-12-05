@@ -187,11 +187,17 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/ac4c-seq__10.1038+s41586-020-2418-2/s41586-020-2418-2_41586_2020_2418_MOESM1_ESM.pdf",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41586-020-2418-2/MediaObjects/41586_2020_2418_MOESM1_ESM.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Actual original acquired but not inspected in this capped pass; no absence/irrelevance judgment.",
-      "pass_1": null,
-      "pass_2": null
+      "reason": "Supplementary Note 1 is relevant to the chemical evidence and the selection of TGIRT.",
+      "pass_1": {
+        "reviewer": "checkpoint_2680_source_reader",
+        "date": "2026-12-05",
+        "locations": "MOESM1 Supplementary Note 1, text lines 24\u201337; compared accepted manuscript Methods XML text lines 214, 218, 228 and 292",
+        "finding": "The published supplement connects acidic sodium cyanoborohydride reduction and the reduced product to model-RNA TGIRT/Sanger validation. The strand-specific library methods and targeted reporter workflow are separate descriptions. Do not assign either validation workup or targeted reporter cleanup to the strand-specific route."
+      },
+      "pass_2": null,
+      "source_version": "Publisher Supplementary Information MOESM1"
     },
     {
       "id": "deferred_16",

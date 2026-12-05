@@ -186,13 +186,37 @@ def protocol_graph():
             ((qc_amplicons,R.TEMPLATE),(gel,R.CONDITION)), (qc_readout,),
             changes_molecule=False,source=selection)
     g.mark_terminal(Terminal(qc_readout.id,Disposition.QC,'Pre-conversion QC material ends at the gel.'))
-    x = conversion_input
+    guide = 'Zymo D5030T/D5030/D5031 instruction manual, pp. 4–5; exact study revision open'
+    reagent = g.input('bisulfite_reagent', 'Lightning Conversion Reagent', K.MOLECULAR)
+    program = g.input('bisulfite_program', 'Thermal treatment specified by the named kit', K.CONDITION)
+    treated = g.product('bisulfite_product', 'Treated DNA and soluble reaction material '
+                        'before desulfonation', K.MOLECULAR)
+    g.react('bisulfite', 'Treat end-repaired DNA with the named bisulfite kit',
+            S.CHEMICAL_CONVERSION, ((conversion_input, R.TEMPLATE), (reagent, R.STRUCTURAL),
+                                    (program, R.CONDITION)),
+            (treated,), source='Published Methods, Methyl-ATAC-seq')
+    bound = clean(g, 'bisulfite_bind', treated,
+                  'INFERRED — retain treated DNA on the kit column and wash')
+    desulf_buffer = g.input('bisulfite_desulf_buffer', 'Kit desulfonation buffer', K.CONDITION,
+                            inferred=True)
     converted = converted_anchor_projection()
-    x=op(g,'bisulfite',x,'Source EZ DNA Methylation-Lightning D5030T conversion',
-         S.CHEMICAL_CONVERSION, reagent='Source historical Zymo D5030T',
-         product='Recovered converted population with representative single-strand anchor projection',
-         state=single_strand(converted),chemical_state=converted)
-    converted_pool = x
+    desulfonated = g.product('desulfonated', 'Column-bound converted DNA with a representative '
+                             'single-strand anchor projection', K.MOLECULAR,
+                             state=single_strand(converted), chemical_state=converted,
+                             inferred=True)
+    g.react('desulfonate', 'INFERRED — desulfonate column-bound DNA', S.CHEMICAL_CONVERSION,
+            ((bound, R.TEMPLATE), (desulf_buffer, R.CONDITION)), (desulfonated,), source=guide)
+    elution = g.input('bisulfite_elution', 'Kit post-desulfonation washes and elution',
+                      K.CONDITION, inferred=True)
+    converted_pool = g.product('converted_pool', 'Recovered converted DNA entering PCR', K.MOLECULAR,
+                               state=desulfonated.state, chemical_state=converted, inferred=True)
+    excluded = g.product('bisulfite_final_excluded', 'Material outside the collected eluate',
+                         K.WASTE, inferred=True)
+    g.react('bisulfite_recover', 'INFERRED — wash and recover converted DNA by elution', S.CLEANUP,
+            ((desulfonated, R.TEMPLATE), (elution, R.CONDITION)), (converted_pool, excluded),
+            source=guide)
+    g.discard(excluded, 'Kit workup excludes this fraction from PCR; composition unassigned.')
+    x = converted_pool
     for key in ('i5','i7'):
         primer=index_primer(key)
         g.input(key,'Published '+key+' PCR primer family; exact study member unassigned',

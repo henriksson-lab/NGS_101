@@ -31,3 +31,14 @@ orders and physical primer placement still require a matching
 historical source.
 [2018 NEB note, p. 14](https://www.neb.com/en/-/media/nebus/files/expressions/nebexpressions_issuei_2018.pdf#page=14)
 [Current NEB protocol](https://www.neb.com/en-us/protocols/cappable-seq-for-prokaryotic-transcription-start-site-determination)
+
+## Conditional adapter ligation and reverse-transcription geometry
+
+The November 2015 NEB v3.0 manual supplies the kit-family 3′ adapter,
+5′ RNA adapter and SR RT primer. The inferred schematic shows the
+activated 3′ adapter joining a compatible RNA hydroxyl, the SR RT primer
+annealing to both ligated and excess free 3′ adapter, and RNA 5′ phosphate
+ligation to the 5′ adapter hydroxyl. Reverse transcription uses the
+primer already present from annealing. The exact study kit revision,
+index member and whole PCR and sequencing geometry remain open.
+[November 2015 NEB manual](https://paperzz.com/doc/7038866/manual-nebnext-multiplex-small-rna-library-prep-set-for-i...)

@@ -60,11 +60,16 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/3-t-fill__10.1093+nar+gks1249/nar_gks1249_PMC3597643.pdf",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3597643.1/PMC3597643.1.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "source_version": "Manifest original; revision/chemistry not inspected",
-      "reason": "Unreviewed original or failed route; no irrelevance/absence determination. article PDF (PMC Cloud)",
-      "pass_1": null,
+      "source_version": "Published main PDF",
+      "reason": "Selected prospective workflow review.",
+      "pass_1": {
+        "reviewer": "checkpoint_2680_source_reader",
+        "date": "2026-12-05",
+        "locations": "Figure 1 lines 99\u2013102; Main Methods, The 3\u2032T-fill reaction, lines 228\u2013240",
+        "finding": "The cluster station exchanges its priming buffer for one T-fill solution. The sequencing primer aligns and extends across the template poly(A) tract with unlabelled dTTP. Figure 1 distinguishes the boundary read from the paired-end barcode read. The exact V2 oligo and cluster register remain unassigned."
+      },
       "pass_2": null
     },
     {
@@ -89,11 +94,16 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/3-t-fill__10.1093+nar+gks1249/nar_gks1249_supp_supp_gks1249_nar-02564-met-k-2012-File006.doc",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3597643.1/supp_gks1249_nar-02564-met-k-2012-File006.doc",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "source_version": "Manifest original; revision/chemistry not inspected",
-      "reason": "Unreviewed original or failed route; no irrelevance/absence determination. supplementary file (PMC Cloud)",
-      "pass_1": null,
+      "source_version": "Published Supplementary Figures and Methods, File006",
+      "reason": "Selected prospective workflow review.",
+      "pass_1": {
+        "reviewer": "checkpoint_2680_source_reader",
+        "date": "2026-12-05",
+        "locations": "Supplementary Fig. S1d, Fig. S2 and Supplementary Methods",
+        "finding": "Fig. S1d explains completion of the local fill before sequencing. The detailed Methods concern the alternative 3\u2032Internal, 3\u2032BpmI and strand-specific RNA-seq preparations. Their reagents do not supply the selected 3\u2032T-fill sequencing conditions."
+      },
       "pass_2": null
     },
     {
@@ -118,11 +128,16 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/3-t-fill__10.1093+nar+gks1249/nar_gks1249_supp_supp_gks1249_nar-02564-met-k-2012-File009.pdf",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3597643.1/supp_gks1249_nar-02564-met-k-2012-File009.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "source_version": "Manifest original; revision/chemistry not inspected",
-      "reason": "Unreviewed original or failed route; no irrelevance/absence determination. supplementary file (PMC Cloud)",
-      "pass_1": null,
+      "source_version": "Published Supplementary Table 3, File009",
+      "reason": "Selected prospective workflow review.",
+      "pass_1": {
+        "reviewer": "checkpoint_2680_source_reader",
+        "date": "2026-12-05",
+        "locations": "Supplementary Table 3 p. 1, 3\u2032T-fill block",
+        "finding": "The selected source lists the biotinylated RT primer, six indexed P7 adapter strand pairs, and their terminal modifications. The main Methods identify the separate V2 sequencing primer."
+      },
       "pass_2": null
     }
   ],
@@ -133,10 +148,6 @@
   },
   "missing_claims": [],
   "pending_linked_targets": [
-    {
-      "locator": "PublishedFile006.doc detailed Methods/TableS3: available, unreviewed because main/Table1/correction used the three-original cap.",
-      "scope": "Deferred original or explicitly unfinished source scope; not confirmed absence."
-    },
     {
       "locator": "Historical P5_dT16VN/P7_T1_Mpx/PE1.0/PE2.0/genomicV2 complete sequence and endpoint geometry.",
       "scope": "Deferred original or explicitly unfinished source scope; not confirmed absence."

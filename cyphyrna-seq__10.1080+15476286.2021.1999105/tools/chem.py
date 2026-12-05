@@ -58,6 +58,44 @@ class FirstAdapter:
 RT_PRIMER='G'+revcomp(TRUSEQ_SMALL_RNA_RA3)
 SECOND_ADAPTER=revcomp(TRUSEQ_SMALL_RNA_RA5)
 HAIRPIN='CGACACTGTCGGTACCGACGGGAGAAGTCGGTACCGACAGTGTCGTGGN'
+
+def trna_blocking_geometry():
+    """Local annealing and sealed covalent product from the CEW369 order."""
+    hairpin = [
+        Segment('CEW369 ligating 5′ base', HAIRPIN[:1]),
+        Segment('CEW369 hairpin body', HAIRPIN[1:-4]),
+        Segment('CEW369 CCA contact', HAIRPIN[-4:-1]),
+        Segment('CEW369 degenerate terminal base', HAIRPIN[-1:], placeholder=True),
+    ]
+    trna = [
+        Segment('Mature tRNA body', '[tRNA body]', placeholder=True),
+        Segment('tRNA discriminator base', 'N', placeholder=True),
+        Segment('tRNA 3′ CCA', 'CCA'),
+    ]
+    stock = Scene()
+    stock.strand('CEW369', hairpin, mod5='phosphate', mod3='phosphate',
+                 label='Source CEW369 hairpin, opened for display')
+    ready = Scene()
+    ready.strand('CEW369', hairpin, mod5='phosphate', mod3='phosphate',
+                 label='CEW369 hairpin, opened for display')
+    ready.anneal('tRNA', trna, to='CEW369',
+                 pair=('tRNA 3′ CCA', 'CEW369 CCA contact'), mod3='OH',
+                 label='Selected mature tRNA with a 3′ CCA terminus')
+    ready.ligation_end('CEW369', hairpin[0].name, kind='splinted', polarity='5-prime')
+    ready.ligation_end('tRNA', trna[-1].name, kind='splinted', polarity='3-prime',
+                       owner='substrate')
+    ready.note('CEW369', 'The hairpin fold places the two marked ends at a nick. '
+               'The terminal N contacts the tRNA discriminator position.')
+    sealed = Scene()
+    sealed.strand('blocked tRNA', [*trna, *hairpin], mod3='phosphate',
+                  label='Representative RNA–DNA covalent product')
+    sealed.junction('blocked tRNA', trna[-1].name, hairpin[0].name)
+    return stock, AdapterLigationGeometry.known(
+        'splinted', ready,
+        statement='Supplementary Table S5 and LOTTE-seq Figure 1A establish the '
+                  'CEW369 contacts and 3′-OH to 5′-phosphate nick.'), sealed
+
+
 def rt_binding():
     sc=FirstAdapter(activation='rApp').scene();sc.anneal('rt_primer',[Segment('source_extra_g','G'),Segment('rt_core',revcomp(TRUSEQ_SMALL_RNA_RA3))],to='first_adapter',pair=('rt_core','ra3'));return sc
 @dataclass(frozen=True)
@@ -121,10 +159,25 @@ def graph_for_scope(end='cP',route='linear'):
     else:
         x=op(g,'rpph_xrn1',x,'SourceRppH/Xrn137C15min enrich5OHclasses',S.DIGESTION,reagent='SourceRppHconverts5PPPto5P; Xrn1digests5PRNA',product='Enriched5OH-RNAclasses plusdigestedRNAproducts/remainingclasses untilactualcleanup; noorigin-specificityasserted')
         x=clean(g,'end_cleanup',x,'SourceGeneJETcleanupafterRppH/Xrn1')
-    h=g.input('blocking_hairpin','SourceCEW369tRNAblockingDNAhairpinwithterminaldegenerateNand5P/3P; notUMI',K.OLIGO,state=oligo('hairpin',HAIRPIN,mod5='phosphate',mod3='phosphate'))
-    cat=g.input('blocking_ligase','SourceT4DNAligase/RNaseinhibitor32C5h',K.CATALYST);b=g.product('blocked_mix','Sourcehairpin-ligatedtRNAclasses plusunblockedtRNA/otherRNA/freehairpin/reagents retained',K.MOLECULAR)
-    g.react('trna_block','SourcehairpinligationtoblocktRNA3ends,65C10mininactivation',S.LIGATION,((x,R.TEMPLATE),(h,R.STRUCTURAL),(cat,R.CATALYST)),(b,),geometry=AdapterLigationGeometry('unavailable','unavailable',(oligo('hairpin',HAIRPIN,'phosphate','phosphate'),),'Sourcehairpinsequence/blocksretained; exacttRNA/ligationsplintgeometryunassembled.'))
-    x=clean(g,'block_cleanup',b,'Sourcephenol/chloroform+EtOHaftertRNAblocking')
+    hairpin_stock, blocking_geometry, blocked_trna = trna_blocking_geometry()
+    h = g.input('blocking_hairpin', 'CEW369 DNA hairpin with 5′ and 3′ phosphates',
+                K.OLIGO, state=hairpin_stock)
+    cat = g.input('blocking_ligase', 'T4 DNA ligase', K.CATALYST)
+    condition = g.input('blocking_conditions', 'RNase inhibitor; 32 °C for 5 h, '
+                        'then 65 °C heat inactivation', K.CONDITION)
+    b = g.product('blocked_mix', 'Hairpin-ligated tRNA, unblocked tRNA and other '
+                  'reaction companions; selected blocked tRNA shown',
+                  K.MOLECULAR, state=blocked_trna)
+    blocking_source = 'Supplementary Figure S4 and Table S5; cited LOTTE-seq Figure 1A'
+    g.react('trna_block', 'Seal the CEW369 hairpin at the selected mature tRNA 3′ end',
+            S.LIGATION, ((x, R.TEMPLATE), (h, R.STRUCTURAL), (cat, R.CATALYST),
+                         (condition, R.CONDITION)), (b,), geometry=blocking_geometry,
+            source=blocking_source)
+    x = clean(g, 'block_cleanup', b, 'Recover RNA after phenol/chloroform and ethanol workup',
+              state=blocked_trna)
+    g.declare_reviewed_scope(('blocking_hairpin', 'blocking_ligase', 'blocking_conditions',
+                              'trna_block', 'block_cleanup', 'block_cleanup_condition'),
+                             blocking_source)
     adapter=FirstAdapter();a=g.input('first_adapter','PublishedCEW3165phosphate/Amino-C7DNAadapterwith8N-UMI',K.ADAPTER,state=adapter.scene(),chemical_state=adapter);atp=g.input('adapter_atp','SourceATPforTS2126RNL1preadenylation',K.MOLECULAR);cat=g.input('adapter_adenylase','SourceTS2126RNL1',K.CATALYST);aden=g.product('adenylated_adapter_mix','SourcepreadenylatedrAppDNAadapter plusATP/enzyme/byproducts untilcleanup',K.MOLECULAR,state=adapter.adenylate().scene(),chemical_state=adapter.adenylate())
     g.react('adenylate','Sourceadapterpreadenylation',S.CHEMICAL_CONVERSION,((a,R.TEMPLATE),(atp,R.STRUCTURAL),(cat,R.CATALYST)),(aden,));aden=clean(g,'adenylation_cleanup',aden,'Sourcephenol/chloroformandEtOHadenylatedadapterrecovery')
     cat=g.input('first_ligase','SourceAtRNLK152A/D726AvariantAA' if end=='cP' else 'SourceT4RNL2TKQ',K.CATALYST);y=g.product('first_ligated','RNA-DNAadapterclasses withsourceUMI/Amino-C7retained; '+('RNAjunction2phosphateretainedbeforeTpt1' if end=='cP' else '3OHligationof5OH-enrichedRNA, notdirectligationtoits5OH')+';unligatedRNA/adapter/remnantsretained',K.MOLECULAR)
@@ -166,7 +219,7 @@ def graph_for_scope(end='cP',route='linear'):
     x=qc_split(g,'agarose_qc',x,'Source3%agarosePCRproductanalysis; analyticalfractionseparatefromproduction')
     x=clean(g,'library_cleanup',x,'SourceQIAquickPCRcleanuporVAHTSbeadslinearlibrary;QIAquickspikeinlibrary')
     g.sequence(x,SequencingPlan(acquisition='unspecified',limitation='SourceD.vulgarisHiSeq150bpPE~30millionreads; circularspikeinAmpliconEZ~10000–25000reads, sourcegeometryunassembled. Endcapturedoesnotproveribozymeorigin;UMIdeduplicationandcleavagesignalscomputational.'))
-    g.add_source_item(SourceItem('pending','Citedhairpinblockingmethod52, ligaseTpt1/TS2126 predecessororiginals andhistoricalPCR/readguides','Selectedpublishedarticle/SITableS5supportlocaloperators; completefragment/end/pair/readgeometry,circularHEGtraversal anddirectlinkedoriginals remainunassembled, noabsenceclaim.'))
+    g.add_source_item(SourceItem('pending','Cited Tpt1 and TS2126 originals and historical PCR and sequencing guides','Selectedpublishedarticle/SITableS5supportlocaloperators; completefragment/end/pair/readgeometry,circularHEGtraversal anddirectlinkedoriginals remainunassembled, noabsenceclaim.'))
     return g
 
 SOURCE_OLIGO_EXCEPTIONS={'pcr_reverse': 'Bare source token Index is not expanded by the generic source-text guard. Coordinator independently inspected original published DOCX word/document.xml complete row73 globally (TableS5/table5row46 within table),2026-10-29: exact P7 + Index + GTGACTGGAGTTCCTTGGCACCCGAGAATTCCA; adjacent cell explicitly says Index containing six bases. One primer-family text-match exemption only; actual N6/fixed flanks retained, no absence claim. Local Source/have test checks the whole original row and width.'}

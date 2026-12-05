@@ -11,12 +11,14 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 import illumina as il
 from chemdraw import Scene, Segment, revcomp, feature, Construct
-from protocol_graph import (DetailView, ProtocolGraph, MaterialKind as K, InputRole as R,
+from protocol_graph import (DetailView, Disposition, ProtocolGraph, Terminal,
+                            MaterialKind as K, InputRole as R,
                             StepKind as S, SequencingPlan, SourceItem)
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 
 SOURCE = 'Published DOI10.1038/nmeth.3763 SI MOESM158, original FigS1p1/p2, S3p4 and S9p11; main Methods unavailable.'
+LAB_PROTOCOL = 'Wagemaker et al., EpiGBS lab protocol (2016), DOI 10.1038/protex.2016.006'
 COMMON = 'C' + il.PE_READ2_ARM
 # FigS1a A1 and B1 are selected inventory examples, not assigned study samples.
 BARCODE = 'AACT'
@@ -145,6 +147,17 @@ def opaque(g,key,x,label,kind=S.MAGIC,*,state=None):
     g.react(key,label,kind,((x,R.TEMPLATE),(stock,R.CATALYST if catalytic else R.CONDITION)),(out,),**kw)
     return out
 
+def native_cleanup(g, key, precursor, caption, method, retained, *, state=None):
+    stock = g.input(key + '_condition', method, K.CONDITION)
+    selected = g.product(key + '_product', retained, K.MOLECULAR, state=state)
+    excluded = g.product(key + '_excluded', 'Material excluded by this workup', K.MOLECULAR)
+    g.react(key, caption, S.CLEANUP, ((precursor, R.TEMPLATE), (stock, R.CONDITION)),
+            (selected, excluded), changes_molecule=False, source=LAB_PROTOCOL)
+    g.mark_terminal(Terminal(excluded.id, Disposition.DISCARD,
+                             'Composition and recovery by molecular class are unassigned.'))
+    return selected
+
+
 def protocol_graph():
     g=ProtocolGraph('epiGBS — source PstI adapter/nick-repair scope',authority=SOURCE,representation='published_instance')
     x=g.input('genomic','Genomic DNA; actual sample/genomic methylation states unassigned, not synthetic adapter methylation',K.MOLECULAR,primary=True)
@@ -155,15 +168,47 @@ def protocol_graph():
     y=g.product('nicked','Source nicked precursor cohort: AA/AB/BA/BB, free adapters, genomic material and other reaction companions',K.MOLECULAR,state=nick_translation_contact(),chemical_state=classes())
     geometry=AdapterLigationGeometry.known('cohesive',adapter('A'),adapter('B'),unresolved_scene('Full genomic substrates and sealed-side junction products unassembled'),statement='FigS1/S9 establish adapter3primeTGCA and unphosphorylated5primeOH; known adapter end does not assert fully ligated covalent DNA.')
     g.react('ligate','Source ligation leaves a nick at each adapter5primeOH/genomic3primeOH boundary',S.LIGATION,((x,R.TEMPLATE),(a,R.STRUCTURAL),(b,R.STRUCTURAL),(lig,R.CATALYST)),(y,),geometry=geometry)
+    contribution = g.product('pool_contribution', 'Aliquot of the individual ligation', K.MOLECULAR)
+    remainder = g.product('ligation_remainder', 'Untransferred individual ligation', K.MOLECULAR)
+    g.react('select_for_pool', 'Take a subsample of the individual ligation', S.SPLIT,
+            ((y, R.TEMPLATE),), (contribution, remainder),
+            changes_molecule=False, source=LAB_PROTOCOL)
+    g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                             'Fate of the untransferred material is unassigned.'))
+    others = g.input('other_ligations', 'Subsamples from the other ligations in the species pool',
+                     K.MOLECULAR)
+    pool = g.product('species_pool', 'Pooled ligations from the same species', K.MOLECULAR)
+    g.react('pool_species', 'Combine ligation aliquots within species', S.POOL,
+            ((contribution, R.TEMPLATE), (others, R.TEMPLATE)), (pool,),
+            changes_molecule=False, source=LAB_PROTOCOL)
+    reduced = native_cleanup(g, 'reduce_volume', pool, 'Concentrate the species pool',
+                             'QIAquick PCR Purification', 'Concentrated species pool')
+    selected = native_cleanup(g, 'size_select', reduced, 'Size-select the ligation products',
+                              'AMPure XP selection favoring fragments above 200 bp',
+                              'Recovered size-selected ligation pool', state=nick_translation_contact())
     pol=g.input('pol_i','Source DNA polymerase I and source 5mC nucleotide replacement pool; exact formulation unreviewed',K.CATALYST)
     z=g.product('repaired','Source selected nick-translated adapter classes plus unrepaired/partial DNA, released nucleotides and enzymes; no perfect repair or cleanup assumed',K.MOLECULAR,state=nick_translation_contact(repaired=True),
                 chemical_state=tuple(c.nick_translate_selected() for c in classes()))
-    g.react('nick_translate','FigS9: source selected5prime excision/3prime replacement through adapter end; methylated replacement C',S.EXTENSION,((y,R.TEMPLATE),(pol,R.CATALYST)),(z,))
-    x=opaque(g,'pre_conversion_workup',z,'Unreviewed continuation before conversion; physical workup/allocation, if any, unassigned')
-    x=opaque(g,'bisulfite',x,'Source bisulfite-treated genomic-fragment preparation; adapter marks and native genomic states remain distinct',S.CHEMICAL_CONVERSION)
-    x=opaque(g,'pre_pcr_workup',x,
-             'Converted preparation including a conditional repaired A/B strand; recovery and other classes unassigned',
-             state=selected_pcr_template())
+    g.react('nick_translate','FigS9: source selected5prime excision/3prime replacement through adapter end; methylated replacement C',S.EXTENSION,((selected,R.TEMPLATE),(pol,R.CATALYST)),(z,))
+    conversion_aliquot = g.product('conversion_aliquot', 'Nick-translated pool aliquot for bisulfite',
+                                  K.MOLECULAR, state=z.state)
+    reserve = g.product('repair_remainder', 'Untransferred nick-translated pool', K.MOLECULAR)
+    g.react('reserve_for_conversion', 'Allocate part of the nick-translated pool for bisulfite',
+            S.SPLIT, ((z, R.TEMPLATE),), (conversion_aliquot, reserve),
+            changes_molecule=False, source=LAB_PROTOCOL)
+    g.mark_terminal(Terminal(reserve.id, Disposition.UNRESOLVED,
+                             'The detailed protocol also describes optional pre-conversion PCR QC. '
+                             'No fate is assigned to this remainder on the main route.'))
+    bisulfite = g.input('bisulfite_condition', 'EZ DNA Methylation-Lightning kit', K.CONDITION)
+    converted = g.product('bisulfite_product', 'Bisulfite-treated fragments and reaction companions',
+                          K.MOLECULAR)
+    g.react('bisulfite', 'Convert the nick-translated library with bisulfite', S.CHEMICAL_CONVERSION,
+            ((conversion_aliquot, R.TEMPLATE), (bisulfite, R.CONDITION)), (converted,),
+            source=LAB_PROTOCOL)
+    x = native_cleanup(g, 'pre_pcr_workup', converted, 'Recover converted single-stranded DNA',
+                       'EZ DNA Methylation-Lightning kit purification',
+                       'Recovered converted preparation including a conditional repaired A/B strand',
+                       state=selected_pcr_template())
     g.annotate(DetailView(
         x.id, 'INFERRED — PE-PCR 2 contact on a selected converted strand',
         'The B-side adapter body supplies the PE-PCR 2 site. The reciprocal primer needs a later copy.',
@@ -171,12 +216,12 @@ def protocol_graph():
     primers=[]
     for key,body in [('primer1',il.NEBNEXT_UNIVERSAL_PRIMER),('primer2',il.PE_PCR_PRIMER_2)]:
         primers.append(g.input(key,'FigS1b historical Illumina PE-PCR oligo; no modern index inferred',K.OLIGO,state=Construct([Segment('source PCR primer',body)])))
-    enzyme=g.input('pcr_reagent','Source PCR; polymerase/cycles in unreviewed main',K.CATALYST)
+    enzyme=g.input('pcr_reagent','KAPA HiFi HotStart Uracil+ ReadyMix',K.CATALYST)
     amplified=g.product('amplified','New PCR descendants, original converted molecules, unextended primers and other reaction companions; no faithful inheritance of synthetic methyl marks asserted',K.MOLECULAR)
     g.react('pcr','Source PE-PCR amplification; full copy/end geometry unresolved',S.PCR,((x,R.TEMPLATE),*((p,R.STRUCTURAL) for p in primers),(enzyme,R.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(
         x.state,
         reason='The selected A-to-B strand carries the B-side PE-PCR 2 site. '
-        'The reciprocal primer needs a complementary copy. Insert conversion and complete products remain unresolved.'))
+        'The reciprocal primer needs a complementary copy. Insert conversion and complete products remain unresolved.'), source=LAB_PROTOCOL)
     x=opaque(g,'finish',amplified,'Unreviewed continuation to acquisition; cleanup/QC/pooling, if any, unassigned')
     g.sequence(x,SequencingPlan(limitation='PublishedSI establishes actual Illumina paired-end/inline barcodes, not complete run chemistry or cycle count. Native strand identity is inferred computationally; read merging/concatenating with10Ns does not create a physical DNA molecule.'))
     g.add_source_item(SourceItem('pending','Defining published full Methods and adapter generator original','No GBS constructor imported; source SI explicitly attributes adapter design, with child B barcode/methylation/nick repair retained locally. All detailed allocation, formulation, full covalent products, QC and run originals remain unreviewed, not confirmed absent.'))
@@ -193,7 +238,7 @@ def selftest():
     c.raises('already repaired class cannot masquerade as precursor',new.nick_translate_selected)
     for k in ('A','B'):adapter(k) # Scene validates both barcode and fixed-body pairing.
     g=protocol_graph()
-    c('repair precedes conversion',g.steps['pre_conversion_workup'].inputs[0].material,'repaired')
+    c('repair precedes conversion',g.steps['reserve_for_conversion'].inputs[0].material,'repaired')
     c('post-conversion original population remains PCR template',g.steps['pcr'].inputs[0].material,'pre_pcr_workup_product')
     c('unreviewed geometry prevents finished promotion',bool(g.publication_problems()),True)
     src=Source(sources_root()/'epigbs__10.1038+nmeth.3763'/'nmeth.3763_41592_2016_BFnmeth3763_MOESM158_ESM.pdf.txt','PublishedSI FigS9p11 original rendered; source chemical operation, not absence evidence')

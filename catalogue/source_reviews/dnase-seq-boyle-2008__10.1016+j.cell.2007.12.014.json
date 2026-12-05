@@ -35,9 +35,16 @@
       "id": "mpss_predecessor",
       "role": "predecessor",
       "locator": "https://doi.org/10.1101/gr.4074106",
-      "availability": "available",
-      "relevance": "relevant",
-      "reason": "Introduction historical DNase-seq MPSS precursor; library component inheritance not established."
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Boyle Introduction cites the previous MPSS route as historical context. Boyle Experimental Procedures give a separate Solexa route and direct readers to their own supplement.",
+      "source_version": "Genome Research 16(1), 123\u2013131 (2006), published version",
+      "pass_1": {
+        "reviewer": "checkpoint_2680_source_reader",
+        "date": "2026-12-05",
+        "locations": "Crawford 2006 p. 129, Preparation of DNase I\u2013treated DNA and Massively parallel signature sequencing; Boyle 2008 pp. 311 and 320, Introduction and Experimental Procedures",
+        "finding": "The earlier workflow corroborates the MmeI two-base end class. Its distinct linkers and MPSS finishing do not supply Solexa oligos or establish that Boyle used the same end preparation."
+      }
     }
   ],
   "linked_information": {

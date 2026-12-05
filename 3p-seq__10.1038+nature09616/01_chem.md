@@ -10,6 +10,15 @@ The released RNA receives a5′App DNA adapter with3′C3 spacer; its body match
 
 🟡 The printed splint supports a checked local register between a representative terminal poly(A) tract and the RNA arm of the mixed adapter. The modeled enrichment hands its retained fraction directly to this ligation. The full native tail and occupied fraction remain variable.
 
+The tail-copying steps show the DNA primer annealing across both arms of
+the mixed adapter, then extending toward the RNA 5′ end through the local
+poly(A) window. The eight drawn adenylates and their complementary dTs
+illustrate a variable tail. The bound primer stays in the preparation
+between annealing and extension. The separate RNase H experiment on the
+histone transcripts in Supplementary Figure 2 uses different oligos and
+supplies no reagents for this library reaction.
+[Jan et al., Methods and Figure 1a](https://pmc.ncbi.nlm.nih.gov/articles/PMC3057491/)
+
 🟡 The local ordered mixed-adapter type cannot flatten to ordinary DNA. Selected tail-copying and RNaseH-release examples conserve actual residue inventory while keeping physical RNA separate from reported DNA bases. Nine local checks pass. The full source-review checklist remains incomplete; no accepted source absence or finished schematic is asserted.
 
 

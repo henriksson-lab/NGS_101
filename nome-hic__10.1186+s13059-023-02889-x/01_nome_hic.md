@@ -63,3 +63,14 @@ composition. The private graph records that physical contribution
 as a separate library input and declares both 150-base DNA reads.
 The actual balancing-library choice and index acquisition remain open.
 [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10018866/)
+
+## DNA end preparation on streptavidin beads
+
+Additional file 1 describes end repair, two washes, Klenow exo-minus
+and dATP tailing, and two more washes before Stubby ligation. The graph
+shows a representative blunt DNA duplex after repair and a duplex with
+opposing 3′ dA overhangs after tailing. Both views leave the insert bases
+and length open. The ligation uses that substrate and separately identifies
+the methylated Stubby adapter, Quick Ligase, and its buffer. The historical
+adapter ends and exact covalent junction remain open.
+[Published article and Additional file 1](https://doi.org/10.1186/s13059-023-02889-x)

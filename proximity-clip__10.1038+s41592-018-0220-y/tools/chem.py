@@ -9,6 +9,7 @@ from page import head,info
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_views import render_annotations
 
 PAGE_FILE = 'proximity_clip.html'
@@ -91,6 +92,11 @@ def render_page():
              'The exact 3′ adapter variant, historical kit and acquired read layout remain open.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'pippin_kept')),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '<h2>Captured intact RNA library</h2>',
+        info('Published step 79 specifies 10-minute fragmentation and reserves rRNA '
+             'depletion for total-RNA controls. Inferred stages follow the later E7530 '
+             'manual. The study kit revision, adapter stock and exact finish remain open.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'intact_library')),
         '</main>',
     ))
 
@@ -169,9 +175,67 @@ def protocol_graph():
         current=clean(g,key+'_organic',current,'Source acidic phenol/chloroform then chloroform aqueous recovery')
         current=clean(g,key+'_ethanol',current,'Source GlycoBlue/ethanol RNA recovery')
         released[key]=current
-    kit=g.input('nebnext','Source NEBNextUltraRNA kit, fragmentation10min; no rRNA depletion assumed for captured intactRNA',K.MOLECULAR)
-    lib=g.product('intact_library','Source intact-RNAseq cDNA library; full kit/end/read geometry unassembled',K.LIBRARY)
-    g.react('intact_library_prep','Source historical NEBNext library handoff',S.MAGIC,((released['intact'],R.TEMPLATE),(kit,R.STRUCTURAL)),(lib,),reason='Internal historical kit operations/oligos not borrowed; rRNA depletion applies only to separate total-cell controls.')
+    intact_protocol = 'Published Supplementary Protocol, materials and step 79'
+    e7530_reference = 'NEB E7530 manual v10.1 (May 2020), §§3.1A–3.5; later kit-family reference'
+    fragmentation = g.input('intact_fragment_condition', '10-minute RNA fragmentation',
+                            K.CONDITION, source=intact_protocol)
+    fragmented = g.product('intact_fragmented', 'Fragmented captured RNA', K.MOLECULAR)
+    g.react('intact_fragment', 'Fragment the recovered captured RNA for 10 minutes',
+            S.FRAGMENTATION, ((released['intact'], R.TEMPLATE), (fragmentation, R.CONDITION)),
+            (fragmented,), source=intact_protocol)
+
+    primer = g.input('intact_rt_primer', 'Random primer stock in the E7530 reference',
+                     K.OLIGO, inferred=True, source=e7530_reference)
+    rt = g.input('intact_rt_enzyme', 'First-strand reverse transcriptase',
+                 K.CATALYST, inferred=True, source=e7530_reference)
+    first = g.product('intact_first_strand', 'First-strand cDNA and RNA reaction material',
+                      K.MOLECULAR, inferred=True)
+    g.react('intact_rt', 'INFERRED — make first-strand cDNA with random primers',
+            S.REVERSE_TRANSCRIPTION, ((fragmented, R.TEMPLATE),
+                                      (primer, R.STRUCTURAL), (rt, R.CATALYST)),
+            (first,), source=e7530_reference)
+
+    second_mix = g.input('intact_second_mix', 'E7530 second-strand enzyme mixture',
+                         K.CATALYST, inferred=True, source=e7530_reference)
+    insert = Segment('Unknown cDNA insert', 'NNNNNNNN', placeholder=True, inferred=True)
+    duplex = Scene.duplex([insert], label='Selected double-stranded cDNA')
+    second = g.product('intact_duplex', 'Double-stranded cDNA and reaction companions',
+                       K.MOLECULAR, state=duplex, inferred=True)
+    g.react('intact_second_strand', 'INFERRED — synthesize the complementary DNA strand',
+            S.EXTENSION, ((first, R.TEMPLATE), (second_mix, R.CATALYST)),
+            (second,), source=e7530_reference)
+    recovered = clean(g, 'intact_cdna_cleanup', second,
+                      'INFERRED — purify double-stranded cDNA', state=duplex)
+
+    end_mix = g.input('intact_end_mix', 'E7530 end-repair and dA-tailing enzyme mix',
+                      K.CATALYST, inferred=True, source=e7530_reference)
+    da = dA_tailed_scene(EndPreparedDuplex(Construct([insert]), five_prime_phosphate=False,
+                                           overhang_inferred=True),
+                         label='Selected dA-tailed double-stranded cDNA')
+    ready = g.product('intact_end_ready', 'End-prepared cDNA and reaction companions',
+                      K.MOLECULAR, state=da, inferred=True)
+    g.react('intact_end_prep', 'INFERRED — repair and dA-tail the purified cDNA',
+            S.END_REPAIR, ((recovered, R.TEMPLATE), (end_mix, R.CATALYST)),
+            (ready,), source=e7530_reference)
+
+    adaptor = g.input('intact_adaptor', 'Sequencing adapter stock, exact study order unassigned',
+                      K.ADAPTER)
+    ligase = g.input('intact_ligase', 'Ligase mix for adapter attachment',
+                     K.CATALYST, inferred=True, source=e7530_reference)
+    adapted = g.product('intact_adapted', 'Adapter ligation mixture, exact complexes unassigned',
+                        K.MOLECULAR, inferred=True)
+    g.react('intact_ligate', 'INFERRED — ligate adapters to the prepared cDNA', S.LIGATION,
+            ((ready, R.TEMPLATE), (adaptor, R.STRUCTURAL), (ligase, R.CATALYST)),
+            (adapted,), geometry=AdapterLigationGeometry.unavailable(
+                'The reference kit supports a dA-tailed cDNA substrate. The study adapter '
+                'structure and occupied junction remain unresolved.', da),
+            source=e7530_reference)
+
+    lib = g.product('intact_library', 'Intact-RNA sequencing library', K.LIBRARY)
+    g.react('intact_library_prep', 'Finish the intact-RNA sequencing library', S.MAGIC,
+            ((adapted, R.TEMPLATE),), (lib,),
+            reason='Historical adapter stock, adapter-specific opening and indexing '
+                   'operations, primer contacts, and final product geometry remain unresolved.')
     g.sequence(lib,SequencingPlan(acquisition='unspecified',limitation='Source reports RNA sequencing; associatedAMHiSeq2500/3000, exact intact-library acquired roles/cycles/primer geometry unassembled.'))
     x=clean(g,'foot_size',released['foot'],'Source denaturing gel footprint-size selection and salt/filter/ethanol extraction;20–40 or41–~80nt branches')
     for key,label,enzyme in (('ligate3','Source adenylated3adapter,90°C1min denature then Rnl2(1–249)K227Q overnight on ice','source truncated Rnl2'),('ligate5','Source5adapter/ATP,90°C1min then Rnl1 1h37°C','source Rnl1')):

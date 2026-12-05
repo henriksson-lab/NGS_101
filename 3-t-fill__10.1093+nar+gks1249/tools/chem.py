@@ -187,7 +187,29 @@ def protocol_graph():
     x=clean(g,'pcr_clean',x,'Recover the amplified library with 1.8× AMPure')
     x=clean(g,'library_size_selection',x,'Recover the 300 bp fraction from the 2% eGel')
     x=op(g,'cluster',x,'LoadfinallibrariesontocBot;clusterpreparationinternalsunassembled',reagent='SourcecBotflowcell/clusterreagents',product='Surface-boundclustertemplatesplusphysicalcompanions;no liquidlibraryidentitysubstitution')
-    x=op(g,'t_fill',x,'Replaceprimingbuffer;genomicV2primerannealanddT-onlyextension60C5min',S.EXTENSION,reagent='SourceunlabeleddTTP/nonhotstartPhusion/TaqE/HFbuffer',structural=(g.input('seq_primer','GenomicDNASequencingprimerV2;historicalwholesequenceunassembled',K.OLIGO,state=scene('seq_primer','[source genomic V2]')),),product='OnclusterprimerextendedthroughpolyAstretch;remainingtemplates/reagentsretained;stop/slippageefficiencynotpredicted')
+    fill_source = 'Main Methods, The 3′T-fill reaction, and Figure 1b'
+    fill_stock = g.input('fill_solution', 'Published cBot T-fill solution', K.MOLECULAR)
+    sequencing_primer = g.product('seq_primer', 'Illumina Genomic DNA Sequencing primer V2',
+                                  K.OLIGO)
+    dttp = g.product('fill_dttp', 'Unlabelled dTTP', K.MOLECULAR)
+    phusion_fill = g.product('fill_phusion', 'Non-hot-start Phusion polymerase', K.CATALYST)
+    taq_fill = g.product('fill_taq', 'Taq polymerase E', K.CATALYST)
+    fill_buffer = g.product('fill_buffer', 'Aqueous Phusion HF buffer', K.CONDITION)
+    g.react('fill_components', 'Identify the contributors in the same T-fill solution',
+            S.GENERIC, ((fill_stock, R.TEMPLATE),),
+            (sequencing_primer, dttp, phusion_fill, taq_fill, fill_buffer),
+            changes_molecule=False, source=fill_source)
+    primed = g.product('fill_primed', 'Cluster preparation with sequencing primer aligned '
+                       'upstream of the poly(A) tract', K.MOLECULAR)
+    g.react('fill_anneal', 'Align the sequencing primer during cBot priming',
+            S.HYBRIDIZATION, ((x, R.TEMPLATE), (sequencing_primer, R.STRUCTURAL),
+                              (fill_buffer, R.CONDITION)), (primed,), source=fill_source)
+    x = g.product('t_fill_product', 'Cluster preparation with local poly(A)-directed dT fill-in',
+                  K.MOLECULAR)
+    g.react('t_fill', 'Extend the aligned sequencing primer through the poly(A) tract',
+            S.EXTENSION, ((primed, R.TEMPLATE), (dttp, R.STRUCTURAL),
+                          (phusion_fill, R.CATALYST), (taq_fill, R.CATALYST),
+                          (fill_buffer, R.CONDITION)), (x,), source=fill_source)
     lib=g.product('library','PhysicalT-filledsurface-boundclustermaterial',K.LIBRARY);g.react('library_identity','Physicalacquisitioninterface',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(limitation='PublishedHiSeq2000;barcodeviaoppositepaired-endread. Exactrungeometryunassembled;noexactread-cycleclaim. Mapping/polyA/internalprimingfilters occurafteracquisition.'))
     g.add_source_item(SourceItem('pending', 'Historical genomic sequencing primer V2 and remaining read geometry',
@@ -216,7 +238,10 @@ def selftest():
     c('RTusesactual11.2ulaliquot',g.steps['rt'].inputs[0].material,'rt_input')
     c('PCRusesactual24ulaliquot',g.steps['pcr'].inputs[0].material,'pcr_beads')
     c('Unusedbeadsremainunresolved',g.terminals['bead_remainder'].disposition,Disposition.UNRESOLVED)
-    c('Tfillusesclusteredsubstrate',g.steps['t_fill'].inputs[0].material,'cluster_product')
+    c('T-fill primer anneals on clustered substrate',
+      g.steps['fill_anneal'].inputs[0].material, 'cluster_product')
+    c('T-fill extends the primed cluster preparation',
+      g.steps['t_fill'].inputs[0].material, 'fill_primed')
     c('Actualcaptureunboundseparated',g.terminals['unbound'].disposition,Disposition.DISCARD)
     c('Incompleteendpointnotpublishable',bool(g.publication_problems()),True)
     src=Source(sources_root()/'3-t-fill__10.1093+nar+gks1249'/'PMC3695521_PMC3695521.xml.txt','get_sources --slugs 3-t-fill__10.1093+nar+gks1249')

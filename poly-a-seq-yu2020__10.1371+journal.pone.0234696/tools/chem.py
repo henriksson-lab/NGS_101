@@ -130,10 +130,22 @@ def protocol_graph_for(mode='nextseq'):
          structural=(rt_primer,),state=first_cdna_scene(),
          product='Representative first cDNA and RNA/reagent companions; physical RNA fate unassigned')
     if mode=='nextseq':
-        x = op(g, "second", x, "Copy the ScriptSeq v2 terminal tag onto first-strand cDNA",
-               reagent="ScriptSeq v2 Terminal-Tagging oligo and kit",
-               product="Terminal-tagged first-strand cDNA and reaction companions",
-               state=tagged_first_cdna_scene())
+        tag_template = Scene()
+        tag_template.strand(
+            "terminal-tagging oligo",
+            [role("ScriptSeq terminal tag template"), role("degenerate annealing region")],
+            mod3="blocked",
+        )
+        tto = g.input("terminal_tagging_oligo", "ScriptSeq v2 Terminal-Tagging oligo",
+                      K.OLIGO, state=tag_template, inferred=True, source=SCRIPTSEQ_SOURCE)
+        polymerase = g.input("terminal_tagging_polymerase", "ScriptSeq terminal-tagging DNA polymerase",
+                             K.CATALYST, inferred=True, source=SCRIPTSEQ_SOURCE)
+        tagged = g.product("second_product", "Terminal-tagged first-strand cDNA and reaction companions",
+                           K.MOLECULAR, state=tagged_first_cdna_scene(), inferred=True)
+        g.react("second", "INFERRED — extend the first-strand cDNA using the tag oligo as template",
+                S.EXTENSION, ((x, R.TEMPLATE), (tto, R.STRUCTURAL), (polymerase, R.CATALYST)),
+                (tagged,), source=SCRIPTSEQ_SOURCE)
+        x = tagged
         x = clean(g, "cdna_clean", x, "Purify the tagged cDNA before PCR",
                   recovered_state=x.state)
         mix = g.input("pcr_reagent", "Study PCR enzyme and mixture, exact stock unresolved", K.CATALYST)

@@ -175,6 +175,20 @@
       "pass_1": null,
       "pass_2": null,
       "reason": "Actual cached original not inspected in capped pass; no absence/irrelevance conclusion. Large data/associated supplements skipped by default scanner remain unreviewed."
+    },
+    {
+      "id": "e7530_v101_2020",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en/-/media/nebus/files/manuals/manuale7530.pdf?hash=ADE32B2F124ADC2587869B2DAAF1094F&rev=071d46347b5c4d1aa116f27abd8f1d22",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "NEB E7530S/L instruction manual v10.1 (May 2020); later reference",
+      "pass_1": {
+        "reviewer": "checkpoint_2680_source_reader",
+        "date": "2026-12-05",
+        "locations": "E7530 §§3.1A–3.5, §6 and revision history p. 32; published Supplementary Protocol materials list and step 79, MOESM3 text lines 138 and 615–618",
+        "finding": "Step 79 delegates intact library preparation to E7530, sets 10-minute fragmentation, and restricts rRNA depletion to total-RNA controls. The later kit manual supports the inferred random-primed first strand, complementary strand, cleanup, end repair/dA-tailing and ligation order. The kit does not include specific adapter and primer stocks. The study revision and adapter-specific opening and indexing stay unresolved."
+      }
     }
   ],
   "linked_information": {

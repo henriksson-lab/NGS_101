@@ -31,7 +31,11 @@ def oligo(seq,name):
     sc=Scene();sc.strand('DNA',[Segment(name,seq)]);return sc
 
 PROBES={'18S-1': 'CTGGTTGATCCTGCCAGTAGTCATATGCTTGTC', '18S-2': 'CAAAGATTAAGCCATGCATGTCTAAGTATAAGC', '18S-3': 'CAGTGAAACTGCGAATGGCTCATTAAATCAG', '18S-4': 'CATGGTATAACTGTGGTAATTCTAGAGCTAATACATGC', '18S-5': 'TGGAAGAGATGTATTTATTAGAT', '18S-6': 'TGATGATTCATAATAACTTTTCGAATCGCATGGC', '18S-7': 'TGGCGATGGTTCATTCAAATTTCTGCCCTATCAACTT', '18S-8': 'TCCTAATTCAGGGAGGTAGTGACAATAAATAACGA', '18S-9': 'TACCTTAACGAGGAACAATTGGAGGGCAAGTC', '18S-10': 'GGGCAAGTCTGGTGCCAGCAGCCGCGGTAATTCCAGCTCC', '18S-11': 'TTCCAACGGGGCCTTT', '18S-12': 'TTGAAAAAATTAGAGTGTTCAAAGCAGGCGT', '18S-13': 'TTGCTCGAATATATTAGCATGGAATAATAGAAT', '18S-14': 'ATGATTAATAGGGACGGTCGGGGGCAT', '18S-15': 'TGCCAAGGACGTTTTCATTAATCAAGAACGA', '18S-16': 'ACTATGCCGACTAGGGATCGGGTGGTGTT', '18S-17': 'CCCACTCGGCACCTTACGAGAAATCAAAGTCTT', '18S-18': 'AGGTCCAGACACAATAAGGATTGACAGAT', '18S-19': 'AGTTGGTGGAGTGATTTGT', '18S-20': 'CGCTACACTGACGGAGCCAGCGAGT', '18S-21': 'GATTGAATGGCTTAGTGAGGCCTCAGGATC', '18S-22': 'AGCGGAGAATTTGGACAAACTTGGTCATT', '18S-23': 'ACCTGCGGAAGGATCATTA', '18S-24': 'ACCTGCGGAAGGATCATTAAAAAAA', '25S-1': 'GACCTCAAATCAGGTAGGAGTACCCGCTGAACT', '25S-2': 'GGAAAAGAAACCAACCGGGATTGCCTTAG', '25S-3': 'CTTGGAACAGGACGTCATAGAGGGTGAGAATC', '25S-4': 'AGAGTCGAGTTGTTTGGGAATGCAGCTCTAAGT', '25S-5': 'CAGTGATGGAAAGATGAAAAGAACTTTGAAAAG', '25S-6': 'GCCAGCATCAGTTTTGGTGGCAGGAT', '25S-7': 'AATACTGCCAGCTGGGACTGAGGACTG', '25S-8': 'TCTAACGTCTATGCGAGTGTTTGGGTGTAAAAC', '25S-9': 'CAAGAGGTGCACAATCGACCGATCCTGA', '25S-10': 'ATCGAACCATCTAGTAGCTGGTTCCTGCCGAAGT', '25S-11': 'ACGTAGAGTTAAGGTGCCGGAATACACGCTC', '25S-12': 'GGACGTGGGTTAGTCGATC', '25S-13': 'GGATTCTTCACGGTAACGTAACTGAATG', '25S-14': 'CAGCTTATCACCCCGGAATTGGTTTA', '25S-15': 'CCGGAGATGGGGTCTT', '25S-16': 'GCTTGTGACGGCCCGTGAAAATCCACAGGAAGG', '25S-17': 'TCCACAGGAAGGAATAGTTTTCATGCCAGGTCGTAC', '25S-18': 'TCAAAGTGAAGAAATTCAACCAAGCGCGGGTAA', '25S-19': 'GAGGGTGTAGAATAAGTGGGAGCTTCGGCGC', '25S-20': 'CACGTTCTAGCATTCAAGGTCCC', '25S-21': 'ATACCGAAGCAGAATTCGGTAAGCGTTGGATTGT', '25S-22': 'GATGGATACGAATAAGGCGTC', '25S-23': 'TGCTGGCGAATTGCAATGTC', '25S-24': 'AATCATTTGTATACGACTTAGATGTACAACGGG', '5.8S-1': 'GGGCATGCCTGTTTGAGCGTCATT', '5S-1': 'ACGCGAAACTCAGGTGCTGCAATCT'}
-AUTHORITY='Published2016SupplementaryDiscussion2a286–340/Fig/abstract and originalTable3MOESM90 DNA probes. Defining Nature main cached as subscriptionpreview, fullMethods and2017detailedprotocol ordinary unreviewed. Narrow applied production route, not reconstructed full2016recipe.'
+AUTHORITY='Published2016SupplementaryDiscussion2a286–340/Fig/abstract and originalTable3MOESM90 DNA probes. The defining Nature preview omits the full Methods. The 2017 detailed protocol supports the inferred post-PDD workup, with exact 2016 execution unresolved.'
+PDD_RECOVERY_SOURCE = ('Shirokikh et al. 2017, DOI 10.1038/nprot.2016.189, '
+                       'steps 116–121 and Anticipated results; inferred application to the '
+                       '2016 SSU route, whose full Methods remain open.')
+
 def protocol_graph():
     b=B('TCP-seq source-qualified applied footprint frontend and PDD inventory',AUTHORITY,'Source live yeast with translating ribosomes and initiating SSU; biological growth/genotype and exact cell input unassembled');g=b.g
     g.add_source_item(SourceItem('selected_scope','Discussion2a says we elected in-vivo formaldehyde fixation; introduced first sedimentation requiring at least one translating ribosome; used cDNA-based PDD without stringent footprint size selection or RNA-level rRNA removal.','Exact fixation dose, footprint nuclease/digestion/fractionation, adapter/RT/PCR/readout chemistry remain unassembled. Prior report1–3percent is not imported as an executed TCP dose. Observed19–75nt is not a physical selection window.'))
@@ -73,9 +77,38 @@ def protocol_graph():
     b.op('pdd', 'INFERRED mechanism — digest probe-paired cDNA with duplex-specific nuclease', S.DIGESTION,
          inputs=(b.stock('pdd_supplies', 'Duplex-specific nuclease inferred from the cited PDD methods; actual stock unresolved', K.CATALYST, R.CATALYST),),
          product='PDD-treated cDNA mixture with digestion products and residual cDNA; physical recovery unassigned')
+    stop = g.input('pdd_stop_solution', 'EDTA-based nuclease stop solution in the detailed protocol',
+                   K.CONDITION, inferred=True)
+    stopped = g.product('pdd_stopped', 'Quenched digest with cDNA and digestion products',
+                        K.MOLECULAR, inferred=True)
+    g.react('pdd_stop', 'INFERRED — stop the duplex-specific nuclease reaction', S.QUENCHING,
+            ((b.x, R.TEMPLATE), (stop, R.CONDITION)), (stopped,), source=PDD_RECOVERY_SOURCE)
+    extraction = g.input('pdd_extraction', 'Organic extraction and centrifugation',
+                         K.CONDITION, inferred=True)
+    aqueous = g.product('pdd_aqueous', 'Transferred cDNA-containing aqueous fraction',
+                        K.MOLECULAR, inferred=True)
+    residual = g.product('pdd_extraction_residual', 'Untransferred mixture after extraction',
+                         K.MOLECULAR, inferred=True)
+    g.react('pdd_recover_aqueous', 'INFERRED — extract and transfer the cDNA-containing phase',
+            S.CLEANUP, ((stopped, R.TEMPLATE), (extraction, R.CONDITION)), (aqueous, residual),
+            source=PDD_RECOVERY_SOURCE)
+    g.mark_terminal(Terminal(residual.id, Disposition.UNRESOLVED,
+                             'Excluded from the selected PCR preparation; later fate unresolved.'))
+    filtration = g.input('pdd_filtration', 'Gel filtration specified before PCR',
+                         K.CONDITION, inferred=True)
+    recovered = g.product('pdd_recovered', 'Gel-filtered cDNA preparation entering library finish',
+                          K.MOLECULAR, inferred=True)
+    other = g.product('pdd_filtration_residual', 'Material outside the collected filtrate',
+                      K.MOLECULAR, inferred=True)
+    g.react('pdd_gel_filter', 'INFERRED — recover the gel-filtered cDNA preparation',
+            S.CLEANUP, ((aqueous, R.TEMPLATE), (filtration, R.CONDITION)), (recovered, other),
+            source=PDD_RECOVERY_SOURCE)
+    g.mark_terminal(Terminal(other.id, Disposition.UNRESOLVED,
+                             'Composition and later fate are unassigned.'))
+    b.x = recovered
     b.op('finish','Source applied TCP-seq library finish, PCR presence from Discussion2a; order/primers/cycles unassembled',inputs=(b.stock('finish_supplies','Actual source library-finishing supplies; whole primer/index inventory and packaging unassembled',K.OLIGO),))
     b.aliquot('loading','Actual selected TCP-seq sequencing allocation; amount and instrument/read plan unassembled')
-    b.finish('Actual source selectedSSU TCP-seq library; complete molecular construct unassembled','Inspected2016publishedappliedworkflow/abstract confirmssequencedfootprints; platform, run lengths, wholeprimerlanding and full preparation remain unassembled. No standard Ribo-seq kit,2017recipe or readmask imported.');return _publication_coverage(g)
+    b.finish('Actual source selectedSSU TCP-seq library; complete molecular construct unassembled','Inspected2016publishedappliedworkflow/abstract confirmssequencedfootprints; platform, run lengths, wholeprimerlanding and full preparation remain unassembled. No standard Ribo-seq kit,generic recipe or readmask imported.');return _publication_coverage(g)
 
 def selftest():
     from checks import Check,Source,have
@@ -122,6 +155,10 @@ SOURCE_TARGETS=(
   ('source','formaldehyde','fix_conditions','fix','sediment_conditions','first_sediment','footprint_rnase','footprint_digest_reaction','footprint_fractionation','footprint_fractions','cdna_supplies','cdna_boundary','finish_supplies','finish','loading','load_library','library')),
  ('Cited PDD methods: Archer et al. 2014 Fig. 1 and Archer et al. 2015 Basic Protocol 1; enzyme class inferred, exact TCP-seq implementation unresolved.', ('pdd_supplies', 'pdd')),
  ('Archer et al. 2014 PDD Fig. 1C and Methods; TCP-seq Table 3 supplies the representative 18S-1 probe.', ('pdd_hybridize', 'pdd_hybridized')),
+ (PDD_RECOVERY_SOURCE,
+  ('pdd_stop_solution', 'pdd_stop', 'pdd_stopped', 'pdd_extraction', 'pdd_recover_aqueous',
+   'pdd_aqueous', 'pdd_extraction_residual', 'pdd_filtration', 'pdd_gel_filter', 'pdd_recovered',
+   'pdd_filtration_residual')),
  ('Published2016Table3MOESM90 originalA4:D53: all50wholeDNA PDDprobeorders, sourceIDsretained; actualdose/stockpackaging/occupiedsitesunassigned.',
   ('pdd_probe_0', 'pdd_probe_1', 'pdd_probe_2', 'pdd_probe_3', 'pdd_probe_4', 'pdd_probe_5', 'pdd_probe_6', 'pdd_probe_7', 'pdd_probe_8', 'pdd_probe_9', 'pdd_probe_10', 'pdd_probe_11', 'pdd_probe_12', 'pdd_probe_13', 'pdd_probe_14', 'pdd_probe_15', 'pdd_probe_16', 'pdd_probe_17', 'pdd_probe_18', 'pdd_probe_19', 'pdd_probe_20', 'pdd_probe_21', 'pdd_probe_22', 'pdd_probe_23', 'pdd_probe_24', 'pdd_probe_25', 'pdd_probe_26', 'pdd_probe_27', 'pdd_probe_28', 'pdd_probe_29', 'pdd_probe_30', 'pdd_probe_31', 'pdd_probe_32', 'pdd_probe_33', 'pdd_probe_34', 'pdd_probe_35', 'pdd_probe_36', 'pdd_probe_37', 'pdd_probe_38', 'pdd_probe_39', 'pdd_probe_40', 'pdd_probe_41', 'pdd_probe_42', 'pdd_probe_43', 'pdd_probe_44', 'pdd_probe_45', 'pdd_probe_46', 'pdd_probe_47', 'pdd_probe_48', 'pdd_probe_49',)),
 )
@@ -137,8 +174,8 @@ def render_page():
  probe_rows=tuple((name,seq)for name,seq in PROBES.items())
  return assemble_page(g,[head('TCP-seq — translation-complex footprint preparation'),
  '<main class="wrap" data-protocol-complete="true"><h1>TCP-seq</h1><p>Formaldehyde fixation preserves translation complexes on mRNA. An initial sedimentation enriches mRNAs carrying a translating ribosome; footprint fractions then report small-subunit and ribosome positions.</p><p><a href="https://doi.org/10.1038/nature18647">Archer et al., Nature (2016)</a> · <a href="01_tcp-seq.html">Research note and evidence scope</a></p>',
- caveat('<strong>Applied preparation with incomplete finishing detail.</strong> This page follows the published 2016 Supplementary Discussion and original PDD probe table. The PDD step shows an inferred regional 18S-1 target from the published probe and the cited hybridization method. Full 2016 main Methods remain unretrieved. Fixation dose, footprint digestion and fractionation details, complete cDNA/library chemistry and run setup remain unassembled. The later 2017 protocol is not substituted.'),
- '<h2>Preparation</h2><ol><li>Fix live yeast with formaldehyde to preserve initiating small-subunit complexes on mRNA; the executed concentration and time remain unassigned.</li><li>Collect the first ultracentrifugation sediment. This selects mRNAs with at least one translating ribosome; completely untranslated mRNA and free small subunits are outside the selected preparation.</li><li>Prepare footprint fractions and carry the selected small-subunit RNA into cDNA preparation. Digestion, end classes and fraction cuts remain unresolved here.</li><li>Apply probe-directed degradation (PDD) to the cDNA library with the source-table DNA probes, then finish and sequence the library. PCR is source-positive; whole primers, cycles and read geometry remain unassembled.</li></ol>',
+ caveat('<strong>Applied preparation with incomplete finishing detail.</strong> This page follows the published 2016 Supplementary Discussion and original PDD probe table. The PDD step shows an inferred regional 18S-1 target from the published probe and the cited hybridization method. Full 2016 main Methods remain unretrieved. Fixation dose, footprint digestion and fractionation details, complete cDNA/library chemistry and run setup remain unassembled. The PDD workup shown as inferred follows the authors’ 2017 detailed protocol. Its use in the 2016 experiment has not been independently established from the original Methods.'),
+ '<h2>Preparation</h2><ol><li>Fix live yeast with formaldehyde to preserve initiating small-subunit complexes on mRNA; the executed concentration and time remain unassigned.</li><li>Collect the first ultracentrifugation sediment. This selects mRNAs with at least one translating ribosome; completely untranslated mRNA and free small subunits are outside the selected preparation.</li><li>Prepare footprint fractions and carry the selected small-subunit RNA into cDNA preparation. Digestion, end classes and fraction cuts remain unresolved here.</li><li>Apply probe-directed degradation (PDD) to the cDNA library with the source-table DNA probes, then recover the cDNA for library finishing. The later detailed procedure supplies the inferred stop, aqueous transfer and gel filtration. The 2016 account confirms PCR; whole primers, cycles and read geometry remain unassembled.</li></ol>',
  '<h2>Known molecular parts</h2>',table(('Part','Role and limit'),(('Formaldehyde','Source-applied fixation. The cited prior report’s 1–3% range is not assigned as TCP-seq’s executed dose.'),('First sediment','Physical enrichment for translating mRNPs; excluded material remains a separate unresolved fraction.'),('50 DNA PDD probes','Whole source orders are retained. PDD acts on cDNA, not by RNA-level rRNA removal; the cited PDD methods support duplex-specific nuclease as the inferred enzyme class. The exact TCP-seq reaction and individual probe doses remain unresolved.'))),
  '<details><summary>All 50 source-table PDD probe orders, 5′→3′</summary>',table(('Source ID','Whole DNA order'),probe_rows),'</details>',
  '<h2>Read setup</h2><p>The inspected sources establish sequenced footprints but do not assign an instrument, read lengths, index acquisition or complete primer landing sites in this declaration. These values remain unassigned in the model.</p>',

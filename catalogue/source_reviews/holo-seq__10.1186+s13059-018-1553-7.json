@@ -55,11 +55,17 @@
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/holo-seq__10.1186+s13059-018-1553-7/s13059-018-1553-7_PMC6193298.pdf",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6193298.1/PMC6193298.1.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Actual original acquired but not inspected in this capped pass; no absence/irrelevance judgment.",
-      "pass_1": null,
-      "pass_2": null
+      "reason": "Selected library method comparison",
+      "pass_1": {
+        "reviewer": "holo_source_reader",
+        "date": "2026-12-05",
+        "locations": "Published Results, “Holo-Seq has same accuracy and coverage as bulk mRNA-Seq,” PDF text lines 89–103",
+        "finding": "Names NEB E7530 after poly(A) selection and describes carrier-derived cDNA removal. The 50 bp statement there describes a carrier reference mapping comparison."
+      },
+      "pass_2": null,
+      "source_version": "Published Genome Biology PDF"
     },
     {
       "id": "deferred_4",
@@ -102,6 +108,24 @@
       "relevance": "relevant",
       "discovered_from": "read_3",
       "inspection_scope": "Manufacturer E7530 Version 10.1 (May 2020), §§1.6–1.7. End preparation temperatures and ligation/USER order agree. Holo-seq Additional file 4 gives a different adaptor dilution and reaction volumes. The later manual names compatible commercial index-kit families but does not identify the study stock."
+    },
+    {
+      "id": "neb_e7335_2016",
+      "role": "linked_material",
+      "locator": "https://manualzz.com/doc/23807359/new-england-biolabs-nebnext-multiplex-oligos-for-illumina...",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "NEB E7335S/L guide v3.1 (April 2016)",
+      "discovered_from": "neb_e7530_2020",
+      "inspection_scope": "Figure 1, compatible kit list, and p. 5 E7337A adaptor specification; compared defining Results and Additional file 4 mRNA End Prep and Adaptor Ligation.",
+      "reason": "The guide lists E7530 as compatible and documents the dA/dT cohesive pair and USER-cleavable hairpin. Study adaptor SKU remains unassigned.",
+      "pass_1": {
+        "reviewer": "holo_source_reader",
+        "date": "2026-12-05",
+        "locations": "Figure 1, pp. 4–5; published Holo-seq Results p. 2 and Additional file 4 mRNA End Prep and Adaptor Ligation",
+        "finding": "The conditional reference applies to the reported end prep followed by adaptor ligation and USER. The study volumes, dilution and experimental index assignment do not follow from the comparator."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {

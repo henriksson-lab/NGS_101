@@ -181,6 +181,20 @@
       ],
       "scope": "One local PCR template repair; no confirmed oligo absence or complete review.",
       "verification": "Local source test, direct graph checks, page/notes build, pairing lint and source-review schema check."
+    },
+    {
+      "round": "2026-12-05-molecular-transition-post-2680",
+      "reviewer": "tt_source_reader",
+      "date": "2026-12-05",
+      "documents": 3,
+      "scope": "Named kit family and analogue strand selection, plus separate insert-dependent adaptor depletion before PCR.",
+      "locations": "TT-seq supplement text lines 29–33; BM Labosis 0337/0338 distributor product description, lines 377–384; NuGEN published patent application US20150299767A1 Example 4 paras. 0214–0215.",
+      "findings": "The distributor identifies the Ovation Human Blood kits as formerly Encore Whole Blood. The original NuGEN example specifies an analogue-marked second strand and further probe-initiated extension and adaptor cleavage after strand selection. These are kit-family references. The 2016 study revision, probe targets actually used, and PCR oligos/geometry remain unresolved.",
+      "deferred": [
+        "Exact 0337-32/0338-32 historical guide and study stock; literal oligos and actual primer positions. No public reads sampled."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper. Its hits did not establish the kit oligos.",
+      "verification": "Protocol self-test, build, visible reaction sequence gate, zero duplex lint and source-review schema validation."
     }
   ],
   "pending_sources": []

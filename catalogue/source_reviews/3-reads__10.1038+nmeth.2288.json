@@ -58,11 +58,16 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/3-reads__10.1038+nmeth.2288/nmeth.2288_supp_NIHMS423049-supplement-1.pdf",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3560312.1/NIHMS423049-supplement-1.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint_2680_source_reader",
+        "date": "2026-12-05",
+        "locations": "PMC supplement text lines 816–838 and publisher supplement text lines 839–861, Supplementary Table 1 and both footnotes",
+        "finding": "The two copies agree on the listed adapter and primer assignments, modifications, random interval and multiplex index footnotes in this table. The publisher supplement remains the source for the oligo inventory. This comparison does not resolve the printed RT pairing discrepancy or establish full revision equivalence."
+      },
       "pass_2": null,
-      "source_version": "Publishedoriginaloractualuninspectedmanifesttarget",
+      "source_version": "PMC author-manuscript-associated supplement NIHMS423049",
       "reason": "supplementary file (PMC Cloud)"
     }
   ],

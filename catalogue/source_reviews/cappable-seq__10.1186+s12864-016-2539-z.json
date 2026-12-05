@@ -31,11 +31,16 @@
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/cappable-seq__10.1186+s12864-016-2539-z/s12864-016-2539-z_PMC4782308.pdf",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4782308.1/PMC4782308.1.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "source_version": "Manifest identity; contents not inspected",
+      "source_version": "Published BMC Genomics PDF",
       "reason": "article PDF (PMC Cloud)",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "cappable_source_reader",
+        "date": "2026-12-05",
+        "locations": "PDF text lines 700–713, RNA sequencing library prep",
+        "finding": "Names NEBNext Small RNA Library Prep kit, 15 PCR cycles, and MiSeq v3 single-end 100-base reads for the E. coli libraries. Exact kit catalogue number and revision unassigned."
+      },
       "pass_2": null
     },
     {
@@ -73,6 +78,22 @@
       "reason": "Selected positive scope only; no full original/linked or absence audit.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "neb_v3",
+      "role": "vendor",
+      "locator": "https://paperzz.com/doc/7038866/manual-nebnext-multiplex-small-rna-library-prep-set-for-i...",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "NEB E7300/E7330 manual v3.0 (November 2015), archived mirror",
+      "reason": "Period reference for the kit family named by the paper.",
+      "pass_1": {
+        "reviewer": "cappable_source_reader",
+        "date": "2026-12-05",
+        "locations": "pp. 5–7, RNA library preparation; pp. 16–17 and 20, adapter and SR RT primer sequence specifications; revision history p. 37",
+        "finding": "Supports conditional donor and acceptor geometry, 3′ adapter and SR RT contact, 5′ RNA adapter and first-strand copying. Exact study stock and index member remain unresolved."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -83,8 +104,8 @@
   "missing_claims": [],
   "pending_linked_targets": [
     {
-      "locator": "Historical NEBNext Small RNA kit original, exact adapters, RT/PCR primers and complete molecular endpoints remain unreviewed.",
-      "scope": "Actual original/deferred linked target or unassigned study component; not a fabricated missing disclosure."
+      "locator": "NEBNext Small RNA kit study revision and actual input order",
+      "scope": "November 2015 NEB manual inspected. Exact matching kit order, PCR primer and barcode member, whole amplicon and loaded sequencing primer remain unassigned."
     },
     {
       "locator": "Remaining published SI notes, figures and linked method originals are available/unreviewed within the cap.",

@@ -7,10 +7,15 @@
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/nome-hic__10.1186+s13059-023-02889-x/s13059-023-02889-x_PMC10018866.pdf",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10018866.1/PMC10018866.1.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "source_version": "Manifestinventory; originalnotchemistryread",
-      "pass_1": null,
+      "source_version": "Published Genome Biology 24:50 PDF, selected DNA route",
+      "pass_1": {
+        "reviewer": "checkpoint_2680_source_reader",
+        "date": "2026-12-05",
+        "locations": "Main PDF pp. 10\u201311, NOMe-HiC Methods; references 5 and 14, p. 16",
+        "finding": "The DNA branch uses bead-associated end repair, dA tailing, and the named methylated Stubby adapter; the article establishes methodological ancestry and gives local reagent choices."
+      },
       "pass_2": null,
       "reason": "article PDF (PMC Cloud)"
     },
@@ -71,6 +76,22 @@
       "pass_1": null,
       "pass_2": null,
       "reason": "supplementary file (PMC Cloud)"
+    },
+    {
+      "id": "methyl_hic_predecessor",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1038/s41592-019-0502-z",
+      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6765429.1/PMC6765429.1.xml",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Associated author manuscript, PMC6765429, bulk Methyl-HiC Methods",
+      "pass_1": {
+        "reviewer": "checkpoint_2680_source_reader",
+        "date": "2026-12-05",
+        "locations": "Bulk Methyl-HiC Methods, JATS text line 81",
+        "finding": "The cited work establishes on-bead adapter ligation before bisulfite conversion and PCR as a design precedent. It names different kit identifiers and does not specify the NOMe-HiC Stubby oligo or primer footprints."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -86,8 +107,8 @@
   "missing_claims": [],
   "pending_linked_targets": [
     {
-      "locator": "Main85references5and14 originalNOMe-seq/MethylHiC",
-      "scope": "Specific componentpredecessors unreviewed; no importedwhole recipe."
+      "locator": "Main reference 5, Kelly et al. original NOMe-seq, DOI 10.1101/gr.143008.112",
+      "scope": "Footprinting predecessor remains unread in this round. Methyl-HiC reference 14 was checked for applicability to the on-bead DNA branch."
     },
     {
       "locator": "SIpp3\u20136MagMAXA31881/SMARTer634413/IDTstubby/TruSeq/ZymoD5006/KAPA originals",
@@ -148,6 +169,21 @@
         "Historical Zymo and KAPA kit originals and exact physical primer/adapter footprints"
       ],
       "verification": "12 tests, source guard, direct graph state/lineage checks, chemistry, Markdown, schema and diff."
+    },
+    {
+      "round": "post-2680",
+      "reviewer": "checkpoint_2680_source_reader",
+      "date": "2026-12-05",
+      "documents": 3,
+      "scope": "Selected DNA branch physical end preparation and applicability of the cited bulk Methyl-HiC precedent.",
+      "locations": "Main PDF pp. 10\u201311, NOMe-HiC Methods; Additional file 1 pp. 4\u20135, text lines 119\u2013130; Li et al. bulk Methyl-HiC original PMC6765429 JATS Methods line 81.",
+      "findings": "Model the selected blunt duplex and opposing 3-prime dA overhangs through both source washes, retaining that substrate at methylated Stubby ligation. Show the named adapter, Quick Ligase, and buffer separately, with adapter ends and exact joined structure open.",
+      "deferred": [
+        "Original NOMe-seq and historical vendor kit procedures",
+        "Exact methylated Stubby oligos, truncated TruSeq-compatible primers, and native library geometry"
+      ],
+      "oligo_scraper": "NOMe-HiC source bundle and associated bulk Methyl-HiC Methods searched. No source-absence claim.",
+      "verification": "12 graph checks, source review validator and diff check passed."
     }
   ]
 }

@@ -43,11 +43,16 @@
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/circtail-seq__10.1261+rna.054494.115/rna.054494.115_PMC4748824.pdf",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4748824.1/PMC4748824.1.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "source_version": "Manifest original; version and chemistry not inspected",
-      "reason": "Unreviewed original, not judged irrelevant; article PDF (PMC Cloud)",
-      "pass_1": null,
+      "source_version": "Published RNA article PDF, PMC4748824",
+      "reason": "Positive review of the production amplification and sequencing branch.",
+      "pass_1": {
+        "reviewer": "checkpoint_2680_source_reader",
+        "date": "2026-12-05",
+        "locations": "Main Methods text lines 1232–1274; Supplemental Table S1, text lines 41–56",
+        "finding": "The production PCR uses the printed Illumina-tailed gene-specific primers. Derive a representative full-length product with both primer-derived ends and unassigned native junction."
+      },
       "pass_2": null
     },
     {
