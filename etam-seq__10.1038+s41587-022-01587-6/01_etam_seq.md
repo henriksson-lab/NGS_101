@@ -153,3 +153,15 @@ The separate locus-specific protocol has its own conditions. Exact
 final published procedural equivalence, the historical primer
 configuration and the library's acquisition mask remain open. No
 reads were sampled.
+
+### Matching HeLa FTO-minus sample
+
+The published deposit subseries GSE211303 lists GSM6463599 as the first
+wild-type HeLa poly(A) FTO-minus replicate and identifies the human
+NovaSeq 6000 platform GPL24676. The linked BioSample identifies
+SAMN30324098 and SRS14666466. The detailed sample page returned a browser
+verification challenge during this pass. The platform and sample identity
+do not establish the acquisition cycles or the exact historical primer
+members. The final-route publication requirement remains open. No raw
+reads were sampled.
+[GEO series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE211303) · [BioSample](https://www.ncbi.nlm.nih.gov/biosample/SAMN30324098)

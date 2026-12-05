@@ -144,3 +144,7 @@ native bond occupancy remain open. The version of record confirms the
 linker orders and reaction order. The original methods supplement is
 still unreadable through the publisher routes checked in this pass.
 [Published Experimental Procedures](https://boylelab.org/pubs/Cell_2008_Boyle.pdf#page=10)
+
+## DNase offset before linker I
+
+The Results describe staggered DNase I cuts and point to Figure S11 for their analysis. One conditional drawing shows three unpaired positions to illustrate a stagger. The study's non-hypersensitive-region estimate describes a population, so the model leaves the native overhang polarity, endpoint distribution and preparation for linker I unresolved. The Cell contents list summarizes the supplement as figures, tables and references. Figure S11 and the rest of the supplement remained unreadable at the associated manuscript, publisher and CDN routes tested here. [Published Results and supplement listing](https://boylelab.org/pubs/Cell_2008_Boyle.pdf)

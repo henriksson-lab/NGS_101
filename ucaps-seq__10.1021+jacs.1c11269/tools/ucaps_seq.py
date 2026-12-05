@@ -98,7 +98,8 @@ def indexed_library_reference():
 
 def protocol_graph():
     graph = ProtocolGraph(TITLE, authority=AUTHORITY, representation="published_instance")
-    dna = graph.input("genomic_dna", "Extracted mammalian genomic DNA", K.MOLECULAR, primary=True)
+    sample = graph.input("cell_sample", "Mammalian cell preparation for genomic DNA isolation",
+                         K.BIOLOGICAL, primary=True)
 
     def convert(key, label, material, kind, extra=(), state=None, **options):
         product = graph.product(key + "_product", label, K.MOLECULAR, state=state)
@@ -112,6 +113,30 @@ def protocol_graph():
         graph.discard(removed, "Physical separation in the published preparation.")
         return kept
 
+    extraction_source = ("Supporting Information, Ucaps-seq library preparation; "
+                         "Thermo Fisher DNAzol 10503 instructions, steps 1 and 3–5")
+    dnazol = graph.input("dnazol", "DNAzol genomic DNA isolation reagent", K.CONDITION, source=extraction_source)
+    lysate = convert("dnazol_lysis", "INFERRED — lyse cells in DNAzol", sample, S.EXTRACTION,
+                     ((dnazol, R.CONDITION),), source=extraction_source)
+    ethanol = graph.input("dnazol_ethanol", "DNAzol reference precipitation ethanol", K.CONDITION,
+                          source=extraction_source)
+    pellet = graph.product("dnazol_pellet", "Precipitated genomic DNA", K.MOLECULAR)
+    supernatant = graph.product("dnazol_supernatant", "Removed precipitation supernatant", K.WASTE)
+    graph.react("dnazol_precipitate", "INFERRED — precipitate genomic DNA from the lysate", S.CLEANUP,
+                ((lysate, R.TEMPLATE), (ethanol, R.CONDITION)), (pellet, supernatant),
+                source=extraction_source)
+    graph.discard(supernatant, "Removed while the DNA precipitate is retained.")
+    wash = graph.input("dnazol_wash_ethanol", "DNAzol reference ethanol wash", K.CONDITION,
+                       source=extraction_source)
+    washed = cleanup("dnazol_wash", "INFERRED — wash the genomic DNA precipitate", pellet,
+                     extra=((wash, R.CONDITION),))
+    solvent = graph.input("dnazol_solvent", "DNAzol reference solubilization conditions; study solvent unassigned",
+                          K.CONDITION, source=extraction_source)
+    dna = convert("genomic_dna", "INFERRED — solubilize the recovered genomic DNA", washed,
+                  S.GENERIC, ((solvent, R.CONDITION),), changes_molecule=False, source=extraction_source)
+    graph.declare_reviewed_scope(("cell_sample", "dnazol", "dnazol_lysis", "dnazol_ethanol",
+                                  "dnazol_precipitate", "dnazol_wash_ethanol", "dnazol_wash",
+                                  "dnazol_solvent", "genomic_dna"), extraction_source)
     sonication = graph.input("sonication", "Physical sonication", K.CONDITION)
     end_prep = graph.input("end_prep_mix", "NEBNext Ultra II End Prep mix", K.CATALYST)
     sheared = convert("shear", "Sonicate the genomic DNA", dna, S.FRAGMENTATION, ((sonication, R.CONDITION),))
@@ -217,7 +242,7 @@ def protocol_graph():
         limitation="The supplement reports paired 150-base reads on NovaSeq 6000. The sample-index layout and exact primer sites remain open.",
     ))
     graph.declare_reviewed_scope((
-        "genomic_dna", "sonication", "end_prep_mix", "ad1_ligase",
+        "sonication", "end_prep_mix", "ad1_ligase",
         "denaturation", "stop_conditions", "shear", "fragment_cleanup", "end_repair", "tail", "ad1", "ad1_ligation",
         "ad1_cleanup", "denature", "udgx", "capture_adduct", "stop", "remove_free_udgx",
         "streptavidin", "retain_complex", "o3p", "kapa", "extend", "unused_o3p", "exoi", "digest_primer",

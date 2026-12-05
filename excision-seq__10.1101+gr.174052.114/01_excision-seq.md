@@ -149,3 +149,16 @@ sample-specific records. Actual read lengths and primer sites remain open.
 The Supplemental Methods are still needed before sequence data can be sampled.
 [Study deposit](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE51361) ·
 [ENA run report](https://www.ebi.ac.uk/ena/portal/api/filereport?accession=SRP031833&result=read_run&fields=run_accession,experiment_title,library_layout,instrument_model)
+
+## PCR in the selected yeast preparations
+
+Figure 1A places PCR after ligation in the predigestion route. Figure 1B
+places PCR after digestion and depicts the intact strand as the amplifiable
+template. Both steps now identify the incoming template and the functional
+PCR reagent roles. Exact primer identities, contacts and any associated
+workup are still open. The final article's Methods direct the reader to
+Supplemental Methods for these details. The publisher's linked supplement
+failed to load, and the PMC archive supplement bundle contains figure
+assets. This leaves the publication source requirement unresolved.
+[Published article, Figure 1 and Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4158761/#F1) ·
+[Publisher Supplemental Material locator](https://genome.cshlp.org/content/suppl/2014/07/14/gr.174052.114.DC1)

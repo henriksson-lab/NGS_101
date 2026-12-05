@@ -126,3 +126,7 @@ Buffer. The reference graph now preserves desulphonated DNA on the
 column through both washes and feeds the separate eluate to PCR.
 The exact study kit format, edition, recovery and primer sites remain open.
 [Zymo EZ DNA Methylation manual v1.2.2, p. 5](https://msimg.bioon.com/bionline/ewebeditor/uploadfile/200904/20090414114356327.pdf#page=6)
+
+## Conditional MethylC-seq end preparation
+
+The defining NOMe-seq Methods cite Lister et al. 2009 for library preparation and report Epicentre end repair followed by methylated Illumina adapter ligation. The Ecker lab’s MethylC-seq v1 procedure, which explicitly cites Lister, places Klenow exonuclease-minus and dATP between those steps. The private model follows the representative blunt duplex through that conditional 3′ dA intermediate. The exact NOMe-seq reagent version, adapter order and actual ligation junction remain open. The reference's HGS conversion and library size-selection conditions do not establish the settings for the NOMe-seq Zymo workflow. [Lister et al. 2009](https://pmc.ncbi.nlm.nih.gov/articles/PMC2857523/) · [Ecker lab MethylC-seq v1 procedure](https://commonfund.nih.gov/sites/g/files/mnhszr341/files/MethylC-seq_library_preps_v1.pdf)

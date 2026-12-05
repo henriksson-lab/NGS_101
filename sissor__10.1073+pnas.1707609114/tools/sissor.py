@@ -130,7 +130,6 @@ def graph_for_route(route='core'):
         r=inp('core_index','SourceNEBNext sequencing index primer;actualchambermember/width unassigned',K.OLIGO,state=index_inventory('Chamber sequencing index'))
         poly=inp('core_poly','SourceKAPASYBRmastermix;12cycles98/65/72')
         x=pcr('core_pcr',x,f,r,poly,'Source12cycle indexed PCR')
-        out=clean('core_library',x,'PAGEgel recovery300–700bp')
     else:
         als2=inp('library_als','SourceSIlibraryALS400mMKOH/10mMDTT/1%Tween20,roomtemperature3minthenice',K.CONDITION)
         x=separate('mda_denature',x,'Denature source MDA amplicon aliquot for second-strand processing',((als2,R.CONDITION),))
@@ -162,14 +161,28 @@ def graph_for_route(route='core'):
         p1=inp('illumina1','SourceIlluminaprimer1;fullsourcepolymerunreviewed',K.OLIGO)
         p2=inp('illumina2','SourceIlluminaprimer2;fullsourcepolymerunreviewed',K.OLIGO)
         x=pcr('tag_pcr2',x,p1,p2,kapa,'Second source7cyclePCR;no unprinted interveningcleanup added')
-        out=clean('tag_library',x,'SourcePAGEQC/AMPurepurification then300–700bpgel recovery')
+        x = clean('tag_ampure', x, 'Recover the transposon PCR products with AMPure XP after PAGE verification')
+
+    suffix = 'core' if route == 'core' else 'tag'
+    selection_source = 'Published SISSOR SI Appendix §§ I.3–I.4'
+    gel = inp(suffix + '_size_gel', 'PAGE selection for 300–700 bp products', K.SELECTION)
+    selected = g.product(suffix + '_size_selected', 'Selected DNA-bearing gel fraction',
+                         K.MOLECULAR, state=x.state)
+    excluded = g.product(suffix + '_size_excluded', 'Eluted or gel-bound regions outside the chosen interval',
+                         K.WASTE)
+    g.react(suffix + '_size_select', 'Separate PCR products and retain the 300–700 bp fraction',
+            S.SELECTION, ((x, R.TEMPLATE), (gel, R.SELECTION)), (selected, excluded),
+            changes_molecule=False, source=selection_source)
+    g.discard(excluded, 'Outside the library size window.')
+    out = clean(suffix + '_library', selected, 'Extract the selected DNA for same-cell pooling')
+    g.declare_reviewed_scope((suffix + '_size_gel', suffix + '_size_select'), selection_source)
     parallel=g.product('other_chamber_libraries','Other23individually amplified/barcoded same-cell chamber libraries;matched source route,full molecular geometry unassembled',K.LIBRARY)
     g.react('parallel_preparations','Summarize known parallel neutralization/MDA/recovery/'+route+' library processing forother23chambers',S.MAGIC,((remaining,R.TEMPLATE),),(parallel,),reason='Same source operation program as representative chamber;separate molecular assignments,barcodes and exact products not individually expanded. No unrecovered DNA is assigned to these libraries.')
     pooled=g.product('cell_pool','Physical pool of separately barcoded chamber libraries from the SAME source cell',K.LIBRARY)
     g.react('pool_libraries','Source combine separately indexed same-cell chamber libraries before sequencing',S.POOL,((out,R.TEMPLATE),(parallel,R.TEMPLATE)),(pooled,))
     g.sequence(pooled,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':100,'Read 2':100},limitation='Source main reports deepPE100. SIpilotSE36/50 andadditionalSE100/PE100 acquisitions are separate options. Full historical primers/adapter/index landing and exact per-run assignments remain unassembled.'))
     g.declare_reviewed_scope(COMMON_SCOPE+(CORE_SCOPE if route=='core' else TRANSPOSON_SCOPE),SOURCE)
-    g.add_source_item(SourceItem('historical_geometry','Historical MDA/end chemistry,NEBNext/tagmentation primers and product/read geometry','Source main164 andSI I.3–I.5;citedPeters2012/Adey2010 originals remain unreviewed.'))
+    g.add_source_item(SourceItem('historical_geometry','Historical MDA/end chemistry,NEBNext/tagmentation primers and product/read geometry','Source main164 andSI I.3–I.5;Peters 2012 main Methods and Adey 2010 transposase Methods were checked. Peters supplementary handoff and study-specific native end assignments remain open.'))
     return g
 
 
@@ -177,7 +190,7 @@ def graph_for_route(route='core'):
 # Source-dependent unresolved polymers stay behind historical_geometry.
 COMMON_SCOPE=tuple('cell device capture als lyse_separate partition ns neutralize mda_mix mda_components mda retrieval retrieve inactivate_phi29 mda_heat parallel_preparations pool_libraries cell_pool'.split())
 CORE_SCOPE=tuple('core_enzymes core_incision core_klenow core_dntps core_fill neb_loop core_ligation core_ligate loop_user loop_open loop_cleanup_procedure loop_cleanup_step core_f core_index core_poly core_pcr core_library_procedure core_library_step'.split())
-TRANSPOSON_SCOPE=tuple('library_als mda_denature library_ns library_neutralize unmodified_hexamers pol1 second_strand ampligase nick_seal ethanol_recovery_procedure ethanol_recovery_step nextera tag_adapters tagment transposase_protease inactivate_transposase tag_klenow tag_fill_dntp tag_fill_condition tag_fill adapter1 barcode_adapter tag_poly tag_pcr1 illumina1 illumina2 tag_pcr2 tag_library_procedure tag_library_step'.split())
+TRANSPOSON_SCOPE=tuple('library_als mda_denature library_ns library_neutralize unmodified_hexamers pol1 second_strand ampligase nick_seal ethanol_recovery_procedure ethanol_recovery_step nextera tag_adapters tagment transposase_protease inactivate_transposase tag_klenow tag_fill_dntp tag_fill_condition tag_fill adapter1 barcode_adapter tag_poly tag_pcr1 illumina1 illumina2 tag_pcr2 tag_ampure_procedure tag_ampure_step tag_library_procedure tag_library_step'.split())
 
 def protocol_graph():return graph_for_route('core')
 def render_page():

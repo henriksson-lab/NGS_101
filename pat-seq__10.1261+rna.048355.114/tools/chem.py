@@ -6,7 +6,7 @@ from chemdraw import Construct, Scene, Segment, feature, revcomp
 import seqprimers as sp
 from illumina import P7, TRUSEQ_READ2
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from adapter_ligation import AdapterLigationGeometry
 
 def scene(name, text):
@@ -103,6 +103,29 @@ def conditional_read1_reference():
         Segment('RNA-sense insert', 'X' * 24, placeholder=True),
     ], name='Conditional PAT-seq Read 1 region')
 
+
+
+def conditional_indexed_product():
+    """Compute one possible full-copy amplicon without assigning an index."""
+    reference = conditional_read1_reference()
+    r1, mixed, insert = reference
+    template = Construct([
+        Segment('Bio-EE first-strand primer', END_EXTEND),
+        Segment('Unassigned RNA-derived cDNA', insert.top, placeholder=True),
+        Segment('DNA equivalent of the copied mixed-sugar tract', revcomp(mixed.top),
+                inferred=True),
+        Segment('Copied Splint A DNA arm', revcomp(SPLINT_A_DNA), inferred=True),
+    ])
+    universal = Construct([r1])
+    first = PrimerExtension(template, universal, len(SPLINT_A_DNA),
+                            'Conditional complete copying through the Splint A arm.')
+    index = Construct(scriptseq_index_primer().strands['index primer'].segs)
+    width = max(n for n in range(1, len(TRUSEQ_READ2) + 1)
+                if END_EXTEND.startswith(TRUSEQ_READ2[-n:]))
+    second = PrimerExtension(first.product(), index, width,
+                             'Conditional copying through the Bio-EE interval.')
+    return Scene.duplex(list(second.product()),
+                        label='INFERRED — conditional amplicon with unassigned ScriptSeq index')
 
 def splint_a():
     sc=Scene();sc.strand('splint_a',[Segment('DNA arm',SPLINT_A_DNA),Segment('Source ribonucleotide block',SPLINT_A_RNA_AS_WRITTEN,note='Source (rA)(rT)(rC)(rT) retained literally; rT not silently changed to rU')]);return sc
@@ -356,6 +379,10 @@ def render_page():
             'INFERRED — the universal primer can bind the copied Splint A DNA arm. '
             'The indexed primer can bind a later copy of the Bio-EE interval. '
             'The two targets are different successive strands.')),
+        panel(conditional_indexed_product().rows(), caption=(
+            'INFERRED — a representative fully copied amplicon with both primer-derived ends. '
+            'The product is conditional on the two contacts shown above. The selected index '
+            'and native product population remain unresolved.')),
         sp.section(
             conditional_read1_reference(), (sp.TRUSEQ['R1'],),
             heading='INFERRED — standard TruSeq Read 1 footprint',

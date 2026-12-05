@@ -2196,3 +2196,13 @@ endpoint. If a checked original supports recording only one part of a
 larger unresolved preparation, record the remaining dependency and move
 to another eligible entry. Use the same evidence standard when auditing
 published graphs and keep product ratios outside verification.
+
+### Checkpoint 3260 source priorities
+
+Use the graph verifier to identify disabled entries with few remaining
+obligations, then verify the visible-reaction sequence and source scope
+independently. A graph may pass with an incomplete page or unresolved
+procedural sources. Prioritize original-supported repairs that resolve
+the whole publication path. For a held protocol, record the exact
+document or molecular dependency so later rounds can follow it without
+repeating the same bounded search.

@@ -122,3 +122,7 @@ combined lysate for sonication and separates the post-clarification
 agarose-sizing aliquot from material that enters phase extraction.
 The manuscript describes the one-page attachments as bench copies.
 The original cultured-cell attachment remains outstanding.
+
+## Starting DNA mass and recovered gel fraction
+
+The “High-throughput sequencing” section gives 100–200 ng of purified FAIRE DNA for library preparation and a 125–275 bp gel slice after adapter ligation. The graph now selects the input mass and follows the excised material through DNA recovery into PCR. The historical Illumina Genomic DNA guide separates gel excision from recovery and supports the latter as a conditional reference. The study's own size range and polymerase govern the selected route. Exact extraction supplies and the cultured-cell bench attachment remain open. The publisher's article record and CDN candidates did not expose a readable bench attachment. [Giresi and Lieb, High-throughput sequencing](https://pmc.ncbi.nlm.nih.gov/articles/PMC2710428/) · [Illumina guide, pp. 13–14](https://www.umassmed.edu/globalassets/deep-sequencing-core/protocols/11251892_genomic_dna_sample_prep.pdf)

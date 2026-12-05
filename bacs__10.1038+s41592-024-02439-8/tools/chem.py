@@ -10,7 +10,7 @@ from chemdraw import Scene, Segment, feature, revcomp, workflow_from_protocol_gr
 from illumina import TRIM_SEEN_IN_READ1, TRIM_SEEN_IN_READ2, TRUSEQ_READ1
 from page import head, info
 from pcr import PCRGeometry
-from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind
+from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
 from protocol_model import role
 
 PAGE_FILE = "bacs.html"
@@ -134,21 +134,33 @@ def protocol_graph():
                 ((indexed, InputRole.TEMPLATE), (ampure, InputRole.SELECTION)),
                 (cleaned, cleanup_waste))
     graph.discard(cleanup_waste, "Outside the purified control library.")
-    graph.sequence(cleaned, SequencingPlan(
+    qubit = graph.product("qubit_sample", "Aliquot for Qubit dsDNA HS quantification",
+                          MaterialKind.QC)
+    library = graph.product("sequencing_library", "Retained control library for sequencing",
+                            MaterialKind.LIBRARY)
+    graph.react("allocate_qubit", "Quantify a separate aliquot with the Qubit dsDNA HS assay",
+                StepKind.SPLIT, ((cleaned, InputRole.TEMPLATE),), (library, qubit),
+                changes_molecule=False)
+    graph.mark_terminal(Terminal(qubit.id, Disposition.QC, "Outside the sequencing contribution."))
+    graph.sequence(library, SequencingPlan(
         acquired_roles=("Read 1", "Read 2"),
         read_lengths={"Read 1": 60, "Read 2": 60},
-        limitation="Published NextSeq 2000 paired-end 60 bp run. Index cycles and exact contacts remain open.",
+        limitation="Published NextSeq 2000 paired-end 60 bp run, with no PhiX added. "
+                   "Processing extracts a six-base UMI before deduplication. "
+                   "Index cycles and exact primer contacts remain open.",
     ))
     graph.declare_reviewed_scope(
         ("adapted_control_rna", "rt_primer", "anneal_rt", "rt_enzyme", "rt_components",
          "copy_rna", "exoi", "remove_excess_primer", "rna_hydrolysis", "remove_rna",
          "cdna", "before_ligation_beads", "before_ligation", "cdna_adapter", "ligase", "attach_cdna_adapter",
          "after_ligation_beads", "after_ligation", "dual_index_stock", "declare_index_components",
-         "q5_master_mix", "index_pcr", "ampure", "cleanup_indexed_cdna"),
+         "q5_master_mix", "index_pcr", "ampure", "cleanup_indexed_cdna",
+         "allocate_qubit", "sequencing_library"),
         SOURCE,
     )
     graph.add_source_item(SourceItem("indexing", "Dual-index PCR and read geometry",
-                                     "Study-era NEBNext Multiplex Oligos for Illumina (96 Unique Dual Index Primer Pairs)"))
+                                     "The current NEB manual confirms one primer pair per well. It does not establish "
+                                     "the study-era revision or exact BACS primer footprints and run index assignment."))
     return graph
 
 
@@ -159,7 +171,7 @@ def render_page():
         '<p><a href="01_pending_review.html">Research notes</a></p>',
         info(SOURCE),
         info("Private preview of reverse transcription, adapter attachment, indexing and cleanup of the untreated HeLa control."),
-        workflow_panel(workflow_from_protocol_graph(graph, "cleaned_indexed_cdna")),
+        workflow_panel(workflow_from_protocol_graph(graph, "sequencing_library")),
         "</main>",
     ])
 

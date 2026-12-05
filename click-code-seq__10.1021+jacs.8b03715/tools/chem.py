@@ -394,12 +394,26 @@ def protocol_graph():
                  (p7, InputRole.STRUCTURAL), (enzyme, InputRole.CATALYST)), (product,),
                 geometry=geometry)
     final_beads = graph.input("final_beads", "SPRIselect cleanup after Q5 PCR", MaterialKind.SELECTION)
-    final = graph.product("final_library", "Purified indexed yeast library", MaterialKind.LIBRARY,
-                          state=indexed, inferred=True)
+    recovered_library = graph.product("recovered_library", "Purified indexed yeast library",
+                                      MaterialKind.LIBRARY, state=indexed, inferred=True)
     final_waste = graph.product("final_waste", "Discarded cleanup fractions", MaterialKind.WASTE)
     graph.react("final_cleanup", "Purify after Q5 amplification", StepKind.CLEANUP,
-                ((product, InputRole.TEMPLATE), (final_beads, InputRole.SELECTION)), (final, final_waste))
+                ((product, InputRole.TEMPLATE), (final_beads, InputRole.SELECTION)),
+                (recovered_library, final_waste))
     graph.discard(final_waste, "Discarded fractions after the reported SPRIselect cleanup.")
+    qc_input = graph.product("size_qc_aliquot", "Aliquot of recovered DNA for TapeStation size QC",
+                             MaterialKind.QC, state=indexed, inferred=True)
+    final = graph.product("final_library", "Purified indexed yeast library retained for MiSeq",
+                          MaterialKind.LIBRARY, state=indexed, inferred=True)
+    graph.react("allocate_size_qc", "Separate the analytical aliquot from the retained library",
+                StepKind.SPLIT, ((recovered_library, InputRole.TEMPLATE),), (qc_input, final))
+    tape = graph.input("tapestation", "Agilent 2200 TapeStation with High Sensitivity D1000 ScreenTape",
+                       MaterialKind.CONDITION)
+    qc_result = graph.product("size_qc", "Library size assessment", MaterialKind.QC)
+    graph.react("measure_size", "Verify library size on TapeStation", StepKind.GENERIC,
+                ((qc_input, InputRole.TEMPLATE), (tape, InputRole.CONDITION)), (qc_result,),
+                changes_molecule=False)
+    graph.mark_terminal(Terminal(qc_result.id, Disposition.QC, "Analytical material outside the loaded library."))
     graph.sequence(final, SequencingPlan(acquired_roles=("Read 1",), read_lengths={"Read 1": 150},
                                         limitation="Published yeast Methods report MiSeq single-end 150 "
                                                    "and the locator in the first eight cycles. Physical "
@@ -413,7 +427,7 @@ def protocol_graph():
                                   "p5_first", "p7_first", "vent_exo", "index_pcr",
                                   "spriselect", "index_cleanup", "p5_second", "p7_second",
                                   "q5", "second_pcr", "final_beads", "final_cleanup",
-                                  "final_library"), SOURCE)
+                                  "allocate_size_qc", "tapestation", "measure_size", "final_library"), SOURCE)
     graph.add_source_item(SourceItem("library_completion", "Full defining methods and study-specific run geometry",
                                      "Published defining full text, exact extraction-kit revision and local antioxidant additions, source-specific "
                                      "physical adapter and index assignments, and MiSeq primer geometry"))

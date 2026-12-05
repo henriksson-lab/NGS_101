@@ -28,3 +28,12 @@ check opposite-end contacts on the calculated reference amplicon. The
 reference leaves actual study-library sequence, stock identity and
 instrument primer placement open.
 [Study Methods and Results](https://pmc.ncbi.nlm.nih.gov/articles/PMC3941116/) · [Illumina legacy PE oligo table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsPairedEndDNA.htm)
+
+The untreated branch now starts before RNA fragmentation and follows
+ethanol recovery, both cDNA syntheses, end preparation and adapter
+ligation into the first gel cut. The cited Illumina v3.6 guide supplies
+the reference column workups and dA tailing. The study's own methods
+control where they differ from the guide, including reverse transcription
+and PCR conditions. Native adapter stock and sequencing primer geometry
+remain open.
+[Illumina RNA-Seq PE Sample Prep v3.6](https://www.illumina.com/content/dam/illumina-marketing/documents/products/RNASeq_v3.6_PE%282%29.pdf)

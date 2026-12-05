@@ -32,10 +32,10 @@
       "id": "historical_pe2",
       "role": "vendor",
       "locator": "https://support-docs.illumina.com/SHARE/AdapterSequences/1000000002694_22_ilmn-adapter-sequences.pdf",
-      "availability": "unread",
+      "availability": "read",
       "relevance": "relevant",
       "discovered_from": "published",
-      "inspection_scope": "Deferred check of Oligonucleotide Sequences for Paired End (PE) DNA (Obsolete), named PE PCR Primer 2.0 and applicability to the original Spec-seq method."
+      "inspection_scope": "Illumina Adapter Sequences 1000000002694 v22, legacy paired-end DNA oligos, PE PCR Primer 2.0 ordering line. The paper names PE2.0; the guide supports a representative legacy primer, with exact study stock unassigned."
     }
   ],
   "bounded_checks": [
@@ -82,14 +82,26 @@
       ],
       "verification": "Local focused tests, wrapper-free page build, pairing lint and diff whitespace check passed. Source-oligo guard skipped for unavailable extracted files.",
       "oligo_scraper": "Ran on external manifest-only bundle, zero extracted files. Oligos inspected directly in the indexed publisher PDF File S1."
+    },
+    {
+      "round": "2026-12-05-molecular-transition-checkpoint-3240",
+      "reviewer": "protocol_curator",
+      "date": "2026-12-05",
+      "documents": 3,
+      "scope": "LacOR2 preparation and opposed indexing contacts.",
+      "locations": "Published Methods, File S1 Primer sequences and LacOR2 row, Illumina v22 obsolete paired-end DNA list.",
+      "findings": "Legacy PE2.0 pairs opposite the printed PE1 design on the representative LacOR2 duplex. Both physical gel fractions are independently indexed and the submitted sample metadata place the fraction barcode inside Read 1.",
+      "deferred": [
+        "Exact fraction indexes, reagent stock and actual acquired cycle count remain open."
+      ],
+      "verification": "Focused protocol, central graph and visible-sequence checks, pairing lint and public catalogue checks.",
+      "oligo_scraper": "External bundle held a manifest only; original orders checked in the source documents online."
     }
   ],
   "linked_information": {
     "result": "enumerated",
-    "notes": "Published supplement and matching GEO metadata inspected. Vendor original deferred. No raw reads sampled and no missing-information claim accepted."
+    "notes": "Published Methods, File S1, matching GEO metadata and named historical primer reference inspected. No raw reads sampled and no missing-information claim accepted."
   },
   "missing_claims": [],
-  "pending_sources": [
-    "Illumina Adapter Sequences (1000000002694 v22), Oligonucleotide Sequences for Paired End (PE) DNA (Obsolete), to check the historical PE2.0 primer and its applicability."
-  ]
+  "pending_sources": []
 }

@@ -330,7 +330,48 @@ def protocol_graph_for(mode='both'):
            S.LIGATION, reagent='T4 DNA ligase and Quick ligation buffer', structural=(motor,),
            geometry=geometry, state=x.state,
            product='Motor-adapter-associated native RNA/cDNA and reaction companions')
-    x=clean(g,'final_clean',x,'RNACleanXPrecovery/21ulElutionBuffer')
+    cleanup_source = ('Published TERA-seq Methods lines 65, 69–73; ONT RNA002 '
+                      'DRS_9080_v2_revR_14Aug2019, steps 24–32 as a reference.')
+    cleanup_beads = g.input('final_clean_beads', 'Source RNAClean XP beads', K.SELECTION,
+                            source=cleanup_source)
+    retained = g.product('final_bound', 'Native RNA/cDNA library retained with cleanup beads',
+                         K.MOLECULAR, state=x.state)
+    initial_liquid = g.product('final_unbound', 'Separated magnetic capture supernatant',
+                               K.WASTE, inferred=True)
+    g.react('final_capture', 'Capture the adapted library on RNAClean XP beads',
+            S.AFFINITY_CAPTURE, ((x,R.TEMPLATE),(cleanup_beads,R.SELECTION)),
+            (retained,initial_liquid), source=cleanup_source)
+    g.discard(initial_liquid, 'The reference magnetic workup removes this liquid.')
+    wash_buffer = g.input('final_wash_buffer', 'RNA002 reference Wash Buffer (WSB)',
+                          K.CONDITION, source=cleanup_source, inferred=True)
+    wash_steps = []
+    for number in (1, 2):
+        washed = g.product(f'final_washed_{number}', 'Library retained on washed beads',
+                           K.MOLECULAR, state=retained.state, inferred=True)
+        wash_waste = g.product(f'final_wash_waste_{number}', 'Separated reference wash liquid',
+                               K.WASTE, inferred=True)
+        wash_step = f'final_wash_{number}'
+        g.react(wash_step, f'INFERRED — wash retained library on the beads ({number} of 2)',
+                S.CLEANUP, ((retained,R.TEMPLATE),(wash_buffer,R.CONDITION)),
+                (washed,wash_waste), source=cleanup_source)
+        g.discard(wash_waste, 'The RNA002 reference procedure removes this wash liquid.')
+        retained = washed
+        wash_steps.append(wash_step)
+    elution = g.input('final_clean_condition', 'Source 21 µL Elution Buffer',
+                      K.CONDITION, source=cleanup_source)
+    x = g.product('final_clean_kept', 'Recovered native RNA library eluate',
+                  K.MOLECULAR, state=retained.state)
+    residue = g.product('final_residual_beads', 'Used beads with possible retained RNA',
+                        K.MOLECULAR, inferred=True)
+    g.react('final_clean', 'Recover the adapted native RNA library in the eluate',
+            S.EXTRACTION, ((retained,R.TEMPLATE),(elution,R.CONDITION)), (x,residue),
+            source=cleanup_source)
+    g.mark_terminal(Terminal(residue.id,Disposition.UNRESOLVED,
+                             'Used beads remain outside the selected sequencing eluate.'))
+    g.declare_reviewed_scope((
+        'final_clean_beads', 'final_capture', 'final_wash_buffer',
+        *wash_steps, 'final_clean_condition', 'final_clean',
+    ), cleanup_source)
     x = quantify_library(g, x)
     lib=g.product('library','Physical native RNA-containing TERA library; motor attachment geometry unassigned',
                   K.LIBRARY, state=x.state)
@@ -351,7 +392,7 @@ def protocol_graph_for(mode='both'):
                                   'rt_reagent','rt','rt_clean_condition','rt_clean'),
                                  'Published TERA3/5TERA3 handoff (JATS lines 69–71), shared ligation and RT Methods (line 65), and Supplementary Table S1.')
         g.declare_reviewed_scope(('sequencing_adapter','motor_adapter_reagent','motor_adapter',
-                                  'final_clean_condition','final_clean','qubit','qubit_dna_hs',
+                                  'qubit','qubit_dna_hs',
                                   'qubit_assay','identity','library'),
                                  'Published TERA3/5TERA3 handoff and common sequencing Methods (JATS lines 65, 69–73). This scope identifies the operation and run, with historical motor chemistry open.')
     g.add_source_item(SourceItem('pending','Historical RNA001, exact kit assignment and motor geometry, Dynabeads guide and further probe sources','Akron3 supports the depletion operations. The exact TERA probe inventory, Akron-seq protocol details and unreviewed kit interfaces remain open.'));return g

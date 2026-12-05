@@ -149,14 +149,32 @@ def protocol_graph():
         repaired = op(g, branch+'_end_repair', 'INFERRED reference — polish the MNase fragment ends',
                       S.END_REPAIR, current, Scene.duplex(list(insert), label='Selected blunt duplex', mod5='p'),
                       'Legacy PE end-repair enzymes', K.CATALYST, R.CATALYST)
+        repair_extract = cleanup(
+            g, branch + '_repair_extract', 'INFERRED reference — extract the end-repair mixture with phenol/chloroform',
+            repaired, repaired.state)
+        repair_clean = cleanup(
+            g, branch + '_repair_s300', 'INFERRED reference — recover repaired DNA by S-300',
+            repair_extract, repair_extract.state)
         tailed = op(g, branch+'_a_tail', 'INFERRED reference — add opposite 3′ dA overhangs',
-                    S.TAILING, repaired,
+                    S.TAILING, repair_clean,
                     dA_tailed_scene(repair_and_dA_tail(insert, inferred=True),
                                     label='Selected ligation-ready legacy PE duplex'),
                     'Legacy PE Klenow exo-minus A-tailing', K.CATALYST, R.CATALYST)
+        tail_extract = cleanup(
+            g, branch + '_tail_extract', 'INFERRED reference — extract the dA-tailing mixture with phenol/chloroform',
+            tailed, tailed.state)
+        tail_clean = cleanup(
+            g, branch + '_tail_s300', 'INFERRED reference — recover dA-tailed DNA by S-300',
+            tail_extract, tail_extract.state)
+        g.declare_reviewed_scope(
+            tuple(workup.id + suffix
+                  for workup in (repair_extract, repair_clean, tail_extract, tail_clean)
+                  for suffix in ('_condition', '_step')),
+            HENIKOFF_PCR + '; related author procedure Teves et al. 2012 §§3.4–3.5 '
+                          'corroborates placement in the modified Solexa reference.')
         geometry = reported_adapter_end(
             'Legacy Illumina PE adapter', kind='cohesive', polarity='3-prime', terminal_sequence='T',
-            substrate_scenes=(tailed.state,), inferred=True,
+            substrate_scenes=(tail_clean.state,), inferred=True,
             statement='The cited PE-930-1001 workflow uses complementary one-base 3′ dA/dT overhangs. '
                       'This is a guide-scoped reference. The full study-specific adapter remains open.')
         g.declare_reviewed_scope(
@@ -170,7 +188,7 @@ def protocol_graph():
                             source='Local legacy PE interval from the cited Henikoff 2011 route and Illumina oligo document v00.')
         ligation_id = 'library_'+branch+'_prep'
         g.react(ligation_id, 'INFERRED reference — ligate legacy PE adapters', S.LIGATION,
-                ((tailed,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)),(adapted,),
+                ((tail_clean,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)),(adapted,),
                 geometry=geometry, source=PE_GUIDE)
         clean = cleanup(g, branch+'_post_ligation', 'INFERRED reference — AMPure cleanup after ligation',
                         adapted, adapted.state)

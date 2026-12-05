@@ -229,11 +229,23 @@ def protocol_graph():
     digested = g.product('rnase_treated', 'DNA and RNA digestion products remain together', K.MOLECULAR, state=mixture(('DNA', (role('FAIRE genomic DNA'),)), ('RNA debris', (role('RNA digestion products; physically retained until next cleanup'),))))
     g.react('rna_digest', 'Digest RNA without prematurely discarding its products', S.DIGESTION, ((recovered, R.TEMPLATE), (rnase, R.CATALYST)), (digested,))
     dna = cleanup(g, 'dna_cleanup', 'Source spin-column cleanup capable of recovering 75–200 bp DNA', digested, molecule('FAIRE DNA', (role('FAIRE-enriched genomic fragment'),)))
+    mass = g.input('library_starting_mass', 'Source 100–200 ng library input', K.CONDITION)
+    library_dna = g.product('faire_library_input', 'Selected mass of purified FAIRE DNA',
+                            K.MOLECULAR, state=dna.state)
+    rest = g.product('faire_dna_remainder', 'Any purified FAIRE stock outside the library input',
+                     K.MOLECULAR, state=dna.state)
+    g.react('allocate_library_input', 'Select 100–200 ng of purified FAIRE DNA for library preparation',
+            S.SAMPLING, ((dna, R.TEMPLATE), (mass, R.CONDITION)),
+            (library_dna, rest), changes_molecule=False)
+    g.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED,
+                             'The total recovered mass and remaining stock fate are open.'))
+    g.declare_reviewed_scope(('library_starting_mass', 'allocate_library_input'),
+                             'Giresi and Lieb 2009, High-throughput sequencing')
     repair = g.input('end_repair_reagent', 'Epicentre ER0720; blunt fragment ends', K.CATALYST)
     fragment = Construct((Segment('FAIRE genomic fragment', 'XXXX', placeholder=True),))
     blunt = g.product('blunt', 'blunt-ended FAIRE DNA', K.MOLECULAR,
                       state=Scene.duplex(list(fragment), label='Representative blunt FAIRE duplex'))
-    g.react('end_repair', 'Blunt FAIRE DNA ends', S.END_REPAIR, ((dna, R.TEMPLATE), (repair, R.CATALYST)), (blunt,))
+    g.react('end_repair', 'Blunt FAIRE DNA ends', S.END_REPAIR, ((library_dna, R.TEMPLATE), (repair, R.CATALYST)), (blunt,))
     tail = g.input('a_tail_reagent', 'Epicentre KL06041K; add A overhang', K.CATALYST)
     tail_view = dA_tailed_scene(EndPreparedDuplex(fragment, five_prime_phosphate=False),
                                 label='Representative FAIRE duplex with opposed 3′ dA tails')
@@ -253,8 +265,21 @@ def protocol_graph():
             ((tailed, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CONDITION)),
             (ligated,), geometry=geometry)
     reverse_copy, forward_copy = PCR_REFERENCE
-    selected = cleanup(g, 'gel_select', '2% agarose gel, excise 125–275 bp ligation products',
-                       ligated, ligated.state)
+    gel = g.input('gel_select_condition', '2% agarose gel, select 125–275 bp ligation products',
+                  K.SELECTION)
+    gel_slice = g.product('gel_select_dna', 'Excised 125–275 bp gel slice',
+                          K.MOLECULAR, state=ligated.state)
+    off_band = g.product('gel_select_waste', 'Gel outside the excised interval', K.WASTE)
+    g.react('gel_select', 'Excise the 125–275 bp region of the ligation-product gel',
+            S.SELECTION, ((ligated, R.TEMPLATE), (gel, R.SELECTION)), (gel_slice, off_band))
+    g.discard(off_band, 'Only the excised fraction feeds the library PCR.')
+    selected = cleanup(g, 'gel_recovery',
+                       'INFERRED reference — recover selected DNA from the excised agarose',
+                       gel_slice, ligated.state)
+    g.declare_reviewed_scope(
+        ('gel_recovery_condition', 'gel_recovery'),
+        'Illumina Genomic DNA 11251892 Rev. A, pp. 13–14, recovery procedure only. '
+        'FAIRE reports a different interval and leaves the exact gel extraction kit unassigned.')
     forward = g.input('forward', 'Illumina #1000537 primer', K.OLIGO,
                       state=forward_copy.primer, inferred=True, source=OLIGO_SOURCE)
     reverse = g.input('reverse', 'Illumina #1000538 primer', K.OLIGO,

@@ -90,3 +90,7 @@ PMC or publisher link in this pass.
 [MINCE-seq Results](https://pmc.ncbi.nlm.nih.gov/articles/PMC4855302/) ·
 [Henikoff et al. 2011](https://pmc.ncbi.nlm.nih.gov/articles/PMC3215028/) ·
 [Linked SI PDF](https://www.pnas.org/doi/suppl/10.1073/pnas.1110731108/suppl_file/pnas.201110731SI.pdf)
+
+## Short-fragment cleanup between library reactions
+
+Henikoff et al. 2011 describes replacing standard kit cleanups with phenol/chloroform extraction and S-300 spin-column purification. The related author protocol by Teves et al., §§3.4–3.5, places those workups after end repair and after A-tailing. Both MINCE-seq library branches now show these transfers as a conditional reference for the cited short-fragment method. The paired DNA and its end geometry are retained through each recovery. The 2011 study’s detailed SI and the same study’s GEO-described `Solexa_library_protocol_GEO.pdf` were inaccessible through the tested routes. Exact MINCE-seq adapter and primer assignments remain open. No reads were sampled. [Henikoff et al. 2011](https://pmc.ncbi.nlm.nih.gov/articles/PMC3215028/) · [Teves et al. 2012](https://doi.org/10.1016/B978-0-12-391938-0.00007-0) · [Predecessor GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM754367)

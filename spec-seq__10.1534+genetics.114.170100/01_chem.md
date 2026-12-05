@@ -2,7 +2,7 @@
 
 DefiningDOI: 10.1534/genetics.114.170100
 
-Zuo and Stormo (2014), Genetics 198, 1329–1341. The working schematic traces the published LacOR2 substrate from synthetic strand through separate recovery and indexing of shifted and unshifted bands.
+Zuo and Stormo (2014), Genetics 198, 1329–1343. The working schematic traces the published LacOR2 substrate from synthetic strand through separate recovery and indexing of shifted and unshifted bands.
 
 ## Sources reviewed
 
@@ -24,7 +24,7 @@ Zuo and Stormo (2014), Genetics 198, 1329–1341. The working schematic traces t
 
 ## Sequencing boundary
 
-🟢 The paper recommends a typical MiSeq single-end 75-base run. GSM1499819 describes an inline fraction barcode followed by the `GATAGTCTCATTTTCACC` flank, the binding site and downstream PE2 sequence. The manufacturer’s historical PE PCR Primer 2.0 documentation should be checked against the name and application in the Methods before resolving the opposite primer site and full amplicon. The actual run cycle count and barcode-to-fraction mapping remain open. No absence claim is made.
+🟢 The paper recommends a typical MiSeq single-end 75-base run. GSM1499819 describes an inline fraction barcode followed by the `GATAGTCTCATTTTCACC` flank, the binding site and downstream PE2 sequence. The manufacturer’s legacy PE DNA list supplies the reference PE PCR Primer 2.0 order. It matches the primer class explicitly named in the Methods. The actual run cycle count and barcode-to-fraction mapping remain open. No absence claim is made.
 
 ## Legacy PE2.0 compatibility
 
@@ -39,3 +39,12 @@ recovered band. Its exact acquisition remains unresolved.
 No reads were sampled.
 [Illumina legacy PE DNA oligos](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsPairedEndDNA.htm)
 [LacOR2 study deposit](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1499819)
+
+Both indexed fractions now use the same checked reference geometry
+in the workflow. The legacy PE2.0 contact spans the LacOR2 right-hand
+handle, and the PE1 design contacts the opposite strand at the left
+handle. The resulting product retains both primer contributions and
+the operator. The two-base barcode is a representative published
+design. The three-base PE1 design has the same 3′ contact. The study's
+assignment of these designs and individual barcodes to shifted or
+unshifted fractions remains open.

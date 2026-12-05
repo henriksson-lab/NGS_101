@@ -77,3 +77,7 @@ The transposon branch keeps the protease-treated material in the end-fill
 reaction and shows the separate Klenow and dNTP additions from Supplementary
 Appendix I.4. The filled-in product enters the first library PCR. Exact
 Nextera adapter strands and the primer landing remain open.
+
+### Library size-selection handoff
+
+The SISSOR Appendix §§ I.3–I.4 describes selection and extraction of 300–700 bp products on both library routes. The transposon route first verifies PCR products by PAGE and recovers the production stock by AMPure XP. The preview shows the distinct size-selected fraction entering gel extraction and then same-cell pooling. Adey et al. describes Tn5 adaptor insertion, but its methods do not establish the SISSOR primer or index member. Peters et al. directs readers to its Supplementary Methods for the detailed LFR workflow. [Adey et al.](https://doi.org/10.1186/gb-2010-11-12-r119) · [Peters et al.](https://doi.org/10.1038/nature11236)

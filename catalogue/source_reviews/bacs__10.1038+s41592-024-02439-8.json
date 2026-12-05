@@ -67,5 +67,10 @@
       "oligo_scraper": "Cached bundle scraped. Both orders were verified against the published Methods.",
       "verification": "4 protocol checks, 2 source-oligo checks, full RT complement assertion, private visible reaction sequence/no completion marker, duplex lint, review validation and diff check."
     }
-  ]
+  ],
+  "final_qc_handoff_review": {
+    "locations": "Defining published PMC11541003 JATS line 258, BACS for Ψ detection, and lines 265–266, Data preprocessing (bundle scraped). Official NEB E6440/E6442/E6444/E6446/E6448 manual pp. 2–5 and index table, accessible current version.",
+    "finding": "Qubit dsDNA HS is a separate analytical allocation from the retained 0.8× AMPure-cleaned library. The endpoint records PE60, no added PhiX and the preprocessing UMI extraction. The vendor confirms paired oligos from one well without identifying the assigned historical study pair.",
+    "gate": "The uncovered indexing source item remains the sole graph publication issue. The current guide does not establish exact study-era version, selected index pair, contacts or run index mask."
+  }
 }

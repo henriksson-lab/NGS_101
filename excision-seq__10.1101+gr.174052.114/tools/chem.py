@@ -10,6 +10,7 @@ from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_model import role, molecule
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SequencingPlan, SourceItem
 from page import head, info
+from pcr import PCRGeometry
 
 def mixture(*species):
     sc = Scene()
@@ -164,7 +165,14 @@ def protocol_graph():
                 tailed.state, pre_adapter.state))
     pre_recipe = g.input('pre_recipe','Predigestion PCR and library workup, stocks unresolved',K.CONDITION)
     pre_library = g.product('pre_output','source predigestion library plus unassigned physical carryover',K.LIBRARY,state=ExcisionState('pre_library'))
-    g.react('pre_library_boundary','Amplify the predigestion library',S.MAGIC,((pre_ligated,R.TEMPLATE),(pre_recipe,R.CONDITION)),(pre_library,),reason='Figure 1A reports PCR amplification. The full PCR stock inventory, primer contacts and physical workup await Supplemental Methods.')
+    pre_forward = g.input('pre_pcr_forward', 'Forward amplification primer role, sequence unresolved', K.OLIGO)
+    pre_reverse = g.input('pre_pcr_reverse', 'Reverse amplification primer role, sequence unresolved', K.OLIGO)
+    pre_polymerase = g.input('pre_pcr_polymerase', 'Source PCR polymerase, identity unresolved', K.CATALYST)
+    g.react('pre_library_boundary', 'Amplify the predigestion library', S.PCR,
+            ((pre_ligated, R.TEMPLATE), (pre_forward, R.STRUCTURAL), (pre_reverse, R.STRUCTURAL),
+             (pre_polymerase, R.CATALYST), (pre_recipe, R.CONDITION)),
+            (pre_library,), geometry=PCRGeometry.unavailable(
+                pre_ligated.state, reason='Figure 1A reports amplification after adapter ligation. Actual PCR contacts and the physical workup await Supplemental Methods.'))
     shear = g.input('shear_condition','source mechanical shearing; detailed settings deferred',K.CONDITION)
     sheared = g.product('sheared','mechanically sheared post-digestion input',K.MOLECULAR,state=post.state)
     g.react('shear','Shear before adapter preparation in post-digestion route',S.FRAGMENTATION,((post,R.TEMPLATE),(shear,R.CONDITION)),(sheared,))
@@ -193,7 +201,14 @@ def protocol_graph():
                         label='Physical carryover in the amplification mixture')
     post_library = g.product('post_output','Amplicons from intact strands plus unassigned physical carryover',
                              K.LIBRARY,state=post_product)
-    g.react('post_pcr_boundary','INFERRED — copy of an intact strand that can seed amplification',S.MAGIC,((interrupted,R.TEMPLATE),(amplification,R.CONDITION)),(post_library,),reason='PCR-competent intact strands are preferentially amplified; broken DNA remains physical material. Exact PCR and any actual workup await Supplemental Methods.')
+    post_forward = g.input('post_pcr_forward', 'Forward amplification primer role, sequence unresolved', K.OLIGO)
+    post_reverse = g.input('post_pcr_reverse', 'Reverse amplification primer role, sequence unresolved', K.OLIGO)
+    post_polymerase = g.input('post_pcr_polymerase', 'Source PCR polymerase, identity unresolved', K.CATALYST)
+    g.react('post_pcr_boundary', 'INFERRED — copy of an intact strand that can seed amplification', S.PCR,
+            ((interrupted, R.TEMPLATE), (post_forward, R.STRUCTURAL), (post_reverse, R.STRUCTURAL),
+             (post_polymerase, R.CATALYST), (amplification, R.CONDITION)),
+            (post_library,), geometry=PCRGeometry.unavailable(
+                interrupted.state, reason='Figure 1B depicts amplification from intact templates. Exact primer contacts and physical workup await Supplemental Methods. Broken DNA remains co-present.'))
     for product, run, instrument in (
         (pre_library, 'SRR1015389', 'Genome Analyzer II'),
         (post_library, 'SRR1015390', 'MiSeq'),
@@ -204,6 +219,8 @@ def protocol_graph():
                        'Read length and primer/index geometry remain open.',
         ))
     g.declare_reviewed_scope(('pre_dna','post_dna','pre_output','post_output','udg','base_excision','gap_enzyme','gap_creation','pre_recipe','pre_library_boundary','shear_condition','shear','post_adapter_boundary','post_digest','post_pcr_recipe','post_pcr_boundary'),g.authority)
+    g.declare_reviewed_scope(('pre_pcr_forward', 'pre_pcr_reverse', 'pre_pcr_polymerase',
+                              'post_pcr_forward', 'post_pcr_reverse', 'post_pcr_polymerase'), g.authority)
     g.declare_reviewed_scope(('pre_repair_mix', 'pre_repaired', 'pre_end_repair',
                               'pre_tail_mix', 'pre_tailed', 'pre_a_tail', 'pre_adapter',
                               'pre_ligase', 'pre_ligated', 'pre_ligate', 'post_polish_mix',

@@ -114,5 +114,10 @@
       "scope": "Capped follow-up; visible DNA sequence requirement and full source review remain open.",
       "verification": "Mandatory bundle scraper, 18 local checks, preview build, pairing lint and source schema pass. Page remains private and has no qualifying visible sequence step."
     }
-  ]
+  ],
+  "conditional_legacy_full_copy_review": {
+    "locations": "Defining published PMC2811030 Methods line 48 (bundle scraped); primary Illumina ChIP manual 11257047 Rev. A pp. 5–13, especially adapter and PCR part numbers; primary Illumina Adapter Sequences 1000000002694 v00 p. 29 legacy genomic DNA orders.",
+    "finding": "Computes a second primer extension and the vendor sequencing primer landing after the conditional first copy on a double-ligated genomic substrate. Shows the representative complete paired amplicon.",
+    "gate": "The uncovered kit_sequences remains. The legacy reference does not establish the study-used kit revision, native occupancies or actual GAII sequencing primer, and previously listed procedural obligations remain open."
+  }
 }

@@ -5,7 +5,9 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
-from chemdraw import Construct, Segment, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from adapter_ligation import AdapterLigationGeometry
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from illumina import PE_PCR_PRIMER_2, PE_READ2_PRIMER, TRUSEQ_P5_FULL, TRUSEQ_READ1
 import seqprimers as sp
 from page import head, info
@@ -16,6 +18,7 @@ from protocol_views import render_annotations
 
 PAGE_FILE = "ice-seq.html"
 SOURCE = "Sakurai et al., doi:10.1101/gr.162537.113, Methods: ICE-seq, Fig. 1B and Supplementary Methods"
+PE_PREP = "Illumina RNA-Seq PE Sample Prep Protocol v3.6, §§4–7; conditional kit-reference steps"
 
 
 def recover_gel(graph, ident, template, label, material_kind=MaterialKind.MOLECULAR):
@@ -49,12 +52,68 @@ def pe_reference_contacts():
 def protocol_graph():
     graph = ProtocolGraph("ICE-seq human-brain library workup", authority=SOURCE,
                           representation="published_instance")
-    dna = graph.input(
-        "adapted_duplex", "Adapter-ligated duplex DNA from the human-brain CE− control",
-        MaterialKind.MOLECULAR,
+    rna = graph.input("control_rna", "Poly(A) RNA from the human-brain CE− control",
+                      MaterialKind.MOLECULAR, primary=True)
+    prep_scope = ["control_rna"]
+
+    def prep_step(key, label, material, kind, reagents, *, state=None, authority=SOURCE, **options):
+        inputs = [(material, InputRole.TEMPLATE)]
+        for suffix, name, reagent_kind, role_name in reagents:
+            reagent = graph.input(key + "_" + suffix, name, reagent_kind, source=authority)
+            inputs.append((reagent, role_name))
+            prep_scope.append(reagent.id)
+        kept = graph.product(key + "_product", label, MaterialKind.MOLECULAR, state=state)
+        outputs = (kept,)
+        if kind == StepKind.CLEANUP:
+            removed = graph.product(key + "_removed", "Separated cleanup fraction", MaterialKind.WASTE)
+            outputs += (removed,)
+        graph.react(key, label, kind, tuple(inputs), outputs, source=authority, **options)
+        if kind == StepKind.CLEANUP:
+            graph.discard(removed, "Excluded by the recovery step.")
+        prep_scope.append(key)
+        return kept
+
+    fragmented = prep_step("fragment_rna", "Fragment control RNA", rna, StepKind.FRAGMENTATION,
+                            (("buffer", "Fragmentation buffer", MaterialKind.CONDITION, InputRole.CONDITION),))
+    recovered = prep_step("recover_rna", "Recover RNA by ethanol precipitation", fragmented, StepKind.CLEANUP,
+                           (("ethanol", "Ethanol precipitation conditions", MaterialKind.CONDITION, InputRole.CONDITION),))
+    first = prep_step("first_strand", "Reverse-transcribe the fragmented RNA", recovered,
+                      StepKind.REVERSE_TRANSCRIPTION, (
+                          ("primer", "Random primer", MaterialKind.OLIGO, InputRole.STRUCTURAL),
+                          ("enzyme", "First-strand reverse transcriptase", MaterialKind.CATALYST, InputRole.CATALYST)))
+    second = prep_step("second_strand", "Synthesize second-strand cDNA", first, StepKind.EXTENSION, (
+        ("rnase_h", "RNase H", MaterialKind.CATALYST, InputRole.CATALYST),
+        ("pol_i", "DNA polymerase I", MaterialKind.CATALYST, InputRole.CATALYST)))
+    insert = Segment("Transcript-derived cDNA", "X" * 24, placeholder=True)
+    duplex = Scene.duplex([insert], label="INFERRED — repaired cDNA duplex")
+    cleaned = prep_step("clean_cdna", "Purify duplex cDNA", second, StepKind.CLEANUP,
+                        (("column", "QIAquick reference column", MaterialKind.SELECTION, InputRole.SELECTION),),
+                        authority=PE_PREP)
+    repaired = prep_step("repair_cdna", "End-repair the purified duplex", cleaned, StepKind.END_REPAIR,
+                         (("enzymes", "Illumina reference end-repair enzymes", MaterialKind.CATALYST, InputRole.CATALYST),),
+                         state=duplex, authority=PE_PREP)
+    repaired_clean = prep_step("clean_repaired", "Recover the end-repaired duplex", repaired, StepKind.CLEANUP,
+                               (("column", "QIAquick reference column", MaterialKind.SELECTION, InputRole.SELECTION),),
+                               state=duplex, authority=PE_PREP)
+    tailed_view = dA_tailed_scene(EndPreparedDuplex(Construct([insert]), overhang_inferred=True))
+    tailed = prep_step("tail_cdna", "INFERRED — add opposing 3′ dA overhangs", repaired_clean, StepKind.TAILING, (
+        ("enzyme", "Klenow exo-minus", MaterialKind.CATALYST, InputRole.CATALYST),
+        ("datp", "dATP", MaterialKind.MOLECULAR, InputRole.STRUCTURAL)),
+        state=tailed_view, authority=PE_PREP)
+    tailed_clean = prep_step("clean_tailed", "Recover dA-tailed cDNA before ligation", tailed, StepKind.CLEANUP,
+                             (("column", "QIAquick reference column", MaterialKind.SELECTION, InputRole.SELECTION),),
+                             state=tailed_view, authority=PE_PREP)
+    adapted = prep_step("ligate_adaptors", "Ligate the paired-end adapters", tailed_clean, StepKind.LIGATION, (
+        ("adapter", "Legacy PE adaptor mix", MaterialKind.ADAPTER, InputRole.STRUCTURAL),
+        ("ligase", "DNA ligase", MaterialKind.CATALYST, InputRole.CATALYST)),
         state=molecule("Adapter-ligated cDNA", (role("human-brain cDNA with sequencing adaptors"),)),
-        primary=True,
-    )
+        geometry=AdapterLigationGeometry.unavailable("The guide identifies the adapter mix and dA-tailed precursor. Native stock and ligated junction remain open.", tailed_view),
+        authority=PE_PREP)
+    dna = prep_step("clean_adaptor_ligation", "Recover adapter-ligated cDNA before the first gel cut",
+                    adapted, StepKind.CLEANUP,
+                    (("column", "MinElute reference column", MaterialKind.SELECTION, InputRole.SELECTION),),
+                    state=adapted.state, authority=PE_PREP)
+    graph.declare_reviewed_scope(prep_scope, SOURCE + "; " + PE_PREP)
     template = recover_gel(graph, "before_pcr", dna, "Recover the 300-bp cDNA fraction for PCR")
     first_copy, second_copy = pe_reference_contacts()
     forward = graph.input("forward", "Illumina paired-end PCR primer 1.0", MaterialKind.OLIGO,
@@ -90,8 +149,8 @@ def protocol_graph():
                    "and its instrument primer contacts remain unassigned.",
     ))
     graph.declare_reviewed_scope(
-        ("adapted_duplex", "before_pcr_gel", "before_pcr", "forward", "reverse", "pcr_polymerase",
-         "amplify", "after_pcr_gel", "after_pcr"),
+        ("before_pcr_gel", "before_pcr", "forward", "reverse", "pcr_polymerase",
+         "amplify", "after_pcr_gel", "after_pcr", "after_pcr_eluate"),
         SOURCE,
     )
     graph.add_source_item(SourceItem("geometry", "Exact adapter, primer and paired-end read geometry",
@@ -104,7 +163,7 @@ def render_page():
     return "\n".join([
         head("ICE-seq"), '<main class="wrap"><h1>ICE-seq</h1>',
         '<p><a href="01_pending_review.html">Research notes</a></p>', info(SOURCE),
-        info("Private preview of the human-brain reference library from adapter-ligated cDNA."),
+        info("Private preview of the untreated human-brain branch from RNA fragmentation through both library gel recoveries."),
         info("The study uses 20 amplification cycles. The cited Illumina v3.6 reference describes 15 cycles."),
         info("INFERRED — the displayed legacy PE amplicon is a reference. Both study reads were 75 nt."),
         workflow_panel(workflow_from_protocol_graph(graph, "after_pcr_eluate")),

@@ -212,5 +212,10 @@
     "date": "2026-10-30",
     "scope": "PAT publishedmain/SuppMethods steps1–7/reagents; Tfill main42–60; cP2016associatedAM Procedure28–59. Selected critical review, not two-reader full original/linked absence audit.",
     "finding": "26localchecks pass; no consequential chemical/order defect in selected scope. Actual biotinDNA/RTprimer, physicalremainder/QC/pool/release, Tfilldualpolymerases and cP sequentialendselection/directreactiontransfers retained. Non-document manifest licence rows removed from checklist; actual originals kept."
+  },
+  "conditional_indexed_duplex_review": {
+    "locations": "Published Supplemental Methods Step 7 and Reagent list, text twin lines 153–178 (bundle scraped); primary Epicentre ScriptSeq Index PCR Primers Lit. 312 (August 2012), §3.B.",
+    "finding": "The private schematic now computes the two successive primer extensions into one representative duplex with both ends and symbolic index. It does not treat the two annealing positions as simultaneous on the first cDNA.",
+    "gate": "The single pending gate remains. The study does not identify a selected index or establish native template occupancy and printed rT identity in the inspected sections."
   }
 }

@@ -299,11 +299,19 @@ def protocol_graph():
             S.GENERIC, ((fill_stock, R.TEMPLATE),),
             (sequencing_primer, dttp, phusion_fill, taq_fill, fill_buffer),
             changes_molecule=False, source=fill_source)
+    primer_environment = g.product(
+        'fill_template', 'Surface-bound template in the replacement T-fill solution', K.MOLECULAR)
+    replaced_buffer = g.product('replaced_priming_buffer', 'Displaced original cBot priming buffer',
+                                K.WASTE)
+    g.react('exchange_fill_buffer', 'Replace the cBot priming buffer with the T-fill solution',
+            S.CLEANUP, ((x,R.TEMPLATE),(fill_buffer,R.CONDITION)),
+            (primer_environment,replaced_buffer), source=fill_source, changes_molecule=False)
+    g.discard(replaced_buffer, 'The study replaces this buffer before primer alignment.')
     primed = g.product('fill_primed', 'Cluster preparation with sequencing primer aligned '
                        'upstream of the poly(A) tract', K.MOLECULAR,
                        state=conditional_fill_contact(), inferred=True)
     g.react('fill_anneal', 'INFERRED — show the compatible primer register during cBot priming',
-            S.HYBRIDIZATION, ((x, R.TEMPLATE), (sequencing_primer, R.STRUCTURAL),
+            S.HYBRIDIZATION, ((primer_environment, R.TEMPLATE), (sequencing_primer, R.STRUCTURAL),
                               (fill_buffer, R.CONDITION)), (primed,), source=fill_source)
     x = g.product('t_fill_product', 'Cluster preparation with local poly(A)-directed dT fill-in',
                   K.MOLECULAR, state=conditional_fill_contact(filled=True), inferred=True)
@@ -313,7 +321,7 @@ def protocol_graph():
                           (fill_buffer, R.CONDITION)), (x,), source=fill_source)
     g.declare_reviewed_scope(("rt_dntps", "rt_preanneal_conditions", "rt_preanneal", "rt_conditions"), rt_source)
     g.declare_reviewed_scope(
-        ('fill_solution', 'fill_components', 'fill_anneal', 't_fill'),
+        ('fill_solution', 'fill_components', 'exchange_fill_buffer', 'fill_anneal', 't_fill'),
         fill_source + '; compatible legacy primer reference from Illumina document 1000000002694 v01 p. 33')
     lib=g.product('library','PhysicalT-filledsurface-boundclustermaterial',K.LIBRARY,state=x.state);g.react('library_identity','Physicalacquisitioninterface',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib, SequencingPlan(acquired_roles=tuple(read.read for read in READS),
@@ -364,8 +372,9 @@ def selftest():
       ('rt_input', 'rt_primed'))
     c('PCRusesactual24ulaliquot',g.steps['pcr'].inputs[0].material,'pcr_beads')
     c('Unusedbeadsremainunresolved',g.terminals['bead_remainder'].disposition,Disposition.UNRESOLVED)
-    c('T-fill primer anneals on clustered substrate',
-      g.steps['fill_anneal'].inputs[0].material, 'cluster_product')
+    c('T-fill annealing follows buffer exchange on the clustered substrate',
+      (g.steps['exchange_fill_buffer'].inputs[0].material,
+       g.steps['fill_anneal'].inputs[0].material), ('cluster_product', 'fill_template'))
     c('T-fill extends the primed cluster preparation',
       g.steps['t_fill'].inputs[0].material, 'fill_primed')
     c('Actualcaptureunboundseparated',g.terminals['unbound'].disposition,Disposition.DISCARD)

@@ -8,7 +8,7 @@ from chemdraw import Construct, Scene, Segment, panel, oligo, revcomp
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SequencingPlan, SourceItem, SourceCoverage, Terminal, Disposition
 from protocol_model import role, molecule
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from illumina import P7_RC, TRUSEQ_P5_FULL, TRUSEQ_READ1
 import seqprimers as sp
@@ -205,24 +205,34 @@ def historical_kit(g, recovered):
     g.react('kit_pcr', 'Enrich adapter-modified fragments by Phusion PCR', S.PCR,
             ((ready, R.TEMPLATE), (primer_1, R.STRUCTURAL), (primer_2, R.STRUCTURAL),
              (phusion, R.CATALYST), (pcr_nt, R.STRUCTURAL)), (amplified,),
-            geometry=PCRGeometry.unavailable(ready.state, reason='A conditional primer 2.1 site is shown separately. Native occupied sites and complete amplification remain open.'),
+            geometry=PCRGeometry.unavailable(ready.state, reason='The conditional legacy first and complementary copies are shown separately. Actual sample occupancy and loaded run primer remain open.'),
             source=KIT_SOURCE)
     donor = ready.state.strands['adapter donor'].segs
-    target = Segment('dA and covalently joined donor oligo',
-                     ''.join(part.top for part in donor[1:]), inferred=True)
-    genomic_21 = Segment('Genomic PCR Primer 2.1', GENOMIC_PRIMER_2)
-    contact = Scene()
-    contact.strand('Selected denatured donor strand', [donor[0], target])
-    contact.anneal('PCR Primer 2.1', [genomic_21], to='Selected denatured donor strand',
-                   pair=(genomic_21.name, target.name))
-    g.annotate(DetailView(
-        'kit_pcr', 'INFERRED — primer 2.1 pairs across the local dA junction',
-        'The matched legacy adapter and primer orders give this contact on the '
-        'selected denatured strand after ligation and gel recovery. The primer 3′ end '
-        'pairs to the insert-derived dA. The opposing genomic strand, primer 1.1 contact '
-        'and full study product remain open.',
-        contact,
-    ))
+    left = Segment('Opposite adapter partner joined at the 5′ end', TRUSEQ_READ1, inferred=True)
+    genomic = Segment('Unknown genomic interval', 'X' * 24, placeholder=True)
+    template = Construct([left, genomic, *donor[1:]], name='Selected denatured genomic library strand')
+    first = PrimerExtension(template, primer_2.state, len(GENOMIC_PRIMER_2),
+                            'Primer 2.1 pairs across the local donor junction and insert-derived dA '
+                            'on the selected double-ligated product.')
+    first_copy = first.product('Conditional 2.1-initiated strand')
+    second = PrimerExtension(first_copy, primer_1.state, len(TRUSEQ_READ1),
+                             'Primer 1.1 extends on a complete first copy across the complementary '
+                             'interval supplied by the opposite adapter partner.')
+    product = second.product('Conditional complete legacy amplicon strand')
+    read_primer = Construct([Segment('Legacy Genomic DNA Sequencing Primer', TRUSEQ_READ1,
+                                     inferred=True)])
+    read = PrimerExtension(first_copy, read_primer, len(TRUSEQ_READ1),
+                           'The vendor Genomic DNA Sequencing Primer starts adjacent to the '
+                           'unknown genomic insert on the selected amplified product.')
+    for title, extension in (('primer 2.1 at the donor junction', first),
+                             ('primer 1.1 after complete copying', second),
+                             ('Genomic DNA Sequencing Primer on the selected product', read)):
+        g.annotate(DetailView('kit_pcr', 'INFERRED — ' + title, extension.statement,
+                              extension.rows()))
+    g.annotate(DetailView('kit_pcr', 'INFERRED — conditional legacy amplicon',
+                          'The paired example assumes complete two-end ligation and extension. '
+                          'Native fragment ends and the GAII primer actually used remain open.',
+                          Scene.duplex(list(product), label=product.name)))
     return cleanup(g, 'pcr_cleanup', 'MinElute after kit PCR', amplified, amplified.state, library=True)
 
 

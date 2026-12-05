@@ -272,9 +272,11 @@ def graph_for_control(control):
                    'molecular identifier. The remaining acquired read and index layout, '
                    'historical primer orders and binding sites remain unresolved.'))
     g.add_source_item(SourceItem('final_route', 'Final publication and study run verification',
-                                 'The published Reporting Summary establishes the instrument. '
-                                 'The version-of-record library Methods and exact run acquisition '
-                                 'remain to be verified: https://doi.org/10.1038/s41587-022-01587-6.'))
+                                 'The published Reporting Summary identifies NovaSeq. GEO GSE211303 '
+                                 'lists the matched HeLa wild-type poly(A) replicate GSM6463599 '
+                                 'and the human NovaSeq 6000 platform GPL24676. '
+                                 'The final article library Methods and selected sample accessions '
+                                 'still need to establish exact acquired reads and indexes.'))
     scope += ['rt_primer', 'rt_anneal_heat', 'anneal_rt_primer', 'rt', 'rt_dntp',
               'reverse_transcribe', 'sds_elution', 'release_cdna', 'dna_cleanup', 'clean_cdna',
               'cdna_adapter', 'cdna_ligase', 'ligate_cdna_adapter', 'clean_adapted_cdna_step',

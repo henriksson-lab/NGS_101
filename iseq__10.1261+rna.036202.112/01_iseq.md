@@ -36,3 +36,7 @@ the end-repair control description and the adenylation section of guide 15008136
 Rev. A. The exact AR member used by GeneWorks and the complete sealed construct
 remain open. The I-RNA ligation uses a separate kit and reaction path.
 [Illumina TruSeq RNA guide, Rev. A, p. 25](https://www.umassmed.edu/contentassets/7fa7f68e898e48bea56b6d58d839db50/truseq_rna_sampleprep_guide_15008136_a.pdf#page=25)
+
+### Recovery of released I-RNA
+
+The published Results (p. 258, The iSeq protocol) describe precipitation of the collected RNase T1 products. The Methods (p. 266, Preparation of the I-RNA and B-RNA) describe heating to remove glyoxal before TAP and PNK treatment. The private scheme carries the recovered I-RNA pellet into this treatment series and identifies terminal inosine in the representative RNA class. Detailed precipitation conditions and the divergent I-RNA size-selection descriptions remain open.

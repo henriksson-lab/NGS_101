@@ -273,12 +273,24 @@ def protocol_graph():
                        gel_input, 'Nitrocellulose transfer and autoradiographic mask',
                        'Excised region containing selected cross-linked RNPs',
                        'Dye front and unselected gel or membrane material')
-    pk = g.input('rna_release_pk', 'Proteinase K with subsequent urea treatment', K.CATALYST)
+    pk = g.input('rna_release_pk', 'Proteinase K for the excised membrane region', K.CATALYST)
     digest = stage('release_membrane_rna', 'Digest protein from the selected RNPs',
                    S.DEPROTEINIZATION, membrane, ((pk, R.CATALYST),))
-    isolated = recover('isolate_hybrid_rna', 'Extract and precipitate hybrid RNA',
-                       digest, 'Acid phenol–chloroform extraction and ethanol precipitation',
-                       'Recovered RNA from the selected RNP preparation', 'Extraction and precipitation rejects')
+    urea_pk = g.input('rna_release_urea', 'Proteinase K buffer with 7 M urea', K.CONDITION)
+    stepped = stage('urea_membrane_rna', 'Incubate the membrane digest with urea buffer',
+                    S.THERMAL_TREATMENT, digest, ((urea_pk, R.CONDITION),))
+    release_supernatant = recover(
+        'collect_membrane_rna', 'Collect the RNA-bearing supernatant from the membrane',
+        stepped, 'Physical transfer from the nitrocellulose piece',
+        'Recovered membrane digest supernatant', 'Residual nitrocellulose and associated material')
+    aqueous = recover(
+        'extract_hybrid_rna', 'Transfer the aqueous RNA phase after acid phenol–chloroform extraction',
+        release_supernatant, 'Acid phenol–chloroform and phase-lock tube',
+        'Collected aqueous phase', 'Other extraction phases and tube residues')
+    isolated = recover(
+        'isolate_hybrid_rna', 'Precipitate, wash and resuspend the extracted RNA',
+        aqueous, 'Linear acrylamide carrier, sodium acetate and ethanol; resuspend pellet in water',
+        'Recovered RNA for primer annealing', 'Discarded precipitation and wash liquids')
     rt = g.input('high_rnase_rt_primer', 'Rt15clip order from the high-RNase library',
                  K.OLIGO, state=rt_primer(), chemical_state={'five_prime': 'P'})
     ssiii = g.input('superscript_iii', 'SuperScript III', K.CATALYST)
@@ -306,12 +318,17 @@ def protocol_graph():
     pellet = recover('precipitate_cdna', 'Precipitate cDNA from the neutralized mixture', neutralized,
                      'Source ethanol precipitation', 'Recovered cDNA pellet',
                      'Nonretained precipitation fractions', state=copied)
+    gel_buffer = g.input('cdna_gel_buffer', 'TBE–urea sample buffer for denaturing PAGE',
+                         K.CONDITION)
+    prepared_for_gel = stage(
+        'denature_cdna_for_gel', 'Denature the recovered cDNA in TBE–urea sample buffer',
+        S.THERMAL_TREATMENT, pellet, ((gel_buffer, R.CONDITION),), state=copied)
     gel = g.input('gel_size_selection', 'Denaturing gel selection of 100–300 nt cDNA', K.SELECTION)
     gel_slice = g.product('selected_cdna_band', 'Excised 100–300 nt cDNA gel band',
                           K.MOLECULAR, state=copied)
     rejected = g.product('gel_reject', 'Material outside the selected gel band', K.WASTE)
     g.react('select_cdna', 'Excise the 100–300 nt cDNA band from the denaturing gel', S.SELECTION,
-            ((pellet, R.TEMPLATE), (gel, R.SELECTION)), (gel_slice, rejected))
+            ((prepared_for_gel, R.TEMPLATE), (gel, R.SELECTION)), (gel_slice, rejected))
     g.discard(rejected, 'Excluded by gel excision.')
     extracted = recover('recover_cdna_from_gel', 'Extract cDNA from the crushed gel in TE',
                         gel_slice, 'TE extraction from the gel', 'Recovered aqueous cDNA',
@@ -389,10 +406,14 @@ def protocol_graph():
         'stringent_ip_reagent', 'stringent_ip', 'allocate_label', 'hot_pnk', 'label_atp',
         'label_rnp', 'label_buffer_exchange_reagent', 'label_buffer_exchange', 'recombine_rnp',
         'gel_input_recovery_reagent', 'gel_input_recovery', 'select_membrane_reagent', 'select_membrane',
-        'rna_release_pk', 'release_membrane_rna', 'isolate_hybrid_rna_reagent', 'isolate_hybrid_rna',
+        'rna_release_pk', 'release_membrane_rna', 'rna_release_urea', 'urea_membrane_rna',
+        'collect_membrane_rna_reagent', 'collect_membrane_rna',
+        'extract_hybrid_rna_reagent', 'extract_hybrid_rna',
+        'isolate_hybrid_rna_reagent', 'isolate_hybrid_rna',
         'high_rnase_rt_primer',
         'superscript_iii', 'rt_nucleotides', 'anneal_rt_primer', 'reverse_transcribe', 'alkali', 'hydrolyze_rna',
-        'rt_neutralizer', 'neutralize_cdna', 'precipitate_cdna_reagent', 'precipitate_cdna', 'gel_size_selection', 'select_cdna',
+        'rt_neutralizer', 'neutralize_cdna', 'precipitate_cdna_reagent', 'precipitate_cdna',
+        'cdna_gel_buffer', 'denature_cdna_for_gel', 'gel_size_selection', 'select_cdna',
         'recover_cdna_from_gel_reagent', 'recover_cdna_from_gel',
         'precipitate_gel_cdna_reagent', 'precipitate_gel_cdna', 'circligase', 'circularize_cdna', 'cut_oligo',
         'anneal_cut_oligo', 'bamhi', 'linearize_cdna', 'bamhi_heat_condition', 'stop_bamhi', 'linear_precipitation', 'recover_linear', 'allocate_pcr', 'p5_solexa',

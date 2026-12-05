@@ -120,3 +120,7 @@ consistent with the Supplemental Methods' direction from the 3′ UTR
 toward the poly(A) tail. The preview leaves the loaded primer and the
 chemical identity of rT open.
 [Published article and Supplementary Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4509939/)
+
+### Conditional indexed amplicon
+
+Supplemental Methods Step 7 supplies the universal PCR primer and names the ScriptSeq reverse index primer. The original Epicentre Lit. 312 (August 2012), §3.B, supplies the invariant reverse primer sequence around the unassigned six-base index. The preview now computes a single conditional complete duplex by extending the universal primer on a full-copy Splint A strand and then extending the indexed primer on its complementary copy through the Bio-EE interval. The study-selected index, actual first-strand length, and the identity of the printed rT residues remain unresolved.

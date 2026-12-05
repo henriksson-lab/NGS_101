@@ -37,8 +37,8 @@ REVIEWED_SCOPE = (
     'rnl1', 'dna5_atp', 'dna5_conditions', 'dna5_occ', 'dna5_occ_conditions',
     'qpcr_forward', 'qpcr_reverse', 'qpcr_master', 'qpcr_components',
     'cycle_qc_split', 'cycle_qc_measure', 'cycle_qc_decision', 'production_cycle_choice', 'pcr_transfer', 'q5_master',
-    'q5_components', 'neb_universal', 'neb_index', 'pcr', 'pcr_clean',
-    'pcr_clean_conditions', 'final_transfer', 'load', 'library',
+    'q5_components', 'neb_universal', 'neb_index', 'pcr',
+    'final_transfer', 'load', 'library',
 )
 RNA_LINKER = INDEX2_PRIMER_RC[:19]
 RNA_LINKER_LENGTH = len(RNA_LINKER)
@@ -320,7 +320,49 @@ def protocol_graph():
     op('pcr','Source50ul:23cDNA/25master/1universal/1index;98C30s,98C10s65C75scyclescuedbyqPCR,65C5min4Chold',S.PCR,
        ((enz,R.CATALYST),(nts,R.STRUCTURAL),(buf,R.CONDITION),(pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(cycles,R.CONDITION)),
        geometry=PCRGeometry.unavailable(x.state,reason='The selected adapter-ligated cDNA enters PCR. A conditional vendor-family pair supports consecutive contacts on the adapter body and the copied RT handle. Actual reagent assignments and occupied products remain open.'))
-    cleanup('pcr_clean','Source45ulVAHTSbeads on50ulPCR(.9x),two80percentEtOHwashes/elute23ul.1xTE')
+    cleanup_source = "Published ESI §10g, Cleanup of PCR Reaction, p. S22."
+    beads = g.input('pcr_cleanup_beads', '45 µL VAHTS DNA Clean Beads for 50 µL PCR',
+                    K.SELECTION, source=cleanup_source)
+    bound = g.product('pcr_bead_bound', 'Amplified cDNA retained on the magnetic beads',
+                      K.MOLECULAR, state=x.state)
+    initial_supernatant = g.product('pcr_cleanup_supernatant', 'Discarded PCR cleanup supernatant',
+                                    K.WASTE)
+    g.react('pcr_bind_beads', 'Bind the amplified library to VAHTS beads',
+            S.AFFINITY_CAPTURE, ((x,R.TEMPLATE),(beads,R.SELECTION)),
+            (bound,initial_supernatant), source=cleanup_source)
+    g.discard(initial_supernatant, 'The source discards the liquid after magnetic bead capture.')
+    ethanol = g.input('pcr_wash_ethanol', '80% ethanol used for the two bead washes',
+                      K.CONDITION, source=cleanup_source)
+    retained = bound
+    wash_steps = []
+    for number in (1, 2):
+        washed = g.product(f'pcr_washed_{number}', 'Library retained on washed beads',
+                           K.MOLECULAR, state=retained.state)
+        wash = g.product(f'pcr_wash_liquid_{number}', 'Discarded ethanol wash',
+                         K.WASTE)
+        step = f'pcr_wash_{number}'
+        g.react(step, f'Wash the retained library beads ({number} of 2)', S.CLEANUP,
+                ((retained,R.TEMPLATE),(ethanol,R.CONDITION)), (washed,wash),
+                source=cleanup_source)
+        g.discard(wash, 'The source removes this wash liquid before library recovery.')
+        retained = washed
+        wash_steps.append(step)
+    te = g.input('pcr_elution_buffer', '23 µL of 0.1× TE after bead drying',
+                 K.CONDITION, source=cleanup_source)
+    recovered = g.product('pcr_clean_kept', 'Recovered library in the bead-free eluate',
+                          K.MOLECULAR, state=retained.state)
+    bead_residue = g.product('pcr_bead_residue', 'Spent beads with possible residual DNA',
+                             K.MOLECULAR)
+    g.react('pcr_clean', 'Elute the amplified library and magnetically retain the beads',
+            S.EXTRACTION, ((retained,R.TEMPLATE),(te,R.CONDITION)),
+            (recovered,bead_residue), source=cleanup_source)
+    g.mark_terminal(Terminal(bead_residue.id,Disposition.UNRESOLVED,
+                             'Spent beads remain outside the selected library.'))
+    g.declare_reviewed_scope((
+        'pcr_cleanup_beads', 'pcr_bind_beads', 'pcr_wash_ethanol',
+        *wash_steps, 'pcr_elution_buffer', 'pcr_clean',
+    ), cleanup_source)
+    x = recovered
     transfer('final_transfer', 'Transfer 21 µL of 23 µL eluate to a new tube for storage at −20 °C')
     lib=g.product('library','Selectedm6AORLHiSeqXTenlibrary; wholemolecules/index/readlandingunassembled',K.LIBRARY)
     g.react('load','SourceHiSeqXTenPE150',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)

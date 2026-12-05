@@ -101,3 +101,22 @@ of the universal primer pair to that copy. The private page now shows
 both conditional contacts in reaction order. The exact study primer
 set, index and occupied PCR products remain open.
 [Published ESI](https://pmc-oa-opendata.s3.amazonaws.com/PMC9600483.1/SC-013-D2SC03181G-s002.pdf) · [NEB manual, p. 5](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7335.pdf#page=5)
+
+### Preparative primer and amplified-library recovery audit
+
+ESI §10f names NEB universal and index primers. Table S1 prints the
+analytical qPCR primers and several library components but does not
+identify the ordered preparative set or selected index. The matched
+293T poly(A) RNA record GSM5623229 also names NEB primers without
+providing a set or sequence. The checked vendor-family contacts remain
+reference views. The preparative-primer source item still blocks
+publication, and the article’s linked analysis repository remains a
+follow-up target for any sample sheet or primer evidence.
+[Published ESI](https://www.rsc.org/suppdata/d2/sc/d2sc03181g/d2sc03181g2.pdf) ·
+[Study sample GSM5623229](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM5623229)
+
+ESI §10g supplies the selected workup. VAHTS beads capture the
+amplified DNA, two ethanol washes are removed, and TE elutes the
+library before the reported 21 µL transfer. The schematic now shows
+those fractions separately. GSM5623229 describes bead or gel cleanup
+alternatives without specifying their application to this workflow.

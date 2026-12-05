@@ -36,3 +36,7 @@ cDNA 5′ end during subsequent ligation of the UMI-bearing adapter to
 the cDNA 3′ end. Exact dual-index primer contacts and sample assignments
 remain open.
 [Published BACS Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11541003/)
+
+### Quantification and sequencing of the untreated control
+
+The published BACS Methods place Qubit dsDNA HS quantification after the final 0.8× AMPure PCR cleanup. The preview shows the analytical fraction separately from the retained library, which enters the published NextSeq 2000 paired-end 60-base run. Read processing extracts the six-base UMI before deduplication. The accessible NEB E6440-family manual confirms one dual-index primer pair per well. The study-era kit revision, selected well and exact primer binding sites remain open.

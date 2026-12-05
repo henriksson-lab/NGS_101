@@ -1,4 +1,5 @@
 """Original 2014 Spec-seq, represented by the LacOR2 substrate."""
+from dataclasses import replace
 from pathlib import Path
 import sys
 
@@ -8,7 +9,7 @@ from chemdraw import Construct, Scene, Segment, complement_segments, feature, re
 from illumina import PE_PCR_PRIMER_2, TRUSEQ_P5_FULL, TRUSEQ_READ1
 from page import head, info
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
-from protocol_graph import (AnnotationSlot, DetailView, InputRole as R, MaterialKind as K, ProtocolGraph,
+from protocol_graph import (InputRole as R, MaterialKind as K, ProtocolGraph,
                             SequencingPlan, StepKind as S)
 from protocol_views import WorkflowSection, assemble_page
 import seqprimers as sp
@@ -24,8 +25,11 @@ SITE = "AATTGTNANCGNTNACAATT"
 END = "AGATCGGAAGAGCGGTT"
 FAM_REVERSE = "TGCTGAACCGCTCTTCCGATCT"
 ILLUMINA_PE = "https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsPairedEndDNA.htm"
-LIMIT = ("The article names PE2.0. Its exact study implementation, individual fraction "
-         "barcode assignments and complete sequencing-primer geometry remain to be checked.")
+LIMIT = ("The displayed product uses the two-base PE1 design and vendor PE2.0 reference. "
+         "The study’s fraction-to-barcode assignments, exact primer stock and actual acquired "
+         "cycle count remain open.")
+VENDOR = "Illumina Adapter Sequences 1000000002694 v22, Oligonucleotide Sequences for Paired End DNA"
+READ_1 = sp.custom("Read 1", "Legacy PE Read 1 primer", TRUSEQ_READ1, ILLUMINA_PE)
 
 
 def substrate():
@@ -67,7 +71,7 @@ def pe1_design(barcode_length):
 def indexed_library_reference():
     template = substrate()
     pe1 = pe1_design(2)
-    pe2 = Construct((Segment("Legacy PE2.0 reference primer", PE_PCR_PRIMER_2),),
+    pe2 = Construct((Segment("Legacy PE2.0 reference primer", PE_PCR_PRIMER_2, inferred=True),),
                     name="Legacy Illumina PE2.0")
     geometry = PCRGeometry.exact(
         template, PCRPrimer(pe1.name, pe1.top(), len(HANDLE)),
@@ -75,13 +79,20 @@ def indexed_library_reference():
         statement="The published PE1 design and legacy PE2.0 primer have opposing "
                   "contacts on the representative LacOR2 duplex. The actual fraction "
                   "barcode and PE2.0 stock remain unassigned.")
-    product = Construct((*pe1, template.segments[1], *complement_segments(pe2.segments)),
-                        name="Conditional amplified LacOR2 library")
+    product = Construct(
+        tuple(replace(part, inferred=True)
+              for part in (*pe1, template.segments[1], *complement_segments(pe2.segments))),
+        name="INFERRED — representative indexed LacOR2 library")
+    expected = (geometry.forward.sequence +
+                template.top()[geometry.forward_hit.end:geometry.reverse_hit.start] +
+                revcomp(geometry.reverse.sequence))
+    if product.top() != expected:
+        raise ValueError("The indexed product must preserve both primer contributions and the LacOR2 insert")
     return geometry, product
 
 
 def protocol_graph():
-    g = ProtocolGraph(TITLE, authority=METHODS)
+    g = ProtocolGraph(TITLE, authority=METHODS, representation="published_instance")
     template = substrate()
     copy = copy_geometry(template)
     duplex = labeled_duplex(copy)
@@ -115,30 +126,27 @@ def protocol_graph():
 
     # The source gives both PE1 designs. It does not map a particular design or
     # index value to either traced fraction.
-    pe1 = g.input("pe1", "Indexed PE1-Genetics1/2 primer class", K.OLIGO, source=SI)
-    pe2 = g.input("pe2", "PE2.0 named in Methods", K.OLIGO)
+    geometry, product = indexed_library_reference()
+    pe1 = g.input("pe1", "Published PE1-Genetics1/2 index primer class", K.OLIGO,
+                  source=SI, state=pe1_design(2))
+    pe2 = g.input("pe2", "PE2.0 named in Methods, vendor reference sequence", K.OLIGO,
+                  source=VENDOR, inferred=True,
+                  state=Construct([Segment("Legacy PE2.0", PE_PCR_PRIMER_2, inferred=True)]))
     polymerase = g.input("index_pcr_mix", "Index amplification polymerase", K.CATALYST)
-    example = pe1_design(2)
-    forward = PCRPrimer(example.name + " (one listed design)", example.top(), len(HANDLE))
     for fraction in fractions:
-        geometry = PCRGeometry.single_contact(
-            template, forward, strand="bottom",
-            statement="Both listed PE1 designs share this exact contact. The drawing shows "
-                      "the dinucleotide design as an example. " + LIMIT)
-        library = g.product(f"{fraction.id}_library", f"Indexed {fraction.id} fraction",
-                            K.LIBRARY)
-        g.react(f"index_{fraction.id}", f"Index and amplify the {fraction.id} band alone", S.PCR,
+        library = g.product(f"{fraction.id}_library", f"Representative indexed {fraction.id} fraction",
+                            K.LIBRARY, state=product, inferred=True)
+        g.react(f"index_{fraction.id}", f"INFERRED — index and amplify the {fraction.id} band alone", S.PCR,
                 ((fraction, R.TEMPLATE), (pe1, R.STRUCTURAL), (pe2, R.STRUCTURAL),
                  (polymerase, R.CATALYST)), (library,), geometry=geometry)
-        g.sequence(library, SequencingPlan(limitation=LIMIT, acquisition="unspecified"))
-
-    reference_geometry, _ = indexed_library_reference()
-    g.annotate(DetailView("index_shifted", "INFERRED — legacy PE2.0 compatibility",
-                          reference_geometry.statement, state=reference_geometry.rows()))
+        g.sequence(library, SequencingPlan(
+            library=product, primers=(READ_1,), acquired_roles=("Read 1",),
+            limitation=LIMIT))
+    g.declare_reviewed_scope(("pe2",), VENDOR)
 
     g.declare_reviewed_scope(("site_oligo", "fam_reverse", "pe1", "fill"), SI)
     g.declare_reviewed_scope(("taq", "exo_i", "clean", "laci", "bind", "emsa", "separate",
-                              "shifted", "unshifted", "pe2", "index_pcr_mix",
+                              "shifted", "unshifted", "index_pcr_mix",
                               "index_shifted", "index_unshifted", "shifted_library",
                               "unshifted_library"),
                              METHODS)
@@ -147,7 +155,7 @@ def protocol_graph():
 
 def render_page():
     return assemble_page(protocol_graph(), (
-        head(TITLE), '<div class="wrap">', f"<h1>{TITLE}</h1>",
+        head(TITLE), '<div class="wrap" data-protocol-complete="true">', f"<h1>{TITLE}</h1>",
         '<p class="research-notes"><a href="01_chem.html">Research notes</a></p>',
         info(f'<a href="{DOI}">Zuo and Stormo (2014)</a>. The printed LacOR2 sequence '
              'illustrates one of the tested operator pools. The DNA strands shown in the '
@@ -157,12 +165,10 @@ def render_page():
         info("The Methods recommend a typical MiSeq single-end 75-base read. The study’s "
              "GSM1499819 metadata place the fraction barcode inside the read before the "
              "operator and its flanking sequence. " + LIMIT),
-        AnnotationSlot.AFTER_WORKFLOW,
         sp.section(indexed_library_reference()[1],
-                   (sp.custom("Read 1", "Legacy PE Read 1 primer", TRUSEQ_READ1,
-                              ILLUMINA_PE),),
+                   (READ_1,),
                    heading="Conditional read start on indexed LacOR2",
-                   required_roles=(), show_read_content=False,
+                   required_roles=("Read 1",),
                    intro="The reference read starts at the inline fraction index, "
                          "before the LacOR2 flank and operator."),
         "</div>",

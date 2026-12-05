@@ -189,16 +189,22 @@ def protocol_graph():
     g = ProtocolGraph(TITLE, authority='Boyle 2008 published Cell, p. 320 Preparation of DNase I-Treated DNA; associated manuscript confirms the local order')
     nuclei = g.input('nuclei', 'intact primary human CD4+ T-cell nuclei', K.MOLECULAR, state=molecule('nuclear genomic DNA', (role('chromatin genomic DNA; sequence and accessible loci unspecified'),)), primary=True)
     dnase = g.input('dnase', 'DNase I; exact nuclei preparation/titration deferred to relevant supplement', K.CATALYST)
-    native_core = Segment('Genomic duplex interior', 'N' * 24, placeholder=True,
-                          note='Schematic span. DNase end geometry and fragment length remain open.')
+    native_core = Segment('Genomic duplex interior', 'X' * 24, placeholder=True,
+                          inferred=True, note='Schematic span; fragment length remains open.')
+    offset = Segment('Example unpaired interval', 'XXX', placeholder=True, inferred=True)
     cut_view = Scene()
-    cut_view.strand('genomic strand', [native_core], mod5='…', mod3='…',
-                    label='Paired region within a DNase-digested fragment')
-    cut_view.anneal('opposite genomic strand', [native_core], to='genomic strand',
-                    pair=(native_core.name, native_core.name), mod5='…', mod3='…')
+    cut_view.strand('genomic strand', [offset, native_core], mod3='…',
+                    label='INFERRED — one staggered DNase end')
+    cut_view.anneal('opposite genomic strand',
+                    [Segment('opposite interior', 'x' * 24, placeholder=True, inferred=True)],
+                    to='genomic strand', pair=('opposite interior', native_core.name), mod5='…')
+    cut_view.note('genomic strand', 'Three unpaired positions illustrate an offset. This drawing '
+                  'does not establish the polarity or end preparation of the ligated molecules.')
     cut = g.product('cut', 'DNase-digested genomic DNA; fragments still together',
-                    K.MOLECULAR, state=cut_view)
-    g.react('dnase_digest', 'Digest intact nuclei with DNase I', S.DIGESTION, ((nuclei,R.TEMPLATE),(dnase,R.CATALYST)), (cut,))
+                    K.MOLECULAR, state=cut_view, inferred=True)
+    g.react('dnase_digest', 'INFERRED regional offset — digest intact nuclei with DNase I',
+            S.DIGESTION, ((nuclei,R.TEMPLATE),(dnase,R.CATALYST)), (cut,),
+            source='Boyle 2008 published Results, Figure 5C and accompanying text')
     linker1 = g.input('linker1', 'biotin/phosphorylated linker I oligos as printed', K.OLIGO, state=linker_i())
     ligation1 = g.input('ligation1_condition', 'source linker I ligation; intervening end preparation/conditions unresolved', K.CONDITION)
     tagged = g.product('tagged', 'source linker-I-tagged genomic DNA', K.MOLECULAR, state=molecule('tagged genomic role', (role('source biotin-linker I end; exact genomic junction unresolved'),role('genomic DNA'))))
@@ -244,7 +250,7 @@ def protocol_graph():
     library = cleanup(g,'page_cleanup','Source PAGE purification after PCR; precise source gel details deferred',amplified,amplified.state,library=True)
     g.sequence(library,SequencingPlan(limitation=SEQUENCING_UNAVAILABLE,read_lengths={'Read 1':20},acquired_roles=('Read 1',)))
     g.declare_reviewed_scope(('nuclei','dnase','cut','dnase_digest','linker1','ligation1_condition','tagged','ligate_linker1','mmei','cleaved','mmei_digest','streptavidin','retained','wash','capture','linker2','ligation2_condition','adapted','ligate_linker2','forward','reverse','pcr_condition','pcr_polymerase','amplified','pcr','page_cleanup_condition','page_cleanup_dna','page_cleanup_waste','page_cleanup'),g.authority)
-    g.add_source_item(SourceItem('unreviewed_original', 'Relevant original chemistry supplement remains unreviewed', 'Cell Supplemental Data and PMC2669738 NIHMS106456 supplemental PDF; confirmed original identity, no readable supplement body'))
+    g.add_source_item(SourceItem('unreviewed_original', 'Original Supplemental Data remain unreviewed', 'The published contents identify eleven figures, Supplementary Tables and references. The main text points to Figure S11 for the DNase offset analysis. The associated NIHMS106456 PDF and publisher attachment routes did not provide an inspectable body.'))
     return g
 
 def selftest():

@@ -118,5 +118,10 @@
     "scope": "Existing MANIFEST/acquisition outcomes only; zero validated original files. No additional source retrieval or chemistry original read.",
     "findings": "Confirmed actual publisher403, EuropePMC500/PMCcooldown and declaredexactCloudno usablefile. Discovery facts were not promoted to preparation collection; no graph or source-absence conclusion.",
     "absence_pass_2": false
+  },
+  "released_ira_recovery_review": {
+    "locations": "RNA VoR publisher PDF pp. 258–259, 266; publisher PDF identifies supplement landing page https://rnajournal.cshlp.org/content/suppl/2012/12/10/rna.036202.112.DC1. Cached bundle scraper run (no originals in that cache).",
+    "finding": "Results explicitly report precipitation of the collected I-RNA. The graph now separates the recovered I-RNA pellet from its supernatant before deprotecting the retained material, with a representative terminal inosine role.",
+    "gate": "Both supplemental_protocol and i_size_history remain uncovered. The source-linked publisher supplement page failed via the web tool; PMC returned ordinary browser verification. The Results and Methods still disagree on I-RNA size selection."
   }
 }

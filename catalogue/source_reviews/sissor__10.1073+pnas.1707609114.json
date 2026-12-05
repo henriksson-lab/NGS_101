@@ -103,5 +103,10 @@
     "selftest_checks": 11,
     "result": "pass"
   },
-  "blocking_condition": "Original historical_geometry remains: historicalMDA/end/initiation, NEBNext/tagmentation/primer-product/read geometry and citedPeters/Adey scope unassembled. Genericcapture/retrieve and actualpoolinventory corrected; MDAcomponents fromoneactualstock nowphysical, but source3primephosphorylatedprimer ends not silently repaired. Representative/other23summary notfullarrayassembly; no geometrycoveragewaiver."
+  "blocking_condition": "Original historical_geometry remains: historicalMDA/end/initiation, NEBNext/tagmentation/primer-product/read geometry and citedPeters/Adey scope unassembled. Genericcapture/retrieve and actualpoolinventory corrected; MDAcomponents fromoneactualstock nowphysical, but source3primephosphorylatedprimer ends not silently repaired. Representative/other23summary notfullarrayassembly; no geometrycoveragewaiver.",
+  "final_library_size_recovery_review": {
+    "locations": "Published SISSOR SI Appendix §§ I.3–I.5, cached text twin lines 119–160; bundle scraped. Direct originals Peters et al. 2012 Methods Summary and Adey et al. 2010 Fig. 1 and Low input transposase-based library preparation.",
+    "finding": "Both routes now separate the 300–700 bp selection from extraction. The transposon route additionally keeps AMPure recovery after PAGE verification separate from the final size selection.",
+    "gate": "Both routes retain the single uncovered historical_geometry item. Peters Supplementary Methods remain unread; Adey establishes the referenced chemistry but not native SISSOR primer/index orders, assignments or occupied contacts."
+  }
 }

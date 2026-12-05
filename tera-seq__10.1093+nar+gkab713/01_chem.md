@@ -139,3 +139,17 @@ records the assay on the analytical branch. Both fractions initially carry
 the same modeled RNA/cDNA interval. The study assigns the native RNA
 library to MinION with an R9.4 flow cell. Exact historical motor-adapter
 geometry remains open. [Published library preparation Methods](https://doi.org/10.1093/nar/gkab713)
+
+### Motor-ligation cleanup before Qubit
+
+Published Methods lines 65 and 69–73 specify RNAClean XP recovery
+and a 21 µL Elution Buffer step after motor-adapter ligation. The
+historical RNA002 manual steps 24–32 separate bead capture, two
+Wash Buffer rinses and transfer of the clear eluate. The graph
+now shows these reference fractions and routes the source library
+eluate into Qubit allocation. The RNA002 guide supplies the
+conditional wash sequence. It does not assign that kit to a specific
+TERA library or establish the occupied motor junction. The article
+also reports RNA001. Its exact applicable vendor original and the
+outstanding delegated RNA depletion details remain open.
+[ONT RNA002 DRS_9080_v2_revR_14Aug2019, steps 24–32](https://crtp.ccr.cancer.gov/sf/wp-content/uploads/sites/2/2024/08/direct-rna-sequencing-sqk-rna002-DRS_9080_v2_revR_14Aug2019-minion.pdf.pdf#page=8)

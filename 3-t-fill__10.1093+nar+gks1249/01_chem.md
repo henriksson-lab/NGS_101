@@ -77,3 +77,21 @@ anchor member and transcript sequence. The first cDNA retains the
 biotinylated primer. A representative complementary cDNA strand
 copied through the P5 arm remains paired during AMPure cleanup and
 M-280 capture. The drawn window does not give a native RNA tail length.
+
+### cBot buffer exchange and publication follow-up
+
+The defining “3′T-fill reaction” Methods distinguishes loading the
+library from exchanging the cBot priming buffer for the T-fill
+solution. The graph now shows the displaced buffer as a separate
+physical fraction and follows the surface-bound template in the
+replacement solution into annealing and unlabeled extension.
+
+Figure 1 identifies cDNA and multiplex-barcode read roles. The linked
+GEO series GSE40110 and sample GSM985061 identify the 3′T-fill yeast
+route. The checked study text and compatible legacy sequence reference
+still do not establish which exact polymer was supplied as Genomic DNA
+Sequencing primer V2 or its occupied site. The acquisition cycle layout
+also remains open. The 2013 correction concerns the yeast culture sugars,
+so it does not resolve this primer obligation. No reads were sampled.
+[Original 3′T-fill study](https://pmc.ncbi.nlm.nih.gov/articles/PMC3597643/) ·
+[3′T-fill study sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM985061)

@@ -218,7 +218,7 @@ def protocol_graph():
     g.react('cleanup','Column-purify pooled libraries',S.CLEANUP,((all_libs,R.TEMPLATE),(column,R.SELECTION)),(library,waste))
     g.discard(waste,'Physically removed purification fractions; no quantitative enrichment or genotype purity claim')
     assay_sample=g.product('library_qc_sample','Analytical aliquot of purified CPT library',K.MOLECULAR)
-    for_sequence=g.product('library_for_sequencing','Retained purified CPT library for sequencing',
+    for_sequence=g.product('retained_library_stock','Retained purified CPT library for sequencing',
                            K.LIBRARY,state=library.state)
     g.react('library_qc_allocation','Allocate purified library for Bioanalyzer and sequencing',S.SPLIT,
             ((library,R.TEMPLATE),),(assay_sample,for_sequence))
@@ -229,7 +229,40 @@ def protocol_graph():
             reason='The defining Methods identify the assay. The analytical aliquot '
                    'volume and quantitative recovery remain open.')
     g.mark_terminal(Terminal(qc.id,Disposition.QC,'Analytical contribution outside the sequencing stock.'))
-    g.sequence(for_sequence,SequencingPlan(library=final_reference(),primers=KNOWN_PRIMERS,
+    clustering_source = 'Published Online Methods, Sequencing; associated PMC4409979 JATS line 130'
+    rsb = g.input('clustering_rsb', 'RSB used to dilute the purified library before denaturation',
+                  K.CONDITION, source=clustering_source)
+    diluted = g.product('diluted_library', 'CPT library diluted for clustering', K.LIBRARY,
+                        state=for_sequence.state)
+    g.react('dilute_library', 'Dilute the retained library in RSB', S.GENERIC,
+            ((for_sequence,R.TEMPLATE),(rsb,R.CONDITION)),(diluted,),
+            changes_molecule=False,source=clustering_source)
+    naoh = g.input('clustering_naoh', 'NaOH denaturation before application to the flow cell',
+                   K.CONDITION, source=clustering_source)
+    sense = g.product('denatured_sense', 'One strand class in the denatured library', K.MOLECULAR)
+    antisense = g.product('denatured_antisense', 'Opposing strands in the same denatured library', K.MOLECULAR)
+    g.react('denature_library', 'Denature the diluted library with NaOH', S.STRAND_SEPARATION,
+            ((diluted,R.TEMPLATE),(naoh,R.CONDITION)),(sense,antisense),source=clustering_source)
+    ht1 = g.input('hybridization_buffer', 'Chilled HT1 hybridization buffer', K.CONDITION,
+                  source=clustering_source)
+    loading = g.product('clustering_input', 'Denatured library in loading buffer', K.LIBRARY)
+    g.react('resuspend_library', 'Resuspend in chilled HT1 for loading', S.GENERIC,
+            ((sense,R.TEMPLATE),(antisense,R.TEMPLATE),(ht1,R.CONDITION)),(loading,),
+            changes_molecule=False,source=clustering_source)
+    cluster_kit = g.input('cluster_kit', 'TruSeq v3 PE Cluster Kit PE-401-3001', K.CATALYST,
+                          source=clustering_source)
+    first_primer = g.input('cluster_read1_primer', 'Custom Read 1 primer from Supplementary Table 4',
+                           K.OLIGO,state=Construct([Segment('Extended ME A',EXTENDED_A)]),
+                           source=clustering_source)
+    clustered = g.product('library_for_sequencing', 'Library clustered on a HiSeq paired-end v3 flow cell',
+                          K.LIBRARY)
+    g.react('generate_clusters', 'Generate clusters on cBot with the custom Read 1 primer',
+            S.EXTENSION,((loading,R.TEMPLATE),(cluster_kit,R.CATALYST),(first_primer,R.STRUCTURAL)),
+            (clustered,),source=clustering_source)
+    g.declare_reviewed_scope(('clustering_rsb','dilute_library','clustering_naoh','denature_library',
+                              'hybridization_buffer','resuspend_library','cluster_kit',
+                              'cluster_read1_primer','generate_clusters'),clustering_source)
+    g.sequence(clustered,SequencingPlan(library=final_reference(),primers=KNOWN_PRIMERS,
         acquired_roles=tuple(GENOMIC_READ_LENGTHS),read_lengths=GENOMIC_READ_LENGTHS,limitation=RUN_LIMIT,
         unplaced_reads=(REPORTED_INDEX_WINDOWS[1],)))
     g.declare_reviewed_scope(('hmw_dna','adapter_stock','tn5_protein','tn5_activity','loaded','load','loaded_components','tagment_condition','complexes','transpose','edta','stopped','quench','allocate_transposition_pool','other_transposition_wells','pooled','pool_transposition','allocation','aliquot','other_aliquots','allocate_wells','i7_blocker','surface_blocking','sds','released','dissociate','pcr_i5','npm','initial_extension','extended','amplified','pcr','other_libraries','all_libraries','allocate_pcr_pool','pool_pcr','column','library','column_waste','cleanup','library_qc_allocation','bioanalyzer','library_size_assay','library_for_sequencing'),SOURCE)

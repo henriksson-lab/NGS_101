@@ -72,18 +72,30 @@ def protocol_graph():
     beads = reagent('streptavidin', 'Streptavidin magnetic beads', M.SELECTION, R.SELECTION)
     captured = operation('bind', 'Immobilize tagged RNA on streptavidin beads', K.BINDING, protected, beads)
     nuclease = reagent('rnase_t1', 'RNase T1', M.CATALYST, R.CATALYST)
+    i_region = strand('Representative released I-RNA',
+                      role('Unassigned RNA sequence'), role('3′ terminal inosine'))
     released = g.product('released', 'I-RNA: collected released RNA', M.MOLECULAR,
-                         state=strand('Released RNA, including 3′ inosine products'))
+                         state=i_region)
     bead_retained = g.product('retained', 'Residual RNA on capture beads', M.MOLECULAR,
                               state=strand('Bead-retained RNA with original 3′ biotin tag'))
     g.react('cleave', 'RNase T1 cleaves accessible sites and releases the I-RNA fraction',
             K.DIGESTION, ((captured, R.TEMPLATE), nuclease), (released, bead_retained))
+    precipitation = reagent('i_precipitation_conditions', 'Reported I-RNA precipitation',
+                             M.CONDITION, R.CONDITION)
+    i_pellet = g.product('i_precipitated_rna', 'Precipitated I-RNA from the released fraction',
+                         M.MOLECULAR, state=i_region)
+    i_supernatant = g.product('i_precipitation_supernatant', 'Supernatant outside the RNA pellet',
+                               M.WASTE)
+    g.react('i_precipitate', 'Recover the released I-RNA by precipitation', K.CLEANUP,
+            ((released, R.TEMPLATE), precipitation), (i_pellet, i_supernatant),
+            changes_molecule=False, source='Cattenoz et al., Results p. 258, The iSeq protocol')
+    g.discard(i_supernatant, 'Outside the recovered I-RNA fraction.')
     formamide = reagent('formamide', 'Formamide', M.CONDITION, R.CONDITION)
     eluted = operation('elute', 'Elute the separate B-RNA fraction with formamide',
                        K.EXTRACTION, bead_retained, formamide)
     heat = reagent('heat', 'Heat to remove glyoxal', M.CONDITION, R.CONDITION)
     i_uncapped = operation('i_deprotect', 'Remove glyoxal from the I-RNA fraction',
-                           K.CHEMICAL_CONVERSION, released, heat)
+                           K.CHEMICAL_CONVERSION, i_pellet, heat, state=i_region)
     b_input = operation('b_deprotect', 'Remove glyoxal from the B-RNA fraction',
                         K.CHEMICAL_CONVERSION, eluted, heat)
     tap = reagent('tap', 'TAP', M.CATALYST, R.CATALYST)

@@ -18,7 +18,18 @@
 
 🟢 The supplement reports paired 150-base reads on NovaSeq 6000. The reported positional analysis uses the Read 1 alignment start.
 
-The cited DNAzol extraction and NEBNext Ultra II DNA Library Prep Kit instructions for the HeLa/B-cell route remain unread. The historical NEBNext Multiplex Oligos documentation and study primer members remain open, along with exact PCR contacts, final duplex and index layout. The graph follows the supplemental operations to sequencing and retains a publication blocker for the remaining original-source review and exact final library assembly. Public reads have not been sampled pending that procedural source review. No claim of confirmed absence has been made.
+The Supplementary Methods cite the DNAzol instructions for genomic DNA
+extraction. The vendor guide supports lysis, precipitation, washing and
+solubilization before sonication in the private schematic. The study's
+exact revision and solvent remain open. [DNAzol guide](https://assets.thermofisher.com/TFS-Assets/LSG/manuals/10503.pdf)
+
+The NEBNext Ultra II DNA guide identifies the end-prep enzyme and reaction
+buffer and the separate ligation mix. The source specifies a custom Ad1
+and overnight ligation, so only the relevant kit-family components apply.
+The historical NEBNext Multiplex Oligos edition, study primer members,
+occupied PCR contacts and index layout remain open and still hold
+publication. Public reads have not been sampled pending closure of the
+procedural source review.
 
 ### Conditional indexed duplex
 
