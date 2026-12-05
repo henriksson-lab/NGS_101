@@ -160,3 +160,13 @@ aqueous transfer to a fresh LoBind tube. The schematic follows those
 two operations for each recovery pair. Both classes of barcoded product
 enter the AMPure size split in the transferred aqueous fraction. The
 material left in the extraction tube has unassigned composition.
+
+### DNA-panel quantification before indexing
+
+The detailed DAb-seq protocol v2, step 27, elutes the recovered DNA panel
+in 30 µL water and measures barcoded DNA using Qubit before library PCR.
+The published Methods specify 4 ng of barcoded product for each DNA
+indexing reaction. Each recovery pair now separates the pre-PCR Qubit
+aliquot from the DNA stock used for this allocation. The later
+post-indexing library QC remains a distinct operation.
+[Detailed protocol v2, step 27](https://doi.org/10.17504/protocols.io.bn4ymgxw)

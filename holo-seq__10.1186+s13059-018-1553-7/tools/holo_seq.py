@@ -65,6 +65,32 @@ def opened_adapter_reference():
     view.junction('right arm', 'adaptor terminal dT', 'cDNA duplex complement', 'Sealed adaptor–insert bond')
     return view
 
+def universal_primer_reference():
+    """Local annealing on the compatible USER-opened adaptor."""
+    from chemdraw import Scene, Segment, revcomp
+    from illumina import NEBNEXT_UNIVERSAL_PRIMER
+
+    reference = opened_adapter_reference().strands['left arm']
+    insert, terminal, stem, distal = reference.segs
+    window = Segment('Insert terminal dA and adaptor stem', terminal.top + stem.top,
+                     inferred=True)
+    footprint = revcomp(window.top)
+    if not NEBNEXT_UNIVERSAL_PRIMER.endswith(footprint):
+        raise ValueError('The E6861A primer must pair across the E7337A reference junction')
+    prefix = Segment('Unpaired E6861A 5′ region', NEBNEXT_UNIVERSAL_PRIMER[:-len(footprint)],
+                     inferred=True)
+    paired = Segment('E6861A terminal pairing region', footprint, inferred=True,
+                     note='Source prints a phosphorothioate before the terminal T')
+    scene = Scene()
+    scene.strand('template', (insert, window, distal), label='INFERRED — E7337A USER-opened strand')
+    scene.anneal('E6861A', [prefix, paired], to='template',
+                 pair=(paired.name, window.name), unpaired=(prefix.name,),
+                 label='INFERRED — compatible E6861A Universal PCR Primer')
+    scene.note('E6861A', 'The E7335 index primers share the terminal tract. '
+               'This local pairing cannot distinguish the actual primer assignment.')
+    return scene
+
+
 def noti_product_reference():
     """Both products at an internal site, with neighboring DNA omitted."""
     from chemdraw import Scene, Segment, revcomp
@@ -178,7 +204,7 @@ def selftest():
 # Publication wiring deferred until the original required source/model scope is assembled.
 
 def full_mrna_graph():
-    from protocol_graph import SequencingPlan,SourceCoverage
+    from protocol_graph import DetailView, SequencingPlan
     from pcr import PCRGeometry
     from chemdraw import Construct, Scene, Segment
     from endprep import EndPreparedDuplex, dA_tailed_scene
@@ -305,8 +331,15 @@ def full_mrna_graph():
     enz=g.product('q5_enzyme','Polymerase component of same12.5ul stock',K.CATALYST);nt=g.product('q5_nt','Nucleotide component of same12.5ul stock',K.MOLECULAR);buf=g.product('q5_buffer','Buffer component of same12.5ul stock',K.CONDITION)
     g.react('q5_components','Inventory views of one actual PCR Master Mix',S.GENERIC,((master,R.TEMPLATE),),(enz,nt,buf),changes_molecule=False,reason='One physical source stock, not independent enzyme/nucleotide additions.')
     fw=inp('pcr_i7','Actual1.25ul source Index/i7 primer; whole selected order unassembled',K.OLIGO);rv=inp('pcr_i5','Actual1.25ul Universal/i5 primer; whole selected order unassembled',K.OLIGO)
-    pg=PCRGeometry.unavailable(ds.state,reason='Recovered carrier-removal aliquot; native primer and substrate geometry unassembled.')
+    pg = PCRGeometry.unavailable(
+        ds.state, reason='The E7335 reference shows a compatible local contact. The native '
+                         'recovered substrate, oligo pack and occupied sites remain unresolved.')
     ds=op('index_pcr','98°C30s;16cycles98°C10s/65°C75s;65°C5min source indexed PCR',ds,((fw,R.STRUCTURAL),(rv,R.STRUCTURAL),(enz,R.CATALYST),(nt,R.STRUCTURAL),(buf,R.CONDITION)),S.PCR,geometry=pg)
+    g.annotate(DetailView(
+        'index_pcr', 'INFERRED — E6861A on the E7337A reference',
+        'NEB E7335 v3.1 p. 7 gives the Universal PCR Primer. The local insert–adaptor junction matches '
+        'its 3′ end but is also compatible with the index primer terminal tract.',
+        state=universal_primer_reference()))
     ds=clean('final_cleanup',ds,'0.9x');ds=aliquot('loading',ds,'Selected finished mRNA library loading contribution; volume unassigned')
     lib = g.product('library_handoff_product', 'Selected purified indexed ds-cDNA library',
                     K.LIBRARY, state=ds.state)
@@ -314,13 +347,19 @@ def full_mrna_graph():
             ((ds, R.TEMPLATE),), (lib,), changes_molecule=False)
     g.sequence(lib,SequencingPlan(acquisition='unspecified',limitation='Illumina-compatible indexed mRNA DNA library; selected read cycles and occupied primer geometry are unassigned in this source-scoped model. Separate degenerate-primer captured-library experiment is not imported.'))
     g.declare_reviewed_scope(('single_cell','carrier_rna','lysis_supplies','lysis','oligodt_beads','polya_capture','fragment_mix','fragment_components','fragment','random_prime','first_template','protoscript','rri','rt_water','first_strand','second_mix','second_buffer','second_strand','ds_cleanup_beads','ds_cleanup','end_template','end_mix','end_buffer','end_prep','adapter','ligase_mix','ligation_water','adapter_ligation','user','user_before_noti','late_dna_carrier','ligation_cleanup_beads','ligation_cleanup','digest_template','noti','cutsmart','digest_noti','digest_cleanup_beads','digest_cleanup','pcr_template','q5_master','q5_components','pcr_i7','pcr_i5','index_pcr','final_cleanup_beads','final_cleanup','loading','library_handoff','library_handoff_product'),SOURCE)
-    g.add_source_item(SourceItem('unreviewed_full_library','Historical E7490/E7530/E7420/E7300 polymers, upstream reactions, USER substrate topology and final read plan','Published main Methods177–197 and Additionalfile4 cited kit procedures'))
+    g.add_source_item(SourceItem(
+        'unreviewed_full_library',
+        'Study-era E7490/E7530 procedure, study oligo pack, native PCR and sequencing geometry',
+        'Main Methods181 and Additional file 4 mRNA library construction. E7420 and E7300 '
+        'are delegated only by other library routes. The E7335 reference proves a local '
+        'compatible contact. The actual pack and recovered PCR substrate remain open.'))
     return g
 
 PAGE_FILE = 'holo-seq.html'
 
 
 def render_page():
+    from protocol_graph import AnnotationSlot
     from page import head,info
     from chemdraw import workflow_from_protocol_graph, workflow_panel
     from protocol_views import assemble_page
@@ -331,6 +370,7 @@ def render_page():
       info('Private preview of the selected mRNA / NotI route. The inferred E7337A reference shows compatible hairpin joints before USER opening. The actual study adaptor stock, index orders and read placements remain unresolved. NotI can also cut susceptible cellular cDNA.'),
       '<h2>Oligos and readout</h2><p>The selected recipe names bead-bound oligo(dT)25, random primers, NEBNext adaptor and i7/index plus universal/i5 primers. Their whole historical orders are unassembled here. The separate captured-library experiment’s degenerate primers are not substituted. Deep sequencing is declared for the finished DNA library; read cycles remain unassigned.</p>',
       '<h2>Published branch boundaries</h2><p>The mRNA route uses sixteen PCR cycles. The separate small-RNA route prints fifteen cycles in main Methods193 and twenty-two in Additional file4. Neither small-RNA count is applied to this mRNA route. Source carrier mixture polyA-minus:polyA-plus1:20 wording is retained without inversion.</p>',
-      workflow_panel(workflow_from_protocol_graph(graph, 'library_handoff_product')),'</div>'))
+      workflow_panel(workflow_from_protocol_graph(graph, 'library_handoff_product')),
+      AnnotationSlot.AFTER_WORKFLOW,'</div>'))
 
 if __name__=='__main__':selftest()

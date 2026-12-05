@@ -87,3 +87,12 @@ through preparation, enrichment and three post-capture washes before
 PBS and TRIzol release. The capture supernatant, bead-preparation washes
 and post-capture washes have distinct paths.
 [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8887463/)
+
+The study reports Direct-zol cleanup of the PBS/TRIzol pulldown eluate
+and recovery in 10 µL water. The candidate MiniPrep v1.1.0 guide
+supports the inferred ethanol loading, column retention and wash order.
+It lists optional on-column DNase and a larger elution volume. The
+private schematic uses the study's reported volume. Exact kit revision
+and DNase use remain open.
+[Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8887463/) ·
+[Zymo MiniPrep v1.1.0, pp. 5–6](https://gannet.fish.washington.edu/seashell/bu-owl-halfshell/bu-git-repos/LabDocs/protocols/Commercial_Protocols/ZymoResearch_Directzol_RNA_MiniPrep.pdf#page=6)

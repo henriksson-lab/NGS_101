@@ -198,6 +198,21 @@
       },
       "pass_2": null,
       "source_version": "Associated accepted manuscript NIHMS778531; final-VOR procedural applicability unverified"
+    },
+    {
+      "id": "neb_e7530_ligation_v101",
+      "role": "vendor",
+      "locator": "https://www.neb.com/-/media/nebus/files/manuals/manuale7530.pdf",
+      "source_version": "NEBNext Ultra RNA E7530 manual v10.1 (May 2020)",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "m1a_source_reader",
+        "date": "2026-12-05",
+        "locations": "\u00a73.5, adaptor ligation and USER treatment, and start of \u00a73.6.",
+        "finding": "The comparator ligates separately supplied adapter after end prep and applies USER before cleanup. The study first-strand kit identity does not establish downstream occupancy."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -274,6 +289,20 @@
         "Historical NEBNext and TruSeq procedure, exact adapter, primer and acquisition geometry"
       ],
       "verification": "Six existing checks; direct dependency assertions for both protease comparison graphs, both publication holds, material preview pairing, source registry and diff validation."
+    },
+    {
+      "round": "2026-12-05-molecular-transition-post-2900",
+      "reviewer": "m1a_source_reader",
+      "date": "2026-12-05",
+      "documents": 2,
+      "scope": "Conditional post-end-prep adapter workup in the m1A-seq branches.",
+      "locations": "Associated accepted manuscript PMC4842015, Methods line 160. NEB E7530 manufacturer manual v10.1, \u00a73.5 and start of \u00a73.6.",
+      "findings": "The named kit-family manual supports a conditional ligation to prepared cDNA followed by distinct USER digestion. The selected dT end is inferred from compatibility with dA.",
+      "deferred": [
+        "Final VOR procedural applicability, exact historical adapter and indexes, full PCR and acquisition. No public reads sampled."
+      ],
+      "oligo_scraper": "Ran the acquired bundle scraper. Its zero result establishes no absence.",
+      "verification": "6 tests, private HTML build, zero duplex lint and four branch handoff assertions."
     }
   ]
 }

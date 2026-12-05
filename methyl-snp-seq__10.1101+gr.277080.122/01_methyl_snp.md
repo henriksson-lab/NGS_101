@@ -69,3 +69,17 @@ The ab117127 booklet matches the named Fast Bisulfite Conversion Kit
 and supplies the conditional workup. The study revision remains open.
 [Published article](https://pmc.ncbi.nlm.nih.gov/articles/PMC9808626/),
 [Abcam ab117127 booklet](https://www.abcam.com/ps/products/117/ab117127/documents/ab117127%20Fast%20Bisulfite%20Conversion%20Kit%20%28website%29.pdf#page=10)
+
+## Open duplex end before Y-adapter ligation
+
+The selected half-dumbbell has one open duplex end after nick
+translation. The model shows that region as blunt before Taq treatment
+and with one 3′ dA afterward. The hairpin is outside this regional view.
+Supplemental Step 5 identifies the added adapter as E7165 from E7140,
+which the NEB specification confirms is the EM-seq adapter. The main
+Methods name E7536, which NEB lists in its older E7535 kit with a
+USER-cleavable hairpin. The schematic follows the supplementary
+procedure and leaves the adapter contact and exact junction open.
+[Published article and supplement](https://pmc.ncbi.nlm.nih.gov/articles/PMC9808626/),
+[NEB E7140 product specification](https://www.neb.com/en/-/media/catalog/specifications/e/7/e7140s_v1.pdf),
+[NEB E7535 manual](https://www.neb.com/-/media/nebus/files/manuals/manuale7535.pdf)

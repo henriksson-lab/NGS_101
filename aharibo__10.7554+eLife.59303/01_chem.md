@@ -78,3 +78,16 @@ cDNA as a separate class alongside intact indexed molecules, and feeds
 both classes to the next PCR. The exact ordered primers, index members,
 cut sites, recovery, and study sequencing layout remain open.
 [Takara manual, Figures 2–3](https://www.demlab.es/pub/media/wysiwyg/catalogos-pdf/NGSSC_SMART-Seq_Stranded_Kit_634442-634444.pdf#page=4)
+
+## SMART-Seq Stranded handoff to ribosomal cDNA depletion
+
+The 022819 manual for Takara 634443 specifies two AMPure captures
+after PCR1. The first yields a water eluate, and the second leaves
+washed cDNA on the beads. After adding the scZapR and scR-Probe mix,
+the cDNA is recovered from the beads into the transferred supernatant
+before digestion. The selected RNA-seq graph now follows these
+physical fractions. The kit guide identifies human-specific
+mitochondrial probes, so the mouse route does not establish
+depletion of mitochondrial cDNA.
+[Published AHARIBO Methods](https://elifesciences.org/articles/59303),
+[Takara 634443 manual 022819, §§V.C–D](https://www.demlab.es/pub/media/wysiwyg/catalogos-pdf/NGSSC_SMART-Seq_Stranded_Kit_634442-634444.pdf)

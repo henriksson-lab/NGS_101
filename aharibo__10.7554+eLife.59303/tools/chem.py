@@ -164,7 +164,12 @@ def graph_for_scope(footprints=False,aha_present=True):
     else:
         plan = SequencingPlan(acquisition='unspecified', limitation=acquisition)
     g.sequence(x, plan)
-    g.add_source_item(SourceItem('pending','ActualhistoricalSMARTSeqStranded634443/RiboLacemodule2/DBCO/sBlockvendororiginals andfullassociatedsourcefigures/data','Sourceknownbranches throughacquisition, exactkit/modifiedmolecule/primer/readgeometry unreviewed; noacceptedabsence.'))
+    unresolved_kit = ('RiboLace module 2 original and study library geometry' if footprints
+                      else 'SMART-Seq Stranded study oligo geometry and acquisition')
+    g.add_source_item(SourceItem(
+        'pending', unresolved_kit + '; DBCO and sBlock originals and associated source figures',
+        'The named Takara kit guide supports the selected RNA-seq workup. Exact study oligos, '
+        'primer contacts and sample assignments remain open.'))
     return g
 
 def stranded_indexed_duplex(*, with_cleavage_products=False):
@@ -222,15 +227,35 @@ def stranded_library(g, rna):
 
     indexed = amplify('stranded_pcr1', switched, 'PCR1 adds the sequencing adapters and indexes',
                        'Indexed PCR1 primer', stranded_indexed_duplex(), 'stranded_indexed')
-    purified = clean(g, 'stranded_pcr1_cleanup', indexed, 'Purify PCR1 material with AMPure beads',
-                     state=indexed.state)
+    purified = clean(g, 'stranded_pcr1_cleanup', indexed,
+                     'Recover the first AMPure eluate from PCR1', state=indexed.state)
+    rebound = clean(g, 'stranded_second_bead_cleanup', purified,
+                    'Bind PCR1 cDNA to fresh AMPure beads and retain the washed beads',
+                    state=indexed.state)
     probes = g.input('stranded_scr_probes', 'Mammalian rRNA-directed scR-Probes', K.OLIGO, source=guide)
     zap = g.input('stranded_sczapr', 'scZapR', K.CATALYST, source=guide)
+    zap_buffer = g.input('stranded_zapr_buffer', 'ZapR reaction buffer', K.CONDITION, source=guide)
+    eluted = g.product('stranded_zapr_input', 'cDNA released in the scZapR preparation',
+                       K.MOLECULAR, state=indexed.state)
+    beads = g.product('stranded_zapr_beads', 'Magnetically separated AMPure beads', K.WASTE)
+    carried_probes = g.product('stranded_zapr_probes', 'scR-Probes present in the transferred mix',
+                               K.OLIGO)
+    carried_zap = g.product('stranded_zapr_enzyme', 'scZapR present in the transferred mix', K.CATALYST)
+    g.react('stranded_zapr_elution', 'Resuspend beads in the scZapR mix and transfer the supernatant',
+            S.CLEANUP, ((rebound, R.TEMPLATE), (probes, R.STRUCTURAL), (zap, R.CATALYST),
+                        (zap_buffer, R.CONDITION)), (eluted, beads, carried_probes, carried_zap),
+            source=guide)
+    g.discard(beads, 'The supernatant is transferred to a separate PCR strip before digestion.')
     depleted = g.product('stranded_depleted', 'Indexed cDNA with ribosomal cDNA cleavage products',
                           K.MOLECULAR, state=stranded_indexed_duplex(with_cleavage_products=True))
-    g.react('stranded_ribo_depletion', 'Cleave ribosomal cDNA before final amplification',
-            S.DIGESTION, ((purified,R.TEMPLATE), (probes,R.STRUCTURAL), (zap,R.CATALYST)),
-            (depleted,), source=guide)
+    g.react('stranded_ribo_depletion', 'Cleave susceptible ribosomal cDNA in the transferred liquid',
+            S.DIGESTION, ((eluted, R.TEMPLATE), (carried_probes, R.STRUCTURAL),
+                          (carried_zap, R.CATALYST)), (depleted,), source=guide)
+    g.declare_reviewed_scope(
+        ('stranded_pcr1_cleanup', 'stranded_pcr1_cleanup_condition',
+         'stranded_second_bead_cleanup', 'stranded_second_bead_cleanup_condition',
+         'stranded_zapr_elution', 'stranded_ribo_depletion'),
+        'Takara SMART-Seq Stranded Kit 634443, User Manual (022819), §§V.C–D')
     amplified = amplify('stranded_pcr2', depleted, 'PCR2 amplifies surviving library molecules',
                         'Universal PCR2 primer', indexed.state, 'library_product')
     return clean(g, 'stranded_final_cleanup', amplified, 'Purify amplified library with AMPure beads',

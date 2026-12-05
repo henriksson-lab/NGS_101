@@ -73,3 +73,10 @@ then to SDS elution. The graph records the five wash liquids separately.
 The ex vivo protocol's four PBS/BSA washes occur earlier, after probe
 loading and before chromatin capture. Exact molecular recovery remains
 unassigned.
+
+The ChIP-seq section of the cited Marson paper places agarose size
+selection after linker-mediated PCR. The inferred Chem-seq route now
+shows the recovered band as the sequencing input and separates the
+excluded fragments. Marson reports 150–300 bp for its own library.
+The Chem-seq gel window remains open.
+[Marson et al., published original, p. 530](https://bartellab.wi.mit.edu/publication_reprints/Marson_Cell08.pdf#page=10)

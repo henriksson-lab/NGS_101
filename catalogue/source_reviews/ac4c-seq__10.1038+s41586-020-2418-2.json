@@ -286,6 +286,15 @@
       "reason": "Actual original acquired but not inspected in this capped pass; no absence/irrelevance judgment.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "fastap_terminal_specificity",
+      "role": "vendor",
+      "locator": "https://documents.thermofisher.com/TFS-Assets/LSG/manuals/MAN0012876_FastAP_Thermo_Alkaline_Phosphatase_ef0651_UG.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Thermo Scientific FastAP MAN0012876, terminal specificity only.",
+      "inspection_scope": "Product information pp. 1\u20132 and associated study Methods line 228. Supports the chemistry of 3\u2032 and 5\u2032 RNA dephosphorylation. The study reaction formulation and actual terminal population remain unassigned."
     }
   ],
   "linked_information": {

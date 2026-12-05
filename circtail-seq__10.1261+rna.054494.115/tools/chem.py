@@ -102,8 +102,15 @@ def protocol_graph_for(gene='co1',replicate='a'):
     aliquots=tuple(g.product('reaction_'+str(i),'One20ulaliquotofsource100ulproductionPCR',K.MOLECULAR,state=x.state) for i in range(5))
     c=g.input('pcr_mix','SourceKAPA2GRobust/buffer/weighted8mMdGTP,dCTP/12mMdTTP,dATP;whetherprintedstockorfinalunassigned',K.CATALYST)
     mix=g.product('production_mix','Source100ulPCRmastermixwithtemplateandpairedprimers',K.MOLECULAR,state=x.state)
-    g.react('assemble_pcr','SourceproductionPCRassembly',S.GENERIC,((x,R.TEMPLATE),(fp,R.STRUCTURAL),(rp,R.STRUCTURAL),(c,R.CATALYST)),(mix,))
-    g.react('split_reactions','SupplementMethod12divides100ulinto20ulaliquots',S.SPLIT,((mix,R.TEMPLATE),),aliquots)
+    production_source = ('Gazestani et al., Methods: Generation of circTAIL amplicon libraries; '
+                         'Supplementary Method step 12 and Supplementary Table 1.')
+    g.react('assemble_pcr','Combine the production cDNA and PCR supplies',S.GENERIC,
+            ((x,R.TEMPLATE),(fp,R.STRUCTURAL),(rp,R.STRUCTURAL),(c,R.CATALYST)),(mix,),
+            changes_molecule=False,source=production_source)
+    g.react('split_reactions','Divide the production mix into five PCR aliquots',S.SPLIT,
+            ((mix,R.TEMPLATE),),aliquots,changes_molecule=False,source=production_source)
+    g.declare_reviewed_scope(('production_input','fwd','rev','pcr_mix','assemble_pcr','split_reactions'),
+                             production_source)
     junction = Segment('Circle junction interval', 'N' * 24, placeholder=True,
                        note='Illustrative span. Native sequence and interval length remain open.')
     reverse_end = rev.strands['rev'].segs
@@ -123,15 +130,17 @@ def protocol_graph_for(gene='co1',replicate='a'):
         enzyme = g.product(key + '_enzyme', 'KAPA contribution in this aliquot', K.CATALYST)
         g.react(key + '_components', 'Identify the co-present aliquot components',
                 S.GENERIC, ((reaction, R.TEMPLATE),), (forward, reverse, enzyme),
-                changes_molecule=False)
+                changes_molecule=False,source=production_source)
         products.append(op(g, key, reaction, f'INFERRED — primer-derived ends after {cycle_count} cycles in one aliquot',
                            S.PCR, structural=(forward, reverse), catalyst_stock=enzyme,
                            state=duplex))
+        g.declare_reviewed_scope((key + '_components',key), production_source)
     x = g.product('recombined', 'Recombined products from the five PCR aliquots',
                   K.MOLECULAR, state=duplex)
     g.react('recombine', 'Recombine the amplified aliquots', S.POOL,
             tuple((product, R.TEMPLATE) for product in products), (x,),
-            changes_molecule=False)
+            changes_molecule=False,source=production_source)
+    g.declare_reviewed_scope(('recombine',), production_source)
     x = clean(g, 'page', x, 'Excise selected slabs after 6% native PAGE')
     recovery_source = ('Gazestani et al., Methods: library generation, adapting Riley et al. '
                        '2014, PMC4265583 author manuscript §3.4 steps 5–7')

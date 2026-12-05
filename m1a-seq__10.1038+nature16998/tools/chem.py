@@ -4,6 +4,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
+from adapter_ligation import reported_adapter_end
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from page import head, info
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
@@ -180,9 +181,33 @@ def graph_for_branch(rearranged=True, *, elution_method='competitive'):
             source=end_prep_source)
     g.declare_reviewed_scope(('cdna_cleanup_beads', 'purify_cdna', 'cdna_end_prep_mix',
                              'prepare_cdna_ends'), end_prep_source)
+    adapter_source = 'NEBNext Ultra RNA E7530 manual v10.1 (May 2020), §3.5; kit-family reference'
+    adapter_end = reported_adapter_end(
+        'NEBNext Illumina adapter reference', kind='cohesive', polarity='3-prime',
+        terminal_sequence='T', substrate_scenes=(prepared.state,), inferred=True,
+        statement='The manual ligates its NEBNext adapter to dA-tailed cDNA and then applies USER. '
+                  'The compatible 3′ dT end is inferred. The study names the kit for first-strand synthesis.')
+    adapter = g.input('cdna_adapter', 'Separately supplied NEBNext Illumina adapter',
+                      K.ADAPTER, state=adapter_end.scenes[-1], inferred=True, source=adapter_source)
+    ligase = g.input('cdna_ligase', 'Comparator ligation enzyme mix', K.CATALYST,
+                      inferred=True, source=adapter_source)
+    ligated = g.product('ligated_cdna', 'Representative adapter-ligated cDNA',
+                        K.MOLECULAR, inferred=True)
+    g.react('ligate_cdna_adapter', 'INFERRED — ligate compatible adapters onto prepared cDNA',
+            S.LIGATION, ((prepared, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
+            (ligated,), geometry=adapter_end, source=adapter_source)
+    user = g.input('cdna_user', 'USER supplied with the comparator adapter kit', K.CATALYST,
+                   inferred=True, source=adapter_source)
+    opened = g.product('opened_cdna', 'Representative cDNA after treatment of ligated adapters',
+                       K.MOLECULAR, inferred=True)
+    g.react('open_cdna_adapter', 'INFERRED — treat the ligated adapters with USER',
+            S.DIGESTION, ((ligated, R.TEMPLATE), (user, R.CATALYST)), (opened,),
+            source=adapter_source)
+    g.declare_reviewed_scope(('cdna_adapter', 'cdna_ligase', 'ligate_cdna_adapter',
+                              'cdna_user', 'open_cdna_adapter'), adapter_source)
     kit=g.input('kit','Downstream library-preparation supplies; exact composition and historical oligos unassigned',K.MOLECULAR)
     library=g.product('library','Source library population; full DNA polymers/read sites/indices unassembled',K.LIBRARY)
-    g.react('library_prep','Finish the sequencing library from the cDNA preparation',S.MAGIC,((prepared,R.TEMPLATE),(kit,R.STRUCTURAL)),(library,),reason='The associated Methods name E7530-family first-strand synthesis. The downstream comparator is conditional. The study-specific end preparation, adapter assembly and amplification remain unassigned.')
+    g.react('library_prep','Finish the sequencing library from the cDNA preparation',S.MAGIC,((opened,R.TEMPLATE),(kit,R.STRUCTURAL)),(library,),reason='The associated Methods name E7530-family first-strand synthesis. The downstream comparator is conditional. The study-specific end preparation, adapter assembly and amplification remain unassigned.')
     g.sequence(library,SequencingPlan(acquired_roles=('Read 1',),limitation='Associated AM HiSeq2500/TruSeqSRv3; cycles, full primer/index geometry and final-VOR applicability unverified.'))
     g.declare_reviewed_scope(COMMON_SCOPE+LIBRARY_SCOPE+(REARRANGEMENT_SCOPE if rearranged else ()),SOURCE)
     g.add_source_item(SourceItem('pending_historical_kit','Historical NEBNext Ultra kit and complete adapter/read geometry','Associated AM Methods160; published SI Note2'))
@@ -200,7 +225,7 @@ def render_page():
         '<p><a href="01_m1a_seq.html">Research notes</a></p>',
         info('Private schematic based on the associated accepted manuscript and published '
              'supplement. INFERRED — the later NEBNext E7530 comparator shows a representative '
-             'cDNA cleanup and end preparation. Final Methods applicability, study-specific '
+             'cDNA cleanup, end preparation and adapter workup. Final Methods applicability, study-specific '
              'adapter and amplification geometry remain open.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         '</main>',

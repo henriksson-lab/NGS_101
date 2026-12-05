@@ -18,6 +18,10 @@ RNATAG = ('Shishkin et al. 2015, DOI 10.1038/nmeth.3313, Online Methods '
           '“Generation and sequencing of cDNA libraries”, PMC4712044 lines 234–239')
 SOURCE='Sas-Chen et al.2020 DOI10.1038/s41586-020-2418-2; accepted manuscript PMC8130014 Results100, library Methods228–230; VOR/SI applicability unverified'
 
+FASTAP_SOURCE = ('Associated manuscript PMC8130014, library Methods line 228; Thermo Scientific '
+                 'FastAP product information MAN0012876, pp. 1–2 (terminal specificity)')
+
+
 @dataclass(frozen=True)
 class Site:
     origin: str='ac4C'
@@ -74,15 +78,32 @@ def graph_for_control(control='reduced', *, spike_reference=False):
     changed=g.product('treated','Selected RNA residue '+site.residue+'; free reagents/other products retained, rates unassigned',K.MOLECULAR,chemical_state=site,
                       state=spike1_window(site.residue) if spike_reference else None)
     g.react('treat','Source reduction/mock chemistry; validation timing not substituted for NGS branch',S.CHEMICAL_CONVERSION,((prior,R.TEMPLATE),(condition,R.CONDITION))+(((reduction_reagent,R.STRUCTURAL),) if reduction_reagent is not None else ()),(changed,));scope+=['reduction_condition','treat']
-    ready=g.product('ready','Source-treated RNA entering library preparation; actual chemical workup unassembled',K.MOLECULAR,chemical_state=site)
+    ready=g.product('ready','Source-treated RNA entering library preparation; actual chemical workup unassembled',K.MOLECULAR,chemical_state=site,
+                    state=changed.state)
     g.react('unreviewed_workup','Unreviewed source chemical cleanup/handoff',S.MAGIC,((changed,R.TEMPLATE),),(ready,),reason='Do not infer an uninspected quench/purification or disappear reaction products.')
-    ap=g.input('fastap','FastAP thermosensitive alkaline phosphatase',K.CATALYST)
-    repaired=g.product('repaired','FastAP-treated RNA; source end geometry unassembled',K.MOLECULAR,chemical_state=site)
-    g.react('fastap_treat','Source library preparation starts with FastAP',S.DEPHOSPHORYLATION,((ready,R.TEMPLATE),(ap,R.CATALYST)),(repaired,));scope+=['fastap','fastap_treat']
+    ap = g.input('fastap', 'FastAP thermosensitive alkaline phosphatase', K.CATALYST,
+                 source=FASTAP_SOURCE)
+    acceptor = Scene()
+    fragment = Segment('Selected RNA fragment', 'X' * 24, placeholder=True)
+    acceptor.strand('RNA', [fragment], label='INFERRED — RNA after terminal dephosphorylation',
+                     mod5='OH', mod3='OH')
+    acceptor.ligation_end('RNA', fragment.name, kind='single-strand',
+                          owner='substrate', polarity='3-prime')
+    acceptor.note('RNA', 'Selected RNA with free hydroxyl termini. Released phosphate and '
+                  'other molecules can remain in the preparation.')
+    repaired = g.product('repaired', 'Selected FastAP-treated RNA and reaction companions',
+                         K.MOLECULAR, chemical_state=site, state=acceptor, inferred=True,
+                         source=FASTAP_SOURCE)
+    g.react('fastap_treat', 'INFERRED — prepare a 3′ hydroxyl for RNA adapter ligation',
+            S.DEPHOSPHORYLATION, ((ready, R.TEMPLATE), (ap, R.CATALYST)), (repaired,),
+            source=FASTAP_SOURCE)
+    g.declare_reviewed_scope(('fastap', 'fastap_treat'), FASTAP_SOURCE)
     adapter=g.input('rna_adapter','Source3′RNA adapter; exact original polymer/modifications unreviewed',K.ADAPTER)
     ligase=g.input('t4_ligase','Source T4 ligase; exact kit/type/end conditions unreviewed',K.CATALYST)
     tagged=g.product('tagged','Source adapter-ligated RNA class; other RNA populations unassigned',K.MOLECULAR,chemical_state=site)
-    g.react('rna_ligation','Source3′RNA adapter ligation',S.LIGATION,((repaired,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)),(tagged,),geometry=unreviewed_geometry('Source adapter end/polymer and complete ligation-ready RNA geometry not reviewed.'));scope+=['rna_adapter','t4_ligase','rna_ligation']
+    g.react('rna_ligation','Source3′RNA adapter ligation',S.LIGATION,((repaired,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)),(tagged,),geometry=AdapterLigationGeometry.unavailable(
+        'The selected RNA acceptor has a 3′ hydroxyl. The original adapter order, activation '
+        'and occupied junction remain unresolved.', acceptor));scope+=['rna_adapter','t4_ligase','rna_ligation']
     primer=g.input('rt_primer','RT-priming reagent of cited strand-specific protocol; original sequence/version unreviewed',K.OLIGO)
     rt=g.input('tgirt','TGIRT-III',K.CATALYST)
     supplies=g.input('rt_supplies','Actual TGIRT copying aggregate supplies; nucleotide/buffer amounts and stock packaging unreviewed',K.MOLECULAR)

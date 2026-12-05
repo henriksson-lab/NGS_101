@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 from chemdraw import Construct, Segment,feature
-from protocol_graph import ProtocolGraph, MaterialKind, InputRole, StepKind, Terminal, Disposition
+from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, MaterialKind, InputRole, StepKind, Terminal, Disposition
 SOURCE = 'Hafner et al. 2010 doi:10.1016/j.cell.2010.03.009, Methods PAR-CLIP (JATS205)'
 BOUNDARY = ('Original chemistry supplement is gated. Library preparation explicitly cites '
             'Hafner2008 (10.1016/j.ymeth.2007.09.009), whose Solexa route is read, but '
@@ -177,6 +177,17 @@ def inherited_library_trace(g,source_rna):
     g.react('ligate_five','INFERRED reagent reference — source-inherited RNA5adapter ligation',S.LIGATION,((a3,R.TEMPLATE),(five,R.STRUCTURAL),(ligase5,R.CATALYST),(atp5,R.STRUCTURAL),(buffer5,R.CONDITION)),(a5,),geometry=AdapterLigationGeometry.known('single-strand',library_end_scene(False),statement='Ancestral RNA5adapter3OH accepts eligible RNA5P; exact target-study occupied junction unassembled.'))
     carrier=g.input('reverse_carrier','INFERRED inherited reverse-PCR-primer carrier reference added during RNA-product gel elution; actual study amount unassigned',K.OLIGO,state=reagent_reference('reverse primer',REVERSE),inferred=True)
     recovered=recover('recover_five',a5,'Source-guide RNA5ligation-product gel elution/ethanol recovery with reverse primer carrier; retained components same tube',carrier)
+    contact = Scene()
+    contact.strand("ligated reference", [
+        role("RNA insert"), *three_reference(),
+    ], mod3="L (blocked)")
+    contact.anneal("retained carrier primer", list(carrier.state), to="ligated reference",
+                   pair=("reverse primer", "ancestral adapterDNA body"),
+                   label="INFERRED — carrier primer annealed for reverse transcription")
+    g.annotate(DetailView(recovered.id, "INFERRED — Solexa carrier primer contact before RT",
+                          "The cited Solexa orders pair throughout the 21-base DNA adapter body. "
+                          "The 3′ block is on the adapter. The actual PAR-CLIP adapter stock and primer occupancy remain open.",
+                          state=contact))
     rt=g.input('library_rt_enzyme','Source-inherited reverse-transcriptase supplies; cited guides use SuperScriptIII, exact target-study dose/variant unassigned',K.CATALYST)
     nt=g.input('rt_nucleotides','Actual nucleotide-containing molecular supplies for inherited RNA→DNA synthesis; study formulation/dose unassigned',K.MOLECULAR)
     cdna=g.product('library_cdna','Actual source RT-produced DNA component plus RNA template/reagent mixture; occupied DNA sequence unassembled',K.MOLECULAR,state=mixed('RNA-derived cDNA, not RNA sequenced directly'),chemical_state={'polymer':'DNA component in RNA/cDNA mixture','source_production':'RNA→DNA reverse transcription'})
@@ -235,7 +246,7 @@ def render_page():
       '<p>RNA5 adapter: '+RA5+'<br>Historical PCR forward: '+FORWARD+'<br>Historical PCR reverse / source carrier: '+REVERSE+'</p>',
       '<h2>Actual DNA production and read setup</h2><p>The source explicitly reports cDNA-library generation using the cited small-RNA method. The graph includes source-inherited adapter ligations, reverse transcription, RNA-template hydrolysis, DNA PCR and finishing before its DNA sequencing terminal. It never sequences the RNA front end directly. '+READ_LIMIT+'</p>',
       info(PAGE_LIMITS),'<p>The cited 2008 protocol describes phenol/chloroform extraction and ethanol precipitation after PCR. The schematic shows that reference workup. Study-specific settings, marker removal, controls and pooling remain open.</p>',
-      '<details open><summary>Full source-qualified preparation and unresolved molecular checks</summary>',WorkflowSection('RNA front end → source RT/PCR DNA library'),'</details>',
+      '<details open><summary>Full source-qualified preparation and unresolved molecular checks</summary>',WorkflowSection('RNA front end → source RT/PCR DNA library'),AnnotationSlot.AFTER_WORKFLOW,'</details>',
       '<p><a href="'+NOTE_FILE+'">Source notes and remaining questions</a></p></div>'))
 
 if __name__=='__main__':selftest()

@@ -300,8 +300,8 @@
       "pass_1": {
         "reviewer": "checkpoint_2680_source_reader",
         "date": "2026-12-05",
-        "locations": "Ribosome profiling methods text lines 1138–1151",
-        "finding": "The denaturing gel selection recovers 25–35 nt RNA before the named RiboLace RL001_mod2. The 50-base single-end run is downstream of kit preparation. The later All-in-One Gel Free manual is a distinct variant and does not establish historical module applicability."
+        "locations": "Ribosome profiling methods text lines 1138\u20131151",
+        "finding": "The denaturing gel selection recovers 25\u201335 nt RNA before the named RiboLace RL001_mod2. The 50-base single-end run is downstream of kit preparation. The later All-in-One Gel Free manual is a distinct variant and does not establish historical module applicability."
       },
       "pass_2": null,
       "source_version": "Published eLife v2 PDF",
@@ -323,6 +323,21 @@
       "pass_2": null,
       "source_version": "Publishedoriginaloractualuninspectedmanifesttarget",
       "reason": "eLife JATS XML, v2"
+    },
+    {
+      "id": "takara_634443_022819",
+      "role": "vendor",
+      "locator": "https://www.demlab.es/pub/media/wysiwyg/catalogos-pdf/NGSSC_SMART-Seq_Stranded_Kit_634442-634444.pdf",
+      "source_version": "Takara SMART-Seq Stranded Kit 634442/634443/634444 User Manual 022819",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "aharibo_source_reader",
+        "date": "2026-12-05",
+        "locations": "Figures 2\u20133, \u00a7\u00a7V.C\u2013E, pp. 21\u201323.",
+        "finding": "Two bead captures separate elution, rebinding, wash and scZapR-mix transfer into a new strip before digestion. Mouse mitochondrial depletion is unestablished."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -338,10 +353,6 @@
   "missing_claims": [],
   "pending_linked_targets": [
     {
-      "locator": "SMART-SeqStranded634443 historicalguide",
-      "scope": "ActualnamedRNAseqkitinternaloligos/RT/PCR/index/readgeometryunreviewed."
-    },
-    {
       "locator": "RiboLaceRL001_mod2 historicalguide andClamer2018original",
       "scope": "Specificmodule2 namedforRPFfinish; no complete2018recipe/versionequivalenceorborrowedunreadchemistry."
     },
@@ -355,7 +366,8 @@
     }
   ],
   "open_questions": [
-    "Fullmodifiedmolecule/oligo/end/index/readgeometry andexactphysicalfractionfatesremainunassembled."
+    "Fullmodifiedmolecule/oligo/end/index/readgeometry andexactphysicalfractionfatesremainunassembled.",
+    "Actual SMART-Seq Stranded oligo orders, study indexes and run schedule remain unresolved after reviewing the named Takara kit guide."
   ],
   "conclusion": "Publishedsourcequalifiedprivateincompletegraphthroughknownacquisition; nofullpublication/acceptedabsence.",
   "bounded_checks": [
@@ -375,6 +387,20 @@
       ],
       "oligo_scraper": "Mandatoryfullcache scraper ran; AHARIBO93MBproteomicstabletextskippedbysizelimit. Scrapedvalidationsequencesnotlibraryinputs; noadoptedexactsequencepolymerclaim.",
       "verification": "18 local checks pass (AHARIBO10 after reviewed RPF fork fix, RAP8); independent selected-source implementation review closed, not a second absence audit. Sourceguard0eligible/0failed/0exemptions/2unassembled inputs across2graphs; default chemistry29steps/30unresolved/0contradictory. Schema3pass, notes build and whitespace check pass; no exact library oligotranscription coverage claimed."
+    },
+    {
+      "round": "2026-12-05-molecular-transition-post-2900",
+      "reviewer": "aharibo_source_reader",
+      "date": "2026-12-05",
+      "documents": 2,
+      "scope": "RNA-seq branch, delegated Takara workup between PCR1 and scZapR.",
+      "locations": "Published eLife v2 PDF RNA-seq Methods p. 15, lines 942\u2013948. Takara 022819 Figures 2\u20133 and \u00a7\u00a7V.C\u2013E.",
+      "findings": "The selected RNA-seq branch now represents the second bead capture and release in the scZapR mixture before magnetic separation and cDNA digestion. The second PCR receives resulting material.",
+      "deferred": [
+        "Actual SMART-Seq oligos and acquisition, RiboLace module 2 and other named sources. No public reads sampled."
+      ],
+      "oligo_scraper": "Ran the acquired bundle scraper. Large associated result table skipped at normal size cap.",
+      "verification": "15 self-tests, private HTML build, zero duplex lint and direct library-handoff assertions."
     }
   ],
   "unlinked_page_adjudication": {

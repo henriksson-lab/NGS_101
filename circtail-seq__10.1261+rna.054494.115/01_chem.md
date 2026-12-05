@@ -44,3 +44,14 @@ reactions do not carry over. The private preview traces one PCR aliquot
 to the recombined preparation and records the two acquired 150-base reads.
 Native circle-junction sequence, occupied PCR sites and exact index-read
 coordinates remain open. No public reads were analyzed.
+
+## Production PCR mixing and source coverage
+
+The amplicon-library Methods and Supplementary Method step 12
+describe assembling a production PCR mix, distributing it across
+five tubes, and combining their products after amplification.
+The graph now treats assembly and distribution as physical handling
+and attributes those operations and the five PCRs to the primary
+procedure. The relationship between the reported cDNA volume per
+reaction and the scaled production mix remains open, as do
+the native junction and occupied primer sites.

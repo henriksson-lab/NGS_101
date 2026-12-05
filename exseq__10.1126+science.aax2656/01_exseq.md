@@ -36,3 +36,5 @@ as single-stranded. The NEBNext second-strand reaction creates the duplex
 that carries through the next column cleanup into tagmentation. The views
 leave the amplicon sequence, length and exact ends open.
 [Published supplementary Methods, Ex situ sequencing](https://synthneuro.org/wp-content/uploads/2021/08/21-01-alon-FULL.pdf#page=26)
+
+The supplementary Methods for the 50 µm route place DNase I heat inactivation and a PBS wash before reverse transcription. After the combined RNA digestion and cDNA size restriction, the gel receives two nuclease-free water rinses to remove phosphate before CircLigase II treatment. The graph follows the retained gel through both workups. [ExSeq supplementary Methods, PDF pp. 20–21](https://synthneuro.org/wp-content/uploads/2021/08/21-01-alon-FULL.pdf#page=20).

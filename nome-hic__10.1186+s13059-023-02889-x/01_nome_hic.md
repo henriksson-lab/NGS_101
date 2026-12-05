@@ -94,3 +94,5 @@ resuspension before the lambda control is added. Each wash has its own
 removed liquid fraction. The library's exact index and sequencing primer
 geometry remains open.
 [Published supplementary methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10018866/)
+
+Additional file 1, “Biotin pull-down, end-repair, dA-tailing, and library preparation,” specifies a Tween prewash of the streptavidin beads and suspension in binding buffer before DNA capture. Two Tween washes of the DNA-bound beads at 55 °C precede end repair. The graph follows the retained beads and shows each excluded liquid fraction.

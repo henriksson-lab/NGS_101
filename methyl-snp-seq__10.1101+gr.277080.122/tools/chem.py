@@ -3,7 +3,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import (Construct, Scene, Segment, revcomp, feature,
+from chemdraw import (Construct, Scene, Segment, revcomp, feature, complement_segments,
                       workflow_from_protocol_graph, workflow_panel)
 from page import head, info
 from dumbbell import Dumbbell
@@ -21,6 +21,23 @@ def clean(g,key,x,label):
     kept=g.product(key+'_kept','Source recovered material; no perfect purity or quantitative partition assumed',x.kind,state=x.state)
     waste=g.product(key+'_waste','Actually separated cleanup fractions with unquantified molecular carryover',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(condition,R.CONDITION)),(kept,waste));g.discard(waste,'Source physical separation, not perfect molecular classification.');return kept
+
+def open_duplex_end(*, tailed=False):
+    """Regional view of the open end opposite the retained hairpin."""
+    region = Segment('Half-dumbbell duplex near its open end', 'X' * 24,
+                     placeholder=True, inferred=True)
+    tail = Segment('Single 3′ dA tail at the open end', 'A', inferred=True)
+    top = [region, tail] if tailed else [region]
+    view = Scene.duplex(top, bottom=complement_segments([region]),
+                        label='INFERRED — region opposite the retained hairpin')
+    if tailed:
+        view.ligation_end('top', tail.name, kind='cohesive', polarity='3-prime',
+                          owner='substrate')
+    view.note('top', 'The opposite end retains a hairpin and lies outside this regional view.')
+    view.labels('top')
+    view.labels('bottom')
+    return view
+
 
 def op(g,key,x,label,kind=S.MAGIC,*,reagent='source mixture',catalyst=False,product=None,state=None,chemical_state=None):
     inputs=[(x,R.TEMPLATE)];kwargs={}
@@ -56,7 +73,13 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source mixture',catalyst=False,prod
         if key=='target_pcr':
             primerstock=g.input('target_quant_primers','ActualsourceE7603QuantPrimerMix',K.MOLECULAR)
             g.react('target_primer_components','SameactualE7603primerfunctionalclasses, nottwofreshstockadditions',S.GENERIC,((primerstock,R.TEMPLATE),),primers,changes_molecule=False)
-    if kind in (S.LIGATION,S.PROXIMITY_LIGATION):kwargs['geometry']=AdapterLigationGeometry('unavailable','unavailable',(scene('unassembled','[source-knownligation; fullsubstrate/endgeometryunassembled]'),),'Available/unassembledgeometry, notclaimofundisclosedsource.')
+    if kind == S.LIGATION:
+        kwargs['geometry'] = AdapterLigationGeometry.unavailable(
+            'The supplementary recipe specifies E7165 in E7140. Main Methods name E7536, '
+            'which the manufacturer lists separately. The source supports the single 3′ dA substrate '
+            'end. The adapter contact and exact junction remain open.',
+            x.state, adapter.state,
+        )
     y=g.product(key+'_product',product or label+'; sourcecompanions retaineduntilactualseparation',K.MOLECULAR,state=state,chemical_state=chemical_state)
     g.react(key,label,kind,inputs,(y,),**kwargs);return y
 
@@ -200,8 +223,8 @@ def graph_for_scope(targeted=False):
     x=clean(g,'exo_cleanup',x,'SourceZymo80ntcleanup afterexonuclease')
     x=selected(g,'nick_allocation',x,'Actual39ulfrom40ulcolumneluate forsource48ulUDG/EndoIVreaction')
     x=op(g,'nick',x,'SourceSI UDG/EndoIV37C15min; printednameboundary retained',S.DIGESTION,reagent='SourceUDGM0280/printedSI EndoIVM0304; '+NAME_BOUNDARY,product='Uracil excision/incision-containing DNA classes, base/cleavageproducts and enzymes retained')
-    x=op(g,'nick_translate',x,'SourceDNAPolI/5-mdCTP20C30min added directly without purification',S.EXTENSION,reagent='Actual1ulDNApolI+0.5ul10mMd(A,G,T)TPmix+0.5ul10mM5-mdCTP, freshdirectadditions',product='Translation/replacement reaction mixture; selected original/protectedcopy class shown with displacedDNA products. Opposingnick encounter creates source half-dumbbell classes; fullcut geometry unresolved')
-    x=op(g,'a_tail',x,'SourceTaq/dATP65C30min added directly without purification',S.TAILING,reagent='Actual2ulTaqM0267+1ul100mMdATPaddedto50ulPolImix; sourceprintsfinal2mM andnextcleanup50ul, conventionunassembled')
+    x=op(g,'nick_translate',x,'SourceDNAPolI/5-mdCTP20C30min added directly without purification',S.EXTENSION,reagent='Actual1ulDNApolI+0.5ul10mMd(A,G,T)TPmix+0.5ul10mM5-mdCTP, freshdirectadditions',product='Translation/replacement reaction mixture; selected original/protectedcopy class shown with displacedDNA products. Opposingnick encounter creates source half-dumbbell classes; fullcut geometry unresolved', state=open_duplex_end())
+    x=op(g,'a_tail',x,'INFERRED — Taq adds dA at the open end at 65 °C for 30 min',S.TAILING,reagent='Actual2ulTaqM0267+1ul100mMdATPaddedto50ulPolImix; sourceprintsfinal2mM andnextcleanup50ul, conventionunassembled', state=open_duplex_end(tailed=True))
     x=clean(g,'tail_cleanup',x,'SourceZymo80ntcleanup afterTaq; printed50ulcleanup despite3uladdedafter50ulPolImix, volumeconventionunassembled')
     x=op(g,'y_adapter',x,'SourcemethylatedYadapterligation20C1h',S.LIGATION,reagent='SourceSI methylatedadapterE7165/E7140 andM0367; mainE7536 identityunreconciled',product='Y-adapter/one-hairpin linked selected DNA plus remaining source reaction classes; exact adapterjunction unassembled')
     x=clean(g,'y_cleanup',x,'Source0.8xSPRI cleanup')
@@ -278,6 +301,10 @@ def render_page():
         info('Private preview. INFERRED — the displayed fold follows from the reported hairpin '
              'order and the dA-tailed input. Exact ligation occupancy and later primer geometry '
              'remain open.'),
+        info('Main Methods name the NEB E7536 methylated adapter. Supplemental Step 5 names '
+             'E7165 from E7140, confirmed as the EM-seq adapter by NEB. The schematic follows '
+             'Supplemental Step 5 and shows the dA-tailed substrate end. The adapter contacts '
+             'and the study stock remain unresolved.'),
         info('Main Methods give Abcam ab117127 and Supplemental Step 6 prints ab11727. '
              'The ab117127 booklet matches the named Fast Bisulfite Conversion Kit and supports '
              'the inferred column workup. The study booklet revision remains open.'),

@@ -144,6 +144,36 @@
         "finding": "Product-family workup runs through column capture, desulfonation and final washing before recovery."
       },
       "pass_2": null
+    },
+    {
+      "id": "neb_e7140_ps",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en/-/media/catalog/specifications/e/7/e7140s_v1.pdf",
+      "source_version": "PS-E7140S v1.0, effective 17 April 2019",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "methyl_snp_source_reader",
+        "date": "2026-12-05",
+        "locations": "p. 1 product name and kit components",
+        "finding": "E7140 includes the E7165 NEBNext EM-seq Adaptor. The specification provides component identity."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "neb_e7535_manual",
+      "role": "vendor",
+      "locator": "https://www.neb.com/-/media/nebus/files/manuals/manuale7535.pdf",
+      "source_version": "NEB E7535 instruction manual, product identification and FAQ",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "methyl_snp_source_reader",
+        "date": "2026-12-05",
+        "locations": "Kit Components and final FAQ on methylated adapter and bisulfite library preparation",
+        "finding": "The E7535 kit supplies E7536A and describes the methylated hairpin adapter with USER cleavage. This distinct reference is not applied to the E7165 supplementary route."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -236,6 +266,20 @@
       ],
       "oligo_scraper": "Ran the acquired bundle scraper.",
       "verification": "13 self-tests, private HTML build, zero duplex lint, visible reaction sequence gate and direct graph assertions on both routes."
+    },
+    {
+      "round": "2026-12-05-molecular-transition-post-2900",
+      "reviewer": "methyl_snp_source_reader",
+      "date": "2026-12-05",
+      "documents": 3,
+      "scope": "Human methyl-SNP-seq adapter product discrepancy and substrate geometry.",
+      "locations": "Published supplemental Steps 4–5 p. 8; NEB PS-E7140S v1.0 p. 1; NEB E7535 instruction manual product components and FAQ.",
+      "findings": "The supplier documents distinguish the printed E7165/E7140 and E7536/E7535 product families. The selected supplementary route now draws the regional blunt end changing to one 3′ dA, carried to the adapter reaction. Exact adapter contact remains open.",
+      "deferred": [
+        "Actual study stock identity across main/SI, physical Y-adapter body, occupied ligation and exact primer geometry. No public reads sampled."
+      ],
+      "oligo_scraper": "Ran the acquired definition bundle scraper.",
+      "verification": "13 self-tests, private HTML build, zero duplex lint and direct regional end assertions across both routes."
     }
   ]
 }

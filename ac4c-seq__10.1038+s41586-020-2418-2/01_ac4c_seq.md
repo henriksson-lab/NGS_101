@@ -93,3 +93,14 @@ RNA sequence window around the single modified cytidine through
 the selected reduction path. This positive sequence evidence
 belongs to the sequencing control. The original endogenous
 library adapter, primers and reduction-to-library workup remain open.
+
+### RNA ends after FastAP
+
+The associated manuscript's Ac4C-seq library preparation section
+(PMC8130014, text line 228) identifies FastAP treatment before 3′ RNA
+adapter ligation. Thermo Scientific's FastAP product information
+MAN0012876, pp. 1–2, specifies removal of 5′ and 3′ terminal phosphates
+from RNA. The schematic shows a selected 5′-OH/3′-OH RNA class and marks
+the 3′ ligation acceptor. The workup after reduction and the study's
+original adapter order, activation and occupied junction remain open.
+[Thermo Scientific FastAP product information](https://documents.thermofisher.com/TFS-Assets/LSG/manuals/MAN0012876_FastAP_Thermo_Alkaline_Phosphatase_ef0651_UG.pdf#page=1)

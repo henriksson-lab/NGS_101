@@ -2018,3 +2018,17 @@ an unresolved molecular claim, or a coverage entry that can be justified
 from the originals already read. Verify the complete selected route
 before changing catalogue status. Keep available but unrelated documents
 out of the evidence for that route.
+
+### Checkpoint 2920 source priorities
+
+The transition ledgers cover all 839 current catalogue entries. A ledger
+entry shows that a pass was recorded. Publication and source-review
+status still require separate evidence.
+
+Start with available originals that can answer a specific question for a
+disabled route. Compare that question with the graph's publication
+diagnostics before inspecting a document, since the source inventory also
+contains alternate copies and supplements for unrelated experiments.
+Give priority to a review that can resolve a source obligation or verify
+an end-to-end route. Continue reviewing public workflows with unresolved
+contacts alongside the disabled previews.

@@ -10,7 +10,7 @@ from chemdraw import Construct, Scene, Segment, complement_segments, revcomp, wo
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from page import head, info
 from pcr import PCRGeometry, PrimerExtension
-from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
+from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceCoverage, SourceItem, StepKind, Terminal
 from protocol_model import role
 from rt import SMART_HANDLE
 
@@ -182,7 +182,7 @@ def protocol_graph():
                     (recovered, excluded), source=AMPLIFICATION_SOURCE)
         graph.discard(excluded, "Excluded in source bead cleanup.")
         amplified = recovered
-    nanopore = graph.product("minion_cdna", "Purified cDNA allocated to MinION library preparation",
+    nanopore = graph.product("minion_cdna", "100–200 fmol purified double-stranded cDNA for MinION library preparation",
                              MaterialKind.MOLECULAR)
     remainder = graph.product("unallocated_cdna", "Purified cDNA outside the selected allocation",
                               MaterialKind.MOLECULAR)
@@ -257,16 +257,38 @@ def protocol_graph():
                                          "study alternative and product distribution remain open.",
                 source=ONT_REFERENCE)
     graph.discard(waste, "Physical separation in the reference cleanup.")
-    graph.sequence(library, SequencingPlan(
+    sequencing_buffer = graph.input("minion_sequencing_buffer", "SQK-LSK109 Sequencing Buffer (SQB)",
+                                    MaterialKind.CONDITION, source=ONT_REFERENCE, inferred=True)
+    loading_beads = graph.input("minion_loading_beads", "SQK-LSK109 Loading Beads (LB)",
+                                MaterialKind.CONDITION, source=ONT_REFERENCE, inferred=True)
+    loading_mix = graph.product("minion_loading_mix", "Selected cDNA library in the MinION loading mixture",
+                                MaterialKind.LIBRARY, state=paired, inferred=True, source=ONT_REFERENCE)
+    graph.react("minion_prepare_loading", "INFERRED — mix the recovered cDNA library with loading reagents",
+                StepKind.GENERIC, ((library, InputRole.TEMPLATE), (sequencing_buffer, InputRole.CONDITION),
+                                   (loading_beads, InputRole.CONDITION)), (loading_mix,),
+                changes_molecule=False, source=ONT_REFERENCE)
+    flow_cell = graph.input("minion_flow_cell", "Primed MinION flow cell; historical study model unassigned",
+                            MaterialKind.CONDITION, source=ONT_REFERENCE)
+    loaded = graph.product("minion_loaded", "cDNA library on the MinION flow cell",
+                           MaterialKind.LIBRARY, state=paired, inferred=True, source=ONT_REFERENCE)
+    graph.react("minion_load", "INFERRED — transfer the prepared library to the flow cell",
+                StepKind.GENERIC, ((loading_mix, InputRole.TEMPLATE), (flow_cell, InputRole.CONDITION)),
+                (loaded,), changes_molecule=False, source=ONT_REFERENCE)
+    graph.sequence(loaded, SequencingPlan(
         limitation="Study MinION sequencing of cDNA. Full motor-adapter geometry, "
-                   "loading conditions, flow-cell model and per-molecule read lengths remain open."))
-    graph.declare_reviewed_scope(("minion_end_prep", "minion_end_cleanup",
-                                 "minion_adapter_ligation", "minion_library_cleanup"), ONT_REFERENCE)
+                   "study-specific loading conditions, flow-cell model and per-molecule read lengths remain open."))
+    graph.declare_reviewed_scope(("minion_end_prep_mix", "minion_end_prep", "minion_end_cleanup_beads",
+                                 "minion_end_cleanup", "minion_amx", "minion_quick_ligase",
+                                 "minion_ligation_buffer", "minion_adapter_ligation", "minion_library_beads",
+                                 "minion_library_cleanup", "minion_sequencing_buffer", "minion_loading_beads",
+                                 "minion_prepare_loading", "minion_flow_cell", "minion_load", "minion_loaded"),
+                                ONT_REFERENCE)
     graph.declare_reviewed_scope(
         ("allocate_cdna", "pilot_polymerase", "pilot_pcr", "pilot_gel", "pilot_gel_recovery",
-         "cdna_pcr", "cdna_cleanup_1", "cdna_cleanup_2", "minion_allocation"), AMPLIFICATION_SOURCE,
+         "production_polymerase", "cdna_pcr", "cdna_beads_1", "cdna_cleanup_1",
+         "cdna_beads_2", "cdna_cleanup_2", "minion_allocation"), AMPLIFICATION_SOURCE,
     )
-    graph.declare_reviewed_scope(("switch_oligo", "switch_copy"), SMARTER_REFERENCE)
+    graph.declare_reviewed_scope(("switch_oligo", "switch_copy", "cdna_pcr_primer"), SMARTER_REFERENCE)
     graph.declare_reviewed_scope(
         ("rna", "linker", "ligation_preheat", "preheat_ligation", "heated_rna", "heated_linker",
          "ligase", "ligation_buffer", "ligation_peg", "ligation_rnaseout", "ligation_incubation",
@@ -274,6 +296,10 @@ def protocol_graph():
     )
     for item in OBLIGATIONS:
         graph.add_source_item(item)
+    graph.cover_source_item(SourceCoverage(
+        "nanopore", "modelled", "minion_loaded",
+        "The named 2018 Lambda checklist supports end preparation, AMX ligation, cleanup and loading. "
+        "The published study supplies cDNA input. Lot, exact wash alternative, and motor structure remain open."))
     return graph
 
 
@@ -290,7 +316,7 @@ def render_page():
              'truncated T4 RNA ligase 2 and identifies K227Q separately. The exact study '
              f'variant remains open. <a href="{NEB_LIGASE}">NEB M0242 specifications</a> · '
              f'<a href="{NEB_LINKER}">NEB S1315 linker</a>'),
-        workflow_panel(workflow_from_protocol_graph(graph, "minion_library")),
+        workflow_panel(workflow_from_protocol_graph(graph, "minion_loaded")),
         "<h2>Pilot PCR and quality control</h2>",
         workflow_panel(workflow_from_protocol_graph(graph, "pilot_qc", stop_steps={"allocate_cdna"})),
         info("The defining Methods reports purified double-stranded cDNA as input to distinct MinION and Sequel II library preparations. The 2018 MinION checklist supports the inferred preparation and cleanup. The exact study revision, complete motor-adapter assembly and Sequel II route remain under review."),
@@ -306,9 +332,9 @@ def selftest():
     check("Ligation uses the linker carried through joint preheating",
           graph.steps["ligate"].inputs[1].material, "heated_linker")
     check("Ligation cleanup supplies the RT template", graph.steps["rt_copy"].inputs[0].material, "purified_rna")
-    check("MinION sequencing follows the ligated cDNA cleanup",
-          graph.terminals["minion_library"].disposition, Disposition.SEQUENCING)
+    check("MinION sequencing follows physical loading",
+          graph.terminals["minion_loaded"].disposition, Disposition.SEQUENCING)
     check("No published endpoint marker", "data-protocol-complete=" in render_page(), False)
-    check("All four delegated source obligations remain open",
-          set(graph.source_items) - set(graph.source_coverage), {"smarter", "isoseq", "nanopore", "pacbio"})
+    check("Unresolved delegated source obligations remain explicit",
+          set(graph.source_items) - set(graph.source_coverage), {"smarter", "isoseq", "pacbio"})
     check.report()

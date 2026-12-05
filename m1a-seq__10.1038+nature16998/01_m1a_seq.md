@@ -111,3 +111,15 @@ and the study-specific implementation, adapter and PCR contacts remain
 open. The single-base overhangs alone do not satisfy the visible sequence
 publication threshold.
 [Original E7530 manual](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7530.pdf?hash=ADE32B2F124ADC2587869B2DAAF1094F&rev=071d46347b5c4d1aa116f27abd8f1d22#page=22) · [Manufacturer end-prep protocol](https://www.neb.com/en/protocols/perform-end-repair-da-tail-of-cdna-library-e7530)
+
+## Conditional adapter ligation and USER treatment
+
+The E7530 comparator manual places Illumina adapter ligation after dA
+tailing and USER treatment before size cleanup and PCR. The schematic
+shows the inferred compatible 3′ dT end and the separate USER step.
+The associated m1A-seq Methods name the NEBNext Ultra kit for
+first-strand cDNA synthesis. The downstream comparator is conditional
+because the study's adapter stock and exact finishing procedure
+remain unassigned.
+[NEBNext Ultra E7530 manual, §3.5](https://www.neb.com/-/media/nebus/files/manuals/manuale7530.pdf),
+[Associated m1A-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4842015/)

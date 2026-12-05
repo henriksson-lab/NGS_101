@@ -53,13 +53,50 @@ def lp7_adapter_scene(*, tagged_parts=()):
     return scene
 
 
+def prepare_yeast_fragments(graph, ape, polymerase):
+    yeast = graph.input("yeast_cells", "Cultured BY4741 yeast", MaterialKind.BIOLOGICAL, primary=True)
+    kit = graph.input("extraction_kit", "Roche DNA Isolation Kit for Cells and Tissues",
+                      MaterialKind.CONDITION)
+    dna = graph.product("extracted_yeast_dna", "Extracted yeast genomic DNA", MaterialKind.MOLECULAR)
+    graph.react("extract_yeast_dna", "Extract genomic DNA", StepKind.EXTRACTION,
+                ((yeast, InputRole.TEMPLATE), (kit, InputRole.CONDITION)), (dna,), source=SOURCE)
+    fragments = graph.product("yeast_fragments", "Sheared yeast genomic DNA", MaterialKind.MOLECULAR)
+    sonication = graph.input("shearing_conditions", "Covaris S220 in Tris–EDTA", MaterialKind.CONDITION)
+    graph.react("shear_yeast_dna", "Shear in Tris–EDTA with a Covaris S220", StepKind.FRAGMENTATION,
+                ((dna, InputRole.TEMPLATE), (sonication, InputRole.CONDITION)), (fragments,), source=SOURCE)
+    incised = graph.product("ape1_treated_fragments", "Fragments after pretreatment of abasic sites",
+                            MaterialKind.MOLECULAR)
+    graph.react("pretreat_abasic_sites", "Treat pre-existing abasic sites with APE1", StepKind.DIGESTION,
+                ((fragments, InputRole.TEMPLATE), (ape, InputRole.CATALYST)), (incised,), source=SOURCE)
+    ddntps = graph.input("blocking_ddntps", "Dideoxynucleotides", MaterialKind.MOLECULAR)
+    crude = graph.product("blocked_fragment_mixture", "End-blocked DNA preparation", MaterialKind.MOLECULAR)
+    graph.react("block_background_ends", "Use ddNTPs to block extendable background sites",
+                StepKind.EXTENSION, ((incised, InputRole.TEMPLATE), (polymerase, InputRole.CATALYST),
+                                     (ddntps, InputRole.STRUCTURAL)), (crude,), source=SOURCE,
+                reason="The supplement establishes the blocking step. The occupied sites and product mixture are unresolved.")
+    cleanup = graph.input("monarch_kit", "Monarch nucleic acid purification kit", MaterialKind.SELECTION)
+    blocked = graph.product("blocked_yeast_dna", "Purified end-blocked yeast DNA", MaterialKind.MOLECULAR)
+    excluded = graph.product("blocking_cleanup_excluded", "Fractions outside the recovered DNA",
+                             MaterialKind.WASTE)
+    graph.react("purify_blocked_dna", "Purify after ddNTP blocking", StepKind.CLEANUP,
+                ((crude, InputRole.TEMPLATE), (cleanup, InputRole.SELECTION)), (blocked, excluded),
+                source=SOURCE)
+    graph.discard(excluded, "Only the recovered DNA proceeds to lesion marking.")
+    graph.declare_reviewed_scope((
+        "yeast_cells", "extraction_kit", "extract_yeast_dna", "shearing_conditions", "shear_yeast_dna",
+        "pretreat_abasic_sites", "blocking_ddntps", "block_background_ends",
+        "monarch_kit", "purify_blocked_dna",
+    ), SOURCE)
+    return blocked
+
+
 def lesion_marking(graph, tagged_parts):
     """Selected lesion-side strand and physical cleanup from the published yeast route."""
-    blocked = graph.input("blocked_yeast_dna", "Yeast DNA after shearing, APE1 treatment and ddNTP blocking",
-                          MaterialKind.MOLECULAR, primary=True, source=SOURCE)
     fpg = graph.input("lesion_fpg", "Fpg for 8-oxoG excision", MaterialKind.CATALYST)
-    ape = graph.input("lesion_ape1", "Fresh APE1 for processing excision intermediates",
+    ape = graph.input("lesion_ape1", "APE1 stock for pretreatment and lesion processing",
                       MaterialKind.CATALYST)
+    therminator = graph.input("therminator_ix", "Therminator IX DNA polymerase", MaterialKind.CATALYST)
+    blocked = prepare_yeast_fragments(graph, ape, therminator)
     gap = Scene()
     flank = Segment("Selected upstream genomic interval", "XXXXXX", placeholder=True, inferred=True)
     site_complement = Segment("C opposite the selected lesion site", "C", inferred=True)
@@ -76,7 +113,6 @@ def lesion_marking(graph, tagged_parts):
                 reason="The selected reference shows the local extension site. "
                        "Other processed ends, residual material and occupancy remain open.")
     prop_nucleotide = graph.input("prop_dgtp", "3′-O-propargyl-dGTP", MaterialKind.MOLECULAR)
-    therminator = graph.input("therminator_ix", "Therminator IX DNA polymerase", MaterialKind.CATALYST)
     filled = Scene()
     prop_g = next(part for part in tagged_parts if part.name == "Propargyl-dG")
     filled.strand("opposite strand", [site_complement, *complement_segments((flank,))], rev=True)
@@ -326,7 +362,7 @@ def protocol_graph():
                                   "q5", "second_pcr", "final_beads", "final_cleanup",
                                   "final_library"), SOURCE)
     graph.add_source_item(SourceItem("library_completion", "Full defining methods and study-specific run geometry",
-                                     "Published defining full text, early extraction/end blocking, source-specific "
+                                     "Published defining full text, historical extraction-kit instructions, source-specific "
                                      "physical adapter and index assignments, and MiSeq primer geometry"))
     return graph
 

@@ -5,7 +5,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, MaterialKind, InputRole, StepKind, Terminal, Disposition
 from chemdraw import Construct, Scene, Segment, feature
-from illumina import NEBNEXT_ARM_READ1, NEBNEXT_ARM_READ2, NEBNEXT_UNIVERSAL_PRIMER, P7, TRUSEQ_READ2
+from illumina import NEBNEXT_ARM_READ1, NEBNEXT_ARM_READ2, NEBNEXT_HAIRPIN_MODEL, NEBNEXT_UNIVERSAL_PRIMER, P7, TRUSEQ_READ2
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry, PrimerExtension
@@ -250,6 +250,20 @@ def seq_graph():
                       K.MOLECULAR, state=tailed, inferred=True, source=VENDOR)
     g.react("kit_end_prepare", "INFERRED — end-prepare the recovered directional cDNA",
             S.END_REPAIR, ((recovered, R.TEMPLATE), (end_mix, R.CATALYST)), (ready,), source=VENDOR)
+    contact = Scene()
+    contact.strand("cDNA end", [
+        role("end-prepared cDNA"), Segment("cDNA dA", "A", inferred=True),
+    ])
+    contact.anneal("reference adapter end", [
+        Segment("E7337A stem interval", NEBNEXT_HAIRPIN_MODEL.right_stem, inferred=True),
+        Segment("adapter dT", NEBNEXT_HAIRPIN_MODEL.overhang_3, inferred=True),
+    ], to="cDNA end", pair=("adapter dT", "cDNA dA"), unpaired=("E7337A stem interval",))
+    contact.ligation_end("cDNA end", "cDNA dA", kind="cohesive", polarity="3-prime", owner="substrate")
+    contact.ligation_end("reference adapter end", "adapter dT", kind="cohesive", polarity="3-prime")
+    g.annotate(DetailView(ready.id, "INFERRED — E7337A hairpin contact before ligation",
+                          "The E7335 oligo manual and workflow support this local dA/dT contact. "
+                          "The panel omits the distal hairpin and leaves the study adapter member unresolved.",
+                          state=contact))
     adapter = g.input("kit_adapter", "Separate NEBNext adapter addition; study order unassigned",
                       K.ADAPTER, source=VENDOR)
     adapter_view = Scene()

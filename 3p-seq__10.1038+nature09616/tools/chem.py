@@ -11,8 +11,9 @@ from adapter_ligation import AdapterLigationGeometry
 def scene(name,text):
     sc=Scene();sc.strand(name,[Segment(name,text,placeholder=True)]);return sc
 
-def clean(g,key,x,label,*,state=None):
-    condition=g.input(key+'_condition',label,K.CONDITION)
+def clean(g,key,x,label,*,state=None,condition=None):
+    if condition is None:
+        condition = g.input(key + '_condition', label, K.CONDITION)
     kept=g.product(key+'_kept','Source recovered material; no perfect purity or quantitative partition assumed',K.MOLECULAR,state=state)
     waste=g.product(key+'_waste','Actually separated cleanup fractions with unquantified molecular carryover',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(condition,R.CONDITION)),(kept,waste));g.discard(waste,'Source physical separation, not perfect molecular classification.');return kept
@@ -116,11 +117,26 @@ def protocol_graph():
     x = clean(g, 'ligation_workup', extracted,
               'Precipitate recovered RNA before partial RNase T1 digestion')
     x=op(g,'t1',x,'SourcepartialRNaseT122C20min',S.DIGESTION,reagent='SourceRNaseT1cutsafterG',catalyst=True,product='Adapter-bearing3terminalRNAfragmentsplusotherRNApieces/splint/adapter/remnants;nodigestiondiscard')
-    beads=g.input('capture_beads','Source100ulM280streptavidinbeads',K.SELECTION);bound=g.product('bound','Sourcebiotin-adapterassociatedRNA/beadcomplexesplusunquantifiedcarryover',K.MOLECULAR);other=g.product('capture_other','Sourcephysicallyseparatedunboundfraction',K.WASTE)
-    g.react('capture','SourceM280captureRT15min',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(beads,R.SELECTION)),(bound,other));g.discard(other,'Sourceboundfractionselected,notperfectpolyAclassification.')
-    b_washed = clean(g, 'wash_bound_b', bound, 'Wash the captured beads once with B buffer')
-    first_wash = clean(g, 'wash_bound_w_first', b_washed, 'Wash captured beads with W buffer at 50 °C')
-    w_washed = clean(g, 'wash_bound_w', first_wash, 'Repeat the W-buffer wash at 50 °C')
+    primary_methods = "Jan et al., 3P-Seq Libraries"
+    beads = g.input('capture_beads', 'Dynabeads M-280 streptavidin', K.SELECTION)
+    b_buffer = g.input('b_buffer', 'B buffer (5 mM Tris-Cl pH 7.5, 0.5 mM EDTA, 1 M NaCl)',
+                       K.CONDITION)
+    w_buffer = g.input('w_buffer', 'W buffer (10 mM Tris-Cl pH 7.5, 1 mM EDTA, 50 mM NaCl)',
+                       K.CONDITION)
+    bound = g.product('bound', 'Bead-bound biotin-adapter RNA and unquantified carryover',
+                      K.MOLECULAR)
+    other = g.product('capture_other', 'Physically separated unbound fraction', K.WASTE)
+    g.react('capture', 'Capture tagged RNA on streptavidin beads in B buffer',
+            S.AFFINITY_CAPTURE,
+            ((x, R.TEMPLATE), (beads, R.SELECTION), (b_buffer, R.CONDITION)),
+            (bound, other), source=primary_methods)
+    g.discard(other, 'Material outside the physically selected bead fraction.')
+    b_washed = clean(g, 'wash_bound_b', bound, 'Wash the captured beads once with B buffer',
+                     condition=b_buffer)
+    first_wash = clean(g, 'wash_bound_w_first', b_washed,
+                       'Wash captured beads with W buffer at 50 °C', condition=w_buffer)
+    w_washed = clean(g, 'wash_bound_w', first_wash,
+                     'Repeat the W-buffer wash at 50 °C', condition=w_buffer)
     rt_buffer = g.input('tail_rt_buffer', 'Invitrogen reverse-transcription buffer', K.CONDITION)
     x = g.product('equilibrated_beads', 'Captured RNA on beads equilibrated for reverse transcription',
                   K.MOLECULAR)
@@ -311,6 +327,16 @@ def protocol_graph():
         'The reverse PCR contact, precise sequencing primer contact and modified adaptor '
         'inventory remain open.',
     ))
+    g.declare_reviewed_scope((
+        'poly_a', 'oligo_dt_beads', 'ligation_phenol_extract',
+        'ligation_phenol_extract_condition', 'ligation_workup', 'ligation_workup_condition',
+        't1', 't1_reagent', 'capture', 'capture_beads', 'b_buffer', 'w_buffer',
+        'wash_bound_b', 'wash_bound_w_first', 'wash_bound_w',
+        'equilibrate_beads', 'tail_rt_buffer', 'tail_anneal', 'tail_rt_primer',
+        'tail_rt', 'dttp', 'ssiii', 'rnase_h', 'rnase_h_reagent',
+        'collect_release', 'rna_precip', 'rna_precip_condition',
+        'second_ligation', 'second_adapter', 't4rnl1', 'rna_gel', 'rna_gel_condition',
+    ), primary_methods)
     return g
 
 

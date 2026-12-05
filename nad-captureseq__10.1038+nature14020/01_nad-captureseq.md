@@ -58,3 +58,16 @@ retains that primer sequence, with the extent of RNA copying unspecified.
 The full native route still requires the 2015 Methods, particularly for
 the capture workup, cDNA tail chemistry, and final library preparation and
 read geometry. [Figure 1](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature14020/MediaObjects/41586_2015_BFnature14020_MOESM17_ESM.ppt) · [Supplementary Table 1](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature14020/MediaObjects/41586_2015_BFnature14020_MOESM24_ESM.pdf)
+
+## Conditional cDNA recovery, tail and anchor contact
+
+Supplementary Table 1 gives the two 2015 anchor orders. AnchorA
+pairs to AnchorB while leaving two 3′ G bases on AnchorB. The
+private schematic shows the resulting contact with a representative
+cDNA 3′ C tail. The authors' later procedural reference supports
+alkaline release, recovery before tailing, and use of terminal
+transferase and CTP in its own two-G anchor workflow. The 2015
+tail chemistry, length distribution, anchor occupancy and sequencing
+setup remain open.
+[2015 article and Supplementary Table 1](https://www.nature.com/articles/nature14020),
+[2017 detailed protocol, steps 82–92](https://doi.org/10.1038/nprot.2016.163)

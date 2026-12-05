@@ -89,3 +89,12 @@ keeps the load filtrate, wash filtrate and used column separate from the
 water eluate that supplies indexing PCR. The study's wash settings and
 recovery of individual genomic and antibody-ID molecules remain open.
 [Zymo D4014 guide, version 1.2.1](https://files.zymoresearch.com/protocols/_D4003T_D4003_D4004_D4013_D4014_DNA_Clean_Concentrator_-5_ver_1_2_1_LKN-SW__1.pdf#page=6)
+
+### Separate end-preparation quenches and washes
+
+The published Supplementary Information (p. 29, Chromatin End Repair
+and dA-tailing) adds EDTA in PBSt after each enzymatic reaction and
+then washes the retained beads twice with fresh PBSt. The schematic
+shows each EDTA treatment before the corresponding physical wash.
+The selected blunt duplex carries into dA-tailing, and the selected
+dA-tailed duplex carries into DPM ligation.

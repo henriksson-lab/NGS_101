@@ -107,3 +107,9 @@ remain unresolved. STAR Methods assign paired-end NovaSeq acquisition
 to POINT-seq. The run cycles and index acquisition remain open.
 [Period NEB E7760S manual](https://www.encodeproject.org/documents/01a7807d-0d18-4a4a-ac90-f4056a25a681/@@download/attachment/manualE7760_Directional_RNA_library_kit_October30_2018.pdf)
 [POINT-seq published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8122139/)
+
+The E7335 oligo manual identifies the E7337A hairpin and its terminal
+dT. A conditional panel checks that dT against one cDNA 3′ dA end
+before ligation. The study's actual adapter member and sealed
+junction remain open.
+[NEBNext Multiplex Oligos manual](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7335.pdf)

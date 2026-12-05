@@ -157,17 +157,28 @@ def preparation_graph(route='in_vivo'):
     reverse = g.input("library_reverse", "Solexa reverse PCR oligo role", K.OLIGO)
     polymerase = g.input("library_polymerase", "Library amplification enzyme; study-specific formulation open",
                          K.CATALYST)
-    library = g.product("library", "Chem-seq amplified DNA library", K.LIBRARY,
+    amplified = g.product("amplified_library", "Chem-seq amplified DNA before size selection", K.LIBRARY,
                         state=Construct([role("outer adapter arm"), READ1_INTERVAL,
                                          role("captured DNA insert and junctions"), role("opposite arm")]),
                         inferred=True)
     g.react("library_pcr", "INFERRED Solexa adapter interval — amplify the captured DNA library", S.PCR,
             ((template, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
-             (polymerase, R.CATALYST)), (library,), source=LIBRARY_SOURCE,
+             (polymerase, R.CATALYST)), (amplified,), source=LIBRARY_SOURCE,
             geometry=PCRGeometry.unavailable(template.state,
                 reason="The cited predecessor establishes linker-mediated amplification. The "
                        "selected Chem-seq PCR programme and exact primer landing remain open."))
-    g.sequence(library, SequencingPlan(limitation="The selected sample's instrument, run length "
+    selection_source = "Marson et al. 2008, published Experimental Procedures, ChIP-seq, p. 530"
+    gel = g.input("library_size_gel", "Agarose gel separation and DNA recovery", K.SELECTION)
+    library = g.product("library", "Representative size-selected DNA library", K.LIBRARY,
+                        state=amplified.state, inferred=True)
+    excluded = g.product("library_size_excluded", "Fractions outside the recovered gel band", K.WASTE)
+    g.react("library_size_selection", "INFERRED — recover the amplified library from a size-selected gel band",
+            S.CLEANUP, ((amplified, R.TEMPLATE), (gel, R.SELECTION)), (library, excluded),
+            changes_molecule=False, source=selection_source)
+    g.discard(excluded, "Only the recovered band proceeds in the cited workflow.")
+    g.declare_reviewed_scope(("amplified_library", "library_size_gel", "library_size_selection"),
+                             selection_source)
+    g.sequence(library, SequencingPlan(limitation="The selected sample's gel window, instrument, run length "
                         "and index acquisition remain open. The 26-base acquisition in Marson et al. "
                         "describes that precedent's run."))
     reviewed_inventory(g,route)

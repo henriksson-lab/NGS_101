@@ -75,13 +75,21 @@ def sections():
     ]
 
 
-def pcr_input_scene():
+def pcr_input_scene(*, after_indac=False):
     scene = Scene()
     scene.strand("retained cDNA", [
         role("5′ adapter-derived region", inferred=True),
         role("first-strand cDNA", inferred=True),
         role("3′ adapter-derived region", inferred=True),
     ], label="INFERRED — retained strand before library PCR")
+    if after_indac:
+        scene.strand("probe target after cleavage", [
+            role("remaining adapter-derived region", inferred=True),
+            role("probe-targeted cDNA", inferred=True),
+        ], label="INFERRED — target with one PCR adapter disabled, shown at right")
+        scene.strand("cleaved adapter material", [
+            role("released adapter-derived fragment", inferred=True),
+        ], label="INFERRED — cleavage products remain in the reaction")
     return scene
 
 
@@ -309,7 +317,7 @@ def protocol_graph():
     nuclease = graph.input('indac_nuclease', 'Restriction enzyme for duplex adaptor-site cleavage',
                            MaterialKind.CATALYST, inferred=True, source=KIT_SOURCE)
     selected = graph.product('indac_pcr_input', 'Adaptor-bearing cDNA and cleavage products '
-                             'carried into PCR', MaterialKind.MOLECULAR, state=pcr_input_scene(),
+                             'carried into PCR', MaterialKind.MOLECULAR, state=pcr_input_scene(after_indac=True),
                              inferred=True, source=KIT_SOURCE)
     graph.react('indac_cleavage', 'INFERRED — cut the duplex adaptor sites on affected molecules',
                 StepKind.DIGESTION, ((paired, InputRole.TEMPLATE), (nuclease, InputRole.CATALYST)),

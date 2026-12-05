@@ -106,11 +106,34 @@ def protocol_graph():
         ('beads', 'bead_prep_buffers', 'prepare_beads', 'capture', 'capture_wash_buffer',
          'capture_wash', 'release_stock', 'release'),
         'Published Methods, Streptavidin purification of biotinylated RNA, PDF p. 3')
-    current = released
-    current=clean(g,'directzol',current,'SourceDirectZolkitRNAcleanup,10µlwaterelution; internal stepsopaque')
+    cleanup_reference = ('Zymo Direct-zol RNA MiniPrep v1.1.0, RNA Purification p. 5 and '
+                         'Appendix A p. 6; conditional kit-family reference')
+    ethanol = g.input('directzol_ethanol', 'Ethanol for column loading', K.CONDITION)
+    loading = g.product('directzol_loading', 'RNA preparation in column-loading conditions',
+                        K.MOLECULAR, inferred=True)
+    g.react('directzol_mix', 'INFERRED — mix the RNA preparation with ethanol',
+            S.GENERIC, ((released, R.TEMPLATE), (ethanol, R.CONDITION)), (loading,),
+            changes_molecule=False)
+    current = clean(g, 'directzol_bind', loading, 'INFERRED — load the Direct-zol column',
+                    retained='Column-associated RNA; optional on-column DNase use unassigned')
+    for key, label in (
+        ('directzol_prewash_first', 'INFERRED — first Direct-zol prewash'),
+        ('directzol_prewash_second', 'INFERRED — second Direct-zol prewash'),
+        ('directzol_wash', 'INFERRED — wash the column and remove residual buffer'),
+    ):
+        current = clean(g, key, current, label, retained='RNA retained on the column')
+    current = clean(g, 'directzol', current, 'Recover the reported 10 µL water eluate',
+                    retained='Pulldown RNA eluate for library preparation')
+    g.declare_reviewed_scope((
+        'directzol_ethanol', 'directzol_mix', 'directzol_bind', 'directzol_bind_condition',
+        'directzol_prewash_first', 'directzol_prewash_first_condition', 'directzol_prewash_second',
+        'directzol_prewash_second_condition', 'directzol_wash', 'directzol_wash_condition',
+    ), cleanup_reference)
+    g.declare_reviewed_scope(('directzol',), 'Published Methods, Streptavidin purification of biotinylated RNA')
     add_library(g, current, prefix='', stock_description='from the 10 µL pulldown eluate')
     add_library(g, input_rna, prefix='input_', stock_description='from the pre-enrichment RNA stock')
-    g.add_source_item(SourceItem('pending_originals','Namedphotochemistrypredecessorsandhistoricalvendororiginals','MainMethods/Results159–165; KAPARNAHyperPrep,DirectZol and clickedRNAadductgeometryunreviewed'))
+    g.add_source_item(SourceItem('pending_originals', 'Named photochemistry predecessors and study-era vendor originals',
+                                 'KAPA RNA HyperPrep identity, Direct-zol revision and DNase use, and clicked RNA adduct geometry remain open.'))
     return g
 
 
@@ -194,6 +217,8 @@ def render_page():
         info('Private schematic. Inferred cDNA and adapter ends reflect the two candidate KAPA '
              'manuals. The deposited libraries’ depletion method, adapter sequences and occupied '
              'primers remain unassigned.'),
+        info('The inferred Direct-zol column stages follow the MiniPrep family guide. The study '
+             'reports a 10 µL water elution, and its exact kit revision and DNase use remain open.'),
         '<h2>Pulldown library</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         '<h2>Pre-enrichment input library</h2>',

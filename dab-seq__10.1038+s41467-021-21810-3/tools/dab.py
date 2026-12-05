@@ -179,6 +179,21 @@ def protocol_graph():
         protein=g.product(pair+'_protein_supernatant','Source short antibody fraction retained in supernatant',K.MOLECULAR)
         g.react(pair+'_size_split','Retain both source sizefractions',S.SPLIT,((rec,R.TEMPLATE),(selection,R.SELECTION)),(dna,protein))
         dna=_cleanup(g,pair+'_dna_wash',dna,'Source two80percentEtOHwashes, elute30uLwater','Source30uL DNApanel eluate')
+        dna_qc_scope = ('DAb-seq detailed protocol v2, DOI 10.17504/protocols.io.bn4ymgxw, '
+                        'step 27; published Methods, DNA-panel library PCR input')
+        dna_measurement = g.product(pair + '_dna_input_qc',
+                                    'Pre-PCR DNA panel aliquot for Qubit dsDNA HS quantification',
+                                    K.QC)
+        measured_dna = g.product(pair + '_measured_dna_stock',
+                                 'Unassayed DNA panel eluate after quantification allocation',
+                                 K.MOLECULAR)
+        g.react(pair + '_allocate_dna_input_qc', 'Reserve a DNA panel aliquot for Qubit before library PCR',
+                S.SPLIT, ((dna, R.TEMPLATE),), (dna_measurement, measured_dna),
+                changes_molecule=False, source=dna_qc_scope)
+        g.mark_terminal(Terminal(dna_measurement.id, Disposition.QC,
+                                 'Step 27 uses Qubit to measure the barcoded DNA concentration.'))
+        dna = measured_dna
+        g.declare_reviewed_scope((pair + '_allocate_dna_input_qc',), dna_qc_scope)
         premix=g.product(pair+'_probe_mix','Actualcopresent antibodyproduct/probe mixture before heat',K.MOLECULAR)
         g.react(pair+'_add_probe','Add same sourcecaptureprobe before denaturation',S.GENERIC,((protein,R.TEMPLATE),(probe,R.STRUCTURAL)),(premix,),changes_molecule=False,reason='Source0.6uMprobe is added before95C; ensuinghybridization uses the same copresent reagent, not a fresh stock.')
         single=g.product(pair+'_denatured','Denatured antibody/probe mixture',K.MOLECULAR)
@@ -258,7 +273,7 @@ def render_page():
         info('Source-qualified patient preparation. Full MissionBioAMLV1 bead handles, remaining whole primer pool, genomic amplicons and final library/primer coordinates are unassembled. Prepared antibody conjugates enter as source reagents; exact residual adduct/protein structures are not drawn. No current vendor recipe, assigned patient genotype or arbitrary barcode is borrowed.'),
         '<h2>Eight technical tubes become four paired recoveries</h2>',
         '<p>The source distributes barcoded droplets into eight PCR tubes and pools them as pairs. The anonymous p1a/p1b through p4a/p4b slots below are named by that pair relation, not actual experimental IDs or eight cells. Four independent aqueous recoveries each retain DNA amplicons on0.75xbeads and short antibody products in supernatant. No all-eight pool followed by splitting is substituted.</p>',
-        '<p>The capture probe enters each antibodyfraction before95 °C denaturation/snapcool, then binds the copied complementary tag strand. Streptavidin selection/washes leave30 µLbeadsuspension;15 µL goes to20cycle antibodyPCR. DNA eluate is30 µL, but its4 ng template is prepared in15 µLwater: this does not establish that15 µLofeluate was consumed. DNA-PCR uses10 cycles. Untransferred stocks remain explicit.</p>',
+        '<p>The capture probe enters each antibodyfraction before95 °C denaturation/snapcool, then binds the copied complementary tag strand. Streptavidin selection/washes leave30 µLbeadsuspension;15 µL goes to20cycle antibodyPCR. The 30 µL DNA eluate supplies a Qubit aliquot before the DNA library PCR. The remaining eluate supplies 4 ng of template for ten cycles of PCR. The reported 15 µL template volume includes water. Untransferred stocks remain explicit.</p>',
         info('The detailed protocol labels its Mission Bio attachment PN 3354A1. The linked PDF '
              'prints PN 3354 C1 on p. 2. This page uses the published article and oligo tables '
              'for its depicted reaction settings. The A1-specific instructions remain open.'),
@@ -300,7 +315,12 @@ def selftest():
     c('technical emulsion is allocated into eight real PCRtube slots',len(g.steps['distribute_tubes'].outputs),8)
     c('each source pair pools only its two actual technicalslots',[[p.material for p in g.steps[pair+'_pool'].inputs]for pair in ('p1','p2','p3','p4')],[[pair+'a_amplicons',pair+'b_amplicons']for pair in ('p1','p2','p3','p4')])
     c('probe is introduced before thermaldenaturation',g.steps['p1_denature'].inputs[0].material,'p1_probe_mix')
-    c('sixteen final analytical aliquots terminate in QC',sum(t.disposition is Disposition.QC for t in g.terminals.values()),16)
+    c('Sixteen post-PCR analytical aliquots terminate in QC',
+      sum(t.disposition is Disposition.QC for key, t in g.terminals.items()
+          if key.endswith(('_size_qc', '_quantity_qc'))), 16)
+    c('DNA indexing samples the unassayed stock from each pre-PCR quantification allocation',
+      tuple(g.steps[f'p{i}_dna_select_template'].inputs[0].material for i in range(1, 5)),
+      tuple(f'p{i}_measured_dna_stock' for i in range(1, 5)))
     c('source patient assay runplans stay separate',len({id(p)for p in g.sequencing.values()}),2)
     c('whole named LibraryMix supplies only one componentfactory input',[p.material for p in g.steps['library_mix_components'].inputs],['library_mix'])
     c.report(exit_on_fail=True)

@@ -113,13 +113,21 @@ def protocol_graph():
         b.cond('repair_buffer', 'NEBNext End Repair Reaction Buffer'),
         b.stock('repair_blockers', 'Biotin and human IgG Fc', K.MOLECULAR, R.STRUCTURAL),
     ), state=repaired)
-    b.clean('repair_stop','3xvolPBSt+100mMEDTA quench/2xPBSt wash', state=b.x.state)
+    b.op('repair_quench', 'Quench end repair with the reported EDTA in PBSt', S.QUENCHING, (
+        b.stock('repair_edta', 'EDTA in the 100 mM stop solution', K.MOLECULAR, R.STRUCTURAL),
+        b.cond('repair_quench_buffer', 'Three sample volumes of PBSt stop solution'),
+    ), state=b.x.state)
+    b.clean('repair_stop', 'Wash the quenched beads twice with fresh PBSt', state=b.x.state)
     b.op('da_tail', 'A-tail the repaired DNA', S.TAILING, (
         b.stock('tail_mix', 'E6053L Klenow preparation; SI exonuclease descriptions conflict'),
         b.cond('tail_buffer', 'NEBNext dA-tailing reaction buffer'),
         b.stock('tail_blockers', 'Biotin and human IgG Fc', K.MOLECULAR, R.STRUCTURAL),
     ), state=tailed)
-    b.clean('tail_stop','3xvolPBSt+100mMEDTA quench/2xPBSt wash', state=b.x.state)
+    b.op('tail_quench', 'Quench dA-tailing with the reported EDTA in PBSt', S.QUENCHING, (
+        b.stock('tail_edta', 'EDTA in the 100 mM stop solution', K.MOLECULAR, R.STRUCTURAL),
+        b.cond('tail_quench_buffer', 'Three sample volumes of PBSt stop solution'),
+    ), state=b.x.state)
+    b.clean('tail_stop', 'Wash the quenched beads twice with fresh PBSt', state=b.x.state)
     dpm_contact = dA_tailed_scene(repair_and_dA_tail(Construct((insert,))),
                                  label='Representative dA-tailed genomic duplex')
     dpm_terminal = Segment('DPM bottom terminal base', 'T')
@@ -252,8 +260,10 @@ def protocol_graph():
         'block_biotin', 'block_fc', 'block_sites', 'block_wash_condition', 'block_wash',
         'other_antibody_beads', 'pool_beads', 'ip_biotin_fc', 'pooled_ip',
         'ip_washes_condition', 'ip_washes', 'repair_mix', 'repair_buffer',
-        'repair_blockers', 'end_repair', 'repair_stop_condition', 'repair_stop',
-        'tail_mix', 'tail_buffer', 'tail_blockers', 'da_tail', 'tail_stop_condition',
+        'repair_blockers', 'end_repair', 'repair_edta', 'repair_quench_buffer',
+        'repair_quench', 'repair_stop_condition', 'repair_stop',
+        'tail_mix', 'tail_buffer', 'tail_blockers', 'da_tail', 'tail_edta',
+        'tail_quench_buffer', 'tail_quench', 'tail_stop_condition',
         'tail_stop', 'dpm_stock', 'dpm_ligase', 'dpm_blockers', 'dpm_tag',
         'tag_plates', 'tag_ligase', 'tag_blockers', 'split_pool', 'library_aliquot',
         'pk', 'deproteinize', 'reversal_conditions', 'reverse_crosslinks',

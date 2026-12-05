@@ -75,3 +75,11 @@ from precipitation as separate states, with the other fractions outside the
 library route. Individual PAR-CLIP library settings, marker use, subsequent
 marker removal, size selection and pooling remain open.
 [Cited Hafner et al. library guide, PCR amplification step 28](https://pmc.ncbi.nlm.nih.gov/articles/PMC2847350/)
+
+The cited Solexa table prints a 21-base reverse primer and its
+complementary 3′ adapter body. Step 20 adds that primer during gel
+elution as carrier, and steps 22–24 continue from the recovered
+pellet into RT. The conditional panel checks the retained primer's
+contact with the blocked adapter on a representative ligated strand.
+Actual 2010 adapter stock and primer occupancy remain open.
+[Cited Hafner et al. library guide](https://pmc.ncbi.nlm.nih.gov/articles/PMC2847350/)

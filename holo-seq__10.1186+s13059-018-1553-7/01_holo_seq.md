@@ -96,3 +96,16 @@ beads after heated elution and transfer the RNA supernatant. The graph
 keeps the bead fraction separate and uses the study's volumes. The
 random primers enter with the elution mix and remain in the reaction
 during priming.
+
+### Universal PCR primer contact in the selected mRNA route
+
+The April 2016 NEB E7335 guide (v3.1, pp. 7–8) prints the E6861A
+Universal PCR Primer and the E7335 index primers. The universal primer's
+3′ tract pairs across the insert-terminal dA and the 12-base E7337A
+reference adaptor stem after USER opening.
+The index primers share that terminal tract. The local match therefore
+leaves primer assignment and native occupancy unresolved. Main Methods
+and Additional file 4 name the E7490/E7530 kits for the mRNA route.
+E7420 and E7300 apply to the separately described total-RNA and
+small-RNA routes.
+[NEBNext E7335 guide](https://manualzz.com/doc/23807359/new-england-biolabs-nebnext-multiplex-oligos-for-illumina...)

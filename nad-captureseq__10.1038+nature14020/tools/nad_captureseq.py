@@ -1,4 +1,4 @@
-"""Private 2015 NAD-captureSeq reconstruction through the AdaptorA RT contact."""
+"""Private 2015 NAD-captureSeq reconstruction through the selected anchor interface."""
 from pathlib import Path
 import sys
 
@@ -18,6 +18,38 @@ FIGURE = ("Cahová et al. (2015), published Figure 1, "
 OLIGO_TABLE = "Cahová et al. (2015), published Supplementary Table 1, p. 1."
 ADAPTER = "CTGTAGGCACCATCAAT"
 RT_PRIMER = "ATTGATGGTGCCTACAG"
+
+ANCHOR_A = "CACTCGGGCACCAAGGAC"
+ANCHOR_B = "GTCCTTGGTGCCCGAGTGGG"
+DETAILED_PROTOCOL = (
+    "Winz et al. (2017), 10.1038/nprot.2016.163, steps 82–92; "
+    "conditional release and tailing reference for the 2015 diagram."
+)
+
+
+def tailed_end(parts):
+    contact = ANCHOR_B[len(ANCHOR_A):]
+    if not ANCHOR_B.startswith(revcomp(ANCHOR_A)) or set(contact) != {"G"}:
+        raise ValueError("The published anchor pair must leave a G overhang")
+    return [*parts, Segment("C tail window matching 2015 AnchorB", revcomp(contact),
+                            inferred=True,
+                            note="Base-pairing class only. The 2015 tail chemistry and span remain open.")]
+
+
+def anchor_contact(parts):
+    view = Scene()
+    anchor = Segment("AnchorA", ANCHOR_A)
+    duplex = Segment("AnchorB paired arm", ANCHOR_B[:len(ANCHOR_A)])
+    tip = Segment("AnchorB G overhang", ANCHOR_B[len(ANCHOR_A):])
+    view.strand("AnchorB", [duplex, tip], label="Published AnchorB")
+    view.anneal("AnchorA", [anchor], to="AnchorB", pair=(anchor.name, duplex.name),
+                mod5="phosphate", mod3="C3 spacer")
+    view.anneal("tailed cDNA", parts, to="AnchorB", pair=(parts[-1].name, tip.name),
+                label="INFERRED selected C-tailed cDNA")
+    view.ligation_end("AnchorA", anchor.name, kind="splinted", polarity="5-prime")
+    view.ligation_end("tailed cDNA", parts[-1].name, kind="splinted", polarity="3-prime",
+                      owner="substrate")
+    return view
 
 
 def adapter_state():
@@ -96,10 +128,47 @@ def protocol_graph():
     g.annotate(DetailView("reverse_transcribe", "INFERRED — RTprimerA contact on the first adaptor",
                           "The whole primer pairs to AdaptorA with its 3′ end facing the RNA.",
                           state=rt_contact()))
-    g.mark_terminal(Terminal(cdna.id, Disposition.UNRESOLVED,
-                             "Local first-cDNA model. Full native library and read geometry remain open."))
+    alkali = g.input("cdna_release_reagent", "Alkaline treatment in the 2017 detailed protocol",
+                     MaterialKind.CONDITION, inferred=True, source=DETAILED_PROTOCOL)
+    released = g.product("released_cdna", "Released cDNA and RNA hydrolysis products",
+                         MaterialKind.MOLECULAR, state=first_strand, inferred=True)
+    g.react("release_cdna", "INFERRED — release cDNA by degrading the bead-tethered RNA",
+            StepKind.CHEMICAL_CONVERSION, ((cdna, InputRole.TEMPLATE), (alkali, InputRole.CONDITION)),
+            (released,), source=DETAILED_PROTOCOL)
+    recovery = g.input("cdna_recovery_condition", "Bead separation and cDNA precipitation",
+                       MaterialKind.CONDITION, inferred=True, source=DETAILED_PROTOCOL)
+    recovered = g.product("recovered_cdna", "Recovered cDNA fraction",
+                          MaterialKind.MOLECULAR, state=first_strand, inferred=True)
+    separated = g.product("cdna_recovery_waste", "Beads and excluded recovery fractions", MaterialKind.WASTE)
+    g.react("recover_cdna", "INFERRED — recover the released cDNA before tailing", StepKind.CLEANUP,
+            ((released, InputRole.TEMPLATE), (recovery, InputRole.CONDITION)),
+            (recovered, separated), source=DETAILED_PROTOCOL)
+    g.discard(separated, "Physical fractions excluded from recovered cDNA.")
+    tdt = g.input("tailing_enzyme", "Terminal deoxynucleotidyl transferase", MaterialKind.CATALYST,
+                  inferred=True, source=DETAILED_PROTOCOL)
+    cytidine = g.input("tailing_substrate", "CTP in the 2017 detailed protocol", MaterialKind.MOLECULAR,
+                       inferred=True, source=DETAILED_PROTOCOL)
+    selected = tailed_end(first_strand.strands["first cDNA"].segs)
+    tailed = Scene()
+    tailed.strand("cDNA", selected, label="INFERRED compatible 2015 C-tail window")
+    tail_product = g.product("tailed_cdna", "Representative tailed cDNA", MaterialKind.MOLECULAR,
+                             state=tailed, inferred=True)
+    g.react("tail_cdna", "INFERRED — show the C-tail window compatible with 2015 AnchorB",
+            StepKind.TAILING, ((recovered, InputRole.TEMPLATE), (tdt, InputRole.CATALYST),
+                               (cytidine, InputRole.STRUCTURAL)),
+            (tail_product,), source=DETAILED_PROTOCOL + " " + OLIGO_TABLE)
+    g.annotate(DetailView("tail_cdna", "INFERRED — 2015 AnchorA and AnchorB on the selected C tail",
+                          "The 2015 AnchorB order pairs two terminal G bases to the selected "
+                          "C-tail window. "
+                          "The actual 2015 tail chemistry and occupancy remain open.",
+                          state=anchor_contact(selected)))
+    g.mark_terminal(Terminal(tail_product.id, Disposition.UNRESOLVED,
+                             "Conditional tail and anchor contact. Full native library and read geometry remain open."))
     g.declare_reviewed_scope(("captured", "adaptor", "ligase", "attach_adaptor", "rt_primer",
                               "rt_enzyme", "reverse_transcribe"), FIGURE + " " + OLIGO_TABLE)
+    g.declare_reviewed_scope(("cdna_release_reagent", "release_cdna", "cdna_recovery_condition",
+                              "recover_cdna", "tailing_enzyme", "tailing_substrate", "tail_cdna"),
+                             DETAILED_PROTOCOL)
     g.add_source_item(SourceItem("defining_methods", "Complete 2015 preparation and sequencing methods",
                                  "10.1038/nature14020; source unavailable in checked routes."))
     return g
@@ -111,8 +180,9 @@ def render_page():
         head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
         info("Private view. The inferred molecular interfaces combine the published Figure 1 "
              "orientation with the AdaptorA and RTprimerA orders in Supplementary Table 1. "
-             "Capture settings, cDNA tailing and the later library steps remain open."),
-        workflow_panel(workflow_from_protocol_graph(graph, "cdna")),
+              "The conditional cDNA recovery and tailing use the later procedural reference. "
+             "The 2015 tail chemistry, exact anchor ligation and later library steps remain open."),
+        workflow_panel(workflow_from_protocol_graph(graph, "tailed_cdna")),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '<p><a href="01_nad-captureseq.html">Research notes</a></p></main>',
     ))

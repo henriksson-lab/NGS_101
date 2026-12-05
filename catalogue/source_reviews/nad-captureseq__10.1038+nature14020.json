@@ -177,6 +177,21 @@
       "reason": "Selected positive scope only; no full original/linked or absence audit.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "winz_2017_protocol",
+      "role": "detailed_protocol",
+      "locator": "https://doi.org/10.1038/nprot.2016.163",
+      "source_version": "Published Nature Protocols 12, 122\u2013149 (2017), rendered published PDF mirror",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "nad_source_reader",
+        "date": "2026-12-05",
+        "locations": "Experimental design, cDNA release, tailing and ligation overview, pp. 126\u2013127, steps 82\u201392.",
+        "finding": "The later procedure releases cDNA under alkaline conditions, recovers it before TdT/CTP tailing and uses a two-G anchor. Recovery order is conditional for the 2015 preview."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -237,13 +252,27 @@
       "date": "2026-12-05",
       "documents": 3,
       "scope": "Private AdaptorA ligation and first-strand primer footprint from 2015 published originals.",
-      "locations": "Publisher Figure 1 slide MOESM17 embedded rendered image; original MOESM24 Supplementary Table 1 p. 1, capture oligonucleotide rows and text lines 10–20; publisher defining article page retried for Methods.",
-      "findings": "The figure places first-adaptor ligation on the RNA 3′ end of immobilized captured material. AdaptorA and RTprimerA orders give a fully complementary primer footprint that points into the unknown RNA segment. The private graph shows selected adaptor ligation and first-cDNA production with a labelled inferred view and remains blocked at the unresolved native library.",
+      "locations": "Publisher Figure 1 slide MOESM17 embedded rendered image; original MOESM24 Supplementary Table 1 p. 1, capture oligonucleotide rows and text lines 10\u201320; publisher defining article page retried for Methods.",
+      "findings": "The figure places first-adaptor ligation on the RNA 3\u2032 end of immobilized captured material. AdaptorA and RTprimerA orders give a fully complementary primer footprint that points into the unknown RNA segment. The private graph shows selected adaptor ligation and first-cDNA production with a labelled inferred view and remains blocked at the unresolved native library.",
       "oligo_scraper": "Reran 117-hit cached bundle scan. Selected oligo modifications and orders inspected on the rendered publisher PDF.",
       "deferred": [
         "Full 2015 Methods unavailable via checked route. Historical capture settings, cDNA tailing and second-adapter geometry, PCR and final sequencing configuration remain open. No public sequence reads sampled."
       ],
       "verification": "5 checks and private page build, zero duplex lint issues, notes build, and source review validation. Publication gate reports missing sequencing terminal and uncovered defining methods."
+    },
+    {
+      "round": "2026-12-05-molecular-transition-post-2900",
+      "reviewer": "nad_source_reader",
+      "date": "2026-12-05",
+      "documents": 2,
+      "scope": "2015 AdaptorA route after first-strand synthesis, local selected tail and anchor.",
+      "locations": "2015 original Supplementary Table 1 p. 1, AnchorA and AnchorB. 2017 published procedure Experimental design, cDNA release, tailing and ligation overview pp. 126\u2013127.",
+      "findings": "The 2015 anchor order has a two-G overhang, permitting a conditional C-window contact; the later procedure documents two G and supports only a conditional release and tailing reference for this route.",
+      "deferred": [
+        "Full 2015 methods, actual 2015 cDNA end chemistry and span, occupancy, complete PCR and sequencing. No reads sampled."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper.",
+      "verification": "5 tests, private build/visible sequence, zero duplex lint and direct local anchor and handoff assertions."
     }
   ],
   "independent_component_recheck": {

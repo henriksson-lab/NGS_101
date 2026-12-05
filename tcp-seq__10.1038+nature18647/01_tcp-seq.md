@@ -120,3 +120,13 @@ with poly(A) tracts. That observation does not assign the detailed
 reagents or the historical cDNA primer and closure geometry.
 [2016 article](https://www.nature.com/articles/nature18647)
 · [2017 detailed protocol](https://doi.org/10.1038/nprot.2016.189)
+
+## Split-adaptor reverse transcription reference
+
+The authors' 2017 detailed protocol uses the oligo(dT) portion of a
+split-adaptor primer to anneal to added poly(A). SuperScript III extends
+that primer into the footprint. The schematic shows a representative
+pairing window and keeps the PCR arm and internal spacer outside it.
+The 2016 experiment's exact RT oligo, unoccupied primer workup and
+cDNA closure remain open.
+[Detailed protocol, steps 87–94](https://openresearch-repository.anu.edu.au/server/api/core/bitstreams/553b8c83-68c0-4fa5-8fa2-f767092174bc/content)

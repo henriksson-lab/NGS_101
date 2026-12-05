@@ -65,3 +65,13 @@ and bead capture steps. The schematic leaves exact genomic occupancy,
 early extraction conditions and the details of the post-click
 purification open. [Published Supporting Information, Steps I–III,
 yeast Methods and Figures S1 and S7](https://doi.org/10.1021/jacs.8b03715.s001)
+
+## Yeast DNA preparation before lesion marking
+
+The published yeast library method and Fig. S7 show DNA extraction,
+Covaris shearing, APE1 treatment of pre-existing abasic sites, ddNTP
+blocking with the reported polymerase, and Monarch purification before
+lesion excision. The private workflow now carries the recovered
+preparation into the lesion-marking step. The Roche kit instructions
+and exact occupied blocking sites remain open.
+[Published Supporting Information](https://doi.org/10.1021/jacs.8b03715.s001)

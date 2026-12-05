@@ -40,6 +40,31 @@ PDD_RECOVERY_SOURCE = ('Shirokikh et al. 2017, DOI 10.1038/nprot.2016.189, '
                        'steps 116–121 and Anticipated results; inferred application to the '
                        '2016 SSU route, whose full Methods remain open.')
 
+FOOTPRINT_RT_SOURCE = (
+    "Shirokikh et al. 2017, DOI 10.1038/nprot.2016.189, Library construction overview "
+    "and steps 87–94; conditional application to the 2016 SSU route."
+)
+
+
+def footprint_rt_view(*, extended=False):
+    """Regional annealing reference without assigning an exact study RT oligo."""
+    target = Segment('Selected poly(A) contact window', 'AAAA', inferred=True)
+    primer = Segment('Selected oligo(dT) window', revcomp(target.top), inferred=True)
+    upstream = Segment('Upstream footprint RNA', 'X' * 24, placeholder=True)
+    tail = Segment('PCR arm and internal spacer outside the contact', '[arm and spacer]',
+                   placeholder=True)
+    extension = [Segment('Remaining cDNA copy', 'X' * 24, placeholder=True,
+                         inferred=True)] if extended else []
+    view = Scene()
+    view.strand('RNA template', [upstream, target],
+                label='INFERRED — representative tailed RNA footprint')
+    view.anneal('cDNA' if extended else 'RT primer', [tail, primer, *extension],
+                to='RNA template', pair=(primer.name, target.name), unpaired=(tail.name,),
+                label='INFERRED — selected first-strand copy' if extended
+                else 'INFERRED — split-adaptor primer annealing window')
+    return view
+
+
 def protocol_graph():
     b=B('TCP-seq source-qualified applied footprint frontend and PDD inventory',AUTHORITY,'Source live yeast with translating ribosomes and initiating SSU; biological growth/genotype and exact cell input unassembled');g=b.g
     g.add_source_item(SourceItem('selected_scope','Discussion2a says we elected in-vivo formaldehyde fixation; introduced first sedimentation requiring at least one translating ribosome; used cDNA-based PDD without stringent footprint size selection or RNA-level rRNA removal.','Exact fixation dose, footprint nuclease/digestion/fractionation, adapter/RT/PCR/readout chemistry remain unassembled. Prior report1–3percent is not imported as an executed TCP dose. Observed19–75nt is not a physical selection window.'))
@@ -107,12 +132,29 @@ def protocol_graph():
             (recovered_rna, tail_residue), source=FOOTPRINT_PREP_SOURCE)
     g.mark_terminal(Terminal(tail_residue.id, Disposition.UNRESOLVED,
                              'Composition and later fate are unassigned.'))
-    b.x = recovered_rna
+    primer = g.input('split_rt_primer', 'Split-adaptor oligo(dT) primer in the 2017 detailed protocol',
+                     K.OLIGO, inferred=True, source=FOOTPRINT_RT_SOURCE)
+    primed = g.product('footprint_rt_primed', 'Selected footprint RNA with the primer annealed',
+                       K.MOLECULAR, state=footprint_rt_view(), inferred=True)
+    g.react('anneal_footprint_rt_primer', 'INFERRED — anneal the oligo(dT) part of the split-adaptor primer',
+            S.HYBRIDIZATION, ((recovered_rna, R.TEMPLATE), (primer, R.STRUCTURAL)),
+            (primed,), source=FOOTPRINT_RT_SOURCE)
+    rt = g.input('footprint_rt_enzyme', 'SuperScript III', K.CATALYST, inferred=True,
+                 source=FOOTPRINT_RT_SOURCE)
+    dntps = g.input('footprint_rt_dntps', 'dNTPs for first-strand synthesis', K.MOLECULAR,
+                    inferred=True, source=FOOTPRINT_RT_SOURCE)
+    cdna = g.product('footprint_first_strand', 'Representative first-strand cDNA and RNA template',
+                     K.MOLECULAR, state=footprint_rt_view(extended=True), inferred=True)
+    g.react('reverse_transcribe_footprint', 'INFERRED — extend the annealed split-adaptor primer',
+            S.REVERSE_TRANSCRIPTION, ((primed, R.TEMPLATE), (primed, R.SELF_PRIMER),
+                                     (rt, R.CATALYST), (dntps, R.STRUCTURAL)),
+            (cdna,), source=FOOTPRINT_RT_SOURCE)
+    b.x = cdna
     b.op('cdna_boundary', 'Prepare footprint-library cDNA before PDD',
-         inputs=(b.stock('cdna_supplies', 'Source cDNA library supplies; exact primer and copy path unassigned'),),
+         inputs=(b.stock('cdna_supplies', 'Source cDNA cleanup and closure supplies; exact study assignment unverified'),),
          product='Source SSU-footprint cDNA library entering PDD; occupied molecules and adapter ends unassigned',
-         reason='The conditional RNA preparation ends at recovered polyadenylated RNA. '
-                'The original experimental cDNA primer order, full copying and closure remain unresolved.')
+         reason='The conditional first-strand view leaves original primer order, full primer-removal '
+                'workup and closure geometry open.')
     probes=[]
     for j,(name,seq) in enumerate(PROBES.items()):probes.append(b.stock('pdd_probe_'+str(j),name+' sourceTable3 DNA PDD probe',K.OLIGO,R.STRUCTURAL,state=oligo(seq,name)))
     # Table3 records actual probe sequences but not original physical stock packaging or selected-library per-probe doses.
@@ -172,7 +214,7 @@ def selftest():
     c('First physical sediment follows actual fixation',g.steps['first_sediment'].inputs[0].material,'fix_product')
     c('Nonselected first fraction not invented discard',g.terminals['initial_nonselected'].disposition,Disposition.UNRESOLVED)
     c('RNA recovery takes the selected SSU fraction',g.steps['recover_footprint_rna'].inputs[0].material,'ssu_footprints')
-    c('cDNA preparation takes the recovered tailed RNA',g.steps['cdna_boundary'].inputs[0].material,'ssu_rna_prepared')
+    c('RT priming takes the recovered tailed RNA',g.steps['anneal_footprint_rt_primer'].inputs[0].material,'ssu_rna_prepared')
     c('Ribosome alternative not pooled',g.terminals['ribosome_footprints'].disposition,Disposition.UNRESOLVED)
     c('All Table3 probes actual contributors',sum(i.material.startswith('pdd_probe_') for i in g.steps['pdd_hybridize'].inputs),len(PROBES))
     c('PDD targets cDNA preparation not rawRNA',g.steps['pdd_hybridize'].inputs[0].material,'cdna_boundary_product')
@@ -213,6 +255,9 @@ SOURCE_TARGETS=(
   ('footprint_extraction', 'recover_footprint_rna', 'footprint_end_repair_enzyme',
    'repair_footprint_rna', 'footprint_tail_enzyme', 'footprint_tail_atp',
    'tail_footprint_rna', 'footprint_tail_cleanup', 'recover_tailed_rna')),
+ (FOOTPRINT_RT_SOURCE,
+  ('split_rt_primer', 'anneal_footprint_rt_primer', 'footprint_rt_enzyme',
+   'footprint_rt_dntps', 'reverse_transcribe_footprint')),
  (PDD_RECOVERY_SOURCE,
   ('pdd_stop_solution', 'pdd_stop', 'pdd_stopped', 'pdd_extraction', 'pdd_recover_aqueous',
    'pdd_aqueous', 'pdd_extraction_residual', 'pdd_filtration', 'pdd_gel_filter', 'pdd_recovered',
@@ -232,7 +277,7 @@ def render_page():
  probe_rows=tuple((name,seq)for name,seq in PROBES.items())
  return assemble_page(g,[head('TCP-seq — translation-complex footprint preparation'),
  '<main class="wrap" data-protocol-complete="true"><h1>TCP-seq</h1><p>Formaldehyde fixation preserves translation complexes on mRNA. An initial sedimentation enriches mRNAs carrying a translating ribosome; footprint fractions then report small-subunit and ribosome positions.</p><p><a href="https://doi.org/10.1038/nature18647">Archer et al., Nature (2016)</a> · <a href="01_tcp-seq.html">Research note and evidence scope</a></p>',
- caveat('<strong>Applied preparation with incomplete finishing detail.</strong> This page follows the published 2016 Supplementary Discussion and original PDD probe table. The PDD step shows an inferred regional 18S-1 target from the published probe and the cited hybridization method. Full 2016 main Methods remain unretrieved. Fixation dose, footprint digestion and fractionation details, complete cDNA/library chemistry and run setup remain unassembled. The inferred RNA precursor and PDD workup follow the authors’ 2017 detailed protocol. Their use in the 2016 experiment has not been independently established from the original Methods.'),
+ caveat('<strong>Applied preparation with incomplete finishing detail.</strong> This page follows the published 2016 Supplementary Discussion and original PDD probe table. The PDD step shows an inferred regional 18S-1 target from the published probe and the cited hybridization method. Full 2016 main Methods remain unretrieved. Fixation dose, footprint digestion and fractionation details, complete cDNA/library chemistry and run setup remain unassembled. The inferred RNA precursor, local reverse-transcription window and PDD workup follow the authors’ 2017 detailed protocol. Their use in the 2016 experiment has not been independently established from the original Methods.'),
  '<h2>Preparation</h2><ol><li>Fix live yeast with formaldehyde to preserve initiating small-subunit complexes on mRNA; the executed concentration and time remain unassigned.</li><li>Collect the first ultracentrifugation sediment. This selects mRNAs with at least one translating ribosome; completely untranslated mRNA and free small subunits are outside the selected preparation.</li><li>Prepare footprint fractions and carry the selected small-subunit RNA into cDNA preparation. Digestion, end classes and fraction cuts remain unresolved here.</li><li>Apply probe-directed degradation (PDD) to the cDNA library with the source-table DNA probes, then recover the cDNA for library finishing. The later detailed procedure supplies the inferred stop, aqueous transfer and gel filtration. The 2016 account confirms PCR; whole primers, cycles and read geometry remain unassembled.</li></ol>',
  '<h2>Known molecular parts</h2>',table(('Part','Role and limit'),(('Formaldehyde','Source-applied fixation. The cited prior report’s 1–3% range is not assigned as TCP-seq’s executed dose.'),('First sediment','Physical enrichment for translating mRNPs; excluded material remains a separate unresolved fraction.'),('50 DNA PDD probes','Whole source orders are retained. PDD acts on cDNA, not by RNA-level rRNA removal; the cited PDD methods support duplex-specific nuclease as the inferred enzyme class. The exact TCP-seq reaction and individual probe doses remain unresolved.'))),
  '<details><summary>All 50 source-table PDD probe orders, 5′→3′</summary>',table(('Source ID','Whole DNA order'),probe_rows),'</details>',

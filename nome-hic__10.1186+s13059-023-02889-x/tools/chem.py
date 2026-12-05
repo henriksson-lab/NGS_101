@@ -202,8 +202,44 @@ def protocol_graph():
     dna=clean(g,'dna_precipitate',dna,'SourceEtOH/NaAc minus20Covernight precipitation and80%EtOHwashes')
     dna=op(g,'sonicate',dna,'SourceCovarisM220 mean400bp sonication',S.FRAGMENTATION,reagent='SourceCovaris physicalsonication')
     dna=clean(g,'size_cleanup',dna,'Source1xAMPure sizeselection')
-    dna=capture(g,'biotin_capture',dna,'SourceT1streptavidinbiotincaptureRT15min thenwash55C','SourceMyOneT1streptavidin65602')
     endprep_source = 'Additional file 1, Supplementary Methods, pp. 4–5'
+    raw_beads = g.input('biotin_capture_beads', 'Dynabeads MyOne T1 streptavidin',
+                        K.MOLECULAR)
+    tween = g.input('capture_tween', 'Tween wash buffer', K.CONDITION)
+    binding = g.input('capture_binding_buffer', '2× binding buffer', K.CONDITION)
+    prewashed = g.product('capture_prewash_kept', 'Tween-washed streptavidin beads', K.MOLECULAR)
+    bead_rinse = g.product('capture_prewash_waste', 'Streptavidin bead prewash liquid', K.WASTE)
+    g.react('capture_bead_prewash', 'Wash the streptavidin beads before DNA capture', S.CLEANUP,
+            ((raw_beads, R.TEMPLATE), (tween, R.CONDITION)), (prewashed, bead_rinse),
+            source=endprep_source)
+    g.discard(bead_rinse, 'Discarded bead prewash liquid.')
+    prepared_beads = g.product('capture_prepared_beads', 'Beads suspended in 2× binding buffer',
+                               K.SELECTION)
+    g.react('resuspend_capture_beads', 'Suspend washed beads in binding buffer', S.GENERIC,
+            ((prewashed, R.TEMPLATE), (binding, R.CONDITION)), (prepared_beads,),
+            source=endprep_source, changes_molecule=False)
+    bound = g.product('biotin_capture_bound', 'Beads carrying selected biotinylated DNA',
+                      K.MOLECULAR)
+    unbound = g.product('biotin_capture_unbound', 'Material outside the captured fraction',
+                        K.MOLECULAR)
+    g.react('biotin_capture', 'Capture biotinylated DNA on streptavidin beads', S.AFFINITY_CAPTURE,
+            ((dna, R.TEMPLATE), (prepared_beads, R.SELECTION)), (bound, unbound),
+            source=endprep_source)
+    g.mark_terminal(Terminal(unbound.id, Disposition.UNRESOLVED,
+                             'The separated unbound fraction has unassigned composition and fate.'))
+    dna = bound
+    for index in (1, 2):
+        washed = g.product(f'capture_wash_{index}_kept', 'Washed bead-bound DNA', K.MOLECULAR)
+        rinse = g.product(f'capture_wash_{index}_waste', 'Removed Tween wash liquid', K.WASTE)
+        g.react(f'capture_wash_{index}', f'Wash captured DNA with Tween buffer at 55 °C, pass {index}',
+                S.CLEANUP, ((dna, R.TEMPLATE), (tween, R.CONDITION)), (washed, rinse),
+                source=endprep_source)
+        g.discard(rinse, 'Discarded wash liquid with unquantified carryover.')
+        dna = washed
+    g.declare_reviewed_scope((
+        'biotin_capture_beads', 'capture_tween', 'capture_binding_buffer', 'capture_bead_prewash',
+        'resuspend_capture_beads', 'biotin_capture', 'capture_wash_1', 'capture_wash_2',
+    ), endprep_source)
     insert = Construct([Segment('Selected contact DNA', 'NNNNNNNN', placeholder=True,
                                 note='Unknown insert sequence and length')])
     repaired = Scene.duplex(list(insert), label='Selected end-repaired blunt DNA duplex')

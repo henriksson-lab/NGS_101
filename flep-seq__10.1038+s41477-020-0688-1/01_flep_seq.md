@@ -105,3 +105,17 @@ handling governs the reaction shown.
 [Author-lab Methods](https://xialab.scau.edu.cn/_upload/article/files/9b/0a/3727c75c40dc9523d930fc087600/7b0b450c-5f31-4585-8985-816ca5f4effd.pdf#page=7) ·
 [NEB M0242](https://www.neb.com/en/products/m0242-t4-rna-ligase-2-truncated) ·
 [NEB S1315](https://www.neb.com/en-us/products/s1315-universal-mirna-cloning-linker)
+
+## MinION loading handoff
+
+The defining Methods specify 100–200 fmol of purified double-stranded
+cDNA and refer directly to the SQK-LSK109 1D Lambda Control Experiment.
+The dated May 2018 checklist describes mixing the recovered AMX
+library with Sequencing Buffer and Loading Beads in a new tube before
+loading onto the primed flow cell. The private graph now follows that
+named workflow through loading and covers the MinION assembly source
+obligation at that scope. Study-specific flow-cell model, actual
+loading amounts, wash alternative and motor structure remain open.
+The separate Iso-Seq optimization and Sequel II source obligations
+remain uncovered.
+[Defining Methods](https://xialab.scau.edu.cn/_upload/article/files/9b/0a/3727c75c40dc9523d930fc087600/7b0b450c-5f31-4585-8985-816ca5f4effd.pdf#page=7) · [Oxford Nanopore checklist, pp. 4–5](https://nanopore.yilimart.com/static/images/media/1D%20Lambda%20Control%20Experiment%20%28SQK-LSK109%29.pdf#page=4)

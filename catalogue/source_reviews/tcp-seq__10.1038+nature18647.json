@@ -80,6 +80,20 @@
       ],
       "scope": "Regional probe hybridization only. No public reads sampled or absence claim.",
       "verification": "Wrapper-free build, all 59 checks, pairing lint and visible-sequence gate."
+    },
+    {
+      "round": "2026-12-05-molecular-transition-post-2900",
+      "reviewer": "tcp_source_reader",
+      "date": "2026-12-05",
+      "documents": 2,
+      "scope": "Selected yeast SSU branch, split-adaptor primer annealing and reverse transcription.",
+      "locations": "2016 published Supplementary Discussion, applied SSU/cDNA PDD scope. Authors’ detailed Shirokikh et al. 2017 protocol, Library construction overview, Reagents and Steps 87–94, ANU repository publisher print.",
+      "findings": "The 2017 reference supports regional oligo(dT) pairing to the added poly(A) and primer extension, with PCR arm and spacer outside the contact. Native 2016 copying and closure boundaries stay open.",
+      "deferred": [
+        "Full 2016 main Methods, detailed oligo table and applicability to the original experiment, primer removal and full cDNA closure and readout. No reads sampled."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper.",
+      "verification": "60 module checks, public publication gate, visible sequence, normal HTML build and zero duplex lint."
     }
   ],
   "linked_information": {

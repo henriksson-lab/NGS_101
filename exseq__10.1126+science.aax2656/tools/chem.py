@@ -90,6 +90,10 @@ READOUT_SCOPE = ('anneal_sequencing_primer', 'in_situ_oligos', 'ligate_fluoresce
 def reviewed_inventory(g):
     g.declare_reviewed_scope(PREPARATION_SCOPE,'PrintedpublishedScience371eaax2656/29Jan2021, finalauthor-hostedPDF: MethodsSummary2136–2148/2329–2342, Results224–240/565–572, actualFig1PDFp3. LabelX/gel/passivationclasses and actualfunctionalenzymaticinventory; published supplementary Methods identify the selected RT primer; whole downstream structures remain unassembled.')
     g.declare_reviewed_scope(READOUT_SCOPE,'SamepublishedMethodsSummary/actualFig1C: opticalin-situreadout thenphysicalampliconrecovery/ex-situIlluminaresequencing. The supplementary Ex situ sequencing section reports NextSeq 500 paired-end 2 × 150 for this specimen. Whole finishing molecules and stock packaging remain unassembled; no physicaloperationsinferredfromcomputationalmatching.')
+    g.declare_reviewed_scope((
+        'dnase_buffer', 'dnase_inactivation', 'dnase_heat', 'wash_dnase', 'dnase_pbs',
+        'wash_before_circularization', 'circularization_rinse_water',
+    ), 'Published ExSeq Supplementary Methods, Library preparation for in situ sequencing, PDF pp. 20–21.')
     g.cover_source_item(SourceCoverage('source_scope','modelled','library'))
     g.cover_source_item(SourceCoverage('computational_matching','modelled','extract_amplicons'))
 
@@ -129,11 +133,24 @@ def protocol_graph():
          kind=S.CHEMICAL_CONVERSION,
          ins=(b.cond('borate_ethanolamine', 'Source borate-buffered ethanolamine treatment'),),
          product='Passivated gel bearing anchored RNA; residual carboxyl groups unresolved')
+    digest_source = 'Published ExSeq Supplementary Methods, Library preparation for in situ sequencing'
     b.op('endogenous_dna_digest', 'Digest endogenous DNA before reverse transcription',
          kind=S.DIGESTION,
-         ins=(b.stock('dnase_i', 'Source DNase I supplied before reverse transcription',
-                      K.CATALYST, R.CATALYST),),
-         product='RNA-bearing gel after DNase I treatment and workup; residual DNA unresolved')
+         ins=(b.stock('dnase_i', 'DNase I', K.CATALYST, R.CATALYST),
+              b.cond('dnase_buffer', 'DNase I buffer with RNase inhibitor')),
+         product='RNA-bearing gel in the DNase I reaction mixture',
+         source=digest_source)
+    b.op('dnase_inactivation', 'Heat-inactivate DNase I before the PBS wash',
+         kind=S.GENERIC, ins=(b.cond('dnase_heat', 'DNase I heat inactivation'),),
+         product='RNA-bearing gel after DNase I heat inactivation', source=digest_source)
+    washed_gel = g.product('dnase_washed_gel', 'PBS-washed RNA-bearing gel for reverse transcription',
+                           K.MOLECULAR)
+    dnase_rinse = g.product('dnase_rinse', 'Removed DNase workup and PBS wash liquid', K.WASTE)
+    g.react('wash_dnase', 'Wash the gel with PBS before reverse transcription',
+            S.CLEANUP, ((b.x, R.TEMPLATE), b.cond('dnase_pbs', '1× PBS')),
+            (washed_gel, dnase_rinse), source=digest_source)
+    g.discard(dnase_rinse, 'Discarded reaction and wash liquid. Residual DNA in the gel is unresolved.')
+    b.x = washed_gel
     # Aggregate functional inventory is NOT evidence that these supplies were one premix or separately fresh doses.
     inv=g.input('library_inventory','Aggregateactualuntargetedin-situlibrarysupplies; physicalpackaging/stockcounts/internalallocationsunassigned',K.MOLECULAR)
     specs=[('rt_primer',K.OLIGO,'Published phosphorylated random RT primer for the 50 µm mouse slice',R.STRUCTURAL),('rt_enzyme',K.CATALYST,'SuperScript IV reverse transcriptase',R.CATALYST),('rt_nt',K.MOLECULAR,'dNTPs, inosine and aminoallyl-dUTP in the selected RT',R.STRUCTURAL),('circle_supplies',K.CATALYST,'CircLigase II circularization mixture; exact substrate junction unassembled',R.CATALYST),('rca_supplies',K.MOLECULAR,'Actualrolling-circle-amplificationfunctionalreactioninventory; nucleotide/polymeraseallocationsandidentitiesunassembled',R.STRUCTURAL),('rca_priming',K.OLIGO,'Phosphorothioate-protected RCA primer complementary to the fixed RT arm',R.STRUCTURAL)]
@@ -152,6 +169,15 @@ def protocol_graph():
                       K.CATALYST, R.CATALYST)),
          product='Size-restricted single-stranded cDNA preparation; exact occupied strands and ends unresolved',
          state=processed_view)
+    rinsed_cdna = g.product('pre_circle_cdna', 'Rinsed gel containing processed cDNA',
+                            K.MOLECULAR, state=processed_view)
+    phosphate_rinse = g.product('phosphate_rinse', 'Excluded nuclease-free water rinses', K.WASTE)
+    g.react('wash_before_circularization', 'Rinse the gel twice to remove phosphate before circularization',
+            S.CLEANUP, ((b.x, R.TEMPLATE),
+                        b.cond('circularization_rinse_water', 'Nuclease-free water')),
+            (rinsed_cdna, phosphate_rinse), source=digest_source)
+    g.discard(phosphate_rinse, 'Discarded rinse liquid. The remaining phosphate level is unresolved.')
+    b.x = rinsed_cdna
     circle = circularize_ssdna(processed_body, five_prime_phosphate=True)
     b.op('circularize', 'Close the selected single-stranded cDNA with CircLigase II',
          kind=S.CIRCULARIZATION, ins=((out[3], R.CATALYST),), state=circle,
@@ -345,15 +371,16 @@ def selftest():
     c=Check();g=protocol_graph()
     c('LabelXbeforegel',g.steps['polymerize'].inputs[0].material,'labelx_product')
     c('Reembedafterexpansion',g.steps['reembed'].inputs[0].material,'expand_product')
-    c('RT uses the gel after endogenous DNA digestion',
-      g.steps['reverse_transcribe'].inputs[0].material, 'endogenous_dna_digest_product')
+    c('RT uses the PBS-washed gel after endogenous DNA digestion',
+      g.steps['reverse_transcribe'].inputs[0].material, 'dnase_washed_gel')
     c('RNA removal and size restriction follow cDNA anchoring',
       g.steps['size_restrict'].inputs[0].material, 'anchor_cdna_product')
     c('RCA uses the pre-annealed primer preparation',
       g.steps['rca'].inputs[0].material, 'rca_primer_anneal_product')
     c('Selected mouse-slice RT primer appears in the RT reaction',
       g.materials[g.steps['reverse_transcribe'].inputs[1].material].state, rt_state())
-    c('Sizeprocessingbeforecircle',g.steps['circularize'].inputs[0].material,'size_restrict_product')
+    c('Circularization uses gel rinsed after size processing',
+      g.steps['circularize'].inputs[0].material, 'pre_circle_cdna')
     c('RCAcatalystfromsameaggregateinventory',g.producer_of('rca_polymerase').id,'rca_components')
     c('RCAnucleotidescontributewithoutfreshsecondstock',any(i.material=='rca_nucleotides' and i.role==R.STRUCTURAL for i in g.steps['rca'].inputs),True)
     c('Primer stripping follows optical sequencing',
