@@ -64,6 +64,34 @@
         "locations": "Figure 6 comparison and STAR Methods Purification of active polysomes and ribosomes with RiboLace, cached text 2771\u20132794.",
         "finding": "Magnet retention, unbound fraction discard, two washes and RNA extraction define the footprint RNA precursor. Ingolia 2012 and Table S2 govern the deferred footprint library."
       }
+    },
+    {
+      "id": "ingolia_2012_corrected",
+      "role": "detailed_protocol",
+      "locator": "https://courses.cs.duke.edu/spring15/cps262/pdf/ingolia.2012.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Nature Protocols 7, 1534–1550; corrected 17 August 2012, DOI 10.1038/nprot.2012.086",
+      "pass_1": {
+        "reviewer": "checkpoint_2680_source_reader",
+        "date": "2026-12-05",
+        "locations": "Figure 1, Materials and steps 18–64; compared with Clamer STAR Methods p. e4 text 2785–2795.",
+        "finding": "The explicitly adapted reference supports conditional footprint sizing, end preparation, activated linker ligation, RT, template breakdown and recovery, first-strand circle formation, and PCR. Its rRNA depletion acts on circular DNA. Its printed primer orders do not establish the study primers."
+      }
+    },
+    {
+      "id": "artseq_rphmr12126_revc",
+      "role": "vendor",
+      "locator": "https://www.researchgate.net/profile/Isam-Eldin-Elgailani/post/Size_exclusion_optimized_protocol_for_small_RNA-seq/attachment/59d62d3879197b807798b7da/AS%3A349529338597407%401460345696908/download/artseq-ribosome-profiling-kit-%28mammalian%29.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Epicentre EPILIT360 Rev. C, March 2014, RPHMR12126; study revision unverified",
+      "pass_1": {
+        "reviewer": "checkpoint_2680_source_reader",
+        "date": "2026-12-05",
+        "locations": "Kit cover, Figure 1 and parts 4–9; compared with Clamer STAR Methods Key Resources Table text lines 2631–2640.",
+        "finding": "The specifically named kit corroborates the shared library architecture. Its Ribo-Zero depletion acts on RNA and does not establish a RiboLace depletion step or substrate. The study-selected kit steps and local adapter and primer assignments remain open."
+      }
     }
   ],
   "linked_information": {
@@ -80,11 +108,11 @@
   "pending_linked_targets": [
     {
       "locator": "https://doi.org/10.1038/nprot.2012.086",
-      "scope": "Actual directly delegated Ingolia et al. 2012 footprint library preparation and sequencing protocol; applicability and local modifications pending."
+      "scope": "Corrected source reviewed for the shared preparation architecture. Exact local modifications and acquisition details remain open."
     },
     {
       "locator": "RiboLace Supporting Table S2 of 10.1016/j.celrep.2018.09.084",
-      "scope": "Original forward and indexed reverse PCR primer table; inspect original supplemental file."
+      "scope": "Original forward and indexed reverse PCR primer table. The publisher full-text route did not open during this pass; the cached defining PDF has no original supplement body."
     }
   ],
   "open_questions": [

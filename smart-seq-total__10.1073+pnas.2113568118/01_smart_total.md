@@ -82,3 +82,17 @@ and simultaneous operation supply the experimental context. Whole-well
 RNA end composition, cap occupancy, and the fates of other RNA classes
 remain open. [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8713755/)
 [NEB M2080 Product Information](https://www.neb.com/en/products/m2080-vaccinia-capping-system)
+
+## Conditional v2 indexing and Read 1 contacts
+
+The Table S2 IndexAmp primer can extend from its checked TSO-derived contact
+on the representative preamplification duplex. The inferred copy retains the
+UMI and introduces the primer's 5′ tail. The actual i5 and i7 primer orders and
+completed indexed product remain unresolved.
+
+On the same pre-indexing reference, the complete main Methods Read 1 primer
+matches the oligo(dT)-derived handle, placing the UMI in cycles 1–16. The
+different Table S2 candidate has no matching 3′ contact on this reference.
+This agrees with the authors' v2 analysis, which extracts the initial sixteen
+bases of Read 1 as a UMI. The analysis does not identify the loaded primer.
+[Author pipeline, Smart-seq-total.v2](https://github.com/aisakova/smart-seq-total/blob/master/README.md#smart-seq-totalv2)

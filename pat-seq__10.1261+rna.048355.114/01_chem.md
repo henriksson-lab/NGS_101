@@ -89,3 +89,14 @@ preserves the first-strand Bio-EE end across them. The detailed route uses
 isopropanol for precipitation and ethanol for the wash. Its optional
 Protocol Exchange link could not be opened during this pass.
 [Defining paper and supplement](https://pmc.ncbi.nlm.nih.gov/articles/PMC4509939/)
+
+## Conditional PCR contacts in the yeast library
+
+The 3′ end of the printed PAT-seq universal primer matches the DNA arm
+of Splint A. It can bind a first-strand cDNA that extends through that
+arm. The fixed 3′ interval of the ScriptSeq reverse primer matches the
+incorporated Bio-EE primer and can bind a subsequent complementary copy.
+The private schematic shows both contacts on the respective copy classes.
+The mixed rT chemistry, actual first-strand endpoint and selected index
+remain unresolved.
+[Epicentre ScriptSeq Index PCR Primers, §3.B](https://doczz.net/doc/8023920/protocol-for-scriptseq%E2%84%A2-index-pcr-primers)

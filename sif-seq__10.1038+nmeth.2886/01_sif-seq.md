@@ -28,3 +28,21 @@ PublishedTableS2 wholeorders:
 The source positively states PacBioRS sequencing of these amplicons. ExactSMRTbell/finishing chemistry, sequencing adapter modifications, index/read-primer landing, polymerase/loading doses and run lengths remain unassembled; no current PacBio kit is substituted. Actual template/library aliquots, untransferred stock, QC and loading contributions are separate. Input and selected libraries are not physically pooled without evidence. Statistical normalizedcoverage comparisons and enhancer calls are computational fates, not purification operations.
 
 TableS2's `YFP_F` (`GAAGCGCGATCACATGGT`) and `YFP_R` (`CCATGCCGAGAGTGATCC`) are validationRT-PCR primers, not NGS recovery primers. Other validation-locus primers and experimental differentiation branches remain outside this selected model. No sequence/reagent absence or complete chemical/source audit is claimed.
+
+## Local BAC end preparation and adaptor joins
+
+The End-It kit specification establishes a selected blunt BAC duplex
+with phosphorylated 5′ ends. The subsequent Klenow exo-minus treatment
+supplies opposing 3′ dA overhangs. The graph shows one end aligned to
+the Y-adaptor 3′ dT, then marks each covalent junction on the selected
+product. The adaptor retains the phosphorothioate bond preceding the
+terminal T and its two unpaired arms. The rest of the BAC sequence and
+the distribution of joined products remain open.
+[Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC4008384/) ·
+[Published Supplementary Table 2](https://doi.org/10.1038/nmeth.2886) ·
+[Epicentre End-It catalogue, printed page 41](https://www.genetargetsolutions.com.au/wp-content/uploads/2014/06/Epicentre-Featured-Products-Catalogue.pdf#page=43)
+
+The associated manuscript also separates trypsin release of the ES
+cells from the following pelleting and PBS wash. The production graph
+shows those boundaries before resuspension for sorting.
+[Associated manuscript, Sorting](https://pmc.ncbi.nlm.nih.gov/articles/PMC4008384/)

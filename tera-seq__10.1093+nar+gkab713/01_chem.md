@@ -89,3 +89,19 @@ human HeLa RNA. Its library-preparation Methods put the Qubit measurement
 on a separate aliquot after the final cleanup. The acquisition input keeps
 the verified native RNA/cDNA interval from the post-ligation preparation
 through this split. The actual motor contact remains open.
+
+## Antisense depletion before native-end tagging
+
+In TERA3 and 5TERA3, the graph shows hybridization of the custom
+biotinylated DNA probe pool to targeted RNA, then binding and magnetic
+separation with streptavidin beads. The retained material includes RNA
+with and without poly(A) tails. The local probe–RNA duplex has unknown
+sequence and extent. The published RNase H comparison is outside this
+production route. [TERA-Seq Methods and Results](https://doi.org/10.1093/nar/gkab713)
+
+The cited Akron3 Methods describe hybridization before capture and
+supply the operation order. The exact TERA-Seq probe inventory remains
+open. The full cited Nature Protocols procedure remains behind publisher
+access controls.
+[Akron3 Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC5889319/) ·
+[Akron-seq protocol](https://doi.org/10.1038/s41596-019-0151-9)

@@ -55,11 +55,17 @@
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/smart-seq-total__10.1073+pnas.2113568118/pnas.2113568118_PMC8713755.pdf",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8713755.1/PMC8713755.1.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Available original left uninspected in this bounded pass; neither absence nor irrelevance inferred.",
-      "pass_1": null,
-      "pass_2": null
+      "reason": "Positive review of v2 direct indexing and sequencing branches.",
+      "pass_1": {
+        "reviewer": "checkpoint_2680_source_reader",
+        "date": "2026-12-05",
+        "locations": "Main Methods PCR and Sequencing text lines 514–565; SI printed Table S2 p. 37, text lines 11491–11565",
+        "finding": "Main and SI agree on the IndexAmp, cDNA amplification oligos, and custom Index2 oligo. Main and SI disagree on v2 Read 1. The calculated local contact supports the main candidate on a representative direct-index precursor only."
+      },
+      "pass_2": null,
+      "source_version": "Published PNAS PDF, PMC8713755"
     },
     {
       "id": "deferred_4",
@@ -104,6 +110,20 @@
       "reason": "Available original left uninspected in this bounded pass; neither absence nor irrelevance inferred.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "authors_v2_analysis_readme",
+      "role": "other",
+      "locator": "https://github.com/aisakova/smart-seq-total/blob/master/README.md",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Author repository master README observed 2026-12-05; historical revision unassigned",
+      "pass_1": {
+        "reviewer": "checkpoint_2680_source_reader",
+        "date": "2026-12-05",
+        "locations": "Smart-seq-total.v2, pipeline steps 1–2",
+        "finding": "The author analysis extracts the initial sixteen Read 1 bases as a UMI and trims Read 2. Analysis does not identify the loaded sequencing primer or establish an indexed construct."
+      }
     }
   ],
   "linked_information": {
@@ -120,7 +140,7 @@
   "pending_linked_targets": [
     {
       "locator": "https://github.com/aisakova/smart-seq-total/blob/master/README.md",
-      "scope": "Direct defining/predecessor/procedure source deferred; actual identity/edition must be checked"
+      "scope": "Current v2 analysis README checked. Publication-era version and any evidence for the actual loaded primer remain open."
     }
   ],
   "open_questions": [

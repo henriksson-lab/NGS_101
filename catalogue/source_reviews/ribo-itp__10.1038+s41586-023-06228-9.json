@@ -151,11 +151,16 @@
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/ribo-itp__10.1038+s41586-023-06228-9/s41586-023-06228-9_PMC10307641.pdf",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10307641.1/PMC10307641.1.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint_2680_source_reader",
+        "date": "2026-12-05",
+        "locations": "Published paper, PDF text 2181\u20132200 and 2387\u20132404",
+        "finding": "The original Methods define the two marker endpoints, reservoir wash and dephosphorylation collection buffer, added T4 PNK, half cDNA allocation and module context. The separate demonstration fractionation at 2274\u20132288 is not the selected low-input workflow."
+      },
       "pass_2": null,
-      "source_version": "Publishedoriginalidentity oruninspectedmanifesttarget",
+      "source_version": "Published version, selected procedures and buffer rows",
       "reason": "article PDF (PMC Cloud)"
     },
     {
@@ -168,7 +173,7 @@
       "pass_1": {
         "reviewer": "round16_source_reader",
         "date": "2026-10-29",
-        "locations": "PublishedVORPMC10307641 overview70–90/Methods188–248/processing256–258; on-chipselection, sourceprepared/librarybranches andactualsavedfractions.",
+        "locations": "PublishedVORPMC10307641 overview70\u201390/Methods188\u2013248/processing256\u2013258; on-chipselection, sourceprepared/librarybranches andactualsavedfractions.",
         "finding": "Selectedpositiveoriginalscopeonly, notfull sourceaudit oracceptedabsence."
       },
       "pass_2": null,
@@ -281,11 +286,16 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/ribo-itp__10.1038+s41586-023-06228-9/s41586-023-06228-9_supp_41586_2023_6228_MOESM8_ESM.xlsx",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10307641.1/41586_2023_6228_MOESM8_ESM.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint_2680_source_reader",
+        "date": "2026-12-05",
+        "locations": "Published MOESM8 workbook Sheet1, Lysis buffer working solution through Dephosphorylation Buffer",
+        "finding": "The Dephosphorylation Buffer row specifies 8:2 nuclease-free water to the D-Plex buffer. The publisher calls this Supplementary Table 6, while the workbook header reads Supplementary Table 4."
+      },
       "pass_2": null,
-      "source_version": "Publishedoriginalidentity oruninspectedmanifesttarget",
+      "source_version": "Published version, selected procedures and buffer rows",
       "reason": "supplementary file (PMC Cloud)"
     },
     {
@@ -304,6 +314,22 @@
       "pass_2": null,
       "source_version": "Publishedoriginalidentity oruninspectedmanifesttarget",
       "reason": "supplementary file (PMC Cloud)"
+    },
+    {
+      "id": "cenik_online_protocol_v1",
+      "role": "predecessor",
+      "locator": "https://ceniklab.github.io/ribo_itp/",
+      "original": "https://ceniklab.github.io/ribo_itp/",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Cenik Lab Ribo-ITP detailed online protocol, header Version 1, January 20, 2022",
+      "pass_1": {
+        "reviewer": "checkpoint_2680_source_reader",
+        "date": "2026-12-05",
+        "locations": "Section 4 Ribo-ITP Protocol, collection steps and subsection 10, library preparation.",
+        "finding": "Use diluted kit buffer for between-marker collection, then use Dephosphorylation Reagent and supplemental T4 PNK. RTPM is the named low-input RT primer. The split holds one half as frozen backup and replaces that volume with water before PCR. This version does not identify the study kit revision or exact oligo orders."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -311,7 +337,7 @@
     "pass_1": {
       "reviewer": "round16_source_reader",
       "date": "2026-10-29",
-      "locations": "PublishedVORPMC10307641 overview70–90/Methods188–248/processing256–258; on-chipselection, sourceprepared/librarybranches andactualsavedfractions.; Publishedreportingsummary selectedidentity/revision2023-04-17/data-collectionsection; OCRtextidentityonly, notchemistry-originalclaims.; PublishedoligoworkbookmainTableS7/headerTable5; allfiveoligorows inspected, activeDNAmarkers verifiedinoriginalXLSXsharedstrings andwholemodifiedform; notjustscraper.",
+      "locations": "PublishedVORPMC10307641 overview70\u201390/Methods188\u2013248/processing256\u2013258; on-chipselection, sourceprepared/librarybranches andactualsavedfractions.; Publishedreportingsummary selectedidentity/revision2023-04-17/data-collectionsection; OCRtextidentityonly, notchemistry-originalclaims.; PublishedoligoworkbookmainTableS7/headerTable5; allfiveoligorows inspected, activeDNAmarkers verifiedinoriginalXLSXsharedstrings andwholemodifiedform; notjustscraper.",
       "finding": "Actualdirecttargets enumerated; deferatcap orrecordactualaccessbarrier. No absenceverdict."
     },
     "pass_2": null
@@ -319,11 +345,7 @@
   "missing_claims": [],
   "pending_linked_targets": [
     {
-      "locator": "https://ceniklab.github.io/ribo_itp",
-      "scope": "Actualauthorsonlineprotocolcitedmain72; revision/attachmentsuninspectedwithincap."
-    },
-    {
-      "locator": "PublishedTable6bufferworkbookMOESM8; MOESM1supplementaryfigures andotherSI",
+      "locator": "MOESM1supplementaryfigures andotherSI",
       "scope": "Availableoriginals uninspectedat3originalcap; fullinventoriesinmanifest, nosourceabsenceconclusion."
     },
     {
@@ -342,7 +364,7 @@
       "date": "2026-10-29",
       "documents": 3,
       "scope": "Bounded10min/3originals, publishedfirst; acceptedmanuscriptlabelsexplicit, norecursivechase.",
-      "locations": "PublishedVORPMC10307641 overview70–90/Methods188–248/processing256–258; on-chipselection, sourceprepared/librarybranches andactualsavedfractions.; Publishedreportingsummary selectedidentity/revision2023-04-17/data-collectionsection; OCRtextidentityonly, notchemistry-originalclaims.; PublishedoligoworkbookmainTableS7/headerTable5; allfiveoligorows inspected, activeDNAmarkers verifiedinoriginalXLSXsharedstrings andwholemodifiedform; notjustscraper.",
+      "locations": "PublishedVORPMC10307641 overview70\u201390/Methods188\u2013248/processing256\u2013258; on-chipselection, sourceprepared/librarybranches andactualsavedfractions.; Publishedreportingsummary selectedidentity/revision2023-04-17/data-collectionsection; OCRtextidentityonly, notchemistry-originalclaims.; PublishedoligoworkbookmainTableS7/headerTable5; allfiveoligorows inspected, activeDNAmarkers verifiedinoriginalXLSXsharedstrings andwholemodifiedform; notjustscraper.",
       "findings": "Actualsourceaccess/positivechemistryscope recorded; RPF/RNA/cDNAandphysicalfractions separatewheremodelled. Independent implementation review corrected physical pool provenance with other molecular DNA-library inputs and unassigned half-cDNA fate to UNRESOLVED (no storage instruction inferred).",
       "deferred": [
         "https://ceniklab.github.io/ribo_itp",
@@ -358,12 +380,27 @@
       "date": "2026-12-03",
       "documents": 2,
       "scope": "Regional Diagenode D-Plex library precursor and half-allocation to PCR.",
-      "locations": "Published Fig. 2c and Methods line 248; Diagenode D-Plex C05030001 guide v2 March 2024 Steps 2–3; source bundle oligo scraper run on cached publications.",
+      "locations": "Published Fig. 2c and Methods line 248; Diagenode D-Plex C05030001 guide v2 March 2024 Steps 2\u20133; source bundle oligo scraper run on cached publications.",
       "findings": "The named kit supports separate polyadenylation then RT with template switching. The model carries the regional cDNA and remaining precursors through both aliquots, and no longer treats a UMI inventory as a separate added reagent.",
       "deferred": [
         "Exact historical kit revision, ordered RT primer/TSO, physical UMI position and native PCR footprints."
       ],
       "verification": "Sixteen source/graph checks, four material/geometry assertions, private render and pairing passed."
+    },
+    {
+      "round": "post-2680",
+      "reviewer": "checkpoint_2680_source_reader",
+      "date": "2026-12-05",
+      "documents": 3,
+      "scope": "Published production Ribo-ITP collection and delegated low-input library protocol.",
+      "locations": "Main PDF 2181\u20132200 and 2387\u20132404; online Ribo-ITP version 1 Section 4, collection and library preparation; Supplementary Table 6, MOESM8 Sheet1.",
+      "findings": "Separate the initial marker-bounded migration, wash-out and resumed collection in diluted dephosphorylation buffer. Identify the distinct D-Plex reagent, T4 PNK and RTPM, the frozen backup, and the water-adjusted PCR input.",
+      "deferred": [
+        "Exact historical D-Plex revision and full oligo and sequencing structure",
+        "Online attachments and remaining original figures or large data workbook"
+      ],
+      "oligo_scraper": "Defining source bundle scraped. Default size limit skips the 21 MB MOESM7 workbook, which remains open.",
+      "verification": "18 checks, five private route renders and duplex lint, source-review validator and diff check."
     }
   ],
   "unlinked_page_adjudication": {

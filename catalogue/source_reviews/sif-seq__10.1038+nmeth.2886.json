@@ -32,6 +32,21 @@
       "inspection_scope": "PublishedSI19actualFigS1p2/TableS2p9firstsixwholemodifiedorders androles; technicalNotep10–12 vectorrole/H19insulatorcontext, fullH19sequencepresenceidentityonly (notfullbase-mapconstruction). Actualp3Sall1resultfigureseenbutnotusedaslibraryrecipe.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "epicentre_end_it_catalogue",
+      "role": "vendor",
+      "locator": "https://www.genetargetsolutions.com.au/wp-content/uploads/2014/06/Epicentre-Featured-Products-Catalogue.pdf#page=43",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Period Epicentre featured-products catalogue, printed p. 41",
+      "pass_1": {
+        "reviewer": "checkpoint_2680_source_reader",
+        "date": "2026-12-05",
+        "locations": "Cloning and Library Construction Kits, End-It DNA End-Repair Kit and Figure 1.",
+        "finding": "Named End-It kit documentation establishes the selected blunt-end and 5′-phosphorylated product class. The exact study kit lot and enzyme mixture formulation remain unassigned."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -79,6 +94,21 @@
       ],
       "scope": "Presentation repair for the existing reporter route. No read analysis or absence claim.",
       "verification": "Wrapper-free build, 40 checks, pairing lint and sequence gate."
+    },
+    {
+      "round": "post-2680",
+      "reviewer": "checkpoint_2680_source_reader",
+      "date": "2026-12-05",
+      "documents": 3,
+      "scope": "BAC fragment end preparation and local Y-adaptor joins; selected ES sorting harvest.",
+      "locations": "Associated manuscript PDF p. 8 text 380–394 and Sorting lines 450–454; published Supplementary Table 2, printed p. 9; Epicentre catalogue printed p. 41, End-It and Figure 1.",
+      "findings": "Carry selected 5′-phosphorylated blunt BAC DNA into dA tailing and the two local ligation joins to the selected source Y-adaptor. Preserve the adapter arms, physical terminal T and bond modification. Distinguish trypsin harvest from the PBS wash, pelleting and enzyme removal.",
+      "deferred": [
+        "Whole version-of-record study Methods and precise historical lot-specific kit recipe",
+        "Whole BAC inserts, first-cycle PCR, integration geometry and PacBio finishing"
+      ],
+      "oligo_scraper": "Defining source bundle scraped. Selected oligo orders checked in the published supplement; vendor document supplies local end class only.",
+      "verification": "40 checks, public build, duplex lint, visible sequence gate, source-audit validation and diff check."
     }
   ],
   "linked_information": {

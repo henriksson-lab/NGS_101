@@ -2,7 +2,10 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel
-from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan
+from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S,
+                            SourceItem, SequencingPlan, Terminal, Disposition)
+from adapter_ligation import AdapterLigationGeometry
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from page import head,info
 from pcr import PCRGeometry, PCRPrimer
 PAGE_FILE='chem.html'
@@ -20,11 +23,16 @@ def operations(g):
             condition=g.input(key+'_conditions',label+'; source exposure, not an extra chemical dose',K.CONDITION);inputs.append((condition,R.CONDITION))
         y=g.product(key+'_product',label+'; preparation includes unremoved reaction components',output_kind,state=state)
         g.react(key,label,kind,inputs,(y,),**kw);return y
-    def clean(key,x,label,*,kept_label=None):
-        z=g.input(key+'_selection',label,K.SELECTION)
-        y=g.product(key+'_kept',kept_label or 'Physically retained source fraction: '+label,K.MOLECULAR,state=x.state)
-        w=g.product(key+'_removed','Physically removed fractions: '+label,K.WASTE)
-        g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(z,R.SELECTION)),(y,w));g.discard(w,'Source physical workup only; no perfect specificity or purity assertion.');return y
+    def clean(key, x, label, *, kept_label=None, source=None):
+        selection = g.input(key + '_selection', label, K.SELECTION, source=source)
+        retained = g.product(key + '_kept', kept_label or 'Physically retained source fraction: ' + label,
+                             K.MOLECULAR, state=x.state, source=source)
+        removed = g.product(key + '_removed', 'Physically removed fractions: ' + label, K.WASTE,
+                            source=source)
+        g.react(key, label, S.CLEANUP, ((x, R.TEMPLATE), (selection, R.SELECTION)),
+                (retained, removed), source=source)
+        g.discard(removed, 'Source physical workup only; no perfect specificity or purity assertion.')
+        return retained
     return op,clean
 
 def end(g,x,label):g.sequence(x,SequencingPlan(acquisition='unspecified',limitation=label))
@@ -38,7 +46,7 @@ from dataclasses import dataclass
 import illumina as il
 TITLE='SPOTS — spatial RNA and antibody-derived tags (>20-antibody buffer-exchange route)'
 SOURCE='Published SI MOESM1 Library Preparation Workflow pp.14–21 and MOESM3 antibody table; accepted PMC10272089 Methods separately qualified'
-LIMIT='Private source-limited operational model. Published SI is primary here; accepted manuscript differs in additive-primer volumes and is not merged. Historical Visium guide, whole capture/tag polymers and exact product/read geometry remain unassembled.'
+LIMIT='Private source-limited operational model. Published SI is primary here; accepted manuscript differs in additive-primer volumes and is not merged. Inferred GEX finishing follows the Rev B Visium guide. Exact study revision, whole capture/tag polymers and product/read geometry remain unresolved.'
 @dataclass(frozen=True)
 class PhysicalOligo:
     bases:str
@@ -116,6 +124,84 @@ def adt_precursor():
     return Scene.duplex(parts, label="INFERRED — ADT library precursor classes")
 
 
+
+def gex_library(g, gene_beads, clean):
+    """Continue the retained bead fraction through the delegated Visium route."""
+    guide = 'Published SPOTS workflow; CG000239 Rev B, §§4.3–5.7 comparator'
+    cdna = clean('gex_cdna_elute', gene_beads,
+                 'INFERRED — wash the retained GEX beads and transfer the cDNA eluate', source=guide)
+    qc = g.product('gex_cdna_qc', 'cDNA quantification aliquot', K.QC, inferred=True)
+    allocated = g.product('gex_cdna_input', 'Selected cDNA for library construction',
+                          K.MOLECULAR, inferred=True)
+    stock = g.product('gex_cdna_remainder', 'Untransferred recovered cDNA', K.MOLECULAR)
+    g.react('gex_cdna_allocate', 'INFERRED — allocate cDNA for QC and library construction',
+            S.SPLIT, ((cdna, R.TEMPLATE),), (qc, allocated, stock), source=guide)
+    g.mark_terminal(Terminal(qc.id, Disposition.QC, 'The guide uses cDNA QC before library preparation.'))
+    g.mark_terminal(Terminal(stock.id, Disposition.UNRESOLVED,
+                             'Amount and later fate of untransferred study cDNA unresolved.'))
+
+    mix = g.input('gex_fragment_mix', 'Visium fragmentation and end-preparation enzyme mix',
+                  K.CATALYST, inferred=True, source=guide)
+    interval = Segment('Selected GEX cDNA interval', 'NNNNNNNN', placeholder=True,
+                       inferred=True, note='Unknown insert sequence and length')
+    tailed = dA_tailed_scene(EndPreparedDuplex(Construct([interval]),
+                                               five_prime_phosphate=False, overhang_inferred=True),
+                             label='Selected cDNA fragment with opposing 3′ dA overhangs')
+    prepared = g.product('gex_end_prepared', 'Fragmented cDNA and end-preparation companions',
+                         K.MOLECULAR, state=tailed, inferred=True)
+    g.react('gex_fragment_end_prep', 'INFERRED — fragment, repair and dA-tail cDNA in the same mix',
+            S.END_REPAIR, ((allocated, R.TEMPLATE), (mix, R.CATALYST)), (prepared,), source=guide)
+    small_fraction = clean('gex_fragment_large', prepared,
+                           'INFERRED — remove the first bead fraction and transfer the supernatant',
+                           kept_label='Supernatant after first size cut', source=guide)
+    selected = clean('gex_fragment_small', small_fraction,
+                     'INFERRED — bind selected cDNA from that supernatant, wash and elute', source=guide)
+
+    adapter = g.input('gex_adapter', 'Visium Adapter Oligos 2000094 comparator',
+                      K.ADAPTER, inferred=True, source=guide)
+    ligase = g.input('gex_ligase', 'Visium DNA ligase and buffer comparator', K.CATALYST,
+                     inferred=True, source=guide)
+    ligated = g.product('gex_ligation_product', 'Adapter ligation mixture, junction unassigned',
+                        K.MOLECULAR, inferred=True)
+    g.react('gex_ligation', 'INFERRED — ligate adapters to the prepared cDNA', S.LIGATION,
+            ((selected, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
+            (ligated,), geometry=AdapterLigationGeometry.unavailable(
+                'The reference kit supports a dA-tailed cDNA substrate. The actual study '
+                'adapter ends and junctions remain unresolved.', tailed), source=guide)
+    eluate = clean('gex_ligation_cleanup', ligated,
+                   'INFERRED — recover the ligated cDNA by SPRI cleanup', source=guide)
+
+    primers = g.input('gex_index_stock', 'Selected Visium sample index primer mix', K.MOLECULAR,
+                      inferred=True, source=guide)
+    forward = g.product('gex_index_forward', 'Forward index primer component', K.OLIGO)
+    reverse = g.product('gex_index_reverse', 'Reverse index primer component', K.OLIGO)
+    g.react('gex_index_components', 'Identify the two primer roles in the selected mix',
+            S.GENERIC, ((primers, R.TEMPLATE),), (forward, reverse), changes_molecule=False)
+    amp = g.input('gex_index_mix', 'Visium amplification mix from the reference procedure',
+                  K.CATALYST, inferred=True, source=guide)
+    amplified = g.product('gex_index_product', 'Amplified GEX library and reaction companions',
+                          K.MOLECULAR, inferred=True)
+    g.react('gex_index_pcr', 'INFERRED — amplify and index the recovered GEX products', S.PCR,
+            ((eluate, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
+             (amp, R.CATALYST)), (amplified,),
+            geometry=PCRGeometry.unavailable(
+                eluate.state, reason='The study-specific index primer orders, occupied '
+                                     'sites and assembled amplicon remain unresolved.'),
+            source=guide)
+    small_library = clean('gex_library_large', amplified,
+                          'INFERRED — remove the first post-PCR bead fraction and transfer its supernatant',
+                          kept_label='Supernatant from the first library size cut', source=guide)
+    purified = clean('gex_library_small', small_library,
+                     'INFERRED — recover the selected library from the second bead fraction', source=guide)
+    library_qc = g.product('gex_library_qc', 'GEX library quality assessment aliquot', K.QC,
+                           inferred=True)
+    library = g.product('gene_library_product', 'Recovered GEX library for sequencing', K.LIBRARY)
+    g.react('gex_library_allocate', 'INFERRED — allocate GEX library for QC and sequencing',
+            S.SPLIT, ((purified, R.TEMPLATE),), (library_qc, library), source=guide)
+    g.mark_terminal(Terminal(library_qc.id, Disposition.QC,
+                             'Guide recommends library quality assessment after construction.'))
+    return library
+
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE);op,clean=operations(g)
     tissue=g.input('section','10um frozen OCT tissue on Visium spatial capture slide',K.BIOLOGICAL,primary=True)
@@ -154,7 +240,6 @@ def protocol_graph():
             S.EXTENSION, ((x, R.TEMPLATE), (enzyme, R.CATALYST), (primer, R.STRUCTURAL),
                           (add, R.STRUCTURAL), (conditions, R.CONDITION)),
             (y,), source=guide_scope)
-    from protocol_graph import Terminal,Disposition
     denaturation = g.input('visium_cdna_release_conditions',
                            'Comparator denaturation and collection into neutralizing buffer',
                            K.CONDITION)
@@ -194,8 +279,10 @@ def protocol_graph():
     gene=g.product('gene_beads','Bead fraction enriched for >300bp RNA-derived cDNA',K.MOLECULAR)
     adt=g.product('adt_supernatant','Retained supernatant enriched for ~180bp antibody products;contains soluble reagents',K.MOLECULAR,state=adt_precursor(),inferred=True,source=SOURCE)
     g.react('size_separate','0.6xSPRI physically separates two retained branches',S.CLEANUP,((x,R.TEMPLATE),(sel,R.SELECTION)),(gene,adt))
-    gene=op('gene_library',gene,'Historical Visium cDNA cleanup and spatial GEX library construction;operational recipe unreviewed','Actual source-delegated Visium GEX library molecular supplies; exact identities and packaging unassembled')
-    end(g,gene,'Source GEX NextSeq500/Novaseq6000;spatial identifier and UMI classes known,full geometry/run cycles unassembled.')
+    gene = gex_library(g, gene, clean)
+    end(g, gene, 'Source GEX NextSeq 500 or NovaSeq 6000. The Rev B comparator '
+        'describes spatial barcode and UMI in Read 1 and transcript-derived Read 2. '
+        'Exact study indexing and acquired cycles remain unassigned.')
     adt = clean("adt_cleanup1", adt,
                 "First 1.9× SPRI: discard supernatant, wash and resuspend the beads in 50 µl water",
                 kept_label="Resuspended first-cleanup beads and retained ADT preparation")

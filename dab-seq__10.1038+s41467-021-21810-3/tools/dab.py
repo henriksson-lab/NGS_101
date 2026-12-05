@@ -202,10 +202,16 @@ def protocol_graph():
                 ((template,R.TEMPLATE),(p5,R.STRUCTURAL),(primer,R.STRUCTURAL),(libenz,R.CATALYST),(libnts,R.STRUCTURAL),(libbuf,R.CONDITION),(library_program,R.CONDITION)),(product,),
                 geometry=PCRGeometry.unavailable(template.state,reason=geometry_limit))
             lib=_cleanup(g,key+'_final_cleanup',product,'Actual0.7xAMPureXP; elute12uLwater','Source12uL '+assay+'library eluate',K.LIBRARY)
-            qc=g.product(key+'_qc','SourceBioAnalyzer/Qubit analyticalmaterial; quantitiesunassigned',K.QC)
-            retained=g.product(key+'_retained','Library stockretained after analyticalselection',K.LIBRARY)
-            g.react(key+'_select_qc','Reserve actualsource final analyticalmaterial',S.SPLIT,((lib,R.TEMPLATE),),(qc,retained),changes_molecule=False)
-            g.mark_terminal(Terminal(qc.id,Disposition.QC,'ActualsourceBioAnalyzerHighSensitivityDNA andQubit; detailedassayreactions andaliquots outside this preparation graph.'))
+            size_qc = g.product(key + '_size_qc', 'Bioanalyzer High Sensitivity DNA aliquot',
+                                K.QC)
+            quantity_qc = g.product(key + '_quantity_qc', 'Qubit quantification aliquot', K.QC)
+            retained = g.product(key + '_retained', 'Library stock retained after QC allocation',
+                                 K.LIBRARY)
+            g.react(key + '_select_qc', 'Reserve separate sizing and quantification aliquots',
+                    S.SPLIT, ((lib, R.TEMPLATE),), (size_qc, quantity_qc, retained),
+                    changes_molecule=False)
+            g.mark_terminal(Terminal(size_qc.id, Disposition.QC, 'Check for primer dimers.'))
+            g.mark_terminal(Terminal(quantity_qc.id, Disposition.QC, 'Measure library quantity.'))
             contribution=g.product(key+'_contribution','Selected library-to-run contribution; volume/run-groupingunassigned',K.LIBRARY)
             stock_rest=g.product(key+'_library_remainder','Untransferred library stock; amountunassigned',K.LIBRARY)
             g.react(key+'_select_contribution','Select library contribution for source assay run',S.SPLIT,((retained,R.TEMPLATE),),(contribution,stock_rest),changes_molecule=False)
@@ -226,7 +232,7 @@ def protocol_graph():
         'capture_probe','streptavidin','capture_condition','denature','p5','dna_p7','antibody_p7','library_mix','library_mix_components','phix',
     )+tuple(key+suffix for key in ('p1a','p1b','p2a','p2b','p3a','p3b','p4a','p4b') for suffix in ('_photorelease','_joint_pcr'))
      +tuple(pair+suffix for pair in ('p1','p2','p3','p4') for suffix in ('_pool','_recover_reagent','_recover','_size_beads','_size_split','_dna_wash_reagent','_dna_wash','_add_probe','_denature','_hybridize','_capture','_capture_wash','_wash_capture'))
-     +tuple(pair+'_'+assay+suffix for pair in ('p1','p2','p3','p4') for assay in ('dna','antibody') for suffix in ('_select_template','_template_remainder','_library_pcr','_final_cleanup_reagent','_final_cleanup','_select_qc','_qc','_select_contribution','_library_remainder','_control_mix','_select_loading','_loading_remainder','_loading')),SOURCE)
+     +tuple(pair+'_'+assay+suffix for pair in ('p1','p2','p3','p4') for assay in ('dna','antibody') for suffix in ('_select_template','_template_remainder','_library_pcr','_final_cleanup_reagent','_final_cleanup','_select_qc','_size_qc','_quantity_qc','_select_contribution','_library_remainder','_control_mix','_select_loading','_loading_remainder','_loading')),SOURCE)
     return g.require_publishable()
 
 def render_page():
@@ -280,7 +286,7 @@ def selftest():
     c('technical emulsion is allocated into eight real PCRtube slots',len(g.steps['distribute_tubes'].outputs),8)
     c('each source pair pools only its two actual technicalslots',[[p.material for p in g.steps[pair+'_pool'].inputs]for pair in ('p1','p2','p3','p4')],[[pair+'a_amplicons',pair+'b_amplicons']for pair in ('p1','p2','p3','p4')])
     c('probe is introduced before thermaldenaturation',g.steps['p1_denature'].inputs[0].material,'p1_probe_mix')
-    c('eight final analytical selections are QC',sum(t.disposition is Disposition.QC for t in g.terminals.values()),8)
+    c('sixteen final analytical aliquots terminate in QC',sum(t.disposition is Disposition.QC for t in g.terminals.values()),16)
     c('source patient assay runplans stay separate',len({id(p)for p in g.sequencing.values()}),2)
     c('whole named LibraryMix supplies only one componentfactory input',[p.material for p in g.steps['library_mix_components'].inputs],['library_mix'])
     c.report(exit_on_fail=True)

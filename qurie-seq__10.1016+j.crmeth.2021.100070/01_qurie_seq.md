@@ -110,3 +110,15 @@ emulsion break, aqueous transfer and column cleanup before Exonuclease I
 treatment. The two library precursors remain together through recovery
 and enter their separate branches at the later AMPure size split.
 [Defining paper and supplement](https://pmc.ncbi.nlm.nih.gov/articles/PMC9017125/)
+
+## Primer contacts in droplets
+
+The defining Methods establish two contacts for the released bead
+primers. Their poly(dT) ends pair with RNA poly(A) and with the DNA
+poly(dA) of antibody tags. The graph shows the two regional duplexes in
+one droplet preparation and carries the same primer supply into copying.
+The selected RNA-derived cDNA and antibody-tag DNA products remain
+distinct. The repeat windows represent local pairing. The purchased
+primer bodies, complete tail lengths, native template bodies, and
+product extents remain open.
+[Published QuRIE-seq STAR Methods](https://doi.org/10.1016/j.crmeth.2021.100070)

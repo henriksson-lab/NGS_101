@@ -70,3 +70,15 @@ and fresh FB additive. The graph now types the operation as PCR and
 traces the two primer roles to one supplied stock. The exact ordered
 primers and their occupied contacts remain unresolved.
 [Published article and supplement](https://doi.org/10.1038/s41587-022-01536-3)
+
+## Gene expression library finishing
+
+The published supplement transfers the antibody-tag supernatant and delegates
+the retained GEX bead fraction to Visium step 4.3. The private workflow
+continues from those beads into wash, cDNA elution and allocation, without
+repeating the initial 0.6× split. The Rev B comparator supports combined
+fragmentation, end repair and dA-tailing, two-sided cleanup, adapter ligation
+and recovery, indexing PCR, and a second two-sided cleanup before library QC.
+The dA ends are a representative product class. The exact study revision,
+adapter ends, index primer orders, and acquired reads remain unresolved.
+[Visium CG000239 Rev B, steps 4.3–5.7](https://assets.ctfassets.net/an68im79xiti/5cIOt6AtSTrqVcHfvnnvL0/aeb72364a85f9e2065343ec20e8eb3ff/CG000239_VisiumSpatialGeneExpression_UserGuide_Rev_B.pdf#page=50)

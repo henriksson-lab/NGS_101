@@ -200,10 +200,21 @@ def protocol_graph():
              (p.supply('spri1','Actual firstSPRI bead allocation',K.SELECTION,R.SELECTION),))
     rz=g.input('ribozero_kit','Actual historicalRiboZeroMagneticGold inventory; packaging/formulation unassembled',K.MOLECULAR)
     rz_probes=g.product('ribozero_probes','Known oligo-based depletion probe class from SAME actual kit; whole orders/polymer chemistry unassembled',K.OLIGO)
-    rz_other=g.product('ribozero_other','Remaining same-kit depletion supplies; selection chemistry/quantities unassembled',K.MOLECULAR)
-    g.react('ribozero_inventory','Copresent oligo and other kit supply classes; no new probe dose or physical separation',S.GENERIC,((rz,R.TEMPLATE),),(rz_probes,rz_other),changes_molecule=False)
-    p.op('ribozero','SourceRiboZeroMagneticGold rRNA depletion',
-         ((rz_probes,R.STRUCTURAL),(rz_other,R.STRUCTURAL)))
+    rz_buffer = g.product('ribozero_buffer', 'Hybridization conditions from the same kit', K.CONDITION)
+    rz_beads = g.product('ribozero_beads', 'Magnetic capture beads from the same kit', K.SELECTION)
+    g.react('ribozero_inventory', 'Identify the probe, buffer and bead classes in the supplied kit',
+            S.GENERIC, ((rz, R.TEMPLATE),), (rz_probes, rz_buffer, rz_beads),
+            changes_molecule=False)
+    p.op('ribozero', 'INFERRED — hybridize Ribo-Zero depletion probes to rRNA',
+         ((rz_probes, R.STRUCTURAL), (rz_buffer, R.CONDITION)), kind=S.HYBRIDIZATION)
+    depleted = g.product('ribozero_depleted', 'RNA recovered in the Ribo-Zero supernatant',
+                         K.MOLECULAR)
+    captured = g.product('ribozero_captured', 'Bead-bound rRNA complexes and other removed material',
+                         K.WASTE)
+    g.react('ribozero_capture', 'INFERRED — remove bead-bound complexes and retain the RNA supernatant',
+            S.AFFINITY_CAPTURE, ((p.x, R.TEMPLATE), (rz_beads, R.SELECTION)), (depleted, captured))
+    g.discard(captured, 'Removed bead fraction; residual rRNA in the recovered RNA is unassigned.')
+    p.x = depleted
     p.op('aso_anneal','Source abundant-ncRNA probe annealing75C5min→22C0.1C-sec',
          (p.supply('asos','ActualTableS4 biotinylated depletion oligo mixture;82.5pmol total perugRNA, whole orders unassembled',K.OLIGO,R.STRUCTURAL),
           p.condition('aso_solution','Actual2xSSC/5mMEDTA; total reaction volume unassigned')),
@@ -359,7 +370,9 @@ SOURCE_TARGETS=(
  ('AcceptedNIHMS1854138/PMC10448999 STARMethods216–220: coldEDTAchromatinfractionation/actualbiologicalQC/reagentstockclasses andRNAextraction.50Mreferencevs200Mcohortscalingunassigned; JATSliteral200mLnotcorrected.',
   ('cells','pbs','wash_conditions','wash','buffer_a','lysis','nuclei_conditions','nuclei','nuclei_other_qc_allocate','nrb','nun','buffer_formulas','nrb_nun','chromatin_conditions','chromatin','chromatin_other_qc_allocate','wash_premix','chromatin_wash_conditions','chromatin_wash','chromatin_qc','pellet_nrb','resuspend','extraction_reagents','trizol_conditions','trizol','dnase_genome','genomic_dnase','dnase_workup_conditions','dnase_workup')),
  ('SameacceptedSTARMethods224–226: twoSPRIselections/RiboZero/ncRNAASO/C1retainedsupernatant/TurboDNase/RppH/Terminator. Kitinventoryviewsbookkeep documentedclasses, not unknownwholeoligoorders or independentfreshdoses.',
-  ('spri1','size1_conditions','size1','ribozero_kit','ribozero_inventory','ribozero','asos','aso_solution','aso_anneal','c1_beads','c1_conditions','c1','rna_clean_conditions','rna_clean','dnase_probes','probe_dnase','probe_cleanup_conditions','probe_cleanup','rpph_stock','rpph','terminator_stock','terminator','spri2','size2_conditions','size2','library_rna')),
+  ('spri1','size1_conditions','size1','ribozero_kit','asos','aso_solution','aso_anneal','c1_beads','c1_conditions','c1','rna_clean_conditions','rna_clean','dnase_probes','probe_dnase','probe_cleanup_conditions','probe_cleanup','rpph_stock','rpph','terminator_stock','terminator','spri2','size2_conditions','size2','library_rna')),
+ ('Illumina Ribo-Zero reference guide 15066012 v02, Hybridize Probes and Remove rRNA; exact study revision open.',
+  ('ribozero_inventory','ribozero_probes','ribozero_buffer','ribozero_beads','ribozero','ribozero_capture')),
  ('SameacceptedSTARMethods230:~500ngRNA/preAppN6UMIadapter/Rnl2K227Q/SPRI/SSIII/ExoSAP/EDTA-NaOH/cDNAcleanup/circle/Phusion15–18/175–750bpgel/HiSeq4000PE100. Table S5 supplies adapter, RT and indexing stocks. Actual full junctions remain open.',
   ('adapter','rnl2','ligation_conditions','adapter_ligate','spri3','adapter_cleanup_conditions','adapter_cleanup','rt_supplies','rt_inventory','rt_primer','rt','exosap_stock','exosap_conditions','exosap','edta','stop','naoh','hydrolyze_rna','cdna_clean_conditions','cdna_clean_stock','cdna_clean','circligase','circle','pcr_supplies','primer_classes','pcr_forward','pcr_reverse','pcr_reagents','pcr_inventory','pcr','gel_load','gel_conditions','gel','load','sequence','library')),
 )

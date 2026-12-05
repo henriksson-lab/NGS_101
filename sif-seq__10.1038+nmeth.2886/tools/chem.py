@@ -3,7 +3,8 @@ from pathlib import Path
 import sys
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parents[1]/'lib'))
-from chemdraw import Scene,Segment,Construct,revcomp
+from chemdraw import Scene,Segment,Construct,revcomp,complement_segments
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from illumina import STEM
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry,PCRPrimer
@@ -27,8 +28,51 @@ def adaptor_scene():
     s=Scene();s.strand('attb1',[Segment('unpaired_attb1_arm',A[:28]),Segment('paired_a',CORE_A),Segment('terminal_3T','T',note='SourcePSbondbeforethisT; ligationendnotblocked')])
     s.anneal('attb2',[Segment('paired_b',CORE_B),Segment('unpaired_attb2_arm',B[14:])],to='attb1',pair=('paired_b','paired_a'),unpaired=('unpaired_attb2_arm',),mod5='P')
     s.note('attb1','Knownwhole43/42ntsourceYadaptor:14bpcoreonly, two28ntarmsunpaired; unpairedtailannotationdoesnotclaimadditionalduplexorfreeoligos.')
-    s.ligation_end('attb1','terminal_3T',kind='cohesive',polarity='3-prime',owner='adapter',text='Source3Tprotrusion/attB2opposing5Pcompatiblewithsource3A-tailedBACDNA; wholeoccupied/sealedproductsunassembled')
+    s.ligation_end('attb1','terminal_3T',kind='cohesive',polarity='3-prime',owner='adapter',text='Source3Tprotrusion/attB2opposing5Pcompatiblewithsource3A-tailedBACDNA; whole molecules remain unassigned')
     return s
+
+
+def prepared_bac_duplex(*, tailed=False):
+    insert = Segment('selected BAC duplex', 'NNNNNNNN', placeholder=True,
+                     note='Unknown insert sequence and length')
+    if not tailed:
+        view = Scene()
+        view.strand('top', [insert], mod5='P', label='Selected end-repaired blunt BAC duplex')
+        bottom = complement_segments([insert])
+        view.anneal('bottom', bottom, to='top', pair=(bottom[0].name,insert.name), mod5='P')
+        return view
+    return dA_tailed_scene(EndPreparedDuplex(Construct([insert])),
+                           label='Selected BAC duplex with opposing 3′ dA overhangs')
+
+
+def bac_adaptor_ligation():
+    ready = adaptor_scene()
+    a_parts = list(ready.strands['attb1'].segs)
+    b_parts = list(ready.strands['attb2'].segs)
+    bac_top = Segment('BAC top flank', 'NNNNNNNN', placeholder=True)
+    bac_bottom = Segment('BAC bottom flank', 'NNNNNNNN', placeholder=True)
+    bac_a = Segment('BAC 3′ dA', 'A')
+    ready.anneal('BAC bottom', [bac_bottom,bac_a], to='attb1',
+                 pair=(bac_a.name,'terminal_3T'), mod3='OH')
+    ready.anneal('BAC top', [bac_top], to='BAC bottom', pair=(bac_top.name,bac_bottom.name),
+                 above=True, mod5='P')
+    ready.ligation_end('BAC bottom',bac_a.name,kind='cohesive',polarity='3-prime',
+                       owner='substrate')
+    ready.ligation_end('BAC top',bac_top.name,kind='cohesive',polarity='5-prime',
+                       owner='substrate')
+
+    joined = Scene()
+    joined.strand('attB1–BAC strand',[*a_parts,bac_top],
+                  label='INFERRED selected local Y-adaptor joins')
+    joined.anneal('BAC–attB2 strand',[bac_bottom,bac_a,*b_parts],to='attB1–BAC strand',
+                  pair=(bac_a.name,'terminal_3T'),unpaired=('unpaired_attb2_arm',))
+    joined.junction('attB1–BAC strand','terminal_3T',bac_top.name)
+    joined.junction('BAC–attB2 strand',bac_a.name,'paired_b')
+    return AdapterLigationGeometry.known(
+        'cohesive', ready,
+        statement='The selected BAC 3′ dA pairs with the source adaptor 3′ dT. '
+                  'The adjacent 5′ phosphates support the two drawn covalent joins.'), joined
+
 
 def cloning_reference():
     """Conditional two-ended reference; heterogenous genomic molecules are not assigned."""
@@ -83,7 +127,7 @@ class Trace:
 
 # Fixed curator-reviewed target lists; actual arrays follow source ten-transfection/five-PCR recipes.
 CONSTRUCTION_SCOPE = ('bac_dna', 'forward_stock', 'forward_allocations', 'reverse_stock', 'reverse_allocations', 'shear_bac', 'shear_conditions', 'size_select', 'size_select_conditions', 'end_it_supplies', 'end_it_supplies_components', 'end_repair', 'repair_cleanup', 'repair_cleanup_conditions', 'a_tail', 'klenow', 'datp', 'tail_conditions', 'tail_cleanup', 'tail_cleanup_conditions', 'adaptor_a', 'adaptor_b', 'anneal_adapter', 'anneal_conditions', 'adapter_use', 'ligation_supplies', 'ligation_supplies_components', 'adapter_ligate', 'ligation_cleanup', 'ligation_cleanup_conditions', 'qubit', 'clone_pcr_input', 'pfu_supplies', 'pfu_supplies_components', 'clone_pcr', 'clone_size', 'clone_size_conditions', 'bp_input', 'pdonr221', 'gateway_bp', 'bp_clonase', 'bp_conditions', 'bp_transfer', 'h19_vector', 'gateway_lr', 'lr_clonase', 'lr_conditions', 'lr_transform', 'top10_cells', 'transform', 'soc', 'transform_conditions', 'bacterial_growth', 'lb', 'ampicillin', 'growth_conditions', 'plasmid_maxi', 'plasmid_maxi_conditions', 'maxi_supplies', 'pmei', 'pmei_enzyme', 'pmei_conditions', 'linear_dna', 'linear_dna_conditions', 'transfection_dna_allocations')
-CELL_SELECTION_SCOPE = ('es1_cells', 'es1_components', 'es1_integration', 'es1_hbs', 'es1_electroporation', 'es1_hat', 'es1_hat_select', 'es1_hat_conditions', 'es1_ht', 'es1_ht_feed', 'es1_ht_conditions', 'es2_cells', 'es2_components', 'es2_integration', 'es2_hbs', 'es2_electroporation', 'es2_hat', 'es2_hat_select', 'es2_hat_conditions', 'es2_ht', 'es2_ht_feed', 'es2_ht_conditions', 'es3_cells', 'es3_components', 'es3_integration', 'es3_hbs', 'es3_electroporation', 'es3_hat', 'es3_hat_select', 'es3_hat_conditions', 'es3_ht', 'es3_ht_feed', 'es3_ht_conditions', 'es4_cells', 'es4_components', 'es4_integration', 'es4_hbs', 'es4_electroporation', 'es4_hat', 'es4_hat_select', 'es4_hat_conditions', 'es4_ht', 'es4_ht_feed', 'es4_ht_conditions', 'es5_cells', 'es5_components', 'es5_integration', 'es5_hbs', 'es5_electroporation', 'es5_hat', 'es5_hat_select', 'es5_hat_conditions', 'es5_ht', 'es5_ht_feed', 'es5_ht_conditions', 'es6_cells', 'es6_components', 'es6_integration', 'es6_hbs', 'es6_electroporation', 'es6_hat', 'es6_hat_select', 'es6_hat_conditions', 'es6_ht', 'es6_ht_feed', 'es6_ht_conditions', 'es7_cells', 'es7_components', 'es7_integration', 'es7_hbs', 'es7_electroporation', 'es7_hat', 'es7_hat_select', 'es7_hat_conditions', 'es7_ht', 'es7_ht_feed', 'es7_ht_conditions', 'es8_cells', 'es8_components', 'es8_integration', 'es8_hbs', 'es8_electroporation', 'es8_hat', 'es8_hat_select', 'es8_hat_conditions', 'es8_ht', 'es8_ht_feed', 'es8_ht_conditions', 'es9_cells', 'es9_components', 'es9_integration', 'es9_hbs', 'es9_electroporation', 'es9_hat', 'es9_hat_select', 'es9_hat_conditions', 'es9_ht', 'es9_ht_feed', 'es9_ht_conditions', 'es10_cells', 'es10_components', 'es10_integration', 'es10_hbs', 'es10_electroporation', 'es10_hat', 'es10_hat_select', 'es10_hat_conditions', 'es10_ht', 'es10_ht_feed', 'es10_ht_conditions', 'pool_es', 'expand_cells', 'expansion_medium', 'expansion_conditions', 'input_control_allocation', 'trypsin', 'trypsin_reagent', 'trypsin_conditions', 'sort_suspension', 'saline', 'strainer', 'strain_cells', 'strain_cells_conditions', 'facs', 'facs_conditions')
+CELL_SELECTION_SCOPE = ('es1_cells', 'es1_components', 'es1_integration', 'es1_hbs', 'es1_electroporation', 'es1_hat', 'es1_hat_select', 'es1_hat_conditions', 'es1_ht', 'es1_ht_feed', 'es1_ht_conditions', 'es2_cells', 'es2_components', 'es2_integration', 'es2_hbs', 'es2_electroporation', 'es2_hat', 'es2_hat_select', 'es2_hat_conditions', 'es2_ht', 'es2_ht_feed', 'es2_ht_conditions', 'es3_cells', 'es3_components', 'es3_integration', 'es3_hbs', 'es3_electroporation', 'es3_hat', 'es3_hat_select', 'es3_hat_conditions', 'es3_ht', 'es3_ht_feed', 'es3_ht_conditions', 'es4_cells', 'es4_components', 'es4_integration', 'es4_hbs', 'es4_electroporation', 'es4_hat', 'es4_hat_select', 'es4_hat_conditions', 'es4_ht', 'es4_ht_feed', 'es4_ht_conditions', 'es5_cells', 'es5_components', 'es5_integration', 'es5_hbs', 'es5_electroporation', 'es5_hat', 'es5_hat_select', 'es5_hat_conditions', 'es5_ht', 'es5_ht_feed', 'es5_ht_conditions', 'es6_cells', 'es6_components', 'es6_integration', 'es6_hbs', 'es6_electroporation', 'es6_hat', 'es6_hat_select', 'es6_hat_conditions', 'es6_ht', 'es6_ht_feed', 'es6_ht_conditions', 'es7_cells', 'es7_components', 'es7_integration', 'es7_hbs', 'es7_electroporation', 'es7_hat', 'es7_hat_select', 'es7_hat_conditions', 'es7_ht', 'es7_ht_feed', 'es7_ht_conditions', 'es8_cells', 'es8_components', 'es8_integration', 'es8_hbs', 'es8_electroporation', 'es8_hat', 'es8_hat_select', 'es8_hat_conditions', 'es8_ht', 'es8_ht_feed', 'es8_ht_conditions', 'es9_cells', 'es9_components', 'es9_integration', 'es9_hbs', 'es9_electroporation', 'es9_hat', 'es9_hat_select', 'es9_hat_conditions', 'es9_ht', 'es9_ht_feed', 'es9_ht_conditions', 'es10_cells', 'es10_components', 'es10_integration', 'es10_hbs', 'es10_electroporation', 'es10_hat', 'es10_hat_select', 'es10_hat_conditions', 'es10_ht', 'es10_ht_feed', 'es10_ht_conditions', 'pool_es', 'expand_cells', 'expansion_medium', 'expansion_conditions', 'input_control_allocation', 'pre_trypsin_wash', 'pre_trypsin_wash_conditions', 'trypsin', 'trypsin_reagent', 'trypsin_conditions', 'post_trypsin_wash', 'post_trypsin_wash_conditions', 'sort_suspension', 'saline', 'strainer', 'strain_cells', 'strain_cells_conditions', 'facs', 'facs_conditions')
 RECOVERY_SCOPE = ('sorted_gdna', 'sorted_gdna_supplies', 'sorted_gdna_conditions', 'sorted_dna_allocations', 'sorted1_pcr_supplies', 'sorted1_pcr_supplies_components', 'sorted1_pcr', 'sorted2_pcr_supplies', 'sorted2_pcr_supplies_components', 'sorted2_pcr', 'sorted3_pcr_supplies', 'sorted3_pcr_supplies_components', 'sorted3_pcr', 'sorted4_pcr_supplies', 'sorted4_pcr_supplies_components', 'sorted4_pcr', 'sorted5_pcr_supplies', 'sorted5_pcr_supplies_components', 'sorted5_pcr', 'sorted_pool_pcr', 'sorted_ampure', 'sorted_ampure_conditions', 'sorted_loading', 'sorted_ngs_supplies', 'sorted_ngs_finish', 'sorted_library', 'input_gdna', 'input_gdna_supplies', 'input_gdna_conditions', 'input_dna_allocations', 'input1_pcr_supplies', 'input1_pcr_supplies_components', 'input1_pcr', 'input2_pcr_supplies', 'input2_pcr_supplies_components', 'input2_pcr', 'input3_pcr_supplies', 'input3_pcr_supplies_components', 'input3_pcr', 'input4_pcr_supplies', 'input4_pcr_supplies_components', 'input4_pcr', 'input5_pcr_supplies', 'input5_pcr_supplies_components', 'input5_pcr', 'input_pool_pcr', 'input_ampure', 'input_ampure_conditions', 'input_loading', 'input_ngs_supplies', 'input_ngs_finish', 'input_library')
 def reviewed_inventory(g):
     g.declare_reviewed_scope(CONSTRUCTION_SCOPE,'AssociatedAMMethods113–127 BAC/Y-adaptor/PCR/Gateway/plasmidpreparation; publishedSI19TableS2p9 sixwholeoligos/Notep10–12 vectorroles. WholeBAC/vector/junctionsequencesremainunassembled.')
@@ -114,16 +158,23 @@ def protocol_graph():
     b.cleanup('size_select','Sourceagarose~1to1.6kb/QIAquickGelExtraction')
     endkit=b.components('end_it_supplies','ActualEnd-Itend-repairkitinventory; exactstockcount/formulationunassigned',[
         ('catalysts',K.CATALYST,R.CATALYST,'Actualsourceend-repaircatalystclass; identitiesunassigned'),('conditions',K.CONDITION,R.CONDITION,'ActualsourceEnd-Itconditions/substratecomponentsunassembled')])
-    b.op('end_repair','SourceEnd-ItDNAEnd-Repairkitoperation',ports=endkit,kind=S.END_REPAIR);b.cleanup('repair_cleanup','SourceQIAquickPCRPurification')
-    b.op('a_tail','Source50ul/15UKlenowexo-minus/.2mMdATP/1xNEBuffer2/37C30min',ports=(b.cat('klenow','Actual15UKlenow3to5exo-minus'),b.inp('datp','Actual0.2mMdATP',K.MOLECULAR,R.STRUCTURAL),b.inp('tail_conditions','Actual50ul/NEBuffer2/37C30min')),kind=S.TAILING,product='Sourcesource3A-tailedBACfragmentclasses; wholeends/occupancyunassembled');b.cleanup('tail_cleanup','SourceQIAquickPCRPurification')
+    b.op('end_repair', 'Repair BAC fragments to selected phosphorylated blunt ends',
+         ports=endkit, kind=S.END_REPAIR, state=prepared_bac_duplex(),
+         source='Associated manuscript BAC preparation; Epicentre End-It catalogue specification')
+    b.cleanup('repair_cleanup','SourceQIAquickPCRPurification',preserve=True)
+    b.op('a_tail','Source50ul/15UKlenowexo-minus/.2mMdATP/1xNEBuffer2/37C30min',ports=(b.cat('klenow','Actual15UKlenow3to5exo-minus'),b.inp('datp','Actual0.2mMdATP',K.MOLECULAR,R.STRUCTURAL),b.inp('tail_conditions','Actual50ul/NEBuffer2/37C30min')),kind=S.TAILING,product='BAC fragment mixture with a selected dA-tailed duplex view',state=prepared_bac_duplex(tailed=True))
+    b.cleanup('tail_cleanup','SourceQIAquickPCRPurification',preserve=True)
     oa=g.input('adaptor_a','SourceHPLCAdatpor-attB1withPSbondbeforeterminal3T',K.OLIGO,state=oligo_scene('adaptor_a'),chemical_state={'source_ordering':SOURCE_ORDERS['adaptor_a'],'phosphorothioate_bond_between_zero_based':[41,42],'terminal_nucleotide':'physicalT; not3block'})
     ob=g.input('adaptor_b','SourceHPLCAdaptor-attB2/5P',K.OLIGO,state=oligo_scene('adaptor_b'),chemical_state={'source_ordering':SOURCE_ORDERS['adaptor_b'],'five_prime':'P'})
     ad=g.product('annealed_adapter','Actualequimolar95C/slowcoolYadaptorstock',K.OLIGO,state=adaptor_scene(),chemical_state={'source_whole_orders':{k:SOURCE_ORDERS[k]for k in ('adaptor_a','adaptor_b')},'core_bp':14,'adaptor_a_PS_bond':[41,42],'adaptor_b_5prime':'P'})
-    g.react('anneal_adapter','SourceequimolarHPLCstrands95Cheatblock/slowreturnRT',S.BINDING,((oa,R.TEMPLATE),(ob,R.STRUCTURAL),b.inp('anneal_conditions','Actualsourceannealingprogramme')),(ad,))
+    g.react('anneal_adapter','SourceequimolarHPLCstrands95Cheatblock/slowreturnRT',S.HYBRIDIZATION,((oa,R.TEMPLATE),(ob,R.STRUCTURAL),b.inp('anneal_conditions','Actualsourceannealingprogramme')),(ad,))
     tmp=b.x;b.x=ad;ad_use=b.allocation('adapter_use','Actual2uMadaptorcontributionto50ulligation; stockconcentration/volumeunassigned','Actualsourceadaptorligationallocation','ActualuntransferredYadaptorstock',kind=K.OLIGO);b.x=tmp
     lig=b.components('ligation_supplies','ActualNEBNextQuickLigationModule supplies aggregateinventory; notprovenonepremix',[
         ('ligase',K.CATALYST,R.CATALYST,'ActualsourceDNAligaseclass; preciseidentity/stockdoseunassigned'),('buffer',K.CONDITION,R.CONDITION,'ActualsourceQuickLigationconditions/formulationunassembled')])
-    b.op('adapter_ligate','Source2uMYadaptor/NEBNextQuickLigationModule',ports=((ad_use,R.STRUCTURAL),)+lig,kind=S.LIGATION,geometry=AdapterLigationGeometry.known('cohesive',adaptor_scene(),statement='KnownsourceY3T/opposing5P andsourceBAC3Aclass; fulljunction/yield/occupiedgenomicendsunassembled'),chemical_state={'source_whole_adaptor_orders':{k:SOURCE_ORDERS[k]for k in ('adaptor_a','adaptor_b')},'reference_scope':'ActualY-endedfragmentclasses, initialarmsnotassumedalreadyfilled; wholeinsert/offproductsunassembled'})
+    geometry, joined = bac_adaptor_ligation()
+    b.op('adapter_ligate','INFERRED — seal the selected dA-tailed BAC fragment to the Y-adaptor',
+         ports=((ad_use,R.STRUCTURAL),)+lig,kind=S.LIGATION,geometry=geometry,state=joined,
+         chemical_state={'reference_scope':'Selected local junctions; fragment sequence and occupancy open'})
     b.cleanup('ligation_cleanup','SelectedmNanogsource35ulAMPureXPper50ulligation',preserve=True)
     b.allocation('qubit','ActualQubitdsDNAHSanalyticalaliquot; amountunassigned','ActualQubitQCcontribution','ActualpostQCDNAstock',qc=True)
     b.allocation('clone_pcr_input','Actual5to10nglibraryDNAfor50ulPCR','Actual5to10ngPCRtemplateclass','UntransferredadaptedDNAstock')
@@ -167,7 +218,13 @@ def protocol_graph():
     b.op('expand_cells','Sourceexpandpooledcells onfreshplates',ports=(b.inp('expansion_medium','ActualfreshESmedium contribution, amountunassigned',K.MOLECULAR,R.STRUCTURAL),b.inp('expansion_conditions','Sourceexpansionprogrammeunassigned')),product='ActualexpandedESreporter-librarypopulation; wholecellnumbers/compositionunassembled')
     unsorted=g.product('input_cells','Actualpre-sortunsortedcellaliquotforinputcontrol',K.BIOLOGICAL);sortcells=g.product('sort_cells','ActualsourcecellcontributionforphysicalYFPsorting',K.BIOLOGICAL)
     g.react('input_control_allocation','SI1actualaliquotcollectedBEFOREsorting, remainingcontributionforsorting; amountsunassigned',S.SPLIT,((b.x,R.TEMPLATE),),(unsorted,sortcells));b.x=sortcells
-    b.cleanup('trypsin','SourcePBSwash/trypsinharvest/pellet/removetrypsin/PBSwash',ports=(b.inp('trypsin_reagent','Actualtrypsinharvestcontribution',K.CATALYST,R.CATALYST),))
+    b.cleanup('pre_trypsin_wash', 'Wash adherent cells with PBS before harvesting')
+    b.op('trypsin', 'Release cells with trypsin',
+         ports=(b.cat('trypsin_reagent', 'Source trypsin'),
+                b.inp('trypsin_conditions', 'Harvest conditions; exposure duration unassigned')),
+         kind=S.DEPROTEINIZATION, product='Detached cells and trypsin-containing medium',
+         source='Associated manuscript, Sorting')
+    b.cleanup('post_trypsin_wash', 'Pellet the cells, remove trypsin and wash with PBS')
     b.op('sort_suspension', 'Resuspend cells in saline by repeated pipetting',
          ports=(b.inp('saline', 'Source 1% w/v saline'),), kind=S.GENERIC)
     b.cleanup('strain_cells', 'Pass the resuspended cells through a strainer',
@@ -257,7 +314,7 @@ def render_page():
       '<h2>From genomic fragments to reporter cells</h2><p>mNanog BAC RP24-73P7 fragments are size-selected, end-repaired, dA-tailed and ligated to the source Y-adaptor. PCR and BP/LR Gateway cloning place fragments into the H19-insulated reporter vector. Ten separately allocated ES-cell transfections undergo HAT/HT selection, then cells from the same library are pooled. An unsorted control is collected before YFP sorting.</p>',
       info('HAT selection enriches intended Hprt-restored classes; it does not establish every cell’s integration site or copy count. Whole BAC inserts, vector/genomic junctions and off-target products remain unresolved.'),oligos,
       '<h2>Y-adaptor interface</h2><p>The source 43/42-nt strands pair over a 14-bp core; their two 28-nt arms stay unpaired. A terminal 3′ T follows a phosphorothioate bond; the opposing strand has a 5′ phosphate. This local interface is distinct from an already completed two-primer PCR substrate.</p>',panel(adaptor_scene().rows(),caption='Source-known local Y-adaptor; heterogeneous BAC ligation products are not assigned.'),
-      info('INFERRED — completed-adaptor and genomic recovery reference views describe intended primer-derived ends only. Actual complete inserts and first-cycle binding/junctions are unassembled; original adaptor phosphorothioate bonds are not automatically assigned to newly copied PCR strands.'),
+      info('INFERRED — completed-adaptor and genomic recovery reference views describe intended primer-derived ends only. The ligation step shows the selected local dA/dT junctions. Complete inserts, occupied products and first-cycle PCR geometry remain open; original adaptor phosphorothioate bonds are not automatically assigned to newly copied PCR strands.'),
       '<h2>Insert recovery and readout</h2><p>Sorted and unsorted populations remain separate. Each supplies five genomic PCR reactions; products are pooled within each sample and AMPure-purified before PacBio RS sequencing. Selected DNA contributions and untransferred stocks are explicit. The two comparison libraries are not physically pooled together.</p>',
       PlanLimitationSection('sorted_library','YFP selected'),PlanLimitationSection('input_library','Unsorted control'),
       info('The associated manuscript prints <strong>1% w/v saline</strong> and a <strong>0.4 µm strainer</strong>. These literals are preserved; the executed strainer specification and final-publication wording remain unverified. No silent 40 µm substitution is made. Exact SMRT finishing adapters, polymerase/primer doses, barcodes and run length remain unresolved.'),

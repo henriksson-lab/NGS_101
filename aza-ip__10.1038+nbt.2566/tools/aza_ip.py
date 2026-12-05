@@ -108,21 +108,36 @@ def protocol_graph():
     rna=g.product('recovered_rna','Physically extracted RNA-containing material; residual adduct chemistry/purity unassigned',K.MOLECULAR,chemical_state=Site().processed())
     extract_waste=g.product('extraction_waste','Physical source extraction rejects',K.WASTE)
     g.react('extract','Source RNA extraction after fragmentation/precipitation',S.EXTRACTION,((pellet,R.TEMPLATE),(trizol,R.SELECTION)),(rna,extract_waste));g.discard(extract_waste,'Physical source extraction rejects; no perfect depletion asserted')
-    adapters = g.input('directional_adapters', 'Directional RNA-adapter oligos; identities unassigned',
-                       K.ADAPTER)
-    ligase = g.input('directional_ligase', 'Directional RNA ligation catalyst; study stock unassigned',
-                     K.CATALYST)
-    adapted_state = Scene()
-    adapted_state.strand('rna', [role('Directional adapter-ligated RNA; exact ends unresolved')])
-    adapted = g.product('adapted_rna', 'Directional adapter-ligated RNA',
-                        K.MOLECULAR, state=adapted_state)
-    g.react('directional_ligation', 'Ligate directional adapters to fragmented RNA',
-            S.LIGATION, ((rna, R.TEMPLATE), (adapters, R.STRUCTURAL), (ligase, R.CATALYST)),
-            (adapted,), geometry=AdapterLigationGeometry.unavailable(
-                'The published Online Methods name the directional protocol. '
-                'Illumina 15018460 Rev. A describes a candidate 3′-then-5′ route with '
-                'the v1.5 small RNA 3′ adapter and the SRA 5′ adapter. Actual adapter '
-                'ends, stock revision and occupied junctions remain unresolved.'))
+    guide = 'Illumina Directional mRNA-Seq guide 15018460 Rev. A, pp. 19–21'
+    insert = role('fragmented RNA', inferred=True)
+    tag3 = role('v1.5 small RNA 3′ adapter', inferred=True)
+    tag5 = role('SRA 5′ adapter', inferred=True)
+    substrate = rna
+    parts = [insert]
+    for end, key, tag, catalyst in (
+        ('3′', 'three', tag3, 'truncated T4 RNA ligase 2'),
+        ('5′', 'five', tag5, 'T4 RNA ligase'),
+    ):
+        adapter_view = Scene()
+        adapter_view.strand('adapter', [tag])
+        adapter = g.input(f'{key}_adapter', f'Reference {end} adapter', K.ADAPTER,
+                          state=adapter_view, inferred=True, source=guide)
+        ligase = g.input(f'{key}_ligase', catalyst, K.CATALYST, inferred=True, source=guide)
+        parts = [*parts, tag] if key == 'three' else [tag, *parts]
+        output_view = Scene()
+        output_view.strand('RNA', parts, label='Selected ligated RNA in the guide reference')
+        for left, right in zip(parts, parts[1:]):
+            output_view.junction('RNA', left.name, right.name)
+        adapted = g.product(f'{key}_adapted_rna', f'Reference {end}-ligated RNA and companions',
+                            K.MOLECULAR, state=output_view, inferred=True)
+        g.react(f'{key}_ligation', f'INFERRED — attach the {end} directional adapter',
+                S.LIGATION, ((substrate, R.TEMPLATE), (adapter, R.STRUCTURAL),
+                             (ligase, R.CATALYST)), (adapted,),
+                geometry=AdapterLigationGeometry.unavailable(
+                    'The guide specifies this adapter order. The actual study revision, '
+                    'adapter ends and occupied junctions remain unresolved.', adapter_view),
+                source=guide)
+        substrate = adapted
 
     rt_primer = g.input('rt_primer', 'Directional reverse-transcription primer; identity unassigned',
                         K.OLIGO)
@@ -157,8 +172,10 @@ def protocol_graph():
     g.declare_reviewed_scope(['bound_rnp','fragmentation_reagent','fragment','stop_solution','stop','supernatant_collection','collect','precipitation_carrier','split_for_precipitation','precipitation_reagents',
                               'precipitate_1','precipitate_2','precipitate_3','pool_redissolved_rna','trizol','extract'],SOURCE)
     g.declare_reviewed_scope(
-        ('directional_adapters', 'directional_ligase', 'directional_ligation',
-         'rt_primer', 'rt_enzyme', 'first_strand', 'pcr_forward', 'pcr_reverse',
+        ('three_adapter', 'three_ligase', 'three_ligation', 'five_adapter', 'five_ligase', 'five_ligation'),
+        guide)
+    g.declare_reviewed_scope(
+        ('rt_primer', 'rt_enzyme', 'first_strand', 'pcr_forward', 'pcr_reverse',
          'pcr_mix', 'library_pcr', 'ampure', 'ampure_cleanup', 'loaded_library'),
         SOURCE + ' Library preparation and high-throughput sequencing. '
         'Primer names denote roles, corroborated by the candidate Illumina directional card at pp. 5–7.')
@@ -177,6 +194,7 @@ def render_page():
         info('Private preview using the published Online Methods. '
              'Adapter ligation, reverse transcription, PCR and AMPure cleanup follow RNA recovery. '
              'The HiSeq 2000 single-end run is reported as 50 cycles. '
+             'The two illustrated ligations follow the period guide as an inferred reference. '
              'The exact library sequences and primer contacts remain open.'),
         info(f'The period <a href="{VENDOR_CARD}">Illumina directional library card</a> '
              'supports the order of the library stages. The study does not identify its exact kit revision.'),

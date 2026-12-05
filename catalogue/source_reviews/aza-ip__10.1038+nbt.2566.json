@@ -94,11 +94,17 @@
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/aza-ip__10.1038+nbt.2566/nbt.2566_PMC3791587.pdf",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3791587.1/PMC3791587.1.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Actual original acquired but not inspected in this capped pass; no absence/irrelevance judgment.",
-      "pass_1": null,
-      "pass_2": null
+      "reason": "Selected library Methods compared with the already identified 2010 guide.",
+      "pass_1": {
+        "reviewer": "checkpoint_2700_source_reader",
+        "date": "2026-12-05",
+        "locations": "PDF text lines 432–459; Illumina 15018460 Rev. A pp. 19–21",
+        "finding": "The paper names directional adapter ligation before RT. The historical guide describes consecutive 3′ and 5′ adapter reactions, supplying order and enzyme classes for the conditional reference. Exact study stock and termini remain open."
+      },
+      "pass_2": null,
+      "source_version": "Associated NIH author manuscript PDF, PMC3791587"
     },
     {
       "id": "deferred_9",

@@ -27,3 +27,18 @@ transcription, cDNA circularization, depletion, and PCR. The RiboLace
 article calls its library preparation an adaptation and points to its own
 primer Table S2. The exact local changes and the study primer orders
 remain open. [Ingolia et al., corrected protocol](https://static1.squarespace.com/static/53dfd288e4b0c0da377c6bb5/t/5f2b12408e727253d550d1eb/1596658262260/nprot.2012.086.pdf)
+
+## Adapted footprint library
+
+The Key Resources Table names the mammalian ARTseq kit RPHMR12126 as well as
+Ingolia et al. The private workflow shows the shared order from size-selected
+footprints through 3′ end preparation, activated linker ligation, reverse
+transcription, cDNA recovery, circularization, and PCR. It marks the inferred
+ligating ends and cDNA topology and leaves exact oligo orders unresolved.
+The two references handle rRNA depletion at different points. The kit depletes
+RNA and Ingolia depletes circular DNA. The study's wet depletion procedure
+remains unassigned, and its reported read filtering does not determine it.
+The defining study names separate forward and indexed reverse PCR primers
+in Table S2 and gives the final native PAGE and Bioanalyzer workups.
+The published Table S2 body and exact acquisition geometry remain open.
+[Corrected Ingolia protocol](https://courses.cs.duke.edu/spring15/cps262/pdf/ingolia.2012.pdf)

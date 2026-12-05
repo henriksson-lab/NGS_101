@@ -48,8 +48,22 @@ def supplies(g,key,label):
     g.react(key+'_inventory','Copresent source supply classes; not physical separation or independently added doses',S.GENERIC,((stock,R.TEMPLATE),),(enzyme,nts,buffer),changes_molecule=False)
     return enzyme,nts,buffer
 
-def unknown_product():
-    sc=Scene();sc.strand('unassembled',[Segment('Actual linked product context unassembled','[unassembled product]',placeholder=True,inferred=True)]);return sc
+def linked_product_view():
+    """Regional arrangement from Figure 1d for a selected CD3 product."""
+    barcode = Segment('Cell barcode', 'NNNNNNNNNN', placeholder=True, inferred=True,
+                      note='Illustrative width; the paper also uses eight-N notation.',
+                      feature=feature('abseq.cell', 'cell_barcode', 'random'))
+    homology = Segment('Shared interval', 'N' * 20, placeholder=True, inferred=True,
+                       note='Illustrative span from 59 + 100 − 139 bp. Native sequence is unassigned.')
+    tag = Segment('CD3 identity', ANTIBODY_IDENTITIES['CD3'], inferred=True,
+                  feature=feature('abseq.antibody', 'feature_barcode', 'fixed'))
+    umi = Segment('UMI', 'N' * UMI_NT, placeholder=True, inferred=True,
+                  feature=feature('abseq.umi', 'umi', 'random'))
+    return Scene.duplex(
+        [barcode, homology, tag, umi],
+        label='Representative linked duplex region from Figure 1d',
+    )
+
 
 def protocol_graph():
     g=ProtocolGraph('Abseq — original droplet SOE-PCR branch',authority=SOURCE,representation='published_instance')
@@ -98,6 +112,7 @@ def protocol_graph():
     p5=g.input('p5','Source-written 20-base P5 primer',K.OLIGO,state=Construct([Segment('P5',P5_PRIMER)]))
     p7=g.input('p7','Source-written P7 primer',K.OLIGO,state=Construct([Segment('P7',P7_PRIMER)]))
     linked_daughters = []
+    linked_view = linked_product_view()
     for i, daughter in enumerate(daughters, 1):
         antibody_copy = g.product(f'soe_antibody_{i}', f'Antibody-tag contributor in daughter {i}', K.MOLECULAR)
         barcode_copy = g.product(f'soe_barcode_{i}', f'Cell-barcode contributor in daughter {i}', K.MOLECULAR)
@@ -106,8 +121,9 @@ def protocol_graph():
                  (reagent,R.CATALYST),(soe_nt,R.STRUCTURAL),(soe_buffer,R.CONDITION)),
                 (antibody_copy, barcode_copy), geometry=PCRGeometry.unavailable(
                     identity_components(), reason='Complete contributing strand orders and primer placements remain unresolved.'))
-        linked = g.product(f'linked_{i}', f'Linked SOE products in daughter {i}', K.MOLECULAR)
-        g.react(f'extend_soe_{i}', f'Copy across terminal homology within daughter {i}',
+        linked = g.product(f'linked_{i}', f'Linked SOE products in daughter {i}', K.MOLECULAR,
+                           state=linked_view, inferred=True)
+        g.react(f'extend_soe_{i}', f'INFERRED — illustrate linked DNA after overlap extension in daughter {i}',
                 S.EXTENSION, ((antibody_copy,R.TEMPLATE),(barcode_copy,R.STRUCTURAL),(reagent,R.CATALYST)),
                 (linked,), geometry=UnresolvedOverlapExtension(
                     antibody_copy.id, barcode_copy.id,
@@ -119,20 +135,20 @@ def protocol_graph():
         g.declare_reviewed_scope((f'soe_{i}', f'extend_soe_{i}', linked.id), SOURCE)
         linked_daughters.append(linked)
     breaker = g.input('emulsion_breaker', 'Perfluorooctanol and centrifugation', K.CONDITION)
-    aqueous = g.product('aqueous', 'Combined aqueous DNA after emulsion break', K.MOLECULAR)
+    aqueous = g.product('aqueous', 'Combined aqueous DNA after emulsion break', K.MOLECULAR, state=linked_view)
     oil = g.product('recovery_oil', 'Separated oil and emulsion material', K.WASTE)
     g.react('break_emulsion', 'Break the cycled droplets and collect the aqueous phase', S.EXTRACTION,
             tuple((x,R.TEMPLATE) for x in linked_daughters) + ((breaker,R.CONDITION),),
             (aqueous,oil), changes_molecule=False)
     g.discard(oil,'Oil phase separated before column purification')
     column = g.input('column','Zymo DNA Clean & Concentrator',K.SELECTION)
-    recovered = g.product('recovered','Column-recovered DNA',K.MOLECULAR)
+    recovered = g.product('recovered','Column-recovered DNA', K.MOLECULAR, state=linked_view)
     column_waste = g.product('column_waste','Unretained column material',K.WASTE)
     g.react('recover','Purify the recovered aqueous DNA on a column',S.CLEANUP,
             ((aqueous,R.TEMPLATE),(column,R.SELECTION)),(recovered,column_waste))
     g.discard(column_waste,'Unretained material and washes from the column')
     exo=g.input('exo','Exonuclease I',K.CATALYST)
-    treated=g.product('treated','Linked DNA after unlinked ssDNA tag digestion',K.MOLECULAR,state=unknown_product())
+    treated=g.product('treated','Linked DNA after unlinked ssDNA tag digestion',K.MOLECULAR,state=linked_view)
     g.react('exo_digest','Digest remaining unlinked ssDNA antibody tags',S.DIGESTION,
         ((recovered,R.TEMPLATE),(exo,R.CATALYST)),(treated,))
     bulk_pol,bulk_nt,bulk_buf=supplies(g,'bulk_supplies','Actual bulk-PCR aggregate supplies; exact formulation/stock counts not assigned from SOE conditions')
@@ -174,6 +190,9 @@ def render_page():
     g=protocol_graph()
     return assemble_page(g,(head('Abseq — original droplet protein reporters'),'<main class="wrap" data-protocol-complete="true"><h1>Abseq</h1><p>DNA-tagged antibodies report cell-surface proteins. Droplet SOE-PCR physically links reporter identity and UMI material to a clonal cell barcode.</p><p><a href="https://doi.org/10.1038/srep44447">Shahi et al. (2017)</a> · <a href="01_abseq.html">Research note</a></p>',
         caveat('This source-qualified frontend keeps full conjugate/tag strands, occupied SOE overlap geometry and bulk-PCR/finishing details unassembled. It is the original Shahi method, not a current BD kit or antibody RT recipe. Productive barcode-containing lineages are represented; source dilution (~1template per10drops) and stochastic mergers do not guarantee every compartment is occupied or correctly paired.'),
+        '<p>The inferred linked-duplex view follows Figure 1d and uses a symbolic shared interval. '
+        'The nominal span comes from the reported contributor and product lengths. '
+        'The paper also uses eight-N barcode notation. Exact overlap sequence and barcode width remain open.</p>',
         '<h2>Preparation</h2><ol><li>Block and stain Jurkat/Raji cells with purified antibody–DNA complexes, then wash away unbound material.</li><li>Lyse in proteinase-K droplets, heat-inactivate the protease and separately prepare a dilute clonal-barcode emulsion.</li><li>Merge lysate, barcode and reagent droplets; mix and split each mother droplet into four actual portions before 11 cycles of SOE-PCR.</li><li>Break the emulsion, recover DNA, digest unlinked ssDNA with ExoI and carry out source-positive bulk PCR with its detailed supplies left unassigned.</li><li>Allocate Qubit/Bioanalyzer/qPCR material and sequence a 15 pM library contribution on MiSeq v2: single-read 50 cycles.</li></ol>',
         '<h2>Known components</h2>',panel(identity_components().rows(),caption='Source identity components displayed separately; CD3/CD19 alternatives and random eight-base UMI do not reconstruct full tag order'),panel(primer_scene().rows(),caption='Source-written20-base P5 and P7 primers for SOE analysis; no full library or bulk-PCR primer identity is inferred'),
         '<h2>Read and source limits</h2><p>The single 50-cycle read carries antibody/cell/UMI information, but exact cycle spans and full primer landing remain unresolved. The FAM 3Taq1 probe and bioinformatic filtering motif are different reported sequences; neither is silently used to reconstruct a shared overlap. PCR/NGS barcode clustering is computational filtering, not a physical molecular separation.</p>',

@@ -33,6 +33,20 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Accepted manuscript Methods86–120;source-version identity,SPOTS workflow and NextSeq500/NovaSeq6000 runs. Different manuscript title has sameDOI;final-version equivalence not established."
+    },
+    {
+      "id": "visium_cg000239_revb",
+      "role": "vendor",
+      "locator": "https://assets.ctfassets.net/an68im79xiti/5cIOt6AtSTrqVcHfvnnvL0/aeb72364a85f9e2065343ec20e8eb3ff/CG000239_VisiumSpatialGeneExpression_UserGuide_Rev_B.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "10x Visium Spatial Gene Expression Reagent Kits User Guide CG000239 Rev B, historical comparator; study revision unverified",
+      "pass_1": {
+        "reviewer": "checkpoint_2680_source_reader",
+        "date": "2026-12-05",
+        "locations": "CG000239 Rev B §§4.3–4.4 and 5.1–5.7, printed pp. 50–61; Sequencing p. 63. Published SPOTS Supplementary Note 2, cDNA and Antibody-product Size selection, MOESM1 text lines 1067–1077.",
+        "finding": "The supplement retains the GEX beads from the original split and delegates continuation to §4.3. The guide supports wash and cDNA elution from those beads, cDNA allocation, combined fragmentation/end repair/dA-tailing, two-stage size selection, adapter ligation, cleanup, index PCR and two-stage recovery before QC. The model uses the guide conditionally and does not import the guide sample index members or run cycles."
+      }
     }
   ],
   "bounded_checks": [

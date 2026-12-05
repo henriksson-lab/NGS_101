@@ -116,3 +116,16 @@ The directly cited m1A-MAP Library Construction Methods also ligate an
 adapter to cDNA. Their adapter and RT-primer orders and PCR primers come
 from a different preparation and do not assign the m6A-SAC-seq PCR reagents.
 [Hu et al., associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC9378555/) · [Li et al., m1A-MAP](https://pmc.ncbi.nlm.nih.gov/articles/PMC5722686/)
+
+## Analytical amplification and production cycles
+
+The study assigns separate aliquots of the ligated cDNA eluate to qPCR and
+production PCR. The later author protocol describes Q5, universal and indexed
+primer roles, separate SYBR Green I, and selection of the production cycle
+count from the analytical curve. The graph treats these as a conditional
+interpretation of the study's qPCR. Its cycle decision informs production,
+and the analytical reaction material remains a QC endpoint. The printed
+qPCR component volumes add to 36.25 µl, while the table gives 25 µl total.
+The graph leaves reagent volumes, actual study cycle counts, primer orders
+and occupied sites unassigned.
+[Later author protocol, step 5d–e](https://pmc.ncbi.nlm.nih.gov/articles/PMC9485529/pdf/#page=14)

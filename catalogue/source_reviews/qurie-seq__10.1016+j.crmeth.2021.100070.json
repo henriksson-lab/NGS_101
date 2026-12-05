@@ -106,6 +106,21 @@
       ],
       "scope": "RNA-branch positive sequence documentation. No absence finding or public-read analysis.",
       "verification": "The standard build, 16 protocol checks, direct visible-sequence gate, pairing lint and review schema passed."
+    },
+    {
+      "round": "post-2680",
+      "reviewer": "checkpoint_2680_source_reader",
+      "date": "2026-12-05",
+      "documents": 2,
+      "scope": "Published BJAB droplet barcoding and applicability of the cited inDrop protocol.",
+      "locations": "Defining published PDF p. e4 text 772\u2013792 and Zilionis 2017 Figure 1 and Single-cell transcriptome barcoding in drops, text 151\u2013156 and 470\u2013486.",
+      "findings": "The defining method provides local pairing geometry for the bead-primer dT tail on both mRNA poly(A) and antibody-tag DNA poly(dA). The antecedent supports photorelease and RNA capture as platform operations. The exact purchased bead sequence and antibody-tag branch derive no geometry from the antecedent.",
+      "deferred": [
+        "Exact purchased 1CellBio primer structure and full tag sequences",
+        "Complete end geometry and run masks"
+      ],
+      "oligo_scraper": "Defining source bundle and cached cited Zilionis protocol text scraped.",
+      "verification": "16 protocol checks, public page build, zero duplex lint findings and source-review validation."
     }
   ],
   "linked_information": {

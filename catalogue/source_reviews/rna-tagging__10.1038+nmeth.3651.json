@@ -23,12 +23,17 @@
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/rna-tagging__10.1038+nmeth.3651/nmeth.3651_PMC4707952.pdf.txt",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4707952.1/PMC4707952.1.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint_2700_source_reader",
+        "date": "2026-12-05",
+        "locations": "Results opening and Targeted detection of RNA Tagging, text lines 91–134",
+        "finding": "The expressed RBP–PUP2 fusion adds variable-length U-tags in vivo before lysis. The intracellular fusion and donor are contributions from the same preparation. Tag length and extent of occupancy remain open."
+      },
       "pass_2": null,
-      "source_version": "Manifest identity only; original not inspected",
-      "reason": "Uninspected original or manifest access barrier; no irrelevance or missing-information conclusion. Published supersession of any preprint pending identity check, never active chemistry authority."
+      "source_version": "Associated author manuscript PDF, PMC4707952",
+      "reason": "Selected source review of the intracellular tagging reaction."
     },
     {
       "id": "source_3",

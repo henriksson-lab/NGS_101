@@ -5,13 +5,134 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
-from chemdraw import workflow_from_protocol_graph, workflow_panel
+from adapter_ligation import AdapterLigationGeometry
+from chemdraw import Scene, workflow_from_protocol_graph, workflow_panel
+from circular import CircularizationGeometry
+from pcr import PCRGeometry
 from page import head, info
-from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SourceItem, StepKind, Terminal
-from protocol_model import molecule, role
+from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+                            SourceItem, StepKind, Terminal)
+from protocol_model import closed_circle, molecule, role
 
 PAGE_FILE = "ribolace.html"
 SOURCE = "Clamer et al. (2018), doi:10.1016/j.celrep.2018.09.084, STAR Methods: Purification of active polysomes and ribosomes with RiboLace"
+
+LIBRARY_REFERENCE = ("Corrected Ingolia 2012, Fig. 1 and steps 18–64; "
+                     "Epicentre ARTseq EPILIT360 Rev. C, Fig. 1 and parts 4–9")
+
+
+def prepare_library(graph, footprints):
+    """Model the common sequence of operations from the study's two cited sources."""
+    def recover(key, template, label, retained_label):
+        condition = graph.input(key + "_condition", label, MaterialKind.CONDITION,
+                                inferred=True, source=LIBRARY_REFERENCE)
+        retained = graph.product(key + "_kept", retained_label, MaterialKind.MOLECULAR,
+                                 state=template.state, inferred=True)
+        other = graph.product(key + "_remainder", "Physically separated fraction",
+                              MaterialKind.WASTE, inferred=True)
+        graph.react(key, "INFERRED — " + label, StepKind.CLEANUP,
+                    ((template, InputRole.TEMPLATE), (condition, InputRole.CONDITION)),
+                    (retained, other), source=LIBRARY_REFERENCE)
+        graph.discard(other, "Fraction excluded in the representative library route.")
+        return retained
+
+    purified = recover("select_footprints", footprints, "Recover a footprint-sized RNA fraction",
+                        "Selected RNA prior to end preparation")
+    phosphatase = graph.input("end_repair_enzyme", "Footprint 3′-phosphatase activity",
+                              MaterialKind.CATALYST, inferred=True, source=LIBRARY_REFERENCE)
+    rna = role("Selected footprint RNA", inferred=True)
+    ready = Scene()
+    ready.strand("rna", [rna], label="Selected footprint with ligatable 3′ end", mod3="OH")
+    repaired = graph.product("end_prepared_rna", "End-prepared RNA and reaction companions",
+                             MaterialKind.MOLECULAR, state=ready, inferred=True)
+    graph.react("end_prepare", "INFERRED — remove a blocking footprint 3′ phosphate",
+                StepKind.DEPHOSPHORYLATION,
+                ((purified, InputRole.TEMPLATE), (phosphatase, InputRole.CATALYST)),
+                (repaired,), source=LIBRARY_REFERENCE)
+
+    linker = role("Linker sequence unresolved", inferred=True)
+    ready_with_linker = Scene()
+    ready_with_linker.strand("rna", [rna], label="Selected footprint with ligatable 3′ end", mod3="OH")
+    ready_with_linker.strand("linker", [linker], label="Activated single-stranded linker", mod5="App")
+    ready_with_linker.ligation_end("rna", rna.name, kind="single-strand", polarity="3-prime",
+                                   owner="substrate")
+    ready_with_linker.ligation_end("linker", linker.name, kind="single-strand", polarity="5-prime",
+                                   owner="adapter")
+    adapter = graph.input("footprint_linker", "Preadenylated footprint linker class",
+                          MaterialKind.ADAPTER, inferred=True, source=LIBRARY_REFERENCE)
+    ligase = graph.input("footprint_ligase", "RNA ligase activity for linker attachment",
+                         MaterialKind.CATALYST, inferred=True, source=LIBRARY_REFERENCE)
+    joined = molecule("Selected linker-ligated RNA", (rna, linker),
+                      junctions=((rna.name, linker.name, ""),))
+    linked = graph.product("linked_footprints", "Linker-bearing RNA and other ligation material",
+                           MaterialKind.MOLECULAR, state=joined, inferred=True)
+    graph.react("attach_linker", "INFERRED — ligate the activated linker to the footprint 3′ end",
+                StepKind.LIGATION,
+                ((repaired, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
+                 (ligase, InputRole.CATALYST)), (linked,),
+                geometry=AdapterLigationGeometry.known(
+                    "single-strand", ready_with_linker,
+                    statement="The referenced routes share this single-strand ligation class. "
+                              "The exact local linker order and distal block remain open."),
+                source=LIBRARY_REFERENCE)
+
+    rt_primer = graph.input("footprint_rt_primer", "Linker-complementary reverse-transcription primer",
+                            MaterialKind.OLIGO, inferred=True, source=LIBRARY_REFERENCE)
+    rt_enzyme = graph.input("footprint_rt_enzyme", "Footprint reverse transcriptase",
+                            MaterialKind.CATALYST, inferred=True, source=LIBRARY_REFERENCE)
+    parts = (role("RT-primer-derived region", inferred=True), role("Copied footprint", inferred=True))
+    copy = Scene()
+    copy.strand("cdna", list(parts), label="Representative first-strand DNA", mod5="P", mod3="OH")
+    copied = graph.product("footprint_rt_mixture", "First-strand cDNA, RNA and reaction material",
+                           MaterialKind.MOLECULAR, state=copy, inferred=True)
+    graph.react("copy_footprints", "INFERRED — copy the RNA from a linker-complementary primer",
+                StepKind.REVERSE_TRANSCRIPTION,
+                ((linked, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL),
+                 (rt_enzyme, InputRole.CATALYST)), (copied,), source=LIBRARY_REFERENCE)
+    template_removal = graph.input("rna_removal_conditions", "Treatment of the original RNA",
+                                   MaterialKind.CONDITION, inferred=True, source=LIBRARY_REFERENCE)
+    removed_template = graph.product("treated_rt_mixture", "cDNA and products of RNA breakdown",
+                                     MaterialKind.MOLECULAR, state=copy, inferred=True)
+    graph.react("remove_rna_template", "INFERRED — break down the RNA template",
+                StepKind.CHEMICAL_CONVERSION,
+                ((copied, InputRole.TEMPLATE), (template_removal, InputRole.CONDITION)),
+                (removed_template,), source=LIBRARY_REFERENCE,
+                reason="The references use different RNA removal chemistry. The study method "
+                       "remains unassigned; physical recovery follows the treatment.")
+    recovered = recover("recover_cdna", removed_template, "Gel-recover first-strand cDNA",
+                         "Recovered cDNA suitable for circularization")
+
+    circle_enzyme = graph.input("circle_ligase", "Single-stranded DNA circularization enzyme",
+                                MaterialKind.CATALYST, inferred=True, source=LIBRARY_REFERENCE)
+    circles = graph.product("footprint_circles", "cDNA circles and remaining reaction companions",
+                            MaterialKind.MOLECULAR, state=closed_circle("Selected cDNA circle", parts),
+                            inferred=True)
+    graph.react("circle_footprints", "INFERRED — circularize a first-strand DNA product",
+                StepKind.CIRCULARIZATION,
+                ((recovered, InputRole.TEMPLATE), (circle_enzyme, InputRole.CATALYST)),
+                (circles,), geometry=CircularizationGeometry.known(
+                    "single-strand intramolecular ligation",
+                    statement="The references close first-strand cDNA. Native precursor "
+                              "sequence and exact study circularization conditions remain open."),
+                source=LIBRARY_REFERENCE)
+
+    forward = graph.input("library_forward_primer", "Study forward library PCR primer",
+                          MaterialKind.OLIGO, source=SOURCE)
+    reverse = graph.input("library_indexed_primer", "Study indexed reverse library PCR primer",
+                          MaterialKind.OLIGO, source=SOURCE)
+    polymerase = graph.input("library_polymerase", "Library PCR polymerase",
+                             MaterialKind.CATALYST, inferred=True, source=LIBRARY_REFERENCE)
+    amplified = graph.product("amplified_library", "Amplified footprint library and PCR companions",
+                              MaterialKind.MOLECULAR, inferred=True)
+    graph.react("library_amplification", "Amplify with a forward and an indexed reverse primer",
+                StepKind.PCR,
+                ((circles, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                 (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
+                (amplified,), geometry=PCRGeometry.unavailable(
+                    circles.state, reason="Table S2 orders, native circle contacts and "
+                                          "any intervening affinity depletion remain unresolved."),
+                source=SOURCE)
+    return amplified
 
 
 def protocol_graph():
@@ -81,12 +202,7 @@ def protocol_graph():
                 ((released, InputRole.TEMPLATE), (extraction, InputRole.CONDITION)), (footprints, remainder),
                 source=SOURCE)
     graph.discard(remainder, "Outside the recovered RNA preparation.")
-    amplified = graph.product("amplified_library", "Source amplified footprint library",
-                              MaterialKind.MOLECULAR)
-    graph.react("library_preparation", "Apply the adapted footprint library procedure",
-                StepKind.MAGIC, ((footprints, InputRole.TEMPLATE),), (amplified,),
-                reason="The article cites Ingolia 2012 and prints local final size selection. "
-                       "The exact local adaptations and Table S2 primers remain open.")
+    amplified = prepare_library(graph, footprints)
     gel = graph.input("native_page", "8% native TBE polyacrylamide", MaterialKind.SELECTION)
     selected = graph.product("selected_library", "Recovered approximately 175 nt library class",
                              MaterialKind.LIBRARY)
@@ -100,8 +216,10 @@ def protocol_graph():
     graph.react("allocate_qc", "Allocate a separate Bioanalyzer aliquot", StepKind.SPLIT,
                 ((selected, InputRole.TEMPLATE),), (assay, library))
     graph.mark_terminal(Terminal(assay.id, Disposition.QC, "Source library characterization."))
-    graph.mark_terminal(Terminal(library.id, Disposition.UNRESOLVED,
-                                 "Reported Ribo-seq continuation; exact library and read geometry remain open."))
+    graph.sequence(library, SequencingPlan(
+        acquisition="unspecified", limitation="The footprint library was sequenced. "
+        "Exact read length, index acquisition and primer placements remain open.",
+    ))
     graph.declare_reviewed_scope(
         ("nuclease_digest", "digestion_stop", "stop_digest", "quenched_digest", "capture_beads", "capture",
          "wash_buffer", *wash_scope, "release_buffer", "resuspend", "sds",
@@ -121,7 +239,9 @@ def render_page():
         head("RiboLace"), '<main class="wrap"><h1>RiboLace</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
         info(SOURCE),
-        info("Private preview of the mammalian footprint recovery path."),
+        info("Private preview of the mammalian footprint recovery path. Inferred library "
+             "stages reflect the shared Ingolia and ARTseq procedure. They do not assign "
+             "the study linker, exact reaction stocks, or any separate wet depletion."),
         workflow_panel(workflow_from_protocol_graph(graph, "retained_library")),
         info("The defining study reports selection of the amplified library at 175 nt. "
              "The exact local adaptations to the delegated protocol and the study primer table remain open."),
@@ -141,6 +261,6 @@ def selftest():
     check("Physical extraction receives RNA from the deproteinized preparation",
           graph.steps["extract"].inputs[0].material, "released_footprints")
     check("Library preparation uses recovered footprint RNA",
-          graph.steps["library_preparation"].inputs[0].material, "footprint_rna")
+          graph.steps["select_footprints"].inputs[0].material, "footprint_rna")
     check("Private preview has no publication marker", "data-protocol-complete=" in render_page(), False)
     check.report()

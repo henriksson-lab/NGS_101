@@ -147,6 +147,20 @@
         "Original rT sugar/base identity",
         "ePAT predecessor and later gel extraction and historical ScriptSeq original obligations remain open"
       ]
+    },
+    {
+      "round": "2026-12-05-molecular-transition-post-2680",
+      "reviewer": "pat_source_reader",
+      "date": "2026-12-05",
+      "documents": 3,
+      "scope": "Selected yeast PCR region and data-read length",
+      "locations": "Published defining PDF p. 1507 PAT-seq library preparation and Illumina sequencing; published Supplementary Methods Step 7 and Reagent list, text lines 153–178; original ScriptSeq Index PCR Primers Lit. 312 August 2012 §3.B, text lines 95–99.",
+      "findings": "The terminal segment of the universal oligo matches the source Splint A DNA arm in the same orientation. The reverse primer shares its terminal interval with the Bio-EE primer. The displayed primer targets are conditional complements on successive copy classes, without assigning RT extension through the ambiguous mixed part or an exact selected index.",
+      "deferred": [
+        "Actual first-strand endpoint, mixed rT identity, selected index, final PCR and loaded sequencing geometry. No public reads sampled."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper.",
+      "verification": "11 checks, private page build, zero duplex lint, visible reaction sequence gate and source-review schema validation."
     }
   ],
   "implementation_review": {

@@ -32,6 +32,21 @@
       "inspection_scope": "PublishedSI5actualPDFp3 bio-JQ1(S/R) andbio-AT7519 synthesis/chemicalmarks; selectedpreparedbio-JQ1capturehandleclass only. Compoundfactory/othercomparativeSIresults notmerged.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "lee2006_dna_purification",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1038/nprot.2006.98",
+      "original": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3004291/",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Associated author manuscript, PMC3004291",
+      "pass_1": {
+        "reviewer": "checkpoint_2700_source_reader",
+        "date": "2026-12-05",
+        "locations": "Lee et al. Purification of DNA steps 33–42; Chem-seq associated PDF in vivo and in vitro Methods text lines 365–366 and 403–405",
+        "finding": "Both Chem-seq capture routes delegate physical DNA purification. Apply aqueous extraction and precipitation/recovery from steps 36–40 downstream of the local nuclease and protease treatment. The delegate’s later microarray preparation is outside this handoff."
+      }
     }
   ],
   "bounded_checks": [

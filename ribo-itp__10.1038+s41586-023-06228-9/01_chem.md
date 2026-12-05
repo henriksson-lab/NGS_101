@@ -80,3 +80,24 @@ transcription. The model now follows that dilution as its own step
 and traces the diluted oligo separately from the other RT supplies.
 The exact ordered sequence and UMI placement remain open.
 [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10307641/)
+
+## Production collection and low-input library allocation
+
+The production workflow pauses when the shorter marker reaches the
+elution boundary. The original well liquid is discarded and the well
+washed before the current resumes with diluted D-Plex
+Dephosphorylation Buffer. Collection stops as the longer marker begins
+to enter. The buffer workbook is cited as Supplementary Table 6 in the
+article, and its own header reads Supplementary Table 4. The
+Dephosphorylation Buffer row gives the 8:2 water-to-kit-buffer mixture.
+The separate three-fraction demonstration does not define the
+production sample collection.
+[Published Methods and buffer workbook](https://doi.org/10.1038/s41586-023-06228-9)
+
+The authors' online protocol, version 1, distinguishes the kit
+Dephosphorylation Reagent from both the collection buffer and
+supplemental T4 PNK. It names RTPM for low-input reverse transcription
+and specifies freezing half the cDNA reaction as a backup. Water
+replaces that volume in the portion that goes to PCR. The exact kit
+revision and physical oligo and sequencing geometry remain open.
+[Online Ribo-ITP protocol](https://ceniklab.github.io/ribo_itp/)

@@ -217,3 +217,16 @@ centrifugal recovery and NEBuffer 3.1 resuspension before the first ligation
 array. The diagram keeps these operations separate and follows the filtered
 suspension and recovered pellet into the first ligation. Material lost at
 each recovery is recorded without assigning composition or yield.
+
+## Selected barcode strand through the two plate joins
+
+The workflow traces a representative selected DNA01 strand from
+tagmentation into the two published barcode plates. Linker-R01 pairs
+across the R01_#01 3′ end and the DNA01 5′ end. Linker-R02 pairs
+across the R02_#01 3′ end and the R01_#01 5′ end. Each separate linker
+aligns a 3′ hydroxyl with a 5′ phosphate for ligation. The sealed
+representative strand preserves the ordered R02, R01 and DNA01 barcode
+segments and the ten randomized positions in the R02 order. The
+genomic insert and full opposite strand remain open. The selected
+example represents a local join geometry within the actual plate arrays.
+[Published Methods and original Supplementary Table 1](https://doi.org/10.1038/s41587-024-02148-9)

@@ -122,10 +122,27 @@ def protocol_graph():
     y=g.product('first_bound','Source bead-bound RNA fraction with carryover',K.MOLECULAR);w=g.product('first_supernatant','Physically discarded first capture supernatant',K.WASTE)
     g.react('capture1','Source65C/ice/roomtemperature then magnetic capture',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(beads,R.SELECTION)),(y,w));g.discard(w,'Protocolexplicitdiscard')
     x=clean(g,'wash1',y,'Sourcebeadwash and supernatantdiscard')
-    x=op(g,'elute1',x,'Source80C2min elution before rebinding',product='SourceRNA/elutionbufferandbeads together; no magneticdiscardatthisstep')
-    x=op(g,'rebind',x,'Source bindingbuffer/roomtemperature5min rebinding',product='ReboundRNA/beads plus unboundRNAandbuffer until magnetic separation')
-    x=clean(g,'capture2wash',x,'Source magnetic supernatantdiscard and second beadwash')
-    x=op(g,'elute2',x,'Sourcewater70C2min/ice1min elution',product='ElutedRNAplusbeadsbeforemagneticcollection')
+    x = op(g, 'elute1', x, 'Heat the retained beads in elution buffer', S.THERMAL_TREATMENT,
+           reagent='80 °C elution followed by cooling',
+           product='RNA, elution buffer and the same beads before rebinding')
+    eluted_rna = g.product('first_eluted_rna', 'RNA eluted within the same tube', K.MOLECULAR)
+    carried_beads = g.product('first_elution_beads', 'Purification beads carried from the first wash',
+                              K.MOLECULAR)
+    g.react('rebind_inventory', 'Identify RNA and carried beads in the same eluate',
+            S.GENERIC, ((x, R.TEMPLATE),), (eluted_rna, carried_beads), changes_molecule=False)
+    binding = g.input('rebind_buffer', 'Bead Binding Buffer added to the existing preparation',
+                      K.CONDITION)
+    rebound = g.product('rebind_product', 'Rebound RNA and carried beads with residual unbound RNA',
+                        K.MOLECULAR)
+    g.react('rebind', 'Rebind RNA to the carried beads', S.BINDING,
+            ((eluted_rna, R.TEMPLATE), (carried_beads, R.STRUCTURAL), (binding, R.CONDITION)),
+            (rebound,),
+            source='Published Supplementary Protocol, Poly(A)+ RNA preparation, steps 7–10')
+    x = clean(g, 'capture2', rebound, 'Magnetically collect the beads and remove the supernatant')
+    x = clean(g, 'capture2wash', x, 'Wash the retained beads and remove the wash fraction')
+    x = op(g, 'elute2', x, 'Heat the washed beads in water and cool before collection',
+           S.THERMAL_TREATMENT, reagent='Water elution, 70 °C heat treatment and cooling on ice',
+           product='Eluted RNA and beads before magnetic collection')
     x=clean(g,'rna_elute',x,'Source magnetically collect16ul RNA supernatant; bead fraction separated')
     x=qc(g,'rna_qc',x,'Source optional1ul Bioanalyzer aliquot; allocated RNA scope')
     x=op(g,'gi_tail',x,'Source GI tailing37C60min followed by stopsolution',S.TAILING,reagent='USBpolyAtail-lengthassay5xtailbuffer/10xtailenzymemix; exactenzyme/nucleotidecompositionunreviewed',product='SourceGI-taggedRNA classes plus original/freeRNA and kit/remnant reagents; no knownGIlength/composition asserted')

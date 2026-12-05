@@ -128,10 +128,47 @@ def graph_for_mode(mode='single_cell_mnase'):
         m=BlockedMarkerDNA(body);a=g.input('marker_'+str(i),'SourcefluorescentDNAmarker '+written,K.OLIGO,state=m.scene('marker_'+str(i)),chemical_state=m);inputs.append((a,R.SPIKE_IN))
     xmix=g.product('lysate_markers','Actualdigestedlysate plusblockedfluorescentDNAmarkers',K.MOLECULAR)
     g.react('add_markers','SourcefluorescentmarkeradditionbeforeITP',S.GENERIC,inputs,(xmix,))
-    apparatus=g.input('itp_chip','SourcePDMSchip5%/10%polyacrylamide, leading/trailingelectrolytes; fullbuffer/chiporiginalsdeferred',K.SELECTION)
-    kept=g.product('itp_eluate','Source 10 ul between-marker RPF-enriched eluate collected from dephosphorylation buffer; marker/carryover exclusion not perfect',K.MOLECULAR);other=g.product('itp_other','Physicalotherchannel/reservoir/washmaterial includingunselectedRNA/DNAmarkers/protein; exactpartitionandlaterfateunresolved',K.MOLECULAR)
-    g.react('itp','Sourceelectrophoreticextraction5%gel→10%sizeselection, elutionwellwash/bufferexchange thenbetween-markercollection',S.SELECTION,((xmix,R.TEMPLATE),(apparatus,R.SELECTION)),(kept,other));g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'Actualcompanionfractions; not assumedpurewaste orperfectmarkerremoval.'))
-    x=op(g,'dephosphorylate',kept,'SourceD-PlexC05030001 dephosphorylation plus0.5ulT4PNK25min',S.DEPHOSPHORYLATION,catalyst=True,reagent='SourcePNK catalyticcomponent; kitbuffer/othercomponentsunassembled',product='SourceRPF3OHselectedclasses withotherendclasses/markers/companions stillpossible; dephosphorylationdoesnotremoveactualterminalddC')
+    channel_source = ('Published Methods, On-chip RPF extraction using ITP; '
+                      'online Ribo-ITP v1 §4.9 and Supplementary Table 6')
+    apparatus = g.input('itp_chip', 'PDMS chip with 5% and 10% polyacrylamide, '
+                        'leading and trailing electrolytes, and initial running buffer', K.CONDITION)
+    paused = g.product('itp_paused', 'Chip preparation paused at the leading edge '
+                       'of the shorter marker', K.MOLECULAR)
+    g.react('itp_migrate', 'Run the marked sample to the first collection boundary', S.GENERIC,
+            ((xmix, R.TEMPLATE), (apparatus, R.CONDITION)), (paused,),
+            changes_molecule=False, source=channel_source)
+    wash_water = g.input('elution_wash_water', 'Two nuclease-free water washes', K.CONDITION)
+    washed = g.product('itp_washed', 'Retained channel material after the elution well is washed',
+                       K.MOLECULAR)
+    early_well = g.product('itp_early_well', 'Removed running buffer and wash liquid '
+                           'from the elution well', K.WASTE)
+    g.react('wash_elution_well', 'Discard the initial well buffer and wash the well',
+            S.CLEANUP, ((paused, R.TEMPLATE), (wash_water, R.CONDITION)),
+            (washed, early_well), source=channel_source)
+    g.discard(early_well, 'The well liquid is discarded before the collection run.')
+    collection = g.input('itp_collection_buffer', 'Collection medium, 8:2 nuclease-free '
+                         'water and D-Plex Dephosphorylation Buffer', K.SELECTION)
+    kept = g.product('itp_eluate', 'Collected between-marker RPF-enriched eluate; '
+                     'carryover remains possible', K.MOLECULAR)
+    other = g.product('itp_other', 'Retained channel and reservoir material outside the '
+                      'collected fraction; exact composition and fate open', K.MOLECULAR)
+    g.react('itp', 'Refill the well and collect until the longer marker begins to enter',
+            S.SELECTION, ((washed, R.TEMPLATE), (collection, R.SELECTION)), (kept, other),
+            source=channel_source)
+    g.mark_terminal(Terminal(other.id, Disposition.UNRESOLVED,
+                             'Outside the collected eluate; later fate unassigned.'))
+    library_source = 'Published Methods, library preparation; online Ribo-ITP v1 §4.10'
+    dr = g.input('dephosphorylation_kit_reagent', 'D-Plex Dephosphorylation Reagent',
+                 K.MOLECULAR)
+    pnk = g.input('dephosphorylate_reagent', 'Added T4 polynucleotide kinase', K.CATALYST)
+    programme = g.input('dephosphorylation_conditions', 'Source kit reaction and extended incubation',
+                        K.CONDITION)
+    x = g.product('dephosphorylate_product', 'Selected dephosphorylated RPF classes '
+                  'with 3′ hydroxyls, plus possible companions', K.MOLECULAR)
+    g.react('dephosphorylate', 'Dephosphorylate the collected RNA with the kit reagent and T4 PNK',
+            S.DEPHOSPHORYLATION, ((kept, R.TEMPLATE), (dr, R.STRUCTURAL),
+                                  (pnk, R.CATALYST), (programme, R.CONDITION)), (x,),
+            source=library_source)
     x=op(g,'poly_a',x,'Polyadenylate selected RPF termini',S.TAILING,catalyst=True,
          reagent='D-Plex tailing reagent; historical kit formulation unassigned',
          state=tailed_footprint(),product='Representative tailed RPF with untailed RNA, markers and reaction companions')
@@ -139,7 +176,7 @@ def graph_for_mode(mode='single_cell_mnase'):
                  K.MOLECULAR, state=umi_inventory())
     rt_cat = g.product('rt_catalyst', 'Reverse transcriptase contribution', K.CATALYST)
     rt_nts = g.product('rt_nts', 'RT nucleotide substrates; exact doses unassigned', K.MOLECULAR)
-    rt_primer = g.product('rt_primer', 'RT priming oligo contribution; full body unassigned', K.OLIGO)
+    rt_primer = g.product('rt_primer', 'RTPM, low-input RT primer named in the online protocol; sequence unassigned', K.OLIGO)
     tso = g.product('tso_stock', 'Template-switching oligo contribution; exact order unassigned', K.OLIGO)
     rt_buffer = g.product('rt_buffer', 'RT buffer components; historical composition unresolved', K.CONDITION)
     g.react('rt_inventory', 'Identify the RT supply classes', S.GENERIC,
@@ -152,9 +189,22 @@ def graph_for_mode(mode='single_cell_mnase'):
             ((tso, R.TEMPLATE), (water, R.CONDITION)), (diluted_tso,), changes_molecule=False)
     cdna=g.product('cdna_mix','SourcecDNApopulationwithUMIadapter plusoriginalRNA/markerDNA/unextendedprimers/remnants; fullTSO/primer/endgeometryunassembled',K.MOLECULAR,state=converted_footprint(),inferred=True)
     g.react('rt','INFERRED — reverse-transcribe and template-switch the tailed RNA',S.REVERSE_TRANSCRIPTION,((x,R.TEMPLATE),(rt_cat,R.CATALYST),(rt_nts,R.STRUCTURAL),(rt_primer,R.STRUCTURAL),(diluted_tso,R.STRUCTURAL),(rt_buffer,R.CONDITION)),(cdna,),source='Ribo-ITP Methods; D-Plex C05030001 v2 steps 2–3 as a later guide for the named kit')
-    amplified_half=g.product('cdna_half','Sourcehalf-cDNAallocation for17cyclePCR',K.MOLECULAR,state=cdna.state);saved=g.product('cdna_remainder','Sourceotherhalf-cDNA reactionallocation, laterfateunassigned',K.MOLECULAR,state=cdna.state)
-    g.react('halve_cdna','Sourcehalf-cDNAusedforPCR',S.SPLIT,((cdna,R.TEMPLATE),),(amplified_half,saved));g.mark_terminal(Terminal(saved.id,Disposition.UNRESOLVED,'IndependentremainderofphysicalcDNA/RNA/marker/reagentmixture; source laterfate/storageunassigned.'))
-    x=op(g,'pcr',amplified_half,'SourceD-Plex17cyclePCR; modulechoice '+('singleindex' if single_index else ('uniquedualindex' if mode=='mouse_mnase_udi' else 'single-cellhumanindexmoduleunassigned')),S.PCR,reagent='SourceD-PlexPCRmix; exactindexmembers/primerendsunassembled',product='PCRDNAcopies plusoriginalRNA/cDNA/blockedmarkers/reagents; no perfectmarkerexclusionasserted',state=amplified_footprint())
+    amplified_half = g.product('cdna_half', 'Selected half of the cDNA reaction',
+                               K.MOLECULAR, state=cdna.state)
+    saved = g.product('cdna_remainder', 'Backup half of the cDNA reaction',
+                      K.MOLECULAR, state=cdna.state)
+    g.react('halve_cdna', 'Reserve one cDNA aliquot as a backup', S.SPLIT,
+            ((cdna, R.TEMPLATE),), (amplified_half, saved), source=library_source)
+    g.mark_terminal(Terminal(saved.id, Disposition.STORED,
+                             'The online protocol specifies frozen storage of the backup.'))
+    pcr_water = g.input('cdna_replacement_water', 'Nuclease-free water replacing '
+                        'the reserved aliquot volume', K.CONDITION)
+    adjusted = g.product('cdna_for_pcr', 'Volume-adjusted selected cDNA aliquot',
+                         K.MOLECULAR, state=cdna.state)
+    g.react('replace_cdna_volume', 'Replace the reserved volume with water before PCR',
+            S.GENERIC, ((amplified_half, R.TEMPLATE), (pcr_water, R.CONDITION)),
+            (adjusted,), changes_molecule=False, source=library_source)
+    x=op(g,'pcr',adjusted,'SourceD-Plex17cyclePCR; modulechoice '+('singleindex' if single_index else ('uniquedualindex' if mode=='mouse_mnase_udi' else 'single-cellhumanindexmoduleunassigned')),S.PCR,reagent='SourceD-PlexPCRmix; exactindexmembers/primerendsunassembled',product='PCRDNAcopies plusoriginalRNA/cDNA/blockedmarkers/reagents; no perfectmarkerexclusionasserted',state=amplified_footprint())
     if single_index:
         module_scope = ('For single indexing, the later guide specifies separate additions of a '
                         'forward primer and an indexed reverse primer.')
@@ -195,7 +245,7 @@ def graph_for_mode(mode='single_cell_mnase'):
     else:selection='SourceBluePippinBDQ3010 sizeselection; single-cellhumanindexmodule/windowunassigned'
     x=clean(g,'size_select',x,selection,library=True)
     g.sequence(x,SequencingPlan(acquisition='unspecified',limitation='SourceNovaSeq6000; exactrun/readprimer/cyclesunreviewed. Processingextracts12ntUMIanddiscardsfollowing4RT-derivednt computationally; physicalUMI/RTjunctiongeometryunassembled. SourceRNAseqSmartseq3andconventionalSMARTersmRNAlibrariesnotinherited.'))
-    g.add_source_item(SourceItem('pending','SourceonlineRiboITPprotocol, Table6buffers, fullSIfigures/vendorD-Plexmoduleguide','Cap3originalsclosed; exacthistoricalkit/revisions, oligos/ends/indices/readgeometry and physicalfractionquantities unreviewed, not absent.'))
+    g.add_source_item(SourceItem('pending','Remaining Supplementary Information and historical D-Plex kit revision','Study-specific kit primer sequences, complete end geometry, index assignments and read geometry remain open.'))
     return g
 
 def protocol_graph():return graph_for_mode()
@@ -212,9 +262,11 @@ def selftest():
     except ValueError:bad=True
     c('TailconstructorrejectsselectedblockedRPF',bad,True)
     c('TailingpreservesoriginalRPF',r.dephosphorylate().tail(2).sequence,'ACGUAA')
-    g=protocol_graph();c('Sourcehalf-cDNAremainderdoesnotfeedPCR',g.steps['pcr'].inputs[0].material,'cdna_half')
+    g=protocol_graph();c('PCR uses the volume-adjusted production half',
+      (g.steps['replace_cdna_volume'].inputs[0].material, g.steps['pcr'].inputs[0].material),
+      ('cdna_half', 'cdna_for_pcr'))
     c('ActualpoolcontainsothermolecularDNAinput',g.steps['pool'].kind==S.POOL and tuple(z.material for z in g.steps['pool'].inputs)==('production_library','other_libraries') and g.materials['other_libraries'].kind==K.MOLECULAR,True)
-    c('UnusedcDNAhalfhasunresolvedfatenotassumedstorage',g.terminals['cdna_remainder'].disposition,Disposition.UNRESOLVED)
+    c('Online protocol reserves the other cDNA half as frozen backup',g.terminals['cdna_remainder'].disposition,Disposition.STORED)
     c('RNaseIusesSDSandPAGEratherthanMNaseEGTA/BluePippin','SDS' in graph_for_mode('single_cell_rnasei').steps['quench'].label and 'PAGE' in graph_for_mode('single_cell_rnasei').steps['size_select'].label,True)
     c('UMIhasstructuredmeaning',umi_inventory().strands['umi_adapter'].segs[0].feature.role,'umi')
     p=Source(sources_root()/'ribo-itp__10.1038+s41586-023-06228-9'/'s41586-023-06228-9_supp_41586_2023_6228_MOESM9_ESM.xlsx.txt','get_sources --slugs ribo-itp__10.1038+s41586-023-06228-9')

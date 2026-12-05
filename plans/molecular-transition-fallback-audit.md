@@ -1894,3 +1894,14 @@ remaining blocker. In parallel, use the presentation audit on the current
 assembled site to identify public workflows that still hide a molecular
 transition. Count repeated protocol visits once per push batch and track
 source closure separately from graph or rendering changes.
+
+### Checkpoint 2700 source priorities
+
+The refreshed open-source report identifies 46 disabled protocols with at
+least one available original still to review. Some rows describe duplicate
+exports. Verify their identity and prioritize distinct sources that can resolve
+a visible reaction, a study-specific oligo assignment, or a delegated-method
+obligation. For each candidate, check whether a supported pathway can pass the
+normal publication criteria. Keep the specific remaining blocker when a private
+repair improves only part of the schematic. In parallel, continue using the
+presentation inventory to find unresolved public steps.

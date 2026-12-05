@@ -151,7 +151,16 @@ def protocol_graph():
     g.react('drop_selection','Remove large coalesced droplets afterPCR',S.SELECTION,
         ((joined,R.TEMPLATE),(pipette,R.SELECTION)),(retained_drops,coalesced))
     g.discard(coalesced,'Physically removed by micropipette before breaking remaining emulsion')
-    recovered=cleanup(g,'emulsion_recovery',retained_drops,'Perfluorooctanol/centrifugation; aqueous transfer; Zymo DNA Clean&Concentrator','Recovered barcoded DNA')
+    breaker = g.input('emulsion_breaker', 'Perfluorooctanol for emulsion breaking', K.MOLECULAR)
+    broken = g.product('broken_emulsion', 'Broken emulsion before removal of any phase', K.MOLECULAR)
+    g.react('break_emulsion', 'Break the retained emulsion with perfluorooctanol',
+            S.GENERIC, ((retained_drops, R.TEMPLATE), (breaker, R.STRUCTURAL)),
+            (broken,), changes_molecule=False)
+    aqueous = cleanup(g, 'emulsion_recovery', broken,
+                      'Brief centrifugation and collection of the upper aqueous phase',
+                      'Aqueous barcoding products before column purification')
+    recovered = cleanup(g, 'concentrate_dna', aqueous,
+                        'Zymo DNA Clean & Concentrator-5 kit', 'Recovered barcoded DNA')
     library=cleanup(g,'size_selection',recovered,'AMPure selection for200–600bp','SiC-seq genomic sequencing library',K.LIBRARY)
     library=_qc(g,'library_qc',library,'Source Bioanalyzer analytical allocation')
     loading=g.product('loading','Source sequencing-loading contribution; amount unassigned',K.LIBRARY)
@@ -164,8 +173,8 @@ def protocol_graph():
     g.declare_reviewed_scope(('cell_microgels','lytic_enzymes','lysed','cell_wall_lysis','first_lysate_separation_selection','first_lysate_separation_kept','first_lysate_separation_waste','first_lysate_separation',
         'protease','proteolysed','proteolysis','microgel_washes_selection','microgel_washes_kept','microgel_washes_waste','microgel_washes','genome','retained_state',
         'tn5','loaded_adapters','fragments','tagment','barcode_template','fl128','fl129','phusion','clonal_barcodes','barcode_pcr','fl127','barcoding_mix','joined','genome_barcoding',
-        'pipette','retained_drops','coalesced','drop_selection','emulsion_recovery_selection','emulsion_recovery_kept','emulsion_recovery_waste','emulsion_recovery',
-        'size_selection_selection','size_selection_kept','size_selection_waste','size_selection')+ADDITIONAL_INVENTORY,SOURCE)
+        'pipette','retained_drops','coalesced','drop_selection','emulsion_breaker','break_emulsion','emulsion_recovery_selection','emulsion_recovery_kept','emulsion_recovery_waste','emulsion_recovery',
+        'concentrate_dna_selection','concentrate_dna','size_selection_selection','size_selection_kept','size_selection_waste','size_selection')+ADDITIONAL_INVENTORY,SOURCE)
     return g.require_publishable()
 
 # Curator-written obligations from the two inspected source scopes, independent
@@ -198,7 +207,7 @@ def selftest():
     from checks import Check
     c=Check();g=protocol_graph()
     c('Barcode role is cell identity, not UMI',barcode_template().get('cell barcode').feature.role,'cell_barcode')
-    c('Coalesced droplets removed before emulsion recovery',g.steps['emulsion_recovery'].inputs[0].material,'retained_drops')
+    c('Coalesced droplets removed before emulsion breaking',g.steps['break_emulsion'].inputs[0].material,'retained_drops')
     c('Native and tagmented physical retention remain different states',NATIVE.stage==TAGMENTED.stage,False)
     from storage import sources_root
     p=sources_root()/Path(__file__).resolve().parents[1].name/'nbt.3880_PMC5531050.xml.txt'

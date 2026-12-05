@@ -44,6 +44,35 @@ def rna_rt_product():
     return view
 
 
+def bead_primer_parts():
+    return [
+        Segment('Bead primer upstream regions', '[bead primer body]', placeholder=True),
+        Segment('poly(dT) window', 'TTTTTT', note='Local repeat window; full tail length open'),
+    ]
+
+
+def barcode_views(*, copied=False):
+    """Selected local contacts in the same droplet preparation."""
+    view = Scene()
+    for name, tail, copy in (
+        ('mRNA', 'poly(A)', 'RNA-derived cDNA'),
+        ('Antibody DNA tag', 'poly(dA)', 'Antibody-tag DNA copy'),
+    ):
+        view.strand(name, [
+            Segment(name + ' body', '[template body]', placeholder=True),
+            Segment(tail + ' window', 'AAAAAA', note='Local repeat window; full tail length open'),
+        ], mod3='OH' if name == 'mRNA' else '')
+        primer = bead_primer_parts()
+        template_pair = ('poly(dT) window', tail + ' window')
+        if copied:
+            primer.append(Segment(copy + ' region', '[copied template]', placeholder=True))
+        view.anneal(copy if copied else name + ' paired bead primer', primer, to=name,
+                    pair=template_pair,
+                    unpaired=tuple(part.name for part in primer if part.name != template_pair[0]),
+                    label=copy if copied else 'Released bead primer')
+    return view
+
+
 def _one(g,key,label,kind,template,reagent,role,extra=()):
     reagent_kind={R.CATALYST:K.CATALYST,R.CONDITION:K.CONDITION,R.STRUCTURAL:K.OLIGO}[role]
     r=g.input(key+'_reagent',reagent,reagent_kind)
@@ -187,13 +216,31 @@ def protocol_graph():
     reduction_condition=g.input('reduce_conditions','DTT already present in droplets; precise reduction kinetics unassigned',K.CONDITION)
     g.react('reduce','Reduce source disulfide crosslinks after emulsification',S.CHEMICAL_CONVERSION,((droplets,R.TEMPLATE),(dtt,R.STRUCTURAL),(reduction_condition,R.CONDITION)),(reduced,),reason='DTT is already co-present from the sourceRTsupply; not freshly added to sealed droplets. Exact reduced protein/linker products remain unassembled.')
     uv=g.input('uv','8minUV exposure at10mW/cm² after emulsification',K.CONDITION)
-    primers=g.product('released_primers','Released source poly(dT)cell-barcoding primer classes; wholebody unassembled',K.OLIGO)
-    photo_material=g.product('photoreleased_material','Co-present droplet cell/bead material after primer photorelease; exact matrix products unassigned',K.MOLECULAR)
-    g.react('release_primers','Photorelease bead primers within source droplets',S.CHEMICAL_CONVERSION,
-            ((reduced,R.TEMPLATE),(uv,R.CONDITION)),(primers,photo_material))
-    copied=g.product('barcoded_mix','Barcoded RNA-derived cDNA and antibody-derived DNA products',K.MOLECULAR)
-    g.react('barcode','Prime poly(A)/poly(dA) and copy in droplets:50°C2h,70°C15min',S.REVERSE_TRANSCRIPTION,
-            ((photo_material,R.TEMPLATE),(primers,R.STRUCTURAL),(rt,R.CATALYST),(rnaseout,R.CATALYST),(rt_buffer,R.CONDITION)),(copied,))
+    barcoding_source = 'Published STAR Methods, Microfluidic single-cell barcoding, p. e4'
+    primer_state = Scene()
+    primer_state.strand('bead primer', bead_primer_parts(),
+                        label='Regional view of the released bead primer')
+    primers = g.product('released_primers', 'Released source bead primers; upstream regions open',
+                         K.OLIGO, state=primer_state)
+    photo_material = g.product('photoreleased_material', 'Co-present droplet cell and bead material',
+                               K.MOLECULAR)
+    g.react('release_primers', 'Photorelease bead primers within droplets',
+            S.CHEMICAL_CONVERSION, ((reduced, R.TEMPLATE), (uv, R.CONDITION)),
+            (primers, photo_material), source=barcoding_source)
+    primed = g.product('barcode_primed_mix', 'Droplet material with selected primed RNA and DNA '
+                       'templates; regional views shown', K.MOLECULAR, state=barcode_views())
+    carried_primer = g.product('barcode_carried_primer', 'Same bead primers carried through annealing',
+                               K.OLIGO, state=primers.state)
+    g.react('anneal_barcode_primers', 'Pair released bead primers with mRNA and antibody tags',
+            S.HYBRIDIZATION, ((photo_material, R.TEMPLATE), (primers, R.STRUCTURAL)),
+            (primed, carried_primer), source=barcoding_source)
+    copied = g.product('barcoded_mix', 'Barcoded RNA-derived cDNA and antibody-tag DNA copies '
+                       'in the same droplet preparation', K.MOLECULAR,
+                       state=barcode_views(copied=True))
+    g.react('barcode', 'Extend the bead primers on the primed RNA and DNA templates',
+            S.REVERSE_TRANSCRIPTION, ((primed, R.TEMPLATE), (carried_primer, R.STRUCTURAL),
+                                       (rt, R.CATALYST), (rnaseout, R.CATALYST),
+                                       (rt_buffer, R.CONDITION)), (copied,), source=barcoding_source)
     breaker = g.input('emulsion_breaker', 'Perfluorooctanol followed by HFE-7500', K.CONDITION)
     broken = g.product('broken_emulsion', 'Broken post-RT emulsion before frozen storage and thaw',
                        K.MOLECULAR)
@@ -275,7 +322,8 @@ def protocol_graph():
         'cells','fix_reagent','fix_product','fix','permeabilize_reagent','permeabilize_product','permeabilize',
         'antibody_tags','stained','stain','cell_wash_beads','cell_wash_kept','cell_wash_waste','cell_wash',
         'reduce_product','reduce','bead_primers','uv','released_primers','release_primers',
-        'superscript','barcoded_mix','barcode','emulsion_breaker','break_emulsion',
+        'superscript','barcode_primed_mix','barcode_carried_primer','anneal_barcode_primers',
+        'barcoded_mix','barcode','emulsion_breaker','break_emulsion',
         'post_rt_centrifugation','recover_aqueous','recover_beads','recover_kept','recover_waste','recover',
         'exo_reagent','exo_product','exo','fractionator','rna_fraction','protein_fraction','fractionate','pe1','pe2',
         'rna_sss_reagent','rna_sss_product','rna_sss','rna_ivt_reagent','rna_ivt_product','rna_ivt',
@@ -304,8 +352,8 @@ def render_page():
     return assemble_page(g,(head('QuRIE-seq — intracellular protein and RNA'),'<div class="wrap" data-protocol-complete="true"><h1>QuRIE-seq</h1>',
         '<p class="research-notes"><a href="01_qurie_seq.html">Research notes</a></p>',info('<a href="https://doi.org/10.1016/j.crmeth.2021.100070">Published QuRIE-seq STARMethods and TableS3</a>'),
         '<h2>Barcode intracellular protein and RNA together</h2>',
-        '<p>The selected BJAB preparation fixes and permeabilizes cells for DNA-tagged antibody staining. Cells, loaded beads and RTsupplies are co-encapsulated before DTT reduction and UV primer release. Barcoding copies both RNA and antibody-derived DNA. A0.6x size split retains long RNA-derived material on beads and short protein reporters in supernatant.</p>',
-        info('INFERRED — the PE2-N6 random tract is a printed five-N reference whose effective manufactured length is unresolved. Source-qualified preparation with unassembled molecular states: exact antibody-tag/bead/promoter strands, occupancy, complete library products and read-primer geometry remain unknown in this model. No whole inDrop recipe or literal cell/bead array is borrowed. Antibody conjugates enter as prepared source reagents; detailed upstream manufacture is outside the graph.'),
+        '<p>The selected BJAB preparation fixes and permeabilizes cells for DNA-tagged antibody staining. Cells, loaded beads and RTsupplies are co-encapsulated before DTT reduction and UV primer release. The released primers pair with RNA poly(A) and antibody-tag DNA poly(dA). The paired views show local repeat windows of unassigned total length. Primer extension makes both RNA-derived cDNA and antibody-tag DNA copies. A 0.6× size split retains long RNA-derived material on beads and short protein reporters in supernatant.</p>',
+        info('INFERRED — the PE2-N6 random tract is a printed five-N reference whose effective manufactured length is unresolved. Source-qualified preparation with unassembled molecular states: exact antibody-tag/bead/promoter strands, occupancy, complete library products and read-primer geometry remain unknown in this model. No whole inDrop recipe or literal cell/bead array is borrowed. The workflow includes source antibody conjugation before staining.'),
         '<h2>Two physically separate amplification branches</h2>',
         '<p>RNA material undergoes second-strand synthesis, T7IVT at37C, fragmentation and random-primer RT. Protein material undergoes source T7IVT at50C and sequence-specific RT;10uL of the20uL post-IVT eluate is stored as backup. Both branches retain0.5uL qPCR analytical versus9.5uL PCR-template allocations, then separate final QC and library-stock remainders before joint sequencing.</p>',
         '<h2>Source sequence and condition discrepancies</h2>',

@@ -59,6 +59,20 @@
       },
       "pass_2": null,
       "discovered_from": "accepted_main"
+    },
+    {
+      "id": "ribozero_15066012_v02",
+      "role": "vendor",
+      "locator": "https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/ribosomal-depletion/ribo-zero/ribo-zero-reference-guide-15066012-02.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Illumina 15066012 v02, August 2016, kit-family reference",
+      "pass_1": {
+        "reviewer": "checkpoint_2700_source_reader",
+        "date": "2026-12-05",
+        "locations": "Hybridize Probes and Remove rRNA, printed pp. 12–13; compared associated CoLa-seq STAR Methods lines 224–226",
+        "finding": "The kit-family guide describes probe binding, magnetic capture and supernatant recovery. These stages are upstream of the separate CoLa-seq biotinylated antisense depletion. Actual study kit revision and probe sequences remain open."
+      }
     }
   ],
   "bounded_checks": [

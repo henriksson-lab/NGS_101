@@ -101,9 +101,17 @@ def graph_for_branch(branch='vivo',trim=True):
     lig_inhibitor=g.input('proximity_inhibitor','Actual1ulSuperaseIn contribution',K.MOLECULAR)
     lig_buffer=g.input('proximity_buffer','Actual2ul10xligation buffer',K.CONDITION)
     g.react('proximity_ligate','SourceRNAproximityligation BEFORE decrosslinking',S.PROXIMITY_LIGATION,((x,R.TEMPLATE),(lig,R.CATALYST),(lig_atp,R.STRUCTURAL),(lig_inhibitor,R.STRUCTURAL),(lig_buffer,R.CONDITION)),(y,),geometry=AdapterLigationGeometry('unavailable','unavailable',(unknown_ends(),),'SourceRNAproximityligationknown; noexactterminalgeometryoruniqueproductpopulationassigned.'))
-    x=clean(g,'lig_recover',y,'Sourceboil2min,centrifugeremovalofprecipitate,thenethanolrecovery')
+    stopped = op(g, 'prox_lig_heat_stop', y, 'Stop proximity ligation by heating',
+                 S.QUENCHING, reagent='Two-minute boil',
+                 product='Heat-stopped ligation mixture with precipitate still present')
+    clarified = clean(g, 'prox_lig_clarify', stopped,
+                      'Centrifuge and retain the RNA-containing supernatant')
+    x = clean(g, 'lig_recover', clarified, 'Precipitate and recover RNA with ethanol')
     x=op(g,'decrosslink',x,'Source1xboratedecrosslinkbufferpH11,45°C2h',S.CHEMICAL_CONVERSION,reagent='sourceborate/heat',product='Selectedreversed2OHbridges retainnewRNAphosphodiesterjunctions; reagenthydrolysisproducts/remnantsremainuntilrecovery; quantitativecompletenessnotassumed')
     x=clean(g,'debridge_recover',x,'Sourceethanol/GlycoBluerecovery')
+    x = op(g, 'adapter_heat', x, 'Heat the recovered RNA and snap-cool before adding the adapter',
+           S.THERMAL_TREATMENT, reagent='80 °C for 90 s, then ice',
+           product='Heated and cooled recovered RNA preparation')
     acceptor = Scene()
     acceptor.strand('selected RNA end', [Segment('recovered RNA', '[exact insert and end occupancy unresolved]', placeholder=True)], mod3='OH')
     a=g.input('ddc_adapter','Source/5rApp/AGATCGGAAGAGCGGTTCAG/3ddC/',K.ADAPTER,state=adapter());lig=g.input('adapter_rnl1','SourceT4RNAligase1RT3h',K.CATALYST);y=g.product('adapter_mix','3adapterligatedRNAplusfree/unligatedadapters/reagents; terminalddC remainsanactualCbaseplusblock',K.MOLECULAR)

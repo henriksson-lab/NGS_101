@@ -36,7 +36,7 @@ class Trace:
 
 
 # Explicitly reviewed source inventory: fixed target groups, NOT derived from graph keys.
-REVIEWED_COMMON = ('cells', 'bio_jq1', 'quench', 'tris_quench', 'quench_conditions', 'cell_pellet', 'cell_pellet_conditions', 'pellet_wash', 'pellet_wash_conditions', 'cell_lysis', 'cell_lysis_conditions', 'nuclei', 'nuclei_conditions', 'sonication', 'sonication_conditions', 'clarification', 'clarify_conditions', 't1_beads', 'bead_bsa', 'bead_preparation_conditions', 'prepare_beads', 'capture', 'capture_washes', 'capture_washes_conditions', 'elute', 'elution_conditions', 'reverse_crosslinks', 'reverse_conditions', 'rnase', 'rnase_enzyme', 'pk', 'proteinase_k', 'dna_purification', 'dna_purification_conditions', 'dna_workup_supplies', 'sequencing_allocation', 'ngs_finishing_inventory', 'ngs_finishing', 'library_forward', 'library_reverse', 'library_polymerase', 'library_pcr', 'library')
+REVIEWED_COMMON = ('cells', 'bio_jq1', 'quench', 'tris_quench', 'quench_conditions', 'cell_pellet', 'cell_pellet_conditions', 'pellet_wash', 'pellet_wash_conditions', 'cell_lysis', 'cell_lysis_conditions', 'nuclei', 'nuclei_conditions', 'sonication', 'sonication_conditions', 'clarification', 'clarify_conditions', 't1_beads', 'bead_bsa', 'bead_preparation_conditions', 'prepare_beads', 'capture', 'capture_washes', 'capture_washes_conditions', 'elute', 'elution_conditions', 'reverse_crosslinks', 'reverse_conditions', 'rnase', 'rnase_enzyme', 'pk', 'proteinase_k', 'sequencing_allocation', 'ngs_finishing_inventory', 'ngs_finishing', 'library_forward', 'library_reverse', 'library_polymerase', 'library_pcr', 'library')
 REVIEWED_IN_VIVO = ('drug_fix', 'fa', 'drug_fix_conditions')
 REVIEWED_IN_VITRO = ('fix', 'fa', 'fix_conditions', 'bead_loading_wash', 'loading_wash_bsa', 'loading_wash_conditions')
 def reviewed_inventory(g, route):
@@ -84,7 +84,18 @@ def preparation_graph(route='in_vivo'):
     b.op('reverse_crosslinks','AMsourceeluateovernight65Ccrosslinkreversal',ports=(b.inp('reverse_conditions','Actualsourceovernight65C'),),kind=S.CHEMICAL_CONVERSION,product='Sourceintendedcrosslink-reversedDNA/protein/ligandclasses; exactbondchanges/completenessunassembled')
     b.op('rnase','AMsourceRNasedigestion; exactdose/subtypeunassigned',ports=(b.cat('rnase_enzyme','ActualsourceRNase'),),kind=S.DIGESTION)
     b.op('pk','AMsourceProteinaseKdigestion; doseunassigned',ports=(b.cat('proteinase_k','ActualsourceProteinaseK'),),kind=S.DEPROTEINIZATION)
-    b.cleanup('dna_purification','AMsourceDNApurificationdelegatedref34; detailedkit/reagent/endgeometryunassembled',ports=(b.inp('dna_workup_supplies','ActualsourceDNApurificationinventory, chemicalidentities/stockpackagingunassembled',K.MOLECULAR,R.STRUCTURAL),))
+    purification_source = 'Chem-seq Methods reference 34; Lee et al. 2006, Purification of DNA, steps 36–40'
+    solvent = b.inp('dna_workup_supplies', 'Phenol, chloroform and isoamyl alcohol',
+                    K.MOLECULAR, R.STRUCTURAL, inferred=True, source=purification_source)
+    b.cleanup('dna_aqueous', 'INFERRED — extract and transfer the DNA-containing aqueous phase',
+              ports=(solvent,))
+    additives = b.inp('dna_precipitation_supplies', 'Salt, glycogen carrier and ethanol',
+                      K.MOLECULAR, R.STRUCTURAL, inferred=True, source=purification_source)
+    b.cleanup('dna_purification', 'INFERRED — precipitate, wash and resuspend the DNA',
+              ports=(additives,))
+    g.declare_reviewed_scope(('dna_workup_supplies', 'dna_aqueous', 'dna_aqueous_conditions',
+                              'dna_precipitation_supplies', 'dna_purification',
+                              'dna_purification_conditions'), purification_source)
     b.allocation('sequencing_allocation','ActualpurifiedDNAallocationforNGSlibrarypreparation; amountunassigned')
     end_reference = "Marson et al. 2008 Experimental Procedures and WO2010017518A2 §166"
     insert = Construct([Segment("Selected captured genomic fragment", "XXXX", placeholder=True)])

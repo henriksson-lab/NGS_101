@@ -118,7 +118,26 @@ def graph_for_reaction_count(reaction_count=9):
         raise ValueError('Illustrative PCR count must be positive and fit 5uL allocations from the source50uL eluate')
     g=ProtocolGraph('RNA Tagging — associated-manuscript transcriptome-wide route',authority=SOURCE,representation='illustrative_example',example_description='Representative PCR allocation count, default9, illustrates the source report of approximately9 reactions. This is not an asserted exact experimental count; sample index remains unassigned.')
     x=g.input('cells','Source yeast expressing selected RBP–PUP2 fusion; target RNA and U-tag lengths unassigned',K.BIOLOGICAL,primary=True)
-    x=op(g,'u_tag',x,'In-vivo RBP-associated PUP2 terminal uridylation; original transcripts retained',S.MAGIC,reagent='Source in-vivo culture/expression conditions; PUP2 and nucleotide pool are already inside input cells, not fresh reagent doses',product='U-tagged and untagged RNA with all cell material; no perfect specificity or quantitative U-tag prediction')
+    intracellular = g.product('tagging_cells', 'Yeast preparation carrying target and other RNA',
+                              K.BIOLOGICAL)
+    fusion = g.product('pup2_fusion', 'RBP–PUP2 fusion expressed in this preparation', K.CATALYST)
+    utp = g.product('intracellular_utp', 'Intracellular UTP contribution', K.MOLECULAR)
+    g.react('tagging_inventory', 'Identify the co-present tagging components', S.GENERIC,
+            ((x, R.TEMPLATE),), (intracellular, fusion, utp), changes_molecule=False)
+    tagged_view = Scene()
+    tagged_view.strand(
+        'selected RNA',
+        [Segment('existing transcript', '[RNA]', placeholder=True),
+         Segment('added uridine', 'U', inferred=True),
+         Segment('variable tail extent', '[variable]', placeholder=True, inferred=True)],
+        label='Illustrative RNA with a variable-length U-tag',
+    )
+    tagged = g.product('u_tag_product', 'Tagged and untagged RNA in the cell preparation',
+                       K.MOLECULAR, state=tagged_view)
+    g.react('u_tag', 'INFERRED — illustrate 3′ uridylation by the expressed RBP–PUP2 fusion',
+            S.TAILING, ((intracellular, R.TEMPLATE), (fusion, R.CATALYST), (utp, R.STRUCTURAL)),
+            (tagged,), source='Associated manuscript, Results and Fig. 1a')
+    x = tagged
     x=op(g,'lysis',x,'Source SDS/PCA/glass-bead lysis, ten vortex/ice cycles',S.EXTRACTION,reagent='RNA ISO buffer, acid-washed beads and PCA',molecular=True)
     x=clean(g,'organic',x,'Source bead removal, aqueous PCA then chloroform extraction and ethanol recovery')
     x=op(g,'dnase',x,'Source TURBO DNase1h37°C',S.DIGESTION,catalyst=True,reagent='source TURBO DNase',product='RNA plus DNA digestion products/reagents; DNA is not removed merely by digestion')
@@ -178,7 +197,7 @@ def graph_for_reaction_count(reaction_count=9):
     g.react('pcr_pool','Source pools individual PCR reactions before cleanup',S.POOL,tuple((p,R.TEMPLATE)for p in products),(amp,))
     amp=clean(g,'size',amp,'Source twice0.8:1RNA CleanXP size selection; synthetic-standard gel route not substituted')
     g.sequence(amp,SequencingPlan(acquisition='unspecified',limitation='AssociatedAMMethods181 explicitly HiSeq2500 PE50, R1gene identity/R2terminal tag; exact primer landing/end/index geometry and final-VOR applicability remain unassembled.'))
-    g.declare_reviewed_scope(('cells','u_tag_reagent','u_tag','gtp','itp','gi_tail_reagent','gi_tail','gi_tail_second_reagent','gi_tail_second','u_select','ssiii','rt_dntps','rt','rnase_h_reagent','rnase_h','second_primer','klenow','second_dntps','second_strand','second_cleanup_first','second_cleanup','pcr_allocation','pcr_pool','size_condition','size'),SOURCE)
+    g.declare_reviewed_scope(('cells','tagging_inventory','pup2_fusion','intracellular_utp','u_tag','gtp','itp','gi_tail_reagent','gi_tail','gi_tail_second_reagent','gi_tail_second','u_select','ssiii','rt_dntps','rt','rnase_h_reagent','rnase_h','second_primer','klenow','second_dntps','second_strand','second_cleanup_first','second_cleanup','pcr_allocation','pcr_pool','size_condition','size'),SOURCE)
     for i in range(1,reaction_count+1):
         key='pcr_'+str(i)
         g.declare_reviewed_scope(tuple(key+suffix for suffix in ('_forward','_reverse','_mix','_water','_components','')),SOURCE+'; actual per-reaction recipe with explicitly illustrative array count.')

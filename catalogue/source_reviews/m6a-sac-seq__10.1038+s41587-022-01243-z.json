@@ -299,6 +299,20 @@
         "finding": "Shared library operation types but different 3\u2032 RNA linker and RT-primer sequences. No individual oligo inheritance shown. Citation to eCLIP concerns the predecessor and remains a later target only where needed."
       },
       "pass_2": null
+    },
+    {
+      "id": "peng_2022_star_protocol",
+      "role": "detailed_protocol",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9485529/pdf/#page=14",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Published STAR Protocols 3, 101677, December 2022, doi:10.1016/j.xpro.2022.101677; later author protocol comparator",
+      "pass_1": {
+        "reviewer": "checkpoint_2680_source_reader",
+        "date": "2026-12-05",
+        "locations": "Step 5d–e, pp. 13–14; accepted defining manuscript library preparation, cached JATS text line 223.",
+        "finding": "Both describe distinct 1 µl analytical and 15 µl production aliquots. The later reference names Q5, a universal primer, an index primer and separate SYBR Green I, and uses the analytical trace to select production cycles. Its printed qPCR reagent amounts sum to 36.25 µl versus the table total of 25 µl, so exact quantities are unassigned. Native primer sequences, occupancy and study cycle counts remain open."
+      }
     }
   ],
   "linked_information": {

@@ -78,7 +78,9 @@ PREPARATION_SCOPE = ('source', 'fix', 'fixation_supplies', 'labelx', 'labelx_rea
                      'amplicon_crosslinker', 'quench_crosslinks', 'tris_quench')
 READOUT_SCOPE = ('anneal_sequencing_primer', 'in_situ_oligos', 'ligate_fluorescent_probe',
                  'solid_probes', 'in_situ_other', 'image_first_ligation', 'in_situ_sequencing',
-                 'quick_cip', 'solid_cleave_buffers',
+                 'quick_cip', 'solid_cleave_buffers', 'solid_dephosphorylate', 'solid_cleave',
+                 'solid_cycle_wash_buffer', 'solid_wash_cleavage', 'solid_religate',
+                 'solid_wash_ligation', 'solid_image_next',
                  'strip_primer', 'strip_solution', 'strip_wash', 'digest_hydrogel',
                  'periodate', 'gel_digestion_condition', 'extract_amplicons', 'elution_supplies',
                  'second_strand', 'second_strand_supply',
@@ -194,14 +196,44 @@ def protocol_graph():
          product='Fluorescent probe-ligation products retained in the specimen')
     b.op('image_first_ligation', 'Acquire fluorescence images after the first ligation',
          kind=S.GENERIC, product='Same gel specimen after imaging', state=first_ligated)
-    b.op('in_situ_sequencing', 'Continue SOLiD cleavage, ligation and imaging rounds',
-         ins=(*ligation_supplies,
-              b.stock('quick_cip', 'Source phosphatase used before cleavage in the 50 µm route',
-                      K.CATALYST, R.CATALYST),
-              b.cond('solid_cleave_buffers', 'Source two-stage SOLiD cleavage treatment')),
+    cycle_source = 'Published ExSeq Supplementary Methods, Automated in situ sequencing, PDF pages 22–23'
+    b.op('solid_dephosphorylate', 'Dephosphorylate before the next cleavage cycle',
+         kind=S.DEPHOSPHORYLATION,
+         ins=(b.stock('quick_cip', 'Quick CIP for the selected 50 µm specimen',
+                      K.CATALYST, R.CATALYST),), source=cycle_source,
+         product='Same gel after phosphatase treatment; occupied end populations unresolved')
+    b.op('solid_cleave', 'Apply SOLiD cleavage buffers C and B in order',
+         kind=S.CHEMICAL_CONVERSION,
+         ins=(b.cond('solid_cleave_buffers', 'Sequential SOLiD buffers C then B'),),
+         source=cycle_source,
+         product='Cleaved probe products and gel-bound templates before washing')
+    wash = b.stock('solid_cycle_wash_buffer', 'SOLiD instrument buffer', K.SELECTION, R.SELECTION)
+    pre_ligation, free_products = g.product(
+        'solid_washed_cleavage', 'Gel-bound material after washing cleavage products',
+        K.MOLECULAR), g.product('solid_cleavage_wash', 'Excluded cleavage wash', K.WASTE)
+    g.react('solid_wash_cleavage', 'Wash the specimen after cleavage', S.CLEANUP,
+            ((b.x, R.TEMPLATE), wash), (pre_ligation, free_products), source=cycle_source)
+    g.discard(free_products, 'Physical wash removes free material from the specimen.')
+    b.x = pre_ligation
+    b.op('solid_religate', 'Ligate fresh fluorescent probe contributions for the next image',
+         kind=S.LIGATION, ins=ligation_supplies, source=cycle_source,
+         geometry=AdapterLigationGeometry.unavailable(
+             'The first ligation illustrates the local linkage. The new occupied register and '
+             'individual cleaved probe structures remain unresolved.'),
+         product='New probe ligation products and unbound probe before washing')
+    ligated, unbound = g.product(
+        'solid_washed_ligation', 'Gel-bound ligation products for imaging',
+        K.MOLECULAR), g.product('solid_ligation_wash', 'Excluded ligation wash', K.WASTE)
+    g.react('solid_wash_ligation', 'Wash the specimen before imaging', S.CLEANUP,
+            ((b.x, R.TEMPLATE), wash), (ligated, unbound), source=cycle_source)
+    g.discard(unbound, 'Unbound probe and other wash material leave the selected preparation.')
+    b.x = ligated
+    b.op('solid_image_next', 'Image the next ligation round', kind=S.GENERIC,
+         product='Same gel specimen after imaging', source=cycle_source)
+    b.op('in_situ_sequencing', 'Repeat the illustrated cycle and change primer offsets',
          product='Gel specimen after the in-situ sequencing series',
-         reason='Later rounds repeat cleavage, ligation and imaging and use the source primer offsets. '
-                'Exact incorporation and cleavage states and the completed round series are unresolved.')
+         reason='The Supplementary Methods repeat the cycle three times per primer. '
+                'Individual states for all five primer offsets remain unresolved.')
     stripped = g.product('stripped_specimen', 'Sequenced specimen after primer stripping and wash', K.MOLECULAR)
     rinse = g.product('strip_rinse', 'Excluded primer-stripping and wash fractions', K.WASTE)
     g.react('strip_primer', 'Strip the in-situ sequencing primer and wash the specimen', S.CLEANUP,

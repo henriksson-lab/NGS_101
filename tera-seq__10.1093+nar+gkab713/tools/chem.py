@@ -171,9 +171,32 @@ def splinted_rta_scene(*, sealed=False, copied=False):
 
 def affinity(g,key,x,label,*,retained):
     beads=g.input(key+'_beads',label,K.SELECTION);k=g.product(key+'_kept',retained,K.MOLECULAR);w=g.product(key+'_removed','Actual physically separated capture fraction; nonideal partition unquantified',K.WASTE)
-    inputs=[(x,R.TEMPLATE),(beads,R.SELECTION)]
-    if key=='deplete':inputs.append((g.input('depletion_probes','SourceantisensebiotinDNAprobepool;exactsequenceinventoryunreviewed',K.OLIGO,state=scene('probes','[source depletion probes]')),R.STRUCTURAL))
-    g.react(key,label,S.AFFINITY_CAPTURE,inputs,(k,w));g.discard(w,'Physical capture separation; no perfect biological specificity assumed');return k
+    g.react(key,label,S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(beads,R.SELECTION)),(k,w))
+    g.discard(w,'Physical capture separation; no perfect biological specificity assumed')
+    return k
+
+
+def deplete_abundant_rnas(g, rna):
+    source = 'TERA-Seq RNA preparation and rRNA subtraction; cited Akron3 Methods (ref. 9)'
+    probes = g.input('depletion_probes', 'Biotinylated antisense DNA probes for rRNA and '
+                     'abundant small noncoding RNA', K.OLIGO,
+                     state=scene('probes','[exact study probe inventory unassigned]'))
+    local_duplex = Scene()
+    local_duplex.strand('target RNA', [Segment('selected RNA target', 'NNNN', placeholder=True,
+                                           note='Exact sequence and paired extent unassigned')])
+    local_duplex.anneal('antisense DNA', [Segment('selected antisense DNA probe', 'NNNN',
+                                                 placeholder=True)],
+                        to='target RNA', pair=('selected antisense DNA probe', 'selected RNA target'),
+                        label='Representative biotinylated probe–RNA duplex')
+    hybridized = g.product('depletion_hybridized', 'RNA and DNA probe mixture with target '
+                           'hybrids and unbound material', K.MOLECULAR, state=local_duplex)
+    g.react('depletion_hybridize', 'Anneal biotinylated DNA probes to target RNAs',
+            S.HYBRIDIZATION, ((rna, R.TEMPLATE), (probes, R.STRUCTURAL)), (hybridized,),
+            source=source)
+    return affinity(g, 'deplete', hybridized, 'Remove probe-associated material with '
+                    'streptavidin magnetic beads', retained='Retained unbound RNA, including '
+                    'polyadenylated and nonpolyadenylated molecules; carryover may remain')
+
 
 def protocol_graph_for(mode='both'):
     if mode not in {'5p','5oh','cap','cap_5p','tera3','both'}:raise ValueError('Explicit source TERA branch required')
@@ -182,7 +205,7 @@ def protocol_graph_for(mode='both'):
     x=g.input('total_rna','SourceHeLatotalRNA afterTrizol/DNase; extraction/predecessorinternalsunassembled',K.MOLECULAR,primary=True)
     x=qc(g,'rna_integrity',x,'SeparateBioanalyzerRNAintegrityassay beforelibrarypreparation')
     if mode in {'tera3','both'}:
-        x=affinity(g,'deplete',x,'SourceantisensebiotinDNAprobe/streptavidinrRNA/smallRNAdepletion; referencedcomponentunreviewed',retained='Source physicalunboundRNAfraction retained;boundrRNA/probesremoved without perfectdepletionclaim')
+        x = deplete_abundant_rnas(g, x)
     else:
         x=affinity(g,'polya',x,'Sourceoligo-dTDynabeadspolyAselection;kitcomponentunreviewed',retained='PolyA-associatedRNA/beadfractionwithnativecap/5P/5OHclassesandcarryover')
     if mode=='cap':
@@ -259,7 +282,7 @@ def protocol_graph_for(mode='both'):
                   K.LIBRARY, state=x.state)
     g.react('identity','Physicalacquisitioninterface',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(limitation='PublishedMinION/R9.4FLO-MIN10648or72h;directRNA3prime-to5primereadout,notIllumina/PCR. AdapterdetectionandRNAselectioninsoftware occurafteracquisition.'))
-    g.add_source_item(SourceItem('pending','Historical RNA001, actual kit assignment, Dynabeads and predecessor probe originals, full motor geometry','Selectedpublishedmain/TableS1;fullsource/linkedreviewincomplete,noabsenceclaim.'));return g
+    g.add_source_item(SourceItem('pending','Historical RNA001, exact kit assignment and motor geometry, Dynabeads guide and further probe sources','Akron3 supports the depletion operations. The exact TERA probe inventory, Akron-seq protocol details and unreviewed kit interfaces remain open.'));return g
 
 def protocol_graph():return protocol_graph_for()
 def selftest():

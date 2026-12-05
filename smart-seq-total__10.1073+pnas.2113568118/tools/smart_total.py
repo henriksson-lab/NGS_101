@@ -5,12 +5,16 @@ import re,sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct,Scene,Segment,feature
 import nextera as nx
+import seqprimers as sp
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SourceDiscrepancy,SourceClaim,Highlight
 UDG_CATALYSIS='NEB M0280 official current product description,2026-10-29: monofunctional glycosylase hydrolyzes deoxyuridine N-glycosidic bond; current formulation/units not substituted for2021 reagent'
 CAP_AUTHORITY = ('NEB M2080 Product Information, '
                  'https://www.neb.com/en/products/m2080-vaccinia-capping-system '
                  '(selected 5′ triphosphate substrate and Cap-0 product only)')
 SOURCE='Isakova et al.2021 DOI10.1073/pnas.2113568118; published PMC8713755 Methods111–133, SI FigS2/TableS2 and Supplementary Protocol'
+PAGE_FILE = "smart_total.html"
+MAIN_V2_READ1 = 'TCGTCGGCAGCGTCAGTTGTATCAACTCAGAC'
+TABLE_V2_READ1 = 'TCGGCAGCGTCAGTTGTATCAACTCAGACATGGG'
 TSO_WRITTEN={1:'dUCGdUCGGCAGCGdUCAGdUdUGdUAdUCAACdUCAGACAdUrGrG+G',2:'AdUGGCdUCGGAGAdUGdUGdUAdUAAGAGACAGdUCdUrGrG+G'}
 
 @dataclass(frozen=True)
@@ -223,7 +227,7 @@ def v2_preamplification_geometry(forward, reverse):
 
 def full_v2_graph():
     from protocol_graph import DetailView,SequencingPlan,SourceCoverage
-    from pcr import PCRGeometry, PCRPrimer
+    from pcr import PCRGeometry, PCRPrimer, PrimerExtension
     g=graph_for_version(2,collection=True)
     # The prefix represents the complete reaction collection, not one cell copied eight times.
     del g.terminals['abasic_tso']
@@ -261,16 +265,41 @@ def full_v2_graph():
         inputs = (*((primer,R.STRUCTURAL) for primer in primer_components),
                   (polymerase,R.CATALYST),(nt,R.STRUCTURAL),(buf,R.CONDITION))
         if index:
-            reference = PCRGeometry.single_contact(
-                x.state,
-                PCRPrimer("Table S2 IndexAmp", f.state.top(), anneal_nt=27),
-                strand="top",
-                statement="The 27-base 3′ tract of IndexAmp pairs to the TSO-derived end of "
-                          "the carried representative duplex. Other indexing primer footprints "
-                          "and the full indexed product remain unassigned.",
+            extension = PrimerExtension(
+                x.state, f.state, anneal_nt=27,
+                statement="The 27-base terminal tract pairs to the TSO-derived end of the "
+                          "representative duplex. Extension would copy the opposite end "
+                          "including the UMI. Other index-primer contacts remain open.",
             )
-            g.annotate(DetailView(x.id, 'INFERRED — IndexAmp on the representative duplex',
-                                  reference.statement, state=reference.rows()))
+            copy = extension.product("Representative IndexAmp copy")
+            copy_view = Scene()
+            copy_view.strand("copy", [replace(part, inferred=True) for part in copy], label=copy.name)
+            g.annotate(DetailView(x.id, 'INFERRED — IndexAmp extension on the representative duplex',
+                                  extension.statement, state=extension.rows()))
+            g.annotate(DetailView(
+                x.id, 'INFERRED — First copy from the IndexAmp primer',
+                'The copy preserves the UMI and carries the IndexAmp 5′ tail. Neither '
+                'sample index is assigned to this conditional first copy.',
+                state=copy_view,
+            ))
+            main_read1 = sp.custom("Read 1", "Main Methods Read 1", MAIN_V2_READ1, SOURCE)
+            table_read1 = sp.custom("Read 1", "Table S2 Read 1", TABLE_V2_READ1, SOURCE)
+            main_contact = PCRGeometry.single_contact(
+                x.state, PCRPrimer(main_read1.name, main_read1.seq, len(main_read1.seq)),
+                strand="bottom", statement="The full main Methods primer matches the "
+                "oligo(dT)-derived handle of the representative cDNA.",
+            )
+            umi, = sp.feature_spans(x.state, (main_read1,), {"Read 1": 30})
+            table_result = ("also has a local 3′ contact" if sp.locate(x.state, table_read1)
+                            else "has no matching 3′ contact on this reference")
+            g.annotate(DetailView(
+                x.id, 'INFERRED — Compare the two printed Read 1 primers',
+                f"The main Methods candidate would read the UMI in cycles {umi.cycles}. "
+                f"The Table S2 candidate {table_result}. This comparison uses the "
+                "representative pre-indexing cDNA; the loaded primer and final library "
+                "remain unresolved.",
+                state=main_contact.rows(),
+            ))
             geometry = PCRGeometry.unavailable(x.state, reason='Actual occupied index sites remain unassigned.')
             return op(k, programme, x, inputs, S.PCR, geometry=geometry)
         first, second, geom = v2_preamplification_geometry(f.state, reverse.state)
@@ -371,15 +400,19 @@ def full_v2_graph():
 def render_page():
     from protocol_graph import AnnotationSlot
     from page import head,info
-    from protocol_views import assemble_page,WorkflowSection,OligoSection,OligoEntry
-    return assemble_page(protocol_graph().require_publishable(),(head('Smart-seq-total v2'),'<div class="wrap" data-protocol-complete="true"><h1>Smart-seq-total v2</h1>',AnnotationSlot.INTRO,
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from protocol_views import assemble_page,OligoSection,OligoEntry
+    graph = protocol_graph()
+    return assemble_page(graph,(head('Smart-seq-total v2'),'<div class="wrap"><h1>Smart-seq-total v2</h1>',AnnotationSlot.INTRO,
       '<p class="research-notes"><a href="01_smart_total.html">Research notes</a></p>',
       '<p>Single-cell RNA is polyadenylated with simultaneous capping treatment, primed with a biotinylated oligo(dT) bearing a constrained sixteen-base UMI, and copied by template-switching reverse transcription. UDG excises deoxyuracil bases from the TSO; it does not by itself remove its backbone. cDNA amplification, cleanup and direct index PCR precede within-plate pooling, DASH depletion and physical size selection.</p>',
-      info('Source v2 direct-index route; no tagmentation branch is imported. The model preserves actual compartment collections and eight plate pools, with occupied well counts unassigned. The inferred cap represents an eligible 5′ triphosphate RNA. Whole-well end composition, occupied RNA/cDNA/library structures and amplification efficiency remain unassigned. Unknown structures do not imply absent source information.'),
+      info('Private preview of the source v2 direct-index route. The model preserves actual compartment collections and eight plate pools, with occupied well counts unassigned. The inferred cap represents an eligible 5′ triphosphate RNA. Whole-well end composition, occupied RNA/cDNA/library structures and amplification efficiency remain unassigned. Unknown structures do not imply absent source information.'),
       OligoSection('Source v2 anchored RT primer', (OligoEntry('5′ biotinylated v2 oligo(dT)',tuple(oligo_dt(2))),),note_html='The ordered primer has a5′biotin. NNNHNNNHNNHNNHNN is the source constrained16-base UMI, followed by source linker andT22VN. Modification is not an extra nucleotide.'),
       '<h2>Modified TSO and read setup</h2><p>Source v2 TSO:5′biotin-AdUGGCdUCGGAGAdUGdUGdUAdUAAGAGACAGdUCdUrGrG+G-3′. Internal dU is DNA uracil; terminal rG/rG/+G retains RNA/RNA/LNA sugar identities. Base excision preserves backbone positions in the local chemical declaration. NextSeq500 acquires R1=30,R2=112 and two12-cycle index reads.</p>',
-      '<h2>Published custom Read1 discrepancy</h2><p>Main Methods133 prints TCGTCGGCAGCGTCAGTTGTATCAACTCAGAC; original TableS2p37 prints TCGGCAGCGTCAGTTGTATCAACTCAGACATGGG, repeating its v1 custom-primer value. Actual acquired v2 reagent identity and precise read landing remain unresolved. Neither value is silently substituted.</p>',
+      '<h2>Published custom Read1 discrepancy</h2><p>Main Methods133 prints TCGTCGGCAGCGTCAGTTGTATCAACTCAGAC; original TableS2p37 prints TCGGCAGCGTCAGTTGTATCAACTCAGACATGGG, repeating its v1 custom-primer value. The conditional comparison below evaluates local contacts. Actual acquired v2 reagent identity and precise read landing remain unresolved.</p>',
       '<h2>Actual pools and source conditions</h2><p>Measured cDNA supplies1.5ul per occupied well for direct indexing. Distinct well products pool within their original plates; plate pools undergo guide/Cas9 digestion, proteinase K, cleanup and210–600bp Pippin selection. Eight normalized2nM plate pools contribute equal volumes;10percent PhiX is added before selecting a final loading aliquot. All QC fractions and untransferred stocks remain explicit.</p>',
-      WorkflowSection('Full source-selected v2 preparation and source discrepancies'),AnnotationSlot.AFTER_WORKFLOW,'</div>'))
+      '<h2>Representative preparation through one plate</h2>',
+      workflow_panel(workflow_from_protocol_graph(graph, 'loading_selected')),
+      AnnotationSlot.AFTER_WORKFLOW,'</div>'))
 
 if __name__=='__main__':selftest()

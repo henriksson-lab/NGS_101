@@ -3,6 +3,7 @@
 Occupied genomic strands and study-wide barcode inventories are unassembled. No
 unread predecessor recipe or authors' later bench variant supplies hidden defaults.
 """
+from dataclasses import replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
@@ -41,6 +42,60 @@ def transposon():
  sc.anneal('pMENTs',[Segment('ME reverse',revcomp(ME)),Segment('additional terminal ddC','C')],to='barcoded DNA',pair=('ME reverse','ME'),unpaired=('additional terminal ddC',),mod5='P',mod3='ddC')
  return sc
 
+
+def tagged_dna01():
+ sc=Scene()
+ parts=[replace(part,inferred=True) for part in transposon().strands['barcoded DNA'].segs]
+ sc.strand('tagged DNA01', [*parts, Segment('genomic DNA', '[genomic DNA]', placeholder=True)],
+           mod5='P', label='INFERRED selected strand with transferred DNA01')
+ sc.junction('tagged DNA01', 'ME', 'genomic DNA')
+ return sc
+
+
+def barcode01_parts(round1):
+ if round1:
+  return [
+   Segment('R01 upstream linker site','GTGCGAACTCAGACC'),
+   Segment('R01 barcode','AAACCGG',feature=feature('simple.r01','cell_barcode','fixed',
+                                                 group='simple.cell',part='r01_component')),
+   Segment('R01 downstream linker site','ATCCACGTGCTTGAG'),
+  ]
+ return [
+  Segment('R02 fixed arm','CAGACGTGTGCTCTTCCGATCT'),
+  Segment('R02 UMI','NNNNNNNNNN',placeholder=True,feature=feature('simple.umi','umi','random')),
+  Segment('R02 barcode','AAACCGG',feature=feature('simple.r02','cell_barcode','fixed',
+                                                group='simple.cell',part='r02_component')),
+  Segment('R02 downstream linker site','GTGGCCGATGTTTCG'),
+ ]
+
+
+def barcode_ligation(round1, acceptor_state):
+ linker_seq = LINKER1 if round1 else LINKER2
+ donor = barcode01_parts(round1)
+ acceptor = list(next(iter(acceptor_state.strands.values())).segs)
+ suffix, prefix = donor[-1], acceptor[0]
+ if revcomp(linker_seq) != suffix.top + prefix.top:
+  raise ValueError('The SIMPLE-seq linker must pair with both adjoining barcode ends')
+ ready = Scene()
+ ready.strand('linker', [Segment('acceptor complement',revcomp(prefix.top)),
+                        Segment('donor complement',revcomp(suffix.top))])
+ ready.anneal('incoming barcode', donor, to='linker', pair=(suffix.name,'donor complement'),
+              above=True, mod3='OH',mod5='P' if round1 else '')
+ ready.anneal('acceptor DNA',acceptor,to='linker',pair=(prefix.name,'acceptor complement'),
+              above=True,mod5='P')
+ ready.ligation_end('incoming barcode',suffix.name,kind='splinted',polarity='3-prime')
+ ready.ligation_end('acceptor DNA',prefix.name,kind='splinted',polarity='5-prime',owner='substrate')
+ joined = Scene()
+ joined.strand('tagged DNA',[replace(part,inferred=True) for part in (*donor,*acceptor)],
+               mod5='P' if round1 else '',
+               label='INFERRED selected covalent barcode product')
+ joined.junction('tagged DNA',suffix.name,prefix.name)
+ return AdapterLigationGeometry.known(
+  'splinted',ready,
+  statement='The selected Table 1 orders place the incoming barcode 3′ OH beside the '
+            'acceptor 5′ phosphate. The complementary linker is a separate strand.'), joined
+
+
 def bridge():
  sc=Scene();sc.strand('bridge top',[Segment('paired core',BRIDGE_TOP[:25]),Segment('PCR tail',BRIDGE_TOP[25:])],mod5='P')
  sc.anneal('bridge bottom',[Segment('paired core reverse',BRIDGE_FIXED),Segment('random capture overhang','NNNNNN')],to='bridge top',pair=('paired core reverse','paired core'),mod3='NH2')
@@ -69,12 +124,17 @@ class B:
   y=self.g.product(k+'_kept','Retained source fraction; molecular purity/carryover unassigned',K.MOLECULAR,state=self.x.state);w=self.g.product(k+'_removed','Actual excluded workup fraction',K.WASTE)
   self.g.react(k,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(k+'_conditions',label)),(y,w));self.g.discard(w,'Physical removed source workup, no ideal separation.');self.x=y
  def select(self,k,label):
-  y=self.g.product(k+'_selected',label,K.MOLECULAR);rest=self.g.product(k+'_remainder','Actual untransferred source stock; later fate unassigned',K.MOLECULAR)
+  y=self.g.product(k+'_selected',label,K.MOLECULAR,state=self.x.state);rest=self.g.product(k+'_remainder','Actual untransferred source stock; later fate unassigned',K.MOLECULAR)
   self.g.react(k,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,rest));self.g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Untransferred source stock retained.'));self.x=y
 
 def barcode_supplies(g,key,label):
  stock=g.input(key+'_supplies',label+'; aggregate actual supplies, stockcount/packaging unassigned',K.MOLECULAR)
- ol=g.product(key+'_oligos','Copresent source barcode classes; whole member bodies unexpanded',K.OLIGO)
+ selected = Scene()
+ selected.strand('selected barcode',barcode01_parts(key=='ligation1'),
+                 mod5='P' if key=='ligation1' else '',
+                 label='Representative Table 1 plate member')
+ ol=g.product(key+'_oligos','Source barcode classes; representative first plate member shown',
+              K.OLIGO,state=selected)
  linker=g.product(key+'_linker','Copresent actual source linker fromsame supplies',K.OLIGO,state=single(LINKER1 if key=='ligation1' else LINKER2,'SourceLinkerR01' if key=='ligation1' else 'SourceLinkerR02'))
  lig=g.product(key+'_ligase','Actual source T4DNA ligase component',K.CATALYST)
  bsa=g.product(key+'_bsa','Actual source BSA molecular component',K.MOLECULAR)
@@ -120,31 +180,40 @@ def protocol_graph():
  adapters=g.product('tag_other_adapters','Copresent other11barcode adapterclasses ofsame actual loadedstock contributions; whole bodies unexpanded',K.OLIGO)
  other_material=g.product('tag_other_material','Other copresent source stockcomponents; loadingoccupancy/freecompanions unassembled',K.MOLECULAR)
  g.react('tag_components','Same selectedloaded-stock inventory, nofresh enzyme/adapter additions',S.GENERIC,((selected,R.TEMPLATE),(other,R.STRUCTURAL)),(enzyme,representative,adapters,other_material),changes_molecule=False)
- b.op('tag_array','Source distribute/allocate nuclei andloadedstocks BEFORE48wellreaction array (10,000nuclei/well,12barcodes×4wells);55C30min',ins=((enzyme,R.CATALYST),(representative,R.STRUCTURAL),(adapters,R.STRUCTURAL),(other_material,R.STRUCTURAL),b.cond('tag_conditions','Actual source Tn5 buffer;48well preparation, individual dose allocations unassembled')),product='Actual48reaction array collection after tagmentation; not an asserted single physical tube or one universal barcode')
- b.op('stop_tag','Source15mMEDTA terminates tagmentation',S.GENERIC,(b.stock('edta','Actual source EDTA'),))
+ tagged = tagged_dna01()
+ b.op('tag_array','INFERRED — transfer the selected DNA01 strand during 48-well tagmentation',S.TAGMENTATION,ins=((enzyme,R.CATALYST),(representative,R.STRUCTURAL),(adapters,R.STRUCTURAL),(other_material,R.STRUCTURAL),b.cond('tag_conditions','Actual source Tn5 buffer;48well preparation, individual dose allocations unassembled')),state=tagged,product='Actual 48-well reaction array after tagmentation; selected DNA01 strand shown')
+ b.op('stop_tag','Source15mMEDTA terminates tagmentation',S.GENERIC,(b.stock('edta','Actual source EDTA'),),state=tagged)
  b.op('pool_tag','Pool the actual quenched tagmentation array',S.GENERIC,
-      product='Combined post-tagmentation nuclei suspension')
+      product='Combined post-tagmentation nuclei suspension',state=tagged)
  b.clean('post_tag_filter','Pass the pooled nuclei through a 20 µm cell strainer')
  b.clean('post_tag_pellet','Recover the filtered nuclei by centrifugation at 1,000g for 10 min at 4 °C')
  b.op('post_tag_resuspend','Resuspend the recovered nuclei in 1 mL of 1× NEBuffer 3.1',
       S.GENERIC,(b.cond('post_tag_buffer','Published post-tagmentation NEBuffer 3.1 resuspension'),),
-      product='Resuspended nuclei for the first ligation array')
- b.op('barcode1','Source distribute/allocate40ulperBCPlate01well BEFORE37C30minreaction array; actual member inventory unexpanded',ins=barcode_supplies(g,'ligation1','Source BCPlate01 barcodes/LinkerR01/T4ligase/BSA/buffer')+(b.cond('ligation1_conditions','Published37C30min; occupied nicked strands unassembled'),))
+      product='Resuspended nuclei for the first ligation array',state=tagged)
+ geometry1, round1 = barcode_ligation(True, tagged)
+ b.op('barcode1','INFERRED — ligate selected R01 to the transferred DNA01 strand',S.LIGATION,
+      ins=barcode_supplies(g,'ligation1','Source BC Plate 01 barcodes, Linker-R01 and ligation mix')
+      +(b.cond('ligation1_conditions','Published well allocation and 37 °C incubation'),),
+      geometry=geometry1,state=round1)
  block_stock=g.input('block1','Actualsource10ulR01blocking solution stock',K.MOLECULAR)
  blocker=g.product('block1_oligo','Copresent BlockerR01 component ofsameblocking solution',K.OLIGO,state=single(BLOCK1,'BlockerR01'))
  buffer=g.product('block1_buffer','CopresentsourceT4ligasebuffer/water component ofsameblocking solution',K.CONDITION)
  g.react('block1_components','ActualR01blocking-stock components, notfreshindependent additions',S.GENERIC,((block_stock,R.TEMPLATE),),(blocker,buffer),changes_molecule=False)
- b.op('block_round1','Source10ulR01blocking solution30min',S.HYBRIDIZATION,((blocker,R.STRUCTURAL),(buffer,R.CONDITION),b.cond('block1_conditions','Source30min')))
+ b.op('block_round1','Source10ulR01blocking solution30min',S.HYBRIDIZATION,((blocker,R.STRUCTURAL),(buffer,R.CONDITION),b.cond('block1_conditions','Source30min')),state=round1)
  b.clean('pool1','Actual completedBCPlate01reaction array→physical nuclei pool and1000g10min4C recovery before BCPlate02')
- b.op('barcode2','Source distribute/allocate toBCPlate02 BEFOREsecond37C30minreaction array; actual member inventory unexpanded',ins=barcode_supplies(g,'ligation2','Source BCPlate02 barcodes/LinkerR02/T4ligase/BSA/buffer')+(b.cond('ligation2_conditions','Source similar ligation schedule; full plate assemblies unexpanded'),))
+ geometry2, round2 = barcode_ligation(False, round1)
+ b.op('barcode2','INFERRED — ligate selected R02 to the R01-bearing strand',S.LIGATION,
+      ins=barcode_supplies(g,'ligation2','Source BC Plate 02 barcodes, Linker-R02 and ligation mix')
+      +(b.cond('ligation2_conditions','Published second plate allocation and incubation'),),
+      geometry=geometry2,state=round2)
  stopstock=g.input('termination','Actual source BlockerR02/EDTA termination solution',K.MOLECULAR)
  stopol=g.product('termination_oligo','Copresent BlockerR02 component ofsameactual solution',K.OLIGO,state=single(BLOCK2,'BlockerR02'))
  stopchem=g.product('termination_edta','Copresentactual EDTA/water component ofsame termination solution',K.MOLECULAR)
  g.react('termination_components','Actual termination-stock components, notextra freeblocker/EDTA additions',S.GENERIC,((stopstock,R.TEMPLATE),),(stopol,stopchem),changes_molecule=False)
- b.op('stop_barcode','Source BlockerR02/EDTA termination',S.GENERIC,((stopol,R.STRUCTURAL),(stopchem,R.STRUCTURAL)))
+ b.op('stop_barcode','Source BlockerR02/EDTA termination',S.GENERIC,((stopol,R.STRUCTURAL),(stopchem,R.STRUCTURAL)),state=round2)
  b.clean('nuclei_count','Actual source PBS resuspension/count before sublibrary selection')
  b.select('sublibrary','Actual~2,000nuclei sublibrary in35ulPBS; other sublibraries outside this trace')
- b.op('lyse','Source55C2h sublibrary proteinaseK lysis',S.DEPROTEINIZATION,(b.stock('lysis_supplies','Actual source5ul4MNaCl+5ul10percentSDS supplies'),b.stock('lysis_protease','Actual separate5ul10mgmlProteinaseK',K.CATALYST,R.CATALYST),b.cond('lysis_conditions','Published55C2h850rpm')))
+ b.op('lyse','Source55C2h sublibrary proteinaseK lysis',S.DEPROTEINIZATION,(b.stock('lysis_supplies','Actual source5ul4MNaCl+5ul10percentSDS supplies'),b.stock('lysis_protease','Actual separate5ul10mgmlProteinaseK',K.CATALYST,R.CATALYST),b.cond('lysis_conditions','Published55C2h850rpm')),state=round2)
  b.clean('dna_clean','Source1xAMPure,30ulwater elution')
  b.op('denature1','Source72C5minthenice3min',S.THERMAL_TREATMENT,(b.cond('denature1_conditions','Source72C/ice sequence'),))
  b.op('exoi1','Source ExonucleaseI removes excessLinkerR02,37C60min',S.DIGESTION,(b.stock('exoi','Actual1ulExonucleaseI',K.CATALYST,R.CATALYST),b.cond('exoi_conditions','Actual1xExonucleaseIbuffer37C60min')))
@@ -207,18 +276,24 @@ def selftest():
  from storage import sources_root
  source=sources_root()/'simple-seq__10.1038+s41587-024-02148-9'/'s41587-024-02148-9_41587_2024_2148_MOESM2_ESM.xlsx.txt'
  if have(c,Source(source,'Published SupplementaryTable1 original: https://doi.org/10.1038/s41587-024-02148-9; tools/doctext.py produces faithful selected-table twin'),label='Produced oligo whole-source transcription'):
-  # Only selected Table1_1, whose raw original ZIP/XML was independently verified.
-  # Do not scan the unselected 29MB result/barcode sheets or restate model constants.
+  # Read Table1_1 and the selected first orders in the three barcode sheets.
   rows={}
   with source.open() as handle:
    for line in handle:
-    if line.startswith('## sheet ') and 'Supplementary_Table1_1' not in line:break
+    if line.startswith('## sheet ') and not any(
+       line.startswith(f'## sheet Supplementary_Table1_{number}') for number in range(1,5)):
+     break
     fields=line.rstrip('\n').split('\t')
-    if len(fields)>1:rows[fields[0]]=fields[1]
-  for target,name in (('ligation1_linker','Linker-R01'),('ligation2_linker','Linker-R02'),('pcr_forward','N5 Universal primer')):
+    if fields[0]=='A1' and len(fields)>2:
+     rows[fields[1]]=fields[2].removeprefix('/5Phos/')
+    elif len(fields)>1:
+     rows[fields[0]]=fields[1]
+  for target,name in (('ligation1_linker','Linker-R01'),('ligation2_linker','Linker-R02'),
+                      ('pcr_forward','N5 Universal primer'),('tn5_top','DNA_#01'),
+                      ('ligation1_oligos','R01_#01'),('ligation2_oligos','R02_#01')):
    state=g.materials[target].state
    modeled=''.join(segment.top for strand in state.strands.values() for segment in strand.segs)
-   c('Produced whole oligo matches original '+name,modeled,rows.get(name,''))
+   c('Selected whole oligo matches original '+name,modeled,rows.get(name,''))
  c.report()
 if __name__=='__main__':selftest()
 
@@ -231,7 +306,7 @@ def render_page():
  g=protocol_graph();g.require_publishable()
  start='<div class="wrap" data-protocol-complete="true"><h1>SIMPLE-seq</h1><p>Measure 5mC and 5hmC from the same nucleus using combinatorial barcoding and sequential chemical recording.</p>'
  start+=info('Source: <a href="https://doi.org/10.1038/s41587-024-02148-9">Bai et al., Nature Biotechnology</a>, published online9February2024. Published Methods and original SupplementaryTable1 govern this page. The authors’ bench-protocol and GEO alternatives are not substituted.')
- start+=caveat('This is a source-qualified physical preparation with selected known molecular interfaces. Individual barcode-pool members, occupied genomic molecules, conversion fractions, complete ligation/PCR products and sequencing-primer landings remain unassembled. The48-well tagmentation and subsequent barcode plates are explicit compound arrays, not one physical reaction or a fabricated single-barcode experiment.')
+ start+=caveat('This is a source-qualified physical preparation with selected known molecular interfaces. Individual barcode-pool members, occupied genomic molecules, conversion fractions, complete ligation/PCR products and sequencing-primer landings remain unassembled. The 48-well tagmentation and subsequent barcode plates remain separate reaction arrays. The inferred local views trace a representative DNA01, R01_#01 and R02_#01 combination through the barcode joins.')
  start+='<h2>Preparation</h2>'+table(('Stage','Published route'),(
  ('Barcode nuclei','Fix/isolate nuclei; load12barcoded Tn5stocks; tagment48wells (fourwells/barcode), pool, then perform two ligation-barcode rounds with blocking. Select~2,000nuclei per sublibrary.'),
  ('Tag genomic DNA','ProteinaseK lysis and cleanup; ExonucleaseI workup; denature and ligate the source5′-phosphorylated bridge with a randomN6 capture overhang and3′-amine-blocked partner.'),

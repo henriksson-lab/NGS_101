@@ -61,6 +61,38 @@ def scriptseq_index_primer():
     return sc
 
 
+def conditional_pcr_contacts():
+    """Show the two primer contacts on different successive copy classes."""
+    if not UNIVERSAL.endswith(SPLINT_A_DNA):
+        raise ValueError('PAT universal primer must end with the printed Splint A DNA arm')
+    arm_width = max(length for length in range(1, len(TRUSEQ_READ2) + 1)
+                    if END_EXTEND.startswith(TRUSEQ_READ2[-length:]))
+    first_primer = Segment('universal primer contact', SPLINT_A_DNA)
+    first_target = Segment('copied Splint A DNA arm', revcomp(SPLINT_A_DNA), inferred=True)
+    universal_tail = Segment('universal 5′ tail', UNIVERSAL[:-len(SPLINT_A_DNA)])
+    index_primer = Segment('ScriptSeq 3′ contact', TRUSEQ_READ2[-arm_width:])
+    index_target = Segment('later copy of the Bio-EE interval', revcomp(END_EXTEND[:arm_width]),
+                           inferred=True)
+    index_tail = scriptseq_index_primer().strands['index primer'].segs[:2]
+    index_leader = Segment('ScriptSeq arm beyond the contact', TRUSEQ_READ2[:-arm_width])
+
+    view = Scene()
+    view.strand('first cDNA', [Segment('Bio-EE with dT', END_EXTEND),
+                               Segment('cDNA insert and unresolved mixed junction', '[cDNA]',
+                                       placeholder=True),
+                               first_target], mod5='biotin',
+                label='INFERRED — first strand if RT copies through the Splint A DNA arm')
+    view.anneal('universal PCR primer', [universal_tail, first_primer], to='first cDNA',
+                pair=(first_primer.name, first_target.name), unpaired=(universal_tail.name,))
+    view.strand('later complementary copy',
+                [Segment('remaining later copy', '[cDNA copy]', placeholder=True), index_target],
+                label='INFERRED — later copy extended through the Bio-EE interval')
+    view.anneal('ScriptSeq PCR primer', [*index_tail, index_leader, index_primer],
+                to='later complementary copy', pair=(index_primer.name, index_target.name),
+                unpaired=tuple(segment.name for segment in (*index_tail, index_leader)))
+    return view
+
+
 def splint_a():
     sc=Scene();sc.strand('splint_a',[Segment('DNA arm',SPLINT_A_DNA),Segment('Source ribonucleotide block',SPLINT_A_RNA_AS_WRITTEN,note='Source (rA)(rT)(rC)(rT) retained literally; rT not silently changed to rU')]);return sc
 
@@ -223,9 +255,9 @@ def protocol_graph():
             geometry=PCRGeometry.unavailable(
                 production.state,
                 reason="The recovered input is first-strand cDNA. The ScriptSeq primer 3′ suffix "
-                       "runs in the same orientation as the incorporated Bio-EE handle and "
-                       "can bind a later complementary copy. The initial cDNA 3′ end and "
-                       "the actual selected index remain unresolved."))
+                       "can bind a later complementary copy. The universal primer contact is "
+                       "conditional on RT reaching the Splint A DNA arm. Actual cDNA extent "
+                       "and the selected index remain unresolved."))
     x=qc(g,'agarose',x,'Separate10percentPCRproducthighresolution2percentagaroseassay;intensityinforms pool')
     other=g.input('other_libraries','OtherindependentlypreparedPATlibraries;sourcepoolmembersunassigned',K.LIBRARY,primary=True)
     pool=g.product('pooled','PhysicalapproximatelyequimolarPATlibrarypool',K.MOLECULAR);g.react('pool','Sourceintensity-guidedpoolbeforefacilitycleanup',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pool,))
@@ -233,9 +265,34 @@ def protocol_graph():
     x=qc(g,'quantify',x,'Facilityquantitationaliquot;volumeunassigned')
     lib=g.product('library','PAT-seqphysicalDNApool;fullmixed-sugar/junction/readprimersunassembled',K.LIBRARY)
     g.react('library_identity','Physicalsequencinginterface',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
-    g.sequence(lib,SequencingPlan(limitation='MainactualHiSeq1500rapid100basesingleend;SIworkflowoverview150bpnotassignedtomainexperiment. Exactprimer/indexgeometryunassembled; no alignmentfilterphysicallyremovesmolecules.'))
+    g.sequence(lib,SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1':100}, limitation='MainactualHiSeq1500rapid100basesingleend;SIworkflowoverview150bpnotassignedtomainexperiment. Exactprimer/indexgeometryunassembled; no alignmentfilterphysicallyremovesmolecules.'))
     g.add_source_item(SourceItem('pending','Selected ScriptSeq index, complete library and mixed rT identity','Privatepartialmodel;notpublishedabsence.'))
     return g
+
+PAGE_FILE = 'pat-seq.html'
+
+
+def render_page():
+    from chemdraw import panel, workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+
+    graph = protocol_graph()
+    return ''.join((
+        head('PAT-seq — yeast library preparation'),
+        '<main class="wrap"><h1>PAT-seq — yeast library preparation</h1>',
+        '<p><a href="01_chem.html">Research notes</a></p>',
+        info('Private schematic of the detailed yeast route. The PCR contacts shown below follow '
+             'from the printed oligos if the indicated copy reaches the contact. The actual '
+             'first-strand endpoint, mixed rT chemistry and selected ScriptSeq index remain open.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '<h2>Conditional PCR contacts</h2>',
+        panel(conditional_pcr_contacts().rows(), caption=(
+            'INFERRED — the universal primer can bind the copied Splint A DNA arm. '
+            'The indexed primer can bind a later copy of the Bio-EE interval. '
+            'The two targets are different successive strands.')),
+        '</main>',
+    ))
+
 
 def selftest():
     from checks import Check,Source,have

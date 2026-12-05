@@ -12,6 +12,7 @@ from page import head, info
 PAGE_FILE="m6a-sac.html"
 from protocol_graph import ProtocolGraph, MaterialKind, InputRole, StepKind, Terminal, Disposition, SequencingPlan
 SOURCE='Hu et al.2022 doi:10.1038/s41587-022-01243-z, accepted manuscript Methods211–227; publisher SupplementaryTable1; VOR procedure applicability unverified'
+QPCR_REFERENCE = "Peng et al. 2022 STAR Protocols 3, 101677, step 5d–e (later author protocol)"
 SOURCE_OLIGO_EXCEPTIONS={'rna_adapter':'Publisher Table 1 whole RNA adapter ordering has /iBiodT/, an actual biotinylated deoxythymidine nucleotide. The model retains its final physical T; the generic source parser drops this internal modified nucleotide. Narrow transcription-format exception only, verified by the whole modified source fixture and physical-backbone comparison; not an absence or chemistry exception.'}
 RNA_ADAPTER_WRITTEN='rAppNNNNNATCACGAGATCGGAAGAGCACACGTC/iBiodT//3SpC3/'
 CDNA_ADAPTER_WRITTEN='Phos-'+'N'*5+revcomp(il.TRUSEQ_SMALL_RNA_RA5)+'/3SpC3/'
@@ -112,13 +113,12 @@ class Preparation:
         waste=self.g.product(key+'_waste','Actual excluded '+label+' workup fractions',MaterialKind.WASTE,inferred=inferred)
         self.g.react(key,label,StepKind.CLEANUP,((self.x,InputRole.TEMPLATE),)+tuple(extra),(out,waste));self.g.discard(waste,'Actual source workup fractions; no perfect purification asserted');self.x=out
 
-def source_supplies(b,key,label,enzyme_label,dyed=False):
+def source_supplies(b,key,label,enzyme_label):
     g=b.g;stock=g.input(key,label,MaterialKind.MOLECULAR)
     enzyme=g.product(key+'_enzyme',enzyme_label,MaterialKind.CATALYST)
     nts=g.product(key+'_nts','Copresent source nucleotide component; no extra dose',MaterialKind.MOLECULAR)
     buffer=g.product(key+'_buffer','Copresent source buffer component; formulation/stock quantities unassigned',MaterialKind.CONDITION)
-    outputs=[enzyme,nts,buffer]
-    if dyed:outputs.append(g.product(key+'_dye','Copresent qPCR detection contribution; identity/amount unassigned',MaterialKind.MOLECULAR))
+    outputs=(enzyme,nts,buffer)
     g.react(key+'_inventory','Same actual supplies: component bookkeeping, not physical separation or a claimed premix factory',StepKind.GENERIC,((stock,InputRole.TEMPLATE),),tuple(outputs),changes_molecule=False)
     return tuple((x,InputRole.CATALYST if x is enzyme else InputRole.CONDITION if x is buffer else InputRole.STRUCTURAL)for x in outputs)
 
@@ -186,26 +186,55 @@ def graph_for_control(control):
     production=g.product('pcr_template','Actual 15 µl of 21 µl eluate for production PCR',MaterialKind.MOLECULAR,state=b.x.state,inferred=True)
     stock=g.product('untransferred','Nominal remaining 5 µl eluate; source fate unassigned',MaterialKind.MOLECULAR,state=b.x.state,inferred=True)
     g.react('aliquots','Actual 21 µl eluate allocations:1 µl qPCR +15 µl production +5 µl nominal stock',StepKind.SPLIT,((b.x,InputRole.TEMPLATE),),(qc,production,stock));g.mark_terminal(Terminal(stock.id,Disposition.UNRESOLVED,'Nominal untransferred source stock; no normalization or disposal'))
-    qc_parts=source_supplies(b,'qpcr_supplies','Actual aggregate qPCR analytical supplies; stock packaging, identities and amounts unassigned','Actual analytical polymerase functional class',dyed=True)
-    measured=g.product('qpcr_readout','Actual qPCR analytical readout; no production library input',MaterialKind.QC)
-    g.react('qpcr','Source analytical qPCR testing; actual formulation unassembled',StepKind.MAGIC,((qc,InputRole.TEMPLATE),)+qc_parts,(measured,),reason='Source-positive analytical reaction; exact qPCR supply composition/primer orders unassembled, no recipe supplied by default.');g.mark_terminal(Terminal(measured.id,Disposition.QC,'Source actual qPCR analytical fraction'))
+    qc_parts = source_supplies(
+        b, 'qpcr_supplies', 'Analytical amplification mix; Q5 in the later reference',
+        'Analytical polymerase; Q5 in the later reference',
+    )
+    qc_forward = g.input('qpcr_forward', 'Analytical universal primer role',
+                         MaterialKind.OLIGO, inferred=True, source=QPCR_REFERENCE)
+    qc_reverse = g.input('qpcr_reverse', 'Analytical index primer role',
+                         MaterialKind.OLIGO, inferred=True, source=QPCR_REFERENCE)
+    dye = g.input('qpcr_dye', 'Separate analytical dye; SYBR Green I in the later reference',
+                  MaterialKind.MOLECULAR, inferred=True, source=QPCR_REFERENCE)
+    measured = g.product('qpcr_readout', 'Spent analytical qPCR with amplified DNA and dye',
+                         MaterialKind.QC)
+    cycles = g.product('qpcr_cycle_choice', 'Production cycle selection from analytical fluorescence',
+                       MaterialKind.CONDITION, inferred=True)
+    g.react('qpcr', 'INFERRED — Amplify the 1 µl analytical aliquot and record fluorescence',
+            StepKind.PCR,
+            ((qc, InputRole.TEMPLATE), *qc_parts, (qc_forward, InputRole.STRUCTURAL),
+             (qc_reverse, InputRole.STRUCTURAL), (dye, InputRole.STRUCTURAL)),
+            (measured, cycles),
+            geometry=PCRGeometry.unavailable(
+                qc.state, reason='The study reports qPCR. The later author protocol supports '
+                                 'the universal and index primer roles and cycle selection, '
+                                 'with exact study orders and occupied contacts unassigned.'),
+            source=QPCR_REFERENCE)
+    g.mark_terminal(Terminal(measured.id, Disposition.QC,
+                             'Analytical reaction material remains outside the production library.'))
     b.x=production;supplies=source_supplies(b,'q5','Actual NEBNext Ultra II Q5 Master Mix allocation; amount unassigned','Actual copresent Q5 polymerase')
     oligos=g.input('pcr_oligo_supplies','Actual source NEBNext amplification oligo inventory; exact bodies/member choices/packaging unassembled',MaterialKind.MOLECULAR)
     pf=g.product('pcr_forward','Forward functional primer class from actual source oligo supplies',MaterialKind.OLIGO)
     pr=g.product('pcr_reverse','Reverse functional primer class from actual source oligo supplies',MaterialKind.OLIGO)
     g.react('pcr_oligo_inventory','Actual copresent functional primer classes; no extra fresh oligo dose',StepKind.GENERIC,((oligos,InputRole.TEMPLATE),),(pf,pr),changes_molecule=False)
-    b.op('pcr','Actual source library amplification; cycles unassigned',StepKind.PCR,supplies+((pf,InputRole.STRUCTURAL),(pr,InputRole.STRUCTURAL)),geometry=PCRGeometry.unavailable(production.state,reason='The selected ligated first-strand class represents the incoming eluate. Full primer identities, sites and amplified molecules remain unassigned.'))
+    b.op('pcr','Amplify the separate production library; cycle count unassigned',StepKind.PCR,supplies+((pf,InputRole.STRUCTURAL),(pr,InputRole.STRUCTURAL),(cycles,InputRole.CONDITION)),geometry=PCRGeometry.unavailable(production.state,reason='The selected ligated first-strand class represents the incoming eluate. Full primer identities, sites and amplified molecules remain unassigned.'))
     b.clean('ampure','Actual 0.8× AMPure library purification',(b.material('ampure_beads','Actual source AMPure cleanup beads',MaterialKind.SELECTION),))
     loading=g.product('loading','Actual selected HiSeq X Ten library loading contribution; amount unassigned',MaterialKind.LIBRARY)
     library_stock=g.product('library_stock','Untransferred prepared library stock; amount/fate unassigned',MaterialKind.LIBRARY)
     g.react('loading_allocate','Actual library sequencing allocation; no inferred final DNA QC aliquot',StepKind.SPLIT,((b.x,InputRole.TEMPLATE),),(loading,library_stock));g.mark_terminal(Terminal(library_stock.id,Disposition.UNRESOLVED,'Untransferred source library stock'))
     g.sequence(loading,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':150,'Read 2':150},limitation='Source HiSeq X Ten PE150. Whole library, acquired index cycles, study index choices and read-primer landing unassembled. Modified RNA is not directly sequenced.'))
     g.declare_reviewed_scope(REVIEWED_COMMON,SOURCE)
+    g.declare_reviewed_scope(
+        ('qpcr_supplies', 'qpcr_supplies_inventory', 'qpcr_supplies_enzyme',
+         'qpcr_supplies_nts', 'qpcr_supplies_buffer', 'qpcr_forward', 'qpcr_reverse',
+         'qpcr_dye', 'qpcr', 'qpcr_readout', 'qpcr_cycle_choice'),
+        QPCR_REFERENCE,
+    )
     if control=='FTO+':g.declare_reviewed_scope(REVIEWED_FTO,SOURCE)
     if control!='input':g.declare_reviewed_scope(REVIEWED_LABEL,SOURCE)
     return g.require_publishable()
 
-REVIEWED_COMMON=tuple("""rna oligodt rnaseh_upstream dnase polya_remove polya_remove_product rna_cleanup rna_cleanup_kept rna_cleanup_waste rna_column sonicate sonicate_product sonication_condition pnk pnk_product pnk_enzyme calibration spike spike_product rna_adapter rnl2 rna_ligate rna_ligate_product deadenylase deadenylate deadenylate_product recjf recjf_digest recjf_digest_product rt_primer primer_anneal primer_anneal_product c1 capture capture_kept capture_waste hiv_rt rt_nts rt_other rt rt_product rt_wash rt_wash_kept rt_wash_waste rnaseh rnaseh_enzyme rnaseh_buffer rnaseh_product rnaseh_wash rnaseh_wash_kept rnaseh_wash_waste heat_water heat_resuspend heat_resuspend_product heat_release heat_eluate residual_beads heat_conditions cdna_column cdna_cleanup cdna_cleanup_kept cdna_cleanup_waste cdna_adapter rnl1 ligation_atp ligation_peg ligation_buffer cdna_ligate cdna_ligate_product ligation_column ligation_cleanup ligation_cleanup_kept ligation_cleanup_waste aliquots qpcr_template pcr_template untransferred qpcr_supplies qpcr_supplies_inventory qpcr_supplies_enzyme qpcr_supplies_nts qpcr_supplies_buffer qpcr_supplies_dye qpcr qpcr_readout q5 q5_inventory q5_enzyme q5_nts q5_buffer pcr_oligo_supplies pcr_oligo_inventory pcr_forward pcr_reverse pcr pcr_product ampure ampure_kept ampure_waste ampure_beads loading_allocate loading library_stock""".split())
+REVIEWED_COMMON=tuple("""rna oligodt rnaseh_upstream dnase polya_remove polya_remove_product rna_cleanup rna_cleanup_kept rna_cleanup_waste rna_column sonicate sonicate_product sonication_condition pnk pnk_product pnk_enzyme calibration spike spike_product rna_adapter rnl2 rna_ligate rna_ligate_product deadenylase deadenylate deadenylate_product recjf recjf_digest recjf_digest_product rt_primer primer_anneal primer_anneal_product c1 capture capture_kept capture_waste hiv_rt rt_nts rt_other rt rt_product rt_wash rt_wash_kept rt_wash_waste rnaseh rnaseh_enzyme rnaseh_buffer rnaseh_product rnaseh_wash rnaseh_wash_kept rnaseh_wash_waste heat_water heat_resuspend heat_resuspend_product heat_release heat_eluate residual_beads heat_conditions cdna_column cdna_cleanup cdna_cleanup_kept cdna_cleanup_waste cdna_adapter rnl1 ligation_atp ligation_peg ligation_buffer cdna_ligate cdna_ligate_product ligation_column ligation_cleanup ligation_cleanup_kept ligation_cleanup_waste aliquots qpcr_template pcr_template untransferred q5 q5_inventory q5_enzyme q5_nts q5_buffer pcr_oligo_supplies pcr_oligo_inventory pcr_forward pcr_reverse pcr pcr_product ampure ampure_kept ampure_waste ampure_beads loading_allocate loading library_stock""".split())
 REVIEWED_FTO=tuple("""fto fto_supplies fto_condition demethylate demethylate_product fto_wash fto_wash_kept fto_wash_waste""".split())
 REVIEWED_LABEL=tuple("""label_0_supplies label_0_inventory label_0_enzyme label_0_sam label_0_other label_0 label_0_product label_0_drain label_0_drain_kept label_0_drain_waste
 label_1_supplies label_1_inventory label_1_enzyme label_1_sam label_1_other label_1 label_1_product label_1_drain label_1_drain_kept label_1_drain_waste
@@ -222,6 +251,13 @@ def render_page():
     graphs=tuple(graph_for_control(c)for c in ('input','FTO-','FTO+'))
     intro=(head('m6A-SAC-seq — RNA chemistry to library preparation'),'<main class="wrap" data-protocol-complete="true"><h1>m6A-SAC-seq</h1><p>Selective allylation and iodine cyclization of RNA adenosine modifications create substrates with different HIV-RT mutational readouts. Input, FTO− and FTO+ libraries are independently prepared controls, not physically pooled here.</p><p><a href="https://doi.org/10.1038/s41587-022-01243-z">Hu et al. (2022)</a> · <a href="01_m6a_sac.html">Research note</a></p>',info('Accepted-manuscript procedure with explicitly cited publisher Table 1 adapter components. This component-level link does not assert whole final-version/manuscript equivalence. INFERRED — intended RNA/cDNA acceptor classes and selected reacted site pathways do not establish actual transcript sequences, occupancy, complete conversion or whole library geometry. No direct RNA sequencing or canonical-base rewriting is implied.'),'<h2>Known free adapter stocks</h2>','<p>RNA adapter, 5′→3′: <seq>'+RNA_ADAPTER_WRITTEN+'</seq></p><p>cDNA adapter, 5′→3′: <seq>'+CDNA_ADAPTER_WRITTEN+'</seq></p>',panel(published_adapter_inventory_scene().rows(),caption='Source Table 1 RNA adapter pattern, not a complete RNA or sequencing product; printed sample-index member is a reference stock choice, not an assigned study sample.'),panel(cdna_adapter_scene().rows(),caption='Source Table 1 free cDNA-adapter donor with 5′ phosphate and non-nucleotide 3′ C3 block; whole occupied acceptor and sealed junction remain unassembled.'),'<h2>Source values and read setup</h2><p><strong>Repeat-count interpretation.</strong> Accepted-manuscript Methods219 first describes a one-hour mixture, then a fresh twenty-minute recipe followed by “this labeling step was repeated six times”. This model interprets that as six total fresh twenty-minute rounds after the initial one-hour round (seven mixture allocations). The wording can also be read as six repeats after the separately described first twenty-minute round; that total remains unresolved here. No publication error is asserted.</p><p>The manuscript prints quench reagent Na2S2SO3; this page retains that formula without identifying a corrected reagent. The 21 µl eluate contributes 1 µl to qPCR and 15 µl to production PCR, leaving 5 µl nominal untransferred stock. HiSeq X Ten PE150 is reported; whole primer landing, acquired index cycles and final library molecules remain unassembled.</p>')
     pieces=list(intro)
+    pieces.append('<p><strong>Analytical cycle selection.</strong> The later author protocol '
+                  'describes Q5, a universal primer, an index primer and separate SYBR Green I. '
+                  'The graph carries the cycle decision into the production PCR while the analytical '
+                  'material ends at QC. The printed qPCR reagent volumes add to 36.25 µl, while '
+                  'the table total is 25 µl. The model leaves component volumes and the study '
+                  'cycle count unassigned. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9485529/pdf/#page=14">'
+                  'Author protocol, step 5d–e</a>.</p>')
     for i, g in enumerate(graphs):
         details = '<details open>' if i == 0 else '<details>'
         pieces.extend((details+'<summary>Full '+g.name+' preparation and physical fates</summary>',
@@ -249,7 +285,12 @@ def selftest():
     c('Each reaction has physical subsequent drain',all(k+'_drain' in g.steps for k,_ in LABEL_ROUNDS),True)
     c('Iodine is molecular reactant',g.materials['iodine'].kind,MaterialKind.MOLECULAR)
     c('Actual aliquots preserved',tuple(g.steps['aliquots'].outputs),('qpcr_template','pcr_template','untransferred'))
-    c('Production uses actual15ul class',g.steps['pcr'].inputs[0].material,'pcr_template')
+    c('Production takes the 15 µl template and the qPCR-derived cycle decision',
+      tuple(port.material for port in g.steps['pcr'].inputs
+            if port.role in (InputRole.TEMPLATE, InputRole.CONDITION)),
+      ('pcr_template', 'q5_buffer', 'qpcr_cycle_choice'))
+    c('Spent analytical amplification remains QC',
+      g.terminals['qpcr_readout'].disposition, Disposition.QC)
     c('Production input retains the ligated class through cleanup and allocation',
       g.steps['pcr'].geometry.template, g.materials['cdna_ligate_product'].state)
     c('RNA adapter non-nucleotide block not added to backbone',published_adapter_inventory_scene().strands['stock adapter'].mod3,'SpC3')
