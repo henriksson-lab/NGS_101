@@ -85,7 +85,32 @@ def protocol_graph():
  x=op('fill','Fill5′GATC to blunt biotin ends',K.EXTENSION,x,((fill,R.CATALYST),),Scene.duplex([role('independent filled blunt restriction fragments; source GATC/biotin-dA extension')],label='filled fragment reference',unpaired=("independent filled blunt restriction fragments; source GATC/biotin-dA extension'",)))
  lig=inp('contact_ligase','T4 DNA ligase RT4h',M.CATALYST);x=op('contact_ligation','In-situ proximity ligation',K.PROXIMITY_LIGATION,x,((lig,R.CATALYST),),contact_scene())
  pk=inp('pk','ProteinaseK/SDS55°C30min;NaCl68°Covernight',M.CATALYST);x=op('reverse_crosslinks','Reverse crosslinks',K.DEPROTEINIZATION,x,((pk,R.CATALYST),),x.state)
- x=wash('precipitate','Split/pool bulkDNA ethanol/NaAc precipitation and70%ethanol washes',x)
+ aliquots = tuple(out(f'precipitation_input_{n}', f'DNA aliquot {n}', x.state)
+                  for n in (1, 2))
+ g.react('split_for_precipitation', 'Split the post-reversal sample into two aliquots',
+         K.SPLIT, ((x, R.TEMPLATE),), aliquots, changes_molecule=False)
+ suspended = []
+ for n, aliquot in enumerate(aliquots, 1):
+  prefix = f'precipitate_{n}'
+  precipitant = inp(prefix + '_reagents', 'Ethanol and sodium acetate', M.SELECTION)
+  pellet = out(prefix + '_pellet', f'DNA pellet {n}', aliquot.state)
+  liquid = out(prefix + '_supernatant', f'Precipitation supernatant {n}')
+  g.react(prefix, f'Recover DNA pellet {n}', K.CLEANUP,
+          ((aliquot, R.TEMPLATE), (precipitant, R.SELECTION)), (pellet, liquid))
+  g.mark_terminal(Terminal(liquid.id, Disposition.STORED, 'Source keeps this supernatant on ice.'))
+  ethanol = inp(prefix + '_ethanol', '70% ethanol')
+  suspension = out(prefix + '_suspended', f'DNA pellet {n} suspended in ethanol', pellet.state)
+  g.react(prefix + '_suspend', f'Suspend pellet {n} in ethanol', K.GENERIC,
+          ((pellet, R.TEMPLATE), (ethanol, R.CONDITION)), (suspension,), changes_molecule=False)
+  suspended.append(suspension)
+  g.declare_reviewed_scope((prefix, precipitant.id, prefix + '_suspend', ethanol.id),
+                           'Supplementary Note, DNA Precipitation, steps 2–6')
+ pooled = out('pooled_ethanol_suspensions', 'Pooled DNA pellet suspensions', x.state)
+ g.react('pool_precipitated_dna', 'Pool the two ethanol suspensions', K.POOL,
+         tuple((fraction, R.TEMPLATE) for fraction in suspended), (pooled,))
+ x = wash('precipitate', 'Recover the pooled pellet, wash again and dissolve in Tris', pooled)
+ g.declare_reviewed_scope(('split_for_precipitation', 'pool_precipitated_dna'),
+                          'Supplementary Note, DNA Precipitation, steps 2–8')
  son=inp('sonication','Covaris~400bp; bulk PE2×100 reference');x=op('sonicate','Shear contact DNA',K.FRAGMENTATION,x,((son,R.CONDITION),),x.state)
  x=wash('spri','1×SPRI cleanup',x)
  beads=inp('beads','MyOneT1 streptavidin RT15min',M.SELECTION);bound=out('captured','biotin-enriched bead fraction',x.state);background=out('background','retained optional methylation background-control supernatant',k=M.MOLECULAR)

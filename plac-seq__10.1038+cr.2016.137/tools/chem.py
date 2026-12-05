@@ -133,20 +133,42 @@ def _local_graph(d, final, primers):
     graph.react("shear", "Pellet nuclei, lyse in RIPA, sonicate and clear the lysate", StepKind.FRAGMENTATION,
                 ((contacts, InputRole.TEMPLATE), (shear, InputRole.CONDITION)), (sheared, insoluble))
     graph.discard(insoluble, "is pelleted; the cleared supernatant is collected")
-    antibody = graph.input("antibody", "H3K27ac (ab4729, 2.5 µg), H3K4me3 (04-745, 2.5 µg) or Pol II (ab817, 5 µg) antibody with BSA-blocked Protein G Sepharose",
-                           MaterialKind.SELECTION)
-    chip = graph.product("chip", "bead-bound protein-anchored contact chromatin",
-                         MaterialKind.MOLECULAR, state=sheared.state)
-    chip_waste = graph.product("chip_waste", "pre-clearing bead material, unbound lysate and washes", MaterialKind.WASTE)
+    preclear_beads = graph.input("preclear_beads", "Protein G Sepharose for lysate pre-clearing",
+                                MaterialKind.SELECTION)
+    precleared = graph.product("precleared", "Recovered pre-cleared lysate",
+                               MaterialKind.MOLECULAR, state=sheared.state)
+    preclear_waste = graph.product("preclear_waste", "Removed pre-clearing beads and associated material",
+                                   MaterialKind.WASTE)
+    graph.react("preclear", "Pre-clear the lysate on Protein G Sepharose and retain the supernatant",
+                StepKind.CLEANUP, ((sheared, InputRole.TEMPLATE),(preclear_beads, InputRole.SELECTION)),
+                (precleared, preclear_waste), changes_molecule=False)
+    graph.discard(preclear_waste, "Removed while collecting the pre-cleared supernatant.")
     input_control = graph.product("input_control", "~5% pre-cleared lysate saved as input control",
-                                  MaterialKind.MOLECULAR, state=sheared.state)
-    graph.react("chip_capture", "Pre-clear with Protein G (3 h), save ~5% input, immunoprecipitate overnight and wash (RIPA, high-salt RIPA, LiCl, TE)",
-                StepKind.AFFINITY_CAPTURE,
-                ((sheared, InputRole.TEMPLATE), (antibody, InputRole.SELECTION)),
-                (chip, chip_waste, input_control))
-    graph.discard(chip_waste, "does not contain the selected protein-anchored contact")
+                                  MaterialKind.MOLECULAR, state=precleared.state)
+    chip_input = graph.product("chip_input", "Remaining pre-cleared lysate for immunoprecipitation",
+                               MaterialKind.MOLECULAR, state=precleared.state)
+    graph.react("allocate_chip_input", "Save the input control before antibody addition",
+                StepKind.SPLIT, ((precleared, InputRole.TEMPLATE),),
+                (input_control, chip_input), changes_molecule=False)
     graph.mark_terminal(Terminal(input_control.id, Disposition.STORED,
-                                 "Data S1 saves it as an input control without describing its library processing"))
+                                 "Data S1 saves it as an input control without describing its library processing."))
+    antibody = graph.input("antibody", "Selected H3K27ac antibody (ab4729); alternative source targets H3K4me3 or Pol II",
+                           MaterialKind.MOLECULAR)
+    immune_complex = graph.product("immune_complex", "Antibody-bound chromatin in the lysate",
+                                   MaterialKind.MOLECULAR, state=chip_input.state)
+    graph.react("bind_chip_antibody", "Bind antibody to the remaining lysate overnight",
+                StepKind.BINDING, ((chip_input, InputRole.TEMPLATE), (antibody, InputRole.STRUCTURAL)),
+                (immune_complex,))
+    capture_beads = graph.input("chip_capture_beads", "BSA-blocked Protein G Sepharose for immunoprecipitation",
+                                MaterialKind.SELECTION)
+    chip = graph.product("chip", "Washed bead-bound protein-anchored contact chromatin",
+                         MaterialKind.MOLECULAR, state=sheared.state)
+    chip_waste = graph.product("chip_waste", "Unbound lysate and RIPA, LiCl and TE washes", MaterialKind.WASTE)
+    graph.react("chip_capture", "Capture the antibody complexes on Protein G, then wash the beads",
+                StepKind.AFFINITY_CAPTURE,
+                ((immune_complex, InputRole.TEMPLATE), (capture_beads, InputRole.SELECTION)),
+                (chip, chip_waste))
+    graph.discard(chip_waste, "Removed during recovery and washing of the immunoprecipitated fraction.")
     reversal = graph.input("reverse_crosslinking", "RNase A (10 µg, 37 °C 1 h) then proteinase K (20 µg, 65 °C overnight or ≥2 h)",
                            MaterialKind.CATALYST)
     purified = graph.product("purified_chip_dna", "purified ChIP contact DNA",
@@ -219,7 +241,8 @@ def _local_graph(d, final, primers):
     graph.discard(post_ligation_liquid, "Rao steps 55–58 discard these liquids after magnetic separation.")
     reviewed = ["nuclei", "restriction_enzyme", "digest", "biotin_nucleotides",
                 "fill_polymerase", "fill", "proximity_ligase", "proximity_ligation",
-                "shear_condition", "shear", "antibody", "chip_capture",
+                "shear_condition", "shear", "preclear_beads", "preclear", "allocate_chip_input",
+                "antibody", "bind_chip_antibody", "chip_capture_beads", "chip_capture",
                 "reverse_crosslinking", "reverse_crosslink", "streptavidin",
                 "junction_capture", "end_repair_enzymes", "end_repair", "tail_polymerase",
                 "datp", "a_tail", "indexed_adapter", "quick_ligase", "adapter_ligation",

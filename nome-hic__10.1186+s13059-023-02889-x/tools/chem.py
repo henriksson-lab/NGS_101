@@ -112,7 +112,16 @@ def protocol_graph():
     rna=clean(g,'rna_wash',rna,'SourceRNAwashbuffer/washsolution magneticwash; retainedbead-associatedpreparation')
     rna=op(g,'rna_dnase',rna,'SourceDNaseRT20min onresuspendedbeads',S.DIGESTION,reagent='SourceDNase andbuffer',product='RNAplusdigestedDNAproducts/beads andotherremnants; DNAproducts not removed byreactionalone')
     rna=capture(g,'rna_recapture',rna,'Sourcebindingbuffer/isopropanolrecaptureRT10min','Source200ulbindingbuffer/250ulisopropanol added to retained originalSilane bead suspension; no freshbeads',retained_beads=True)
-    rna=clean(g,'rna_elute',rna,'Sourcemagneticwashes/airdry/H2O30ulelution')
+    rna = clean(g, 'rna_recapture_buffer_wash', rna,
+                'Wash the recaptured RNA beads once with RNA Wash Buffer')
+    rna = clean(g, 'rna_recapture_solution_washes', rna,
+                'Wash the retained beads twice with Wash Solution')
+    rna = clean(g, 'rna_elute', rna,
+                'Air-dry the washed beads and recover RNA in the water eluate')
+    g.declare_reviewed_scope(('rna_recapture_buffer_wash', 'rna_recapture_buffer_wash_condition',
+                              'rna_recapture_solution_washes', 'rna_recapture_solution_washes_condition',
+                              'rna_elute', 'rna_elute_condition'),
+                             'Published Supplementary Information, RNA purification, lines 97–99')
     selected=g.product('rna_10ng','Actual10ng RNA library-input allocation from source30ul eluate',K.MOLECULAR)
     remaining=g.product('rna_stock','Untransferred RNA eluate; presence, mass, volume and later fate unassigned',K.MOLECULAR)
     g.react('rna_library_allocation','Source10ng RNA contribution to SMARTerv2 preparation',S.SPLIT,((rna,R.TEMPLATE),),(selected,remaining));g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'No RNA concentration or leftover amount inferred from30ul elution.'))

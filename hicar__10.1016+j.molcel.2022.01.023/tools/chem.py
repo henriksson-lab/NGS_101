@@ -249,7 +249,13 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
     graph.react("purify_nlaiii", "Purify NlaIII digest with 0.9X SPRI beads", StepKind.CLEANUP,
                 ((shortened, InputRole.TEMPLATE), (spri, InputRole.CONDITION)), (purified_short, spri_waste), changes_molecule=False)
     graph.discard(spri_waste, "Removed by the stated 0.9X SPRI cleanup; molecular composition not assigned.")
-    circle_ligase = graph.input("circle_ligase", "dilute-circularization T4 DNA ligase",
+    dilution = graph.input("circle_dilution", "Dilute the recovered DNA to 1 ng/µL", MaterialKind.CONDITION)
+    diluted = graph.product("diluted_circle_input", "Diluted NlaIII-trimmed contact DNA",
+                             MaterialKind.MOLECULAR, state=purified_short.state)
+    graph.react("dilute_circle_input", "Prepare dilute contact DNA for circularization",
+                StepKind.GENERIC, ((purified_short, InputRole.TEMPLATE), (dilution, InputRole.CONDITION)),
+                (diluted,), changes_molecule=False)
+    circle_ligase = graph.input("circle_ligase", "T4 DNA ligase in ligation buffer, room temperature for at least 2 h",
                                 MaterialKind.CATALYST)
     circle_state = closed_circle("NlaIII-trimmed HiCAR circle", (
         role("CviQI-cut interacting genomic DNA"), role("HiCAR7–splint junction"),
@@ -257,9 +263,9 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
         closure_label="dilute intramolecular T4 ligation")
     circles = graph.product("circles", "NlaIII-trimmed HiCAR circles",
                             MaterialKind.MOLECULAR, state=circle_state)
-    graph.react("circularize", "Dilute to 1 ng/µl and circularize with T4 ligase for at least 2 h",
+    graph.react("circularize", "Circularize the diluted contact molecules with T4 ligase",
                 StepKind.CIRCULARIZATION,
-                ((purified_short, InputRole.TEMPLATE), (circle_ligase, InputRole.CATALYST)),
+                ((diluted, InputRole.TEMPLATE), (circle_ligase, InputRole.CATALYST)),
                 (circles,), geometry=CircularizationGeometry.known(
                     "double-strand intramolecular ligation",
                     statement="The HiCAR workflow dilute-ligates NlaIII-trimmed contact molecules into inverse-PCR circles."))
@@ -326,7 +332,8 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
         "fixed_nuclei", "hicar7_transposome", "tn5", "tagment", "cviqi",
         "cviqi_digest", "truseq_r1_splint", "proximity_ligase", "proximity_ligation",
         "crosslink_reversal", "reverse_crosslinks", "gap_fill_polymerase", "gap_fill",
-        "nlaiii", "nlaiii_digest", "circle_ligase", "circularize", "pmei", "pmei_digest", "i501_primer",
+        "nlaiii", "nlaiii_digest", "circle_dilution", "dilute_circle_input", "circle_ligase", "circularize",
+        "pmei", "pmei_digest", "i501_primer",
         "i7_primer", "pcr_polymerase", "pcr_buffer", "pcr_dntps", "inverse_pcr", "sequencing_library",
         "tagment_quench", "stop_tagmentation", "nuclei_wash_buffer", "wash_tagmented_nuclei",
         "permeabilization_buffer", "permeabilize_nuclei", "recover_tagmented_nuclei",

@@ -144,7 +144,12 @@ def protocol_graph():
     raw=g.input('c1_raw','ActualC1streptavidinbeadstock contribution; source35ulper52ulreactionreference, exact104ulscaling/executionunassigned',K.MOLECULAR);washed=g.product('c1_washed','Actualthree-timesprewashedC1beads inbinding/washbuffer',K.SELECTION);w=g.product('c1_prewash_removed','ActualremovedC1prewashfractions',K.WASTE);g.react('c1_prewash','ThreeprewashesBEFOREhybridizationcapture;200ulbinding/washbufferper52ulreference',S.CLEANUP,((raw,R.TEMPLATE),t.cond('c1_prewash_conditions','Actualsourcebinding/washbuffer; referencevs104ulvolumeconventionunassigned')),(washed,w));g.discard(w,'ActualexcludedC1prewashfractions')
     bound=g.product('capture_product','ActualC1-retained probe/librarycomplexes; wholeoccupancy/selectivityunassembled',K.MOLECULAR);unbound=g.product('capture_unbound','Actualexcludedunboundhybridizationfraction',K.WASTE)
     g.react('capture','SourceC1capture30min/frequentpulsevortexing',S.AFFINITY_CAPTURE,((t.x,R.TEMPLATE),(washed,R.SELECTION)),(bound,unbound));g.discard(unbound,'Actualunboundcapturefractionremovedbeforebeadwashes, not perfecttargetpurity');t.x=bound
-    t.clean('capture_wash','Two0.5ml1xSSC/.1percentSDSRT washes; four0.5ml.1xSSC/.1percentSDS65C washes per52ulreference',selection=False)
+    t.clean('capture_wash_room_temp',
+            'Wash captured beads twice with 1× SSC and 0.1% SDS at room temperature',
+            selection=False)
+    t.clean('capture_wash',
+            'Wash the retained beads four times with 0.1× SSC and 0.1% SDS at 65 °C',
+            selection=False)
     eluate = g.product('standard_eluate', 'Alkaline eluate containing captured library DNA', K.MOLECULAR)
     beads = g.product('post_elution_beads', 'Residual bead and probe fraction', K.MOLECULAR)
     g.react('standard_elute', 'Elute the captured library from the beads with NaOH', S.EXTRACTION,
@@ -240,7 +245,8 @@ def declare_page_scope(g):
         'ivt_pool_step','probe_gel_qc','nucaway_conditions','nucaway','probe_quant','probe_share',
         'cot1_dna','cot1','speedvac','library_heat','library_denature','superase',
         'probe_working_volume','probe_prepare','hyb_buffer','hybridize','c1_raw',
-        'c1_prewash_conditions','c1_prewash','capture','capture_wash_conditions',
+        'c1_prewash_conditions','c1_prewash','capture','capture_wash_room_temp_conditions',
+        'capture_wash_room_temp','capture_wash_conditions',
         'capture_wash','naoh','standard_elute','tris','neutralize_conditions','neutralize',
         'capture_clean_conditions','capture_clean_beads','capture_clean','pcr_template',
         'pcr_primer_inventory','pcr_primer_classes','platinum','pcr_dntp','betaine',

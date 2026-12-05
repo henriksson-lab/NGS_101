@@ -198,6 +198,29 @@ def protocol_graph():
     released = graph.product("released", "released bridge-ligated DNA", MaterialKind.MOLECULAR, state=contact.state)
     graph.react("release_dna", "Reverse crosslinks and release bridge-ligated DNA before tagmentation", StepKind.DEPROTEINIZATION,
                 ((contact, InputRole.TEMPLATE), (decrosslinking, InputRole.CONDITION)), (released,))
+    solvent = graph.input("extraction_solvent", "Phenol–chloroform–isoamyl alcohol",
+                          MaterialKind.SELECTION)
+    aqueous = graph.product("extracted_dna", "Transferred upper aqueous phase",
+                            MaterialKind.MOLECULAR, state=released.state)
+    separated = graph.product("extraction_waste", "Material left in the phase-separation tube",
+                              MaterialKind.WASTE)
+    graph.react("extract_released_dna", "Extract released DNA and transfer the aqueous phase",
+                StepKind.CLEANUP, ((released, InputRole.TEMPLATE), (solvent, InputRole.SELECTION)),
+                (aqueous, separated), changes_molecule=False)
+    graph.discard(separated, "Left behind when the aqueous phase is transferred.")
+    precipitant = graph.input("dna_precipitant", "Sodium acetate, GlycoBlue and isopropanol",
+                              MaterialKind.SELECTION)
+    recovered = graph.product("recovered_contact_dna", "Washed and resuspended DNA pellet",
+                              MaterialKind.MOLECULAR, state=aqueous.state)
+    removed = graph.product("precipitation_waste", "Precipitation supernatant and pellet washes",
+                            MaterialKind.WASTE)
+    graph.react("recover_precipitated_dna", "Precipitate, wash and resuspend the extracted DNA",
+                StepKind.CLEANUP, ((aqueous, InputRole.TEMPLATE), (precipitant, InputRole.SELECTION)),
+                (recovered, removed), changes_molecule=False)
+    graph.discard(removed, "Removed while recovering the precipitated DNA.")
+    graph.declare_reviewed_scope(("extraction_solvent", "extract_released_dna",
+                                  "dna_precipitant", "recover_precipitated_dna"),
+                                 "Defining protocol, Steps 43–49")
     loaded_adapter = graph.input("loaded_nextera_adapter", "Nextera FC-121-1031 adapter-loaded transposome; physical strands unassigned",
                                  MaterialKind.ADAPTER)
     tn5 = graph.input("tn5", "source Nextera Tn5,55°C5min", MaterialKind.CATALYST)
@@ -207,7 +230,7 @@ def protocol_graph():
                               MaterialKind.MOLECULAR)
     graph.react("tagment", "INFERRED representative — tagment bridge-linked contacts",
                 StepKind.TAGMENTATION,
-                ((released, InputRole.TEMPLATE), (loaded_adapter, InputRole.STRUCTURAL),
+                ((recovered, InputRole.TEMPLATE), (loaded_adapter, InputRole.STRUCTURAL),
                  (tn5, InputRole.CATALYST)), (tagged, tn5_waste))
     graph.mark_terminal(Terminal(tn5_waste.id, Disposition.UNRESOLVED, "Candidate insertion products and physical recovery have not been resolved; capture is represented separately."))
     zymo=graph.input("post_tn5_cleanup","Steps51–56:Zymo GenomicDNA Clean&Concentrator column",MaterialKind.SELECTION)

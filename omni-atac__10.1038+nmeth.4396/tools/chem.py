@@ -19,8 +19,8 @@ VARIANT = SimpleNamespace(
         source='<a href="https://doi.org/10.1038/nmeth.4396">Corces et al., Nature Methods (2017)</a> and Supplementary Protocol 1.',
         summary="NP-40, digitonin and Tween permeabilize cells, a Tween wash removes mitochondria, and PBS is retained during Tn5 transposition; the resulting accessible-DNA fragments enter the original single-index ATAC-seq amplification.",
         caveat="This page follows the defining 2017 Omni-ATAC implementation: an in-house Tn5 transposase (Picelli et al. 2014, produced by an author for all experiments) in a home-made DMF-containing TD buffer, and the original Ad1/Ad2 single-index primers. The article does not print the Tn5 loading oligos; the S5/S7 mosaic-end adapter geometry is inferred from the Ad1/Ad2 primer 3' ends. Later commercial-TDE1 or dual-index implementations are not folded into this construct.",
-        first_step="Lyse 50,000 cells in multi-detergent ATAC-RSB, then wash nuclei",
-        first_state="washed, permeabilized nuclei depleted of free mitochondria",
+        first_step="Lyse 50,000 cells in multi-detergent ATAC-RSB",
+        first_state="washed, permeabilized nuclei",
         first_note="The defining recipe uses 0.1% NP-40, 0.1% Tween-20 and 0.01% digitonin for 3 minutes on ice, followed by a 0.1% Tween-20 wash before pelleting.",
         transposition_action="Transpose accessible chromatin in the PBS-containing Omni mix",
         transposition_note="The 50-microlitre reaction contains 25 microlitres home-made 2x TD buffer, 2.5 microlitres in-house Tn5 (100 nM final), 16.5 microlitres PBS, 0.01% digitonin and 0.1% Tween-20; incubate 30 minutes at 37 degrees C with 1,000-rpm mixing.",
@@ -88,13 +88,24 @@ def protocol_graph():
     cells = graph.input("cells", "fresh input cells", MaterialKind.BIOLOGICAL,
                         state=molecule("fresh cells", (role("nuclear and mitochondrial DNA"),)),
                         primary=True)
-    permeabilization = graph.input("permeabilization_mix", "0.1%NP-40/0.1%Tween20/0.01%digitonin in ATAC-RSB;3min ice, then0.1%Tween wash",
+    permeabilization = graph.input("permeabilization_mix",
+                                   "NP-40, Tween-20 and digitonin in ATAC-RSB",
                                    MaterialKind.CONDITION)
+    lysate = graph.product("nuclei_lysate", "Permeabilized nuclei and released material",
+                           MaterialKind.MOLECULAR, state=cells.state)
+    graph.react("permeabilize", variant.first_step, StepKind.PERMEABILIZATION,
+                ((cells, InputRole.TEMPLATE), (permeabilization, InputRole.CONDITION)),
+                (lysate,))
+    wash_buffer = graph.input("nuclei_wash_buffer", "ATAC-RSB with Tween-20",
+                              MaterialKind.CONDITION)
     nuclei = graph.product("nuclei", variant.first_state, MaterialKind.MOLECULAR,
                            state=molecule(variant.first_state, (role("accessible chromatin"),)))
-    graph.react("permeabilize", variant.first_step, StepKind.PERMEABILIZATION,
-                ((cells, InputRole.TEMPLATE),
-                 (permeabilization, InputRole.CONDITION)), (nuclei,))
+    supernatant = graph.product("nuclei_wash_supernatant", "Removed nuclear wash supernatant",
+                                MaterialKind.WASTE)
+    graph.react("wash_nuclei", "Wash, pellet and recover the nuclei", StepKind.CLEANUP,
+                ((lysate, InputRole.TEMPLATE), (wash_buffer, InputRole.CONDITION)),
+                (nuclei, supernatant))
+    graph.discard(supernatant, "Removed before nuclei enter the transposition mix.")
     # Corces 2017 Online Methods (PMC5623106 JATS lines 307-313) cite Picelli 2014
     # (ref 26) for the transposase; Author Contributions (line 898) state that S.W.C.
     # produced the Tn5 used in all experiments.  2x TD buffer is the home-made
@@ -206,7 +217,8 @@ def protocol_graph():
                                             primers=tuple(SEQ_PRIMERS),acquired_roles=("Read 1","Read 2"),read_lengths=READ_LENGTHS,
         limitation="The defining article specifies2×75 reads; the molecular Ad2 index length does not establish acquired index cycles."))
     graph.declare_reviewed_scope([
-        "cells", "permeabilization_mix", "permeabilize", "tde1_adapter", "tn5",
+        "cells", "permeabilization_mix", "permeabilize", "nuclei_wash_buffer",
+        "wash_nuclei", "tde1_adapter", "tn5",
         "transposition_mix", "tagment", "cleanup_beads", "cleanup", "ad1_primer", "ad2_primer",
         "polymerase", "gap_fill", "pre_amplify", "split_qpcr", "qpcr_ad1", "qpcr_ad2",
         "qpcr_polymerase", "qpcr_dye", "choose_cycles", "library",

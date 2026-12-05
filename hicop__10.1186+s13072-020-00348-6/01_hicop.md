@@ -71,3 +71,10 @@ selection and overnight crosslink reversal after the proteinase K
 treatment. These are now typed as fragmentation and deproteinization
 in the graph. The contact fragment breakpoints and completeness of
 reversal remain open. [Published HiCoP Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7329539/)
+
+The original HiCoP Methods (PMC7329539, line 143) washes the captured
+C1 bead preparation in TWB, retrieves the beads magnetically and discards
+the supernatant, then repeats the wash before end repair. The graph shows
+both physical recoveries and follows the supported bead-associated DNA
+through the two washes. The composition of either removed fraction
+remains unassigned.

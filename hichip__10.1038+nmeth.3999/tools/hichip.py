@@ -87,19 +87,53 @@ def protocol_graph():
     graph.react("shear", "Shear proximity-ligated chromatin", StepKind.FRAGMENTATION,
                 ((contacts, InputRole.TEMPLATE), (sonication, InputRole.CONDITION)),
                 (sheared,))
-    antibody = graph.input("target_antibody", "target-specific antibody and capture beads",
-                           MaterialKind.SELECTION)
+    bead_choice = "Protein A for Smc1a or Protein G for Oct4"
+    preclear_beads = graph.input("preclear_beads", f"Pre-clear beads ({bead_choice})",
+                                 MaterialKind.SELECTION)
+    precleared = graph.product("precleared_chromatin", "Pre-cleared chromatin supernatant",
+                               MaterialKind.MOLECULAR, state=sheared.state)
+    removed_beads = graph.product("preclear_removed", "Pre-clear beads and retained material",
+                                  MaterialKind.WASTE)
+    graph.react("preclear", "Pre-clear chromatin and transfer the supernatant", StepKind.CLEANUP,
+                ((sheared, InputRole.TEMPLATE), (preclear_beads, InputRole.SELECTION)),
+                (precleared, removed_beads), changes_molecule=False)
+    graph.discard(removed_beads, "Left on the magnet during transfer of the pre-cleared supernatant.")
+    antibody = graph.input("target_antibody", "Smc1a- or Oct4-specific antibody",
+                           MaterialKind.MOLECULAR)
+    complexes = graph.product("antibody_incubation_mix", "Chromatin after antibody incubation",
+                              MaterialKind.MOLECULAR, state=precleared.state)
+    graph.react("bind_target_antibody", "Incubate pre-cleared chromatin with target antibody",
+                StepKind.BINDING,
+                ((precleared, InputRole.TEMPLATE), (antibody, InputRole.STRUCTURAL)),
+                (complexes,))
+    capture_beads = graph.input("chip_capture_beads", f"Fresh capture beads ({bead_choice})",
+                                MaterialKind.SELECTION)
     enriched = graph.product("protein_contacts", "protein-associated contact chromatin",
                              MaterialKind.MOLECULAR, state=sheared.state)
     flowthrough = graph.product("ip_flowthrough", "unbound chromatin fragments",
                                 MaterialKind.WASTE)
     graph.react("immunoprecipitate", "Immunoprecipitate protein-associated contacts",
                 StepKind.AFFINITY_CAPTURE,
-                ((sheared, InputRole.TEMPLATE), (antibody, InputRole.SELECTION)),
+                ((complexes, InputRole.TEMPLATE), (capture_beads, InputRole.SELECTION)),
                 (enriched, flowthrough))
     graph.discard(flowthrough, "is not retained by the target-directed immunoprecipitation")
     eluted = []
     bead_fraction = enriched
+    for wash_id, name in (("low_salt", "Low Salt Wash Buffer"),
+                          ("high_salt", "High Salt Wash Buffer"),
+                          ("licl", "LiCl Wash Buffer")):
+        step = "ip_wash_" + wash_id
+        buffer = graph.input(step + "_buffer", name, MaterialKind.CONDITION)
+        retained = graph.product(step + "_retained", f"ChIP beads after {name} washes",
+                                 MaterialKind.MOLECULAR, state=enriched.state)
+        removed = graph.product(step + "_removed", f"Supernatants from {name} washes",
+                                MaterialKind.WASTE)
+        graph.react(step, f"Wash ChIP beads three times with {name}", StepKind.CLEANUP,
+                    ((bead_fraction, InputRole.TEMPLATE), (buffer, InputRole.CONDITION)),
+                    (retained, removed))
+        graph.discard(removed, "Supernatants removed while retaining the ChIP beads on the magnet.")
+        graph.declare_reviewed_scope((step, buffer.id), SOURCE)
+        bead_fraction = retained
     for pass_number in (1, 2):
         prefix = f"ip_elution_{pass_number}"
         elution_buffer = graph.input(prefix + "_buffer", "Fresh DNA Elution Buffer",
@@ -204,7 +238,8 @@ def protocol_graph():
     graph.declare_reviewed_scope((
         "cells", "formaldehyde", "crosslink", "mboi", "digest", "biotin_datp",
         "fill_polymerase", "fill_ends", "proximity_ligase", "proximity_ligation",
-        "sonication", "shear", "target_antibody", "immunoprecipitate",
+        "sonication", "shear", "preclear_beads", "preclear", "target_antibody",
+        "bind_target_antibody", "chip_capture_beads", "immunoprecipitate",
         "combine_ip_eluates", "proteinase_k", "release_dna", "post_chip_column", "recover_post_chip_dna",
         "allocate_post_chip_qc",
         "loaded_nextera_adapter", "tn5", "tagment", "streptavidin",

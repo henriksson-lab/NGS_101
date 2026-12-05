@@ -80,7 +80,12 @@ def protocol_graph():
     lig=components('ligation_master','ONEactual332.5ulligationmaster:60buffer/50Triton/6BSA/2.5ligase/214water',[
         ('ligase',K.CATALYST,R.CATALYST,'Actual2.5ul400UulT4DNAligase'),('bsa',K.MOLECULAR,R.STRUCTURAL,'Actual6ul10mgmlBSAcopresentcarrier'),('conditions',K.CONDITION,R.CONDITION,'Actual60ul10xbuffer/50ul10percentTriton/214ulwater')])
     op('contact_ligate','SourceRT2–3hendoverendrotation',lig)
-    clean('exchange','Sourcepellet/wash200ulexchangebuffer/resuspend100ul')
+    clean('collect_ligated_nuclei', 'Pellet the proximity-ligated nuclei and remove the supernatant')
+    clean('wash_ligated_nuclei', 'Wash the retained nuclei once in exchange buffer')
+    op('exchange', 'Resuspend the washed nuclei in exchange buffer',
+       (inp('exchange_buffer', 'Fresh exchange buffer for resuspension'),),
+       kind=S.GENERIC, changes_molecule=False,
+       product='Resuspended proximity-ligated nuclei for allocation')
     u=g.product('nuclei_25','Actual25ulof100ulexchangenuclei',K.MOLECULAR);r=g.product('nuclei_75','Actualremaining75ulexchangenuclei',K.MOLECULAR)
     g.react('nuclei_allocation','Actual100ulstock→25ulproduction/75ulremainder',S.SPLIT,((x,R.TEMPLATE),),(u,r));g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,'Remaining75ulnotautomaticallyused/discarded'));x=u
     op('cona_bind','Source10ulConAbeadswashed2x100activationbuffer/resuspend100ul/addto25ulnuclei/RT10min',(inp('cona','ActualactivatedConAbeads; nucleiattachmentnotantibodyIP',K.SELECTION,R.SELECTION),),kind=S.BINDING)

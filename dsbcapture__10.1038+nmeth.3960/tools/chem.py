@@ -177,17 +177,25 @@ def protocol_graph():
                 ((labelled, InputRole.TEMPLATE), (exonuclease, InputRole.CATALYST)),
                 (cleaned, adapter_digest), source=PROTEX)
     graph.discard(adapter_digest, "nuclei are pelleted and washed in NEBuffer 2 + Triton X-100 after the digestion (steps 73–75)")
-    extraction = graph.input("extraction", "proteinase K 200 µg/ml, 55 °C 30 min then 65 °C 30 min; potassium acetate/isopropanol precipitation, 70 % ethanol washes",
-                             MaterialKind.CONDITION, source=PROTEX)
-    extracted = graph.product("extracted", "purified P5-labelled genomic DNA",
-                              MaterialKind.MOLECULAR, state=cleaned.state)
-    extraction_waste = graph.product("extraction_supernatant", "precipitation supernatant and ethanol washes",
+    proteinase = graph.input("extraction", "Proteinase K for nuclear lysis and cross-link reversal",
+                             MaterialKind.CATALYST, source=PROTEX)
+    lysate = graph.product("break_labelled_lysate", "P5-labelled genomic DNA in the nuclear lysate",
+                           MaterialKind.MOLECULAR, state=cleaned.state)
+    graph.react("lyse_labelled_nuclei", "Lyse nuclei and reverse cross-links",
+                StepKind.DEPROTEINIZATION,
+                ((cleaned, InputRole.TEMPLATE), (proteinase, InputRole.CATALYST)),
+                (lysate,), source=PROTEX)
+    precipitant = graph.input("extraction_precipitant", "Potassium acetate and isopropanol",
+                              MaterialKind.SELECTION, source=PROTEX)
+    extracted = graph.product("extracted", "Resuspended P5-labelled genomic DNA",
+                              MaterialKind.MOLECULAR, state=lysate.state)
+    extraction_waste = graph.product("extraction_supernatant", "Precipitation supernatant and ethanol washes",
                                      MaterialKind.WASTE)
-    graph.react("extract", "Lyse nuclei, reverse cross-links and precipitate genomic DNA",
-                StepKind.EXTRACTION,
-                ((cleaned, InputRole.TEMPLATE), (extraction, InputRole.CONDITION)),
-                (extracted, extraction_waste), source=PROTEX)
-    graph.discard(extraction_waste, "supernatants removed after isopropanol precipitation and ethanol washes (steps 89–98)")
+    graph.react("extract", "Precipitate, wash and resuspend the genomic DNA",
+                StepKind.CLEANUP,
+                ((lysate, InputRole.TEMPLATE), (precipitant, InputRole.SELECTION)),
+                (extracted, extraction_waste), source=PROTEX, changes_molecule=False)
+    graph.discard(extraction_waste, "Supernatants removed during precipitation and washing (steps 89–98).")
     shear = graph.input("sonication_condition", "Bioruptor HIGH, 30 s on/30 s off, ~25 cycles at 4 °C; target 200–500 bp",
                         MaterialKind.CONDITION, source=PROTEX)
     fragments = graph.product("fragments", "P5-labelled break-to-sonication fragments",
@@ -268,7 +276,7 @@ def protocol_graph():
         limitation="Representative2×75 NextSeq500 branch. The2×50 MiSeq EcoRV pilot is a separate run variant; six-base index content does not establish acquired index cycles."))
     reviewed = ["nuclei", "repair_enzyme", "repair", "tailing_enzyme", "tail",
                 "modified_p5", "p5_ligase", "ligate_p5", "lambda_exonuclease",
-                "remove_free_adapter", "extraction", "extract", "sonication_condition",
+                "remove_free_adapter", "extraction", "lyse_labelled_nuclei", "extraction_precipitant", "extract", "sonication_condition",
                 "sonicate", "streptavidin", "capture", "distal_repair", "repair_distal",
                 "distal_tailing", "tail_distal", "modified_p7", "p7_ligase", "ligate_p7",
                 "library_forward", "library_reverse", "library_polymerase", "library_pcr",

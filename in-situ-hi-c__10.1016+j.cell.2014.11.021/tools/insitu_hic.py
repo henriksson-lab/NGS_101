@@ -212,13 +212,33 @@ def protocol_graph() -> ProtocolGraph:
             StepKind.FRAGMENTATION,
             ((purified, InputRole.TEMPLATE), (shear, InputRole.CONDITION)),
             (sheared,))
-    fragments = g.product("fragments", "300–500 bp sheared contact fragments",
+    # Rao Extended Experimental Procedures, steps 29–35.
+    ampure = g.input("size_selection_ampure", "AMPure XP beads", MaterialKind.SELECTION)
+    first_supernatant = g.product("size_selection_supernatant", "first-cut supernatant enriched for shorter DNA",
+                                    MaterialKind.MOLECULAR, state=sheared_insert())
+    upper_waste = g.product("size_selection_upper_waste", "first-cut beads retaining longer DNA",
+                            MaterialKind.WASTE)
+    g.react("size_select_upper", "Add 0.55× AMPure and transfer the supernatant",
+            StepKind.SELECTION, ((sheared, InputRole.TEMPLATE), (ampure, InputRole.SELECTION)),
+            (first_supernatant, upper_waste), changes_molecule=False)
+    g.discard(upper_waste, "Discard first-cut beads.")
+    second_beads = g.product("size_selection_beads", "second-cut beads enriched for 300–500 bp DNA",
+                             MaterialKind.MOLECULAR, state=sheared_insert())
+    lower_waste = g.product("size_selection_lower_waste", "second-cut supernatant containing short DNA and degraded RNA",
+                            MaterialKind.WASTE)
+    g.react("size_select_lower", "Add 30 µL fresh AMPure to the first supernatant and retain the beads",
+            StepKind.SELECTION,
+            ((first_supernatant, InputRole.TEMPLATE), (ampure, InputRole.SELECTION)),
+            (second_beads, lower_waste), changes_molecule=False)
+    g.discard(lower_waste, "Discard second-cut supernatant.")
+    fragments = g.product("fragments", "Tris eluate enriched for 300–500 bp contact fragments",
                           MaterialKind.MOLECULAR, state=sheared_insert())
-    off_size = g.product("off_size", "fragments above ~500 bp, short DNA and degraded RNA",
-                         MaterialKind.WASTE)
-    g.react("size_select", "Double-sided AMPure XP size selection (0.55×, then +30 µl)",
-            StepKind.CLEANUP, ((sheared, InputRole.TEMPLATE),), (fragments, off_size))
-    g.discard(off_size, "first-cut beads and second-cut supernatant discarded")
+    wash = g.input("size_selection_wash", "70% ethanol washes and Tris elution", MaterialKind.CONDITION)
+    wash_waste = g.product("size_selection_washes", "second-cut ethanol wash fractions", MaterialKind.WASTE)
+    g.react("size_select", "Wash the second-cut beads and elute DNA in Tris", StepKind.CLEANUP,
+            ((second_beads, InputRole.TEMPLATE), (wash, InputRole.CONDITION)),
+            (fragments, wash_waste), changes_molecule=False)
+    g.discard(wash_waste, "Remove ethanol washes before Tris elution.")
     beads = g.input("streptavidin", "Dynabeads MyOne Streptavidin T1, 55 °C TWB washes", MaterialKind.SELECTION)
     selected = g.product("selected", "biotin-enriched contact fragments",
                          MaterialKind.MOLECULAR, state=sheared_insert())

@@ -121,7 +121,8 @@ def protocol_graph():
  g.react('c1_resuspend','Actual50ul2xbindingbuffer10Tris7.5/1EDTA/2MNaCl',S.GENERIC,((washed,R.TEMPLATE),b.inp('c1_binding_buffer','Actual50ul2xbindingbuffer')),(support,),changes_molecule=False)
  bound=g.product('biotin_bound','ActualC1boundbiotinDNApreparation;supportremainscopresent',K.MOLECULAR);unbound=g.product('biotin_nonselected','ActualunboundC1capturesupernatant',K.WASTE)
  g.react('biotin_capture','AddpreparedbeadstoactualDNAstock;RT15minrotation',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),(support,R.SELECTION)),(bound,unbound));g.discard(unbound,'Actualnonselectedcapturesupernatant, notperfectbiotinpurity');b.x=bound
- b.clean('capture_wash','Actual200ulTWB55C2minmix/magnetdiscard/repeat;retainedbeadDNA')
+ b.clean('capture_wash_first','First 200 µL TWB wash at 55 °C for 2 minutes, then retain magnetic beads')
+ b.clean('capture_wash','Repeat the TWB wash and recover retained beads for end repair')
  repair = g.input("repair_mix", "T4 PNK, T4 DNA polymerase, Klenow and dNTPs",
                   K.CATALYST, source=RAO_END_PREP)
  repaired = g.product("repaired_contacts", "end-repaired bead-associated contact DNA",
@@ -216,7 +217,7 @@ SOURCE_TARGETS=(
  ('Same publishedMethods143 and Results67–71/Fig1PDFp2: actual silica selection before de-crosslinking,40ulEB/RNase A/PK/65Cover night/DNAcleanup50ulEB/Qubit.',
   ('cop_column','cop_select','column_elute_condition','column_elute','rnase_a','rnase','proteinase_k','pk','reverse_conditions','reverse_crosslinks','dna_purify_condition','dna_purify','dna_qc')),
  ('Same publishedMethods143:5ulC1/200ulprewash/50ulbindingbuffer/RT15mincapture/repeatedTWB55C2minwash. Whole capture occupancy unassembled.',
-  ('c1_raw','c1_prewash_conditions','c1_prewash','c1_binding_buffer','c1_resuspend','biotin_capture','capture_wash_condition','capture_wash')),
+  ('c1_raw','c1_prewash_conditions','c1_prewash','c1_binding_buffer','c1_resuspend','biotin_capture','capture_wash_first_condition','capture_wash_first','capture_wash_condition','capture_wash')),
  ('Same publishedMethods143: endrepair/dAtail/adapteraddition/13–19cyclesPCR/0.55–0.75xbeads/Qubit/NovaSeqPE150. End repair and dA tailing follow the explicit delegation to Rao Extended Experimental Procedures steps 42–51. HiCoP primer pair and adapter identities remain open.',
   ('repair_mix','end_repair','repair_wash_condition','repair_wash','tail_enzyme','tail_datp','a_tail','tail_wash_condition','tail_wash','adapters','adapter_ligation_supplies','adapter_ligation','pcr_supplies','pcr_inventory','pcr','size_beads','size_select','library_qc','loading_allocation','hicop_loading','hicop_library')),
 )

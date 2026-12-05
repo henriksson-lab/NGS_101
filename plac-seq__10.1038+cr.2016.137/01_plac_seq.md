@@ -131,3 +131,14 @@ solution off the T1 beads, then binds the amplified library to AMPure XP,
 washes it and elutes it in Tris. The schematic now shows the discarded
 T1 beads separately from the later AMPure cleanup fractions. [Rao
 Extended Experimental Procedures, section I.a.1](https://web.stanford.edu/class/gene211/pdfs/Rao-3D-map-human-genome-cell-2014-extended.pdf)
+
+## Pre-cleared ChIP input and immunoprecipitation
+
+The defining Data S1 (published MOESM56, lines 38–48) separates
+Protein G pre-clearing, saving an input control, overnight antibody
+binding, and subsequent capture on a fresh supply of BSA-blocked
+Protein G beads. The workflow now makes those handoffs explicit
+for the H3K27ac route and keeps the H3K4me3 and Pol II alternatives
+identified. Pre-clearing rejects and immunoprecipitation washes have
+separate physical fates.
+[Defining paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC5143423/)

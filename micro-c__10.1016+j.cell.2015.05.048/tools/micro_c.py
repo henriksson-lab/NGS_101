@@ -159,16 +159,26 @@ def protocol_graph():
     graph.react("reverse_crosslinks","Treat the contact preparation with proteinase K",
                 StepKind.DEPROTEINIZATION,
                 ((protected,InputRole.TEMPLATE),(reversal,InputRole.CONDITION)),(deproteinized,))
-    extraction = graph.input("contact_extraction", "PCI extraction and ethanol precipitation",
+    extraction = graph.input("contact_extraction", "PCI solvent extraction",
                              MaterialKind.SELECTION)
-    purified = graph.product("purified_contacts", "Contact DNA recovered from solvent workup",
-                             MaterialKind.MOLECULAR, state=deproteinized.state)
-    removed = graph.product("contact_workup_waste", "Excluded extraction and precipitation fractions",
-                            MaterialKind.WASTE)
-    graph.react("recover_contacts", "Recover contact DNA by extraction and precipitation",
+    aqueous = graph.product("extracted_contacts", "Contact DNA in the recovered aqueous phase",
+                            MaterialKind.MOLECULAR, state=deproteinized.state)
+    separated = graph.product("contact_workup_waste", "Fractions left behind during extraction",
+                              MaterialKind.WASTE)
+    graph.react("extract_contacts", "Extract the contact DNA into the aqueous phase",
                 StepKind.CLEANUP, ((deproteinized, InputRole.TEMPLATE), (extraction, InputRole.SELECTION)),
-                (purified, removed), changes_molecule=False)
-    graph.discard(removed, "Excluded during contact DNA recovery")
+                (aqueous, separated), changes_molecule=False)
+    graph.discard(separated, "Excluded during solvent extraction.")
+    ethanol = graph.input("contact_precipitant", "Ethanol precipitation",
+                          MaterialKind.SELECTION)
+    purified = graph.product("purified_contacts", "Contact DNA recovered by precipitation",
+                             MaterialKind.MOLECULAR, state=aqueous.state)
+    supernatant = graph.product("contact_precipitation_waste", "Unrecovered precipitation fraction",
+                                MaterialKind.WASTE)
+    graph.react("recover_contacts", "Recover contact DNA by ethanol precipitation",
+                StepKind.CLEANUP, ((aqueous, InputRole.TEMPLATE), (ethanol, InputRole.SELECTION)),
+                (purified, supernatant), changes_molecule=False)
+    graph.discard(supernatant, "Separated from the recovered contact DNA.")
     rnase = graph.input("contact_rnase", "RNase A", MaterialKind.CATALYST)
     treated = graph.product("rnase_treated_contacts", "Contact DNA in the RNase-treated mixture",
                             MaterialKind.MOLECULAR, state=purified.state)
@@ -242,7 +252,7 @@ def protocol_graph():
     graph.declare_reviewed_scope(("crosslinked_chromatin","mnase","mnase_digest",
       "phosphatase","dephosphorylate","t4_polymerase","resection_atp","resect_ends","biotin_fill_nucleotides","fill_label","dna_ligase","proximity_ligate",
       "exonuclease_iii","remove_free_ends","crosslink_reversal","reverse_crosslinks",
-      "contact_extraction","recover_contacts","contact_rnase","digest_contact_rna",
+      "contact_extraction","extract_contacts","contact_precipitant","recover_contacts","contact_rnase","digest_contact_rna",
       "gel_selection","size_select","library_endprep","library_endprep_step",
       "library_tail_enzyme","library_a_tail","library_adapter_ligase",
       "illumina_adapter","adapter_ligation","streptavidin","capture","pcr_forward",

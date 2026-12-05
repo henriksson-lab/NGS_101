@@ -148,13 +148,26 @@ def _chia_graph(spec):
                             MaterialKind.BIOLOGICAL,
                             state=molecule("cross-linked nucleus", (role("multiplex chromatin complexes"),)),
                             primary=True)
+    sds = graph.input("nuclear_sds", "SDS permeabilization conditions", MaterialKind.CONDITION)
+    sds_nuclei = graph.product("sds_nuclei", "Permeabilized nuclei in SDS",
+                               MaterialKind.MOLECULAR, state=chromatin.state)
+    graph.react("permeabilize_nuclei", "Permeabilize the isolated nuclei with SDS", StepKind.GENERIC,
+                ((chromatin, InputRole.TEMPLATE), (sds, InputRole.CONDITION)),
+                (sds_nuclei,), changes_molecule=False)
+    triton = graph.input("nuclear_triton", "Water and Triton X-100 for SDS neutralization",
+                         MaterialKind.CONDITION)
+    digest_input = graph.product("digest_ready_nuclei", "Permeabilized nuclei ready for digestion",
+                                 MaterialKind.MOLECULAR, state=sds_nuclei.state)
+    graph.react("neutralize_nuclear_sds", "Neutralize SDS before restriction digestion", StepKind.GENERIC,
+                ((sds_nuclei, InputRole.TEMPLATE), (triton, InputRole.CONDITION)),
+                (digest_input,), changes_molecule=False)
     nuclease = graph.input("restriction_enzyme", "HindIII (selected published restriction branch)",
                            MaterialKind.CATALYST)
     digested = graph.product("digested", "restriction-fragmented cross-linked complexes",
                              MaterialKind.MOLECULAR, state=grouped_fragments("digested complexes"))
     graph.react("digest", "Digest chromatin with HindIII at 37 °C overnight; no proximity ligation",
                 StepKind.DIGESTION,
-                ((chromatin, InputRole.TEMPLATE), (nuclease, InputRole.CATALYST)),
+                ((digest_input, InputRole.TEMPLATE), (nuclease, InputRole.CATALYST)),
                 (digested,))
     sonication = graph.input("sonication", "complex-release sonication condition",
                              MaterialKind.CONDITION)
@@ -214,7 +227,8 @@ def _chia_graph(spec):
                 StepKind.EXTENSION,
                 ((partitioned, InputRole.TEMPLATE), (bead_oligo, InputRole.STRUCTURAL),
                  (polymerase, InputRole.CATALYST)), (copied,))
-    reviewed = ["chromatin", "restriction_enzyme", "digest", "sonication", "release",
+    reviewed = ["chromatin", "nuclear_sds", "permeabilize_nuclei",
+                "nuclear_triton", "neutralize_nuclear_sds", "restriction_enzyme", "digest", "sonication", "release",
                 "chromatin_bsa", "add_bsa", "reserve_chromatin_qc", "chromatin_qc_workup",
                 "prepare_chromatin_qc", "chromatin_concentration_adjustment", "normalize_chromatin",
                 "gem_condition", "partition", "bead_oligo", "isothermal_polymerase",

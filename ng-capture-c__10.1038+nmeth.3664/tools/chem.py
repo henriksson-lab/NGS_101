@@ -156,7 +156,7 @@ def protocol_graph() -> ProtocolGraph:
                                  MaterialKind.CATALYST)
     adapted = graph.product("adapter_ligated_dna", "adapter-ligated 3C DNA",
                             MaterialKind.MOLECULAR, state=molecule("actual ligated pre-index-PCR fragment",(role("native ligated TruSeq left adapter end"),*contact_parts(),role("native ligated TruSeq right adapter end"))))
-    graph.react("adapter_ligation", "Ligate TruSeq adapters (AMPure XP 1:1.8 cleanups)",
+    graph.react("adapter_ligation", "Ligate TruSeq adapters",
                 StepKind.LIGATION,
                 ((tailed, InputRole.TEMPLATE),
                  (adapters, InputRole.STRUCTURAL),
@@ -171,6 +171,22 @@ def protocol_graph() -> ProtocolGraph:
         "The opposite backbone, index identity and full adapter strands remain unassigned.",
         truseq_end(sealed=True),
     ))
+    prep_beads = graph.input("post_ligation_beads", "AMPure XP, 1:1.8 sample-to-beads",
+                             MaterialKind.SELECTION)
+    cleaned = graph.product("cleaned_adapter_ligated_dna", "Recovered adapter-ligated 3C DNA",
+                            MaterialKind.MOLECULAR, state=adapted.state)
+    prep_excluded = graph.product("post_ligation_excluded", "Material excluded during cleanup",
+                                 MaterialKind.WASTE)
+    graph.react("post_ligation_cleanup", "Recover ligated DNA before indexing", StepKind.CLEANUP,
+                ((adapted, InputRole.TEMPLATE), (prep_beads, InputRole.SELECTION)),
+                (cleaned, prep_excluded))
+    graph.discard(prep_excluded, "Excluded during AMPure cleanup; composition is unassigned.")
+    graph.declare_reviewed_scope(("post_ligation_cleanup", prep_beads.id),
+                                 "Supplementary Methods, Addition of Sequencing Adaptors; "
+                                 "NEBNext E6000 manufacturer protocol §1.6")
+    graph.annotate(DetailView("post_ligation_cleanup", "INFERRED — cleanup placement",
+                              "E6000 §1.6 places a cleanup after ligation. The study supplement "
+                              "gives the bead ratio for its cleanups collectively.", state=cleaned.state))
     polymerase = graph.input("pcr_polymerase", "Herculase II PCR kit (Agilent), 6–8 cycles",
                              MaterialKind.CATALYST)
     forward = graph.input("index_forward_primer", "library PCR primer 1 (sequence not printed)",
@@ -180,12 +196,12 @@ def protocol_graph() -> ProtocolGraph:
     indexed = graph.product("indexed_library", "indexed 3C library",
                             MaterialKind.MOLECULAR, state=final)
     graph.react("index_pcr", "Index and amplify the 3C library", StepKind.PCR,
-                ((adapted, InputRole.TEMPLATE),
+                ((cleaned, InputRole.TEMPLATE),
                  (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL),
                  (polymerase, InputRole.CATALYST)), (indexed,),
                 geometry=PCRGeometry.unavailable(
-                    adapted.state, reason=(
+                    cleaned.state, reason=(
                         "The Online Methods report indexing with Herculase II after ligation. "
                         "The catalog-linked NEB sets suggest a primer-borne index; the study's "
                         "physical ligated strands and primer footprints remain unassigned.")))

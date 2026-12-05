@@ -104,10 +104,16 @@ def protocol_graph():
     f1=g.input('reading_primer','source reading inverse-PCR primer; genomic arm unassigned',MaterialKind.OLIGO,state=FORWARD1)
     r1=g.input('nonreading_primer','source non-reading inverse-PCR primer; genomic arm unassigned',MaterialKind.OLIGO,state=REVERSE1)
     pol=g.input('polymerase','Expand Long Template Polymerase mix',MaterialKind.CATALYST)
-    amp=g.product('first_amplicon','Pooled first-PCR product, representative target class shown',MaterialKind.MOLECULAR,state=FIRST_AMPLICON,inferred=True)
-    off=g.product('amplified_byproducts','source observed self-ligation/undigested amplicon classes',MaterialKind.MOLECULAR,state=separate_classes('byproduct amplicon classes',('viewpoint self-ligation amplicon','undigested-neighbor amplicon')))
-    g.react('inverse_pcr','INFERRED — outward viewpoint PCR; pool the completed reactions',StepKind.PCR,((ready,InputRole.TEMPLATE),(f1,InputRole.STRUCTURAL),(r1,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amp,off),geometry=PCRGeometry.unavailable(circle_parts,reason='Figure 2 establishes the outward orientation. Table 3 gives one demultiplexing primer sequence per example; a matched non-reading oligo and both physical circle landings are unassigned.'))
-    g.mark_terminal(Terminal(off.id,Disposition.UNRESOLVED,'Original Figure 3/note 12 and Section 7 describe amplified self-ligation/undigested products. Their analytical exclusion from metrics is not a physical discard; this representative branch does not trace their complete recovery.'))
+    amp=g.product('first_amplicon','One first-PCR mixture, including possible self-ligation and undigested-neighbor products',MaterialKind.MOLECULAR,state=FIRST_AMPLICON,inferred=True)
+    g.react('inverse_pcr','INFERRED — outward viewpoint PCR',StepKind.PCR,((ready,InputRole.TEMPLATE),(f1,InputRole.STRUCTURAL),(r1,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(circle_parts,reason='Figure 2 establishes the outward orientation. Table 3 gives one demultiplexing primer sequence per example; a matched non-reading oligo and both physical circle landings are unassigned.'))
+    other = g.input('other_first_pcrs', 'Other first-PCR reaction products from the same sample',
+                    MaterialKind.MOLECULAR)
+    pooled = g.product('first_pcr_pool', 'Physical pool of first-PCR products',
+                       MaterialKind.MOLECULAR, state=FIRST_AMPLICON, inferred=True)
+    g.react('pool_first_pcr', 'Pool all completed first-PCR reactions', StepKind.POOL,
+            ((amp, InputRole.TEMPLATE), (other, InputRole.TEMPLATE)), (pooled,),
+            changes_molecule=False)
+    g.declare_reviewed_scope((other.id, 'pool_first_pcr'), g.authority)
     # A branch through the representative target class within the actual pool.
     # The source split allocates material by volume, not by product identity.
     cleanup_aliquot = g.product('first_pcr_cleanup_aliquot', '50 μL first-PCR pool aliquot',
@@ -115,7 +121,7 @@ def protocol_graph():
     stored = g.product('first_pcr_stored', 'Remaining pooled first-PCR product',
                        MaterialKind.MOLECULAR, state=FIRST_AMPLICON, inferred=True)
     g.react('allocate_first_pcr', 'Allocate an aliquot from the pooled first-PCR reactions',
-            StepKind.SPLIT, ((amp, InputRole.TEMPLATE),), (cleanup_aliquot, stored))
+            StepKind.SPLIT, ((pooled, InputRole.TEMPLATE),), (cleanup_aliquot, stored))
     g.mark_terminal(Terminal(stored.id, Disposition.STORED,
                              'Section 5.2 stores the remaining pooled PCR product at −20 °C.'))
     ampure=g.input('ampure','source 0.8x AMPure first-PCR cleanup',MaterialKind.SELECTION)

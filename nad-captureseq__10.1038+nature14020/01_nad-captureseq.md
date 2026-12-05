@@ -2,7 +2,7 @@
 
 🟢 Cahová et al., [defining Nature2015 article](https://doi.org/10.1038/nature14020). Its published Supplementary Table1 opening was read in extracted text. The later same-method [Winz et al., Nature Protocols12,122–149(2017)](https://doi.org/10.1038/nprot.2016.163) has available published SI; Fig1/3 component benchmarks and the test-PCR calculation note were read. The publisher’s Extended Data Figure 2 also supports the post-PCR selection described below.
 
-**This note covers library-preparation components, not a reconstructed2015 NAD capture recipe.** The full defining chemistry Methods and2017 detailed main remain inaccessible via standard routes. The main article's abstract is not substituted for preparation evidence. The2017 component demonstrations are version-qualified and do not prove recipe equivalence to2015.
+**This note covers library-preparation components, not a reconstructed2015 NAD capture recipe.** The full defining chemistry Methods remain inaccessible via the checked routes. The [2017 article mirror](https://www.researchgate.net/publication/311646218_Capture_and_sequencing_of_NAD-capped_RNA_sequences_with_NAD_captureSeq) provides the later protocol text. Its preparation discussion describes design changes to the first adapter and compares bead supports, and its size-selection section offers native PAGE alongside the earlier agarose route. These choices belong to the 2017 workflow. The 2015 oligo table and figures govern the historical reconstruction.
 
 ## 2015 oligo contacts and JM109 sample barcodes
 

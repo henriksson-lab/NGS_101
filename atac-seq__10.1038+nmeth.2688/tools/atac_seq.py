@@ -67,8 +67,30 @@ def _tagmented_template() -> Construct:
 def protocol_graph() -> ProtocolGraph:
     source = "Buenrostro et al. 2013, doi:10.1038/nmeth.2688"
     graph = ProtocolGraph(TITLE, authority=source)
-    graph.add_input(Material("native_chromatin", "native chromatin",
-                             MaterialKind.BIOLOGICAL, primary=True, source=source))
+    cells = graph.input("intact_cells", "Intact cells for the standard ATAC-seq preparation",
+                        MaterialKind.BIOLOGICAL, primary=True, source=source)
+    pbs = graph.input("cell_wash_buffer", "Cold PBS", MaterialKind.CONDITION, source=source)
+    washed = graph.product("washed_cells", "Washed cell pellet", MaterialKind.BIOLOGICAL)
+    wash_waste = graph.product("cell_wash_waste", "Removed cell preparation supernatants",
+                               MaterialKind.WASTE)
+    graph.react("wash_cells", "Pellet the cells, wash with PBS and repellet", StepKind.CLEANUP,
+                ((cells, InputRole.TEMPLATE), (pbs, InputRole.CONDITION)),
+                (washed, wash_waste), source=source)
+    graph.discard(wash_waste, "Removed while recovering the washed cell pellet.")
+    lysis = graph.input("nuclei_lysis_buffer", "Cold IGEPAL-containing lysis buffer",
+                        MaterialKind.CONDITION, source=source)
+    lysate = graph.product("cell_lysate", "Cell lysate containing nuclei", MaterialKind.BIOLOGICAL)
+    graph.react("lyse_cells", "Lyse the cells to release the nuclei", StepKind.EXTRACTION,
+                ((washed, InputRole.TEMPLATE), (lysis, InputRole.CONDITION)), (lysate,),
+                source=source)
+    nuclei = graph.product("native_chromatin", "Recovered nuclei containing native chromatin",
+                           MaterialKind.BIOLOGICAL)
+    supernatant = graph.product("lysate_supernatant", "Supernatant after pelleting nuclei",
+                                MaterialKind.WASTE)
+    graph.react("collect_nuclei", "Pellet the nuclei and remove the lysate supernatant",
+                StepKind.CLEANUP, ((lysate, InputRole.TEMPLATE),), (nuclei, supernatant),
+                source=source)
+    graph.discard(supernatant, "Removed before the nuclei are resuspended in transposition mix.")
     graph.add_input(Material("loaded_mosaic_end", "loaded Nextera mosaic-end adapters",
                              MaterialKind.ADAPTER, source=source))
     graph.add_input(Material("tn5", "Tn5 transposase", MaterialKind.CATALYST,
@@ -183,6 +205,12 @@ def protocol_graph() -> ProtocolGraph:
 
     graph.declare_reviewed_scope(dict((
             ("native_nuclei", "native_chromatin"),
+            ("intact_cells", "intact_cells"),
+            ("cell_wash_buffer", "cell_wash_buffer"),
+            ("wash_cells", "wash_cells"),
+            ("nuclei_lysis_buffer", "nuclei_lysis_buffer"),
+            ("lyse_cells", "lyse_cells"),
+            ("collect_nuclei", "collect_nuclei"),
             ("loaded_adapter_reagent", "loaded_mosaic_end"),
             ("tn5_reagent", "tn5"),
             ("transposition_buffer", "transposition_buffer"),

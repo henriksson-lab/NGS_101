@@ -261,6 +261,14 @@ def protocol_graph() -> ProtocolGraph:
     g.react("wash_elute_pool", "Wash pooled beads three times and elute before Adaptase", StepKind.CLEANUP,
             ((pooled, InputRole.TEMPLATE), (washes, InputRole.SELECTION)), (eluted, wash_waste))
     g.discard(wash_waste, "removed in pooled bead washes; no exact composition assigned")
+    heat_chill = g.input("adaptase_denaturation_conditions", "Pre-Adaptase heat and immediate chill",
+                         MaterialKind.CONDITION, source=SUPPLEMENT + " (step 11)")
+    denatured = g.product("denatured_pool", "Denatured four-plex DNA ready for Adaptase",
+                           MaterialKind.MOLECULAR, state=eluted.state)
+    g.react("denature_before_adaptase", "Heat-denature and immediately chill the pooled eluate",
+            StepKind.THERMAL_TREATMENT,
+            ((eluted, InputRole.TEMPLATE), (heat_chill, InputRole.CONDITION)), (denatured,),
+            source=SUPPLEMENT + " (steps 11–12)")
     adaptase = g.input("adaptase", "Swift Accel-NGS Adaptase Module 33096",
                        MaterialKind.CATALYST)
     p7_stub = g.input("adaptase_p7_stub", "2019 Adaptase-added P7-side sequence",
@@ -274,7 +282,7 @@ def protocol_graph() -> ProtocolGraph:
                             mod5="/5SpC3/"))
     g.react("adaptase_attach", "Install the P7-side Adaptase junction",
             StepKind.ADAPTER_ATTACHMENT,
-            ((eluted, InputRole.TEMPLATE), (p7_stub, InputRole.STRUCTURAL),
+            ((denatured, InputRole.TEMPLATE), (p7_stub, InputRole.STRUCTURAL),
              (adaptase, InputRole.CATALYST)), (adapted,))
     p5 = g.input("p5_pcr", "published P5L_D501–D508 PCR primer family",
                  MaterialKind.OLIGO, state=index_primer("P5"), source=SUPPLEMENT)
