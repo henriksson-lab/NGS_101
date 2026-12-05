@@ -143,11 +143,19 @@ def protocol_graph():
     op('ip_volume_bridge','Source DNApreparation for500ulIP; columneluate-to500ulvolume/mass bridge unassigned',S.GENERIC,'Source aqueousIPpreparation; exactmass/hydrationunassigned','Source500ulscaleIP-input preparation')
     split('ip_aliquot','Source500ulfragmentedDNA selectedforpreclear','Any untransferred DNA stock; amount/fateunassigned')
     # Independent preparation of source70ul ProteinG, with real50/20ul physical subdivision.
-    pg=g.input('protein_g_stock','Source70ulProteinGbeads stock',K.MOLECULAR);pw=g.input('protein_g_wash_condition','Source twice70ulIPbuffer10mMTrispH7/1mMEDTA/150mMNaCl;resuspend70ul',K.CONDITION)
-    washed=g.product('washed_protein_g','Source washed70ulProteinG stock',K.MOLECULAR);washw=g.product('protein_g_waste','Separated source beadwash fractions',K.WASTE)
-    g.react('protein_g_wash','Source independent ProteinG washing',S.CLEANUP,((pg,R.TEMPLATE),(pw,R.CONDITION)),(washed,washw));g.discard(washw,'Source physical beadwash fractions.')
+    pg = g.input('protein_g_stock', 'Protein G bead stock, 70 µL', K.MOLECULAR)
+    ip_buffer = g.input('protein_g_wash_condition', 'IP buffer (10 mM Tris pH 7, 1 mM EDTA, 150 mM NaCl)', K.CONDITION)
+    washed = g.product('washed_protein_g', 'Washed Protein G beads', K.MOLECULAR)
+    wash_waste = g.product('protein_g_waste', 'Separated bead wash fractions', K.WASTE)
+    g.react('protein_g_wash', 'Wash the Protein G beads twice with 70 µL IP buffer',
+            S.CLEANUP, ((pg, R.TEMPLATE), (ip_buffer, R.CONDITION)), (washed, wash_waste))
+    g.discard(wash_waste, 'Separated wash fractions.')
+    resuspended = g.product('resuspended_protein_g', 'Protein G beads suspended in IP buffer', K.MOLECULAR)
+    g.react('protein_g_resuspend', 'Resuspend washed beads in 70 µL IP buffer', S.GENERIC,
+            ((washed, R.TEMPLATE), (ip_buffer, R.CONDITION)), (resuspended,),
+            changes_molecule=False)
     pg50=g.product('protein_g_50','Source50ulProteinGportion foranti-biotinloading',K.MOLECULAR);pg20=g.product('protein_g_20','Source20ulProteinGportion forDNApreclear',K.SELECTION)
-    g.react('protein_g_split','Physical source70ul→50ulantibodytube1+20ulprecleartube2',S.SPLIT,((washed,R.TEMPLATE),),(pg50,pg20))
+    g.react('protein_g_split','Physical source70ul→50ulantibodytube1+20ulprecleartube2',S.SPLIT,((resuspended,R.TEMPLATE),),(pg50,pg20))
     ab=g.input('antibiotin','Source5ug anti-biotinantibody from1mgmlstock',K.SELECTION);ac=g.input('antibody_condition','Source tube1incubation2h4Crotation/vibration',K.CONDITION);abmix=g.product('antibody_loading_mix','Source antibody/ProteinG binding mixture; includesunboundantibody',K.MOLECULAR)
     g.react('antibody_load','Source independent anti-biotin loadingon50ulProteinG',S.BINDING,((pg50,R.TEMPLATE),(ab,R.SELECTION),(ac,R.CONDITION)),(abmix,))
     mag=g.input('antibody_magnet_condition','Source tube1magneticpulldown',K.CONDITION);loaded=g.product('antibody_beads','Source prepared anti-biotinProteinGbeads fromtube1',K.SELECTION);super1=g.product('antibody_supernatant','Source tube1supernatant afterloading',K.WASTE)
@@ -257,7 +265,7 @@ def selftest():
     c('Bst/Taq/Taqligase added in one reaction',[p.material for p in g.steps['repair'].inputs if p.role==R.CATALYST],['bst','taq','taq_ligase'])
     c('Source nucleotide pool retains biotin-dU',g.materials['repair_nts'].chemical_state['nucleotides'],('dATP','dGTP','dCTP','biotin-dUTP'))
     c('Physical free-nucleotide cleanup after sonication',g.steps['post_shear_clean'].inputs[0].material,'sonicate_product')
-    c('ProteinG50/20 from same washedstock',g.steps['protein_g_split'].inputs[0].material,'washed_protein_g')
+    c('ProteinG50/20 from same washedstock',g.steps['protein_g_split'].inputs[0].material,'resuspended_protein_g')
     c('Preclear uses only20ulportion',[p.material for p in g.steps['preclear'].inputs if p.role==R.SELECTION],['protein_g_20'])
     c('Antibody50ulportion prepared independently',g.steps['antibody_load'].inputs[0].material,'protein_g_50')
     c('Antibody supernatant explicitly discarded',g.terminals['antibody_supernatant'].disposition,Disposition.DISCARD)

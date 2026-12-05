@@ -113,7 +113,12 @@ def protocol_graph():
         MaterialKind.MOLECULAR,state=rloop_scene(ecori_cut=True))
     g.react("restriction_digest","Restriction-fragment genomic DNA while preserving hybrid capture substrate",
         StepKind.DIGESTION,((extracted,InputRole.TEMPLATE),(enzymes,InputRole.CATALYST)),(digest,))
-    antibody=g.input("s96_antibody","S9.6 antibody",MaterialKind.SELECTION)
+    antibody = g.input("s96_antibody", "S9.6 antibody", MaterialKind.MOLECULAR)
+    antibody_mix = g.product("antibody_mix", "RNA:DNA hybrid and S9.6 incubation mixture",
+                             MaterialKind.MOLECULAR, state=digest.state)
+    g.react("bind_s96", "Incubate the undenatured restriction digest with S9.6",
+            StepKind.BINDING, ((digest, InputRole.TEMPLATE), (antibody, InputRole.STRUCTURAL)),
+            (antibody_mix,))
     capture_support = g.input("capture_beads", "MeDIP anti-mouse IgG magnetic bead support",
                               MaterialKind.SELECTION, inferred=True, source=MEDIP_REFERENCE)
     captured=g.product("captured_rloops","S9.6-captured RNA:DNA hybrids with displaced DNA",
@@ -121,16 +126,16 @@ def protocol_graph():
     rejected=g.product("uncaptured_nucleic_acid","nucleic acid not retained by S9.6 immunoprecipitation",
         MaterialKind.WASTE)
     g.react("immunoprecipitate","Immunoprecipitate RNA:DNA hybrids without denaturation",
-        StepKind.AFFINITY_CAPTURE,((digest,InputRole.TEMPLATE),(antibody,InputRole.SELECTION),
+        StepKind.AFFINITY_CAPTURE,((antibody_mix,InputRole.TEMPLATE),
         (capture_support,InputRole.SELECTION)),(captured,rejected))
     g.discard(rejected,"non-retained material is excluded by the immunoprecipitation separation; detailed genomic-IP washes remain unassigned")
     wash_buffer = g.input("capture_wash_buffer", "MeDIP IP wash buffer",
-                           MaterialKind.SELECTION, inferred=True, source=MEDIP_REFERENCE)
+                           MaterialKind.CONDITION, inferred=True, source=MEDIP_REFERENCE)
     washed = g.product("washed_rloops", "Washed S9.6 capture fraction", MaterialKind.MOLECULAR,
                        state=captured.state, inferred=True, source=MEDIP_REFERENCE)
     washes = g.product("capture_washes", "Removed IP washes", MaterialKind.WASTE)
-    g.react("wash_capture", "INFERRED — wash the retained capture fraction",
-            StepKind.CLEANUP, ((captured, InputRole.TEMPLATE), (wash_buffer, InputRole.SELECTION)),
+    g.react("wash_capture", "INFERRED — wash the retained beads three times following the cited MeDIP method",
+            StepKind.CLEANUP, ((captured, InputRole.TEMPLATE), (wash_buffer, InputRole.CONDITION)),
             (washed, washes), changes_molecule=False, source=MEDIP_REFERENCE)
     g.discard(washes, "Physical wash fraction separated from the bead-associated material.")
 
@@ -195,7 +200,7 @@ def protocol_graph():
     g.annotate(Highlight("library_substrate_boundary","RNA fate is an unresolved boundary",
         "Capture preserves the hybrid in this graph. Subsequent RNA fate, DNA-end processing and complete library structure remain unassigned; the2019 protocol is not represented as2012 chemistry."))
     g.declare_reviewed_scope(("rloop_chromatin","gentle_extraction","extract","restriction_cocktail",
-        "restriction_digest","s96_antibody","capture_beads","immunoprecipitate",
+        "restriction_digest","s96_antibody","bind_s96","capture_beads","immunoprecipitate",
         "capture_wash_buffer","wash_capture","recovery_protease","deproteinize_capture",
         "recovery_workup","recover_capture","sonication",
         "fragment_captured_dna","size_selection","select_size","library_substrate_boundary",

@@ -54,8 +54,10 @@ def graph_for_branch(rearranged=True):
     out=g.product('fragmented','RNA fragments and residual reagents retained before column',K.MOLECULAR)
     g.react('fragment','Associated AM fragmentation',S.FRAGMENTATION,((current,R.TEMPLATE),(reagent,R.CONDITION)),(out,));current=clean(g,'fragment_cleanup',out,'RNA Clean&Concentrator column')
     antibody=g.input('antibody_beads','Anti-m1A pre-coupled ProteinG Dynabeads,3h4°C',K.SELECTION)
-    bound=g.product('bound','Selected bead-associated m1A RNA and possible background',K.MOLECULAR);flow=g.product('ip_flow','Separated unbound RNA/fractions; recovery unquantified',K.WASTE)
-    g.react('ip','Source m1A immunoprecipitation',S.AFFINITY_CAPTURE,((current,R.TEMPLATE),(antibody,R.SELECTION)),(bound,flow));g.discard(flow,'Selected IP branch, not the separate stoichiometry microarray experiment.')
+    bound=g.product('bound','Selected bead-associated m1A RNA and possible background',K.MOLECULAR);flow=g.product('ip_flow','Separated immunoprecipitation supernatant',K.MOLECULAR)
+    g.react('ip','Source m1A immunoprecipitation',S.AFFINITY_CAPTURE,((current,R.TEMPLATE),(antibody,R.SELECTION)),(bound,flow))
+    g.mark_terminal(Terminal(flow.id, Disposition.UNRESOLVED,
+                             'The cited m6A-seq procedure retains this fraction for QC; its local fate is unresolved.'))
     competitor=g.input('competitor','Source free m1A mononucleoside molecular competitor; dose/packagingunassigned, notcovalentRNAconversion',K.MOLECULAR)
     out=g.product('eluted','Competitively eluted RNA plus possible m1A competitor/carryover',K.MOLECULAR)
     residual=g.product('residual_beads','Residual beads, possibly retained RNA and reagent background; partition unassembled',K.MOLECULAR)

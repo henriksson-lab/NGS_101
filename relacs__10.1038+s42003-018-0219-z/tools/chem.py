@@ -196,9 +196,16 @@ def protocol_graph():
     op('antibody','SelectedsourceH3K27ac1–2ugaccordinginputcount/10h4C',(inp('h3k27ac','ActualsourceH3K27acantibody; specificinputcountbranchunassigned',K.MOLECULAR,R.STRUCTURAL),),kind=S.BINDING)
     bound=g.product('chip_bound','ActualproteinA-beadboundimmunocomplexes',K.MOLECULAR);unbound=g.product('chip_unbound','ActualunboundChIPfraction',K.WASTE)
     g.react('chip_capture','SourceproteinAconjugatedmagneticbeads3h4C',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),inp('protein_a_beads','ActualproteinAmagneticbeads',K.SELECTION,R.SELECTION)),(bound,unbound));g.discard(unbound,'ActualexcludedChIPunboundfraction');x=bound
-    clean('chip_wash','Sourcefour5minwasheswithiDealbuffers1–4')
-    eluate=g.product('chip_eluate','ActualmanuallyrecoveredChIPeluate',K.MOLECULAR);resid=g.product('chip_residual','Actualresidualbeadmaterial; fateunassigned',K.MOLECULAR)
-    g.react('chip_elute','Sourcemanualeluatecollection; kitelutiondetailsunassembled',S.MAGIC,((x,R.TEMPLATE),inp('chip_elution_supplies','Actualsourceelutioninventoryunassembled',K.MOLECULAR,R.STRUCTURAL)),(eluate,resid),reason='Actualmanualsourceelution; fullstockcomposition/end/productsunassembled.');g.mark_terminal(Terminal(resid.id,Disposition.UNRESOLVED,'ResidualbeadmaterialnotDNAproduction'));x=eluate
+    for wash_number in range(1, 5):
+        clean(f'chip_wash_{wash_number}', f'Wash captured immunocomplexes for 5 min with iDeal buffer {wash_number}')
+    eluate = g.product('chip_eluate', 'Manually recovered ChIP eluate', K.MOLECULAR)
+    residual = g.product('chip_residual', 'Residual bead material', K.MOLECULAR)
+    g.react('chip_elute', 'Manually recover the ChIP eluate', S.CLEANUP,
+            ((x, R.TEMPLATE),
+             inp('chip_elution_supplies', 'iDeal kit elution conditions pending original manual review')),
+            (eluate, residual))
+    g.mark_terminal(Terminal(residual.id, Disposition.UNRESOLVED, 'Residual bead material after elution.'))
+    x = eluate
     op('de_crosslink','SourceRNaseAtreatment/de-crosslink/proteolysis37C30min65C4h',(inp('rnasea','ActualRNaseA',K.CATALYST,R.CATALYST),inp('proteolysis','Actualsourceproteolyticreagentclass; dose/packagingunassembled',K.CATALYST,R.CATALYST),inp('de_crosslink_conditions','ActualChIPsourceprogramme')))
     clean('chip_dna','SourceQiagenMinElutefinal20ul')
     alloc('pcr_input','Actual18ulof20ulChIPDNA','Actualnominal2ulof20ulChIPDNAuntransferred')

@@ -42,14 +42,22 @@ def prefix_graph_for_branch(branch):
             ((digest,InputRole.TEMPLATE),),(soluble,pellet));g.discard(pellet,'Actual clarification pellet')
     antibody=g.input('polii_beads','anti-PolII antibody-conjugated beads',MaterialKind.SELECTION)
     captured=g.product('captured_complex','PolII-associated intact RNA complexes',MaterialKind.MOLECULAR)
-    washes=g.product('ip_waste','immunoprecipitation flow-through and washes',MaterialKind.WASTE)
-    g.react('capture','Anti-PolII IP4°C1h; six NET-2E washes',StepKind.AFFINITY_CAPTURE,
-            ((soluble,InputRole.TEMPLATE),(antibody,InputRole.SELECTION)),(captured,washes));g.discard(washes,'Physical IP reject')
+    flow = g.product('ip_waste', 'Immunoprecipitation flow-through', MaterialKind.WASTE)
+    g.react('capture', 'Capture Pol II complexes for 1 h at 4 °C', StepKind.AFFINITY_CAPTURE,
+            ((soluble, InputRole.TEMPLATE), (antibody, InputRole.SELECTION)), (captured, flow))
+    g.discard(flow, 'Separated IP flow-through.')
+    buffer = g.input('net_washes', 'Ice-cold NET-2E buffer', MaterialKind.CONDITION)
+    washed = g.product('washed_complex', 'Washed bead-associated Pol II complexes', MaterialKind.MOLECULAR)
+    waste = g.product('ip_wash_waste', 'Separated wash solutions', MaterialKind.WASTE)
+    g.react('wash_capture', 'Wash the captured complexes six times with NET-2E',
+            StepKind.CLEANUP, ((captured, InputRole.TEMPLATE), (buffer, InputRole.CONDITION)),
+            (washed, waste))
+    g.discard(waste, 'Separated IP wash fractions.')
     state=NascentRNA()
     rna=g.product('purified_rna','Direct-zol-purified nascent RNA after further DNase treatment',MaterialKind.MOLECULAR,chemical_state=state)
     extract_waste=g.product('extraction_waste','extraction/column cleanup reject',MaterialKind.WASTE)
     g.react('extract','Source two Direct-zol purifications with intervening DNase treatment',StepKind.CLEANUP,
-            ((captured,InputRole.TEMPLATE),),(rna,extract_waste));g.discard(extract_waste,'Physical extraction/column reject')
+            ((washed,InputRole.TEMPLATE),),(rna,extract_waste));g.discard(extract_waste,'Physical extraction/column reject')
     endpoint=rna
     if branch=='seq':
         condition=g.input('fragmentation','historical E7760S fragmentation mixture;90°C10min',MaterialKind.CONDITION)
@@ -120,7 +128,12 @@ def seq_graph():
                                 SequencingPlan)
     g=ProtocolGraph('POINT-seq — source Pol-II nascent-RNA library',authority=SOURCE,
                     representation='published_instance')
-    pellet=g.input('chromatin','Source-prepared nuclear/chromatin pellet from10^7 HeLa/HCT116 cells; initial mNET nuclear isolation is outside this selected boundary',K.BIOLOGICAL,primary=True)
+    pellet = g.input(
+        'chromatin', 'Crude nuclear pellet from 10⁷ HeLa or HCT116 cells', K.BIOLOGICAL,
+        primary=True,
+        source='POINT STAR Methods, POINT methodology and library prep; '
+               'Nojima et al. (2016), DOI 10.1038/nprot.2016.012, cell fractionation steps 8–12',
+    )
     def material(k,label,kind=K.MOLECULAR):return g.input(k,label,kind)
     def op(k,label,x,extra=(),kind=S.MAGIC):
         out=g.product(k+'_product',label+' material; exact occupied molecules and recovery unassembled',K.MOLECULAR)
@@ -144,10 +157,15 @@ def seq_graph():
     net=material('net_dilution','Actual NET2E tenfold dilution:50mMTris7.4/150mMNaCl/0.05percentNP40/3percentEmpigen stock')
     x=op('dilute','Dilute soluble fraction tenfold in ice-cold NET2E',x,((net,R.STRUCTURAL),),S.GENERIC)
     antibody=material('polii_beads','Actual10ug antiPolII antibody on200ul Dynabeads anti-mouseIgG for POINT-seq; ready-conjugated source reagent class',K.SELECTION)
-    washes=material('net_washes','Actual six1ml ice-cold NET2E wash contributions')
-    kept=g.product('captured','Source bead-associated PolII/nascent-RNA complexes',K.MOLECULAR);waste=g.product('ip_reject','Actual IP flow-through and six wash fractions',K.WASTE)
-    g.react('capture','Source antiPolII capture4C1h and sixNET2Ewashes',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(antibody,R.SELECTION),(washes,R.STRUCTURAL)),(kept,waste));g.discard(waste,'Actual nonretained IP/wash fractions')
-    x=clean('extract_first','First source Direct-zol/Trizol RNA purification',kept,material('directzol_first','Actual first Direct-zol/Trizol workup contributions; internal formulation unassembled'))
+    kept = g.product('captured', 'Bead-associated Pol II and nascent RNA complexes', K.MOLECULAR)
+    waste = g.product('ip_reject', 'IP flow-through', K.WASTE)
+    g.react('capture', 'Capture Pol II complexes for 1 h at 4 °C', S.AFFINITY_CAPTURE,
+            ((x, R.TEMPLATE), (antibody, R.SELECTION)), (kept, waste))
+    g.discard(waste, 'Separated IP flow-through.')
+    washed = clean('wash_capture', 'Wash the captured complexes six times with 1 mL ice-cold NET-2E',
+                   kept, material('net_washes', 'Ice-cold NET-2E wash buffer'))
+    x = clean('extract_first', 'First source Direct-zol/Trizol RNA purification', washed,
+              material('directzol_first', 'Actual first Direct-zol/Trizol workup contributions; internal formulation unassembled'))
     fresh=material('fresh_dnase','Actual fresh intervening Turbo DNase treatment37C10min; amount unassigned',K.CATALYST)
     x=op('rna_dnase','Fresh source DNase treatment37C10min; products retained until workup',x,((fresh,R.CATALYST),),S.DIGESTION)
     x=clean('extract_second','Second source Direct-zol RNA purification',x,material('directzol_second','Actual second Direct-zol workup contributions'))
@@ -290,7 +308,7 @@ def seq_graph():
     g.declare_reviewed_scope(("pcr_cleanup_beads", "pcr_cleanup"), cleanup_source)
     return g.require_publishable()
 
-SEQ_SCOPE=tuple("""chromatin nun_supplies nun_treat chromatin_recover pbs dnase dnase_supplies digest_dna clarification_supply clarify net_dilution dilute polii_beads net_washes capture directzol_first extract_first fresh_dnase rna_dnase directzol_second extract_second rna_qa_allocate tapestation rna_qa_assay kit_allocate fragmentation fragment_condition fragment kit_reagents kit_end_prepare kit_adapter kit_ligate kit_user_open kit_prepare_beads kit_prepare kit_precursor pcr_polymerase pcr_forward pcr_reverse kit_pcr dna_library load_allocate loaded_library""".split())
+SEQ_SCOPE=tuple("""chromatin nun_supplies nun_treat chromatin_recover pbs dnase dnase_supplies digest_dna clarification_supply clarify net_dilution dilute polii_beads capture net_washes wash_capture directzol_first extract_first fresh_dnase rna_dnase directzol_second extract_second rna_qa_allocate tapestation rna_qa_assay kit_allocate fragmentation fragment_condition fragment kit_reagents kit_end_prepare kit_adapter kit_ligate kit_user_open kit_prepare_beads kit_prepare kit_precursor pcr_polymerase pcr_forward pcr_reverse kit_pcr dna_library load_allocate loaded_library""".split())
 
 def render_page():
     from page import head,info

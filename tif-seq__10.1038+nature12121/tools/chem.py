@@ -273,12 +273,22 @@ def protocol_graph():
     x = clean(g,'circle_clean',x,'Source phenol:chloroform/ethanol precipitation')
     x = op(g,'sonicate',x,'CovarisS220 sonication',S.FRAGMENTATION,reagent='Source sonication conditions',product='Junction-bearing biotin fragments plus other physical DNA fragments; no computational filter at this step')
     x = clean(g,'fragment_clean',x,'Source AMPure recovery')
-    beads = g.input('beads','StreptavidinM280 beads',K.SELECTION)
-    bound = g.product('bound','Biotin-associated DNA/bead fraction with unquantified carryover',K.MOLECULAR)
-    unbound = g.product('unbound','Physical unbound capture fraction',K.WASTE)
-    g.react('capture','M280biotin capture30min room temperature',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(beads,R.SELECTION)),(bound,unbound));g.discard(unbound,'Actual unbound separation, not perfect junction classification')
-    x = clean(g,'wash',bound,'Source bead washing')
-    x = op(g,'nebnext',x,'Source NEBNext/Illumina DNA-seq end preparation and forked-adapter installation',reagent='HistoricalNEBNextMasterMixes/barcodedforkedadapters; detailed substeps unassembled',product='Source bead-associated adapted library classes and unresolved reaction companions',
+    beads = g.input('beads', 'Streptavidin Dynabeads M-280', K.SELECTION)
+    bound = g.product('bound', 'Bead-bound DNA fraction with unquantified carryover', K.MOLECULAR,
+                      state=scene('Captured DNA', '[biotin-bearing DNA fragments retained on streptavidin beads]'))
+    unbound = g.product('unbound', 'Physical unbound capture fraction', K.WASTE)
+    capture_condition = g.input('capture_condition', '30 min at room temperature', K.CONDITION)
+    g.react('capture', 'Capture biotin-bearing fragments on M-280 beads', S.AFFINITY_CAPTURE,
+            ((x, R.TEMPLATE), (beads, R.SELECTION), (capture_condition, R.CONDITION)),
+            (bound, unbound))
+    g.discard(unbound, 'Unbound material removed during bead separation.')
+    x = clean(g, 'wash', bound,
+              'Wash the captured beads according to the cited manufacturer instructions '
+              '(historical instructions pending review)')
+    x = op(g, 'nebnext', x, 'Prepare ends and add forked adapters on captured DNA',
+           reagent='Historical NEBNext Master Mixes and barcoded forked adapters; '
+                   'the associated manuscript specifies magnetic bead separation in place of AMPure during library preparation',
+           product='Bead-associated adapted library classes and unresolved reaction companions',
            state=scene('PCR precursor', '[bead-associated adapted DNA; strand assembly unresolved]'))
     x = op(g,'final_pcr',x,'Source Phusion20-cycle library enrichment',S.PCR,reagent='HistoricalPhusion/Illuminalibraryprimers')
     x = clean(g,'size',x,'Source eGel2percent SizeSelect300bp recovery')

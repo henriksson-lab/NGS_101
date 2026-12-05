@@ -82,8 +82,21 @@ def protocol_graph():
     b.x=rnap;b.op('rnap_ip_buffer','SourcemixdigestedRNAPlysate1:1with2xIPbuffer',S.GENERIC,(b.cond('ip_buffer','Source200mMTris8/600mMNaCl/4percentTriton/proteaseinhibitors2xstock'),))
     b.op('anti_rnap','Source10ulantiEcoliRNAPNeoCloneWP023overnight4C',S.BINDING,(b.stock('anti_rnap_stock','SourceactualRNAPantibodymolecularstock',K.MOLECULAR,R.STRUCTURAL),b.cond('antibody_conditions','Overnightrocking4C')))
     bead=g.product('rnap_bound','SourceProteinG/RNAPantibodyretainedfraction; capture/yieldunassigned',K.MOLECULAR);flow=g.product('rnap_flowthrough','ActualRNAPChIPnonretainedfraction',K.MOLECULAR)
-    g.react('rnap_capture','Source50ulequilibratedProteinGdynabeads2h4C',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),b.stock('protein_g','Actual50ulProteinGdynabeads',K.SELECTION,R.SELECTION),b.cond('rnap_capture_conditions','Source2hrocking4C')),(bead,flow));g.mark_terminal(Terminal(flow.id,Disposition.UNRESOLVED,'NonretainedRNAPfractionnotinIPODproduction.'));b.x=bead
-    b.clean('rnap_washes','Source1mleachwashA100mMTris250mMLiCl2percentTriton/B500mMNaCl1percentTriton.1deoxycholate/C500mMNaCl1percentTriton/TE; RTresuspend/reseparate')
+    bead_stock = g.input('protein_g_stock', '50 µL Protein G Dynabead aliquot', K.MOLECULAR)
+    equilibrated = g.product('protein_g', 'Equilibrated Protein G Dynabeads', K.SELECTION)
+    g.react('rnap_bead_equilibration', 'Equilibrate Protein G beads in inhibitor-free IP buffer',
+            S.GENERIC, ((bead_stock, R.TEMPLATE),
+                        b.cond('rnap_equilibration_buffer', '1× IP buffer without protease inhibitors')),
+            (equilibrated,), changes_molecule=False)
+    g.react('rnap_capture', 'Capture RNA polymerase complexes on the equilibrated beads', S.AFFINITY_CAPTURE,
+            ((b.x, R.TEMPLATE), (equilibrated, R.SELECTION),
+             b.cond('rnap_capture_conditions', 'Rock for 2 h at 4 °C')), (bead, flow))
+    g.mark_terminal(Terminal(flow.id, Disposition.UNRESOLVED, 'Later fate of the nonretained fraction is unresolved.'))
+    b.x = bead
+    b.clean('rnap_wash_a', 'Wash the captured beads with 1 mL of LiCl wash buffer A')
+    b.clean('rnap_wash_b', 'Wash with 1 mL of high-salt deoxycholate wash buffer B')
+    b.clean('rnap_wash_c', 'Wash with 1 mL of high-salt Triton wash buffer C')
+    b.clean('rnap_wash_te', 'Wash with 1 mL of TE before elution')
     rnap_fraction = g.product('rnap_elute_product', 'RNAP-associated antigen eluate',
                               K.MOLECULAR)
     elution_residual = g.product('rnap_elution_residual', 'Residual post-elution bead material',

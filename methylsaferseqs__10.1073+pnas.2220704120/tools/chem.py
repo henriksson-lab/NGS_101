@@ -204,7 +204,22 @@ def protocol_graph():
         Segment('Original-strand region', '[DNA with chemical U; full ends unresolved]', placeholder=True),
     ])
     op('desulfonate','Source200ulMDesulphonationRT15min',S.CHEMICAL_CONVERSION,'Sourcekitdesulphonationbuffer','SourcechemicalU-containingnative-derivedDNA andunprocessedclasses',state=lm_input)
-    clean('lm_wash','Source2800g5min/600ulthen400ulMwash;two21ulelutionscombined~42ul')
+    clean('lm_wash_first', 'Centrifuge the plate and wash with 600 µL M-Wash buffer')
+    clean('lm_wash', 'Wash the plate again with 400 µL M-Wash buffer')
+    elution_buffer = g.input('lm_elution_buffer', '21 µL M-Elution buffer per elution', K.CONDITION)
+    eluates = []
+    for number in (1, 2):
+        eluate = g.product(f'lm_eluate_{number}', f'LM DNA eluate {number}', K.MOLECULAR, state=lm_input)
+        retained = g.product(f'lm_column_{number}', f'Column material after elution {number}', K.MOLECULAR,
+                             state=lm_input)
+        g.react(f'lm_elute_{number}', f'Collect LM eluate {number}', S.EXTRACTION,
+                ((x, R.TEMPLATE), (elution_buffer, R.CONDITION)), (eluate, retained))
+        eluates.append((eluate, R.TEMPLATE))
+        x = retained
+    g.mark_terminal(Terminal(x.id, Disposition.UNRESOLVED, 'Residual column material after both elutions.'))
+    pooled_lm = g.product('lm_pooled_eluates', 'Combined LM DNA eluates', K.MOLECULAR, state=lm_input)
+    g.react('lm_pool_eluates', 'Combine the two LM eluates for PCR', S.POOL, tuple(eluates), (pooled_lm,))
+    x = pooled_lm
     op('lm_pcr','Source100ulUracilPlus/primers5uM;98C45s,8x98C15s60C30s72C30s',S.PCR,'KAPAHiFiHotStartUracilPlus7959052001','SourceLMlibraryPCRcopies;UreportedT,originalDNAmethylmarksnotchemicallycopied',('SourceLMprimer1','SourceLMprimer2'),state=library_amplicon('LM'))
     clean('lm_clean','Source180ulSPRISelect/elute100ulEB')
     aliquot('lm_wgs_input','Source100ngLMforWGS;remainingLMretainedoutsidechosenreaction')
@@ -247,7 +262,7 @@ def selftest():
     c('Secondheatretainsfirstbeadfraction',g.steps['heat2'].inputs[0].material,'remain1')
     c('LMreceivestwooriginaleluates',g.steps['bisulfite'].inputs[0].material,'native_pool')
     c('LAcopyreleaseusesremainingbeads',g.steps['user'].inputs[0].material,'remain2')
-    c('LMhasseparateuracilPCR',g.steps['lm_pcr'].inputs[0].material,'lm_wash_kept')
+    c('LMhasseparateuracilPCR',g.steps['lm_pcr'].inputs[0].material,'lm_pooled_eluates')
     c('LAphysicallyreleasedbeforePCR',g.steps['la_pcr'].inputs[0].material,'la_release_kept')
     c('Twoactualsequencinglibraries',set(g.sequencing),{'lm_library','la_library'})
     c('SourceWGS1wholeordering',ordered_sequence('SourceWGSprimer1'),'AATGATACGGCGACCACCGAGATCTACACNNNNNNNNACACTCTTTCCCTACACGACGCTCTTCCGATCT')

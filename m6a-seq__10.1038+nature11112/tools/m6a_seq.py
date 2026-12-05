@@ -99,11 +99,27 @@ def protocol_graph():
  ip_input=graph.product("ip_input","RNA aliquot for immunoprecipitation",MaterialKind.MOLECULAR,state=recovered_fragments.state)
  control=graph.product("input_control","matched input-control RNA fragments",MaterialKind.MOLECULAR,state=fragments.state)
  graph.react("split","Reserve matched input and IP aliquots",StepKind.SPLIT,((recovered_fragments,InputRole.TEMPLATE),),(ip_input,control),changes_molecule=False)
- antibody=graph.input("antibody","affinity-purified anti-m6A polyclonal antibody (Synaptic Systems) in IPP buffer, 2 h 4 °C; protein-A beads (Repligen) 2 h 4 °C",MaterialKind.SELECTION)
- bound=graph.product("bound","bead-bound m6A-containing RNA fragments",MaterialKind.MOLECULAR,state=molecule("antibody-bound RNA",(role("m6A-containing RNA fragment"),)))
- unbound=graph.product("unbound","unbound RNA and washes",MaterialKind.WASTE)
- graph.react("immunoprecipitate","Immunoprecipitate m6A-containing fragments and wash extensively",StepKind.AFFINITY_CAPTURE,((ip_input,InputRole.TEMPLATE),(antibody,InputRole.SELECTION)),(bound,unbound))
- graph.discard(unbound,"is not retained by the antibody–protein-A beads")
+ antibody = graph.input("antibody", "Affinity-purified anti-m6A polyclonal antibody",
+                        MaterialKind.MOLECULAR)
+ ip_buffer = graph.input("ip_buffer", "IPP buffer", MaterialKind.CONDITION)
+ complexes = graph.product("rna_antibody", "Incubated RNA and antibody mixture",
+                           MaterialKind.MOLECULAR, state=ip_input.state)
+ graph.react("bind_antibody", "Incubate RNA with anti-m6A antibody for 2 h at 4 °C",
+             StepKind.BINDING, ((ip_input, InputRole.TEMPLATE), (antibody, InputRole.STRUCTURAL),
+                                (ip_buffer, InputRole.CONDITION)), (complexes,))
+ beads = graph.input("protein_a", "Protein A beads", MaterialKind.SELECTION)
+ bound_state = molecule("antibody-bound RNA", (role("m6A-containing RNA fragment"),))
+ bound = graph.product("bound", "Bead-bound RNA", MaterialKind.MOLECULAR, state=bound_state)
+ unbound = graph.product("unbound", "Unbound RNA after capture", MaterialKind.WASTE)
+ graph.react("immunoprecipitate", "Capture RNA–antibody complexes on Protein A beads for 2 h at 4 °C",
+             StepKind.AFFINITY_CAPTURE, ((complexes, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+             (bound, unbound))
+ graph.discard(unbound, "Excluded from the bead-bound RNA preparation.")
+ washed = graph.product("ip_washed", "Washed bead-bound RNA", MaterialKind.MOLECULAR, state=bound_state)
+ wash_waste = graph.product("ip_wash_waste", "Separated bead wash fractions", MaterialKind.WASTE)
+ graph.react("wash_ip", "Wash captured beads extensively", StepKind.CLEANUP,
+             ((bound, InputRole.TEMPLATE),), (washed, wash_waste))
+ graph.discard(wash_waste, "Excluded wash fractions.")
  free_m6a = graph.input("free_m6a", "Free N6-methyladenosine competitor",
                          MaterialKind.MOLECULAR)
  elution_buffer = graph.input("ip_elution_buffer", "IPP buffer for competitive elution",
@@ -112,7 +128,7 @@ def protocol_graph():
                         MaterialKind.MOLECULAR, state=bound.state)
  retained_beads = graph.product("ip_spent_beads", "IP beads outside the eluate", MaterialKind.WASTE)
  graph.react("elute", "Competitively elute enriched RNA with free m6A", StepKind.EXTRACTION,
-             ((bound, InputRole.TEMPLATE), (free_m6a, InputRole.STRUCTURAL),
+             ((washed, InputRole.TEMPLATE), (free_m6a, InputRole.STRUCTURAL),
               (elution_buffer, InputRole.CONDITION)), (eluted, retained_beads))
  graph.discard(retained_beads, "Outside the recovered RNA eluate.")
  enriched = precipitate_and_resuspend("recover_ip_eluate", eluted, "Eluted IP RNA")
@@ -120,7 +136,7 @@ def protocol_graph():
      "rna", "poly_dt", "select_polya", "poly_a_elution_buffer", "elute_polya",
      "fragmentation_condition", "fragment", "fragment_stop", "stop_fragmentation",
      "recover_fragments_conditions", "recover_fragments", "split", "antibody",
-     "immunoprecipitate", "free_m6a", "ip_elution_buffer", "elute",
+     "ip_buffer", "bind_antibody", "protein_a", "immunoprecipitate", "wash_ip", "free_m6a", "ip_elution_buffer", "elute",
      "recover_ip_eluate_conditions", "recover_ip_eluate",
  ]
  for prefix,template in (("ip",enriched),("input",control)):

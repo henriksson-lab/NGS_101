@@ -195,13 +195,22 @@ def protocol_graph():
     beads=wash_beads(g,'first','50µL source Magnesphere streptavidin beads')
     blocker=g.input('first_blocker','2µg poly(dI:dC) added to source ligatedDNA',K.MOLECULAR,state=molecule('blocking DNA',(role('poly(dI:dC) reagent DNA'),)))
     captured=g.product('captured','source first-bead-retained DNA and possible associated blocker',K.MOLECULAR,state=APHistory('captured'))
-    wash=g.product('capture_waste','physically removed binding supernatant and6buffer washes',K.WASTE)
-    g.react('first_capture','Capture biotin-bearing aldehyde-tagged DNA and wash6times',S.AFFINITY_CAPTURE,((clean,R.TEMPLATE),(blocker,R.SPIKE_IN),(beads,R.SELECTION)),(captured,wash));g.discard(wash,'Source capture and6physical washes; no perfect molecular specificity or blocker depletion assumed.')
+    unbound = g.product('capture_waste', 'Binding supernatant removed after first capture', K.WASTE)
+    capture_time = g.input('first_capture_condition', '15 min at room temperature', K.CONDITION)
+    g.react('first_capture', 'Capture biotin-bearing aldehyde-tagged DNA', S.AFFINITY_CAPTURE,
+            ((clean, R.TEMPLATE), (blocker, R.SPIKE_IN), (beads, R.SELECTION),
+             (capture_time, R.CONDITION)), (captured, unbound))
+    g.discard(unbound, 'Separated binding supernatant.')
+    washed = cleanup(g, 'first_capture_washes', 'Wash retained beads six times with 1× binding buffer',
+                     captured, captured.state)
     cold=g.input('cold_naoh','100mMNaOH,room temperature10min',K.CONDITION)
     retained=g.product('cold_retained','tagged strands remain bead-associated after cold alkali',K.MOLECULAR,state=APHistory('cold'))
     cold_eluate=g.product('cold_eluate','complementary DNA and other cold-eluted/wash material',K.WASTE)
-    g.react('cold_release','Remove complementary strands with room-temperature alkali',S.STRAND_SEPARATION,((captured,R.TEMPLATE),(cold,R.CONDITION)),(retained,cold_eluate));g.discard(cold_eluate,'Source cold-alkali fraction is removed before the hotAP-elution fraction; not a chemical destruction of complementary DNA.')
-    ready=cleanup(g,'cold_washes','Additional100mMNaOH wash then3BindingBuffer washes',retained,retained.state)
+    g.react('cold_release','Remove complementary strands with room-temperature alkali',S.STRAND_SEPARATION,((washed,R.TEMPLATE),(cold,R.CONDITION)),(retained,cold_eluate));g.discard(cold_eluate,'Source cold-alkali fraction is removed before the hotAP-elution fraction; not a chemical destruction of complementary DNA.')
+    alkali_washed = cleanup(g, 'cold_alkali_wash', 'Wash beads again with 100 mM NaOH',
+                            retained, retained.state)
+    ready = cleanup(g, 'cold_washes', 'Wash beads three times with 1× binding buffer',
+                    alkali_washed, alkali_washed.state)
     hot=g.input('hot_naoh','100mMNaOH70C15min',K.CONDITION)
     eluted=g.product('hot_eluted','source hotAP-cleavage eluate; new5-prime phosphate',K.MOLECULAR,state=APHistory('hot_eluent'))
     residue=g.product('hot_beads','tag-bearing residue and other bead-retained material',K.MOLECULAR,state=APHistory('bead_residue'))
@@ -262,7 +271,7 @@ def protocol_graph():
         limitation='Published Supplementary Table 4 confirms R1 and R2 for HeLa genomic libraries. '
                    'The source reports MiSeq or NextSeq. Study-specific cycle counts, '
                    'complete read primer sites and sample index assignments remain unresolved.'))
-    g.declare_reviewed_scope(('dna','hips','hips_tag','hips_clean_condition','hips_clean_step','click','biotinylate','click_clean_condition','click_clean_step','kit','kit_buffer','kit_prepare','p7_adapter','p7_ligation','ligate_p7','sap','dephosphorylate','p7_clean_condition','p7_clean_step','first_raw','first_wash_buffer','first_wash','first_blocker','first_capture','cold_naoh','cold_release','cold_washes_condition','cold_washes_step','hot_naoh','hot_release','tris','quench','second_raw','second_wash_buffer','second_wash','second_blocker','prepare_negative','negative_selection','ss_clean_condition','ss_clean_step','p7_primer','klenow','copy','ds_clean_condition','ds_clean_step','p5_top','p5_bottom','anneal_p5','p5_ligase','ligate_p5','p5_clean_condition','p5_clean_step','pcr_forward','pcr_reverse','q5','pcr'),g.authority)
+    g.declare_reviewed_scope(('dna','hips','hips_tag','hips_clean_condition','hips_clean_step','click','biotinylate','click_clean_condition','click_clean_step','kit','kit_buffer','kit_prepare','p7_adapter','p7_ligation','ligate_p7','sap','dephosphorylate','p7_clean_condition','p7_clean_step','first_raw','first_wash_buffer','first_wash','first_blocker','first_capture','first_capture_condition','first_capture_washes_condition','first_capture_washes_step','cold_naoh','cold_release','cold_alkali_wash_condition','cold_alkali_wash_step','cold_washes_condition','cold_washes_step','hot_naoh','hot_release','tris','quench','second_raw','second_wash_buffer','second_wash','second_blocker','prepare_negative','negative_selection','ss_clean_condition','ss_clean_step','p7_primer','klenow','copy','ds_clean_condition','ds_clean_step','p5_top','p5_bottom','anneal_p5','p5_ligase','ligate_p5','p5_clean_condition','p5_clean_step','pcr_forward','pcr_reverse','q5','pcr'),g.authority)
     g.declare_reviewed_scope(('hips_buffer','thpta','biotin_azide','click_condition','extension_nts','extension_buffer','p5_mix_inventory','p5_mix_enzyme','p5_mix_buffer','q5_inventory','q5_enzyme','q5_nts','q5_buffer','qa_allocate','library_qa','library_stock','qa_kit','library_quantify','qa_result','loading_allocate','library_loading','untransferred_library'),g.authority)
     g.add_source_item(SourceItem('vor_and_kit_assembly','Defining VOR and full historical kit/strand/run assembly','Associated manuscript and publishedSI used; DOI10.1038/s41557-019-0279-9 complete VOR comparison, exact study kit revision, and final strand/run assembly remain open. The manufacturer’s Ultra II instructions support pre-ligation end chemistry at kit-family scope.'))
     return g

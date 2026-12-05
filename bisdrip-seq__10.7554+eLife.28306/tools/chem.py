@@ -70,7 +70,25 @@ def protocol_graph():
     qc('digest_quant','SourceQuantIT/SpectraMaxconcentrationassay;allocationunassigned')
     aliquot('ip_input','Source20ugDNAallocation tostandardIP','Source20ugdigestedDNA/RNA','RemainingdigestafterQC/IPallocation;massunassigned')
     antibody=g.input('s96','Source20ugS9.6antibody',K.SELECTION);cond=g.input('ip_buffer','Source1mlIPbuffer/overnight4Cendoverend',K.CONDITION);y=g.product('ip_complex','SourceS9.6associatedhybridsplusunboundDNA/RNA/antibodymixture',K.MOLECULAR);g.react('ip_bind','SourceS9.6binding',S.BINDING,((x,R.TEMPLATE),(antibody,R.SELECTION),(cond,R.CONDITION)),(y,));x=y
-    beads=g.input('beads','Source150ulwashedDynabeadsProteinG',K.SELECTION);b=g.product('captured','Sourcebead-associatedIPfractionwithcarryover',K.MOLECULAR);w=g.product('capture_unbound','Actualsourceunboundfraction',K.WASTE);g.react('capture','Sourcebeadbinding2h4C/magneticseparation',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(beads,R.SELECTION)),(b,w));g.discard(w,'Actual magnetic source separation; no perfect S9.6 specificity assumed.');x=b
+    bead_stock = g.input('bead_stock', 'Dynabeads Protein G stock, 150 µL', K.MOLECULAR)
+    wash_buffer = g.input('bead_prewash_buffer', 'Immunoprecipitation buffer', K.CONDITION)
+    beads = g.product('beads', 'Prewashed Dynabeads Protein G', K.SELECTION)
+    prewash_waste = g.product('bead_prewash_waste', 'Separated prewash solution', K.WASTE)
+    g.react('bead_prewash', 'Wash Protein G beads in immunoprecipitation buffer', S.CLEANUP,
+            ((bead_stock, R.TEMPLATE), (wash_buffer, R.CONDITION)), (beads, prewash_waste))
+    g.discard(prewash_waste, 'Separated reagent prewash solution.')
+    binding = g.product('bead_binding_mix', 'Bead-bound immunocomplexes and unbound material',
+                        K.MOLECULAR)
+    g.react('bind_beads', 'Incubate the antibody-bound preparation with Protein G beads',
+            S.BINDING, ((x, R.TEMPLATE), (beads, R.SELECTION),
+                        (g.input('bead_binding_conditions', '2 h at 4 °C with end-over-end mixing',
+                                 K.CONDITION), R.CONDITION)), (binding,))
+    captured = g.product('captured', 'Magnetically retained bead-associated IP fraction', K.MOLECULAR)
+    unbound = g.product('capture_unbound', 'Supernatant removed after magnetic isolation', K.WASTE)
+    g.react('capture', 'Collect the beads on a magnet for 3 min and remove supernatant',
+            S.CLEANUP, ((binding, R.TEMPLATE),), (captured, unbound))
+    g.discard(unbound, 'Separated supernatant.')
+    x = captured
     clean('capture_wash','Source3x750ulIPbufferwash10min4C/magneticseparation')
     op('complete_conversion','Source NaOHcompletion37C20min',S.CHEMICAL_CONVERSION,'150ul0.3NNaOH','Sourcecompletedbisulfite-treatedDNAclasses with RNA/beads/antibodies/reagents; C-to-UchemicalproductdistinctfromTreportedbysequencing')
     op('neutralize','Source neutralization',S.QUENCHING,'150ul0.3NHCl/17.5ul1MTrispH8','NeutralizedsourceDNA/RNA/matrixmixture')

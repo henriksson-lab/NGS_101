@@ -254,15 +254,17 @@ def protocol_graph():
     g.react('transfer_capture', 'Resuspend the DNA-bound beads and transfer them to a new tube',
             S.GENERIC, ((captured, R.TEMPLATE), (transfer_buffer, R.CONDITION)),
             (transferred,), changes_molecule=False, source=capture_source)
-    wash_buffers = g.input('capture_wash_condition', 'Two Binding and Washing Buffer washes, then NEBuffer 2 and EB',
-                           K.CONDITION)
+    bw_washed = cleanup(g, 'capture_bw', 'Wash the DNA-bound beads twice with 1× B&W buffer',
+                        transferred, transferred.state)
+    neb_washed = cleanup(g, 'capture_neb', 'Wash once with 1× NEBuffer 2',
+                         bw_washed, bw_washed.state)
+    eb_washed = cleanup(g, 'capture_eb', 'Wash once with 1× EB', neb_washed, neb_washed.state)
+    eb = g.input('capture_resuspend_buffer', '80 µL of 1× EB', K.CONDITION)
     selected = g.product('capture_wash', 'Washed bead-bound DNA resuspended in EB for PCR',
-                         K.MOLECULAR, state=transferred.state)
-    wash_waste = g.product('capture_wash_waste', 'Physically removed DNA-bead wash fractions', K.WASTE)
-    g.react('capture_wash_step', 'Wash the DNA-bound beads and resuspend them in 80 µL EB',
-            S.CLEANUP, ((transferred, R.TEMPLATE), (wash_buffers, R.CONDITION)),
-            (selected, wash_waste), source=capture_source)
-    g.discard(wash_waste, 'Successive wash fractions; exact background removal remains unresolved.')
+                         K.MOLECULAR, state=eb_washed.state)
+    g.react('capture_resuspend', 'Resuspend washed beads in EB for PCR',
+            S.GENERIC, ((eb_washed, R.TEMPLATE), (eb, R.CONDITION)), (selected,),
+            changes_molecule=False, source=capture_source)
     forward=g.input('forward','Table23 universal PCR primer; full library landing geometry unassembled',K.OLIGO,state=Construct([Segment('Table 23 forward primer', LIBRARY_FORWARD)]))
     reverse=g.input('reverse','Table 23 reverse primer A1 (representative); actual sample member unassigned',K.OLIGO,state=Construct([Segment('A1 5′ block', LIBRARY_REVERSE_A1[:24]), Segment('A1 index', LIBRARY_REVERSE_A1[24:32], feature=INDEX), Segment('A1 3′ arm', LIBRARY_REVERSE_A1[32:])]))
     kapa=g.input('kapa','KAPA HiFiHotStart;whole-genome9–11cycles',K.CATALYST)
@@ -301,7 +303,7 @@ def protocol_graph():
     g.sequence(sequenced, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
                limitation='Published preparation and computational methods give conflicting read lengths. '
                           'Exact sample run and physical primer/index geometry remain unresolved.'))
-    g.declare_reviewed_scope(('cells','fix_reagent','fix','quench_reagent','quench','cell_wash_condition','cell_wash_step','sds_reagent','sds','nuclei_wash_condition','nuclei_wash_step','rnase_buffer_reagent','rnase_buffer','dnase_reagent','dnase','stop_dnase_reagent','stop_dnase','digest_clean_condition','digest_clean_step','repair_reagent','repair','repair_clean_condition','repair_clean_step','a_tail_reagent','a_tail','tail_clean_condition','tail_clean_step','biotin_bridge','blunt_blocker','bridge_ligase','bridge_ligation','bridge_clean_condition','bridge_clean_step','phosphorylate_reagent','phosphorylate','gel','proximity_ligase','proximity','melt_reagent','melt','agarase_reagent','agarase','concentrate_condition','concentrate_step','proteinase_reagent','proteinase','glycoblue','precipitation_supplies','precipitate_dna','dna_recovery_condition','dna_recovery_step','dangling_treatment_reagent','dangling_treatment','stop_dangling_reagent','stop_dangling','dangling_concentrate_condition','dangling_concentrate_step','covaris_reagent','covaris','shear_clean_condition','shear_clean_step','library_repair_reagent','library_repair','library_repair_clean_condition','library_repair_clean_step','library_a_tail_reagent','library_a_tail','library_tail_clean_condition','library_tail_clean_step','library_adapter','library_ligation_condition','library_ligation','library_adapter_clean_condition','library_adapter_clean_step','raw_beads','bead_wash_condition','wash_beads','capture','capture_transfer_buffer','transfer_capture','capture_wash_condition','capture_wash_step','forward','reverse','kapa','allocate_pcr','pcr','parallel_pcr','pool_pcr','library_condition','library_step'),g.authority)
+    g.declare_reviewed_scope(('cells','fix_reagent','fix','quench_reagent','quench','cell_wash_condition','cell_wash_step','sds_reagent','sds','nuclei_wash_condition','nuclei_wash_step','rnase_buffer_reagent','rnase_buffer','dnase_reagent','dnase','stop_dnase_reagent','stop_dnase','digest_clean_condition','digest_clean_step','repair_reagent','repair','repair_clean_condition','repair_clean_step','a_tail_reagent','a_tail','tail_clean_condition','tail_clean_step','biotin_bridge','blunt_blocker','bridge_ligase','bridge_ligation','bridge_clean_condition','bridge_clean_step','phosphorylate_reagent','phosphorylate','gel','proximity_ligase','proximity','melt_reagent','melt','agarase_reagent','agarase','concentrate_condition','concentrate_step','proteinase_reagent','proteinase','glycoblue','precipitation_supplies','precipitate_dna','dna_recovery_condition','dna_recovery_step','dangling_treatment_reagent','dangling_treatment','stop_dangling_reagent','stop_dangling','dangling_concentrate_condition','dangling_concentrate_step','covaris_reagent','covaris','shear_clean_condition','shear_clean_step','library_repair_reagent','library_repair','library_repair_clean_condition','library_repair_clean_step','library_a_tail_reagent','library_a_tail','library_tail_clean_condition','library_tail_clean_step','library_adapter','library_ligation_condition','library_ligation','library_adapter_clean_condition','library_adapter_clean_step','raw_beads','bead_wash_condition','wash_beads','capture','capture_transfer_buffer','transfer_capture','capture_bw_condition','capture_bw_step','capture_neb_condition','capture_neb_step','capture_eb_condition','capture_eb_step','capture_resuspend_buffer','capture_resuspend','forward','reverse','kapa','allocate_pcr','pcr','parallel_pcr','pool_pcr','library_condition','library_step'),g.authority)
     g.declare_reviewed_scope(('sequencing_input',), g.authority)
     g.add_source_item(SourceItem('unreviewed_vor_and_assembly','Post-ligation strand assembly and run assignment',
                                  'The version of record is verified for the selected route. Physical '
@@ -333,7 +335,7 @@ def selftest():
     c('No finished marker','data-protocol-complete=' not in render_page())
     c('Capture uses physically washed beads',[port.material for port in g.steps['capture'].inputs if port.role is R.SELECTION],['washed_beads'])
     c('Washes process transferred DNA-bound beads',
-      g.steps['capture_wash_step'].inputs[0].material, 'transferred_capture')
+      g.steps['capture_bw_step'].inputs[0].material, 'transferred_capture')
     c('Parallel PCR allocation receives the washed bead preparation',
       g.steps['allocate_pcr'].inputs[0].material, 'capture_wash')
     c('Each PCR consumes its allocated aliquot',

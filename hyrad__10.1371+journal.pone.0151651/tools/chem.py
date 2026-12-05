@@ -208,8 +208,25 @@ def protocol_graph():
         blocks.append(inp(n.lower().replace('.','_'),'Actualsource2uM '+n,K.OLIGO,R.STRUCTURAL,state=oligo_scene(n),chemical_state={'source_ordering':ORDERS[n],'physical_inosine_positions':tuple(i for i,b in enumerate(ORDERS[n])if b=='I'),'I_meaning':'Sourcephysicalinosinenucleotide; Sceneplaceholderflagpermitsunsupportedletterdisplay, notuncertainsequence/randomUMI'}))
     op('hybridize','Source40ul6xSSC/50mMEDTA/1percentSDS/2xDenhardt/2uMeachBO/500–1000ngbaits+library/95C10min65C48h',((bait,R.STRUCTURAL),)+tuple(blocks)+(inp('hybridization_conditions','Actualbutterflycaptureconditions; grasshopperCot1notselected'),),kind=S.HYBRIDIZATION)
     bound=g.product('capture_bound','ActualM280-boundbiotinDNAprobe/librarycomplexes; incomplete/offtargetclassesunassigned',K.MOLECULAR);free=g.product('capture_supernatant','Actualremovedhybridizationsupernatant',K.WASTE)
-    g.react('capture','Source10ulM280washed3x200TEN/resuspend200TEN/add40hybmix/RT30min',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),inp('m280','ActualpreparedM280beads',K.SELECTION,R.SELECTION)),(bound,free));g.discard(free,'Actualsourceunboundfractionremoved');x=bound
-    clean('capture_wash','Source4x200ul65C15min:1xSSC.1SDS twice/.5xonce/.1xonce')
+    bead_stock = g.input('m280_stock', '10 µL Dynabeads M-280 suspension', K.MOLECULAR)
+    washed_beads = g.product('m280_washed', 'TEN-washed M-280 beads', K.MOLECULAR)
+    prewash_waste = g.product('m280_prewash_waste', 'Separated prewash solutions', K.WASTE)
+    g.react('m280_prewash', 'Wash M-280 bead stock three times on a magnet', S.CLEANUP,
+            ((bead_stock, R.TEMPLATE), inp('m280_ten', '200 µL TEN per wash')),
+            (washed_beads, prewash_waste))
+    g.discard(prewash_waste, 'Separated reagent prewash solutions.')
+    beads = g.product('m280', 'M-280 beads resuspended in TEN', K.SELECTION)
+    g.react('m280_resuspend', 'Resuspend washed beads in 200 µL TEN', S.GENERIC,
+            ((washed_beads, R.TEMPLATE), inp('m280_resuspension', '200 µL TEN')),
+            (beads,), changes_molecule=False)
+    g.react('capture', 'Incubate hybridization mix with prepared beads for 30 min at room temperature',
+            S.AFFINITY_CAPTURE, ((x, R.TEMPLATE), (beads, R.SELECTION)), (bound, free))
+    g.discard(free, 'Separated capture supernatant.')
+    x = bound
+    for key, buffer in (('capture_wash_1x', '1× SSC twice'),
+                        ('capture_wash_half', '0.5× SSC once'),
+                        ('capture_wash', '0.1× SSC once')):
+        clean(key, f'Wash with {buffer}, 200 µL per wash with 0.1% SDS, 15 min at 65 °C')
     eluate=g.product('target_eluate','Actual30ul80CwatereluatecontainsTARGETLIBRARYwashedOFFprobes',K.MOLECULAR);resid=g.product('probe_bead_residue','Actualprobe/beadresidue; laterfateunassigned',K.MOLECULAR)
     g.react('elute','Source30ul80Cwater10min targetlibraryrelease',S.EXTRACTION,((x,R.TEMPLATE),inp('elution_conditions','Actualsourcehotwaterelution')),(eluate,resid),reason='Sourcetargetlibraryelutesoffprobes; notclaimedbiotin-streptavidinbondcleavage, wholehybrid/offproductfatesunassembled.');g.mark_terminal(Terminal(resid.id,Disposition.UNRESOLVED,'Residualprobe/beadstocknotcapturePCRinput'));x=eluate
     alloc('capture_pcr_input','Actual15ulof30ulcaptureeluate','Actualremainingnominal15ulcaptureeluate; fateunassigned')

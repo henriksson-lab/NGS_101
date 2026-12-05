@@ -65,13 +65,23 @@ def protocol_graph():
                            'BioTASQ-associated RNA complexes with free probe and background material', K.MOLECULAR)
     g.react('probe_binding', 'Expose the pull-down preparation to BioTASQ', S.BINDING,
             ((remaining, R.TEMPLATE), (probe, R.STRUCTURAL)), (association,))
-    beads=g.input('beads','Source10µgstreptavidin magneticbeads2h4°C;4G4RP-buffer washes5min',K.SELECTION)
-    bound=g.product('captured','Bead-associated BioTASQ complexes plus possible nonspecific/carryover material',K.MOLECULAR)
-    flow=g.product('flowthrough','Actual capture flowthrough/wash fractions; no perfect G4 specificity asserted',K.WASTE)
-    g.react('capture','Source streptavidin capture and washes',S.AFFINITY_CAPTURE,((association,R.TEMPLATE),(beads,R.SELECTION)),(bound,flow));g.discard(flow,'Physical bead isolation/washes, exact bound/unbound RNA distribution unquantified.')
+    beads = g.input('beads', '10 µg streptavidin magnetic beads', K.SELECTION)
+    capture_conditions = g.input('capture_conditions', '2 h at 4 °C', K.CONDITION)
+    bound = g.product('captured', 'Bead-associated BioTASQ complexes and possible carryover', K.MOLECULAR)
+    flow = g.product('flowthrough', 'Separated capture flow-through', K.WASTE)
+    g.react('capture', 'Capture BioTASQ-associated material on streptavidin beads', S.AFFINITY_CAPTURE,
+            ((association, R.TEMPLATE), (beads, R.SELECTION), (capture_conditions, R.CONDITION)),
+            (bound, flow))
+    g.discard(flow, 'Separated capture flow-through.')
+    buffer = g.input('capture_wash_buffer', 'G4RP buffer', K.CONDITION)
+    washed = g.product('capture_washed', 'Washed bead-associated complexes', K.MOLECULAR)
+    waste = g.product('capture_wash_waste', 'Separated bead washes', K.WASTE)
+    g.react('capture_wash', 'Wash the captured beads four times for 5 min each', S.CLEANUP,
+            ((bound, R.TEMPLATE), (buffer, R.CONDITION)), (washed, waste))
+    g.discard(waste, 'Separated wash solutions.')
     heat=g.input('release_heat','Source70°C1h reverse-crosslink incubation',K.CONDITION)
     released=g.product('released','Heat-treated capture material, released RNA plus beads/probe/protein/nucleic acid remnants; no complete crosslink reversal assumed',K.MOLECULAR)
-    g.react('reverse_crosslink','Source heated reversal on beads; no physical removal at heat alone',S.THERMAL_TREATMENT,((bound,R.TEMPLATE),(heat,R.CONDITION)),(released,))
+    g.react('reverse_crosslink','Source heated reversal on beads; no physical removal at heat alone',S.THERMAL_TREATMENT,((washed,R.TEMPLATE),(heat,R.CONDITION)),(released,))
     trizol = g.input('trizol_reagent', 'Source TRIzol extraction reagent', K.MOLECULAR)
     chloroform = g.input('trizol_chloroform', 'Chloroform specified for phase separation', K.MOLECULAR)
     phase_spin = g.input('trizol_phase_spin', 'Manufacturer phase-separation centrifugation', K.CONDITION)
@@ -145,7 +155,7 @@ def protocol_graph():
     g.declare_reviewed_scope((
         'cells', 'formaldehyde', 'fixation_environment', 'crosslink', 'glycine',
         'quench_environment', 'quench', 'lysis_buffer', 'buffer_components', 'resuspend', 'sonication_settings', 'sonicate',
-        'biotasq', 'probe_binding', 'aliquot', 'beads', 'capture', 'release_heat',
+        'biotasq', 'probe_binding', 'aliquot', 'beads', 'capture_conditions', 'capture', 'capture_wash_buffer', 'capture_wash', 'release_heat',
         'reverse_crosslink', 'trizol', 'trizol_reagent', 'trizol_chloroform', 'trizol_phase_spin', 'trizol_recovery', 'dnase', 'dnase_digest',
         'fragment_condition', 'fragment', 'ribozero', 'ribozero_hybridize', 'ribozero_beads',
         'ribodeplete', 'ribozero_cleanup', 'truseq',

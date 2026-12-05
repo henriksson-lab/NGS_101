@@ -20,7 +20,18 @@ Input-only, RNaseH/control and delayed-bisulfite variants are identified in the 
 
 🟡 `SelectedDeamination` is an inferred, caller-selected DNA C-to-U witness. Its physical product retains U; a separate reported-reference view uses T. It neither converts RNA nor predicts accessibility, hybrid protection, methylation or conversion efficiency. Bismark conversion/read filtering is computational, not physical disappearance. No finished schematic or accepted missing-information claim.
 
-Open scope: historical Pico-MethylSeq guide/revision; source-cited Ginno2012 IP, Yu2003 non-denaturing mapping and Hayatsu2004 conversion original scopes. No linked original is presumed unavailable merely because it was deferred.
+Open scope: historical Pico-MethylSeq guide/revision; Yu2003 non-denaturing mapping and Hayatsu2004 conversion original scopes. No linked original is presumed unavailable merely because it was deferred.
+
+## DRIP-seq predecessor
+
+[Ginno et al. (2012), “Genome-wide R-loop profiling using DRIP-seq and DRIVE-seq”](https://pmc.ncbi.nlm.nih.gov/articles/PMC3319272/)
+describes restriction fragmentation and S9.6 capture without denaturation.
+Supplementary Figure S5A shows the DRIP validation workup with agarose A/G
+beads, three washes, and proteinase K followed by organic extraction.
+bisDRIP-seq specifies Protein G Dynabeads and adds completion of bisulfite
+conversion and RNA digestion before proteinase K recovery. The graph follows
+those local steps. Ginno's ordinary DRIP procedure delegates its MeDIP basis to
+[Weber et al. (2005)](https://doi.org/10.1038/ng1598), whose published MeDIP Methods specify magnetic capture, three washes and proteinase K recovery. The bisDRIP-seq graph uses the details stated in its own Methods.
 
 ## Vendor-directed library preparation
 

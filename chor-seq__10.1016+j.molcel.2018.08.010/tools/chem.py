@@ -47,7 +47,9 @@ REVIEWED_SCOPE = (
     ("Methods 391 and 393: histone immunoprecipitation and DNA recovery", (
         "chip_input", "preclear", "preclear_beads", "preclear_conditions",
         "antibody", "h3k4me3_ab", "antibody_conditions", "chip_capture",
-        "protein_a_blocked", "capture_conditions", "chip_wash", "chip_wash_condition",
+        "protein_a_blocked", "capture_conditions", "chip_ripa", "chip_ripa_condition",
+        "chip_high_salt", "chip_high_salt_condition", "chip_licl", "chip_licl_condition",
+        "chip_te", "chip_te_condition",
         "rnase", "rnase_a", "rnase_conditions", "proteinase", "proteinase_k",
         "pk_conditions", "reverse_crosslink", "reverse_conditions", "minelute",
         "minelute_condition",
@@ -60,7 +62,9 @@ REVIEWED_SCOPE = (
     )),
     ("Methods 393: click reaction, size selection and affinity capture", (
         "click_input", "click", "biotin_teg_azide", "click_copper", "click_conditions",
-        "postclick_size", "postclick_size_condition", "t1_capture", "t1_beads",
+        "postclick_size", "postclick_size_condition", "postclick_resuspend", "postclick_te",
+        "t1_bead_stock", "t1_prewash", "t1_bw_stock", "t1_prepare", "t1_2x_bw",
+        "t1_capture", "t1_beads",
         "bw_conditions", "t1_bw_wash", "t1_bw_wash_condition",
         "t1_te_wash", "t1_te_wash_condition", "t1_tris_wash",
         "t1_tris_wash_condition", "t1_resuspend", "t1_water",
@@ -125,7 +129,10 @@ def protocol_graph():
     b.op('antibody','Incubate with H3K4me3 antibody overnight at 4 °C',S.BINDING,(b.stock('h3k4me3_ab','Anti-H3K4me3 antibody C42D8',K.MOLECULAR,R.STRUCTURAL),b.cond('antibody_conditions','Overnight at 4 °C')))
     bound=g.product('chip_bound','Protein A and antibody-bound chromatin',K.MOLECULAR);flow=g.product('chip_unbound','Unbound ChIP fraction',K.MOLECULAR)
     g.react('chip_capture','Capture antibody-bound chromatin with Protein A agarose',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),b.stock('protein_a_blocked','Protein A agarose preblocked overnight with 1 mg/mL BSA in RIPA',K.SELECTION,R.SELECTION,chemical_state={'co_present_carrier':'Source1mgmlBSAovernightpreblocking; notjustacondition'}),b.cond('capture_conditions','3 h capture incubation')),(bound,flow));g.mark_terminal(Terminal(flow.id,Disposition.UNRESOLVED,'UnboundChIPmaterialnotsequencedinselectedroute.'));b.x=bound
-    b.clean('chip_wash','Wash the captured chromatin with RIPA, then high-salt RIPA, LiCl and TE')
+    b.clean('chip_ripa', 'Wash the captured chromatin three times with RIPA')
+    b.clean('chip_high_salt', 'Wash once with RIPA containing 0.5 M NaCl')
+    b.clean('chip_licl', 'Wash once with LiCl buffer')
+    b.clean('chip_te', 'Wash twice with TE')
     b.op('rnase','Digest RNA with RNase A',S.DIGESTION,(b.stock('rnase_a','RNase A',K.CATALYST,R.CATALYST),b.cond('rnase_conditions','37 °C for 30 min')))
     b.op('proteinase','Digest protein with Proteinase K in SDS',S.DEPROTEINIZATION,(b.stock('proteinase_k','1 mg/mL Proteinase K',K.CATALYST,R.CATALYST),b.cond('pk_conditions','0.5% SDS, 37 °C for 10 h')))
     b.op('reverse_crosslink','Reverse crosslinks before DNA purification',S.CHEMICAL_CONVERSION,(b.cond('reverse_conditions','65 °C for 6 h'),))
@@ -175,9 +182,28 @@ def protocol_graph():
             changes_molecule=False)
     g.discard(excluded, 'Bead workup excludes the nonretained fractions.')
     b.x = selected
+    b.op('postclick_resuspend', 'Resuspend the size-selected DNA in TE', S.GENERIC,
+         (b.cond('postclick_te', 'TE buffer'),), product='Size-selected DNA in TE', state=selected.state)
     on_bead = b.x.state
-    captured=g.product('t1_bound','Indexed EdU DNA captured on T1 beads',K.MOLECULAR,state=on_bead);unbound=g.product('t1_unbound','Unbound streptavidin capture fraction',K.MOLECULAR)
-    g.react('t1_capture','Capture biotin-labeled DNA on streptavidin T1 beads',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),b.stock('t1_beads','MyOne streptavidin T1 beads',K.SELECTION,R.SELECTION),b.cond('bw_conditions','Binding and wash buffer, equal-volume 2× stock, 30 min rotation')),(captured,unbound));g.mark_terminal(Terminal(unbound.id,Disposition.UNRESOLVED,'NonretainedDNAisnotcopiedintoselectedlibrarybyassumption.'));b.x=captured
+    bead_stock = g.input('t1_bead_stock', 'MyOne streptavidin T1 bead stock', K.MOLECULAR)
+    washed_stock = g.product('t1_prewash_kept', 'Washed T1 beads', K.MOLECULAR)
+    prewash_waste = g.product('t1_prewash_waste', 'Separated T1 bead prewash fractions', K.WASTE)
+    g.react('t1_prewash', 'Wash the T1 bead stock three times with 1× B&W buffer', S.CLEANUP,
+            ((bead_stock, R.TEMPLATE), b.cond('t1_bw_stock', '1× B&W buffer')),
+            (washed_stock, prewash_waste))
+    g.discard(prewash_waste, 'Separated bead prewash fractions.')
+    beads = g.product('t1_beads', 'Prepared T1 bead suspension', K.SELECTION)
+    g.react('t1_prepare', 'Resuspend T1 beads in 2× B&W buffer', S.GENERIC,
+            ((washed_stock, R.TEMPLATE),
+             b.cond('t1_2x_bw', '2× B&W buffer in a volume equal to the DNA suspension')),
+            (beads,), changes_molecule=False)
+    captured = g.product('t1_bound', 'Indexed EdU DNA captured on T1 beads', K.MOLECULAR, state=on_bead)
+    unbound = g.product('t1_unbound', 'Unbound streptavidin capture fraction', K.MOLECULAR)
+    g.react('t1_capture', 'Capture biotin-labeled DNA on the prepared T1 beads', S.AFFINITY_CAPTURE,
+            ((b.x, R.TEMPLATE), (beads, R.SELECTION),
+             b.cond('bw_conditions', 'Rotate for 30 min at room temperature')), (captured, unbound))
+    g.mark_terminal(Terminal(unbound.id, Disposition.UNRESOLVED, 'DNA in the unbound fraction leaves the selected route.'))
+    b.x = captured
     b.clean('t1_bw_wash', 'Wash the captured beads four times with 1× B&W buffer', state=on_bead)
     b.clean('t1_te_wash', 'Wash twice with 1× TE containing Tween 20', state=on_bead)
     b.clean('t1_tris_wash', 'Wash once with Tris-HCl', state=on_bead)

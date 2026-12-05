@@ -92,13 +92,19 @@ def graph_for_tail(tail):
     g.react('recover_tagged','Actual extraction and isopropanol precipitation',StepKind.CLEANUP,((tagged,InputRole.TEMPLATE),),(clean,waste));g.discard(waste,'Physical separation, not reaction-generated automatic waste')
     beads=g.input('streptavidin','μMACS streptavidin beads',MaterialKind.SELECTION)
     bound=g.product('bound_rna','biotinylated4sU RNA on streptavidin',MaterialKind.MOLECULAR)
-    unbound=g.product('unbound','affinity flow-through and washes',MaterialKind.WASTE)
-    g.react('capture','Streptavidin affinity capture and source washes',StepKind.AFFINITY_CAPTURE,
-            ((clean,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),(bound,unbound));g.discard(unbound,'Physical affinity reject')
+    unbound = g.product('unbound', 'Affinity flow-through', MaterialKind.WASTE)
+    g.react('capture', 'Capture biotin-treated RNA on streptavidin', StepKind.AFFINITY_CAPTURE,
+            ((clean, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (bound, unbound))
+    g.discard(unbound, 'Separated affinity flow-through.')
+    washed = g.product('washed_rna', 'Washed bead-bound RNA', MaterialKind.MOLECULAR)
+    wash_waste = g.product('wash_waste', 'Separated column washes', MaterialKind.WASTE)
+    g.react('wash_capture', 'Wash three times at 65 °C and three times at room temperature',
+            StepKind.CLEANUP, ((bound, InputRole.TEMPLATE),), (washed, wash_waste))
+    g.discard(wash_waste, 'Separated column washes.')
     dtt=g.input('dtt','0.1M DTT elution',MaterialKind.CONDITION)
     eluate=g.product('released_rna','DTT-eluted RNA-containing mixture; no RNA-base rewrite',MaterialKind.MOLECULAR)
     g.react('release','DTT release of selected RNA',StepKind.CHEMICAL_CONVERSION,
-            ((bound,InputRole.TEMPLATE),(dtt,InputRole.CONDITION)),(eluate,))
+            ((washed,InputRole.TEMPLATE),(dtt,InputRole.CONDITION)),(eluate,))
     purified=g.product('purified_rna','miRNeasy-purified RNA with on-column DNase',MaterialKind.MOLECULAR,chemical_state=NativeRNA())
     reject=g.product('purification_waste','column and cleanup reject',MaterialKind.WASTE)
     g.react('purify','miRNeasy cleanup after elution',StepKind.CLEANUP,((eluate,InputRole.TEMPLATE),),(purified,reject));g.discard(reject,'Physical column reject')
@@ -146,7 +152,7 @@ def selftest():
 
 
 PAGE_FILE='nano_cop.html'
-SELECTED_SCOPE=('labelled_chr_rna','hpdp','tag_conditions','biotinylate','tag_recovery','recover_tagged','streptavidin','capture_conditions','capture','dtt','release_conditions','release','column_reagents','bind_column','column_dnase','digest_column_dna','purify','pap','itp','tail_conditions','tail','ligation_allocate','custom_adapter_stock','adapter_inventory','adapter_buffer','adapter_prepare','ligase','ligation_supplies','ligation_conditions','ligate','ssiii','rt_supplies','supportive_rt','first_xp','support_clean','loaded_motor_adapter','motor_inventory','motor_ligation_supplies','motor_ligate','second_xp','motor_clean','elution_buffer','elute','running_buffer','mix_running','loading_allocate','flowcell','loaded_rna')
+SELECTED_SCOPE=('labelled_chr_rna','hpdp','tag_conditions','biotinylate','tag_recovery','recover_tagged','streptavidin','capture_conditions','capture','capture_hot_buffer','capture_hot_wash','capture_ambient_buffer','capture_ambient_wash','dtt','release_conditions','release','column_reagents','bind_column','column_dnase','digest_column_dna','purify','pap','itp','tail_conditions','tail','ligation_allocate','custom_adapter_stock','adapter_inventory','adapter_buffer','adapter_prepare','ligase','ligation_supplies','ligation_conditions','ligate','ssiii','rt_supplies','supportive_rt','first_xp','support_clean','loaded_motor_adapter','motor_inventory','motor_ligation_supplies','motor_ligate','second_xp','motor_clean','elution_buffer','elute','running_buffer','mix_running','loading_allocate','flowcell','loaded_rna')
 
 TABLE_S4 = ("Drexler et al. (2020), published Table S4, "
             "https://dhmg.amu.edu.pl/uploads/molcell2022.pdf#page=44")
@@ -246,7 +252,7 @@ def selected_graph():
         keep=g.product(k+'_kept',label+' retained RNA-containing material; recovery/carryover unassigned',K.MOLECULAR,
                        state=x.state, chemical_state=x.chemical_state)
         waste=g.product(k+'_waste','Actual '+label+' physical rejects',K.WASTE)
-        g.react(k,label,S.CLEANUP,((x,R.TEMPLATE),(supply,R.SELECTION)),(keep,waste));g.discard(waste,'Actual source physical workup; no perfect molecular depletion asserted');return keep
+        g.react(k,label,S.CLEANUP,((x,R.TEMPLATE),(supply,R.CONDITION if supply.kind is K.CONDITION else R.SELECTION)),(keep,waste));g.discard(waste,'Actual source physical workup; no perfect molecular depletion asserted');return keep
     rna=inp('labelled_chr_rna','Source prepared4sU-labelled chromatin-associated RNA;8min pulse/fractionation upstream of this boundary',primary=True)
     hpdp=inp('hpdp','Actual EZ-Link Biotin-HPDP molecular contribution:20percent stock1mg/ml inDMF; occupancy unassigned')
     cond=inp('tag_conditions','Source1ugRNA/10ul,10percent biotinylation buffer100mMTris7.5/10mMEDTA;24C1.5h800rpm dark',K.CONDITION)
@@ -254,9 +260,17 @@ def selected_graph():
     g.react('biotinylate','Source4sU-dependent biotin treatment',S.CHEMICAL_CONVERSION,((rna,R.TEMPLATE),(hpdp,R.STRUCTURAL),(cond,R.CONDITION)),(tagged,))
     x=clean('recover_tagged',tagged,inp('tag_recovery','Source1:1chloroform/isoamylalcohol24:1 phase-lock separation16000g5min thenisopropanol precipitation',K.SELECTION),'Source post-biotin recovery')
     bead=inp('streptavidin','Source microMACS streptavidin bead contribution at2:1volume relation',K.SELECTION)
-    capture_conditions=inp('capture_conditions','24C15min800rpm;columnwashes65C androomtemperature3each',K.CONDITION)
-    kept=g.product('bound_rna','Source streptavidin-associated biotin-treatedRNA',K.MOLECULAR);waste=g.product('capture_waste','Actual affinity flow-through and washes',K.WASTE)
-    g.react('capture','Source streptavidin capture/column washing',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(bead,R.SELECTION),(capture_conditions,R.CONDITION)),(kept,waste));g.discard(waste,'Actual capture/wash fractions; selectedRNA purity unassigned')
+    capture_conditions = inp('capture_conditions', 'Mix for 15 min at 24 °C and 800 rpm', K.CONDITION)
+    kept = g.product('bound_rna', 'Streptavidin-associated biotin-treated RNA', K.MOLECULAR)
+    waste = g.product('capture_waste', 'Separated affinity flow-through', K.WASTE)
+    g.react('capture', 'Capture biotin-treated RNA and transfer the bead mixture to the µMACS column',
+            S.AFFINITY_CAPTURE, ((x, R.TEMPLATE), (bead, R.SELECTION),
+                                 (capture_conditions, R.CONDITION)), (kept, waste))
+    g.discard(waste, 'Separated affinity flow-through.')
+    hot_wash = inp('capture_hot_buffer', 'µMACS wash buffer at 65 °C', K.CONDITION)
+    kept = clean('capture_hot_wash', kept, hot_wash, 'Wash the captured beads three times at 65 °C')
+    ambient_wash = inp('capture_ambient_buffer', 'µMACS wash buffer at room temperature', K.CONDITION)
+    kept = clean('capture_ambient_wash', kept, ambient_wash, 'Wash the beads three times at room temperature')
     dtt=inp('dtt','Source0.1MDTT molecular reductant forRNA release; detailed reducedadduct unassembled')
     release_conditions=inp('release_conditions','Source0.1MDTT elution; exact time/temperature unassigned',K.CONDITION)
     released=g.product('released','DTT-releasedRNA andreaction components; no RNA-base rewrite to unmodifiedU',K.MOLECULAR)

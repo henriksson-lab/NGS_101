@@ -106,7 +106,14 @@ def protocol_graph():
     x=op(g,'t1',x,'SourcepartialRNaseT122C20min',S.DIGESTION,reagent='SourceRNaseT1cutsafterG',catalyst=True,product='Adapter-bearing3terminalRNAfragmentsplusotherRNApieces/splint/adapter/remnants;nodigestiondiscard')
     beads=g.input('capture_beads','Source100ulM280streptavidinbeads',K.SELECTION);bound=g.product('bound','Sourcebiotin-adapterassociatedRNA/beadcomplexesplusunquantifiedcarryover',K.MOLECULAR);other=g.product('capture_other','Sourcephysicallyseparatedunboundfraction',K.WASTE)
     g.react('capture','SourceM280captureRT15min',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(beads,R.SELECTION)),(bound,other));g.discard(other,'Sourceboundfractionselected,notperfectpolyAclassification.')
-    x=clean(g,'wash_bound',bound,'SourceBwashthen2Wwashes50C/equilibrateRTbuffer')
+    b_washed = clean(g, 'wash_bound_b', bound, 'Wash the captured beads once with B buffer')
+    w_washed = clean(g, 'wash_bound_w', b_washed, 'Wash twice with W buffer at 50 °C')
+    rt_buffer = g.input('tail_rt_buffer', 'Invitrogen reverse-transcription buffer', K.CONDITION)
+    x = g.product('equilibrated_beads', 'Captured RNA on beads equilibrated for reverse transcription',
+                  K.MOLECULAR)
+    g.react('equilibrate_beads', 'Equilibrate the washed beads in reverse-transcription buffer',
+            S.GENERIC, ((w_washed, R.TEMPLATE), (rt_buffer, R.CONDITION)), (x,),
+            changes_molecule=False)
     primer=g.input('tail_rt_primer','Sourceadapter-complementaryRTprimer',K.OLIGO,state=scene('primer','source exact primer below'))
     # Actual primer is source transcription; complete strand placement unassembled.
     primer.state.strands.clear();primer.state.strand('primer',[Segment('sourceRT',RT_PRIMER)])

@@ -58,6 +58,16 @@ does not add the reference guide’s fragmentation step a second time.
 Subsequent strand preparation, adapters and sequencing-primer geometry
 remain open. [Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC4842015/) · [NEB E7530 §3](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7530.pdf?rev=071d46347b5c4d1aa116f27abd8f1d22#page=20)
 
+## Cited capture and elution workup
+
+The [2013 m6A-seq procedure, steps 18–25](https://doi.org/10.1038/nprot.2012.148)
+retains the initial IP supernatant for quality control, washes the beads, and
+combines fractions from repeated competitive elution before recovering RNA.
+The 2016 manuscript changes the antibody and beads and names free m1A as the
+competitor for the selected route. The selected graph records the separated
+supernatant with unresolved fate. The exact local wash and recovery schedule
+still needs verification for the Protein G Dynabead preparation.
+
 ## Cited second-strand operation
 
 The associated manuscript's m1A-seq Methods explicitly cite the 2013 m6A-seq

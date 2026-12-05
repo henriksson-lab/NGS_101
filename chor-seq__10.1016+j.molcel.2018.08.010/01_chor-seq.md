@@ -22,6 +22,10 @@ ligation view and the regional library views retain those limits.
 
 🟢 Select200–700bpfragments withAMPure, resuspendTE, captureMyOneStreptavidinT1beads inequalvolume2×B&WbufferRT30min. Beadswash1×B&W×4/TE.05%Tween×2/10mMTrisonce, resuspendwater; useactualbeadsuspension astemplate for10–15cyclesKAPAPCR. AfterPCR, magneticseparation removesbeads and theactualPCR**supernatant** proceeds toAMPurecleanup. This PCRcopy doesnot imply chemicalconversion of EdU or removal of biotin from original templates. SourceHiSeq4000SE50 andNextSeq500SE75 are bothretained; per-samplemask/index assignment/wholeprimers remainunassembled. NoUMI is invented fromPCRduplicateremoval.
 
+### Parental ChIP source chain
+
+ChOR-seq STAR Methods, “ChIP sequencing,” cites [Jakobsen et al. (2013), p. 602](https://pmc.ncbi.nlm.nih.gov/articles/PMC3613577/pdf/#page=11) for parental ChIP. Jakobsen's standard ChIP in turn cites [Sandmann et al., pp. 2845–2846, steps 22–40](https://doi.org/10.1038/nprot.2006.383), a Drosophila embryo ChIP-on-chip protocol. The shared operations include Protein A preclear, antibody binding, bead capture, washing, RNase treatment and crosslink reversal. ChOR-seq gives its own wash counts and uses MinElute purification. Sandmann's four high-salt washes, organic extraction and microarray library preparation belong to the predecessor procedure.
+
 ## Separate direct-biotin alternative
 
 🟢 Main395/SI1FigS1G/H also reports biotin-dUTPlabelling withoutDrosophilaspike-in. This route performs streptavidinpull-down onchromatin afterChIPelution andbeforede-crosslinking, usesblockedbeadpreclear/nonblockedT1capture andthen2ngNEBNextUltra librarypreparation. It is a distinctbranch of thisdefiningmethod, not a substitute for the selectedEdU/indexpool-beforeclick/qChORroute and not counted separately. SourceH3K27me3timing/parentalChIP/inputcomparators also stayseparate. DirectlylinkedhistoneChIP/clickchemistry/vendororiginals remainordinaryunread withinthis2-originalpass. No complete reaction/source/absenceaudit.

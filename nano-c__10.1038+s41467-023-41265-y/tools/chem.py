@@ -75,11 +75,27 @@ def protocol_graph():
     g.react('probe_components','Representknownsourceprobecomponentclassesofoneactual10ulmix; chosenpanelunassigned',S.GENERIC,((ps,R.TEMPLATE),),(pu,pd,po),changes_molecule=False)
     op('probe_extend','Source28.5DNA+10probe-mix+10buffer+1dNTP+1OneTaq=printed50.5ul;95C8min/cool1Cper15sto65/68C5min/4C',((pu,R.STRUCTURAL),(pd,R.STRUCTURAL),(po,R.STRUCTURAL),inp('onetaq','Actual1ulOneTaq',K.CATALYST,R.CATALYST),inp('extension_nts','Actual1ul10mMdNTP',K.MOLECULAR,R.STRUCTURAL),inp('extension_buffer','Actual10ul5xOneTaqbuffer')),product='Sourcepartiallydouble-strandedbiotinT7fused3CDNA plusresidualprobes/unextended/offtargetclasses; wholeproductsunassembled')
     op('dilute','Sourcediluteto200ulwater',kind=S.GENERIC,ports=(inp('dilution_water','Actualwateradditionto200ul'),))
-    bound=g.product('captured','ActualC1-boundbiotin-containingDNA/probes; notpuretargetDNA',K.MOLECULAR);flow=g.product('capture_flow','Actualnonretainedcapturefraction',K.MOLECULAR)
-    g.react('capture','Source5ulC1beadsperprobe/prewash/resuspend200ulBindingWash; addall/RT30minmix',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),inp('beads','ActualC1streptavidinbeads',K.SELECTION,R.SELECTION),inp('capture_buffer','Actual200ul10mMTris7/1mMEDTA/2MNaCl')),(bound,flow));g.mark_terminal(Terminal(flow.id,Disposition.UNRESOLVED,'Actualnonretainedcapturefraction, laterfateunassigned'));x=bound
-    clean('bead_wash','Source3x200ul1xBindingWash, then43water+5CutSmart37C20min; retainbead-boundmaterial')
+    stock = g.input('bead_stock', 'MyOne Streptavidin C1 beads, 5 µL per probe', K.MOLECULAR)
+    washed_stock = g.product('washed_bead_stock', 'Manufacturer-washed C1 beads', K.MOLECULAR)
+    prep_waste = g.product('bead_prewash_waste', 'Separated prewash fractions', K.WASTE)
+    g.react('bead_prewash', 'Wash C1 bead stock as directed by the manufacturer', S.CLEANUP,
+            ((stock, R.TEMPLATE),), (washed_stock, prep_waste))
+    g.discard(prep_waste, 'Separated reagent prewash fractions.')
+    beads = g.product('beads', 'Prepared C1 bead suspension', K.SELECTION)
+    g.react('prepare_beads', 'Resuspend washed beads in 200 µL Binding & Wash buffer', S.GENERIC,
+            ((washed_stock, R.TEMPLATE),
+             inp('capture_buffer', '10 mM Tris pH 7, 1 mM EDTA, 2 M NaCl')),
+            (beads,), changes_molecule=False)
+    bound = g.product('captured', 'C1-bound biotin-containing DNA and probe material', K.MOLECULAR)
+    flow = g.product('capture_flow', 'Nonretained capture fraction', K.MOLECULAR)
+    g.react('capture', 'Incubate the DNA and prepared beads for 30 min at room temperature',
+            S.AFFINITY_CAPTURE, ((x, R.TEMPLATE), (beads, R.SELECTION)), (bound, flow))
+    g.mark_terminal(Terminal(flow.id, Disposition.UNRESOLVED, 'Later fate of the nonretained fraction is unresolved.'))
+    x = bound
+    clean('binding_wash', 'Wash the captured beads three times with 200 µL 1× Binding & Wash buffer')
+    clean('bead_wash', 'Wash with water and CutSmart buffer for 20 min at 37 °C')
     released=g.product('released_dna','ActualSbfIreleased3CDNA; exactstrandends/promoteroccupancyunassembled',K.MOLECULAR);residual=g.product('residual_beads','Actualresidualbead-boundbiotinfragments/unreleasedclasses; fatesunassigned',K.MOLECULAR)
-    g.react('sbfi_release','Source43water+5CutSmart/20USbfI37C20minrelease',S.MAGIC,((x,R.TEMPLATE),inp('sbfi','Actual20USbfI',K.CATALYST,R.CATALYST),inp('sbfi_conditions','Actualsourcewater/CutSmartreleaseconditions')),(released,residual),reason='SourceSbfIcleavesrecognitionsiteandreleasesDNA; fullsealedduplex/endcoordinatesunassembled. Biotin-streptavidinbondnotdeclaredcleaved.');g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'ResidualbeadmaterialnotreturnedtoIVT'));x=released
+    g.react('sbfi_release','Release the DNA by SbfI digestion in fresh CutSmart buffer',S.DIGESTION,((x,R.TEMPLATE),inp('sbfi','Actual20USbfI',K.CATALYST,R.CATALYST),inp('sbfi_conditions','43 µL nuclease-free water and 5 µL CutSmart buffer, 37 °C for 20 min')),(released,residual),reason='SourceSbfIcleavesrecognitionsiteandreleasesDNA; fullsealedduplex/endcoordinatesunassembled. Biotin-streptavidinbondnotdeclaredcleaved.');g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'ResidualbeadmaterialnotreturnedtoIVT'));x=released
     clean('released_clean','Source1xAMPure/elute11ulwater')
     allocate('ivt_aliquot','Actual10ulreleasedDNAforIVT','Nominal1ulof11uleluateuntransferred; fateunassigned')
     ivt_components=components('ivt_mix','Actual3ulT7EnzymeMix, ONEpreparedstock',[

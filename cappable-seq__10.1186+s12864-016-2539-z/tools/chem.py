@@ -104,11 +104,31 @@ def remove_cap(g, rna):
 
 
 def capture(g,key,x):
-    b=g.input(key+'_beads','30ul prewashed hydrophilic streptavidin beads; prewash2x400ulB/lowsalt then2x400ulA/highsalt',K.SELECTION)
-    kept=g.product(key+'_bound','DTB-cap-associated RNA/beads with unquantified carryover',K.MOLECULAR);w=g.product(key+'_unbound','Physical nonretained fraction',K.WASTE)
-    g.react(key,'Streptavidin capture20min roomtemperature',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(b,R.SELECTION)),(kept,w));g.discard(w,'Actual separation; no perfect cap classification.')
-    kept=clean(g,key+'_wash',kept,'Postbinding physical washes:2x200ulA/highsalt then2x200ulB/lowsalt; retain beads')
-    return clean(g,key+'_elute',kept,'30ul bufferB+1mMbiotin competitive elution20min roomtemperature; retain eluate and remove beads')
+    stock = g.input(key + '_stock', 'Hydrophilic streptavidin magnetic beads', K.MOLECULAR)
+    washed = clean(g, key + '_prep_b', stock, 'Wash bead stock twice with low-salt buffer B')
+    washed = clean(g, key + '_prep_a', washed, 'Wash bead stock twice with high-salt buffer A')
+    buffer_a = g.input(key + '_resuspension', 'Buffer A', K.CONDITION)
+    beads = g.product(key + '_beads', 'Prepared bead suspension, 30 µL aliquot', K.SELECTION)
+    g.react(key + '_prepare', 'Resuspend beads in buffer A at their original concentration',
+            S.GENERIC, ((washed, R.TEMPLATE), (buffer_a, R.CONDITION)), (beads,),
+            changes_molecule=False)
+    kept = g.product(key + '_bound', 'Desthiobiotin-cap-associated RNA on beads', K.MOLECULAR)
+    unbound = g.product(key + '_unbound', 'Physical nonretained fraction', K.WASTE)
+    g.react(key, 'Capture RNA on streptavidin beads for 20 min at room temperature',
+            S.AFFINITY_CAPTURE, ((x, R.TEMPLATE), (beads, R.SELECTION)), (kept, unbound))
+    g.discard(unbound, 'Separated capture supernatant.')
+    kept = clean(g, key + '_wash_a', kept, 'Wash captured beads twice with buffer A')
+    kept = clean(g, key + '_wash', kept, 'Wash captured beads twice with buffer B')
+    competitor = g.input(key + '_biotin', 'Free biotin competitor, 1 mM', K.MOLECULAR)
+    buffer_b = g.input(key + '_elution_buffer', '30 µL buffer B', K.CONDITION)
+    eluate = g.product(key + '_elute_kept', 'Recovered RNA eluate', K.MOLECULAR)
+    residue = g.product(key + '_elute_waste', 'Bead residue separated from eluate', K.WASTE)
+    g.react(key + '_elute', 'Competitively elute RNA for 20 min at room temperature', S.EXTRACTION,
+            ((kept, R.TEMPLATE), (competitor, R.STRUCTURAL), (buffer_b, R.CONDITION)),
+            (eluate, residue))
+    g.discard(residue, 'Excluded from the recovered RNA preparation.')
+    return eluate
+
 def protocol_graph_for(enriched=True):
     g=ProtocolGraph('Cappable-seq enriched'if enriched else'Cappable-seq independent unenriched control',authority=SOURCE,representation='published_instance')
     x=g.input('rna','3ug E.coli totalRNA after FastRNABlue/DNaseI/Megaclear; includes diverse5primeendclasses',K.MOLECULAR,primary=True)
