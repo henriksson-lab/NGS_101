@@ -1820,3 +1820,16 @@ and corrected several intervening purification steps. Continue with
 remaining within-reaction allocation views where the defining or directly
 delegated sources establish a shared stock. Prioritize reactions that
 currently render the wrong molecule as the initial substrate.
+
+For the batch after checkpoint 2420, check that an unavailable geometry
+still points to the material entering the reaction. Where the source
+specifies an opening extension or an analytical cleanup, trace the
+physical handoff and the assembled mixture even if exact native primer
+contacts remain open.
+
+Checkpoint 2440 made analytical PCR paths explicit where they feed a
+production decision or a separate QC readout. Continue with the remaining
+fallbacks that use an output or incomplete reference as the reaction
+input. Prefer source-described physical partitions and typed operations
+when the molecular evidence supports them. Track unread supplements and
+cited predecessors before considering public reads.

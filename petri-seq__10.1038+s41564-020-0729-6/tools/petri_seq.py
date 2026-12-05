@@ -253,26 +253,61 @@ def protocol_graph() -> ProtocolGraph:
     transposome = graph.input("transposome", "Nextera transposome",
                               MaterialKind.ADAPTER)
     tn5 = graph.input("tn5", "Tn5 transposase", MaterialKind.CATALYST)
-    tagged = graph.product("tagmented_cdna", "tagmented barcoded cDNA",
-                           MaterialKind.MOLECULAR)
-    waste = graph.product("tagmentation_waste", "candidate non-library tagmentation products",
-                          MaterialKind.MOLECULAR)
+    precursor = Scene()
+    precursor.strand("selected cDNA", [
+        seg("round-3 library handle", R3_PREFIX, "r1"),
+        seg("barcoded cDNA arm", "[barcoded cDNA]", placeholder=True),
+    ], label="Representative round-3 end of tagmented cDNA")
+    precursor.strand("transfer arm", [seg("N7 transfer arm", nx.ADAPTOR_S7, "s7")],
+                     label="Transferred arm on the opposite strand; gap geometry open")
+    precursor.note("selected cDNA", "Other tagmented classes remain in the reaction.")
+    tagged = graph.product("tagmented_cdna", "Tagmented barcoded cDNA mixture",
+                           MaterialKind.MOLECULAR, state=precursor, inferred=True)
     graph.react("tagment", "Tagment double-stranded cDNA", StepKind.TAGMENTATION,
                 ((duplex, InputRole.TEMPLATE), (transposome, InputRole.STRUCTURAL),
-                 (tn5, InputRole.CATALYST)), (tagged, waste))
-    graph.mark_terminal(Terminal(waste.id, Disposition.UNRESOLVED, "Amplification eligibility does not establish physical removal of candidate insertion products."))
+                 (tn5, InputRole.CATALYST)), (tagged,))
+    stop = graph.input("tagmentation_stop", "Nextera XT Neutralize Tagment Buffer",
+                       MaterialKind.CONDITION, source=source)
+    stopped = graph.product("stopped_tagmentation", "Neutralized tagmentation mixture",
+                            MaterialKind.MOLECULAR, state=precursor)
+    graph.react("stop_tagmentation", "Neutralize tagmentation before adding the PCR mix",
+                StepKind.QUENCHING, ((tagged, InputRole.TEMPLATE), (stop, InputRole.CONDITION)),
+                (stopped,), source=source)
     i5 = graph.input("i5_primer", "NEB i50x selective PCR primer", MaterialKind.OLIGO)
     i7 = graph.input("i7_primer", "Nextera N7xx selective PCR primer", MaterialKind.OLIGO)
-    polymerase = graph.input("pcr_polymerase", "library PCR polymerase",
-                             MaterialKind.CATALYST)
+    polymerase = graph.input("pcr_polymerase", "Nextera PCR Master Mix", MaterialKind.CATALYST)
+    reagents = ((i5, InputRole.STRUCTURAL), (i7, InputRole.STRUCTURAL),
+                (polymerase, InputRole.CATALYST))
     final = final_library()
+    first_pcr = graph.product("first_pcr_products", "Mixture after the first eight cycles",
+                              MaterialKind.MOLECULAR, state=final)
+    graph.react("selective_pcr", "Select round-3-handle/Tn5 fragments in the first eight cycles",
+                StepKind.PCR, ((stopped, InputRole.TEMPLATE), *reagents), (first_pcr,),
+                geometry=PCRGeometry.unavailable(
+                    stopped.state, reason="The native gap-fill products and full primer contacts are unresolved."))
+    assay = graph.product("qpcr_aliquot", "Aliquot withdrawn for qPCR", MaterialKind.QC,
+                          state=first_pcr.state)
+    retained = graph.product("retained_pcr", "Remaining library PCR mixture",
+                             MaterialKind.MOLECULAR, state=first_pcr.state)
+    graph.react("allocate_qpcr", "Withdraw a qPCR aliquot after eight cycles",
+                StepKind.SPLIT, ((first_pcr, InputRole.TEMPLATE),), (assay, retained),
+                changes_molecule=False, source=source)
+    graph.mark_terminal(Terminal(assay.id, Disposition.QC, "Monitored separately to guide production cycling."))
+    amplified = graph.product("amplified_library", "Indexed library mixture after cycling",
+                              MaterialKind.MOLECULAR, state=final)
+    graph.react("continue_pcr", "Continue cycling the retained production reaction",
+                StepKind.PCR, ((retained, InputRole.TEMPLATE), *reagents), (amplified,),
+                geometry=PCRGeometry.unavailable(
+                    retained.state, reason="The retained mixture includes amplified daughters and other reaction material."),
+                source=source)
+    selection = graph.input("final_ampure", "AMPure XP for the amplified library",
+                            MaterialKind.SELECTION, source=source)
     library = graph.product("library", final.name, MaterialKind.LIBRARY, state=final)
-    graph.react("selective_pcr", "Select the round-3-handle/Tn5 fragments and complete adapters",
-                StepKind.PCR,
-                ((tagged, InputRole.TEMPLATE), (i5, InputRole.STRUCTURAL),
-                 (i7, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
-                (library,), geometry=PCRGeometry.unavailable(
-                    final, reason="The tagmented pre-PCR fragment is variable; the final sequencing construct is exact."))
+    excluded = graph.product("final_ampure_excluded", "Excluded bead cleanup fraction", MaterialKind.WASTE)
+    graph.react("final_cleanup", "Recover the amplified library with AMPure XP",
+                StepKind.CLEANUP, ((amplified, InputRole.TEMPLATE), (selection, InputRole.SELECTION)),
+                (library, excluded), source=source)
+    graph.discard(excluded, "Outside the retained library eluate.")
     graph.sequence(library, SequencingPlan(
         library=final, primers=SEQ_PRIMERS,
         acquired_roles=tuple(p.role for p in SEQ_PRIMERS),
@@ -287,8 +322,8 @@ def protocol_graph() -> ProtocolGraph:
         "round2_ligation_b", "round2_pooling", "round3_oligos", "round3_linker",
         "round3_split", "round3_ligation_a", "round3_ligation_b", "round3_pooling",
         "second_strand_polymerase", "second_strand", "transposome", "tn5",
-        "tagment", "i5_primer", "i7_primer", "pcr_polymerase", "selective_pcr",
-        "library"), source)
+        "tagment", "tagmentation_stop", "stop_tagmentation", "i5_primer", "i7_primer", "pcr_polymerase", "selective_pcr",
+        "allocate_qpcr", "continue_pcr", "final_ampure", "final_cleanup", "library"), source)
     graph.annotate(SourceDiscrepancy(
         target="round1_rt_a", title="SB5/SB6 qPCR-pair table labels",
         claims=(

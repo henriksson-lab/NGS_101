@@ -367,13 +367,37 @@ def protocol_graph() -> ProtocolGraph:
                      source=hairpin_source, inferred=True)
     pcr = graph.input("pcr_polymerase", "NEBNext High-Fidelity PCR master mix",
                       MaterialKind.CATALYST)
+    mix_water = graph.input("pcr1_mix_water", "Water for the Step 23 premix", MaterialKind.MOLECULAR)
+    pcr1_mix = graph.product("prepared_pcr1_mix", "Mixed Step 23 primer and polymerase stock",
+                             MaterialKind.MOLECULAR)
+    graph.react("prepare_pcr1_mix", "Assemble one Step 23 mix for on-bead PCR and analytical qPCR",
+                StepKind.GENERIC, ((mix_water, InputRole.TEMPLATE), (pcr, InputRole.CATALYST),
+                                   (p5, InputRole.STRUCTURAL), (p7, InputRole.STRUCTURAL)), (pcr1_mix,),
+                changes_molecule=False, source=hairpin_source)
+    on_bead_mix = graph.product("on_bead_mix", "Step 23 on-bead amplification mix", MaterialKind.MOLECULAR)
+    reserved_mix = graph.product("reserved_qpcr_mix", "Step 23 mix reserved for Step 25 qPCR",
+                                 MaterialKind.MOLECULAR)
+    graph.react("reserve_qpcr_mix", "Divide prepared mix between on-bead PCR and qPCR",
+                StepKind.SPLIT, ((pcr1_mix, InputRole.TEMPLATE),), (on_bead_mix, reserved_mix),
+                changes_molecule=False, source=hairpin_source)
+
+    def mix_components(portion):
+        forward = graph.product(portion.id + "_forward", "Universal primer in this portion", MaterialKind.OLIGO)
+        reverse = graph.product(portion.id + "_reverse", "Indexing primer in this portion", MaterialKind.OLIGO)
+        enzyme = graph.product(portion.id + "_enzyme", "PCR master mix in this portion", MaterialKind.CATALYST)
+        graph.react(portion.id + "_components", "Identify components of the same prepared mix",
+                    StepKind.GENERIC, ((portion, InputRole.TEMPLATE),), (forward, reverse, enzyme),
+                    changes_molecule=False, source=hairpin_source)
+        return ((forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL), (enzyme, InputRole.CATALYST))
+
+    on_bead_reagents = mix_components(on_bead_mix)
+    qpcr_reagents = mix_components(reserved_mix)
     pcr1 = graph.product("pcr1", "on-bead eight-cycle indexed amplification product",
                          MaterialKind.MOLECULAR, state=_unknown_end_duplex("eight-cycle PCR1 amplicon"),
                          source=hairpin_source)
     graph.react("index_pcr", "Amplify on bead with the Universal and Indexing primers (8 cycles)",
                 StepKind.PCR,
-                ((washed_opened, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
-                 (p7, InputRole.STRUCTURAL), (pcr, InputRole.CATALYST)), (pcr1,),
+                ((washed_opened, InputRole.TEMPLATE), *on_bead_reagents), (pcr1,),
                 geometry=PCRGeometry.unavailable(
                     washed_opened.state,
                     reason="The actual USER-opened precursor has unassigned adapter ends. The 2018 source names NEBNext Indexing Primers for Illumina but not the exact kit revision, primer strands, or selected index; E7335/E7600 manuals establish candidate family sequences only."),
@@ -397,18 +421,24 @@ def protocol_graph() -> ProtocolGraph:
     production_aliquot = graph.product("production_aliquot", "remaining25µl Step24 eluate for production PCR2", MaterialKind.MOLECULAR, state=cleaned1.state)
     graph.react("split_pcr1_eluate", "Allocate5µl to qPCR and25µl to production amplification", StepKind.SPLIT,
                 ((cleaned1, InputRole.TEMPLATE),), (qpcr_aliquot, production_aliquot), changes_molecule=False)
-    qpcr_mix = graph.input("cycle_qpcr_mix", "Step25: reserved10µl Step23PCRmix plus0.5µl33×SYBRGreen", MaterialKind.CONDITION)
-    qpcr_product = graph.product("qpcr_product", "qPCR-amplified analytical5µl aliquot", MaterialKind.QC, state=_unknown_end_duplex("cycle-determination qPCR product"))
+    qpcr_mix = graph.input("cycle_qpcr_mix", "Step 25 SYBR Green added to the reserved PCR mix", MaterialKind.CONDITION)
+    qpcr_product = graph.product("qpcr_product", "qPCR-amplified analytical5µl aliquot", MaterialKind.MOLECULAR, state=_unknown_end_duplex("cycle-determination qPCR product"))
     graph.react("cycle_qpcr", "Determine additional cycles to reach about one-third saturation", StepKind.PCR,
-                ((qpcr_aliquot, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL), (p7, InputRole.STRUCTURAL),
-                 (pcr, InputRole.CATALYST), (qpcr_mix, InputRole.CONDITION)), (qpcr_product,),
+                ((qpcr_aliquot, InputRole.TEMPLATE), *qpcr_reagents, (qpcr_mix, InputRole.CONDITION)), (qpcr_product,),
                 geometry=PCRGeometry.unavailable(qpcr_aliquot.state, reason="Cycle-determination qPCR uses a separate5µl aliquot of the actual cleaned PCR1 product; its physical indexed ends remain unassigned."))
-    graph.mark_terminal(Terminal(qpcr_product.id, Disposition.QC, "Analytical qPCR aliquot sets the additional-cycle count; it is not returned to production PCR2."))
+    cycle_choice = graph.product("pcr2_cycle_choice", "Additional cycle count from the analytical qPCR",
+                                 MaterialKind.CONDITION)
+    assessed = graph.product("assessed_qpcr", "Analytical qPCR fraction", MaterialKind.QC)
+    graph.react("assess_cycle_qpcr", "Use the qPCR trace to set the production cycle count",
+                StepKind.GENERIC, ((qpcr_product, InputRole.TEMPLATE),), (assessed, cycle_choice),
+                changes_molecule=False, source=hairpin_source)
+    graph.mark_terminal(Terminal(assessed.id, Disposition.QC, "Analytical material from the cycle-selection assay."))
     pcr2 = graph.product("pcr2_product", "off-bead production-PCR2 amplicons", MaterialKind.MOLECULAR,
                          state=_unknown_end_duplex("off-bead PCR2 product"))
     graph.react("index_pcr2", "Re-amplify the25µl production aliquot off bead for qPCR-determined cycles", StepKind.PCR,
                 ((production_aliquot, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
-                 (p7, InputRole.STRUCTURAL), (pcr, InputRole.CATALYST)), (pcr2,),
+                 (p7, InputRole.STRUCTURAL), (pcr, InputRole.CATALYST),
+                 (cycle_choice, InputRole.CONDITION)), (pcr2,),
                 geometry=PCRGeometry.unavailable(production_aliquot.state,
                     reason="Actual cleaned PCR1 production aliquot is the template; additional cycles are sample-specific and physical indexed primer members/end geometry remain unassigned."), source=hairpin_source)
     high_beads = graph.input("high_size_ampure", "Step26:0.5×AMPureXP (30µl beads per60µl PCRmix), RT5min", MaterialKind.SELECTION)
@@ -459,7 +489,9 @@ def protocol_graph() -> ProtocolGraph:
         "p5_primer", "p7_primer", "pcr_polymerase", "index_pcr", "pcr1",
         "pcr1_bead_separation", "recover_pcr1_supernatant", "first_ampure", "first_ampure_cleanup",
         "pcr1_cleaned", "pcr1_saved_supernatant", "split_pcr1_eluate", "qpcr_aliquot", "production_aliquot",
-        "cycle_qpcr_mix", "cycle_qpcr", "qpcr_product", "index_pcr2", "pcr2_product",
+        "pcr1_mix_water", "prepare_pcr1_mix", "reserve_qpcr_mix", "on_bead_mix_components",
+        "reserved_qpcr_mix_components", "cycle_qpcr_mix", "cycle_qpcr", "qpcr_product",
+        "assess_cycle_qpcr", "pcr2_cycle_choice", "index_pcr2", "pcr2_product",
         "high_size_ampure", "high_size_selection", "stored_high_size_beads", "low_size_ampure",
         "low_size_selection", "saved_low_size_supernatant", "polishing_wash", "polishing_elution", "allocate_final_qc", "library"), source)
     return graph.require_publishable()

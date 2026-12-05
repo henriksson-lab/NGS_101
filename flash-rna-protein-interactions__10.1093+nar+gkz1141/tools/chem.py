@@ -7,6 +7,7 @@ from chemdraw import (Scene, Segment, feature, iupac_complement, revcomp,
                       workflow_from_protocol_graph, workflow_panel)
 from circular import CircularizationGeometry
 from protocol_model import closed_circle, role
+from pcr import PCRGeometry
 from page import head,info
 
 PAGE_FILE = "flash.html"
@@ -135,12 +136,32 @@ def protocol_graph():
     prod = g.product('production_aliquot', 'Actual9ulcircleforproductionPCR', K.MOLECULAR, state=circle)
     g.react('circle_allocation', 'SelectedsourceqPCRguidedroute1ulqPCR/9ulproduction', S.SPLIT,
             ((circ,R.TEMPLATE),), (q,prod), changes_molecule=False)
-    qpf=g.input('qpcr_410a','Source410aqPCRonly',K.OLIGO,state=oligo_scene('410a'),chemical_state={'source_ordering':SOURCE_ORDERINGS['410a']});qpr=g.input('qpcr_410b','Source410bqPCRonly',K.OLIGO,state=oligo_scene('410b'),chemical_state={'source_ordering':SOURCE_ORDERINGS['410b']});qdone=g.product('qpcr_readout','SourceqPCRusedforestimatingPCRcyclenumber',K.MOLECULAR)
-    g.react('qpcr','Source410aqPCRprequantification; Ctusedasproductioncyclenumber',S.MAGIC,((q,R.TEMPLATE),(qpf,R.STRUCTURAL),(qpr,R.STRUCTURAL),b.stock('qpcr_supplies','ActualqPCRsupplies, reactioncompositionunassembled')),(qdone,),reason='ActualqPCRcontrol; detailedprogramme/formulation/Ctreadoutunassigned. Notproductionprimerbodyevidence.');g.mark_terminal(Terminal(qdone.id,Disposition.QC,'Actualcycle-estimatingqPCRaliquot'))
+    qpf = g.input('qpcr_410a', 'Analytical primer 410a', K.OLIGO,
+                  state=oligo_scene('410a'), chemical_state={'source_ordering': SOURCE_ORDERINGS['410a']})
+    qpr = g.input('qpcr_410b', 'Analytical primer 410b', K.OLIGO,
+                  state=oligo_scene('410b'), chemical_state={'source_ordering': SOURCE_ORDERINGS['410b']})
+    qpcr_pol = g.input('qpcr_polymerase', 'Analytical qPCR polymerase contribution', K.CATALYST)
+    qdone = g.product('qpcr_readout', 'Products of the separate cycle-estimating qPCR', K.MOLECULAR)
+    g.react('qpcr', 'Amplify the separate circular cDNA aliquot for quantification', S.PCR,
+            ((q, R.TEMPLATE), (qpf, R.STRUCTURAL), (qpr, R.STRUCTURAL), (qpcr_pol, R.CATALYST)),
+            (qdone,), geometry=PCRGeometry.unavailable(
+                q.state, reason='The two analytical primers are assigned by the source. '
+                                'The native contacts and analytical PCR products remain open.'))
+    assay = g.product('qpcr_assessment', 'Measured analytical qPCR fraction', K.QC)
+    cycles = g.product('production_cycle_choice', 'Production cycling decision from the measured Ct',
+                       K.CONDITION)
+    g.react('read_qpcr', 'Use the measured Ct to set the production cycle count', S.GENERIC,
+            ((qdone, R.TEMPLATE),), (assay, cycles), changes_molecule=False)
+    g.mark_terminal(Terminal(assay.id, Disposition.QC, 'Analytical cycle-estimation material.'))
     b.x=prod
     master=g.input('q5_master','Actual20ul2xNEBNextQ5MasterMix',K.MOLECULAR);enz=g.product('q5_enzyme','SameactualmasterQ5enzymecomponent',K.CATALYST);nt=g.product('q5_nt','SameactualmasterdNTPcomponent',K.MOLECULAR);buffer=g.product('q5_buffer','Sameactualmasterbuffercomponent',K.CONDITION);g.react('q5_components','SamephysicalPCRmastercomponents, nonewseparateadditions',S.GENERIC,((master,R.TEMPLATE),),(enz,nt,buffer),changes_molecule=False)
     p5=g.input('production_p5','Actual1ul10uMuniversalP5productionprimer; wholebodyunassembled',K.OLIGO);p3=g.input('production_p3','Actual1ul10uMbarcodedP3productionprimer; wholebody/indexunassembled',K.OLIGO,chemical_state={'sample_index':feature('flash.production_sample','sample_index','unknown',note='SourcebarcodedP3; sequence/coordinateunassembled')})
-    b.op('production_pcr','Source20ulmaster/1ulP5/1ulP3/9ulcircle/8ulwater; listed39ultotal',inputs=((p5,R.STRUCTURAL),(p3,R.STRUCTURAL),(enz,R.CATALYST),(nt,R.STRUCTURAL),(buffer,R.CONDITION),b.cond('pcr_conditions','SourceCtguidedcyclenumber, numericvalueunassigned')),product='SourceproductionPCRlibraryclasses; fullduplex/readlandingunassembled')
+    b.op('production_pcr', 'Amplify the retained circularized cDNA with the production primers',
+         S.PCR, ((p5, R.STRUCTURAL), (p3, R.STRUCTURAL), (enz, R.CATALYST),
+                 (nt, R.STRUCTURAL), (buffer, R.CONDITION), (cycles, R.CONDITION)),
+         geometry=PCRGeometry.unavailable(
+             prod.state, reason='The production primer orders, native landing sites and exact duplex remain open.'),
+         product='Source production PCR reaction, including library products')
     b.clean('ampure_first','Actual1.5xAMPurecleanup');b.clean('ampure_second','Actualsecond1.5xAMPurecleanup/elute10mMTris8/.1percentTween')
     b.aliquot('library_qc','ActualQubitDNAHS/BioanalyzerHSQCaliquot; amountunassigned',qc=True)
     b.aliquot('loading','Actuallibrarysubmittedforsequencing; loadingallocationunassigned')

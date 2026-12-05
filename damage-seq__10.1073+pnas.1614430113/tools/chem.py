@@ -183,10 +183,42 @@ def protocol_graph():
                        'strand. Ad2’s 5′ phosphate is adjacent to a random splint arm. The occupied '
                        'genomic bases and particular splint member remain unassigned.'),
          source=GEO_METHOD)
- qc_condition=g.input('qc_condition','Reserve 1% ligation products for two-primer-set QC',K.CONDITION)
- qc=g.product('qc','1% ligation-product QC aliquot',K.QC,state=tagged.state)
- retained=g.product('retained','Remaining library preparation material',K.MOLECULAR,state=tagged.state)
- g.react('qc_split','Reserve diagnostic PCR QC aliquot',S.SPLIT,((tagged,R.TEMPLATE),(qc_condition,R.CONDITION)),(qc,retained));g.mark_terminal(Terminal(qc.id,Disposition.QC,'Sourcecomparestwoprimersetsforunblocked/allproducts;exactoligos/reactionconditionsunassembled,notmodeledasquantitativeproof.'))
+ qc_condition = g.input('qc_condition', 'Reserve a separate ligation-product sample for diagnostic PCR',
+                        K.CONDITION)
+ unblocked_qc = g.product('qc_unblocked_input', 'QC portion for the unblocked-product assay',
+                          K.MOLECULAR, state=tagged.state)
+ all_qc = g.product('qc_all_input', 'QC portion for the total-product assay',
+                    K.MOLECULAR, state=tagged.state)
+ retained = g.product('retained', 'Remaining library preparation material',
+                       K.MOLECULAR, state=tagged.state)
+ g.react('qc_split', 'Allocate the QC sample to two diagnostic PCRs',
+         S.SPLIT, ((tagged, R.TEMPLATE), (qc_condition, R.CONDITION)),
+         (unblocked_qc, all_qc, retained), changes_molecule=False)
+ qc_targets = []
+ qc_products = []
+ for key, label, template in (
+         ('unblocked', 'unblocked extension products', unblocked_qc),
+         ('all', 'both extension product classes', all_qc)):
+     prefix = 'qc_' + key
+     primer_a = g.input(prefix + '_forward', 'Forward primer for ' + label, K.OLIGO)
+     primer_b = g.input(prefix + '_reverse', 'Reverse primer for ' + label, K.OLIGO)
+     enzyme = g.input(prefix + '_mix', 'Diagnostic PCR polymerase contribution', K.CATALYST)
+     products = g.product(prefix + '_products', 'Diagnostic amplicons for ' + label, K.MOLECULAR)
+     g.react(prefix + '_pcr', 'Amplify the diagnostic class for ' + label, S.PCR,
+             ((template, R.TEMPLATE), (primer_a, R.STRUCTURAL), (primer_b, R.STRUCTURAL),
+              (enzyme, R.CATALYST)), (products,),
+             geometry=PCRGeometry.unavailable(
+                 template.state, reason='Figure 1B identifies the diagnostic class. Exact assay '
+                                        'primer orders and occupied contacts remain open.'))
+     qc_products.append(products)
+     qc_targets.extend((primer_a.id, primer_b.id, enzyme.id, prefix + '_pcr'))
+ gel = g.input('qc_gel', 'Analytical agarose gel for comparing the diagnostic PCRs', K.CONDITION)
+ assay = g.product('qc', 'Separate gel lanes comparing the two diagnostic amplifications', K.QC)
+ g.react('qc_compare', 'Analyze the diagnostic products on an agarose gel',
+         S.GENERIC, (*( (product, R.TEMPLATE) for product in qc_products),
+                     (gel, R.CONDITION)), (assay,), changes_molecule=False)
+ g.mark_terminal(Terminal(assay.id, Disposition.QC, 'Separate analytical comparison described in Figure 1B.'))
+ g.declare_reviewed_scope((*qc_targets, 'qc_gel', 'qc_compare'), g.authority)
  forward=g.input('forward_index_primer','Source indexed-PCR forward polymer; exact identity awaits SI',K.OLIGO,state=molecule('forwardPCRprimer',(role('unassembledsourceforwardprimer'),)))
  reverse=g.input('reverse_index_primer','Source indexed-PCR reverse polymer; exact identity awaits SI',K.OLIGO,state=molecule('reversePCRprimer',(Segment('index-bearingprimer;positionunassigned','[unassembledindexedprimer]',placeholder=True,feature=INDEX),)))
  mix=g.input('pcr_mix','Unassigned molecular reagent supply for source library PCR; no kit recipe inferred',K.MOLECULAR)

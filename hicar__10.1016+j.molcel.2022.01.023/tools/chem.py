@@ -309,13 +309,25 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
     pcr_dntps = graph.input("pcr_dntps", "dNTPs added for inverse PCR", MaterialKind.MOLECULAR)
     library = graph.product("sequencing_library", "linear dual-index HiCAR amplicon",
                             MaterialKind.LIBRARY, state=final)
-    geometry = PCRGeometry.unavailable(pmei_templates.state,
-        reason="The actual 2022 PmeI-treated template and Table S1 oligos are unresolved. Matching the later protocol primers on the illustrative final amplicon does not establish their sites on that template.")
+    pcr_reagents = (
+        (i501, InputRole.STRUCTURAL), (i7, InputRole.STRUCTURAL),
+        (polymerase, InputRole.CATALYST), (pcr_buffer, InputRole.CONDITION),
+        (pcr_dntps, InputRole.STRUCTURAL),
+    )
+    opening_extension = graph.product(
+        "inverse_pcr_extended", "PmeI-treated material after the opening PCR extension",
+        MaterialKind.MOLECULAR, state=pmei_templates.state)
+    initial_pcr_source = "Wei et al. 2022 STAR Methods, Step 5. PmeI digestion and PCR"
+    graph.react("inverse_pcr_initial_extension", "Initial extension in the assembled inverse PCR",
+                StepKind.EXTENSION, ((pmei_templates, InputRole.TEMPLATE), *pcr_reagents),
+                (opening_extension,), source=initial_pcr_source)
+    geometry = PCRGeometry.unavailable(
+        opening_extension.state,
+        reason="The native opening-extension products and PCR contacts remain open. "
+               "The primer names are printed in the defining source, and the later protocol "
+               "supplies the conditional oligo sequences shown here.")
     graph.react("inverse_pcr", "INFERRED — 12-cycle Q5 PCR; later-source compatible final arms",
-                StepKind.PCR,
-                ((pmei_templates, InputRole.TEMPLATE), (i501, InputRole.STRUCTURAL),
-                 (i7, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
-                 (pcr_buffer,InputRole.CONDITION), (pcr_dntps,InputRole.STRUCTURAL)),
+                StepKind.PCR, ((opening_extension, InputRole.TEMPLATE), *pcr_reagents),
                 (library,), geometry=geometry)
     gel = graph.input("gel_selection", "300–750 bp gel extraction with Zymo DNA recovery", MaterialKind.SELECTION)
     selected = graph.product("selected_library", "300–750 bp recovered HiCAR library", MaterialKind.LIBRARY, state=final)
@@ -334,7 +346,7 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
         "crosslink_reversal", "reverse_crosslinks", "gap_fill_polymerase", "gap_fill",
         "nlaiii", "nlaiii_digest", "circle_dilution", "dilute_circle_input", "circle_ligase", "circularize",
         "pmei", "pmei_digest", "i501_primer",
-        "i7_primer", "pcr_polymerase", "pcr_buffer", "pcr_dntps", "inverse_pcr", "sequencing_library",
+        "i7_primer", "pcr_polymerase", "pcr_buffer", "pcr_dntps", "inverse_pcr_initial_extension", "inverse_pcr", "sequencing_library",
         "tagment_quench", "stop_tagmentation", "nuclei_wash_buffer", "wash_tagmented_nuclei",
         "permeabilization_buffer", "permeabilize_nuclei", "recover_tagmented_nuclei",
         "sds_quench_buffer", "quench_sds", "digestion_wash_buffer", "wash_before_digest", "polymerase_heat_stop", "inactivate_polymerase",

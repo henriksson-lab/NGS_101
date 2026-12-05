@@ -132,8 +132,25 @@ def protocol_graph():
         "sample-index tails, or the end-completion state just before the study's first PCR cycle.",
         state=trueprep_reference_contacts(),
     ))
-    production=g.product('remaining_pcr','Actualremainingpreamplifiedreactionafteraliquotsampling; volumeunassigned',K.MOLECULAR,state=x.state);qc=g.product('qpcr_aliquot','ActualcollectedqPCRaliquot; volumeunassigned',K.MOLECULAR)
-    g.react('qpcr_split','Sourcesamplesaliquotafter5cycles; remainingreactionretained',S.SPLIT,((x,R.TEMPLATE),),(production,qc));g.mark_terminal(Terminal(qc.id,Disposition.QC,'Source20cycleqPCRmonitoring determinesadditionalcycles; wholeqPCRpreparationunassembled, notproductionlibrary.'));x=production
+    production=g.product('remaining_pcr','Actualremainingpreamplifiedreactionafteraliquotsampling; volumeunassigned',K.MOLECULAR,state=x.state);qc=g.product('qpcr_aliquot','ActualcollectedqPCRaliquot; volumeunassigned',K.MOLECULAR,state=x.state)
+    g.react('qpcr_split', 'Withdraw an analytical aliquot after the initial amplification',
+            S.SPLIT, ((x, R.TEMPLATE),), (production, qc), changes_molecule=False)
+    qf = g.input('qpcr_forward', 'Analytical qPCR forward-primer contribution', K.OLIGO)
+    qr = g.input('qpcr_reverse', 'Analytical qPCR reverse-primer contribution', K.OLIGO)
+    qmix = g.input('qpcr_mix', 'Analytical qPCR polymerase contribution', K.CATALYST)
+    qout = g.product('qpcr_products', 'Analytical amplification products', K.MOLECULAR)
+    g.react('qpcr', 'Amplify the separate aliquot to monitor production cycling',
+            S.PCR, ((qc, R.TEMPLATE), (qf, R.STRUCTURAL), (qr, R.STRUCTURAL),
+                    (qmix, R.CATALYST)), (qout,),
+            geometry=PCRGeometry.unavailable(
+                qc.state, reason='The source specifies analytical qPCR after preamplification. '
+                                 'Exact analytical primer orders and product geometry remain open.'))
+    assay = g.product('qpcr_assessment', 'Measured analytical qPCR fraction', K.QC)
+    cycles = g.product('additional_cycles', 'Additional cycle count selected by qPCR', K.CONDITION)
+    g.react('assess_qpcr', 'Use the qPCR result to set the remaining production cycles',
+            S.GENERIC, ((qout, R.TEMPLATE),), (assay, cycles), changes_molecule=False)
+    g.mark_terminal(Terminal(assay.id, Disposition.QC, 'Analytical fraction from the separate qPCR.'))
+    x = production
     template=g.product('remaining_template','Templatecomponentofsamereactionremainder',K.MOLECULAR,state=production.state);ce=g.product('remaining_enzymes','Co-retainedQ5U/Bst3catalysts fromsamereaction, activityunassigned',K.CATALYST);cn=g.product('remaining_nts','Co-retainednucleotidesfromsamereaction, amountsunassigned',K.MOLECULAR);cb=g.product('remaining_buffer','Co-retainedconditioncomponentofsamereaction',K.CONDITION)
     remaining_forward = g.product('remaining_forward', 'Forward primer in the same reaction remainder', K.OLIGO)
     remaining_reverse = g.product('remaining_reverse', 'Reverse primer in the same reaction remainder', K.OLIGO)
@@ -143,7 +160,7 @@ def protocol_graph():
     x = template
     op('complete_pcr', 'Continue amplification after removing the qPCR aliquot', S.PCR,
        ((ce, R.CATALYST), (cn, R.STRUCTURAL), (remaining_forward, R.STRUCTURAL),
-        (remaining_reverse, R.STRUCTURAL), (cb, R.CONDITION)),
+        (remaining_reverse, R.STRUCTURAL), (cb, R.CONDITION), (cycles, R.CONDITION)),
        geometry=PCRGeometry.unavailable(
            x.state, reason='The actual retained mixture supplies original templates and '
                            'preamplified daughters. Historical primer sites and the '
@@ -174,7 +191,7 @@ def selftest():
     c('ActualqPCRsampletakenafter5cyclepreamp',g.steps['qpcr_split'].inputs[0].material,'preamp_product')
     c('Productioncontinuesfromactualremainder',g.steps['remaining_components'].inputs[0].material,'remaining_pcr')
     c('NoadditionalpreparedstockincontinuedPCR',g.steps['complete_pcr'].inputs[1].material,'remaining_enzymes')
-    c('qPCRaliquotisQC',g.terminals['qpcr_aliquot'].disposition,Disposition.QC)
+    c('qPCRaliquotisQC',g.terminals['qpcr_assessment'].disposition,Disposition.QC)
     c('Bulkadapterisnotborrowedcustomcomponent',g.materials['tn5_adapters'].state,None)
     p=sources_root()/Path(__file__).resolve().parents[1].name/'pnas.2423270121_supp_pnas.2423270121.sapp.pdf.txt'
     if have(c,Source(p,'https://doi.org/10.1073/pnas.2423270121')):

@@ -50,13 +50,13 @@ TAG_MINUTES=10
 TAG_TEMP=37
 QPCR_CYCLES=24
 
-def chromatin_scene(tagged=False,extended=False):
+def chromatin_scene(tagged=False, extended=False, *, context=True):
  sc=Scene()
  for k in ('A','B'):
   p=[role('genomic strand '+k+'; native modifications retained')]
   if tagged:p=[role('native Tn5-transferred end '+k+'; '+('nick translation applied; extent unassigned' if extended else 'gap/nick geometry unassigned')),*p,role('opposite native tagged boundary; composition unassigned')]
   sc.strand(k,p,label='actual native '+('tagged DNA' if tagged else 'chromatin DNA')+' population')
- sc.strand('independent context',[role('protein/antibody/bead and other molecular context; physical recovery unassigned')],label='independent context, not covalent DNA sequence')
+ if context:sc.strand('independent context',[role('protein/antibody/bead and other molecular context; physical recovery unassigned')],label='independent context, not covalent DNA sequence')
  return sc
 
 def daughter_scene():
@@ -99,7 +99,7 @@ def protocol_graph():
          reason='Version 2 incubates for 1 hour at 55 °C and 8 hours at 65 °C.')
  transfer=inp('eluate_transfer_conditions','Transfer the Version 2 supernatant to a new tube')
  recovered=g.product('tagged_eluate','Transferred tagged DNA supernatant',
-                     M.MOLECULAR,state=deproteinized.state)
+                     M.MOLECULAR,state=chromatin_scene(tagged=True, context=False))
  spent_beads=g.product('spent_beads','Beads and material left after supernatant transfer',M.WASTE)
  g.react('transfer_eluate','Transfer the DNA-containing supernatant',K.CLEANUP,
          ((deproteinized,I.TEMPLATE),(transfer,I.CONDITION)),(recovered,spent_beads),
@@ -120,12 +120,15 @@ def protocol_graph():
  g.react('allocate_kapa','Allocate ReadyMix separately to qPCR and enrichment',K.SPLIT,
          ((activated,I.TEMPLATE),),(q_pol,pol))
  sybr=inp('qpcr_sybr','SYBR Green for the analytical qPCR only',M.CONDITION)
- qex=op('q_nick','qPCR initial72°C5min nick translation',K.EXTENSION,q,((f,I.STRUCTURAL),(r,I.STRUCTURAL),(q_pol,I.CATALYST),(sybr,I.CONDITION)),chromatin_scene(True,True))
- qamp=g.product('qamp','24cycle qPCR for cycle estimation',M.QC,state=daughter_scene())
+ qex=op('q_nick','qPCR initial72°C5min nick translation',K.EXTENSION,q,((f,I.STRUCTURAL),(r,I.STRUCTURAL),(q_pol,I.CATALYST),(sybr,I.CONDITION)),chromatin_scene(tagged=True, extended=True, context=False))
+ qamp=g.product('qamp','24-cycle qPCR products for cycle estimation',M.MOLECULAR,state=daughter_scene())
  choice=g.product('cycles','Production cycle count, determined by rounding up qPCR Cq',M.CONDITION)
- g.react('qpcr',f'qPCR{QPCR_CYCLES}cycles98/63/72 after98°C30s',K.PCR,((qex,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(q_pol,I.CATALYST),(sybr,I.CONDITION)),(qamp,choice),geometry=PCRGeometry.unavailable(qex.state,reason='Actual native nick-translated aliquot; the cited ATAC primer family is known. The study index member and initial footprints remain unresolved.'))
- g.mark_terminal(Terminal(qamp.id,Disposition.QC,'Analytical qPCR cycle choice; not selected sequencing library.'))
- ex=op('main_nick','Enrichment native first-step nick translation; exact fill geometry unassigned',K.EXTENSION,main,((f,I.STRUCTURAL),(r,I.STRUCTURAL),(pol,I.CATALYST)),chromatin_scene(True,True))
+ g.react('qpcr',f'qPCR{QPCR_CYCLES}cycles98/63/72 after98°C30s',K.PCR,((qex,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(q_pol,I.CATALYST),(sybr,I.CONDITION)),(qamp,),geometry=PCRGeometry.unavailable(qex.state,reason='Actual native nick-translated aliquot; the cited ATAC primer family is known. The study index member and initial footprints remain unresolved.'))
+ assay = g.product('qpcr_assessment', 'Analytical qPCR result', M.QC, state=qamp.state)
+ g.react('read_qpcr', 'Round up the measured Cq to select the production cycle count',
+         K.GENERIC, ((qamp, I.TEMPLATE),), (assay, choice), changes_molecule=False)
+ g.mark_terminal(Terminal(assay.id, Disposition.QC, 'Analytical qPCR fraction.'))
+ ex=op('main_nick','Enrichment native first-step nick translation; exact fill geometry unassigned',K.EXTENSION,main,((f,I.STRUCTURAL),(r,I.STRUCTURAL),(pol,I.CATALYST)),chromatin_scene(tagged=True, extended=True, context=False))
  amp=g.product('amp','N-cycle enriched library mixture',M.MOLECULAR,state=daughter_scene())
  g.react('enrich','Enrich in the 50 µL reaction using the qPCR-selected cycle count',K.PCR,((ex,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(pol,I.CATALYST),(choice,I.CONDITION)),(amp,),geometry=PCRGeometry.unavailable(ex.state,reason='Actual native extended taggedDNA; no expected finalduplex used as PCR template.'))
  g.annotate(DetailView(
@@ -147,5 +150,5 @@ def protocol_graph():
          ((supernatant,I.TEMPLATE),(lower,I.SELECTION)),(lib,unretained))
  g.discard(unretained,'Outside the retained library after the second bead treatment.')
  g.sequence(lib,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_ENDING))
- g.declare_reviewed_scope(('chromatin','sonication','sonicate','antibody','chip','chip_ripa','chip_ripa_selection','ripa_licl_wash','ripa_licl_wash_selection','pretag_wash','pretag_wash_selection','tde1_stock','tde1_components','loaded_ends','tn5','tag_buffer','tagment','posttag_wash','posttag_wash_selection','final_chip_wash','final_chip_wash_selection','chip_elution','chip_protease','reverse_crosslinks','eluate_transfer_conditions','transfer_eluate','dna_purification','dna_purification_selection','q_aliquot','aliquot','forward','reverse','kapa','preactivation_heat','preactivate','allocate_kapa','qpcr_sybr','q_nick','qpcr','qamp','main_nick','cycles','enrich','size_upper','size_upper_selection','size_lower','size_lower_selection','library'),SOURCE)
+ g.declare_reviewed_scope(('chromatin','sonication','sonicate','antibody','chip','chip_ripa','chip_ripa_selection','ripa_licl_wash','ripa_licl_wash_selection','pretag_wash','pretag_wash_selection','tde1_stock','tde1_components','loaded_ends','tn5','tag_buffer','tagment','posttag_wash','posttag_wash_selection','final_chip_wash','final_chip_wash_selection','chip_elution','chip_protease','reverse_crosslinks','eluate_transfer_conditions','transfer_eluate','dna_purification','dna_purification_selection','q_aliquot','aliquot','forward','reverse','kapa','preactivation_heat','preactivate','allocate_kapa','qpcr_sybr','q_nick','qpcr','qamp','read_qpcr','qpcr_assessment','main_nick','cycles','enrich','size_upper','size_upper_selection','size_lower','size_lower_selection','library'),SOURCE)
  return g.require_publishable()

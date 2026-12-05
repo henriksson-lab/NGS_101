@@ -189,28 +189,41 @@ def _runon_cap_graph(d: Definition, final: Construct) -> ProtocolGraph:
     rnases = graph.input('library_rnases', 'RNase cocktail and RNase H', MaterialKind.CATALYST, source=completion_source)
     cdna = graph.product('library_rna_free_cdna', 'cDNA after RNA-template digestion', MaterialKind.MOLECULAR,
                          state=molecule('INFERRED — RNA-free first-strand cDNA', first_strand_parts()), inferred=True)
-    digested_rna = graph.product('library_digested_rna', 'digested RNA templates', MaterialKind.WASTE)
+    digested_rna = graph.product('library_digested_rna', 'RNA digestion products in the PCR preparation',
+                                 MaterialKind.MOLECULAR)
     graph.react('library_digest_rna', 'Digest the RNA template before PCR', StepKind.DIGESTION,
-                ((hybrid, InputRole.TEMPLATE), (rnases, InputRole.CATALYST)), (cdna, digested_rna), source=completion_source)
-    graph.discard(digested_rna, 'RNA digestion products are not the amplified cDNA library')
+                ((hybrid, InputRole.TEMPLATE), (rnases, InputRole.CATALYST)),
+                (cdna, digested_rna), source=completion_source)
     forward = graph.input('library_pcr_forward', 'Illumina kit PCR forward primer; historical strand unassigned', MaterialKind.OLIGO, source=completion_source)
     reverse = graph.input('library_pcr_reverse', 'Illumina kit PCR reverse primer; index assignment unresolved', MaterialKind.OLIGO, source=completion_source)
     phusion = graph.input('library_pcr_polymerase', 'Phusion high-fidelity DNA polymerase', MaterialKind.CATALYST, source=completion_source)
     amplified = graph.product('library_amplified', 'PCR-amplified cDNA before PAGE', MaterialKind.MOLECULAR, state=final)
     graph.react('library_pcr', f'Amplify {PCR_CYCLES} cycles with the inherited kit PCR primers', StepKind.PCR,
-                ((cdna, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL), (phusion, InputRole.CATALYST)),
+                ((cdna, InputRole.TEMPLATE), (digested_rna, InputRole.TEMPLATE),
+                 (forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL),
+                 (phusion, InputRole.CATALYST)),
                 (amplified,), source=completion_source, geometry=PCRGeometry.unavailable(
                     cdna.state, reason='The historical GRO-cap primer pair and its precursor binding sites are not assembled in this model.'))
     graph.annotate(DetailView("library_pcr", "INFERRED — compatible RP1 footprint",
         "Kruesi prints RP1 for the adjacent GRO-seq library. Its compatible footprint on the copied RA5 reference does not identify the historical GRO-cap primer pair.",
         state=forward_reference_anneal()))
     selection = graph.input('library_page_selection', f'inherited non-denaturing PAGE selection above {PAGE_MIN_NT} nt', MaterialKind.SELECTION, source=completion_source)
-    library = graph.product('library_library', 'PAGE-purified GRO-cap library', MaterialKind.LIBRARY, state=final)
-    short = graph.product('library_short_products', 'products outside the selected PAGE range', MaterialKind.WASTE)
-    graph.react('library_page', 'PAGE-purify the amplified cDNA', StepKind.SELECTION,
-                ((amplified, InputRole.TEMPLATE), (selection, InputRole.SELECTION)), (library, short),
+    band = graph.product('library_page_band', 'Excised PAGE fraction containing library cDNA',
+                         MaterialKind.MOLECULAR, state=final)
+    short = graph.product('library_short_products', 'DNA outside the selected PAGE range', MaterialKind.WASTE)
+    graph.react('library_page', 'Excise the selected PAGE fraction', StepKind.SELECTION,
+                ((amplified, InputRole.TEMPLATE), (selection, InputRole.SELECTION)), (band, short),
                 source=completion_source, changes_molecule=False)
-    graph.discard(short, 'products outside the inherited PAGE selection are not sequenced')
+    graph.discard(short, 'Outside the selected PAGE fraction.')
+    extraction = graph.input('library_page_workup', 'Salt elution, extraction and precipitation',
+                             MaterialKind.SELECTION, source=completion_source)
+    library = graph.product('library_library', 'Recovered GRO-cap library', MaterialKind.LIBRARY, state=final)
+    excluded = graph.product('library_page_workup_waste', 'Excluded gel and extraction fractions',
+                             MaterialKind.WASTE)
+    graph.react('library_page_recovery', 'Elute and recover the library from the excised gel',
+                StepKind.CLEANUP, ((band, InputRole.TEMPLATE), (extraction, InputRole.SELECTION)),
+                (library, excluded), source=completion_source)
+    graph.discard(excluded, 'Outside the recovered sequencing library.')
     graph.sequence(library, SequencingPlan(library=final, primers=(), acquired_roles=ACQUIRED_ROLES,
                                           limitation=SEQUENCING_UNAVAILABLE))
     graph.annotate(SourceDiscrepancy(
@@ -226,7 +239,7 @@ def _runon_cap_graph(d: Definition, final: Construct) -> ProtocolGraph:
         slot=AnnotationSlot.INTRO))
     reviewed.extend(('library_rt_primer', 'library_reverse_transcriptase', 'library_rt', 'library_rnases',
                      'library_digest_rna', 'library_pcr_forward', 'library_pcr_reverse', 'library_pcr_polymerase',
-                     'library_pcr', 'library_page_selection', 'library_page', 'library_library'))
+                     'library_pcr', 'library_page_selection', 'library_page', 'library_page_workup', 'library_page_recovery', 'library_library'))
     graph.declare_reviewed_scope(reviewed, source)
     return graph.require_publishable()
 

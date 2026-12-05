@@ -224,22 +224,40 @@ def protocol_graph():
     graph.react('reverse_transcribe', 'INFERRED — selected cDNA copy from the original standard Illumina RT reaction', StepKind.REVERSE_TRANSCRIPTION,
         ((enriched5,InputRole.TEMPLATE),(rt_primer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(cdna,))
     trial = graph.product('trial_pcr_aliquot', 'RT product removed for trial amplification',
-                          MaterialKind.QC, state=cdna.state, inferred=True)
+                          MaterialKind.MOLECULAR, state=cdna.state, inferred=True)
     production = graph.product(
         'production_rt_remainder', 'RT product retained for library PCR',
         MaterialKind.MOLECULAR, state=cdna.state, inferred=True,
     )
     graph.react('allocate_rt', 'Remove an RT-product aliquot for trial amplification',
-                StepKind.SPLIT, ((cdna, InputRole.TEMPLATE),), (trial, production))
-    graph.mark_terminal(Terminal(
-        trial.id, Disposition.QC,
-        'Trial amplification guides the production cycle count. Its detailed reaction remains unassigned.',
-    ))
+                StepKind.SPLIT, ((cdna, InputRole.TEMPLATE),), (trial, production),
+                changes_molecule=False)
+    trial_forward = graph.input('trial_forward', 'Trial PCR forward primer contribution',
+                                MaterialKind.OLIGO)
+    trial_reverse = graph.input('trial_reverse', 'Trial PCR reverse primer contribution',
+                                MaterialKind.OLIGO)
+    trial_mix = graph.input('trial_mix', 'Trial PCR polymerase contribution', MaterialKind.CATALYST)
+    trial_products = graph.product('trial_pcr_products', 'Trial amplification products for assessment',
+                                   MaterialKind.MOLECULAR)
+    graph.react('trial_pcr', 'Amplify the separate RT-product trial aliquot', StepKind.PCR,
+                ((trial, InputRole.TEMPLATE), (trial_forward, InputRole.STRUCTURAL),
+                 (trial_reverse, InputRole.STRUCTURAL), (trial_mix, InputRole.CATALYST)),
+                (trial_products,), geometry=PCRGeometry.unavailable(
+                    trial.state, reason='The original specifies trial amplification. '
+                    'Trial reagent identities, primer positions and products remain unassigned.'))
+    cycle_choice = graph.product('production_cycle_choice', 'Production cycle count selected by the trial',
+                                 MaterialKind.CONDITION)
+    trial_assay = graph.product('trial_assessment', 'Trial amplification assessment', MaterialKind.QC)
+    graph.react('assess_trial', 'Use the trial amplification to select the production cycle count',
+                StepKind.GENERIC, ((trial_products, InputRole.TEMPLATE),),
+                (trial_assay, cycle_choice), changes_molecule=False)
+    graph.mark_terminal(Terminal(trial_assay.id, Disposition.QC, 'Analytical material from the trial PCR.'))
     pcr_reverse = graph.input('pcr_reverse', 'second PCR primer for PRO-cap; SOM names GX1 or RPI-index for PRO-seq, PRO-cap identity unassigned', MaterialKind.OLIGO)
     polymerase = graph.input('pcr_polymerase', 'Phusion polymerase (original SOM)', MaterialKind.CATALYST)
     library = graph.product('library', final.name, MaterialKind.LIBRARY, state=final)
     graph.react('library_pcr', 'Amplify retained RT product for the trial-selected 12–18 cycles', StepKind.PCR,
-        ((production,InputRole.TEMPLATE),(rt_primer,InputRole.STRUCTURAL),(pcr_reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(library,),
+        ((production,InputRole.TEMPLATE),(rt_primer,InputRole.STRUCTURAL),(pcr_reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST),
+         (cycle_choice, InputRole.CONDITION)),(library,),
         geometry=PCRGeometry.unavailable(production.state,reason='The selected first strand carries '
             'the copied 5′ RNA adapter. The original PRO-cap primer orders, occupied contacts '
             'and selected indexing variant remain unassigned.'))
@@ -257,5 +275,6 @@ def protocol_graph():
         'five_prime_adapter','five_prime_ligase','five_prime_ligation',
         'enrich_five_prime_ligated_rna','rt_primer','reverse_transcriptase','reverse_transcribe',
         'trial_pcr_aliquot','production_rt_remainder','allocate_rt',
+        'trial_forward','trial_reverse','trial_mix','trial_pcr','assess_trial','production_cycle_choice',
         'pcr_reverse','pcr_polymerase','library_pcr','library','page_selection','purified_library','purify_library'),source)
     return graph.require_publishable()

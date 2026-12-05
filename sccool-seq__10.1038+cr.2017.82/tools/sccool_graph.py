@@ -87,6 +87,17 @@ def protocol_graph() -> ProtocolGraph:
                 ((captured, InputRole.TEMPLATE), (primer2, InputRole.STRUCTURAL),
                  (polymerase, InputRole.CATALYST)), (template,))
 
+    wash = graph.input("second_strand_wash", "Wash after on-bead second-strand synthesis",
+                       MaterialKind.SELECTION, source=source)
+    washed = graph.product("washed_second_strands", "Washed on-bead second-strand preparation",
+                           MaterialKind.MOLECULAR, state=template.state, inferred=True)
+    wash_waste = graph.product("second_strand_wash_waste", "Excluded second-strand wash fraction",
+                               MaterialKind.WASTE)
+    graph.react("wash_second_strands", "Wash the second-strand preparation before on-bead PCR",
+                StepKind.CLEANUP, ((template, InputRole.TEMPLATE), (wash, InputRole.SELECTION)),
+                (washed, wash_waste), changes_molecule=False, source=source)
+    graph.discard(wash_waste, "Outside the retained on-bead PCR preparation.")
+
     forward = graph.input("forward_pe1", "Forward PE1.0 PCR primer", MaterialKind.OLIGO,
                           state=opening.primer, inferred=True, source=SCBS_PE1)
     reverse = graph.input("indexed_reverse", "NEB indexed reverse PCR primer",
@@ -107,8 +118,8 @@ def protocol_graph() -> ProtocolGraph:
     seeded = graph.product("pe1_extended", "representative PE1.0 extension in the indexing PCR",
                            MaterialKind.MOLECULAR, state=pcr_input, chemical_state=copied, inferred=True)
     graph.react("pe1_first_copy", "INFERRED local copy — PE1.0 extends within the indexing PCR",
-                StepKind.EXTENSION, ((template, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
-                                     (polymerase_pcr, InputRole.CATALYST)), (seeded,), geometry=opening)
+                StepKind.EXTENSION, ((washed, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                                     (reverse, InputRole.STRUCTURAL), (polymerase_pcr, InputRole.CATALYST)), (seeded,), geometry=opening)
 
     final = N.cool_library()
     amplified = graph.product("amplified", "amplified scCOOL-seq library",
@@ -119,15 +130,22 @@ def protocol_graph() -> ProtocolGraph:
                  (reverse, InputRole.STRUCTURAL), (polymerase_pcr, InputRole.CATALYST)),
                 (amplified,), geometry=PCRGeometry.unavailable(seeded.state,
                     reason="The representative PE1.0 copy provides a local precursor. The exact NEB indexed primer and full paired geometry remain unresolved."))
-    library = graph.product("library", final.name, MaterialKind.LIBRARY, state=final,
-                            inferred=True)
-    final_waste = graph.product("final_waste", "material not recovered by final AMPure purifications",
-                                MaterialKind.WASTE)
-    graph.react("final_cleanup", "Purify amplified libraries twice with AMPure XP",
-                StepKind.CLEANUP,
-                ((amplified, InputRole.TEMPLATE), (ampure, InputRole.SELECTION)),
-                (library, final_waste))
-    graph.discard(final_waste, "not recovered in final library eluate; exact composition unrepresented")
+    def recover_pcr_product(step_id, label, material, product_id, kind):
+        selection = graph.input(step_id + "_beads", "AMPure XP for " + label.lower(),
+                                MaterialKind.SELECTION, source=source)
+        recovered = graph.product(product_id, label, kind, state=final, inferred=True)
+        excluded = graph.product(step_id + "_waste", "Excluded AMPure workup material",
+                                 MaterialKind.WASTE)
+        graph.react(step_id, label, StepKind.CLEANUP,
+                    ((material, InputRole.TEMPLATE), (selection, InputRole.SELECTION)),
+                    (recovered, excluded), changes_molecule=False, source=source)
+        graph.discard(excluded, "Outside the retained AMPure fraction.")
+        return recovered
+
+    first_recovery = recover_pcr_product("first_indexed_cleanup", "First post-PCR recovery", amplified,
+                                         "first_indexed_recovery", MaterialKind.MOLECULAR)
+    library = recover_pcr_product("final_cleanup", "Second post-PCR recovery", first_recovery,
+                                  "library", MaterialKind.LIBRARY)
     graph.sequence(library, SequencingPlan(
         library=final, primers=tuple(N.SEQ_PRIMERS),
         acquired_roles=("Read 1", "Index 1 (i7)", "Read 2"),
@@ -154,5 +172,7 @@ def protocol_graph() -> ProtocolGraph:
         "No corrected duration is established by this capped pass."))
     graph.declare_reviewed_scope((*reviewed, "exonuclease_i", "primer_digestion", "ampure",
                                  "first_cleanup", "pcr_polymerase", "pe1_first_copy", "indexed_pcr",
-                                 "final_cleanup", "library"), source)
+                                 "second_strand_wash", "wash_second_strands",
+                                 "first_indexed_cleanup_beads", "first_indexed_cleanup",
+                                 "final_cleanup_beads", "final_cleanup", "library"), source)
     return graph.require_publishable()

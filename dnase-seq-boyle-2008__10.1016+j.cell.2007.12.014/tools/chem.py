@@ -183,7 +183,15 @@ def protocol_graph():
     g = ProtocolGraph(TITLE, authority='Boyle 2008 published Cell, p. 320 Preparation of DNase I-Treated DNA; associated manuscript confirms the local order')
     nuclei = g.input('nuclei', 'intact primary human CD4+ T-cell nuclei', K.MOLECULAR, state=molecule('nuclear genomic DNA', (role('chromatin genomic DNA; sequence and accessible loci unspecified'),)), primary=True)
     dnase = g.input('dnase', 'DNase I; exact nuclei preparation/titration deferred to relevant supplement', K.CATALYST)
-    cut = g.product('cut', 'DNase-digested genomic DNA; fragments still together', K.MOLECULAR, state=molecule('DNase-digested DNA', (role('genomic DNase end; exact source-end distribution unreviewed'),)))
+    native_core = Segment('Genomic duplex interior', 'N' * 24, placeholder=True,
+                          note='Schematic span. DNase end geometry and fragment length remain open.')
+    cut_view = Scene()
+    cut_view.strand('genomic strand', [native_core], mod5='…', mod3='…',
+                    label='Paired region within a DNase-digested fragment')
+    cut_view.anneal('opposite genomic strand', [native_core], to='genomic strand',
+                    pair=(native_core.name, native_core.name), mod5='…', mod3='…')
+    cut = g.product('cut', 'DNase-digested genomic DNA; fragments still together',
+                    K.MOLECULAR, state=cut_view)
     g.react('dnase_digest', 'Digest intact nuclei with DNase I', S.DIGESTION, ((nuclei,R.TEMPLATE),(dnase,R.CATALYST)), (cut,))
     linker1 = g.input('linker1', 'biotin/phosphorylated linker I oligos as printed', K.OLIGO, state=linker_i())
     ligation1 = g.input('ligation1_condition', 'source linker I ligation; intervening end preparation/conditions unresolved', K.CONDITION)
@@ -212,13 +220,15 @@ def protocol_graph():
                   'Exact original tag bases and bonds sealed in this preparation remain open.'))
     forward = g.input('forward', 'printed linker-specific forward PCR primer', K.OLIGO, state=molecule('PCR forward primer',(Segment('PCR forward',PCR_FORWARD),)))
     reverse = g.input('reverse', 'printed linker-specific reverse PCR primer', K.OLIGO, state=molecule('PCR reverse primer',(Segment('PCR reverse',PCR_REVERSE),)))
-    pcr = g.input('pcr_condition', 'source PCR; exact program/polymerase source supplement deferred', K.CONDITION)
+    pcr = g.input('pcr_condition', 'PCR conditions; exact program remains open', K.CONDITION)
+    polymerase = g.input('pcr_polymerase', 'PCR polymerase; exact source identity remains open',
+                         K.CATALYST)
     amplified = g.product('amplified', 'Linker-PCR products with a conditional amplicon view', K.MOLECULAR,
                           state=Scene.duplex(list(FINAL_LIBRARY), label=FINAL_LIBRARY.name), inferred=True)
-    g.react('pcr', 'INFERRED — selected product of PCR with the printed linker-specific primers', S.PCR, ((adapted,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(pcr,R.CONDITION)), (amplified,), geometry=PCRGeometry.unavailable(adapted.state, reason='See the conditional ordered copy reference. Native template continuity through the original linker junctions remains unassigned.'))
+    g.react('pcr', 'INFERRED — selected product of PCR with the printed linker-specific primers', S.PCR, ((adapted,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL), (polymerase,R.CATALYST), (pcr,R.CONDITION)), (amplified,), geometry=PCRGeometry.unavailable(adapted.state, reason='See the conditional ordered copy reference. Native template continuity through the original linker junctions remains unassigned.'))
     library = cleanup(g,'page_cleanup','Source PAGE purification after PCR; precise source gel details deferred',amplified,amplified.state,library=True)
     g.sequence(library,SequencingPlan(limitation=SEQUENCING_UNAVAILABLE,read_lengths={'Read 1':20},acquired_roles=('Read 1',)))
-    g.declare_reviewed_scope(('nuclei','dnase','cut','dnase_digest','linker1','ligation1_condition','tagged','ligate_linker1','mmei','cleaved','mmei_digest','streptavidin','retained','wash','capture','linker2','ligation2_condition','adapted','ligate_linker2','forward','reverse','pcr_condition','amplified','pcr','page_cleanup_condition','page_cleanup_dna','page_cleanup_waste','page_cleanup'),g.authority)
+    g.declare_reviewed_scope(('nuclei','dnase','cut','dnase_digest','linker1','ligation1_condition','tagged','ligate_linker1','mmei','cleaved','mmei_digest','streptavidin','retained','wash','capture','linker2','ligation2_condition','adapted','ligate_linker2','forward','reverse','pcr_condition','pcr_polymerase','amplified','pcr','page_cleanup_condition','page_cleanup_dna','page_cleanup_waste','page_cleanup'),g.authority)
     g.add_source_item(SourceItem('unreviewed_original', 'Relevant original chemistry supplement remains unreviewed', 'Cell Supplemental Data and PMC2669738 NIHMS106456 supplemental PDF; confirmed original identity, no readable supplement body'))
     return g
 

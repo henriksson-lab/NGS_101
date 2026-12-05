@@ -36,7 +36,7 @@ REVIEWED_SCOPE = (
     'cdna_occ_conditions', 'dna5_transfer', 'dna5_adapter', 'dna5_ligate',
     'rnl1', 'dna5_atp', 'dna5_conditions', 'dna5_occ', 'dna5_occ_conditions',
     'qpcr_forward', 'qpcr_reverse', 'qpcr_master', 'qpcr_components',
-    'cycle_qc_split', 'cycle_qc_measure', 'pcr_transfer', 'q5_master',
+    'cycle_qc_split', 'cycle_qc_measure', 'cycle_qc_decision', 'production_cycle_choice', 'pcr_transfer', 'q5_master',
     'q5_components', 'neb_universal', 'neb_index', 'pcr', 'pcr_clean',
     'pcr_clean_conditions', 'final_transfer', 'load', 'library',
 )
@@ -169,16 +169,14 @@ def protocol_graph():
         nonlocal x
         y=g.product(key+'_used',label,K.MOLECULAR,state=x.state);r=g.product(key+'_remainder','Untransferred stock; actual subsequent fate unassigned',K.MOLECULAR,state=x.state)
         g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,r));g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,'Remainder not automatically discarded'));x=y
-    def qc(key,label,extra=()):
+    def qc(key, label):
         nonlocal x
-        y=g.product(key+'_stock','Production stock after actual QC aliquot allocation; amount unassigned',K.MOLECULAR,state=x.state);a=g.product(key+'_aliquot',label,K.QC if not extra else K.MOLECULAR)
-        g.react(key+'_split',label,S.SPLIT,((x,R.TEMPLATE),),(y,a))
-        if extra:
-            z=g.product(key+'_assay','Source QC assay reaction; not production library',K.QC)
-            g.react(key+'_measure',label,S.MAGIC,((a,R.TEMPLATE),)+tuple(extra),(z,),reason='QC only; full assay molecular states/landing unassembled.')
-            g.mark_terminal(Terminal(z.id,Disposition.QC,label))
-        else:g.mark_terminal(Terminal(a.id,Disposition.QC,label+'; assay internals unassembled'))
-        x=y
+        kept = g.product(key+'_stock', 'Production stock after analytical allocation',
+                         K.MOLECULAR, state=x.state)
+        aliquot = g.product(key+'_aliquot', label, K.QC, state=x.state)
+        g.react(key+'_split', label, S.SPLIT, ((x, R.TEMPLATE),), (kept, aliquot))
+        g.mark_terminal(Terminal(aliquot.id, Disposition.QC, label))
+        x = kept
 
     op('fragment','Source70C15minRNAfragmentation60–200nt',S.MAGIC,(reagent('fragmentation_reagent','Source ThermoRNAfragmentation prepared reagent',K.MOLECULAR,R.STRUCTURAL),),reason='Sourcefragmentation positive; exact cleavages/ends/populations unassembled.')
     op('nitrosate','SourceNOexposure/3Macetate4.5/2mMEDTA;ice6min then4C20h',S.CHEMICAL_CONVERSION,
@@ -250,8 +248,24 @@ def protocol_graph():
     qd=g.product('qpcr_dye','SYBRGreenfluorescentcomponentofsame5ulmasterstock; doseunassigned',K.MOLECULAR)
     qb=g.product('qpcr_buffer','Buffercomponentofsame5ulSYBRmasterstock; compositionunassigned',K.CONDITION)
     g.react('qpcr_components','Representcopresentcomponentsofoneactual5ulpreparedSYBRmasterstock, noindependentadditions',S.GENERIC,((qm,R.TEMPLATE),),(qe,qn,qd,qb),changes_molecule=False)
-    qc('cycle_qc','Actual3ulof30ulcDNA allocated to10ulqPCR withFP/RP and5ulSYBRmasterstock',
-       ((f,R.STRUCTURAL),(r,R.STRUCTURAL),(qe,R.CATALYST),(qn,R.STRUCTURAL),(qd,R.STRUCTURAL),(qb,R.CONDITION)))
+    aliquot = g.product('cycle_qc_aliquot', 'Withdrawn cDNA for analytical qPCR',
+                        K.MOLECULAR, state=x.state)
+    retained = g.product('cycle_qc_stock', 'Remaining cDNA after qPCR allocation',
+                         K.MOLECULAR, state=x.state)
+    g.react('cycle_qc_split', 'Withdraw the qPCR aliquot before production transfer',
+            S.SPLIT, ((x, R.TEMPLATE),), (retained, aliquot), changes_molecule=False)
+    amplified_qc = g.product('cycle_qc_amplified', 'Analytical qPCR products', K.MOLECULAR)
+    g.react('cycle_qc_measure', 'Amplify the aliquot with the source qPCR primers',
+            S.PCR, ((aliquot, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL),
+                    (qe, R.CATALYST), (qn, R.STRUCTURAL), (qd, R.STRUCTURAL), (qb, R.CONDITION)),
+            (amplified_qc,), geometry=PCRGeometry.unavailable(
+                aliquot.state, reason='The assay uses adapter-ligated cDNA. Native primer occupancy remains open.'))
+    assay = g.product('cycle_qc_assay', 'Measured qPCR result', K.QC)
+    cycles = g.product('production_cycle_choice', 'Production cycle count informed by qPCR', K.CONDITION)
+    g.react('cycle_qc_decision', 'Use the qPCR result to set production cycles',
+            S.GENERIC, ((amplified_qc, R.TEMPLATE),), (assay, cycles), changes_molecule=False)
+    g.mark_terminal(Terminal(assay.id, Disposition.QC, 'Analytical material from the qPCR aliquot.'))
+    x = retained
     transfer('pcr_transfer','Actual23ulfromremaining27ul; nominal4ul untransferred')
     master=g.input('q5_master','Actual25ulNEBNextUltraIIQ5MasterMixM0544L preparedstock',K.MOLECULAR)
     enz=g.product('q5_enzyme','Catalystcomponentofsame25ulmasterstock',K.CATALYST)
@@ -261,7 +275,7 @@ def protocol_graph():
     pf=g.input('neb_universal','Source1ulNEBuniversalprimer; wholebodyunassembled',K.OLIGO)
     pr=g.input('neb_index','Source1ulNEBindexprimer; wholebody/indexchoiceunassembled',K.OLIGO)
     op('pcr','Source50ul:23cDNA/25master/1universal/1index;98C30s,98C10s65C75scyclescuedbyqPCR,65C5min4Chold',S.PCR,
-       ((enz,R.CATALYST),(nts,R.STRUCTURAL),(buf,R.CONDITION),(pf,R.STRUCTURAL),(pr,R.STRUCTURAL)),
+       ((enz,R.CATALYST),(nts,R.STRUCTURAL),(buf,R.CONDITION),(pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(cycles,R.CONDITION)),
        geometry=PCRGeometry.unavailable(x.state,reason='The selected adapter-ligated cDNA enters PCR. A conditional vendor-family reference has a local adapter-body contact. The actual NEB set, index and occupied first-cycle contacts remain open.'))
     cleanup('pcr_clean','Source45ulVAHTSbeads on50ulPCR(.9x),two80percentEtOHwashes/elute23ul.1xTE')
     transfer('final_transfer', 'Transfer 21 µL of 23 µL eluate to a new tube for storage at −20 °C')

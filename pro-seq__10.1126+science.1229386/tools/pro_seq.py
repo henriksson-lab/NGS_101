@@ -327,17 +327,21 @@ def protocol_graph():
                                 MaterialKind.OLIGO)
     trial_mix = graph.input("trial_mix", "Trial amplification mix; recipe unassigned",
                             MaterialKind.CATALYST)
-    assay = graph.product("trial_product", "Trial reaction products", MaterialKind.QC)
+    products = graph.product("trial_products", "Trial amplification products", MaterialKind.MOLECULAR)
+    assay = graph.product("trial_product", "Analytical trial amplification assessment", MaterialKind.QC)
     cycles = graph.product("cycle_decision", "Production cycle decision from trial amplification",
                            MaterialKind.CONDITION)
     graph.react("trial_pcr", "Determine suitable library PCR cycles in the withdrawn aliquot",
                 StepKind.PCR,
                 ((trial, InputRole.TEMPLATE), (trial_forward, InputRole.STRUCTURAL),
                  (trial_reverse, InputRole.STRUCTURAL), (trial_mix, InputRole.CATALYST)),
-                (assay, cycles), geometry=PCRGeometry.unavailable(
+                (products,), geometry=PCRGeometry.unavailable(
                     trial.state, reason="The original specifies trial amplifications on a portion "
                                         "of the RT product. Trial-specific reagent orders and "
                                         "occupied footprints remain unresolved."))
+    graph.react("assess_trial", "Use the trial amplification to set production cycles",
+                StepKind.GENERIC, ((products, InputRole.TEMPLATE),), (assay, cycles),
+                changes_molecule=False)
     graph.mark_terminal(Terminal(assay.id, Disposition.QC, "Trial products stay separate."))
     graph.react("library_pcr", "INFERRED — 12–18-cycle library PCR with excess RP1 and later RPI-n comparator",
                 StepKind.PCR,
@@ -356,7 +360,7 @@ def protocol_graph():
         "ligase3","ligate_vra3","streptavidin","capture","tap","decap_five_prime","repair_ethanol","recover_tap","repair_kinase",
         "repair_five_prime","recover_kinase","vra5","ligase5","ligate_vra5","rp1",
         "reverse_transcriptase","reverse_transcribe","rpi","pcr_polymerase",
-        "split_trial","trial_forward","trial_reverse","trial_mix","trial_pcr",
+        "split_trial","trial_forward","trial_reverse","trial_mix","trial_pcr","assess_trial","cycle_decision",
         "library_pcr","library", "rna_extraction","extract_runon","hydrolysis_reagent","fragment_rna",
         "neutralization_reagent","neutralize_rna","p30_column","desalt_rna","capture_first","first_capture", "capture_third","third_capture","page_selection","page_library","purify_library"),SOURCE)
     return graph.require_publishable()

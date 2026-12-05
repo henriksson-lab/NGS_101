@@ -250,15 +250,30 @@ def protocol_graph():
     g.discard(residue,"Step2.2h permits discarding slide/cassette after transfer; exact retained strand chemistry unresolved")
     aliquoting=g.input("qpcr_aliquot_condition","Step3.1:1 µL qPCR aliquot; ~35 µL retained for amplification",MaterialKind.CONDITION)
     main=g.product("main_cdna","cDNA retained for production amplification",MaterialKind.MOLECULAR,state=cdna.state)
-    qc=g.product("qpcr_aliquot","qPCR aliquot for Cq determination",MaterialKind.QC,state=cdna.state)
+    qc=g.product("qpcr_aliquot","qPCR aliquot for Cq determination",MaterialKind.MOLECULAR,state=cdna.state)
     g.react("qpcr_sampling","Take the source qPCR aliquot",StepKind.SAMPLING,((cdna,InputRole.TEMPLATE),(aliquoting,InputRole.CONDITION)),(main,qc),changes_molecule=False)
-    g.mark_terminal(Terminal(qc.id,Disposition.QC,"Step3.1 KAPA SYBR FAST qPCR/cDNA Primers; rounded Cq sets production PCR cycles. Molecular QC reaction not reconstructed."))
     wf=g.input("wta_forward","PN-2000089 cDNA forward",MaterialKind.OLIGO,state=printed("forward",("primer",CDNA_PCR_FORWARD)),source=SOURCE+" Appendix p70")
     wr=g.input("wta_reverse","PN-2000089 cDNA reverse",MaterialKind.OLIGO,state=printed("reverse",("primer",CDNA_PCR_REVERSE)),source=SOURCE+" Appendix p70")
+    qpcr_mix = g.input("qpcr_mix", "KAPA SYBR FAST qPCR Master Mix", MaterialKind.CATALYST,
+                       source=SOURCE + " Step 3.1")
+    qpcr_product = g.product("qpcr_product", "Amplified analytical aliquot", MaterialKind.MOLECULAR)
+    g.react("qpcr_amplify", "Amplify the separate aliquot to measure Cq", StepKind.PCR,
+            ((qc, InputRole.TEMPLATE), (wf, InputRole.STRUCTURAL), (wr, InputRole.STRUCTURAL),
+             (qpcr_mix, InputRole.CATALYST)), (qpcr_product,), source=SOURCE + " Step 3.1",
+            geometry=PCRGeometry.unavailable(
+                qc.state, reason="The guide gives the same PN-2000089 primer mix for this assay. "
+                                 "The released strand and native first-copy geometry remain conditional."))
+    assessed = g.product("qpcr_assessment", "Analytical qPCR readout", MaterialKind.QC)
+    cycles = g.product("wta_cycle_count", "Production cycle count from the rounded Cq",
+                       MaterialKind.CONDITION)
+    g.react("qpcr_cycle_choice", "Use the rounded Cq to set production cycles", StepKind.GENERIC,
+            ((qpcr_product, InputRole.TEMPLATE),), (assessed, cycles),
+            changes_molecule=False, source=SOURCE + " Steps 3.1–3.2")
+    g.mark_terminal(Terminal(assessed.id, Disposition.QC, "Analytical qPCR material from the sampled cDNA."))
     wp=g.input("wta_polymerase","Amp Mix PN-2000047/2000103; cycles rounded from Cq",MaterialKind.CATALYST)
     amp=g.product("amplified","amplified double-stranded spatial cDNA",MaterialKind.MOLECULAR,state=duplex_state,chemical_state={"stage":"amplified_full_length_cdna","polymer":"DNA","strandedness":"duplex_pattern","fragmented":False,"spatial_barcode_nt":16,"umi_nt":12,"sample_index_present":False})
     g.react("wta","Amplify the transferred cDNA with the printed primers",StepKind.PCR,
-            ((main,InputRole.TEMPLATE),(wf,InputRole.STRUCTURAL),(wr,InputRole.STRUCTURAL),(wp,InputRole.CATALYST)),(amp,),
+            ((main,InputRole.TEMPLATE),(wf,InputRole.STRUCTURAL),(wr,InputRole.STRUCTURAL),(wp,InputRole.CATALYST),(cycles,InputRole.CONDITION)),(amp,),
             geometry=PCRGeometry.unavailable(main.state,reason="The actual template is the conditional transferred single strand. "
                 "Printed primer identities/scaffolds are known; native first-cycle geometry is not declared by substituting the amplified duplex."))
     clean=_cleanup(g,"cdna_cleanup",amp,"Step3.3 SPRIselect cleanup")
@@ -286,7 +301,7 @@ def protocol_graph():
     g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,primers=SEQ_PRIMERS,
         acquired_roles=tuple(p.role for p in SEQ_PRIMERS),read_lengths=READ_LENGTHS))
     g.declare_reviewed_scope(("tissue","permeabilization","permeabilize","surface_oligo","tso","rt","reverse_transcribe",
-        "second_primer","second_polymerase","second_strand","koh","denature","qpcr_aliquot_condition","qpcr_sampling","wta_forward","wta_reverse","wta_polymerase","wta",
+        "second_primer","second_polymerase","second_strand","koh","denature","qpcr_aliquot_condition","qpcr_sampling","qpcr_mix","qpcr_amplify","qpcr_cycle_choice","wta_cycle_count","wta_forward","wta_reverse","wta_polymerase","wta",
         "cdna_cleanup_beads","cdna_cleanup","fragmentation","fragment","endprep","end_prep","frag_size_select_beads","frag_size_select",
         "adapter","ligase","ligate","ligation_cleanup_beads","ligation_cleanup","visium_forward","visium_reverse","visium_polymerase",
         "index_heat","index_denature","index_i5_short","index_i7_first","index_i5_second","index_i7_complete","visium_pcr",

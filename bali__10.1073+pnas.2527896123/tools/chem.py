@@ -45,7 +45,7 @@ def paired_index(top_name,bottom_name):
 
 # Literal curator-reviewed selected published preparation, not graph enumeration.
 REVIEWED_INPUTS = '''input equilibrate_stock oct_buffer fix_stock quench_stock pbs_buffer permeabilize_stock perm_wash_buffer acid_stock acid_wash_buffer heat_stock rt_switch_stock rt_switch_oligo_0 rt_switch_oligo_1 rt_wash_buffer stain_stock stain_wash_buffer svz_index_top svz_index_bottom svz_anneal_condition svz_uncage_stock svz_uncage_wash_buffer svz_ligate_stock svz_lig_wash_buffer cortex_index_top cortex_index_bottom cortex_anneal_condition cortex_uncage_stock cortex_uncage_wash_buffer cortex_ligate_stock cortex_lig_wash_buffer lysis_stock minelute_buffer qpcr_forward qpcr_reverse qpcr_mix pcr_stock pcr_oligo_0 pcr_oligo_1 ampure_buffer other_libraries'''.split()
-REVIEWED_OPERATIONS = '''equilibrate oct fix quench pbs permeabilize perm_wash acid acid_wash heat rt_switch_components rt_switch rt_wash stain stain_wash svz_index_anneal svz_index_aliquot svz_uncage svz_uncage_wash svz_ligate svz_lig_wash cortex_index_anneal cortex_index_aliquot cortex_uncage cortex_uncage_wash cortex_ligate cortex_lig_wash lysis minelute qpcr_input qpcr_components qpcr unused_lysate pcr_components pcr ampure tapestation pool interface library'''.split()
+REVIEWED_OPERATIONS = '''equilibrate oct fix quench pbs permeabilize perm_wash acid acid_wash heat rt_switch_components rt_switch rt_wash stain stain_wash svz_index_anneal svz_index_aliquot svz_uncage svz_uncage_wash svz_ligate svz_lig_wash cortex_index_anneal cortex_index_aliquot cortex_uncage cortex_uncage_wash cortex_ligate cortex_lig_wash lysis minelute qpcr_input qpcr_components qpcr qpcr_cycle_choice pcr_cycle_choice unused_lysate pcr_components pcr ampure tapestation pool interface library'''.split()
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance');x=g.input('input','SourcefreshfrozenE16.5embryonicbraincoronalcryosection; selectedRNAbranch',K.BIOLOGICAL,primary=True)
@@ -116,10 +116,20 @@ def protocol_graph():
     qf=g.input('qpcr_forward','Actual.25ul50uM universal primer',K.OLIGO,state=inventory('universal'));qr=g.input('qpcr_reverse','Actual.5ul50uM A012 primer',K.OLIGO,state=inventory('A012'));qc=g.input('qpcr_mix','Actual25ul2xQ5 and2.5ul20xEvaGreen source supplies; primers separately inventoried',K.MOLECULAR)
     qe=g.product('qpcr_enzyme','Q5 polymerase component of actual master mix',K.CATALYST);qn=g.product('qpcr_nts','dNTP component of same actual master mix',K.MOLECULAR);qb=g.product('qpcr_buffer','Buffer component of same actual master mix',K.CONDITION);qd=g.product('qpcr_dye','Actual2.5ul20xEvaGreen component',K.MOLECULAR)
     g.react('qpcr_components','Source analytical supplies component bookkeeping; no fresh enzyme/NT doses or assumed Q5+dye premix',S.GENERIC,((qc,R.TEMPLATE),),(qe,qn,qb,qd),changes_molecule=False)
-    qout=g.product('qpcr_readout','AnalyticalqPCRsignal;notreturnedtoproduction',K.QC)
-    g.react('qpcr','Sourcealiquotdeterminescycles',S.PCR,((g.materials['qpcr_input_allocated'],R.TEMPLATE),(qf,R.STRUCTURAL),(qr,R.STRUCTURAL),(qe,R.CATALYST),(qn,R.STRUCTURAL),(qb,R.CONDITION),(qd,R.STRUCTURAL)),(qout,),geometry=PCRGeometry.unavailable(pcr_input_scene('A012'), reason='A012 is the analytical primer. Its 3′ end matches the copied spatial-index arm in the conditional reference.'));g.mark_terminal(Terminal(qout.id,Disposition.QC,'Analyticalmaterial.'))
+    qout = g.product('qpcr_product', 'Amplified analytical qPCR aliquot', K.MOLECULAR)
+    g.react('qpcr', 'Amplify the separate A012 analytical aliquot', S.PCR,
+            ((g.materials['qpcr_input_allocated'], R.TEMPLATE), (qf, R.STRUCTURAL),
+             (qr, R.STRUCTURAL), (qe, R.CATALYST), (qn, R.STRUCTURAL),
+             (qb, R.CONDITION), (qd, R.STRUCTURAL)), (qout,),
+            geometry=PCRGeometry.unavailable(
+                pcr_input_scene('A012'), reason='A012 matches a copied spatial-index arm in the conditional reference.'))
+    assay = g.product('qpcr_readout', 'Analytical qPCR measurement', K.QC)
+    cycles = g.product('pcr_cycle_choice', 'Production cycle count selected from the qPCR curve', K.CONDITION)
+    g.react('qpcr_cycle_choice', 'Use the measured signal to set production cycles',
+            S.GENERIC, ((qout, R.TEMPLATE),), (assay, cycles), changes_molecule=False)
+    g.mark_terminal(Terminal(assay.id, Disposition.QC, 'Analytical measurement from the A012 aliquot.'))
     allocation('unused_lysate','Source13ulremainingafter2ulQCand10ulproduction; actualstoredfateunassigned',Disposition.UNRESOLVED)
-    op('pcr','Source10ulproductionintoQ5/EvaGreenPCR;cyclesfromqPCRthreshold',S.PCR,'Actual25ul2xQ5 and2.5ul20xEvaGreen supplies; .25ul50uM universal/.5ul50uM A0XX are separate oligo inputs; listedreactionsetas50ul','SourceamplifiedspatialRNApreparation; representative products with separate spatial codes',('universal','A0XX'),state=population_scene(amplified=True))
+    op('pcr','Source10ulproductionintoQ5/EvaGreenPCR;cyclesfromqPCRthreshold',S.PCR,'Actual25ul2xQ5 and2.5ul20xEvaGreen supplies; .25ul50uM universal/.5ul50uM A0XX are separate oligo inputs; listedreactionsetas50ul','SourceamplifiedspatialRNApreparation; representative products with separate spatial codes',('universal','A0XX'),retained_inputs=((cycles,R.CONDITION),),state=population_scene(amplified=True))
     wash('ampure','.8xAMPure/elute20ulEB');allocation('tapestation','SourceTapestationD5000andKAPAlibraryquantificationanalyticalallocations',Disposition.QC)
     others=g.input('other_libraries','Sourceotherindependentlypreparedlibraries;actualpoolmembers/volumesunassigned',K.LIBRARY,primary=True);pool=g.product('pooled','Physicalsequencingpool',K.MOLECULAR);g.react('pool','SourcepoolafterlibraryQC',S.POOL,((x,R.TEMPLATE),(others,R.TEMPLATE)),(pool,));lib=g.product('library','SourceBALIspatialRNAlibrary;wholegeometryunassembled',K.LIBRARY);g.react('interface','NGSpreparationidentity',S.GENERIC,((pool,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation=READOUT));g.add_source_item(SourceItem('scope',AUTHORITY,'Selected source-qualified preparation; no complete chemistry or absence audit.'))
     g.cover_source_item(SourceCoverage('scope','modelled','library'))

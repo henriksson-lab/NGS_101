@@ -195,6 +195,16 @@ def _dpm_qc_branch(graph, tagged):
                            MaterialKind.MOLECULAR, state=native, chemical_state=template)
     graph.react("release_dpm_qc", "Release DPM-tagged DNA from the QC aliquot", StepKind.DEPROTEINIZATION,
                 ((aliquot,InputRole.TEMPLATE),(release,InputRole.CONDITION)), (released,),source=AUTHOR_GUIDE)
+    column = graph.input("dpm_qc_column", "Clean and Concentrator column for released QC DNA",
+                         MaterialKind.SELECTION, source=AUTHOR_GUIDE)
+    cleaned = graph.product("dpm_qc_cleaned", "Column-cleaned DPM QC template",
+                            MaterialKind.MOLECULAR, state=native, chemical_state=template)
+    column_reject = graph.product("dpm_qc_column_reject", "Excluded column cleanup fraction",
+                                  MaterialKind.WASTE)
+    graph.react("clean_dpm_qc_template", "Column-clean released DPM QC template",
+                StepKind.CLEANUP, ((released, InputRole.TEMPLATE), (column, InputRole.SELECTION)),
+                (cleaned, column_reject), source=AUTHOR_GUIDE)
+    graph.discard(column_reject, "Outside the retained QC template fraction.")
     fwd_body = Construct([Segment("DPMQCprimerF", DPM_QC_FORWARD)], name="DPMQCprimerF")
     rev_body = Construct([Segment("DPMQCprimerR", DPM_QC_REVERSE)], name="DPMQCprimerR")
     fwd = graph.input("dpm_qc_forward", "DPMQCprimerF stock", MaterialKind.OLIGO,
@@ -203,12 +213,8 @@ def _dpm_qc_branch(graph, tagged):
                       state=rev_body, source=AUTHOR_GUIDE)
     polymerase=graph.input("dpm_qc_polymerase", "Q5 Hot Start Master Mix for QC", MaterialKind.CATALYST,
                            source=AUTHOR_GUIDE)
-    first_fwd = graph.product("dpm_qc_first_forward", "DPMQCprimerF for the first copy",
-                              MaterialKind.OLIGO, state=fwd_body)
-    later_fwd = graph.product("dpm_qc_later_forward", "DPMQCprimerF remaining from the same addition",
-                              MaterialKind.OLIGO, state=fwd_body)
-    graph.react("dpm_qc_primer_allocation", "Account for primer contributions within the QC PCR",
-                StepKind.SPLIT, ((fwd,InputRole.TEMPLATE),), (first_fwd,later_fwd), source=AUTHOR_GUIDE)
+    reagents = ((fwd, InputRole.STRUCTURAL), (rev, InputRole.STRUCTURAL),
+                (polymerase, InputRole.CATALYST))
     extension = PrimerExtension(template, fwd_body, len(DPM_QC_FORWARD),
         "The QC forward primer binds the DPM top arm to make a complementary copy.",
         template_mod3="SpC3")
@@ -221,8 +227,7 @@ def _dpm_qc_branch(graph, tagged):
     paired = graph.product("dpm_qc_paired", "Paired intermediate within the DPM QC PCR",
                            MaterialKind.MOLECULAR, state=duplex, chemical_state=copy)
     graph.react("dpm_qc_first_copy", "Extend the forward QC primer on the released strand",
-                StepKind.EXTENSION, ((released,InputRole.TEMPLATE),(first_fwd,InputRole.STRUCTURAL),
-                (polymerase,InputRole.CATALYST)), (paired,), geometry=extension, source=AUTHOR_GUIDE)
+                StepKind.EXTENSION, ((cleaned, InputRole.TEMPLATE), *reagents), (paired,), geometry=extension, source=AUTHOR_GUIDE)
     geometry = PCRGeometry.exact(
         template, PCRPrimer("DPMQCprimerR", DPM_QC_REVERSE, anneal_nt=len(DPM_QC_REVERSE)),
         PCRPrimer("DPMQCprimerF", DPM_QC_FORWARD, anneal_nt=len(DPM_QC_FORWARD)),
@@ -230,18 +235,28 @@ def _dpm_qc_branch(graph, tagged):
                   "and junction occupancy across the source population remain unassigned.",
         amplicon_id="dpm_qc_amplicons")
     product=graph.product("dpm_qc_amplicons", "DPM QC amplicons for concentration/size assessment",
-                          MaterialKind.QC, state=pcr_product(
+                          MaterialKind.MOLECULAR, state=pcr_product(
                               geometry, rev_body, fwd_body, name="Representative DPM QC amplicon",
                               whole_placeholders=True))
     graph.react("dpm_qc_pcr", "Author guide: amplify DPM-ligation QC aliquot", StepKind.PCR,
-                ((paired,InputRole.TEMPLATE),(later_fwd,InputRole.STRUCTURAL),
-                 (rev,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(product,),
+                ((paired, InputRole.TEMPLATE), *reagents),(product,),
                 source=AUTHOR_GUIDE, geometry=geometry)
-    graph.mark_terminal(Terminal(product.id,Disposition.QC,
-        "The author guide assesses DPM-ligation yield and size; this aliquot is not the sequenced SPRITE library."))
-    targets=("split_dpm_qc","dpm_qc_aliquot","dpm_qc_release","release_dpm_qc",
-             "dpm_qc_forward","dpm_qc_reverse","dpm_qc_polymerase","dpm_qc_primer_allocation",
-             "dpm_qc_first_copy","dpm_qc_pcr","dpm_qc_amplicons")
+    beads = graph.input("dpm_qc_ampure", "AMPure XP for the analytical PCR product",
+                        MaterialKind.SELECTION, source=AUTHOR_GUIDE)
+    qc = graph.product("dpm_qc_assessment", "Purified DPM QC material for concentration and size assessment",
+                       MaterialKind.QC, state=product.state)
+    excluded = graph.product("dpm_qc_ampure_reject", "Excluded post-PCR QC cleanup fraction",
+                             MaterialKind.WASTE)
+    graph.react("clean_dpm_qc_amplicons", "Bead-clean analytical amplicons before assessment",
+                StepKind.CLEANUP, ((product, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+                (qc, excluded), source=AUTHOR_GUIDE)
+    graph.discard(excluded, "Outside the retained QC assay fraction.")
+    graph.mark_terminal(Terminal(qc.id, Disposition.QC,
+        "The author guide assesses DPM-ligation yield and size on this analytical branch."))
+    targets = ("split_dpm_qc", "dpm_qc_aliquot", "dpm_qc_release", "release_dpm_qc",
+               "dpm_qc_column", "clean_dpm_qc_template", "dpm_qc_forward", "dpm_qc_reverse",
+               "dpm_qc_polymerase", "dpm_qc_first_copy", "dpm_qc_pcr", "dpm_qc_amplicons",
+               "dpm_qc_ampure", "clean_dpm_qc_amplicons", "dpm_qc_assessment")
     graph.declare_reviewed_scope(targets,AUTHOR_GUIDE)
     return remaining
 

@@ -1294,6 +1294,7 @@ botseqs__10.1073+pnas.1607794113	pdf:https://image-ppubs.uspto.gov/dirsearch-pub
 capseq__10.1126+science.ady7227	https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM9578506&targ=self&form=text&view=quick	GEO GSM9578506 record text	raw Read 1 barcode/UMI positions and library prep
 cel-seq__10.1016+j.celrep.2012.08.003	pdf:https://ars.els-cdn.com/content/image/1-s2.0-S2211124712002288-mmc5.pdf	Cell Reports 2012 article plus Supplemental Information (Document S1)	OA defining article; publisher HTML/PDF routes Cloudflare 403
 cel-seq__10.1016+j.celrep.2012.08.003	pdf:https://ars.els-cdn.com/content/image/1-s2.0-S2211124712002288-mmc4.pdf	Detailed CEL-Seq Protocol (40 RT primers)	defining protocol supplement
+cel-seq__10.1016+j.celrep.2012.08.003	https://www.bu.edu/iscf/files/2011/05/TruSeq_SmallRNA_SamplePrep_Guide_15004197_C.pdf	Illumina TruSeq Small RNA March 2011 Rev C guide mirrored by Boston University	Contemporaneous comparator for the kit named in the defining supplement. The study revision remains unassigned.
 chil-seq__10.1038+s41596-020-0375-8	doi:10.1038/s41556-018-0248-3	Predecessor NCB article Springer supplements	hand-placed MOESM1/MOESM6 reproducibility
 chil-seq__10.1038+s41596-020-0375-8	doi:10.1038/s41596-023-00940-6	Author correction to the defining article	correction notice
 cobatch__10.1016+j.molcel.2019.07.015	https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3705255&targ=self&form=text&view=quick	GEO GSM3705255 sample processing text	Read1/Read2 split cycles; article gated

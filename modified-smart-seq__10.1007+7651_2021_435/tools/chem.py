@@ -121,14 +121,12 @@ def protocol_graph():
  paired_state=Scene.duplex(list(paired),label="INFERRED — paired cDNA within amplification")
  paired_cdna=graph.product("paired_cdna","representative paired cDNA within PCR",
                            MaterialKind.MOLECULAR,state=paired_state,chemical_state=first_daughter,inferred=True)
- initial=graph.product("initial_reverse","reverse primer contribution to the first copy",
-                       MaterialKind.OLIGO,state=reverse_body)
- remaining=graph.product("remaining_reverse","reverse primer remaining from the same addition",
-                         MaterialKind.OLIGO,state=reverse_body)
- graph.react("allocate_reverse","Track reverse primer contributions within the source PCR",
-             StepKind.SPLIT,((cdna_reverse,InputRole.TEMPLATE),),(initial,remaining))
+ cdna_mix = (
+     (cdna_forward, InputRole.STRUCTURAL), (cdna_reverse, InputRole.STRUCTURAL),
+     (polymerase, InputRole.CATALYST),
+ )
  graph.react("first_cdna_copy","INFERRED — first complementary copy within the source PCR",StepKind.EXTENSION,
-             ((switched,InputRole.TEMPLATE),(initial,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
+             ((switched, InputRole.TEMPLATE), *cdna_mix),
              (paired_cdna,),geometry=first_copy)
  geometry=PCRGeometry.exact(paired,
      PCRPrimer("Table 1 cDNA forward primer",RT,anneal_nt=len(RT)),
@@ -140,8 +138,7 @@ def protocol_graph():
                          MaterialKind.MOLECULAR,state=Scene.duplex(list(amplified_body)),
                          chemical_state=amplified_body,inferred=True)
  graph.react("cdna_pcr","Amplify cDNA in each well (98 °C 5 min; 16 × 98/65/72 °C; 72 °C 5 min)",StepKind.PCR,
-             ((paired_cdna,InputRole.TEMPLATE),(cdna_forward,InputRole.STRUCTURAL),
-              (remaining,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(amplified,),
+             ((paired_cdna, InputRole.TEMPLATE), *cdna_mix),(amplified,),
              geometry=geometry)
  peer_wells = graph.input("other_cdna_wells", "Amplified cDNA from other wells on the same plate",
                           MaterialKind.MOLECULAR)
@@ -151,24 +148,28 @@ def protocol_graph():
              StepKind.POOL, ((amplified, InputRole.TEMPLATE), (peer_wells, InputRole.TEMPLATE)),
              (plate_pool,), changes_molecule=False)
  column=graph.input("qiaquick","5 vol Buffer PB, one QIAquick column per plate, 80% ethanol wash, 50 µl elution",MaterialKind.SELECTION)
- eluted=graph.product("purified_pool","column-purified plate pool of well-tagged cDNA",MaterialKind.MOLECULAR)
+ eluted=graph.product("purified_pool","column-purified plate pool of well-tagged cDNA",MaterialKind.MOLECULAR, state=amplified.state,
+                      chemical_state=amplified.chemical_state)
  flow=graph.product("column_flowthrough","column flow-through and wash",MaterialKind.WASTE)
  graph.react("pool_column_purify","Purify the combined plate pool on one QIAquick column",StepKind.CLEANUP,
              ((plate_pool,InputRole.TEMPLATE),(column,InputRole.SELECTION)),(eluted,flow),changes_molecule=False)
  graph.discard(flow,"Column flow-through and washes are discarded.")
  exo=graph.input("exonuclease_i","Exonuclease I (1 U/µl, NEBuffer 3.1), 37 °C 30 min, 80 °C 2 min",MaterialKind.CATALYST)
- digested=graph.product("exo_treated","cDNA with residual single-stranded primers digested",MaterialKind.MOLECULAR)
+ digested=graph.product("exo_treated","cDNA with residual single-stranded primers digested",MaterialKind.MOLECULAR, state=amplified.state,
+                      chemical_state=amplified.chemical_state)
  graph.react("exo_digest","Digest leftover primers with Exonuclease I after pooling",StepKind.DIGESTION,
              ((eluted,InputRole.TEMPLATE),(exo,InputRole.CATALYST)),(digested,))
  spri1=graph.input("spri_07","0.7 vol SPRI beads, three 80% ethanol washes",MaterialKind.SELECTION)
- cleaned=graph.product("cleaned_cdna","purified full-length cDNA of one plate",MaterialKind.MOLECULAR)
+ cleaned=graph.product("cleaned_cdna","purified full-length cDNA of one plate",MaterialKind.MOLECULAR, state=amplified.state,
+                      chemical_state=amplified.chemical_state)
  waste=graph.product("spri1_supernatant","bead supernatant with primer digestion products and short material",MaterialKind.WASTE)
  graph.react("spri_cdna","Purify full-length cDNA with 0.7× SPRI beads",StepKind.CLEANUP,
              ((digested,InputRole.TEMPLATE),(spri1,InputRole.SELECTION)),(cleaned,waste),changes_molecule=False)
  graph.discard(waste,"The 0.7× bead supernatant is removed.")
  qubit=graph.product("cdna_qubit_sample","Qubit dsDNA HS concentration sample",MaterialKind.QC)
  sizing=graph.product("cdna_bioanalyzer_sample","Bioanalyzer cDNA integrity sample",MaterialKind.QC)
- retained=graph.product("measured_cdna","Full-length cDNA retained after assessment",MaterialKind.MOLECULAR)
+ retained=graph.product("measured_cdna","Full-length cDNA retained after assessment",MaterialKind.MOLECULAR, state=amplified.state,
+                      chemical_state=amplified.chemical_state)
  graph.react("allocate_cdna_qc","Reserve cDNA for concentration and integrity checks",StepKind.SPLIT,
              ((cleaned,InputRole.TEMPLATE),),(qubit,sizing,retained),changes_molecule=False)
  graph.mark_terminal(Terminal(qubit.id,Disposition.QC,"Used for Qubit quantification."))

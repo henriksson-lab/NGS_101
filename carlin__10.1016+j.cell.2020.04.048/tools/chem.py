@@ -6,6 +6,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene,Segment,feature,workflow_from_protocol_graph,workflow_panel
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
 from pcr import PCRGeometry
+from adapter_ligation import AdapterLigationGeometry
 from illumina import P5, P7, TRUSEQ_READ1
 from page import head,info
 PAGE_FILE='chem.html'
@@ -114,13 +115,23 @@ def variant_graph(variant):
                                  K.MOLECULAR)
         if v3:
             adapter = inp('gene_adapter', 'CG000183 Rev A v3 gene-expression adapter reference', K.ADAPTER)
+            ligase = inp('gene_ligation_mix', 'CG000183 Rev A v3 ligation mix reference')
+            reference_source = '10x CG000183 Rev A, steps 3.3–3.6, conditional on study revision'
+            adapted_state = Scene()
+            adapted_state.strand('adapter-ligated fragment', [
+                Segment('adapter-bearing transcript fragment',
+                        '[unassigned adapter and cDNA intervals]', placeholder=True),
+            ], label='INFERRED — pre-index adapter-ligated cDNA class')
             ligated = g.product('gene_ligated', 'Adapter-ligated transcriptome reference', K.MOLECULAR,
-                                inferred=True)
+                                state=adapted_state, inferred=True, source=reference_source)
             g.react('gene_ligate', 'INFERRED — ligate transcript library adapters',
-                    S.MAGIC, ((gene, R.TEMPLATE), (adapter, R.STRUCTURAL)), (ligated,),
-                    reason='Rev A supplies the reference adapter and step order. The exact study '
-                           'adapter geometry and captured products remain open.')
-            adapted = clean('gene_ligation_cleanup', ligated, 'INFERRED — post-ligation SPRIselect cleanup')
+                    S.LIGATION, ((gene, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
+                    (ligated,), source=reference_source,
+                    geometry=AdapterLigationGeometry.unavailable(
+                        'The reference guide specifies adapter ligation. Study-specific adapter order '
+                        'and exact sealed junctions remain open.', gene.state))
+            adapted = clean('gene_ligation_cleanup', ligated, 'INFERRED — post-ligation SPRIselect cleanup',
+                            adapted_state)
             forward = g.input('gene_index_forward', 'Rev A PN-2000095 primer reference', K.OLIGO,
                               state=Segment('P5 and partial Read 1', P5[:25] + TRUSEQ_READ1[:24]),
                               inferred=True)
@@ -135,7 +146,10 @@ def variant_graph(variant):
                          S.PCR, ((forward, R.STRUCTURAL), (reverse, R.STRUCTURAL), (mix, R.CATALYST)),
                          PCRGeometry.unavailable(adapted.state, reason='Rev A primer references are known. '
                                                  'The study-specific precursor and i7 member remain open.'))
-            selected = clean('gene_final_cleanup', indexed, 'INFERRED — post-index SPRIselect size selection')
+            first_cut = clean('gene_first_indexed_cut', indexed,
+                              'INFERRED — keep the first SPRIselect supernatant')
+            selected = clean('gene_final_cleanup', first_cut,
+                             'INFERRED — recover the second SPRIselect bead fraction')
             g.react('gene_library_ready', 'Retain the transcriptome sequencing fraction', S.GENERIC,
                     ((selected, R.TEMPLATE),), (gene_product,), changes_molecule=False)
         else:
