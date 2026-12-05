@@ -139,3 +139,13 @@ The PCR cycle ranges come from the KAS-seq protocol. Exact occupied
 adaptor ends, index members, primer footprints and the historical lot remain
 open. Neither bulk preparation has a bisulfite conversion step.
 [Published KAS-seq Protocol](https://doi.org/10.1038/s41592-020-0797-9) · [Swift 30024 user guide, v2.0](https://www.genetargetsolutions.com.au/wp-content/uploads/2019/07/Accel-NGS-Methyl-Seq-DNA-Library-Kit-Manual.pdf)
+
+GEO GSM4141407–GSM4141410 identify the DMSO-control HEK293 bulk
+inputs and IP libraries. Their four linked runs SRR10349532–SRR10349535
+are single-end NextSeq 500 deposits averaging 83 bases per spot.
+The associated Methods report 80 bases per acquired read. The exact
+instrument cycle mask remains open. GEO confirms the bulk Swift 30024
+kit and separately describes trimming, alignment and alignment
+extension. No reads were sampled.
+[GEO series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE139420)
+[NCBI run metadata](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX7059308%2CSRX7059309%2CSRX7059310%2CSRX7059311)

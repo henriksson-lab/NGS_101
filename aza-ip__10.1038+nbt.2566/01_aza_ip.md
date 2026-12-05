@@ -136,3 +136,21 @@ compatibility reference. The Aza-IP primer order and kit revision remain
 unassigned. The published supplementary Table 3 gives separate substrates
 for the methyltransferase assay.
 [Independent SRA RT primer example](https://pmc.ncbi.nlm.nih.gov/articles/PMC3680220/)
+
+## Matched NSUN2 library deposit
+
+GSE38957 links the human NSUN2 anti-V5 IP replicate GSM1083883 to
+SRX237715. The sample record's Extraction protocol identifies fragmented
+IP RNA and names the Illumina directional mRNA-Seq preparation without a
+catalogue number or revision. Its Instrument model is HiSeq 2000. NCBI
+RunInfo for SRX237715 has one row, SRR727006, with LibraryLayout SINGLE and
+avgLength 50. This corroborates the Methods readout for that replicate.
+The record does not assign index acquisition or adapter and primer
+contacts. [GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1083883)
+[NCBI RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX237715)
+
+The publisher record for the 2014 detailed protocol exposes the abstract and
+supplement scope. The supplementary figure and tables describe construct
+preparation and do not provide evidence for the selected RNA library.
+The full Methods and applicability to the original library remain open.
+[2014 publisher record](https://www.nature.com/articles/nprot.2014.014)

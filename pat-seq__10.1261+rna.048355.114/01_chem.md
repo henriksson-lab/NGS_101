@@ -129,3 +129,14 @@ Published Supplemental Methods Step 6 distinguishes heating and rapid cooling
 in formamide from the pulse centrifugation just before loading PAGE. The
 private graph retains the released cDNA and magnetic matrix in the same tube
 until the spin, then follows the cDNA-containing liquid to the gel.
+
+GEO GSM1293999 and GSM1294000 identify the two wild-type log-phase
+yeast libraries and map to SRR1054315 and SRR1054316. NCBI RunInfo
+reports single-end HiSeq 1500 sequencing and a mean deposited length
+of 101 bases for both. The main Methods describe 100-base acquisition.
+The graph retains the reported method and records the archive value
+separately. GEO describes clipping the poly(A) and end adapter before
+alignment. Exact instrument cycles, selected ScriptSeq index, and loaded
+primer contact remain open. No reads were sampled.
+[GEO series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE53461)
+[NCBI run metadata](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX395575%2CSRX395576)

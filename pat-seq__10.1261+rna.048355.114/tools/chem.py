@@ -342,7 +342,14 @@ def protocol_graph():
     x=qc(g,'quantify',x,'Facilityquantitationaliquot;volumeunassigned')
     lib=g.product('library','PAT-seqphysicalDNApool;fullmixed-sugar/junction/readprimersunassembled',K.LIBRARY)
     g.react('library_identity','Physicalsequencinginterface',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
-    g.sequence(lib,SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1':100}, limitation='MainactualHiSeq1500rapid100basesingleend;SIworkflowoverview150bpnotassignedtomainexperiment. Exactprimer/indexgeometryunassembled; no alignmentfilterphysicallyremovesmolecules.'))
+    g.sequence(lib, SequencingPlan(
+        acquired_roles=('Read 1',), read_lengths={'Read 1': 100},
+        read_uses={'Read 1': 'Clip poly(A) and adapter sequence, then align to the yeast transcriptome'},
+        limitation='The main Methods report HiSeq 1500 single-end 100-base acquisition. '
+                   'The matched wild-type log-phase runs SRR1054315 and SRR1054316 '
+                   'report a mean deposited length of 101 bases. The supplemental '
+                   'workflow also describes a 150-base example. Exact primer and '
+                   'index geometry remain open.'))
     g.declare_reviewed_scope((
         'total_rna', 'end_extend', 'anneal_bio_ee', 'extend_reagent', 'extend',
         'inactivate_klenow_reagent', 'inactivate_klenow', 'digest_reagent', 'digest',

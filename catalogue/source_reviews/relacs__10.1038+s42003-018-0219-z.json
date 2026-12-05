@@ -66,7 +66,13 @@
     "locator": "https://www.researchsquare.com/article/nprot-6973/v1.pdf",
     "revision": "Protocol Exchange 10.1038/protex.2018.098, posted August 22, 2018, Research Square v1 mirror",
     "sections": "Reagents p. 3, section 7 and Appendix I pp. 7–8",
-    "disposition": "Section 7 names the Q5 Master Mix, single-index set alternatives and dual-index option. The study-specific separate universal and indexed additions use the single-index format, with the exact stock unresolved. The schematic displays the cleanup and concentration discrepancies and retains the defining study's printed values. The linked spreadsheet remains open for later review. No reads sampled."
+    "disposition": "Section 7 names the Q5 Master Mix, single-index set alternatives and dual-index option. The study-specific separate universal and indexed additions use the single-index format, with the exact stock unresolved. The schematic displays the cleanup and concentration discrepancies and retains the defining study's printed values. The linked v1 workbook was recovered and checked in the follow-up below. No reads sampled."
+  },
+  "barcode_workbook_followup": {
+    "locator": "https://assets-eu.researchsquare.com/files/nprot-6973/v1/supplement_0.xlsx",
+    "revision": "Protocol Exchange 10.1038/protex.2018.098 Research Square v1, Appendix I attachment",
+    "sections": "RELACS barcodes worksheet, Bar_1–Bar_20 and five 4 nt UMI entries",
+    "disposition": "The original PDF links the non-regional asset host, which failed DNS resolution. The official regional host supplied a valid XLSX at the same versioned asset path. The 20 baseline orders and the five 4 nt UMI orders match the corresponding article Table 2 constructs, including all printed modifications. Table 2 remains the source for the other UMI lengths. The workbook supplies no study-specific PCR primer or index assignment. No reads sampled."
   },
   "swelling_and_publication_review": {
     "locations": "Defining published PMC6281648 JATS lines 145 and 155–161; published MOESM1 Supplementary Fig. 1 caption and Table 2 hairpin order. Bundle scraper run. Companion Protocol Exchange DOI 10.1038/protex.2018.098 did not resolve in the web tool; no cached original found.",

@@ -3,8 +3,8 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from chemdraw import Scene,Segment,revcomp
+from protocol_graph import DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 
@@ -148,6 +148,25 @@ def protocol_graph():
             ((x, R.TEMPLATE), (heat, R.CONDITION)), (retained, companion))
     primer=g.input('p2_primer','SourceoriginalSOLiDP2primer;exactbody/endunreviewed',K.OLIGO);enzyme=g.input('extension_enzyme','Sourceprimer-extensionpolymeraseunreviewed',K.CATALYST);y=g.product('extended','SelectednewcomplementaryP2-primedcopiesplusoriginalresectedDNA,unextendedprimerandcompanions;fullprimer/productgeometryunassembled',K.MOLECULAR,state=p2_copy_scene())
     g.react('p2_extend','SourceP2-primerextensionafter95Cdenaturation',S.EXTENSION,((retained, R.TEMPLATE), (companion, R.TEMPLATE), (primer, R.STRUCTURAL), (enzyme, R.CATALYST)), (y,))
+    p2_reference_source = ('Rhee and Pugh 2012, PMC3813302, SOLiD 2.0 library-construction '
+                           'oligonucleotide table and primer-extension procedure')
+    p2_order = 'CTGCCCCGGGTTCCTCATTCT'
+    p2_adapter_order = 'AGAGAATGAGGAACCCGGGGCAGTT'
+    paired = revcomp(p2_order)
+    index = p2_adapter_order.index(paired)
+    reference = Scene()
+    footprint = Segment('SOLiD 2.0 P2 binding interval', p2_adapter_order[index:index + len(paired)],
+                        inferred=True)
+    reference.strand('adapter reference', [
+        Segment('P2 bases before contact', p2_adapter_order[:index], inferred=True),
+        footprint,
+        Segment('P2 bases after contact', p2_adapter_order[index + len(paired):], inferred=True),
+    ])
+    reference.anneal('P2 primer reference', [Segment('Published P2 primer', p2_order, inferred=True)],
+                     to='adapter reference', pair=('Published P2 primer', footprint.name))
+    g.annotate(DetailView('p2_extend', 'INFERRED — P2 primer contact on the SOLiD 2.0 reference',
+                          p2_reference_source + '. Exact 2011 oligo and register remain open.',
+                          reference))
     a=g.input('p1_adapter','SourceoriginalSOLiDP1adapterfamily;exactbody/endgeometryunreviewed',K.OLIGO);cat=g.input('p1_ligase','SourceP1ligationcatalyticconditionsunreviewed',K.CATALYST);x=g.product('p1_product','SourceP1/P2libraryclassesplusunligatedtemplates/adapters/remnants;fulllibraryunassembled',K.MOLECULAR,state=p2_copy_scene(p1_ligated=True))
     g.react('p1_ligate','SourceP1adapterligationatlambda-definedend',S.LIGATION,((y,R.TEMPLATE),(a,R.STRUCTURAL),(cat,R.CATALYST)),(x,),geometry=adapter_boundary(
         y.state, 'P1 joins at the reported exonuclease-defined boundary after P2-primed copying. '

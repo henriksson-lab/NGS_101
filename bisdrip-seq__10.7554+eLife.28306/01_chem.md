@@ -57,3 +57,14 @@ polymerase alone. The maintenance graph now tracks those two
 additions and the shared reaction into cleanup. The historical study
 kit revision, primer sequences and occupied end geometry remain open.
 [Zymo Pico Methyl-Seq manual, §2](https://files.zymoresearch.com/protocols/_d5455_d5456_picomethylseq.pdf#page=5)
+
+GEO GSM2626678 identifies an MCF-7 control prepared with the standard
+IP route and the Pico-Methyl kit library steps. Its deposit SRR5547798
+reports paired HiSeq 2500 sequencing and a mean of 202 bases per spot.
+The graph retains the Methods' reported 100 bases per mate and one
+sample index. GEO also describes removal of ten 5′ bases before paired
+alignment, with separate alignment passes for reads that do not map
+as pairs. Index cycles and the underlying oligo geometry remain open.
+No reads were sampled.
+[GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2626678)
+[NCBI run metadata](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX2815780)

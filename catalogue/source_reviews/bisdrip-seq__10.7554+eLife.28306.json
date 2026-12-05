@@ -47,5 +47,10 @@
     "locator": "Zymo Pico Methyl-Seq manual D5455/D5456 v1.2.0 p. 8, Appendix item 8 index table; eLife.28306 v2 Methods, Library preparation and sequencing lines 584–592",
     "finding": "The kit-family index table identifies the six-base motif and designation for Index A. A qualified reference view displays that exact motif as a regional index feature carried with an indexing primer role.",
     "remaining": "The study index member, whole kit primer orders and native precursor/read site occupancy remain open. No exact contact is assigned from the motif alone."
+  },
+  "acquired_mask_and_processing_review": {
+    "locator": "Published eLife.28306 v2 Methods lines 592–610; published source code elife-28306-code1-v2.py lines 86 and 162; study GEO GSE98886",
+    "finding": "Paired 100-base acquisition and a single sample-index read are now explicit. Both insert reads are initially clipped by ten bases at 5′ before pairing. The code confirms the trimming and fallback alignment handling. No base sequence or adapter contact follows from that clipping.",
+    "remaining": "The vendor sequence table supplies index motifs only. Historical study primer and adapter oligo orders, occupancy and actual index cycles remain open. GEO series web access was gated during this pass; no reads were sampled."
   }
 }

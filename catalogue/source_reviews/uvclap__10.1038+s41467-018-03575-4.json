@@ -83,5 +83,10 @@
     "date": "2026-10-30",
     "scope": "Independentpublishedmain171/183\u2013201 andoriginalSIfigS1p2/Table7p12 rendered;2originalscope,notfullsource/absenceaudit.",
     "finding": "9focusedchecks pass;literal0.15mJ,His/imidz/streptavidin/endprocessing/PKcolumn/SSIII/jointpoolbeforegel/circle/restrict/PCR consistent. SplitUMIgroup anddualreplicatetagmeanings local/inferredprototype;nooverlappingreadvalidationclaim."
+  },
+  "direct_end_repair_review": {
+    "locator": "Published PMC5861125 JATS Methods line 171; publisher MOESM1 Supplementary Fig. S1",
+    "finding": "Source specifically names cyclic-phosphate dephosphorylation by T4 PNK with low-pH buffer and RNasin. The formerly opaque step now supplies the selected free 3′ hydroxyl strand to the preadenylated-linker ligation. Selected oligo evidence does not establish a whole linker or RT order.",
+    "remaining": "Full native RT/linker, circle opening, PCR/run geometry and broader original coverage remain under pending."
   }
 }

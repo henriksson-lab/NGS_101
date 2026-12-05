@@ -49,3 +49,14 @@ representative template. The same paper's published PE65 layout applies;
 the exact selected indexes and disputed I-RNA size selection remain open.
 
 [Period Illumina guide](https://doczz.net/doc/6532724/truseq-small-rna-sample-preparation-guide)
+
+Published Figure 1 separates RNA terminal oxidation from attachment of
+biotin-11. The graph now follows the oxidized terminal ribose into
+labeling and shows the biotin-bearing RNA before glyoxal treatment.
+The named Supplemental Protocol remains necessary for the reagent-level
+preparation. The original article still gives incompatible accounts of
+I-RNA size selection in Results p. 259 and Methods p. 266. The
+publisher Supplemental Material route did not yield a readable
+attachment during this pass. No reads were sampled.
+
+[Published Figure 1](https://rnajournal.cshlp.org/content/19/2/257/F1.expansion.html)

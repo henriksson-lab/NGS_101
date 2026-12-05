@@ -62,3 +62,16 @@ The Illumina branch uses the printed indexed primer family and
 Platinum Taq. The study does not assign that branch the Ion cycling
 conditions. The study-specific post-linear precursors, occupied
 primer contacts and selected readout configurations remain open.
+
+Published Supplementary Methods pp. 1–2 describe two successive 1×
+AMPure XP cleanups after the Platinum Taq High Fidelity Illumina PCR,
+then recovery in nuclease-free water. The graph now follows the retained
+products through both separations. The alternative Q5 and gel route
+remains outside the selected reference workup. The study deposit
+DRA002833 did not establish the per-sample assignment of these routes
+in this pass. No reads were sampled.
+
+The private preview now includes the independent Illumina workflow and
+types the recovered preparation supplied to MiSeq as a library. The
+published Methods §2.4 and Results support the single-end Read 1 route.
+The exact run cycles, index read and loaded sequencing primer remain open.

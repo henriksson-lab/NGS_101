@@ -136,3 +136,10 @@ those phosphates through 3′ dA addition into ligation. The exact study
 lot and original cultured-cell bench attachment remain open.
 [Epicentre End-It manual](https://studyres.com/doc/22634942/protocol-for-end-it%E2%84%A2-dna-end-repair-kit)
 [Period Solexa genomic DNA protocol](https://www.umassmed.edu/globalassets/deep-sequencing-core/protocols/solexa-genomic-dna-protocol.pdf)
+
+The study-named End-It ER0720 kit includes a separate buffer, dNTP mix
+and ATP supply according to the Epicentre manual (EPILIT153 Rev. A).
+The period Broad Institute Solexa protocol independently lists these
+same components for ER0720. The private end-repair step now accounts for
+each contribution to the known blunt, phosphorylated end state.
+The exact cultured-cell bench attachment remains unresolved.

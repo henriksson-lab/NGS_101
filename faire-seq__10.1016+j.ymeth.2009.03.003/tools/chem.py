@@ -245,6 +245,13 @@ def protocol_graph():
                      'Epicentre End-It DNA End-Repair Kit ER0720, description and Figure 1')
     repair = g.input('end_repair_reagent', 'Epicentre End-It ER0720 enzyme mix',
                      K.CATALYST, source=repair_source)
+    repair_buffer = g.input('end_repair_buffer', 'End-It reaction buffer',
+                            K.CONDITION, source=repair_source)
+    repair_nts = g.input('end_repair_dntps', 'End-It dNTP mix',
+                         K.MOLECULAR, source=repair_source)
+    repair_atp = g.input('end_repair_atp', 'End-It ATP phosphate donor',
+                         K.MOLECULAR, source=repair_source)
+    g.declare_reviewed_scope((repair_buffer.id, repair_nts.id, repair_atp.id), repair_source)
     fragment = Construct((Segment('FAIRE genomic fragment', 'XXXX', placeholder=True),))
     top = list(fragment)
     bottom = complement_segments(top)
@@ -256,7 +263,8 @@ def protocol_graph():
     blunt = g.product('blunt', 'Blunt FAIRE DNA with 5′ phosphates', K.MOLECULAR,
                       state=repaired_view, source=repair_source)
     g.react('end_repair', 'Blunt the FAIRE DNA and phosphorylate its 5′ ends', S.END_REPAIR,
-            ((library_dna, R.TEMPLATE), (repair, R.CATALYST)), (blunt,), source=repair_source)
+            ((library_dna, R.TEMPLATE), (repair, R.CATALYST), (repair_buffer, R.CONDITION),
+             (repair_nts, R.STRUCTURAL), (repair_atp, R.STRUCTURAL)), (blunt,), source=repair_source)
     tail = g.input('a_tail_reagent', 'Epicentre KL06041K exonuclease-minus Klenow', K.CATALYST)
     tail_view = dA_tailed_scene(dA_tail_only(fragment, top_five_prime_phosphate=True,
                                            bottom_five_prime_phosphate=True),

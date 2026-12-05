@@ -134,3 +134,16 @@ sample-specific index assignments and occupied primer sites remain open.
 ### Conditional TruSeq cDNA duplex recovery
 
 The published G4RP-seq Methods name TruSeq RNA Library Prep without an edition. Both historical Illumina references show second-strand cDNA synthesis and bead recovery. The TruSeq RNA v2 guide 15026495 Rev. F additionally shows separate end repair and AMPure recovery before dA tailing. The preview follows this conditional example. The Stranded Total RNA guide 15031048 Rev. E includes dUTP during second-strand synthesis and sends its recovered duplex directly to dA tailing. The actual study edition and native intermediates remain unresolved.
+
+GEO GSM3090949 identifies the untreated MCF7 input and records TRIzol
+extraction, rRNA depletion and TruSeq library construction. The graph
+now follows those stages after the input aliquot. The exact kit edition
+and input-specific steps within the library preparation remain open.
+
+The matched input and two BioTASQ pulldowns are SRR6973961, SRR6973955
+and SRR6973956. RunInfo reports paired NextSeq 500 reads averaging
+150 bases per spot in all three runs, consistent with the paper's
+75-base mates. GEO describes mapping the paired reads to hg19.
+No reads were sampled.
+[GEO input sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3090949)
+[NCBI run metadata](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX3915698%2CSRX3915699%2CSRX3915704)

@@ -15,6 +15,7 @@ SOURCE='Isakova et al.2021 DOI10.1073/pnas.2113568118; published PMC8713755 Meth
 PAGE_FILE = "smart_total.html"
 MAIN_V2_READ1 = 'TCGTCGGCAGCGTCAGTTGTATCAACTCAGAC'
 TABLE_V2_READ1 = 'TCGGCAGCGTCAGTTGTATCAACTCAGACATGGG'
+V2_INDEX2 = 'GTCTGAGTTGATACAACTGACGCTGCCGACGA'
 TSO_WRITTEN={1:'dUCGdUCGGCAGCGdUCAGdUdUGdUAdUCAACdUCAGACAdUrGrG+G',2:'AdUGGCdUCGGAGAdUGdUGdUAdUAAGAGACAGdUCdUrGrG+G'}
 
 @dataclass(frozen=True)
@@ -213,6 +214,7 @@ def selftest():
         text=''.join(original.path.read_text().split())
         for v in (1,2):c('sourceTSOv'+str(v)+' full modification spelling',TSO_WRITTEN[v] in text,True)
         c('sourcev2 anchored UMI primer sequence',''.join(s.top for s in oligo_dt(2)) in text,True)
+        c('Table S2 custom Index 2 primer matches the complete order', V2_INDEX2 in text, True)
     full=protocol_graph()
     # TableS2 v2 FW/RV cDNA Amp and index Amp are produced reagent components,
     # so the external-input oligo guard does not inspect them.
@@ -327,6 +329,22 @@ def full_v2_graph():
                 "representative pre-indexing cDNA; the loaded primer and final library "
                 "remain unresolved.",
                 state=main_contact.rows(),
+            ))
+            index2 = sp.custom("Index 2 (i5)", "Published custom Index 2 primer", V2_INDEX2, SOURCE)
+            index2_hit = sp.locate(x.state, index2, min_anneal=len(index2.seq))
+            if index2_hit is None or index2_hit.strand == main_contact.forward_hit.strand:
+                raise ValueError("The published Index 2 primer must land opposite the main Methods Read 1 primer")
+            index2_contact = PCRGeometry.single_contact(
+                x.state, PCRPrimer(index2.name, index2.seq, len(index2.seq)),
+                strand=index2_hit.strand,
+                statement="The published Index 2 primer pairs across the full opposite strand of "
+                          "the same handle on this pre-indexing cDNA reference.",
+            )
+            g.annotate(DetailView(
+                x.id, 'INFERRED — Custom Index 2 primer on the opposite handle strand',
+                index2_contact.statement + " This orientation extends away from the UMI. "
+                "The index itself and occupied site on the final library remain open.",
+                state=index2_contact.rows(),
             ))
             geometry = PCRGeometry.unavailable(x.state, reason='Actual occupied index sites remain unassigned.')
             return op(k, programme, x, inputs, S.PCR, geometry=geometry)

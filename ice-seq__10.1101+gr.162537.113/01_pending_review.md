@@ -43,3 +43,13 @@ and quality check after the amplified 300-bp band was extracted. The private
 graph allocates material to that analytical check and follows the retained
 library into Genome Analyzer II sequencing. The analytical aliquot volume
 and recovery are unspecified.
+
+The study-cited RNA-Seq PE Sample Prep v3.6 guide (§7) uses the PE
+adapter mix on dA-tailed cDNA. The Illumina legacy PE DNA ordering table
+lists a phosphorylated adapter strand and its partner. Pairing those
+orders gives a 13-base stem and a one-base 3′ dT on the other strand.
+The workflow now shows the two conditional ligation-ready ends.
+The v3.6 guide does not establish the study's exact stock or sealed
+junction, so native ligation geometry remains open.
+
+[Illumina v3.6 guide](https://www.illumina.com/content/dam/illumina-marketing/documents/products/RNASeq_v3.6_PE%282%29.pdf) · [Legacy PE adapter and primer orders](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsPairedEndDNA.htm)

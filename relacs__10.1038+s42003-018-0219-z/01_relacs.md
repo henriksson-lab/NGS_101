@@ -79,3 +79,11 @@ recovered. Exact study PCR stocks and occupied contacts remain open.
 ### Nuclei preparation for digestion
 
 The defining Methods separate SDS swelling of the pelleted nuclei, Triton X-100 quenching with water, and addition of CutSmart and protease inhibitors before CviKI-1 digestion. The preview carries the prepared nuclei through those three operations. It also reproduces the printed 100 mM stock and 15 mM hairpin annealing concentrations. Their interpretation remains open.
+
+The v1 Protocol Exchange attachment's RELACS barcodes worksheet
+matches all 20 baseline orders and the five 4-nt UMI orders in the
+published Table 2, including phosphorylation, deoxyuracil and the
+terminal phosphorothioate bond. The article also lists 2- and 3-nt
+UMI variants. The selected baseline route uses Bar1 as a representative
+oligo. The workbook supplies no study-specific PCR primer assignment.
+[Protocol Exchange v1 workbook](https://assets-eu.researchsquare.com/files/nprot-6973/v1/supplement_0.xlsx)

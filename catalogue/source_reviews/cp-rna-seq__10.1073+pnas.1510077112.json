@@ -146,5 +146,10 @@
     "locations": "Defining published PMC4517238 Supplementary Material link and acquisition context; associated 2016 detailed procedure cached accepted manuscript PMC4852555, steps 60–72. Bundle scrape run.",
     "finding": "Represent the native PAGE candidate-band decision, separate excised gel material, aqueous elution and transfer before ethanol precipitation. Negative-control lane guides selection without entering production.",
     "gate": "The uncovered 'pending' source obligation persists. Attempts at the exact PMC and publisher 2015 SI Appendix PDF links did not return the original in the web tool. Full 2015 preparation, exact primer/product occupancy and run mask remain open."
+  },
+  "native_page_independent_lanes_review": {
+    "locator": "Honda, Morichika and Kirino associated manuscript PMC4852555 Procedure steps 60–66; Honda 2015 PMC4517238 SI Appendix attachment identified and gated on PMC",
+    "finding": "The high-resolution ladder, phiX174 DNA HaeIII digest and separately run negative-control cDNA guide excision independently of the selected amplified cDNA. Their lanes do not enter the recovered production band.",
+    "remaining": "The 2015 SI remains unread and native oligo/run geometry remains under pending."
   }
 }

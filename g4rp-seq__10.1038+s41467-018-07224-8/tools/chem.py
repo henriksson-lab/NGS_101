@@ -310,15 +310,40 @@ def protocol_graph():
                               'truseq_pcr_cleanup'), finishing_source)
     g.declare_reviewed_scope(('truseq_tail_mix', 'tail_cdna', 'truseq_adapter',
                               'truseq_ligase', 'truseq_ligation'), end_reference)
-    input_library = g.product('input_library', 'Baseline input-control sequencing library', K.LIBRARY)
-    g.react('input_library_prep', 'Prepare the independent input-control library',
-            S.MAGIC, ((input_control, R.TEMPLATE),), (input_library,),
-            reason='The source sequences an input for each condition. The exact input-control '
-                   'extraction, timing and library reactions are not established.')
+    input_source = 'GEO GSM3090949, Extract protocol for the untreated MCF7 input.'
+    input_trizol = g.input('input_trizol', 'TRIzol for the independent input extraction',
+                           K.CONDITION, source=input_source)
+    input_rna = g.product('input_rna', 'RNA recovered from the input sonicate',
+                          K.MOLECULAR, source=input_source)
+    g.react('extract_input_rna', 'Extract RNA from the input sonicate using TRIzol',
+            S.EXTRACTION, ((input_control, R.TEMPLATE), (input_trizol, R.CONDITION)),
+            (input_rna,), source=input_source)
+    input_depletion = g.input('input_depletion', 'Input rRNA-depletion supplies; exact stock unassigned',
+                              K.CONDITION, source=input_source)
+    input_depleted = g.product('input_depleted', 'rRNA-depleted input RNA', K.MOLECULAR,
+                               source=input_source)
+    excluded = g.product('input_depletion_excluded', 'Material excluded during input rRNA depletion',
+                         K.MOLECULAR, source=input_source)
+    g.react('deplete_input_rna', 'Deplete rRNA before input library preparation', S.CLEANUP,
+            ((input_rna, R.TEMPLATE), (input_depletion, R.CONDITION)),
+            (input_depleted, excluded), source=input_source)
+    g.mark_terminal(Terminal(excluded.id, Disposition.UNRESOLVED,
+                             'The excluded material and its disposition are unassigned.'))
+    input_library = g.product('input_library', 'Untreated input-control sequencing library', K.LIBRARY)
+    g.react('input_library_prep', 'Prepare the independent TruSeq input-control library',
+            S.MAGIC, ((input_depleted, R.TEMPLATE),), (input_library,), source=input_source,
+            reason='The sample identifies the kit family. The exact edition and the '
+                   'input-specific reactions and oligo contacts remain open.')
+    g.declare_reviewed_scope(('input_trizol', 'extract_input_rna', 'input_depletion',
+                              'deplete_input_rna'), input_source)
     for output in (library, input_library):
         g.sequence(output, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
             read_lengths={'Read 1': 75, 'Read 2': 75},
-            limitation='NextSeq 500 paired-end 2 × 75. Exact adapter, read primer and index geometry remain open.'))
+            read_uses={'Read 1': 'Map the pair to hg19 for gene-level counting',
+                       'Read 2': 'Map the pair to hg19 for gene-level counting'},
+            limitation='NextSeq 500 paired-end 2 × 75. The matched untreated pulldowns and '
+                       'input average 150 bases per paired spot. Exact adapter, primer and '
+                       'index geometry remain open.'))
     g.declare_reviewed_scope((
         'cells', 'formaldehyde', 'fixation_environment', 'crosslink', 'glycine',
         'quench_environment', 'quench', 'lysis_buffer', 'buffer_components', 'resuspend', 'sonication_settings', 'sonicate',

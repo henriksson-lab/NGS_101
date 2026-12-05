@@ -136,7 +136,7 @@ def prepare_linker_bearing_rna(graph):
     linker_view.strand('linker', (linker,), mod5='Phos', mod3='Puromycin')
     linker_view.ligation_end('linker', linker.name, kind='single-strand', polarity='5-prime')
     donor = graph.input('rna_linker', 'Published phosphorylated, puromycin-blocked RNA linker',
-                        K.ADAPTER, state=linker_view)
+                        K.ADAPTER, state=linker_view, source=PUBLISHED_METHODS + ' (Library construction)')
     ligase = graph.input('rna_ligase', 'T4 RNA ligase 1', K.CATALYST)
     end_view = Scene()
     end_view.strand('RNA', (rna, linker), mod3='Puromycin',
@@ -241,7 +241,8 @@ def add_cdna_preparation(graph, template):
 def add_linearization(graph, prepared):
     circle, copied_parts = prepared
     cut_oligo = graph.input('cut_oligo', 'Published cut oligo', K.OLIGO,
-                            state=Construct([Segment('Cut oligo', CUT)]))
+                            state=Construct([Segment('Cut oligo', CUT)]),
+                          source=PUBLISHED_METHODS + ' (Library construction)')
     bamhi = graph.input('bamhi', 'BamHI', K.CATALYST)
     cdna_site = Segment('RT-derived cDNA window', RT_HANDLE[6:29], inferred=True)
     paired_cut = Segment('Paired cut-oligo interval', CUT[:23])
@@ -268,9 +269,11 @@ def add_linearization(graph, prepared):
     graph.react('linearize', 'INFERRED — BamHI opens the cDNA circle', S.DIGESTION,
                 ((hybrid, R.TEMPLATE), (bamhi, R.CATALYST)), (linear,))
     forward = graph.input('pcr_forward', 'Published P5 PCR primer', K.OLIGO,
-                          state=Construct([Segment('P5 PCR primer', TRUSEQ_P5_FULL)]))
+                          state=Construct([Segment('P5 PCR primer', TRUSEQ_P5_FULL)]),
+                          source=PUBLISHED_METHODS + ' (Library construction)')
     reverse = graph.input('pcr_reverse', 'Published P7 PCR primer', K.OLIGO,
-                          state=Construct([Segment('P7 PCR primer', PE_PCR_PRIMER_2)]))
+                          state=Construct([Segment('P7 PCR primer', PE_PCR_PRIMER_2)]),
+                          source=PUBLISHED_METHODS + ' (Library construction)')
     opened = Construct(linear_view.strands['cDNA'].segs, name='Selected opened CeU-seq cDNA')
     first_copy = PrimerExtension(opened, forward.state, 19,
                                  'The terminal 19 bases of P5 pair to the opened reference strand.')

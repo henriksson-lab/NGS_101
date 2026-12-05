@@ -197,7 +197,13 @@ def _bulk_library(g,prefix,dna,cycles):
      'swift_p5','swift_p7','swift_pcr_mix','swift_pcr_buffer','swift_pcr_reagent','swift_pcr_cleanup_condition','swift_pcr_cleanup',
      'swift_pcr_cleanup_dna',
  )),SWIFT_GUIDE)
- g.sequence(_loading_portion(g,prefix,library),SequencingPlan(library=BULK_LIBRARY,limitation='Bulk completed arm is a vendor-supported inference; exact run primers and index mask are unassigned. Associated accepted manuscript specifies NextSeq500 SE80; publisher protocol specifies single-end.',read_lengths={'Read 1':80},acquired_roles=('Read 1',)))
+ g.sequence(_loading_portion(g,prefix,library),SequencingPlan(
+     library=BULK_LIBRARY, read_lengths={'Read 1':80}, acquired_roles=('Read 1',),
+     read_uses={'Read 1':'Trim adapter sequence and low-quality bases before genomic alignment'},
+     limitation='The associated manuscript reports single-end NextSeq 500 reads of 80 bases. '
+                'The four matched DMSO-control HEK293 input and IP runs average 83 deposited '
+                'bases per spot. The archive does not resolve the instrument cycle mask, '
+                'native primer contacts or index assignment.'))
 
 
 def _low_library(g,prefix,dna,i5,i7,*,enriched=False):
@@ -353,7 +359,7 @@ def render_page():
  '<p>Input controls and enriched libraries remain separate. Selected DNA transfers and sequencing portions retain explicit stock remainders; no physical pooling is invented.</p>',
  '<h2>Correction and source-version differences</h2><p>The published correction replaces 100 mM with 100 µM for a synthetic DNA oligo in an in-vitro characterization assay. It does not change the live-cell 5 mM labeling condition. The preparation below follows the published Supplementary Protocol; complete equivalence to the article-associated accepted manuscript is not asserted.</p>',
  table(('Item','Published Supplementary Protocol','Associated accepted manuscript'),(('Bulk click input / RNase A','2 µg /15 min','1 µg /5 min'),('Low-input extraction kit','D4074','D4068'),('Low-input Tn5 identifier','15027865; buffer15027866','10527865'),('Low-input input/capture allocation','5 µl of55 µl /50 µl','No separate volume assignment in the inspected paragraph'))),
- '<p>The bulk workflow uses heat-deprotected genomic DNA and the named Swift kit. The displayed fixed arm comes from the kit guide. Full historical adapter stocks, primer/index members and sequencing-primer landing sites remain unassembled. The source’s analysis extension to 150 bp is not a 150-base sequencing read.</p>',
+ '<p>The bulk workflow uses heat-deprotected genomic DNA and the named Swift kit. The displayed fixed arm comes from the kit guide. Full historical adapter stocks, primer/index members and sequencing-primer landing sites remain unassembled. Four matched DMSO-control HEK293 runs average 83 deposited bases per read, alongside the Methods’ 80-base acquisition description. The 150-base extension belongs to downstream alignment processing.</p>',
  '<details><summary>Full molecular workflow, physical fractions and unresolved chemistry</summary>',WorkflowSection('INFERRED representative-site views — source-qualified bulk and low-input workflows'),'</details></main>'))
 
 

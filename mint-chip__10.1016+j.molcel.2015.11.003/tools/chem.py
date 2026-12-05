@@ -117,6 +117,22 @@ def pcr1_reverse_contact():
     )
 
 
+def pcr2_contacts(forward_primer, reverse_primer):
+    """Reference contacts on the two PCR1 strands after full-length copying."""
+    reverse_strand = pcr1_reverse_contact().product()
+    pcr1_forward = Construct([Segment('PCR1_for', TRUSEQ_READ1)])
+    forward_strand = PrimerExtension(
+        reverse_strand, pcr1_forward, len(TRUSEQ_READ1),
+        'Conditional PCR1 forward copy across the completed PCR1 reverse strand.',
+    ).product()
+    return (
+        PrimerExtension(reverse_strand, forward_primer, len(TRUSEQ_READ1),
+                        'PCR2_for pairs through SBS3 and carries the upstream P5 sequence.'),
+        PrimerExtension(forward_strand, reverse_primer, len(TRUSEQ_READ2),
+                        'PCR2_rev pairs through SBS12 and carries index 2 and P7.'),
+    )
+
+
 PAGE_FILE = 'mint-chip.html'
 
 
@@ -309,7 +325,22 @@ def protocol_graph():
             Scene(),
             reason='Table S2 gives the SBS3 and SBS12 arms. The selected PCR1 preparation has '
                    'unresolved product geometry, so actual PCR2 contacts remain unassigned.'))
+        g.declare_reviewed_scope(tuple(name + suffix for suffix in (
+            '_pcr1_for', '_pcr1_rev', '_pcrmix1', '_pcr1', '_postpcr1_condition', '_postpcr1',
+            '_pcr2_input', '_pcrmix2', '_pcr2_forward', '_pcr2_reverse', '_pcr2',
+        )), 'Published library amplification Methods and Supplemental Information Table S2')
+        for side, contact in zip(('forward', 'reverse'), pcr2_contacts(
+            Construct(pcr2_forward.strands['forward'].segs),
+            Construct(pcr2_reverse.strands['reverse'].segs),
+        ), strict=True):
+            g.annotate(DetailView(
+                name + '_pcr2', 'INFERRED — PCR2 ' + side + ' contact',
+                contact.statement + ' This uses a complete reference PCR1 strand. '
+                'Native occupancy and the selected index remain open.', contact.rows(),
+            ))
         b.clean(name+'_postpcr2','Double SPRI (0.6× and 0.95×), retain DNA at 200–700 bp')
+        g.declare_reviewed_scope((name + '_postpcr2_condition', name + '_postpcr2'),
+                                 'Published library amplification Methods')
         b.split(name+'_qc','Source Qubit/BioAnalyzer/KAPAquant analytical aliquots','Actual production library after QC allocation','Actual consumed/retained analytical QC aliquots; quantities unassigned',disposition=Disposition.QC)
         b.split(name+'_pool_input','Select actual assay-library pool contribution, source quantities unassigned','Actual aliquot contributing to final assay pool','Actual untransferred postQC assay-library stock; fate unassigned');libraries.append(b.x)
     final=g.product('assay_library_pool','Actual indexed assay-library sequencing pool; pooling amounts unassembled',K.LIBRARY)

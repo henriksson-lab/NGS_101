@@ -5,7 +5,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
-from chemdraw import Construct, Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from illumina import PE_PCR_PRIMER_2, PE_READ2_PRIMER, TRUSEQ_P5_FULL, TRUSEQ_READ1
@@ -31,9 +31,31 @@ def recover_gel(graph, ident, template, label, material_kind=MaterialKind.MOLECU
     return selected
 
 
+LEGACY_PE_ADAPTER_DONOR = "GATCGGAAGAGCGGTTCAGCAGGAATGCCGAG"
+
+
+def legacy_pe_adapter_reference():
+    """Compute the overlap of the two ordered legacy PE adapter oligos."""
+    arm, overhang = TRUSEQ_READ1[:-1], TRUSEQ_READ1[-1:]
+    donor = LEGACY_PE_ADAPTER_DONOR
+    opposite = revcomp(donor)
+    overlap = max(n for n in range(1, len(arm) + 1) if arm[-n:] == opposite[-n:])
+    core = Segment("PE adapter paired stem", arm[-overlap:], inferred=True)
+    paired = Segment("PE adapter opposite stem", donor[:overlap], inferred=True)
+    tip = Segment("Legacy PE terminal dT", overhang, inferred=True)
+    scene = Scene()
+    scene.strand("top", [Segment("PE adapter arm", arm[:-overlap], inferred=True), core, tip],
+                 label="INFERRED — legacy PE adapter with a 3′ dT")
+    scene.anneal("bottom", [paired, Segment("Opposite PE arm", donor[overlap:], inferred=True)],
+                 to="top", pair=(paired.name, core.name), label="Legacy PE phosphorylated donor",
+                 mod5="phosphate", unpaired=("Opposite PE arm",))
+    scene.note("top", "The terminal dT is unpaired in this legacy adapter reference.")
+    return scene
+
+
 def pe_reference_contacts():
     """Two successive copies of a selected legacy PE adapter library strand."""
-    donor = "GATCGGAAGAGCGGTTCAGCAGGAATGCCGAG"
+    donor = LEGACY_PE_ADAPTER_DONOR
     template = Construct([
         Segment("Legacy PE adapter arm", TRUSEQ_READ1, inferred=True),
         Segment("Transcript-derived insert", "X" * 24, placeholder=True),
@@ -103,11 +125,14 @@ def protocol_graph():
     tailed_clean = prep_step("clean_tailed", "Recover dA-tailed cDNA before ligation", tailed, StepKind.CLEANUP,
                              (("column", "QIAquick reference column", MaterialKind.SELECTION, InputRole.SELECTION),),
                              state=tailed_view, authority=PE_PREP)
-    adapted = prep_step("ligate_adaptors", "Ligate the paired-end adapters", tailed_clean, StepKind.LIGATION, (
+    adapted = prep_step("ligate_adaptors", "INFERRED end view — ligate the paired-end adapters", tailed_clean, StepKind.LIGATION, (
         ("adapter", "Legacy PE adaptor mix", MaterialKind.ADAPTER, InputRole.STRUCTURAL),
         ("ligase", "DNA ligase", MaterialKind.CATALYST, InputRole.CATALYST)),
         state=molecule("Adapter-ligated cDNA", (role("human-brain cDNA with sequencing adaptors"),)),
-        geometry=AdapterLigationGeometry.unavailable("The guide identifies the adapter mix and dA-tailed precursor. Native stock and ligated junction remain open.", tailed_view),
+        geometry=AdapterLigationGeometry.unavailable(
+            "The historical guide identifies the PE adapter mix and dA-tailed precursor. "
+            "The legacy ordering table yields the conditional complementary 3′ dT; "
+            "native stock and ligated junction remain open.", tailed_view, legacy_pe_adapter_reference()),
         authority=PE_PREP)
     dna = prep_step("clean_adaptor_ligation", "Recover adapter-ligated cDNA before the first gel cut",
                     adapted, StepKind.CLEANUP,

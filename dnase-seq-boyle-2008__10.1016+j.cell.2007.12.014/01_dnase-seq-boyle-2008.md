@@ -148,3 +148,14 @@ still unreadable through the publisher routes checked in this pass.
 ## DNase offset before linker I
 
 The Results describe staggered DNase I cuts and point to Figure S11 for their analysis. One conditional drawing shows three unpaired positions to illustrate a stagger. The study's non-hypersensitive-region estimate describes a population, so the model leaves the native overhang polarity, endpoint distribution and preparation for linker I unresolved. The Cell contents list summarizes the supplement as figures, tables and references. Figure S11 and the rest of the supplement remained unreadable at the associated manuscript, publisher and CDN routes tested here. [Published Results and supplement listing](https://boylelab.org/pubs/Cell_2008_Boyle.pdf)
+
+The published Cell experimental procedures place the MmeI site at the
+3′ end of linker I and place MmeI digestion after ligation and before
+streptavidin capture. The private workflow now shows the site in the
+conditional intact-DNA precursor as well as in the retained cut-end
+view. The reference assumes direct adjacency to genomic DNA and does
+not establish the native linker-genome junction. The Cell and PMC
+attachment routes did not yield the original supplement on recheck.
+No reads were sampled.
+
+[Published article](https://www.cell.com/article/S0092867407016133/pdf#page=10)

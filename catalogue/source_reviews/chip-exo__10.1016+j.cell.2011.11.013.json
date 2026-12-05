@@ -63,5 +63,10 @@
     "date": "2026-10-29",
     "scope": "Already-selectedcachedoriginalspotchecks/physicalorder,fates,strand/mark/copy/source-versionboundaries",
     "finding": "No remainingconsequentialdefectfoundinselectedscopeafterpublishedSINexus70%captionfix;27localchecks pass. Notfullsource/missing-informationaudit."
+  },
+  "author_p2_extension_reference_review": {
+    "locator": "Rhee and Pugh 2012 Current Protocols doi:10.1002/0471142727.mb2124s100, PMC3813302, Basic Protocol 1 SOLiD 2.0 library-construction oligonucleotides and P2 primer-extension step",
+    "finding": "The author follow-up gives the complete PCR Primer 2 sequence and its complementary interval in the 2.0 P2 adapter. The local base-pair model verifies the reference. The adapter versions are separated in this source; 2011 Cell main Methods line 132 names P2 extension but does not choose this exact source stock.",
+    "remaining": "The missing 2011 Extended Experimental Procedures and native SOLiD stock, exact adapter register and sequencing mask still block publication."
   }
 }

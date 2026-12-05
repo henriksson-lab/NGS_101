@@ -42,7 +42,8 @@ def finish(g,x,readout):
     g.add_source_item(SourceItem('unassembled','Unassembled source inputs, molecular geometry and directly linked targets',LIMIT));return g
 
 def render_page():
-    return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+'<p><a href="01_chem.html">Research notes</a></p>'+workflow_panel(workflow_from_protocol_graph(protocol_graph(),ENDPOINT))+panel(tk102u_adapter().rows(), caption='INFERRED — TK102U adapter register from the two printed Table S3 orders. The degenerate window is symbolic.')+''.join(panel(copy.rows(), caption=copy.statement) for copy in tk102u_copying_reference())+'</main>'
+    graph = protocol_graph()
+    return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+'<p><a href="01_chem.html">Research notes</a></p>'+workflow_panel(workflow_from_protocol_graph(graph,ENDPOINT))+'<h2>Illumina preparation</h2>'+workflow_panel(workflow_from_protocol_graph(graph,'illumina_load_out'))+panel(tk102u_adapter().rows(), caption='INFERRED — TK102U adapter register from the two printed Table S3 orders. The degenerate window is symbolic.')+''.join(panel(copy.rows(), caption=copy.statement) for copy in tk102u_copying_reference())+'</main>'
 
 
 from checks import Source,have
@@ -189,13 +190,27 @@ def protocol_graph():
                     template.state, reason='The source does not assign the whole occupied '
                     'post-linear precursor for this branch. Table S3 contacts are conditional.'),
                 source=pcr_source)
-        workup = ('AMPure XP or MinElute gel extraction' if platform == 'Ion' else
-                  'two 1× AMPure XP cleanups, with gel purification also recommended')
-        x = o.clean(k + '_purify', x, 'Recover PCR products by the reported cleanup: ' + workup
-                    + '. The selected sample route is unassigned.')
-        if platform=='Ion':x=o.opaque('ion_load',x,'SourceIonPIOT2-200v2orv3emulsionPCR/beadenrichmentOneTouch→IonPISequencing200v2orv3Proton;exacthistoricaltemplategeometryunassembled')
-        else:x=o.opaque('illumina_load',x,'SourceIlluminaMiSeqsingle-endlibraryloading;exactindex/readprimerlandingunassembled')
-        g.sequence(x,SequencingPlan(acquisition='unspecified',limitation='Published'+platform+'acquisitionroute;fullgeometry/cyclesorvariantallocationunassembled. Computationalbarcodefilteringisnotphysicaldiscard.'))
+        if platform == 'Ion':
+            x = o.clean(k + '_purify', x,
+                        'Recover PCR products by AMPure XP or MinElute gel extraction; '
+                        'the selected sample route is unassigned')
+        else:
+            x = o.clean('illumina_purify_first', x,
+                        'Recover the final Illumina PCR products with the first 1× AMPure XP cleanup')
+            x = o.clean('illumina_purify', x,
+                        'Repeat the 1× AMPure XP cleanup and elute in nuclease-free water')
+        if platform == 'Ion':
+            x = o.opaque('ion_load', x,
+                         'Source Ion OneTouch emulsion PCR and bead enrichment; exact historical geometry open')
+            g.sequence(x, SequencingPlan(acquisition='unspecified',
+                limitation='Source Ion Proton acquisition. Actual cycle and variant allocations remain open.'))
+        else:
+            library = g.product('illumina_load_out', 'Purified human DNA library supplied to MiSeq', K.LIBRARY)
+            g.react('illumina_load', 'Supply the recovered indexed library to MiSeq', S.GENERIC,
+                    ((x, R.TEMPLATE),), (library,), changes_molecule=False, source=SOURCE)
+            g.sequence(library, SequencingPlan(acquired_roles=('Read 1',),
+                limitation='Published MiSeq single-end acquisition. Actual read cycles, index '
+                           'acquisition and primer placement remain open.'))
     dna=g.input('ds_dna','Independentsourceheteroduplexdouble-strand-labelvalidationexperiment;notallclinicalinput',K.MOLECULAR,primary=True)
     x=prepare(g,o,'ds',dna,'Ion')
     a=g.input('ds_t_pcr_a','SourceT_PCR_A',K.OLIGO,state=Construct([Segment('sourceprimer','CCATCTCATCCCTGCGTGTC')]))

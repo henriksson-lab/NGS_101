@@ -323,6 +323,18 @@ def seq_graph():
             source=VENDOR)
     g.discard(kit_reject, "Physical kit workup reject. The source does not assign which workup removes short RNA.")
     polymerase = g.input("pcr_polymerase", "NEBNext Ultra II Q5 Master Mix", K.CATALYST, source=VENDOR)
+    first_contact, second_contact = e7335_reference_contacts()
+    primer_source = "NEB E7335 Multiplex Oligos manual, Set 1 primer table, p. 5"
+    primer_views = Scene()
+    for name, reference in (("Universal PCR primer", second_contact.primer),
+                            ("Index 1 PCR primer", first_contact.primer)):
+        parts = list(reference)
+        last = parts.pop()
+        terminal = Segment("Terminal primer nucleotide", last.top[-1], inferred=True)
+        primer_views.strand(name, [
+            *parts, Segment(last.name, last.top[:-1], inferred=True), terminal,
+        ], label="INFERRED — reference " + name)
+        primer_views.mark(name, terminal.name, "Phosphorothioate linkage immediately 5′ of terminal T")
     forward = g.input("pcr_forward", "NEBNext forward primer role", K.OLIGO, source=VENDOR)
     reverse = g.input("pcr_reverse", "NEBNext reverse primer role", K.OLIGO, source=VENDOR)
     library_state = Construct([
@@ -338,7 +350,9 @@ def seq_graph():
             geometry=PCRGeometry.unavailable(
                 precursor_region, reason="The indicated strand is a regional view of the PCR precursor. "
                                          "Ordered primer stocks, binding geometry and exact indexes remain open."))
-    first_contact, second_contact = e7335_reference_contacts()
+    g.annotate(DetailView(precursor.id, "INFERRED — E7335 physical primer orders",
+                          primer_source + ". These are guide references; native stock identity is open.",
+                          state=primer_views))
     g.annotate(DetailView(precursor.id, "INFERRED — E7335 index-primer contact after USER",
                           first_contact.statement, state=first_contact.rows()))
     g.annotate(DetailView(precursor.id, "INFERRED — E7335 universal-primer contact on a copy",

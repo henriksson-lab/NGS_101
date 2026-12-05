@@ -227,7 +227,8 @@ def protocol_graph():
     g.discard(excluded, 'Physical cleanup fraction excluded from retained library.')
     g.sequence(library, SequencingPlan(
         acquired_roles=('Read 1',), read_lengths={'Read 1': 50},
-        limitation='HiSeq 2000 single-end 50 cycles; primer landing and index acquisition remain open.'))
+        limitation='HiSeq 2000 single-end 50 cycles. NCBI RunInfo for the matching NSUN2 IP replicate '
+                   'SRR727006 reports SINGLE and a 50-base mean. Primer landing and index acquisition remain open.'))
     g.declare_reviewed_scope(['bound_rnp','fragmentation_reagent','fragment','stop_solution','stop','supernatant_collection','collect','precipitation_carrier','split_for_precipitation','precipitation_reagents',
                               'precipitate_1','precipitate_2','precipitate_3','pool_redissolved_rna','trizol','extract'],SOURCE)
     g.declare_reviewed_scope(
@@ -240,7 +241,7 @@ def protocol_graph():
     g.declare_reviewed_scope(
         ('library_pcr', 'ampure', 'ampure_cleanup', 'loaded_library'),
         SOURCE + ' Library preparation and high-throughput sequencing.')
-    g.add_source_item(SourceItem('unreviewed_full_library','Complete directional mRNA library polymers/read plan and proposed ring-open mechanism applicability','The published Online Methods name the historical Illumina directional mRNA-Seq protocol without identifying its exact revision. The cited ring-opening original and the later 2014 protocol remain follow-up sources.'))
+    g.add_source_item(SourceItem('unreviewed_full_library','Complete directional mRNA library polymers/read plan and proposed ring-open mechanism applicability','The published Online Methods name the historical Illumina directional mRNA-Seq protocol without identifying its exact revision. The matching NSUN2 deposit also names the kit without a revision. The cited ring-opening original and the full text of the later 2014 protocol remain follow-up sources.'))
     return g
 
 PAGE_FILE = 'aza_ip.html'
@@ -254,7 +255,9 @@ def render_page():
         '<p><a href="01_aza_ip.html">Research notes</a></p>',
         info('Private preview using the published Online Methods. '
              'Adapter ligation, reverse transcription, PCR and AMPure cleanup follow RNA recovery. '
-             'The HiSeq 2000 single-end run is reported as 50 cycles. '
+             'The HiSeq 2000 single-end run is reported as 50 cycles. The matching NSUN2 '
+             '<a href="https://www.ncbi.nlm.nih.gov/sra/?term=SRR727006">IP replicate SRR727006</a> '
+             'has a 50-base mean in NCBI RunInfo. '
              'The inferred ligations, RT aliquot and primer annealing follow the period guide. '
              'The v1.5 3′ adapter reference shows the vendor’s DNA body and terminal '
              'modifications and a conditional SRA RT contact. The study stock and PCR primer contacts remain open.'),

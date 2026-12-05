@@ -124,3 +124,12 @@ preparation into the study's 1× SPRI cleanup. The historical guide
 revision, primer occupancy, actual copy lengths and exact run
 configuration remain unresolved.
 [SuperScript III First-Strand Synthesis SuperMix instructions](https://documents.thermofisher.com/TFS-Assets/LSG/manuals/superscript_firststrandsupermix_man.pdf#page=2)
+
+Table S2 of the published supplement specifies the SBS3 and SBS12 arms of
+PCR2. The private graph now checks both primer contacts on complementary
+full-length PCR1 reference products. The P5 tail and the P7/index 2 tail
+remain outside their annealed contacts. These views use conditional
+complete PCR1 strands and the printed example index. Actual PCR2 occupancy
+and the index assigned to each antibody assay are unresolved.
+
+[Published Supplemental Information, Table S2](https://ars.els-cdn.com/content/image/1-s2.0-S1097276515008631-mmc1.pdf)

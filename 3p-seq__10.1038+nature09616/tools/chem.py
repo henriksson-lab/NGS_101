@@ -7,6 +7,7 @@ from chemdraw import Construct, Scene, Segment, revcomp, feature, workflow_from_
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
+from illumina import TRUSEQ_READ1
 
 def scene(name,text):
     sc=Scene();sc.strand(name,[Segment(name,text,placeholder=True)]);return sc
@@ -343,6 +344,26 @@ def protocol_graph():
     g.add_source_item(SourceItem("finishing_sources", finishing_source,
                                  "The original lab protocol resolves the finishing reagents; complete PCR and sequencing contact assembly remains open."))
     lib=g.product('library','Source3P-seqDNAsequencinglibrary;fullgeometryunassembled',K.LIBRARY);g.react('identity','Sourcefinallibraryidentity',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
+    gdna_contact = Construct(short_copy[:3], name='Solexa RT primer and adjacent copied bases')
+    primer_start = gdna_contact.top().index(TRUSEQ_READ1)
+    primer_end = primer_start + len(TRUSEQ_READ1)
+    rna_boundary = gdna_contact.top()[primer_end:]
+    footprint = Segment('Complementary gDNA primer footprint', revcomp(TRUSEQ_READ1),
+                        inferred=True)
+    boundary = Segment('Complementary copy at the RNA boundary', revcomp(rna_boundary),
+                       inferred=True)
+    gdna_view = Scene()
+    gdna_view.strand('conditional library strand', [boundary, footprint],
+                     label='INFERRED — complementary strand containing the adapter–insert boundary')
+    gdna_view.anneal('gDNA sequencing primer', [Segment('Published Illumina gDNA primer', TRUSEQ_READ1)],
+                     to='conditional library strand',
+                     pair=('Published Illumina gDNA primer', footprint.name))
+    g.annotate(DetailView(
+        'identity', 'INFERRED — Illumina gDNA primer at the RNA-derived boundary',
+        'The November 2010 protocol names the Illumina gDNA primer. Its entire reference '
+        'sequence pairs if the library contains the complementary copy of the modeled '
+        'RT-primer and copied-adapter interval. The study stock and native occupied ends remain open.',
+        state=gdna_view.rows()))
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1',),
         read_lengths={'Read 1': 36},

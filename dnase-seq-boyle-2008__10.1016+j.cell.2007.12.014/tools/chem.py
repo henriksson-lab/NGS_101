@@ -97,6 +97,25 @@ def linker_ii():
                     polarity='3-prime', owner='adapter')
     sc.note('bottom', 'NN is source degeneracy across the linker pool.')
     return sc
+def mmei_precursor_reference():
+    """Align the printed MmeI site next to a hypothetical intact genomic duplex."""
+    site = Segment('MmeI recognition site', LINKER_I_TOP[-6:], inferred=True)
+    opposite_site = Segment('MmeI site complement', LINKER_I_BOTTOM[:6], inferred=True)
+    prefix = Segment('Biotin-bearing linker I prefix', LINKER_I_TOP[:-6], inferred=True)
+    complement = Segment('Remaining opposite linker I tract', LINKER_I_BOTTOM[6:], inferred=True)
+    genomic = Segment('Genomic duplex before cleavage', 'X' * (MMEI_TOP_OFFSET + 1),
+                      placeholder=True)
+    scene = Scene()
+    scene.strand('linker-directed strand', [prefix, site, genomic], mod5='biotin',
+                 label='INFERRED — linker I beside an intact genomic interval')
+    scene.anneal('opposite strand', [replace(genomic, name='Opposite genomic interval'), opposite_site, complement],
+                 to='linker-directed strand', pair=(opposite_site.name, site.name))
+    scene.note('linker-directed strand', 'This reference assumes the printed terminal MmeI site '
+                                         'directly adjoins genomic DNA. Native ligation geometry '
+                                         'and genomic length remain open.')
+    return scene
+
+
 def mmei_cut_reference(*, captured=False):
     """Local reference for the linker-anchored cut using vendor offsets."""
     motif = LINKER_I_TOP[-6:]
@@ -207,8 +226,9 @@ def protocol_graph():
             source='Boyle 2008 published Results, Figure 5C and accompanying text')
     linker1 = g.input('linker1', 'biotin/phosphorylated linker I oligos as printed', K.OLIGO, state=linker_i())
     ligation1 = g.input('ligation1_condition', 'source linker I ligation; intervening end preparation/conditions unresolved', K.CONDITION)
-    tagged = g.product('tagged', 'source linker-I-tagged genomic DNA', K.MOLECULAR, state=molecule('tagged genomic role', (role('source biotin-linker I end; exact genomic junction unresolved'),role('genomic DNA'))))
-    g.react('ligate_linker1', 'Ligate biotinylated linker I to DNase ends', S.LIGATION, ((cut,R.TEMPLATE),(linker1,R.STRUCTURAL),(ligation1,R.CONDITION)), (tagged,), geometry=boundary_geometry(cut.state, linker1.state, 'Printed adapter polymers are known and paired by computation; source genomic-end preparation and compatible ligation geometry are not reviewed because relevant supplement remains unavailable.'))
+    tagged = g.product('tagged', 'Linker-I-tagged genomic DNA with a conditional MmeI substrate view',
+                       K.MOLECULAR, state=mmei_precursor_reference(), inferred=True)
+    g.react('ligate_linker1', 'INFERRED substrate view — ligate biotinylated linker I to DNase ends', S.LIGATION, ((cut,R.TEMPLATE),(linker1,R.STRUCTURAL),(ligation1,R.CONDITION)), (tagged,), geometry=boundary_geometry(cut.state, linker1.state, 'Printed adapter polymers are known and paired by computation; source genomic-end preparation and compatible ligation geometry are not reviewed because relevant supplement remains unavailable.'))
     mme = g.input('mmei', 'MmeI; recognition site at source linker-I 3-prime end', K.CATALYST)
     cut_mixture = mmei_cut_reference()
     cut_mixture.strand('other cleavage products', [role('untagged genomic DNA cleavage products')],

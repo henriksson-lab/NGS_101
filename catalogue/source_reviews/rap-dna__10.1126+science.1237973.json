@@ -127,5 +127,10 @@
       ],
       "oligo_scraper": "Local bundle scraper ran and returned zero hits. No source-absence claim or exact sequence assignment."
     }
-  ]
+  ],
+  "original_acquisition_analysis_review": {
+    "locator": "Published science.1237973 publisher-layout PDF p. 7, RAP Materials and Methods and Data Analysis; Engreitz 141018 RAP Protocol §7 pp. 27–28 considered as later comparator",
+    "finding": "Both acquired 25-base mates contribute to mouse mm9 genomic alignment. The later author protocol explicitly documents a separate 2014 implementation and cannot establish the exact 2013 kit/oligo or DNA workup.",
+    "remaining": "Original Science supplement and exact documented 2013 purification, library contact and run details remain open."
+  }
 }

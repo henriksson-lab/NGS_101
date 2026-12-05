@@ -117,3 +117,16 @@ Solexa RT primer contact, a representative extension that reaches the RNA
 first copies the intervening adapter sequence and then incorporates T
 opposite that terminal A. The extent of copying farther into the RNA and
 the final PCR contacts remain open.
+
+### Conditional Illumina gDNA sequencing-primer contact
+
+Step 6 of the November 2010 Bartel protocol names the Illumina gDNA
+sequencing primer. The vendor's legacy genomic DNA oligo table gives
+its 33-base order. The Solexa RT primer and the portion of the 3′ adapter
+copied immediately after it together reconstruct that complete sequence.
+On a complementary library copy, the primer therefore pairs up to the
+RNA-derived boundary. The private page shows this conditional contact.
+It leaves the native primer stock, the actual paired library and the
+reverse PCR contact open. No reads were sampled.
+[Bartel Lab protocol](https://bartellab.wi.mit.edu/protocols/3PSeqProtocol.pdf)
+[Illumina genomic DNA oligos](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsgDNA.htm)

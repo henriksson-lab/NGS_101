@@ -64,8 +64,21 @@ def protocol_graph():
 
     total = g.input('rna', '30 µg mouse brain total RNA', M.BIOLOGICAL,
                     state=strand('Total RNA'), primary=True)
-    tag = reagent('biotin', 'Biotinylation reagent; molecular identity unresolved', M.CONDITION, R.CONDITION)
-    tagged = operation('tag_rna', 'Biotinylate the RNA 3′ end', K.CHEMICAL_CONVERSION, total, tag)
+    figure1 = 'Cattenoz et al., published Figure 1 and Results: The iSeq protocol'
+    oxidation = reagent('terminal_oxidation_reagent', 'RNA 3′-end oxidant; exact stock unresolved',
+                         M.CONDITION, R.CONDITION, source=figure1)
+    oxidized = operation('oxidize_rna_end', 'Oxidize the terminal RNA ribose',
+                         K.CHEMICAL_CONVERSION, total, oxidation,
+                         state=strand('RNA before labeling', role('RNA backbone'),
+                                      role('Oxidized terminal ribose')), source=figure1)
+    tag = reagent('biotin', 'Biotin-11 labeling reagent', M.MOLECULAR, R.STRUCTURAL,
+                  source=figure1)
+    labeling = reagent('biotinylation_conditions', 'Source labeling conditions',
+                       M.CONDITION, R.CONDITION, source=figure1)
+    tagged = operation('tag_rna', 'Attach biotin to the oxidized RNA 3′ end',
+                       K.CHEMICAL_CONVERSION, oxidized, tag, labeling,
+                       state=strand('RNA before glyoxal treatment', role('RNA backbone'),
+                                    role('Biotin-bearing 3′ end')), source=figure1)
     mask = reagent('glyoxal_borate', 'Glyoxal and boric acid', M.CONDITION, R.CONDITION)
     protected = operation('protect_g', 'Protect guanosines with glyoxal and borate',
                           K.CHEMICAL_CONVERSION, tagged, mask)

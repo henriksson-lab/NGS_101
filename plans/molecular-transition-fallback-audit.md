@@ -2263,3 +2263,15 @@ processing evidence while keeping physical adapter and primer assignments
 tied to the methods or to appropriate read evidence after procedural
 review. When a source guard flags an existing oligo, preserve the failure
 in the ledger and seek the exact original behind the declaration.
+
+### Checkpoint 3380 source priorities
+
+Prioritize protocols that fail the visible-sequence gate and have a
+specific source-backed route to repair. Use the source oligo guard to
+check exact orders against defining and delegated originals. As the
+CeU-seq follow-up showed, the defining Methods and a cited supplement
+can independently establish the same order and the supplement can
+provide the local text fixture. Continue checking native geometry and
+publication obligations after transcription passes. In each remaining
+source record, distinguish the exact original checked, the unreviewed
+dependency and the evidence still needed to resolve it.

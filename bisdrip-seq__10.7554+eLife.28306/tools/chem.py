@@ -183,7 +183,16 @@ def protocol_graph():
     qc('bioanalyzer','SourceAgilent2100BioanalyzerQC;allocationunassigned')
     qc('library_quant','SourceQuantIT/SpectraMaxQC;allocationunassigned')
     other=g.input('other_libraries','Sourceotherindependentlypreparedlibraries;5or6samplesperlane,membership/amountunassigned',K.LIBRARY,primary=True);pool=g.product('pool','PhysicalsourceIlluminalane loadingpool',K.LIBRARY);g.react('pool_load','Source5or6librariesperlane',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pool,))
-    g.sequence(pool,SequencingPlan(limitation='SourceHiSeq2500PE100single-index. Exacthistoricalkitprimer/indexgeometryunassembled. BismarkreportsC-to-T/G-to-AoutcomesfromchemicalDNAuracil; computationalfiltering/deconvolutionneverphysicalDNAremoval.'))
+    paired_alignment = 'Trim the first ten 5′ bases before paired alignment; unaligned mates may enter separate alignment passes'
+    g.sequence(pool, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2', 'Index 1 (i7)'),
+        read_lengths={'Read 1': 100, 'Read 2': 100},
+        read_uses={'Read 1': paired_alignment, 'Read 2': paired_alignment,
+                   'Index 1 (i7)': 'Identify multiplexed samples'},
+        limitation='HiSeq 2500 paired-end 100-base reads and a single sample index are published. '
+                   'The matched MCF-7 control run SRR5547798 reports 202 bases per paired spot on average. '
+                   'Index cycle count and actual Pico-MethylSeq primer and adapter contacts remain open. '
+                   'The discarded read bases do not establish an observed adapter or index footprint.'))
     g.add_source_item(SourceItem('pending','Exact Pico-MethylSeq study revision, primers, index and end geometry;source-linkedGinno2012/ Yu2003/Hayatsu2004','Source main standardIProuteinspected;controlroutesidentifiedbutnotfullymodeled;noacceptedabsence.'))
     return g
 

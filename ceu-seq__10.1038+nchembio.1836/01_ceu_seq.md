@@ -134,3 +134,24 @@ records removal of two initial bases during analysis. The physical
 ordering on the complete library remains open. No reads were sampled.
 [GEO GSM1554813](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1554813) ·
 [Official SRR1663494 RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRR1663494)
+
+### Independent check of the four library orders
+
+The author-uploaded version of record prints all four orders in
+Online Methods under “Library construction.” The linker paragraph
+confirms the RNA strand's 5′ phosphate and 3′ puromycin. The
+circularization paragraph prints the cut oligo and both PCR primers.
+Joining the printed line wraps gives the four modeled sequences.
+König et al.'s cited original iCLIP Supplementary Methods, printed
+pp. 2–4, independently give the same four orders. These matches verify
+the reagent sequences. Native occupancy and final library geometry
+remain under review.
+
+The author-hosted article could be inspected in the browser. The
+download routes returned a ResearchGate 403, a publisher HTML response
+or an expired certificate at the laboratory website. The standard fetcher recovered both
+publisher and PMC copies of the cited iCLIP supplement in this
+protocol's external source bundle. All four modeled orders now pass
+the automated local text check against that original.
+[CeU-seq version of record, Online Methods](https://www.researchgate.net/publication/278330874_Chemical_pulldown_reveals_dynamic_pseudouridylation_of_the_mammalian_transcriptome) ·
+[Original iCLIP Supplementary Methods](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnsmb.1838/MediaObjects/41594_2010_BFnsmb1838_MOESM21_ESM.pdf)

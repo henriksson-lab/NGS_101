@@ -128,6 +128,8 @@ def protocol_graph():
     g.sequence(loaded, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 25, 'Read 2': 25},
+        read_uses={'Read 1': 'Align paired genomic DNA reads to mouse mm9',
+                   'Read 2': 'Align paired genomic DNA reads to mouse mm9'},
         limitation='The published Methods specify paired-end DNA sequencing. '
                    'The instrument, index acquisition and primer landing sites remain open.',
     ))

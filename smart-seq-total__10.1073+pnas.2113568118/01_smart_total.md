@@ -130,3 +130,14 @@ indexing preparation, or settle the competing Read 1 primer orders.
 No reads were sampled.
 [GEO GSM5211026](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM5211026) ·
 [Official SRX10443149 RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX10443149)
+
+### Conditional custom Index 2 contact
+
+The main v2 sequencing Methods and Supplementary Table S2 both
+print the same custom Index 2 primer order. Its full body anneals to
+the strand opposite the main Methods Read 1 primer on the same
+representative cDNA handle. The reference panel shows that the
+Index 2 primer extends away from the UMI. This establishes local
+compatibility on the pre-indexing cDNA reference. The actual index
+and contact on the acquired library remain unassigned.
+[Published article and Supplementary Table S2](https://pmc.ncbi.nlm.nih.gov/articles/PMC8713755/)

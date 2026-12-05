@@ -203,11 +203,17 @@ def protocol_graph():
                               state=extension.rows()))
     page = g.input('native_page_condition', 'Native 8% PAGE, target band guided by negative-control lane',
                    K.SELECTION)
+    marker = g.input('native_page_markers', 'High-resolution ladder and phiX174 HaeIII digest in marker lanes',
+                     K.MOLECULAR)
+    comparator = g.input('native_page_negative_control',
+                         'Separately prepared negative-control cDNA for band selection',
+                         K.MOLECULAR)
     band = g.product('native_page_kept', 'Excised target cDNA-containing gel pieces',
                      K.MOLECULAR, state=x.state)
     other_bands = g.product('native_page_waste', 'Gel regions outside the chosen bands', K.WASTE)
     g.react('native_page', 'Resolve PCR products and excise the target cDNA bands',
-            S.SELECTION, ((x, R.TEMPLATE), (page, R.SELECTION)), (band, other_bands),
+            S.SELECTION, ((x, R.TEMPLATE), (page, R.SELECTION), (marker, R.STRUCTURAL),
+                          (comparator, R.STRUCTURAL)), (band, other_bands),
             changes_molecule=False)
     g.discard(other_bands, 'Outside the selected gel pieces.')
     water = g.input('gel_recovery_condition', 'Nuclease-free water for overnight elution from crushed gel',
@@ -239,7 +245,8 @@ def protocol_graph():
     g.declare_reviewed_scope(('rt_input','rt_primer','rt_anneal_conditions','anneal_rtp',
                               'rt_reagent','rt_dntps','rt','pcr_f','pcr_r','pcr_reagent','pcr'),
                              procedure + ' steps 54–59; ' + ADAPTER_SOURCE)
-    g.declare_reviewed_scope(('native_page_condition','native_page','gel_recovery_condition',
+    g.declare_reviewed_scope(('native_page_condition','native_page_markers','native_page_negative_control',
+                              'native_page','gel_recovery_condition',
                               'gel_recovery','final_precipitation_condition','final_precipitation',
                               'library_identity','library'), procedure + ' steps 60–72.')
     g.add_source_item(SourceItem(

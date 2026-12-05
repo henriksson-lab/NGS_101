@@ -57,7 +57,22 @@ def protocol_graph():
     x=separate(g,'imidazole_release',x,'Source250mMimidazoleeluate retained; originalHisbeadmatrix separated')
     x=separate(g,'streptavidin',x,'SourceMyONEC1 secondcapture/highstringencySDS/NaCl/LiDS/LiCl washes;proteinbiotin is not DNAUMI')
     x=op(g,'rna_trim',x,'SourceNDB/TURBODNase/RNaseI37C3min→ice',reagent='Source2ulTURBODNase plus10uldilutedRNaseI1:2000–1:8000from100Uul in1mlNDB',kind=S.DIGESTION)
-    x=op(g,'pnk',x,'LowpHPNK cyclicphosphate-enddephosphorylation37C20min; no known perfect conversion assumed')
+    rna_part = role("Selected RNA after end dephosphorylation")
+    rna_view = Scene()
+    rna_view.strand("selected RNA end", [rna_part], mod3="OH")
+    rna_view.ligation_end("selected RNA end", rna_part.name, kind="single-strand", polarity="3-prime")
+    pnk_source = 'Published PMC5861125 Methods line 171, ribonucleoprotein preparation'
+    pnk = g.input("pnk_stock", "Reported T4 PNK contribution", K.CATALYST, source=pnk_source)
+    buffer = g.input("pnk_buffer", "Low-pH MES buffer with salt, MgCl₂ and Tween-20",
+                     K.CONDITION, source=pnk_source)
+    inhibitor = g.input("pnk_rnasin", "Reported RNasin contribution", K.MOLECULAR, source=pnk_source)
+    repaired = g.product("pnk_product", "End-treated RNA and residual reaction material",
+                         K.MOLECULAR, state=rna_view)
+    g.react("pnk", "Dephosphorylate cyclic RNA phosphate ends before linker ligation",
+            S.DEPHOSPHORYLATION, ((x, R.TEMPLATE), (pnk, R.CATALYST), (buffer, R.CONDITION),
+                                  (inhibitor, R.STRUCTURAL)), (repaired,), source=pnk_source)
+    g.declare_reviewed_scope(("pnk_stock", "pnk_buffer", "pnk_rnasin", "pnk"), pnk_source)
+    x = repaired
     linker_part = role("source 3′ linker; sequence unresolved")
     linker_view = Scene()
     linker_view.strand("preadenylated linker", [linker_part], mod5="App")
@@ -65,10 +80,6 @@ def protocol_graph():
                              kind="single-strand", polarity="5-prime")
     a = g.input("adapter3", "Source preadenylated 3′ linker", K.ADAPTER, state=linker_view)
     e = g.input("rna_ligase", "T4 RNA ligase 1", K.CATALYST)
-    rna_part = role("selected RNA after end dephosphorylation")
-    rna_view = Scene()
-    rna_view.strand("selected RNA end", [rna_part], mod3="OH")
-    rna_view.ligation_end("selected RNA end", rna_part.name, kind="single-strand", polarity="3-prime")
     ligated_view = Scene()
     ligated_view.strand("regional ligated RNA", [rna_part, linker_part])
     ligated_view.junction("regional ligated RNA", rna_part.name, linker_part.name)
