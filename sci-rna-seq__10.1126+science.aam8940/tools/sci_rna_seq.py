@@ -242,13 +242,15 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.CLEANUP,((pooled,InputRole.TEMPLATE),(pcr_beads,InputRole.SELECTION)),
                 (cleaned_pool,pcr_waste),changes_molecule=False)
     graph.discard(pcr_waste,"Material not recovered by post-PCR bead cleanup; its composition is unassigned.")
-    qc = graph.product("library_qc", "Qubit and 6% TBE-PAGE analytical material; amounts open",
-                       MaterialKind.QC)
+    qubit = graph.product("library_qubit", "Qubit concentration sample", MaterialKind.QC)
+    page_sample = graph.product("library_page_sample", "6% TBE-PAGE visualization sample",
+                                MaterialKind.QC)
     library=graph.product("library",final.name,MaterialKind.LIBRARY,state=final)
-    graph.react("allocate_qc", "Allocate analytical material for concentration and size checks",
-                StepKind.SPLIT, ((cleaned_pool,InputRole.TEMPLATE),), (library,qc),
+    graph.react("allocate_qc", "Allocate separate samples for concentration and size checks",
+                StepKind.SPLIT, ((cleaned_pool,InputRole.TEMPLATE),), (library,qubit,page_sample),
                 changes_molecule=False)
-    graph.mark_terminal(Terminal(qc.id, Disposition.QC, "Analytical material outside the sequencing allocation."))
+    graph.mark_terminal(Terminal(qubit.id, Disposition.QC, "Used for Qubit measurement; amount open."))
+    graph.mark_terminal(Terminal(page_sample.id, Disposition.QC, "Used for gel visualization; amount open."))
     lengths={"Read 1":18,"Index 1 (i7)":10,"Index 2 (i5)":10,"Read 2":52}
     graph.sequence(library,SequencingPlan(
         library=final,primers=SEQ_PRIMERS,acquired_roles=tuple(lengths),

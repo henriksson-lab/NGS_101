@@ -288,16 +288,15 @@ def protocol_graph() -> ProtocolGraph:
     td = graph.input("td_buffer", "1x tagmentation buffer: 10 mM Tris pH 7.5, 5 mM MgCl2, 5% DMF; 55 C 10 min",
                      MaterialKind.CONDITION)
     tagged = graph.product("tagmented", "Tagmented cDNA fragments; exact end geometry unassigned", MaterialKind.MOLECULAR)
-    other = graph.product("tagment_waste", "Other tagmentation products outside the represented endpoint", MaterialKind.WASTE)
+    other = graph.product("tagment_waste", "Other tagmentation products present in the same well", MaterialKind.MOLECULAR)
     graph.react("tagment", "Tagment amplified cDNA using the commercial Nextera option", StepKind.TAGMENTATION,
                 ((diluted, InputRole.TEMPLATE), (transposome, InputRole.STRUCTURAL), (td, InputRole.CONDITION),
                  (tn5, InputRole.CATALYST)), (tagged, other))
-    graph.discard(other, "Outside the represented final-library classes; no absolute amplification exclusion or product frequency is asserted.")
     sds = graph.input("sds", "0.5 uL 0.2% SDS per well", MaterialKind.CONDITION)
-    released = graph.product("tn5_released", "Tn5-stripped tagmented fragments; exact end geometry unassigned",
+    released = graph.product("tn5_released", "Tn5-stripped well contents; exact end geometry unassigned",
                              MaterialKind.MOLECULAR)
     graph.react("strip_tn5", "Stop tagmentation and strip Tn5 with SDS", StepKind.DEPROTEINIZATION,
-                ((tagged, InputRole.TEMPLATE), (sds, InputRole.CONDITION)), (released,), changes_molecule=False)
+                ((tagged, InputRole.TEMPLATE), (other, InputRole.TEMPLATE), (sds, InputRole.CONDITION)), (released,), changes_molecule=False)
     index_polymerase = graph.input("index_polymerase", "Phusion DNA polymerase, 0.01 U/uL in the index-PCR mix", MaterialKind.CATALYST)
     filled = graph.product("gap_filled", "Extension intermediate before index PCR; exact end state unassigned", MaterialKind.MOLECULAR)
     graph.react("gap_fill", "Initial 72 C 3 min extension hold before index PCR", StepKind.EXTENSION,

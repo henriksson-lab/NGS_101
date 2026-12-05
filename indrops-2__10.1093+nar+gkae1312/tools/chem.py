@@ -230,39 +230,77 @@ def protocol_graph() -> ProtocolGraph:
     step("ivt", "Linearly amplify by T7 in vitro transcription (15 h, 37 °C)",
          StepKind.TRANSCRIPTION, ((ivt_ds, InputRole.TEMPLATE), (t7, InputRole.CATALYST)),
          (arna,))
-    frag = inp("ivt_rna_fragmentation", "Ambion RNA fragmentation reagent (70 °C, 1.5 min)",
+    ivt_beads = inp("ivt_recovery_beads", "SPRIselect for post-IVT RNA recovery", MaterialKind.SELECTION)
+    purified = graph.product("ivt_purified_rna", "Purified amplified RNA", MaterialKind.MOLECULAR,
+                             state=arna.state)
+    removed = graph.product("ivt_recovery_waste", "Removed post-IVT bead cleanup fractions",
+                            MaterialKind.WASTE)
+    step("ivt_recovery", "Recover amplified RNA by SPRIselect", StepKind.CLEANUP,
+         ((arna, InputRole.TEMPLATE), (ivt_beads, InputRole.SELECTION)), (purified, removed),
+         changes_molecule=False)
+    graph.discard(removed, "Excluded during RNA recovery; composition unassigned.")
+    qc = graph.product("ivt_rna_qc", "RNA Pico sample for quality and yield", MaterialKind.QC)
+    retained = graph.product("ivt_rna_for_fragmentation", "Amplified RNA retained for fragmentation",
+                             MaterialKind.MOLECULAR, state=purified.state)
+    step("allocate_ivt_qc", "Withdraw a BioAnalyzer RNA Pico aliquot", StepKind.SPLIT,
+         ((purified, InputRole.TEMPLATE),), (qc, retained), changes_molecule=False)
+    graph.mark_terminal(Terminal(qc.id, Disposition.QC, "Used for the post-IVT RNA Pico assay."))
+    frag = inp("ivt_rna_fragmentation", "Ambion RNA fragmentation reagent (70 °C, 2.5 min)",
                MaterialKind.CONDITION)
     arna_frag = prod("ivt_rna_fragments", "barcode-bearing amplified RNA fragments",
                      (role("PE1 Read 1 site"), CELL, UMI, role("oligo(dT)"), role("3-prime transcript fragment")))
     other_frag = graph.product("ivt_internal_fragments", "internal RNA fragments lacking the barcode end",
                                MaterialKind.MOLECULAR,
                                state=molecule("internal RNA fragment", (role("transcript RNA fragment"),)))
-    step("ivt_fragment", "Fragment the amplified RNA and stop with EDTA/SPRI",
-         StepKind.FRAGMENTATION, ((arna, InputRole.TEMPLATE), (frag, InputRole.CONDITION)),
+    step("ivt_fragment", "Fragment the amplified RNA",
+         StepKind.FRAGMENTATION, ((retained, InputRole.TEMPLATE), (frag, InputRole.CONDITION)),
          (arna_frag, other_frag))
-    graph.mark_terminal(Terminal(other_frag.id, Disposition.UNRESOLVED, (
-        "Not separated in the source: internal fragments can be PE2-N6-primed but lack the PE1 "
-        "end for indexing PCR, so they are not expected to amplify into the library.")))
+    edta = inp("ivt_fragmentation_stop", "EDTA fragmentation stop", MaterialKind.CONDITION)
+    stopped = graph.product("ivt_stopped_rna", "Stopped mixture of barcode-bearing and internal fragments",
+                            MaterialKind.MOLECULAR, state=arna_frag.state)
+    step("stop_ivt_fragmentation", "Stop RNA fragmentation with EDTA", StepKind.QUENCHING,
+         ((arna_frag, InputRole.TEMPLATE), (other_frag, InputRole.TEMPLATE), (edta, InputRole.CONDITION)),
+         (stopped,), changes_molecule=False)
+    fragment_beads = inp("ivt_fragment_recovery_beads", "SPRIselect for fragmented RNA recovery",
+                         MaterialKind.SELECTION)
+    recovered = graph.product("ivt_recovered_fragments", "Recovered RNA fragment mixture",
+                              MaterialKind.MOLECULAR, state=stopped.state)
+    fragment_waste = graph.product("ivt_fragment_recovery_waste", "Removed bead cleanup fractions",
+                                   MaterialKind.WASTE)
+    step("recover_ivt_fragments", "Purify fragmented RNA before random-primed RT", StepKind.CLEANUP,
+         ((stopped, InputRole.TEMPLATE), (fragment_beads, InputRole.SELECTION)),
+         (recovered, fragment_waste), changes_molecule=False)
+    graph.discard(fragment_waste, "Removed during recovery; individual fragment-class recovery is unassigned.")
     pe2n6 = inp("pe2_n6", "PE2-N6 random-hexamer RT primer", MaterialKind.OLIGO)
-    maxima2 = inp("ivt_second_rt_enzyme", "Maxima H minus reverse transcriptase", MaterialKind.CATALYST)
+    primescript = inp("ivt_second_rt_enzyme", "PrimeScript reverse transcriptase", MaterialKind.CATALYST)
     ivt_cdna = prod("ivt_cdna", "PE2-tagged second-step cDNA",
                     (role("PE1 Read 1 site"), CELL, UMI, role("oligo(dT)"),
                      role("3-prime transcript insert"), role("PE2 / Illumina Read 2 site")))
     step("ivt_second_rt", "Random-prime the RNA fragments with PE2-N6 and reverse-transcribe",
          StepKind.REVERSE_TRANSCRIPTION,
-         ((arna_frag, InputRole.TEMPLATE), (pe2n6, InputRole.STRUCTURAL),
-          (maxima2, InputRole.CATALYST)), (ivt_cdna,))
+         ((recovered, InputRole.TEMPLATE), (pe2n6, InputRole.STRUCTURAL),
+          (primescript, InputRole.CATALYST)), (ivt_cdna,))
+    cdna_beads = inp("ivt_cdna_recovery_beads", "SPRIselect for second-step cDNA recovery",
+                     MaterialKind.SELECTION)
+    purified_cdna = graph.product("ivt_purified_cdna", "Purified second-step cDNA mixture",
+                                   MaterialKind.MOLECULAR, state=ivt_cdna.state)
+    cdna_waste = graph.product("ivt_cdna_recovery_waste", "Removed cDNA cleanup fractions",
+                               MaterialKind.WASTE)
+    step("recover_ivt_cdna", "Bead-purify the second-step cDNA before indexing", StepKind.CLEANUP,
+         ((ivt_cdna, InputRole.TEMPLATE), (cdna_beads, InputRole.SELECTION)),
+         (purified_cdna, cdna_waste), changes_molecule=False)
+    graph.discard(cdna_waste, "Removed during cDNA cleanup; class-specific recovery is unassigned.")
     pe1 = inp("ivt_pe1", "PE1 PCR primer", MaterialKind.OLIGO)
     pe2ind = inp("ivt_pe2_ind", "PE2-Ind1–6 indexing primer", MaterialKind.OLIGO)
     kapa = inp("ivt_kapa", "KAPA HiFi HotStart PCR mix", MaterialKind.CATALYST)
     ivt_amp = graph.product("ivt_amplified", "inDrops-2 (IVT) sequencing library",
                             MaterialKind.LIBRARY, state=final)
-    step("ivt_pcr", "Index PCR (10 cycles)",
+    step("ivt_pcr", "Index PCR (12 cycles)",
          StepKind.PCR,
-         ((ivt_cdna, InputRole.TEMPLATE), (pe1, InputRole.STRUCTURAL),
+         ((purified_cdna, InputRole.TEMPLATE), (pe1, InputRole.STRUCTURAL),
           (pe2ind, InputRole.STRUCTURAL), (kapa, InputRole.CATALYST)), (ivt_amp,),
          geometry=PCRGeometry.unavailable(
-             ivt_cdna.state, reason="Table S1 prints PE1 and PE2-Ind sequences; this role-level model "
+             purified_cdna.state, reason="Table S1 prints PE1 and PE2-Ind sequences; this role-level model "
              "does not place them on drawn bases."))
     ivt_lib = select_library("ivt", ivt_amp)
     graph.sequence(ivt_lib, SequencingPlan(limitation=_IVT_SEQ))

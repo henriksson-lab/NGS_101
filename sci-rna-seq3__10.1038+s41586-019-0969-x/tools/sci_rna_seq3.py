@@ -332,7 +332,18 @@ def protocol_graph() -> ProtocolGraph:
                 ((pooled,InputRole.TEMPLATE),(final_beads,InputRole.SELECTION)),
                 (library,final_sup))
     graph.discard(final_sup,"supernatant and washes removed from the beads")
-    graph.sequence(library,SequencingPlan(
+    qc_source = "Cao et al. 2019, Methods, post-PCR library recovery and sequencing"
+    qubit = graph.product("library_qubit", "Qubit concentration sample", MaterialKind.QC)
+    page_sample = graph.product("library_page", "TBE-PAGE visualization sample", MaterialKind.QC)
+    retained = graph.product("retained_library", "Purified library retained for sequencing",
+                             MaterialKind.LIBRARY, state=library.state)
+    graph.react("allocate_final_qc", "Withdraw separate aliquots for concentration and gel QC",
+                StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (qubit, page_sample, retained),
+                changes_molecule=False, source=qc_source)
+    graph.mark_terminal(Terminal(qubit.id, Disposition.QC, "Used for Qubit measurement."))
+    graph.mark_terminal(Terminal(page_sample.id, Disposition.QC, "Used for TBE-PAGE visualization."))
+    graph.declare_reviewed_scope(("allocate_final_qc", retained.id), qc_source)
+    graph.sequence(retained,SequencingPlan(
         library=final,primers=SEQ_PRIMERS,acquired_roles=tuple(READ_LENGTHS),
         read_lengths=READ_LENGTHS,
         read_uses={"Read 1":"extract","Index 1 (i7)":"demultiplex",

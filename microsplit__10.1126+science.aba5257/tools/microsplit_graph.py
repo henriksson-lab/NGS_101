@@ -188,7 +188,31 @@ def protocol_graph() -> ProtocolGraph:
                     template.state,
                     reason="The published primer pair defines the modeled library ends. Its native "
                            "binding sites on the adapter-ligated precursor remain unresolved."))
-    graph.sequence(library, SequencingPlan(
+    selection_source = ("2024 detailed microSPLiT protocol, Final Double Sided Size Selection; "
+                        "also described in the 2021 study preprint supplement. "
+                        "Exact applicability to the original published preparation remains open.")
+    first_beads = graph.input("final_first_beads", "SPRIselect for the first cut",
+                              MaterialKind.SELECTION, inferred=True, source=selection_source)
+    transferred = graph.product("final_first_supernatant", "Transferred first-cut supernatant",
+                                MaterialKind.MOLECULAR, state=library.state)
+    pellet = graph.product("final_first_pellet", "First-cut beads left behind", MaterialKind.WASTE)
+    graph.react("final_first_cut", "INFERRED for 2021 — transfer the first-cut supernatant",
+                StepKind.SELECTION, ((library, InputRole.TEMPLATE), (first_beads, InputRole.SELECTION)),
+                (transferred, pellet), source=selection_source, changes_molecule=False)
+    graph.discard(pellet, "Left behind during the first supernatant transfer.")
+    second_beads = graph.input("final_second_beads", "Fresh SPRIselect for the second cut",
+                               MaterialKind.SELECTION, inferred=True, source=selection_source)
+    recovered = graph.product("selected_library", "Recovered size-selected library",
+                              MaterialKind.LIBRARY, state=library.state)
+    removed = graph.product("final_second_waste", "Second-cut supernatant and washes",
+                            MaterialKind.WASTE)
+    graph.react("final_second_cut", "INFERRED for 2021 — recover library from the second bead cut",
+                StepKind.SELECTION, ((transferred, InputRole.TEMPLATE), (second_beads, InputRole.SELECTION)),
+                (recovered, removed), source=selection_source, changes_molecule=False)
+    graph.discard(removed, "Excluded during recovery from the retained beads.")
+    graph.declare_reviewed_scope((first_beads.id, "final_first_cut", second_beads.id,
+                                  "final_second_cut", recovered.id), selection_source)
+    graph.sequence(recovered, SequencingPlan(
         library=final, primers=S.MICRO_SEQ_PRIMERS,
         acquired_roles=("Read 1", "Read 2", "Index 1 (i7)"),
         read_lengths={"Read 1": 74, "Read 2": 86, "Index 1 (i7)": 6},

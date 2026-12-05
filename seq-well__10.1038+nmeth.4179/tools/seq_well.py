@@ -268,9 +268,25 @@ def protocol_graph() -> ProtocolGraph:
                     wta_assembly, PCRPrimer("SMART PCR primer", SMART_PCR),
                     statement="The published SMART primer faces inward at both ends "
                               "after the modeled founding copies."))
-    wta_clean = _cleanup(graph, reviewed, "wta_spri", "Pool and purify WTA product (0.6× SPRI)",
-                         amplified, "AMPure SPRI 0.6×, elution in 10% of the starting volume",
+    wta_source = "Seq-Well Master Protocol v1.0, WTA product purification and analysis"
+    other_wta = graph.input("other_wta_reactions", "Other amplified reactions assigned to the WTA pool",
+                            MaterialKind.MOLECULAR, source=wta_source)
+    wta_pool = graph.product("wta_pool", "Combined WTA reactions before purification",
+                             MaterialKind.MOLECULAR, state=amplified.state)
+    graph.react("pool_wta_reactions", "Pool WTA reactions before bead purification", StepKind.POOL,
+                ((amplified, InputRole.TEMPLATE), (other_wta, InputRole.TEMPLATE)), (wta_pool,),
+                source=wta_source, changes_molecule=False)
+    wta_clean = _cleanup(graph, reviewed, "wta_spri", "Purify pooled WTA product (0.6× SPRI)",
+                         wta_pool, "AMPure SPRI 0.6×, elution in 10% of the starting volume",
                          "purified WTA cDNA (1–2 kb average)")
+    qc = graph.product("wta_qc_sample", "BioAnalyzer sample of purified WTA cDNA", MaterialKind.QC)
+    retained_wta = graph.product("retained_wta", "Purified WTA cDNA retained for library preparation",
+                                 MaterialKind.MOLECULAR, state=wta_clean.state)
+    graph.react("allocate_wta_qc", "Withdraw a BioAnalyzer aliquot from the purified WTA pool",
+                StepKind.SPLIT, ((wta_clean, InputRole.TEMPLATE),), (qc, retained_wta),
+                source=wta_source, changes_molecule=False)
+    graph.mark_terminal(Terminal(qc.id, Disposition.QC, "Used for the post-WTA fragment-size check."))
+    graph.declare_reviewed_scope((other_wta.id, "pool_wta_reactions", "allocate_wta_qc"), wta_source)
     atm = graph.input("atm", "One Nextera XT ATM preparation", MaterialKind.MOLECULAR)
     transposome = graph.product("transposome", "Adapter contribution of the Nextera XT ATM stock",
                                 MaterialKind.ADAPTER)
@@ -286,7 +302,7 @@ def protocol_graph() -> ProtocolGraph:
     other = graph.product("other_tagmented", "tagmented fragments without the bead-end SMART handle "
                           "(internal fragments and TSO-end fragments)", MaterialKind.MOLECULAR)
     graph.react("tagment", "Tagment the WTA cDNA with Nextera XT at 55 °C for 5 min", StepKind.TAGMENTATION,
-                ((wta_clean, InputRole.TEMPLATE), (transposome, InputRole.STRUCTURAL),
+                ((retained_wta, InputRole.TEMPLATE), (transposome, InputRole.STRUCTURAL),
                  (tn5, InputRole.CATALYST), (tagmentation_buffer, InputRole.CONDITION)),
                 (tagged, other))
     graph.mark_terminal(Terminal(

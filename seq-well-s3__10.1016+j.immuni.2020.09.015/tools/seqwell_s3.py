@@ -323,8 +323,20 @@ def protocol_graph() -> ProtocolGraph:
         graph.discard(supernatant, "Removed during this physical SPRI workup.")
         cleanup_targets.extend((beads.id, key, recovered.id))
         library = recovered
+    qc_source = "Hughes et al. 2020, STAR Methods, sequencing library construction"
+    qubit = graph.product("library_qubit", "Qubit concentration aliquot", MaterialKind.QC)
+    sizing = graph.product("library_size_qc", "D1000 High Sensitivity size-profile aliquot",
+                           MaterialKind.QC)
+    retained = graph.product("library_after_qc", "Purified library retained for sequencing",
+                             MaterialKind.LIBRARY, state=library.state)
+    graph.react("allocate_final_qc", "Withdraw separate aliquots for library concentration and size QC",
+                StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (qubit, sizing, retained),
+                changes_molecule=False, source=qc_source)
+    graph.mark_terminal(Terminal(qubit.id, Disposition.QC, "Used for the concentration measurement."))
+    graph.mark_terminal(Terminal(sizing.id, Disposition.QC, "Used for the fragment-size measurement."))
+    graph.declare_reviewed_scope(("allocate_final_qc", retained.id), qc_source)
     lengths={"Read 1":20,"Index 1 (i7)":8,"Read 2":50}
-    graph.sequence(library,SequencingPlan(
+    graph.sequence(retained,SequencingPlan(
         library=final,primers=SEQ_PRIMERS,acquired_roles=RUN_ROLES,read_lengths=lengths,
         read_uses={"Read 1":"extract","Index 1 (i7)":"demultiplex","Read 2":"include"}))
     graph.declare_reviewed_scope((

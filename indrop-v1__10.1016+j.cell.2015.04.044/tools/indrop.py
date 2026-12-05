@@ -354,13 +354,17 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
     if v1:
         ds = source_spri("double_strand_spri", ds, "SPRI-purify the double-stranded cDNA")
     t7 = graph.input("t7_polymerase", "T7 RNA polymerase", MaterialKind.CATALYST)
-    arna = graph.product("arna", "linearly amplified antisense RNA", MaterialKind.MOLECULAR)
+    arna = graph.product(
+        "arna",
+        "IVT mixture containing amplified antisense RNA and template DNA" if v1
+        else "linearly amplified antisense RNA",
+        MaterialKind.MOLECULAR)
     graph.react("ivt", "Linearly amplify pooled cDNA by T7 transcription",
                 StepKind.TRANSCRIPTION,
                 ((ds, InputRole.TEMPLATE), (t7, InputRole.CATALYST)), (arna,))
 
     if protocol == V1:
-        arna = source_spri("ivt_spri", arna, "SPRI-purify the amplified antisense RNA")
+        arna = source_spri("ivt_spri", arna, "SPRI-purify the IVT mixture directly (no DNase treatment)")
         selected_arna = graph.product("arna_after_qc", "aRNA stock after the BioAnalyzer allocation",
                                      MaterialKind.MOLECULAR)
         qc = graph.product("arna_qc", "BioAnalyzer aRNA quality check", MaterialKind.QC)

@@ -235,13 +235,13 @@ def protocol_graph() -> ProtocolGraph:
     ampure = graph.input("cdna_ampure",
                          "AMPure XP beads plus 20% PEG8000/2.5 M NaCl bead buffer",
                          MaterialKind.SELECTION)
-    clean_duplex = graph.product("clean_duplex", "bead-purified pooled duplex cDNA",
+    clean_duplex = graph.product("clean_duplex", "Pooled duplex cDNA resuspended with the cleanup beads",
                                  MaterialKind.MOLECULAR,
                                  state=C.double_stranded_cdna(protocol, design))
     cdna_sup = graph.product("cdna_cleanup_supernatant",
                              "bead supernatant and 80% ethanol washes",
                              MaterialKind.WASTE)
-    graph.react("cdna_cleanup", "Bead-purify pooled cDNA (elute 6.4 µL)",
+    graph.react("cdna_cleanup", "Bead-purify pooled cDNA and resuspend without removing the beads",
                 StepKind.CLEANUP,
                 ((pooled, InputRole.TEMPLATE), (ampure, InputRole.SELECTION)),
                 (clean_duplex, cdna_sup))
@@ -250,7 +250,7 @@ def protocol_graph() -> ProtocolGraph:
 
     t7 = graph.input("t7_polymerase", "MEGAscript T7 enzyme mix and NTPs (37 °C, 13 h)",
                      MaterialKind.CATALYST)
-    arna = graph.product("arna", "linearly amplified antisense RNA",
+    arna = graph.product("arna", "Linearly amplified antisense RNA with the carried cleanup beads",
                          MaterialKind.MOLECULAR, state=C.arna(protocol, design))
     graph.react("ivt", "Linearly amplify pooled barcoded cDNA by T7 IVT",
                 StepKind.TRANSCRIPTION,
@@ -259,7 +259,7 @@ def protocol_graph() -> ProtocolGraph:
     note("t7_polymerase", "ivt")
 
     exosap = graph.input("exosap_it", "ExoSAP-IT (37 °C, 15 min)", MaterialKind.CATALYST)
-    treated = graph.product("exosap_arna", "aRNA and primer digestion products in the same reaction",
+    treated = graph.product("exosap_arna", "aRNA, primer digestion products and prior beads in the same reaction",
                             MaterialKind.MOLECULAR, state=C.arna(protocol, design))
     graph.react("exosap", "Digest carried-over primers with ExoSAP-IT",
                 StepKind.DIGESTION,
@@ -272,12 +272,12 @@ def protocol_graph() -> ProtocolGraph:
                         MaterialKind.CONDITION)
     stop = graph.input("fragmentation_stop", "0.5 M EDTA stop buffer",
                        MaterialKind.CONDITION)
-    fragmented = graph.product("fragmented_arna", "fragmented amplified RNA",
+    fragmented = graph.product("fragmented_arna", "Fragmented amplified RNA with the carried beads",
                                MaterialKind.MOLECULAR, state=C.arna(protocol, design))
     graph.react("fragment_arna", "Heat-fragment amplified RNA",
                 StepKind.FRAGMENTATION,
                 ((treated, InputRole.TEMPLATE), (shear, InputRole.CONDITION)), (fragmented,))
-    stopped_arna = graph.product("stopped_arna", "Fragmented aRNA in the EDTA-stopped preparation",
+    stopped_arna = graph.product("stopped_arna", "Fragmented aRNA and prior beads after stopping with EDTA",
                                  MaterialKind.MOLECULAR, state=fragmented.state)
     graph.react("stop_fragmentation", "Stop aRNA fragmentation on ice with EDTA",
                 StepKind.QUENCHING,

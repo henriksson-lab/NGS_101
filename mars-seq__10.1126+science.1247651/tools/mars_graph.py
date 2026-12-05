@@ -202,7 +202,18 @@ def protocol_graph():
  library=out("library","native amplified "+PROTOCOL+" library",amplified_state(),MaterialKind.LIBRARY)
  g.react("library_pcr","Amplify actual recovered RT2ssDNA; full first-cycle geometry bounded",StepKind.PCR,((copied,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(library,),geometry=PCRGeometry.unavailable(copied.state,reason="Actual single-stranded RT2copy provided. Full sequential first-cycle geometry is not reconstructed;2014 printed RT2 orientation remains unresolved." if not IS_MARS2 else "Actual RT2single-stranded cDNA supplied; separate full-duplex PCR site view would not represent this input's first-cycle state."))
  library=clean("final_cleanup","0.7×SPRI library recovery",library)
- g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,primers=SEQ_PRIMERS,acquired_roles=("Read 1","Read 2"),read_lengths={"Read 1":75,"Read 2":15} if IS_MARS2 else {},limitation=READ_LIMIT))
+ qc_source = SOURCE + " Supplementary Methods §5.4"
+ qubit = out("library_qubit", "Qubit concentration sample", None, MaterialKind.QC)
+ sizing = out("library_tapestation", "TapeStation size sample", None, MaterialKind.QC)
+ retained = out("retained_library", "Library stock retained after QC sampling",
+                library.state, MaterialKind.LIBRARY)
+ g.react("final_qc", "Withdraw separate aliquots for concentration and size QC",
+         StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (qubit, sizing, retained),
+         source=qc_source, changes_molecule=False)
+ g.mark_terminal(Terminal(qubit.id, Disposition.QC, "Used for Qubit measurement."))
+ g.mark_terminal(Terminal(sizing.id, Disposition.QC, "Used for TapeStation measurement."))
+ g.declare_reviewed_scope(("final_qc", retained.id), qc_source)
+ g.sequence(retained,SequencingPlan(library=FINAL_LIBRARY,primers=SEQ_PRIMERS,acquired_roles=("Read 1","Read 2"),read_lengths={"Read 1":75,"Read 2":15} if IS_MARS2 else {},limitation=READ_LIMIT))
  scope=["mrna","ercc","rt_primer","superscript_iii","reverse_transcription","exonuclease_i","remove_free_primers","peer_pools","pool_final","first_cleanup_selection","first_cleanup","second_strand_mix","second_strand","ds_cleanup_selection","ds_cleanup","t7_mix","ivt","turbo_dnase_i","digest_dna","rna_cleanup_selection","rna_cleanup","fragment_conditions","fragment_arna","fragment_cleanup_selection","fragment_cleanup","pool_adapter","rna_ligase","ligate_pool_adapter","rt2","affinityscript","second_reverse_transcription","rt2_cleanup_selection","rt2_cleanup","pcr_forward","pcr_reverse","pcr_mix","library_pcr","final_cleanup_selection","final_cleanup","final_cleanup_out"]
  if IS_MARS2: scope.extend(("ligation_cleanup_selection","ligation_cleanup"))
  else: scope.extend(("peer_wells","pool_initial","bind_intermediate_wells","first_elution_buffer"))

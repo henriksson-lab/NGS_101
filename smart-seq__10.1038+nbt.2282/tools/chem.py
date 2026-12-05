@@ -94,7 +94,7 @@ def protocol_graph():
     stripped = g.product('stripped_dna', 'Tagged DNA mixture after transposase stripping',
                          M.MOLECULAR, state=tagged.state)
     g.react('strip_transposase', 'Strip native Nextera transposase from tagmented DNA',
-            K.QUENCHING, ((tagged,I.TEMPLATE),(pb,I.CONDITION)), (stripped,))
+            K.DEPROTEINIZATION, ((tagged,I.TEMPLATE),(pb,I.CONDITION)), (stripped,))
     released=cleanup(g,stripped,'strip_cleanup','Purify tagged DNA with 88 µL SPRI XP, sample:beads 1:1.6')
     pcr_input=released
     ip=g.input('index_primers','Original standard Nextera PCR primers; native identities and index widths unassigned',M.OLIGO)

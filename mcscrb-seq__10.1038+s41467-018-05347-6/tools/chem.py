@@ -158,8 +158,35 @@ def protocol_graph() -> ProtocolGraph:
                     template, p5_primer, n7_primer,
                     statement="The paper-linked v1 guide prints P5NEXTPT5 and the N7xx family. "
                               "After the opening gap fill, their 3′ ends pair to the Read 1 handle and s7."))
+    recovery_source = "Published Methods, cDNA amplification and Nextera library preparation"
+    peers = graph.input("other_indexed_libraries", "Other indexed libraries selected for the same pool",
+                        MaterialKind.MOLECULAR, source=recovery_source)
+    pool = graph.product("indexed_library_pool", "Pooled indexed libraries before size selection",
+                         MaterialKind.MOLECULAR, state=library.state)
+    graph.react("pool_indexed_libraries", "Pool indexed libraries before gel selection", StepKind.POOL,
+                ((library, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)), (pool,),
+                source=recovery_source, changes_molecule=False)
+    gel = graph.input("size_selection_gel", "2% E-Gel Agarose EX", MaterialKind.SELECTION)
+    selected = graph.product("gel_selected_library", "Excised 300–800 bp library fraction",
+                             MaterialKind.MOLECULAR, state=pool.state)
+    off_size = graph.product("gel_excluded", "Material outside the excised interval", MaterialKind.WASTE)
+    graph.react("select_gel_interval", "Excise the selected library interval", StepKind.SELECTION,
+                ((pool, InputRole.TEMPLATE), (gel, InputRole.SELECTION)), (selected, off_size),
+                source=recovery_source, changes_molecule=False)
+    graph.discard(off_size, "Excluded by the gel cut.")
+    column = graph.input("gel_recovery_column", "Qiagen MinElute gel extraction kit",
+                         MaterialKind.SELECTION)
+    recovered = graph.product("recovered_library", "Recovered size-selected library for sequencing",
+                              MaterialKind.LIBRARY, state=selected.state)
+    residue = graph.product("gel_recovery_waste", "Removed gel and column fractions", MaterialKind.WASTE)
+    graph.react("recover_gel_library", "Recover the selected DNA with MinElute", StepKind.CLEANUP,
+                ((selected, InputRole.TEMPLATE), (column, InputRole.SELECTION)), (recovered, residue),
+                source=recovery_source, changes_molecule=False)
+    graph.discard(residue, "Excluded during column recovery.")
+    graph.declare_reviewed_scope((peers.id, "pool_indexed_libraries", gel.id, "select_gel_interval",
+                                  column.id, "recover_gel_library", recovered.id), recovery_source)
     lengths = {"Read 1": 16, "Index 1 (i7)": 8, "Read 2": 50}
-    graph.sequence(library, SequencingPlan(
+    graph.sequence(recovered, SequencingPlan(
         library=final, primers=S.READ_PRIMERS,
         acquired_roles=tuple(p.role for p in S.READ_PRIMERS),
         read_lengths=lengths, limitation="Main Methods specify16-base R1 and50-base R2; the8-base i7 read is acquired when multiplexing libraries, not an unconditional read of every experiment."))

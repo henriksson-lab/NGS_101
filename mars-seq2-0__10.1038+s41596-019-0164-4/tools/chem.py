@@ -182,9 +182,18 @@ def protocol_graph():
  g.declare_reviewed_scope(("fragment_stop_solution","stop_fragmentation"),SOURCE)
  arna=clean("fragment_cleanup","2×SPRI fragmented RNA recovery",arna)
  adapter=inp("pool_adapter","source5′phosphorylated/3′C3blocked DNA adapter",MaterialKind.ADAPTER,adapter_state())
- ligase=inp("rna_ligase","T4RNA ligase1+DMSO/ATP/PEG;22°C2h after70°C3min annealing")
+ adapter_heat=inp("adapter_heat_condition","Plate-adapter heat and immediate cooling",MaterialKind.CONDITION)
+ anneal_mix=out("rna_adapter_mix","Fragmented RNA contribution to the heated and cooled mixture",arna.state)
+ prepared_adapter=out("prepared_plate_adapter","Plate-adapter contribution to the same mixture",adapter.state,MaterialKind.ADAPTER)
+ g.react("prepare_plate_adapter_contact","Heat and immediately cool fragmented RNA with the plate adapter",
+         StepKind.THERMAL_TREATMENT,
+         ((arna,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(adapter_heat,InputRole.CONDITION)),
+         (anneal_mix,prepared_adapter),changes_molecule=False)
+ g.declare_reviewed_scope(("adapter_heat_condition","prepare_plate_adapter_contact"),
+                          "MARS-seq2.0 protocol, steps 44–46")
+ ligase=inp("rna_ligase","T4 RNA ligase 1 with DMSO, ATP and PEG")
  geom=AdapterLigationGeometry("unavailable","unavailable",(adapter_state(),),"Source-positive DNA donor5′phosphate/3′C3block; complete facing fragmented-RNA end geometry remains unassigned, without inferring a ligation-ready3′OH population.")
- arna=op("ligate_pool_adapter","Ligate native pool-adapter DNA to fragmented RNA",StepKind.LIGATION,((arna,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),ligated_state(),geometry=geom)
+ arna=op("ligate_pool_adapter","Ligate native pool-adapter DNA to fragmented RNA",StepKind.LIGATION,((anneal_mix,InputRole.TEMPLATE),(prepared_adapter,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),ligated_state(),geometry=geom)
  if IS_MARS2: arna=clean("ligation_cleanup","1.5×SPRI ligation-product recovery",arna)
  rt2=inp("rt2","source-written second RT primer",MaterialKind.OLIGO,RT2)
  rt2mix=inp("affinityscript","AffinityScript42°C2min/45°C50min/85°C5min" if IS_MARS2 else "AffinityScript42°C2min/50°C45min/85°C5min")

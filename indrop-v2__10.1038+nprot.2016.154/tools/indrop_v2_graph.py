@@ -175,11 +175,34 @@ def protocol_graph() -> ProtocolGraph:
                 source=MAIN)
     t7 = graph.input("t7_polymerase", "HiScribe T7 High Yield kit (37 °C 13-15 h; "
                      "Steps 141-142)", MaterialKind.CATALYST, source=MAIN)
-    arna = graph.product("arna", "linearly amplified antisense RNA after 1.3x AMPure "
-                         "(Step 143)", MaterialKind.MOLECULAR, source=MAIN)
+    arna = graph.product("arna", "IVT mixture containing linearly amplified antisense RNA", MaterialKind.MOLECULAR, source=MAIN)
     graph.react("ivt", "Transcribe pooled cDNA from the T7 promoter",
                 StepKind.TRANSCRIPTION,
                 ((ds, InputRole.TEMPLATE), (t7, InputRole.CATALYST)), (arna,), source=MAIN)
+    ivt_beads = graph.input("ivt_cleanup_beads", "AMPure beads for post-IVT recovery",
+                            MaterialKind.SELECTION, source=MAIN)
+    ivt_eluate = graph.product("ivt_eluate", "Purified post-IVT RNA eluate", MaterialKind.MOLECULAR)
+    ivt_waste = graph.product("ivt_cleanup_waste", "Removed post-IVT supernatant and washes",
+                             MaterialKind.WASTE)
+    graph.react("clean_ivt", "Bead-purify the IVT product and recover the RNA eluate",
+                StepKind.CLEANUP, ((arna, InputRole.TEMPLATE), (ivt_beads, InputRole.SELECTION)),
+                (ivt_eluate, ivt_waste), source=MAIN, changes_molecule=False)
+    graph.discard(ivt_waste, "Removed while recovering the retained RNA.")
+    backup = graph.product("ivt_backup", "Post-IVT backup aliquot", MaterialKind.MOLECULAR)
+    processing = graph.product("ivt_processing_aliquot", "Purified RNA for fragmentation",
+                              MaterialKind.MOLECULAR)
+    graph.react("allocate_ivt_backup", "Separate the post-IVT backup from the processing aliquot",
+                StepKind.SPLIT, ((ivt_eluate, InputRole.TEMPLATE),), (backup, processing),
+                source=MAIN, changes_molecule=False)
+    ivt_qc = graph.product("ivt_bioanalyzer_sample", "RNA Pico sample from the backup", MaterialKind.QC)
+    stored = graph.product("stored_ivt_backup", "Remaining post-IVT backup", MaterialKind.MOLECULAR)
+    graph.react("sample_ivt_backup", "Withdraw a BioAnalyzer sample from the backup",
+                StepKind.SPLIT, ((backup, InputRole.TEMPLATE),), (ivt_qc, stored),
+                source=MAIN, changes_molecule=False)
+    graph.mark_terminal(Terminal(ivt_qc.id, Disposition.QC, "Used for the post-IVT RNA Pico assay."))
+    graph.mark_terminal(Terminal(stored.id, Disposition.STORED, "The remaining backup is frozen."))
+    graph.declare_reviewed_scope((ivt_beads.id, "clean_ivt", "allocate_ivt_backup",
+                                  "sample_ivt_backup"), MAIN + ", steps 143–148")
     frag = graph.input("zinc_fragmentation", "Ambion RNA Fragmentation Reagents "
                        "(zinc ion; 70 °C for 3 min, Step 148)",
                        MaterialKind.CATALYST, source=MAIN)
@@ -187,7 +210,7 @@ def protocol_graph() -> ProtocolGraph:
                               MaterialKind.MOLECULAR, source=MAIN)
     graph.react("arna_fragmentation", "Fragment aRNA by zinc-ion hydrolysis",
                 StepKind.FRAGMENTATION,
-                ((arna, InputRole.TEMPLATE), (frag, InputRole.CATALYST)), (frag_arna,),
+                ((processing, InputRole.TEMPLATE), (frag, InputRole.CATALYST)), (frag_arna,),
                 source=MAIN)
     stop_mix = graph.input("arna_stop_mix", "Prepared STOP mix containing AMPure beads",
                            MaterialKind.CONDITION, source=MAIN)

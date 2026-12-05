@@ -143,11 +143,18 @@ def protocol_graph():
              ((paired_cdna,InputRole.TEMPLATE),(cdna_forward,InputRole.STRUCTURAL),
               (remaining,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(amplified,),
              geometry=geometry)
+ peer_wells = graph.input("other_cdna_wells", "Amplified cDNA from other wells on the same plate",
+                          MaterialKind.MOLECULAR)
+ plate_pool = graph.product("unpurified_plate_pool", "Combined well-tagged cDNA from one plate",
+                            MaterialKind.MOLECULAR, state=amplified.state)
+ graph.react("pool_cdna_wells", "Pool the amplified wells within their original plate",
+             StepKind.POOL, ((amplified, InputRole.TEMPLATE), (peer_wells, InputRole.TEMPLATE)),
+             (plate_pool,), changes_molecule=False)
  column=graph.input("qiaquick","5 vol Buffer PB, one QIAquick column per plate, 80% ethanol wash, 50 µl elution",MaterialKind.SELECTION)
  eluted=graph.product("purified_pool","column-purified plate pool of well-tagged cDNA",MaterialKind.MOLECULAR)
  flow=graph.product("column_flowthrough","column flow-through and wash",MaterialKind.WASTE)
- graph.react("pool_column_purify","Pool all wells of one plate (plates kept separate; Note 5) and purify on one QIAquick column",StepKind.CLEANUP,
-             ((amplified,InputRole.TEMPLATE),(column,InputRole.SELECTION)),(eluted,flow),changes_molecule=False)
+ graph.react("pool_column_purify","Purify the combined plate pool on one QIAquick column",StepKind.CLEANUP,
+             ((plate_pool,InputRole.TEMPLATE),(column,InputRole.SELECTION)),(eluted,flow),changes_molecule=False)
  graph.discard(flow,"Column flow-through and washes are discarded.")
  exo=graph.input("exonuclease_i","Exonuclease I (1 U/µl, NEBuffer 3.1), 37 °C 30 min, 80 °C 2 min",MaterialKind.CATALYST)
  digested=graph.product("exo_treated","cDNA with residual single-stranded primers digested",MaterialKind.MOLECULAR)

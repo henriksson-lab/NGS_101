@@ -11,7 +11,7 @@ import illumina as il
 import nextera as nx
 from chemdraw import Construct, Scene, Segment, complement_segments
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
 
 PAPERS = {
@@ -195,16 +195,31 @@ def graph_for(protocol: str) -> ProtocolGraph:
                 StepKind.CLEANUP, ((enriched, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
                 (eluate, washes), changes_molecule=False)
     graph.discard(washes, "Physical cleanup fractions; species recovery unassigned.")
-    gel = graph.input("library_gel", "2% E-Gel EX and QIAquick gel extraction",
-                      MaterialKind.SELECTION)
-    library = graph.product("library", f"{protocol} sequencing library",
-                            MaterialKind.LIBRARY, state=final)
+    gel = graph.input("library_gel", "2% E-Gel EX", MaterialKind.SELECTION)
+    selected = graph.product("library_gel_slice", "Excised 300–800 bp library fraction",
+                             MaterialKind.MOLECULAR, state=final)
     outside = graph.product("library_outside_gel", "Gel fractions outside the collected interval",
                             MaterialKind.WASTE)
-    graph.react("library_gel_select", "Select 300–800 bp on E-Gel EX and recover the library",
+    graph.react("library_gel_select", "Select the 300–800 bp interval on E-Gel EX",
                 StepKind.SELECTION, ((eluate, InputRole.TEMPLATE), (gel, InputRole.SELECTION)),
-                (library, outside), changes_molecule=False)
+                (selected, outside), changes_molecule=False)
     graph.discard(outside, "Uncollected gel fractions; recovery and carryover unassigned.")
+    column = graph.input("library_gel_column", "QIAquick Gel Extraction Kit", MaterialKind.SELECTION)
+    eluate = graph.product("gel_eluate", "Recovered size-selected DNA",
+                           MaterialKind.MOLECULAR, state=selected.state)
+    residue = graph.product("gel_extraction_waste", "Removed gel and column fractions",
+                            MaterialKind.WASTE)
+    graph.react("extract_gel_library", "Recover the selected DNA with QIAquick",
+                StepKind.CLEANUP, ((selected, InputRole.TEMPLATE), (column, InputRole.SELECTION)),
+                (eluate, residue), changes_molecule=False)
+    graph.discard(residue, "Excluded during column recovery.")
+    qc = graph.product("qubit_sample", "Qubit concentration sample", MaterialKind.QC)
+    library = graph.product("library", f"{protocol} sequencing library",
+                            MaterialKind.LIBRARY, state=eluate.state)
+    graph.react("allocate_qubit", "Withdraw a Qubit sample from the recovered library",
+                StepKind.SPLIT, ((eluate, InputRole.TEMPLATE),), (qc, library),
+                changes_molecule=False)
+    graph.mark_terminal(Terminal(qc.id, Disposition.QC, "Used for the concentration measurement."))
     lengths = {"Read 1": 17, "Index 1 (i7)": 8, "Read 2": 34}
     graph.sequence(library, SequencingPlan(
         library=final, primers=S.READ_PRIMERS,
@@ -217,7 +232,7 @@ def graph_for(protocol: str) -> ProtocolGraph:
         "preamp_polymerase", "preamp", "transposome", "tn5", "tagment",
         "p5_enrichment_primer", "n7_index_primer", "library_polymerase", "index_gap_fill",
         "enrichment_pcr", "library_ampure", "library_bead_cleanup", "library_gel",
-        "library_gel_select", "library",
+        "library_gel_select", "library_gel_column", "extract_gel_library", "allocate_qubit", "library",
     ]
     graph.declare_reviewed_scope(reviewed, source)
     return graph.require_publishable()

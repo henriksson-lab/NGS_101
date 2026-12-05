@@ -250,12 +250,22 @@ def protocol_graph() -> ProtocolGraph:
     partner = graph.input("preamp_partner", "Second 1,000-bead preamplification, same source workflow",
                           MaterialKind.MOLECULAR, state=amplified.state)
     cleaned = clean_pair("preamp_pair", amplified, partner, state=amplified.state)
+    qc_source = "Macosko et al. 2015, Methods, Drop-seq cDNA preparation"
+    qc = graph.product("cdna_bioanalyzer_sample", "BioAnalyzer sample of amplified cDNA",
+                       MaterialKind.QC)
+    retained = graph.product("cdna_after_qc", "Amplified cDNA retained for library preparation",
+                             MaterialKind.MOLECULAR, state=cleaned.state)
+    graph.react("allocate_cdna_qc", "Withdraw a BioAnalyzer aliquot from the purified cDNA pool",
+                StepKind.SPLIT, ((cleaned, InputRole.TEMPLATE),), (qc, retained),
+                changes_molecule=False, source=qc_source)
+    graph.mark_terminal(Terminal(qc.id, Disposition.QC, "Used to quantify the amplified cDNA."))
+    graph.declare_reviewed_scope(("allocate_cdna_qc", retained.id), qc_source)
     tagment_input = graph.product("tagment_input", "Selected 600 pg cDNA aliquot",
                                   MaterialKind.MOLECULAR, state=cleaned.state)
     other_aliquots = graph.product("other_cdna", "Batch cDNA outside this tagmentation aliquot",
                                    MaterialKind.MOLECULAR, state=cleaned.state)
     graph.react("allocate_tagment", "Select one 600 pg aliquot for the represented tagmentation",
-                StepKind.SPLIT, ((cleaned, InputRole.TEMPLATE),), (tagment_input, other_aliquots))
+                StepKind.SPLIT, ((retained, InputRole.TEMPLATE),), (tagment_input, other_aliquots))
     graph.mark_terminal(Terminal(other_aliquots.id, Disposition.UNRESOLVED,
                                  "The individual pool-to-aliquot assignments are unassigned."))
     transposome=graph.input("transposome","Nextera XT transposome (600 pg cDNA per reaction)",MaterialKind.ADAPTER)
