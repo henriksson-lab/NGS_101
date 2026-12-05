@@ -152,5 +152,10 @@
       ],
       "verification": "9 local original-source checks pass; page builds; chemistry 2 established/5 conditional/16 unresolved/0 contradictory; source guard passes; pairing 0 problems; targeted Markdown and review schema checked."
     }
-  ]
+  ],
+  "checkpoint_3460": {
+    "source": "10x CG000239 Revision F §4.7 p. 58, Library Pooling p. 61, and Appendix Post Library Construction Quantification.",
+    "finding": "Separated final-library Bioanalyzer sizing and KAPA qPCR allocations from retained indexed sequencing material. Rev F pooling constraints noted; actual pool-specific membership and fractions unassigned.",
+    "scope": "Final indexed Rev F library only. Pre-amplification cycle selection and historical Rev A cDNA handoff are separate. No sequencing reads sampled."
+  }
 }

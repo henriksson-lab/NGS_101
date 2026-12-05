@@ -248,8 +248,57 @@ def protocol_graph():
     g.declare_reviewed_scope(("size_selection_first_beads", "first_size_cut",
                               "size_selection_second_beads", "second_size_cut", selected.id),
                              selection_source)
-    g.sequence(selected,SequencingPlan(library=final_library(),primers=SEQ_PRIMERS,
-        acquired_roles=tuple(p.role for p in SEQ_PRIMERS),read_lengths=READ_LENGTHS))
+    qc_source = authority + " §§4.3–4.4, Post Library Construction QC and Quantification."
+    sizing = g.product("sizing_aliquot", "Separate library aliquot for Bioanalyzer or TapeStation",
+                       MaterialKind.MOLECULAR)
+    quant = g.product("quantification_aliquot", "Separate library aliquot for KAPA qPCR",
+                      MaterialKind.MOLECULAR)
+    stock = g.product("retained_library_stock", "Indexed library stock retained for pooling",
+                      MaterialKind.LIBRARY, state=selected.state)
+    g.react("allocate_library_qc", "Allocate separate sizing and quantification aliquots",
+            StepKind.SPLIT, ((selected, InputRole.TEMPLATE),), (sizing, quant, stock),
+            changes_molecule=False, source=qc_source)
+    size_sample = g.product("sizing_assayed_material", "Size-profiled analytical aliquot", MaterialKind.QC)
+    size_estimate = g.product("average_fragment_size", "Average fragment size in the 150–1,000 bp region",
+                              MaterialKind.CONDITION)
+    g.react("measure_fragment_size", "Measure a library fragment-size distribution",
+            StepKind.GENERIC, ((sizing, InputRole.TEMPLATE),), (size_sample, size_estimate),
+            changes_molecule=False, source=qc_source)
+    g.mark_terminal(Terminal(size_sample.id, Disposition.QC, "Outside the sequencing pool."))
+    quant_kit = g.input("kapa_quantification_kit", "KAPA Library Quantification Kit for Illumina platforms",
+                        MaterialKind.CONDITION, source=qc_source)
+    quant_sample = g.product("quantification_assayed_material", "Assayed KAPA qPCR aliquot", MaterialKind.QC)
+    concentration = g.product("measured_library_concentration", "Library concentration estimate for clustering",
+                              MaterialKind.CONDITION)
+    g.react("measure_library_concentration", "Determine library concentration from KAPA qPCR and the size estimate",
+            StepKind.GENERIC, ((quant, InputRole.TEMPLATE), (quant_kit, InputRole.CONDITION),
+                               (size_estimate, InputRole.CONDITION)), (quant_sample, concentration),
+            changes_molecule=False, source=qc_source,
+            reason="Analytical readout; the KAPA reaction itself is outside this library model.")
+    g.mark_terminal(Terminal(quant_sample.id, Disposition.QC, "Outside the sequencing pool."))
+    sequencing_source = authority + " Sequencing, Library Pooling, p. 41."
+    contribution = g.product("selected_pool_contribution", "Selected contribution from this indexed library",
+                             MaterialKind.LIBRARY, state=stock.state)
+    reserve = g.product("library_stock_reserve", "Indexed library outside the selected pool, if any",
+                        MaterialKind.LIBRARY)
+    g.react("allocate_pool_contribution", "Allocate the measured library contribution to the pool",
+            StepKind.SPLIT, ((stock, InputRole.TEMPLATE), (concentration, InputRole.CONDITION)),
+            (contribution, reserve), changes_molecule=False, source=sequencing_source)
+    g.mark_terminal(Terminal(reserve.id, Disposition.UNRESOLVED, "Amount and fate of stock outside this pool are unassigned."))
+    peers = g.input("peer_atac_libraries", "Separate Single Cell ATAC libraries for a compatible pool",
+                    MaterialKind.LIBRARY, source=sequencing_source)
+    pooled = g.product("pooled_atac_library", "Representative pool containing compatible ATAC libraries",
+                       MaterialKind.LIBRARY, state=stock.state)
+    g.react("pool_atac_libraries", "Combine selected Single Cell ATAC library contributions",
+            StepKind.POOL, ((contribution, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)),
+            (pooled,), changes_molecule=False, source=sequencing_source,
+            reason="Illustrated pooled option. The guide does not prescribe individual mixing proportions.")
+    g.declare_reviewed_scope(("allocate_library_qc", "measure_fragment_size",
+                              "kapa_quantification_kit", "measure_library_concentration"), qc_source)
+    g.declare_reviewed_scope(("allocate_pool_contribution", "peer_atac_libraries", "pool_atac_libraries", pooled.id), sequencing_source)
+    g.sequence(pooled, SequencingPlan(library=final_library(), primers=SEQ_PRIMERS,
+        acquired_roles=tuple(p.role for p in SEQ_PRIMERS), read_lengths=READ_LENGTHS,
+        limitation="Guide-recommended acquisition. Instrument, loading concentration and pool proportions depend on the selected run."))
     reviewed.append(library.id)
     g.declare_reviewed_scope(reviewed,authority)
     return g.require_publishable()

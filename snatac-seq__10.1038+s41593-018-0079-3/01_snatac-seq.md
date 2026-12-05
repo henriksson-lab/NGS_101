@@ -347,3 +347,14 @@ Deferred: Original Supplementary Table5 oligos; explicit quench, SDS/Triton and 
 ### Preserve well separation through the tagmentation stop
 
 The [defining snATAC-seq Methods](https://doi.org/10.1038/s41593-018-0079-3) add EDTA to each indexed tagmentation well before sort-buffer addition and pooling. The schematic passes each stopped well into the pool separately. Other insertion classes stay co-present until sorting or cleanup, with individual fates unassigned.
+
+### Library QC and lane allocation
+
+After the second bead recovery, the Methods use a Qubit fluorimeter to
+quantify the library and a High Sensitivity D1000 TapeStation to verify
+the nucleosomal fragment pattern. Separate analytical aliquots feed
+these assays. The modeled primary run uses a 25 pM contribution per
+HiSeq 2500 lane. The human–mouse mixture follows the shared workup, with
+its own 15 pM MiSeq loading and read schedule. The aliquot and lane
+volumes remain unspecified.
+[Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC5862073/)

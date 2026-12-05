@@ -25,7 +25,7 @@ def render():
              caption="INFERRED — both catalog-linked primers face inward on the derived duplex.")+panel([*Scene.duplex(list(cdna),label="amplified cDNA").rows(),*annotation_rows(cdna)],cls="small",caption="INFERRED — amplified cDNA retains the source-listed bead end and a conditionally reconstructed TSO-derived end."),
       '<h3>(3) Fragment, end-repair, A-tail, and ligate adapters</h3><p>Fragmentation (32 &deg;C) and end repair/A-tailing (65 &deg;C) run in one Fragmentation Mix on 25% of the purified cDNA; the workflow above also shows the source bead cleanups and both double-sided SPRIselect 0.6X/0.8X size selections with their discarded fractions. The workflow above records unresolved physical geometry for Ligation Mix PN-2001109. The final library sequence does not identify the supplied adapter strands or their ligating ends.</p>',
       '<h3>(4) Add dual sample indexes by PCR</h3>'+panel([*Scene.duplex(list(lib),label="library").rows(),*annotation_rows(lib)],cls="small",caption="Final v4 library as printed by CG000731: a 10-base i5 before Read 1 and a 10-base i7 before P7'."),
-      PrimerBindingSection("library", "Library sequencing", "Sequencing",
+      PrimerBindingSection("ge_sequencing_pool", "Library sequencing", "Sequencing",
           'Paired-end, dual-index sequencing: Read 1 28 cycles, i7 10 cycles, i5 10 cycles, Read 2 90 cycles. Read 1 contains the 16-base cell barcode and 12-base UMI.').render(graph),'</div>'])
 def main(): OUT.write_text(render(),encoding="utf-8"); print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")
 if __name__=="__main__": main()

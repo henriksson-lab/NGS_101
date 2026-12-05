@@ -312,5 +312,10 @@
       ],
       "verification": "Local suite 5 source checks plus 3 construction/order checks pass; page build; chemistry 0 established/6 conditional/20 unresolved/0 contradictory. Combined guard 4 exact checked, 0 failed, 8 inputs without exact states; pairing 0 problems; review schema checked."
     }
-  ]
+  ],
+  "checkpoint_3460": {
+    "source": "10x CG000674 Rev C §§4.3 and 5.3 (pp. 64 and 70), Step 6 Library Pooling (p. 74), and Appendix Post Library Construction Quantification (p. 82).",
+    "finding": "Matched QC to the represented kit revision and split fragment sizing and KAPA qPCR portions from retained stock on both library branches. Added kit pooling constraints without assigning experiment-specific proportions.",
+    "scope": "Final indexed gene- and protein-expression library handoff only. No sequencing reads sampled."
+  }
 }

@@ -96,3 +96,5 @@ and SPRIselect cleanup (Step 3.2). The schematic follows the aqueous
 mixture through both bead cleanups into preamplification. The removed
 oil phase and the two cleanup rejects are accounted for separately.
 Relative recovery of ATAC and cDNA products remains unassigned.
+
+🟢 CG000338 Rev G §§5.3 and 7.7 specify separate Bioanalyzer sizing allocations: 1 µL ATAC library and 1 µL of 1:3 diluted gene-expression library. Appendix quantification starts with 2 µL of each library stock for KAPA qPCR. Page 71 permits combining the Multiome ATAC library with other ATAC libraries in forward-strand Illumina workflows and describes gene-expression pooling based on cell numbers and required read depth. Samples sharing an index must remain in separate lanes.

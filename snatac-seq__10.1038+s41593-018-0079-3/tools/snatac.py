@@ -221,13 +221,42 @@ def protocol_graph() -> ProtocolGraph:
     graph.discard(pellet, "Outside the transferred supernatant")
     second_beads = graph.input("ampure_second", "Second AMPure XP bead addition",
                                MaterialKind.SELECTION)
-    library = graph.product("library", final.name, MaterialKind.LIBRARY, state=final)
+    recovered = graph.product("recovered_library", final.name, MaterialKind.LIBRARY, state=final)
     waste = graph.product("second_bead_waste", "Second supernatant and bead washes", MaterialKind.WASTE)
     graph.react("recover_library", "Recover the second bead-bound fraction by washing and elution",
                 StepKind.CLEANUP,
                 ((supernatant, InputRole.TEMPLATE), (second_beads, InputRole.SELECTION)),
-                (library, waste))
+                (recovered, waste))
     graph.discard(waste, "Excluded during second magnetic recovery")
+    qc_source = "Preissl et al., published combinatorial ATAC-seq Methods, PMC5862073 line 164"
+    retained = graph.product("retained_library", "Library stock remaining after QC allocation",
+                             MaterialKind.LIBRARY, state=final)
+    assay_specs = (
+        ("qubit", "Qubit fluorimeter", "library concentration"),
+        ("tapestation", "Agilent High Sensitivity D1000 TapeStation", "nucleosomal fragment pattern"),
+    )
+    aliquots = tuple(graph.product(key + "_aliquot", instrument + " analytical aliquot",
+                                   MaterialKind.QC, state=final)
+                     for key, instrument, _ in assay_specs)
+    graph.react("allocate_library_qc", "Separate the Qubit and TapeStation assay samples",
+                StepKind.SPLIT, ((recovered, InputRole.TEMPLATE),), (retained, *aliquots), source=qc_source)
+    for (key, instrument, measurement), aliquot in zip(assay_specs, aliquots):
+        device = graph.input(key + "_instrument", instrument, MaterialKind.CONDITION, source=qc_source)
+        measured = graph.product(key + "_measurement", measurement + " measured", MaterialKind.QC)
+        graph.react(key + "_measure", "Measure " + measurement + " by " + instrument,
+                    StepKind.GENERIC, ((aliquot, InputRole.TEMPLATE), (device, InputRole.CONDITION)),
+                    (measured,), changes_molecule=False, source=qc_source)
+        graph.mark_terminal(Terminal(measured.id, Disposition.QC, "Separate analytical sample."))
+        graph.declare_reviewed_scope((key + "_instrument", key + "_measure"), qc_source)
+    library = graph.product("library", "25 pM library contribution for one HiSeq 2500 lane",
+                            MaterialKind.LIBRARY, state=final)
+    remainder = graph.product("remaining_library", "Library stock outside the selected lane loading",
+                              MaterialKind.LIBRARY, state=final)
+    graph.react("allocate_loading", "Allocate the selected 25 pM HiSeq lane contribution",
+                StepKind.SPLIT, ((retained, InputRole.TEMPLATE),), (library, remainder), source=qc_source)
+    graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                                 "Untransferred library volume and fate are unassigned."))
+    graph.declare_reviewed_scope(("allocate_library_qc", "allocate_loading"), qc_source)
     graph.sequence(library,SequencingPlan(
         library=final,primers=SEQ_PRIMERS,acquired_roles=tuple(p.role for p in SEQ_PRIMERS),
         read_lengths={"Read 1":50,"Index 1 (i7)":43,"Index 2 (i5)":37,"Read 2":50},

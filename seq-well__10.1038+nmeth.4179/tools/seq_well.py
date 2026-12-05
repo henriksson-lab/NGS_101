@@ -370,8 +370,19 @@ def protocol_graph() -> ProtocolGraph:
     clean = _cleanup(graph, reviewed, "library_spri", "Purify the library (0.6× SPRI)", library,
                      "AMPure SPRI 0.6×, 13 µL elution", "Seq-Well sequencing library (650–750 bp average)",
                      material=MaterialKind.LIBRARY)
+    qc_source = "Seq-Well Master Protocol (June 2019), final library analysis, p. 23."
+    retained_library = graph.product("retained_library", "Library retained for sequencing",
+                                     MaterialKind.LIBRARY, state=final)
+    assay = graph.product("final_size_aliquot", "Reference 1 µL fragment-sizing aliquot",
+                          MaterialKind.QC, inferred=True, source=qc_source)
+    graph.react("allocate_final_qc", "INFERRED from the later guide — withdraw final sizing material",
+                StepKind.SPLIT, ((clean, InputRole.TEMPLATE),), (retained_library, assay),
+                changes_molecule=False, source=qc_source)
+    graph.mark_terminal(Terminal(assay.id, Disposition.QC,
+                                 "Reference BioAnalyzer HS chip or D1000 High Sensitivity ScreenTape."))
+    graph.declare_reviewed_scope(("allocate_final_qc", retained_library.id), qc_source)
     lengths = {"Read 1": 20, "Index 1 (i7)": 8, "Read 2": 50}
-    graph.sequence(clean, SequencingPlan(
+    graph.sequence(retained_library, SequencingPlan(
         library=final, primers=SEQ_PRIMERS, acquired_roles=tuple(lengths), read_lengths=lengths,
         read_uses={"Read 1": "extract", "Index 1 (i7)": "demultiplex", "Read 2": "include"}))
     reviewed.extend((

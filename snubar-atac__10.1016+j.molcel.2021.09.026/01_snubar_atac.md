@@ -102,3 +102,11 @@ missing-information conclusion.
 ## Post-GEM cleanup and the two PCR inputs
 
 The SILANE cleanup feeds the first SPRI split. The first bead fraction supplies the ATAC PCR. The transferred supernatant goes through a separate SPRI capture and elution before the SBO PCR. The model follows Methods S1 step 6d, which assigns Buffer EB to the ATAC bead eluate and water to the SBO eluate. STAR Methods lists the buffers in the reverse order for those branch names. The detailed steps tie each buffer to a specific physical fraction. Capture and wash efficiency remain unresolved. [Published STAR Methods and Methods S1](https://doi.org/10.1016/j.molcel.2021.09.026)
+
+### SBO library recovery before acquisition
+
+Methods S1 step 9 retains the amplified SBO library on SPRIselect beads
+while removing the supernatant, follows with two ethanol washes, and
+transfers 30 µl after elution in 30.5 µl water. The schematic now shows
+those transfers separately. The study leaves residual DNA and any
+quantitation aliquot unassigned.

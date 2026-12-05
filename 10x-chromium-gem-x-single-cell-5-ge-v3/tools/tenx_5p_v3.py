@@ -10,7 +10,7 @@ from pathlib import Path as _Path
 _sys.path.insert(0, str(_Path(__file__).resolve().parents[2]))
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
-from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
+from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import molecule, role
 
 PARTIAL_R1=il.TRUSEQ_READ1[11:]; SWITCH_SPACER="TTTCTTATAT"
@@ -153,8 +153,42 @@ def protocol_graph():
                  (index_pol, InputRole.CATALYST)), (indexed,), geometry=PCRGeometry.unavailable(ligated.state,
                     reason="The TT table supplies index pairs, not full physical PCR oligos; exact primer geometry is not declared."))
     library = double_sided(graph, indexed, "library_size_selection",
-                           "Recover indexed library from the second bead cut (§5.6)", "library",
+                           "Recover indexed library from the second bead cut (§5.6)", "size_selected_library",
                            "dual-index GEX library", kind=MaterialKind.LIBRARY, state=final)
+    qc_source = "CG000733 Rev A §5.7 and Appendix, Post Library Construction Quantification using KAPA qPCR."
+    sizing = graph.product("sizing_aliquot", "Diluted 1 µL sample for fragment sizing", MaterialKind.QC)
+    quantification = graph.product("quantification_aliquot", "Separate 2 µL library stock for qPCR dilution",
+                                   MaterialKind.QC)
+    retained = graph.product("retained_library", "Indexed library retained for sequencing",
+                             MaterialKind.LIBRARY, state=final)
+    graph.react("allocate_final_qc", "Withdraw size and concentration samples from the indexed library",
+                StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (retained, sizing, quantification),
+                changes_molecule=False, source=qc_source)
+    chip = graph.input("sizing_chip", "Agilent Bioanalyzer High Sensitivity chip",
+                       MaterialKind.CONDITION, source=qc_source)
+    profile = graph.product("size_profile", "Average fragment size within 200–2,000 bp", MaterialKind.CONDITION)
+    measured_sizing = graph.product("measured_sizing", "Assayed sizing material", MaterialKind.QC)
+    graph.react("measure_size", "Measure the average fragment size", StepKind.GENERIC,
+                ((sizing, InputRole.TEMPLATE), (chip, InputRole.CONDITION)), (measured_sizing, profile),
+                changes_molecule=False, source=qc_source)
+    graph.mark_terminal(Terminal(measured_sizing.id, Disposition.QC, "Independent analytical material."))
+    assay = graph.input("quantification_assay", "KAPA Library Quantification Kit for Illumina",
+                        MaterialKind.CONDITION, source=qc_source)
+    estimate = graph.product("clustering_concentration", "Library concentration estimated for clustering",
+                             MaterialKind.CONDITION)
+    measured_qpcr = graph.product("measured_qpcr", "Assayed qPCR material", MaterialKind.QC)
+    graph.react("quantify_library", "Estimate the clustering concentration using qPCR and fragment size",
+                StepKind.GENERIC, ((quantification, InputRole.TEMPLATE), (assay, InputRole.CONDITION),
+                                   (profile, InputRole.CONDITION)), (measured_qpcr, estimate),
+                changes_molecule=False, source=qc_source)
+    graph.mark_terminal(Terminal(measured_qpcr.id, Disposition.QC, "Independent analytical material."))
+    library = graph.product("library", "Quantified dual-index GEX library for sequencing",
+                            MaterialKind.LIBRARY, state=final)
+    graph.react("prepare_acquisition", "Allocate retained DNA using the clustering concentration estimate",
+                StepKind.GENERIC, ((retained, InputRole.TEMPLATE), (estimate, InputRole.CONDITION)),
+                (library,), changes_molecule=False, source=qc_source)
+    graph.declare_reviewed_scope(("allocate_final_qc", chip.id, "measure_size", assay.id,
+                                  "quantify_library", "prepare_acquisition", library.id), qc_source)
     graph.sequence(library, SequencingPlan(library=final, primers=SEQ_PRIMERS,
                    acquired_roles=tuple(p.role for p in SEQ_PRIMERS),
                    read_lengths={"Read 1":28,"Index 1 (i7)":10,"Index 2 (i5)":10,"Read 2":90}))
@@ -162,7 +196,7 @@ def protocol_graph():
         "tso", "template_switch", "gem_recovery", "recover", "dynabeads_cleanup", "dynabeads_cleanup_beads", "preamp_forward", "preamp_reverse",
         "preamp_polymerase", "preamp", "cdna_cleanup", "cdna_cleanup_beads", "fragmentase", "fragment", "end_prep",
         "fragment_size_selection", "fragment_size_selection_beads", "read2_adapter", "ligase", "ligate", "ligation_cleanup", "ligation_cleanup_beads",
-        "index_forward", "index_reverse", "index_polymerase", "index_pcr", "library_size_selection", "library_size_selection_beads", "library"], authority)
+        "index_forward", "index_reverse", "index_polymerase", "index_pcr", "library_size_selection", "library_size_selection_beads"], authority)
     return graph.require_publishable()
 
 

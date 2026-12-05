@@ -89,3 +89,16 @@ an i7 oligo and specifies one selected well per sample in §3.5.
 The two primers in the workflow are views of that single contribution.
 The index table identifies the index pairs. The full PCR oligos and
 occupied contacts remain open.
+
+### Post-library QC and pooled sequencing
+
+CG000731 Rev A §3.7 uses the mean size in the 200–2,000 bp region
+when determining library concentration. Separate fragment-sizing
+and KAPA qPCR aliquots now provide the estimate used to allocate
+the retained indexed stock. The illustrated pooled option follows
+the guide's advice to use distinct sample indexes and set
+contributions according to cell number and reads required per cell.
+The actual instrument, dilution, aliquot sizes and contributions
+remain unassigned. The optional repeat SPRIselect cleanup for peaks
+below 200 bp is outside the illustrated route.
+[10x CG000731 Rev A, §3.7, Sequencing, and KAPA qPCR appendix](https://www.10xgenomics.com/support/single-cell-gene-expression/documentation/steps/library-prep/chromium-gem-x-single-cell-3-reagent-kits-v-4-user-guide)

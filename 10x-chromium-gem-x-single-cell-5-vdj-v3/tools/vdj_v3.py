@@ -257,11 +257,59 @@ def protocol_graph() -> ProtocolGraph:
     library=_source_pcr(g,"index_pcr",cleaned,CHEM.final_library(),reviewed,
                          label="Select the barcode-bearing fragment by dual-index PCR",
                          library=True,geometry=CHEM.index_pcr())
+    reviewed.append(library.id)
+    final = CHEM.final_library()
+    cleanup_source = "CG000734 Rev A §4.5, Post Sample Index PCR Cleanup."
+    beads = g.input("final_beads", "SPRIselect cleanup stock, 0.8×", MaterialKind.SELECTION,
+                    source=cleanup_source)
+    eluate = g.product("final_eluate", "35 µL indexed library eluate in Buffer EB",
+                       MaterialKind.LIBRARY, state=final)
+    excluded = g.product("final_cleanup_waste", "Removed supernatant, washes and residual beads",
+                         MaterialKind.WASTE)
+    g.react("final_cleanup", "Clean up the indexed library and transfer the eluate",
+            StepKind.CLEANUP, ((library, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+            (eluate, excluded), source=cleanup_source)
+    g.discard(excluded, "Excluded physical workup fractions.")
+    g.declare_reviewed_scope((beads.id, "final_cleanup"), cleanup_source)
+    library = eluate
+    qc_source = "CG000734 Rev A §4.6 and Appendix, Post Library Construction Quantification using KAPA qPCR."
+    sizing = g.product("sizing_aliquot", "Diluted 1 µL sample for fragment sizing", MaterialKind.QC)
+    quantification = g.product("quantification_aliquot", "Separate 2 µL library stock for qPCR dilution",
+                                   MaterialKind.QC)
+    retained = g.product("retained_library", "Indexed library retained for sequencing",
+                             MaterialKind.LIBRARY, state=final)
+    g.react("allocate_final_qc", "Withdraw size and concentration samples from the indexed library",
+                StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (retained, sizing, quantification),
+                changes_molecule=False, source=qc_source)
+    chip = g.input("sizing_chip", "Agilent Bioanalyzer High Sensitivity chip",
+                       MaterialKind.CONDITION, source=qc_source)
+    profile = g.product("size_profile", "Average fragment size within 200–2,000 bp", MaterialKind.CONDITION)
+    measured_sizing = g.product("measured_sizing", "Assayed sizing material", MaterialKind.QC)
+    g.react("measure_size", "Measure the average fragment size", StepKind.GENERIC,
+                ((sizing, InputRole.TEMPLATE), (chip, InputRole.CONDITION)), (measured_sizing, profile),
+                changes_molecule=False, source=qc_source)
+    g.mark_terminal(Terminal(measured_sizing.id, Disposition.QC, "Independent analytical material."))
+    assay = g.input("quantification_assay", "KAPA Library Quantification Kit for Illumina",
+                        MaterialKind.CONDITION, source=qc_source)
+    estimate = g.product("clustering_concentration", "Library concentration estimated for clustering",
+                             MaterialKind.CONDITION)
+    measured_qpcr = g.product("measured_qpcr", "Assayed qPCR material", MaterialKind.QC)
+    g.react("quantify_library", "Estimate the clustering concentration using qPCR and fragment size",
+                StepKind.GENERIC, ((quantification, InputRole.TEMPLATE), (assay, InputRole.CONDITION),
+                                   (profile, InputRole.CONDITION)), (measured_qpcr, estimate),
+                changes_molecule=False, source=qc_source)
+    g.mark_terminal(Terminal(measured_qpcr.id, Disposition.QC, "Independent analytical material."))
+    library = g.product("library", "Quantified dual-index V(D)J library for sequencing",
+                            MaterialKind.LIBRARY, state=final)
+    g.react("prepare_acquisition", "Allocate retained DNA using the clustering concentration estimate",
+                StepKind.GENERIC, ((retained, InputRole.TEMPLATE), (estimate, InputRole.CONDITION)),
+                (library,), changes_molecule=False, source=qc_source)
+    g.declare_reviewed_scope(("allocate_final_qc", chip.id, "measure_size", assay.id,
+                                  "quantify_library", "prepare_acquisition", library.id), qc_source)
     lengths={"Read 1":26 if CHEM.umi_nt==10 else 28,
              "Index 1 (i7)":10,"Index 2 (i5)":10,"Read 2":90}
     g.sequence(library,SequencingPlan(library=CHEM.final_library(),
         primers=CHEM.seq_primers,acquired_roles=tuple(p.role for p in CHEM.seq_primers),
         read_lengths=lengths))
-    reviewed.append(library.id)
     g.declare_reviewed_scope(reviewed,authority)
     return g.require_publishable()

@@ -256,5 +256,10 @@
       "scope": "Bounded repair of the two published 2022 barcode-ligation displays, without a complete review or an accepted missing-information claim.",
       "verification": "Six focused checks, public build and ready-state diagrams, pairing lint, source guard and source-review schema checked."
     }
-  ]
+  ],
+  "checkpoint_3460": {
+    "source": "Published Science Supplementary Materials (EMS145971), text lines 928–932, library construction, sequencing and preprocessing; matched GEO GSE165217 family sample instrument field.",
+    "finding": "Separated analytical material from the retained indexed molecule before the existing custom-primer read plan. The supplement establishes Bioanalyzer size/concentration QC and HiSeq 4000 PE150. It leaves aliquot volume and tube-to-pool assignments unresolved.",
+    "scope": "Downstream handoff only; no sequencing reads sampled."
+  }
 }

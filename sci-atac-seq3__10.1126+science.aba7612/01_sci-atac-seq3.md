@@ -70,6 +70,9 @@ the Tn5-transferred 5′ end after T4 PNK phosphorylation. 🟡
    BSA, indexed P5 (column) and P7 (row) primers: 72 °C 5 min, 98 °C 30 s, 10–20 × (98 °C
    10 s, 63 °C 30 s, 72 °C 1 min). 🟢 The initial 72 °C step is modelled as gap fill-in. 🟡
 7. Pool, Zymo Clean & Concentrator-5, then 1X AMPure; TapeStation; 2 nM pool. 🟢
+   The D5000 assay estimates 200–1000 bp region molarity on a separate
+   aliquot. The retained library is normalized to 2 nM using that result
+   and enters the equimolar pool. See the author protocol, step 12.
 
 ## Read layout
 

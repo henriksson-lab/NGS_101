@@ -121,5 +121,10 @@
       ],
       "verification": "Local suite 6 checks pass; page build; chemistry 0 established/0 conditional/17 unresolved/0 contradictory. Combined guard 4 exact checked, 0 failed, 8 inputs without exact states; pairing 0 problems; review schema checked."
     }
-  ]
+  ],
+  "checkpoint_3460": {
+    "source": "10x CG000338 Revision G §§5.3 and 7.7, p. 71 Library Pooling, and Appendix Post Library Construction Quantification.",
+    "finding": "Each indexed branch now separates its source-specified fragment sizing aliquot and 2 µL KAPA qPCR portion from retained sequencing stock. Acquisition plans record the applicable pooling rules without assigning a particular pool membership or loading fraction.",
+    "scope": "Downstream manufacturer workflow only. No sequencing reads sampled."
+  }
 }

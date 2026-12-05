@@ -357,9 +357,22 @@ def protocol_graph() -> ProtocolGraph:
             ((amplified, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (lib, sup),
             changes_molecule=False)
     g.discard(sup, "supernatant and washes removed from the magnet-held beads")
-    g.sequence(lib, SequencingPlan(
+    qc_allocation = g.input("qc_allocation", "Bioanalyzer assay portion; volume unreported",
+                            MaterialKind.CONDITION)
+    qc = g.product("bioanalyzer_aliquot", "Library material for Bioanalyzer High Sensitivity Chip",
+                   MaterialKind.QC, state=FINAL_LIBRARY)
+    retained = g.product("sequencing_library", "Indexed library retained for sequencing",
+                         MaterialKind.LIBRARY, state=FINAL_LIBRARY)
+    g.react("sample_library_qc", "Allocate library material for Bioanalyzer size and concentration QC",
+            StepKind.SAMPLING, ((lib, InputRole.TEMPLATE), (qc_allocation, InputRole.CONDITION)),
+            (retained, qc), changes_molecule=False)
+    g.mark_terminal(Terminal(qc.id, Disposition.QC,
+        "The published supplement reports Bioanalyzer High Sensitivity Chip analysis before sequencing."))
+    g.sequence(retained, SequencingPlan(
         library=FINAL_LIBRARY, primers=SEQ_PRIMERS,
         acquired_roles=tuple(p.role for p in SEQ_PRIMERS), read_lengths=READ_LENGTHS,
+        limitation="Illumina HiSeq 4000 PE150 with the source custom Read 1 primer. "
+                   "QC aliquot volume and physical pooling allocation remain unresolved.",
         read_uses={"Read 1": "extract_then_include", "Index 1 (i7)": "demultiplex",
                    "Read 2": "include"}))
     g.annotate(SourceDiscrepancy(
@@ -390,5 +403,6 @@ def protocol_graph() -> ProtocolGraph:
         "lysate_allocate", "pcr_lysate", "other_lysate", "triton_neutralization",
         "add_neutralization_solution", "pcr_ready_lysate",
         "indexed_p7_primer", "pcr_polymerase", "library_pcr", "amplified", "ampure",
-        "bead_cleanup", "library", "bead_supernatant"), auth)
+        "bead_cleanup", "bead_supernatant", "qc_allocation", "sample_library_qc",
+        "sequencing_library"), auth)
     return g.require_publishable()

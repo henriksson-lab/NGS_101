@@ -2312,3 +2312,12 @@ sequencing input. Model measurement results as conditions where the source
 identifies a production decision, and retain separate analytical material
 when only QC is documented. In comparisons across protocol generations,
 use the stated kit revision and keep unresolved run settings explicit.
+
+### Checkpoint 3480 source priorities
+
+Prioritize unfinished branches with an opaque pooling, bead-recovery or
+instrument handoff. Compare the declared molecular inputs against the
+matched article or guide, and take any older or newer guide as a qualified
+reference until the study's revision or branch is established. Confirm
+public previews still show the sequence-bearing reaction and preserve
+known discrepancies on every affected page.

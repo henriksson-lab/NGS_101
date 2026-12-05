@@ -4,7 +4,7 @@ import illumina as il
 import rt
 import seqprimers as sp
 from chemdraw import Construct,Scene,Segment,complement_segments,feature,revcomp
-from protocol_graph import (AnnotationSlot, Disposition, InputRole, MaterialKind, ProtocolGraph,
+from protocol_graph import (AnnotationSlot, Disposition, Highlight, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind, Terminal)
 from protocol_model import molecule, role
 from pcr import PCRGeometry, PCRPrimer
@@ -180,6 +180,14 @@ def protocol_graph():
     graph.sequence(library, SequencingPlan(library=final, primers=SEQ_PRIMERS,
                    acquired_roles=tuple(p.role for p in SEQ_PRIMERS),
                    read_lengths={"Read 1":26,"Index 1 (i7)":8,"Read 2":98}))
+    graph.annotate(Highlight(
+        "library", "Final-library QC in the later guide",
+        "CG000086 Rev K §6.7 assigns a diluted aliquot to Bioanalyzer sizing. "
+        "Its fragment-size estimate feeds the appendix’s KAPA qPCR quantification. "
+        "Step 7 normalizes the retained library before instrument-specific denaturation "
+        "and dilution. The 2017 v1 technical note defines the read schedule, and the "
+        "revision-matched user guide is needed to verify the corresponding QC procedure.",
+    ))
     reviewed += ["rt_primer", "rt", "reverse_transcribe", "tso", "template_switch",
                  "preamp_forward", "preamp_reverse",
                  "preamp_polymerase", "preamp", "fragmentase", "fragment", "end_mix",

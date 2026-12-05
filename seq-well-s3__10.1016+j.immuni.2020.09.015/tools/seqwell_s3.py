@@ -332,11 +332,32 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("allocate_final_qc", "Withdraw separate aliquots for library concentration and size QC",
                 StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (qubit, sizing, retained),
                 changes_molecule=False, source=qc_source)
-    graph.mark_terminal(Terminal(qubit.id, Disposition.QC, "Used for the concentration measurement."))
-    graph.mark_terminal(Terminal(sizing.id, Disposition.QC, "Used for the fragment-size measurement."))
+    for key, aliquot, label, result_label in (
+        ("qubit", qubit, "Qubit fluorometer", "Library concentration"),
+        ("sizing", sizing, "Agilent High Sensitivity D1000 ScreenTape", "Fragment-size distribution"),
+    ):
+        assay = graph.input(key + "_assay", label, MaterialKind.CONDITION, source=qc_source)
+        result = graph.product(key + "_result", result_label, MaterialKind.QC)
+        graph.react("measure_" + key, "Measure " + result_label.lower(), StepKind.GENERIC,
+                    ((aliquot, InputRole.TEMPLATE), (assay, InputRole.CONDITION)),
+                    (result,), changes_molecule=False, source=qc_source)
+        graph.mark_terminal(Terminal(result.id, Disposition.QC, "Independent analytical material."))
+        graph.declare_reviewed_scope((assay.id, "measure_" + key), qc_source)
     graph.declare_reviewed_scope(("allocate_final_qc", retained.id), qc_source)
+    load_source = "Hughes et al. 2020, STAR Methods, DNA Sequencing and Alignment of PBMC Optimization samples."
+    target = graph.input("loading_reference", "Published PBMC NextSeq loading concentration: 2.2 pM",
+                         MaterialKind.CONDITION, source=load_source)
+    loaded = graph.product("sequencing_contribution", "Selected library contribution for acquisition",
+                           MaterialKind.LIBRARY, state=retained.state)
+    rest = graph.product("unloaded_library", "Library stock outside the loading contribution",
+                         MaterialKind.LIBRARY, state=retained.state)
+    graph.react("allocate_loading", "Allocate retained library for sequencing", StepKind.SPLIT,
+                ((retained, InputRole.TEMPLATE), (target, InputRole.CONDITION)), (loaded, rest),
+                changes_molecule=False, source=load_source)
+    graph.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED, "Untransferred amount and fate are unspecified."))
+    graph.declare_reviewed_scope((target.id, "allocate_loading", loaded.id), load_source)
     lengths={"Read 1":20,"Index 1 (i7)":8,"Read 2":50}
-    graph.sequence(retained,SequencingPlan(
+    graph.sequence(loaded,SequencingPlan(
         library=final,primers=SEQ_PRIMERS,acquired_roles=RUN_ROLES,read_lengths=lengths,
         read_uses={"Read 1":"extract","Index 1 (i7)":"demultiplex","Read 2":"include"}))
     graph.declare_reviewed_scope((

@@ -261,16 +261,24 @@ def protocol_graph():
                                   second.id, prefix + "_second_cut", selected.id), source)
         return selected
 
-    def allocate_quantification(prefix, selected):
-        source = "CG000338 Rev G Appendix, Post Library Construction Quantification"
+    def allocate_library_qc(prefix, selected, section, sizing_label):
+        source = (f"CG000338 Rev G §{section}, Post Library Construction QC, "
+                  "and Appendix, Post Library Construction Quantification")
+        sizing = g.product(prefix + "_sizing_aliquot", sizing_label,
+                           MaterialKind.QC, state=selected.state)
         assay = g.product(prefix + "_quantification_aliquot",
-                          "Library aliquot for qPCR-based quantification", MaterialKind.QC)
+                          "2 µL library stock for KAPA qPCR quantification",
+                          MaterialKind.QC, state=selected.state)
         retained = g.product(prefix + "_retained_library", "Size-selected library retained for sequencing",
                              MaterialKind.LIBRARY, state=selected.state)
-        step = prefix + "_allocate_quantification"
-        g.react(step, "Reserve a library aliquot for post-construction quantification", StepKind.SPLIT,
-                ((selected, InputRole.TEMPLATE),), (assay, retained), changes_molecule=False, source=source)
-        g.mark_terminal(Terminal(assay.id, Disposition.QC, "Quantification aliquot separate from sequencing stock."))
+        step = prefix + "_allocate_library_qc"
+        g.react(step, "Allocate library material for sizing and quantification", StepKind.SPLIT,
+                ((selected, InputRole.TEMPLATE),), (sizing, assay, retained),
+                changes_molecule=False, source=source)
+        g.mark_terminal(Terminal(sizing.id, Disposition.QC,
+            "The Bioanalyzer High Sensitivity trace provides the average fragment size."))
+        g.mark_terminal(Terminal(assay.id, Disposition.QC,
+            "Dilute for the linear detection range of the KAPA Library Quantification Kit."))
         g.declare_reviewed_scope((step, retained.id), source)
         return retained
 
@@ -322,8 +330,11 @@ def protocol_graph():
          (gex_pol,InputRole.CATALYST)),(gex_library,),geometry=PCRGeometry.unavailable(cleaned_adapter_dna.state,
             reason="RevG §7.5 names Dual Index TT SetA; complete physical primers and the ligated precursor ends remain unassigned. Final-library TruSeq sites do not establish these input coordinates."))
     gex_selected = double_sided_selection("gex", "gene-expression library", gex_library, "7.6", "0.8×", MaterialKind.MOLECULAR)
-    g.sequence(allocate_quantification("gex", gex_selected),SequencingPlan(library=GEX,primers=GEX_PRIMERS,
-        acquired_roles=tuple(p.role for p in GEX_PRIMERS),read_lengths=GEX_READ_LENGTHS))
+    g.sequence(allocate_library_qc("gex", gex_selected, "7.7",
+        "1 µL of 1:3 diluted gene-expression library for Bioanalyzer sizing"),SequencingPlan(library=GEX,primers=GEX_PRIMERS,
+        acquired_roles=tuple(p.role for p in GEX_PRIMERS),read_lengths=GEX_READ_LENGTHS,
+        limitation="Rev G permits compatible gene-expression pools based on cell numbers and "
+                   "per-cell depth. Reused sample indexes require separate lanes."))
     atac_f=g.input("atac_forward","SI-PCR Primer B PN-2000128 (catalog-linked)",MaterialKind.OLIGO,
         state=Construct([seg("SI-PCR PrimerB",SI_PCR_PRIMER_B)]),
         source="CG000338 RevG PN-2000128; same-PN oligo printed in CG000168 RevA Appendix")
@@ -335,9 +346,11 @@ def protocol_graph():
          (atac_pol,InputRole.CATALYST)),(atac_library,),geometry=PCRGeometry.unavailable(atac.state,
             reason="PrimerB is catalog-linked but the complete preamplified ATAC precursor and physical Single Index N primer mixture are unassigned. Final ATAC primer sites cannot stand in for that input."))
     atac_selected = double_sided_selection("atac", "ATAC library", atac_library, "5.2", "1.55×", MaterialKind.MOLECULAR)
-    g.sequence(allocate_quantification("atac", atac_selected),SequencingPlan(library=ATAC,primers=ATAC_PRIMERS,
+    g.sequence(allocate_library_qc("atac", atac_selected, "5.3",
+        "1 µL ATAC library for Bioanalyzer sizing"),SequencingPlan(library=ATAC,primers=ATAC_PRIMERS,
         acquired_roles=tuple(p.role for p in ATAC_PRIMERS),read_lengths=ATAC_READ_LENGTHS,
-        limitation="ATAC24cycle i5 recipe includes spacer8+barcode16; on NextSeq500/550 the guide requires8dark+16sequenced cycles, rather than24reported bases."))
+        limitation="ATAC24cycle i5 recipe includes spacer8+barcode16; on NextSeq500/550 the guide requires8dark+16sequenced cycles, rather than24reported bases. Rev G permits pooling with other ATAC libraries "
+                   "only under the forward-strand Illumina workflow."))
     reviewed.extend(("gex_forward","gex_reverse","gex_polymerase","gex_pcr","gex_library",
                      "atac_forward","atac_reverse","atac_polymerase","atac_pcr","atac_library"))
     g.annotate(SourceDiscrepancy(

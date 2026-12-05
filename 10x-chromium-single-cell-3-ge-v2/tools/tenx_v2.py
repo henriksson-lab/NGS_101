@@ -297,8 +297,42 @@ def protocol_graph():
     library = _cleanup(graph, reviewed, "index_size_selection",
                        "Recover the indexed library from the second bead cut",
                        transferred, "SPRIselect, second 0.8X cut", (SMALL,),
-                       kind=MaterialKind.LIBRARY, kept_id="library",
+                       kind=MaterialKind.LIBRARY, kept_id="size_selected_library",
                        kept_label="size-selected indexed v2 library")
+    qc_source = "CG00052 Rev D §§3.7–3.8, Post Library Construction QC and Quantification."
+    sizing = graph.product("sizing_aliquot", "Diluted 1 µL sample for fragment sizing", MaterialKind.QC)
+    quantification = graph.product("quantification_aliquot", "Separate 1 µL library stock for qPCR dilution",
+                                   MaterialKind.QC)
+    retained = graph.product("retained_library", "Indexed library retained for sequencing",
+                             MaterialKind.LIBRARY, state=final)
+    graph.react("allocate_final_qc", "Withdraw size and concentration samples from the indexed library",
+                StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (retained, sizing, quantification),
+                changes_molecule=False, source=qc_source)
+    chip = graph.input("sizing_chip", "Bioanalyzer High Sensitivity chip or TapeStation D1000",
+                       MaterialKind.CONDITION, source=qc_source)
+    profile = graph.product("size_profile", "Measured average fragment size", MaterialKind.CONDITION)
+    measured_sizing = graph.product("measured_sizing", "Assayed sizing material", MaterialKind.QC)
+    graph.react("measure_size", "Measure the average fragment size", StepKind.GENERIC,
+                ((sizing, InputRole.TEMPLATE), (chip, InputRole.CONDITION)), (measured_sizing, profile),
+                changes_molecule=False, source=qc_source)
+    graph.mark_terminal(Terminal(measured_sizing.id, Disposition.QC, "Independent analytical material."))
+    assay = graph.input("quantification_assay", "KAPA DNA Quantification Kit for Illumina",
+                        MaterialKind.CONDITION, source=qc_source)
+    estimate = graph.product("clustering_concentration", "Library concentration estimated for clustering",
+                             MaterialKind.CONDITION)
+    measured_qpcr = graph.product("measured_qpcr", "Assayed qPCR material", MaterialKind.QC)
+    graph.react("quantify_library", "Estimate the clustering concentration using qPCR and fragment size",
+                StepKind.GENERIC, ((quantification, InputRole.TEMPLATE), (assay, InputRole.CONDITION),
+                                   (profile, InputRole.CONDITION)), (measured_qpcr, estimate),
+                changes_molecule=False, source=qc_source)
+    graph.mark_terminal(Terminal(measured_qpcr.id, Disposition.QC, "Independent analytical material."))
+    library = graph.product("library", "Quantified indexed v2 library for sequencing",
+                            MaterialKind.LIBRARY, state=final)
+    graph.react("prepare_acquisition", "Allocate retained DNA using the clustering concentration estimate",
+                StepKind.GENERIC, ((retained, InputRole.TEMPLATE), (estimate, InputRole.CONDITION)),
+                (library,), changes_molecule=False, source=qc_source)
+    graph.declare_reviewed_scope(("allocate_final_qc", chip.id, "measure_size", assay.id,
+                                  "quantify_library", "prepare_acquisition", library.id), qc_source)
     graph.sequence(library, SequencingPlan(library=final, primers=SEQ_PRIMERS,
         acquired_roles=tuple(p.role for p in SEQ_PRIMERS), read_lengths={"Read 1": 26, "Index 1 (i7)": 8, "Read 2": 98}))
     graph.declare_reviewed_scope(reviewed, authority)

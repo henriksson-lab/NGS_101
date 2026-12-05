@@ -173,3 +173,5 @@ The PCR consumes that preparation and checks primer contacts on the same
 A/B-barcoded DNA representation. The other aliquots and any untransferred
 stock stay separate. The original does not specify how many PCR tubes
 represent the selected tissue.
+
+🟢 The published Supplementary Materials record Bioanalyzer High Sensitivity Chip analysis of library size distribution and concentration before HiSeq 4000 PE150 with a custom Read 1 primer. The QC allocation volume and tube-to-pool assignments remain unresolved.

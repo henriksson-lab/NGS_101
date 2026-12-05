@@ -8,7 +8,7 @@ sys.path[:0] = [str(HERE.parents[1] / "10x-chromium-single-cell-5-vdj" / "tools"
 
 from vdj_common import CDNA_FORWARD, CDNA_REVERSE, VDJ_FORWARD, VDJChemistry
 from chemdraw import Construct, Segment
-from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
+from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_model import molecule, role
 from adapter_ligation import AdapterLigationGeometry
@@ -168,13 +168,55 @@ def protocol_graph() -> ProtocolGraph:
                  forward=("Dual Index Kit TT Set A forward (P5–i5–Partial Read 1)",_oligo("TT forward",CHEM.index_p5_segments())),
                  reverse=("Dual Index Kit TT Set A reverse (P7–i7–Partial Read 2)",_oligo("TT reverse",CHEM.index_p7_segments())),
                  polymerase="Amp Mix",geometry=CHEM.index_pcr())
-    library = spri("index_spri", indexed, "Retain the 35 µl indexed library eluate",
+    cleaned = spri("index_spri", indexed, "Retain the 35 µl indexed library eluate",
                    MaterialKind.LIBRARY)
+    qc_source = "10x CG000331 Rev F §4.6 p. 53, Sequencing pp. 61–64 and Quantification Appendix p. 70"
+    sizing_sample = g.product("vdj_sizing_aliquot", "Diluted library aliquot for sizing",
+                              MaterialKind.QC, state=cleaned.state)
+    qpcr_sample = g.product("vdj_quantitation_aliquot", "Library aliquot for KAPA qPCR",
+                            MaterialKind.QC, state=cleaned.state)
+    stock = g.product("vdj_library_stock", "Indexed library retained for sequencing",
+                      MaterialKind.LIBRARY, state=cleaned.state)
+    g.react("allocate_vdj_qc", "Separate the sizing and quantitation aliquots",
+            StepKind.SPLIT, ((cleaned, InputRole.TEMPLATE),), (stock, sizing_sample, qpcr_sample),
+            source=qc_source)
+    chip = g.input("vdj_bioanalyzer", "Agilent Bioanalyzer High Sensitivity chip",
+                   MaterialKind.CONDITION, source=qc_source)
+    sizing_trace = g.product("vdj_sizing_trace", "Library fragment-size trace", MaterialKind.QC)
+    fragment_size = g.product("vdj_fragment_size", "Mean fragment size from the 200–2,000 bp region",
+                              MaterialKind.CONDITION)
+    g.react("size_vdj_library", "Size a 1 µl sample at 1:10 dilution by Bioanalyzer",
+            StepKind.GENERIC, ((sizing_sample, InputRole.TEMPLATE), (chip, InputRole.CONDITION)),
+            (sizing_trace, fragment_size), changes_molecule=False, source=qc_source)
+    g.mark_terminal(Terminal(sizing_trace.id, Disposition.QC, "Separate analytical sample."))
+    quant_kit = g.input("vdj_kapa_quant", "KAPA Library Quantification Kit for Illumina Platforms",
+                        MaterialKind.CONDITION, source=qc_source)
+    quantified = g.product("vdj_quantitated_sample", "qPCR quantitation of the V(D)J library",
+                           MaterialKind.QC)
+    concentration = g.product("vdj_library_concentration", "Estimated library concentration",
+                              MaterialKind.CONDITION)
+    g.react("quantify_vdj_library", "Quantify the library by KAPA qPCR using the fragment-size estimate",
+            StepKind.GENERIC, ((qpcr_sample, InputRole.TEMPLATE), (quant_kit, InputRole.CONDITION),
+                               (fragment_size, InputRole.CONDITION)), (quantified, concentration),
+            changes_molecule=False, source=qc_source)
+    g.mark_terminal(Terminal(quantified.id, Disposition.QC, "Separate analytical sample."))
+    library = g.product("vdj_sequencing_aliquot", "Selected V(D)J library for sequencing",
+                        MaterialKind.LIBRARY, state=stock.state)
+    remainder = g.product("vdj_library_remainder", "V(D)J library outside the selected loading",
+                          MaterialKind.LIBRARY, state=stock.state)
+    g.react("allocate_vdj_loading", "Allocate retained V(D)J library for sequencing",
+            StepKind.SPLIT, ((stock, InputRole.TEMPLATE), (concentration, InputRole.CONDITION)),
+            (library, remainder), source=qc_source)
+    g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                             "Untransferred amount and subsequent fate are unspecified."))
+    g.declare_reviewed_scope(("allocate_vdj_qc", "vdj_bioanalyzer", "size_vdj_library",
+                              "vdj_kapa_quant", "quantify_vdj_library", "allocate_vdj_loading"),
+                             qc_source)
     lengths={"Read 1":26 if CHEM.umi_nt==10 else 28,
              "Index 1 (i7)":10,"Index 2 (i5)":10,"Read 2":90}
     g.sequence(library,SequencingPlan(library=CHEM.final_library(),
         primers=CHEM.seq_primers,acquired_roles=tuple(p.role for p in CHEM.seq_primers),
         read_lengths=lengths))
-    reviewed.append(library.id)
+    reviewed.extend((cleaned.id, library.id))
     g.declare_reviewed_scope(reviewed,authority)
     return g.require_publishable()

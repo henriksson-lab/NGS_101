@@ -92,16 +92,16 @@ def custom_r1(variant: str=DRAWN_BEAD) -> str:
     return SPACER+rt.SMART_HANDLE+BEAD_CONSTANT[variant]
 
 
-def capture_scene() -> Scene:
+def capture_scene(variant: str=DRAWN_BEAD) -> Scene:
     mrna=[seg("RNA body","X"*28,placeholder=True),seg("poly(A)","A"*30)]
     sc=Scene(); sc.strand("mRNA",mrna,label="captured mRNA")
-    sc.anneal("bead primer",bead_primer(),to="mRNA",pair=("dT30","poly(A)"),
+    sc.anneal("bead primer",bead_primer(variant),to="mRNA",pair=("dT30","poly(A)"),
               label="barcoded bead",mod5="bead")
     return sc
 
 
-def first_strand() -> Construct:
-    return Construct([*bead_primer(),seg("antisense cDNA","X"*28,placeholder=True),
+def first_strand(variant: str=DRAWN_BEAD) -> Construct:
+    return Construct([*bead_primer(variant),seg("antisense cDNA","X"*28,placeholder=True),
                       inferred("CCC","CCC","tso")],name="Drop-seq first strand")
 
 
@@ -111,8 +111,8 @@ def template_switch_scene() -> Scene:
     sc.arrow("first strand","RT switches template"); return sc
 
 
-def wta_product() -> Construct:
-    return Construct([*first_strand(),seg("copied GAAT",revcomp("GAAT")),
+def wta_product(variant: str=DRAWN_BEAD) -> Construct:
+    return Construct([*first_strand(variant),seg("copied GAAT",revcomp("GAAT")),
                       seg("copied SMART handle",revcomp(rt.SMART_HANDLE),"tso")],
                      name="Drop-seq template-switched cDNA")
 
@@ -164,15 +164,16 @@ TS_INFERENCE=("the untemplated CCC added by the reverse transcriptase and paired
 
 
 def protocol_graph() -> ProtocolGraph:
+    variant = "SeqA"
     source=("Defining source: https://doi.org/10.1016/j.cell.2015.05.002 and its "+SI+
             ": Table S6 oligos and Supplemental Experimental Procedures (Drop-Seq)")
     graph=ProtocolGraph("Drop-seq",authority=source)
-    cells=graph.input("cells","single-cell suspension",MaterialKind.BIOLOGICAL,primary=True)
-    beads=graph.input("barcoded_beads","Barcoded Bead SeqB in Drop-Seq Lysis Buffer + 50 mM DTT",
-                      MaterialKind.ADAPTER,state=tuple(bead_primer()),source=source)
+    cells=graph.input("cells","Human and mouse cultured-cell suspension for the species comparison",MaterialKind.BIOLOGICAL,primary=True)
+    beads=graph.input("barcoded_beads",f"Barcoded Bead {variant} in Drop-Seq Lysis Buffer + 50 mM DTT",
+                      MaterialKind.ADAPTER,state=tuple(bead_primer(variant)),source=source)
     droplets=graph.input("droplet_device","125 um co-flow device, ~1 nL droplets",MaterialKind.CONDITION)
     captured=graph.product("captured_rna","droplet-confined bead-captured poly(A) RNA",
-                           MaterialKind.MOLECULAR,state=capture_scene(),source=source)
+                           MaterialKind.MOLECULAR,state=capture_scene(variant),source=source)
     empty=graph.product("empty_droplets","unproductive cell/bead loading outcomes",
                         MaterialKind.WASTE)
     graph.react("partition_capture","Co-encapsulate cells and barcoded beads; lyse and hybridize poly(A) RNA in droplets",StepKind.PARTITION,
@@ -207,8 +208,8 @@ def protocol_graph() -> ProtocolGraph:
     graph.discard(capture_waste, "Removed in the final bead washes")
     reverse_transcriptase=graph.input("reverse_transcriptase","Maxima H- reverse transcriptase",
                                      MaterialKind.CATALYST)
-    first=graph.product("first_strand",first_strand().name,MaterialKind.MOLECULAR,
-                        state=first_strand(),inferred=True,source=TS_INFERENCE)
+    first=graph.product("first_strand",first_strand(variant).name,MaterialKind.MOLECULAR,
+                        state=first_strand(variant),inferred=True,source=TS_INFERENCE)
     graph.react("reverse_transcribe","INFERRED — Synthesize bead-barcoded first-strand cDNA (untemplated CCC by mechanism)",
                 StepKind.REVERSE_TRANSCRIPTION,
                 ((rt_beads,InputRole.TEMPLATE),(beads,InputRole.STRUCTURAL),
@@ -217,14 +218,14 @@ def protocol_graph() -> ProtocolGraph:
                        "10 U/uL Maxima H- RT; room temperature 30 min then 42 C 90 min")
     tso_input=graph.input("tso","Template_Switch_Oligo (2.5 uM)",MaterialKind.OLIGO,
                           state=tuple(tso()),source=source)
-    switched=graph.product("template_switched",wta_product().name,MaterialKind.MOLECULAR,
-                           state=wta_product(),inferred=True,source=TS_INFERENCE)
+    switched=graph.product("template_switched",wta_product(variant).name,MaterialKind.MOLECULAR,
+                           state=wta_product(variant),inferred=True,source=TS_INFERENCE)
     graph.react("template_switch","INFERRED — Install the distal SMART handle by template switching",StepKind.TEMPLATE_SWITCHING,
                 ((first,InputRole.TEMPLATE),(tso_input,InputRole.STRUCTURAL),
                  (reverse_transcriptase,InputRole.CATALYST)),(switched,))
     exo=graph.input("exonuclease_i","exonuclease I (1 U/uL)",MaterialKind.CATALYST)
     exo_beads=graph.product("exo_treated","bead-bound template-switched cDNA after exonuclease I",
-                            MaterialKind.MOLECULAR,state=wta_product(),inferred=True,
+                            MaterialKind.MOLECULAR,state=wta_product(variant),inferred=True,
                             source=TS_INFERENCE)
     graph.react("exo_digest","Treat washed beads with exonuclease I to remove unextended primers",
                 StepKind.DIGESTION,
@@ -246,7 +247,7 @@ def protocol_graph() -> ProtocolGraph:
     preamp_pol=graph.input("preamp_polymerase","Kapa HiFi HotStart ReadyMix",
                            MaterialKind.CATALYST)
     amplified=graph.product("amplified_cdna","amplified full-length barcoded cDNA",
-                            MaterialKind.MOLECULAR,state=wta_product(),inferred=True,
+                            MaterialKind.MOLECULAR,state=wta_product(variant),inferred=True,
                             source=TS_INFERENCE)
     graph.react("preamp","INFERRED — Amplify template-switched cDNA from 1,000-bead aliquots (TSO junction CCC by mechanism)",StepKind.PCR,
                 ((washed_beads,InputRole.TEMPLATE),(smart,InputRole.STRUCTURAL),
@@ -254,7 +255,7 @@ def protocol_graph() -> ProtocolGraph:
                 source=SI+" PCR: 4 cycles at 65 C annealing then X cycles at 67 C "
                        "(X = 8 human-mouse, 9 retina); 0.6x AMPure",
                 geometry=PCRGeometry.symmetric(
-                    wta_product(),PCRPrimer("TSO_PCR",rt.SMART_HANDLE),
+                    wta_product(variant),PCRPrimer("TSO_PCR",rt.SMART_HANDLE),
                     statement="The molecule carries the same SMART handle at both amplification boundaries, so one primer amplifies it."))
     def clean_pair(ident, first, second, *, state):
         combined = graph.product(ident + "_combined", "Pooled products from two PCR aliquots",
@@ -295,7 +296,7 @@ def protocol_graph() -> ProtocolGraph:
                                  "The individual pool-to-aliquot assignments are unassigned."))
     transposome=graph.input("transposome","Nextera XT transposome (600 pg cDNA per reaction)",MaterialKind.ADAPTER)
     tn5=graph.input("tn5","Tn5 transposase",MaterialKind.CATALYST)
-    selected=selected_tagmented_strand()
+    selected=selected_tagmented_strand(variant=variant)
     tagged=graph.product("selected_tagmented",selected.name,MaterialKind.MOLECULAR,
                          state=selected,source=source)
     waste=graph.product("tagment_waste","tagmentation products without the bead end",
@@ -319,7 +320,7 @@ def protocol_graph() -> ProtocolGraph:
     p7=graph.input("p7_primer","Nextera_N701 (200 nM; N702/N703 when multiplexed)",MaterialKind.OLIGO,
                    state=tuple(n701()),source=source)
     polymerase=graph.input("library_polymerase","Nextera XT PCR mix",MaterialKind.CATALYST)
-    final=final_library()
+    final=final_library(variant=variant)
     indexed=graph.product("indexed_aliquot",final.name,MaterialKind.MOLECULAR,state=final,
                           source=source)
     p5_sequence=il.P5+SPACER+rt.SMART_HANDLE+BEAD_CONSTANT["SeqB"]
@@ -343,10 +344,37 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("combine_library", "Combine the two separately purified 10 µl eluates",
                 StepKind.POOL, ((first_pool, InputRole.TEMPLATE), (other_pool, InputRole.TEMPLATE)),
                 (library,))
-    graph.sequence(library,SequencingPlan(
-        library=final,primers=seq_primers(),acquired_roles=tuple(READ_LENGTHS),
-        read_lengths=READ_LENGTHS,
-        read_uses={"Read 1":"extract","Index 1 (i7)":"demultiplex","Read 2":"include"}))
+    acquisition_source = SI + " Preparation of Drop-Seq cDNA Library for Sequencing, pp. 3–4."
+    sample = graph.product("final_bioanalyzer_sample", "Aliquot of combined indexed library for BioAnalyzer HS",
+                           MaterialKind.MOLECULAR)
+    retained = graph.product("library_stock", "Indexed library retained for loading",
+                             MaterialKind.LIBRARY, state=library.state)
+    graph.react("allocate_final_qc", "Withdraw a BioAnalyzer aliquot from the two combined eluates",
+                StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (sample, retained),
+                changes_molecule=False, source=acquisition_source)
+    measured = graph.product("final_concentration", "Concentration estimate for the indexed pool",
+                             MaterialKind.CONDITION)
+    measured_sample = graph.product("assayed_final_library", "Assayed BioAnalyzer aliquot",
+                                    MaterialKind.QC)
+    graph.react("measure_final_library", "Measure the concentration on a BioAnalyzer High Sensitivity chip",
+                StepKind.GENERIC, ((sample, InputRole.TEMPLATE),), (measured_sample, measured),
+                changes_molecule=False, source=acquisition_source)
+    graph.mark_terminal(Terminal(measured_sample.id, Disposition.QC, "Outside the sequencing preparation."))
+    ht1 = graph.input("ht1", "Reported NextSeq HT1 loading buffer", MaterialKind.CONDITION)
+    loaded = graph.product("nextseq_input", "Measured SeqA library diluted to 4.67 pM for NextSeq 500",
+                           MaterialKind.LIBRARY, state=retained.state)
+    graph.react("dilute_for_loading", "Dilute the retained indexed library in HT1 for sequencing",
+                StepKind.GENERIC, ((retained, InputRole.TEMPLATE), (ht1, InputRole.CONDITION),
+                                   (measured, InputRole.CONDITION)), (loaded,),
+                changes_molecule=False, source=acquisition_source)
+    graph.sequence(loaded, SequencingPlan(
+        library=final, primers=seq_primers(variant), acquired_roles=("Read 1", "Read 2"),
+        read_lengths={"Read 1": 20, "Read 2": 50},
+        read_uses={"Read 1": "extract", "Read 2": "include"},
+        limitation="Human–mouse comparison with SeqA and Read1CustomSeqA. The original "
+                   "supplement specifies paired 20/50-base reads; index cycles are unassigned."))
+    graph.declare_reviewed_scope(("allocate_final_qc", "measure_final_library", "ht1",
+                                  "dilute_for_loading", "nextseq_input"), acquisition_source)
     graph.declare_reviewed_scope((
         "cells","barcoded_beads","droplet_device","partition_capture","breakage_reagents",
         "break_droplets","released_beads","capture_washes","wash_capture_beads","rt_ready_beads",

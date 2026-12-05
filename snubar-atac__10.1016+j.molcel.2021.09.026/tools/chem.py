@@ -332,12 +332,35 @@ def _local_graph(d, final, primers):
          (sbo_mix, InputRole.CATALYST)), (sbo_pcr,), geometry=PCRGeometry.exact(barcode_template.state,
             PCRPrimer("P5 Adaptor", P5_ADAPTOR, len(P5_ADAPTOR)), PCRPrimer("TruSeq RPIX", RPIX_PRIMER, len(SBO_HANDLE)),
             statement="Figure S1A step 3 supplies the pre-PCR SBO template; the printed RPIX and P5 primers (Methods S1 step 7(2)) add the index/P7 arm."))
-    barcode_library = graph.product("sbo_library", "SNuBar-ATAC SBO barcode sequencing library", MaterialKind.LIBRARY, state=barcode_final)
+    recovery_source = "Wang et al., published Methods S1, step 9a–f"
     sbo_selection = graph.input("sbo_selection", "SPRIselect 1.5X", MaterialKind.SELECTION)
-    sbo_waste = graph.product("sbo_cleanup_waste", "SBO cleanup supernatant and ethanol washes", MaterialKind.WASTE)
-    graph.react("sbo_cleanup", "Purify the SBO barcode library", StepKind.SELECTION,
-        ((sbo_pcr, InputRole.TEMPLATE), (sbo_selection, InputRole.SELECTION)), (barcode_library, sbo_waste), changes_molecule=False)
-    graph.discard(sbo_waste, "supernatant and ethanol washes are removed (Methods S1 step 9)")
+    bead_bound = graph.product("sbo_bead_bound", "SBO library retained on SPRIselect beads",
+                               MaterialKind.MOLECULAR, state=barcode_final)
+    sbo_waste = graph.product("sbo_cleanup_waste", "SBO unretained supernatant", MaterialKind.WASTE)
+    graph.react("sbo_cleanup", "Bind the SBO PCR library and discard the unretained supernatant",
+                StepKind.CLEANUP, ((sbo_pcr, InputRole.TEMPLATE), (sbo_selection, InputRole.SELECTION)),
+                (bead_bound, sbo_waste), source=recovery_source, changes_molecule=False)
+    graph.discard(sbo_waste, "Excluded during magnetic separation.")
+    ethanol = graph.input("sbo_ethanol_wash", "80% ethanol for two washes", MaterialKind.CONDITION)
+    washed = graph.product("sbo_washed_beads", "SBO library retained on washed beads",
+                           MaterialKind.MOLECULAR, state=barcode_final)
+    washes = graph.product("sbo_washes", "Removed ethanol washes", MaterialKind.WASTE)
+    graph.react("wash_sbo_beads", "Wash the retained SBO library twice with ethanol",
+                StepKind.CLEANUP, ((bead_bound, InputRole.TEMPLATE), (ethanol, InputRole.CONDITION)),
+                (washed, washes), source=recovery_source, changes_molecule=False)
+    graph.discard(washes, "Outside the retained bead fraction.")
+    water = graph.input("sbo_elution_water", "30.5 µl water for SBO elution", MaterialKind.CONDITION)
+    barcode_library = graph.product("sbo_library", "30 µl transferred SBO barcode library",
+                                    MaterialKind.LIBRARY, state=barcode_final)
+    residue = graph.product("sbo_elution_residue", "Beads and untransferred eluate",
+                            MaterialKind.MOLECULAR)
+    graph.react("elute_sbo_library", "Recover 30 µl of SBO library eluate after magnetic separation",
+                StepKind.EXTRACTION, ((washed, InputRole.TEMPLATE), (water, InputRole.CONDITION)),
+                (barcode_library, residue), source=recovery_source, changes_molecule=False)
+    graph.mark_terminal(Terminal(residue.id, Disposition.UNRESOLVED,
+                                 "SBO library remaining outside the transferred eluate is unquantified."))
+    graph.declare_reviewed_scope(("sbo_ethanol_wash", "wash_sbo_beads", "sbo_elution_water",
+                                  "elute_sbo_library"), recovery_source)
     graph.sequence(barcode_library, SequencingPlan(library=barcode_final, primers=tuple(barcode_primers),
         read_lengths={"Read 1": 50, "Index 2 (i5)": 16},
         unplaced_reads=(

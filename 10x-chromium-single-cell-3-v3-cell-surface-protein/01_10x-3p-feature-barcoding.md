@@ -346,3 +346,15 @@ blocked (not stated in Rev B), the Rev A→Rev B delta, the supplied antibody ba
 assignments, and CG000183/GEX-guide reagent identities.
 
 Show removal of the GEM oil phase and the separate SILANE cleanup. Carry only the selected 5 µl feature aliquot into indexing and retain the other 35 µl as stock. Chosen index and molecular species within the recovered fractions remain unresolved.
+
+### Feature library QC and optional Gene Expression pooling
+
+CG000185 Rev B §4.3 and the quantification appendix use the mean
+fragment size from Bioanalyzer or TapeStation to interpret KAPA qPCR.
+The two assayed aliquots remain separate from the retained Feature
+Barcode library. The concentration estimate informs the chosen
+contribution to the illustrated pool. The guide's sequencing section
+allows this library to share a pool with a separately completed 3′
+Gene Expression library with a distinct sample index. The earlier
+stored GEX cDNA is not the finished GEX input. The exact contributions
+and platform-specific loading concentration remain open.

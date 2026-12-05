@@ -349,7 +349,7 @@ def protocol_graph() -> ProtocolGraph:
                 (column_eluate, column_excluded))
     graph.discard(column_excluded, "Excluded during column recovery")
     cleanup = graph.input("ampure_beads", "AMPure beads", MaterialKind.SELECTION)
-    library = graph.product("library", "sci-ATAC-seq3 sequencing library",
+    cleaned = graph.product("cleaned_library", "sci-ATAC-seq3 library after bead cleanup",
                             MaterialKind.LIBRARY, state=final)
     cleanup_waste = graph.product("pcr_cleanup_waste",
                                   "Fractions excluded by AMPure cleanup",
@@ -357,8 +357,45 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("cleanup", "Recover column eluate with AMPure beads",
                 StepKind.CLEANUP,
                 ((column_eluate, InputRole.TEMPLATE), (cleanup, InputRole.SELECTION)),
-                (library, cleanup_waste))
+                (cleaned, cleanup_waste))
     graph.discard(cleanup_waste, "Excluded during bead recovery")
+    quant_source = ("Domcke et al., sci-ATAC-seq3 Methods (PMC7785298 line 209); "
+                    "authors’ protocols.io.be8mjhu6, step 12")
+    aliquot = graph.product("tapestation_aliquot", "Separate library QC sample",
+                            MaterialKind.QC, state=final)
+    retained = graph.product("retained_library", "Library stock retained after QC allocation",
+                             MaterialKind.LIBRARY, state=final)
+    graph.react("allocate_library_qc", "Separate a TapeStation analytical aliquot",
+                StepKind.SPLIT, ((cleaned, InputRole.TEMPLATE),), (retained, aliquot),
+                source=quant_source)
+    tape = graph.input("tapestation", "Agilent 4200 TapeStation with D5000 ScreenTape",
+                       MaterialKind.CONDITION, source=quant_source)
+    measured = graph.product("tapestation_measurement", "Fragment-size profile measured",
+                             MaterialKind.QC)
+    molarity = graph.product("region_molarity", "Estimated molarity over the 200–1000 bp region",
+                             MaterialKind.CONDITION)
+    graph.react("measure_library", "Measure the library region molarity by TapeStation",
+                StepKind.GENERIC, ((aliquot, InputRole.TEMPLATE), (tape, InputRole.CONDITION)),
+                (measured, molarity), changes_molecule=False, source=quant_source)
+    graph.mark_terminal(Terminal(measured.id, Disposition.QC, "Separate analytical sample."))
+    diluent = graph.input("normalization_diluent", "EB with 0.1% Tween-20",
+                          MaterialKind.CONDITION, source=quant_source)
+    standardized = graph.product("normalized_library", "Library normalized to 2 nM",
+                                 MaterialKind.LIBRARY, state=final)
+    graph.react("normalize_library", "Dilute the retained library to 2 nM using the measured molarity",
+                StepKind.GENERIC, ((retained, InputRole.TEMPLATE), (molarity, InputRole.CONDITION),
+                                   (diluent, InputRole.CONDITION)),
+                (standardized,), changes_molecule=False, source=quant_source)
+    others = graph.input("normalized_peer_libraries", "Other independently normalized 2 nM libraries",
+                         MaterialKind.LIBRARY, source=quant_source)
+    library = graph.product("library", "Equimolar 2 nM sci-ATAC-seq3 sequencing pool",
+                            MaterialKind.LIBRARY, state=final)
+    graph.react("pool_normalized_libraries", "Pool normalized libraries equimolarly for NovaSeq",
+                StepKind.POOL, ((standardized, InputRole.TEMPLATE), (others, InputRole.TEMPLATE)),
+                (library,), source=quant_source)
+    graph.declare_reviewed_scope(("allocate_library_qc", "tapestation", "measure_library",
+                                  "normalization_diluent", "normalize_library",
+                                  "normalized_peer_libraries", "pool_normalized_libraries"), quant_source)
     graph.sequence(library, SequencingPlan(
         library=final, primers=S.SCI3_PRIMERS,
         acquired_roles=tuple(p.role for p in S.SCI3_PRIMERS)))

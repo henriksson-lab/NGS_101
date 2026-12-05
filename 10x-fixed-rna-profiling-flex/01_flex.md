@@ -58,3 +58,5 @@ and shows the inferred local copy through AB8 with its GEM barcode and
 UMI. The physical mechanism of antibody-oligo attachment and the complete
 native AB oligo remain unresolved. The local view stops before that
 attachment boundary.
+
+🟢 The represented CG000674 Rev C workflow uses 1 µL of 1:80 diluted library for Bioanalyzer sizing in each branch. Appendix quantification starts with 2 µL of stock for KAPA qPCR. Step 6 permits combining gene- and protein-expression libraries according to cell numbers and required read depth, with separate lanes for duplicate sample indexes.

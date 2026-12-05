@@ -321,3 +321,15 @@ size-selection cleanups remain outside the graph.
 CG000168 Rev A gives the GEM linear product as a single strand. The graph now calculates that product from the released bead primer and carries the recovered DNA through emulsion recovery, SILANE cleanup and SPRIselect cleanup. The i7 primer makes the first indexed copy within the Sample Index PCR. That copy carries the complement of the bead P5 arm and provides the site for SI-PCR Primer B.
 
 [10x CG000168 Rev A, Steps 2.5–4.1 and Oligonucleotide Sequences appendix](https://www.10xgenomics.com/support/single-cell-atac/documentation/steps/library-prep/chromium-single-cell-atac-reagent-kits-user-guide-v-1-chemistry)
+
+### Sizing, concentration and the pooled sequencing option
+
+CG000168 Rev A §§4.3–4.4 uses separate aliquots for fragment sizing
+on a Bioanalyzer or TapeStation and for KAPA qPCR. The concentration
+estimate for clustering uses the average fragment size over 150–1,000 bp.
+The model carries that estimate into allocation of the retained library.
+The illustrated pooled option combines separately prepared Single Cell
+ATAC libraries, as described on p. 41. The guide's loading concentration
+depends on the platform. Individual pool contributions and the actual
+sequencing instrument remain unassigned.
+[10x CG000168 Rev A](https://www.10xgenomics.com/support/single-cell-atac/documentation/steps/library-prep/chromium-single-cell-atac-reagent-kits-user-guide-v-1-chemistry)

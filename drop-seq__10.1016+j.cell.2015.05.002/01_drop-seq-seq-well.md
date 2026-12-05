@@ -343,3 +343,16 @@ sequences are only in the supplement (Table S6, obtained 2026-10-17 from the Els
 its conditions had to be read.
 
 Trace paired preamp and indexing pools, the selected 600 pg tagmentation aliquot, and the final two eluates. Keep non-bead-end products in the same PCR vessel until physical cleanup. Exact native tagmentation occupancy, the full retained mixture and individual aliquot assignments remain unresolved.
+
+## Indexed-pool QC and the human–mouse loading example
+
+The 2015 Supplemental Experimental Procedures combine two purified
+10 µL indexed eluates before measuring concentration on a BioAnalyzer
+High Sensitivity chip. The workflow now separates the assayed aliquot
+from the retained library and uses the measurement in the 4.67 pM HT1
+loading preparation. The selected human–mouse comparison uses SeqA
+beads with Read1CustomSeqA and acquires 20-base Read 1 and 50-base Read 2
+on the NextSeq 500. The eight molecular index bases do not establish an
+acquired cycle count. SeqB and the 60-base retina Read 2 remain separate
+references.
+[Cell Supplemental Information, pp. 3–4 and bead-primer note](https://ars.els-cdn.com/content/image/1-s2.0-S0092867415005498-mmc1.pdf)

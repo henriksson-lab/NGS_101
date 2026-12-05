@@ -371,7 +371,15 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
         graph.react("allocate_arna_qc", "Allocate a separate BioAnalyzer aRNA sample",
                     StepKind.SPLIT, ((arna, InputRole.TEMPLATE),), (selected_arna, qc),
                     changes_molecule=False, source=SI_LIBRARY)
-        graph.mark_terminal(Terminal(qc.id, Disposition.QC, "Source quality check; aliquot amount unassigned."))
+        analyzer = graph.input("arna_analyzer", "Agilent BioAnalyzer", MaterialKind.CONDITION,
+                               source=SI_LIBRARY)
+        checked = graph.product("arna_quality_readout", "Analytical aRNA quality readout",
+                                MaterialKind.QC)
+        graph.react("measure_arna", "Check the amplified RNA on the BioAnalyzer",
+                    StepKind.GENERIC, ((qc, InputRole.TEMPLATE), (analyzer, InputRole.CONDITION)),
+                    (checked,), changes_molecule=False, source=SI_LIBRARY)
+        graph.mark_terminal(Terminal(checked.id, Disposition.QC, "Independent analytical material."))
+        graph.declare_reviewed_scope((analyzer.id, "measure_arna"), SI_LIBRARY)
         fragmentation = graph.input("fragmentation_condition", "aRNA fragmentation condition",
                                     MaterialKind.CONDITION)
         # Supplemental Information "DNA-Library Preparation": SPRI, RNA fragmentation,

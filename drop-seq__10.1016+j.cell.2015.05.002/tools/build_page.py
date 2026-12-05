@@ -16,7 +16,7 @@ def sg(name,top,tag=None,**kw): return Segment(name=name,top=top,tag=tag,**kw)
 
 
 def oligos()->str:
-    rows=[oligo("Barcoded Bead SeqB (drawn)",D.bead_primer("SeqB"),five="5'-Bead-Linker-"),
+    rows=[oligo("Barcoded Bead SeqB",D.bead_primer("SeqB"),five="5'-Bead-Linker-"),
           oligo("Barcoded Bead SeqA",D.bead_primer("SeqA"),five="5'-Bead-Linker-"),
           oligo("Template_Switch_Oligo",D.tso(),three="-3' (terminal rGrGrG)"),
           oligo("TSO_PCR",D.tso_pcr()),
@@ -52,7 +52,7 @@ def sequencing()->str:
 
 
 def main()->None:
-    page="\n".join([head("Drop-seq library chemistry"),'<div class="wrap" data-protocol-complete="true">','<h1>Drop-seq &mdash; barcoded-bead RNA capture in nanoliter droplets</h1>',info('Defining source: <a href="https://doi.org/10.1016/j.cell.2015.05.002">Macosko et al., <i>Cell</i> (2015)</a>.'),info('Oligos and conditions: the paper\u2019s Supplemental Information (Table S6 and Supplemental Experimental Procedures). Two bead batches were used; the construction diagram draws Barcoded Bead SeqB.'),caveat('<b>Inferred bases.</b> Only the untemplated CCC added by the reverse transcriptase (paired by the TSO rGrGrG) is inferred from the standard template-switching mechanism; its length is not printed. Steps carrying it are marked INFERRED.'),oligos(),discrepancies(),construction(),sequencing(),'</div>'])
+    page="\n".join([head("Drop-seq library chemistry"),'<div class="wrap" data-protocol-complete="true">','<h1>Drop-seq &mdash; barcoded-bead RNA capture in nanoliter droplets</h1>',info('Defining source: <a href="https://doi.org/10.1016/j.cell.2015.05.002">Macosko et al., <i>Cell</i> (2015)</a>.'),info('Oligos and conditions: the paper\u2019s Supplemental Information (Table S6 and Supplemental Experimental Procedures). Two bead batches were used. The construction workflow follows the human–mouse comparison with Barcoded Bead SeqA.'),caveat('<b>Inferred bases.</b> Only the untemplated CCC added by the reverse transcriptase (paired by the TSO rGrGrG) is inferred from the standard template-switching mechanism; its length is not printed. Steps carrying it are marked INFERRED.'),oligos(),discrepancies(),construction(),sequencing(),'</div>'])
     OUT.write_text(page,encoding="utf-8"); print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")
 
 

@@ -181,9 +181,59 @@ def protocol_graph():
     library = double_sided(graph, indexed, "library_size_selection",
                            "Recover indexed library from the second bead cut (§3.6)", "library",
                            "dual-index GEX library", kind=MaterialKind.LIBRARY, state=final)
-    graph.sequence(library, SequencingPlan(library=final, primers=SEQ_PRIMERS,
+    qc_source = authority + " §3.7 and Appendix, Post Library Construction Quantification using KAPA qPCR."
+    size_sample = graph.product("library_size_sample", "Aliquot for library fragment sizing", MaterialKind.MOLECULAR)
+    quant_sample = graph.product("library_quant_sample", "Aliquot for library quantification", MaterialKind.MOLECULAR)
+    stock = graph.product("library_after_qc", "Retained indexed GEX library stock",
+                          MaterialKind.LIBRARY, state=final)
+    graph.react("allocate_library_qc", "Allocate separate sizing and quantification aliquots",
+                StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (size_sample, quant_sample, stock),
+                changes_molecule=False, source=qc_source)
+    size_result = graph.product("library_size_estimate", "Average fragment size in the 200–2,000 bp region",
+                                MaterialKind.CONDITION)
+    measured_size_sample = graph.product("size_assay_aliquot", "Assayed fragment-sizing aliquot", MaterialKind.QC)
+    graph.react("measure_library_size", "Estimate the average library fragment size", StepKind.GENERIC,
+                ((size_sample, InputRole.TEMPLATE),), (measured_size_sample, size_result),
+                changes_molecule=False, source=qc_source)
+    graph.mark_terminal(Terminal(measured_size_sample.id, Disposition.QC, "Outside the library stock."))
+    quant_kit = graph.input("kapa_library_quantification", "KAPA Library Quantification Kit for Illumina platforms",
+                            MaterialKind.CONDITION, source=qc_source)
+    concentration = graph.product("library_concentration_estimate", "Concentration estimate for flow-cell clustering",
+                                  MaterialKind.CONDITION)
+    measured_quant_sample = graph.product("quantification_assay_aliquot", "Assayed KAPA qPCR aliquot",
+                                          MaterialKind.QC)
+    graph.react("measure_library_concentration", "Determine clustering concentration from qPCR and the size estimate",
+                StepKind.GENERIC, ((quant_sample, InputRole.TEMPLATE), (quant_kit, InputRole.CONDITION),
+                                   (size_result, InputRole.CONDITION)),
+                (measured_quant_sample, concentration), changes_molecule=False, source=qc_source,
+                reason="Only the analytical readout is shown; the qPCR reaction chemistry is outside this view.")
+    graph.mark_terminal(Terminal(measured_quant_sample.id, Disposition.QC, "Outside the library stock."))
+    pooling_source = authority + " §4, Sequencing, Library Pooling."
+    contribution = graph.product("selected_ge_contribution", "Measured GEX library contribution selected for loading",
+                                 MaterialKind.LIBRARY, state=final)
+    reserve = graph.product("unallocated_ge_library", "Indexed library stock outside the selected pool, if any",
+                            MaterialKind.LIBRARY)
+    graph.react("allocate_loading_library", "Allocate the measured library contribution",
+                StepKind.SPLIT, ((stock, InputRole.TEMPLATE), (concentration, InputRole.CONDITION)),
+                (contribution, reserve), changes_molecule=False, source=pooling_source)
+    graph.mark_terminal(Terminal(reserve.id, Disposition.UNRESOLVED, "Amount and fate of the remaining stock are unassigned."))
+    other_libraries = graph.input("other_indexed_ge_libraries", "Separate libraries with distinct index pairs",
+                                  MaterialKind.LIBRARY, source=pooling_source)
+    pooled = graph.product("ge_sequencing_pool", "Illustrated pooled sequencing preparation",
+                           MaterialKind.LIBRARY, state=final)
+    graph.react("pool_ge_libraries", "Combine selected contributions for pooled sequencing",
+                StepKind.POOL, ((contribution, InputRole.TEMPLATE), (other_libraries, InputRole.TEMPLATE)),
+                (pooled,), changes_molecule=False, source=pooling_source,
+                reason="Conditional pooled option. Cell numbers and read-depth targets determine contributions.")
+    graph.declare_reviewed_scope(("allocate_library_qc", "measure_library_size", "kapa_library_quantification",
+                                  "measure_library_concentration"), qc_source)
+    graph.declare_reviewed_scope(("allocate_loading_library", "other_indexed_ge_libraries",
+                                  "pool_ge_libraries", pooled.id), pooling_source)
+    graph.sequence(pooled, SequencingPlan(library=final, primers=SEQ_PRIMERS,
                    acquired_roles=tuple(p.role for p in SEQ_PRIMERS),
-                   read_lengths={"Read 1":28,"Index 1 (i7)":10,"Index 2 (i5)":10,"Read 2":90}))
+                   read_lengths={"Read 1":28,"Index 1 (i7)":10,"Index 2 (i5)":10,"Read 2":90},
+                   limitation="Guide-recommended acquisition. The selected instrument, pool allocations "
+                              "and loading concentration depend on the run."))
     graph.declare_reviewed_scope(["cells", "gems", "partition", "rt_primer", "rt", "reverse_transcribe",
         "tso", "template_switch", "gem_recovery", "recover", "dynabeads_cleanup", "dynabeads_cleanup_beads", "preamp_forward", "preamp_reverse",
         "preamp_polymerase", "preamp", "cdna_cleanup", "cdna_cleanup_beads", "allocate_cdna", "fragmentase", "end_prep",

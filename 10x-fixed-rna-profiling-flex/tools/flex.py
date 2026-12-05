@@ -330,19 +330,28 @@ def protocol_graph():
     ge_f=g.input("flex_forward","Dual Index TS SetA i5 primer (physical sequence unassigned)",MaterialKind.OLIGO)
     ge_r=g.input("flex_reverse","Dual Index TS SetA i7 primer (physical sequence unassigned)",MaterialKind.OLIGO)
     ge_pol=g.input("flex_polymerase","Amp Mix PN-2000103/2000047",MaterialKind.CATALYST)
-    def reserve_fragment_qc(prefix, library, label, section):
-        source = f"CG000477 Rev E §{section}, Post Library Construction QC"
-        qc = g.product(prefix + "_fragment_qc", f"{label} fragment-size QC aliquot",
-                       MaterialKind.QC, state=library.state)
+    def reserve_library_qc(prefix, library, label, section):
+        source = (f"CG000674 Rev C §{section}, Post Library Construction QC, "
+                  "and Appendix p. 82, Post Library Construction Quantification")
+        sizing = g.product(prefix + "_fragment_qc", "1 µL of 1:80 diluted library for Bioanalyzer sizing",
+                           MaterialKind.QC, state=library.state)
+        assay = g.product(prefix + "_quantification_qc", "2 µL library stock for KAPA qPCR quantification",
+                          MaterialKind.QC, state=library.state)
         retained = g.product(prefix + "_sequencing_stock", f"Retained {label} library",
                              MaterialKind.LIBRARY, state=library.state, inferred=library.inferred)
-        step = prefix + "_allocate_fragment_qc"
-        g.react(step, f"Withdraw a fragment-size QC aliquot from the {label} library",
-                StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (qc, retained),
+        step = prefix + "_allocate_library_qc"
+        g.react(step, f"Allocate {label} library material for sizing and quantification",
+                StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (sizing, assay, retained),
                 source=source, changes_molecule=False)
-        g.mark_terminal(Terminal(qc.id, Disposition.QC, "Used for the fragment-size measurement."))
+        g.mark_terminal(Terminal(sizing.id, Disposition.QC,
+            "The Bioanalyzer High Sensitivity trace gives the average size across 150–300 bp."))
+        g.mark_terminal(Terminal(assay.id, Disposition.QC,
+            "Dilute for the linear detection range of the KAPA Library Quantification Kit."))
         g.declare_reviewed_scope((step, retained.id), source)
         return retained
+
+    pooling = ("Rev C permits pooling gene- and protein-expression libraries based on cell numbers "
+               "and required per-cell depth. Samples sharing an index require separate lanes.")
 
     ge_product=g.product("flex_pcr_product","TS-indexed gene-expression PCR product",MaterialKind.MOLECULAR,state=LIB)
     g.react("flex_pcr","Sample Index PCR with Dual Index TS SetA (§4.1)",StepKind.PCR,
@@ -355,9 +364,9 @@ def protocol_graph():
     g.react("flex_cleanup","SPRIselect size-selection cleanup of gene-expression library",StepKind.CLEANUP,
         ((ge_product,InputRole.TEMPLATE),(ge_spri,InputRole.SELECTION)),(ge_library,ge_waste),changes_molecule=False)
     g.discard(ge_waste,"supernatant and ethanol washes removed in §4.2")
-    ge_stock = reserve_fragment_qc("flex_ge", ge_library, "gene-expression", "4.3")
+    ge_stock = reserve_library_qc("flex_ge", ge_library, "gene-expression", "4.3")
     g.sequence(ge_stock,SequencingPlan(library=LIB,primers=PRIMERS,
-        acquired_roles=tuple(p.role for p in PRIMERS),read_lengths=READ_LENGTHS))
+        acquired_roles=tuple(p.role for p in PRIMERS),read_lengths=READ_LENGTHS, limitation=pooling))
     # Protein PCR has its own TN primer identities and distinct Nextera Read2 arm.
     pr_f=g.input("flex_protein_forward","Dual Index TN SetA i5 primer (physical sequence unassigned)",MaterialKind.OLIGO)
     pr_r=g.input("flex_protein_reverse","Dual Index TN SetA i7 primer (physical sequence unassigned)",MaterialKind.OLIGO)
@@ -373,9 +382,9 @@ def protocol_graph():
     g.react("flex_protein_cleanup","SPRIselect size-selection cleanup of protein library",StepKind.CLEANUP,
         ((pr_product,InputRole.TEMPLATE),(pr_spri,InputRole.SELECTION)),(pr_library,pr_waste),changes_molecule=False)
     g.discard(pr_waste,"supernatant and ethanol washes removed in §5.2")
-    pr_stock = reserve_fragment_qc("flex_pr", pr_library, "protein-expression", "5.3")
+    pr_stock = reserve_library_qc("flex_pr", pr_library, "protein-expression", "5.3")
     g.sequence(pr_stock,SequencingPlan(library=PROTEIN_LIB,primers=PROTEIN_PRIMERS,
-        acquired_roles=tuple(p.role for p in PROTEIN_PRIMERS),read_lengths=READ_LENGTHS))
+        acquired_roles=tuple(p.role for p in PROTEIN_PRIMERS),read_lengths=READ_LENGTHS, limitation=pooling))
     reviewed.extend(("gem_recovery","recover_gems","preamp_forward_role","preamp_reverse_role","preamp_polymerase","preamp_pcr",
         "preamp_cleanup","preamp_cleanup_step","aliquot_rule","index_aliquots","flex_forward","flex_reverse","flex_polymerase","flex_pcr","flex_spri","flex_cleanup","flex_library",
         "flex_protein_forward","flex_protein_reverse","flex_protein_polymerase","flex_protein_pcr","flex_protein_spri","flex_protein_cleanup","flex_protein_library"))

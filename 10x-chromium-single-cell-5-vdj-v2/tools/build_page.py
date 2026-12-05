@@ -20,7 +20,7 @@ OUT = HERE.parent / "10x-5prime-vdj-v2.html"
 
 
 def sequencing(graph) -> str:
-    plan = graph.sequencing["index_spri_retained"]
+    plan = graph.sequencing["vdj_sequencing_aliquot"]
     lib = plan.library
     rows = []
     for primer in plan.primers:

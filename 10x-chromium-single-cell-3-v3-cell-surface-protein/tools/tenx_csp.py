@@ -161,20 +161,62 @@ def protocol_graph():
     g.discard(final_waste,"removed by the 4.2 bead cleanup")
     reviewed.extend(("index_pcr_forward","index_pcr_reverse","index_pcr_polymerase","index_pcr",
                      "final_size_selection","final_cleanup"))
-    qc_source = "CG000185 Rev B §4.3, Post Library Construction QC"
-    aliquot = g.product("feature_size_qc", "Feature library aliquot for fragment-size QC",
-                        MaterialKind.QC, state=library.state)
-    sequencing_stock = g.product("library", "Retained Cell Surface Protein library",
-                                 MaterialKind.LIBRARY, state=library.state)
-    g.react("allocate_feature_qc", "Withdraw a fragment-size QC aliquot from the purified library",
-            StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (aliquot, sequencing_stock),
+    qc_source = "CG000185 Rev B §4.3 and Appendix, Post Library Construction Quantification."
+    sizing = g.product("feature_size_qc", "Feature library aliquot for fragment-size QC",
+                       MaterialKind.MOLECULAR)
+    quantification = g.product("feature_quant_qc", "Separate feature library aliquot for KAPA qPCR",
+                               MaterialKind.MOLECULAR)
+    stock = g.product("retained_feature_stock", "Retained Cell Surface Protein library",
+                      MaterialKind.LIBRARY, state=library.state)
+    g.react("allocate_feature_qc", "Withdraw separate sizing and quantification aliquots",
+            StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (sizing, quantification, stock),
             source=qc_source, changes_molecule=False)
-    g.mark_terminal(Terminal(aliquot.id, Disposition.QC,
-                             "Bioanalyzer or TapeStation measurement supplies the fragment-size estimate."))
-    g.declare_reviewed_scope(("allocate_feature_qc", sequencing_stock.id), qc_source)
+    measured_sizing = g.product("feature_sizing_assayed", "Assayed fragment-sizing aliquot",
+                                MaterialKind.QC)
+    average_size = g.product("feature_average_size", "Mean fragment size from Bioanalyzer or TapeStation",
+                             MaterialKind.CONDITION)
+    g.react("measure_feature_size", "Measure the average feature-library fragment size",
+            StepKind.GENERIC, ((sizing, InputRole.TEMPLATE),), (measured_sizing, average_size),
+            changes_molecule=False, source=qc_source)
+    g.mark_terminal(Terminal(measured_sizing.id, Disposition.QC, "Outside the sequencing stock."))
+    quant_kit = g.input("feature_quantification_kit", "KAPA Library Quantification Kit for Illumina platforms",
+                        MaterialKind.CONDITION, source=qc_source)
+    measured_quantification = g.product("feature_quantification_assayed", "Assayed KAPA qPCR aliquot",
+                                        MaterialKind.QC)
+    concentration = g.product("feature_pool_molarity", "Estimated feature-library concentration for clustering",
+                              MaterialKind.CONDITION)
+    g.react("measure_feature_concentration", "Determine clustering concentration from qPCR and the size estimate",
+            StepKind.GENERIC, ((quantification, InputRole.TEMPLATE), (quant_kit, InputRole.CONDITION),
+                               (average_size, InputRole.CONDITION)),
+            (measured_quantification, concentration), changes_molecule=False, source=qc_source,
+            reason="Only the analytical readout is shown; the qPCR reaction chemistry is outside this view.")
+    g.mark_terminal(Terminal(measured_quantification.id, Disposition.QC, "Outside the sequencing stock."))
+    pooling_source = "CG000185 Rev B, Sequencing, Library Pooling, p. 57."
+    selected = g.product("selected_feature_contribution", "Measured feature-library contribution",
+                         MaterialKind.LIBRARY, state=lib)
+    remainder = g.product("feature_pool_remainder", "Feature library outside the selected pool, if any",
+                          MaterialKind.LIBRARY)
+    g.react("allocate_feature_for_pool", "Allocate the measured feature-library contribution",
+            StepKind.SPLIT, ((stock, InputRole.TEMPLATE), (concentration, InputRole.CONDITION)),
+            (selected, remainder), changes_molecule=False, source=pooling_source)
+    g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED, "Amount and fate of the remainder are unassigned."))
+    gene_library = g.input("gene_expression_library_for_pool",
+                            "Separately completed 3′ Gene Expression library with a distinct sample index",
+                            MaterialKind.LIBRARY, source=pooling_source)
+    sequencing_stock = g.product("library", "Illustrated Feature Barcode and Gene Expression sequencing pool",
+                                 MaterialKind.LIBRARY, state=lib)
+    g.react("pool_feature_and_gene_expression", "Combine selected Feature Barcode and Gene Expression libraries",
+            StepKind.POOL, ((selected, InputRole.TEMPLATE), (gene_library, InputRole.TEMPLATE)),
+            (sequencing_stock,), changes_molecule=False, source=pooling_source,
+            reason="Optional pooled route. Cell numbers and read-depth targets determine allocations.")
+    g.declare_reviewed_scope(("allocate_feature_qc", "measure_feature_size", "feature_quantification_kit",
+                              "measure_feature_concentration"), qc_source)
+    g.declare_reviewed_scope(("allocate_feature_for_pool", "gene_expression_library_for_pool",
+                              "pool_feature_and_gene_expression", sequencing_stock.id), pooling_source)
     g.sequence(sequencing_stock,SequencingPlan(library=lib,primers=tuple(SEQ_PRIMERS),
         acquired_roles=tuple(p.role for p in SEQ_PRIMERS),
-        read_lengths=dict(READ_LENGTHS)))
+        read_lengths=dict(READ_LENGTHS),
+        limitation='Guide-recommended acquisition. The chosen instrument, loading concentration and pool proportions depend on the run.'))
     reviewed.append(library.id)
     g.declare_reviewed_scope(reviewed,authority)
     return g.require_publishable()

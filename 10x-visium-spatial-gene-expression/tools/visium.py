@@ -298,8 +298,25 @@ def protocol_graph():
     pol=g.input("visium_polymerase","Step4.5 Amp Mix; cycles input-dependent per guide table",MaterialKind.CATALYST)
     indexed=_index_amplification(g,ligclean,forward,reverse,pol)
     library=_cleanup(g,"index_size_select",indexed,"Recover the indexed library from the second bead cut (§4.6)",final=True,double=True)
-    g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,primers=SEQ_PRIMERS,
-        acquired_roles=tuple(p.role for p in SEQ_PRIMERS),read_lengths=READ_LENGTHS))
+    qc_source = SOURCE + " §4.7 and Appendix, Post Library Construction Quantification"
+    sizing = g.product("final_sizing_aliquot", "1 µL of 1:10 diluted library for Bioanalyzer sizing",
+                       MaterialKind.QC, state=library.state)
+    assay = g.product("final_quantification_aliquot", "2 µL library stock for KAPA qPCR quantification",
+                      MaterialKind.QC, state=library.state)
+    retained = g.product("retained_sequencing_library", "Indexed library retained for sequencing",
+                         MaterialKind.LIBRARY, state=library.state)
+    g.react("final_library_qc", "Allocate indexed library material for sizing and quantification",
+            StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (sizing, assay, retained),
+            changes_molecule=False, source=qc_source)
+    g.mark_terminal(Terminal(sizing.id, Disposition.QC,
+        "Measure average fragment size with the Agilent Bioanalyzer High Sensitivity chip."))
+    g.mark_terminal(Terminal(assay.id, Disposition.QC,
+        "Dilute for the linear detection range of the KAPA Library Quantification Kit."))
+    g.declare_reviewed_scope(("final_library_qc", retained.id), qc_source)
+    g.sequence(retained, SequencingPlan(library=FINAL_LIBRARY, primers=SEQ_PRIMERS,
+        acquired_roles=tuple(p.role for p in SEQ_PRIMERS), read_lengths=READ_LENGTHS,
+        limitation="Rev F permits pools based on tissue-covered spots and required per-spot read depth. "
+                   "Samples with the same index require separate flow-cell lanes."))
     g.declare_reviewed_scope(("tissue","permeabilization","permeabilize","surface_oligo","tso","rt","reverse_transcribe",
         "second_primer","second_polymerase","second_strand","koh","denature","qpcr_aliquot_condition","qpcr_sampling","qpcr_mix","qpcr_amplify","qpcr_cycle_choice","wta_cycle_count","wta_forward","wta_reverse","wta_polymerase","wta",
         "cdna_cleanup_beads","cdna_cleanup","fragmentation","fragment","endprep","end_prep","frag_size_select_beads","frag_size_select",
