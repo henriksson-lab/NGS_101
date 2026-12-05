@@ -116,8 +116,19 @@ def protocol_graph():
     op('brdu','Source release into40uMBrdU24h',S.MAGIC,'Source in-cell nucleotide incorporation; one-cycle labeling classes unassembled','Source GM12878 BrdU-labeled daughter/other cell classes; incomplete labeling retained')
     clean('cellwash','Source twicecoldPBSwash')
     op('nuclei','Source nuclei isolation100mMTrispH7.4/150mMNaCl/1mMCa/0.5mMMg/0.1percentNP40/2percentBSA10minice',S.PERMEABILIZATION,'Source nuclei isolationbuffer','Source nuclei suspension and residual cell material')
-    op('stain_sort','SourceHoechst33258/PI10ugml each; choose half-HoechstG1 nuclei',S.MAGIC,'Source staining/gating/physical sorting; nonselectedfractionunassigned','Source chosen single nucleus and unselected nuclei classes')
-    split('chosen_nucleus','Source selected single nucleus into2.5ullysisbuffer','Unselected/other collected nuclei outside chosen preparation')
+    op('stain_nuclei', 'Stain the isolated nuclei before flow sorting', S.GENERIC,
+       'Hoechst 33258 and propidium iodide, 10 µg/mL each',
+       'Stained nuclear preparation before sorting')
+    gate = g.input('sort_gate', 'G1 gate with reduced Hoechst signal, Supplementary Figure S1a',
+                   K.SELECTION)
+    chosen = g.product('chosen_nucleus_used', 'One gated nucleus sorted directly into '
+                       '2.5 µL lysis buffer', K.MOLECULAR)
+    other = g.product('chosen_nucleus_rest', 'Nuclei outside the selected single-cell preparation',
+                      K.MOLECULAR)
+    g.react('chosen_nucleus', 'Sort the selected G1 nucleus into lysis buffer', S.SELECTION,
+            ((x, R.TEMPLATE), (gate, R.SELECTION)), (chosen, other))
+    g.mark_terminal(Terminal(other.id, Disposition.UNRESOLVED, 'Other nuclei outside this route'))
+    x = chosen
     op('lysis','SourceQiagenprotease1mgml/0.3percentTriton/20mMKCl/2mMTE50C3h70C30min;optional-80Cstorage',S.DEPROTEINIZATION,'Source Qiagenprotease','Source nucleus lysate with DNA/RNA/protein remnants')
     mix=g.input('tagment_condition','Source2.5ul transpositionmix:1ul5xTAPS_PEG8K/1ul chosen loadedstock/0.5ulwater;55C10min',K.CONDITION)
     tagged=g.product('tagment_product','Source singleS5-loaded tagmentation products with residual untagged DNA, protein/adapter companion species and reagents',K.MOLECULAR)

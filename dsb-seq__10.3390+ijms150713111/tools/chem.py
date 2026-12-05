@@ -62,8 +62,13 @@ def protocol_graph():
     bound=g.product('streptavidin_bound','Source kilobaseBINDER bead-retained preparation; exactbound/freeDNA classes unassigned',K.MOLECULAR);flow=g.product('streptavidin_unbound','Actual nonretained selection fraction; laterfateunassigned',K.MOLECULAR)
     g.react('capture','SourceDynabeadskilobaseBINDER streptavidin capture',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),b.stock('streptavidin_beads','Source streptavidin-coatedkilobaseBINDERbeads',K.SELECTION,R.SELECTION)),(bound,flow));g.mark_terminal(Terminal(flow.id,Disposition.UNRESOLVED,'Nonretained fraction not implicitly sequenced.'));b.x=bound
     b.clean('capture_wash','Source4washes50degrees+4RT with10mMTrispH7.5/1mMEDTA/2MNaCl')
-    b.op('release','Source disruptbiotinstreptavidin75C4h in2MbetaME',S.MAGIC,(b.cond('release_buffer','Source10mMTrispH7.5/1mMEDTA/1MNaCl/2Mbetamercaptoethanol'),),reason='Source positive freeDNA release; complete protein/bead/biotinlinker molecular products and recovery unassembled.')
-    b.clean('release_clean','SourceQIAquickPCRpurification offreeDNA')
+    b.op('release', 'Heat the bead preparation to release captured DNA',
+         S.THERMAL_TREATMENT,
+         (b.cond('release_buffer', '10 mM Tris pH 7.5, 1 mM EDTA, 1 M NaCl and '
+                 '2 M β-mercaptoethanol, 75 °C for 4 h'),),
+         product='Released DNA with terminal biotin tails and possible residual bead-associated '
+                 'material; recovery unassigned')
+    b.clean('release_clean', 'Purify released DNA with QIAquick before removing biotin tails')
     b.op('s1','Source30US1nuclease/110ulrecommendedbuffer37C30min',S.DIGESTION,(b.stock('s1_enzyme','SourceFermentasS1nuclease30U',K.CATALYST,R.CATALYST),b.cond('s1_conditions','Source110ulrecommendedbuffer37C30min')),product='Source tail-removal DNA classes plus remaining/incompletelycleaved/damagedDNA and tailfragments; exact molecular ends unassembled')
     b.clean('s1_clean','SourceQIAquickPCRpurification afterS1')
     body = Construct([Segment('Unknown duplex insert', 'XXXX', placeholder=True,

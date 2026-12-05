@@ -31,7 +31,7 @@ def end(g,x,label):g.sequence(x,SequencingPlan(acquisition='unspecified',limitat
 def incomplete(g):
     # Literal reviewed source scope; unread Visium capture/library internals
     # and whole products are not covered by iterating over constructed nodes.
-    g.declare_reviewed_scope(('section','antibodies','antibody_buffer_exchange_selection','antibody_buffer_exchange','fix_reagent','fix_conditions','fix','fixation_rinse_selection','fixation_rinse','block_reagent','block','saponin_reagent','saponin','polyt_block','stain','stain_wash_selection','stain_wash','stain_ssc_rinse_selection','stain_ssc_rinse','image','permeabilize_reagent','permeabilize','permeabilization_wash_selection','permeabilization_wash','additive','second_strand','qpcr_allocation','qpcr_reagent','qpcr','amplification_additive','cdna_amp_mix','cdna_primer_stock','cdna_primer_roles','amplify','size_reagent','size_separate','adt_cleanup1_selection','adt_cleanup1','adt_cleanup2_selection','adt_cleanup2','adt_amp_mix','adt_pcr','adt_final_selection','adt_final','allocate_adt_qc','adt_sequencing_library'),SOURCE)
+    g.declare_reviewed_scope(('section','antibodies','antibody_buffer_exchange_selection','antibody_buffer_exchange','fix_reagent','fix_conditions','fix','fixation_rinse_selection','fixation_rinse','block_reagent','block','saponin_reagent','saponin','polyt_block','stain','stain_wash_selection','stain_wash','stain_ssc_rinse_selection','stain_ssc_rinse','image','permeabilize_reagent','permeabilize_time','permeabilize','permeabilization_wash_selection','permeabilization_wash','additive','second_strand','qpcr_allocation','qpcr_reagent','qpcr','amplification_additive','cdna_amp_mix','cdna_primer_stock','cdna_primer_roles','amplify','size_reagent','size_separate','adt_cleanup1_selection','adt_cleanup1','adt_cleanup2_selection','adt_cleanup2','adt_amp_mix','adt_pcr','adt_final_selection','adt_final','allocate_adt_qc','adt_sequencing_library'),SOURCE)
     g.add_source_item(SourceItem('unassembled','Unreviewed linked originals and full molecular geometry',LIMIT));return g
 
 from dataclasses import dataclass
@@ -131,8 +131,14 @@ def protocol_graph():
     x = clean('stain_wash', stained, 'Wash the stained wells four times in Wash Buffer')
     x = clean('stain_ssc_rinse', x, 'Remove the slide from the holder and rinse with 20 dips in 3× SSC')
     x=op('image',x,'Fluorescence imaging;optional coverslip removed in SSC',kind=S.GENERIC)
-    x=op('permeabilize',x,'Tissue-removal enzyme/SDS permeabilization;time optimized per tissue','Source enzyme/SDS/SSC')
-    x=clean('permeabilization_wash',x,'Three0.1xSSC washes;retain captured slide-associated species')
+    perm_time = g.input('permeabilize_time', 'Incubation time selected by tissue optimization',
+                       K.CONDITION)
+    x = op('permeabilize', x, 'Permeabilize tissue on the slide with the enzyme mixture',
+           '70 µL tissue removal enzyme, SDS and SSC mixture per well',
+           kind=S.PERMEABILIZATION, additional=((perm_time, R.CONDITION),))
+    x = clean('permeabilization_wash', x, 'Remove permeabilization mixture and wash each '
+              'well three times with 150 µL of 0.1× SSC',
+              kept_label='Slide-associated material after permeabilization and washing')
     x=op('capture_rt',x,'Historical Visium capture and reverse transcription;exact guide not reviewed','Historical RT reagents')
     add=g.input('additive','Published SI: 2 µL of 100 µM FB additive primer in 77 µL total',K.OLIGO,state=ADDITIVE.scene())
     guide_scope = 'SPOTS published Supplementary Methods and CG000239 Rev B, §3.1–3.2 comparator'

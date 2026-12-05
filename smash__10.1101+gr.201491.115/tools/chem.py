@@ -100,7 +100,22 @@ def protocol_graph():
     keep_supernatant(b,'short_select','Source2.5xAMPure removeslongfragments; RETAINsupernatant','Actual2.5xAMPureallocation')
     clean(b,'short_column','QIAquicknucleotideremovalkit/elute30ulwater');qc(b,'short_qc','SourceBioanalyzerfragmentmeasurement; source40–50bpaverage, analyticalamountunassigned')
     polish(b,'polish1');clean(b,'polish1_clean','QIAquicknucleotideremovalkit/elute30ulwater')
-    b.op('concatenate','SourcerandomintermolecularligationRT15min',S.MAGIC,ligase_supply(b,'concat'),product='ActualchimericDNApreparationwithphysicallyjoinedindependentgenomicintervals pluslinear/unligated/offproductclasses; wholejunctionsunassembled',reason='Positivephysicalfragmentligation, notchromatinproximityorcomputationalconcatenation. Wholepolishedends/fragmentidentities/circularandoffproductfatesunassembled.')
+    fragment_a = g.product('concat_fragment_a', 'One fragment in the end-polished mixture',
+                           K.MOLECULAR, state=b.x.state)
+    other_fragments = g.product('concat_other_fragments', 'Other fragments in the same mixture',
+                                K.MOLECULAR, state=b.x.state)
+    g.react('concat_fragment_inventory', 'Identify distinct fragment inputs within the mixture',
+            S.GENERIC, ((b.x, R.TEMPLATE),), (fragment_a, other_fragments),
+            changes_molecule=False)
+    b.x = fragment_a
+    b.op('concatenate', 'Ligate end-polished fragments to make chimeric DNA', S.LIGATION,
+         ((other_fragments, R.STRUCTURAL), *ligase_supply(b, 'concat'),
+          b.cond('concat_time', '15 min at room temperature')),
+         geometry=AdapterLigationGeometry.unavailable(
+             'The reference fragments show the intended blunt ends. Actual partners, '
+             'terminal phosphorylation and sealed junctions remain unassigned.',
+             fragment_a.state, other_fragments.state),
+         product='Chimeric DNA with residual unligated fragments and other products')
     clean(b,'concat_clean','1.6xAMPureXP');polish(b,'polish2')
     inserts = Construct([Segment('Unassigned concatemer interior', 'XXXXXXXX', placeholder=True)])
     tailed = dA_tailed_scene(EndPreparedDuplex(inserts, five_prime_phosphate=False),
@@ -116,7 +131,7 @@ def protocol_graph():
         Segment('opposite adapter-derived end', '[adapter]', placeholder=True),
     ), label='Representative adapter-bearing concatemer')
     adapted.note('adapted', 'Exact junctions, complementary strand arrangement and residual product classes remain unresolved.')
-    b.op('adapter_ligate','SourcebarcodedadapterligationbyQuickLigation',S.MAGIC,ligase_supply(b,'adapter_kit')+(b.stock('adapter','ActualIossifov2012-delegatedbarcodedadapterpreparation; constituentwholeordersunassembled',K.ADAPTER,R.STRUCTURAL,state=ad),),geometry=ligation_geometry(b.x.state),state=adapted)
+    b.op('adapter_ligate','Ligate barcoded sequencing adapters with the Quick Ligation kit',S.LIGATION,ligase_supply(b,'adapter_kit')+(b.stock('adapter','ActualIossifov2012-delegatedbarcodedadapterpreparation; constituentwholeordersunassembled',K.ADAPTER,R.STRUCTURAL,state=ad),),geometry=ligation_geometry(b.x.state),state=adapted)
     clean(b,'adapter_clean','1.6xAMPureXP/elute50ulwater')
     keep_supernatant(b,'large_reject','Source30ulbeads(.6x)into50ulDNA; RETAINsupernatant','Actual30ulAMPureXP')
     clean(b,'target_capture','Additional8ulAMPure(0.16xORIGINAL50ul),retainbead-boundfraction/two180ul80percentEtOH/elute30ulwater')

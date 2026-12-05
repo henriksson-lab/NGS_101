@@ -22,7 +22,7 @@ AUTHORITY = 'Hou et al. 2015 published Methods, Figure 1 and Supplementary Metho
 POLYA_PROTOCOL = 'https://de.scribd.com/document/136989962/NEB-mRNA-Lisolation-Manual'
 POLYA_AUTHORITY = 'NEB E7490S/L instruction manual v1.1 (August 2012), protocol steps 2–9.'
 REVIEWED_SCOPE = (
-    'total_rna', 'polya_bind', 'polya_beads', 'polya_wash', 'polya_wash_buffer',
+    'total_rna', 'polya_bind', 'polya_beads', 'polya_binding_conditions', 'polya_wash', 'polya_wash_buffer',
     'polya_wash_first', 'polya_wash_first_buffer',
     'polya_elute_intermediate', 'polya_intermediate_buffer', 'polya_rebind',
     'polya_rebinding_buffer', 'polya_wash_second', 'polya_wash_second_buffer',
@@ -171,9 +171,13 @@ def protocol_graph():
         g.react(key, label, S.SPLIT, ((x, R.TEMPLATE),), (stock, aliquot))
         g.mark_terminal(Terminal(aliquot.id, Disposition.QC, label + '; assay preparations/volumes unassembled')); x = stock
 
-    op('polya_bind', 'Initial poly(A) binding (NEB E7490 v1.1): 65°C for 5 min, hold at 4°C, then 5 min at room temperature', S.MAGIC,
-       (reagent('polya_beads', 'Actual prepared15ulNEBNextoligo-dTbead aliquot:prewash twice100ul2xbindingbuffer/resuspend50ul2xbindingbuffer; factory bead manufacture opaque', K.MOLECULAR, R.STRUCTURAL),),
-       reason='Oligo d(T)25 captures poly(A) RNA. Occupied targets and residual populations are unassigned.')
+    op('polya_bind', 'Bind polyadenylated RNA to the prepared oligo(dT) beads', S.BINDING,
+       (reagent('polya_beads', 'Prepared 15 µL NEBNext oligo(dT) bead aliquot, prewashed twice '
+                'in binding buffer and resuspended in 50 µL binding buffer',
+                K.MOLECULAR, R.STRUCTURAL),
+        reagent('polya_binding_conditions', '65 °C for 5 min, hold at 4 °C, then 5 min at room temperature')),
+       product='Bead-associated poly(A) RNA and unbound material before magnetic separation',
+       source=POLYA_AUTHORITY)
     cleanup('polya_wash', 'Initial magnetic separation (NEB E7490 v1.1): 2 min at room temperature; bead-bound material retained')
     cleanup('polya_wash_first', 'INFERRED — first post-binding wash series; count unassigned')
     op('polya_elute_intermediate', 'INFERRED — elute RNA from the beads in the same tube',

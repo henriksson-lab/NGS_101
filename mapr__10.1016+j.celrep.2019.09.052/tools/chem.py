@@ -48,7 +48,7 @@ def selftest():
     c('Pending source/assembly boundary prevents finished publication', bool(g.publication_problems()))
     c('Private preview has no finished marker', 'data-protocol-complete=' not in render_page())
     c('Every DNA molecular output continues to an operation or explicit terminal',not any(m.kind in {K.MOLECULAR,K.LIBRARY} and m.id not in g.terminals and not any(port.material==m.id for step in g.steps.values() for port in step.inputs) for m in g.materials.values()))
-    c('MNase activation uses already introduced fusion, not a new catalytic aliquot',any(port.material=='target_stock' and port.role is R.CATALYST for port in g.steps['mnase'].inputs))
+    c('MNase activation uses already introduced fusion, not a new catalytic aliquot',any(port.material=='retained_fusion' and port.role is R.CATALYST for port in g.steps['mnase'].inputs))
     c('RNase/release mixture is not physically discarded',all(g.materials[mid].kind is not K.WASTE for mid in g.steps['stop_rna_release'].outputs))
     from checks import Source,have
     from storage import sources_root
@@ -127,11 +127,24 @@ def protocol_graph():
     current=operation(g,'immobilize','ConcanavalinA beads, source binding buffer preparation and1h roomtemperature binding',S.BINDING,current,current.state,'source washed ConA-coated beads',reagent_kind=K.SELECTION,reagent_role=R.SELECTION)
     current=cleanup(g,'magnetic_transfer','Magnetic removal of liquid after source cell immobilization',current,current.state)
     current=operation(g,'permeabilize','Source0.02%digitonin Dig-wash permeabilization',S.GENERIC,current,current.state,'source Dig-wash buffer')
-    current=operation(g,'target','Source GST-RHdelta-MNase1µM overnight4C; MNase-only separate control',S.MAGIC,current,current.state,'purified source RNaseH-inactive/MNase fusion',reagent_kind=K.CATALYST,reagent_role=R.CATALYST)
-    current=cleanup(g,'target_washes','Three source Dig-wash magnetic washes',current,current.state)
-    calcium=g.input('calcium','Source 2µL 100mM CaCl2 molecular addition activates already introduced fusion',K.MOLECULAR)
-    fragmented=g.product('mnase_product','source fusion-targeted cleavage population before physical release',K.MOLECULAR,state=HybridPopulation('cut'))
-    g.react('mnase','Activate already bound MNase with source calcium; do not add another enzyme aliquot',S.DIGESTION,((current,R.TEMPLATE),(g.materials['target_stock'],R.CATALYST),(calcium,R.STRUCTURAL)),(fragmented,))
+    current = operation(g, 'target', 'Bind GST–RHΔ–MNase under calcium-free conditions',
+                        S.BINDING, current, current.state, 'Source 1 µM GST–RHΔ–MNase, overnight '
+                        'at 4 °C. MNase-only is a separate control.',
+                        reagent_kind=K.MOLECULAR, reagent_role=R.STRUCTURAL)
+    current = cleanup(g, 'target_washes', 'Wash three times in Dig-wash buffer',
+                      current, current.state)
+    targeted = g.product('targeted_cells', 'Washed targeted cell preparation', K.MOLECULAR,
+                         state=current.state)
+    retained = g.product('retained_fusion', 'Target-bound MNase component of the washed preparation',
+                         K.CATALYST)
+    g.react('target_inventory', 'Identify the nuclease retained after washing', S.GENERIC,
+            ((current, R.TEMPLATE),), (targeted, retained), changes_molecule=False)
+    calcium = g.input('calcium', '2 µL of 100 mM CaCl₂; incubate at 0 °C for 30 min', K.MOLECULAR)
+    fragmented = g.product('mnase_product', 'Fusion-targeted cleavage before physical release',
+                           K.MOLECULAR, state=HybridPopulation('cut'))
+    g.react('mnase', 'Activate and digest with the retained MNase', S.DIGESTION,
+            ((targeted, R.TEMPLATE), (retained, R.CATALYST), (calcium, R.STRUCTURAL)),
+            (fragmented,))
     current=fragmented
     # Copresent components of the one source-named 2X STOP stock. These views
     # neither prescribe separate additions nor introduce an extra enzyme dose.
@@ -174,6 +187,6 @@ def protocol_graph():
     current=amplify(g,'lm_pcr','Source Q5 ligation-mediated PCR; cycle count unassigned',current,'source custom barcoded Illumina primers')
     g.sequence(current, SequencingPlan(acquisition='unspecified', limitation=READOUT))
     # Display terminal aliases are physical material IDs, not new molecular transformations.
-    g.declare_reviewed_scope(('calcium','mnase','yeast_spike','stop_buffer','stop_rnase','stop_mnase','release_condition','stop_rna_release'),'Associated manuscript PMC6870988 main Methods162 and detailed steps208–216. One STOP stock is represented by copresent components; no extra dosing or exact RNA/product geometry is claimed.')
+    g.declare_reviewed_scope(('target_inventory','calcium','mnase','yeast_spike','stop_buffer','stop_rnase','stop_mnase','release_condition','stop_rna_release'),'Associated manuscript PMC6870988 main Methods162 and detailed steps208–216. One STOP stock is represented by copresent components; no extra dosing or exact RNA/product geometry is claimed.')
     g.add_source_item(SourceItem('pending_originals','Historical MapR custom adapter and run construction','Skene 2018 was checked for the delegated CUT&RUN context. MapR describes its own custom adapter library steps. Exact study oligos and run geometry remain open.'))
     return g

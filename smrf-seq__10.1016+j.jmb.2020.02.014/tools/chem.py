@@ -125,7 +125,11 @@ def graph_for_branch(direct=False,enriched=False):
     current=g.input('cells','source NTERA-2 cells; extracted and direct-conversion branches are separate preparations',K.MOLECULAR,state=SMRFPopulation('native'),primary=True)
     if direct:
         current=cleanup(g,'pellet','Source approximately30000cells pelleted and resuspended in1mlDPBS',current,current.state)
-        current=op(g,'direct_lysis','Source D5020ProcedureB M-Digestion buffer/proteinaseK25min37C',S.MAGIC,current,current.state,'source M-Digestion buffer and kit proteinaseK; exact lysis/peptide products unassembled')
+        lysate = op(g, 'direct_lysis', 'Lyse the resuspended cells with M-Digestion buffer',
+                    S.GENERIC, current, current.state, '1× final M-Digestion buffer')
+        current = op(g, 'direct_proteolysis', 'Digest lysate proteins before direct conversion',
+                     S.DEPROTEINIZATION, lysate, lysate.state,
+                     'Kit proteinase K, 25 min at 37 °C', K.CATALYST, R.CATALYST)
         reagent='source D5020direct sodiumbisulfite37C3.5h, gentle rotation; downstream manufacturer procedure unreviewed'
     else:
         current=op(g,'dna_extraction','Source DRIP-protocol DNA extraction with proteinaseK shortened to2h',S.MAGIC,current,current.state,'mainMethods130cited standardDRIP original; exact lysis/extraction/cleanup version unreviewed')

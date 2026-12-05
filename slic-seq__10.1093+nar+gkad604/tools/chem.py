@@ -154,18 +154,21 @@ def protocol_graph():
     op('extract','SourceTRIzol totalRNAisolation',S.MAGIC,
        (reagent('trizol','SourcepreparedTRIzolreagent',K.MOLECULAR,R.STRUCTURAL),),reason='Sourceextractionpositive; detailedhistoricalkit/phases/recoveryunassembled.')
     clean('rna_isolation','SourceRNA recovery fromTRIzol extraction; exactworkup delegated')
-    op('polya','SourceDynabeadsOligodT25 polyA enrichment',S.MAGIC,
-       (reagent('polya_beads','SourcepreparedoligodT25beadstock',K.SELECTION,R.SELECTION),),reason='SourcepolyAcapturepositive; exactkitoperations/sourceamountsunassembled.')
-    clean('polya_workup','Source physically recover polyA RNA; otherfractions removed withimperfect recovery')
-    op('dnase','SourceTURBODNase treatment followingpolyAselection',S.MAGIC,
-       (reagent('dnase_enzyme','SourceTURBODNasecatalyst',K.CATALYST,R.CATALYST),reagent('dnase_conditions','SourcedelegatedDNasetreatmentconditions')),
-       reason='SourceDNAdigestionpositive; allproduct/off-productclasses andstockcleanupunassembled.')
-    op('fragment','SourceAmbionRNAfragmentation70C10min',S.MAGIC,
-       (reagent('fragment_reagent','SourcepreparedAmbionfragmentationreagent',K.MOLECULAR,R.STRUCTURAL),reagent('fragment_conditions','Source70C10minconditions')),
-       reason='Sourcefragmentationpositive; exactRNAcleavages/endclassesunassembled.')
-    op('pnk','SourceT4PNK endrepairbeforeperiodate; fullmixunassigned',S.MAGIC,
-       (reagent('pnk_enzyme','SourceT4PNKcatalyst',K.CATALYST,R.CATALYST),reagent('pnk_conditions','SourcePNKconditionsunassembled; noATPadditionassumed')),
-       reason='SourcePNKpositive; no5Pcreation/endclaim or reference29volumesinherited.')
+    op('polya', 'Bind polyadenylated RNA to oligo(dT)25 beads', S.BINDING,
+       (reagent('polya_beads', 'Prepared source oligo(dT)25 beads', K.SELECTION, R.SELECTION),),
+       product='Bead-associated poly(A) RNA and unbound material before recovery')
+    clean('polya_workup', 'Recover poly(A) RNA from the bead preparation')
+    op('dnase', 'Digest residual genomic DNA with TURBO DNase', S.DIGESTION,
+       (reagent('dnase_enzyme', 'TURBO DNase', K.CATALYST, R.CATALYST),
+        reagent('dnase_conditions', 'Source DNase treatment conditions unassigned')))
+    op('fragment', 'Fragment polyadenylated RNA at 70 °C for 10 min', S.FRAGMENTATION,
+       (reagent('fragment_reagent', 'Ambion RNA fragmentation reagent', K.MOLECULAR, R.STRUCTURAL),
+        reagent('fragment_conditions', '70 °C for 10 min')),
+       product='Fragmented RNA with unresolved cleavage positions and ends')
+    op('pnk', 'Process the fragmented RNA ends with T4 PNK before periodate oxidation',
+       S.END_REPAIR,
+       (reagent('pnk_enzyme', 'T4 PNK', K.CATALYST, R.CATALYST),
+        reagent('pnk_conditions', 'Source PNK conditions and ATP use unassigned')))
     op('periodate','Source50mMNaIO4/25C30min/dark blocksoldRNA3ends',S.CHEMICAL_CONVERSION,
        (reagent('periodate_reactant','Preparedperiodatereactant, notcatalyst',K.MOLECULAR,R.STRUCTURAL),reagent('periodate_conditions','Source25C30mindark')),
        product='SourceoxidizedoldterminalaldehydeRNAclasses plusunreacted/backgroundRNA; no perfectoxidationassumed',chemical_state={'selected_old_end':'oxidized-aldehyde','other_classes':'unreacted/otherendsunassigned'})

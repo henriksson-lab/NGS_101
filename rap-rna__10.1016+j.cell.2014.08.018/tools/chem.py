@@ -168,7 +168,12 @@ def graph_for_branch(branch='amt',short_target=True):
         rt_buffer=g.product('rt_buffer','RT reaction buffer components; recipe unreviewed',K.CONDITION)
         g.react('rt_inventory','Bookkeeping of actual RT supplies; no master-stock packaging asserted',S.GENERIC,((rt_supplies,R.STRUCTURAL),),(rt_cat,rt_nt,rt_primer,rt_buffer),changes_molecule=False)
         copied=g.product('rt_product','Stopped/runoff cDNA with original RNA/crosslinks/primers and companions; no deletion of RNA',K.MOLECULAR)
-        g.react('rt','Source Fig1 AMT RT without crosslink reversal; exact primer/template geometry unassembled',S.MAGIC,((x,R.TEMPLATE),(rt_cat,R.CATALYST),(rt_nt,R.STRUCTURAL),(rt_primer,R.STRUCTURAL),(rt_buffer,R.CONDITION)),(copied,),reason='Associated manuscript positive RT operation; full primer/end geometry and final-version applicability unreviewed.')
+        g.react('rt', 'Reverse-transcribe the captured AMT-crosslinked RNA',
+                S.REVERSE_TRANSCRIPTION,
+                ((x, R.TEMPLATE), (rt_cat, R.CATALYST), (rt_nt, R.STRUCTURAL),
+                 (rt_primer, R.STRUCTURAL), (rt_buffer, R.CONDITION)),
+                (copied,), source='Associated manuscript Figure 1A. Crosslinks remain during RT. '
+                                  'Exact primer binding and stop locations are unassigned.')
         x=copied
         x=ligate_second_adapter(g,x)
     else:

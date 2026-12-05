@@ -205,7 +205,17 @@ def protocol_graph():
     b.op('pcr','INFERRED — selected product of the source 9–15-cycle Q5 PCR',S.PCR,inputs=((pf,R.STRUCTURAL),(pr,R.STRUCTURAL),b.cat('q5','Actual.02UulQ5polymerase'),b.stock('pcr_nt','Actual.2mMdNTP'),b.cond('pcr_buffer','Actual1xQ5buffer/.5uMeachprimer')),product='Off-bead PCR products and residual bead-bound molecules; one conditional product shown',state=schematic,geometry=PCRGeometry.unavailable(b.x.state,reason='The selected on-bead construct supports the L2 contact. The indexed site uses a complementary CHO copy. Occupancy and complete products remain open.'))
     libstock=g.product('off_bead_dna','SourceZymoDNAcleanedoff-beadPCRproduct',K.MOLECULAR,state=schematic);beadremain=g.product('post_pcr_beads','Residualbeads/otherclasses duringoff-beadDNAworkup; exactseparationscheduleunassembled',K.MOLECULAR);waste=g.product('column_waste','Actualexcludedcolumnworkupfractions',K.WASTE)
     g.react('pcr_cleanup','SourceDNAcleanconcentratorafterPCR, productoffbead; exactbeadseparationunassembled',S.MAGIC,((b.x,R.TEMPLATE),b.cond('pcr_cleanup_condition','ActualZymoDNAcleancolumn')),(libstock,beadremain,waste),reason='Sourceoff-beadPCRendpoint/columncleanup, no extra magneticrelease timing invented.');g.discard(waste,'Actualsourcecolumnworkupfractions.');g.mark_terminal(Terminal(beadremain.id,Disposition.UNRESOLVED,'Actualresidualbeadfate outsidepartialtrace.'));b.x=libstock
-    b.op('gel','Source10percentnativeTBEdesiredproductsizecut/crush/500mMNaOAc5/overnightextract',inputs=(b.cond('gel_conditions','Actualsourcegel/extractionconditions'),),product='Sourcegel-selectedPCRproducts; exactsizewindowunassigned, TdT/offproductrejectionnotperfectlyvalidated',state=b.x.state);b.clean('gel_precip','Sourceethanolprecipitationofgel-extractedDNA')
+    band = g.product('selected_gel_band', 'Excised PCR product band', K.MOLECULAR,
+                     state=b.x.state)
+    rest = g.product('other_gel_regions', 'Nonselected gel regions', K.WASTE)
+    marker = g.input('gel_conditions', '10% native TBE gel and dsDNA size markers', K.SELECTION)
+    g.react('gel', 'Resolve PCR products and excise the desired band', S.SELECTION,
+            ((b.x, R.TEMPLATE), (marker, R.SELECTION)), (band, rest))
+    g.discard(rest, 'Nonselected regions excluded during gel excision')
+    b.x = band
+    b.clean('gel_extract', 'Crush the selected gel band and extract overnight in '
+            '500 mM sodium acetate, pH 5.0')
+    b.clean('gel_precip', 'Recover gel-extracted DNA by ethanol precipitation')
     b.aliquot('loading','Actualsequencingloadingallocation, pool/massvolumeunassigned')
     lib=g.product('library','SourceMSRsmallRNA-seqbarcodedlibraryclass',K.LIBRARY,state=b.x.state);g.react('load','SourceHiSeq/NEXTseqpaired-endsequencing',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(acquired_roles=('Read 1','Read 2'),limitation='Publishedmain301baselineHiSeq/NextSeqpaired-end; exactbaselinecycles/indexmask/primerlandingunassembled. CMCspecific100bpandN6UMIcontextnotautomaticallyinherited.'))
     return g

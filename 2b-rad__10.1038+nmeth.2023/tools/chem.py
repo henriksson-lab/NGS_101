@@ -138,7 +138,16 @@ def sld3_short_adapter_contact():
 def protocol_graph():
     g=ProtocolGraph('2b-RAD — publishedSOLiDAlfIdetailedprotocol',authority=SOURCE,representation='published_instance')
     x=g.input('genomic','Source1ugintactgenomicDNAin4ul;sourcequality/dry-resuspensionworkupbeforeentry',K.MOLECULAR,primary=True)
-    x=op(g,'digest',x,'Source6uldigest:bufferR/SAM/1UAlfI37C1h then65C20min,holdonice',S.DIGESTION,reagent='AlfI/bufferR/SAM;actual genomic sites and product distribution unassigned',catalyst=True,product='TypeIIBtwo-sidedselectedtagclassesplusflankingDNA,uncutDNA,enzymesandcompanions; allphysicalDNAretained',state=alfi_tag())
+    x = op(g, 'digest', x, 'Digest with AlfI for 1 h at 37 °C', S.DIGESTION,
+           reagent='1 U AlfI in a 6 µL reaction with buffer R and SAM', catalyst=True,
+           product='Selected Type IIB tag classes plus flanking and uncut DNA', state=alfi_tag())
+    heating = g.input('digest_heat', '65 °C for 20 min, then hold on ice', K.CONDITION)
+    inactivated = g.product('digest_inactivated', 'Heat-inactivated digest with DNA and reagent '
+                            'carryover retained', K.MOLECULAR, state=x.state)
+    g.react('inactivate_digest', 'Heat-inactivate AlfI before sampling the digest',
+            S.THERMAL_TREATMENT, ((x, R.TEMPLATE), (heating, R.CONDITION)), (inactivated,),
+            changes_molecule=False)
+    x = inactivated
     assay=g.product('digest_qc','Source1ul digestanalyticalgelaliquot;intactcomparisonDNAseparate',K.QC);remain=g.product('digest_remaining','Source5ulremainingdigest;allclasses/remnantsretained',K.MOLECULAR,state=x.state)
     g.react('digest_qc_split','Source1ulQCversus5ulretaineddigest',S.SPLIT,((x,R.TEMPLATE),),(assay,remain));g.mark_terminal(Terminal(assay.id,Disposition.QC,'Sourceagarosecheckisnotpreparativesequencingmaterial.'))
     duplexes=[]

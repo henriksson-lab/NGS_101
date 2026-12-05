@@ -87,7 +87,17 @@ def protocol_graph():
     b.clean('secondary_wash','2xDigWash')
     b.op('pamn','SourcepA-MN360ugml,1:400 descriptor1h4C',S.BINDING,(b.stock('pamn_stock','ActualpA-MN molecular fusion stock; carried catalyst',K.MOLECULAR,R.STRUCTURAL),))
     b.clean('pamn_wash','3xDigWash; resuspend1.2ml/equilibrate0C')
-    b.op('digest','2mMCaCl2 on ice5min; carried antibody-bound pA-MN performs digestion',S.MAGIC,(b.cond('ca','Actual2mMfinalCaCl2; full cut/end contexts unassembled'),))
+    nuclei = g.product('digest_nuclei', 'Nuclei retained in the washed pA-MN preparation',
+                       K.MOLECULAR)
+    nuclease = g.product('retained_pamn', 'Antibody-bound pA-MN carried through the washes',
+                         K.CATALYST)
+    g.react('digest_inventory', 'Identify the nuclease retained on the washed nuclei', S.GENERIC,
+            ((b.x, R.TEMPLATE),), (nuclei, nuclease), changes_molecule=False)
+    b.x = nuclei
+    b.op('digest', 'Activate the retained nuclease to digest chromatin', S.DIGESTION,
+         ((nuclease, R.CATALYST), b.cond('ca', '2 mM final calcium chloride, 5 min on ice')),
+         product='Digested chromatin in the same nuclear preparation; cut sites and retained '
+                 'material unassigned')
     b.op('stop','Add1.2ml2xSTOP and first actual referenceDNA',S.QUENCHING,(b.stock('stop_rnase','Actual50ugmlRNaseA source2xSTOP descriptor'),b.stock('stop_glycogen','Actual40ugmlglycogen source2xSTOP descriptor',K.MOLECULAR,R.STRUCTURAL),b.stock('first_reference','Actual5–50pgml mostlymononucleosome DNA from FA-crosslinked MNase Drosophila chromatin; first reference molecular stock',K.MOLECULAR,R.SPIKE_IN),b.cond('stopbuffer','Source2xSTOP150mMNaCl/20mMEDTA/4mMEGTA; descriptor concentration convention preserved')))
     b.op('warm_release', 'Warm the stopped preparation before FLAG peptide addition',
          S.THERMAL_TREATMENT, (b.cond('warm_release_conditions', 'Source 37 °C incubation'),))

@@ -57,7 +57,11 @@ def protocol_graph():
     other_amp=opaque(g,'parallel_pcrs','OtheractualparallelPCRs fromsameallocatedDNAstock; number/cycles/wholemixtureunassembled',others,(add(g,'parallel_pcr_preparations','SourceactualparallelPCRpreparations; totalstockallocationunassembled'),))
     kept=g.product('pcr_cleanup_kept','Source purified products across actual parallelPCRs; per-PCR versus combined workup allocation unassembled',K.MOLECULAR)
     removed=g.product('pcr_cleanup_removed','Actual source0.8xSPRI workup fractions; molecular recovery/carryover unassigned',K.WASTE)
-    g.react('pcr_cleanup','Source0.8xSPRIselect cleanup of actual amplifiedDNA; timing of parallel-product combination unassembled',S.MAGIC,((amplified,R.TEMPLATE),(other_amp,R.TEMPLATE),condition(g,'pcr_cleanup_condition','Source0.8xSPRIselect workup')),(kept,removed),reason='Associatedmain270 specifies parallelPCRs and subsequent cleanup, but not whether those PCRs are combined before or aftercleanup. Actual produced inputs retained without inventing a precleanup physical pool.')
+    g.react('pcr_cleanup', 'Purify the amplified DNA with SPRIselect', S.CLEANUP,
+            ((amplified, R.TEMPLATE), (other_amp, R.TEMPLATE),
+             condition(g, 'pcr_cleanup_condition', 'Source 0.8× SPRIselect workup')),
+            (kept, removed), source='Associated article Methods. Collection timing and '
+                                    'cleanup vessel assignments remain unassigned.')
     g.discard(removed,'Actual cleanup excludes workup fractions; no claim of perfect specificity or yield.');x=kept
     x=qc(g,'qc','Sourcequality/yieldaliquots NanoDrop/Bioanalyser/orNovexgel; selectedassay/amountunassigned',x)
     chosen=aliquot(g,'index_pool_input','Selectedindexed sample library forinter-samplepool, amountunassigned',x)

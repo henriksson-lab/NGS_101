@@ -72,7 +72,16 @@ def protocol_graph():
     x=op(g,'digest',x,'Source ssDNAnucleaseprocessingof3primetails',S.DIGESTION,reagent='SourceS1Seqnuclease/endprocessinginventoryandconditionsunreviewed',catalyst=True,product='SelectedprocessedssDNA-dsDNAboundaryDNA pluscleavedtailresidues/otherDNA/reagentmaterial; nophysicalremovalorrecreatedtail')
     a=g.input('first_adapter','Source5primebiotinylatedfirstadapter; exactbody/endchemistryunreviewed',K.ADAPTER);lig=g.input('first_ligase','Sourcefirstadapterligationreagentsunreviewed',K.CATALYST);y=g.product('first_ligated','SourcefirstadaptercapturedDNAclass plusunligatedDNA/adapters and retainednucleasedebris; sourceintermediateworkupunreviewed',K.MOLECULAR)
     g.react('first_ligation','Sourcein-plugbiotinadapterligationBEFOREsonication',S.LIGATION,((x,R.TEMPLATE),(a,R.STRUCTURAL),(lig,R.CATALYST)),(y,),geometry=uncertain_ligation())
-    x=op(g,'extract',y,'Sourceextractionfromagaroseplugs',S.MAGIC,reagent='Actualplugextraction/recoverygeometrybehindSI',product='SourceextractedDNApreparation; partitionofdigestiondebris/freeadapterunreviewed')
+    extraction = g.input('plug_extraction_conditions', 'Source plug extraction procedure; '
+                         'reagents and conditions unassigned', K.CONDITION)
+    x = g.product('extract_product', 'Recovered DNA preparation before sonication', K.MOLECULAR)
+    nonretained = g.product('plug_nonretained', 'Material outside the recovered DNA preparation; '
+                            'composition and physical form unassigned', K.MOLECULAR)
+    g.react('extract', 'Extract DNA from the agarose plugs before shearing', S.EXTRACTION,
+            ((y, R.TEMPLATE), (extraction, R.CONDITION)), (x, nonretained),
+            source='Published Figure 1A caption.')
+    g.mark_terminal(Terminal(nonretained.id, Disposition.UNRESOLVED,
+                             'Nonretained material outside the sequenced route'))
     x=op(g,'sonicate',x,'Shear the DNA after first-adapter ligation',S.FRAGMENTATION,
          product='First-adapter-bearing fragments plus unlabelled DNA and other material',
          state=first_tagged_fragment())

@@ -132,10 +132,8 @@ def protocol_graph():
             m=g.product(k+'_'+suffix,text,kind);out.append(m);ports.append((m,role))
         g.react(k+'_components','CopresentcomponentsofONEactualpreparedstock, nofreshduplicateadditions'if prepared else'Inventorygroupofactualseparatestocks; nopremixpackagingclaim',S.GENERIC,((stock,R.TEMPLATE),),tuple(out),changes_molecule=False);return tuple(ports)
     op('nexson','Source1mllysisbuffer/PIC/CovarisE20075W2percent200cycles60–120sHepG2',ports=(inp('lysis_supplies','ActuallysisbufferIgepal/PICingredients; packagingunassigned',K.MOLECULAR,R.STRUCTURAL),inp('nexson_conditions','Actual10mMTris8/10mMNaCl/.2percentIgepal/programme')))
-    initialqc=alloc('nuclei_estimate','ActualsmallnucleiQCaliquotforDNA/cellnumberestimate',qc=True)
-    # The actual analytical aliquot has its own material use; it never enters production.
-    initialdna=g.product('estimate_qc_dna','Actualsonicated/de-crosslinked/columnDNAforinitialestimateQC',K.QC)
-    g.react('estimate_qc_workup','Sourcealiquotshortsonication/de-crosslink/columnDNAestimate',S.MAGIC,((initialqc,R.TEMPLATE),inp('estimate_supplies','Actualanalyticalworkupinventoryunassembled',K.MOLECULAR,R.STRUCTURAL)),(initialdna,),reason='Positiveanalyticalbranch, exactvolumes/reagentstockcompositionunassembled.');g.terminals.pop(initialqc.id);g.mark_terminal(Terminal(initialdna.id,Disposition.QC,'AnalyticalDNA/cellnumberestimate'))
+    # The Methods describe the column-DNA cell estimate for tissue samples.
+    # This graph follows the HepG2 route.
     clean('nuclei_pellet','Sourceapprox500000nuclei1000g5min')
     op('swell','Source50ul.5percentSDSRT10min/25ul10percentTriton+145water+25CutSmart+2.5PIC',(inp('sds_triton','ActualSDS/Tritonchemicalsupplies',K.MOLECULAR,R.STRUCTURAL),inp('cut_buffer','Actual25ulCutSmartand2.5ul100xPIC/water; sourcevolumesunmodified')))
     restriction_fragment = Construct([

@@ -189,7 +189,19 @@ def protocol_graph():
     eluate=g.product('eluate','Eluted source RNP mixture, including unassigned soluble carryover',K.MOLECULAR)
     g.react('elute','Source nickel elution before TCA',S.GENERIC,((linked5,R.TEMPLATE),(imidazole,R.STRUCTURAL)),(eluate,),changes_molecule=False,reason='Reported affinity elution; complete recovery and binding changes not calculated')
     precip=select('tca_recovery',eluate,'TCA-precipitated protein/RNA complexes','Source TCA precipitation and recovery')
-    selected=select('gel_membrane',precip,'Source radiolabel-selected nitrocellulose RNP region','BisTrisNuPAGE, nitrocellulose transfer, selected band excision; NGS-specific limits unreviewed')
+    gel_conditions = g.input('rnp_electrophoresis_conditions', 'Source Bis-Tris NuPAGE gel',
+                             K.CONDITION)
+    bands = g.product('rnp_gel_bands', 'RNPs resolved in gel bands', K.MOLECULAR)
+    g.react('rnp_electrophoresis', 'Resolve the radiolabelled RNPs by electrophoresis',
+            S.GENERIC, ((precip, R.TEMPLATE), (gel_conditions, R.CONDITION)), (bands,),
+            changes_molecule=False)
+    membrane = g.input('nitrocellulose', 'Source nitrocellulose membrane', K.CONDITION)
+    transferred = g.product('rnp_membrane', 'Transferred RNP bands on nitrocellulose',
+                            K.MOLECULAR)
+    g.react('rnp_transfer', 'Transfer resolved RNPs to nitrocellulose', S.GENERIC,
+            ((bands, R.TEMPLATE), (membrane, R.CONDITION)), (transferred,), changes_molecule=False)
+    selected = select('gel_membrane', transferred, 'Excised radiolabelled membrane region',
+                      'Select bands at and above the free target protein')
     pk=g.input('proteinase','Source proteinaseK release from membrane slices',K.CATALYST)
     release=g.product('released','RNA-containing proteolysis mixture; peptide/crosslink remnants not silently removed',K.MOLECULAR)
     g.react('proteolyze','Source proteinaseK treatment',S.DEPROTEINIZATION,((selected,R.TEMPLATE),(pk,R.CATALYST)),(release,))
@@ -225,7 +237,7 @@ def protocol_graph():
     final=select('pcr_gel',amplified,'Source gel-purified PCR material for Solexa; applicable NGS size window unassembled','Source PCR-product gel purification; Sanger>60bp criterion not silently assigned to NGS',K.LIBRARY)
     g.sequence(final,SequencingPlan(acquired_roles=('Read 1',),limitation='Source direct Solexa single-end readout; actual run cycles and full library/run-primer geometry unreviewed.'))
     g.declare_reviewed_scope(['yeast','uv_conditions','crosslink','extract_cells','igg_beads','capture_igg',
-        'tev_protease','release_tev','tev_eluate','rnases','trim_rna','guanidine','denature','nickel_capture_reagent','nickel_capture','phosphatase','repair3','ligation_enzyme','solexa_adapter3','ligate3','pnk','gamma_atp','label5','solexa_adapter5','ligate5','imidazole','elute','tca_recovery_reagent','tca_recovery','gel_membrane_reagent','gel_membrane','proteinase','proteolyze','pcr','pcr_gel_reagent','pcr_gel'],SOURCE)
+        'tev_protease','release_tev','tev_eluate','rnases','trim_rna','guanidine','denature','nickel_capture_reagent','nickel_capture','phosphatase','repair3','ligation_enzyme','solexa_adapter3','ligate3','pnk','gamma_atp','label5','solexa_adapter5','ligate5','imidazole','elute','tca_recovery_reagent','tca_recovery','rnp_electrophoresis_conditions','rnp_electrophoresis','nitrocellulose','rnp_transfer','gel_membrane_reagent','gel_membrane','proteinase','proteolyze','pcr','pcr_gel_reagent','pcr_gel'],SOURCE)
     g.declare_reviewed_scope(('rt_supplies','rt_inventory','rt_nts','rt_buffer','pcr_supplies','pcr_inventory','pcr_nts','pcr_buffer','rna_recovery','rt_enzyme','rt_primer','pcr_forward','pcr_reverse','polymerase','pcr_gel_kept'),SOURCE)
     g.declare_reviewed_scope(('anneal_rt_primer', 'rt'), SOURCE + ' ' + HISTORICAL_REFERENCE)
     g.add_source_item(SourceItem('unreviewed_original_si','Original SI/TableS5 and exact Solexa-specific end/primer/workup/read geometry',SUPPLEMENT))

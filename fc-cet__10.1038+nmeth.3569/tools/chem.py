@@ -138,9 +138,13 @@ def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE,representation='published_instance')
     dna=g.input('dna','Source mESC DNA-containing biological preparations; genotypes and biologicalreplicates separate, notalready-purifiedDNA',K.BIOLOGICAL,state=pop('sourcegenomicDNAwithnative5fC/othermodifiedcytosines'),primary=True)
     pk=g.input('extract_pk','ActualsourceproteinaseK',K.CATALYST);sds=g.input('extract_sds','ActualsourceSDS extractionreagent',K.MOLECULAR)
-    x=g.product('extract_product','Source extractedDNA plusRNA/proteolytic/cellularremnants',K.MOLECULAR,state=pop('DNA,RNA/proteolytic/cellularremnants'))
-    g.react('extract','SourceSDS/proteinaseKgenomicDNApreparation',S.MAGIC,((dna,R.TEMPLATE),(pk,R.CATALYST),(sds,R.STRUCTURAL)),(x,),reason='Positive source extraction; biologicalgenotype/replicatepreparation notonepurifiedDNAstock, fullformulation/productpartition unassembled.')
-    x=cleanup(g,'organic','Sourcephenol/chloroformextractionandethanolprecipitation',x,x.state)
+    x = g.product('extract_product', 'Lysate with DNA and cellular digestion products',
+                  K.MOLECULAR, state=pop('DNA, RNA and proteolytic remnants before extraction'))
+    g.react('extract', 'Digest cellular proteins with proteinase K in SDS',
+            S.DEPROTEINIZATION, ((dna, R.TEMPLATE), (pk, R.CATALYST), (sds, R.STRUCTURAL)),
+            (x,))
+    x = cleanup(g, 'organic', 'Extract DNA into the aqueous phase with phenol/chloroform', x, x.state)
+    x = cleanup(g, 'extract_precipitate', 'Recover extracted DNA by ethanol precipitation', x, x.state)
     x=op(g,'fragment','SourceNEBdsDNAFragmentaseapproximately100–400bp',S.FRAGMENTATION,x,x.state,'sourceFragmentase',K.CATALYST,R.CATALYST)
     preai=g.product('preai','SourcepreAIinputcomparisonDNA',K.MOLECULAR,state=x.state);target=g.product('label_input','SourceDNAallocatedtolabel/capture',K.MOLECULAR,state=x.state)
     g.react('preai_split','SourceparallelpreAI/input-labelling allocation; physicalstock/replicatemappingunassembled',S.MAGIC,((x,R.TEMPLATE),),(preai,target),reason='Sourcecomparisons and2biologicalreplicatesknown; notproof ofa singlecommon-tubephysicalsplit oramounts.')
@@ -206,7 +210,7 @@ def protocol_graph():
         loaded=g.product('library_'+branch,'Actual selectedsourcePCR-DNA loadingcontribution; amountunassigned',K.LIBRARY);remaining=g.product('loading_remainder_'+branch,'Untransferred library stock; fateunassigned',K.MOLECULAR)
         g.react('load_'+branch,'Actual selectedHiSeq2500contribution, noentirestockconsumptionassumption',S.SPLIT,((retained,R.TEMPLATE),),(loaded,remaining));g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'UntransferredsourceDNAstock.'))
         native(g,loaded,'SourceHiSeq2500;single-end100bporlongerissuggested,exactacquiredcycles/primergeometryunreviewed.')
-    g.declare_reviewed_scope(('dna','extract_pk','extract_sds','extract','organic_condition','organic_step','fragment_stock','fragment','preai_split','ai_stock','ai_conditions','ai','ai_cleanup_condition','ai_cleanup_step','ai_input_allocation','ai_control','click_stock','click_conditions','click','click_cleanup_condition','click_cleanup_step','beads','capture','capture_wash_condition','capture_wash_step','alkali_stock','alkali','strand_wash_condition','strand_wash_step','dtt_stock','dtt_conditions','dtt','release_condition','collect','desalt_condition','desalt_step'),SOURCE+'; literal selectedextraction/adduct/capture/release targets only. TELP/fullsourceobligation notcovered.')
+    g.declare_reviewed_scope(('dna','extract_pk','extract_sds','extract','organic_condition','organic_step','extract_precipitate_condition','extract_precipitate_step','fragment_stock','fragment','preai_split','ai_stock','ai_conditions','ai','ai_cleanup_condition','ai_cleanup_step','ai_input_allocation','ai_control','click_stock','click_conditions','click','click_cleanup_condition','click_cleanup_step','beads','capture','capture_wash_condition','capture_wash_step','alkali_stock','alkali','strand_wash_condition','strand_wash_step','dtt_stock','dtt_conditions','dtt','release_condition','collect','desalt_condition','desalt_step'),SOURCE+'; literal selectedextraction/adduct/capture/release targets only. TELP/fullsourceobligation notcovered.')
     g.add_source_item(SourceItem('telp_original', 'Peng et al. TELP tail and anchor footprint',
                                  TELP_SOURCE))
     g.cover_source_item(SourceCoverage('telp_original', 'modelled', 'telp_tail_output'))

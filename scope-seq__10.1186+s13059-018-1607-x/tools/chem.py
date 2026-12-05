@@ -135,7 +135,19 @@ def protocol_graph():
     for rd in [1,2]:
         beads=g.product('factory'+str(rd)+'_beads','Retainedbeadfractions in64separatewellcompartments; underlyingcapturesequencesunassembled',K.MOLECULAR)
         free=g.product('factory'+str(rd)+'_supernatants','64distinctbead-freeDNAsupernatantstocks; NOTphysicallypooled',K.MOLECULAR)
-        g.react('release'+str(rd),'Source64wells/5minsonication/4C12h; transferdetachedDNAto separateplate−20C, washretainedbeads',S.MAGIC,((b.x,R.TEMPLATE),b.cond('factory_conditions'+str(rd),'Sourcewater/64wellcompartments; exactdetachmentmechanismunassembled')),(beads,free),reason='Sourcephysicalbead/supernatantseparationpositive; fullcommercialbeadchemistry andreleasebondstatesunassembled.');lookup.append(free);b.x=beads
+        b.op('sonicate_lookup' + str(rd), 'Vortex and sonicate the bead suspensions in their wells',
+             S.GENERIC,
+             (b.cond('factory_conditions' + str(rd), 'Vortex for 1 min and bath-sonicate for 5 min'),),
+             product='Suspensions in separate wells containing beads and detached material')
+        b.op('incubate_lookup' + str(rd), 'Incubate the separate wells at 4 °C',
+             S.THERMAL_TREATMENT, (b.cond('lookup_cold' + str(rd), '4 °C for 12 h'),))
+        transfer = b.cond('lookup_transfer' + str(rd), 'Transfer each supernatant to its own '
+                          'well on a separate plate and store at −20 °C')
+        g.react('release' + str(rd), 'Collect detached DNA separately from the retained beads',
+                S.CLEANUP, ((b.x, R.TEMPLATE), transfer), (beads, free))
+        lookup.append(free)
+        b.x = beads
+        b.clean('lookup_bead_wash' + str(rd), 'Wash the retained beads in each well with water')
         obos=g.input('obo_round'+str(rd),'Sourceper-wellselectedcombination4uMeachfromsixOBOs; actualwellcombinationunassigned, NOTall-sixonepotaddition',K.ADAPTER,chemical_state={'source_inventory':tuple(OpticalOligo(c)for c in CODES[(rd-1)*6:rd*6]),'well_assignments':'unassembled','stock_semantics':'64separatewell-specificaliquots'})
         b.op('ligate_optical'+str(rd),'Source64separatereactionsRnl1/.7Uul/ATP1mM/PEG25percent/Tween.1percent24hRT',S.MAGIC,((obos,R.STRUCTURAL),b.stock('rnl'+str(rd),'SourceT4RNAligase1per-wellpreparation'),b.cond('ligbuffer'+str(rd),'Source1xRnlbuffer/1mMATP/25percentPEG/.1percentTween')),product='64separatewellbead-boundligated/unligatedOBO/capture-siteclasses; source3ddC blocksfurtherextension, exactoccupancyunassigned')
         b.op('stop_factory'+str(rd),'Source5ul10percentSDS+1ul500mMEDTA5min',S.QUENCHING,(b.cond('stop'+str(rd),'SourceSDS/EDTA'),))

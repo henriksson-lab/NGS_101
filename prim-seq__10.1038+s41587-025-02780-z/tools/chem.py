@@ -41,11 +41,22 @@ def protocol_graph():
     dna=g.input('bottom_dna','ActualsourceFig9bottomDNA/internalbiotin; preactivation5endchemistryunassigned',K.OLIGO,state=bottom_scene(False),primary=True,chemical_state={'source_3_to_5_ordering':BOTTOM_AS_PRINTED_3_TO_5,'five_to_three_transcription':'reverseprintedcharacters, notcomplement','biotin':'Sourceinternalmarkpresent; exactatompositionunassembled'})
     supplies=g.input('adenylation_supplies','Actualsource5DNAadenylationreagentinventory; identities/doses/packagingunassembled',K.MOLECULAR)
     activated=g.product('activated_donor','Source5App-activatedbottomDNA; completeadenylationmixture/byproductfatesunassembled',K.ADAPTER,state=bottom_scene(),chemical_state={'five_prime_activation':'Appactivatingadenylate, notDNAbackboneresidue','DNA_length':44,'biotin':'Internalmarkpresent'})
-    g.react('adenylate','SourceFig9a→b explicitly5primeDNAadenylation',S.MAGIC,((dna,R.TEMPLATE),(supplies,R.STRUCTURAL)),(activated,),reason='Knownsource5App productcomponent; exactreactioninventory/chemistry/coproducts/occupancyunassembled.')
+    activation = g.input('adenylation_conditions', 'Source activation conditions unassigned',
+                         K.CONDITION)
+    g.react('adenylate', 'Activate the DNA linker bottom strand by 5′ adenylation',
+            S.CHEMICAL_CONVERSION, ((dna, R.TEMPLATE), (supplies, R.STRUCTURAL), (activation, R.CONDITION)),
+            (activated,), source='Published Supplementary Figure 9a–b. Reagents and coproducts '
+                                 'remain unassigned.')
     rna=g.input('rna','SourceRNArecipientinFig9; exactsequence/quantities/endprocessingunassembled, intended3OHclassderived',K.BIOLOGICAL,primary=True)
     lig_sup=g.input('ligation_supplies','ActualsourceRNA-linkerligationreagents; identity/dose/packagingunassembled',K.MOLECULAR)
     joined=g.product('joined_mixture','SourceRNA-linkedbottomDNA plusactivationAMP/coproducts/unreactedclassesCOPRESENT; noimaginedAMPphysicalseparation',K.MOLECULAR,chemical_state={'intended_junction':'RNA3O toDNA5P derivedfromsource5Appdonor/intendedligation; wholeoccupiedmoleculesunassembled','activation_AMP':'Releasedfromactivateddonorbyintendedligation; remainscopresentmixture, notDNABACKBONE; downstreamfateunassigned'})
-    g.react('rna_ligate','SourceFig9b+c→d RNA-linkerbottomligation',S.MAGIC,((rna,R.TEMPLATE),(activated,R.STRUCTURAL),(lig_sup,R.STRUCTURAL)),(joined,),geometry=AdapterLigationGeometry.known('single-strand',bottom_scene(),statement='Knownsource5AppDNA donor; actualRNArecipient3OH/intendedjunctionviewinferred, wholeproductunassembled.'),reason='SourcepositiveRNA-linkerligation, noactualenzymes/doses/quantitativeconversionorwholeRNAinvented.')
+    g.react('rna_ligate', 'Ligate RNA to the activated linker bottom strand', S.LIGATION,
+            ((rna, R.TEMPLATE), (activated, R.STRUCTURAL), (lig_sup, R.STRUCTURAL)),
+            (joined,), source='Published Supplementary Figure 9b–d.',
+            geometry=AdapterLigationGeometry.known(
+                'single-strand', bottom_scene(),
+                statement='The figure shows a 5′ adenylated DNA donor. The RNA acceptor '
+                          'and intended local junction are inferred; the occupied products remain open.'))
     top=g.input('top_dna','Actualsource5PhostopDNA',K.OLIGO,state=top_scene())
     partial=g.product('annealed_partial','SourceFig9e partialRNA-linkedDNAduplexmixture includingcopresentAMP/unreactedclasses; wholePRIMreporterunassembled',K.MOLECULAR,state=duplex_scene(True))
     g.react('anneal','SourceFig9d+e→RNA-linkedduplexannealing',S.HYBRIDIZATION,((joined,R.TEMPLATE),(top,R.STRUCTURAL)),(partial,))
