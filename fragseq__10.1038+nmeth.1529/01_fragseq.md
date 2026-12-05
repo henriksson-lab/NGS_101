@@ -88,3 +88,14 @@ Model boundaries: HistoricalSOLiD adapter/RT/PCR species, precise multi-end liga
 Independent reader inspected Published PMC3247016 Results69–73; published nmeth.1529_supp_NIHMS245940-supplement-supplement_1.pdf.txt Methods35–87. Published SupplementaryMethods places PNK before FlashPAGE20–100nt; specifies post-PCR6%nativeTBEgel selecting25–100nt inserts, equimolarpool, emulsionPCR and ABI SOLiD3 50bp reads. Actual first-strand PCR precursor/unligated fates are sound, but RT template RNA fate needs explicit unresolved output.
 
 Each RT now outputs an explicit molecular RNA-template class with unresolved recovery, while PCR follows the cDNA target component. Moved PNK before FlashPAGE; added branch-specific post-PCR nativegel selection and physical excluded gel fractions. Separate barcoded species are pooled equimolarly, followed by a source-qualified emulsionPCR machinery boundary. Read1 has source50bp biological length; color-space cycle recipe/index acquisition remain unassigned. This correction used that bounded review and the existing source scope; no additional original was read by the implementation reviewer. No publication-absence claim is accepted.
+
+## Recovery of footprint RNA before adapter ligation
+
+The Supplementary Methods describe an EDTA stop and acid
+phenol–chloroform extraction for the P1 reaction. Each of the three
+RNA preparations then goes through two FlashPAGE stages. The first
+removes sub-20 nt RNA. The longer run delivers the 20–100 nt fraction
+into the anode cup, and ethanol precipitation recovers the RNA for
+adapter hybridization. The post-PCR native TBE gel is a separate
+size-selection step.
+[FragSeq article and supplementary Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3247016/)

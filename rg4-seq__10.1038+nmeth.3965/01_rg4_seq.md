@@ -72,3 +72,11 @@ index cycles and sample-to-index assignments remain open. Supplementary Figure 3
 reports four independent biological replicates for each of the three conditions.
 The private schematic shows the representative K⁺ library.
 [Supplementary Table 1](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3965/MediaObjects/41592_2016_BFnmeth3965_MOESM356_ESM.xlsx) · [Supplementary Figure 3](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3965/MediaObjects/41592_2016_BFnmeth3965_MOESM355_ESM.pdf)
+
+## Allocation to folding conditions
+
+After 3′ adapter ligation and cleanup, the human library method divides
+the RNA into separate Li⁺, K⁺ and K⁺/PDS aliquots. The condition graphs
+now show that split before folding and reverse transcription. Each
+graph follows the aliquot for its own condition.
+[Published Online Methods](https://www.researchgate.net/publication/307441036_rG4-seq_reveals_widespread_formation_of_G-quadruplex_structures_in_the_human_transcriptome)

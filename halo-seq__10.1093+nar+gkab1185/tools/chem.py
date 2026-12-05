@@ -77,16 +77,35 @@ def protocol_graph():
             S.SPLIT, ((current, R.TEMPLATE),), (input_rna, capture_rna),
             source=split_source, changes_molecule=False)
     current = capture_rna
-    beads=g.input('beads','SourcePiercestreptavidinmagneticbeads2h4°C then3B&Wwashes5min',K.SELECTION)
-    bound=g.product('bound','SourcebiotinRNA-associatedbeads plus possible nonspecific/carryovermolecules',K.MOLECULAR);waste=g.product('capture_waste','Physicalcaptureflowthrough/washfractions; exact RNArecovery unquantified',K.WASTE)
-    g.react('capture','SourceRNAstreptavidincapture',S.AFFINITY_CAPTURE,((current,R.TEMPLATE),(beads,R.SELECTION)),(bound,waste));g.discard(waste,'Actual sourcephysicalmagneticseparation/washes.')
+    beads = g.input('beads', 'Pierce streptavidin magnetic beads PI88816', K.MOLECULAR)
+    prep_buffers = g.input('bead_prep_buffers', 'B&W buffer, solution A, solution B and NaCl', K.CONDITION)
+    prepared_beads = g.product('prepared_beads', 'Washed beads resuspended for capture', K.SELECTION)
+    bead_prep_waste = g.product('bead_prep_waste', 'Separated bead-preparation washes', K.WASTE)
+    g.react('prepare_beads', 'Wash and resuspend magnetic beads before adding RNA', S.CLEANUP,
+            ((beads, R.TEMPLATE), (prep_buffers, R.CONDITION)), (prepared_beads, bead_prep_waste))
+    g.discard(bead_prep_waste, 'The bead stock is recovered separately from preparation washes.')
+    bound = g.product('bound', 'RNA-associated beads before the post-capture washes', K.MOLECULAR)
+    flowthrough = g.product('capture_waste', 'Separated capture supernatant', K.WASTE)
+    g.react('capture', 'Capture biotin-labeled RNA on streptavidin beads', S.AFFINITY_CAPTURE,
+            ((current, R.TEMPLATE), (prepared_beads, R.SELECTION)), (bound, flowthrough))
+    g.discard(flowthrough, 'The bead fraction continues to the washes.')
+    wash_buffer = g.input('capture_wash_buffer', 'B&W buffer for three post-capture washes', K.CONDITION)
+    washed_bound = g.product('washed_bound', 'Washed RNA-associated beads for release', K.MOLECULAR)
+    wash_waste = g.product('capture_wash_waste', 'Separated post-capture wash fractions', K.WASTE)
+    g.react('capture_wash', 'Wash the RNA-associated beads', S.CLEANUP,
+            ((bound, R.TEMPLATE), (wash_buffer, R.CONDITION)), (washed_bound, wash_waste))
+    g.discard(wash_waste, 'The washed bead fraction continues to the release.')
     release_buffer = g.input('release_stock', 'Source PBS and TRIzol mixture', K.CONDITION)
     released = g.product('bead_separation_kept', 'Eluted RNA fraction collected without beads', K.MOLECULAR)
     bead_fraction = g.product('bead_separation_separated', 'Separated magnetic bead fraction', K.WASTE)
     g.react('release', 'Recover RNA from the streptavidin beads with PBS and TRIzol',
-            S.EXTRACTION, ((bound, R.TEMPLATE), (release_buffer, R.CONDITION)),
+            S.EXTRACTION, ((washed_bound, R.TEMPLATE), (release_buffer, R.CONDITION)),
             (released, bead_fraction))
     g.discard(bead_fraction, 'Physical bead fraction excluded from the eluate.')
+    g.declare_reviewed_scope(
+        ('beads', 'bead_prep_buffers', 'prepare_beads', 'capture', 'capture_wash_buffer',
+         'capture_wash', 'release_stock', 'release'),
+        'Published Methods, Streptavidin purification of biotinylated RNA, PDF p. 3')
     current = released
     current=clean(g,'directzol',current,'SourceDirectZolkitRNAcleanup,10µlwaterelution; internal stepsopaque')
     add_library(g, current, prefix='', stock_description='from the 10 µL pulldown eluate')

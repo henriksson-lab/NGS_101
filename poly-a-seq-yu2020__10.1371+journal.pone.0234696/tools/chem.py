@@ -59,6 +59,29 @@ def native_tail_parts():
             Segment('Representative terminal poly(A) window', TAIL_WINDOW, inferred=True)]
 
 
+DYNABEADS_61005_SOURCE = (
+    "Yu et al., HeLa spike-in Methods, and Invitrogen Dynabeads Oligo(dT)25, "
+    "catalogue 61005, vendor protocol."
+)
+
+
+def capture_tracts(*, named_stock):
+    window = Segment('Bead oligo(dT) contact window', 'T' * len(TAIL_WINDOW))
+    remainder = (Segment('Rest of the catalogue dT25 tract', 'T' * (25 - len(TAIL_WINDOW)))
+                 if named_stock else role('Rest of bead oligo(dT); length unassigned'))
+    return [remainder, window]
+
+
+def capture_view(*, named_stock):
+    view = rnase_end_scene()
+    tail = native_tail_parts()[-1]
+    remainder, window = capture_tracts(named_stock=named_stock)
+    view.anneal('bead oligo', [remainder, window], to='native RNA',
+                pair=(window.name, tail.name), unpaired=(remainder.name,),
+                label='Bead-associated oligo(dT), selected local contact')
+    return view
+
+
 def rnase_end_scene(*, adapter=False, ligated=False):
     sc=Scene()
     parts=native_tail_parts()
@@ -81,13 +104,15 @@ def rnase_end_scene(*, adapter=False, ligated=False):
     return sc
 
 
-def first_cdna_scene():
-    sc=rnase_end_scene(ligated=True)
-    sc.strand('first cDNA',[role('incorporated RT primer; adapter-complementary'),
-                           Segment('Copied terminal poly(A) window', revcomp(TAIL_WINDOW), inferred=True),
-                           role('remaining copied poly(T) tract; length unassigned'),
-                           role('cDNA copied upstream of the tail')],
+def first_cdna_scene(*, digested=False):
+    sc = Scene() if digested else rnase_end_scene(ligated=True)
+    sc.strand('first cDNA', [role('incorporated RT primer; adapter-complementary'),
+                            Segment('Copied terminal poly(A) window', revcomp(TAIL_WINDOW), inferred=True),
+                            role('remaining copied poly(T) tract; length unassigned'),
+                            role('cDNA copied upstream of the tail')],
               label='representative first cDNA shown independently')
+    if digested:
+        sc.strand('RNA companions', [role('Digested RNA and reaction companions')])
     return sc
 
 
@@ -109,8 +134,23 @@ def protocol_graph_for(mode='nextseq'):
     x=qc(g,'purity',x,'SeparateA260/A280andquantityspectrophotometryassay')
     x=qc(g,'integrity',x,'Separate1.5percentagaroseRNAintegrityassay')
     x=op(g,'rnase',x,'SourceRNaseT1fragmentation37C3minNextSeq;laterrouteconditionsnotassigned',S.DIGESTION,reagent='SourceRNaseT1',product='NativepolyA3prime-end-containingfragments andotherRNAfragmentswithnewendclasses; no biologicalRNAdepletionyet',state=rnase_end_scene())
-    beads=g.input('polya_beads','Sourceoligo-dT-conjugatedmagneticbeads',K.SELECTION);bound=g.product('poly_kept','SourcepolyA-associatedRNAwithunquantifiedcarryover/shorttailbias',K.MOLECULAR,state=x.state);w=g.product('poly_removed','Actualphysicalnonretainedfraction',K.WASTE)
-    g.react('capture','PolyAcaptureAFTERpartialRNaseT1fragmentation',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(beads,R.SELECTION)),(bound,w));g.discard(w,'PhysicalcapturenotperfectpolyAclassification');x=bound
+    named_beads = mode != 'nextseq'
+    bead_view = Scene()
+    bead_view.strand('bead oligo', capture_tracts(named_stock=named_beads),
+                     label='Oligo(dT) on the magnetic bead')
+    capture_source = DYNABEADS_61005_SOURCE if named_beads else SOURCE
+    beads = g.input('polya_beads',
+                    'Invitrogen Dynabeads Oligo(dT)25 (61005)' if named_beads
+                    else 'Invitrogen oligo(dT)-conjugated magnetic beads',
+                    K.SELECTION, state=bead_view, source=capture_source)
+    bound = g.product('poly_kept', 'Recovered poly(A)-associated RNA preparation',
+                      K.MOLECULAR, state=capture_view(named_stock=named_beads))
+    waste = g.product('poly_removed', 'Physical fraction outside the captured preparation', K.WASTE)
+    g.react('capture', 'Capture polyadenylated fragments through oligo(dT) hybridization',
+            S.AFFINITY_CAPTURE, ((x, R.TEMPLATE), (beads, R.SELECTION)), (bound, waste),
+            source=capture_source)
+    g.discard(waste, 'Outside the retained RNA fraction.')
+    x = bound
     if mode!='nextseq':
         control=g.input('spike_rna','Independentlysynthesized40A/120AspikeRNAs;source30pgor9pgsamplechoiceunassigned;upstreamPCR/BsrDI/T7/PAGEunassembled',K.MOLECULAR,primary=True)
         y=g.product('spiked','PhysicalpolyAselectedRNAplusspikeRNAs',K.MOLECULAR,state=x.state);g.react('spike','SourcespikeadditionAFTERoligo-dTcapture',S.POOL,((x,R.TEMPLATE),(control,R.TEMPLATE)),(y,));x=y
@@ -130,6 +170,15 @@ def protocol_graph_for(mode='nextseq'):
          structural=(rt_primer,),state=first_cdna_scene(),
          product='Representative first cDNA and RNA/reagent companions; physical RNA fate unassigned')
     if mode=='nextseq':
+        digestion_source = "Yu et al., Fig. 1A NextSeq path; " + SCRIPTSEQ_SOURCE
+        degrader = g.input("rna_digest_reagent", "RNA-digesting contribution; study reagent unassigned",
+                           K.CATALYST, source=digestion_source)
+        digested = g.product("rna_digest_product", "First-strand cDNA with RNA digestion products",
+                             K.MOLECULAR, state=first_cdna_scene(digested=True))
+        g.react("digest_rt_rna", "Digest template RNA after first-strand synthesis",
+                S.DIGESTION, ((x, R.TEMPLATE), (degrader, R.CATALYST)),
+                (digested,), source=digestion_source)
+        x = digested
         tag_template = Scene()
         tag_template.strand(
             "terminal-tagging oligo",

@@ -161,10 +161,21 @@ def graph_for_condition(condition='K+'):
             ((end_ready,R.TEMPLATE),(a3,R.STRUCTURAL),(lig,R.CATALYST)),(linked3,),
             geometry=ligation_ready("3"))
     cleaned=clean(g,"ligate3_cleanup",linked3,"Clean and concentrate adapter-ligated RNA",state=linked3_state)
+    aliquots = {
+        label: g.product(key, f"Adapter-ligated RNA allocated to {label}",
+                         K.MOLECULAR, state=linked3_state)
+        for label, key in (("Li+", "aliquot_li"), ("K+", "aliquot_k"), ("K++PDS", "aliquot_k_pds"))
+    }
+    g.react("allocate_folding_conditions", "Divide adapter-ligated RNA among the three folding conditions",
+            S.SPLIT, ((cleaned, R.TEMPLATE),), tuple(aliquots.values()), changes_molecule=False)
+    for label, aliquot in aliquots.items():
+        if label != condition:
+            g.mark_terminal(Terminal(aliquot.id, Disposition.UNRESOLVED,
+                                     "Parallel condition represented in its own condition graph."))
     fold=g.input("fold_condition",("150 mM LiCl" if condition=="Li+" else "150 mM KCl") +
                "; 95 °C 1.5 min, 4 °C 1.5 min, 37 °C 15 min",K.CONDITION)
     folded=g.product("folded","Representative "+condition+" folding aliquot",K.MOLECULAR,state=linked3_state)
-    fold_inputs=((cleaned,R.TEMPLATE),(fold,R.CONDITION))
+    fold_inputs=((aliquots[condition],R.TEMPLATE),(fold,R.CONDITION))
     if condition=="K++PDS":
         pds=g.input("pds","Pyridostatin, 5 µM final",K.MOLECULAR)
         fold_inputs+=((pds,R.STRUCTURAL),)
@@ -249,7 +260,7 @@ def graph_for_condition(condition='K+'):
        "cells", "extract_reagent", "extract", "enrich_reagent", "enrich", "fragmentation_buffer",
        "fragment", "fragment_cleanup_reagent", "fragment_cleanup", "pnk", "dephosphorylate",
        "adapter3", "ligase3", "ligate3", "ligate3_cleanup_reagent", "ligate3_cleanup",
-       "fold_condition", "fold", "rt_primer", "rt_enzyme", "rt", "naoh", "hydrolysis_conditions",
+       "allocate_folding_conditions", "fold_condition", "fold", "rt_primer", "rt_enzyme", "rt", "naoh", "hydrolysis_conditions",
        "hydrolyze_rna", "first_cdna_gel_reagent", "first_cdna_gel", "adapter5", "ligase5", "ligate5",
        "second_cdna_gel_reagent", "second_cdna_gel", "forward", "reverse", "polymerase", "forward_allocation",
        "first_pcr_copy", "pcr",

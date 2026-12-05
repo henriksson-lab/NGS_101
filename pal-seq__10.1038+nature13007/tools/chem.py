@@ -188,8 +188,14 @@ def protocol_graph():
             ((x, R.TEMPLATE), (adapter, R.STRUCTURAL), (splint, R.STRUCTURAL), (ligase, R.CATALYST)),
             (ligated,), geometry=capture_geometry())
     x = ligated
-    x=op(g,'t1',x,'SourcepartialRNaseT1digestion',S.DIGESTION,reagent='RNaseT1; detaileddirectlycited3Pconditionsunassembled',product='SelectedpolyAtail/captureadapterRNAfragments plus otherRNAfragments/freeDNAadapter/splint/remnants; noRNAfragmentdiscard')
-    x=clean(g,'rna_gel',x,'Sourcephenolchloroform/ethanolprecipitation/denaturingPAGE104–750nt; physicallyremovesresidualunreactedadapter')
+    x = op(g, 't1', x, 'Partially digest the ligated RNA with RNase T1', S.DIGESTION,
+           reagent='RNase T1; PAL-seq cites the partial digestion in Jan et al. 3P-seq',
+           product='RNA fragments with or without capture adapter, free adapter, and splint')
+    x = clean(g, 'rna_organic_extraction', x,
+              'Recover the aqueous RNA fraction after phenol–chloroform extraction')
+    x = clean(g, 'rna_precipitation', x, 'Precipitate and recover the extracted RNA with ethanol')
+    x = clean(g, 'rna_gel', x, 'Recover the 104–750 nt interval from denaturing PAGE',
+              recovered_state=capture_product())
     beads=g.input('beads','StreptavidinM280beads',K.SELECTION);bound=g.product('bound','BiotinboundRNA/DNA/beadcomplexesandcarryover',K.MOLECULAR,state=capture_product(bound=True));other=g.product('unbound','Separatedcaptureunboundfraction',K.WASTE)
     g.react('capture','SourceM280capture',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(beads,R.SELECTION)),(bound,other));g.discard(other,'Physicalcaptureselection; notperfectpolyAclassification')
     pnk = g.input('pnk_reagent', '3′-phosphatase-deficient T4 PNK', K.CATALYST)

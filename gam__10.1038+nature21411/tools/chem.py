@@ -87,13 +87,39 @@ def protocol_graph():
  clean=g.product("clean_wga","purified WGA profile DNA",MaterialKind.MOLECULAR,state=amp.state)
  wash=g.product("wga_cleanup_waste","MinElute flowthrough/washes",MaterialKind.WASTE)
  g.react("purify_wga","Purify WGA DNA before sequencing-library preparation",StepKind.CLEANUP,((amp,InputRole.TEMPLATE),(minelute,InputRole.SELECTION)),(clean,wash));g.discard(wash,"Excluded by the source column transfer; component partition remains unassigned.")
+ def measure_concentration(prefix, material, assay):
+  aliquot = g.product(prefix + "_qc_aliquot", "Analytical DNA aliquot", MaterialKind.QC)
+  retained = g.product(prefix + "_qc_stock", "DNA stock after analytical allocation",
+                       MaterialKind.MOLECULAR, state=material.state)
+  g.react(prefix + "_allocate_qc", "Withdraw a " + assay + " aliquot",
+          StepKind.SPLIT, ((material, InputRole.TEMPLATE),), (aliquot, retained),
+          changes_molecule=False)
+  reagent = g.input(prefix + "_assay", assay + " DNA concentration assay", MaterialKind.CONDITION)
+  spent = g.product(prefix + "_qc_spent", "Spent analytical material", MaterialKind.QC)
+  concentration = g.product(prefix + "_concentration", "Measured DNA concentration", MaterialKind.CONDITION)
+  g.react(prefix + "_measure", "Measure DNA concentration with " + assay,
+          StepKind.GENERIC, ((aliquot, InputRole.TEMPLATE), (reagent, InputRole.CONDITION)),
+          (spent, concentration), changes_molecule=False)
+  g.mark_terminal(Terminal(spent.id, Disposition.QC, "Analytical material outside the library."))
+  g.declare_reviewed_scope((prefix + "_allocate_qc", reagent.id, prefix + "_measure"), SOURCE)
+  return retained, concentration
+
+ wga_stock, wga_concentration = measure_concentration("wga", clean, "PicoGreen")
+ ht_input = g.product("ht_input", "Selected whole-genome-amplified DNA for the HT branch",
+                      MaterialKind.MOLECULAR, state=clean.state)
+ wga_reserve = g.product("wga_reserve", "Amplified DNA outside the selected HT input, if any",
+                         MaterialKind.MOLECULAR)
+ g.react("select_ht_input", "Select the available WGA DNA up to 1.1 µg for TruSeq HT",
+         StepKind.SPLIT, ((wga_stock, InputRole.TEMPLATE), (wga_concentration, InputRole.CONDITION)),
+         (ht_input, wga_reserve), changes_molecule=False)
+ g.mark_terminal(Terminal(wga_reserve.id, Disposition.UNRESOLVED, "Amount and fate of any reserve are unassigned."))
  ht_guide = "Illumina TruSeq DNA Sample Preparation Guide 15026486 Rev. C, High Sample protocol, pp. 95–119"
  fragmentation = g.input("ht_fragmentation_conditions", "HT fragmentation conditions",
                          MaterialKind.CONDITION, source=ht_guide)
  fragmented = g.product("ht_fragmented", "Fragmented WGA DNA preparation",
                         MaterialKind.MOLECULAR)
  g.react("ht_fragment", "INFERRED — fragment the selected WGA DNA",
-         StepKind.FRAGMENTATION, ((clean, InputRole.TEMPLATE), (fragmentation, InputRole.CONDITION)),
+         StepKind.FRAGMENTATION, ((ht_input, InputRole.TEMPLATE), (fragmentation, InputRole.CONDITION)),
          (fragmented,), source=ht_guide)
  repair = g.input("ht_end_prep", "HT end-repair enzyme mix", MaterialKind.CATALYST,
                   source=ht_guide)
@@ -157,11 +183,29 @@ def protocol_graph():
              recovered.state, reason="The guide describes PCR enrichment of fragments with adapters "
              "at both ends. The exact study primers and their occupied contacts remain unresolved."))
  pippin=g.input("pippin","Pippin Prep300–500nt,EtBr-free1.5%agarose cassette",MaterialKind.SELECTION)
- library=g.product("library","size-selected indexed HT profile library",MaterialKind.LIBRARY,state=FINAL_LIBRARY)
- offsize=g.product("off_size","library products outside selected Pippin window",MaterialKind.WASTE)
- g.react("select_library","Select the source HT300–500nt library window",StepKind.SELECTION,((product,InputRole.TEMPLATE),(pippin,InputRole.SELECTION)),(library,offsize));g.discard(offsize,"Not included in the selected Pippin output fraction.")
+ selected_library = g.product("selected_profile_library", "Size-selected indexed HT profile library",
+                              MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
+ offsize = g.product("off_size", "Library products outside the selected Pippin window", MaterialKind.WASTE)
+ g.react("select_library", "Select the source HT 300–500 nt library window", StepKind.SELECTION,
+         ((product, InputRole.TEMPLATE), (pippin, InputRole.SELECTION)), (selected_library, offsize))
+ g.discard(offsize, "Outside the selected Pippin output fraction.")
+ stock, measured = measure_concentration("indexed", selected_library, "Qubit")
+ contribution = g.product("indexed_pool_contribution", "Selected contribution from the indexed profile",
+                          MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
+ reserve = g.product("indexed_pool_reserve", "Indexed profile DNA outside the selected pool input, if any",
+                     MaterialKind.MOLECULAR)
+ g.react("allocate_pool", "Allocate the measured profile library to the batch",
+         StepKind.SPLIT, ((stock, InputRole.TEMPLATE), (measured, InputRole.CONDITION)),
+         (contribution, reserve), changes_molecule=False)
+ g.mark_terminal(Terminal(reserve.id, Disposition.UNRESOLVED, "Amount and fate of any reserve are unassigned."))
+ others = g.input("other_indexed_profiles", "Other indexed libraries selected for the same 96-library batch",
+                  MaterialKind.MOLECULAR)
+ library = g.product("library", "Pooled indexed libraries with representative profile shown",
+                     MaterialKind.LIBRARY, state=FINAL_LIBRARY)
+ g.react("pool_libraries", "Pool the indexed libraries in a batch of 96",
+         StepKind.POOL, ((contribution, InputRole.TEMPLATE), (others, InputRole.TEMPLATE)), (library,), changes_molecule=False)
  g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,acquired_roles=("Read 1",),limitation=SEQUENCING_INTRO))
- g.declare_reviewed_scope(("nucleus","cryosection","section","capture_cap","microdissect","wga4_lysis","lyse","wga4_reagent","prepare","wga_forward","wga_reverse","wga_polymerase","wga","wga_cleanup","purify_wga","ht_fragmentation_conditions","ht_fragment","ht_end_prep","ht_repair","ht_tailing_mix","ht_tail","ht_kit","ht_indexes","ht_ligate","ht_cleanup_beads","ht_cleanup","ht_primer_cocktail","ht_primer_components","ht_enrichment_mix","ht_library","pippin","select_library","library"),SOURCE)
+ g.declare_reviewed_scope(("nucleus","cryosection","section","capture_cap","microdissect","wga4_lysis","lyse","wga4_reagent","prepare","wga_forward","wga_reverse","wga_polymerase","wga","wga_cleanup","purify_wga","select_ht_input","ht_fragmentation_conditions","ht_fragment","ht_end_prep","ht_repair","ht_tailing_mix","ht_tail","ht_kit","ht_indexes","ht_ligate","ht_cleanup_beads","ht_cleanup","ht_primer_cocktail","ht_primer_components","ht_enrichment_mix","ht_library","pippin","select_library","allocate_pool","other_indexed_profiles","pool_libraries","library"),SOURCE)
  return g.require_publishable()
 
 SPEC=SimpleNamespace(**{k:v for k,v in globals().copy().items() if k.isupper()},oligos=oligos,protocol_graph=protocol_graph)

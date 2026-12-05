@@ -297,6 +297,20 @@
         "Actual loaded sequencing primer identity and index mask, condition-to-index allocation, and RNeasy Plus, Poly(A)Purist, RNA Clean & Concentrator and GeneJET procedural originals. Existing final Methods review retained; the current web rendering of the typeset mirror did not expose a searchable run-method section. No public reads sampled."
       ],
       "verification": "Private page build validates the standard Read 1 footprint; protocol suite passes all 10 checks and duplex lint reports zero problems."
+    },
+    {
+      "round": "2026-12-05-molecular-transition-post-2840",
+      "reviewer": "rg4_source_reader",
+      "date": "2026-12-05",
+      "documents": 1,
+      "scope": "Physical allocation of adapter-ligated RNA to the three folding conditions.",
+      "locations": "Final typeset article mirror, Online Methods under human library preparation, extracted lines 2059\u20132077.",
+      "findings": "The cleaned ligation mixture is explicitly divided among Li+, K+ and K+/PDS. Each condition graph now takes its own aliquot at this split.",
+      "deferred": [
+        "Delegated kit work, condition-to-index assignments and exact run geometry remain open. No public reads sampled."
+      ],
+      "oligo_scraper": "Ran the acquired bundle scraper.",
+      "verification": "10 tests, private build, zero duplex lint and explicit graph allocation checks across all three conditions. Private schematic already meets the visible-sequence gate."
     }
   ],
   "unlinked_page_adjudication": {

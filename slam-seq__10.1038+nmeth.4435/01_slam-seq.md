@@ -45,3 +45,12 @@ Deferred: Version-matched QuantSeq guide and native internal primer/end geometry
 ## QuantSeq FWD first-strand pairing
 
 The 2017 Protocol Exchange original names QuantSeq FWD catalog 015. Lexogen's June 2018 FWD trial-kit manual describes a 5′ Illumina-compatible handle on the oligo(dT) RT primer (printed p. 4). The workflow shows the documented poly(A)/oligo(dT) pairing as a short local window and leaves the full lengths and handle sequence open. The same manual describes RNA removal, random-primed second-strand synthesis, magnetic-bead purification, and i7 indexing. Its exact revision and index layout remain unverified for the original study, so the 2018 values are not copied into the 2017 route. [Lexogen FWD trial-kit manual, section 3 and Appendix D](https://www.lexogen.com/wp-content/uploads/2019/12/015IM046V0140_QuantSeq-FWD_2018-06-11.pdf)
+
+## Total RNA recovery before alkylation
+
+The published mESC Methods (PMC5712218 JATS line 134) describe
+TRIzol extraction followed by isopropanol precipitation with
+0.1 mM DTT and resuspension in 1 mM DTT. The schematic shows
+the extracted RNA fraction and precipitated pellet separately.
+Both pulse-labelled and unlabelled RNA proceed to alkylation.
+The later ethanol precipitation follows the separate DTT quench.

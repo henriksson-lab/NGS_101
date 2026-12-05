@@ -3,7 +3,9 @@ from dataclasses import dataclass,replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp
+from chemdraw import Construct, Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
+from endprep import EndPreparedDuplex, dA_tailed_scene
+from page import head, info
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry
 
@@ -16,6 +18,7 @@ def clean(g,key,current,procedure):
     waste=g.product(key+'_waste','Physical separation fractions; no complete target specificity assumed',K.WASTE)
     g.react(key,procedure,S.CLEANUP,((current,R.TEMPLATE),(reagent,R.SELECTION)),(kept,waste));g.discard(waste,'Actual source physical separation only.');return kept
 SOURCE='Dominissini et al.2016 DOI10.1038/nature16998; published SI Note2/3; associated accepted-manuscript PMC4842015 Methods144/160, final-VOR procedure applicability unverified.'
+PAGE_FILE = 'm1a-seq.html'
 @dataclass(frozen=True)
 class SelectedRNA:
     residues:tuple[str,...]
@@ -137,8 +140,9 @@ def graph_for_branch(rearranged=True, *, elution_method='competitive'):
     second_strand_mix = g.input(
         'second_strand_mix', 'Second-strand synthesis reagents; study stock unassigned',
         K.CATALYST, source=SECOND_STRAND_SOURCE, inferred=True)
+    insert = Segment('Selected copied cDNA interval', 'XXX...XXX', placeholder=True)
     duplex = Scene.duplex(
-        [Segment('Selected copied cDNA interval', 'XXX...XXX', placeholder=True)],
+        [insert],
         label='Selected cDNA duplex; copy endpoints unresolved')
     second_strand = g.product(
         'second_strand_product', 'Selected duplex cDNA within the synthesis preparation',
@@ -150,9 +154,35 @@ def graph_for_branch(rearranged=True, *, elution_method='competitive'):
                    'Study-specific enzymes, copy boundaries and remaining RNA are unassigned.')
     g.declare_reviewed_scope(('second_strand_mix', 'second_strand', 'second_strand_product'),
                              SECOND_STRAND_SOURCE)
+    end_prep_source = (
+        SECOND_STRAND_SOURCE + ' NEB E7530 kit-family comparator, manual v10.1 (May 2020), '
+        '§§3.3–3.4, and manufacturer E7530 end-repair/dA-tailing protocol.'
+    )
+    beads = g.input('cdna_cleanup_beads', 'Comparator AMPure XP purification before end preparation',
+                    K.SELECTION, source=end_prep_source)
+    purified = g.product('purified_cdna', 'Representative recovered double-stranded cDNA',
+                         K.MOLECULAR, state=duplex, source=end_prep_source, inferred=True)
+    flowthrough = g.product('cdna_cleanup_waste', 'Excluded comparator cDNA purification fractions',
+                            K.WASTE, source=end_prep_source)
+    g.react('purify_cdna', 'INFERRED — purify second-strand reaction products',
+            S.CLEANUP, ((second_strand,R.TEMPLATE),(beads,R.SELECTION)),
+            (purified,flowthrough), changes_molecule=False, source=end_prep_source)
+    g.discard(flowthrough, 'Excluded by the comparator workup; composition unassigned.')
+    endprep = g.input('cdna_end_prep_mix', 'Comparator End Prep Enzyme Mix',
+                      K.CATALYST, source=end_prep_source, inferred=True)
+    prepared = g.product('prepared_cdna', 'Representative dA-tailed cDNA',
+                         K.MOLECULAR, state=dA_tailed_scene(EndPreparedDuplex(
+                             Construct([insert]), five_prime_phosphate=False, overhang_inferred=True),
+                             label='INFERRED — opposing 3′ dA overhangs'),
+                         source=end_prep_source, inferred=True)
+    g.react('prepare_cdna_ends', 'INFERRED — end-repair and dA-tail the purified cDNA',
+            S.END_REPAIR, ((purified,R.TEMPLATE),(endprep,R.CATALYST)),(prepared,),
+            source=end_prep_source)
+    g.declare_reviewed_scope(('cdna_cleanup_beads', 'purify_cdna', 'cdna_end_prep_mix',
+                             'prepare_cdna_ends'), end_prep_source)
     kit=g.input('kit','Downstream library-preparation supplies; exact composition and historical oligos unassigned',K.MOLECULAR)
     library=g.product('library','Source library population; full DNA polymers/read sites/indices unassembled',K.LIBRARY)
-    g.react('library_prep','Finish the sequencing library from the cDNA preparation',S.MAGIC,((second_strand,R.TEMPLATE),(kit,R.STRUCTURAL)),(library,),reason='The associated Methods name E7530-family first-strand synthesis. Exact end preparation, adapter assembly and amplification remain unassigned.')
+    g.react('library_prep','Finish the sequencing library from the cDNA preparation',S.MAGIC,((prepared,R.TEMPLATE),(kit,R.STRUCTURAL)),(library,),reason='The associated Methods name E7530-family first-strand synthesis. The downstream comparator is conditional. The study-specific end preparation, adapter assembly and amplification remain unassigned.')
     g.sequence(library,SequencingPlan(acquired_roles=('Read 1',),limitation='Associated AM HiSeq2500/TruSeqSRv3; cycles, full primer/index geometry and final-VOR applicability unverified.'))
     g.declare_reviewed_scope(COMMON_SCOPE+LIBRARY_SCOPE+(REARRANGEMENT_SCOPE if rearranged else ()),SOURCE)
     g.add_source_item(SourceItem('pending_historical_kit','Historical NEBNext Ultra kit and complete adapter/read geometry','Associated AM Methods160; published SI Note2'))
@@ -160,6 +190,23 @@ def graph_for_branch(rearranged=True, *, elution_method='competitive'):
     return g
 
 def protocol_graph():return graph_for_branch()
+
+
+def render_page():
+    graph = protocol_graph()
+    return '\n'.join((
+        head('m1A-seq'),
+        '<main class="wrap"><h1>m1A-seq</h1>',
+        '<p><a href="01_m1a_seq.html">Research notes</a></p>',
+        info('Private schematic based on the associated accepted manuscript and published '
+             'supplement. INFERRED — the later NEBNext E7530 comparator shows a representative '
+             'cDNA cleanup and end preparation. Final Methods applicability, study-specific '
+             'adapter and amplification geometry remain open.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '</main>',
+    ))
+
+
 def selftest():
     from checks import Check
     c=Check();x=SelectedRNA(('C','m1A','G','U'));y=x.dimroth({1})

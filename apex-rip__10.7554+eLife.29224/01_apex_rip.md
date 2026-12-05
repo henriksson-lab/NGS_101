@@ -58,3 +58,16 @@ capture and follows only the recovered supernatant into RNA cleanup.
 The study's smaller reaction and RNA Clean XP workup take precedence
 over the guide. Individual probe sequences and carryover remain open.
 [Illumina reference guide](https://jp.support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/ribosomal-depletion/ribo-zero/ribo-zero-reference-guide-15066012-02.pdf)
+
+## Sequence-bearing TruSeq enrichment product
+
+Published Part III and the Key Resources Table identify TruSeq RNA
+Sample Preparation Kit v2 (RS-122–2001). The period Illumina adapter
+reference includes TruSeq RNA v2 and supplies the universal adapter
+arm now shown on a representative PCR product. The Rev F workflow
+places PCR Primer Cocktail enrichment after adapter ligation. The
+model shows two binding roles in that same cocktail and leaves their
+actual contacts unresolved. The private view passes the visible
+sequence check. The study-specific kit implementation, exact indexed
+member, complete polymer and sequencing-primer placement remain open.
+[Illumina Adapter Sequences v00, p. 16](https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf#page=16)

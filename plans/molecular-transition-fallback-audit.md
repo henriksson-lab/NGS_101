@@ -1999,3 +1999,12 @@ with a source that bears directly on the missing sequence or endpoint.
 The source registry still lists 41 such disabled entries. An available
 file is a lead to inspect, and its relevance must be established from
 the original.
+
+### Checkpoint 2880 source priorities
+
+Prioritize disabled entries that already show sequence in a visible
+reaction and have a concrete remaining source obligation. Use the
+original to test whether that obligation concerns the actual preparation
+route. For public workflows with unresolved contacts, distinguish the
+physical library transfer from the unassigned molecular geometry. Continue
+logging both the evidence checked and the exact boundary left open.

@@ -58,3 +58,16 @@ separate denaturation and HT1 neutralization. The published run reports 36
 sequencing cycles after tail extension. Its exact flow-cell primer placement
 and the linked RNase T1 source review remain open.
 [Published article and Methods](https://bartellab.wi.mit.edu/publication_reprints/Subtelny_Nature2014.pdf#page=8)
+
+## Recovery before streptavidin capture
+
+The PAL-seq accepted manuscript cites Jan et al. for partial RNase T1
+digestion. Jan et al. describes partial digestion of the adapter-ligated
+RNA and recovery of terminal fragments. The PAL-seq manuscript separately
+specifies phenol–chloroform extraction, ethanol precipitation, and
+denaturing PAGE before capture. The private schematic now follows each
+recovery and shows the representative adapter junction in the gel-selected
+fraction. Exact RNA-class recovery and the sequencing primer site remain
+open.
+[PAL-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4086860/) ·
+[3P-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3057491/)

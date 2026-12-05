@@ -6,6 +6,8 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from adapter_ligation import reported_adapter_end
 from chemdraw import Construct, Scene, Segment, workflow_from_protocol_graph, workflow_panel
 from endprep import EndPreparedDuplex, dA_tailed_scene
+from illumina import TRUSEQ_P5_FULL
+from pcr import PCRGeometry
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 
 def clean(g,key,x,procedure,retained='source-recovered preparation; exact molecular partition/carryover unquantified',
@@ -39,6 +41,7 @@ class CrosslinkedRNP:
 
 PAGE_FILE = 'apex-rip.html'
 FINISHING_GUIDE = 'Illumina TruSeq RNA Sample Preparation v2 Guide 15026495 Rev F, pp. 26–42 and 66–85'
+ADAPTER_SEQUENCE_SOURCE = 'Illumina Adapter Sequences 1000000002694 v00 (2015), pp. 16–17'
 
 
 def finish_library(g, second_cdna):
@@ -81,19 +84,42 @@ def finish_library(g, second_cdna):
             source=FINISHING_GUIDE)
     ligated = clean(g, 'purify_ligated', attached, 'INFERRED — clean up the ligation products',
                     source=FINISHING_GUIDE)
-    primers = g.input('primer_cocktail', 'PCR Primer Cocktail; composition and study contacts unassigned',
-                      K.OLIGO, source=FINISHING_GUIDE)
+    primers = g.input('primer_cocktail', 'TruSeq v2 PCR Primer Cocktail', K.MOLECULAR,
+                      source=FINISHING_GUIDE)
+    forward = g.product('primer_cocktail_forward', 'One adapter-binding role in the PCR Primer Cocktail',
+                        K.OLIGO, source=FINISHING_GUIDE)
+    reverse = g.product('primer_cocktail_reverse', 'Opposing adapter-binding role in the same cocktail',
+                        K.OLIGO, source=FINISHING_GUIDE)
+    g.react('describe_primer_cocktail', 'Represent both primer roles in the same cocktail',
+            S.GENERIC, ((primers, R.TEMPLATE),), (forward, reverse), changes_molecule=False,
+            source=FINISHING_GUIDE)
     master_mix = g.input('pcr_master_mix', 'PCR Master Mix', K.CATALYST, source=FINISHING_GUIDE)
+    universal_arm = Scene.duplex(
+        [Segment('Published TruSeq universal adapter arm', TRUSEQ_P5_FULL, inferred=True),
+         insert],
+        label='INFERRED — universal-arm interval of an enriched TruSeq v2 library')
     amplified = g.product('amplified_cdna', 'Indexed cDNA after enrichment', K.MOLECULAR,
-                          inferred=True, source=FINISHING_GUIDE)
+                          state=universal_arm, inferred=True, source=ADAPTER_SEQUENCE_SOURCE)
     g.react('enrich_library', 'INFERRED — enrich cDNA with adapters on both ends',
-            S.MAGIC, ((ligated, R.TEMPLATE), (primers, R.STRUCTURAL), (master_mix, R.CATALYST)),
+            S.PCR, ((ligated, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
+                    (master_mix, R.CATALYST)),
             (amplified,), source=FINISHING_GUIDE,
-            reason='Rev F describes PCR enrichment with one supplied primer cocktail. '
-                   'The individual oligos, contact sites and full product are unresolved.')
-    return clean(g, 'purify_amplified', amplified, 'INFERRED — clean up enriched cDNA',
-                 retained='Source uniquely indexed RNA-derived library',
-                 source=FINISHING_GUIDE, kind=K.LIBRARY)
+            geometry=PCRGeometry.unavailable(
+                ligated.state, reason='Rev F describes PCR enrichment with a single supplied cocktail. '
+                'The published universal arm qualifies the representative product interval. '
+                'The actual primer oligos, contacts, and remaining ligated product geometry are unresolved.'))
+    library = clean(g, 'purify_amplified', amplified, 'INFERRED — clean up enriched cDNA',
+                    retained='Source uniquely indexed RNA-derived library',
+                    source=FINISHING_GUIDE, kind=K.LIBRARY)
+    g.declare_reviewed_scope(
+        ('purify_cdna_condition', 'purify_cdna', 'repair_ends_mix', 'repair_ends',
+         'purify_repaired_condition', 'purify_repaired', 'tail_ends_mix', 'tail_ends',
+         'indexed_adapter', 'ligase_mix', 'ligate_adapters',
+         'purify_ligated_condition', 'purify_ligated', 'primer_cocktail',
+         'describe_primer_cocktail', 'pcr_master_mix', 'enrich_library',
+         'purify_amplified_condition', 'purify_amplified'),
+        FINISHING_GUIDE + '; conditional kit implementation. ' + ADAPTER_SEQUENCE_SOURCE)
+    return library
 
 
 def protocol_graph():
@@ -199,6 +225,7 @@ def protocol_graph():
     g.react('loading_allocate','Select actualsourcepoolloadingcontribution',S.SPLIT,((pool,R.TEMPLATE),),(loaded,rem));g.mark_terminal(Terminal(rem.id,Disposition.UNRESOLVED,'Poolstockoutsideselectedacquisition'))
     g.sequence(loaded,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':50,'Read 2':50},limitation='Source HiSeq2500rapidPE50thenindex; exact indexcycles/architecture and full primergeometry unassembled.'))
     g.declare_reviewed_scope(('cells','bp_stock','bp','protein_label_stock','protein_label_conditions','protein_label','remove_label_medium_condition','remove_label_medium','radical_quench_stock','radical_quench_conditions','radical_quench','remove_quench_condition','remove_quench','crosslink_stock','crosslink_conditions','crosslink','remove_first_crosslink_condition','remove_first_crosslink','crosslink_second_stock','crosslink_second_conditions','crosslink_second','glycine_stock','glycine_conditions','glycine','harvest_condition','harvest','lyse_stock','lyse','shear_lysate_stock','shear_lysate','clarify_condition','clarify','dilute_stock','dilute','split','beads','capture','proteolyze_stock','proteolyze','rna_clean1_condition','rna_clean1','dnase_stock','dnase','rna_clean2_condition','rna_clean2','rna_qa_allocate','ribo_input_allocate','ribo_mix_stock','ribo_hybridization_conditions','ribo_mix','ribo_beads','ribo_capture_conditions','ribo_partition','ribo_cleanup_condition','ribo_cleanup','epf_mix','epf_elution','describe_epf','rfp_incubation','rfp_fragment','rfp_prime','first_cdna_stock','first_cdna','second_cdna_stock','second_cdna','dna_qa_allocate','pool_allocate','other_libraries','pool_libraries','loading_allocate'),SOURCE)
+    g.declare_reviewed_scope(('loaded_pool',), 'Published Methods Part III; PE50 followed by index acquisition.')
     g.add_source_item(SourceItem('pending_library','Study-specific kit implementation and full polymer/read assembly','Published Methods536/540'))
     return g
 
@@ -213,7 +240,9 @@ def render_page():
         '<p><a href="01_apex_rip.html">Research notes</a></p>',
         info('Private preview of the optimized host-cell RNA route. The historical TruSeq v2 '
              'guide supplies representative inferred steps. The study guide revision, sample '
-             'variant, exact indexed adapter and primer contacts remain unassigned.'),
+             'variant, exact indexed adapter and primer contacts remain unassigned. The inferred '
+             'enrichment product shows the universal adapter arm documented for the named kit family '
+             'in Illumina Adapter Sequences 1000000002694 v00, p. 16.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'purify_amplified_kept')),
         '</main>',
     ))

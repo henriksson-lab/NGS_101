@@ -299,10 +299,13 @@ def protocol_graph():
                  primed, ((primed, R.SELF_PRIMER), (ssiii, R.CATALYST), (dntps, R.STRUCTURAL)),
                  state=copied, reason='The copied RNA sequence and cross-link-associated stop '
                                       'site remain unassigned.')
-    alkali = g.input('alkali', 'NaOH and subsequent neutralization conditions', K.CONDITION)
-    hydrolyzed = stage('hydrolyze_rna', 'Hydrolyze RNA after RT and neutralize', S.CHEMICAL_CONVERSION,
-                       cdna, ((alkali, R.CONDITION),), state=copied)
-    pellet = recover('precipitate_cdna', 'Precipitate cDNA after RNA hydrolysis', hydrolyzed,
+    alkali = g.input('alkali', 'NaOH for RNA hydrolysis', K.CONDITION)
+    hydrolyzed = stage('hydrolyze_rna', 'Hydrolyze RNA after reverse transcription',
+                       S.CHEMICAL_CONVERSION, cdna, ((alkali, R.CONDITION),), state=copied)
+    neutralizer = g.input('rt_neutralizer', 'HEPES–NaOH and TE buffer', K.CONDITION)
+    neutralized = stage('neutralize_cdna', 'Neutralize the hydrolysis mixture',
+                        S.QUENCHING, hydrolyzed, ((neutralizer, R.CONDITION),), state=copied)
+    pellet = recover('precipitate_cdna', 'Precipitate cDNA from the neutralized mixture', neutralized,
                      'Source ethanol precipitation', 'Recovered cDNA pellet',
                      'Nonretained precipitation fractions', state=copied)
     gel = g.input('gel_size_selection', 'Denaturing gel selection of 100–300 nt cDNA', K.SELECTION)
@@ -312,10 +315,13 @@ def protocol_graph():
     g.react('select_cdna', 'Excise the 100–300 nt cDNA band from the denaturing gel', S.SELECTION,
             ((pellet, R.TEMPLATE), (gel, R.SELECTION)), (gel_slice, rejected))
     g.discard(rejected, 'Excluded by gel excision.')
-    selected = recover('recover_cdna_from_gel', 'Extract cDNA from the crushed gel and precipitate it',
-                       gel_slice, 'TE extraction from the gel and ethanol precipitation',
+    extracted = recover('recover_cdna_from_gel', 'Extract cDNA from the crushed gel in TE',
+                        gel_slice, 'TE extraction from the gel', 'Recovered aqueous cDNA',
+                        'Gel material outside the recovered cDNA extract', state=copied)
+    selected = recover('precipitate_gel_cdna', 'Precipitate the cDNA recovered from the gel',
+                       extracted, 'Source ethanol precipitation',
                        'Recovered size-selected single-stranded cDNA',
-                       'Gel and nonretained precipitation fractions', state=copied)
+                       'Nonretained precipitation fractions', state=copied)
     circ = g.input('circligase', 'CircLigase II', K.CATALYST)
     circular = stage('circularize_cdna', 'Circularize the selected cDNA', S.CIRCULARIZATION,
                      selected, ((circ, R.CATALYST),),
@@ -382,8 +388,9 @@ def protocol_graph():
         'rna_release_pk', 'release_membrane_rna', 'isolate_hybrid_rna_reagent', 'isolate_hybrid_rna',
         'high_rnase_rt_primer',
         'superscript_iii', 'rt_nucleotides', 'anneal_rt_primer', 'reverse_transcribe', 'alkali', 'hydrolyze_rna',
-        'precipitate_cdna_reagent', 'precipitate_cdna', 'gel_size_selection', 'select_cdna',
-        'recover_cdna_from_gel_reagent', 'recover_cdna_from_gel', 'circligase', 'circularize_cdna', 'cut_oligo',
+        'rt_neutralizer', 'neutralize_cdna', 'precipitate_cdna_reagent', 'precipitate_cdna', 'gel_size_selection', 'select_cdna',
+        'recover_cdna_from_gel_reagent', 'recover_cdna_from_gel',
+        'precipitate_gel_cdna_reagent', 'precipitate_gel_cdna', 'circligase', 'circularize_cdna', 'cut_oligo',
         'anneal_cut_oligo', 'bamhi', 'linearize_cdna', 'bamhi_heat_condition', 'stop_bamhi', 'linear_precipitation', 'recover_linear', 'allocate_pcr', 'p5_solexa',
         'solexa_mix', 'solexa_components', 'p3_solexa', 'pcr_polymerase', 'library_pcr', 'library',
     ), SOURCE)

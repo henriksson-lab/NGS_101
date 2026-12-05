@@ -98,3 +98,16 @@ specific fate to the residual bead material. The branch models the
 manuscript route; published Supplementary Note 2 specifically discusses
 competitive elution. Sample-level route assignments, exact recovery details
 and applicability to the final published Methods remain open.
+
+## Conditional cDNA end preparation
+
+The cited 2013 workflow places end preparation after second-strand
+synthesis. The later NEBNext Ultra RNA E7530 manual v10.1 (May 2020),
+§§3.3–3.4, gives a kit-family example in which purified duplex cDNA
+enters end preparation. The manufacturer's E7530 protocol specifies
+dA-tailing. The private page shows these two stages and the opposing
+3′ dA overhangs as a conditional geometry. The insert stays symbolic,
+and the study-specific implementation, adapter and PCR contacts remain
+open. The single-base overhangs alone do not satisfy the visible sequence
+publication threshold.
+[Original E7530 manual](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7530.pdf?hash=ADE32B2F124ADC2587869B2DAAF1094F&rev=071d46347b5c4d1aa116f27abd8f1d22#page=22) · [Manufacturer end-prep protocol](https://www.neb.com/en/protocols/perform-end-repair-da-tail-of-cdna-library-e7530)

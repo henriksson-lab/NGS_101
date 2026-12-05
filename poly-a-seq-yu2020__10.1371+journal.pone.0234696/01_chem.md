@@ -84,3 +84,21 @@ of the final ten poly(A) bases in the HiSeq X Ten and NovaSeq spike-in
 reference. The private page shows those 30 adapter bases in the printed
 read orientation. The full ordered oligo and its terminal chemistry remain
 open, as does applicability to the original NextSeq preparation.
+
+## Capture contact and the NextSeq RNA digestion
+
+The named Invitrogen 61005 stock in the HeLa spike-in Methods carries
+oligo(dT)25 on magnetic beads. The workflow pairs a ten-base window
+of that tract to the RNA poly(A) tail after RNase T1. The NextSeq
+Methods identify oligo(dT) magnetic beads without a stock number,
+so that lane shows just a representative contact and leaves the
+full bead oligo length open. No particular elution conditions or
+fraction purities are assigned.
+
+The NextSeq route in Fig. 1A shows RNA digestion after reverse
+transcription. The ScriptSeq v2 guide places its RNA-degradation
+treatment before terminal tagging. The private schematic now
+follows the cDNA and digestion products into tagging, leaving
+the exact reagent used in the study unassigned.
+[Published article](https://pmc.ncbi.nlm.nih.gov/articles/PMC7297374/)
+· [Invitrogen 61005 protocol](https://www.thermofisher.com/us/en/home/references/protocols/nucleic-acid-purification-and-analysis/mrna-protocols/dynabeads-oligo-dt-25-61002.html)

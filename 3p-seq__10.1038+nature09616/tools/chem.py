@@ -111,12 +111,16 @@ def protocol_graph():
     a=MixedAdapter();adapter=g.input('capture_adapter','Source5P-RNA/DNAchimera-3biotin',K.ADAPTER,state=a.scene(),chemical_state=a);splint=g.input('splint','SourceDNApolydTsplint',K.OLIGO,state=Scene());g.materials[splint.id].state.strand('splint',[Segment('sourceSplint',SPLINT)])
     enzyme=g.input('rnl2','SourceRnlIIRNAligase1U16h',K.CATALYST);mix=g.product('ligated','SourceRNA3endmixedadapterclassesplusunligatedRNA/adapters/splint/remnants',K.MOLECULAR)
     g.react('splint_ligate','SourcepolyAendsplintligation',S.LIGATION,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(splint,R.STRUCTURAL),(enzyme,R.CATALYST)),(mix,),geometry=capture_ligation_geometry(a))
-    x=clean(g,'ligation_workup',mix,'Sourcephenolextractionandprecipitation')
+    extracted = clean(g, 'ligation_phenol_extract', mix,
+                      'Recover the RNA fraction by phenol extraction')
+    x = clean(g, 'ligation_workup', extracted,
+              'Precipitate recovered RNA before partial RNase T1 digestion')
     x=op(g,'t1',x,'SourcepartialRNaseT122C20min',S.DIGESTION,reagent='SourceRNaseT1cutsafterG',catalyst=True,product='Adapter-bearing3terminalRNAfragmentsplusotherRNApieces/splint/adapter/remnants;nodigestiondiscard')
     beads=g.input('capture_beads','Source100ulM280streptavidinbeads',K.SELECTION);bound=g.product('bound','Sourcebiotin-adapterassociatedRNA/beadcomplexesplusunquantifiedcarryover',K.MOLECULAR);other=g.product('capture_other','Sourcephysicallyseparatedunboundfraction',K.WASTE)
     g.react('capture','SourceM280captureRT15min',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(beads,R.SELECTION)),(bound,other));g.discard(other,'Sourceboundfractionselected,notperfectpolyAclassification.')
     b_washed = clean(g, 'wash_bound_b', bound, 'Wash the captured beads once with B buffer')
-    w_washed = clean(g, 'wash_bound_w', b_washed, 'Wash twice with W buffer at 50 °C')
+    first_wash = clean(g, 'wash_bound_w_first', b_washed, 'Wash captured beads with W buffer at 50 °C')
+    w_washed = clean(g, 'wash_bound_w', first_wash, 'Repeat the W-buffer wash at 50 °C')
     rt_buffer = g.input('tail_rt_buffer', 'Invitrogen reverse-transcription buffer', K.CONDITION)
     x = g.product('equilibrated_beads', 'Captured RNA on beads equilibrated for reverse transcription',
                   K.MOLECULAR)

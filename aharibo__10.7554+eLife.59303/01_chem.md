@@ -66,3 +66,15 @@ details continue to hold publication. No public reads were sampled.
 ### RNA-seq library quality checks
 
 The [published RNA-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7932693/) place DNA 1000 Bioanalyzer sizing and Qubit dsDNA HS quantification before Illumina sequencing. The private RNA-seq graph now shows the two assay allocations separately from the retained DNA library. Assay volumes and exact kit primer bodies remain unresolved.
+
+## Indexed cDNA during ribosomal depletion
+
+The published RNA-seq Methods name Takara SMART-Seq Stranded Kit
+634443. The manufacturer's manual 022819, Figures 2 and 3, places P5
+and P7 on the PCR1 product and describes scZapR cleavage before PCR2.
+The private schematic shows the canonical flow-cell intervals on a
+representative cDNA duplex. The cleavage mixture shows cut ribosomal
+cDNA as a separate class alongside intact indexed molecules, and feeds
+both classes to the next PCR. The exact ordered primers, index members,
+cut sites, recovery, and study sequencing layout remain open.
+[Takara manual, Figures 2–3](https://www.demlab.es/pub/media/wysiwyg/catalogos-pdf/NGSSC_SMART-Seq_Stranded_Kit_634442-634444.pdf#page=4)

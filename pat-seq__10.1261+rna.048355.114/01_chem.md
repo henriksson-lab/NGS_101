@@ -100,3 +100,12 @@ The private schematic shows both contacts on the respective copy classes.
 The mixed rT chemistry, actual first-strand endpoint and selected index
 remain unresolved.
 [Epicentre ScriptSeq Index PCR Primers, §3.B](https://doczz.net/doc/8023920/protocol-for-scriptseq%E2%84%A2-index-pcr-primers)
+
+## Analytical agarose aliquot and library pool
+
+Supplementary Methods Step 7 describes withdrawing 10% of each amplified
+library for a high-resolution 2% agarose gel. The gel band intensity guides
+pooling of the retained production stock. The schematic shows the analyzed
+aliquot, the retained stock and the measurement as distinct materials.
+The sequencing facility receives the pool for bead cleanup and quantitation.
+[Published article and Supplementary Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4509939/)

@@ -106,20 +106,62 @@ def protocol_graph():
     enzyme=g.input('p1_enzyme','nuclease P1: limited cleavage of accessible RNA',MaterialKind.CATALYST)
     cut=g.product('p1_fragments','P1 fragments with5′monophosphate/3′OH ends',MaterialKind.MOLECULAR,state=rna_ends('representative P1-generated compatible end class',ready=True,selected=False))
     g.react('p1_digest','Partially digest accessible RNA with P1',StepKind.DIGESTION,((treated,InputRole.TEMPLATE),(enzyme,InputRole.CATALYST)),(cut,))
-    reviewed=['input','split','p1_enzyme','p1_digest']
+    fraction_source = "FragSeq Supplementary Methods, pp. 20–22, digestion and library generation"
+    edta = g.input('p1_edta', 'EDTA for the P1 reaction stop', MaterialKind.CONDITION)
+    stopped = g.product('p1_stopped', 'Quenched P1 digest', MaterialKind.MOLECULAR, state=cut.state)
+    g.react('stop_p1', 'Stop the limited P1 digestion with EDTA', StepKind.QUENCHING,
+            ((cut, InputRole.TEMPLATE), (edta, InputRole.CONDITION)), (stopped,),
+            source=fraction_source)
+    organic = g.input('p1_extraction_mix', 'Acid phenol–chloroform', MaterialKind.CONDITION)
+    recovered = g.product('p1_extracted', 'Recovered P1-treated RNA', MaterialKind.MOLECULAR,
+                          state=cut.state)
+    extraction_waste = g.product('p1_extraction_waste', 'Fraction outside the recovered RNA phase',
+                                 MaterialKind.WASTE)
+    g.react('extract_p1_rna', 'Recover P1-treated RNA by acid phenol–chloroform extraction',
+            StepKind.CLEANUP, ((stopped, InputRole.TEMPLATE), (organic, InputRole.CONDITION)),
+            (recovered, extraction_waste), source=fraction_source)
+    g.discard(extraction_waste, 'Outside the recovered P1-treated sample.')
+    reviewed=['input','split','p1_enzyme','p1_digest','p1_edta','stop_p1',
+              'p1_extraction_mix','extract_p1_rna']
     library_species=[]
-    for prefix,template,label in (('treated',cut,'P1-treated'),('control',control,'undigested'),('pnk',pnk,'PNK control')):
+    for prefix,template,label in (('treated',recovered,'P1-treated'),('control',control,'undigested'),('pnk',pnk,'PNK control')):
         if prefix=='pnk':
             kinase=g.input('pnk_enzyme','polynucleotide kinase and ATP',MaterialKind.CATALYST)
             repaired=g.product('pnk_repaired','PNK-processed endogenous-break control RNA',MaterialKind.MOLECULAR,state=rna_ends('PNK-compatible end class',ready=True,selected=False))
             g.react('pnk_control','Phosphorylate5′ends and remove3′cyclic phosphate in control',StepKind.END_REPAIR,((template,InputRole.TEMPLATE),(kinase,InputRole.CATALYST)),(repaired,))
             template=repaired;reviewed.extend(('pnk_enzyme','pnk_control'))
-        gel=g.input(prefix+'_gel','FlashPAGE isolate20–100nt RNA',MaterialKind.SELECTION)
-        selected=g.product(prefix+'_selected',label+'20–100nt RNA',MaterialKind.MOLECULAR,state=rna_ends(label+' size-selected RNA',ready=prefix in ('treated','pnk')))
-        offsize=g.product(prefix+'_offsize','RNA outside excised gel window',MaterialKind.WASTE)
-        g.react(prefix+'_size_select','Gel isolate20–100nt '+label+' RNA',StepKind.SELECTION,((template,InputRole.TEMPLATE),(gel,InputRole.SELECTION)),(selected,offsize),changes_molecule=False)
-        g.discard(offsize,'not included in the physically excised20–100nt gel fraction')
-        reviewed.extend((prefix+'_gel',prefix+'_size_select'))
+        gel = g.input(prefix + '_gel', 'FlashPAGE urea-PAGE selection',
+                      MaterialKind.SELECTION)
+        after_small = g.product(prefix + '_after_small_rna_run', label + ' RNA remaining after first run',
+                                MaterialKind.MOLECULAR, state=template.state)
+        small = g.product(prefix + '_short_rna_fraction', 'Excluded sub-20 nt RNA fraction',
+                          MaterialKind.WASTE)
+        g.react(prefix + '_remove_short_rna', 'Run FlashPAGE first to remove RNA shorter than 20 nt',
+                StepKind.SELECTION, ((template, InputRole.TEMPLATE), (gel, InputRole.SELECTION)),
+                (after_small, small), changes_molecule=False, source=fraction_source)
+        g.discard(small, 'Outside the selected RNA fraction.')
+        selected_state = rna_ends(label + ' size-selected RNA', ready=prefix in ('treated', 'pnk'))
+        cup = g.product(prefix + '_anode_collection', label + ' 20–100 nt RNA in the anode cup',
+                        MaterialKind.MOLECULAR, state=selected_state)
+        offsize = g.product(prefix + '_offsize', 'RNA outside the collected anode cup fraction',
+                            MaterialKind.WASTE)
+        g.react(prefix + '_size_select', 'Collect 20–100 nt RNA in the anode cup after the longer run',
+                StepKind.SELECTION, ((after_small, InputRole.TEMPLATE), (gel, InputRole.SELECTION)),
+                (cup, offsize), changes_molecule=False, source=fraction_source)
+        g.discard(offsize, 'Outside the selected RNA collection.')
+        ethanol = g.input(prefix + '_cup_ethanol', 'Ethanol precipitation of the collected RNA',
+                          MaterialKind.CONDITION)
+        selected = g.product(prefix + '_selected', label + ' recovered 20–100 nt RNA',
+                             MaterialKind.MOLECULAR, state=selected_state)
+        cup_waste = g.product(prefix + '_precipitation_waste', 'Removed precipitation supernatant',
+                              MaterialKind.WASTE)
+        g.react(prefix + '_recover_selected_rna', 'Recover the collected RNA by ethanol precipitation',
+                StepKind.CLEANUP, ((cup, InputRole.TEMPLATE), (ethanol, InputRole.CONDITION)),
+                (selected, cup_waste), changes_molecule=False, source=fraction_source)
+        g.discard(cup_waste, 'Separated from the retained RNA pellet.')
+        reviewed.extend(prefix + '_' + key for key in (
+            'gel', 'remove_short_rna', 'size_select', 'cup_ethanol', 'recover_selected_rna',
+        ))
         adapter_stock = Scene()
         for end in ("5′", "3′"):
             adapter_stock.strand(end + " adapter component", [role(end + " adapter; stock strands unresolved")],

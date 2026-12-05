@@ -12,7 +12,7 @@ def clean(g,key,x,label):
     kept=g.product(key+'_kept','Source recovered preparation; exact carryover unquantified',K.MOLECULAR,state=x.state)
     rest=g.product(key+'_rest','Actual physically separated workup fractions; no perfect molecular partition inferred',K.WASTE)
     ports=[(x,R.TEMPLATE),(condition,R.CONDITION)]
-    if any(word in label.lower() for word in ('precip','ethanol','isopropanol')) or key=='cdna_size':
+    if any(word in label.lower() for word in ('precip','ethanol','isopropanol')):
         carrier=g.input(key+'_carrier','Actual source precipitation carrier glycogen(ifRNAquantified) orGlycoBlue; source5–10ug/choice/carryover unassigned',K.MOLECULAR);ports.append((carrier,R.STRUCTURAL))
     g.react(key,label,S.CLEANUP,ports,(kept,rest));g.discard(rest,'Actual source workup separation.');return kept
 
@@ -189,7 +189,12 @@ def graph_for_branch(branch='map',rt='ssii',sample='ecoli'):
     else:x=clean(g,'extract',x,'Source isopropanol recovery, PCA extraction until protein interface gone, chloroform and ethanol recovery')
     x=op(g,'fragment',x,'Source10mMZnCl2 fragmentation95°C5min',S.FRAGMENTATION,reagent='ActualsourceZnCl2 molecularcontributor; heat separatecondition',molecular=True,product='Fragmented adduct-bearing RNA plus physical cleavage products; exact termini unassigned')
     x=op(g,'quench',x,'Source ice and immediate EDTA20mM quench',S.QUENCHING,reagent='ActualsourceEDTA molecularquench; ice separatecondition',molecular=True)
-    x=clean(g,'rna_size',x,'Source ethanol, denature95°C3min,10%ureaPAGE section100–120bp DNA-ladder equivalent; gel elution/filter/isopropanol')
+    x = clean(g, 'rna_ethanol', x, 'Source ethanol precipitation after fragmentation quench')
+    x = clean(g, 'rna_size', x, 'Source denaturation and 10% urea PAGE. Retain the gel slice at '
+              '100–120 bp on the non-denatured DNA ladder')
+    x = clean(g, 'rna_gel_elution', x, 'Source mechanical gel shredding and hot-water elution. '
+              'Retain the Spin-X filtrate')
+    x = clean(g, 'rna_isopropanol', x, 'Source isopropanol precipitation of the RNA gel eluate')
     fragment = Segment('Selected RNA fragment', 'X' * 24, placeholder=True)
     acceptor = Scene()
     acceptor.strand('RNA', [fragment], label='INFERRED — ligation-competent RNA', mod3='OH')
@@ -232,7 +237,13 @@ def graph_for_branch(branch='map',rt='ssii',sample='ecoli'):
     cdna=g.product('cdna','Source RT mixture: ordered spacer-containing extended primer, original RNA and reagent remnants retained',K.MOLECULAR,state=RTMixture(rt_primer().extend_selected()).scene(),chemical_state=RTMixture(rt_primer().extend_selected()))
     g.react('rt','Source '+rt+' reverse transcription',S.REVERSE_TRANSCRIPTION,((x,R.TEMPLATE),(primer,R.STRUCTURAL),(cat,R.CATALYST),(nts,R.STRUCTURAL),(protective,R.STRUCTURAL),(conditions,R.CONDITION)),(cdna,))
     x=op(g,'alkaline',cdna,'Source5MNaOH1µl95°C3min RNA hydrolysis',S.CHEMICAL_CONVERSION,reagent='ActualsourceNaOH molecularcontributor; heat separatecondition',molecular=True,product='Spacer-containing cDNA plus hydrolyzed RNA residues and other remnants; hydrolysis alone not physical removal')
-    x=clean(g,'cdna_size',x,'Source precipitation,95°C3min denaturation,10%ureaPAGE: '+('full-length products' if branch=='map' else 'products~20nt above primer to~20nt below full-length; untreated controls same class')+'; gel extraction')
+    x = clean(g, 'cdna_precipitation', x, 'Source cDNA precipitation after RNA hydrolysis')
+    x = clean(g, 'cdna_size', x, 'Source denaturation and 10% urea PAGE. Retain the gel slice for '
+              + ('full-length cDNA' if branch == 'map' else
+                 'cDNA from about 20 nt above the primer to about 20 nt below full length, '
+                 'including untreated controls'))
+    x = clean(g, 'cdna_gel_elution', x, 'Source gel shredding, hot-water elution, Spin-X filtration '
+              'and isopropanol precipitation as for the RNA gel extraction')
     circle=rt_primer().extend_selected().close();circle_stock=g.input('circle_stock','Actual sourceCircLigasepreparation15.5ulTris+2ul10xbuffer+1ul1mMATP+1ul50mMMnCl2+.5ulCircLigaseI',K.MOLECULAR)
     cat=g.product('circligase','Actual copresentCircLigaseI catalyst',K.CATALYST);circle_atp=g.product('circle_atp','ActualcopresentATP substrate fromsameCircLigase mix',K.MOLECULAR);circle_conditions=g.product('circle_conditions','ActualcopresentMn2+/buffer;60C2h/80C20min',K.CONDITION)
     g.react('circle_components','SameactualCircLigase mixture components, notextrafresh doses',S.GENERIC,((circle_stock,R.TEMPLATE),),(cat,circle_atp,circle_conditions),changes_molecule=False)

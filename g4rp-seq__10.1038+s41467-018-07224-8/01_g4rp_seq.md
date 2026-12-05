@@ -74,8 +74,8 @@ complementary 3′ dT overhangs.
 [TruSeq RNA Sample Preparation v2, 15026495 F, p. 31](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqrna/truseq-rna-sample-prep-v2-guide-15026495-f.pdf#page=47)
 [TruSeq Stranded Total RNA, 15031048 E, p. 70](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqstrandedtotalrna/truseq-stranded-total-rna-sample-prep-guide-15031048-e.pdf#page=83)
 
-🟡 The private schematic places this reference beside the unresolved library
-step. The study-selected kit, strand chemistry, adapter bodies and exact
+🟡 The private schematic shows the reference blunt duplex entering A-tailing
+and carries the resulting cDNA into the unresolved library finishing step. The study-selected kit, strand chemistry, adapter bodies and exact
 junctions, index assignment, and PCR remain open. The drawing leaves the
 duplex insert sequence and 5′ end groups unspecified. No sequencing reads
 were sampled.

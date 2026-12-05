@@ -37,17 +37,36 @@ def protocol_graph():
  pulse=g.product('pulse','cells containing labelled and unlabelled RNA',MaterialKind.BIOLOGICAL,state=mixture('new RNA with stochastic s4U incorporation'))
  rnap=g.input('rnap','cellular RNA polymerase',MaterialKind.CATALYST)
  g.react('pulse_label','Metabolic pulse; selected duration is experiment-specific',StepKind.TRANSCRIPTION,((cells,InputRole.TEMPLATE),(s4u,InputRole.CONDITION),(rnap,InputRole.CATALYST)),(pulse,))
- trizol=g.input('trizol','TRIzol; 0.1 mM DTT during isopropanol precipitation',MaterialKind.CONDITION)
+ trizol=g.input('trizol','TRIzol extraction reagent',MaterialKind.CONDITION)
+ extracted=g.product('trizol_rna_fraction','TRIzol-extracted RNA fraction before precipitation',
+                     MaterialKind.MOLECULAR,state=mixture('s4U-bearing RNA'))
+ extraction_waste=g.product('trizol_waste','Material excluded by TRIzol extraction',MaterialKind.WASTE)
+ g.react('isolate_rna','Extract RNA from the harvested cells with TRIzol',StepKind.EXTRACTION,
+         ((pulse,InputRole.TEMPLATE),(trizol,InputRole.CONDITION)),(extracted,extraction_waste))
+ g.discard(extraction_waste,'Excluded during TRIzol extraction; composition unassigned.')
+ isopropanol=g.input('rna_precipitation_conditions','Isopropanol with 0.1 mM DTT',
+                     MaterialKind.CONDITION)
+ pellet=g.product('rna_pellet','Precipitated total RNA',MaterialKind.MOLECULAR,state=extracted.state)
+ supernatant=g.product('rna_precipitation_waste','Isopropanol precipitation supernatant',
+                       MaterialKind.WASTE)
+ g.react('precipitate_extracted_rna','Precipitate extracted RNA with isopropanol',
+         StepKind.CLEANUP,((extracted,InputRole.TEMPLATE),(isopropanol,InputRole.CONDITION)),
+         (pellet,supernatant),changes_molecule=False)
+ g.discard(supernatant,'Excluded during recovery of the RNA pellet; composition unassigned.')
+ resuspension=g.input('rna_resuspension_solution','1 mM DTT resuspension solution',MaterialKind.CONDITION)
  total=g.product('total_rna','total RNA resuspended in 1 mM DTT',MaterialKind.MOLECULAR,state=mixture('s4U-bearing RNA'))
- waste=g.product('isolate_rna_waste','TRIzol extraction/precipitation non-retained material; composition unassigned',MaterialKind.WASTE)
- g.react('isolate_rna','Harvest and isolate total RNA; retain labelled and unlabelled species',StepKind.CLEANUP,((pulse,InputRole.TEMPLATE),(trizol,InputRole.CONDITION)),(total,waste))
- g.mark_terminal(Terminal(waste.id,Disposition.DISCARD,reason='Non-retained physical fraction at this source-described purification; no species-specific depletion asserted.'))
+ g.react('resuspend_extracted_rna','Resuspend the RNA pellet in 1 mM DTT',StepKind.GENERIC,
+         ((pellet,InputRole.TEMPLATE),(resuspension,InputRole.CONDITION)),(total,),
+         changes_molecule=False)
+ g.declare_reviewed_scope(('rna_precipitation_conditions','precipitate_extracted_rna',
+                           'rna_resuspension_solution','resuspend_extracted_rna'),
+                          'Published Online Methods, SLAM-seq in mESCs (PMC5712218 JATS line 134).')
  iaa=g.input('iaa','10 mM IAA, 50% DMSO, 50 mM sodium phosphate pH8',MaterialKind.CONDITION)
  alk=g.product('alkylated','IAA-reacted total RNA',MaterialKind.MOLECULAR,state=mixture('RNA bearing carboxyamidomethyl-s4U; conversion yield unassigned'))
  g.react('alkylate','Typical 5 µg total RNA: 50°C for 15 min',StepKind.CHEMICAL_CONVERSION,((total,InputRole.TEMPLATE),(iaa,InputRole.CONDITION)),(alk,))
  dtt=g.input('dtt','excess DTT',MaterialKind.CONDITION)
  quenched=g.product('quenched','quenched total RNA reaction',MaterialKind.MOLECULAR,state=alk.state)
- g.react('quench','Quench excess IAA with DTT',StepKind.CHEMICAL_CONVERSION,((alk,InputRole.TEMPLATE),(dtt,InputRole.CONDITION)),(quenched,))
+ g.react('quench','Quench excess IAA with DTT',StepKind.QUENCHING,((alk,InputRole.TEMPLATE),(dtt,InputRole.CONDITION)),(quenched,))
  ethanol=g.input('ethanol','ethanol precipitation reagents',MaterialKind.CONDITION)
  recovered=g.product('recovered','precipitated total RNA for QuantSeq',MaterialKind.MOLECULAR,state=alk.state)
  waste=g.product('precipitate_waste','ethanol precipitation supernatant; molecular composition unassigned',MaterialKind.WASTE)

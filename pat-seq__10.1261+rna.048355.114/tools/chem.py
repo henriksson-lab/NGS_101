@@ -282,14 +282,45 @@ def protocol_graph():
                        "can bind a later complementary copy. The universal primer contact is "
                        "conditional on RT reaching the Splint A DNA arm. Actual cDNA extent "
                        "and the selected index remain unresolved."))
-    x=qc(g,'agarose',x,'Separate10percentPCRproducthighresolution2percentagaroseassay;intensityinforms pool')
-    other=g.input('other_libraries','OtherindependentlypreparedPATlibraries;sourcepoolmembersunassigned',K.LIBRARY,primary=True)
-    pool=g.product('pooled','PhysicalapproximatelyequimolarPATlibrarypool',K.MOLECULAR);g.react('pool','Sourceintensity-guidedpoolbeforefacilitycleanup',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pool,))
+    aliquot = g.product('agarose_aliquot', '10% of amplified product for the agarose assay', K.QC)
+    retained = g.product('agarose_kept', 'Production stock after removing the agarose aliquot', K.MOLECULAR)
+    g.react('agarose', 'Withdraw the analytical agarose aliquot',
+            S.SPLIT, ((x, R.TEMPLATE),), (retained, aliquot), changes_molecule=False)
+    gel = g.input('agarose_assay_gel', 'High-resolution 2% agarose gel', K.CONDITION)
+    measured = g.product('agarose_spent', 'Analyzed agarose aliquot', K.QC)
+    intensity = g.product('agarose_intensity', 'Relative band intensity for pooling', K.CONDITION)
+    g.react('measure_agarose', 'Use the analytical band intensity to guide pooling',
+            S.GENERIC, ((aliquot, R.TEMPLATE), (gel, R.CONDITION)), (measured, intensity),
+            changes_molecule=False)
+    g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Analyzed material outside the library pool.'))
+    other = g.input('other_libraries', 'Other separately prepared PAT libraries for the same pool',
+                    K.LIBRARY, primary=True)
+    pool = g.product('pooled', 'Pooled PAT libraries', K.MOLECULAR)
+    g.react('pool', 'Pool indexed libraries using the separate gel measurements',
+            S.POOL, ((retained, R.TEMPLATE), (other, R.TEMPLATE), (intensity, R.CONDITION)),
+            (pool,), changes_molecule=False)
     x=clean(g,'facility_cleanup',pool,'Sequencingfacilitybeadcleanupofprimers')
     x=qc(g,'quantify',x,'Facilityquantitationaliquot;volumeunassigned')
     lib=g.product('library','PAT-seqphysicalDNApool;fullmixed-sugar/junction/readprimersunassembled',K.LIBRARY)
     g.react('library_identity','Physicalsequencinginterface',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1':100}, limitation='MainactualHiSeq1500rapid100basesingleend;SIworkflowoverview150bpnotassignedtomainexperiment. Exactprimer/indexgeometryunassembled; no alignmentfilterphysicallyremovesmolecules.'))
+    g.declare_reviewed_scope((
+        'total_rna', 'end_extend', 'anneal_bio_ee', 'extend_reagent', 'extend',
+        'inactivate_klenow_reagent', 'inactivate_klenow', 'digest_reagent', 'digest',
+        'phenol_condition', 'phenol', 'beads', 'capture', 'capture_wash_condition', 'capture_wash',
+        'pnk_reagent', 'pnk', 'pnk_wash_condition', 'pnk_wash', 'splint_a', 'splint_b',
+        'anneal_splint', 'ligase', 'ligate', 'ligation_wash_condition', 'ligation_wash',
+        'rt_preincubation_mix', 'rt_preincubation', 'rt_enzyme', 'rt', 'rt_inactivate_reagent',
+        'rt_inactivate', 'rt_wash_condition', 'rt_wash', 'formamide', 'release', 'page_gel', 'page',
+        'page_elution_condition', 'page_elution', 'page_precipitation_condition', 'page_precipitation',
+    ), 'Published Supplemental Methods Steps 1–6, Reagent list, and main Methods p. 1507')
+    g.declare_reviewed_scope((
+        'aliquot', 'universal', 'pcr_reagent', 'pcr', 'agarose', 'agarose_assay_gel',
+        'measure_agarose', 'other_libraries', 'pool', 'facility_cleanup_condition',
+        'facility_cleanup', 'quantify', 'library_identity', 'library',
+    ), 'Published Supplemental Methods Step 7 and main Methods p. 1507')
+    g.declare_reviewed_scope(('index_primer',), 'Published Supplemental Methods Step 7; '
+                             'Epicentre ScriptSeq Index PCR Primers Lit. 312, August 2012, §3.B')
     g.add_source_item(SourceItem('pending','Selected ScriptSeq index, complete library and mixed rT identity','Privatepartialmodel;notpublishedabsence.'))
     return g
 

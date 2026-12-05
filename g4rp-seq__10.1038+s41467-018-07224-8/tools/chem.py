@@ -6,7 +6,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow,
                       workflow_from_protocol_graph, workflow_panel)
 from endprep import EndPreparedDuplex, dA_tailed_scene
-from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import AnnotationSlot, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 
 PAGE_FILE = 'g4rp-seq.html'
 TITLE = 'G4RP-seq'
@@ -151,20 +151,31 @@ def protocol_graph():
     g.react('ribozero_cleanup', 'Carry recovered RNA into library preparation',
             S.MAGIC, ((supernatant, R.TEMPLATE),), (depleted,), source=RIBO_ZERO,
             reason='The guide offers several cleanup routes. The study-selected cleanup and carryover are unassigned.')
-    kit=g.input('truseq','Source Illumina TruSeq RNA Library Prep kit; exact edition/strand/oligos/index member unreviewed',K.CONDITION)
-    library=g.product('library','Source RNA-derived DNA library; exact physical template/remnant/end geometry unassembled',K.LIBRARY)
-    g.react('library_prep','Source named TruSeq library preparation handoff',S.MAGIC,((depleted,R.TEMPLATE),(kit,R.CONDITION)),(library,),reason='Historical kit internal transitions/read assembly unreviewed; no modern kit substitute.')
-    insert = Construct([Segment('Unknown cDNA duplex', 'XXX...XXX', placeholder=True)],
-                       name='Unknown cDNA duplex')
+    end_reference = ("Illumina TruSeq RNA v2 15026495 Rev. F pp. 27–31 and "
+                     "TruSeq Stranded Total RNA 15031048 Rev. E p. 70")
+    kit = g.input('truseq', 'Source TruSeq RNA Library Prep kit; study edition unassigned',
+                  K.CONDITION)
+    insert = Construct([Segment('Unknown cDNA duplex interval', 'X' * 24, placeholder=True,
+                                note='Sequence and length vary')])
+    blunt = g.product('blunt_cdna', 'Representative blunt-ended cDNA before A-tailing',
+                      K.MOLECULAR, state=Scene.duplex(list(insert)), inferred=True)
+    g.react('prepare_cdna', 'INFERRED — make and prepare the cDNA duplex',
+            S.MAGIC, ((depleted, R.TEMPLATE), (kit, R.CONDITION)), (blunt,),
+            source=end_reference, reason='The study names TruSeq RNA Library Prep. The exact '
+            'RNA-to-cDNA chemistry, study edition and 5′ end groups remain open.')
+    enzyme = g.input('truseq_tail_mix', 'TruSeq reference A-tailing enzyme mix',
+                     K.CATALYST, inferred=True, source=end_reference)
     tailed = EndPreparedDuplex(insert, five_prime_phosphate=False, overhang_inferred=True)
-    g.annotate(DetailView(
-        'library_prep', 'INFERRED — conditional TruSeq cDNA end preparation',
-        'Illumina TruSeq RNA v2 15026495 F p. 31 and TruSeq Stranded Total RNA '
-        '15031048 E p. 70 show blunt ds cDNA receiving one A at each 3′ end '
-        'before ligation to 3′ T adapter ends. The 5′ end groups and the '
-        'G4RP-specific kit edition are unspecified in this view.',
-        state=dA_tailed_scene(tailed, label=insert.name),
-    ))
+    prepared = g.product('tailed_cdna', 'Reference A-tailed cDNA',
+                         K.MOLECULAR, state=dA_tailed_scene(tailed), inferred=True)
+    g.react('tail_cdna', 'INFERRED — add one dA to each 3′ end', S.TAILING,
+            ((blunt, R.TEMPLATE), (enzyme, R.CATALYST)), (prepared,), source=end_reference)
+    library = g.product('library', 'RNA-derived sequencing library with unassigned native ends',
+                        K.LIBRARY)
+    g.react('library_prep', 'Finish the named TruSeq library from end-prepared cDNA',
+            S.MAGIC, ((prepared, R.TEMPLATE), (kit, R.CONDITION)), (library,),
+            reason='Historical study adapter, selection and amplification details remain open.')
+    g.declare_reviewed_scope(('prepare_cdna', 'truseq_tail_mix', 'tail_cdna'), end_reference)
     input_library = g.product('input_library', 'Baseline input-control sequencing library', K.LIBRARY)
     g.react('input_library_prep', 'Prepare the independent input-control library',
             S.MAGIC, ((input_control, R.TEMPLATE),), (input_library,),

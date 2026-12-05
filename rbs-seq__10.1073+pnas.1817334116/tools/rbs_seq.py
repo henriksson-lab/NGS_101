@@ -325,14 +325,21 @@ def graph_for_sample(fraction='polyA',bs=True):
     g.react('library_qc_allocate', 'Allocate Bioanalyzer quality-control and sequencing material',
             S.SPLIT, ((purified, R.TEMPLATE),), (qa, stock))
     g.mark_terminal(Terminal(qa.id, Disposition.QC, 'Source DNA-chip concentration and quality assessment.'))
-    alkali = g.input('naoh', 'NaOH molecular contribution for DNA denaturation', K.MOLECULAR)
-    condition = g.input('lane_condition', 'Denature and adjust to the source loading concentration', K.CONDITION)
-    final = g.product('library', 'Denatured library in a single loading stock', K.LIBRARY)
-    g.react('flowcell_denature', 'NaOH denaturation before separate-lane sequencing',
-            S.GENERIC, ((stock, R.TEMPLATE), (alkali, R.STRUCTURAL), (condition, R.CONDITION)),
-            (final,), changes_molecule=False,
-            reason='Noncovalent strand denaturation occurs in one loading stock with no physical strand fractionation.')
-    scope += ['library_qc_allocate', 'naoh', 'lane_condition', 'flowcell_denature', 'library']
+    alkali = g.input('naoh', 'NaOH denaturation condition', K.CONDITION)
+    denatured = g.product('denatured_library', 'Denatured library before loading adjustment',
+                           K.LIBRARY)
+    g.react('flowcell_denature', 'Denature the library strands with NaOH',
+            S.GENERIC, ((stock, R.TEMPLATE), (alkali, R.CONDITION)),
+            (denatured,), changes_molecule=False,
+            reason='Both strands remain in the same loading preparation.')
+    condition = g.input('lane_condition', 'Source loading adjustment; buffer and volume unassigned',
+                        K.CONDITION)
+    final = g.product('library', 'Adjusted denatured library for a separate flow-cell lane', K.LIBRARY)
+    g.react('adjust_lane_input', 'Adjust the denatured library for separate-lane loading',
+            S.GENERIC, ((denatured, R.TEMPLATE), (condition, R.CONDITION)),
+            (final,), changes_molecule=False)
+    scope += ['library_qc_allocate', 'naoh', 'lane_condition', 'flowcell_denature',
+              'adjust_lane_input', 'library']
     g.sequence(final, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
                                     read_lengths={'Read 1': 101, 'Read 2': 101},
                                     limitation='Published HiSeq 2000 PE101 with one lane per preparation. Historical library and index primer geometry remains unresolved.'))

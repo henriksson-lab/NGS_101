@@ -120,8 +120,37 @@ def protocol_graph():
             S.CLEANUP, ((amplified, R.TEMPLATE), (beads, R.SELECTION)), (recovered, rejected),
             source=guide)
     g.discard(rejected, 'Excluded by the documented post-amplification cleanup.')
-    g.mark_terminal(Terminal(recovered.id, Disposition.UNRESOLVED,
-                             'Shearing and subsequent 10x v1 RNA-library construction remain open.'))
+    selection_guide = SOURCE + '; Fig. 3; 10x Genomics CG000026 Rev B, sections 4.1–4.2'
+    covaris = g.input('rna_shearing_conditions', 'Covaris acoustic shearing conditions',
+                       K.CONDITION, source=selection_guide)
+    sheared = g.product('rna_sheared', 'Sheared cDNA fragment distribution; exact fragment ends open',
+                       K.MOLECULAR)
+    g.react('rna_shearing', 'Shear recovered cDNA before size selection', S.FRAGMENTATION,
+            ((recovered, R.TEMPLATE), (covaris, R.CONDITION)), (sheared,), source=selection_guide)
+    upper_beads = g.input('rna_upper_spri_beads', 'First SPRIselect addition', K.SELECTION,
+                          source=selection_guide)
+    supernatant = g.product('rna_sheared_supernatant', 'Transferred first SPRI supernatant',
+                            K.MOLECULAR)
+    upper_excluded = g.product('rna_upper_excluded', 'Excluded first bead fraction', K.WASTE)
+    g.react('rna_upper_spri', 'Remove the first bead fraction and transfer the supernatant',
+            S.SELECTION, ((sheared, R.TEMPLATE), (upper_beads, R.SELECTION)),
+            (supernatant, upper_excluded), source=selection_guide)
+    g.discard(upper_excluded, 'First beads discarded after supernatant transfer.')
+    lower_beads = g.input('rna_lower_spri_beads', 'Second SPRIselect addition', K.SELECTION,
+                          source=selection_guide)
+    selected = g.product('rna_size_selected', 'Bead-retained, washed and eluted cDNA fragments',
+                         K.MOLECULAR)
+    lower_excluded = g.product('rna_lower_excluded', 'Excluded second supernatant and washes',
+                               K.WASTE)
+    g.react('rna_lower_spri', 'Retain the second bead fraction, wash and elute the cDNA',
+            S.SELECTION, ((supernatant, R.TEMPLATE), (lower_beads, R.SELECTION)),
+            (selected, lower_excluded), source=selection_guide)
+    g.discard(lower_excluded, 'Second supernatant and ethanol washes discarded.')
+    g.declare_reviewed_scope((
+        'rna_shearing_conditions', 'rna_shearing', 'rna_upper_spri_beads', 'rna_upper_spri',
+        'rna_lower_spri_beads', 'rna_lower_spri'), selection_guide)
+    g.mark_terminal(Terminal(selected.id, Disposition.UNRESOLVED,
+                             'End repair and subsequent 10x v1 RNA-library stages remain open.'))
     exo = g.input('exonuclease','Exonuclease I',K.CATALYST)
     cleaned = g.product('exo_treated','dsDNA protein reporters after excess ssDNA digestion',K.MOLECULAR,state=protein.state)
     g.react('exo_digest','Digest free ssDNA to reduce barcode crosstalk',S.DIGESTION,
@@ -153,9 +182,9 @@ def render_page():
     graph = protocol_graph()
     return '\n'.join([head('REAP-seq — partial protein model'),'<div class="wrap"><h1>REAP-seq</h1>',
         '<p class="research-notes"><a href="01_reap_seq.html">Research notes</a></p>',
-        info('INFERRED — Protein strand coordinates reconstructed from published Supplementary Table 7. The graph starts at the 0.6× SPRI selection of recovered DNA. The retained cDNA is amplified and recovered for the RNA branch. Later RNA-library stages remain open. Exact PCR primer polarity and i5 instrument orientation require further source review.'),
+        info('INFERRED — Protein strand coordinates reconstructed from published Supplementary Table 7. The graph starts at the 0.6× SPRI selection of recovered DNA. The retained cDNA proceeds through amplification, Covaris shearing and two-sided SPRI size selection. RNA-library construction after size selection remains open. Exact PCR primer polarity and i5 instrument orientation require further source review.'),
         panel(Scene.duplex(list(lib)).rows(),cls='long',caption='INFERRED — protein-library strand reconstruction from Table 7; PCR polarity unresolved.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'rna_cdna_recovered')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'rna_size_selected')),
         sp.section(lib,PRIMERS,read_lengths=LENGTHS,unplaced_reads=(I5,)),
         '</div>'])
 

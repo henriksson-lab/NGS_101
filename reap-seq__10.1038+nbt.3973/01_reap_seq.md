@@ -136,3 +136,14 @@ Amplification Master Mix and cDNA Additive. The kit identifiers match the
 cited Zheng v1 procedure. The graph shows the two priming roles of the
 one mix. The individual oligo orders and occupied contacts remain open.
 [10x Genomics guide, Rev B](https://teichlab.github.io/scg_lib_structs/data/10X-Genomics/CG00026_Chromium_Single_Cell_3__Reagent_Kits_User_Guide_RevB.PDF)
+
+### RNA cDNA shearing and size selection
+
+Supplementary Figure 3 places shearing and SPRI size selection after the
+amplified cDNA cleanup in the standard 10x v1 RNA branch. CG000026 Rev B,
+sections 4.1–4.2 (printed pp. 31–32), specifies Covaris shearing and a
+two-sided selection. Transfer the first SPRI supernatant away from its beads,
+add a second SPRI aliquot and retain the second bead fraction. Wash and elute
+that fraction to obtain the size-selected cDNA for end repair. The guide's
+200 bp setting refers to a standard DNA sample. The study's fragment ends
+and achieved size distribution remain open.

@@ -127,3 +127,14 @@ a representative blunt duplex and then opposite 3′ dA
 overhangs. The exact fragmentation instrument, WGA end
 retention, kit revision and occupied PCR geometry remain
 unassigned. No reads were sampled.
+
+## Quantification and physical library pooling
+
+The published Methods measure purified WGA DNA by PicoGreen before
+selecting the available yield up to 1.1 µg for the TruSeq HT branch.
+The graph separates that analytical aliquot from the selected input.
+After Pippin selection, Qubit measures the indexed profile library.
+The selected profile contribution joins other indexed libraries in the
+reported batch of 96 before sequencing. The displayed strands represent
+one member of that batch. The publication does not give analytical
+aliquot sizes, pooling volumes or leftover stock quantities.

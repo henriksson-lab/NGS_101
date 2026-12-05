@@ -28,14 +28,19 @@
     },
     {
       "id": "source_3",
-      "role": "supplement",
+      "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/pat-seq__10.1261+rna.048355.114/rna.048355.114_PMC4509939.pdf",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4509939.1/PMC4509939.1.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "source_version": "Manifest original; revision/chemistry not inspected",
-      "reason": "Unreviewed original or failed route; no irrelevance/absence determination. article PDF (PMC Cloud)",
-      "pass_1": null,
+      "source_version": "Published PMC4509939 PDF, RNA 21 (2015)",
+      "reason": "Selected methods review. Absence audit remains open.",
+      "pass_1": {
+        "reviewer": "pat_source_reader",
+        "date": "2026-12-05",
+        "locations": "Printed p. 1507, PAT-seq library preparation and Illumina sequencing, extracted lines 723–755.",
+        "finding": "The article specifies gel sizing and pooled preparation for the sequencing facility, and prints the Bio-EE, splint and universal sequences."
+      },
       "pass_2": null
     },
     {
@@ -161,6 +166,20 @@
       ],
       "oligo_scraper": "Ran the defining source bundle scraper.",
       "verification": "11 checks, private page build, zero duplex lint, visible reaction sequence gate and source-review schema validation."
+    },
+    {
+      "round": "2026-12-05-molecular-transition-post-2840",
+      "reviewer": "pat_source_reader",
+      "date": "2026-12-05",
+      "documents": 3,
+      "scope": "Yeast route source coverage and analytical agarose-to-pool handoff.",
+      "locations": "Published defining PDF p. 1507, lines 723–755. Published Supplemental Methods Steps 1–7 and Reagent list, lines 18–178. Epicentre ScriptSeq Index PCR Primers Lit. 312 August 2012 §3.B.",
+      "findings": "Supplemental Methods Step 7 describes a 10% analytical aliquot run on 2% high-resolution agarose and gel intensities used to guide pooling of the retained stocks. The historical ScriptSeq guide supplies the fixed reverse-primer regions surrounding a six-base index. The reconstructed workflow has visible sequence and explicit source-review inventory entries.",
+      "deferred": [
+        "Actual first-strand endpoint, mixed rT identity, selected index, final PCR and loaded sequencing geometry. Available Supplemental Figures PDF and relevant predecessor obligations remain open in the checklist. No public reads sampled."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper and checked relevant printed oligos.",
+      "verification": "11 local self-tests, private HTML build, zero duplex lint, visible reaction sequence gate and source-review schema validation. Publication graph retains one unresolved source item."
     }
   ],
   "implementation_review": {

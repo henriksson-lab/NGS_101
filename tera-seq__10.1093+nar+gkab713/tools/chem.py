@@ -2,7 +2,8 @@
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
-from chemdraw import Scene, Segment, revcomp
+from chemdraw import Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
+from page import head, info
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition
 from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
@@ -42,6 +43,8 @@ from dataclasses import dataclass
 from illumina import P5, TRUSEQ_READ1
 
 SOURCE='Published PMC8599856 Methods59–73/Results147/163; publishedTableS1 XLSXwholeadapterrows/underlinedRTAarm; supplementaryPDFidentity/Note1–2 only. Historical RNA002 revR overview read; actual study kit assignment open.'
+PAGE_FILE = 'tera-seq.html'
+RTA_SOURCE = 'Published Methods, TERA3 (PMC8599856 JATS line 69), and Supplementary Table S1.'
 # Source TableS1 has this canonical base order, but it is an RNA adapter for ONT,
 # not an Illumina primer or sample/cell identifier.
 ADAPTER5=(P5+TRUSEQ_READ1[4:]).replace('T','U')
@@ -109,6 +112,27 @@ def rta_scene():
     sc.anneal('bottom',rta_bottom_parts(),to='top',pair=('Core complement','Known duplex core'),
               unpaired=('Source bottom5primeextension','Underlined adapter-binding3primearm'))
     return sc
+
+
+def assemble_rta(graph):
+    top = Scene()
+    top.strand('RTA top', rta_top_parts(), mod5='phosphate')
+    bottom = Scene()
+    bottom.strand('RTA bottom', rta_bottom_parts())
+    top_stock = graph.input('rta_top', 'Phosphorylated custom RTA top oligo',
+                            K.OLIGO, state=top, source=RTA_SOURCE)
+    bottom_stock = graph.input('rta_bottom', 'Custom RTA bottom oligo with 3′ priming arm',
+                               K.OLIGO, state=bottom, source=RTA_SOURCE)
+    buffer = graph.input('rta_annealing_buffer', 'Source RTA annealing buffer',
+                         K.CONDITION, source=RTA_SOURCE)
+    duplex = graph.product('rta', 'Annealed custom RTA stock', K.ADAPTER,
+                           state=rta_scene(), source=RTA_SOURCE)
+    graph.react('assemble_rta', 'Anneal the two custom RTA oligos and cool to room temperature',
+                S.HYBRIDIZATION, ((top_stock,R.TEMPLATE),(bottom_stock,R.STRUCTURAL),(buffer,R.CONDITION)),
+                (duplex,), changes_molecule=False, source=RTA_SOURCE)
+    graph.declare_reviewed_scope(('rta_top', 'rta_bottom', 'rta_annealing_buffer', 'assemble_rta'),
+                                 RTA_SOURCE)
+    return duplex
 
 
 def native_three_parts():
@@ -200,7 +224,6 @@ def deplete_abundant_rnas(g, rna):
 
 def protocol_graph_for(mode='both'):
     if mode not in {'5p','5oh','cap','cap_5p','tera3','both'}:raise ValueError('Explicit source TERA branch required')
-    if mode in {'tera3','both'}:rta_scene()
     g=ProtocolGraph('TERA-seq '+mode+' — selected published path',authority=SOURCE,representation='published_instance')
     x=g.input('total_rna','SourceHeLatotalRNA afterTrizol/DNase; extraction/predecessorinternalsunassembled',K.MOLECULAR,primary=True)
     x=qc(g,'rna_integrity',x,'SeparateBioanalyzerRNAintegrityassay beforelibrarypreparation')
@@ -238,7 +261,7 @@ def protocol_graph_for(mode='both'):
             x = clean(g, 'release', x, 'Release RNA from streptavidin beads with formamide and EDTA')
             x = clean(g, 'release_rna_clean', x, 'Recover released RNA with 1.8× RNAClean XP')
         else:x=clean(g,'three_clean',x,'1xRNACleanXP/9.5ulelution')
-        rta=g.input('rta','PublishedcustomRTADNAduplex; fullsourceoligosretained',K.ADAPTER,state=rta_scene())
+        rta=assemble_rta(g)
     else:rta=g.input('rta','HistoricalRNA001/002 RTAstock;wholegeometryunreviewed',K.ADAPTER,state=scene('rta','[historical RTA]'))
     custom_rta = mode in {'tera3','both'}
     geometry = None
@@ -285,6 +308,24 @@ def protocol_graph_for(mode='both'):
     g.add_source_item(SourceItem('pending','Historical RNA001, exact kit assignment and motor geometry, Dynabeads guide and further probe sources','Akron3 supports the depletion operations. The exact TERA probe inventory, Akron-seq protocol details and unreviewed kit interfaces remain open.'));return g
 
 def protocol_graph():return protocol_graph_for()
+
+
+def render_page():
+    graph = protocol_graph()
+    return '\n'.join((
+        head('TERA-Seq'),
+        '<main class="wrap"><h1>TERA-Seq</h1>',
+        '<p><a href="01_chem.html">Research notes</a></p>',
+        info('Private schematic of the published 5TERA3 human transcriptome route. '
+             'The exact historical motor attachment and remaining source review are open.'),
+        '<h2>Assemble the custom reverse-transcription adapter</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'rta')),
+        '<h2>Tag and sequence native RNA</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '</main>',
+    ))
+
+
 def selftest():
     from checks import Check,Source,have
     from storage import sources_root

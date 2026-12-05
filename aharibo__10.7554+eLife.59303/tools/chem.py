@@ -4,6 +4,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
+from illumina import P5, P7_RC
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
@@ -166,27 +167,28 @@ def graph_for_scope(footprints=False,aha_present=True):
     g.add_source_item(SourceItem('pending','ActualhistoricalSMARTSeqStranded634443/RiboLacemodule2/DBCO/sBlockvendororiginals andfullassociatedsourcefigures/data','Sourceknownbranches throughacquisition, exactkit/modifiedmolecule/primer/readgeometry unreviewed; noacceptedabsence.'))
     return g
 
-def stranded_indexed_duplex():
+def stranded_indexed_duplex(*, with_cleavage_products=False):
     """Regional kit-family view of an intact indexed cDNA molecule."""
     i5 = feature('aharibo.i5', 'sample_index', 'unknown')
     i7 = feature('aharibo.i7', 'sample_index', 'unknown')
     insert = Segment('cDNA insert', 'N' * 24, placeholder=True,
                      note='Schematic width; insert length varies')
     parts = [
-        Segment('P5-side adapter', 'N' * 12, placeholder=True),
+        Segment('Canonical P5 flow-cell end', P5, inferred=True),
         Segment('i5 sample index', 'N' * 8, placeholder=True, feature=i5),
         Segment('Read 1 priming region', 'N' * 12, placeholder=True),
         insert,
         Segment('Read 2 priming region', 'N' * 12, placeholder=True),
         Segment('i7 sample index', 'N' * 8, placeholder=True, feature=i7),
-        Segment('P7-side adapter', 'N' * 12, placeholder=True),
+        Segment('Canonical P7-complement flow-cell end', P7_RC, inferred=True),
     ]
-    duplex = Scene()
-    duplex.strand('cDNA', parts, label='INFERRED — intact kit-family cDNA')
-    duplex.anneal('cDNA complement', list(reversed(parts)), to='cDNA',
-                  pair=(insert.name, insert.name))
-    duplex.note('cDNA', 'Adapter and insert widths are schematic. '
+    duplex = Scene.duplex(parts, label='INFERRED — intact kit-family cDNA')
+    duplex.note('top', 'Adapter and insert widths are schematic. '
                        'Study index members and exact primer contacts remain open.')
+    if with_cleavage_products:
+        duplex.strand('ribosomal cDNA fragments', [
+            Segment('Ribosomal cDNA cleavage products', '[cut cDNA fragments]', placeholder=True)
+        ], label='Separate fragment class in the same reaction. Sites and remaining ends are unassigned.')
     return duplex
 
 
@@ -225,7 +227,7 @@ def stranded_library(g, rna):
     probes = g.input('stranded_scr_probes', 'Mammalian rRNA-directed scR-Probes', K.OLIGO, source=guide)
     zap = g.input('stranded_sczapr', 'scZapR', K.CATALYST, source=guide)
     depleted = g.product('stranded_depleted', 'Indexed cDNA with ribosomal cDNA cleavage products',
-                          K.MOLECULAR, state=purified.state)
+                          K.MOLECULAR, state=stranded_indexed_duplex(with_cleavage_products=True))
     g.react('stranded_ribo_depletion', 'Cleave ribosomal cDNA before final amplification',
             S.DIGESTION, ((purified,R.TEMPLATE), (probes,R.STRUCTURAL), (zap,R.CATALYST)),
             (depleted,), source=guide)
@@ -249,8 +251,9 @@ def render_page():
         '<p><a href="01_chem.html">Research notes</a></p>',
         info('Private schematic based on the published eLife Methods. The two workflows recover '
              'RNA associated with nascent peptides through capture of the labeled peptide. '
-             'The RNA-seq kit diagram shows a regional library reference. Exact oligos and '
-             'primer occupancy remain open.'),
+             'INFERRED — the RNA-seq kit diagram shows canonical P5 and P7 ends at the locations '
+             'in Takara manual 022819 Figure 3. Exact ordered oligos, study indexes and primer '
+             'occupancy remain open.'),
         '<h2>Associated RNA sequencing</h2>',
         workflow_panel(workflow_from_protocol_graph(rna, 'library_qc_retained')),
         info('The SMART-Seq Stranded 634443 guide describes Read 1 as antisense to the source RNA. '

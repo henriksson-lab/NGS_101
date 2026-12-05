@@ -237,6 +237,20 @@
       ],
       "oligo_scraper": "Mandatory acquired-bundle scan; source contexts/modifications inspected where relevant. Superseded preprint hits excluded; APEX-RIP two large dataworkbooks unscanned by default, no absence conclusion.",
       "verification": "17localbehaviorchecks pass across3models; sourceguard0exactchecked0failed2unassembledinputs; chemistry45unresolved0contradictory. Not full chemical validation."
+    },
+    {
+      "round": "2026-12-05-molecular-transition-post-2840",
+      "reviewer": "halo_source_reader",
+      "date": "2026-12-05",
+      "documents": 1,
+      "scope": "Magnetic bead preparation and RNA handoff into release.",
+      "locations": "Published defining PDF PMC8887463, PDF p. 3, Streptavidin purification of biotinylated RNA and Library preparation and high-throughput sequencing, text lines 180–235.",
+      "findings": "The paper specifies premixing bead washes/resuspension followed by binding and three distinct post-capture washes. Separate bead stock, wash and flowthrough paths now feed release only from the washed bead fraction.",
+      "deferred": [
+        "The deposited adapter pair, historical library-preparation components and occupied primers still require source resolution. The private page lacks a qualifying visible sequence. No public reads sampled."
+      ],
+      "oligo_scraper": "Ran the acquired bundle scraper.",
+      "verification": "13 self-tests, private HTML build, zero duplex lint and direct capture-to-release input assertions."
     }
   ],
   "unlinked_page_adjudication": {

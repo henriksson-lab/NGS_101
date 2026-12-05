@@ -134,12 +134,28 @@ def protocol_graph():
                 StepKind.SPLIT, ((switched_cdna, InputRole.TEMPLATE),), (pilot, production),
                 source=AMPLIFICATION_SOURCE)
 
-    # The source assigns a range-finding PCR, gel recovery and a TA cloning
-    # quality check to the pilot, separate from the remaining cDNA.
-    graph.mark_terminal(Terminal(pilot.id, Disposition.QC,
-                                 "Pilot PCR, gel purification, TA cloning and Sanger QC."))
     primer = graph.input("cdna_pcr_primer", "Inferred SMARTer PCR Primer II A species",
                          MaterialKind.OLIGO, inferred=True, source=SMARTER_REFERENCE)
+    pilot_polymerase = graph.input("pilot_polymerase", "Pilot PCR polymerase; formulation unassigned",
+                                    MaterialKind.CATALYST)
+    pilot_product = graph.product("pilot_pcr_product", "Cycle-optimization PCR products",
+                                  MaterialKind.MOLECULAR)
+    graph.react("pilot_pcr", "Amplify the cycle-optimization aliquot", StepKind.PCR,
+                ((pilot, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL),
+                 (pilot_polymerase, InputRole.CATALYST)), (pilot_product,),
+                geometry=PCRGeometry.unavailable(
+                    pilot.state, symmetric_species=True, reason="Exact pilot primer contacts and "
+                    "cycle calibration are unresolved."), source=AMPLIFICATION_SOURCE)
+    pilot_gel = graph.input("pilot_gel", "Pilot amplicon gel purification", MaterialKind.SELECTION)
+    pilot_qc = graph.product("pilot_qc", "Gel-purified pilot product for TA cloning and Sanger QC",
+                             MaterialKind.QC)
+    pilot_waste = graph.product("pilot_gel_waste", "Material outside the recovered pilot gel fraction",
+                                MaterialKind.WASTE)
+    graph.react("pilot_gel_recovery", "Recover the pilot PCR products from the gel",
+                StepKind.CLEANUP, ((pilot_product, InputRole.TEMPLATE), (pilot_gel, InputRole.SELECTION)),
+                (pilot_qc, pilot_waste), source=AMPLIFICATION_SOURCE)
+    graph.discard(pilot_waste, "Outside the selected pilot PCR fraction.")
+    graph.mark_terminal(Terminal(pilot_qc.id, Disposition.QC, "Source TA cloning and Sanger QC route."))
     polymerase = graph.input("production_polymerase", "Production PCR polymerase",
                              MaterialKind.CATALYST)
     amplified = graph.product("amplified_cdna", "Amplified double-stranded cDNA",
@@ -247,7 +263,8 @@ def protocol_graph():
     graph.declare_reviewed_scope(("minion_end_prep", "minion_end_cleanup",
                                  "minion_adapter_ligation", "minion_library_cleanup"), ONT_REFERENCE)
     graph.declare_reviewed_scope(
-        ("allocate_cdna", "cdna_pcr", "cdna_cleanup_1", "cdna_cleanup_2", "minion_allocation"), AMPLIFICATION_SOURCE,
+        ("allocate_cdna", "pilot_polymerase", "pilot_pcr", "pilot_gel", "pilot_gel_recovery",
+         "cdna_pcr", "cdna_cleanup_1", "cdna_cleanup_2", "minion_allocation"), AMPLIFICATION_SOURCE,
     )
     graph.declare_reviewed_scope(("switch_oligo", "switch_copy"), SMARTER_REFERENCE)
     graph.declare_reviewed_scope(
@@ -274,6 +291,8 @@ def render_page():
              f'variant remains open. <a href="{NEB_LIGASE}">NEB M0242 specifications</a> · '
              f'<a href="{NEB_LINKER}">NEB S1315 linker</a>'),
         workflow_panel(workflow_from_protocol_graph(graph, "minion_library")),
+        "<h2>Pilot PCR and quality control</h2>",
+        workflow_panel(workflow_from_protocol_graph(graph, "pilot_qc", stop_steps={"allocate_cdna"})),
         info("The defining Methods reports purified double-stranded cDNA as input to distinct MinION and Sequel II library preparations. The 2018 MinION checklist supports the inferred preparation and cleanup. The exact study revision, complete motor-adapter assembly and Sequel II route remain under review."),
         "</main>",
     ])

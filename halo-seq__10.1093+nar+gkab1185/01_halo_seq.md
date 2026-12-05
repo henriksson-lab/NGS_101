@@ -78,3 +78,12 @@ cleanup before PCR. The model leaves the study adapter bodies and
 junctions, dU positions, study-specific selection and PCR contacts
 unassigned. The actual depletion and pre-ligation workup remain open.
 No study reads were sampled.
+
+## Magnetic bead preparation and RNA recovery
+
+The published Methods distinguish bead preparation before RNA is added
+from the washes after binding. The schematic now follows the bead stock
+through preparation, enrichment and three post-capture washes before
+PBS and TRIzol release. The capture supernatant, bead-preparation washes
+and post-capture washes have distinct paths.
+[Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8887463/)

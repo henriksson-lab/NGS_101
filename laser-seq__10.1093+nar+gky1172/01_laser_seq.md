@@ -72,3 +72,16 @@ The cited SHAPE-MaP fragmented-sample method instead describes
 second-strand synthesis and ligation of adapters to double-stranded DNA.
 It supplies no additional specification for the LASER-Seq circular cDNA
 finishing steps. [SHAPE-MaP Methods](https://doi.org/10.1038/nmeth.3029)
+
+### RNA and cDNA gel recovery
+
+The published Library preparation section (PMC6326810, text line 76) places ethanol
+precipitation before RNA denaturation and PAGE. The RNA size reference is a non-denatured
+DNA ladder. After cutting the RNA gel section, the authors shredded the gel, eluted the
+RNA into heated water, filtered the gel debris with a Spin-X column and precipitated the
+RNA with isopropanol. The selected RNA pellet goes into the PNK mix.
+
+After alkaline RNA hydrolysis, the authors precipitated the cDNA before denaturation
+and PAGE. The gel interval differs between the mutation and RT-stop routes. The methods
+refer back to the RNA gel extraction for recovery before the cDNA pellet is resuspended
+in the CircLigase mix.

@@ -206,6 +206,20 @@
       ],
       "scope": "Independent code-only critical review; no new source search or original reading, no accepted absence claim and no complete molecular-proof claim.",
       "verification": "Read-only code/semantics and existing bounded source-scope inspection; parent/author own fresh focused checks."
+    },
+    {
+      "round": "2026-12-05-quantification-and-pooling",
+      "date": "2026-12-05",
+      "reviewer": "protocol_curator",
+      "documents": 1,
+      "scope": "Published HT branch QC, library allocation and physical pool; source bundle scraped.",
+      "locations": "Published PMC5366070 JATS Methods, Preparation of libraries for high-throughput sequencing, lines 195–197.",
+      "findings": "Separate PicoGreen and Qubit measurements from production stock. Select the HT input after PicoGreen and make the post-Pippin indexed pool explicit.",
+      "deferred": [
+        "Analytical volumes, individual transfer volumes and exact stock remainders",
+        "WGA4 proprietary oligo geometry and acquired dark-cycle interpretation"
+      ],
+      "verification": "Three tests, standard public build, flow assertions, duplex lint, sequence gate, source registry and diff validation."
     }
   ]
 }

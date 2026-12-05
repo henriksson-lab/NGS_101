@@ -105,3 +105,14 @@ open. The full cited Nature Protocols procedure remains behind publisher
 access controls.
 [Akron3 Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC5889319/) ·
 [Akron-seq protocol](https://doi.org/10.1038/s41596-019-0151-9)
+
+## Custom RTA preparation in the private preview
+
+The published TERA3 Methods (PMC8599856 JATS line 69) describe
+annealing separately supplied custom RTA top and bottom oligos.
+The 5TERA3 route uses the same custom RTA. The private page shows
+both original oligos forming the Table S1 duplex and follows that
+stock into the splinted ligation and reverse-transcription steps.
+The visible sequence check passes. The exact native motor adapter
+and study-specific historical kit assignment remain open, along
+with full procedural-source coverage for publication.

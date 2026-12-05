@@ -269,9 +269,19 @@ def protocol_graph():
                         K.MOLECULAR, state=x.state)
     g.react('stop_exonuclease', 'Inactivate exonucleases with EDTA and heat', S.QUENCHING,
             ((x, R.TEMPLATE), (edta, R.CONDITION)), (stopped,), changes_molecule=False)
-    x = stopped
-    x = clean(g,'circle_clean',x,'Source phenol:chloroform/ethanol precipitation')
-    x = op(g,'sonicate',x,'CovarisS220 sonication',S.FRAGMENTATION,reagent='Source sonication conditions',product='Junction-bearing biotin fragments plus other physical DNA fragments; no computational filter at this step')
+    extracted = clean(g, 'circle_organic_extract', stopped,
+                      'Recover circular DNA by phenol–chloroform extraction')
+    pellet = clean(g, 'circle_clean', extracted, 'Precipitate recovered circular DNA with ethanol')
+    elution_buffer = g.input('circle_elution_buffer', 'EB for resuspending circular DNA',
+                             K.CONDITION)
+    suspension = g.product('circle_suspension', 'Resuspended circular cDNA before sonication',
+                             K.MOLECULAR, state=circles.state)
+    g.react('resuspend_circles', 'Resuspend the purified circular DNA in EB',
+            S.GENERIC, ((pellet, R.TEMPLATE), (elution_buffer, R.CONDITION)),
+            (suspension,), changes_molecule=False)
+    x = op(g, 'sonicate', suspension, 'Fragment resuspended circles by Covaris sonication',
+           S.FRAGMENTATION, reagent='Source sonication conditions',
+           product='Junction-bearing biotin fragments and other physical DNA fragments')
     x = clean(g,'fragment_clean',x,'Source AMPure recovery')
     beads = g.input('beads', 'Streptavidin Dynabeads M-280', K.SELECTION)
     bound = g.product('bound', 'Bead-bound DNA fraction with unquantified carryover', K.MOLECULAR,
