@@ -2121,3 +2121,14 @@ its identity and the precise methods or table supporting the claim.
 Record whether the fix closes the publication blocker. If it only
 narrows the blocker, keep the protocol disabled and name the next
 source or assignment needed.
+
+### Checkpoint 3120 source priorities
+
+Prioritize source reviews that can settle an adapter junction, primer
+contact, or missing procedural dependency. Start with protocols whose
+defining article and supplements are accessible and identify the remaining
+requirement before changing the graph. Use conditional references to
+test a proposed contact, then carry it into the main reaction only when
+the study source supports that assignment. For each disabled entry,
+check the publication gates after repair and record the precise reason
+for keeping it disabled if a required gate still fails.

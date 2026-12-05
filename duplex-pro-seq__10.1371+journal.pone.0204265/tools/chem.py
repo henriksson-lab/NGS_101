@@ -2,8 +2,8 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from chemdraw import Scene,Segment
+from protocol_graph import DetailView,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from chemdraw import Scene,Segment,revcomp
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 
@@ -11,7 +11,7 @@ TITLE='Duplex Proximity Sequencing — targeted droplet route'
 AUTHORITY='Published PLoSONE2018 PMC6168144 main Results70–99/Methods194–226 and S2Fig caption284–286. DNA Pro-Seq, not RNA run-on PRO-seq. S1/S2/S3workbook headers administratively inspected; four-original cap overrun recorded.'
 INITIAL='Source non-denatured plasma cfDNA preparation, desired genomic template copies selected; never predenatured to discard duplex pairing'
 READOUT='Source MiSeq overlapping PE reads, customR1/index1/index2/R2; index2 before turnaround and omit dark cycles. Intensity files/non-pass-filter reads retained. DS index checks and mixed-base masking are computational, not physical product purification. Whole Genome PEG-loop single-extension route is distinct and unmodeled.'
-DEFERRED='Published S2Fig original TIFF gated; actual gene-specific primer and custom read-primer identities/whole PEG complex geometry unassembled. No additional source acquisition after administrative four-original overrun.'
+DEFERRED='Published S2Fig original TIFF gated; actual gene-specific primer and custom read-primer identities/whole PEG complex geometry unassembled. Publisher S2 TIFF remains inaccessible; no target amplicon or loaded sequencing oligo assigned.'
 
 from illumina import P7,P5
 # The first printed arm is 3prime-to-5prime; reversal, not reverse complementation, gives ordering orientation.
@@ -42,6 +42,28 @@ def linked_product_view():
             Segment(f'copied target {arm}', '[target extent and strand identity unassigned]', placeholder=True),
         ], mod5='shared PEG Sp9', label='Representative extended arm of the same linked complex')
     view.note('linked copy 1', 'A single non-nucleotide bridge joins the two 5′ ends.')
+    return view
+
+
+def linked_primer_reference_contacts():
+    view = Scene()
+    for arm, full_order in enumerate(linked_arms_5to3(), 1):
+        template = f'candidate amplicon {arm}'
+        arm_name = f'PEG arm {arm}'
+        p5 = Segment(f'PEG arm {arm} 5′ P5 region', P5, inferred=True)
+        binding_tail = Segment(f'PEG arm {arm} 3′ tail', full_order[len(P5):], inferred=True)
+        site = Segment(f'Conditional complementary linking site {arm}',
+                       revcomp(binding_tail.top), inferred=True)
+        view.strand(template, (
+            Segment(f'Unassigned target sequence {arm}', 'XXXX', placeholder=True),
+            site,
+        ), label='Conditional target copy bearing a linking sequence')
+        if arm == 2:
+            view.blank(before=template)
+        view.anneal(arm_name, (p5, binding_tail), to=template,
+                    pair=(binding_tail.name, site.name), unpaired=(p5.name,), mod5='shared PEG Sp9')
+    view.note('PEG arm 2', 'Both primers share the same 5′ PEG linker. The candidate pairing '
+                           'windows are derived from the two known 3′ tails.')
     return view
 
 
@@ -89,7 +111,14 @@ def protocol_graph():
     g.react('carry_emulsion', 'Carry both compartment classes into one cycling program',
             S.GENERIC, ((targeted,R.TEMPLATE),(other,R.TEMPLATE)), (x,),
             changes_molecule=False)
-    op('pcr','Q5dropletPCR98C30s;38x98C10s/60C30s/72C30s;1C/s;4Chold',S.PCR,'Q5HotStart0.02Uul/dNTP0.2mM/Q5buffer/RDTstabilizer','PEG-linked two-primer complexes plus unlinked strands, unamplified background and reaction components; no guarantee each complex contains both original senses',('Gene-specific index1forward25nM and index2forward25nM; sequences unassigned','Gene-specificreverse50nM, exact sequence unassigned','Source universalreverse400nM, literal in note','Source200nM two-arm5primePEGSp9-linked universal primer; literal orientation in note'), state=linked_product_view())
+    op('pcr','Q5dropletPCR98C30s;38x98C10s/60C30s/72C30s;1C/s;4Chold',S.PCR,'Q5HotStart0.02Uul/dNTP0.2mM/Q5buffer/RDTstabilizer','PEG-linked two-primer complexes plus unlinked strands, unamplified background and reaction components; no guarantee each complex contains both original senses',('Gene-specific index1 forward primer 25 nM; sequence unassigned','Gene-specific index2 forward primer 25 nM; sequence unassigned','Gene-specificreverse50nM, exact sequence unassigned','Source universalreverse400nM, literal in note','Source200nM two-arm5primePEGSp9-linked universal primer; literal orientation in note'), state=linked_product_view())
+    g.annotate(DetailView(
+        'pcr', 'INFERRED — candidate linking contacts for the two PEG arms',
+        'The S2 caption assigns different linking sequences to the two target-forward primers. '
+        'This reference takes the full distal tail of each published universal arm as a '
+        'candidate pairing window. Native footprints, target-specific bases and the complete '
+        'PEG-linked product remain unresolved.',
+        state=linked_primer_reference_contacts()))
     op('break','Break the droplets with source destabilizer',S.EXTRACTION,'RainDance destabilizationreagents','Released linked complexes/unlinked DNA and emulsion remnants',state=x.state)
     clean('post_break','AMPure0.8:1/elute20ul0.1xTE')
     t7 = g.input('t7_exonuclease', 'T7 exonuclease, 6.7 U', K.CATALYST)

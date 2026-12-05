@@ -2,9 +2,11 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp,feature
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView
-from pcr import PCRGeometry
+from chemdraw import Construct, Scene,Segment,revcomp,feature, workflow_from_protocol_graph, workflow_panel
+from page import head, info
+from protocol_views import render_annotations
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView,AnnotationSlot
+from pcr import PCRGeometry, PrimerExtension
 from circular import CircularizationGeometry
 from protocol_model import closed_circle, role
 from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2
@@ -23,7 +25,9 @@ class B:
         y=self.g.product(key+'_kept','Actual retained physical source fraction, carryover/recovery unassigned',K.MOLECULAR,state=self.x.state);w=self.g.product(key+'_waste','Actual excluded workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label)),(y,w));self.g.discard(w,'Actual source workup fraction excluded; no quantitative purification claim.');self.x=y;return y
     def aliquot(self,key,label,kept='Selected source aliquot',rest='Untransferred stock, amount/fate unassigned',qc=False):
-        y=self.g.product(key+'_selected',kept,K.MOLECULAR);r=self.g.product(key+'_remainder',rest,K.MOLECULAR)
+        y = self.g.product(key+'_selected', kept, K.QC if qc else K.MOLECULAR,
+                           state=self.x.state)
+        r = self.g.product(key+'_remainder', rest, K.MOLECULAR, state=self.x.state)
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r))
         if qc:self.g.mark_terminal(Terminal(y.id,Disposition.QC,kept));self.x=r;return r
         self.g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,rest));self.x=y;return y
@@ -54,6 +58,7 @@ RIGHT=P7[:-3]+'T'*20+'VN'
 PCR_F=P5[:19]+'ACAG'+TRUSEQ_SMALL_RNA_RA5[:-3]
 PCR_R=P7[:18]
 READ_PRIMER='CGACAG'+TRUSEQ_SMALL_RNA_RA5
+PAGE_FILE = 'qti-seq.html'
 AUTHORITY='Published Nature Methods Online Methods (UCSF institutional copy), cDNA library construction and Deep sequencing; associated PMC4344187 for prior method trace. Selected cultured-cell branch.'
 @dataclass(frozen=True)
 class SourceRTPrimer:
@@ -81,12 +86,31 @@ def conditional_first_copy_contact():
     raise ValueError('qNTI201 lacks a shared 3′ match in the source RT primer blocks')
 
 
+def conditional_pcr_contacts():
+    """Copy the DNA arc up to, but without including, the terminal AP residue."""
+    reference = SourceRTPrimer()
+    opened_dna = Construct([
+        Segment('RT right arm', reference.right[:-2], inferred=True),
+        Segment('VN priming bases', reference.right[-2:], placeholder=True),
+        Segment('Native cDNA interval', 'X' * 8, placeholder=True),
+        Segment('RT left arm', reference.left, inferred=True),
+    ], name='Opened cDNA DNA interval downstream of the AP residue')
+    site = conditional_first_copy_contact()
+    first = PrimerExtension(
+        opened_dna, Construct([Segment('qNTI201', PCR_F)]), len(site),
+        'The qNTI201 3′ tract matches the RT left arm.',
+    )
+    second = PrimerExtension(
+        first.product('Conditional qNTI201 daughter'),
+        Construct([Segment('qNTI200', PCR_R)]), len(PCR_R),
+        'The full qNTI200 primer matches the complement of the RT right-arm beginning.',
+    )
+    return first, second
+
+
 def conditional_read_primer_view():
-    # Extend qNTI201 through the retained left-arm bases in the reference register.
-    site = revcomp(conditional_first_copy_contact())
-    arm = revcomp(SourceRTPrimer().left)
-    copied = arm[arm.index(site) + len(site):]
-    daughter = PCR_F + copied
+    first, _ = conditional_pcr_contacts()
+    daughter = ''.join(part.top for part in first.product().segments[:2])
     scene = Scene()
     scene.strand('candidate template', [Segment('candidate sequencing arm',
                                                revcomp(daughter), inferred=True)])
@@ -160,15 +184,17 @@ def protocol_graph():
          product='Representative opened strand with the abasic residue at its 5′ end; other classes remain',
          state=linear)
     b.clean('linear_band','Source10percentdenaturingPAGE~100ntlinearproduct/recovery')
-    first_site = conditional_first_copy_contact()
+    first_contact, second_contact = conditional_pcr_contacts()
     b.pcr('pcr','SourcePhusion.5U/HF/.2mMdNTP/.5uMeachprimer12cycles98C10/60C20/72C10s',
           oligo(PCR_F, 'qNTI201'), oligo(PCR_R, 'qNTI200'),
           geometry=PCRGeometry.unavailable(
               b.x.state,
-              reason=f'On the inferred opened class, qNTI201 has a {len(first_site)}-nt '
-                     f'3′ match to {first_site} on the single-stranded cDNA. Extension must copy '
-                     'the opposite RT-primer arm before qNTI200 can bind its complementary '
-                     'strand. The exact synthetic abasic chemistry and whole PCR products remain unassigned.'))
+              reason='The opened reference supports the qNTI201 contact on the RT left arm '
+                     'and a full qNTI200 match after copying the opposite arm. Actual '
+                     'product distribution and synthetic AP chemistry remain open.'))
+    for primer_name, contact in (('qNTI201', first_contact), ('qNTI200', second_contact)):
+        g.annotate(DetailView('pcr', f'INFERRED — conditional {primer_name} contact',
+                              contact.statement, state=contact))
     b.clean('pcr_band','Source8percentnativePAGE~120bpband/recovery')
     b.aliquot('bioanalyzer','SourceBioanalyzerDNA1000analyticalquantification amountunassigned',qc=True)
     own=b.aliquot('pool_input','Actualequal-amountbarcodedpool contribution, quantityunassigned')
@@ -181,7 +207,25 @@ def protocol_graph():
         'The reported read primer matches a representative qNTI201 extension through the retained '
         'RT-primer arm. The modeled register requires that APE1 reopening preserves that arm.',
         state=conditional_read_primer_view()))
+    g.declare_reviewed_scope((
+        'pcr_stock', 'pcr_components', 'pcr', 'pcr_band_condition', 'pcr_band',
+        'bioanalyzer', 'pool_input', 'other_barcoded_libraries', 'pool', 'loading',
+        'library_load',
+    ), 'Gao et al., final Online Methods, Deep sequencing, PDF p. 9.')
     return g
+
+def render_page():
+    graph = protocol_graph()
+    return "\n".join((
+        head("QTI-seq"), '<main class="wrap"><h1>QTI-seq</h1>',
+        info("Private cultured-cell reference. INFERRED — the displayed contact views "
+             "assume a cDNA reopened at the printed abasic residue. Exact native products "
+             "and full read layout remain open."),
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '<p><a href="01_qti-seq.html">Research notes</a></p></main>',
+    ))
+
 
 def selftest():
     from checks import Check,Source,have

@@ -8,7 +8,7 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5935523/",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Associated NIHMS952835 manuscript, 5\u2032 adaptor ligation and Analysis of sequencing reads derived from cDNA sections. Selected in vitro substrate only."
+      "inspection_scope": "Associated NIHMS952835 manuscript, 5′ adaptor ligation and Analysis of sequencing reads derived from cDNA sections. Selected in vitro substrate only."
     },
     {
       "id": "companion",
@@ -23,5 +23,21 @@
     "result": "enumerated",
     "notes": "Original Table S1 and exact published Methods remain open."
   },
-  "missing_claims": []
+  "missing_claims": [],
+  "bounded_checks": [
+    {
+      "round": "post-3120",
+      "reviewer": "checkpoint_3120_source_reader",
+      "date": "2026-12-05",
+      "documents": 2,
+      "scope": "Selected in vitro i107 joining reaction and conditional s1115 contact at the amplified read start.",
+      "locations": "Associated study PMC5935523 JATS lines 239–261 and 282–286, and published STAR Protocols 100002 PDF Key Resources p. 6 and cDNA amplification pp. 13–14.",
+      "findings": "The original names s1115 and gives the barcode/tag start. Its companion prints RP1 and s1115, allowing a full computed contact across RP1 and copied i107, with treatment barcode read first. Study-specific acquisition can be anchored to the reference, with whole amplicon open.",
+      "deferred": [
+        "Exact published original Table S1 and Methods, occupied s128A and complete amplicon, run cycles and separate index acquisition."
+      ],
+      "oligo_scraper": "Cached defining bundle scraped. The cited companion PDF supplied exact RP1 and s1115 rows.",
+      "verification": "2 checks, explicit full primer landing with correct first barcode, private visible reaction sequence and no completion marker, duplex lint, review validation and diff check."
+    }
+  ]
 }

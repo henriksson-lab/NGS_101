@@ -62,3 +62,9 @@ no sequencing accession or library instructions.
 [Reporting Summary](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41589-019-0368-5/MediaObjects/41589_2019_368_MOESM16_ESM.pdf)
 
 Supplementary Figure 16 places reverse transcription after recovery of the formamide eluate. The schematic now shows the selected cDNA product and carries its symbolic RNA-derived interval into the reported sequencing library. Supplementary Table 3 gives both MTND1 qPCR primer orders used in the validation scope of Figure 20. The preview prints these orders beside the validation description. The primary sequence-library primer, historical RT and adapter chemistry, and occupied sites remain unresolved. [Published supplementary information, Table 3 and Figures 16 and 20](https://static-content.springer-cdn.net/esm/art%3A10.1038%2Fs41589-019-0368-5/MediaObjects/41589_2019_368_MOESM15_ESM.pdf).
+
+The original Supplementary Figure 16 drawing shows the sequencing library
+as a duplex with terminal blocks at both ends. The model now preserves that
+duplex geometry around the RNA-derived interval. The illustration supplies
+neither terminal length nor sequence, and the main Methods remain necessary
+to assign the adapters and the route into the duplex.

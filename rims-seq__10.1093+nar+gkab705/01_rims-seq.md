@@ -45,3 +45,14 @@ to the adapter in NEB’s component tables, so the actual selected
 index set and both primer contacts remain open.
 [Published article, Methods and Figure 2](https://pmc.ncbi.nlm.nih.gov/articles/PMC8565308/)
 · [NEB E7645 manual](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7645.pdf)
+
+### Indexed-primer contact on the historical E7337A reference
+
+The 2016 NEB E7335 revision 3.1 manual prints the E7337A adaptor's
+internal dU, the E6861A universal primer, and the shared indexed-primer
+3′ tract with a phosphorothioate bond before its terminal dT. The graph
+pairs that 32-base tract to the opened reference arm plus the insert's
+dA. This checks a vendor reference junction. The article places E7337A
+under PCR, and the actual adapter lot and index primer assignment remain
+unresolved.
+[NEB E7335 revision 3.1, pp. 5 and 7–9](https://doczz.net/doc/7811747/manual-nebnext-multiplex-oligos-for-illumina--index-prime...)

@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp
+from chemdraw import Scene,Segment,revcomp, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
@@ -57,6 +57,42 @@ def end(n):
         s.ligation_end('top','cohesive_T',kind='cohesive',polarity='3-prime',owner='adapter',text='Table5P5source3Tcohesiveend/adjacentbottom5P')
         s.ligation_end('substrate','dA',kind='cohesive',polarity='3-prime',owner='substrate',text='Conditional dA-compatible end; native Top2-side geometry remains unresolved')
     return s
+def sealed_p7_reference(sheared, *, tdp2_unmasked=False):
+    """Preserve the sheared-end junction while the opposite 5′ end is unmasked."""
+    donor = adapter(7)
+    view = Scene()
+    view.strand('sealed strand', (*sheared.strands['Tailed strand'].segs, *donor.strands['top'].segs),
+                label='INFERRED — P7 sealed to the sheared end',
+                mod5='P after TDP2' if tdp2_unmasked else 'Top2-linked end',
+                mod3=donor.strands['top'].mod3)
+    view.anneal('P7 opposing strand', donor.strands['bottom'].segs, to='sealed strand',
+                pair=('core_rc', 'core'), mod5=donor.strands['bottom'].mod5, mod3=donor.strands['bottom'].mod3)
+    view.junction('sealed strand', 'Sheared-end dA', 'core',
+                  'Genomic 3′ hydroxyl sealed to P7 5′ phosphate')
+    view.note('sealed strand', 'This local projection leaves the genomic partner strand and '
+                              'its Top2-side terminus open.')
+    return view
+
+
+PAGE_FILE = 'cc-seq.html'
+
+
+def render_page():
+    from page import head, info
+
+    graph = protocol_graph()
+    title = 'CC-seq — private human library schematic'
+    return '\n'.join((
+        head(title), f'<main class="wrap"><h1>{title}</h1>',
+        '<p><a href="01_cc-seq.html">Research notes</a></p>',
+        info('The representative P7 seal follows the published sheared-end assignment and '
+             'Table 5 adapters. The opposite partner-strand terminus and its P5 ligation '
+             'geometry remain open.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '</main>',
+    ))
+
+
 def protocol_graph():
     b=B('CC-seq selected human component','Publishedmain205–225/261 plusSI Table5originalp17;2originals. Initial nonproteolysed extraction described in notes, outside this selected component.','Source pooled1ml nonproteolysed/RNase-treated humanDNA; individual aliquot allocations/leftovers unassembled');g=b.g
     b.op('sonicate','Source Covaris300–400bp 15min',S.FRAGMENTATION,(b.cond('covaris','10percentduty75W200cycles/burst'),))
@@ -102,12 +138,9 @@ def protocol_graph():
     b.op('endprep', 'Repair and A-tail the sheared DNA end', S.END_REPAIR,
          ((cat, R.CATALYST), (nt, R.STRUCTURAL)), state=sheared_end)
     p7=g.input('p7','SourceTable5preparedcustomP7 selectedreactiondose; stockpreparationoutsideboundary',K.ADAPTER,state=adapter(7),chemical_state={'source_ordering':SOURCE_ORDERINGS['p7top']+' ; '+SOURCE_ORDERINGS['p7bottom'],'nonstandard_ends':'invdT3prime–3prime andGterminalnucleoside3OH'})
-    b.op('ligate_p7','SourcecustomP7 ligation BEFORETDP2',S.LIGATION,((p7,R.STRUCTURAL),(lg,R.CATALYST)),AdapterLigationGeometry.known('cohesive',end(7),sheared_end,statement='Table5wholemodifiedadapter/source dA-tail knownlocalA:T pair; whole sealedproductsunassembled.'))
+    b.op('ligate_p7','SourcecustomP7 ligation BEFORETDP2',S.LIGATION,((p7,R.STRUCTURAL),(lg,R.CATALYST)),AdapterLigationGeometry.known('cohesive',end(7),sheared_end,statement='Table 5 supports the local A:T contact; the companion genomic backbone remains open.'), state=sealed_p7_reference(sheared_end))
     b.clean('p7_clean','SourceAMPure78:90/elute50ulTris')
-    unmasked_end = Scene()
-    unmasked_end.strand('Previously protein-linked strand', [
-        Segment('unknown Top2-bound DNA interval', 'XXX...XXX', placeholder=True),
-    ], mod5='P', label='Selected 5′ end after TDP2 hydrolysis')
+    unmasked_end = sealed_p7_reference(sheared_end, tdp2_unmasked=True)
     b.op('tdp2','Source3ul10uMhumanTDP2+50ulreactionbuffer/50ulDNA1h37C',S.CHEMICAL_CONVERSION,(b.stock('tdp2_enzyme','Source recombinant humanTDP2'),b.stock('bsa','SourcephysicalBSAinTDP2buffer',K.MOLECULAR,R.STRUCTURAL),b.cond('tdp2_buffer','Source100mMTrisOAc/100mMNaOAc/2mMMgOAc/2mMDTT/200ug/mlBSA addedbuffer; final dilution sourcequalified')), state=unmasked_end)
     b.clean('tdp2_clean','SourceAMPure103:103/elute52ulTris')
     p5=g.input('p5','SourceTable5customP5 selecteddose; wholekitdoseunassembled',K.ADAPTER,state=adapter(5),chemical_state={'source_ordering':SOURCE_ORDERINGS['p5top']+' ; '+SOURCE_ORDERINGS['p5bottom'],'nonstandard_ends':'invdT3prime–3prime andAterminalnucleoside3OH'})

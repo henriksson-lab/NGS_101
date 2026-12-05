@@ -148,3 +148,10 @@ chilling, followed by capture on Dynabeads MyOne Streptavidin C1. The record lis
 both primer alternatives, Bio3 and Bio3U. The graph follows the
 recovered DNA through these operations and leaves residual free-primer amounts,
 template carryover and the replicate-specific release branch unassigned.
+
+
+The study deposit links GM12878 Cisplatin Damage-seq Rep1 (GSM2186611)
+to SRX1818664. Its matching run SRR3623538 is paired-end HiSeq 2500.
+The model records both acquired mates. The read lengths, index mask and
+occupied primer contacts remain open. No reads were sampled.
+[Study sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2186611) · [ENA run report](https://www.ebi.ac.uk/ena/portal/api/filereport?accession=SRX1818664&result=read_run&fields=run_accession,experiment_title,library_layout,instrument_model)

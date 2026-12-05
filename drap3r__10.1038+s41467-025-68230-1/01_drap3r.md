@@ -26,3 +26,14 @@
 ## Remaining source review
 
 The study-era SQK-RNA004 instructions and cited Dynabeads and RiboMinus instructions are deferred. The exact RLA ends, motor-bound structure, final read landings and several reagent details remain open. The Source Data workbook inspected in a prior round is an analysis workbook. Public reads remain unsampled pending review of the cited procedural sources.
+
+## Protective cDNA and RLA handoff
+
+The published Methods place RLA ligation after SuperScript III synthesis,
+RNase A treatment and proteinase K treatment. The private page now follows
+a representative B-TN-primed RNA/cDNA interval through that handoff. The
+available SQK-RNA004 guide identifies the RLA stock and T4 DNA ligase for
+the corresponding reaction. The study overrides the guide's cleanup by
+specifying 2× AMPure XP. The actual historical revision and physical
+adapter-facing junction remain open.
+[Published DRAP3R Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC12775064/) · [ONT SQK-RNA004 guide, section 3](https://nanoporetech.com/resources/technique/targeted-sequencing/document/direct-rna-sequencing-sqk-rna004)

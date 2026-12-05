@@ -80,3 +80,9 @@ library from the first selection into the second and records the final
 elution in about 20 µL of water. The intermediate recovery volume and
 partition of individual species remain open. The synthetic standards
 follow a separate gel recovery.
+
+Figure 1b places the G/I extension after the in vivo U-tag. The workflow
+now carries that order through both PAP additions and recovery into U-select
+reverse transcription. The G/I tract is symbolic because the sequence and
+length of the selected tail are unassigned.
+[RNA Tagging, Fig. 1b and Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4707952/)

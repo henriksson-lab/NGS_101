@@ -73,3 +73,23 @@ residue chemistry, complete mixture of products, and run layout
 remain open. No reads were sampled.
 [Final article, Online Methods](https://rnajc.ucsf.edu/sites/rnajc.ucsf.edu/files/Gao_et_al-2014-Nature_Methods.pdf)
 [APE1 reagent reference](https://www.neb.com/en-ca/products/m0282-ape-1)
+
+## Second PCR contact on the reopened DNA copy
+
+The final Online Methods list qNTI201 and qNTI200 for amplification
+of the reopened single-stranded cDNA. On the modeled reference,
+qNTI201 pairs to the left arm of the RT primer and copies across the
+cDNA and into the right arm. The resulting complement supports a
+full-length qNTI200 contact. Neither checked contact requires copying
+through the terminal abasic residue. The private page also shows the
+custom HiSeq primer on the same qNTI201 daughter.
+
+The model leaves the synthetic abasic chemistry, native product
+distribution and exact run layout open.
+[Final Online Methods, PDF pp. 8–9](https://rnajc.ucsf.edu/sites/rnajc.ucsf.edu/files/Gao_et_al-2014-Nature_Methods.pdf)
+
+
+The final Online Methods document the DNA 1000 Bioanalyzer measurement
+before pooling. The graph identifies the Bioanalyzer allocation as QC and
+carries the remaining library into the pool. The source inventory records
+the reviewed amplification, selection, QC, pooling and loading steps.

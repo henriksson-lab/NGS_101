@@ -32,6 +32,14 @@
       "pass_1": null,
       "pass_2": null,
       "reason": "PublishedNaturepageisvalidatedsubscriptionpreview; fullMethodsnotavailableinthisbody."
+    },
+    {
+      "id": "published_ucsf_pdf",
+      "role": "defining",
+      "locator": "Published Nature Methods article and Online Methods, UCSF institutional PDF, https://rnajc.ucsf.edu/sites/rnajc.ucsf.edu/files/Gao_et_al-2014-Nature_Methods.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "The PDF bears the final publication identity and provides the Online Methods independently of the subscription HTML."
     }
   ],
   "bounded_checks": [
@@ -48,6 +56,20 @@
         "Directlylinkedhistoricalvendor/predecessororiginals andfullmolecularproducts/readlandings"
       ],
       "oligo_scraper": "Mandatorywholebundlerun QTI71/HyPro234/PA0hits; actualsourcepointersverified, QTIoriginalPDFp10modifiedorderingsviewed."
+    },
+    {
+      "round": "post-3120",
+      "reviewer": "checkpoint_3120_source_reader",
+      "date": "2026-12-05",
+      "documents": 1,
+      "scope": "Cultured-cell QTI-seq study PCR and conditional sequencing contact after APE1 reopening.",
+      "locations": "Final article, UCSF PDF pp. 8–9 (Online Methods: RT oligo orders, cDNA reopening, Deep sequencing).",
+      "findings": "The publication confirms the oligo pair and order of reactions. The inferred qNTI201 daughter can copy across the native cDNA and right RT arm and provides a full qNTI200 contact without traversing the terminal abasic residue. The named custom HiSeq primer is checked on the same daughter.",
+      "deferred": [
+        "Exact synthetic AP chemistry, actual native amplicon distribution and assignment of full acquired read layout."
+      ],
+      "oligo_scraper": "Cached defining bundle scraped. Primer orders and procedure checked directly in the final institutional PDF.",
+      "verification": "18 protocol checks, private build/visible reaction sequence/no completion marker, duplex lint, source-review validation and diff check."
     }
   ],
   "linked_information": {

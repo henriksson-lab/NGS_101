@@ -197,7 +197,10 @@ def protocol_graph():
          product='SourcecDNA preparation afterRNAhydrolysis; freeRNAhydrolysisproducts/carryoverunassembled')
     b.clean('post_rt_precip','Sourceethanol/two75percentwashes/12ulwater',inputs=(b.stock('glycoblue_rt','ActualGlycoBluecarrier'),))
     b.op('page','Source7Murea6percentPAGE/SYBRGold15min/UVexcision of alltRNAderivedcDNA bands',inputs=(b.stock('sybr_gold','ActualSYBRGold stain'),b.cond('page_conditions','Actual gel/excision conditions')),product='SourceexcisedfullandtruncatedcDNA region; no forcedfull-lengthselection',state=linear_view)
-    b.clean('extract_cdna','Sourcecrush400ul300mMNaCl/10mMTris8/1mMEDTA/dryice30min/RTnight/isopropanol/two75percentwashes/12ulwater',inputs=(b.stock('glycoblue_extract','ActualGlycoBluecarrier'),))
+    b.clean('elute_cdna', 'Recover cDNA from crushed PAGE slices by freeze and overnight elution',
+            inputs=(b.cond('page_elution', 'NaCl/Tris/EDTA; dry ice for 30 min, then room temperature overnight'),))
+    b.clean('extract_cdna', 'Isopropanol-precipitate the eluted cDNA, wash twice and resuspend',
+            inputs=(b.stock('glycoblue_extract', 'GlycoBlue carrier for cDNA precipitation'),))
     closed = circularize_ssdna(body, five_prime_phosphate=True)
     other_cdna = Scene()
     other_cdna.strand('circularization residuals',

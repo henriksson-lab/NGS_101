@@ -135,7 +135,7 @@ class DamageState:
 INDEX=feature('damage_sample_index','sample_index','unknown')
 FINAL_LIBRARY=Construct((role('unassembledlibraryend'),role('stalledorunblockedprimer-derivedsequence'),Segment('sourceindex;member,length,sideunassigned','[sampleindex]',placeholder=True,feature=INDEX),role('unassembledoppositelibraryend')),name='Damage-seqlibrary-roleoverview')
 FINAL_CAPTION='Role-only overview;not an exact adapter order or index-position assignment. Both stalled/background molecular classes are retained in graph library state.'
-SEQ_PRIMERS=();SEQUENCING_UNAVAILABLE='Platform, read lengths, acquired read roles, index mask and loaded primers await the chemistry-relevant SI Appendix. Main-text lesion-boundary analysis does not establish exact run geometry.'
+SEQ_PRIMERS=();SEQUENCING_UNAVAILABLE='The archive describes GSM2186611/SRR3623538 as paired-end HiSeq 2500. Read lengths, index mask and loaded primers remain open.'
 SEQUENCING_ENDING='The source filters adapter-1-starting undamaged-derived reads after sequencing. Lesions map immediately 5′ upstream of aligned boundary reads; the lesion is not physically inserted in the new strand.'
 READ_SPECS=(sp.read_spec('Read 1','unassigned','damage-boundaryreportingpath;exactacquiredroleassignmentunresolved','undetermined'),)
 
@@ -323,7 +323,9 @@ def protocol_graph():
          ((mix,R.TEMPLATE),), (polymerase,nts,conditions), changes_molecule=False)
  library=g.product('library','Indexed sequencing library with stalled and unblocked classes',K.LIBRARY,state=DamageState('library'))
  g.react('pcr','Source indexed PCR; both molecular classes proceed to sequencing',S.PCR,((retained,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(polymerase,R.CATALYST),(nts,R.STRUCTURAL),(conditions,R.CONDITION)),(library,),geometry=PCRGeometry.unavailable(retained.state,reason='Both adapter-2-ligated classes remain in the PCR input. Exact primer orders and binding sites await the SI Appendix.'))
- g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE))
+ g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,
+                                   acquired_roles=('Read 1', 'Read 2'),
+                                   limitation=SEQUENCING_UNAVAILABLE))
  g.declare_reviewed_scope(('dna','sonication','fragments','fragment','endrepair','endrepaired','repair_ends','adapter1','adapter1_ligated','ligate_first','denaturation','denatured','denature','anti_pt','selected','ip_flowthrough','immunoprecipitate','biotin_primer','q5','extension_supply','stalled','unblocked','remaining_templates','extend','extension_products','extension_flowthrough','qc_condition','qc','retained','qc_split','forward_index_primer','reverse_index_primer','pcr_mix','pcr_supply_components','pcr_enzyme','pcr_nucleotides','pcr_conditions','library','pcr'),g.authority)
  g.declare_reviewed_scope(('da_tailing', 'tail_ends', 'first_ligase', 'adapter2',
                            'adapter2_ligase', 'adapter2_ligated', 'ligate_second',

@@ -56,3 +56,17 @@ pellet, the pellet recovered after the cold PBS wash, and the nuclei pellet
 recovered after detergent permeabilization. The private bulk graph now shows
 these successive fraction boundaries and represents permeabilization as its
 own operation. [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11670102/)
+
+## Bulk transposase and adapter provenance
+
+The published bulk Methods identify Vazyme S111 as the enzyme source.
+A contemporary primary description of S111-01 in NanoStrand-seq
+(“Preparation of transposon complex”) adds separately prepared adapters
+to that enzyme. This narrows the product-family provenance without
+assigning a loading recipe to FOODIE. The bulk schematic now shows the
+S111 catalyst and the unresolved adapter contribution entering an
+inferred assembled preparation before tagmentation. The study's
+ordered adapter strands, loading provider, conditions and PCR contacts
+remain open.
+[FOODIE Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11670102/) ·
+[NanoStrand-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11231365/)

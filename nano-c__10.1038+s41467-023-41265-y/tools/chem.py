@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parents[1]/'lib'))
-from chemdraw import Scene,Segment,revcomp
+from chemdraw import Scene,Segment,revcomp, workflow_from_protocol_graph, workflow_panel
 from adapter_ligation import AdapterLigationGeometry
 from protocol_model import molecule, role
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
@@ -24,6 +24,55 @@ def binding_scene(side='up'):
     s.anneal('target',[Segment('INFERRED complementary genomic interval',revcomp(arm),inferred=True)],to='probe',pair=('INFERRED complementary genomic interval','30nttargetarm'));return s
 def unknown_scene():
     s=Scene();s.strand('unassembled',[Segment('Whole molecules unassembled','[unassembled]',placeholder=True)]);return s
+
+RNA002_RTA_SOURCE = ('Oxford Nanopore SQK-RNA002 sequence-specific protocol, '
+                     'Custom-ordered Reverse Transcription Adapter sequence')
+RTA_A = 'GGCTTCTTCTTGCTCTTAGGTAGTAGGTTC'
+RTA_B_BODY = 'GAGGCGAGCGGTCAATTTTCCTAAGAGCAAGAAGAAGCC'
+
+
+def rta_ligation_reference(rna_parts):
+    """Vendor-scoped stem, poly(A) contact, and compatible receiving junction."""
+    a_stem = Segment('RTA A stem', RTA_A[:20], inferred=True)
+    b_stem = Segment('RTA B stem', RTA_B_BODY[-20:], inferred=True)
+    poly_t = Segment('RTA B terminal dT tract', 'T' * 10, inferred=True)
+    reference = Scene()
+    reference.strand('RTA A', (a_stem, Segment('RTA A free arm', RTA_A[20:], inferred=True)),
+                     mod5='P')
+    reference.anneal('RTA B', (Segment('RTA B free arm', RTA_B_BODY[:-20], inferred=True),
+                              b_stem, poly_t), to='RTA A', pair=(b_stem.name, a_stem.name),
+                     unpaired=('RTA B free arm',))
+    reference.anneal('IVT RNA', rna_parts, to='RTA B',
+                     pair=(rna_parts[-1].name, poly_t.name), above=True, mod3='OH')
+    _, rna_end = reference.strands['IVT RNA'].span(rna_parts[-1].name)
+    donor_start, _ = reference.strands['RTA A'].span(a_stem.name)
+    if rna_end != donor_start:
+        raise ValueError('RNA002 RTA reference requires an adjacent ligation junction')
+    reference.stack('IVT RNA', 'RTA A', 'RTA B')
+    reference.ligation_end('RTA A', a_stem.name, kind='splinted', polarity='5-prime',
+                           owner='adapter')
+    reference.ligation_end('IVT RNA', rna_parts[-1].name, kind='splinted',
+                           polarity='3-prime', owner='substrate')
+    return reference
+
+
+PAGE_FILE = 'nano-c.html'
+
+
+def render_page():
+    from page import head, info
+
+    graph = protocol_graph()
+    title = 'Nano-C — private direct RNA library schematic'
+    return '\n'.join((
+        head(title), f'<main class="wrap"><h1>{title}</h1>',
+        '<p><a href="01_nano-c.html">Research notes</a></p>',
+        info('The first adapter contact uses the vendor RNA002 poly(A) reference. '
+             'Native tail lengths, exact kit revision and the RMX junction remain open.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'native_rna_library')),
+        '</main>',
+    ))
+
 
 def protocol_graph():
     g=ProtocolGraph('Nano-C Cas9/T7 capture and nativeRNA contact readout',authority=AUTHORITY,representation='published_instance')
@@ -115,12 +164,17 @@ def protocol_graph():
         ('adaptor',K.OLIGO,R.STRUCTURAL,'Sourceknownfirstadaptoroligoclass; wholebody/modifications/strandsunassembled'),
         ('ligase',K.CATALYST,R.CATALYST,'T4 DNA ligase in the RNA002 guide; study lot and dose unassigned'),
         ('other',K.MOLECULAR,R.STRUCTURAL,'Remaining actual first-ligation reagents')])
-    rta_parts = [*rna_parts, role('RTA with unresolved receiving contact')]
-    op('kit_first_ligation','Ligate the RNA002 RT adapter for 15 minutes',first_supplies,
-       kind=S.LIGATION, geometry=AdapterLigationGeometry.unavailable(
-           'RNA002 names RTA and the poly(A) substrate. The native contact and '
-           'supplied adapter strands remain unassigned.', x.state),
-       state=molecule('Selected RTA-bearing RNA', rta_parts))
+    rta_parts = [*rna_parts, Segment('RTA A vendor reference', RTA_A, inferred=True)]
+    rta_sealed = Scene()
+    rta_sealed.strand('RNA', rta_parts, label='INFERRED — reference RNA–RTA junction')
+    rta_sealed.junction('RNA', rna_parts[-1].name, rta_parts[-1].name,
+                       'RNA 3′ hydroxyl to RTA A 5′ phosphate')
+    op('kit_first_ligation','INFERRED — RNA002 RTA contact and first seal during the 15-minute ligation',first_supplies,
+       kind=S.LIGATION, geometry=AdapterLigationGeometry.known(
+           'splinted', rta_ligation_reference(rna_parts),
+           statement=RNA002_RTA_SOURCE + '. The study uses polyadenylated RNA and RNA002. '
+                     'The shown tail width and kit revision are unassigned to the study.'),
+       state=rta_sealed)
     rt_supplies=components('rna002_rt','ActualhistoricalRNA002RTreagentinventory; packagingunassigned',[
         ('enzyme',K.CATALYST,R.CATALYST,'PositiveRTenzymeclass; actualidentity/doseunassembled'),
         ('nts',K.MOLECULAR,R.STRUCTURAL,'PositivecopresentRTnucleotideclass; dose/stockoriginunassembled, notextraaddition'),

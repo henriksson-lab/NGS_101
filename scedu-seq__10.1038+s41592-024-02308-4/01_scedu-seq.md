@@ -61,3 +61,14 @@ fragment and copying endpoints. This review leaves upstream adapter
 assembly, exact preparation occupancy, sequencer acquisition and
 the main Methods’ PNK formulation open.
 [Published article and Supplementary Tables 2 and 3](https://pmc.ncbi.nlm.nih.gov/articles/PMC11239516/#Sec25)
+
+## Klenow reconstitution primer contact
+
+The Methods specify annealing the reconstitution primer to a constant
+adapter region on the released strand. Supplementary Table 2 prints
+the complementary region on the adapter top strand. The private
+workflow checks all 19 primer bases against the corresponding
+released-strand window and displays the printed adjacent bases.
+The complete released strand, annealing occupancy and copy endpoint
+remain open.
+[Published article and Supplementary Table 2](https://pmc.ncbi.nlm.nih.gov/articles/PMC11239516/)

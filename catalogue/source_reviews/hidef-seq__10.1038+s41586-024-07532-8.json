@@ -3,6 +3,34 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "pacbio_binding_2_insert",
+      "role": "vendor",
+      "locator": "https://www.pacb.com/wp-content/uploads/Insert-Sequel-II-Binding-Kit-2.0.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "PacBio insert 101-811-600 Rev 03 (2022), product 101-789-500",
+      "pass_1": {
+        "reviewer": "bounded-curator-2026-12-05",
+        "date": "2026-12-05",
+        "locations": "Description, configuration and footer on p. 1; compared with associated author manuscript Methods line 406",
+        "finding": "The named Binding Kit 2.0 supplies Sequel II polymerase 2.0, PN 101-803-900. Supports primer and polymerase handoff by reagent identity, leaving exact loaded oligo order and occupancy open."
+      }
+    },
+    {
+      "id": "pacbio_older_sequencing_primer_comparator",
+      "role": "vendor",
+      "locator": "https://www.pacb.com/wp-content/uploads/2015/09/Guide-Pacific-Biosciences-Template-Preparation-and-Sequencing.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Earlier PacBio Template Preparation and Sequencing guide, comparator",
+      "pass_1": {
+        "reviewer": "bounded-curator-2026-12-05",
+        "date": "2026-12-05",
+        "locations": "Printed p. 31, Primer Annealing and Primer Sequence",
+        "finding": "The printed legacy primer has a 14-base exact 3′ complement to the inferred bcAd1001 loop. The document does not identify this primer as v4 and does not establish a native contact in the study."
+      }
+    },
+    {
       "id": "source1",
       "role": "defining",
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11216816.319/PMC11216816.319.xml",

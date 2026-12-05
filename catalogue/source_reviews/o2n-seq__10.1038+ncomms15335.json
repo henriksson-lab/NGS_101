@@ -3,6 +3,20 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "nextflex_5140_02_comparator",
+      "role": "vendor",
+      "locator": "https://www.zoology.ubc.ca/~rieseberg/RiesebergResources/wp-content/uploads/2012/03/5140-02-NEXTflex-DNA-Sequencing-Kit.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Bioo NEXTflex DNA Sequencing Kit 5140-02 manual",
+      "pass_1": {
+        "reviewer": "bounded-curator-2026-12-05",
+        "date": "2026-12-05",
+        "locations": "Appendix A Oligonucleotide Sequences and adjacent Related Products table, printed p. 17",
+        "finding": "Two adapter arms and two primer orders support a conditional vendor contact check. The table identifies the study-cited 514102 product as DNA Barcodes-12. Neither the 5140-02 comparator nor the accessible 514101 guide assigns the study lot or index. The analogous 514102 Cosmo Bio PDF URL did not return the exact 12-member manual."
+      }
+    },
+    {
       "id": "published_main",
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/o2n-seq__10.1038+ncomms15335/ncomms15335_PMC5458117.xml.txt",

@@ -24,3 +24,15 @@ stock format as a reference. It postdates the study, so the exact
 study-era kit revision and per-sample index assignments remain open.
 No reads were sampled.
 [Vendor manual, pp. 1–2 and §1](https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale6440_e6442_e6444_e6446_e6448.pdf?rev=7d50c085040f468fb40edc49c240cb87)
+
+## Exact reverse-transcription primer contact
+
+The published BACS Methods give the 19-base RT primer and complementary
+RNA-target adapter. The private control graph now starts with the
+adapter-ligated RNA, shows the paired RT primer and follows the selected
+first strand through excess primer digestion, RNA hydrolysis and the
+first Silane workup. The incorporated RT primer is retained at the
+cDNA 5′ end during subsequent ligation of the UMI-bearing adapter to
+the cDNA 3′ end. Exact dual-index primer contacts and sample assignments
+remain open.
+[Published BACS Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11541003/)

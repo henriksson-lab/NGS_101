@@ -41,3 +41,13 @@ deoxyuridine-bearing adapter strand. The representative ligated strand
 retains both adapter–insert bonds and transfers directly into the closed
 ssDNA. The closed strand retains its dU. The exact second-strand primer and
 downstream displacement geometry remain unresolved.
+
+### Historical NEXTflex PCR comparator
+
+Appendix A of the period Bioo NEXTflex DNA Sequencing Kit manual (5140-02)
+prints the reference adapter and both PCR primer orders. The graph checks
+primer 1 against a complete copy of the reference P5 arm's prefix and
+primer 2 against the printed P7 arm's suffix. These contacts are a vendor
+comparison for the study's NEXTflex 514102 barcode set. The study stock's
+full orders, selected barcode and occupied contacts remain unresolved.
+[Bioo 5140-02 manual, Appendix A](https://www.zoology.ubc.ca/~rieseberg/RiesebergResources/wp-content/uploads/2012/03/5140-02-NEXTflex-DNA-Sequencing-Kit.pdf#page=19)

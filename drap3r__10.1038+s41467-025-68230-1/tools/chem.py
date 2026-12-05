@@ -17,15 +17,15 @@ class B:
         if kind==S.GENERIC:kw['changes_molecule']=False
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
     def clean(self,key,label):
-        y=self.g.product(key+'_kept','Actual retained physical source fraction, carryover/recovery unassigned',K.MOLECULAR);w=self.g.product(key+'_waste','Actual excluded workup fraction',K.WASTE)
+        y=self.g.product(key+'_kept','Actual retained physical source fraction, carryover/recovery unassigned',K.MOLECULAR,state=self.x.state);w=self.g.product(key+'_waste','Actual excluded workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label)),(y,w));self.g.discard(w,'Actual source workup fraction excluded; no quantitative purification claim.');self.x=y;return y
     def aliquot(self,key,label,kept='Selected source aliquot',rest='Untransferred stock, amount/fate unassigned',qc=False):
-        y=self.g.product(key+'_selected',kept,K.MOLECULAR);r=self.g.product(key+'_remainder',rest,K.MOLECULAR)
+        y=self.g.product(key+'_selected',kept,K.QC if qc else K.MOLECULAR,state=self.x.state);r=self.g.product(key+'_remainder',rest,K.MOLECULAR,state=self.x.state)
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r))
         if qc:self.g.mark_terminal(Terminal(y.id,Disposition.QC,kept));self.x=r;return r
         self.g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,rest));self.x=y;return y
     def finish(self,key,label,plan):
-        library = self.g.product(key, label, K.LIBRARY)
+        library = self.g.product(key, label, K.LIBRARY, state=self.x.state)
         self.g.react(key + '_load', label, S.GENERIC, ((self.x, R.TEMPLATE),),
                      (library,), changes_molecule=False)
         self.g.sequence(library, plan)
@@ -46,6 +46,10 @@ B_TAIL = B_TN[:-26]
 AUTHORITY = ("Published PMC12775064, Methods (DRAP3R) and Results (Figure 1); "
              "Supplementary Information Figure S1a and Supplementary Table 4, p. 18.")
 PAGE_FILE = "drap3r.html"
+RNA004_GUIDE = (
+    "https://nanoporetech.com/resources/technique/targeted-sequencing/document/"
+    "direct-rna-sequencing-sqk-rna004"
+)
 
 
 def a_scene():
@@ -64,16 +68,24 @@ def b_scene():
     return scene
 
 
-def adapter_scene(with_rna=False, *, sealed=False):
+def adapter_scene(with_rna=False, *, sealed=False, copied=False):
     a_parts = [Segment("A paired stem", STEM), Segment("A 3′ arm", A[len(STEM):])]
     rna_end = [Segment("RNA terminal context", "NN", placeholder=True, inferred=True),
                Segment("RNA poly(U) footprint", "UUUU", inferred=True)]
+    b_segments = b_parts()
+    if copied:
+        if not sealed:
+            raise ValueError("The reference hybrid requires ligated RNA")
+        rna_end.insert(0, Segment("Adjacent RNA region", "N" * 12, placeholder=True))
+        b_segments.append(Segment("Copied cDNA interval", "N" * 12, placeholder=True,
+                                  inferred=True))
     scene = Scene()
     top = rna_end + a_parts if sealed else a_parts
     scene.strand("a", top, mod5="" if sealed else "P",
                  label="INFERRED — selected RNA–A ligation product" if sealed else "Oligo A")
-    scene.anneal("b", b_parts(), to="a", pair=("B paired stem", "A paired stem"),
-                 unpaired=("B 5′ arm",))
+    scene.anneal("b", b_segments, to="a", pair=("B paired stem", "A paired stem"),
+                 unpaired=("B 5′ arm",),
+                 label="INFERRED — B-TN with a companion DNA copy" if copied else None)
     if sealed:
         scene.junction("a", "RNA poly(U) footprint", "A paired stem",
                        "RNA 3′ end to Oligo A 5′ end")
@@ -114,11 +126,34 @@ def protocol_graph():
     g.react('rt_stock_components','RT inventory decomposition for bookkeeping, not evidence of one prepared master mix; no duplicate supply',S.GENERIC,((rtstock,R.TEMPLATE),),(rte,rtnt,rtbuf),changes_molecule=False)
     tmp=g.product('rt_template','SamepreparedRNA/RTAtemplatecomponent, wholeoccupiedmoleculesunassembled',K.MOLECULAR);pr=g.product('retained_b_primer','INFERRED copresentRTA-B3OHprimerassignmentfromnamedRTA/localpair, notnewfreeprimer',K.OLIGO,state=b_scene(),inferred=True)
     g.react('rt_components','CopresentRNA/RTAcomponents, notphysicalfractions orfreshBaddition',S.GENERIC,((b.x,R.TEMPLATE),),(tmp,pr),changes_molecule=False);b.x=tmp
-    b.op('rt','SourceSSIIIprotectivecDNAsynthesis, programmeunassembled',S.REVERSE_TRANSCRIPTION,((pr,R.STRUCTURAL),(rte,R.CATALYST),(rtnt,R.STRUCTURAL),(rtbuf,R.CONDITION)),product='SourceRNA/cDNAhybrids plusunprotectedRNA/unreactedRTA; noRNAsequencing-to-cDNAreadoutsubstitution')
-    b.op('rnase_a','SourceRNaseA43ugml/.4MNaCl37C15min afterRT',S.DIGESTION,(b.cat('rnase_a_stock','Actual43ugmlRNaseA'),b.cond('rnase_conditions','Source.4MNaCl37C15min')),product='SourceprotectedRNA/hybrids andotherdigestionclasses; unadaptedssRNAremovalnotassumedcomplete')
-    b.op('pk','SourcePK37C15min/70C15minRNaseinactivation',S.DEPROTEINIZATION,(b.cat('pk_stock','ActualsourceProteinaseK, doseunassembled'),b.cond('pk_program','Source37C15min then70C15min')))
-    b.op('rla','SourceRLAadapterligation/standardintermediateworkupboundary, detailedscheduleunassembled',inputs=(b.stock('rla_stock','ActualsourceRLA/motorligationpreparedmolecularstock; fullends/enzyme/NTformulationunassembled'),),product='SourceRNA-adaptedmotorlibrarypreparation; wholeRLAendgeometry/productsunassembled')
-    b.clean('final_cleanup','SourceAMPureXPpurifications2xconcentration; finalrecoveryboundarywithintermediatecleanupplacementsunassembled')
+    hybrid = adapter_scene(sealed=True, copied=True)
+    b.op('rt', 'INFERRED — make a protective cDNA copy from B-TN with SuperScript III',
+         S.REVERSE_TRANSCRIPTION, ((pr,R.STRUCTURAL),(rte,R.CATALYST),(rtnt,R.STRUCTURAL),(rtbuf,R.CONDITION)),
+         state=hybrid, product='Selected RNA/cDNA hybrid and other reaction components')
+    b.op('rnase_a', 'Source RNase A treatment after reverse transcription', S.DIGESTION,
+         (b.cat('rnase_a_stock','Actual43ugmlRNaseA'),b.cond('rnase_conditions','Source.4MNaCl37C15min')),
+         state=hybrid, product='Representative protected RNA/cDNA interval and digestion products')
+    b.op('pk', 'Source proteinase K treatment and RNase inactivation', S.DEPROTEINIZATION,
+         (b.cat('pk_stock','ActualsourceProteinaseK, doseunassembled'),
+          b.cond('pk_program','Source37C15min then70C15min')), state=hybrid)
+    rla_state = Scene()
+    rla_state.strand("RLA", [Segment("RLA polymer and ends unresolved", "[RLA]", placeholder=True)])
+    rla = g.input('rla_stock', 'RNA004 RNA Ligation Adapter (RLA)', K.ADAPTER, state=rla_state)
+    ligase = g.input('rla_ligase', 'T4 DNA ligase in the available RNA004 guide', K.CATALYST,
+                     inferred=True, source=RNA004_GUIDE)
+    b.op('rla', 'Ligate the RNA004 sequencing adapter after the nuclease workup', S.LIGATION,
+         ((rla,R.STRUCTURAL),(ligase,R.CATALYST)),
+         geometry=AdapterLigationGeometry.unavailable(
+             'The study delegates RLA ligation to RNA004. The available guide identifies the '
+             'ligase, with the study-era revision, actual RLA contact and seal unresolved.',
+             hybrid, rla_state),
+         state=hybrid, product='Motor-adapter-associated library with the known RNA/cDNA interval')
+    b.clean('final_cleanup','Recover the adapter-ligated library using the study’s 2× AMPure XP cleanup')
+    g.declare_reviewed_scope(
+        ('rla_stock','rla_ligase','rla','final_cleanup_condition','final_cleanup'),
+        'Published DRAP3R Methods, PMC12775064 PDF lines 795–803, and the available RNA004 '
+        'guide, section 3. The study overrides bead type and ratio.',
+    )
     b.aliquot('loading','ActualRAflowcellloadingallocation, mass/volumeunassigned')
     b.finish('library', 'DRAP3R selected poly(U) RNA nanopore library', SequencingPlan(
         acquired_roles=('Read 1',),
@@ -136,7 +171,9 @@ def render_page():
     graph = protocol_graph()
     return "\n".join((
         head(graph.name), '<main class="wrap"><h1>DRAP3R</h1>',
-        info("Private draft for endogenous poly(U) RNA. The selected RNA–adaptor geometry is inferred."),
+        info("Private draft for endogenous poly(U) RNA. INFERRED — the selected RNA/cDNA "
+             "interval persists through RLA ligation. The study-era kit revision and exact "
+             "RLA junction remain open."),
         workflow_panel(workflow_from_protocol_graph(graph, "library")),
         '<p><a href="01_drap3r.html">Research notes</a></p></main>',
     ))

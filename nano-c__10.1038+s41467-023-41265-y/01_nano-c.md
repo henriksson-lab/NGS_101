@@ -37,3 +37,13 @@ and RMX is a separate step, and the recovered RNA–cDNA region remains
 visible through final cleanup and loading. The shown poly(A) interval
 has a schematic width. The native tail length, adapter strands, and
 ligation registers remain open.
+
+## RNA002 first adapter contact
+
+The Oxford Nanopore RNA002 sequence-specific guide prints the reference
+RTA strands and identifies the standard B strand's terminal ten dT
+bases. The private view checks its stem and poly(A) contact, then
+shows a representative seal from the RNA 3′ hydroxyl to the
+phosphorylated A strand. The study's exact kit revision, native tail
+lengths, RMX receiving junction and complete read geometry remain open.
+[Oxford Nanopore RNA002 guide](https://nanoporetech.com/document/ss-direct-rna-sequencing-sqk-rna002)

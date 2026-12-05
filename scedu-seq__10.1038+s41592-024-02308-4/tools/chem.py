@@ -17,8 +17,8 @@ OLIGOS={
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView
-from chemdraw import Construct,Scene,Segment,feature,revcomp
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView,AnnotationSlot
+from chemdraw import Construct,Scene,Segment,feature,revcomp, workflow_from_protocol_graph, workflow_panel
 from illumina import P7, TRUSEQ_SMALL_RNA_RA3
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
@@ -65,6 +65,44 @@ def t7_local_join():
 
 
 
+TABLE2_T7_REGION = 'GGTGATGCCGGTAATACGACTCACTATAGGG'
+
+
+def reconstitution_contact():
+    """Check the ordered primer against the local complement of the Table 2 arm."""
+    primer, = OLIGOS['Source Klenow reconstitution primer']['segments']()
+    start = TABLE2_T7_REGION.index(primer.top)
+    end = start + len(primer)
+    local = Scene()
+    local.strand('released adapter window', [
+        Segment('Adjacent adapter region', revcomp(TABLE2_T7_REGION[end:]), inferred=True),
+        Segment('Adapter primer contact', revcomp(TABLE2_T7_REGION[start:end]), inferred=True),
+        Segment('Flank toward released strand end', revcomp(TABLE2_T7_REGION[:start]), inferred=True),
+    ], label='INFERRED — local contact on the released strand')
+    local.anneal('reconstitution primer', (primer,), to='released adapter window',
+                  pair=(primer.name, 'Adapter primer contact'))
+    return local
+
+
+PAGE_FILE = 'scedu-seq.html'
+
+
+def render_page():
+    from page import head, info
+    from protocol_views import render_annotations
+
+    graph = protocol_graph()
+    return '\n'.join((
+        head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
+        '<p><a href="01_scedu-seq.html">Research notes</a></p>',
+        info('Private schematic. Methods list PNK buffer twice while the Results name '
+             'polynucleotide kinase. The intended mix remains open.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</main>',
+    ))
+
+
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance')
     x=g.input('input',INITIAL,K.BIOLOGICAL if CELL_INPUT else K.MOLECULAR,primary=True)
@@ -89,10 +127,10 @@ def protocol_graph():
         nonlocal x
         y=g.product(key+'_used',label,K.MOLECULAR);r=g.product(key+'_rest',rest_label,K.QC if disposition==Disposition.QC else K.MOLECULAR);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,r));g.mark_terminal(Terminal(r.id,disposition,rest_label));x=y
     def qc(key,label):split(key,'Production preparation retained after separate analytical aliquot',label,Disposition.QC)
-    def external_anneal(key,primer,label,enzyme,programme,product,rt=False):
+    def external_anneal(key,primer,label,enzyme,programme,product,rt=False,*,contact=None):
         nonlocal x
         p=stock(key+'_primer',primer);c=g.input(key+'_anneal_condition',label,K.CONDITION)
-        t=g.product(key+'_template','Same-tube template component after annealing; external primer tracked separately, not an isolated fraction',K.MOLECULAR)
+        t=g.product(key+'_template','Same-tube template component after annealing; external primer tracked separately, not an isolated fraction',K.MOLECULAR,state=contact)
         retained=g.product(key+'_retained_primer','Same-tube co-retained external primer component, not a second stock addition or intramolecular geometry',K.OLIGO,state=scene(primer),chemical_state=chemistry(primer))
         g.react(key+'_anneal',label,S.THERMAL_TREATMENT,((x,R.TEMPLATE),(p,R.STRUCTURAL),(c,R.CONDITION)),(t,retained))
         e=g.input(key+'_enzyme',enzyme,K.CATALYST);y=g.product(key+'_product',product,K.MOLECULAR)
@@ -148,7 +186,7 @@ def protocol_graph():
     g.react('edu_capture','Source affinity purification of EdU-biotin DNA',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(c,R.SELECTION)),(bound,unbound));g.mark_terminal(Terminal(unbound.id,Disposition.UNRESOLVED,'No ideal perfect biotin capture or unreported discard asserted.'))
     heat=g.input('release_heat','Source95C denaturation',K.CONDITION);free=g.product('complement_strand','Source retrieved non-EdU complementary DNA strand preparation; not the biotinylated strand',K.MOLECULAR);beads=g.product('released_beads','Co-separated bead-associated EdU-biotin strands and residualDNA/reagents; exact laterfate unassigned',K.MOLECULAR)
     g.react('complement_release','Source heat release complementary strand95C; physical fraction boundary explicit',S.STRAND_SEPARATION,((bound,R.TEMPLATE),(heat,R.CONDITION)),(free,beads));g.mark_terminal(Terminal(beads.id,Disposition.UNRESOLVED,'Bound EdU strands are not silently sequenced.'));x=free
-    external_anneal('reconstitute','Source Klenow reconstitution primer','Source ramp95Cto20C0.1Csec;20mMTrispH8/1mMMg/100mMNaCl','Source0.5UKlenowlargefragment/NEBuffer2/50mMdNTP literal','Source25C45min75C20min','Source rebuilt complementary DNA duplex classes; exact ends/primer geometry unassembled')
+    external_anneal('reconstitute','Source Klenow reconstitution primer','INFERRED contact — anneal while cooling from 95 °C to 20 °C at 0.1 °C/s in 20 mM Tris pH 8, 1 mM MgCl₂ and 100 mM NaCl','Source0.5UKlenowlargefragment/NEBuffer2/50mMdNTP literal','Source25C45min75C20min','Source rebuilt complementary DNA duplex classes; exact ends and annealing occupancy open',contact=reconstitution_contact())
     clean('dna_clean','Source1:1 sample:AMPure/elute7ulwater')
     op('ivt','Source MEGAscriptT7 IVT37C12h',S.TRANSCRIPTION,'Source MEGAscriptT7 kit','Source amplified RNA plus templateDNA/reagents; no exact yield assumption')
     op('dnase','Source2ulTurboDNase37C15min',S.DIGESTION,'Source TurboDNase','Source RNA and DNA digestion products; no physical DNA disappearance')

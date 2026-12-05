@@ -40,3 +40,14 @@ the phases remains unassigned. The publisher's Additional files 1 and 2
 were inaccessible through the routes checked, leaving the exact adapter
 and primer orders open.
 [Bowman et al., library methods](https://doi.org/10.1186/1471-2164-14-466)
+
+## Monitoring the delegated library PCR
+
+The cited Bowman et al. “Library amplification by qPCR” Methods
+name the Phusion HF master mix, SYBR Green I and ROX. The private
+time-ChIP schematic carries the polymerase, nucleotides and buffer
+from one master-mix contribution and records separate monitoring
+dyes from the cited recipe. Study-specific cycle count, primer
+orders, index and spike-in timing remain open. The linked publisher
+and PMC copies of Bowman's oligo supplement did not open in this pass.
+[Bowman et al. Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3711846/)

@@ -35,9 +35,24 @@
       "pass_1": {
         "reviewer": "checkpoint_1320_source_reader",
         "date": "2026-12-04",
-        "locations": "JATS Oligonucleotides and adaptors 158–164, XR-seq assay 178–184, Sequencing and genome alignment 186–188",
+        "locations": "JATS Oligonucleotides and adaptors 158\u2013164, XR-seq assay 178\u2013184, Sequencing and genome alignment 186\u2013188",
         "finding": "Cited for the separate Pt-XR assay. XR-seq adapter contacts are on excised oligos and do not establish end chemistry for the Damage-seq genomic route."
       }
+    },
+    {
+      "id": "geo_ena_rep1",
+      "role": "other",
+      "locator": "https://www.ebi.ac.uk/ena/portal/api/filereport?accession=SRX1818664&result=read_run&fields=run_accession,experiment_title,library_layout,instrument_model",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "ENA run report for SRX1818664, verified against original GSM2186611 SOFT",
+      "pass_1": {
+        "reviewer": "bounded-source-model-review",
+        "date": "2026-12-05",
+        "locations": "GSM2186611 title, instrument and SRA relation; SRX1818664 run row SRR3623538 and library layout",
+        "finding": "Paired-end HiSeq 2500 acquisition for the named replicate. Metadata only; no read sequences retrieved."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -58,7 +73,7 @@
       "date": "2026-12-03",
       "documents": 3,
       "scope": "Bounded positive-evidence search for the original human Damage-seq preparation.",
-      "locations": "Defining published Methods; later human HS–Damage-seq library Methods; later mouse cisplatin library Methods.",
+      "locations": "Defining published Methods; later human HS\u2013Damage-seq library Methods; later mouse cisplatin library Methods.",
       "findings": "The original Methods delegate the Damage-seq branch to its supplement and the cited UV-XR-seq method to the separate Pt-XR-seq branch. Later primer assignments apply to their own preparations.",
       "deferred": [
         "Defining supplement and source-qualified original primer identity."
@@ -76,7 +91,7 @@
       "deferred": [
         "SIAppendixoriginal andallitslinkedchemistry-relevantdocuments; independentreader.",
         "Exactadapter/biotinprimer/indexpolymers,ligationendgeometry,template-separationconditions andPCRprogram;nodetailclaimedabsent.",
-        "Precisedrug/assay/runassignmentfromcompressed200µM/1.5/3hmainMethods; lesion-endstrandvalidation andreadmask."
+        "Precisedrug/assay/runassignmentfromcompressed200\u00b5M/1.5/3hmainMethods; lesion-endstrandvalidation andreadmask."
       ],
       "oligo_scraper": "Mandatoryfull-bundlescraperoutputread;hitsvalidatedagainstsourcecontext. HydEnTable1rendered. Damagezero-hitsnotabsenceevidence;relevantSIunavailable.",
       "verification": "Graph/render/build/pairingpass;5sourceoligoinputsunrepresented;0exactoligoclaims;relevantSIunavailable;noabsenceacceptance."

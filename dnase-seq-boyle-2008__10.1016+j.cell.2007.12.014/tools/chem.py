@@ -218,7 +218,16 @@ def protocol_graph():
     g.discard(wash, 'The reported bead enrichment separates unretained products. The reviewed article leaves the wash and recovery procedure unresolved.')
     linker2 = g.input('linker2', 'phosphorylated/NN linker II oligos as printed', K.OLIGO, state=linker_ii())
     ligation2 = g.input('ligation2_condition', 'source linker II ligation; exact conditions/workup deferred', K.CONDITION)
-    adapted = g.product('adapted', 'source linker-I/tag/linker-II product roles', K.MOLECULAR, state=molecule('adapter-bearing genomic tag', (role('source linker I'),role('DNase-adjacent genomic tag'),role('source linker II'))))
+    forward_copy, _ = pcr_reference_copies()
+    sealed_reference = Scene()
+    sealed_reference.strand('conditional ligated strand', list(forward_copy.template),
+                            label='INFERRED — linker II–tag–linker I reference strand')
+    sealed_reference.junction('conditional ligated strand', 'Linker II bottom core', TAG_REGION,
+                              'Conditional linker II seal at the MmeI tag end')
+    sealed_reference.junction('conditional ligated strand', TAG_REGION, 'Linker I bottom',
+                              'Conditional linker I seal at the DNase tag end')
+    adapted = g.product('adapted', 'Linker-ligated preparation with one conditional reference strand',
+                        K.MOLECULAR, state=sealed_reference, inferred=True)
     g.react('ligate_linker2', 'INFERRED — linker II and nominal MmeI ends after streptavidin enrichment', S.LIGATION, ((retained,R.TEMPLATE),(linker2,R.STRUCTURAL),(ligation2,R.CONDITION)), (adapted,), geometry=AdapterLigationGeometry.known(
         'cohesive', linker2.state, retained.state,
         statement='The printed linker II has a degenerate 3′ dinucleotide end compatible with the nominal '

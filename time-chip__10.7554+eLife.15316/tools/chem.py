@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment
+from chemdraw import Construct, Scene, Segment, workflow_from_protocol_graph, workflow_panel
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry
@@ -11,6 +11,23 @@ from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKi
 
 CONTROLS={'GC30': 'CAATTTGTGTTAGAATCGTTTGATTATACATAGTTTTCTGCTAATGACTCAACATATGCTATCTTTCTATATTCAGAGTCACCTTCATAATTGTCTATCATAGTTCGTATTATACAGTATATTAGTCGTGACTATTAATGTGGAATACCA', 'GC40': 'CCTATTCTCCTACGATACTATATATGATCCGCGTTATGGAACGTCCATATAAGTAGAAGTAAGTAGTTGATTGGTACTACGTAGAGCCAAGTGTCCGTTATACCCGAACGTGCTACACTTGCACATCAGGTAATTATAGAACGTCATTAA', 'GC50': 'CCTCATAGATACTTGTCCTTGCGAGGAAGTTTCGTTCGCTTGGCTTCTGCAAGAAGGCCGAAGCGCGCCTTAGCTAAGTTGTATCGGGGTCTTATACCTTGTAGCGACGGATAATGTGCGCACTAAGCAATAACGTTGCAACGACCCTAG', 'GC60': 'CGGCTACCGCTGCCATGCCGTATTATCGATAGGAACACGGGTCAGGGAGGACCTGCTCCACTGCCACGTTTGCAGCGACATCTCGGTCGTCGTCGCATAGGGTTGCTTCGGTTAGCGCCTACTGTGCGCTATTCCAAGTTCGCCGCCGAG', 'GC70': 'CGGCGGAATTGCCAGCACCGCGTGGGCTCTGGGAGCTTCACCCGCCCAACACGGTCACGCCGCCGGATACTGCGTGGATTGGCTCGGCCAGCGCTCCACCGGCTCCCTGCTGCCCGCGGTTGGGTTTTGTGGCTGCGCGGTGAGGCCAGA'}
 SOURCE='PublishedDeaton2016 eLife15316v2 mainMethods349–355/385, originalPDFp18 units; publishedS5wholeworkbook. Only source0hr H3.3ESC arm here; othertimes/variantsnotanotherprotocol.'
+
+PAGE_FILE = 'time-chip.html'
+
+
+def render_page():
+ from page import head, info
+
+ graph = protocol_graph()
+ return '\n'.join((
+     head(graph.name), '<main class="wrap"><h1>time-ChIP</h1>',
+     '<p><a href="01_time-chip.html">Research notes</a></p>',
+     info('Private 0 h H3.3 ESC schematic. The source prints 500 M NaCl for the wash '
+          'buffer. Its intended concentration and the spike-in addition stage remain open.'),
+     workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+     '</main>',
+ ))
+
 
 def control_state(name):
  sc=Scene();sc.strand(name+' listed strand; partner and end chemistry unassigned',[Segment(name,CONTROLS[name])]);return sc
@@ -95,11 +112,23 @@ def protocol_graph():
  adapted=cleanup(g,'bowman_ligation_cleanup',adapted,'Bowman SPRI recovery after adapter ligation')
  universal=g.input('bowman_universal_primer','Bowman universal PCR primer',K.OLIGO,source=bowman)
  indexed=g.input('bowman_index_primer','Bowman barcoded PCR primer',K.OLIGO,source=bowman)
- polymerase=g.input('bowman_phusion','Phusion HF master mix in the cited method',K.CATALYST,source=bowman)
+ pcr_mix = g.input('bowman_phusion', 'Phusion HF master mix in the cited method',
+                   K.MOLECULAR, source=bowman)
+ polymerase = g.product('bowman_polymerase', 'Polymerase from that master mix', K.CATALYST)
+ nucleotides = g.product('bowman_nts', 'Nucleotides from that master mix', K.MOLECULAR)
+ buffer = g.product('bowman_pcr_buffer', 'Buffer from that master mix', K.CONDITION)
+ g.react('bowman_phusion_inventory', 'Identify copresent Phusion master-mix components',
+         S.GENERIC, ((pcr_mix, R.TEMPLATE),), (polymerase, nucleotides, buffer),
+         changes_molecule=False, source=bowman)
+ monitoring = g.input('bowman_sybr', 'SYBR Green I amplification monitoring in the cited method',
+                      K.MOLECULAR, source=bowman)
+ reference_dye = g.input('bowman_rox', 'ROX reference dye in the cited method',
+                         K.MOLECULAR, source=bowman)
  amplified=g.product('bowman_amplified','Library amplicons from selected ChIP DNA',K.MOLECULAR)
  g.react('bowman_pcr','INFERRED from cited method — amplify with universal and indexed primers',
          S.PCR,((adapted,R.TEMPLATE),(universal,R.STRUCTURAL),(indexed,R.STRUCTURAL),
-                (polymerase,R.CATALYST)),(amplified,),
+                (polymerase,R.CATALYST),(nucleotides,R.STRUCTURAL),(buffer,R.CONDITION),
+                (monitoring,R.STRUCTURAL),(reference_dye,R.STRUCTURAL)),(amplified,),
          geometry=PCRGeometry.unavailable(adapted.state,reason='Ordered primers, actual index and occupied sites remain open.'),
          source=bowman)
  library=g.product('library','Source time-ChIP library containing spike-in DNA',K.LIBRARY)

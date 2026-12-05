@@ -146,9 +146,22 @@ def graph_for_reaction_count(reaction_count=9):
     x=op(g,'rrna',x,'Source yeast RiboZeroGold depletion after polyA selection',reagent='historical RiboZeroGold yeast kit, internal mechanism/remnant partition unreviewed')
     gt=g.input('gtp','Actual source0.5mM GTP initial tailing contribution',K.MOLECULAR)
     it=g.input('itp','Actual source0.15mM ITP initial tailing contribution; riboinosine retained',K.MOLECULAR)
-    x=op(g,'gi_tail',x,'Initial G/I tailing90min37°C',S.TAILING,catalyst=True,reagent='Actual initial1200U yeastPAP',additional=((gt,R.STRUCTURAL),(it,R.STRUCTURAL)))
-    x=op(g,'gi_tail_second',x,'Actual additional yeastPAP dose, another30min37°C; retained nucleotide mixture',S.TAILING,catalyst=True,reagent='Actual fresh second1200U yeastPAP dose; no fresh GTP/ITP dose asserted')
-    x=clean(g,'tail_cleanup',x,'Source PCA/chloroform aqueous extraction and sodium-acetate/GlycoBlue ethanol recovery')
+    gi_view = Scene()
+    gi_view.strand(
+        'selected RNA',
+        [Segment('existing transcript', '[RNA]', placeholder=True),
+         Segment('illustrated U-tag terminus', 'UUU', inferred=True),
+         Segment('G/I tail', '[mixed G/I]', placeholder=True, inferred=True)],
+        label='Representative U-tagged RNA with a G/I extension on its 3′ end',
+    )
+    x=op(g,'gi_tail',x,'INFERRED — extend the RNA 3′ end with G/I for 90 min at 37°C',
+         S.TAILING,catalyst=True,reagent='Actual initial1200U yeastPAP',
+         additional=((gt,R.STRUCTURAL),(it,R.STRUCTURAL)),drawing=gi_view)
+    x=op(g,'gi_tail_second',x,'INFERRED — continue tailing with the second yeast PAP addition for 30 min at 37°C',
+         S.TAILING,catalyst=True,reagent='Actual fresh second1200U yeastPAP dose; no fresh GTP/ITP dose asserted',
+         drawing=gi_view)
+    x=clean(g,'tail_cleanup',x,'Source PCA/chloroform aqueous extraction and sodium-acetate/GlycoBlue ethanol recovery',
+            drawing=gi_view)
     primer=g.input('u_select','Associated-AM U-select RT primer Methods137; source trimming string separately preserved in note',K.OLIGO,state=oligo_scene('u_select',U_SELECT))
     enzyme=g.input('ssiii','Source SuperScriptIII50°C60min then85°C5min',K.CATALYST)
     rt_nts=g.input('rt_dntps','Actual source1uL10mM dNTP input for selective RT',K.MOLECULAR)

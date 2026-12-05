@@ -4,11 +4,16 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
-from chemdraw import Scene, Segment, feature, panel
+from adapter_ligation import AdapterLigationGeometry
+from chemdraw import Construct, Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
+from illumina import P5, TRUSEQ_SMALL_RNA_RA5
+from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SourceItem, StepKind, Terminal
 from page import head, info
-from seqprimers import read_spec, read_spec_table
+from seqprimers import SeqPrimer, diagram, locate, read_spec, read_spec_table
 
 PAGE_FILE = "capzyme-seq.html"
+COMPANION_TABLE = "Published STAR Protocols 1, 100002, Key Resources Table"
+S1115 = SeqPrimer("Read 1", "s1115", "CTACAC" + TRUSEQ_SMALL_RNA_RA5, COMPANION_TABLE)
 
 
 def i107():
@@ -25,30 +30,90 @@ def i107():
 def ligation_scenes():
     target = Segment("processed RNA", "[RNA body]", placeholder=True)
     before = Scene()
-    before.strand("i107", i107())
+    before.strand("i107", i107(), mod3="OH")
     before.strand("substrate", [target], mod5="P")
+    before.ligation_end("i107", "molecular tag", kind="single-strand", polarity="3-prime",
+                       owner="adapter", text="i107 3′ hydroxyl")
+    before.ligation_end("substrate", target.name, kind="single-strand", polarity="5-prime",
+                       owner="substrate", text="Processed RNA 5′ monophosphate")
     after = Scene()
     after.strand("product", [*i107(), target])
     after.junction("product", "molecular tag", "processed RNA")
     return before, after
 
 
-def render_page():
+def protocol_graph():
+    graph = ProtocolGraph("CapZyme-Seq i107 in vitro library handoff",
+                          authority="Associated study PMC5935523, 5′ adaptor ligation Methods")
     before, after = ligation_scenes()
+    substrate = Scene()
+    substrate.strand("substrate", before.strands["substrate"].segs, mod5="P")
+    donor = Scene()
+    donor.strand("i107", i107(), mod3="OH")
+    rna = graph.input("processed_rna", "Representative processed in vitro RNA",
+                      MaterialKind.MOLECULAR, state=substrate, primary=True)
+    adapter = graph.input("i107", "Published i107 RNA adapter order", MaterialKind.ADAPTER,
+                          state=donor, source=COMPANION_TABLE)
+    ligase = graph.input("rna_ligase", "T4 RNA ligase 1", MaterialKind.CATALYST)
+    adapted = graph.product("adapted_rna", "i107-bearing representative RNA",
+                            MaterialKind.MOLECULAR, state=after, inferred=True)
+    graph.react("attach_i107", "INFERRED — i107 covalently joined to the RNA 5′ end",
+                StepKind.LIGATION,
+                ((rna, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
+                 (ligase, InputRole.CATALYST)), (adapted,),
+                geometry=AdapterLigationGeometry.known(
+                    "single-strand", before,
+                    statement="The i107 3′ hydroxyl meets the processed RNA 5′ monophosphate.",
+                ))
+    graph.mark_terminal(Terminal(
+        adapted.id, Disposition.UNRESOLVED,
+        "Gel recovery, s128A reverse transcription and full study amplicon remain open.",
+    ))
+    graph.declare_reviewed_scope(("processed_rna", "i107", "rna_ligase", "attach_i107"),
+                                 graph.authority + "; " + COMPANION_TABLE)
+    graph.add_source_item(SourceItem(
+        "remaining_library", "Defining study downstream physical library",
+        "Original Table S1, occupied s128A/PCR contacts and full index assignment remain open.",
+    ))
+    return graph
+
+
+def sequencing_reference():
+    """The sequenced end of the conditional RP1/i107 amplified product."""
+    arm, barcode, tag = i107()
+    rp1 = P5 + TRUSEQ_SMALL_RNA_RA5[:-5]
+    read_dna = Construct([
+        Segment("RP1", rp1, inferred=True),
+        Segment("Copied remainder of i107 fixed arm", arm.top[-5:].replace("U", "T"),
+                inferred=True),
+        Segment(barcode.name, barcode.top.replace("U", "T"), feature=barcode.feature,
+                inferred=True),
+        Segment(tag.name, tag.top, placeholder=True, feature=tag.feature, inferred=True),
+        Segment("Transcript-derived DNA region", "X" * 8, placeholder=True),
+    ], name="Conditional amplified i107 end")
+    site = locate(read_dna, S1115)
+    if site is None or site.free5 or not site.reads.startswith(barcode.top.replace("U", "T")):
+        raise ValueError("s1115 must pair in full immediately before the i107 treatment barcode")
+    return read_dna
+
+
+def render_page():
+    graph = protocol_graph()
     return "".join([
         head("CapZyme-Seq"), '<main class="wrap"><h1>CapZyme-Seq</h1>',
         '<p><a href="01_pending_review.html">Research notes</a></p>',
         info("Private preview of i107 ligation to one representative monophosphorylated RNA. "
              "The treatment assignment comes from the 2018 study and the oligo ordering "
              "from its companion protocol's Key Resources Table."),
-        panel(before.rows(), caption="Single-stranded RNA adaptor and processed substrate"),
-        panel(after.rows(), caption="i107 covalently joined to the RNA 5′ end"),
+        workflow_panel(workflow_from_protocol_graph(graph, "adapted_rna")),
+        diagram(sequencing_reference(), (S1115,),
+                caption="INFERRED — s1115 contact across the RP1 and i107 reference end"),
         read_spec_table((
             read_spec("Read 1", None,
                       "Bases 1–4 treatment barcode; 5–15 molecular tag; base 16 RNA 5′ start.",
                       "extract_then_include"),
         ), note="The 2018 associated manuscript reports high-output Illumina NextSeq sequencing "
-                "with custom primer s1115. The total cycles and primer binding site remain open."),
+                "with custom primer s1115. The reference leaves the total cycles and index acquisition open."),
         "</main>",
     ])
 

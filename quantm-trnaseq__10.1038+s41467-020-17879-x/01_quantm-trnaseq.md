@@ -76,8 +76,8 @@ motif on this reference. The deposited analysis procedure removes the
 first two bases before trimming the 5′ adapter, consistent with the
 junction analysis in Figure 2e. The model leaves instrument-primer
 identity, actual first-copy extent and native end distributions open.
-The separate Protocol Exchange DOI still returned no readable source
-through the checked route. No sequencing reads were sampled.
+The Protocol Exchange v1 document was inspected through a readable mirror
+identified by the printed DOI. No sequencing reads were sampled.
 [Defining paper, Figs. 1–2 and read alignment Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7428014/) · [Protocol Exchange locator](https://doi.org/10.21203/rs.3.pex-1031/v1)
 
 ## Selection and recovery of amplified library DNA
@@ -89,3 +89,9 @@ with GlycoBlue before the analytical and loading allocations. The private
 workflow now shows the excised and excluded gel fractions and follows
 the recovered preparation through library loading.
 [Published library preparation Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7428014/)
+
+The cited Protocol Exchange v1, library preparation steps 12–15, confirms
+PAGE excision, extraction of cDNA from crushed slices by freeze and overnight
+elution, then a distinct isopropanol precipitation before circularization.
+The graph follows the recovered cDNA through those two workups.
+[Protocol Exchange v1 mirror](https://www.researchgate.net/publication/351872428_Quantitative_tRNA-sequencing_uncovers_metazoan_tissue-specific_tRNA_regulation)

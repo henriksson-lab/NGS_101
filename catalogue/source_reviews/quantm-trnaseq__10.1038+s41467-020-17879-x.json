@@ -39,6 +39,22 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Published Figure 1 and Materials and Methods standard ligation conditions; the predecessor joins two RNA fragments with a distinct DNA splint and T4 DNA ligase. QuantM main Results cites it for the splint strategy and locally describes a double-stranded adapter and RNA ligase 2. No procedural version, chemistry or stock imported."
+    },
+    {
+      "id": "protocol_exchange_v1",
+      "role": "detailed_protocol",
+      "locator": "https://doi.org/10.21203/rs.3.pex-1031/v1",
+      "original": "https://www.researchgate.net/publication/351872428_Quantitative_tRNA-sequencing_uncovers_metazoan_tissue-specific_tRNA_regulation",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Protocol Exchange v1, printed DOI 10.21203/rs.3.pex-1031/v1",
+      "pass_1": {
+        "reviewer": "bounded-source-model-review",
+        "date": "2026-12-05",
+        "locations": "QuantM-tRNA seq library preparation steps 12\u201315, supplement document pp. 6\u20137",
+        "finding": "The selected PAGE gel material is crushed and eluted before a distinct isopropanol precipitation supplies circularization. Reconciled with final Methods; no new run or primer assignments."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -79,8 +95,8 @@
       "date": "2026-12-05",
       "documents": 1,
       "scope": "Final amplified-library size selection and recovery for the HEK293 route.",
-      "locations": "Published PMC7428014 PDF text lines 2575–2587, library preparation Methods.",
-      "findings": "The graph now represents 100–250 bp gel excision with excluded material, QIAquick gel recovery, and a distinct ethanol precipitation. The private workflow renders through library loading.",
+      "locations": "Published PMC7428014 PDF text lines 2575\u20132587, library preparation Methods.",
+      "findings": "The graph now represents 100\u2013250 bp gel excision with excluded material, QIAquick gel recovery, and a distinct ethanol precipitation. The private workflow renders through library loading.",
       "deferred": [
         "Exact indexed-PCR products and run-primer contacts, and remaining Protocol Exchange source review."
       ],
@@ -104,7 +120,7 @@
   "independent_implementation_recheck": {
     "reviewer": "coordinator_round39",
     "date": "2026-10-30",
-    "scope": "Same3publishedoriginals: main59/189/193 andactualFig1p4; Data1rawXLSXsheet1A37:B44whole8modifiedorders; SI1actualcaption930–940(sequencingmetrics/comparisoncontextonly). No absence pass2. Same main bibliography398–423 checked for relation identity.",
+    "scope": "Same3publishedoriginals: main59/189/193 andactualFig1p4; Data1rawXLSXsheet1A37:B44whole8modifiedorders; SI1actualcaption930\u2013940(sequencingmetrics/comparisoncontextonly). No absence pass2. Same main bibliography398\u2013423 checked for relation identity.",
     "findings": "Verified matureCCAdual-endcapture and truncated/fullcDNAfates, rGrTmainversusrGrUordering retainedwithoutsilentnormalization,physicalterminalddCnucleotide/nonnucleotideiSp18, RTNNunassignedmeaning andsourcebarcodetemplateunknownwidth. Criticalfix:actualRNA nowparticipatesin95C/37Canneal, sourceactualmixedtubecontinuesintosame-tubecomponentinventoryandligation, avoidingbypassedRNA/duplicatefreshadapter. Localadaptergeometryisreferenceonly; occupiedwholecomplex/productunassembled. ActualRTprimer/masterstocks/QC/multiplexingfates sourcequalified.18focusedchecksPASS;guard5exact0fail1narrowddCexception2unrepresentedstates. No completewhole-reaction/sourceaudit. Main59splintstrategyref27 isKurschat2005(10.1261/rna.2170705); YAMATisref25/comparator. Do not inferYAMATancestry fromsharedCCAadapterarchitecture ormisassignref27; no predecessororiginalopened.",
     "absence_pass_2": false
   }

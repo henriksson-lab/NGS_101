@@ -2,8 +2,9 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
-from chemdraw import Construct, Scene, Segment
+from protocol_graph import DetailView,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from chemdraw import Construct, Scene, Segment, revcomp
+import illumina as il
 from endprep import dA_tailed_scene, repair_and_dA_tail
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
@@ -14,6 +15,31 @@ AUTHORITY='Published NatureCommunications2017 PMC5458117 main Methods121–151/R
 INITIAL='Source1–4ug genomic DNA; selected standard uncaptured o2n route, distinct from comparison Cir-seq/AmpliSeq'
 READOUT='Source o2n HiSeq2500 PE125, tandem-copy PE consensus after computational initial5base/internaladapter trimming. Single original strand circle copied, not proof of independent original duplex agreement. ComparatorCir-seqPE250 and AmpliSeqPE150 are not adopted.'
 DEFERRED='Published SI Fig1 original graphical layout; exact second-strand primer and NEXTflex514102 historical primer/adapter geometry; third-party vendor originals; optional0.42MbRoche capture is separate from selected uncaptured route.'
+
+NEXTFLEX_COMPARATOR = 'Bioo Scientific NEXTflex DNA Sequencing Kit 5140-02, Appendix A, p. 17'
+# Appendix A reports one 5140-02 reference adapter, without study assignment.
+NEXTFLEX_REFERENCE_ARMS = (
+    il.TRUSEQ_P5_FULL,
+    'GATCGGAAGAGCACACGTCTGAACTCCAGTCACCGATGTATCTCGTATGCCGTCTTCTGCTTG',
+)
+
+
+def nextflex_reference_contacts():
+    """Regional contacts in the printed vendor comparator, independent of study lot."""
+    p5_arm, p7_arm = NEXTFLEX_REFERENCE_ARMS
+    view = Scene()
+    copied_p5 = Segment('Site on a complete copy of the P5 arm', revcomp(p5_arm[:len(il.P5)]),
+                        inferred=True)
+    view.strand('copied P5 reference', (copied_p5,))
+    view.anneal('NEXTflex reference primer 1', (Segment('Primer 1 order', il.P5, inferred=True),),
+                to='copied P5 reference', pair=('Primer 1 order', copied_p5.name))
+    p7_site = Segment('Terminal site on the vendor P7 arm', p7_arm[-len(il.P7):], inferred=True)
+    view.strand('P7-arm reference', (p7_site,))
+    view.blank(before='P7-arm reference')
+    view.anneal('NEXTflex reference primer 2', (Segment('Primer 2 order', il.P7, inferred=True),),
+                to='P7-arm reference', pair=('Primer 2 order', p7_site.name))
+    return view
+
 
 FIRST_ADAPTER=('GATCAGTCGTACGTGCTTACTCTCAATAGCAGCTT','GTGGGCAGTCGGTGAACGACTGAUCT')
 def inventory_chemistry(label):
@@ -149,7 +175,15 @@ def protocol_graph():
             ((x, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
              (ready_mix, R.CATALYST)), (amplified,),
             geometry=PCRGeometry.unavailable(
-                x.state, reason='The historical primer identities and occupied sites remain unresolved.'))
+                x.state, reason='The study 514102 stock identities and occupied sites remain unresolved. '
+                                'The 5140-02 manual supports a vendor comparator only.'))
+    g.annotate(DetailView(
+        'pcr', 'INFERRED — two contacts on the NEXTflex vendor comparator',
+        NEXTFLEX_COMPARATOR + ' prints the comparator adapter and primer orders. '
+        'Primer 1 pairs with the complement of the printed P5 arm prefix if copied completely. '
+        'Primer 2 pairs with the suffix of the printed P7 arm. The study selected catalogue '
+        '514102. Its occupied contacts and sample index remain open.',
+        state=nextflex_reference_contacts()))
     x = amplified
     clean('final_clean_first','Recover the library by the first 0.8× AMPure pass in the bead route')
     clean('final_clean_second','Repeat 0.8× AMPure recovery on the first eluate')

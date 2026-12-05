@@ -45,3 +45,15 @@ assign a full ligated substrate or raw sequencing recipe.
 ```
 {{scene: chem.patent_pcr_contact("AdB")}}
 ```
+
+## Adapter B overhang polarity
+
+The published MSCC Methods specify a 3′ NN end. The patent's “MSCC
+Library Creation” example contains a discrepancy. Its prose calls
+the overhang 5′, but the explicit 5′→3′ oligo orders and the duplex
+drawing place NN at 3′. The private ligation view follows the article
+polarity and checks the ordered patent example as a paired duplex.
+The matching MmeI partner ends, exact study lots and sealed junction
+remain open.
+[Published Methods](https://arep.med.harvard.edu/pdf/Ball_09r.pdf#page=7)
+· [Patent adapter orders and duplex drawing](https://patents.google.com/patent/US20100273164A1/en)

@@ -2,8 +2,8 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp,feature,complement_segments
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SequencingPlan,Terminal,Disposition
+from chemdraw import Scene,Segment,revcomp,feature,complement_segments, workflow_from_protocol_graph, workflow_panel
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SequencingPlan,Terminal,Disposition,AnnotationSlot
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 class B:
@@ -67,6 +67,45 @@ def tagging_footprint(*, first):
 
 
 
+def double_ligated_reference():
+    """Trace one eligible strand between the two Table S4 bridge donors."""
+    first_bridge = adapter(1).strands['up'].segs
+    second_bridge = adapter(2).strands['up'].segs[0]
+    genomic = Segment('Selected genomic ssDNA', 'X' * 24, placeholder=True, inferred=True)
+    view = Scene()
+    view.strand('bridge-tagged DNA', (
+        Segment('Bridge-2 donor', second_bridge.top, inferred=True),
+        genomic, *first_bridge,
+    ), label='INFERRED — ssDNA with both bridges sealed', mod3='NH2')
+    view.junction('bridge-tagged DNA', 'Bridge-2 donor', genomic.name,
+                  'Bridge-2 3′ OH to genomic 5′ P')
+    view.junction('bridge-tagged DNA', genomic.name, first_bridge[0].name,
+                  'Genomic 3′ OH to Bridge-1 5′ P')
+    return view
+
+
+PAGE_FILE = 'nail-seq.html'
+
+
+def render_page():
+    from page import head, info
+    from protocol_views import render_annotations
+
+    graph = protocol_graph()
+    title = 'NAIL-seq — private BrdU and EdU library schematic'
+    return '\n'.join((
+        head(title), f'<main class="wrap"><h1>{title}</h1>',
+        '<p><a href="01_nail-seq.html">Research notes</a></p>',
+        info('The two bridge attachments show one compatible strand with eligible termini. '
+             'The terminal base sequence, splint occupancy, first-copy geometry and exact '
+             'sequencing primer contacts remain open.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'brdu_library')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'edu_library')),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</main>',
+    ))
+
+
 def protocol_graph():
     b=B('NAIL-seq published sequential EdU/BrdU K562 preparation',AUTHORITY,'Source cultured K562 cells; whole upstream cell-culture preparation outside graph');g=b.g
     b.op('arrest','Source5uMpalbociclib36h G1 arrest',S.GENERIC,(b.cond('arrest_conditions','SourceK5625uMpalbociclib36h'),))
@@ -114,13 +153,14 @@ def protocol_graph():
     for name,start in [('brdu',brdu),('edu',edu)]:
         b.x=start
         bridges=tuple(b.stock(name+'_bridge'+str(i),'SourceBridgeAdapter'+str(i)+'1uM wholeduplex stock',K.ADAPTER,R.STRUCTURAL,state=adapter(i),chemical_state={'source_orderings':tuple(SOURCE_ORDERINGS['Bridge Adapter-'+str(i)+'-'+end]for end in ['up','down'])})for i in (1,2))
-        geometry=AdapterLigationGeometry.known('splinted',adapter(1),adapter(2),statement='Partial source-owned adapter interfaces only: Bridge1up5P and unmodified Bridge2up3OH with adjacent N6splints. Known3NH2blocks retained. Full occupied targetDNA3ends, exact6ntbinding and sealed products remain unassembled; not a whole ligation or quantitative-product proof.')
-        precursor = Scene()
-        precursor.strand('bridge-tagged DNA', [
-            Segment('Source bridge-tagged DNA with unassigned ligation junctions',
-                    '[bridge-tagged DNA]', placeholder=True),
-        ])
-        b.op(name+'_ligate','Source simultaneousonbeadBridge1/2ligationRT>=4h',S.LIGATION,bridges+(b.stock(name+'_ligase','Source1600UT4DNAligase',K.CATALYST,R.CATALYST),b.cond(name+'_ligation_conditions','Source15percentPEG8000;1uMeachbridge; actualbufferdonorstockunassembled')),geometry=geometry,state=precursor)
+        geometry=AdapterLigationGeometry.known('splinted',adapter(1),adapter(2),statement='Partial source-owned adapter interfaces only: Bridge1up5P and unmodified Bridge2up3OH with adjacent N6splints. Known3NH2blocks retained. The paired splint sequences and actual occupied junctions remain unresolved.')
+        b.op(name+'_ligate', 'INFERRED — representative strand sealed to both bridges',
+             S.LIGATION, bridges + (b.stock(name+'_ligase', 'Source 1600 U T4 DNA ligase',
+                                           K.CATALYST, R.CATALYST),
+                                    b.cond(name+'_ligation_conditions',
+                                           'Simultaneous on-bead ligation at room temperature for at '
+                                           'least 4 h, with 15% PEG 8000 and 1 µM of each bridge')),
+             geometry=geometry, state=double_ligated_reference())
         b.clean(name+'_wash','Source carefullywashligatedDNA')
         stock=g.input(name+'_tagging_stock','ActualsourceP5/P7taggingpreparation perref70; whole chemistry/formulationunassembled',K.MOLECULAR)
         f=g.product(name+'_p5','Source fixedP5-I5 primer component fromsamepreparation',K.OLIGO,state=primer(P5_I5),chemical_state={'source_ordering':SOURCE_ORDERINGS['P5-I5']})

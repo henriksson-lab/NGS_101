@@ -3,7 +3,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment
+from chemdraw import Scene,Segment, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
@@ -53,6 +53,41 @@ PATENT_ADA = 'CAAGCAGAAGACGGCATACGAAGAGTCTCTATATGCATCGATGCAGATCACGATCCGA'
 PATENT_ADB = 'AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATCTNN'
 
 
+def patent_adapter_b():
+    """Compare the patent's printed ordering and duplex drawing with the article."""
+    body = Segment('AdB body', PATENT_ADB[:-2], inferred=True)
+    overhang = Segment('terminal NN member', PATENT_ADB[-2:], placeholder=True)
+    reverse = Segment('printed AdB_RC',
+                      'AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGTAGATCTCGGTGGTCGCCGTATCATT',
+                      inferred=True)
+    duplex = Scene()
+    duplex.strand('AdB', (body, overhang), label='INFERRED — patent order reference')
+    duplex.anneal('AdB_RC', (reverse,), to='AdB', pair=(reverse.name, body.name))
+    duplex.ligation_end('AdB', overhang.name, kind='cohesive', polarity='3-prime',
+                        text='The printed 5′→3′ order and the patent drawing put NN at 3′.')
+    return duplex
+
+
+PAGE_FILE = 'mscc.html'
+
+
+def render_page():
+    from page import head, info
+
+    graph = protocol_graph()
+    title = 'MSCC — private HpaII library schematic'
+    return '\n'.join((
+        head(title), f'<main class="wrap"><h1>{title}</h1>',
+        '<p><a href="01_chemistry.html">Research notes</a></p>',
+        info('The article reports an Adapter B 3′ NN overhang. The patent prose says 5′, '
+             'while its ordered strands and drawing place NN at 3′. The schematic '
+             'uses the article polarity and shows the patent duplex as a reference. '
+             'The occupied junction, exact study stock and read geometry remain open.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '</main>',
+    ))
+
+
 def patent_pcr_contact(adapter):
     arm, primer = {
         'AdA': (PATENT_ADA, PATENT_PCR_A),
@@ -98,6 +133,11 @@ def selected_mmei_cut(top,bottom,top_cut,bottom_cut):
     return SelectedMmeIProducts((top[:top_cut],top[top_cut:]),(bottom[:bottom_cut],bottom[bottom_cut:]))
 def source_adapter(which):
     if which not in {'a','b'}:raise ValueError('SourceAorBadapterrequired')
+    if which == 'b':
+        return AdapterLigationGeometry.known(
+            'cohesive', patent_adapter_b(),
+            statement='Article-supported 3′ NN family, with the patent duplex as a '
+                      'reference. Actual MmeI partner termini and sealed junction remain open.')
     return reported_adapter_end('SourceMSCCadapter'+which.upper(),kind='cohesive',polarity='5-prime' if which=='a' else '3-prime',terminal_sequence='CG' if which=='a' else 'NN',statement='Sourceendsequence/polarityknown;completecustomadapterbody,modifications,junctiongeometryunreviewed.')
 def graph_for_channel(channel='hpaii'):
     if channel not in {'hpaii','mspi','inverse'}:raise ValueError('ThreeexplicitpublishedMSCCchannelsonly')
@@ -115,7 +155,7 @@ def graph_for_channel(channel='hpaii'):
     x=op(g,'bst',x,'SourceBstfragment/dNTP50C20min/85C20min',S.EXTENSION,reagent='Source8UBstfragment/Thermopol/dNTP;exactboundpriminggeometryunreviewed',catalyst=True,product='Selectedadapter/genomiccopiesplusoriginalnativeDNA/marks,unextendedadaptersandreagents;copyingnotnativeDNAconversion')
     x=cleanup(g,'ethanol_bst',x,'SourceethanolprecipitationafterBstextension')
     x=op(g,'mmei',x,'SourceMmeI/SAM37C2h/80C20min',S.DIGESTION,reagent='Source2UMmeI/50uMSAM/NEBuffer4',catalyst=True,product='18–19bpgenomic-tag-bearingselectedDNAplusbothdistalMmeIdaughters,uncutDNAandreagents;noinstantdistaldiscard')
-    geom=source_adapter('b');adapter=g.input('adapter_b','SourcecustomadapterBwith3NNcohesiveend;notUMI/fullbodyunreviewed',K.OLIGO,state=geom.scenes[0]);cat=g.input('b_ligase','SourceT4ligase/ATP',K.CATALYST);y=g.product('ligate_b_product','A/tag/B library classes plus ligation companions until PAGE',K.MOLECULAR,state=tag_library_precursor())
+    geom=source_adapter('b');adapter=g.input('adapter_b','Source Adapter B with 3′ NN cohesive end; patent duplex reference',K.OLIGO,state=geom.scenes[0]);cat=g.input('b_ligase','SourceT4ligase/ATP',K.CATALYST);y=g.product('ligate_b_product','A/tag/B library classes plus ligation companions until PAGE',K.MOLECULAR,state=tag_library_precursor())
     g.react('ligate_b','SourceadapterB16C4h/65C15min',S.LIGATION,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=geom)
     x=cleanup(g,'page',y,'Source6%non-denaturingTBE-PAGE~140bpbandpurification')
     if channel=='hpaii':

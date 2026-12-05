@@ -80,6 +80,7 @@ def render_page():
         head(graph.name), '<main class="wrap"><h1>FOODIE</h1>',
         info("Private bulk FOODIE schematic for endogenous chromatin DNA. "
              "The TruePrep example shows primer contacts on a separate reference duplex."),
+        workflow_panel(workflow_from_protocol_graph(graph, "bulk_transposome")),
         workflow_panel(workflow_from_protocol_graph(graph, "library")),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         f'<p><a href="{TRUEPREP_REFERENCE}">TruePrep reference</a> · '
@@ -110,11 +111,27 @@ def protocol_graph():
        product='Permeabilized cell suspension containing nuclei and soluble material')
     clean('nuclei', 'Immediately pellet the nuclei at 550 × g for 5 min at 4 °C and '
           'remove the supernatant')
-    bulk=g.input('transposome_stock','Selected Vazyme S111 tagmentation preparation; adapter-loading history and oligo identities unresolved',K.MOLECULAR)
-    tn=g.product('tn5_enzyme','CatalystcomponentoftheactualS111stock',K.CATALYST);ad=g.product('tn5_adapters','Adapter contribution to bulk tagmentation; source of loading and oligo identities unresolved',K.ADAPTER);tb=g.product('tn5_stock_buffer','ConditioncomponentofsameS111stock',K.CONDITION)
-    g.react('transposome_components','Account for contributions of the bulk tagmentation preparation',S.GENERIC,((bulk,R.TEMPLATE),),(tn,ad,tb),changes_molecule=False)
+    bulk = g.input('s111_stock', 'Vazyme S111 enzyme source named in the bulk Methods',
+                   K.MOLECULAR)
+    tn = g.product('tn5_enzyme', 'Tn5 protein for loading from S111', K.MOLECULAR)
+    tb = g.product('tn5_stock_buffer', 'Copresent conditions of the S111 enzyme preparation',
+                   K.CONDITION)
+    g.react('transposome_components', 'Identify the enzyme and conditions of the S111 stock',
+            S.GENERIC, ((bulk, R.TEMPLATE),), (tn, tb), changes_molecule=False)
+    ad = g.input('tn5_adapters', 'Bulk adapter contribution, ordered strands and source unassigned',
+                 K.ADAPTER)
+    loaded = g.product('bulk_transposome', 'Bulk adapter-bearing transposase preparation',
+                       K.CATALYST, inferred=True)
+    loaded_adapter = g.product('bulk_loaded_adapters', 'Adapter contribution in the same loaded preparation',
+                               K.ADAPTER, inferred=True)
+    g.react('bulk_adapter_loading', 'INFERRED — adapter-bearing bulk transposase input',
+            S.BINDING, ((ad, R.TEMPLATE), (tn, R.STRUCTURAL), (tb, R.CONDITION)), (loaded, loaded_adapter),
+            source='Published FOODIE bulk Tagmentation reaction; Bai et al. 2024, '
+                   'NanoStrand-seq Methods, Preparation of transposon complex (S111-01 comparison).',
+            reason='A contemporary S111-01 workflow uses separate adapters. '
+                   'The FOODIE loading provider, order and conditions remain open.')
     op('tagment', 'Tagment permeabilized nuclei with the S111 preparation', S.TAGMENTATION,
-       ((tn, R.CATALYST), (ad, R.STRUCTURAL), (tb, R.CONDITION),
+       ((loaded, R.CATALYST), (loaded_adapter, R.STRUCTURAL),
         inp('tag_conditions', 'Source TD, PBS and digitonin reaction conditions')),
        reason='Exact loaded oligos, occupied chromatin and fragment ends remain unresolved.',
        product='Tagged and unreacted chromatin with other reaction components')

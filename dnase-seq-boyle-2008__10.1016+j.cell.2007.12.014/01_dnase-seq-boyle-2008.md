@@ -137,3 +137,10 @@ terminal MmeI recognition sequence. The selected cut-end drawing now
 retains that whole linker, including the biotin, through the
 streptavidin handoff. The genomic junction and nominal MmeI stagger
 remain conditional. [Defining Experimental Procedures](https://pmc.ncbi.nlm.nih.gov/articles/PMC2669738/)
+
+The linker II ligation output now shows the same conditional strand used
+in the PCR reference and marks both linker junctions. The tag bases and
+native bond occupancy remain open. The version of record confirms the
+linker orders and reaction order. The original methods supplement is
+still unreadable through the publisher routes checked in this pass.
+[Published Experimental Procedures](https://boylelab.org/pubs/Cell_2008_Boyle.pdf#page=10)

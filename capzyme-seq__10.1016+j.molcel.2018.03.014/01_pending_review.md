@@ -14,7 +14,7 @@ The cached 2018 original is the associated manuscript. It supports the
 i107 treatment assignment and read intervals. The exact published Methods
 and original Table S1, the other three preparation arms, and full
 reverse-transcription and amplification geometry remain under review.
-The figure covers only a local RNA joining reaction.
+The reaction graph covers the local RNA joining reaction.
 
 ## Sequencing acquisition
 
@@ -24,6 +24,16 @@ Illumina NextSeq in high-output mode with the custom primer s1115. Its
 “Analysis of sequencing reads derived from cDNA” section (lines 282–286)
 assigns the first 15 bases to in-line identifiers and places the RNA
 start at base 16. The private page now shows these intervals as part of
-the transcript read. Total cycles, the separate library index
-acquisition and s1115 placement on the final library remain open.
+the transcript read. Total cycles and separate library-index acquisition remain open.
 [Associated author manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC5935523/)
+
+
+## s1115 contact at the i107-derived read start
+
+The published companion Key Resources table prints the RP1 and s1115
+orders. The calculated reference uses RP1 followed by the copied
+remainder of the i107 constant arm. The s1115 primer pairs across
+that continuation and reads the treatment barcode first, followed by
+the molecular tag and transcript. The reference leaves the native
+s128A contact, complete study amplicon and index acquisition open.
+[Published companion protocol, Key Resources Table](https://pmc.ncbi.nlm.nih.gov/articles/PMC7384699/)

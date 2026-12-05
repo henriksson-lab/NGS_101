@@ -44,3 +44,13 @@ end. The corresponding dA contact is conditional because the full
 native partner-strand geometry at the newly unmasked end is open.
 [Published CC-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6813358/)
 [Original characterization of TDP2](https://pubmed.ncbi.nlm.nih.gov/19794497/)
+
+## Sheared-end P7 seal
+
+The published human CC-seq Methods and Supplementary Table 5 support
+a representative linkage between the sheared fragment's dA-bearing
+3′ hydroxyl and the modified P7 adapter's 5′ phosphate. The private
+schematic carries that seal through AMPure recovery and TDP2 unmasking
+of the opposite end. The companion genomic strand and the precise
+P5 junction remain open.
+[Published CC-seq Methods and Supplementary Table 5](https://pmc.ncbi.nlm.nih.gov/articles/PMC6813358/)

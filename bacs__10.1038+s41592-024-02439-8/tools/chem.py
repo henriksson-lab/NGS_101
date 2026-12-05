@@ -6,8 +6,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
-from illumina import TRIM_SEEN_IN_READ1
+from chemdraw import Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from illumina import TRIM_SEEN_IN_READ1, TRIM_SEEN_IN_READ2, TRUSEQ_READ1
 from page import head, info
 from pcr import PCRGeometry
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind
@@ -16,6 +16,8 @@ from protocol_model import role
 PAGE_FILE = "bacs.html"
 SOURCE = "doi:10.1038/s41592-024-02439-8, Methods: BACS for Ψ detection and bioinformatic analysis"
 CDNA = role("HeLa RNA-derived first-strand cDNA")
+RNA_ADAPTER = Segment("RNA-target adapter", TRIM_SEEN_IN_READ2[:19])
+RT_ARM = Segment("Study RT primer", TRUSEQ_READ1[-19:])
 UMI = Segment("6-base UMI", "NNNNNN", "umi", placeholder=True, length_bp=6,
               feature=feature("cdna_umi", "umi", "random"))
 ADAPTER = Segment("cDNA adapter arm", TRIM_SEEN_IN_READ1[:22])
@@ -40,21 +42,67 @@ def silane_cleanup(graph, ident, template, label):
 def protocol_graph():
     graph = ProtocolGraph("BACS human untreated-control library handoff",
                           authority=SOURCE, representation="published_instance")
-    cdna = graph.input("cdna", "Untreated HeLa control first-strand cDNA after primer and RNA removal",
-                       MaterialKind.MOLECULAR, state=strand("Control first strand", (CDNA,), mod3="OH"),
-                       primary=True)
+    rna_region = Segment("HeLa transcript window", "N" * 12, placeholder=True)
+    adapted_rna = graph.input(
+        "adapted_control_rna", "Published untreated HeLa control aliquot after RNA adapter ligation",
+        MaterialKind.MOLECULAR, state=strand("Adapter-ligated RNA", (rna_region, RNA_ADAPTER), mod3="SpC3"),
+        primary=True,
+    )
+    rt_oligo = graph.input("rt_primer", "Published 19-base BACS RT primer", MaterialKind.OLIGO,
+                           state=strand("RT primer", (RT_ARM,), mod3="OH"))
+    paired = Scene()
+    paired.strand("RNA template", (rna_region, RNA_ADAPTER), mod3="SpC3")
+    paired.anneal("RT primer", (RT_ARM,), to="RNA template",
+                  pair=(RT_ARM.name, RNA_ADAPTER.name), mod3="OH")
+    annealed = graph.product("annealed_rt", "Selected RT-primer contact on the control RNA adapter",
+                             MaterialKind.MOLECULAR, state=paired)
+    graph.react("anneal_rt", "Pair the source RT primer to the RNA adapter",
+                StepKind.HYBRIDIZATION, ((adapted_rna, InputRole.TEMPLATE),
+                                        (rt_oligo, InputRole.STRUCTURAL)), (annealed,))
+    reverse_transcriptase = graph.input("rt_enzyme", "Maxima H− reverse transcriptase", MaterialKind.CATALYST)
+    recovered_primer = graph.product("retained_rt_primer", "RT primer in the same annealed mixture",
+                                     MaterialKind.OLIGO, state=rt_oligo.state)
+    rt_template = graph.product("rt_template", "RNA template in the same annealed mixture",
+                                MaterialKind.MOLECULAR, state=annealed.state)
+    graph.react("rt_components", "Carry the annealed primer and template into reverse transcription",
+                StepKind.GENERIC, ((annealed, InputRole.TEMPLATE),),
+                (rt_template, recovered_primer), changes_molecule=False)
+    hybrid = Scene()
+    hybrid.strand("RNA template", (rna_region, RNA_ADAPTER), mod3="SpC3")
+    copied = Segment("Copied HeLa cDNA window", revcomp(rna_region.top), placeholder=True)
+    hybrid.anneal("cDNA", (RT_ARM, copied), to="RNA template",
+                  pair=(RT_ARM.name, RNA_ADAPTER.name), mod3="OH")
+    mixture = graph.product("rt_mixture", "Representative RNA/cDNA hybrid and RT reaction companions",
+                             MaterialKind.MOLECULAR, state=hybrid)
+    graph.react("copy_rna", "Extend the RT primer into the HeLa RNA template",
+                StepKind.REVERSE_TRANSCRIPTION, ((rt_template, InputRole.TEMPLATE),
+                                                 (recovered_primer, InputRole.STRUCTURAL),
+                                                 (reverse_transcriptase, InputRole.CATALYST)), (mixture,))
+    exoi = graph.input("exoi", "Exonuclease I for excess primer removal", MaterialKind.CATALYST)
+    digested = graph.product("primer_digested", "RT mixture after excess primer digestion",
+                             MaterialKind.MOLECULAR, state=mixture.state)
+    graph.react("remove_excess_primer", "Digest excess RT primer with Exonuclease I",
+                StepKind.DIGESTION, ((mixture, InputRole.TEMPLATE), (exoi, InputRole.CATALYST)),
+                (digested,))
+    hydrolysis = graph.input("rna_hydrolysis", "Published NaOH hydrolysis and HCl neutralization",
+                             MaterialKind.CONDITION)
+    cdna = graph.product("cdna", "Control first-strand cDNA after primer and RNA removal",
+                         MaterialKind.MOLECULAR, state=strand("Control first strand", (RT_ARM, CDNA), mod3="OH"))
+    graph.react("remove_rna", "Hydrolyze the RNA template and neutralize the preparation",
+                StepKind.CHEMICAL_CONVERSION, ((digested, InputRole.TEMPLATE),
+                                                (hydrolysis, InputRole.CONDITION)), (cdna,))
     purified = silane_cleanup(graph, "before_ligation", cdna, "Recover first-strand cDNA eluate")
     adapter = graph.input("cdna_adapter", "5′-phosphorylated, 3′-blocked cDNA adapter", MaterialKind.ADAPTER,
                           state=strand("cDNA adapter", (UMI, ADAPTER), mod5="P", mod3="SpC3"), source=SOURCE)
     ligase = graph.input("ligase", "T4 RNA ligase 1", MaterialKind.CATALYST)
     ready = Scene()
-    ready.strand("cdna", [CDNA], label="Control cDNA acceptor", mod3="OH")
+    ready.strand("cdna", [RT_ARM, CDNA], label="Control cDNA acceptor", mod3="OH")
     ready.strand("adapter", [UMI, ADAPTER], label=adapter.label, mod5="P", mod3="SpC3")
     ready.ligation_end("cdna", CDNA.name, kind="single-strand", polarity="3-prime", owner="substrate")
     ready.ligation_end("adapter", UMI.name, kind="single-strand", polarity="5-prime", owner="adapter")
     geometry = AdapterLigationGeometry.known(
         "single-strand", ready, statement="Ligate the donor 5′ phosphate to the compatible cDNA 3′ hydroxyl.")
-    product_state = strand("UMI adapter on the cDNA 3′ end", (CDNA, UMI, ADAPTER), mod3="SpC3")
+    product_state = strand("UMI adapter on the cDNA 3′ end", (RT_ARM, CDNA, UMI, ADAPTER), mod3="SpC3")
     product_state.junction("strand", CDNA.name, UMI.name, text="sealed cDNA–adapter junction")
     joined = graph.product("ligated_cdna", "cDNA with a covalently attached UMI adapter",
                            MaterialKind.MOLECULAR, state=product_state)
@@ -92,7 +140,9 @@ def protocol_graph():
         limitation="Published NextSeq 2000 paired-end 60 bp run. Index cycles and exact contacts remain open.",
     ))
     graph.declare_reviewed_scope(
-        ("cdna", "before_ligation_beads", "before_ligation", "cdna_adapter", "ligase", "attach_cdna_adapter",
+        ("adapted_control_rna", "rt_primer", "anneal_rt", "rt_enzyme", "rt_components",
+         "copy_rna", "exoi", "remove_excess_primer", "rna_hydrolysis", "remove_rna",
+         "cdna", "before_ligation_beads", "before_ligation", "cdna_adapter", "ligase", "attach_cdna_adapter",
          "after_ligation_beads", "after_ligation", "dual_index_stock", "declare_index_components",
          "q5_master_mix", "index_pcr", "ampure", "cleanup_indexed_cdna"),
         SOURCE,
@@ -108,7 +158,7 @@ def render_page():
         head("BACS human control"), '<main class="wrap"><h1>BACS human untreated control</h1>',
         '<p><a href="01_pending_review.html">Research notes</a></p>',
         info(SOURCE),
-        info("Private preview of adapter attachment, indexing and cleanup for HeLa control cDNA."),
+        info("Private preview of reverse transcription, adapter attachment, indexing and cleanup of the untreated HeLa control."),
         workflow_panel(workflow_from_protocol_graph(graph, "cleaned_indexed_cdna")),
         "</main>",
     ])

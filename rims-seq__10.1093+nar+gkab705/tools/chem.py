@@ -3,7 +3,8 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene,Segment
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
+import illumina as il
+from protocol_graph import DetailView,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
 from pcr import PCRGeometry
 
 def unknown(label):
@@ -18,6 +19,27 @@ def selected_pcr_template():
         Segment('opened 3′ adapter arm', '[opened 3′ adapter arm]', placeholder=True),
     ])
     return sc
+
+
+def e7337a_opened_contact():
+    # 2016 E7335 v3.1 p. 5 prints E7337A with one internal dU.
+    retained_arm, _ = il.NEBNEXT_HAIRPIN.split('U')
+    acquired_end = Segment('Insert-derived dA and opened E7337A arm', 'A' + retained_arm,
+                           inferred=True)
+    primer = il.TRUSEQ_READ2
+    footprint = Segment('Shared indexed-primer 3′ tract', primer[-len(acquired_end.top):],
+                        inferred=True, note='The terminal dT is linked by a phosphorothioate bond.')
+    view = Scene()
+    view.strand('conditional original', (
+        Segment('Treated genomic DNA', 'XXXX', placeholder=True),
+        acquired_end,
+    ))
+    view.anneal('indexed primer regional view', (footprint,), to='conditional original',
+                pair=(footprint.name, acquired_end.name))
+    view.note('indexed primer regional view', 'Primer sequence outside the local footprint, '
+              'including the sample index, is outside this view.')
+    return view
+
 
 def op(g,key,x,label,kind=S.MAGIC,reagent='Source reagents; complete formulation/geometry not assembled'):
  role=R.CATALYST if kind in {S.DIGESTION,S.DEPROTEINIZATION,S.EXTENSION,S.END_REPAIR,S.TAILING,S.NICK_SEALING} else R.STRUCTURAL if kind==S.HYBRIDIZATION else R.CONDITION
@@ -66,6 +88,13 @@ def protocol_graph():
  x=op(g,'neutralization',x,'Source immediately cool onice and add1Maceticacidstock to0.1Mfinal; other0.5/1MNaOH conditions are separate source tests',S.QUENCHING,'Source acetic acid and cooling; actual final pH not assumed from nominal equal molarity')
  x=cleanup(g,'zymo',x,'Source ZymoOligoCleanandConcentratorD4060;20ul0.1xTE eluate. No skip-cleanup shortcut imported from an untested discussion suggestion',state=selected_pcr_template())
  x=pcr(g,'library_pcr',x,'Source historicalUltraII ER7645 protocol with E7337A multiplexoligos; sample-specificPCRcycles optimized, actual study primer orders and cycle count unassigned',(('Source multiplex PCR primer 1; exact historical oligo unassembled',None),('Source multiplex PCR primer 2; exact historical oligo and sample index unassembled',None)))
+ g.annotate(DetailView(
+     'library_pcr', 'INFERRED — regional indexed primer contact on an opened E7337A reference',
+     'The 2016 NEB E7335 v3.1 manual pp. 5 and 8 prints the E7337A hairpin and the shared '
+     'indexed-primer body. Given the expected opened adapter and attached dA, the shared '
+     '3′ tract pairs across the local junction. The paper names E7337A under PCR, so this '
+     'vendor contact remains conditional on the study adapter and primer assignments.',
+     state=e7337a_opened_contact()))
  x=cleanup(g,'post_pcr',x,'Source0.9xNEBNextSamplePurificationBeadsE7137AA,elute25ul0.1xTE; no perfect removal of every original uracil-bearing molecule')
  x=assay(g,'tapestation',x,'Separate source TapeStationHighSensitivityDNA1000 analytical allocation; amount unassigned')
  return finish(g,x,'Source Illumina paired-end sequencing, actual instrument/runlength/indexcycles and complete molecular primer geometry unassembled. SourceSI attributes R1C→T versus R2G→A imbalance to limitedm5C deamination and U-intolerant amplification; this readout explanation does not prove quantitative perfect U-gating, conversion, strand origin or physical destruction of all U-containing originals. Bisulfite control uses methylatedadapter/Q5U and separate lambdaDNAspike; not inherited here. OptionalXP12validation control and8oxoG-LCMS oligo test are separate experiments, not automatic sample components. Variant/motif filtering and assembly are computational.')

@@ -35,3 +35,18 @@ The defining publication names dbGaP and EGA deposits. The dbGaP metadata identi
 ## Barcoded overhang-adapter contact, 2026-12-04
 
 The associated Methods line 334 assigns the A-tailed route to PacBio Barcoded Overhang Adapter, with a different custom blunt adapter in the non-A-tailed route. PacBio 101-791-700 v07 (November 2021), “End-Repair/A-tailing” and “Adapter Ligation,” confirms the A-tailed substrate for the named family. The period training document p. 32 lists matching terminal T entries for the 8A/8B Barcoded Overhang members. This supports a qualified one-base 3′ dT–dA contact in the private A-tailed view. The whole adapter, actual barcode member, sealed junction and subsequent acquisition geometry remain open. The study's distinct Klenow and nuclease reactions control local operation order. No reads were sampled. [Associated Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11216816/) · [PacBio procedure 101-791-700 v07](https://www.pacb.com/wp-content/uploads/Procedure-Checklist-Preparing-SMRTbell-Libraries-using-PacBio-Barcoded-Overhang-Adapters-for-Multiplexing-Amplicons.pdf) · [PacBio overhang adapter guide, p. 32](https://www.pacb.com/wp-content/uploads/SMRTbell-Express-TPK-2.0-Overview-Multiplexed-Microbial-Library-Prep-Customer-Training.pdf#page=32)
+
+### Sequencing primer and polymerase handoff
+
+The associated Sequencing Methods specify primer v4 and Sequel II Binding
+Kit 2.0. The kit insert identifies its binding partner as Sequel II DNA
+polymerase 2.0, part 101-803-900. The graph now separates primer annealing
+from polymerase binding before diffusion loading.
+[Associated Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC11216816/)
+[PacBio Sequel II Binding Kit 2.0 insert](https://www.pacb.com/wp-content/uploads/Insert-Sequel-II-Binding-Kit-2.0.pdf)
+
+An older PacBio guide prints a primer that pairs with a 14-base interval
+in the custom bcAd1001 loop through its 3′ end. The private page shows
+this contact as a legacy comparator. The earlier order does not identify
+the study's loaded primer v4 or occupied contact.
+[PacBio Template Preparation and Sequencing guide, p. 31](https://www.pacb.com/wp-content/uploads/2015/09/Guide-Pacific-Biosciences-Template-Preparation-and-Sequencing.pdf#page=33)

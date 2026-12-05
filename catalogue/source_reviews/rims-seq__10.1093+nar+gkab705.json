@@ -3,6 +3,20 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "neb_e7335_period_v31",
+      "role": "vendor",
+      "locator": "https://doczz.net/doc/7811747/manual-nebnext-multiplex-oligos-for-illumina--index-prime...",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "NEB E7335 Multiplex Oligos Index Primers Set 1, revision 3.1, April 2016",
+      "pass_1": {
+        "reviewer": "bounded-curator-2026-12-05",
+        "date": "2026-12-05",
+        "locations": "Printed pp. 5, 7–9 and revision history p. 10",
+        "finding": "E7337A is the dU hairpin adapter, rather than a complete PCR oligo set. E6861A and separate index primers are listed with literal orders. The shared indexed-primer terminal tract pairs with the conditional opened adapter arm and genomic dA. No study lot, index reagent, native occupancy or complete geometry assigned."
+      }
+    },
+    {
       "id": "main",
       "role": "defining",
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8565308.1/PMC8565308.1.xml",

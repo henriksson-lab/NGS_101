@@ -133,13 +133,17 @@ def protocol_graph():
                    K.MOLECULAR, state=copied, inferred=True)
     g.react('rt','INFERRED — copy RNA from the retained formamide eluate',S.REVERSE_TRANSCRIPTION,((eluate,R.TEMPLATE),(primer,R.STRUCTURAL),(rt,R.CATALYST)),(cdna,))
     prep=g.input('ngs_reagents','Actual source-delegated NGS molecularsupplies; identities/packaging blockedonunreviewedmain, notqPCRrecipe',K.MOLECULAR)
-    library_view = Scene()
-    library_view.strand('cDNA-derived interval', (
-        role('unassigned library end'), cdna_insert, role('unassigned opposite library end')),
-        label='INFERRED — representative RNA-derived library interval')
+    # Figure 16 depicts a duplex with distinct terminal blocks at both ends.
+    library_view = Scene.duplex((
+        Segment('First library end', 'XXX', placeholder=True),
+        cdna_insert,
+        Segment('Second library end', 'XXX', placeholder=True),
+    ), on=cdna_insert.name, label='INFERRED — duplex library with unassigned ends')
+    library_view.note('top', 'Terminal blocks denote unidentified library ends. '
+                             'Their widths in the figure give no base counts.')
     library = g.product('library', 'Source CAP-seq cDNA library with unresolved end geometry',
                         K.LIBRARY, state=library_view, inferred=True)
-    g.react('library_boundary','Opaque source NGS library continuation',S.MAGIC,((cdna,R.TEMPLATE),(prep,R.STRUCTURAL)),(library,),reason='SI Fig16 establishes sequencing endpoint; actual downstream original assembly/cleanup/adapters remain unreviewed.')
+    g.react('library_boundary','Opaque source NGS library continuation',S.MAGIC,((cdna,R.TEMPLATE),(prep,R.STRUCTURAL)),(library,),reason='Supplementary Fig. 16 depicts the duplex library. The assembly operations, adapter identities and cleanup remain open.')
     g.sequence(library, SequencingPlan(
         acquisition='unspecified',
         limitation='The published Reporting Summary specifies alternation of library indexes '

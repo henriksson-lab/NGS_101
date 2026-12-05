@@ -31,6 +31,14 @@
       "inspection_scope": "Published SourceData workbook Figure1/S1 headers only; notTable4 and notchemistryauthority; originalidentitycheckconsumedthirdslot",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "rna004_available_guide",
+      "role": "vendor",
+      "locator": "https://nanoporetech.com/resources/technique/targeted-sequencing/document/direct-rna-sequencing-sqk-rna004",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Available SQK-RNA004 guide Section 3 describes the vendor RLA reaction. The page has a 2026 kit image. No assumption of exact study-era revision or study reagent formulation."
     }
   ],
   "bounded_checks": [
@@ -60,6 +68,20 @@
       ],
       "scope": "Selected production route only",
       "verification": "13 checks and source schema passed"
+    },
+    {
+      "round": "post-3120",
+      "reviewer": "checkpoint_3120_source_reader",
+      "date": "2026-12-05",
+      "documents": 2,
+      "scope": "Endogenous poly(U) RNA protective cDNA and motor adapter handoff.",
+      "locations": "Published PMC12775064 PDF DRAP3R Methods lines 788–804; currently available ONT SQK-RNA004 guide section 3, RT-RNA transfer and RLA ligation steps.",
+      "findings": "The study delegates RLA ligation after the RNase A/proteinase K workup and overrides purification with 2× AMPure XP. The current guide supports the separate RLA and ligase inputs. The inferred RNA/cDNA interval now persists to loading. The existing Qubit aliquot is typed as QC, as required by the verifier.",
+      "deferred": [
+        "Study-era RNA004 revision, RLA-facing terminus and seal, and remaining Dynabeads and RiboMinus procedural sources."
+      ],
+      "oligo_scraper": "Cached bundle scraped; no new oligo letters assigned.",
+      "verification": "15 protocol checks, private build/visible reaction sequence/no completion marker, duplex lint, source-review validation and diff check."
     }
   ],
   "linked_information": {

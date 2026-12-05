@@ -23,8 +23,32 @@ def split(g,key,x,labels):
 def assay(g,key,x,label):
  y,a=split(g,key,x,('Retained preparation after source assay allocation; assay amount unassigned',label));g.mark_terminal(Terminal(a.id,Disposition.QC,'Separate analytical material; no implicit return to preparation.'));return y
 
-def finish(g,x,limitation):
- lib=g.product('library','Source recovered sequencing preparation; complete molecular state unassembled',K.LIBRARY);g.react('library_identity','Source recovered sequencing library',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation=limitation));g.add_source_item(SourceItem('pending','Full source-specific substrate/adapter/end/read geometry and historical kit originals','Selected original scope only; ordinary unresolved work is not confirmed source absence.'));return g
+def finish(g, pool, limitation):
+ source = 'HiDEF-seq associated manuscript PMC11216816, Sequencing, Methods line 406'
+ binding_kit = 'PacBio Sequel II Binding Kit 2.0 PN 101-789-500, insert 101-811-600 Rev 03'
+ primer = g.input('sequencing_primer_v4', 'PacBio sequencing primer v4; exact order unassigned',
+                  K.OLIGO, source=source)
+ annealed = g.product('primed_pool', 'Multiplexed SMRTbell pool after primer annealing', K.MOLECULAR)
+ g.react('anneal_sequencing_primer', 'Anneal sequencing primer v4 before polymerase binding',
+         S.HYBRIDIZATION, ((pool, R.TEMPLATE), (primer, R.STRUCTURAL)),
+         (annealed,), source=source)
+ polymerase = g.input('sequencing_polymerase', 'Sequel II DNA polymerase 2.0, PN 101-803-900',
+                       K.MOLECULAR, source=binding_kit)
+ conditions = g.input('sequencing_binding_conditions', 'Sequel II Binding Kit 2.0; 1 hour binding',
+                       K.CONDITION, source=source)
+ library = g.product('library', 'Primer- and polymerase-associated library for diffusion loading', K.LIBRARY)
+ g.react('bind_sequencing_polymerase', 'Bind sequencing polymerase to the primed SMRTbell pool',
+         S.BINDING, ((annealed, R.TEMPLATE), (polymerase, R.STRUCTURAL), (conditions, R.CONDITION)),
+         (library,), source=binding_kit)
+ g.declare_reviewed_scope(('sequencing_primer_v4', 'anneal_sequencing_primer',
+                           'sequencing_binding_conditions'), source)
+ g.declare_reviewed_scope(('sequencing_polymerase', 'bind_sequencing_polymerase'), binding_kit)
+ g.sequence(library, SequencingPlan(limitation=limitation))
+ g.add_source_item(SourceItem(
+     'pending', 'Full source-specific substrate/adapter/end/read geometry and historical kit originals',
+     'The primer-loaded pool and named polymerase are established regionally. The v4 order, '
+     'occupied contact and historical preparation kit revision remain unresolved.'))
+ return g
 
 from dataclasses import dataclass
 from hairpin import Hairpin
@@ -73,6 +97,26 @@ def blunt_library_candidate():
     )
 
 
+def older_smrtbell_primer_contact():
+    # Earlier PacBio Template Preparation and Sequencing guide, p. 31; this is not v4.
+    primer = 'AAAAAAAAAAAAAAAAAATTACGGAGGAGGAGGA'
+    loop = source_hairpin().loop
+    paired_length = max(n for n in range(1, len(primer) + 1) if revcomp(primer[-n:]) in loop)
+    match = revcomp(primer[-paired_length:])
+    start = loop.index(match)
+    site = Segment('Candidate paired interval of the bcAd1001 loop', match, inferred=True)
+    paired = Segment('Older primer 3′ paired tract', primer[-paired_length:], inferred=True)
+    tail = Segment('Older primer unmatched 5′ portion', primer[:-paired_length], inferred=True)
+    view = Scene()
+    view.strand('bcAd1001 loop', (
+        Segment('Loop sequence before the contact', loop[:start]), site,
+        Segment('Loop sequence after the contact', loop[start + paired_length:]),
+    ))
+    view.anneal('Earlier PacBio primer', (tail, paired), to='bcAd1001 loop',
+                pair=(paired.name, site.name), unpaired=(tail.name,))
+    return view
+
+
 PACBIO_OVERHANG_REFERENCE = (
     "PacBio document 101-791-700 v07 (November 2021), adapter ligation sections, "
     "and the period Multiplexed Microbial Library Prep customer-training document p. 32 "
@@ -98,6 +142,11 @@ def render_page():
              "1.3× diluted AMPure purification after pooling."),
         info(PACBIO_OVERHANG_REFERENCE),
         panel(a_tailed.rows(), caption="INFERRED — matching end classes in the separate A-tailed route"),
+        info("The earlier PacBio guide prints a primer that has a partial exact contact on "
+             "the bcAd1001 loop. The study's sequencing primer v4 order and its actual "
+             "occupied site remain unassigned."),
+        panel(older_smrtbell_primer_contact().rows(),
+              caption="INFERRED — earlier PacBio primer comparator on the custom loop"),
         "</main>",
     ))
 

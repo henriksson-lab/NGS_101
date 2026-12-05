@@ -52,6 +52,20 @@
       ],
       "oligo_scraper": "Ran on external source bundle. Exact adapter sequence and terminal modifications verified at Methods line 258; UMI read use verified at line 266.",
       "verification": "4 focused tests, private build, pairing lint, docs and scope review. Source guard one exact input checked with zero failures."
+    },
+    {
+      "round": "post-3120",
+      "reviewer": "checkpoint_3120_source_reader",
+      "date": "2026-12-05",
+      "documents": 1,
+      "scope": "Untreated HeLa control RNA adapter/RT-primer contact and retained cDNA arm.",
+      "locations": "Published PMC11541003 PDF Methods lines 2894–2912 and 2919–2938.",
+      "findings": "The source prints mutually complementary 19-base RNA-adapter and RT orders. The graph models that contact, RNA removal and the incorporated RT arm through cDNA adapter ligation.",
+      "deferred": [
+        "Exact study-era dual-index kit and study index assignments, complete PCR primer footprints and index reads."
+      ],
+      "oligo_scraper": "Cached bundle scraped. Both orders were verified against the published Methods.",
+      "verification": "4 protocol checks, 2 source-oligo checks, full RT complement assertion, private visible reaction sequence/no completion marker, duplex lint, review validation and diff check."
     }
   ]
 }

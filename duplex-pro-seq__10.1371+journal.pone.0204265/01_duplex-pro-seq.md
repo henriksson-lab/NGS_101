@@ -48,3 +48,16 @@ and QC allocations. Read 1, Read 2 and both custom index acquisitions
 are declared. The exact target-dependent cycles, read-primer contacts
 and two-arm duplex geometry remain open.
 [Published article, Pro-Seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6168144/)
+
+### Target amplicon contacts for the linked universal primer
+
+The targeted-library Methods prints the two PEG-linked arms, and the
+S2 figure caption assigns different linking sequences to the two target
+forward primers. The graph records the two forward primers separately.
+Its conditional contact view pairs each full distal 3′ tail to a
+candidate target-amplicon linking site, leaving the 5′ P5 regions
+unpaired. The native contact lengths, target-specific oligo orders and
+custom sequencing primer sites still require original evidence. The
+publisher's S2 caption is accessible, and its TIFF attachment remained
+inaccessible in this pass.
+[Published Methods and S2 figure caption](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0204265#sec018)

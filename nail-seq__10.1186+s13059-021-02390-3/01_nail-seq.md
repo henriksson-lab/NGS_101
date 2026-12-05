@@ -46,3 +46,14 @@ NAIL library now shows its own PCR with the source Table S4 primers and
 a representative duplex carrying the primer-derived ends. This preserves
 the fixed P5 end and six-position i7 window. The actual first-copy
 geometry, study cycle count and loaded primer settings remain open.
+
+## Representative doubly bridged strand
+
+The published Methods specify simultaneous attachment of the two Table
+S4 adapters to each captured ssDNA fraction. A compatible strand can
+join the Bridge-2 donor's 3′ hydroxyl to its genomic 5′ phosphate,
+and its genomic 3′ hydroxyl to the Bridge-1 donor's 5′ phosphate.
+The private schematic marks both junctions and retains the Bridge-1
+3′ amine through the wash into tagging PCR. The genomic ends and
+corresponding splint pool members remain unassigned.
+[Published Methods and Additional file 5](https://pmc.ncbi.nlm.nih.gov/articles/PMC8188667/)
