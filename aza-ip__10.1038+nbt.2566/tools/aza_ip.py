@@ -4,10 +4,10 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
-from chemdraw import (Scene, Segment, complement_segments,
+from chemdraw import (Scene, Segment, complement_segments, revcomp,
                       workflow_from_protocol_graph, workflow_panel)
 from adapter_ligation import AdapterLigationGeometry
-from illumina import P7_RC
+from illumina import P7, P7_RC
 from pcr import PCRGeometry
 from protocol_model import role
 from page import head,info
@@ -146,12 +146,30 @@ def protocol_graph():
             changes_molecule=False, source=rt_source)
     g.mark_terminal(Terminal(rt_remainder.id, Disposition.UNRESOLVED,
                              'The guide stores the remainder. The study does not assign a fate.'))
+    primer_reference = (
+        'Llorens et al. 2013, PMC3680220, Illumina miRNA sequencing; '
+        'compatibility reference for the named SRA RT primer, not the Aza-IP stock.'
+    )
+    primer_segment = Segment('Reference SRA RT primer', P7[:20], inferred=True)
+    paired_adapter = revcomp(primer_segment.top)
+    if not tag3.top.endswith(paired_adapter):
+        raise ValueError('The reference SRA RT primer must pair at the v1.5 adapter suffix')
+    adapter_start = Segment('3′ adapter bases upstream of reference contact',
+                            tag3.top[:-len(paired_adapter)], inferred=True)
+    adapter_contact = Segment('v1.5 3′ adapter contact', paired_adapter, inferred=True)
+    annealed_view = Scene()
+    annealed_view.strand('RNA template', (tag5, insert, adapter_start, adapter_contact), mod3='ddC')
+    annealed_view.anneal('reference primer', (primer_segment,), to='RNA template',
+                         pair=(primer_segment.name, adapter_contact.name),
+                         label='INFERRED — compatible 20-base SRA contact')
+    primer_view = Scene()
+    primer_view.strand('reference primer', (primer_segment,))
     rt_primer = g.input('rt_primer', 'Reference SRA RT primer; study order unassigned',
-                        K.OLIGO, inferred=True, source=rt_source)
+                        K.OLIGO, state=primer_view, inferred=True, source=primer_reference)
     annealed = g.product('rt_annealed', 'Reference primer-annealed RNA and reaction companions',
-                         K.MOLECULAR, inferred=True)
+                         K.MOLECULAR, state=annealed_view, inferred=True)
     carried_primer = g.product('annealed_rt_primer', 'SRA RT primer carried from annealing',
-                               K.OLIGO, inferred=True, source=rt_source)
+                               K.OLIGO, state=primer_view, inferred=True, source=primer_reference)
     pretreatment = g.input('rt_anneal_conditions', 'Reference heating and cooling before RT',
                            K.CONDITION, inferred=True, source=rt_source)
     g.react('anneal_rt_primer', 'INFERRED — Anneal the SRA RT primer before adding enzyme',
@@ -160,12 +178,14 @@ def protocol_graph():
     rt = g.input('rt_enzyme', 'Reference SuperScript II reverse transcriptase',
                  K.CATALYST, inferred=True, source=rt_source)
     cdna_state = Scene()
-    cdna_state.strand('rna', parts, label='INFERRED — RNA template in the first-strand preparation',
-                      mod3='ddC')
-    copied = complement_segments([insert])[0]
-    cdna_state.anneal('cdna', [copied], to='rna', pair=(copied.name, insert.name),
-                      label='INFERRED — cDNA paired to an RNA insert window')
-    cdna_state.note('cdna', 'Partial view. Primer contact, adapter copying and cDNA termini remain open.')
+    cdna_state.strand('rna', (tag5, insert, adapter_start, adapter_contact),
+                      label='INFERRED — RNA template in the first-strand preparation', mod3='ddC')
+    adapter_copy, copied = complement_segments((insert, adapter_start))
+    cdna_state.anneal('cdna', (primer_segment, adapter_copy, copied), to='rna',
+                      pair=(primer_segment.name, adapter_contact.name),
+                      label='INFERRED — primer carried into the cDNA and copied insert')
+    cdna_state.note('cdna', 'Partial reference view. Study primer order, full adapter copying '
+                    'and cDNA termini remain open.')
     cdna = g.product('first_strand_cdna', 'RNA and first-strand cDNA preparation',
                      K.MOLECULAR, state=cdna_state, inferred=True)
     g.react('first_strand', 'INFERRED contact — reverse transcribe adapter-ligated RNA',
@@ -224,7 +244,7 @@ def render_page():
              'The HiSeq 2000 single-end run is reported as 50 cycles. '
              'The inferred ligations, RT aliquot and primer annealing follow the period guide. '
              'The v1.5 3′ adapter reference shows the vendor’s DNA body and terminal '
-             'modifications. The study stock and later primer contacts remain open.'),
+             'modifications and a conditional SRA RT contact. The study stock and PCR primer contacts remain open.'),
         info(f'The period <a href="{VENDOR_CARD}">Illumina directional library card</a> '
              'supports the order of the library stages. The study does not identify its exact kit revision.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'loaded_library')),

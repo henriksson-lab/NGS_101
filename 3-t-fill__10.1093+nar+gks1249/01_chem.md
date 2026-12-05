@@ -65,3 +65,15 @@ the V2 reagent designation. Its identity and the exact acquisition
 geometry remain open.
 [Published 3′T-fill Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3597643/),
 [Illumina document 1000000002694 v01, p. 33](https://studylib.net/doc/18346262/illumina-adapter-sequences)
+
+
+## BioP5 contact and the retained capture substrate
+
+Published Supplementary Table 3 prints the 5′-biotinylated
+BioP5_dT16VN first-strand primer. The private page shows its dT tract
+paired to a poly(A) window and its VN anchor facing the adjoining RNA
+bases. This represents one compatible register with an unassigned
+anchor member and transcript sequence. The first cDNA retains the
+biotinylated primer. A representative complementary cDNA strand
+copied through the P5 arm remains paired during AMPure cleanup and
+M-280 capture. The drawn window does not give a native RNA tail length.

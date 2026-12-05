@@ -3,8 +3,8 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Row, Scene, Segment
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from chemdraw import Row, Scene, Segment, complement_segments
+from protocol_graph import DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry
 from protocol_handoff import declare_input_origin
 SOURCE='Gu et al.2016 DOI10.1186/s13059-016-0904-5; published PMC4778327 Fig1, Methods191–211; published Additionalfile1 guide table'
@@ -58,6 +58,18 @@ CUT_FORMS = ('Cut duplex retaining one original outer adapter (left fragment)',
 INDEXED_FORM = 'Successful dual-index PCR product class; complete ends unresolved'
 
 
+
+def kapa_reamp_contacts():
+    """Reference contacts on opposite strands of a two-ended indexed molecule."""
+    p5 = Segment("P5 regional contact window", "XXXXXXXX", placeholder=True)
+    p7 = Segment("P7 regional contact window", "XXXXXXXX", placeholder=True)
+    insert = Segment("Indexed library interior", "NNNNNNNNNNNN", placeholder=True)
+    view = Scene.duplex((p5, insert, p7), label="INFERRED — retained two-ended library class")
+    p7_primer, = complement_segments((p7,))
+    view.anneal("P5 primer function", (p5,), to="bottom", pair=(p5.name, p5.name + "'"))
+    view.anneal("P7 primer function", (p7_primer,), to="top", pair=(p7_primer.name, p7.name))
+    return view
+
 def protocol_graph():
     g=ProtocolGraph('DASH — published RNA-seq depletion branch',authority=SOURCE,representation='published_instance')
     dna=g.input('tagmented_cdna','Source HeLa NuGEN-amplified, Nextera-partial-adapter cDNA',K.MOLECULAR,
@@ -107,6 +119,14 @@ def protocol_graph():
                 purified.state, reason='The size-selected input can contain indexed products and '
                 'other retained DNA. Exact reamplification primer identities, contacts and '
                 'individual product boundaries are unresolved.'))
+    g.annotate(DetailView(
+        'q_pcr', 'INFERRED — KAPA P5/P7 amplification-primer reference',
+        'The KAPA KR0408 v5.14 guide places its included primer mix at P5 and P7 ends. '
+        'The reference shows those contacts on the two-ended class retained through BluePippin '
+        'and Zymo purification. The DASH paper does not identify a kit code or ordered primers, '
+        'so the depicted windows have symbolic bases and lengths.',
+        kapa_reamp_contacts(),
+    ))
     other=g.input('other_libraries','Other source separately prepared, quantified libraries for sequencing pool',K.LIBRARY)
     pooled=g.product('pooled_library','Pooled source DASH/control libraries; mixing ratios and residual material unassigned',K.LIBRARY)
     g.react('pool', 'Pool reamplified libraries', S.POOL,

@@ -372,6 +372,20 @@
       ],
       "oligo_scraper": "Full local bundle scraper run. Primer and mixed-sugar adapter checked in the associated main PDF Methods.",
       "verification": "Nine private workflow checks, page build and duplex lint passed. The local oligo guard matched four strands and still flags three unchanged finishing primers whose detailed Solexa protocol text is missing from the local bundle. The full-publication gate remains open."
+    },
+    {
+      "round": "molecular-transition-checkpoint-3040",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-05",
+      "documents": 2,
+      "scope": "Selected terminal-A 3P class after RNase H and the adapter-to-RNA copying boundary",
+      "locations": "Jan et al. Nature 2011 associated PMC3057491 PDF p. 7, text lines 397–408, 3P-Seq Libraries; publisher supplemental MOESM37 text lines 2153–2162, supplementary discussion of untemplated terminal A. Existing further RT-primer order retained from the previously inspected Bartel Lab November 2010 original.",
+      "findings": "The selected terminal-A RNA state now survives physical release and precipitation. The 3′ adapter joins at that A and remains on the gel-purified RNA. A representative cDNA that reaches the terminal RNA A retains the ordered primer, computed adapter-prefix copy, and T opposite that A through the RT workup.",
+      "deferred": [
+        "The complete RT product span, original reverse PCR primer contact and sequencing-primer geometry remain open. No reads analyzed."
+      ],
+      "verification": "9 local checks, private build/duplex lint, focused retained-state/adjacent-copy assertions and source review validator/diff check. Source guard 8 checked, 3 existing missing-text failures for the unchanged Bartel finishing RT/PCR primers.",
+      "oligo_scraper": "Scanned cached bundle. No new ordered oligo; the adapter-derived cDNA bases are computed from the existing transcribed sequence."
     }
   ],
   "implementation_review": {

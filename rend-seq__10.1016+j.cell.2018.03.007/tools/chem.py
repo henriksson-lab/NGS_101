@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 from chemdraw import Construct, Scene, Segment
-from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition
+from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, DetailView, SourceItem, SequencingPlan, Terminal, Disposition
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 
@@ -130,10 +130,25 @@ def protocol_graph_for(exonuclease=False):
     x=ligated
     x=clean(g,'lig_clean',x,'10percentTBE-ureaPAGEsizeexcision')
     primer=g.input('ocj485','SourceS4RTprimerocj485;exactsequenceunreviewed',K.OLIGO,state=scene('ocj485','[source RT primer]'))
+    contact = Scene()
+    linker_site = Segment('Linker1 contact region', 'XXXX', placeholder=True)
+    primer_site = Segment('ocj485 3′ contact region', 'xxxx', placeholder=True)
+    contact.strand('adapted RNA', [rna, linker_site], mod3='blocked')
+    contact.junction('adapted RNA', rna.name, linker_site.name, 'RNA–linker bond')
+    contact.anneal('ocj485', [primer_site], to='adapted RNA',
+                   pair=(primer_site.name, linker_site.name),
+                   label='Representative RT primer with an extendable 3′ end', mod3='OH')
+    g.annotate(DetailView(
+        'lig_clean_kept', 'INFERRED — regional ocj485 contact before first-strand copying',
+        'The retained RNA carries a 3′ linker. This reference shows primer orientation '
+        'for copying from that linker into RNA. The placeholder span fixes neither '
+        'the exact footprint nor its length. Table S4 remains a required original.',
+        state=contact))
     body = Construct([Segment('ocj485-derived region', '[primer-derived region]', placeholder=True),
                       Segment('copied RNA region', '[cDNA; sequence unassigned]', placeholder=True)])
     first_copy = Scene()
-    first_copy.strand('cDNA', list(body), label='Representative ligatable single-stranded cDNA')
+    first_copy.strand('cDNA', list(body), mod5='P', mod3='OH',
+                      label='Representative ligatable single-stranded cDNA')
     x=op(g,'rt',x,'SuperScriptIII50C45min withocj485',S.REVERSE_TRANSCRIPTION,
          reagent='SourceSuperScriptIII',structural=(primer,),state=first_copy)
     x=clean(g,'rt_clean',x,'10percentTBE-ureaPAGEcDNAsizeexcision; RNA/remnants removed onlytoextentofphysicalseparation')

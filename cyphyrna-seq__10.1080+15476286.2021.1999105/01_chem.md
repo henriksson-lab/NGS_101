@@ -74,3 +74,12 @@ and Supplementary File 1 XLSX. The workbook's eleven tabs summarize filtered
 reads, peak counts and widths, coverage, scores and annotated peaks for the
 two capture preparations. These are analysis outputs; their headers and
 representative rows establish the scope of the workbook check.
+
+### CEW422 annealing after adapter ligation
+
+Supplementary Table S5 assigns CEW422 to the ligated 3′ adapter. On the
+linear route, the primer pairs to the RA3 core with its leading G
+unpaired. The model carries the selected primer-bearing cDNA with its
+copied UMI and adapter prefix through RNA hydrolysis and gel recovery.
+The extent of the native RNA copy remains open.
+[Published article and Supplementary Table S5](https://pmc.ncbi.nlm.nih.gov/articles/PMC8782182/)

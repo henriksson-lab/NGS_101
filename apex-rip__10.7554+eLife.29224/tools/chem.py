@@ -3,6 +3,7 @@ from dataclasses import dataclass,replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
+import seqprimers as sp
 from adapter_ligation import reported_adapter_end
 from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 from endprep import EndPreparedDuplex, dA_tailed_scene
@@ -42,6 +43,21 @@ class CrosslinkedRNP:
 PAGE_FILE = 'apex-rip.html'
 FINISHING_GUIDE = 'Illumina TruSeq RNA Sample Preparation v2 Guide 15026495 Rev F, pp. 26–42 and 66–85'
 ADAPTER_SEQUENCE_SOURCE = 'Illumina Adapter Sequences 1000000002694 v00 (2015), pp. 16–17'
+
+
+def reference_library(insert):
+    """Vendor-qualified intervals with the study's variable portions unresolved."""
+    return Construct(
+        [Segment('Published TruSeq universal adapter arm', TRUSEQ_P5_FULL, inferred=True),
+         insert,
+         Segment('Published interval preceding the TruSeq sample index', revcomp(TRUSEQ_READ2),
+                 inferred=True),
+         Segment('Study sample index unassigned', 'N' * 6, placeholder=True,
+                 feature=feature('apex_rip.i7', 'sample_index', 'unknown'), inferred=True),
+         Segment('Member-specific index boundary', 'N', placeholder=True, note='Schematic width; exact boundary length unassigned',
+                 inferred=True),
+         Segment('Published P7-complement interval', P7_RC, inferred=True)],
+        name='INFERRED — assembled TruSeq v2 library intervals')
 
 
 def finish_library(g, second_cdna):
@@ -94,17 +110,8 @@ def finish_library(g, second_cdna):
             S.GENERIC, ((primers, R.TEMPLATE),), (forward, reverse), changes_molecule=False,
             source=FINISHING_GUIDE)
     master_mix = g.input('pcr_master_mix', 'PCR Master Mix', K.CATALYST, source=FINISHING_GUIDE)
-    indexed_arm = Scene.duplex(
-        [Segment('Published TruSeq universal adapter arm', TRUSEQ_P5_FULL, inferred=True),
-         insert,
-         Segment('Published interval preceding the TruSeq sample index', revcomp(TRUSEQ_READ2),
-                 inferred=True),
-         Segment('Study sample index unassigned', 'N' * 6, placeholder=True,
-                 feature=feature('apex_rip.i7', 'sample_index', 'unknown'), inferred=True),
-         Segment('Member-specific index boundary', 'N', placeholder=True, note='Schematic width; exact boundary length unassigned',
-                 inferred=True),
-         Segment('Published P7-complement interval', P7_RC, inferred=True)],
-        label='INFERRED — assembled TruSeq v2 library intervals')
+    indexed_arm = Scene.duplex(list(reference_library(insert)),
+                               label='INFERRED — assembled TruSeq v2 library intervals')
     amplified = g.product('amplified_cdna', 'Indexed cDNA after enrichment', K.MOLECULAR,
                           state=indexed_arm, inferred=True, source=ADAPTER_SEQUENCE_SOURCE)
     g.react('enrich_library', 'INFERRED — enrich cDNA with adapters on both ends',
@@ -220,10 +227,11 @@ def protocol_graph():
                product='Representative double-stranded cDNA before library finishing')
     lib = finish_library(g, current)
     qa=g.product('dna_qa','SourceDNA-HSBioanalyzer libraryQA aliquot; amountunassigned',K.QC)
-    stock=g.product('post_qa_library','Sourcepreparedindexedlibrary stockafterQAallocation',K.LIBRARY)
+    stock=g.product('post_qa_library','Sourcepreparedindexedlibrary stockafterQAallocation',K.LIBRARY,
+                    state=lib.state, inferred=True)
     g.react('dna_qa_allocate','Allocate actualsourceDNA-HS libraryQA',S.SPLIT,((lib,R.TEMPLATE),),(qa,stock));g.mark_terminal(Terminal(qa.id,Disposition.QC,'Actualanalyticalmaterial, notreturnedtopool'))
-    selected=g.product('pool_aliquot','Sourcechosenlibrarycontribution forequimolarpool; volume/massunassigned',K.LIBRARY)
-    remainder=g.product('library_remainder','Untransferredindexedlibrarystock; amount/presence/fateunassigned',K.LIBRARY)
+    selected=g.product('pool_aliquot','Sourcechosenlibrarycontribution forequimolarpool; volume/massunassigned',K.LIBRARY, state=stock.state, inferred=True)
+    remainder=g.product('library_remainder','Untransferredindexedlibrarystock; amount/presence/fateunassigned',K.LIBRARY, state=stock.state, inferred=True)
     g.react('pool_allocate','Select actualequimolarlibrarycontribution',S.SPLIT,((stock,R.TEMPLATE),),(selected,remainder));g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'Library stockoutsidepool'))
     others=g.input('other_libraries','Actualselectedcontributionsfromothersourceseparatelypreparedindexedlibraries; equimolar<=10perpool, upstreamstocksunassembled',K.LIBRARY)
     pool=g.product('pool','Source equimolar pooledlibrary preparation',K.LIBRARY);g.react('pool_libraries','Source librarypooling',S.POOL,((selected,R.TEMPLATE),(others,R.TEMPLATE)),(pool,))
@@ -235,7 +243,9 @@ def protocol_graph():
         limitation='Study HiSeq 2500 rapid paired-end 50 with index acquisition. The kit has a six-base sample index. '
                    'The number of index cycles and the run-primer contacts remain open.'))
     g.declare_reviewed_scope(('cells','bp_stock','bp','protein_label_stock','protein_label_conditions','protein_label','remove_label_medium_condition','remove_label_medium','radical_quench_stock','radical_quench_conditions','radical_quench','remove_quench_condition','remove_quench','crosslink_stock','crosslink_conditions','crosslink','remove_first_crosslink_condition','remove_first_crosslink','crosslink_second_stock','crosslink_second_conditions','crosslink_second','glycine_stock','glycine_conditions','glycine','harvest_condition','harvest','lyse_stock','lyse','shear_lysate_stock','shear_lysate','clarify_condition','clarify','dilute_stock','dilute','split','beads','capture','proteolyze_stock','proteolyze','rna_clean1_condition','rna_clean1','dnase_stock','dnase','rna_clean2_condition','rna_clean2','rna_qa_allocate','ribo_input_allocate','ribo_mix_stock','ribo_hybridization_conditions','ribo_mix','ribo_beads','ribo_capture_conditions','ribo_partition','ribo_cleanup_condition','ribo_cleanup','epf_mix','epf_elution','describe_epf','rfp_incubation','rfp_fragment','rfp_prime','first_cdna_stock','first_cdna','second_cdna_stock','second_cdna','dna_qa_allocate','pool_allocate','other_libraries','pool_libraries','loading_allocate'),SOURCE)
-    g.declare_reviewed_scope(('loaded_pool',), 'Published Methods Part III; PE50 followed by index acquisition.')
+    g.declare_reviewed_scope(('post_qa_library', 'pool_aliquot', 'loaded_pool'),
+                             'Published Methods Part III; indexed RNA libraries feed analytical QA, '
+                             'equimolar pooling and PE50 followed by index acquisition.')
     g.add_source_item(SourceItem('pending_library','Study-specific kit implementation and full polymer/read assembly','Published Methods536/540'))
     return g
 
@@ -244,6 +254,11 @@ def render_page():
 
     title = 'APEX-RIP'
     graph = protocol_graph()
+    reference = reference_library(Segment('cDNA insert', 'N' * 8, placeholder=True,
+                                          note='Schematic width; insert bases unassigned'))
+    primers = (sp.TRUSEQ['R1'], sp.TRUSEQ['R2'])
+    if problems := sp.verify(reference, primers, required_roles=('Read 1', 'Read 2')):
+        raise ValueError('Invalid conditional TruSeq reference: ' + '; '.join(problems))
     return '\n'.join((
         head(title),
         '<main class="wrap"><h1>APEX-RIP</h1>',
@@ -256,7 +271,10 @@ def render_page():
              'parenthesized C for AR013’s seventh cycle, while Adapter Sequences v00 prints A '
              'after the six bases for index 13. The model leaves the post-index boundary open. '
              'The study reports paired-end 50 plus indexing, with index cycles unassigned.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'purify_amplified_kept')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'pool_aliquot')),
+        sp.diagram(reference, primers,
+                   caption='INFERRED — standard TruSeq read primer contacts on the vendor reference. '
+                           'The historical APEX-RIP run-primer stocks remain unassigned.'),
         '</main>',
     ))
 

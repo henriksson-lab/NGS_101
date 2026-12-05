@@ -10,8 +10,9 @@ from chemdraw import Construct, Scene, Segment, complement_segments, revcomp, wo
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from page import head, info
 from pcr import PCRGeometry, PrimerExtension
-from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceCoverage, SourceItem, StepKind, Terminal
+from protocol_graph import AnnotationSlot, DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceCoverage, SourceItem, StepKind, Terminal
 from protocol_model import role
+from protocol_views import render_annotations
 from rt import SMART_HANDLE
 
 PAGE_FILE = "flep-seq.html"
@@ -134,6 +135,18 @@ def protocol_graph():
                 StepKind.SPLIT, ((switched_cdna, InputRole.TEMPLATE),), (pilot, production),
                 source=AMPLIFICATION_SOURCE)
 
+    reference_primer = Construct(
+        [Segment("PCR Primer II A reference body", SMART_HANDLE, inferred=True)],
+        name="Historical PCR Primer II A comparator")
+    contact = PrimerExtension(
+        switched, reference_primer, len(SMART_HANDLE),
+        "The 23-base comparator pairs to the copied SMARTer handle. "
+        "The two preceding template bases lie outside this contact.")
+    graph.annotate(DetailView(
+        production.id, "INFERRED — PCR primer on the copied switch handle",
+        contact.statement + " The sequence comes from the earlier Super SMART manual "
+        "PT3656-1. The FLEP-seq study stock remains unassigned.",
+        state=contact.rows()))
     primer = graph.input("cdna_pcr_primer", "Inferred SMARTer PCR Primer II A species",
                          MaterialKind.OLIGO, inferred=True, source=SMARTER_REFERENCE)
     pilot_polymerase = graph.input("pilot_polymerase", "Pilot PCR polymerase; formulation unassigned",
@@ -317,6 +330,7 @@ def render_page():
              f'variant remains open. <a href="{NEB_LIGASE}">NEB M0242 specifications</a> · '
              f'<a href="{NEB_LINKER}">NEB S1315 linker</a>'),
         workflow_panel(workflow_from_protocol_graph(graph, "minion_loaded")),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         "<h2>Pilot PCR and quality control</h2>",
         workflow_panel(workflow_from_protocol_graph(graph, "pilot_qc", stop_steps={"allocate_cdna"})),
         info("The defining Methods reports purified double-stranded cDNA as input to distinct MinION and Sequel II library preparations. The 2018 MinION checklist supports the inferred preparation and cleanup. The exact study revision, complete motor-adapter assembly and Sequel II route remain under review."),

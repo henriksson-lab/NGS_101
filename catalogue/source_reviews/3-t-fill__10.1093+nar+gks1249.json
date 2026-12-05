@@ -67,7 +67,7 @@
       "pass_1": {
         "reviewer": "checkpoint_2680_source_reader",
         "date": "2026-12-05",
-        "locations": "Figure 1 lines 99\u2013102; Main Methods, The 3\u2032T-fill reaction, lines 228\u2013240",
+        "locations": "Figure 1 lines 99–102; Main Methods, The 3′T-fill reaction, lines 228–240",
         "finding": "The cluster station exchanges its priming buffer for one T-fill solution. The sequencing primer aligns and extends across the template poly(A) tract with unlabelled dTTP. Figure 1 distinguishes the boundary read from the paired-end barcode read. The exact V2 oligo and cluster register remain unassigned."
       },
       "pass_2": null
@@ -84,7 +84,7 @@
       "pass_1": {
         "reviewer": "round21_RNA_source_reader",
         "date": "2026-10-30",
-        "locations": "Figure1/Methods42\u201359; methodology86 and discussion116.",
+        "locations": "Figure1/Methods42–59; methodology86 and discussion116.",
         "finding": "Source-positive selected chemistry; incomplete endpoint and source scope explicit."
       },
       "pass_2": null
@@ -102,7 +102,7 @@
         "reviewer": "checkpoint_2680_source_reader",
         "date": "2026-12-05",
         "locations": "Supplementary Fig. S1d, Fig. S2 and Supplementary Methods",
-        "finding": "Fig. S1d explains completion of the local fill before sequencing. The detailed Methods concern the alternative 3\u2032Internal, 3\u2032BpmI and strand-specific RNA-seq preparations. Their reagents do not supply the selected 3\u2032T-fill sequencing conditions."
+        "finding": "Fig. S1d explains completion of the local fill before sequencing. The detailed Methods concern the alternative 3′Internal, 3′BpmI and strand-specific RNA-seq preparations. Their reagents do not supply the selected 3′T-fill sequencing conditions."
       },
       "pass_2": null
     },
@@ -135,7 +135,7 @@
       "pass_1": {
         "reviewer": "checkpoint_2680_source_reader",
         "date": "2026-12-05",
-        "locations": "Supplementary Table 3 p. 1, 3\u2032T-fill block",
+        "locations": "Supplementary Table 3 p. 1, 3′T-fill block",
         "finding": "The selected source lists the biotinylated RT primer, six indexed P7 adapter strand pairs, and their terminal modifications. The main Methods identify the separate V2 sequencing primer."
       },
       "pass_2": null
@@ -150,7 +150,7 @@
       "pass_1": {
         "reviewer": "three_t_source_reader",
         "date": "2026-12-05",
-        "locations": "pp. 33\u201334, obsolete Genomic DNA and PE DNA oligo tables.",
+        "locations": "pp. 33–34, obsolete Genomic DNA and PE DNA oligo tables.",
         "finding": "The whole Genomic DNA Sequencing Primer pairs to the copied P5 tract, and the PE1/PE2 whole oligos match the selected reference. The Genomic DNA row does not identify a V2 reagent version."
       },
       "pass_2": null
@@ -180,7 +180,7 @@
       "date": "2026-10-30",
       "documents": 3,
       "scope": "Capped10min/three-original investigation; justified implementation consistency work separately verified.",
-      "locations": "Figure1/Methods42\u201359; methodology86 and discussion116.; Whole comparative mapping table and explanatory text; not a source of exact library oligos.; Whole correction; culture glucose/galactose1percent corrected to2percent.",
+      "locations": "Figure1/Methods42–59; methodology86 and discussion116.; Whole comparative mapping table and explanatory text; not a source of exact library oligos.; Whole correction; culture glucose/galactose1percent corrected to2percent.",
       "findings": "Positive wet-preparation differences recorded in note, versions/discrepancies retained; private incomplete graph only.",
       "deferred": [
         "PublishedFile006.doc detailed Methods/TableS3: available, unreviewed because main/Table1/correction used the three-original cap.",
@@ -196,19 +196,33 @@
       "date": "2026-12-05",
       "documents": 3,
       "scope": "Selected yeast route source inventory and conditional cBot primer/fill states.",
-      "locations": "Published main Methods, library preparation and The 3\u2032T-fill reaction; published Table 3 File009, first-page RT and indexed adapter oligos; Illumina 1000000002694 v01 pp. 33\u201334.",
+      "locations": "Published main Methods, library preparation and The 3′T-fill reaction; published Table 3 File009, first-page RT and indexed adapter oligos; Illumina 1000000002694 v01 pp. 33–34.",
       "findings": "The compatible historical oligo faces the template poly(A) region. Known local bases and dT extension are visible in the before and after states. Explicit reviewed inventory covers the selected reaction scope.",
       "deferred": [
         "Actual V2 primer identity and occupied register; acquisition and barcode-cycle geometry. No public reads sampled."
       ],
       "oligo_scraper": "Ran the cached defining source-bundle scraper.",
       "verification": "11 module checks, private build, zero duplex lint and one unresolved publication inventory item."
+    },
+    {
+      "round": "molecular-transition-checkpoint-3040",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-05",
+      "documents": 2,
+      "scope": "Anchored BioP5 first-strand priming contact and biotinylated capture substrate in the selected yeast route",
+      "locations": "Wilkening et al. NAR 2013, PMC3597643 JATS Library preparation lines 47–52; published Supplementary Table 3, File009 rendered p. 1, BioP5_dT16VN ordering row.",
+      "findings": "The premixed BioP5 primer now pairs to a representative terminal poly(A) window and adjoining unspecified VN register. The displayed first cDNA retains the published 5′ biotin and primer body; the conditional complementary strand extends through the P5 arm, and that selected duplex remains visible through cleanup and streptavidin capture.",
+      "deferred": [
+        "Native RT anchor member, tail width, exact V2 sequencing primer, complete downstream acquisition geometry and publication hold remain open. No reads analyzed."
+      ],
+      "verification": "11 module checks, 5 source oligo checks, private build/duplex lint, focused graph checks, source review validator and diff check",
+      "oligo_scraper": "Scanned cached defining bundle and verified the primer body and 5′ biotin against the actual published File009 page."
     }
   ],
   "implementation_review": {
     "reviewer": "independent round21 DNA implementation reader",
     "date": "2026-10-30",
-    "scope": "PAT publishedmain/SuppMethods steps1\u20137/reagents; Tfill main42\u201360; cP2016associatedAM Procedure28\u201359. Selected critical review, not two-reader full original/linked absence audit.",
+    "scope": "PAT publishedmain/SuppMethods steps1–7/reagents; Tfill main42–60; cP2016associatedAM Procedure28–59. Selected critical review, not two-reader full original/linked absence audit.",
     "finding": "26localchecks pass; no consequential chemical/order defect in selected scope. Actual biotinDNA/RTprimer, physicalremainder/QC/pool/release, Tfilldualpolymerases and cP sequentialendselection/directreactiontransfers retained. Non-document manifest licence rows removed from checklist; actual originals kept."
   }
 }

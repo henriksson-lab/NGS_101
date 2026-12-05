@@ -161,8 +161,22 @@ def protocol_graph():
             S.EXTENSION, ((primed, R.TEMPLATE), (dttp, R.STRUCTURAL), (cat, R.CATALYST)), (rt,),
             source=tail_source)
     x=op(g,'rnase_h',rt,'SourceRNaseH37C25minreleasetail-shortenedRNA',S.DIGESTION,reagent='SourceRNaseH',catalyst=True,product='ReleasedRNAclassespluscleavedRNAresidues,DNAprimer,mixedadapter/biotin/beadsandremnantsbeforephysicalcollection')
-    released=g.product('released','SourcecollectedreleasedRNA;remainingterminalAsselectednotfixedcount',K.MOLECULAR);remain=g.product('bead_residue','Bead-associatedmixedadapter/primer/RNAremnantcompanions;laterfateunassigned',K.MOLECULAR);g.react('collect_release','Sourcephysicalreleasefractioncollection',S.CLEANUP,((x,R.TEMPLATE),),(released,remain));g.mark_terminal(Terminal(remain.id,Disposition.UNRESOLVED,'No laterbead/remnantfateinvented.'))
-    x=clean(g,'rna_precip',released,'SourceprecipitationofreleasedRNA')
+    rna_body = Segment("Released genomic RNA and any upstream tail residue",
+                       "[RNA and variable remaining tail]", placeholder=True)
+    terminal_a = Segment("Terminal adenylate of selected 3P class", "A")
+    rna_regions = [rna_body, terminal_a]
+    ready = Scene()
+    ready.strand("released RNA", rna_regions, mod3="OH",
+                 label="Selected released 3P substrate with a terminal adenylate")
+    ready.ligation_end("released RNA", terminal_a.name, kind="single-strand", polarity="3-prime")
+    released = g.product("released", "Collected RNA including the terminal-A 3P class",
+                         K.MOLECULAR, state=ready)
+    remain = g.product("bead_residue", "Bead-associated mixed adapter, primer and RNA remnants",
+                       K.MOLECULAR)
+    g.react("collect_release", "Collect the RNA released by RNase H", S.CLEANUP,
+            ((x, R.TEMPLATE),), (released, remain), changes_molecule=False)
+    g.mark_terminal(Terminal(remain.id, Disposition.UNRESOLVED, "Later bead and remnant fate is unassigned."))
+    x = clean(g, "rna_precip", released, "Precipitate the released RNA", state=released.state)
     adapter_body = Segment("second adapter body", SECOND)
     adapter_view = Scene()
     adapter_view.strand("second_adapter", [adapter_body], mod5="App", mod3="C3 spacer")
@@ -170,14 +184,9 @@ def protocol_graph():
     a = g.input("second_adapter", "Source 5′ App DNA adapter with 3′ C3 spacer",
                 K.ADAPTER, state=adapter_view)
     cat = g.input("t4rnl1", "Source T4 RNA ligase 1", K.CATALYST)
-    rna_tail = Segment("released RNA with residual terminal adenylates",
-                       "[RNA and residual A tail]", placeholder=True)
-    ready = Scene()
-    ready.strand("released RNA", [rna_tail], mod3="OH")
-    ready.ligation_end("released RNA", rna_tail.name, kind="single-strand", polarity="3-prime")
     product_view = Scene()
-    product_view.strand("regional ligated RNA", [rna_tail, adapter_body], mod3="C3 spacer")
-    product_view.junction("regional ligated RNA", rna_tail.name, adapter_body.name)
+    product_view.strand("regional ligated RNA", [*rna_regions, adapter_body], mod3="C3 spacer")
+    product_view.junction("regional ligated RNA", terminal_a.name, adapter_body.name)
     y = g.product("second_ligated", "RNA with second adapter plus free adapter and other remnants",
                   K.MOLECULAR, state=product_view)
     g.react("second_ligation", "Ligate the preadenylated DNA adapter", S.LIGATION,
@@ -186,15 +195,15 @@ def protocol_graph():
                 "single-strand", ready, adapter_view,
                 statement="The source ligates the 5′ preadenylated adapter to the released RNA. "
                           "The active RNA 3′ hydroxyl is drawn without assigning the residual A count."))
-    x=clean(g,'rna_gel',y,'Sourcegelpurify75–300ntRNAs')
+    x=clean(g,'rna_gel',y,'Gel-purify the 75–300 nt interval',state=y.state)
     finishing_source = (
         "Bartel Lab November 2010 3P-Seq protocol, oligonucleotide list and steps 5b–5d; "
         "linked by the defining Methods."
     )
     phosphorylated = Scene()
-    phosphorylated.strand("preadapted RNA", [rna_tail, adapter_body],
+    phosphorylated.strand("preadapted RNA", [*rna_regions, adapter_body],
                            mod5="P", mod3="C3 spacer")
-    phosphorylated.ligation_end("preadapted RNA", rna_tail.name,
+    phosphorylated.ligation_end("preadapted RNA", rna_body.name,
                                 kind="single-strand", polarity="5-prime", owner="substrate")
     kinase = g.input("finishing_phosphate_reagent", "T4 polynucleotide kinase",
                      K.CATALYST, source=finishing_source)
@@ -214,10 +223,10 @@ def protocol_graph():
     ligase = g.input("finishing_five_prime_reagent", "T4 RNA ligase 1",
                      K.CATALYST, source=finishing_source)
     two_adapter = Scene()
-    two_adapter.strand("template", [five_prime, rna_tail, adapter_body],
+    two_adapter.strand("template", [five_prime, *rna_regions, adapter_body],
                        label="Representative RNA flanked by the two source adapters", mod3="C3 spacer")
-    two_adapter.junction("template", five_prime.name, rna_tail.name)
-    two_adapter.junction("template", rna_tail.name, adapter_body.name)
+    two_adapter.junction("template", five_prime.name, rna_body.name)
+    two_adapter.junction("template", terminal_a.name, adapter_body.name)
     joined = g.product("finishing_five_prime_product",
                        "RNA bearing both adapters and accompanying reaction material",
                        K.MOLECULAR, state=two_adapter)
@@ -236,7 +245,7 @@ def protocol_graph():
     paired = Segment("3′ adapter binding interval", revcomp(rt_sequence[-18:]))
     start = adapter_body.top.index(paired.top)
     prefix = Segment("3′ adapter before the binding interval", adapter_body.top[:start])
-    contact.strand("template", [five_prime, rna_tail, prefix, paired], mod3="C3 spacer")
+    contact.strand("template", [five_prime, *rna_regions, prefix, paired], mod3="C3 spacer")
     contact.anneal("primer", [Segment("RT primer 5′ extension", rt_sequence[:-18]),
                               Segment("RT primer paired 3′ tract", rt_sequence[-18:])],
                    to="template", pair=("RT primer paired 3′ tract", paired.name))
@@ -245,8 +254,21 @@ def protocol_graph():
     primer = g.input("finishing_rt_primer", "Bartel Lab Solexa RT primer", K.OLIGO,
                      state=primer_view, source=finishing_source)
     polymerase = g.input("finishing_rt_enzyme", "SuperScript III", K.CATALYST, source=finishing_source)
+    short_copy = [
+        rt_primer,
+        Segment("Copy of the remaining 3′ adapter", revcomp(prefix.top), inferred=True),
+        Segment("Copy of the first RNA nucleotide reached", revcomp(terminal_a.top), inferred=True),
+        Segment("Further RNA-derived cDNA", "[cDNA]", placeholder=True),
+    ]
+    first_strand = Scene()
+    first_strand.strand("First-strand cDNA", short_copy,
+                        label="INFERRED — representative cDNA extended into the RNA insert")
+    retained_rt = Scene()
+    retained_rt.strand("RNA template", [five_prime, *rna_regions, adapter_body], mod3="C3 spacer")
+    retained_rt.strand("cDNA", short_copy,
+                       label="INFERRED — representative cDNA copied across the adapter–RNA junction")
     output = g.product("finishing_rt_product", "cDNA plus original RNA and RT reaction material",
-                       K.MOLECULAR, state=scene("RT product", "[cDNA and retained RNA]"))
+                       K.MOLECULAR, state=retained_rt)
     from protocol_graph import DetailView, SourceClaim, SourceDiscrepancy
     g.annotate(SourceDiscrepancy(
         "splint_ligate",
@@ -267,10 +289,6 @@ def protocol_graph():
     x = op(g, "finishing_hydrolysis", x, "INFERRED — hydrolyze the RNA template",
            S.CHEMICAL_CONVERSION, reagent="Cited alkaline hydrolysis",
            product="cDNA and hydrolyzed RNA remnants")
-    first_strand = Scene()
-    first_strand.strand("First-strand cDNA", [
-        rt_primer, Segment("Copied RNA and adapter side", "[cDNA]", placeholder=True),
-    ], label="First-strand cDNA recovered after RNA hydrolysis")
     x = clean(g, "finishing_workup", x, "INFERRED — neutralize and desalt the RT material",
               state=first_strand)
     forward_sequence = "CAAGCAGAAGACGGCATACGAGTTCAGAGTTCTACAGTCCGA"
@@ -353,6 +371,7 @@ def render_page():
         head('3P-seq'), '<main class="wrap"><h1>3P-seq</h1>',
         '<p><a href="01_chem.html">Research notes</a></p>',
         info('Private schematic based on Jan et al. and the Bartel Lab November 2010 protocol. '
+             'INFERRED — the displayed cDNA copied across the adapter–RNA junction represents a selected product. '
              'The terminal poly(A) illustration and local primer contacts represent selected '
              'molecules. The dTTP-only view shows an eight-base window of a variable tail. '
              'The selected original L2 run deposited one 36-base read per spot. '

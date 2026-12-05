@@ -3,7 +3,7 @@ from dataclasses import dataclass,replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Scene, Segment, oligo, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from protocol_model import role
 from protocol_graph import (AnnotationSlot, DetailView, ProtocolGraph, MaterialKind as K,
@@ -58,6 +58,15 @@ def selected_fragment(note, *, mod5='', mod3=''):
     return scene
 
 
+def rt_qpcr_orders():
+    """Exact validation orders in published Supplementary Table 3."""
+    for name, sequence in (
+        ('MTND1 forward', 'CGATTCCGCTACGACCAACT'),
+        ('MTND1 reverse', 'GGAATGCTGGAGATTGTAATGGG'),
+    ):
+        yield oligo(name, [Segment(name, sequence)])
+
+
 def render_page():
     graph = protocol_graph()
     return '\n'.join((
@@ -70,6 +79,11 @@ def render_page():
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         info(graph.sequencing['library'].limitation),
+        '<h2>RT-qPCR validation primers</h2>',
+        info('Supplementary Figure 20 reports MTND1 as an RT-qPCR target. '
+             'Table 3 supplies the amplification primers for that assay. '
+             'The sequencing library primer and physical contacts remain unassigned.'),
+        *rt_qpcr_orders(),
         '</main>',
     ))
 
@@ -111,12 +125,20 @@ def protocol_graph():
     primer=g.input('rt_primer','Source RT primer, exact body/member/end unreviewed',K.OLIGO);rt=g.input('rt_enzyme','Source RT enzyme/recipe unreviewed',K.CATALYST)
     copied = selected_fragment('Original RNA remains in the source reaction view. The G-origin '
                                'marker makes no claim about polymerase read-through or base call.')
-    copied.strand('cDNA class', [role('RNA-derived DNA; coverage and ends unresolved')])
+    cdna_insert = Segment('Selected RNA-derived cDNA interval', 'X' * 24,
+                          placeholder=True, inferred=True)
+    copied.strand('cDNA class', (cdna_insert,), mod3='OH',
+                  label='INFERRED — newly copied cDNA with a 3′ hydroxyl')
     cdna=g.product('cdna','Source RNA-derived cDNA plus original RNA/adduct/reagent remnants; copying outcomes unassigned',
-                   K.MOLECULAR, state=copied)
-    g.react('rt','Source Fig16 reverse transcription',S.REVERSE_TRANSCRIPTION,((eluate,R.TEMPLATE),(primer,R.STRUCTURAL),(rt,R.CATALYST)),(cdna,))
+                   K.MOLECULAR, state=copied, inferred=True)
+    g.react('rt','INFERRED — copy RNA from the retained formamide eluate',S.REVERSE_TRANSCRIPTION,((eluate,R.TEMPLATE),(primer,R.STRUCTURAL),(rt,R.CATALYST)),(cdna,))
     prep=g.input('ngs_reagents','Actual source-delegated NGS molecularsupplies; identities/packaging blockedonunreviewedmain, notqPCRrecipe',K.MOLECULAR)
-    library=g.product('library','Source CAP-seq cDNA library; full ends/strands/primer/run geometry unassembled',K.LIBRARY)
+    library_view = Scene()
+    library_view.strand('cDNA-derived interval', (
+        role('unassigned library end'), cdna_insert, role('unassigned opposite library end')),
+        label='INFERRED — representative RNA-derived library interval')
+    library = g.product('library', 'Source CAP-seq cDNA library with unresolved end geometry',
+                        K.LIBRARY, state=library_view, inferred=True)
     g.react('library_boundary','Opaque source NGS library continuation',S.MAGIC,((cdna,R.TEMPLATE),(prep,R.STRUCTURAL)),(library,),reason='SI Fig16 establishes sequencing endpoint; actual downstream original assembly/cleanup/adapters remain unreviewed.')
     g.sequence(library, SequencingPlan(
         acquisition='unspecified',
@@ -128,6 +150,9 @@ def protocol_graph():
         'Library indexes were alternated between biological replicates. '
         'The source does not assign members or place the indices physically.'))
     g.declare_reviewed_scope(('cells','photo_label_reagent','photo_label_conditions','photo_label','extract_reagent','extract','fragment_reagent','fragment','click_reagent','click_conditions','click','beads','capture','formamide','elute'),SOURCE)
+    g.declare_reviewed_scope(('rt', 'cdna', 'library_boundary', 'library'),
+                             'Published Supplementary Figure 16, recovered RNA to RT and NGS. '
+                             'The library boundary identifies continuation only.')
     g.add_source_item(SourceItem('unreviewed_main','Defining main Methods and full original library/readout geometry','https://doi.org/10.1038/s41589-019-0368-5'))
     return g
 

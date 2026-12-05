@@ -86,3 +86,5 @@ index bases in that adapter row. The APEX-RIP Methods report paired
 The study-specific adapter member, actual primer contacts, and
 complete historical kit implementation remain unresolved.
 [Illumina v00 sequence reference](https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf#page=16) · [Rev F index tables](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqrna/truseq-rna-sample-prep-v2-guide-15026495-f.pdf#page=120)
+
+The retained indexed product keeps its representative adapter intervals through analytical QA and aliquot selection for pooling. On the separate TruSeq v2 reference, both standard read primers have sequence-checked inward contacts at the insert boundaries. The study run’s primer stocks and the index junction remain unassigned. [Illumina Adapter Sequences v00, pp. 16–17](https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf#page=16) · [APEX-RIP Methods, Part III](https://elifesciences.org/articles/29224).

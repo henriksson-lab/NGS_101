@@ -91,3 +91,12 @@ mitochondrial probes, so the mouse route does not establish
 depletion of mitochondrial cDNA.
 [Published AHARIBO Methods](https://elifesciences.org/articles/59303),
 [Takara 634443 manual 022819, §§V.C–D](https://www.demlab.es/pub/media/wysiwyg/catalogos-pdf/NGSSC_SMART-Seq_Stranded_Kit_634442-634444.pdf)
+
+Takara 634443 manual 022819 Figure 2 and §V.B identify the regional PCR1
+contacts. The 5′ PCR Primer HT binds the SMART adapter-derived region, and
+the 3′ PCR Primer HT binds the scN6-associated region. The schematic shows
+the latter on a reciprocal copy and leaves bases and lengths symbolic.
+Section V.E specifies one supplied PCR2 primer pair for the retained
+indexed cDNA after scZapR treatment. Both primer functions now come from
+that stock. Exact PCR2 binding footprints remain open.
+[Historical Takara 634443 manual](https://device.report/m/dd156030f43a289de86f387200da7add354e1992a65db165383fe366f9a06a98.pdf)

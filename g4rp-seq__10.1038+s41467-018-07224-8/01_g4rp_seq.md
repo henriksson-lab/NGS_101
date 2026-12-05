@@ -106,3 +106,16 @@ edition or catalogue number. Direct GEO, SRA and ENA record routes
 were not reachable in this pass. The exact kit and procedural source
 review remain open. No reads were obtained or examined.
 [SRP139120 metadata mirror](https://www.refine.bio/experiments/SRP139120/transcriptome-wide-identification-of-transient-rna-g-quadruplexes-in-human-cells)
+
+
+## Reference contact for first-strand synthesis
+
+The published G4RP-seq Methods name a TruSeq RNA Library Prep kit
+following Ribo-Zero depletion. The period TruSeq RNA v2 and TruSeq
+Stranded Total RNA manuals both describe first-strand synthesis from
+random hexamers with SuperScript II. The private page now follows a
+representative hexamer contact on depleted RNA and a first strand that
+retains that primer. The exact kit edition, selected hexamer sequence,
+RNA priming position and second-strand chemistry remain unresolved.
+
+[TruSeq RNA v2 Rev. F, first-strand synthesis](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqrna/truseq-rna-sample-prep-v2-guide-15026495-f.pdf#page=37) · [TruSeq Stranded Total RNA Rev. E, first-strand synthesis](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqstrandedtotalrna/truseq-stranded-total-rna-sample-prep-guide-15031048-e.pdf#page=37)

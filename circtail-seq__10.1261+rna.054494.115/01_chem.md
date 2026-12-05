@@ -55,3 +55,13 @@ and attributes those operations and the five PCRs to the primary
 procedure. The relationship between the reported cDNA volume per
 reaction and the scaled production mix remains open, as do
 the native junction and occupied primer sites.
+
+### Read starts on the retained amplicon
+
+The published Methods specify MiSeq v2 paired-end sequencing. On the
+representative amplicon assembled from Supplementary Table 1, the
+standard Read 1 and Read 2 primers pair to opposite strands and each
+starts before its diversity offset. This computed view uses the selected
+CO1 primer pair A. Actual index acquisition and native circle junctions
+remain open.
+[Published article and supplement](https://pmc.ncbi.nlm.nih.gov/articles/PMC4748824/)

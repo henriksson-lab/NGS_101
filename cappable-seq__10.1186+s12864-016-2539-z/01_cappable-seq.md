@@ -50,3 +50,16 @@ copy of the 5′ SR adapter on a selected first strand. This is a
 kit-family reference contact. The study stock assignment, indexed
 primer contact, and complete amplicon remain open. The separate GTF
 supplement contains called transcription-start coordinates and scores.
+
+
+## Conditional forward copy and index-primer contact
+
+In the November 2015 NEB kit reference, the SR forward PCR primer
+copies the first cDNA toward its RT-primer end. The copied terminal
+interval pairs with the last 21 bases shared by the kit's index
+primers. The schematic retains the original cDNA alongside that
+selected forward-primer copy. The ordered index family is a kit
+reference. The actual study member and any pairing upstream of
+the checked 21-base interval remain unassigned.
+
+[November 2015 NEB manual, pp. 25 and 33–34](https://paperzz.com/doc/7038866/manual-nebnext-multiplex-small-rna-library-prep-set-for-i...)

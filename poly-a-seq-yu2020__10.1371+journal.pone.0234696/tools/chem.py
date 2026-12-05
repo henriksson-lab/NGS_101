@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 from chemdraw import Scene, Segment, panel, revcomp, workflow_from_protocol_graph, workflow_panel
-from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition
+from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, AnnotationSlot, DetailView, SourceItem, SequencingPlan, Terminal, Disposition
 from pcr import PCRGeometry
 from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
@@ -204,6 +204,23 @@ def protocol_graph_for(mode='nextseq'):
         )
         tto = g.input("terminal_tagging_oligo", "ScriptSeq v2 Terminal-Tagging oligo",
                       K.OLIGO, state=tag_template, inferred=True, source=SCRIPTSEQ_SOURCE)
+        contact = Scene()
+        terminal = Segment("cDNA terminal contact window", "XXXXX",
+                           placeholder=True, inferred=True)
+        annealing = Segment("TTO contact window", "xxxxx", placeholder=True, inferred=True)
+        tag = role("5′ tag template")
+        contact.strand("retained first strand", [
+            role("GnomeGen adapter-primer-derived 5′ end"),
+            role("RNA-derived cDNA"), terminal], mod3="OH")
+        contact.anneal("terminal-tagging oligo", [tag, annealing], to="retained first strand",
+                       pair=(annealing.name, terminal.name), unpaired=(tag.name,),
+                       mod3="blocked")
+        g.annotate(DetailView(
+            x.id, "INFERRED — terminal tagging on the retained first strand",
+            "The compatible ScriptSeq figure places the blocked oligo opposite the "
+            "cDNA 3′ end. The free 5′ tag is the template for cDNA extension. "
+            "The five placeholder columns are a representative window.",
+            state=contact))
         polymerase = g.input("terminal_tagging_polymerase", "ScriptSeq terminal-tagging DNA polymerase",
                              K.CATALYST, inferred=True, source=SCRIPTSEQ_SOURCE)
         tagged = g.product("second_product", "Terminal-tagged first-strand cDNA and reaction companions",
@@ -269,6 +286,7 @@ def reported_spike_adapter_interval():
 
 def render_page():
     from page import head, info
+    from protocol_views import render_annotations
 
     parts = [head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
              '<p><a href="01_chem.html">Research notes</a></p>',
@@ -279,7 +297,8 @@ def render_page():
         graph = protocol_graph_for(mode)
         reads = ' + '.join(f'{name} {length} nt' for name, length in lengths.items())
         parts.extend((f'<h2>{instrument} · {reads}</h2>',
-                      workflow_panel(workflow_from_protocol_graph(graph, 'library'))))
+                      workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+                      render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW)))
     parts.append(panel(reported_spike_adapter_interval().rows(),
                        caption='HiSeq X Ten and NovaSeq spike-in reference, published Fig. 6M'))
     parts.append(info('Fig. 6M prints the first 30 adapter bases after the final ten poly(A) bases. '

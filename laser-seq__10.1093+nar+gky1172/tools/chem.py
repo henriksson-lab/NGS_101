@@ -6,6 +6,8 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, revcomp, feature
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition, DetailView
 from pcr import PCRGeometry, PrimerExtension
+from illumina import TRUSEQ_READ1
+from seqprimers import TRUSEQ, locate
 
 def clean(g,key,x,label):
     condition=g.input(key+'_condition',label,K.CONDITION)
@@ -291,13 +293,27 @@ def graph_for_branch(branch='map',rt='ssii',sample='ecoli'):
         'pcr', 'INFERRED — Reverse primer on a conditional oBZ287 copy',
         reverse_contact.statement, state=reverse_contact.rows()))
     amp=clean(g,'final_gel',amp,'Source finalPCR gel purification')
+    selected_duplex = conditional_pcr_duplex(reverse_contact)
     g.annotate(DetailView(
         'final_gel', 'INFERRED — selected spacer-free library duplex',
         'The two Table S1 primers bound this reference product if the forward copy reaches '
         'the reverse footprint across the circle junction and the reverse copy reaches '
         'the forward primer end. The sample index member, observed product boundaries and '
         'recovery of this class are open.',
-        state=conditional_pcr_duplex(reverse_contact)))
+        state=selected_duplex))
+    read_template = Construct(selected_duplex.strands['top'].segs)
+    landing = locate(read_template, TRUSEQ['R1'])
+    if landing is None or landing.reads_from != 'RNA-derived DNA insert':
+        raise ValueError('The conditional Read 1 footprint must start at the insert')
+    read_contact = PrimerExtension(
+        read_template, Construct([Segment('Reference TruSeq Read 1', TRUSEQ_READ1)]),
+        len(TRUSEQ_READ1), 'The complete reference primer pairs across the copied RT-primer '
+        'and oBZ287 intervals and reads toward the insert.')
+    g.annotate(DetailView(
+        'final_gel', 'INFERRED — Read 1 starts at the selected insert',
+        read_contact.statement + ' The reported trimming motif is at the far side of the '
+        'insert in this read orientation. The actual run primer remains open.',
+        state=read_contact.rows()))
     loaded=g.product('loading_selected','Actualsource selectedsequencinglibrary contribution; amountunassigned',K.MOLECULAR);remaining=g.product('loading_remainder','UntransferredfinalDNAstock; amount/fateunassigned',K.MOLECULAR)
     g.react('loading','Source selectedlibrary contribution, noentirestockconsumptionassumption',S.SPLIT,((amp,R.TEMPLATE),),(loaded,remaining));g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'UntransferredsourceDNAstock.'))
     g.sequence(loaded,SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1': 50}, limitation='Published mainMethods76 HiSeq2500 single-end50bp; exact sequencing-primer landing and circle-to-PCR topology remain unassembled.'))

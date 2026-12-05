@@ -2079,3 +2079,14 @@ publication. Verify the source sequence in its original and compute its
 contact on the correct incoming material before placing it in a reaction.
 Record the concrete unresolved requirement when the sequence belongs to an
 assay-only route or the study's use of the candidate cannot be established.
+
+### Checkpoint 3040 source priorities
+
+Prioritize disabled RNA preparations with cached published supplements
+whose source checklists still have a relevant unread item. Read the
+original reaction figure or ordered oligo table before assigning a
+contact. Where the source establishes the adapter, trace it from the
+ligation-ready substrate into the retained product and the next
+primer-binding step. Keep native run assignments open where the original
+supports only a conditional contact, and carry the precise blocker into
+the next pass.

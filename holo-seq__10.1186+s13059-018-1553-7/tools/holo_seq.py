@@ -318,14 +318,19 @@ def full_mrna_graph():
     ds=op('user_before_noti','INFERRED — USER at 37 °C for 15 min; opened adaptor shown for the E7337A reference',
           ds,((user,R.CATALYST),),S.DIGESTION,state=opened_adapter_reference())
     late=inp('late_dna_carrier','Actual100ng approximately2kb DNA carrier introduced at ligation cleanup; full sequence/end distribution unassembled')
-    ds=clean('ligation_cleanup',ds,'1x',((late,R.STRUCTURAL),),
-             state=regions('after ligation cleanup','USER-treated adapter-bearing cDNA','possible co-carried late DNA carrier'))
+    retained_ends = ds.state
+    ds=clean('ligation_cleanup',ds,'1x',((late,R.STRUCTURAL),), state=retained_ends)
     ds=aliquot('digest_template',ds,'43ul adaptor-ligated DNA selected for50ul NotI reaction')
     noti=inp('noti','Actual2ul NotI enzyme',K.CATALYST);cutbuf=inp('cutsmart','Actual5ul10xCutSmart Buffer',K.CONDITION)
     ds=op('digest_noti','NotI37°C2h: local products at one susceptible site; uncut DNA and both fragments remain until cleanup',ds,((noti,R.CATALYST),(cutbuf,R.CONDITION)),S.DIGESTION,
           state=noti_product_reference())
-    ds=clean('digest_cleanup',ds,'1x',
-             state=regions('recovered DNA', 'recovered library; residual cut and uncut classes unresolved'))
+    ds=clean('digest_cleanup',ds,'1x', state=retained_ends)
+    g.annotate(DetailView(
+        'digest_cleanup', 'INFERRED — retained cDNA with a USER-opened adaptor',
+        'The representative cDNA has no susceptible NotI site in the molecule, so its '
+        'opened adaptor can survive carrier removal. The separate digestion view '
+        'shows the local outcome at a susceptible site. Other recovered forms remain open.',
+        state=retained_ends))
     ds=aliquot('pcr_template',ds,'10ul recovered DNA selected for25ul source PCR')
     master=inp('q5_master','One actual12.5ul2x NEBNext Q5 Hot Start HiFi PCR Master Mix')
     enz=g.product('q5_enzyme','Polymerase component of same12.5ul stock',K.CATALYST);nt=g.product('q5_nt','Nucleotide component of same12.5ul stock',K.MOLECULAR);buf=g.product('q5_buffer','Buffer component of same12.5ul stock',K.CONDITION)

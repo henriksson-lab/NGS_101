@@ -2,10 +2,10 @@
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
-from chemdraw import Scene, Segment, revcomp
+from chemdraw import Construct, Scene, Segment, feature, revcomp
 import illumina as il
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition, DetailView, AnnotationSlot
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from adapter_ligation import AdapterLigationGeometry
 
 def scene(name, text):
@@ -20,7 +20,7 @@ def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chem
     if kind == S.MAGIC:
         kwargs['reason'] = 'Source operation established; exact molecular transition/kit internals unassembled. No accepted absence claim.'
     if kind == S.PCR:
-        kwargs['geometry'] = PCRGeometry.unavailable(x.state, reason='The conditional first-strand preparation is the PCR input. The kit-family forward-primer contact is conditional; the historical study primer assignments and whole amplicon remain open.')
+        kwargs['geometry'] = PCRGeometry.unavailable(x.state, reason='The kit-family forward copy remains conditional. The actual index primer, occupied reverse contact and complete amplicon remain unassigned.')
         if len(structural) < 2:
             for arm in ('f', 'r'):
                 inputs.append((g.input(key + '_' + arm, 'Source PCR primer; exact identity/landing unassembled', K.OLIGO, state=scene(key + '_' + arm, '[source primer]')), R.STRUCTURAL))
@@ -204,21 +204,14 @@ def sr_forward_primer():
     )
 
 
-def kit_forward_contact():
-    copied = revcomp(ADAPTER_5.top.replace('U', 'T'))
-    contact = revcomp(SR_FORWARD_SITE)
-    start = copied.index(contact)
-    view = Scene()
-    site = Segment('Copied 5′ adapter contact', contact, inferred=True)
-    view.strand('cDNA', [
-        Segment('Transcript-derived cDNA', '[insert cDNA]', placeholder=True),
-        Segment('5′ adapter copy next to the insert', copied[:start], inferred=True),
-        site,
-    ], label='Selected cDNA copied through the 5′ adapter')
-    tail, arm = sr_forward_primer()
-    view.anneal('SR PCR primer', [tail, arm], to='cDNA', pair=(arm.name, site.name),
-                unpaired=(tail.name,))
-    return view
+def kit_forward_extension():
+    template_view = kit_cdna_view()
+    template = Construct(template_view.strands["selected first-strand cDNA"].segs,
+                         name="Selected cDNA copied through the 5′ SR adapter")
+    primer = Construct(sr_forward_primer(), name="Reference SR forward PCR primer")
+    return PrimerExtension(template, primer, len(SR_FORWARD_SITE),
+                           statement="Conditional local contact and extension on the "
+                                     "November 2015 NEB kit-family first strand.")
 
 
 def protocol_graph_for(enriched=True):
@@ -265,24 +258,53 @@ def protocol_graph_for(enriched=True):
            geometry=kit_5prime_geometry())
     reverse_transcriptase = g.input('kit_rt_reagent', 'Kit-family reverse transcriptase',
                                    K.CATALYST, inferred=True, source=KIT_REFERENCE)
+    extension = kit_forward_extension()
     cdna = g.product('kit_rt_product', 'Selected first-strand cDNA with other RT reaction material',
-                     K.MOLECULAR, state=kit_cdna_view(), inferred=True, source=KIT_REFERENCE)
+                     K.MOLECULAR, state=kit_cdna_view(), chemical_state=extension.template, inferred=True, source=KIT_REFERENCE)
     g.react('kit_rt', 'INFERRED — extend the retained adapter-bound RT primer',
             S.REVERSE_TRANSCRIPTION,
             ((x, R.TEMPLATE), (x, R.SELF_PRIMER), (reverse_transcriptase, R.CATALYST)),
             (cdna,), source=KIT_REFERENCE)
-    x = cdna
     primer_view = Scene()
-    primer_view.strand('SR PCR primer', sr_forward_primer())
+    primer_view.strand('SR PCR primer', list(extension.primer))
     forward = g.input('pcr_forward', 'NEBNext SR PCR primer from the 2015 reference kit',
-                      K.OLIGO, state=primer_view, inferred=True, source=SR_FORWARD_SOURCE)
-    g.annotate(DetailView(cdna.id, 'INFERRED — SR forward primer on the 5′ adapter copy',
-                          'The November 2015 manual specifies the forward primer. Its 3′ tract '
-                          'pairs to the adapter copy on the conditional kit-family first strand.',
-                          state=kit_forward_contact()))
-    reverse = g.input('pcr_reverse', 'Kit index PCR primer class; study member unassigned', K.OLIGO)
-    x = op(g, 'pcr', x, 'Amplify the Cappable-seq library for 15 cycles', S.PCR,
-           reagent='Source kit PCR mix; exact formulation unassigned', structural=(forward, reverse))
+                      K.OLIGO, state=primer_view, chemical_state=extension.primer,
+                      inferred=True, source=SR_FORWARD_SOURCE)
+    reverse_primer = Construct([
+        Segment('P7 arm', il.P7, inferred=True),
+        Segment('Index window', 'NNNNNN', placeholder=True, inferred=True,
+                feature=feature('cappable_index', 'sample_index', 'unknown')),
+        Segment('Index primer adapter arm', il.TRUSEQ_READ2, inferred=True,
+                note='Vendor prints a phosphorothioate bond before the final T.'),
+    ], name='November 2015 NEB index-primer family')
+    reverse_view = Scene()
+    reverse_view.strand('index primer', list(reverse_primer))
+    reverse_source = KIT_REFERENCE + ' Index 1–12 primer specification, pp. 33–34.'
+    reverse = g.input('pcr_reverse', 'NEB reference index-primer family; study member unassigned',
+                      K.OLIGO, state=reverse_view, inferred=True, source=reverse_source)
+    polymerase = g.input('pcr_reagent', 'Source kit PCR mix; exact formulation unassigned', K.CATALYST)
+    copy = extension.product('Conditional initial SR forward-primer copy')
+    first_cycle = Scene()
+    first_cycle.strand('first cDNA', list(extension.template), label=extension.template.name)
+    first_cycle.strand('forward copy', list(copy), label=copy.name)
+    cycle_mix = g.product('first_cycle_mix', 'Representative initial copy alongside the first cDNA',
+                           K.MOLECULAR, state=first_cycle, chemical_state=copy, inferred=True)
+    pcr_inputs = ((forward, R.STRUCTURAL), (reverse, R.STRUCTURAL), (polymerase, R.CATALYST))
+    g.react('sr_forward_extension', 'INFERRED — make the SR forward-primer copy within the library PCR',
+            S.EXTENSION, ((cdna, R.TEMPLATE), *pcr_inputs), (cycle_mix,),
+            geometry=extension, source=SR_FORWARD_SOURCE)
+    indexed_contact = PrimerExtension(copy, reverse_primer, len(ADAPTER_3.top),
+                                      statement='Conditional 3′ contact on the copied RT-primer interval.')
+    g.annotate(DetailView(cycle_mix.id, 'INFERRED — index-primer contact on the initial forward copy',
+                          'The terminal 21 bases shared by the November 2015 kit primers pair across the '
+                          'copied RT-primer end. Upstream contacts, the kit revision and the '
+                          'study index member remain unassigned.', state=indexed_contact.rows()))
+    x = g.product('pcr_product', 'Amplified Cappable-seq library mixture', K.MOLECULAR)
+    g.react('pcr', 'Amplify the Cappable-seq library for 15 cycles', S.PCR,
+            ((cycle_mix, R.TEMPLATE), *pcr_inputs), (x,),
+            geometry=PCRGeometry.unavailable(cycle_mix.state,
+                reason='The forward copy is a conditional kit-family product. The exact study '
+                       'index primer, reverse contact and full amplification geometry remain open.'))
     return finish(g, x)
 PAGE_FILE = 'cappable-seq.html'
 

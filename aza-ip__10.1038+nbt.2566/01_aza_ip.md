@@ -121,3 +121,18 @@ ligated product. The exact Aza-IP kit revision, 5′ adapter occupancy
 and later primer contacts remain open.
 [Illumina directional guide, pp. 19–20](https://www.bu.edu/iscf/files/2010/08/Directional_mRNA-Seq_SamplePrep_Guide_15018460_A.pdf#page=19),
 [Illumina legacy oligo table, p. 36](https://studylib.net/doc/18346262/illumina-adapter-sequences)
+
+## Conditional SRA RT primer contact
+
+The associated NIHMS463348 supplement, library preparation paragraph,
+delegates to Illumina’s directional method. Illumina directional guide
+15018460 Rev. A names the SRA RT primer at the next step. Llorens et al.
+2013, “Illumina miRNA sequencing,” prints an independently used SRA RT
+primer sequence. Its 20 bases pair exactly with the corresponding
+v1.5 3′ adapter suffix. The inferred reference now shows that contact
+and the primer retained in the first cDNA as it copies toward the insert.
+The independent study uses a different adapter order, so this is a
+compatibility reference. The Aza-IP primer order and kit revision remain
+unassigned. The published supplementary Table 3 gives separate substrates
+for the methyltransferase assay.
+[Independent SRA RT primer example](https://pmc.ncbi.nlm.nih.gov/articles/PMC3680220/)

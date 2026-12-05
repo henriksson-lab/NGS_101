@@ -3,10 +3,11 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Scene, Segment, complement_segments, feature, workflow_from_protocol_graph, workflow_panel
 from illumina import P5, P7_RC
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry
+from protocol_views import render_annotations
 from adapter_ligation import AdapterLigationGeometry
 
 def scene(name,text):
@@ -197,6 +198,22 @@ def stranded_indexed_duplex(*, with_cleavage_products=False):
     return duplex
 
 
+
+def stranded_pcr1_contacts():
+    """Regional contacts on the first cDNA and its reciprocal copy."""
+    n6_handle = Segment("scN6-associated priming window", "XXXXXXXX", placeholder=True)
+    tso_handle = Segment("SMART adapter-derived priming window", "XXXXXXXX", placeholder=True)
+    n6_template, = complement_segments((n6_handle,))
+    tso_primer, = complement_segments((tso_handle,))
+    view = Scene()
+    view.strand("first cDNA", (n6_handle, Segment("cDNA insert", "NNNN", placeholder=True), tso_handle))
+    view.anneal("5′ PCR Primer HT", (tso_primer,), to="first cDNA",
+                pair=(tso_primer.name, tso_handle.name))
+    view.strand("reciprocal copy", (n6_template,), label="scN6-associated end of the reciprocal copy")
+    view.anneal("3′ PCR Primer HT", (n6_handle,), to="reciprocal copy",
+                pair=(n6_handle.name, n6_template.name))
+    return view
+
 def stranded_library(g, rna):
     """Regional kit-family route for the RNA-seq branch named by the article."""
     guide = 'Takara SMART-Seq Stranded Kit 634443, User Manual (022819), Figures 1 and 3 and §V'
@@ -213,9 +230,8 @@ def stranded_library(g, rna):
             (switched,), source=guide)
     polymerase = g.input('stranded_seqamp', 'SeqAmp DNA polymerase', K.CATALYST, source=guide)
 
-    def amplify(key, template, label, primer_description, state, output_id):
-        f = g.input(key+'_forward', primer_description+' forward', K.OLIGO, source=guide)
-        r = g.input(key+'_reverse', primer_description+' reverse', K.OLIGO, source=guide)
+    def amplify(key, template, label, primers, state, output_id):
+        f, r = primers
         product = g.product(output_id, label, K.MOLECULAR, state=state)
         g.react(key, label, S.PCR,
                 ((template,R.TEMPLATE), (f,R.STRUCTURAL), (r,R.STRUCTURAL),
@@ -225,8 +241,17 @@ def stranded_library(g, rna):
                 source=guide)
         return product
 
+    pcr1_5 = g.input('stranded_pcr1_forward', '5′ PCR Primer HT, member unassigned', K.OLIGO, source=guide)
+    pcr1_3 = g.input('stranded_pcr1_reverse', '3′ PCR Primer HT, member unassigned', K.OLIGO, source=guide)
     indexed = amplify('stranded_pcr1', switched, 'PCR1 adds the sequencing adapters and indexes',
-                       'Indexed PCR1 primer', stranded_indexed_duplex(), 'stranded_indexed')
+                       (pcr1_5, pcr1_3), stranded_indexed_duplex(), 'stranded_indexed')
+    g.annotate(DetailView(
+        'stranded_pcr1', 'INFERRED — regional PCR1 contacts',
+        'Figure 2 places the 5′ PCR Primer at the SMART adapter region and the 3′ PCR Primer '
+        'at the scN6-associated region. The latter contact is shown on the reciprocal DNA copy. '
+        'Lengths, ordered bases, distal primer arms and study index members are unassigned.',
+        stranded_pcr1_contacts(),
+    ))
     purified = clean(g, 'stranded_pcr1_cleanup', indexed,
                      'Recover the first AMPure eluate from PCR1', state=indexed.state)
     rebound = clean(g, 'stranded_second_bead_cleanup', purified,
@@ -256,8 +281,17 @@ def stranded_library(g, rna):
          'stranded_second_bead_cleanup', 'stranded_second_bead_cleanup_condition',
          'stranded_zapr_elution', 'stranded_ribo_depletion'),
         'Takara SMART-Seq Stranded Kit 634443, User Manual (022819), §§V.C–D')
+    pcr2_stock = g.input('stranded_pcr2_stock', 'Takara PCR2 Primers supplied pair',
+                         K.MOLECULAR, source=guide)
+    pcr2_f = g.product('stranded_pcr2_forward', 'First universal primer from the PCR2 stock', K.OLIGO)
+    pcr2_r = g.product('stranded_pcr2_reverse', 'Second universal primer from the PCR2 stock', K.OLIGO)
+    g.react('stranded_pcr2_components', 'Identify the two co-present universal PCR2 primers',
+            S.GENERIC, ((pcr2_stock,R.STRUCTURAL),), (pcr2_f,pcr2_r), changes_molecule=False,
+            source=guide)
+    g.declare_reviewed_scope(('stranded_pcr2_stock', 'stranded_pcr2_components'),
+                             'Takara SMART-Seq Stranded Kit 634443, User Manual (022819), §V.E')
     amplified = amplify('stranded_pcr2', depleted, 'PCR2 amplifies surviving library molecules',
-                        'Universal PCR2 primer', indexed.state, 'library_product')
+                        (pcr2_f, pcr2_r), indexed.state, 'library_product')
     return clean(g, 'stranded_final_cleanup', amplified, 'Purify amplified library with AMPure beads',
                  state=amplified.state)
 
@@ -281,6 +315,7 @@ def render_page():
              'occupancy remain open.'),
         '<h2>Associated RNA sequencing</h2>',
         workflow_panel(workflow_from_protocol_graph(rna, 'library_qc_retained')),
+        render_annotations(rna, AnnotationSlot.AFTER_WORKFLOW),
         info('The SMART-Seq Stranded 634443 guide describes Read 1 as antisense to the source RNA. '
              'For paired acquisition, Read 2 is sense and begins with three adapter-derived '
              'nucleotides. The study reports HiSeq 2500 without its complete acquisition schedule.'),

@@ -3,9 +3,10 @@ from dataclasses import replace
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
-from chemdraw import Scene, Segment, complement_segments, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, complement_segments, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition
 from pcr import PCRGeometry
+import seqprimers as sp
 from circular import CircularizationGeometry
 from adapter_ligation import AdapterLigationGeometry
 
@@ -172,6 +173,9 @@ def render_page():
 
     title = 'circTAIL-seq'
     graph = protocol_graph()
+    duplex = graph.materials['recombined'].state
+    reference = Construct(duplex.strands['top'].segs, name='Selected primer-derived amplicon')
+    read_primers = (sp.TRUSEQ['R1'], sp.TRUSEQ['R2'])
     return '\n'.join((
         head(title),
         '<main class="wrap"><h1>circTAIL-seq</h1>',
@@ -180,8 +184,11 @@ def render_page():
              'representative PCR aliquot. All five independent PCR products contribute to '
              'the recombined material. The inferred amplicon illustrates incorporation '
              'of both printed primers on a full-length copy. Native junction sequence, '
-             'occupied primer sites and sequencing-primer placement remain unresolved.'),
+             'occupied PCR primer sites and actual sequencing-primer assignments remain unresolved.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'with_phix')),
+        info('Standard TruSeq primers match the inferred full-length amplicon. '
+             'The first cycles cover the diversity offsets on the two ends.'),
+        sp.diagram(reference, read_primers, caption='INFERRED — read starts on the selected amplicon'),
         '</main>',
     ))
 

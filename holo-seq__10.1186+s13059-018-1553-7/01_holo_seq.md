@@ -109,3 +109,13 @@ and Additional file 4 name the E7490/E7530 kits for the mRNA route.
 E7420 and E7300 apply to the separately described total-RNA and
 small-RNA routes.
 [NEBNext E7335 guide](https://manualzz.com/doc/23807359/new-england-biolabs-nebnext-multiplex-oligos-for-illumina...)
+
+### Opened adaptor through carrier removal
+
+Additional file 4 orders USER opening before the first cleanup, then
+NotI digestion and a second cleanup before PCR. The reference cDNA with
+a USER-opened adaptor follows that route as an intact molecule when it
+has no susceptible NotI site. The separate NotI view shows what happens
+at a susceptible site. The recovered mixture and actual study adaptor
+remain open.
+[Published article and Additional file 4](https://pmc.ncbi.nlm.nih.gov/articles/PMC6193298/)

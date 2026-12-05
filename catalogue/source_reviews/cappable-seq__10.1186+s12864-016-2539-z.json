@@ -133,6 +133,20 @@
       ],
       "oligo_scraper": "Mandatory whole-bundle scraper completed; source pointers read, no hit or abstract used as absence evidence.",
       "verification": "20focusedchecks across Cappable/Rend (10each);0exactsourceinputs/0failed/0exempt/6unassembled across2graphs;40unresolved0contradictory chemistryclaims. NADcomponentnotesonly/noNGSgraph. IndependentcriticalselectedAM/mainimplementationreviewsclosed;notfullsourceorabsenceaudits."
+    },
+    {
+      "round": "molecular-transition-checkpoint-3040",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-05",
+      "documents": 2,
+      "scope": "Conditional first PCR copy and index primer contact for the benign K-12 MG1655 selected route",
+      "locations": "Ettwiller et al. BMC Genomics 2016, PMC4782308 JATS lines 156, 178 and 184, MG1655 and NEB Small RNA library preparation; cited-period NEB E7300/E7330 manual v3.0 November 2015, step 15 and printed pp. 25, 33–34 (rendered lines 273–288, 954–960, 1208–1296).",
+      "findings": "The conditional first cDNA now feeds a computed forward-primer copy in the same PCR preparation. The kit reference index primer body and six-base variable window are visible; its shared terminal 21 bases pair on the computed RT-primer copy. Native kit edition, exact member and upstream contact remain unassigned.",
+      "deferred": [
+        "Actual library kit revision, index choice and complete PCR, library and read geometry remain open. No reads analyzed."
+      ],
+      "verification": "10 local checks, source guard, private build/duplex lint, direct conditional copy/21-base contact checks, source review validator and diff check",
+      "oligo_scraper": "Scanned cached defining bundle and independently checked the relevant vendor oligo rows against their source."
     }
   ],
   "implementation_review": {

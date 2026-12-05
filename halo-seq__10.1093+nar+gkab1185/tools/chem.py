@@ -5,7 +5,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, workflow_from_protocol_graph, workflow_panel
 from adapter_ligation import reported_adapter_end
-from endprep import EndPreparedDuplex, dA_tailed_scene
+from endprep import EndPreparedDuplex, dA_tailed_scene, ligation_product_scene
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 
 PAGE_FILE = 'halo-seq.html'
@@ -184,10 +184,18 @@ def add_library(g, current, *, prefix, stock_description):
                       K.ADAPTER, inferred=True, source=HYPERPREP_REFERENCE)
     ligase = g.input(prefix + 'ligase', 'DNA ligase role in the vendor reference route',
                      K.CATALYST, inferred=True, source=HYPERPREP_REFERENCE)
-    precursor = Scene.duplex(
-        (Segment('RNA-derived cDNA', 'XXXX', placeholder=True, inferred=True),
-         Segment('adapter-bearing context; ends unassigned', 'XXXX', placeholder=True, inferred=True)),
-        label='INFERRED — representative adapter-ligated cDNA region')
+    left_adapter = Segment('Left adapter duplex window', 'X' * 8, placeholder=True,
+                           inferred=True)
+    right_adapter = Segment('Right adapter duplex window', 'X' * 8, placeholder=True,
+                            inferred=True)
+    adapter_dt = Segment('Adapter-derived dT', 'T', inferred=True)
+    insert_da = Segment('Insert-derived dA', 'A', inferred=True)
+    linked = Construct((left_adapter, adapter_dt, *insert, insert_da, right_adapter))
+    precursor = ligation_product_scene(
+        linked, insert.segments[0].name, insert_da.name,
+        label='INFERRED — guide-compatible local dA/dT ligation junctions',
+    )
+    precursor.note('bottom', 'In the guide reference, the second strand contains dU at unassigned positions.')
     ligated = g.product(prefix + 'ligated_cdna', 'Representative adapter-ligated cDNA class',
                         K.MOLECULAR, state=precursor, inferred=True, source=HYPERPREP_REFERENCE)
     g.react(prefix + 'ligation', 'INFERRED — ligate compatible adapters to the prepared cDNA',
@@ -202,9 +210,37 @@ def add_library(g, current, *, prefix, stock_description):
     g.react(prefix + 'pre_pcr_cleanup', 'INFERRED — retain ligated cDNA after bead cleanup',
             S.CLEANUP, ((ligated, R.TEMPLATE), (cleanup, R.SELECTION)), (pre, rejected))
     g.discard(rejected, 'Physical cleanup rejects in the reference route; composition unassigned.')
-    f=g.input(prefix + 'pcr_forward','SourcekitPCRforwardmember, exactidentityunreviewed',K.OLIGO);r=g.input(prefix + 'pcr_reverse','SourcekitPCRreversemember, exactidentityunreviewed',K.OLIGO);enzyme=g.input(prefix + 'pcr_enzyme','SourcekitPCRcatalyst, exactidentityunreviewed',K.CATALYST)
-    library=g.product(prefix + 'library','Source14cycleamplifiedlibrary plus originaltemplates/reactioncarryover; exact selectiongeometryunassembled',K.LIBRARY)
-    g.react(prefix + 'pcr','Source14PCRcycles',S.PCR,((pre,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(enzyme,R.CATALYST)),(library,),geometry=PCRGeometry.unavailable(pre.state, reason='The matching-family guide supplies a representative precursor class. Study-specific adapter ends, primer identities and binding sites remain open.'))
+    primer_mix = g.input(prefix + 'pcr_primer_mix', 'KAPA Library Amplification Primer Mix',
+                         K.MOLECULAR, inferred=True, source=HYPERPREP_REFERENCE)
+    f = g.product(prefix + 'pcr_forward', 'Forward-binding role of the primer mix',
+                  K.OLIGO, inferred=True, source=HYPERPREP_REFERENCE)
+    r = g.product(prefix + 'pcr_reverse', 'Reverse-binding role of the same primer mix',
+                  K.OLIGO, inferred=True, source=HYPERPREP_REFERENCE)
+    g.react(prefix + 'indexing_primer_inventory', 'INFERRED — represent the two primer roles in the same kit mix',
+            S.GENERIC, ((primer_mix, R.TEMPLATE),), (f, r), changes_molecule=False,
+            source=HYPERPREP_REFERENCE)
+    enzyme = g.input(prefix + 'pcr_enzyme', 'PCR catalyst in the named kit family', K.CATALYST,
+                     inferred=True, source=HYPERPREP_REFERENCE)
+    copied = ligation_product_scene(
+        linked, insert.segments[0].name, insert_da.name,
+        label='INFERRED — selected indexed duplex with copied junctions',
+    )
+    copied.note('top', 'The selected PCR descendant copies the adapter junctions. '
+                       'The guide excludes the dU-marked strand from amplification. '
+                       'Its physical fate and the actual primer sites remain open.')
+    library = g.product(prefix + 'library', 'Amplified library with possible residual template and carryover',
+                        K.LIBRARY, state=copied, inferred=True)
+    g.react(prefix + 'pcr', 'INFERRED — amplify the retained library for the reported 14 cycles',
+            S.PCR, ((pre, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL),
+                    (enzyme, R.CATALYST)), (library,),
+            geometry=PCRGeometry.unavailable(
+                pre.state, reason='The matching-family guides support a local adapter junction. '
+                'Study-specific adapter stock, primer identities and binding sites remain open.'))
+    g.declare_reviewed_scope(
+        (prefix + suffix for suffix in ('ligation', 'ligated_cdna', 'pre_pcr_cleanup',
+                                        'pre_pcr', 'pcr_primer_mix', 'indexing_primer_inventory')),
+        HYPERPREP_REFERENCE,
+    )
     g.sequence(library,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':150,'Read 2':150},limitation='SourceNovaSeqPE150; exactfullRNA-derivedlibrary/runprimer/indexgeometryunassembled.'))
 
 def render_page():

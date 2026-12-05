@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, revcomp, feature
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SequencingPlan,Terminal,Disposition
 from illumina import TRUSEQ_READ1
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
@@ -215,10 +215,22 @@ def graph_for_scope(end='cP',route='linear'):
     if route=='linear':p=g.input('rt_primer','PublishedCEW422RTprimer with5Goverhang relativeRA3core',K.OLIGO,state=oligo('rt_primer',RT_PRIMER))
     else:
         pp=SpacerPrimer();p=g.input('spacer_rt_primer','SourcecircularizationRTprimer; mainexplicit5P, SIrowomits5Pnotation, notestablishedcontradiction',K.OLIGO,state=pp.scene(),chemical_state=pp)
-    rt=g.input('ssiv','SourceSuperScriptIV55C30min',K.CATALYST);mix=g.product('rt_mix','SourcecDNAplusoriginalRNA/DNAadaptertemplates/unextendedprimers/remnants beforeNaOH; fullRTextentunassigned',K.MOLECULAR)
-    g.react('rt','SourcesourceRNAadapterRT',S.REVERSE_TRANSCRIPTION,((x,R.TEMPLATE),(p,R.STRUCTURAL),(rt,R.CATALYST)),(mix,))
-    x=op(g,'rna_hydrolyze',mix,'Source200mMNaOH95C3minthen200mMHClneutralization',S.CHEMICAL_CONVERSION,reagent='SourceNaOH/HCl',product='cDNAplusRNAhydrolysisproducts, DNAadapter/Amino-C7/fragments/reagentsuntilgel;RNAhydrolysisdoesnoteraseDNAtemplateadapter')
+    rt = g.input('ssiv', 'Source SuperScript IV at 55 °C for 30 min', K.CATALYST)
     cdna = linear_cdna() if route == 'linear' else None
+    mix = g.product('rt_mix', 'cDNA with original RNA/DNA adapter templates, unextended '
+                    'primers and remnants before NaOH; full RT extent unassigned',
+                    K.MOLECULAR, state=cdna)
+    if route == 'linear':
+        rt_contact = first_adapter_rt_contact(adapter)
+        g.annotate(DetailView(
+            x.id, 'INFERRED — CEW422 contact on the retained RNA–DNA ligation product',
+            'Supplementary Table S5 orders the adapter and the RT primer. The displayed '
+            'primer pairs with the RA3 core after ligation, leaving the primer’s 5′ G free. '
+            'The linear cDNA projection retains the primer and copies the UMI and adjacent prefix.',
+            state=rt_contact))
+    g.react('rt', 'Reverse-transcribe the adapted RNA',
+            S.REVERSE_TRANSCRIPTION, ((x,R.TEMPLATE),(p,R.STRUCTURAL),(rt,R.CATALYST)),(mix,))
+    x=op(g,'rna_hydrolyze',mix,'Source200mMNaOH95C3minthen200mMHClneutralization',S.CHEMICAL_CONVERSION,reagent='SourceNaOH/HCl',product='cDNAplusRNAhydrolysisproducts, DNAadapter/Amino-C7/fragments/reagentsuntilgel;RNAhydrolysisdoesnoteraseDNAtemplateadapter',state=cdna)
     x=clean(g,'cdna_gel',x,'Source15%denaturingcDNAgelandEtOH' if route=='linear' else 'Source8%denaturingcDNAgelandEtOH',state=cdna)
     if route=='linear':
         adapter_scene = oligo('second_adapter', SECOND_ADAPTER, 'P', 'Amino-C6')
@@ -268,6 +280,19 @@ def graph_for_scope(end='cP',route='linear'):
     return g
 
 SOURCE_OLIGO_EXCEPTIONS={'pcr_reverse': 'Bare source token Index is not expanded by the generic source-text guard. Coordinator independently inspected original published DOCX word/document.xml complete row73 globally (TableS5/table5row46 within table),2026-10-29: exact P7 + Index + GTGACTGGAGTTCCTTGGCACCCGAGAATTCCA; adjacent cell explicitly says Index containing six bases. One primer-family text-match exemption only; actual N6/fixed flanks retained, no absence claim. Local Source/have test checks the whole original row and width.'}
+
+def first_adapter_rt_contact(adapter):
+    sc = Scene()
+    adapter_parts = adapter.scene().strands['first_adapter'].segs
+    rna = Segment('RNA-derived template interval', '[RNA]', placeholder=True)
+    sc.strand('adapted RNA', (rna, *adapter_parts), mod3='Amino-C7')
+    sc.junction('adapted RNA', rna.name, adapter_parts[0].name)
+    overhang = Segment('Unpaired primer 5′ G', RT_PRIMER[0])
+    contact = Segment('CEW422 paired 3′ tract', RT_PRIMER[1:])
+    sc.anneal('CEW422', (overhang, contact), to='adapted RNA',
+              pair=(contact.name, adapter_parts[-1].name), unpaired=(overhang.name,))
+    return sc
+
 
 def linear_cdna_segments():
     return [

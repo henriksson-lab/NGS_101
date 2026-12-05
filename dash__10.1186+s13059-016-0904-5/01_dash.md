@@ -49,3 +49,16 @@ established predecessor protocol.
 Figure 1 and the published Methods support a starting cDNA class with partial adapters on both sides. The graph carries that class and the two selected cut-fragment classes through protein removal and DNA recovery. The index-PCR view shows their adapter classes. It leaves occupied primer contacts and physical adapter strand geometry unresolved.
 
 After the first PCR, successful indexed products and other input DNA can contribute to the selected size fraction. Their exact retention remains unresolved. The reamplification view carries this selected and cleaned precursor and models a separate KAPA library amplification addition. Methods gives the dual-index primer class for the first reaction but does not identify the exact reamplification oligos in the reviewed section. The two reactions retain independent geometry limits. This update covers the HeLa branch.
+
+## Conditional KAPA library reamplification contact
+
+The published human RNA-seq Methods (PMC4778327, line 211) carry
+dual-indexed DNA through BluePippin and Zymo recovery into the separately
+reported KAPA reamplification. KAPA’s period Library Amplification Kit data
+sheet KR0408 v5.14 describes a supplied primer mix targeting P5 and P7 on
+dual-indexed libraries. It also lists versions that accept user-supplied
+primers. The schematic now shows the two regional contacts for the
+included-primer reference on a retained two-ended molecule. The study kit
+code, exact primer footprints and which other DNA species survive cleanup
+remain open.
+[KAPA KR0408 v5.14, p. 1](https://digitalassets.avantorsciences.com/adaptivemedia/rendition?clid=SAPDAM&id=0af18ad0f9f05ac0b748324f1fbe050ecf6b00c3&prid=original&vid=0af18ad0f9f05ac0b748324f1fbe050ecf6b00c3#page=1)

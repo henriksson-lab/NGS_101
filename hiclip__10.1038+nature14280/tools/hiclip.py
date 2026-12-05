@@ -10,6 +10,7 @@ from circular import CircularizationGeometry, circularize_ssdna
 from pcr import PCRGeometry, PrimerExtension
 from restriction import RestrictionEnzyme
 import illumina as il
+import seqprimers as sp
 PAGE_FILE = 'hiclip.html'
 TITLE = 'hiCLIP — high-RNase STAU1 library'
 CUT_OLIGO = 'GTTCAGGATCCACGACGCTCTTCAAAA'
@@ -407,6 +408,12 @@ def render_page():
     first, second = pcr_initial_copies(graph.materials['pcr_allocation'].state,
                                       graph.materials['p5_solexa'].state,
                                       graph.materials['p3_solexa'].state)
+    reference = Construct(graph.materials['library'].state.strands['top'].segs,
+                          name='Selected daughter duplex')
+    read1 = sp.TRUSEQ['R1']
+    contact = sp.locate(reference, read1, n=9, min_anneal=len(read1.seq))
+    if contact is None:
+        raise ValueError('Illumina reference Read 1 no longer pairs with the selected daughter duplex')
     return '\n'.join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_hiclip.html">Research notes</a></p>',
@@ -419,6 +426,11 @@ def render_page():
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         panel(first.rows(), caption='INFERRED — P5Solexa contact on the reopened cDNA'),
         panel(second.rows(), caption='INFERRED — P3Solexa contact on the first copy'),
+        sp.diagram(reference, (read1,), caption='INFERRED — standard Illumina Read 1 compatibility'),
+        info(f'The conditional 33-base contact reads {contact.reads.upper()} first. This gives a '
+             'three-base random window before the sample barcode on the modeled duplex. The '
+             'manuscript describes a two-base random window before the barcode in the study reads. '
+             'The compatibility view leaves the loaded primer and sequencing start unresolved.'),
         '</main>',
     ))
 

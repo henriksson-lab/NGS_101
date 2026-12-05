@@ -104,3 +104,5 @@ from RNA. The schematic shows a selected 5′-OH/3′-OH RNA class and marks
 the 3′ ligation acceptor. The workup after reduction and the study's
 original adapter order, activation and occupied junction remain open.
 [Thermo Scientific FastAP product information](https://documents.thermofisher.com/TFS-Assets/LSG/manuals/MAN0012876_FastAP_Thermo_Alkaline_Phosphatase_ef0651_UG.pdf#page=1)
+
+Supplementary Table 1a prints the synthetic transcript and its Sanger RT primer. The primer’s full 28-base footprint pairs with the transcript’s 3′ interval, shown in a separate validation panel. The strand-specific library workflow instead shows the recovered single-stranded cDNA with a 3′ hydroxyl at the second ligation boundary. The original sequencing adapter and library primer contacts remain unresolved. [Associated manuscript, Sanger validation and library preparation](https://pmc.ncbi.nlm.nih.gov/articles/PMC8130014/).

@@ -5,14 +5,9 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Scene, Segment, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Scene, Segment, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from pcr import PCRGeometry
 
-def unreviewed_geometry(reason):
-    sc=Scene()
-    sc.strand("unassembled end",[Segment("source geometry not assembled","[unreviewed molecular geometry]",placeholder=True)],label="Local reading/assembly boundary")
-    sc.note("unassembled end",reason+" This is not a claim that the original source fails to report an end.")
-    return AdapterLigationGeometry("unavailable","unavailable",(sc,),reason)
 PAGE_FILE = 'ac4c-seq.html'
 RNATAG = ('Shishkin et al. 2015, DOI 10.1038/nmeth.3313, Online Methods '
           '“Generation and sequencing of cDNA libraries”, PMC4712044 lines 234–239')
@@ -115,9 +110,11 @@ def graph_for_control(control='reduced', *, spike_reference=False):
     hybrid=g.product('hybrid','Selected complementary DNA path with original RNA retained; C>T is a reference-oriented report, not RNA thymidine',K.MOLECULAR,chemical_state={'site':copied,'RNA_retained':True},inferred=True)
     g.react('rt','Source TGIRT copying; selected mismatch/nonmutation class only',S.REVERSE_TRANSCRIPTION,((tagged,R.TEMPLATE),(primer,R.STRUCTURAL),(rt,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION)),(hybrid,));scope+=['tgirt','rt']
     separated = Scene()
-    separated.strand('cDNA', [
-        Segment('first-strand cDNA', '[cDNA sequence unresolved]', placeholder=True),
-    ], label='Single-stranded first-strand cDNA for the later 3′ ligation')
+    first_strand = Segment('First-strand cDNA', 'X' * 24, placeholder=True)
+    separated.strand('cDNA', (first_strand,), mod3='OH',
+                     label='Selected single-stranded cDNA ligation acceptor')
+    separated.ligation_end('cDNA', first_strand.name, kind='single-strand',
+                            polarity='3-prime', owner='substrate')
     separated.strand('RNA products', [
         Segment('RNA-derived products', '[RNA-derived material]', placeholder=True),
     ], label='Possible RNA fragments remain in the reaction')
@@ -140,9 +137,9 @@ def graph_for_control(control='reduced', *, spike_reference=False):
                         K.MOLECULAR, state=precursor, chemical_state=copied)
     g.react('cdna_ligation', 'Ligate the second adapter at the cDNA 3′ end', S.LIGATION,
             ((cdna, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)),
-            (ligated,), geometry=unreviewed_geometry(
-                'The manuscript identifies the cDNA 3′ end. The exact adapter and the extent '
-                'of RNA removal remain unresolved.'))
+            (ligated,), geometry=AdapterLigationGeometry.unavailable(
+                'The manuscript identifies the cDNA 3′ acceptor. The exact adapter order, '
+                'activation and extent of RNA removal remain unresolved.', separated))
     forward = g.input('pcr_forward', 'Source PCR forward primer, identity open', K.OLIGO)
     reverse = g.input('pcr_reverse', 'Source PCR reverse primer, identity open', K.OLIGO)
     polymerase = g.input('pcr_enzyme', 'Source PCR polymerase, identity open', K.CATALYST)
@@ -169,6 +166,21 @@ def graph_for_control(control='reduced', *, spike_reference=False):
     return g
 
 def protocol_graph():return graph_for_control()
+
+
+def sanger_primer_contact():
+    """Compute the 3′ contact on the printed in vitro transcript for Sanger validation."""
+    tail = Segment('Printed 3′ template interval', 'GAGGAAGAGAATGTATTAATGGTGGGAG')
+    primer = Segment('synthetis-singleC_rev', 'CTCCCACCATTAATACATTCTCTTCCTC')
+    if revcomp(primer.top) != tail.top:
+        raise ValueError('The source Sanger RT primer must match the printed spike-in interval')
+    local_rna = Segment(tail.name, tail.top.replace('T', 'U'))
+    view = Scene()
+    view.strand('RNA validation transcript', (local_rna,),
+                label='3′ RNA interval of the synthetic single-ac4C transcript')
+    view.anneal('Sanger RT primer', (primer,), to='RNA validation transcript',
+                pair=(primer.name, local_rna.name), label='Published Sanger validation RT primer')
+    return view
 
 
 def later_adapter_reference():
@@ -201,6 +213,11 @@ def render_page():
              'sequencing of these controls. The view tracks the selected chemical conversion '
              'within the corresponding RNA sequence window.'),
         workflow_panel(workflow_from_protocol_graph(graph_for_control(spike_reference=True), 'treated')),
+        '<h2>Sanger validation primer contact</h2>',
+        panel(sanger_primer_contact().rows(),
+              caption='The Table 1a primer pairs with the printed 3′ end '
+                      'of the synthetic validation transcript. The strand-specific '
+                      'sequencing-library primer remains unassigned.'),
         '<h2>Later ac4C-seq protocol reference</h2>',
         panel(ready.rows(), caption='Later reference workflow after RNA hydrolysis and cleanup'),
         panel(joined.rows(), caption='INFERRED — selected 3′ adapter junction from the later protocol. '

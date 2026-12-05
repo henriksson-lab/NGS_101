@@ -119,3 +119,12 @@ loading amounts, wash alternative and motor structure remain open.
 The separate Iso-Seq optimization and Sequel II source obligations
 remain uncovered.
 [Defining Methods](https://xialab.scau.edu.cn/_upload/article/files/9b/0a/3727c75c40dc9523d930fc087600/7b0b450c-5f31-4585-8985-816ca5f4effd.pdf#page=7) · [Oxford Nanopore checklist, pp. 4–5](https://nanopore.yilimart.com/static/images/media/1D%20Lambda%20Control%20Experiment%20%28SQK-LSK109%29.pdf#page=4)
+
+### PCR primer reference on the copied switch handle
+
+The period SMARTer manual names PCR Primer II A. An earlier Clontech
+Super SMART manual prints a compatible primer of that name. Its
+23-base sequence pairs to the projected SMARTer switch copy entering
+production PCR. This is a comparator for one contact. The actual FLEP-seq
+primer order and opposite PCR footprint remain open.
+[Clontech PT3656-1, p. 9](https://www.takara.co.kr/file/manual/pdf/PT3656-1.pdf#page=9)

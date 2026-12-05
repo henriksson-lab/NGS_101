@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct,Scene,Segment,revcomp,feature,workflow_from_protocol_graph,workflow_panel
-from illumina import P5, TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA5
+from illumina import P5, P7, TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA5
 from page import head,info
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
 from adapter_ligation import AdapterLigationGeometry
@@ -40,14 +40,40 @@ def ligated_footprint_scene():
 FORWARD_PRIMER_ARM = 'GTTCAGAGTTCTACAGTCCGA'
 
 
+RPI_SHARED_3P = 'GTGACTGGAGTT' + revcomp(TRUSEQ_SMALL_RNA_RA3)
+
+
+def rpi_segments():
+    return (
+        Segment('Shared Table 1 RPI P7 segment', P7, inferred=True),
+        Segment('Unassigned Table 1 RPI index', 'N' * 6, placeholder=True, inferred=True,
+                feature=feature('footprint_rpi_index', 'sample_index', 'unknown')),
+        Segment('Shared Table 1 RPI 3′ segment', RPI_SHARED_3P, inferred=True),
+    )
+
+
 def first_strand_view():
     scene = Scene()
-    scene.strand('cDNA strand', [
-        Segment('First-strand cDNA', '[cDNA; complete ends unresolved]', placeholder=True),
-    ])
-    scene.note('cDNA strand', 'This view shows only the cDNA contribution. Residual RNA and '
-               'the paired or unpaired state of the preparation are unresolved.')
+    scene.strand('cDNA strand', (
+        *rpi_segments(),
+        Segment('Copied RNA footprint and 5′ adapter', 'X' * 24,
+                placeholder=True, inferred=True),
+    ), label='INFERRED — first strand initiated by one of the Table 1 RPIs')
+    scene.note('cDNA strand', 'This selected class retains the initiating primer. '
+               'Sample identity, residual RNA and the cDNA extension length remain unresolved.')
     return scene
+
+
+def reverse_primer_copy_contact():
+    view = Scene()
+    shared = rpi_segments()[-1]
+    copied = Segment('Complement copied from the RPI 3′ segment',
+                     revcomp(shared.top), inferred=True)
+    view.strand('opposite cDNA strand', (copied,),
+                label='Conditional opposite-strand copy of the shared RPI interval')
+    view.anneal('reverse PCR primer', rpi_segments(), to='opposite cDNA strand',
+                pair=(shared.name, copied.name), label='RPI binding at its shared 3′ interval')
+    return view
 
 
 def rt_primer_contact():
@@ -269,14 +295,19 @@ def protocol_graph():
                           'The selected variant, index, terminal block and occupied molecule remain open.',
                           state=rt_primer_contact()))
     cdna=g.product('cdna','Source first-strand products with original RNA/peptide remnants retained; selected T-to-C copying signature is not RNA mutation',K.MOLECULAR,
-                   state=first_strand_view())
+                   state=first_strand_view(), inferred=True)
     nts=g.input('rt_nt','Actual source RT dNTP substrates; supply packaging unassigned',K.MOLECULAR)
-    g.react('rt','Source SSIII reverse transcription',S.REVERSE_TRANSCRIPTION,((heated_rna,R.TEMPLATE),(primer,R.STRUCTURAL),(rt,R.CATALYST),(nts,R.STRUCTURAL)),(cdna,))
+    g.react('rt','INFERRED — SSIII reverse transcription with a Table 1 RPI',S.REVERSE_TRANSCRIPTION,((heated_rna,R.TEMPLATE),(primer,R.STRUCTURAL),(rt,R.CATALYST),(nts,R.STRUCTURAL)),(cdna,))
     g.annotate(DetailView(cdna.id, 'INFERRED — Forward primer on a complete 5′ adapter copy',
                           'The Table 1 item 29 primer pairs with the copied adapter prefix. '
                           'The first strand must extend far enough to include this contact. '
                           'Sample-specific reverse-primer occupancy and complete PCR geometry remain unresolved.',
                           state=forward_primer_contact()))
+    g.annotate(DetailView(cdna.id, 'INFERRED — Reverse primer on an opposite-strand RPI copy',
+                          'If a forward copy traverses the initiating RPI, the resulting complement '
+                          'supports this contact for any of the eight listed variants. The study '
+                          'index member and actual occupied molecule remain unresolved.',
+                          state=reverse_primer_copy_contact()))
     water = g.input('pcr_dilution_water', '85 µl DEPC-treated water', K.CONDITION)
     diluted = g.product('diluted_cdna', '100 µl diluted first-strand preparation', K.MOLECULAR, state=cdna.state)
     g.react('pcr_dilution', 'Dilute first-strand preparation before PCR allocation',
@@ -344,6 +375,10 @@ def protocol_graph():
               kind=K.LIBRARY)
     g.sequence(x,SequencingPlan(acquisition='unspecified',limitation='Source footprintNGS; associatedAMHiSeq2500/3000, exact run/primer/index layout unassembled.'))
     g.declare_reviewed_scope(('cells','bp_reagent','bp','uv_crosslink_reagent','uv_crosslink','harvest_condition','harvest','lysis_reagent','lysis','clarify_condition','clarify','beads','capture','bound_washes_condition','bound_washes','aliquot','rnase_t1_reagent','rnase_t1','t1_wash_condition','t1_wash','cip_reagent','cip','cip_wash_condition','cip_wash','pnk_enzyme','hot_atp','pnk_hot','cold_atp','pnk','pnk_wash_condition','pnk_wash','ligate3_adapter','ligate3_mix','ligate3_heat_condition','ligate3_heat','ligate3_enzyme','ligate3','ligate5_adapter','ligate5_mix','ligate5_heat_condition','ligate5_heat','ligate5_enzyme','ligate5','pcr_allocation','diagnostic_supplies','diagnostic_prepare','diagnostic_split','select_cycle_count','preparative_supplies','preparative_prepare','preparative_split','zymo_supplies','zymo','pippin_allocate','pippin_condition','pippin'),SOURCE)
+    g.declare_reviewed_scope(('rt_primer', 'ssiii', 'rt_nt', 'rt', 'cdna',
+                              'pcr_dilution_water', 'pcr_dilution'),
+                             'Published Supplementary Table 1, items 32–39, and '
+                             'Supplementary Protocol Steps 99–103. Site occupancy is conditional.')
     g.add_source_item(SourceItem('pending_originals','Published main, sample-specific 3′ oligo, kit and read geometry','Published MOESM3 and Table 1 confirm the 5′ adapter. Sample-specific 3′ variant, exact end chemistry, and relevant predecessor and vendor originals remain open.'))
     return g
 

@@ -92,3 +92,12 @@ reference for column loading, washing, and water elution, with the
 study-era kit revision left open.
 [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6326810/) ·
 [Direct-zol v1.0.5 manual, p. 5](https://static1.squarespace.com/static/580e3c475016e191c523a0e2/t/5bee164f6d2a73433f3458dd/1542329935968/Direct-zol.pdf)
+
+### Conditional Read 1 orientation
+
+The standard TruSeq Read 1 primer matches the conditional two-primer
+product across the copied RT-primer and oBZ287 intervals. It reads into
+the insert, followed on the far side by the adapter motif the published
+analysis trims at the 3′ end. The actual run oligo and native PCR
+product boundaries remain open.
+[Published Methods and Supplementary Table 1](https://pmc.ncbi.nlm.nih.gov/articles/PMC6326810/)

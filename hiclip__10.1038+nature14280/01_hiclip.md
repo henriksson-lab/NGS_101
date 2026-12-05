@@ -163,3 +163,17 @@ successive contacts and a representative daughter duplex. Native
 precursor and product populations and the exact MiSeq read mask remain open.
 The publisher still serves a subscription preview for the final paper.
 [Final publication](https://www.nature.com/articles/nature14280)
+
+## Conditional standard sequencing-primer contact
+
+Illumina *Adapter Sequences* 1000000002694 v11, p. 45, lists the 33-base PE
+Read 1 sequencing oligo alongside the same PE PCR primer bodies printed in
+the associated hiCLIP manuscript Methods line 174. The full sequencing
+oligo pairs on the selected daughter duplex. That modeled register reads a
+three-base random window before the four-base sample barcode, while the
+associated manuscript line 240 reports a two-base random window before
+the sample barcode in the processed reads. This is a difference between the
+conditional molecule and the manuscript's read description. The local
+pairing leaves the study sequencing start, loaded oligo, and acquisition
+layout open.
+[Illumina oligonucleotide table, p. 45](https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/media/documents/2019-illumina-adapter-sequences-1000000002694-11.pdf#page=45)

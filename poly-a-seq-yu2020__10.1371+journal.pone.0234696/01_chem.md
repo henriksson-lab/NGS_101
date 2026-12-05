@@ -102,3 +102,12 @@ follows the cDNA and digestion products into tagging, leaving
 the exact reagent used in the study unassigned.
 [Published article](https://pmc.ncbi.nlm.nih.gov/articles/PMC7297374/)
 · [Invitrogen 61005 protocol](https://www.thermofisher.com/us/en/home/references/protocols/nucleic-acid-purification-and-analysis/mrna-protocols/dynabeads-oligo-dt-25-61002.html)
+
+### Terminal-tagging contact in the NextSeq route
+
+The ScriptSeq v2 reference places a 3′-blocked oligo opposite the
+retained first-strand cDNA's free 3′ end. The oligo's unpaired 5′ tag
+acts as the extension template. The private model shows a regional
+contact while retaining the study's GnomeGen-adapter-derived primer
+end on the same cDNA. Native tag bases and PCR contacts remain open.
+[Epicentre ScriptSeq v2, Figure 1](https://targetepigenomics.org/docs/library_construction_protocol_perlab/Bartolomei_RNAseq_ScriptSeq.pdf#page=3)

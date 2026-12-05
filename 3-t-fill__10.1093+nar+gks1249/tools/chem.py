@@ -109,6 +109,36 @@ def conditional_fill_contact(*, filled=False):
     return view
 
 
+def anchored_rt_contact(rt_primer, *, copied=False):
+    """Selected 3′-fragment contact with the printed biotinylated RT primer."""
+    primer = list(rt_primer.strands["BioP5_dT16VN"].segs)
+    arm, poly_t, _ = primer
+    transcript = Segment("RNA insert", "XXXXXX", placeholder=True)
+    boundary = Segment("RNA bases before poly(A)", "NN", placeholder=True)
+    poly_a = Segment("RNA poly(A) binding window", "A" * len(poly_t.top), inferred=True)
+    if copied:
+        primer.append(Segment("Copied transcript", "xxxxxx", placeholder=True))
+    sc = Scene()
+    sc.strand("RNA", (transcript, boundary, poly_a),
+              label="INFERRED — selected polyadenylated RNA fragment")
+    sc.anneal("primer", primer, to="RNA", pair=(poly_t.name, poly_a.name),
+              unpaired=(arm.name,), mod5="biotin",
+              label="Primer-initiated first cDNA strand" if copied else "Anchored BioP5 primer")
+    return sc
+
+
+def retained_second_strand(first_strand):
+    """An illustrative duplex that copied through the P5 arm."""
+    top = first_strand.strands["primer"].segs
+    opposite = complement_segments(top)
+    sc = Scene()
+    sc.strand("first cDNA", top, mod5="biotin",
+              label="INFERRED — selected first cDNA retained after second-strand synthesis")
+    sc.anneal("second cDNA", opposite, to="first cDNA",
+              pair=(opposite[-1].name, top[0].name))
+    return sc
+
+
 def prepared_cdna(tailed=False):
     insert = Segment("cDNA insert", "X" * 16, placeholder=True, note="Sequence and length vary")
     top = [insert]
@@ -171,13 +201,37 @@ def protocol_graph():
                     label="BioP5_dT16VN", mod5="5′ biotin")
     primer = g.input("rt_primer", "5′-biotinylated BioP5_dT16VN",
                      K.OLIGO, state=rt_state)
-    x=op(g,'rt',rtin,'SSII42C50min/70C15min;actinomycinD/RNasin',S.REVERSE_TRANSCRIPTION,reagent='SSII/dNTP/DTT/actinomycinD/RNasin',structural=(primer,))
-    x=clean(g,'rt_clean',x,'1.5xAMPure;40ulelution')
-    x=op(g,'second_strand',x,'RNaseH/DNApolymeraseI16C2.5h',S.EXTENSION,reagent='RNaseH/DNApolymeraseI/dNTPbuffer',product='BiotinylatedduplexDNAclasses plusRNAfragments/unextendedsubstrates/reagents')
-    x=clean(g,'second_clean',x,'0.8xAMPure;20ulelution')
-    beads=g.input('beads','SourceM280streptavidin20ul',K.SELECTION);b=g.product('bound','Biotin-associatedDNA/beadfractionwithcarryover',K.MOLECULAR);w=g.product('unbound','Actualphysicalunboundfraction',K.WASTE)
-    g.react('capture','M280capture15min25C',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(beads,R.SELECTION)),(b,w));g.discard(w,'Actualunboundseparation')
-    x=clean(g,'capture_wash',b,'TwoB&Wwashes/EBwash')
+    rt_source = "Published Methods, Library preparation and Supplementary Table 3"
+    rt_nt = g.input("rt_dntps", "1 µL of 10 mM dNTP stock added before RT", K.MOLECULAR)
+    rt_condition = g.input("rt_preanneal_conditions", "65 °C for 5 min, then transfer to ice", K.CONDITION)
+    primed = g.product("rt_primed", "Prepared RNA and anchored BioP5 primer mixture",
+                      K.MOLECULAR, state=anchored_rt_contact(rt_state), inferred=True)
+    g.react("rt_preanneal", "INFERRED — anneal the anchored BioP5 primer at the RNA poly(A) boundary",
+            S.HYBRIDIZATION, ((rtin, R.TEMPLATE), (primer, R.STRUCTURAL),
+                              (rt_nt, R.STRUCTURAL), (rt_condition, R.CONDITION)),
+            (primed,), source=rt_source)
+    enzyme = g.input("rt_reagent", "SuperScript II reverse transcriptase", K.CATALYST)
+    rt_buffer = g.input("rt_conditions", "First-strand buffer, DTT, actinomycin D and RNasin; "
+                        "42 °C for 2 min before RT, then 42 °C for 50 min and 70 °C for 15 min",
+                        K.CONDITION)
+    first = g.product("rt_product", "Selected biotinylated RNA/cDNA hybrid and reaction companions",
+                     K.MOLECULAR, state=anchored_rt_contact(rt_state, copied=True), inferred=True)
+    g.react("rt", "INFERRED — extend the anchored first-strand primer",
+            S.REVERSE_TRANSCRIPTION, ((primed, R.TEMPLATE), (primer, R.STRUCTURAL),
+                                       (enzyme, R.CATALYST), (rt_buffer, R.CONDITION)),
+            (first,), source=rt_source)
+    x=clean(g,'rt_clean',first,'1.5× AMPure, elute in 40 µL',retain_state=True)
+    x=op(g,'second_strand',x,'INFERRED — synthesize the complementary cDNA strand with RNase H and DNA polymerase I',
+         S.EXTENSION,reagent='RNase H, DNA polymerase I and dNTP buffer, 16 °C for 2.5 h',
+         product='Biotinylated cDNA duplex plus other reaction material',
+         state=retained_second_strand(first.state))
+    x=clean(g,'second_clean',x,'0.8× AMPure, elute in 20 µL',retain_state=True)
+    beads=g.input('beads','SourceM280streptavidin20ul',K.SELECTION)
+    b=g.product('bound','Biotin-associated cDNA on beads with possible carryover',K.MOLECULAR,state=x.state)
+    w=g.product('unbound','Actualphysicalunboundfraction',K.WASTE)
+    g.react('capture','Capture biotinylated cDNA on M-280 beads',S.AFFINITY_CAPTURE,
+            ((x,R.TEMPLATE),(beads,R.SELECTION)),(b,w));g.discard(w,'Actualunboundseparation')
+    x=clean(g,'capture_wash',b,'Two B&W washes and an EB wash',retain_state=True)
     x = op(g, 'end_repair', x, 'INFERRED — End repair yields a selected blunt cDNA duplex',
            S.END_REPAIR, reagent='Historical NEBNext DNA Sample Prep Master Mix Set 1',
            product='End-repaired bead-associated cDNA', state=prepared_cdna())
@@ -257,6 +311,7 @@ def protocol_graph():
             S.EXTENSION, ((primed, R.TEMPLATE), (dttp, R.STRUCTURAL),
                           (phusion_fill, R.CATALYST), (taq_fill, R.CATALYST),
                           (fill_buffer, R.CONDITION)), (x,), source=fill_source)
+    g.declare_reviewed_scope(("rt_dntps", "rt_preanneal_conditions", "rt_preanneal", "rt_conditions"), rt_source)
     g.declare_reviewed_scope(
         ('fill_solution', 'fill_components', 'fill_anneal', 't_fill'),
         fill_source + '; compatible legacy primer reference from Illumina document 1000000002694 v01 p. 33')
@@ -304,7 +359,9 @@ def selftest():
     from checks import Check,Source,have
     from storage import sources_root
     c=Check();g=protocol_graph()
-    c('RTusesactual11.2ulaliquot',g.steps['rt'].inputs[0].material,'rt_input')
+    c('RT uses the primed 11.2 µL aliquot',
+      (g.steps['rt_preanneal'].inputs[0].material, g.steps['rt'].inputs[0].material),
+      ('rt_input', 'rt_primed'))
     c('PCRusesactual24ulaliquot',g.steps['pcr'].inputs[0].material,'pcr_beads')
     c('Unusedbeadsremainunresolved',g.terminals['bead_remainder'].disposition,Disposition.UNRESOLVED)
     c('T-fill primer anneals on clustered substrate',

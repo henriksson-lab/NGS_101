@@ -30,6 +30,22 @@ class SelectedPartition:
         if not retained_out<=self.retained:raise ValueError('release cannot invent molecular identities')
         return retained_out,self.retained-retained_out
 
+
+def truseq_first_strand(*, copied=False):
+    """Common first-strand contact in two period TruSeq guides."""
+    sc = Scene()
+    upstream = Segment("RNA upstream of the priming site", "XXXXXX", placeholder=True)
+    site = Segment("Selected RNA priming interval", "NNNNNN", placeholder=True)
+    primer = Segment("Random hexamer", "nnnnnn", placeholder=True)
+    sc.strand("RNA", (upstream, site), label="INFERRED — fragment from the depleted RNA preparation")
+    parts = [primer]
+    if copied:
+        parts.append(Segment("First cDNA copy", "xxxxxx", placeholder=True))
+    sc.anneal("cDNA" if copied else "hexamer", parts, to="RNA", pair=(primer.name, site.name),
+              label="First-strand cDNA retaining its hexamer" if copied else "One compatible hexamer")
+    return sc
+
+
 def protocol_graph():
     g=ProtocolGraph('G4RP-seq — source baseline MCF7 route',authority=SOURCE,representation='published_instance')
     current=g.input('cells','Source baseline MCF7 cells; optional drug-treated experiments remain separate inputs, no ligand exposure inferred',K.MOLECULAR,primary=True)
@@ -156,15 +172,33 @@ def protocol_graph():
                      "TruSeq Stranded Total RNA 15031048 Rev. E pp. 70–74")
     kit = g.input('truseq', 'Source TruSeq RNA Library Prep kit; study edition unassigned',
                   K.CONDITION)
+    first_reference = ("Illumina TruSeq RNA v2 15026495 Rev. F pp. 20–22 and "
+                       "TruSeq Stranded Total RNA 15031048 Rev. E pp. 24–27")
+    hexamers = g.input("truseq_hexamers", "TruSeq vendor-reference random hexamer pool",
+                       K.OLIGO, inferred=True, source=first_reference)
+    primed = g.product("truseq_primed", "Representative hexamer-primed RNA fragment",
+                       K.MOLECULAR, state=truseq_first_strand(), inferred=True)
+    g.react("truseq_prime", "INFERRED — show the random-hexamer contact on depleted RNA",
+            S.HYBRIDIZATION, ((depleted, R.TEMPLATE), (hexamers, R.STRUCTURAL)),
+            (primed,), source=first_reference)
+    rt = g.input("truseq_rt", "SuperScript II in both vendor references", K.CATALYST,
+                 inferred=True, source=first_reference)
+    first = g.product("truseq_first_cdna", "Reference first cDNA with retained RNA template",
+                      K.MOLECULAR, state=truseq_first_strand(copied=True), inferred=True)
+    g.react("truseq_first_strand", "INFERRED — reverse-transcribe the primed RNA fragment",
+            S.REVERSE_TRANSCRIPTION, ((primed, R.TEMPLATE), (hexamers, R.STRUCTURAL),
+                                      (rt, R.CATALYST)), (first,), source=first_reference)
+    g.declare_reviewed_scope(("truseq_hexamers", "truseq_prime", "truseq_rt", "truseq_first_strand"),
+                             first_reference)
     insert_region = Segment('Unknown cDNA duplex interval', 'X' * 24, placeholder=True,
                             note='Sequence and length vary')
     insert = Construct([insert_region])
     blunt = g.product('blunt_cdna', 'Representative blunt-ended cDNA before A-tailing',
                       K.MOLECULAR, state=Scene.duplex(list(insert)), inferred=True)
-    g.react('prepare_cdna', 'INFERRED — make and prepare the cDNA duplex',
-            S.MAGIC, ((depleted, R.TEMPLATE), (kit, R.CONDITION)), (blunt,),
+    g.react('prepare_cdna', 'INFERRED — make and prepare the cDNA duplex from the first strand',
+            S.MAGIC, ((first, R.TEMPLATE), (kit, R.CONDITION)), (blunt,),
             source=end_reference, reason='The study names TruSeq RNA Library Prep. The exact '
-            'RNA-to-cDNA chemistry, study edition and 5′ end groups remain open.')
+            'second-strand chemistry, study edition and 5′ end groups remain open.')
     enzyme = g.input('truseq_tail_mix', 'TruSeq reference A-tailing enzyme mix',
                      K.CATALYST, inferred=True, source=end_reference)
     tailed = EndPreparedDuplex(insert, five_prime_phosphate=False, overhang_inferred=True)

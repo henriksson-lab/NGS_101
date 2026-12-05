@@ -105,3 +105,15 @@ sequencing primer placement open.
 Publisher supplements MOESM38 and MOESM39 contain the cleavage-site
 cluster and UTR result datasets, respectively. Their headers and archive
 inventory identify the coordinates and UTR sequences as analysis output.
+
+
+## Released RNA at the next copying junction
+
+The defining Methods state that the recovered 3P-tag class has a terminal
+adenylate. The schematic now carries that selected RNA from release and
+precipitation through ligation of the preadenylated DNA adapter. It leaves
+the number of remaining upstream adenylates unresolved. On the downstream
+Solexa RT primer contact, a representative extension that reaches the RNA
+first copies the intervening adapter sequence and then incorporates T
+opposite that terminal A. The extent of copying farther into the RNA and
+the final PCR contacts remain open.

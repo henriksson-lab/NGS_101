@@ -37,3 +37,13 @@ to ice between zinc-mediated fragmentation and isopropanol recovery.
 The quench hands the RNA mixture to recovery without assigning any
 additional cleavage or product proportions.
 [Published STAR Methods](https://gwli.scripts.mit.edu/group/wp-content/uploads/2019/01/Lalanne_Cell2018.pdf)
+
+### Adapted RNA to circularizable cDNA
+
+The selected route copies 3′-adapted RNA with ocj485 and precipitates
+the cDNA after CircLigase. The private model shows a regional reference
+for RT priming on the attached linker and the 5′ phosphate and 3′
+hydroxyl required on the selected single-stranded cDNA before closure.
+The Table S4 workbook still needs review for the exact oligo orders
+and footprints. [Published methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC5978003/)
+[Li Lab illustrated workflow, steps 5–7](https://rendseq.org/learning)
