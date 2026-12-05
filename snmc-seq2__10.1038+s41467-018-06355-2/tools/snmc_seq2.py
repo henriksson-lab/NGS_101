@@ -164,11 +164,11 @@ def protocol_graph():
     chemistry_products = g.product('chemistry_products', 'ExoI hydrolysis/rSAP reaction products; recovery unassigned', MaterialKind.MOLECULAR)
     g.react('exo_rsap', 'ExoI+rSAP treatment:37°C30min', StepKind.DIGESTION,
             ((primed, InputRole.TEMPLATE), (exo, InputRole.CATALYST), (rsap, InputRole.CATALYST)), (treated, chemistry_products))
-    g.mark_terminal(Terminal(chemistry_products.id, Disposition.UNRESOLVED, reason='Chemical inactivation/hydrolysis is distinct from physical SPRI recovery.'))
     others = g.input('other_seven', 'seven independently inline-barcoded reactions from the two384-well plates', MaterialKind.MOLECULAR)
     pooled = g.product('pooled', 'eight reaction pool; selected AD002 lineage shown', MaterialKind.MOLECULAR, state=treated.state)
     g.react('pool_eight', 'Pool eight quadrants with distinct RP-H inline barcodes', StepKind.POOL,
-            ((treated, InputRole.TEMPLATE), (others, InputRole.TEMPLATE)), (pooled,))
+            ((treated, InputRole.TEMPLATE), (chemistry_products, InputRole.TEMPLATE),
+             (others, InputRole.TEMPLATE)), (pooled,))
     spri = g.input('spri', 'SPRI beads', MaterialKind.SELECTION)
     purified = g.product('purified', 'pooled copies recovered in10µl EB', MaterialKind.MOLECULAR, state=pooled.state)
     waste = g.product('priming_waste', '0.8×SPRI non-retained fraction', MaterialKind.WASTE)
@@ -191,8 +191,8 @@ def protocol_graph():
     first_copied = g.product('first_copied', 'representative copied RP-H region within the indexing PCR',
                              MaterialKind.MOLECULAR, state=paired_region, inferred=True)
     g.react('first_copy', 'INFERRED — P7-mediated first copy exposes a complementary RP-H region',
-            StepKind.EXTENSION, ((adapted, InputRole.TEMPLATE), (p7, InputRole.STRUCTURAL),
-                                 (kapa, InputRole.CATALYST)), (first_copied,),
+            StepKind.EXTENSION, ((adapted, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
+                                 (p7, InputRole.STRUCTURAL), (kapa, InputRole.CATALYST)), (first_copied,),
             reason='Local view within the same PCR mix, conditional on successful extension through RP-H. '
                    'Native P7 footprint and additional copy boundaries remain unassigned.')
     amplified = g.product('amplified', '15-cycle indexed pool; representative lineage endpoint', MaterialKind.LIBRARY, state=POST_PCR_STATE)
@@ -217,10 +217,30 @@ def protocol_graph():
     waste2 = g.product('waste2', 'second library-cleanup non-retained fraction', MaterialKind.WASTE)
     g.react('cleanup2', 'Second final0.8×SPRI cleanup', StepKind.CLEANUP,
             ((clean1, InputRole.TEMPLATE), (spri, InputRole.SELECTION)), (clean2, waste2)); g.discard(waste2, 'Physical cleanup fraction.')
-    library_out = g.product('library', FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=POST_PCR_STATE)
+    other_wells = g.input('other_column_wells', 'Recovered eluates from the seven other wells in the column',
+                          MaterialKind.MOLECULAR)
+    column = g.product('column_pool', 'Column eluates pooled in one of 12 tubes',
+                       MaterialKind.LIBRARY, state=POST_PCR_STATE)
+    g.react('pool_column', 'Combine the eight recovered eluates from one plate column', StepKind.POOL,
+            ((clean2, InputRole.TEMPLATE), (other_wells, InputRole.TEMPLATE)), (column,))
+    clean3 = g.product('clean3', 'Third 0.8× SPRI recovered column pool',
+                       MaterialKind.LIBRARY, state=POST_PCR_STATE)
     waste3 = g.product('waste3', 'third library-cleanup non-retained fraction', MaterialKind.WASTE)
-    g.react('cleanup3', 'Third final0.8×SPRI cleanup; Qubit QC', StepKind.CLEANUP,
-            ((clean2, InputRole.TEMPLATE), (spri, InputRole.SELECTION)), (library_out, waste3)); g.discard(waste3, 'Physical cleanup fraction.')
+    g.react('cleanup3', 'Third final 0.8× SPRI cleanup', StepKind.CLEANUP,
+            ((column, InputRole.TEMPLATE), (spri, InputRole.SELECTION)), (clean3, waste3))
+    g.discard(waste3, 'Physical cleanup fraction.')
+    measured = g.product('measured_pool', 'Column pool retained for sequencing',
+                         MaterialKind.LIBRARY, state=POST_PCR_STATE)
+    qc = g.product('qubit_qc', 'Qubit dsDNA BR concentration assay sample', MaterialKind.QC)
+    g.react('quantify', 'Sample the recovered column pool for Qubit quantification', StepKind.SPLIT,
+            ((clean3, InputRole.TEMPLATE),), (measured, qc), changes_molecule=False)
+    g.mark_terminal(Terminal(qc.id, Disposition.QC, 'Analytical material outside the sequencing pool.'))
+    other_columns = g.input('other_columns', 'Other measured column pools from the 12-tube set',
+                            MaterialKind.MOLECULAR)
+    library_out = g.product('library', FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=POST_PCR_STATE)
+    g.react('pool_for_sequencing', 'Normalize concentrations and pool the libraries for sequencing',
+            StepKind.POOL, ((measured, InputRole.TEMPLATE), (other_columns, InputRole.TEMPLATE)),
+            (library_out,))
     g.sequence(library_out, SequencingPlan(library=FINAL_LIBRARY, primers=(), limitation='NovaSeq source-stated; acquired cycle allocation and native Adaptase junction unassigned.'))
     g.declare_reviewed_scope((
         'nucleus','lambda','proteinase','release_dna','released','bisulfite','convert','converted',
@@ -228,5 +248,6 @@ def protocol_graph():
         'strand_polymerase','random_prime','primed','exo','rsap','exo_rsap','treated','other_seven',
         'pool_eight','pooled','spri','purify_primed','purified','adapt_heat','denature_copies','denatured',
         'adaptase_end','adaptase','adaptase_complete','adapted','p5','p7','kapa','first_copy','index_pcr','amplified',
-        'other_pools','combine_libraries','combined','cleanup1','clean1','cleanup2','clean2','cleanup3','library'), SOURCE)
+        'other_pools','combine_libraries','combined','cleanup1','clean1','cleanup2','clean2','other_column_wells','pool_column','cleanup3','quantify',
+        'other_columns','pool_for_sequencing','library'), SOURCE)
     return g.require_publishable()

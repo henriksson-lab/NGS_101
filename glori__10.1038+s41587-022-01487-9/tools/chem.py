@@ -139,12 +139,9 @@ def rt_priming_scene():
 def _digest_excess(graph, identifier, template, enzyme_label, product_label):
     enzyme = graph.input(identifier+"_enzyme", enzyme_label, MaterialKind.CATALYST, source=M23)
     retained = graph.product(identifier+"_product", product_label, MaterialKind.MOLECULAR, state=template.state)
-    hydrolysates = graph.product(identifier+"_hydrolysates", "digested excess reagent products", MaterialKind.MOLECULAR)
     graph.react(identifier, "Digest excess reagent: " + enzyme_label, StepKind.DIGESTION,
-                ((template, InputRole.TEMPLATE), (enzyme, InputRole.CATALYST)), (retained, hydrolysates))
-    graph.mark_terminal(Terminal(hydrolysates.id, Disposition.UNRESOLVED,
-        "The source digests excess reagent before precipitation/bead purification. This model "
-        "does not resolve every hydrolysis product's subsequent physical partition."))
+                ((template, InputRole.TEMPLATE), (enzyme, InputRole.CATALYST)), (retained,),
+                reason="Digestion products remain with the preparation until the subsequent purification.")
     return retained
 
 
@@ -194,7 +191,8 @@ def protocol_graph() -> ProtocolGraph:
                           "Recover the deprotected RNA with RNA Clean & Concentrator")
     pnk = graph.input("repair_enzyme", "T4 PNK M0201S, 3′ dephosphorylation", MaterialKind.CATALYST, source=M23)
     repaired = graph.product("repair_product", "3′-OH converted RNA", MaterialKind.MOLECULAR,
-                             state=molecule("RNA acceptor", (role("converted RNA fragment"), role("3′ OH"))))
+                             state=molecule("RNA acceptor", (role("converted RNA fragment"),)))
+    repaired.state.strands["molecule"].mod3 = "OH"
     graph.react("repair", "Remove RNA 3′ phosphates", StepKind.DEPHOSPHORYLATION,
                 ((deprotected, InputRole.TEMPLATE), (pnk, InputRole.CATALYST)), (repaired,))
     repaired = _purify(graph, "repair_precipitation", repaired, "Ethanol precipitate end-repaired RNA")
@@ -204,23 +202,34 @@ def protocol_graph() -> ProtocolGraph:
     ligated_parts = (role("converted RNA fragment"), LINKER)
     tagged_state = molecule("linker-ligated converted RNA", ligated_parts,
                             junctions=(("converted RNA fragment", LINKER.name, "RNA–linker ligation"),))
+    tagged_state.strands["molecule"].mod3 = "SpC3"
     tagged = graph.product("ligate_product", "linker-tagged converted RNA", MaterialKind.MOLECULAR, state=tagged_state)
     graph.react("ligate", "Ligate preadenylated linker to RNA 3′ OH", StepKind.LIGATION,
                 ((repaired, InputRole.TEMPLATE), (linker, InputRole.STRUCTURAL), (rnl2, InputRole.CATALYST)), (tagged,),
                 geometry=_ligation_end("RNA linker", (role("converted RNA fragment"),), (LINKER,), mod5="rApp",
                     statement="Liu2023 Methods: preadenylated 3′-C3-blocked linker, PNK-treated RNA and Rnl2tr KQ. "
                               "Random RNA bases do not change this source-declared single-strand end chemistry."))
-    tagged = _digest_excess(graph, "linker_cleanup", tagged, "5′ deadenylase M0331S + RecJf M024S", "RNA after excess-linker digestion")
+    deadenylase = graph.input("linker_deadenylase", "5′ deadenylase M0331S",
+                              MaterialKind.CATALYST, source=M23)
+    deadenylated = graph.product("linker_deadenylated", "RNA with deadenylated free-linker companions",
+                                  MaterialKind.MOLECULAR, state=tagged.state)
+    graph.react("deadenylate_linker", "Deadenylate excess linker before RecJf digestion",
+                StepKind.CHEMICAL_CONVERSION,
+                ((tagged, InputRole.TEMPLATE), (deadenylase, InputRole.CATALYST)),
+                (deadenylated,), source="Liu et al. Nature Protocols 2024, steps 47–48")
+    tagged = _digest_excess(graph, "linker_cleanup", deadenylated, "RecJf M024S",
+                           "Linker-ligated RNA with excess-linker digestion products")
     tagged = _purify(graph, "linker_precipitation", tagged, "Ethanol precipitate linker-ligated RNA")
     primer = graph.input("rt_primer", "ACACGACGCTCTTCCGATCT RT primer, 1 µL 2 µM", MaterialKind.OLIGO,
                           state=molecule("published RT primer", tuple(RT_PRIMER)), source=M23)
     rt = graph.input("rt_enzyme", "SuperScript III 18080093, 20 µL FS-buffer RT reaction", MaterialKind.CATALYST, source=M23)
     cdna_parts = (*tuple(RT_PRIMER), role("cDNA copied from converted RNA: C opposite inosine"))
     cdna_state = molecule("GLORI single-strand cDNA", cdna_parts)
+    cdna_state.strands["molecule"].mod3 = "OH"
     cdna = graph.product("rt_product", "cDNA copying converted RNA", MaterialKind.MOLECULAR, state=cdna_state)
     graph.react("rt", "Reverse-transcribe the converted RNA with the printed primer", StepKind.REVERSE_TRANSCRIPTION,
                 ((tagged, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)), (cdna,))
-    cdna = _digest_excess(graph, "primer_cleanup", cdna, "exonuclease I M0293S", "cDNA after excess-primer digestion")
+    cdna = _digest_excess(graph, "primer_cleanup", cdna, "exonuclease I M0293S", "cDNA with excess-primer digestion products")
     cdna = _purify(graph, "cdna_purification", cdna, "MyOne Silane bead purification before DNA-adapter ligation")
     dna_adapter = graph.input("ligate_cdna_adapter", "5′-phosphorylated N10 DNA adapter, 3′ SpC3", MaterialKind.ADAPTER,
                              state=_adapter("GLORI cDNA adapter", (UMI, DNA_ADAPTER_ARM), mod5="phosphate"), source=M23)
@@ -229,6 +238,7 @@ def protocol_graph() -> ProtocolGraph:
     tagged_cdna_parts = (*cdna_parts, UMI, DNA_ADAPTER_ARM)
     tagged_cdna_state = molecule("UMI-adapter-tagged single-strand cDNA", tagged_cdna_parts,
                         junctions=((cdna_parts[-1].name, UMI.name, "cDNA–adapter ligation"),))
+    tagged_cdna_state.strands["molecule"].mod3 = "SpC3"
     adapted = graph.product("ligate_cdna_product", "UMI-tagged GLORI cDNA", MaterialKind.MOLECULAR, state=tagged_cdna_state)
     graph.react("ligate_cdna", "Ligate the UMI DNA adapter to cDNA 3′ OH", StepKind.LIGATION,
                 ((cdna, InputRole.TEMPLATE), (dna_adapter, InputRole.STRUCTURAL), (rnl1, InputRole.CATALYST)), (adapted,),
@@ -258,7 +268,7 @@ def protocol_graph() -> ProtocolGraph:
         "deprotect_condition", "deprotect", "deprotect_precipitation_condition", "deprotect_precipitation",
         "deprotect_column_condition", "deprotect_column", "repair_enzyme", "repair",
         "repair_precipitation_condition", "repair_precipitation", "ligate_adapter", "ligate_ligase", "ligate",
-        "linker_cleanup_enzyme", "linker_cleanup", "linker_precipitation_condition", "linker_precipitation", "rt_primer", "rt_enzyme", "rt",
+        "linker_deadenylase", "deadenylate_linker", "linker_cleanup_enzyme", "linker_cleanup", "linker_precipitation_condition", "linker_precipitation", "rt_primer", "rt_enzyme", "rt",
         "primer_cleanup_enzyme", "primer_cleanup", "cdna_purification_condition", "cdna_purification", "ligate_cdna_adapter", "ligate_cdna_ligase", "ligate_cdna",
         "adapted_purification_condition", "adapted_purification", "library_forward", "library_reverse", "library_polymerase", "library_pcr",
         "library_cleanup_condition", "library_cleanup", "library_gel", "library_size_select", "library_library"), M23)

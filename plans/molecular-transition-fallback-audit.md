@@ -1852,3 +1852,10 @@ incubations and recovery steps previously shared one graph node. In the next
 batch, check adapter attachment and post-digest preparation for the same
 problem. Carry known strand and end geometry across physical workup and
 record which co-present components contribute to each chemical operation.
+
+Checkpoint 2500 reviews 20 preparations. Where reactions run on the whole
+mixture, trace the co-present products through subsequent steps until the
+source specifies a physical workup. Record the workup without assigning
+species-specific recovery. For the next batch, look for the same omissions in
+delegated finishing protocols, including primer mixes, independent analytical
+aliquots, and pooling or recovery before sequencing.

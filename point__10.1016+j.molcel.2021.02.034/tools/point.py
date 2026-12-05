@@ -6,6 +6,8 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, MaterialKind, InputRole, StepKind, Terminal, Disposition
 from chemdraw import Construct, Scene, Segment, feature
 from illumina import NEBNEXT_ARM_READ1, NEBNEXT_ARM_READ2, NEBNEXT_UNIVERSAL_PRIMER, P7, TRUSEQ_READ2
+from adapter_ligation import AdapterLigationGeometry
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry, PrimerExtension
 from protocol_model import role
 SOURCE='Sousa-Luís et al.2021 doi:10.1016/j.molcel.2021.02.034, VOR STAR Methods JATS487–503'
@@ -169,8 +171,12 @@ def seq_graph():
                            K.CATALYST, inferred=True)
     dutp_buffer = g.product('kit_dutp', 'Kit-reference second-strand buffer with dUTP',
                             K.MOLECULAR, inferred=True)
+    end_mix = g.product('kit_end_mix', 'Kit-reference end-preparation enzyme mix', K.CATALYST)
+    ligation_mix = g.product('kit_ligation_mix', 'Kit-reference ligation master mix', K.CATALYST)
+    enhancer = g.product('kit_ligation_enhancer', 'Kit-reference ligation enhancer', K.CONDITION)
+    user = g.product('kit_user', 'Kit-reference USER enzyme', K.CATALYST)
     g.react('kit_cdna_components', 'Identify the cDNA synthesis contributions in the kit',
-            S.GENERIC, ((kit, R.TEMPLATE),), (random_primer, rt_mix, second_mix, dutp_buffer),
+            S.GENERIC, ((kit, R.TEMPLATE),), (random_primer, rt_mix, second_mix, dutp_buffer, end_mix, ligation_mix, enhancer, user),
             changes_molecule=False, source=cdna_source)
     first = g.product('kit_first_cdna', 'RNA-derived first-strand cDNA preparation',
                       K.MOLECULAR, inferred=True)
@@ -202,17 +208,42 @@ def seq_graph():
         'kit_random_primers', 'kit_rt_mix', 'kit_second_mix', 'kit_dutp', 'kit_cdna_components',
         'kit_first_synthesis', 'kit_second_synthesis', 'cdna_cleanup_beads', 'kit_cdna_cleanup',
     ), cdna_source)
+    end_insert = Construct([Segment("directional cDNA interior", "N" * 24, placeholder=True)])
+    tailed = dA_tailed_scene(EndPreparedDuplex(end_insert, overhang_inferred=True),
+                             label="INFERRED end-prepared directional cDNA")
+    tailed.note("bottom", "The dUTP-marked second strand is retained. Individual dU positions are unresolved.")
+    ready = g.product("kit_end_prepared", "Conditional dA-tailed cDNA duplex",
+                      K.MOLECULAR, state=tailed, inferred=True, source=VENDOR)
+    g.react("kit_end_prepare", "INFERRED — end-prepare the recovered directional cDNA",
+            S.END_REPAIR, ((recovered, R.TEMPLATE), (end_mix, R.CATALYST)), (ready,), source=VENDOR)
+    adapter = g.input("kit_adapter", "Separate NEBNext adapter addition; study order unassigned",
+                      K.ADAPTER, source=VENDOR)
+    adapter_view = Scene()
+    adapter_view.strand("adapter", [role("NEBNext adapter; historical member unresolved")])
+    ligated = g.product("kit_ligated", "Conditional adapter-ligated directional cDNA",
+                        K.MOLECULAR, inferred=True, source=VENDOR)
+    g.react("kit_ligate", "INFERRED — ligate NEBNext adapters to end-prepared cDNA",
+            S.LIGATION, ((ready, R.TEMPLATE), (adapter, R.STRUCTURAL),
+                         (ligation_mix, R.CATALYST), (enhancer, R.CONDITION)), (ligated,),
+            source=VENDOR, geometry=AdapterLigationGeometry.unavailable(
+                "The guide identifies the adapter family and order of operations. Native adapter "
+                "member, contact and closed junction remain unresolved.", tailed, adapter_view))
     precursor_region = Scene()
     precursor_region.strand("cDNA precursor", [
         READ1_INTERVAL, role("nascent RNA-derived cDNA and junctions"), role("opposite adapter arm"),
     ], label="Representative USER-opened cDNA strand interval")
-    precursor = g.product("kit_precursor", "Adapter-ligated directional cDNA for PCR",
+    opened = g.product("kit_opened", "USER-treated directional cDNA and reaction products",
+                       K.MOLECULAR, state=precursor_region, inferred=True, source=VENDOR)
+    g.react("kit_user_open", "INFERRED — treat the ligated preparation with USER", S.DIGESTION,
+            ((ligated, R.TEMPLATE), (user, R.CATALYST)), (opened,), source=VENDOR)
+    purification = g.input("kit_prepare_beads", "Kit-reference post-ligation SPRI cleanup",
+                            K.SELECTION, source=VENDOR)
+    precursor = g.product("kit_precursor", "Recovered adapter-bearing directional cDNA for PCR",
                           K.MOLECULAR, state=precursor_region, inferred=True)
-    kit_reject = g.product("kit_reject", "Physical pre-PCR library preparation rejects", K.WASTE)
-    g.react("kit_prepare", "INFERRED adapter interval — prepare directional cDNA for PCR", S.MAGIC,
-            ((recovered, R.TEMPLATE), (kit, R.STRUCTURAL)), (precursor, kit_reject), source=VENDOR,
-            reason="The historical E7760S manual specifies end preparation, adaptor ligation, USER and purification. "
-                   "Exact input processing, folded precursor and selected oligo edition remain open.")
+    kit_reject = g.product("kit_reject", "Excluded pre-PCR cleanup fractions", K.WASTE)
+    g.react("kit_prepare", "INFERRED — recover the USER-treated library precursor", S.CLEANUP,
+            ((opened, R.TEMPLATE), (purification, R.SELECTION)), (precursor, kit_reject),
+            source=VENDOR)
     g.discard(kit_reject, "Physical kit workup reject. The source does not assign which workup removes short RNA.")
     polymerase = g.input("pcr_polymerase", "NEBNext Ultra II Q5 Master Mix", K.CATALYST, source=VENDOR)
     forward = g.input("pcr_forward", "NEBNext forward primer role", K.OLIGO, source=VENDOR)
@@ -259,7 +290,7 @@ def seq_graph():
     g.declare_reviewed_scope(("pcr_cleanup_beads", "pcr_cleanup"), cleanup_source)
     return g.require_publishable()
 
-SEQ_SCOPE=tuple("""chromatin nun_supplies nun_treat chromatin_recover pbs dnase dnase_supplies digest_dna clarification_supply clarify net_dilution dilute polii_beads net_washes capture directzol_first extract_first fresh_dnase rna_dnase directzol_second extract_second rna_qa_allocate tapestation rna_qa_assay kit_allocate fragmentation fragment_condition fragment kit_reagents kit_prepare kit_precursor pcr_polymerase pcr_forward pcr_reverse kit_pcr dna_library load_allocate loaded_library""".split())
+SEQ_SCOPE=tuple("""chromatin nun_supplies nun_treat chromatin_recover pbs dnase dnase_supplies digest_dna clarification_supply clarify net_dilution dilute polii_beads net_washes capture directzol_first extract_first fresh_dnase rna_dnase directzol_second extract_second rna_qa_allocate tapestation rna_qa_assay kit_allocate fragmentation fragment_condition fragment kit_reagents kit_end_prepare kit_adapter kit_ligate kit_user_open kit_prepare_beads kit_prepare kit_precursor pcr_polymerase pcr_forward pcr_reverse kit_pcr dna_library load_allocate loaded_library""".split())
 
 def render_page():
     from page import head,info

@@ -255,24 +255,54 @@ def protocol_graph():
         "Proteolysis does not establish physical disposal; exact peptide partition through RNA extraction/precipitation remains unassigned."))
     guard = g.input("linker_cdna_oligo", "T*C*G*C*-protected linker-complement DNA oligo",
                     MaterialKind.OLIGO, state=mc.LINKER_CDNA)
-    t7 = g.input("t7_exo", "T7 exonuclease, 37 °C 1 h; then rigorous TURBO DNase",
+    t7 = g.input("t7_exo", "T7 exonuclease, 37 °C 1 h",
                  MaterialKind.CATALYST)
     trimmed = g.product("trimmed", "RNA with terminal (5′) linkers degraded; internal "
                         "linkers of chimeras retained", MaterialKind.MOLECULAR,
                         state=chimera.state)
-    degraded_linkers=g.product("terminal_digest_products", "terminal-linker RNA and guard-DNA degradation products", MaterialKind.MOLECULAR)
+    degraded_linkers=g.product("terminal_digest_products", "terminal-linker digestion products and residual DNA in the reaction", MaterialKind.MOLECULAR)
     g.react("remove_terminal_linker", "Degrade biotin-bearing terminal linkers on "
             "linker–RNA2 with the hybridized guard oligo and T7 exonuclease",
             StepKind.DIGESTION,
             ((rna_mix, InputRole.TEMPLATE), (guard, InputRole.STRUCTURAL),
              (t7, InputRole.CATALYST)), (trimmed, degraded_linkers))
-    g.mark_terminal(Terminal(degraded_linkers.id, Disposition.UNRESOLVED, "Exonuclease/DNase chemistry does not establish physical disposal; partition through the following extraction/precipitation remains unassigned."))
-    rnase_iii = g.input("rnase_iii", "RNase III fragmentation kit (150–400 nt); 2.2× SPRISelect",
+    dnase = g.input("guard_dnase", "TURBO DNase, 37 °C for 1 h", MaterialKind.CATALYST)
+    dnase_rna = g.product("guard_dnase_rna", "Chimera-containing RNA after DNA digestion",
+                          MaterialKind.MOLECULAR, state=trimmed.state)
+    digest_products = g.product("guard_dnase_products", "Digestion products in the RNA preparation",
+                                MaterialKind.MOLECULAR)
+    g.react("digest_guard_dna", "Digest residual guard oligo and contaminating DNA",
+            StepKind.DIGESTION,
+            ((trimmed, InputRole.TEMPLATE), (degraded_linkers, InputRole.TEMPLATE),
+             (dnase, InputRole.CATALYST)), (dnase_rna, digest_products))
+    extract = g.input("guard_extraction", "Phenol–chloroform and ethanol precipitation",
+                      MaterialKind.SELECTION)
+    recovered = g.product("guard_recovered", "Recovered chimera-containing RNA",
+                          MaterialKind.MOLECULAR, state=dnase_rna.state)
+    remainder = g.product("guard_remainder", "Remaining material from extraction and precipitation",
+                          MaterialKind.MOLECULAR)
+    g.react("recover_guard_rna", "Recover RNA after guard DNA digestion", StepKind.EXTRACTION,
+            ((dnase_rna, InputRole.TEMPLATE), (digest_products, InputRole.TEMPLATE),
+             (extract, InputRole.SELECTION)), (recovered, remainder))
+    g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+        "Partition of individual digestion products is unassigned."))
+
+    rnase_iii = g.input("rnase_iii", "RNase III fragmentation kit (150–400 nt)",
                         MaterialKind.CATALYST)
-    sheared = g.product("sheared", "sheared chimera fragments", MaterialKind.MOLECULAR,
+    sheared = g.product("sheared", "Sheared chimera fragments", MaterialKind.MOLECULAR,
                         state=molecule("target junction-bearing sheared RNA", chimera_parts()))
     g.react("shear", "Shear RNA with RNase III", StepKind.FRAGMENTATION,
-            ((trimmed, InputRole.TEMPLATE), (rnase_iii, InputRole.CATALYST)), (sheared,))
+            ((recovered, InputRole.TEMPLATE), (rnase_iii, InputRole.CATALYST)), (sheared,))
+    beads = g.input("shear_beads", "2.2× SPRISelect and ethanol precipitation",
+                    MaterialKind.SELECTION)
+    ligation_rna = g.product("ligation_rna", "Recovered sheared RNA for adapter ligation",
+                             MaterialKind.MOLECULAR, state=sheared.state)
+    excluded_rna = g.product("excluded_sheared", "Material excluded during fragmented RNA recovery",
+                             MaterialKind.WASTE)
+    g.react("recover_sheared", "Purify fragmented RNA and recover the pellet", StepKind.SELECTION,
+            ((sheared, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (ligation_rna, excluded_rna),
+            changes_molecule=False)
+    g.discard(excluded_rna, "Removed in the SPRISelect and precipitation workup.")
     adapter = g.input("rt_adapter", "/5rApp/AGATCGGAAGAGCGGTTCAG/3ddC/ RT adapter",
                       MaterialKind.ADAPTER, state=Construct(rt_adapter_parts()))
     rnl2 = g.input("rnl2", "T4 RNA ligase 2 truncated KQ, PEG8000, 16 °C overnight",
@@ -284,7 +314,7 @@ def protocol_graph():
                                                    "pre-adenylated 3′ ligation"),)))
     g.react("ligate_rt_adapter", "Ligate the pre-adenylated RT adapter to RNA 3′ ends",
             StepKind.LIGATION,
-            ((sheared, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
+            ((ligation_rna, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
              (rnl2, InputRole.CATALYST)), (adapted,),
             geometry=rna_ligation_geometry(is_linker=False))
     rt_primer = g.input("rt_primer", "5′-phosphorylated ES-1 RT primer", MaterialKind.OLIGO,
@@ -423,7 +453,7 @@ def protocol_graph():
         "Both statements are in the published Methods; the printed mix is a pH 6.5 PNK "
         "buffer without ATP (line 149).",
         "The enzyme actually used for 3′ dephosphorylation is unresolved."))
-    g.declare_reviewed_scope(("rnps", "uv", "crosslink", "rnase_i", "fragment", "ipb", "t1_beads", "immobilize", "pnk_minus", "phosphorylate_rna", "linker", "rnl1", "ligate_linker", "pnk_ph65", "dephosphorylate", "pnk_linker", "phosphorylate_linker", "rnl1_dilute", "proximity_ligate", "elution", "proteinase", "extract", "linker_cdna_oligo", "t7_exo", "remove_terminal_linker", "rnase_iii", "shear", "rt_adapter", "rnl2", "ligate_rt_adapter", "rt_primer", "ssiii", "reverse_transcribe", "c1_beads", "capture", "rnase_h", "release", "circligase", "circularize", "cut_oligo", "bamhi", "relinearize", "dp5", "dp3", "nebnext_hifi", "copy_dp5", "copy_dp3", "preamplify", "dsn_preparation", "dsn", "dsn_deplete", "pe1", "pe2", "final_pcr", "final_selection", "final_select", "selected_library"), source)
+    g.declare_reviewed_scope(("rnps", "uv", "crosslink", "rnase_i", "fragment", "ipb", "t1_beads", "immobilize", "pnk_minus", "phosphorylate_rna", "linker", "rnl1", "ligate_linker", "pnk_ph65", "dephosphorylate", "pnk_linker", "phosphorylate_linker", "rnl1_dilute", "proximity_ligate", "elution", "proteinase", "extract", "linker_cdna_oligo", "t7_exo", "remove_terminal_linker", "guard_dnase", "digest_guard_dna", "guard_extraction", "recover_guard_rna", "rnase_iii", "shear", "shear_beads", "recover_sheared", "rt_adapter", "rnl2", "ligate_rt_adapter", "rt_primer", "ssiii", "reverse_transcribe", "c1_beads", "capture", "rnase_h", "release", "circligase", "circularize", "cut_oligo", "bamhi", "relinearize", "dp5", "dp3", "nebnext_hifi", "copy_dp5", "copy_dp3", "preamplify", "dsn_preparation", "dsn", "dsn_deplete", "pe1", "pe2", "final_pcr", "final_selection", "final_select", "selected_library"), source)
     return g.require_publishable()
 
 

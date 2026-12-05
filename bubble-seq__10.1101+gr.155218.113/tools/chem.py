@@ -156,15 +156,23 @@ def protocol_graph():
     g.mark_terminal(Terminal(qc.id, Disposition.QC, 'Physical analytical aliquot outside the cloned library.'))
     vector = g.input('cloning_vector', 'EcoRI-digested pGem7 reference vector', K.MOLECULAR,
                      source=CLONING_SOURCE, inferred=True)
-    cloning = g.input('cloning', 'Cloning, propagation and collection conditions', K.CONDITION)
-    clones = g.product('clones', 'Selected cloned genomic origin library', K.MOLECULAR,
-                       state=BubblePopulation('cloned'), inferred=True)
-    g.react('clone_boundary', 'INFERRED — EcoRI cloning and clone propagation', S.MAGIC,
-            ((cloning_input,R.TEMPLATE), (vector,R.STRUCTURAL), (cloning,R.CONDITION)), (clones,),
-            reason='Defining Results identifies cloning. The cited preparation supplies the '
-                   'EcoRI/pGem7 reference and pooled clone procedure. The selected junction '
-                   'is a local example; the full plasmid and study-specific host remain open.',
+    cloning = g.input('cloning', 'Conditions for EcoRI-site cloning; exact mix unassigned', K.CONDITION)
+    joined = g.product('joined_origin_dna', 'Representative insert–vector junction before propagation',
+                       K.MOLECULAR, state=BubblePopulation('cloned'), inferred=True)
+    g.react('clone_boundary', 'INFERRED — join the insert at the vector EcoRI site', S.MAGIC,
+            ((cloning_input, R.TEMPLATE), (vector, R.STRUCTURAL), (cloning, R.CONDITION)),
+            (joined,),
+            reason='The cited preparation supplies the EcoRI/pGem7 reference. The displayed '
+                   'junction is local; the full plasmid and cloning mixture remain open.',
             source=CLONING_SOURCE)
+    growth = g.input('clone_growth', 'Minimal growth on plates and in liquid medium; host unassigned',
+                     K.CONDITION, source=CLONING_SOURCE)
+    clones = g.product('clones', 'Selected propagated origin-library clones',
+                       K.MOLECULAR, state=joined.state, inferred=True)
+    g.react('propagate_clones', 'Propagate the origin-library clones before pooling',
+            S.GENERIC, ((joined, R.TEMPLATE), (growth, R.CONDITION)), (clones,),
+            changes_molecule=False, source=CLONING_SOURCE,
+            reason='Propagated copies retain the displayed local junction; clone recovery is unassigned.')
     pooled=g.product('pooled','source pooled DNA from cloned origin libraries; separateB1/B2preparations retained as biological distinction',K.MOLECULAR,state=BubblePopulation('pooled'))
     pool=g.input('pool_condition','source pooled cloned libraryDNA, exact proportions unassigned',K.CONDITION)
     g.react('pool','Pool source cloned origin-library DNA for sequencing; no uniform clone recovery assumed',S.GENERIC,((clones,R.TEMPLATE),(pool,R.CONDITION)),(pooled,),changes_molecule=False,reason='Reported physical pooling, no new covalent product claimed.')

@@ -128,7 +128,7 @@ def protocol_graph():
                 (depleted, rrna))
     graph.discard(rrna, "removed by Ribo-Zero Gold capture")
 
-    s1 = graph.input("s1_nuclease", "S1 nuclease (1:100), 30 min room temperature; phenol–chloroform stop",
+    s1 = graph.input("s1_nuclease", "S1 nuclease (1:100), 30 min room temperature",
                      MaterialKind.CATALYST)
     trimmed = graph.product("trimmed", "S1-trimmed crosslinked duplexes with free RNA ends",
                             MaterialKind.MOLECULAR, state=crosslinked.state)
@@ -136,8 +136,16 @@ def protocol_graph():
     graph.react("s1_digest", "Limited S1 single-strand digestion of 400 ng RNA",
                 StepKind.DIGESTION,
                 ((depleted, InputRole.TEMPLATE), (s1, InputRole.CATALYST)), (trimmed, s1_products))
-    graph.mark_terminal(Terminal(s1_products.id, Disposition.UNRESOLVED,
-        "S1 hydrolysis does not establish physical disposal; partition through the source phenol–chloroform recovery is unassigned."))
+    s1_extract = graph.input("s1_extract", "Phenol–chloroform extraction", MaterialKind.SELECTION)
+    recovered = graph.product("s1_recovered", "Recovered S1-treated RNA for ligation",
+                              MaterialKind.MOLECULAR, state=trimmed.state)
+    s1_partition = graph.product("s1_partition", "Remaining material after S1 extraction",
+                                 MaterialKind.MOLECULAR)
+    graph.react("s1_recovery", "Stop S1 digestion and recover RNA", StepKind.EXTRACTION,
+                ((trimmed, InputRole.TEMPLATE), (s1_products, InputRole.TEMPLATE),
+                 (s1_extract, InputRole.SELECTION)), (recovered, s1_partition))
+    graph.mark_terminal(Terminal(s1_partition.id, Disposition.UNRESOLVED,
+        "Recovery of individual digestion products is unassigned."))
 
     ligase = graph.input("proximity_ligase",
                          "circRNA ligase with ATP (85 °C denaturation, 1 h 60 °C)",
@@ -147,21 +155,29 @@ def protocol_graph():
     unligated = graph.product("unligated", "RNA outside the tracked chimera class", MaterialKind.MOLECULAR)
     graph.react("proximity_ligation", "Ligate proximal free RNA ends of 50 ng RNA",
                 StepKind.PROXIMITY_LIGATION,
-                ((trimmed, InputRole.TEMPLATE), (ligase, InputRole.CATALYST)), (chimera, unligated))
-    graph.mark_terminal(Terminal(unligated.id, Disposition.UNRESOLVED,
-        "These classes are accounted separately, not physically purified here. RNaseR resistance and recovery of nonchimeric RNA through later steps remain unassigned."))
-
-    rnase_r = graph.input("rnase_r", "RNase R, 10 min 37 °C; phenol–chloroform, ethanol",
+                ((recovered, InputRole.TEMPLATE), (ligase, InputRole.CATALYST)), (chimera, unligated))
+    rnase_r = graph.input("rnase_r", "RNase R, 10 min 37 °C",
                           MaterialKind.CATALYST)
     enriched = graph.product("enriched", "RNase R-resistant crosslinked or circular RNA",
                              MaterialKind.MOLECULAR, state=chimera.state)
     linear = graph.product("linear_digested", "RNase R hydrolysis products from susceptible linear RNA",
                            MaterialKind.MOLECULAR)
-    graph.react("rnase_r_digest", "Digest uncrosslinked RNA with RNase R",
+    graph.react("rnase_r_digest", "Treat the whole ligation reaction with RNase R",
                 StepKind.DIGESTION,
-                ((chimera, InputRole.TEMPLATE), (rnase_r, InputRole.CATALYST)),
+                ((chimera, InputRole.TEMPLATE), (unligated, InputRole.TEMPLATE),
+                 (rnase_r, InputRole.CATALYST)),
                 (enriched, linear))
-    graph.mark_terminal(Terminal(linear.id, Disposition.UNRESOLVED, "RNase R hydrolyses RNA. Phenol–chloroform and ethanol recovery follow, but quantitative exclusion of these molecular products is not modelled."))
+    rnase_extract = graph.input("rnase_extract", "Phenol–chloroform, 70% ethanol wash, TS buffer",
+                                MaterialKind.SELECTION)
+    uv_input = graph.product("uv_input", "Recovered RNA enriched for RNase R-resistant molecules",
+                             MaterialKind.MOLECULAR, state=enriched.state)
+    rnase_partition = graph.product("rnase_partition", "Remaining material after RNase R cleanup",
+                                    MaterialKind.MOLECULAR)
+    graph.react("rnase_recovery", "Extract RNA and resuspend in TS buffer", StepKind.EXTRACTION,
+                ((enriched, InputRole.TEMPLATE), (linear, InputRole.TEMPLATE),
+                 (rnase_extract, InputRole.SELECTION)), (uv_input, rnase_partition))
+    graph.mark_terminal(Terminal(rnase_partition.id, Disposition.UNRESOLVED,
+        "Recovery of individual digestion products and nonchimeric RNA is unassigned."))
 
     uv254 = graph.input("photoreversal", "254 nm UV 10 min on ice; ethanol precipitation removes AMT",
                         MaterialKind.CONDITION)
@@ -169,7 +185,7 @@ def protocol_graph():
                                      MaterialKind.MOLECULAR, state=chimera_state())
     graph.react("photoreverse", "Reverse AMT crosslinks at 254 nm",
                 StepKind.CHEMICAL_CONVERSION,
-                ((enriched, InputRole.TEMPLATE), (uv254, InputRole.CONDITION)),
+                ((uv_input, InputRole.TEMPLATE), (uv254, InputRole.CONDITION)),
                 (reversed_chimera,))
 
     rt_primer = graph.input("rt_primer", "SMARTer first-strand primer adding a 5-prime universal sequence (sequence not printed)",
@@ -257,7 +273,7 @@ def protocol_graph():
         "template copied by extension of first-strand cDNA. The paper’s 2016 wording is retained. "
         "The proprietary switch junction and exact relationship to the vendor workflow remain open."
     ))
-    graph.declare_reviewed_scope(("rna", "crosslinker", "crosslink", "tri_dnase", "extract", "ribozero", "deplete_rrna", "s1_nuclease", "s1_digest", "proximity_ligase", "proximity_ligation", "rnase_r", "rnase_r_digest", "photoreversal", "photoreverse", "rt_primer", "rt_enzyme", "reverse_transcribe", "universal_forward", "second_strand", "ampure_rt", "cleanup_rt", "pcr_forward", "pcr_reverse", "pcr_polymerase", "library_pcr", "ampure_pcr", "cleanup_pcr", "page_select", "size_select", "allocate_final_qc", "final_bioanalyzer", "library"), source)
+    graph.declare_reviewed_scope(("rna", "crosslinker", "crosslink", "tri_dnase", "extract", "ribozero", "deplete_rrna", "s1_nuclease", "s1_digest", "s1_extract", "s1_recovery", "proximity_ligase", "proximity_ligation", "rnase_r", "rnase_r_digest", "rnase_extract", "rnase_recovery", "photoreversal", "photoreverse", "rt_primer", "rt_enzyme", "reverse_transcribe", "universal_forward", "second_strand", "ampure_rt", "cleanup_rt", "pcr_forward", "pcr_reverse", "pcr_polymerase", "library_pcr", "ampure_pcr", "cleanup_pcr", "page_select", "size_select", "allocate_final_qc", "final_bioanalyzer", "library"), source)
     return graph.require_publishable()
 
 

@@ -55,7 +55,7 @@ REVIEWED_SCOPE = (
     ("Methods 393: library end preparation, indexed ligation and pooling", (
         "library_input", "kapa_end_preparation", "repair_ends", "end_a",
         "indexed_adapters", "indexed_ligate", "kapa_ligase", "ligation_conditions",
-        "postligation", "postligation_condition", "own_pool_input",
+        "postligation", "postligation_condition", "postligation_beads", "own_pool_input",
         "other_indexed_timepoints", "pool_timepoints",
     )),
     ("Methods 393: click reaction, size selection and affinity capture", (
@@ -151,17 +151,28 @@ def protocol_graph():
                  label='INFERRED complementary ligating end')
     ready.ligation_end('indexed adapter end','complementary dT',kind='cohesive',polarity='3-prime')
     geom = AdapterLigationGeometry.known(
-        'cohesive', ready, statement='Representative dA:dT end of the source A-tailing '
+        'cohesive', tailed, ready, statement='Representative dA:dT end of the source A-tailing '
         'and indexed-adapter ligation route. Exact Pentabase adapter geometry remains open.')
     b.op('indexed_ligate','Ligate the indexed Pentabase adapter',S.LIGATION,((adapters,R.STRUCTURAL),b.stock('kapa_ligase','KAPA HyperPrep ligation enzyme component',K.CATALYST,R.CATALYST),b.cond('ligation_conditions','1.25 µM indexed adapters, 20 °C for 60 min')),geometry=geom,state=indexed_fragment(index))
-    b.clean('postligation','Purify indexed DNA before pooling',state=b.x.state)
+    b.clean('postligation', 'Recover ligated indexed DNA with AMPure XP beads',
+            (b.stock('postligation_beads', 'Agencourt AMPure XP beads', K.SELECTION, R.SELECTION),),
+            state=b.x.state)
     own=b.split('own_pool_input','Allocate the indexed nascent sample to the time-course pool','Indexed T0 library aliquot','Remaining T0 library stock')
     others=g.input('other_indexed_timepoints','Separately prepared indexed T1, T6 and T12 samples',K.MOLECULAR)
     pool=g.product('indexed_timecourse_pool','Indexed time-course DNA pool before click labeling',K.MOLECULAR,state=own.state);g.react('pool_timepoints','Pool the indexed libraries before the click reaction',S.POOL,((own,R.TEMPLATE),(others,R.TEMPLATE)),(pool,));b.x=pool
     b.split('click_input','Allocate 200 ng of pooled indexed DNA to click labeling','200 ng of pooled indexed DNA','Remaining indexed DNA pool')
     b.op('click','Click-label EdU in the indexed DNA pool',S.CHEMICAL_CONVERSION,(b.stock('biotin_teg_azide','0.5 mM biotin-TEG azide',K.MOLECULAR,R.STRUCTURAL),b.stock('click_copper','0.1 mM CuSO₄ catalyst',K.CATALYST,R.CATALYST),b.cond('click_conditions','Click-iT buffer with THPTA, aminoguanidine and sodium ascorbate, 30 min at room temperature')),
        product='Biotin-tagged EdU DNA and unreacted companion material',state=indexed_fragment(index,clicked=True))
-    b.clean('postclick_size','Select 200–700 bp DNA fragments',state=b.x.state)
+    size_beads = g.input('postclick_size_condition', 'Agencourt AMPure XP beads for 200–700 bp selection',
+                         K.SELECTION)
+    selected = g.product('postclick_size_kept', 'Recovered post-click size fraction',
+                         K.MOLECULAR, state=b.x.state)
+    excluded = g.product('postclick_size_waste', 'Fragments outside the recovered fraction', K.WASTE)
+    g.react('postclick_size', 'Select the 200–700 bp fraction after click labeling', S.SELECTION,
+            ((b.x, R.TEMPLATE), (size_beads, R.SELECTION)), (selected, excluded),
+            changes_molecule=False)
+    g.discard(excluded, 'Bead workup excludes the nonretained fractions.')
+    b.x = selected
     on_bead = b.x.state
     captured=g.product('t1_bound','Indexed EdU DNA captured on T1 beads',K.MOLECULAR,state=on_bead);unbound=g.product('t1_unbound','Unbound streptavidin capture fraction',K.MOLECULAR)
     g.react('t1_capture','Capture biotin-labeled DNA on streptavidin T1 beads',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),b.stock('t1_beads','MyOne streptavidin T1 beads',K.SELECTION,R.SELECTION),b.cond('bw_conditions','Binding and wash buffer, equal-volume 2× stock, 30 min rotation')),(captured,unbound));g.mark_terminal(Terminal(unbound.id,Disposition.UNRESOLVED,'NonretainedDNAisnotcopiedintoselectedlibrarybyassumption.'));b.x=captured

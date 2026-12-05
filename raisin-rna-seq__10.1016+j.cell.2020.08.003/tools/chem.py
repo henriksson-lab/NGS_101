@@ -124,13 +124,28 @@ def protocol_graph():
  tn5=g.input('tn5','source NexteraXT transposase',MaterialKind.CATALYST)
  tagged=g.product('tagged','native tagged cDNA substrate before indexPCR',MaterialKind.MOLECULAR,state=tagged_scene())
  nonamp=g.product('nonamplifying','candidate same-end/non-library tagged molecules',MaterialKind.MOLECULAR)
- g.react('tagment','Tagment amplified cDNA using inherited plate route',StepKind.TAGMENTATION,((clean,InputRole.TEMPLATE),(xt,InputRole.STRUCTURAL),(tn5,InputRole.CATALYST)),(tagged,nonamp));g.mark_terminal(Terminal(nonamp.id,Disposition.UNRESOLVED,'Failure to form an amplifiable endpoint does not physically remove a molecule; recovery is unassigned.'))
+ g.react('tagment','Tagment amplified cDNA using inherited plate route',StepKind.TAGMENTATION,((clean,InputRole.TEMPLATE),(xt,InputRole.STRUCTURAL),(tn5,InputRole.CATALYST)),(tagged,nonamp))
  lf=g.input('library_forward','custom XT index-adapter primer; physical sequence/width unassigned',MaterialKind.OLIGO)
  lr=g.input('library_reverse','opposing custom XT index-adapter primer;physicalsequence/widthunassigned',MaterialKind.OLIGO)
  pol=g.input('library_polymerase','NexteraXT PCR system;¼source predecessor reaction',MaterialKind.CATALYST)
- lib=g.product('library','RAISIN indexed XT library',MaterialKind.LIBRARY,state=FINAL_LIBRARY)
- g.react('library_pcr','Index-amplify actual tagged cDNA targets',StepKind.PCR,((tagged,InputRole.TEMPLATE),(lf,InputRole.STRUCTURAL),(lr,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(lib,),geometry=PCRGeometry.unavailable(tagged.state,reason='Actual native tagged strands, not final indexed duplex. Custom XT primer members/widths and native gap/first-copy geometry unassigned.'))
+ well=g.product('indexed_well','Indexed library from one RAISIN or nucleus well',
+                MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
+ residual=g.product('pcr_residual','Other material outside the tracked indexed-library class',
+                    MaterialKind.MOLECULAR)
+ g.react('library_pcr','Index-amplify actual tagged cDNA targets',StepKind.PCR,
+         ((tagged,InputRole.TEMPLATE),(nonamp,InputRole.TEMPLATE),
+          (lf,InputRole.STRUCTURAL),(lr,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),
+         (well,residual),geometry=PCRGeometry.unavailable(
+          tagged.state,reason='Actual native tagged strands enter PCR. Custom XT primer members, widths and native gap/first-copy geometry are unassigned.'))
+ g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,
+                          'Fate of material outside the indexed library class is unassigned.'))
+ other=g.input('other_indexed_wells','Indexed libraries prepared independently in the other 383 wells',
+               MaterialKind.MOLECULAR)
+ lib=g.product('library','Pool of uniquely barcoded RAISIN or nucleus libraries from 384 wells',
+               MaterialKind.LIBRARY,state=FINAL_LIBRARY)
+ g.react('pool_wells','Combine uniquely barcoded libraries from 384 wells',StepKind.GENERIC,
+         ((well,InputRole.TEMPLATE),(other,InputRole.TEMPLATE)),(lib,),changes_molecule=False)
  g.sequence(lib,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_ENDING+' '+SEQUENCING_UNAVAILABLE))
- g.declare_reviewed_scope(('tissue','cst','extract','sort_rule','sort','lysis','lyse','rnaclean','rna_cleanup','rt_primer','reverse_transcriptase','reverse_transcribe','locked_tso','template_switch','preamp_primer','preamp_polymerase','preamp_first_copy','preamp','transposome','tn5','tagment','library_forward','library_reverse','library_polymerase','library_pcr','library'),SOURCE)
+ g.declare_reviewed_scope(('tissue','cst','extract','sort_rule','sort','lysis','lyse','rnaclean','rna_cleanup','rt_primer','reverse_transcriptase','reverse_transcribe','locked_tso','template_switch','preamp_primer','preamp_polymerase','preamp_first_copy','preamp','transposome','tn5','tagment','library_forward','library_reverse','library_polymerase','library_pcr','other_indexed_wells','pool_wells','library'),SOURCE)
  return g.require_publishable()
 SPEC=SimpleNamespace(**{k:v for k,v in globals().copy().items() if k.isupper()},oligos=oligos,protocol_graph=protocol_graph)

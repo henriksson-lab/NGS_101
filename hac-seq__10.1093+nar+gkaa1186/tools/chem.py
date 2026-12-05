@@ -38,11 +38,26 @@ VENDOR_RT_PRIMER = "AGACGTGTGCTCTTCCGATCT"
 VENDOR_FORWARD_ARM = TRUSEQ_SMALL_RNA_RA5.removesuffix("CGATC")
 VENDOR_FORWARD = P5 + VENDOR_FORWARD_ARM
 def demethylate(g,key,x,label):
- e=g.input(key+'_alkb','Source160pmolAlkB-WT+200pmolAlkB-D135S andRNasin; enzymeproduction/whole molecularcofactorstates unassembled',K.CATALYST)
- conditions=g.input(key+'_buffer','Source100ulreaction,50ul2xbuffer stock:0.6MKCl/4mMMgCl2/0.1mM(NH4)2Fe(SO4)2.6H2O/0.6mM2ketoglutarate/4mMascorbicacid/0.1mgmlBSA/0.1MMESpH5.0;stocknotfinal concentrations',K.CONDITION)
- y=g.product(key+'_product','Source treated RNA with variable demethylation/unconverted modifications,originalsubstrates/enzyme/buffer/byproducts; no perfect m3C removal predicted',K.MOLECULAR,state=x.state)
- g.react(key,label+';2hRTdark,5mMEDTAquench',S.CHEMICAL_CONVERSION,((x,R.TEMPLATE),(e,R.CATALYST),(conditions,R.CONDITION)),(y,))
- return cleanup(g,key+'_phenol',y,'Source acid phenol/chloroform RNA purification after demethylation; no assumed loss-free recovery')
+ wt = g.input(key+'_alkb', 'AlkB-WT component of the total-RNA demethylation reaction',
+              K.CATALYST)
+ mutant = g.input(key+'_alkb_d135s', 'AlkB-D135S in the same demethylation reaction',
+                  K.CATALYST)
+ inhibitor = g.input(key+'_rnase_inhibitor', 'RNasin co-present in the reaction',
+                     K.MOLECULAR)
+ conditions = g.input(key+'_buffer', 'Source Fe(II)/2-ketoglutarate demethylation buffer',
+                      K.CONDITION)
+ treated = g.product(key+'_product', 'Treated RNA with residual modified species and reagents',
+                     K.MOLECULAR, state=x.state)
+ g.react(key, label+'; incubate for two hours at room temperature in the dark',
+         S.CHEMICAL_CONVERSION, ((x, R.TEMPLATE), (wt, R.CATALYST), (mutant, R.CATALYST),
+                                 (inhibitor, R.STRUCTURAL), (conditions, R.CONDITION)),
+         (treated,))
+ edta = g.input(key+'_edta', 'EDTA quench to 5 mM', K.CONDITION)
+ stopped = g.product(key+'_stopped', 'Quenched RNA preparation before extraction',
+                     K.MOLECULAR, state=treated.state)
+ g.react(key+'_stop', 'Quench demethylation with EDTA', S.QUENCHING,
+         ((treated, R.TEMPLATE), (edta, R.CONDITION)), (stopped,))
+ return cleanup(g, key+'_phenol', stopped, 'Purify RNA by acid phenol–chloroform')
 
 def rna_end_classes(*, cleaved):
  s = Scene()

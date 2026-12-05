@@ -31,7 +31,7 @@ def adaptor_scene(end='insert'):
     if end not in ('insert','joining'):raise ValueError('Select insert or joining end')
     if BOTTOM[4:-1]!=revcomp(TOP) or BOTTOM[:4]!=revcomp(BOTTOM[:4]):raise ValueError('Source whole orders must pair with17bp core/self-complementaryGGCC')
     sc=Scene();sc.strand('top',[Segment('core',TOP,note='Source Bio-dT at zero-based13; exact phosphate state of ordered oligo unassigned')])
-    sc.anneal('bottom',[Segment('joining_5GGCC',BOTTOM[:4]),Segment('core_rc',BOTTOM[4:-1]),Segment('insert_3T',BOTTOM[-1:])],to='top',pair=('core_rc','core'))
+    sc.anneal('bottom',[Segment('joining_5GGCC',BOTTOM[:4]),Segment('core_rc',BOTTOM[4:-1]),Segment('insert_3T',BOTTOM[-1:])],to='top',pair=('core_rc','core'),mod5='P' if end=='joining' else '')
     sc.ligation_end('bottom','insert_3T' if end=='insert' else 'joining_5GGCC',kind='cohesive',polarity='3-prime' if end=='insert' else '5-prime',owner='adapter',text='Known source local3T/sourceDNA3A class; fullsealedmoleculesunassembled' if end=='insert' else 'Known source5GGCC self-compatible joining overhang; sourcePNK intended5P, occupancy/sealedjunctionunassembled')
     return sc
 
@@ -218,28 +218,34 @@ def preparation_graph(branch='b'):
             b.allocate(prefix+'_library_input','SI6FigS1p2 reports485ng DNAusedforsequencing; actualkitinputdilution/allocationunassembled','Actualsource485ngsequencingpreparationclass; not a new reagent dose','UntransferredDNAstock/fateunassigned')
             finish(prefix,10,True)
     else:
-        b.op('blunt','SourceT4DNApolymerasebluntingofshearedends',ports=(b.cat('blunt_t4pol','ActualT4DNApolymerase'),b.inp('blunt_conditions','Sourcebluntingconditions/dosesunassembled')),kind=S.END_REPAIR)
+        insert = Construct([Segment('Topo II-associated DNA interior', 'X' * 24, placeholder=True)])
+        blunt = Scene.duplex(list(insert), label='Representative blunt on-bead DNA fragment')
+        b.op('blunt','SourceT4DNApolymerasebluntingofshearedends',ports=(b.cat('blunt_t4pol','ActualT4DNApolymerase'),b.inp('blunt_conditions','Sourcebluntingconditions/dosesunassembled')),kind=S.END_REPAIR,state=blunt)
         tail=b.components('tail_module','ActualNEBNextdA-tailingmodule; quantity/formulationunassigned',[
             ('klenow',K.CATALYST,R.CATALYST,'SourceKlenowfragment inactualmodule'),('nucleotide',K.MOLECULAR,R.STRUCTURAL,'dA-tailingnucleotideclass ofactualsourceoperation; stock/doseunassigned'),('buffer',K.CONDITION,R.CONDITION,'SourceNEBreactionbuffer/PICactualco-components')])
-        b.op('tail','Source3dA-tailingonbeads',ports=tail,kind=S.TAILING)
+        tailed = dA_tailed_scene(EndPreparedDuplex(insert, five_prime_phosphate=None),
+                                 label='Representative on-bead dA-tailed duplex')
+        b.op('tail','Source3dA-tailingonbeads',ports=tail,kind=S.TAILING,state=tailed)
         at=g.input('adaptor_top','Sourcewholemodifiedtopoligo, terminalorderedphosphateunassigned',K.OLIGO,state=strand_scene('top'),chemical_state={'source_ordering':SOURCE_ORDERS['top'],'backbone':'DNA','internal_biotin_dT_zero_based':13,'five_prime_ordered_modification':'unassigned'})
         ab=g.input('adaptor_bottom','Sourcewholebottomoligo; notabarcodeorUMI',K.OLIGO,state=strand_scene('bottom'),chemical_state={'source_ordering':SOURCE_ORDERS['bottom'],'backbone':'DNA','five_prime_ordered_modification':'unassigned'})
         ad=g.product('adaptor_duplex','Actualequimolarboil5min/slowcoolDNAadaptorstock; nucleotidelocalgeometryknown',K.OLIGO,state=adaptor_scene(),chemical_state=ADAPTOR_CHEMICAL_STATE.copy())
         g.react('adaptor_anneal','Sourceequimolaroligosboilingwater5min/slowcoolRT',S.BINDING,((at,R.TEMPLATE),(ab,R.STRUCTURAL),b.inp('anneal_conditions','Actualsourceannealprogramme')),(ad,))
         aq=g.product('adaptor_qc','ActualPAGEannealingQCaliquot',K.MOLECULAR);used=g.product('adaptor_ligation_stock','Source1.5uMadaptorligationallocation; amountunassigned',K.OLIGO,state=adaptor_scene(),chemical_state=ADAPTOR_CHEMICAL_STATE.copy());rest=g.product('adaptor_remainder','Actualuntransferredadaptorstock; amountunassigned',K.OLIGO,state=adaptor_scene(),chemical_state=ADAPTOR_CHEMICAL_STATE.copy())
         g.react('adaptor_allocations','ActualPAGEQC/adaptorligationallocation/remainder, amountsunassigned',S.SPLIT,((ad,R.TEMPLATE),),(aq,used,rest));g.mark_terminal(Terminal(aq.id,Disposition.QC,'ActualsourcePAGEannealingcheck'));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Noinventedadaptorstockvolume'))
-        b.op('first_ligation','Source1.5uMadaptor/12000UT4ligase/5percentPEG/22C6h',ports=((used,R.STRUCTURAL),b.cat('first_t4ligase','Actual12000UT4DNAligasefirstreaction'),b.inp('first_ligation_conditions','Source5percentPEG8000/NEBbuffer/PIC')),kind=S.LIGATION,geometry=AdapterLigationGeometry.known('cohesive',adaptor_scene(),statement='SourceDNA3A/sourceadapterbottom3T class known; actualgenomicends/Poccupancy/sealedwholejunctionunassembled'))
-        pnk_product=g.product('pnk_product','Sourceintended5P-adaptorendclasseswithinbeadcomplex; fulloccupancy/unreactedendsunassembled',K.MOLECULAR)
-        joining_ends=g.product('copresent_joining_ends','SAMEsourceadaptorendinventorycopresentinPNKproduct; nofreshadditionorphysicalseparation',K.OLIGO,chemical_state={'copresent_with':'pnk_product','source_class':'intended5P/GGCCadaptorends','occupancy':'unassembled'})
+        b.op('first_ligation','Source1.5uMadaptor/12000UT4ligase/5percentPEG/22C6h',ports=((used,R.STRUCTURAL),b.cat('first_t4ligase','Actual12000UT4DNAligasefirstreaction'),b.inp('first_ligation_conditions','Source5percentPEG8000/NEBbuffer/PIC')),kind=S.LIGATION,geometry=AdapterLigationGeometry.known('cohesive',tailed,used.state,statement='SourceDNA3A/sourceadapterbottom3T class known; actualgenomicends/Poccupancy/sealedwholejunctionunassembled'))
+        phosphorylated_end = adaptor_scene('joining')
+        pnk_product=g.product('pnk_product','Sourceintended5P-adaptorendclasseswithinbeadcomplex; fulloccupancy/unreactedendsunassembled',K.MOLECULAR,state=phosphorylated_end)
+        joining_ends=g.product('copresent_joining_ends','SAMEsourceadaptorendinventorycopresentinPNKproduct; nofreshadditionorphysicalseparation',K.OLIGO,state=phosphorylated_end,chemical_state={'copresent_with':'pnk_product','source_class':'intended5P/GGCCadaptorends','occupancy':'unassembled'})
         g.react('pnk','SourceT4PNKphosphorylatesadaptor5endsAFTERfirstligation',S.PHOSPHORYLATION,((b.x,R.TEMPLATE),b.cat('pnk_enzyme','ActualT4PNK'),b.inp('pnk_conditions','ActualsourcePNKconditions/doseunassigned')),(pnk_product,joining_ends));b.x=pnk_product
-        b.op('second_ligation','SourcefreshT4DNAligase16Covernightrotating adaptorjoining',ports=((joining_ends,R.STRUCTURAL),b.cat('second_t4ligase','ActualsecondT4DNAligasereaction; doseunassigned'),b.inp('second_ligation_conditions','Actual16Covernightcontinuousrotation')),kind=S.LIGATION,geometry=AdapterLigationGeometry.known('cohesive',adaptor_scene('joining'),statement='KnownselfcompatibleGGCC5overhang/sourcePNKintended5P; wholeoccupiedsame/intercomplexsealedproductsunassembled'))
+        joined = joined_adaptor_reference()
+        b.op('second_ligation','SourcefreshT4DNAligase16Covernightrotating adaptorjoining',ports=((joining_ends,R.STRUCTURAL),b.cat('second_t4ligase','ActualsecondT4DNAligasereaction; doseunassigned'),b.inp('second_ligation_conditions','Actual16Covernightcontinuousrotation')),kind=S.LIGATION,state=joined,geometry=AdapterLigationGeometry.known('cohesive',joining_ends.state,statement='KnownselfcompatibleGGCC5overhang/sourcePNKintended5P; wholeoccupiedsame/intercomplexsealedproductsunassembled'))
         g.annotate(DetailView(
             'second_ligation', 'INFERRED — local product of sealing the GGCC joining ends',
             'The printed adaptor orders predict this local duplex when both phosphodiester bonds seal. '
             'The genomic junctions and actual product occupancy remain unassigned.',
-            joined_adaptor_reference(),
+            joined,
         ))
-        b.op('stop','Sourceice10mMEDTAstop',ports=(b.inp('stop_conditions','Actual10mMEDTAonice'),),kind=S.GENERIC)
+        b.op('stop','Sourceice10mMEDTAstop',ports=(b.inp('stop_conditions','Actual10mMEDTAonice'),),kind=S.QUENCHING,state=b.x.state)
         recover('b_recover')
         b.op('terminal_biotin_removal','SourceT4DNApolymerasewithdATP/dTTPremovesterminal-adaptorbiotinylatednucleotides',ports=(b.cat('terminal_t4pol','ActualfreshT4DNApolymeraseoperation'),b.inp('terminal_dntp','ActualdATPanddTTP',K.MOLECULAR,R.STRUCTURAL),b.inp('terminal_conditions','Sourceincubationdose/timeunassembled')),product='Sourceintendedterminal-adaptorbiotinremoval/internalbiotinretainedclasses; exactbackbone/byproducts/offproductsunassembled')
         b.op('b_covaris','SourceCovarisshearing~200bp',ports=(b.inp('b_shear_conditions','ActualCovarisprogrammeunassigned'),))

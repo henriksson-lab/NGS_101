@@ -28,6 +28,16 @@ PCR_F = P5 + 'TCTTTCCCTACACGACGCTC'
 PCR_R_ARM = 'GTGACTGGAGTTCAGACGTGTG'
 
 
+def rna_acceptor_scene():
+    scene = Scene()
+    tail = Segment('RNA tail', '[RNA tail from enriched mixture]', placeholder=True)
+    scene.strand('RNA acceptor', [tail], mod3='OH', label='Representative ligatable RNA tail')
+    scene.ligation_end('RNA acceptor', tail.name, kind='single-strand',
+                       polarity='3-prime', owner='substrate')
+    scene.note('RNA acceptor', 'Local tail view. The upstream lariat branch and surviving background classes are omitted.')
+    return scene
+
+
 def adapter_scene(*, ligated=False):
     sc = Scene()
     adapter = [
@@ -38,6 +48,7 @@ def adapter_scene(*, ligated=False):
     if ligated:
         tail = Segment('RNA tail', '[RNA tail from enriched mixture]', placeholder=True)
         sc.strand('ligated tail', [tail, *adapter], mod3='ddC')
+        sc.junction('ligated tail', tail.name, 'source UMI', 'RNA 3′ end joined to the adapter 5′ end')
         sc.note('ligated tail', 'Local RNA–adapter junction; upstream RNA topology and individual UMI unassigned.')
     else:
         sc.strand('adapter', adapter, mod5='App', mod3='ddC')
@@ -211,18 +222,20 @@ def protocol_graph():
          (p.supply('terminator_stock','ActualTerminator Lucigen allocation; not RNaseR'),),
          kind=S.DIGESTION)
     p.workup('size2','SecondSPRI1:1.2 selection removes≤200nt; retained mixture includes lariat classes, not pure/exclusive lariats',
-             (p.supply('spri2','Actual secondSPRI bead allocation',K.SELECTION,R.SELECTION),))
+             (p.supply('spri2','Actual secondSPRI bead allocation',K.SELECTION,R.SELECTION),),
+             state=rna_acceptor_scene())
     p.x=replace(p.x,chemical_state={'known_target_topology':'RNA lariat with2prime5prime branch and3prime tail; actual RNA sequences and branch coordinates unassigned', 'specificity':'Enrichment mixture is not exclusively lariats; background classes remain unassembled.'})
     g.materials[p.x.id]=p.x
-    p.select('library_rna','Actual approximately500ng enrichedRNA library allocation','Untransferred enrichedRNA stock; source recovery0.5–1percent is empirical, not imposed yield')
-    geom=AdapterLigationGeometry.known('single-strand',adapter_scene(),statement='Source 5′ preadenylation and six-base UMI; the published Table S5 specifies the ordered adapter and ddC.')
+    p.select('library_rna','Actual approximately500ng enrichedRNA library allocation','Untransferred enriched RNA stock', state=p.x.state)
+    geom=AdapterLigationGeometry.known('single-strand',p.x.state,adapter_scene(),statement='Source 5′ preadenylation and six-base UMI; the published Table S5 specifies the ordered adapter and ddC.')
     p.op('adapter_ligate','Ligate the Table S5 adapter to the RNA 3′ end',
          (p.supply('adapter','Source preadenylated 3′ adapter with Table S5 body and ddC',K.OLIGO,R.STRUCTURAL,state=adapter_scene()),
           p.supply('rnl2','ActualtruncatedK227Q T4RNA ligase2; source10U-ul'),
           p.condition('ligation_conditions','Source17.5percentPEG8000/1xligasebuffer/1uMadapter; total reaction volume unassigned')),
          kind=S.LIGATION,geometry=geom,state=adapter_scene(ligated=True))
     p.workup('adapter_cleanup','SourceSPRI1.6:1 beads:sample removes excess adapters',
-             (p.supply('spri3','Actual adapter-cleanup bead allocation',K.SELECTION,R.SELECTION),))
+             (p.supply('spri3','Actual adapter-cleanup bead allocation',K.SELECTION,R.SELECTION),),
+             state=p.x.state)
     rt_inventory=g.input('rt_supplies','Actual RT functional inventory; stock count/packaging unassigned, not a claimed premix',K.MOLECULAR)
     rt_enzyme=g.product('ssiii','SSIII component of actualRT inventory; source10U-ul',K.CATALYST)
     rt_nt=g.product('rt_nt','Nucleotide component of actualRT inventory; identities/quantities unassembled',K.MOLECULAR)

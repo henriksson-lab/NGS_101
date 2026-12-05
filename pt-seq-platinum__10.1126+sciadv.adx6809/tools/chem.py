@@ -164,7 +164,13 @@ def protocol_graph():
         c=g.input(key+'_stock',reagent,K.CATALYST if enzyme else K.CONDITION);inputs=[(x,R.TEMPLATE),(c,R.CATALYST if enzyme else R.CONDITION)]+[(a,R.STRUCTURAL) for a in structural]
         kw={}
         if kind==S.MAGIC:kw['reason']='Actual source operation/component; complete molecular products and geometry unassembled.'
-        if kind==S.LIGATION:kw['geometry']=AdapterLigationGeometry('unavailable','unavailable',tuple(port.state for port in structural) or (unknown_scene(),),'The source adapter configuration is shown where supported. Full ligation-ready substrate and sealed junction remain unresolved.')
+        if kind == S.LIGATION:
+            views = [x.state] if isinstance(x.state, Scene) else []
+            views.extend(port.state for port in structural)
+            kw['geometry'] = AdapterLigationGeometry.unavailable(
+                'The available substrate and adapter views are shown. Full native contact and '
+                'sealed junction occupancy remain unresolved.',
+                *(views or [unknown_scene()]))
         if kind == S.PCR:
             reason = (
                 "The incoming preparation contains adapted single strands. The reference views "
@@ -208,8 +214,14 @@ def protocol_graph():
     op('exonucleases','SourceRecJf/exonucleaseI treatment',S.DIGESTION,'SourceRecJfM0264/exonucleaseIM0293','Sourceprotected/unprocessedDNAclasses plusdegradedDNAfragmentsandnucleotides/reagents; no physicalinstantremovalorperfectPSprotection')
     primer=reagent('extension');op('primer_extension','SourceQ5primerextension',S.EXTENSION,'SourceQ5M0544/dNTPconditionsunassigned','SelectedPt-stallednewDNAandnonstalledcopies plusoriginalDNA/unextendedprimer/reagents; no predictedstopposition',(primer,))
     op('primer_exo','Source exonucleaseI excessprimerdigestion',S.DIGESTION,'SourceexonucleaseIM0293','ExtendedandoriginalDNAplusprimer-digestproducts/reagents; no interveningcleanup invented')
-    op('denature_second','Source second denaturation/ice',S.THERMAL_TREATMENT,'Sourcetemperatures/durationunassigned','Source separatedDNAclasses andreactionremnants')
     first_reference, second_reference = lesion_pcr_reference()
+    stalled = Scene()
+    stalled.strand('selected stalled copy', first_reference.template.segments[:-1],
+                   mod3='OH', label='INFERRED — stalled single-stranded copy before second ligation')
+    stalled.note('selected stalled copy', 'The copied genomic span and exact stop position remain open.')
+    op('denature_second', 'Denature the extension products and place them on ice',
+       S.THERMAL_TREATMENT, 'Source temperatures and duration unresolved',
+       'Separated DNA classes and carried reaction remnants', state=stalled)
     adapted_strand = Scene()
     adapted_strand.strand("adapted copy", first_reference.template.segments,
                           mod3=first_reference.template_mod3,

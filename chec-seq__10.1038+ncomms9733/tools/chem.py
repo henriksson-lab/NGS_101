@@ -205,23 +205,46 @@ def protocol_graph() -> ProtocolGraph:
         "proteinase_k", "deproteinize", "quench_reagents", "quench", "extraction_condition", "extract","ethanol","glycoblue","precipitate","rnase","digest_rna",
         "ampure_selection", "size_select",
     ]
-    # Defining article explicitly re-extracts and precipitates the negative-selection supernatant.
-    recovery = graph.input("postselect_recovery", "phenol/chloroform extraction then ethanol/GlycoBlue precipitation", MaterialKind.CONDITION)
-    recovered = graph.product("recovered_chec", "recovered ChEC DNA after RNase-removal extraction", MaterialKind.MOLECULAR,
+    recovery = graph.input("postselect_recovery", "Phenol/chloroform/isoamyl alcohol extraction",
+                           MaterialKind.CONDITION)
+    aqueous = graph.product("postselect_aqueous", "Small DNA in the recovered aqueous phase",
+                            MaterialKind.MOLECULAR, state=selected.state)
+    phases = graph.product("postselect_phases", "Excluded extraction phases", MaterialKind.WASTE)
+    graph.react("reextract_selected", "Re-extract the small-DNA supernatant to remove RNase",
+                StepKind.EXTRACTION,
+                ((selected, InputRole.TEMPLATE), (recovery, InputRole.CONDITION)), (aqueous, phases))
+    graph.discard(phases, "Only the aqueous fraction enters ethanol precipitation.")
+    precipitant = graph.input("postselect_ethanol", "Ethanol precipitation and wash",
+                              MaterialKind.CONDITION)
+    carrier = graph.input("postselect_carrier", "GlycoBlue carrier for precipitation",
+                          MaterialKind.MOLECULAR)
+    recovered = graph.product("recovered_chec", "Recovered short ChEC DNA",
+                              MaterialKind.MOLECULAR,
                               state=dna_population("recovered selected fragments", rna=True, carrier=True))
-    removed = graph.product("postselect_removed", "physically removed extraction/precipitation fraction", MaterialKind.WASTE)
-    graph.react("recover_selected", "Re-extract small-DNA supernatant and precipitate before library preparation", StepKind.CLEANUP,
-                ((selected, InputRole.TEMPLATE), (recovery, InputRole.CONDITION)), (recovered, removed))
-    graph.discard(removed, "Physical source recovery removes RNase/reagents; complete species-specific depletion is not asserted.")
+    removed = graph.product("postselect_removed", "Precipitation supernatant and wash", MaterialKind.WASTE)
+    graph.react("recover_selected", "Precipitate small DNA from the recovered aqueous phase",
+                StepKind.CLEANUP, ((aqueous, InputRole.TEMPLATE), (carrier, InputRole.STRUCTURAL),
+                                   (precipitant, InputRole.CONDITION)), (recovered, removed))
+    graph.discard(removed, "Physical recovery retains precipitated DNA and possible carryover.")
     predecessor = "ChEC Methods and cited Henikoff 2011 and Zentner 2013 library preparation"
     ready_state, ligation_geometry, joined_state = historical_join()
     preparation = graph.input("native_end_reagents", "Historical Illumina end-preparation enzymes",
                               MaterialKind.CATALYST, inferred=True, source=predecessor)
+    blunt = Scene.duplex(
+        [Segment("short ChEC DNA interior", "X" * 22, placeholder=True)],
+        label="INFERRED blunt end-repaired ChEC fragment")
+    repaired = graph.product("native_repaired", "Representative blunt end-repaired DNA",
+                             MaterialKind.MOLECULAR, state=blunt, inferred=True, source=predecessor)
+    graph.react("native_end_prepare", "INFERRED — polish the recovered fragment ends",
+                StepKind.END_REPAIR,
+                ((recovered, InputRole.TEMPLATE), (preparation, InputRole.CATALYST)), (repaired,))
+    tailing = graph.input("native_tail_reagents", "Historical dA-tailing preparation",
+                          MaterialKind.CATALYST, inferred=True, source=predecessor)
     ready = graph.product("native_ready", "Representative ligation-ready ChEC fragments",
                           MaterialKind.MOLECULAR, state=ready_state, inferred=True, source=predecessor)
-    graph.react("native_end_prepare", "INFERRED — prepare fragment ends for adapter ligation",
-                StepKind.END_REPAIR,
-                ((recovered, InputRole.TEMPLATE), (preparation, InputRole.CATALYST)), (ready,))
+    graph.react("native_a_tail", "INFERRED — add opposing 3′ dA overhangs",
+                StepKind.TAILING,
+                ((repaired, InputRole.TEMPLATE), (tailing, InputRole.CATALYST)), (ready,))
     adapter = graph.input("native_adapter", "Historical Illumina library adapter",
                           MaterialKind.ADAPTER, inferred=True, source=predecessor)
     ligase = graph.input("native_ligase", "Historical adapter ligation enzyme",
@@ -262,7 +285,8 @@ def protocol_graph() -> ProtocolGraph:
                     reason="The defining Methods report KAPA amplification of the adapter-prepared DNA. Study-specific primer sequences, binding sites and first-copy strand geometry remain unresolved."))
     graph.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,"Copying does not erase original templates or carrier; source-specific final recovery is unassigned."))
     graph.sequence(library,SequencingPlan(acquired_roles=("Read 1","Read 2"),read_lengths=READ_LENGTHS,limitation=SEQUENCING_ENDING))
-    reviewed.extend(("postselect_recovery","recover_selected","native_end_reagents","native_end_prepare",
+    reviewed.extend(("postselect_recovery","reextract_selected","postselect_ethanol","postselect_carrier",
+                     "recover_selected","native_end_reagents","native_end_prepare","native_tail_reagents","native_a_tail",
                      "native_adapter","native_ligase","native_ligate","native_ligation_beads",
                      "native_ligation_cleanup","native_forward","native_reverse","native_kapa","native_pcr","native_library"))
     graph.declare_reviewed_scope(reviewed, source)

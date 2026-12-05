@@ -120,16 +120,37 @@ def protocol_graph():
  treated=g.product('treated','UDG-treated mixed genome/cDNA reaction',MaterialKind.MOLECULAR,state=mixture('treated'))
  abasic=g.product('abasic_oligos','unused-oligo abasic products; later alkaline cleavage',MaterialKind.MOLECULAR)
  g.react('udg_treat','Treat unused dU-containing DNA oligos with UDG',StepKind.DIGESTION,((amplified,InputRole.TEMPLATE),(udg,InputRole.CATALYST)),(treated,abasic))
- g.mark_terminal(Terminal(abasic.id,Disposition.UNRESOLVED,reason='UDG creates abasic sites; later alkaline desulfonation cleaves them. Chemical cleavage does not assign physical removal.'))
  bs=g.input('bisulfite','25µl CT conversion reagent; nuclear modified2018 method',MaterialKind.CONDITION)
  converted=g.product('converted','mixed converted genomic DNA and protected methylated cDNA',MaterialKind.MOLECULAR,state=converted_state())
- rna_residual=g.product('rna_residual','RNA templates/hydrolysis products after conversion; chemical and physical fate unassigned',MaterialKind.MOLECULAR)
- g.react('convert','Bisulfite convert mixed DNA; original genome carries physical U',StepKind.CHEMICAL_CONVERSION,((treated,InputRole.TEMPLATE),(bs,InputRole.CONDITION)),(converted,rna_residual))
- g.mark_terminal(Terminal(rna_residual.id,Disposition.UNRESOLVED,reason='RNA template/hydrolysis fate and partition during conversion/recovery are unassigned; no physical discard is asserted.'))
- binding=g.input('binding','90µl M-binding buffer; native2018 wash/desulfonation recovery',MaterialKind.SELECTION)
- recovered=g.product('recovered','desulfonated/recovered mixed original DNA',MaterialKind.MOLECULAR,state=converted.state)
- bs_waste=g.product('bs_waste','conversion-recovery non-retained fraction',MaterialKind.WASTE)
- g.react('recover_bs','Bind, desulfonate/alkaline-cleave abasic oligos, wash and elute',StepKind.CLEANUP,((converted,InputRole.TEMPLATE),(binding,InputRole.SELECTION)),(recovered,bs_waste));g.discard(bs_waste,'Source-described physical conversion-recovery fraction; exact species partition unassigned.')
+ carried=g.product('conversion_carryover','Abasic oligos and other material after conversion',
+                   MaterialKind.MOLECULAR)
+ g.react('convert','Bisulfite convert mixed DNA; original genome carries physical U',
+         StepKind.CHEMICAL_CONVERSION,
+         ((treated,InputRole.TEMPLATE),(abasic,InputRole.TEMPLATE),(bs,InputRole.CONDITION)),
+         (converted,carried))
+ binding=g.input('binding','90 µl M-Binding Buffer and initial M-Wash Buffer',MaterialKind.SELECTION)
+ bound=g.product('bound_converted','Converted DNA retained on the binding plate',
+                 MaterialKind.MOLECULAR,state=converted.state)
+ binding_waste=g.product('binding_waste','Initial plate flow-through and wash',MaterialKind.WASTE)
+ g.react('bind_converted','Bind converted material and wash the plate',StepKind.CLEANUP,
+         ((converted,InputRole.TEMPLATE),(carried,InputRole.TEMPLATE),(binding,InputRole.SELECTION)),
+         (bound,binding_waste))
+ g.discard(binding_waste,'Physical flow-through and wash; species partition unassigned.')
+ alkali=g.input('desulfonation_buffer','M-Desulphonation Buffer at room temperature',
+                MaterialKind.CONDITION)
+ desulfonated=g.product('desulfonated','Desulfonated DNA on the plate and any co-retained cleavage products',
+                         MaterialKind.MOLECULAR,state=converted.state)
+ g.react('desulfonate','Desulfonate DNA and cleave any co-retained abasic oligos',
+         StepKind.CHEMICAL_CONVERSION,
+         ((bound,InputRole.TEMPLATE),(alkali,InputRole.CONDITION)),(desulfonated,))
+ wash=g.input('wash_elute','Two M-Wash Buffer washes followed by EB elution',
+              MaterialKind.SELECTION)
+ recovered=g.product('recovered','Recovered mixed original DNA',MaterialKind.MOLECULAR,
+                     state=desulfonated.state)
+ bs_waste=g.product('bs_waste','Post-desulfonation non-retained fractions',MaterialKind.WASTE)
+ g.react('recover_bs','Wash and elute the desulfonated DNA',StepKind.CLEANUP,
+         ((desulfonated,InputRole.TEMPLATE),(wash,InputRole.SELECTION)),(recovered,bs_waste))
+ g.discard(bs_waste,'Physical wash fractions; exact species partition unassigned.')
  rp=g.input('random_primer','native2018 RP-H inline-indexed random primer; selected member unassigned',MaterialKind.OLIGO)
  heat=g.input('denature','inherited2018 denaturation95°C3min/ice2min',MaterialKind.CONDITION)
  denatured=g.product('denatured','denatured mixed original DNA with RP-H',MaterialKind.MOLECULAR,state=recovered.state)
@@ -140,10 +161,10 @@ def protocol_graph():
  exo=g.input('exo','ExonucleaseI',MaterialKind.CATALYST);rsap=g.input('rsap','rSAP',MaterialKind.CATALYST)
  exo_treated=g.product('exo_treated','treated expected mixed DNA copies',MaterialKind.MOLECULAR,state=primed.state)
  products=g.product('exo_products','ExoI/rSAP chemical products; physical recovery unassigned',MaterialKind.MOLECULAR)
- g.react('exo_rsap','Native2018 ExoI/rSAP37°C30min',StepKind.DIGESTION,((primed,InputRole.TEMPLATE),(exo,InputRole.CATALYST),(rsap,InputRole.CATALYST)),(exo_treated,products));g.mark_terminal(Terminal(products.id,Disposition.UNRESOLVED,reason='Chemical inactivation/hydrolysis is distinct from SPRI removal.'))
+ g.react('exo_rsap','Native2018 ExoI/rSAP37°C30min',StepKind.DIGESTION,((primed,InputRole.TEMPLATE),(exo,InputRole.CATALYST),(rsap,InputRole.CATALYST)),(exo_treated,products))
  others=g.input('other_reactions','other native inline-indexed reactions for eight-way2018 pooling',MaterialKind.MOLECULAR)
  pooled=g.product('pooled','pooled mixed libraries; selected lineage shown',MaterialKind.MOLECULAR,state=exo_treated.state)
- g.react('pool_eight','Inherited2018 eight-way inline-indexed reaction pooling',StepKind.POOL,((exo_treated,InputRole.TEMPLATE),(others,InputRole.TEMPLATE)),(pooled,))
+ g.react('pool_eight','Inherited2018 eight-way inline-indexed reaction pooling',StepKind.POOL,((exo_treated,InputRole.TEMPLATE),(products,InputRole.TEMPLATE),(others,InputRole.TEMPLATE)),(pooled,))
  spri=g.input('spri','SPRI beads',MaterialKind.SELECTION)
  purified=g.product('purified','native copies after0.8×SPRI recovery',MaterialKind.MOLECULAR,state=pooled.state)
  waste=g.product('priming_waste','SPRI non-retained fraction',MaterialKind.WASTE)
@@ -164,5 +185,5 @@ def protocol_graph():
  library=g.product('library',FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=POST_PCR_STATE);w3=g.product('waste3','third cleanup non-retained fraction',MaterialKind.WASTE)
  g.react('cleanup3','Inherited final0.8×SPRI cleanup3',StepKind.CLEANUP,((clean2,InputRole.TEMPLATE),(spri,InputRole.SELECTION)),(library,w3));g.discard(w3,'Physical cleanup fraction.')
  g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,primers=(),read_lengths={'Read 1':150,'Read 2':150},limitation='Brain nuclear NovaSeq6000 S4 PE150; native sequencing primer/index allocation unassigned. RNA/DNA partitioning by mCH is computational.'))
- g.declare_reviewed_scope(('nucleus','rt_primers','rt','methyl_dctp','reverse_transcribe','first','tso','template_switch','switched','ispcr','kapa2g','cdna_pcr','amplified','udg','udg_treat','treated','bisulfite','convert','converted','binding','recover_bs','recovered','random_primer','denature','denature_originals','denatured','klenow','random_prime','primed','exo','rsap','exo_rsap','exo_treated','other_reactions','pool_eight','pooled','spri','purify_primed','purified','adapt_heat','denature_copies','ss_copies','adaptase','adapter','adaptase_complete','adapted','pcr_forward','pcr_reverse','kapa','library_pcr','library_amp','cleanup1','clean1','cleanup2','clean2','cleanup3','library'),SOURCE)
+ g.declare_reviewed_scope(('nucleus','rt_primers','rt','methyl_dctp','reverse_transcribe','first','tso','template_switch','switched','ispcr','kapa2g','cdna_pcr','amplified','udg','udg_treat','treated','bisulfite','convert','converted','binding','bind_converted','desulfonation_buffer','desulfonate','wash_elute','recover_bs','recovered','random_primer','denature','denature_originals','denatured','klenow','random_prime','primed','exo','rsap','exo_rsap','exo_treated','other_reactions','pool_eight','pooled','spri','purify_primed','purified','adapt_heat','denature_copies','ss_copies','adaptase','adapter','adaptase_complete','adapted','pcr_forward','pcr_reverse','kapa','library_pcr','library_amp','cleanup1','clean1','cleanup2','clean2','cleanup3','library'),SOURCE)
  return g.require_publishable()

@@ -3,6 +3,7 @@ from types import SimpleNamespace
 from chemdraw import Construct, Scene, Segment, feature
 from protocol_model import molecule, role
 from pcr import PCRGeometry
+from adapter_ligation import AdapterLigationGeometry
 from protocol_graph import InputRole,MaterialKind,ProtocolGraph,SequencingPlan,StepKind,Disposition,Terminal
 from illumina import CANONICAL_ARM_READ2, P5, P7_RC, TRUSEQ_READ1
 import seqprimers as sp
@@ -86,7 +87,7 @@ def protocol_graph():
  clean=g.product("clean_wga","purified WGA profile DNA",MaterialKind.MOLECULAR,state=amp.state)
  wash=g.product("wga_cleanup_waste","MinElute flowthrough/washes",MaterialKind.WASTE)
  g.react("purify_wga","Purify WGA DNA before sequencing-library preparation",StepKind.CLEANUP,((amp,InputRole.TEMPLATE),(minelute,InputRole.SELECTION)),(clean,wash));g.discard(wash,"Excluded by the source column transfer; component partition remains unassigned.")
- ht_guide = "Illumina TruSeq DNA Sample Preparation Guide 15026486 Rev. C, pp. 95–105"
+ ht_guide = "Illumina TruSeq DNA Sample Preparation Guide 15026486 Rev. C, High Sample protocol, pp. 95–119"
  fragmentation = g.input("ht_fragmentation_conditions", "HT fragmentation conditions",
                          MaterialKind.CONDITION, source=ht_guide)
  fragmented = g.product("ht_fragmented", "Fragmented WGA DNA preparation",
@@ -114,19 +115,53 @@ def protocol_graph():
  g.react("ht_tail", "INFERRED — add one 3′ dA to each end of the HT duplex",
          StepKind.TAILING, ((blunt, InputRole.TEMPLATE), (tailing, InputRole.CATALYST)),
          (tailed,), source=ht_guide)
- kit=g.input("ht_kit","Remaining TruSeq DNA HT ligation and enrichment supplies",MaterialKind.CONDITION)
- index_inventory=Scene()
+ index_inventory = Scene()
  for name, arm in (("i5", P5_ARM), ("i7", P7_ARM)):
-  index_inventory.strand(name,arm,label="INFERRED F5C2 indexed arm from source kit")
- indexes=g.input("ht_indexes","HT indexed adapters for the published F5C2 D702/D503 example",MaterialKind.OLIGO,state=index_inventory)
- product=g.product("ht_product","TruSeq HT profile library before size selection",MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
- g.react("ht_library","INFERRED — build the F5C2 TruSeq DNA HT profile library",StepKind.MAGIC,((tailed,InputRole.TEMPLATE),(kit,InputRole.CONDITION),(indexes,InputRole.STRUCTURAL)),(product,),reason="The defining article delegates indexed adapter ligation and internal PCR to the HT manufacturer protocol. Illumina's documented arms and Supplementary Table 1 identify this example. The exact study revision, fragmentation outcome and PCR trajectories remain open.")
+  index_inventory.strand(name, arm, label="INFERRED F5C2 indexed arm reference")
+ indexes = g.input("ht_indexes", "HT indexed adapter stock for the F5C2 D702/D503 example",
+                   MaterialKind.ADAPTER, state=index_inventory)
+ ligase = g.input("ht_kit", "TruSeq HT adapter ligation mix", MaterialKind.CATALYST, source=ht_guide)
+ adapted_view = Scene.duplex([fragment], label="INFERRED duplex interior after HT ligation")
+ adapted_view.note("top", "Adapter-bearing ends are outside this window. Native strand paths are unresolved.")
+ adapted = g.product("ht_adapted", "Representative adapter-bearing profile fragments",
+                     MaterialKind.MOLECULAR, state=adapted_view, inferred=True, source=ht_guide)
+ g.react("ht_ligate", "INFERRED — ligate indexed adapters to the prepared HT fragments",
+         StepKind.LIGATION,
+         ((tailed, InputRole.TEMPLATE), (indexes, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)),
+         (adapted,), geometry=AdapterLigationGeometry.unavailable(
+             "The HT guide identifies the adapter family and prepared substrate. The occupied "
+             "study junctions remain unresolved.", tail_view, index_inventory))
+ beads = g.input("ht_cleanup_beads", "TruSeq HT post-ligation AMPure cleanup",
+                 MaterialKind.SELECTION, source=ht_guide)
+ recovered = g.product("ht_recovered", "Recovered adapter-bearing profile DNA",
+                       MaterialKind.MOLECULAR, state=adapted_view)
+ waste = g.product("ht_ligation_waste", "Post-ligation bead cleanup fractions", MaterialKind.WASTE)
+ g.react("ht_cleanup", "INFERRED — recover the ligated DNA before amplification",
+         StepKind.CLEANUP, ((adapted, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+         (recovered, waste))
+ g.discard(waste, "Fractions removed in the reference cleanup.")
+ cocktail = g.input("ht_primer_cocktail", "TruSeq HT PCR primer cocktail",
+                    MaterialKind.MOLECULAR, source=ht_guide)
+ forward = g.product("ht_forward", "Primer cocktail component for one adapter end", MaterialKind.OLIGO)
+ reverse = g.product("ht_reverse", "Primer cocktail component for the opposite end", MaterialKind.OLIGO)
+ g.react("ht_primer_components", "Identify the two primer components in the same cocktail",
+         StepKind.GENERIC, ((cocktail, InputRole.TEMPLATE),), (forward, reverse), changes_molecule=False)
+ enzyme = g.input("ht_enrichment_mix", "TruSeq HT PCR master mix", MaterialKind.CATALYST,
+                  source=ht_guide)
+ product = g.product("ht_product", "TruSeq HT profile library before the study size selection",
+                     MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
+ g.react("ht_library", "INFERRED — amplify the adapter-bearing profile DNA", StepKind.PCR,
+         ((recovered, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+          (reverse, InputRole.STRUCTURAL), (enzyme, InputRole.CATALYST)), (product,),
+         geometry=PCRGeometry.unavailable(
+             recovered.state, reason="The guide describes PCR enrichment of fragments with adapters "
+             "at both ends. The exact study primers and their occupied contacts remain unresolved."))
  pippin=g.input("pippin","Pippin Prep300–500nt,EtBr-free1.5%agarose cassette",MaterialKind.SELECTION)
  library=g.product("library","size-selected indexed HT profile library",MaterialKind.LIBRARY,state=FINAL_LIBRARY)
  offsize=g.product("off_size","library products outside selected Pippin window",MaterialKind.WASTE)
  g.react("select_library","Select the source HT300–500nt library window",StepKind.SELECTION,((product,InputRole.TEMPLATE),(pippin,InputRole.SELECTION)),(library,offsize));g.discard(offsize,"Not included in the selected Pippin output fraction.")
  g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,acquired_roles=("Read 1",),limitation=SEQUENCING_INTRO))
- g.declare_reviewed_scope(("nucleus","cryosection","section","capture_cap","microdissect","wga4_lysis","lyse","wga4_reagent","prepare","wga_forward","wga_reverse","wga_polymerase","wga","wga_cleanup","purify_wga","ht_fragmentation_conditions","ht_fragment","ht_end_prep","ht_repair","ht_tailing_mix","ht_tail","ht_kit","ht_indexes","ht_library","pippin","select_library","library"),SOURCE)
+ g.declare_reviewed_scope(("nucleus","cryosection","section","capture_cap","microdissect","wga4_lysis","lyse","wga4_reagent","prepare","wga_forward","wga_reverse","wga_polymerase","wga","wga_cleanup","purify_wga","ht_fragmentation_conditions","ht_fragment","ht_end_prep","ht_repair","ht_tailing_mix","ht_tail","ht_kit","ht_indexes","ht_ligate","ht_cleanup_beads","ht_cleanup","ht_primer_cocktail","ht_primer_components","ht_enrichment_mix","ht_library","pippin","select_library","library"),SOURCE)
  return g.require_publishable()
 
 SPEC=SimpleNamespace(**{k:v for k,v in globals().copy().items() if k.isupper()},oligos=oligos,protocol_graph=protocol_graph)

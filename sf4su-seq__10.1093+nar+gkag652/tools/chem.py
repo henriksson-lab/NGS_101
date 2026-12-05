@@ -6,7 +6,7 @@ from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature, revcomp
 from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import AnnotationSlot, DetailView, Disposition, Highlight, SourceClaim, SourceDiscrepancy, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
-from protocol_model import molecule, role
+from protocol_model import Drawing, molecule, role
 
 # Supplementary Methods, "Kits and Reagents", identifies E7300S. The official
 # NEB E7300 manual v9.0_07/25 prints these molecules on page 16.
@@ -73,6 +73,14 @@ def blocked_adapter_scene(*, inferred=True):
     sc.strand("free_adapter", [Segment("3′ adapter", ADAPTER_3P, inferred=inferred)], label="free 3′ adapter", mod5="rApp", mod3="NH2")
     sc.anneal("rt_primer", [Segment("RT primer", RT_PRIMER, inferred=inferred)], to="free_adapter", pair=("RT primer", "3′ adapter"), label="SR RT primer")
     return sc
+
+
+def primed_rna_scene(rna: Construct):
+    scene = Scene()
+    scene.strand("ligated RNA", list(rna), mod3="NH2", label=rna.name)
+    scene.anneal("bound primer", [Segment("SR RT primer", RT_PRIMER, inferred=True)],
+                 to="ligated RNA", pair=("SR RT primer", "3-prime SR adapter"))
+    return scene
 
 
 def _rna_ligation_geometry(adapter: str, substrate: Construct, *,
@@ -214,10 +222,16 @@ def protocol_graph():
                             source=KIT_SOURCE, inferred=True)
     blocked = graph.product("blocked_adapter3", "RT-primer-blocked free 3′ adapter duplex", MaterialKind.MOLECULAR,
                             state=blocked_adapter_scene(), source=KIT_SOURCE, inferred=True)
-    graph.react("block_adapter", "INFERRED kit reference — hybridize RT primer before 5′ ligation", StepKind.HYBRIDIZATION,
-                ((free3, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL)), (blocked,))
-    graph.mark_terminal(Terminal(blocked.id, Disposition.UNRESOLVED,
-                                 "The guide describes blocking excess free adapter; its study-specific downstream removal or carryover is unassigned."))
+    primed = graph.product("primed_rna_3p", "RNA-linked adapter class after RT-primer annealing",
+                           MaterialKind.MOLECULAR, state=primed_rna_scene(three_prime),
+                           chemical_state=three_prime)
+    retained_primer = graph.product("retained_rt_primer", "Co-present RT primer from the annealing addition",
+                                    MaterialKind.OLIGO, state=rt_primer.state)
+    graph.react("block_adapter", "INFERRED kit reference — anneal RT primer in the 3′ ligation mixture",
+                StepKind.HYBRIDIZATION,
+                ((three_ligated, InputRole.TEMPLATE), (free3, InputRole.TEMPLATE),
+                 (rt_primer, InputRole.STRUCTURAL)),
+                (primed, blocked, retained_primer))
     reviewed.extend(("block_adapter", "blocked_adapter3"))
 
     adapter5 = graph.input("adapter_5p", "NEBNext E7300 5-prime RNA SR adapter",
@@ -229,15 +243,19 @@ def protocol_graph():
     doubly_adapted = Construct((Segment("5-prime SR adapter", ADAPTER_5P, inferred=True),
                                *selected_rna, Segment("3-prime SR adapter", ADAPTER_3P, inferred=True)),
                               name="doubly-adapter-ligated short RNA")
-    ligated = graph.product("library_adapter_product", "doubly-adapter-ligated RNA",
-                            MaterialKind.MOLECULAR, chemical_state=doubly_adapted)
+    adapted_view = primed_rna_scene(doubly_adapted)
+    ligated = graph.product(
+        "library_adapter_product", "Doubly adapted RNA and co-present blocked free adapter",
+        MaterialKind.MOLECULAR, chemical_state=doubly_adapted,
+        state=Drawing(tuple(adapted_view.rows() + blocked.state.rows())))
     geometry5 = _rna_ligation_geometry(
         ADAPTER_5P, three_prime, adapter_end="3-prime", substrate_end="selected short RNA",
         statement=("NEB E7300 manual p. 16 prints the 5′ RNA adapter; "
                    "its 3′ end joins compatible monophosphorylated RNA 5′ ends; total recovery is not asserted."))
     graph.react("ligate_5p", "INFERRED kit reference — ligate the 5′ adapter to compatible 5′-phosphate RNA",
                 StepKind.LIGATION,
-                ((three_ligated, InputRole.TEMPLATE), (adapter5, InputRole.STRUCTURAL),
+                ((primed, InputRole.TEMPLATE), (blocked, InputRole.TEMPLATE),
+                 (adapter5, InputRole.STRUCTURAL),
                  (ligase5, InputRole.CATALYST)), (ligated,), geometry=geometry5)
     reviewed.extend(("adapter_5p", "ligase_5p", "ligate_5p"))
 
@@ -249,12 +267,12 @@ def protocol_graph():
     cdna_reference = rt_geometry.product("SR RT primer-derived first-strand cDNA")
     cdna_scene = Scene()
     cdna_scene.strand("cdna", list(cdna_reference), label=cdna_reference.name)
-    cdna = graph.product("library_cdna", "adapter-primed first-strand cDNA",
+    cdna = graph.product("library_cdna", "Adapter-primed first-strand cDNA with co-present reaction material",
                          MaterialKind.MOLECULAR, state=cdna_scene,
                          chemical_state=cdna_reference, inferred=True)
     graph.react("library_rt", "INFERRED kit reference — reverse-transcribe doubly-adapted RNA",
                 StepKind.REVERSE_TRANSCRIPTION,
-                ((ligated, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL),
+                ((ligated, InputRole.TEMPLATE), (retained_primer, InputRole.STRUCTURAL),
                  (rt, InputRole.CATALYST)), (cdna,))
     graph.annotate(DetailView("library_rt", "INFERRED kit reference — RT primer binding",
                               "The SR RT primer covers the 3′ adapter and copies toward the RNA 5′ end.",

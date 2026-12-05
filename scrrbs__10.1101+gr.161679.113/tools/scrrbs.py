@@ -46,7 +46,7 @@ def role(name,*,indexed=False):
     return Segment(name,"["+name+"]",placeholder=True,feature=INDEX if indexed else None)
 
 
-def add_mspi_duplex(scene, species, *, prepared, reference_window=None):
+def add_mspi_duplex(scene, species, *, stage, reference_window=None):
     """Illustrate the two cut ends on a reference window or unknown duplex."""
     site_length = len(MSPI.site)
     if reference_window is None:
@@ -64,13 +64,17 @@ def add_mspi_duplex(scene, species, *, prepared, reference_window=None):
     right_pair = Segment("retained right genomic base", MSPI.site[:MSPI.top_cut])
     center = [left_pair, middle, right_pair]
     bottom_center = complement_segments(center)
-    if prepared:
+    if stage != "digested":
         addition = Segment("Klenow fill-in (ordinary dCTP)", filled.left_new_top)
         opposite_addition = Segment("Klenow fill-in (ordinary dCTP)", filled.right_new_bottom)
         tail = Segment("new 3′ dA tail", "A")
-        top = [overhang, *center, addition, tail]
-        bottom = [overhang, *bottom_center, opposite_addition, tail]
-        label = "representative filled and dA-tailed " + species + " duplex"
+        top = [overhang, *center, addition]
+        bottom = [overhang, *bottom_center, opposite_addition]
+        label = "representative blunt, filled " + species + " duplex"
+        if stage == "prepared":
+            top.append(tail)
+            bottom.append(tail)
+            label = "representative filled and dA-tailed " + species + " duplex"
     else:
         top = [overhang, *center]
         bottom = [overhang, *bottom_center]
@@ -81,12 +85,13 @@ def add_mspi_duplex(scene, species, *, prepared, reference_window=None):
     scene.anneal(bottom_key, bottom, to=top_key,
                  pair=(middle.name + "'", middle.name), label=label)
     for key in (top_key, bottom_key):
-        if prepared:
-            scene.mark(key, addition.name, "new fill")
-            scene.overhang(key, tail.name, polarity="3-prime", owner="substrate", text="new 3′ dA")
-        else:
+        if stage == "digested":
             scene.overhang(key, overhang.name, polarity="5-prime", owner="substrate",
                            text="MspI cohesive end")
+        else:
+            scene.mark(key, addition.name, "new fill")
+            if stage == "prepared":
+                scene.overhang(key, tail.name, polarity="3-prime", owner="substrate", text="new 3′ dA")
 
 
 def population(stage,*,carrier=False):
@@ -96,8 +101,8 @@ def population(stage,*,carrier=False):
         if stage == "released":
             sc.strand(species, [role(species + " released dsDNA")],
                       label="independent genomic DNA source")
-        elif stage in {"digested", "prepared"}:
-            add_mspi_duplex(sc, species, prepared=stage == "prepared",
+        elif stage in {"digested", "filled", "prepared"}:
+            add_mspi_duplex(sc, species, stage=stage,
                             reference_window=LAMBDA_MSPI_WINDOW if species == "unmethylated lambda spike-in" else None)
         elif stage in {"ligated","sulfonated","converted"}:
             for strand in ("a","b"):
@@ -116,7 +121,7 @@ def population(stage,*,carrier=False):
         sc.strand("trna",[role("10ng tRNA carrier; retained amount and later recovery unassigned")],label="independent RNA polymer population")
     if stage in {"first_pcr","second_pcr"}:
         sc.note("mouse genomic daughters","Polymerase copying does not reproduce 5mC protection or U chemistry in ordinary DNA daughters. Original modified molecules can remain; their survival and native primer selection are unresolved.")
-    if stage=="prepared":
+    if stage in {"filled", "prepared"}:
         sc.note("mouse genomic a", "New fill-in C comes from ordinary dCTP. Native cytosine methylation and exact flank sequence are unassigned.")
     return sc
 
@@ -133,8 +138,16 @@ def protocol_graph():
     g.react("mspi_digest","Digest at source C^CGG sites",K.DIGESTION,((dna,I.TEMPLATE),(mspi,I.CATALYST)),(digested,))
     klenow=g.input("klenow","5U Klenow exo-minus;20µl reaction",M.CATALYST)
     nucleotides=g.input("nucleotides","1mM dATP +0.1mM dGTP +0.1mM unmodified dCTP",M.MOLECULAR)
-    prepared=g.product("prepared","filled fragments with extra3′A;ordinary fill-inC",M.MOLECULAR,state=population("prepared"))
-    g.react("end_prepare","Fill recessed MspI ends and add source extra3′A",K.END_REPAIR,((digested,I.TEMPLATE),(klenow,I.CATALYST),(nucleotides,I.STRUCTURAL)),(prepared,))
+    filled = g.product("filled", "Representative blunt fragments after MspI end fill-in",
+                       M.MOLECULAR, state=population("filled"))
+    g.react("end_prepare", "Fill the recessed MspI ends in the Klenow reaction", K.END_REPAIR,
+            ((digested, I.TEMPLATE), (klenow, I.CATALYST), (nucleotides, I.STRUCTURAL)),
+            (filled,))
+    prepared = g.product("prepared", "Filled fragments with opposing 3′ dA overhangs",
+                         M.MOLECULAR, state=population("prepared"))
+    g.react("a_tail", "Add dA to the blunt ends in the same Klenow reaction", K.TAILING,
+            ((filled, I.TEMPLATE), (klenow, I.CATALYST), (nucleotides, I.STRUCTURAL)),
+            (prepared,))
     adapter_view = Scene()
     adapter_view.strand("premethylated adapter", [
         role("source methylated indexed adapter; native strands unresolved", indexed=True),
@@ -204,5 +217,5 @@ def protocol_graph():
     g.mark_terminal(Terminal(size_qc.id, Disposition.QC, "Used for Fragment Analyzer sizing."))
     g.mark_terminal(Terminal(quant_qc.id, Disposition.QC, "Used for standard-curve qPCR."))
     g.sequence(retained,SequencingPlan(acquired_roles=("Read 1","Read 2"),limitation=SEQUENCING_ENDING+" Lambda reads estimate conversion; sample-index member/width/readrole are unassigned."))
-    g.declare_reviewed_scope(("cell","lysis","lambda","lyse","mspi","mspi_digest","klenow","nucleotides","end_prepare","methylated_adapters","ligase","adapter_ligation","bisulfite","bisulfite_conversion","trna","column","column_bind","desulfonation_buffer","desulfonate","column_elution_buffer","column_recovery","forward","reverse","cx","library_pcr","between_rounds","second_forward","second_reverse","phusion","second_pcr","gel","size_selection","size_selected_library","allocate_final_qc","library"),AUTHORITY)
+    g.declare_reviewed_scope(("cell","lysis","lambda","lyse","mspi","mspi_digest","klenow","nucleotides","end_prepare","a_tail","methylated_adapters","ligase","adapter_ligation","bisulfite","bisulfite_conversion","trna","column","column_bind","desulfonation_buffer","desulfonate","column_elution_buffer","column_recovery","forward","reverse","cx","library_pcr","between_rounds","second_forward","second_reverse","phusion","second_pcr","gel","size_selection","size_selected_library","allocate_final_qc","library"),AUTHORITY)
     return g.require_publishable()

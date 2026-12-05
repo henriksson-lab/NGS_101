@@ -164,21 +164,24 @@ def linker_input():
     sc=Scene();sc.strand('linker',[Segment('activated RNA linker',RNA_LINKER)],mod5='rApp',mod3='ddC');return sc
 
 
-def rna_linker_geometry() -> AdapterLigationGeometry:
+def rna_linker_geometry(chimera: Scene) -> AdapterLigationGeometry:
     """The author protocol's activated linker meets a repaired RNA 3′-OH."""
-    sc = Scene()
-    sc.strand("RNA chimera", [Segment("RNA 3-prime end", "X" * 18,
-                                      placeholder=True)], mod3="OH")
-    sc.ligation_end("RNA chimera", "RNA 3-prime end", kind="single-strand",
-                    polarity="3-prime", owner="substrate", text="RNA 3′-OH")
-    sc.strand("RNA linker", [Segment("activated RNA linker", RNA_LINKER)],
-              mod5="rApp", mod3="ddC")
-    sc.ligation_end("RNA linker", "activated RNA linker", kind="single-strand",
-                    polarity="5-prime", owner="adapter", text="linker 5′-rApp")
+    adapter = linker_input()
+    adapter.ligation_end("linker", "activated RNA linker", kind="single-strand",
+                         polarity="5-prime", owner="adapter", text="linker 5′-rApp")
     return AdapterLigationGeometry.known(
-        "single-strand", sc,
+        "single-strand", chimera, adapter,
         statement="Aw et al. JoVE 2017 section 5 repairs RNA 3′ ends to OH; section 7 "
                   "ligates the printed 5′-rApp, 3′-ddC RNA linker with T4 Rnl2(tr).")
+
+
+def repaired_duplex(topology, five_prime):
+    scene = topology.duplex()
+    for strand in scene.strands.values():
+        strand.mod5 = five_prime
+        strand.mod3 = "OH"
+    scene.note("RNA A", "Selected repair-compatible ends. Other RNA fragments may remain.")
+    return scene
 
 
 def protocol_graph():
@@ -219,7 +222,7 @@ def protocol_graph():
     phosphatase = graph.input("end_phosphatase", "T4 PNK 3′-cyclic-phosphate repair",
                               MaterialKind.CATALYST)
     three_oh = graph.product("three_oh", "crosslinked RNA duplexes with 3′-OH ends",
-                             MaterialKind.MOLECULAR, state=selected.state)
+                             MaterialKind.MOLECULAR, state=repaired_duplex(topology, "OH"))
     graph.react("repair_three_prime", "Convert RNA 3′ cyclic phosphates to 3′-OH",
                 StepKind.DEPHOSPHORYLATION,
                 ((selected, InputRole.TEMPLATE), (phosphatase, InputRole.CATALYST)),
@@ -229,7 +232,7 @@ def protocol_graph():
     atp = graph.input("end_repair_atp", "Fresh ATP phosphate donor for 5′ phosphorylation",
                       MaterialKind.MOLECULAR)
     five_phosphate = graph.product("five_phosphate", "ligatable RNA duplex ends",
-                                   MaterialKind.MOLECULAR, state=three_oh.state)
+                                   MaterialKind.MOLECULAR, state=repaired_duplex(topology, "P"))
     graph.react("phosphorylate_five_prime", "Convert RNA 5′-OH ends to 5′ phosphate",
                 StepKind.PHOSPHORYLATION,
                 ((three_oh, InputRole.TEMPLATE), (kinase, InputRole.CATALYST),
@@ -247,8 +250,10 @@ def protocol_graph():
     reversal = graph.input("photoreversal", "254 nm UV, 5 min on ice (2016 Experimental Procedures; JoVE section 6.1)",
                            MaterialKind.CONDITION)
     reversed_state = Scene()
-    reversed_state.strand("chimera", [role("RNA partner A fragment"), role("RNA partner B fragment")], label="photoreversed RNA proximity-ligation product")
+    reversed_state.strand("chimera", [role("RNA partner A fragment"), role("RNA partner B fragment")], label="photoreversed RNA proximity-ligation product", mod5="P", mod3="OH")
     reversed_state.junction("chimera", "RNA partner A fragment", "RNA partner B fragment", "retained RNA proximity-ligation junction")
+    reversed_state.ligation_end("chimera", "RNA partner B fragment", kind="single-strand",
+                                polarity="3-prime", owner="substrate", text="RNA 3′-OH")
     reversed_state.note("chimera", "Psoralen crosslink photoreversed; the covalent RNA ligation junction remains.")
     reversed_chimera = graph.product("reversed_chimera", "photoreversed RNA chimera",
                                      MaterialKind.MOLECULAR, state=reversed_state)
@@ -263,9 +268,11 @@ def protocol_graph():
                                 MaterialKind.CATALYST)
     linked_state = Scene()
     linked_state.strand("linked RNA", [
-        Segment("RNA chimera", "X" * 36, placeholder=True),
-        Segment("3-prime RNA linker", RNA_LINKER)], label="3′-linker-ligated RNA", mod5="p", mod3="ddC")
-    linked_state.junction("linked RNA", "RNA chimera", "3-prime RNA linker",
+        *reversed_state.strands["chimera"].segs,
+        Segment("3-prime RNA linker", RNA_LINKER)], label="3′-linker-ligated RNA", mod5="P", mod3="ddC")
+    linked_state.junction("linked RNA", "RNA partner A fragment", "RNA partner B fragment",
+                          "retained RNA proximity-ligation junction")
+    linked_state.junction("linked RNA", "RNA partner B fragment", "3-prime RNA linker",
                           "RNA 3′-OH to linker 5′-rApp")
     linked_rna = graph.product("linked_rna", "3′-linker-ligated RNA chimera",
                                MaterialKind.MOLECULAR, state=linked_state)
@@ -274,7 +281,7 @@ def protocol_graph():
                 ((reversed_chimera, InputRole.TEMPLATE),
                  (linker, InputRole.STRUCTURAL),
                  (linker_ligase, InputRole.CATALYST)),
-                (linked_rna,), geometry=rna_linker_geometry())
+                (linked_rna,), geometry=rna_linker_geometry(reversed_chimera.state))
     linked_rna=recover(graph,"linked_rna_size",linked_rna,"6%TBE8Murea PAGE:110–130nt linked RNA, defining2016")
     rt_primer = graph.input("library_rt_primer", "published 96-nt RT primer",
                             MaterialKind.OLIGO, state=rt_state(),
