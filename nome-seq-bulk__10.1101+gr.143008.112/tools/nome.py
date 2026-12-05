@@ -274,19 +274,38 @@ def protocol_graph():
                 ready.state,
                 reason='The incoming view shows representative bisulfite base classes with source adapter regions. '
                        'Historical adapter and primer sequences, strand assembly and exact kit edition remain unresolved.'))
-    clustering = g.input('cluster_conditions', 'Source Illumina cluster-generation conditions',
-                         K.CONDITION, source=SOURCE)
-    clustered = g.product('clustered_library', 'IMR90 library prepared as clusters for HiSeq 2000',
-                          K.LIBRARY)
-    g.react('generate_clusters', 'Generate clusters from the amplified IMR90 library',
-            S.MAGIC, ((library, R.TEMPLATE), (clustering, R.CONDITION)), (clustered,),
-            source=SOURCE, reason='The defining Methods state cluster generation. The exact '
-                                  'Illumina revision, substrate contacts and run primer are unresolved.')
+    cluster_reference = ('Illumina cBot User Guide, 15006165 Rev C (May 2010), '
+                         'Appendix A, Cluster Generation, pp. 71–72; period comparator')
+    denaturant = g.input('cluster_denaturant', 'Reference library denaturation condition',
+                         K.CONDITION, inferred=True, source=cluster_reference)
+    strands = tuple(g.product(f'cluster_input_strand_{i}', f'Single-stranded library class {i}',
+                              K.MOLECULAR, inferred=True) for i in (1, 2))
+    g.react('denature_cluster_input', 'INFERRED — denature the library for flow-cell loading',
+            S.STRAND_SEPARATION, ((library, R.TEMPLATE), (denaturant, R.CONDITION)),
+            strands, source=cluster_reference)
+    flow_cell = g.input('cluster_flow_cell', 'Oligonucleotide-bearing flow-cell surface',
+                        K.OLIGO, inferred=True, source=cluster_reference)
+    capture = g.product('flow_cell_templates', 'Library strands captured on surface oligos',
+                        K.MOLECULAR, inferred=True)
+    g.react('capture_library', 'INFERRED — capture denatured library strands on the flow cell',
+            S.HYBRIDIZATION, (*((strand, R.TEMPLATE) for strand in strands), (flow_cell, R.STRUCTURAL)),
+            (capture,), source=cluster_reference)
+    clustering = g.input('cluster_conditions', 'Bridge amplification polymerase contribution',
+                         K.CATALYST, inferred=True, source=cluster_reference)
+    clustered = g.product('clustered_library', 'IMR90 library represented as surface-bound clusters',
+                          K.LIBRARY, inferred=True)
+    g.react('generate_clusters', 'INFERRED — amplify surface-bound templates by bridge extension',
+            S.EXTENSION, ((capture, R.TEMPLATE), (clustering, R.CATALYST)), (clustered,),
+            source=cluster_reference,
+            reason='Aggregate cluster-generation view. Daughter-strand removal, blocking, '
+                   'and primer loading are outside the resolved study handoff.')
+    g.declare_reviewed_scope(('cluster_denaturant', 'denature_cluster_input', 'cluster_flow_cell', 'capture_library', 'cluster_conditions',
+                              'generate_clusters'), cluster_reference)
     g.sequence(clustered, SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1':READ1_CYCLES},
                                      limitation='IMR90 source HiSeq2000 single-end76; complete library/run-primer/index geometry unassembled. Separate GBM paired-end50/100 runs are not merged into this plan.'))
     g.declare_reviewed_scope(('cells','isolation_conditions','isolate_nuclei','nuclei','enzyme_first','sam_first','mark_first','enzyme_boost','sam_boost','mark_boost','stop_reagent','stop',
                              'extraction','extract','library_input_mass','allocate_library_input','fragmentation','fragment','repair_enzyme','repair','adapters','ligation_reagents',
-                             'ligate','bisulfite','convert','forward','reverse','pcr_condition','pcr','library','cluster_conditions','generate_clusters',
+                             'ligate','bisulfite','convert','forward','reverse','pcr_condition','pcr','library',
                              'clustered_library'), SOURCE)
     g.add_source_item(SourceItem('linked_source_boundaries', 'Nuclear isolation, complete historical adapter/end/library/run geometry and supplemental originals',
                                 'Miranda 2010 Basic Protocol 1 materials and Fig. 21.17.3 are available, '

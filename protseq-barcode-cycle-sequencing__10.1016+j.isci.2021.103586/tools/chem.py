@@ -25,7 +25,7 @@ def operations(g):
 
 def end(g,x,label):g.sequence(x,SequencingPlan(acquisition='unspecified',limitation=label))
 def incomplete(g):
-    g.declare_reviewed_scope(('targets','foundation','forward_cololinker','reverse_cololinker','hybridize','chip','foundation_mix_supplies','foundation_mix','foundation_allocate','foundation_parts','seed','seed_wash_selection','seed_wash','universal_bridge','bridge_allocation','cycle1_bsa','cycle2_bsa','cycle3_bsa','cycle4_bsa','cycle5_bsa','cycle6_bsa','cycle1_digest','cycle2_digest','cycle3_digest','cycle4_digest','cycle5_digest','cycle6_digest','ngs_pair_supplies','ngs_pair_parts','ngs_adapter','ngs_bridge','ngs_mix_supplies','ngs_prepare','ngs_allocate','ngs_parts','ngs_ligate','adapter_wash_selection','adapter_wash','phix','ht1','cartridge_control','ready'),SOURCE+'; literalreviewedselectedpreparation/cyclefunctions only, notwholeassignment/junction/sourceaudit.')
+    g.declare_reviewed_scope(('targets','foundation','forward_cololinker','reverse_cololinker','hybridize','chip','foundation_mix_supplies','foundation_mix','foundation_allocate','foundation_parts','seed','seed_wash_selection','seed_wash','universal_bridge','bridge_allocation','cycle1_bsa','cycle2_bsa','cycle3_bsa','cycle4_bsa','cycle5_bsa','cycle6_bsa','cycle1_digest','cycle2_digest','cycle3_digest','cycle4_digest','cycle5_digest','cycle6_digest','ngs_pair_supplies','ngs_pair_parts','ngs_adapter','ngs_bridge','ngs_mix_supplies','ngs_prepare','ngs_allocate','ngs_parts','ngs_ligate','adapter_wash_first_selection','adapter_wash_first','adapter_wash_selection','adapter_wash','phix','ht1','cartridge_control','ready'),SOURCE+'; literalreviewedselectedpreparation/cyclefunctions only, notwholeassignment/junction/sourceaudit.')
     g.add_source_item(SourceItem('unassembled','Unreviewed linked originals and full molecular geometry',LIMIT));return g
 
 
@@ -149,8 +149,8 @@ def protocol_graph():
     g.react('ngs_ligate','INFERRED — bridge-assisted adapter ligation on the retained chip',
             S.LIGATION,((x,R.TEMPLATE),(loadedDNA,R.STRUCTURAL),(cat,R.CATALYST),(buf,R.CONDITION)),
             (tagged,),geometry=geometry)
-    x=tagged
-    x=clean('adapter_wash',x,'Actualtwo500ulwaterwashes90sapart; sourcechipDNAretained')
+    x = clean('adapter_wash_first', tagged, 'Wash the ligated chip with 500 µL nuclease-free water')
+    x = clean('adapter_wash', x, 'Repeat the 500 µL water wash after 90 seconds')
     phix=g.input('phix','Actual20ul20pMdenaturedPhiX DNAcontrol',K.MOLECULAR);ht1=g.input('ht1','Actual580ulHT1buffer',K.CONDITION)
     control=g.product('cartridge_phix','Actualprepared600ulPhiXcartridgecontrolsample; notligatedtobarcodechains',K.QC)
     g.react('cartridge_control','SourcePhiXcontrolloadedincartridgesamplewell, notcovalentchainincorporation',S.GENERIC,((phix,R.TEMPLATE),(ht1,R.CONDITION)),(control,),changes_molecule=False);g.mark_terminal(Terminal(control.id,Disposition.QC,'Separateactualcartridgecontrol; mixing/acquisitionbeyondsourceinstructionsnotinferred.'))

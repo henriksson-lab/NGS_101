@@ -84,3 +84,15 @@ the subsequent analysis. The direct repository endpoint did not expose its
 file metadata during this pass. The browseable 2014 RBFOX2 and MBNL1
 experiments are different protein series. Exact CELF1 read cycles and the
 selected sample index remain open. No reads were sampled.
+
+### Indexed duplex through gel recovery and pooling
+
+Published Supplemental Methods §1.3 gives the RP1 and RPI orders,
+then places 8% TBE gel recovery before single-lane sequencing. The
+private schematic now carries an indexed duplex derived from the two
+conditional extension products into gel recovery and the HiSeq lane
+pool. The input-RNA comparator keeps its independent RPI allocation.
+The duplex represents successful full-length copying with the printed
+primer stocks and leaves the random insert, sample-index assignments
+and exact run geometry unresolved.
+[Published Supplemental Methods §1.3](https://ars.els-cdn.com/content/image/1-s2.0-S109727651400327X-mmc1.pdf)

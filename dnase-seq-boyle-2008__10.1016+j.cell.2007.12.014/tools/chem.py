@@ -198,7 +198,7 @@ SEQ_PRIMERS = (sp.custom('Read 1', 'Boyle linker I sequencing primer', SEQUENCIN
                          min_anneal=len(SEQUENCING_PRIMER)),)
 FINAL_LIBRARY = amplicon_reference()
 FINAL_CAPTION = 'INFERRED — the printed sequencing primer on the conditional amplicon. The first sequenced base lies in the DNase-adjacent tag.'
-SEQUENCING_UNAVAILABLE = 'The source reports 20 bp Illumina tags. The displayed landing follows from the nominal MmeI cut and the retained linker strands in the reference. Actual tag termini and full native-product geometry remain open.'
+SEQUENCING_UNAVAILABLE = 'The source reports 20 bp Illumina tags used for alignment. Raw Solexa cycle counts are unresolved. The displayed landing follows from the nominal MmeI cut and the retained linker strands in the reference. Actual tag termini and full native-product geometry remain open.'
 SEQUENCING_ENDING = 'Read starts report DNase-adjacent genomic positions. Identical 5-prime starts on a strand are computationally collapsed after sequencing; 454 ~108bp tags are a separate source branch.'
 READ_SPECS = (sp.read_spec('Read 1',20,'DNase-adjacent genomic tag','include'),)
 def boundary_geometry(substrate, adapter, why):
@@ -284,7 +284,8 @@ def protocol_graph():
     g.sequence(library, SequencingPlan(
         limitation='Study GEO GSE8486 identifies GSM252783 as the CD4+ Solexa sample. '
                    + SEQUENCING_UNAVAILABLE,
-        read_lengths={'Read 1':20}, acquired_roles=('Read 1',)))
+        acquired_roles=('Read 1',),
+        read_uses={'Read 1': '20 bp genomic tags used for alignment'}))
     g.declare_reviewed_scope(('nuclei','dnase','cut','dnase_digest','linker1','ligation1_condition','tagged','ligate_linker1','mmei','cleaved','mmei_digest','streptavidin','retained','wash','capture','linker2','ligation2_condition','adapted','ligate_linker2','forward','reverse','pcr_condition','pcr_polymerase','amplified','pcr','page_cleanup_condition','page_cleanup_dna','page_cleanup_waste','page_cleanup'),g.authority)
     g.add_source_item(SourceItem('unreviewed_original', 'Original Supplemental Data remain unreviewed', 'The published contents identify eleven figures, Supplementary Tables and references. The main text points to Figure S11 for the DNase offset analysis. The associated NIHMS106456 PDF and publisher attachment routes did not provide an inspectable body.'))
     return g

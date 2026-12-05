@@ -122,7 +122,7 @@ def render_page():
         info('Published step 79 specifies 10-minute fragmentation and reserves rRNA '
              'depletion for total-RNA controls. Inferred stages follow the later E7530 '
              'manual. The study kit revision, adapter stock and exact finish remain open.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'intact_library')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'intact_library_kept')),
         '</main>',
     ))
 
@@ -257,11 +257,29 @@ def protocol_graph():
                 'structure and occupied junction remain unresolved.', da),
             source=e7530_reference)
 
-    lib = g.product('intact_library', 'Intact-RNA sequencing library', K.LIBRARY)
-    g.react('intact_library_prep', 'Finish the intact-RNA sequencing library', S.MAGIC,
-            ((adapted, R.TEMPLATE),), (lib,),
-            reason='Historical adapter stock, adapter-specific opening and indexing '
-                   'operations, primer contacts, and final product geometry remain unresolved.')
+    finishing_reference = 'NEB E7530 manual v10.1 (May 2020), §§3.6–3.8; later kit-family reference'
+    ligation_cleanup = clean(g, 'intact_ligation_cleanup', adapted,
+                             'INFERRED — purify the adapter ligation with AMPure XP')
+    forward = g.input('intact_index_forward', 'Kit-family forward PCR primer, historical order unassigned',
+                      K.OLIGO, inferred=True, source=finishing_reference)
+    reverse = g.input('intact_index_reverse', 'Kit-family reverse PCR primer, historical order unassigned',
+                      K.OLIGO, inferred=True, source=finishing_reference)
+    pcr_mix = g.input('intact_index_mix', 'Kit-family high-fidelity PCR mixture',
+                      K.CATALYST, inferred=True, source=finishing_reference)
+    amplified = g.product('intact_amplified', 'Amplified adapter-bearing cDNA and PCR companions',
+                          K.MOLECULAR, inferred=True)
+    g.react('intact_index_pcr', 'INFERRED — enrich the adapter-bearing cDNA by PCR',
+            S.PCR, ((ligation_cleanup, R.TEMPLATE), (forward, R.STRUCTURAL),
+                    (reverse, R.STRUCTURAL), (pcr_mix, R.CATALYST)),
+            (amplified,), geometry=PCRGeometry.unavailable(ligation_cleanup.state,
+                reason='Historical primer orders and binding sites on the recovered library remain open.'),
+            source=finishing_reference)
+    lib = clean(g, 'intact_library', amplified,
+                'INFERRED — recover the amplified library by AMPure XP cleanup', kind=K.LIBRARY)
+    g.declare_reviewed_scope(
+        ('intact_ligation_cleanup_condition', 'intact_ligation_cleanup',
+         'intact_index_forward', 'intact_index_reverse', 'intact_index_mix', 'intact_index_pcr',
+         'intact_library_condition', 'intact_library'), finishing_reference)
     g.sequence(lib,SequencingPlan(acquisition='unspecified',limitation='Source reports RNA sequencing; associatedAMHiSeq2500/3000, exact intact-library acquired roles/cycles/primer geometry unassembled.'))
     x=clean(g,'foot_size',released['foot'],'Source denaturing gel footprint-size selection and salt/filter/ethanol extraction;20–40 or41–~80nt branches')
     for key,label,enzyme in (('ligate3','Source adenylated3adapter,90°C1min denature then Rnl2(1–249)K227Q overnight on ice','source truncated Rnl2'),('ligate5','Source5adapter/ATP,90°C1min then Rnl1 1h37°C','source Rnl1')):

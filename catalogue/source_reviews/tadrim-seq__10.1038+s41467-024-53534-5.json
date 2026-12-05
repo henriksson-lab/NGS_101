@@ -63,5 +63,10 @@
     "scope": "Narrowselectedpublishedsource/modelcriticalreviewonly;combinedsourcecap2unchanged,notcompleteallsource,linked-information,chemistryorabsenceaudit.",
     "finding": "Coordinator read same main183–191 plus actualSI13/14/16renders. WholeA/B/F/R/internalbiotinT,5PtoApp,37.5ulTTE5ulaliquot+32.5remainder,18bpbridge/conditionalRNA3OH, retainedTTE/bridgeRTprimer,200ng/M280beforePCRsourceconsistent. Finalfollowupaddsactual2ulGlycoBluemolecularcarrierbeforeprecipitationwithcarryoverunassigned. PNK3endclassremainsconditional; sourcegapfillnumericwordingsretained; noextracorrectiveenzymestep.",
     "verification": "32focusedchecks(Hybri16/TaDRIM16)pass;two-graphsourceguard8exact0failed0exceptions1unassembledinput;scopedchemistry9established1conditional65unresolved0contradictory.Narrowrelationsonly,notcomplete reactionvalidation."
+  },
+  "td501_amplification_buffer_review": {
+    "locator": "Published PMC11811046 JATS Methods line 191 and MOESM1 Supplementary Note 1 final library paragraph; Vazyme TD501/TD502/TD503 v6.2 PCR Enrichment §2 (PDF p. 4)",
+    "finding": "The conditional TD501 PCR includes a separately supplied TAB buffer alongside the TruePrep Amplify Enzyme, index components and universal primer mix. The actual TaDRIM procedure controls the M280-retained template and final AMPure selection. No reference preparation volumes or enzyme substitution were adopted.",
+    "remaining": "Study kit version, occupied primer sites, exact index orders and whole molecule/read geometry remain under pending."
   }
 }

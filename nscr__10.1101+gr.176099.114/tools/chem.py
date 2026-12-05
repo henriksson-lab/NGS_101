@@ -218,7 +218,14 @@ def experiment_graph(experiment):
     if experiment not in (1,2):raise ValueError('original experiment1 or2 required')
     g=ProtocolGraph(TITLE,authority=SOURCE,representation='published_instance')
     x=g.input('cells','individual source WT or MCM2-deficient MEF preparation',K.MOLECULAR,state=pop('genomicDNA, nascent RNA-DNA chains and other cellular material'),primary=True)
-    x=op(g,'lysis','Source SDS/EDTA/NaCl/Tris/PK37C18h lysis; molecular debris remains',S.MAGIC,x,pop('DNA/RNA plus proteolytic and other molecular remnants'),'source proteinaseK and lysis conditions',K.CATALYST,R.CATALYST)
+    lysis_buffer = g.input('lysis_buffer', 'Published high-salt SDS lysis buffer', K.CONDITION)
+    protease = g.input('lysis_stock', 'Proteinase K in the lysis reaction', K.CATALYST)
+    lysate = g.product('lysis_product', 'Nucleic acids with proteolysis products and other debris',
+                       K.MOLECULAR, state=pop('DNA/RNA and proteolysis products'))
+    g.react('lysis', 'Lyse cells and digest proteins in the same reaction', S.DEPROTEINIZATION,
+            ((x, R.TEMPLATE), (protease, R.CATALYST), (lysis_buffer, R.CONDITION)),
+            (lysate,), source=g.authority)
+    x = lysate
     x=cleanup(g,'phenol','Source phenol/chloroform extraction',x,x.state)
     x=cleanup(g,'trizol','Source TRIzol DNA recovery and washes; no RNase destruction of RNA leaders',x,pop('recovered DNA with possible RNA-DNA chains/carryover'))
     heat = g.input('denature_stock', 'Source heat denaturation programme; exact settings unresolved',
@@ -295,7 +302,7 @@ def experiment_graph(experiment):
     splitcond=g.input('aliquot_condition','Source save unamplified fractionR aliquot before WGA',K.CONDITION)
     control=g.product('unamplified_control','saved unamplified R control',K.MOLECULAR,state=released.state)
     wga_input=g.product('wga_input','remaining R selected for WGA',K.MOLECULAR,state=released.state)
-    g.react('split_r','Source unamplified R control aliquot separation before amplification',S.GENERIC,((released,R.TEMPLATE),(splitcond,R.CONDITION)),(control,wga_input),changes_molecule=False,reason='Physical source aliquot division, exact fraction unassigned.')
+    g.react('split_r','Source unamplified R control aliquot separation before amplification',S.SPLIT,((released,R.TEMPLATE),(splitcond,R.CONDITION)),(control,wga_input),changes_molecule=False,reason='Physical source aliquot division, exact fraction unassigned.')
     g.mark_terminal(Terminal(control.id,Disposition.STORED,'Source saved unamplified R control; no synthetic library route assigned.'))
     x = seqplex(g, wga_input, experiment)
     if experiment == 1:
@@ -316,6 +323,6 @@ def experiment_graph(experiment):
                    'Historical primer-binding sites and index acquisition remain open.'))
     # Actual reviewed six-step/control/WGA scope; exact historical library
     # manufacturing and its supplier applicability remain unaccounted.
-    g.declare_reviewed_scope(('cells','lysis_stock','lysis','phenol_condition','phenol_step','trizol_condition','trizol_step','denature_stock','denature','gradient_condition','gradient_step','thiophosphate_stock','thiophosphate','maleimide_stock','maleimide_conditions','maleimide','beads','capture','wash_condition','wash_step','mock_condition','mock','rnase_stock','rnase','release_condition','collect_r','residual_tewash_condition','residual_tewash_step','alkali_stock','alkali','neutralize_alkali_stock','neutralize_alkali','column_collection','collect_c','aliquot_condition','split_r','handoff_condition','handoff','library'),g.authority)
+    g.declare_reviewed_scope(('cells','lysis_stock','lysis_buffer','lysis','phenol_condition','phenol_step','trizol_condition','trizol_step','denature_stock','denature','gradient_condition','gradient_step','thiophosphate_stock','thiophosphate','maleimide_stock','maleimide_conditions','maleimide','beads','capture','wash_condition','wash_step','mock_condition','mock','rnase_stock','rnase','release_condition','collect_r','residual_tewash_condition','residual_tewash_step','alkali_stock','alkali','neutralize_alkali_stock','neutralize_alkali','column_collection','collect_c','aliquot_condition','split_r','handoff_condition','handoff','library'),g.authority)
     pending(g,'Exact SeqPlex primers and study revisions, historical NEBNextChIPSeq and IntegenXPrepX documents, and detailed NSCR method')
     return g

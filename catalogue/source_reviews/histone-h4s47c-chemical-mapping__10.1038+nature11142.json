@@ -94,5 +94,10 @@
     "date": "2026-10-30",
     "scope": "Selected associatedmain Methods75\u201377/SI21\u2013108 versusgraph;notabsenceaudit.",
     "finding": "ActualCu/wash/MPA/peroxide/quench/gel/Klenow/Terminator/SOLiDordering andopaquehigherMWcomponent retained;proteinlabel role corrected tostructural afterreview.11checks pass. PublishedSI sourcequalified inownread."
+  },
+  "solid_same_reaction_handoff_review": {
+    "locator": "Published nature11142 MOESM262 Supplementary Methods §§3–4, extracted lines 92–111; historical Applied Biosystems SOLiD 4 Fragment Library Preparation Guide PN 4445673B, ch. 2 p. 33",
+    "finding": "The selected yeast DNA library uses nick translation and amplification under the historical fragment protocol. The conditional manufacturer reference now explicitly carries original primers and catalyst from the first hold into PCR in the same mixture. No new dose or exact study oligo is assigned.",
+    "remaining": "The native historical kit revision, actual adapter seals, primer occupancy and run assignments remain under pending."
   }
 }

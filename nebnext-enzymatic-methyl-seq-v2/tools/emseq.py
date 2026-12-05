@@ -181,9 +181,18 @@ def protocol_graph():
  amp=pcr(g,'pcr',converted,example_index_windows(),
          'Q5U copying and index incorporation §1.9 (E3390 A1 example index windows)',f,r,pol)
  clean=recover(g,'pcr_cleanup',amp,'§1.10 0.8X72µl bead cleanup')
- sequence(g,clean,FINAL_LIBRARY)
+ qc_sample = g.product('library_qc_sample', 'Aliquot for library sizing and concentration measurement',
+                       M.QC)
+ retained = g.product('library_after_qc', 'Recovered library stock retained for sequencing',
+                      M.MOLECULAR, state=clean.state)
+ g.react('library_qc_allocate', 'Allocate a separate library aliquot for TapeStation or Bioanalyzer',
+         K.SPLIT, ((clean, I.TEMPLATE),), (qc_sample, retained),
+         source='NEBNext E8015 manual v2.0_7/26, §1.11.1.')
+ g.mark_terminal(Terminal(qc_sample.id, Disposition.QC,
+                         'The analytical aliquot does not feed the sequencing library.'))
+ sequence(g,retained,FINAL_LIBRARY)
  g.annotate(SourceDiscrepancy('pcr','LV index kit identifiers in E8015',(
  SourceClaim('E8015v2.0_7/26 required materials/overview','E3390 and E3392'),SourceClaim('same manual Fig1caption','E3900 and E3902'),SourceClaim('LVUDI manualv2.0_6/26 title/indexsets','E3390 and E3392')),'Use the identified E3390/E3392 kits; selected well remains unassigned.','Required-materials list agrees with dedicated LVUDI original.','No vendor correction confirmed; older revisions not compared.',slot=AnnotationSlot.INTRO))
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
-REVIEWED=('dna','lambda','puc','shear','fragment','endprep','repair','tail','adapter','ligase','ligate','ligated_cleanup_selection','ligated_cleanup','carrier','add_carrier','protect','protect_dna','stop','stop_oxidation','protected_cleanup_selection','protected_cleanup','denaturant','denature','apobec','deaminate','forward','reverse','q5u','pcr','pcr_cleanup_selection','pcr_cleanup','retain_library','library')
+REVIEWED=('dna','lambda','puc','shear','fragment','endprep','repair','tail','adapter','ligase','ligate','ligated_cleanup_selection','ligated_cleanup','carrier','add_carrier','protect','protect_dna','stop','stop_oxidation','protected_cleanup_selection','protected_cleanup','denaturant','denature','apobec','deaminate','forward','reverse','q5u','pcr','pcr_cleanup_selection','pcr_cleanup','library_qc_allocate','retain_library','library')

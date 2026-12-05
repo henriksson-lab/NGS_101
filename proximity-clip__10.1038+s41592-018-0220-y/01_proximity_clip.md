@@ -84,3 +84,8 @@ unresolved.
 [NEB E7530 manual v10.1, §§3.1A–3.5 and revision history](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7530.pdf?hash=ADE32B2F124ADC2587869B2DAAF1094F&rev=071d46347b5c4d1aa116f27abd8f1d22)
 
 For the footprint route, Table 1 items 32–39 share a P7 interval and a 33-base 3′ interval around the six-base sample index. Steps 99–103 use the reverse PCR primer to initiate reverse transcription, so the representative first strand retains these primer-derived intervals through dilution and allocation. If the opposite copy traverses that interval, the reverse PCR primer can bind the verified shared complement. The selected index member and actual complete copy remain open. [Published Supplementary Table 1 and protocol](https://doi.org/10.1038/s41592-018-0220-y).
+
+The same later E7530 comparator, §§3.6–3.8, supports an inferred
+ligation cleanup, enrichment PCR and final cleanup on the intact branch.
+The study adapter stock, any adapter-specific USER treatment, historical
+primer orders and occupied contacts remain unresolved.

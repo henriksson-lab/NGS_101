@@ -197,7 +197,14 @@ def protein_graph(protein_present=True):
     r=g.input('pcr_reverse','One of the indexed RNA PCR primers RPI1–RPI10',K.OLIGO,
               state=indexed_pcr_primer())
     pcr_mix=g.input('pcr_mix','Phusion High-Fidelity DNA Polymerase',K.CATALYST)
-    amp = g.product('pcr_product','Indexed PCR products before purification',K.MOLECULAR)
+    contacts = pcr_contact_reference()
+    indexed_copy = contacts[-1].product('Conditional indexed PCR daughter')
+    indexed_duplex = Scene.duplex(
+        [replace(part, inferred=True) for part in indexed_copy],
+        label='INFERRED — successful indexed duplex on the conditional full-length cDNA',
+    )
+    amp = g.product('pcr_product', 'Indexed PCR products before purification',
+                    K.MOLECULAR, state=indexed_duplex)
     geometry=PCRGeometry.unavailable(
         cdna.state,
         reason='The supplement supplies the oligo pair and a conditional full-length cDNA '
@@ -206,11 +213,11 @@ def protein_graph(protein_present=True):
     )
     g.react('pcr','Amplify cDNA with RP1 and one RPI primer for 8–10 cycles',S.PCR,
             ((cdna,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(pcr_mix,R.CATALYST)),(amp,),geometry=geometry)
-    for primer_name, contact in zip(('RP1', 'RPI'), pcr_contact_reference(), strict=True):
+    for primer_name, contact in zip(('RP1', 'RPI'), contacts, strict=True):
         g.annotate(DetailView('pcr', 'INFERRED — conditional ' + primer_name + ' contact',
                               contact.statement, state=contact))
     gel=g.input('gel_cleanup_selection','8% TBE polyacrylamide gel',K.SELECTION)
-    lib=g.product(ENDPOINT,'Gel-purified indexed RBNS sequencing library',K.LIBRARY)
+    lib=g.product(ENDPOINT,'Gel-purified indexed RBNS sequencing library',K.LIBRARY, state=amp.state)
     excluded=g.product('gel_cleanup_removed','Other gel fractions',K.WASTE)
     g.react('gel_cleanup','Gel-purify indexed PCR products',S.CLEANUP,
             ((amp,R.TEMPLATE),(gel,R.SELECTION)),(lib,excluded))
@@ -223,7 +230,8 @@ def protein_graph(protein_present=True):
                                       (rt, R.CATALYST)), (input_rt,), source=input_scope)
     input_index = g.input('input_index', 'Independent RPI contribution for the input RNA library',
                           K.OLIGO, state=indexed_pcr_primer())
-    input_amp = g.product('input_indexed_cdna', 'Input-control indexed PCR products', K.MOLECULAR)
+    input_amp = g.product('input_indexed_cdna', 'Input-control indexed PCR products', K.MOLECULAR,
+                          state=indexed_duplex)
     g.react('input_pcr', 'Amplify and index the input RNA cDNA independently', S.PCR,
             ((input_rt, R.TEMPLATE), (f, R.STRUCTURAL), (input_index, R.STRUCTURAL),
              (pcr_mix, R.CATALYST)), (input_amp,), geometry=PCRGeometry.unavailable(
@@ -232,7 +240,8 @@ def protein_graph(protein_present=True):
             source=input_scope)
     input_gel = g.input('input_gel_selection', 'Separate 8% TBE gel recovery for the input library',
                         K.SELECTION)
-    input_library = g.product('input_library', 'Recovered input RNA comparator library', K.LIBRARY)
+    input_library = g.product('input_library', 'Recovered input RNA comparator library', K.LIBRARY,
+                              state=input_amp.state)
     input_waste = g.product('input_gel_waste', 'Excluded input-library gel fractions', K.WASTE)
     g.react('input_gel_cleanup', 'Gel-purify the input comparator library', S.CLEANUP,
             ((input_amp, R.TEMPLATE), (input_gel, R.SELECTION)), (input_library, input_waste),
@@ -240,7 +249,8 @@ def protein_graph(protein_present=True):
     g.discard(input_waste, 'Outside the recovered input library.')
     other = g.input('other_concentration_libraries', 'Other prepared libraries from this same protein concentration series',
                     K.LIBRARY)
-    lane = g.product(LANE, 'Source HiSeq 2000 lane pool with selection and input libraries', K.LIBRARY)
+    lane = g.product(LANE, 'Source HiSeq 2000 lane pool with selection and input libraries',
+                     K.LIBRARY, state=lib.state)
     g.react('pool_lane', 'Pool the selected protein-concentration libraries and the input comparator',
             S.POOL, ((lib, R.TEMPLATE), (input_library, R.TEMPLATE), (other, R.TEMPLATE)),
             (lane,), changes_molecule=False, source=input_scope)

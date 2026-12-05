@@ -22,9 +22,21 @@ def cleanup(g,key,x,label):
     waste=g.product(key+'_waste','Actual source-separated workup fractions',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(stock,R.CONDITION)),(out,waste));g.discard(waste,'Source physical cleanup, no perfect partition implied.');return out
 
-def qc(g,key,x,label):
-    keep=g.product(key+'_retained','Sourceproductionremainder; analyticalaliquotamountnotinvented',K.MOLECULAR,state=x.state);test=g.product(key+'_assay','Separateanalyticalaliquotforthe sourceassay',K.QC)
-    g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(keep,test));g.mark_terminal(Terminal(test.id,Disposition.QC,'Analyticalmaterialdoesnotbecomethepreparativesequencingtemplate.'));return keep
+def qc(g, key, library):
+    source = 'Published DIP-CAB-seq Supplementary Methods, Library Construction, pp. S6–S7.'
+    retained = g.product(key + '_library', 'Library retained for sequencing pool',
+                         K.LIBRARY, state=library.state)
+    aliquot = g.product(key + '_qc_assay', 'Independent aliquot for library QC', K.QC)
+    g.react(key + '_qc', 'Withdraw an analytical aliquot from the library', S.SPLIT,
+            ((library, R.TEMPLATE),), (retained, aliquot), source=source)
+    chip = g.input(key + '_qc_chip', 'Agilent 2100 Bioanalyzer DNA 1000 chip',
+                   K.CONDITION, source=source)
+    result = g.product(key + '_qc_result', 'Analytical size and concentration assessment', K.QC)
+    g.react(key + '_qc_measure', 'Assess and quantify the analytical library aliquot',
+            S.GENERIC, ((aliquot, R.TEMPLATE), (chip, R.CONDITION)), (result,),
+            changes_molecule=False, source=source)
+    g.mark_terminal(Terminal(result.id, Disposition.QC, 'Assay material remains separate from the pool.'))
+    return retained
 
 SOURCE='Published2015chemistrySI originaltitle/authors verified:source_pdf_49222db245fceaa530e3.pdf.txt Methods20–32,62–114,164–181/FigS1A223–227; mainpublisherpreview only. Not2021same-acronym5hmC assay.'
 @dataclass(frozen=True)
@@ -110,8 +122,7 @@ def make_lib(g,key,x,selected=None):
                product="Input DNA library preparation; chemistry and internal handoff unresolved")
     else:
         x = prepare_epignome(g, key, x, selected)
-    x=qc(g,key+'_qc',x,'SourceBioanalyzerDNA1000 separateanalyticalaliquot;productionremainder retained')
-    lib=g.product(key+'_library','SourceIlluminacompatible physicalDNA library; fullgeometry unassembled',K.LIBRARY,state=x.state);g.react(key+'_identity','Sourcefinalpreparationidentity',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);return lib
+    return qc(g, key, x)
 
 
 def graph_for_target(target='5fC'):

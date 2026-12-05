@@ -159,13 +159,18 @@ def protocol_graph():
     p7 = g.product("pcr_universal_p7", "Universal P7 primer in reference PPM", K.OLIGO, inferred=True)
     g.react("ppm_components", "Identify both universal primers in the reference PPM",
             S.GENERIC, ((ppm, R.TEMPLATE),), (p5, p7), changes_molecule=False)
-    polymerase = g.input("pcr_preparation", "TD501 reference TruePrep amplification enzyme",
-                         K.CATALYST, inferred=True, source=AUTHORITY)
+    pcr_source = "Vazyme TruePrep TD501/TD502/TD503 v6.2, p. 4, §2 PCR Enrichment"
+    polymerase = g.input("pcr_preparation", "TD501 reference TruePrep Amplify Enzyme",
+                         K.CATALYST, inferred=True, source=pcr_source)
+    amplification_buffer = g.input("td501_amplification_buffer", "Reference 5× TruePrep Amplify Buffer (TAB)",
+                                   K.CONDITION, inferred=True, source=pcr_source)
+    g.declare_reviewed_scope(("td501_amplification_buffer",), pcr_source)
     amplified = g.product("pcr_product", "PCR-enriched bridge-bearing library preparation",
                           K.MOLECULAR)
     g.react("pcr", "Amplify the M280-retained library precursor", S.PCR,
             ((bound, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
-             (p5, R.STRUCTURAL), (p7, R.STRUCTURAL), (polymerase, R.CATALYST)), (amplified,),
+             (p5, R.STRUCTURAL), (p7, R.STRUCTURAL), (polymerase, R.CATALYST),
+             (amplification_buffer, R.CONDITION)), (amplified,), source=pcr_source,
             geometry=PCRGeometry.unavailable(
                 bound.state, reason="The TD501 v6.2 reference uses index primers and a universal P5/P7 primer mix. "
                                     "The study's selected primer bodies, indexes and exact "

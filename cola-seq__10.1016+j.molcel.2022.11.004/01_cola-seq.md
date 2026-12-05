@@ -65,3 +65,16 @@ ExoSAP-IT treatment: quench with EDTA, add NaOH to degrade RNA, then clean
 up the resulting cDNA before circularization. The schematic separates the
 quench and alkaline hydrolysis. Products of RNA hydrolysis and their
 individual recoveries through the cDNA cleanup remain unassigned.
+
+### PCR product through gel recovery
+
+The accepted STAR Methods, line 230, describe 15–18 Phusion cycles
+with sequencing-adapter primers, then selection and purification of
+175–750 bp DNA on a 6% TBE gel. The workflow distinguishes the selected
+gel fraction from the recovered library. A representative successful
+V2 amplicon carries both primer-derived arms and the six-base sample
+index through recovery and loading. Table S5 supports the arm sequences.
+The actual index member, amplicon interior, and the contacts on the
+original circle remain open. No gel extraction chemistry is assigned.
+[Accepted STAR Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10448999/) ·
+[Published Table S5](https://ars.els-cdn.com/content/image/1-s2.0-S1097276522010668-mmc6.xlsx)

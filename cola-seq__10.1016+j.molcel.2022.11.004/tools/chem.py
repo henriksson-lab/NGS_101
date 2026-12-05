@@ -3,7 +3,7 @@ from pathlib import Path
 from dataclasses import replace
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
-from chemdraw import Construct, Scene, Segment, feature, revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from illumina import P5, P7
 from protocol_graph import SourceCoverage
 from adapter_ligation import AdapterLigationGeometry
@@ -144,14 +144,21 @@ def lariat_example_graph():
 
 
 def library_duplex():
-    region = Segment('amplified library DNA', 'N' * 26, placeholder=True,
+    """Product of successful amplification with the published V2 reference pair."""
+    indexed_primer = indexed_pcr_stock().strands['indexed stock'].segs
+    region = Segment('Unassigned amplicon interior', 'N' * 26, placeholder=True,
                      note='Schematic width; fragment sizes vary')
+    forward = Segment('V2 forward primer-derived arm', PCR_F, inferred=True)
+    indexed_arm = [replace(part, inferred=True, note='Copied from the V2 reverse primer')
+                   for part in complement_segments(indexed_primer)]
+    strand = [forward, region, *indexed_arm]
+    opposite = complement_segments(strand)
     view = Scene()
-    view.strand('library strand', [region], label='INFERRED — representative linear library duplex')
-    view.anneal('library complement', [region], to='library strand',
-                pair=(region.name, region.name))
-    view.note('library strand', 'PCR adds sequencing adapters and sample indexes. '
-                                'Their sequence and exact positions are unresolved.')
+    view.strand('library strand', strand, label='INFERRED — successful V2 primer-derived duplex')
+    view.anneal('library complement', opposite, to='library strand',
+                pair=(opposite[-1].name, forward.name))
+    view.note('library strand', 'Primer-derived arms are shown for a successful V2 amplicon. '
+              'The selected sample index, amplicon interior and occupied sites on the original circle remain open.')
     return view
 
 
@@ -342,7 +349,16 @@ def protocol_graph():
          state=duplex)
     p.select('gel_load','Actual selectedPCR gel-loading fraction, amount unassigned','Unloaded PCR stock',
              state=duplex)
-    p.workup('gel','Source6percentTBE gel selects175–750bp DNA',state=duplex)
+    gel_matrix = g.input('gel_matrix', '6% TBE gel', K.SELECTION)
+    gel_fraction = g.product('gel_selected_fraction', 'Gel fraction containing 175–750 bp DNA',
+                             K.MOLECULAR, state=duplex)
+    outside = g.product('gel_excluded_fraction', 'Gel fractions outside the selected interval', K.WASTE)
+    g.react('gel_select', 'Select the 175–750 bp region on the 6% TBE gel', S.SELECTION,
+            ((p.x, R.TEMPLATE), (gel_matrix, R.SELECTION)), (gel_fraction, outside),
+            changes_molecule=False)
+    g.discard(outside, 'Gel regions outside the reported selection interval.')
+    p.x = gel_fraction
+    p.workup('gel', 'Recover library DNA from the selected gel fraction', state=duplex)
     p.select('load','Actual3nM library loading allocation; volume unassigned','Untransferred final library stock',
              state=duplex)
     lib=g.product('library','SourceCoLa-seq library; whole occupied molecules and full primer landing unassembled',K.LIBRARY,state=duplex)
@@ -403,7 +419,7 @@ SOURCE_TARGETS=(
  ('Illumina Ribo-Zero reference guide 15066012 v02, Hybridize Probes and Remove rRNA; exact study revision open.',
   ('ribozero_inventory','ribozero_probes','ribozero_buffer','ribozero_beads','ribozero','ribozero_capture')),
  ('SameacceptedSTARMethods230:~500ngRNA/preAppN6UMIadapter/Rnl2K227Q/SPRI/SSIII/ExoSAP/EDTA-NaOH/cDNAcleanup/circle/Phusion15–18/175–750bpgel/HiSeq4000PE100. Table S5 supplies adapter, RT and indexing stocks. Actual full junctions remain open.',
-  ('adapter','rnl2','ligation_conditions','adapter_ligate','spri3','adapter_cleanup_conditions','adapter_cleanup','rt_supplies','rt_inventory','rt_primer','rt','exosap_stock','exosap_conditions','exosap','edta','stop','naoh','hydrolyze_rna','cdna_clean_conditions','cdna_clean_stock','cdna_clean','circligase','circle','pcr_supplies','primer_classes','pcr_forward','pcr_reverse','pcr_reagents','pcr_inventory','pcr','gel_load','gel_conditions','gel','load','sequence','library')),
+  ('adapter','rnl2','ligation_conditions','adapter_ligate','spri3','adapter_cleanup_conditions','adapter_cleanup','rt_supplies','rt_inventory','rt_primer','rt','exosap_stock','exosap_conditions','exosap','edta','stop','naoh','hydrolyze_rna','cdna_clean_conditions','cdna_clean_stock','cdna_clean','circligase','circle','pcr_supplies','primer_classes','pcr_forward','pcr_reverse','pcr_reagents','pcr_inventory','pcr','gel_load','gel_matrix','gel_select','gel_conditions','gel','load','sequence','library')),
 )
 def _publication_coverage(g):
  g.cover_source_item(SourceCoverage('accepted_main','modelled','sequence'))

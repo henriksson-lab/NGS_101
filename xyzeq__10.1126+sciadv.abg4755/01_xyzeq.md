@@ -61,6 +61,10 @@ index remained inaccessible. [Published Figure 1 and Methods](https://pmc.ncbi.n
 
 ## Host library QC and assignment after acquisition
 
+The graph connects each QC aliquot to its instrument measurement.
+BioAnalyzer supplies a fragment size profile and Qubit supplies library
+concentration. The original does not specify assay kits or aliquot volumes.
+
 The published XYZeq Methods identify BioAnalyzer analysis and Qubit
 quantification before sequencing. The graph allocates analytical material
 to each assay and carries the production stock to the declared four-read

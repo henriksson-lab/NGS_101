@@ -21,3 +21,12 @@ E8015 required materials/Overview name **E3390/E3392**; Figure 1's caption print
 ## Bounded migration pass
 
 Read E8015 v2.0_7/26 and LV UDI v2.0_6/26 only; mandatory bundle scraper hits checked. Above-10-ng handling, NaOH alternative, exact native adapter/PCR geometry, carrier chemistry and run selection remain deferred. Historical missing-information source obligations are preserved; this pass accepts no absence claim.
+
+### Recovered library and analytical aliquot
+
+E8015 v2.0_7/26 §1.11.1 specifies library sizing and concentration
+measurement by TapeStation or Bioanalyzer. The workflow now allocates
+an analytical aliquot from the purified PCR eluate and keeps the remaining
+indexed stock for sequencing. The instrument choice, aliquot volume and
+selected sequencing run remain open. This describes the commercial
+E8015 workflow.

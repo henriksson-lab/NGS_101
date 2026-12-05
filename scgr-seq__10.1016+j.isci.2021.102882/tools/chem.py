@@ -58,10 +58,14 @@ def analytical_allocation(g, key, material, label):
     return analytical, production
 
 
-def library_loading(g, key, material, concentration):
+def library_loading(g, key, material, concentration, *, quantification=None):
     loading = g.product(key+'_loading', 'Source library material allocated for '+concentration+' sequencing preparation; dilution and volume unassembled', K.LIBRARY)
     stock = g.product(key+'_stock', 'Untransferred source DNA library stock; quantity and later use unassembled', K.LIBRARY)
-    g.react(key+'_loading_allocation', 'Source loading allocation; no source-unsupported dilution recipe', S.SPLIT, ((material, R.TEMPLATE),), (loading, stock))
+    inputs = [(material, R.TEMPLATE)]
+    if quantification is not None:
+        inputs.append((quantification, R.CONDITION))
+    g.react(key + '_loading_allocation', 'Allocate the source library for loading',
+            S.SPLIT, inputs, (loading, stock))
     g.mark_terminal(Terminal(stock.id, Disposition.UNRESOLVED, 'No quantitative recovery or stock fate inferred.'))
     return loading
 
@@ -84,16 +88,22 @@ def rna_library_qc(g, library):
              (enzyme, R.CATALYST), (nts, R.STRUCTURAL), (buffer, R.CONDITION), (dye, R.STRUCTURAL)),
             (reaction,), source=source,
             geometry=PCRGeometry.unavailable(template, reason='The source names the assay and master mix. Exact primers and occupied sites remain open.'))
-    readout = g.product('rna_qa_readout', 'Source CFX qPCR analytical preparation and readout', K.QC)
-    g.react('rna_qa_measure', 'Quantify the analytical library on the CFX Connect',
-            S.GENERIC, ((reaction, R.TEMPLATE),), (readout,),
+    standard = g.input('dna_standards', 'Takara DNA standards for library quantification',
+                       K.MOLECULAR, source=source)
+    reference = g.product('dna_standard_reference', 'Separate standard calibration reference',
+                          K.CONDITION, source=source)
+    g.react('dna_standard_calibration', 'Establish a separate DNA-standard reference',
+            S.GENERIC, ((standard, R.ANALYTE),), (reference,), changes_molecule=False,
+            source=source, reason='The source names the standards; their calibration recipe is unresolved.')
+    readout = g.product('rna_qa_readout', 'Analytical qPCR readout and spent assay',
+                        K.QC)
+    quantification = g.product('rna_quantification', 'Estimated library concentration used for loading',
+                               K.CONDITION, source=source)
+    g.react('rna_qa_measure', 'Quantify the analytical library against the DNA standards',
+            S.GENERIC, ((reaction, R.ANALYTE), (reference, R.CONDITION)), (readout, quantification),
             changes_molecule=False, source=source)
     g.mark_terminal(Terminal(readout.id, Disposition.QC, 'Analytical material is not loaded for production sequencing.'))
-    standard = g.input('dna_standards', 'Actual source Takara DNA standards for library quantification; separate calibration preparations, quantities unassembled', K.MOLECULAR)
-    calibrated = g.product('dna_standard_qa', 'Source calibration-standard analytical preparations; internal assay reagents unassembled', K.QC)
-    g.react('dna_standard_calibration', 'Separate source DNA-standard calibration; not spiked into production or sample qPCR', S.MAGIC, ((standard, R.TEMPLATE),), (calibrated,), reason='Actual standards known; calibration reaction inventory and allocations unassembled.')
-    g.mark_terminal(Terminal(calibrated.id, Disposition.QC, 'Separate analytical calibration preparations.'))
-    return production
+    return production, quantification
 
 RAMDA_GUIDE = 'TOYOBO GenNext RamDA-seq RMD-101 instructions 202011, sections 3.1–3.6'
 
@@ -214,8 +224,8 @@ def protocol_graph():
     lib=library_loading(g,'barcode',lib,'4nM')
     g.sequence(lib,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':26,'Read 2':26},limitation='SourceMiSeqv2 50cyclekit and26bpPEbothprinted;no repairto25bp,exactindexacquisition/primergeometryunassembled.'))
     rna = ramda_library(g, pellet, clean)
-    rna=rna_library_qc(g,rna)
-    rna=library_loading(g,'rna',rna,'10nM')
+    rna, concentration = rna_library_qc(g, rna)
+    rna = library_loading(g, 'rna', rna, '10 nM', quantification=concentration)
     g.sequence(rna, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 151, 'Read 2': 151},

@@ -166,10 +166,26 @@ def protocol_graph():
         x.state, reason='The incoming cDNA carries the PE2-N6-v2 primer in the same orientation as the PE2 indexing oligo. '
         'The PE2 indexing oligo can pair to a complementary copy. PE1 placement and the complete two-primer precursor remain unresolved.'))
     clean('library_clean','Source.7xAMPure/elute20ulwater')
-    allocate('library_qc','SourceTapeStationD1000QCaliquot, volumeunassigned',qc=True)
-    allocate('loading','Actualloadingallocation; untransferredlibrarystockunassigned')
-    lib=g.product('library','Selectedsinglecellsc-rDSeqNGSlibrary, wholemoleculesunassembled',K.LIBRARY)
-    g.react('load','SourceNovaSeq6000S1kitlabel100cycles; actualR1/R2/i1/i2=50/70/8/8',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
+    library_source = 'Published PMC13076218 library preparation and Sequencing Methods, lines 118 and 136'
+    qc_aliquot = g.product('library_qc_selected', 'TapeStation analytical aliquot', K.QC)
+    production = g.product('library_qc_remainder', 'Library retained for sequencing', K.LIBRARY)
+    g.react('library_qc', 'Allocate a separate TapeStation aliquot', S.SPLIT,
+            ((x, R.TEMPLATE),), (qc_aliquot, production), source=library_source)
+    tape = g.input('d1000_screentape', 'Agilent 2200 TapeStation with High Sensitivity D1000 dsDNA kit', K.CONDITION)
+    measured = g.product('library_qc_measured', 'Library size profile measured', K.QC)
+    g.react('library_qc_measure', 'Measure the fragment size profile by TapeStation', S.GENERIC,
+            ((qc_aliquot, R.TEMPLATE), (tape, R.CONDITION)), (measured,),
+            changes_molecule=False, source=library_source)
+    g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Separate analytical material.'))
+
+    lib = g.product('library', 'Selected sc-rDSeq library for NovaSeq acquisition', K.LIBRARY)
+    remainder = g.product('loading_remainder', 'Library outside the selected loading', K.LIBRARY)
+    g.react('loading', 'Allocate the selected library for NovaSeq acquisition', S.SPLIT,
+            ((production, R.TEMPLATE),), (lib, remainder), source=library_source)
+    g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                             'Untransferred library volume and fate are unassigned.'))
+    g.declare_reviewed_scope(('library_qc', 'd1000_screentape', 'library_qc_measure', 'loading'),
+                             library_source)
     g.sequence(lib,SequencingPlan(acquired_roles=tuple(RUN_LENGTHS),read_lengths=RUN_LENGTHS,limitation='Sourceactualsinglecell50/70/8/8; kitlabel100cycles retainedwithoutkiterrorclaim. No55/65bulkmerge. Read 1 contains the cell-barcode and UMI intervals per raw data filtering Methods; exact cycle spans and primer landings remain open; rRNAalignmentfilter/dedup/trimmingcomputational.'))
     g.declare_reviewed_scope(('fragment_reagent','fragment_arna','fragment_conditions',
                               'stop_arna_fragmentation','pe2_random','rt2_enzyme','rt2_nts',

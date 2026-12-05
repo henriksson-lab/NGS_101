@@ -169,14 +169,21 @@ def protocol_graph_for(high_mw=False):
     ])
     translated = g.product('nick_translation_product', 'Nick-translated library mixture',
                            K.MOLECULAR, state=precursor, inferred=True)
+    carried_primer1 = g.product('translated_primer1', 'Co-present Library PCR Primer 1 from the same reaction',
+                                K.OLIGO, inferred=True)
+    carried_primer2 = g.product('translated_primer2', 'Co-present Library PCR Primer 2 from the same reaction',
+                                K.OLIGO, inferred=True)
+    carried_mix = g.product('translated_pcr_mix', 'Co-present reaction catalyst from the original mix',
+                            K.CATALYST, inferred=True)
     g.react('nick_translation', 'INFERRED — nick-translate the ligated library', S.EXTENSION,
             ((x, R.TEMPLATE), (mix, R.CATALYST), (primer1, R.STRUCTURAL),
-             (primer2, R.STRUCTURAL)), (translated,), source=finish_reference)
+             (primer2, R.STRUCTURAL)),
+            (translated, carried_primer1, carried_primer2, carried_mix), source=finish_reference)
     amplified = g.product('pcr_product', 'Amplified library and reaction companions',
                           K.MOLECULAR, inferred=True)
     g.react('pcr', 'INFERRED — amplify the translated library in the same reaction mix', S.PCR,
-            ((translated, R.TEMPLATE), (primer1, R.STRUCTURAL), (primer2, R.STRUCTURAL),
-             (mix, R.CATALYST)), (amplified,),
+            ((translated, R.TEMPLATE), (carried_primer1, R.STRUCTURAL),
+             (carried_primer2, R.STRUCTURAL), (carried_mix, R.CATALYST)), (amplified,),
             geometry=PCRGeometry.unavailable(
                 precursor, reason='Native adapter orders and actual primer registers remain open.'),
             source=finish_reference)

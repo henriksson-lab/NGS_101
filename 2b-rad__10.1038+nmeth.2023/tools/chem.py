@@ -166,12 +166,33 @@ def protocol_graph():
     for key,body in (('p3',P3),('p5',P5),('p6',P6)):
         primers.append(g.input(key,'Sourceappendixsld-'+key[1:]+'usedasdetailedprotocolsld-'+key,K.OLIGO,state=oligo(body)))
     primers.append(g.input('p4','Sourceappendixsld-4/detailedprotocolsld-p4;6ntstudysampleindexmemberunassigned',K.OLIGO,state=p4_family()))
-    for key,substrate,label in (('test_pcr',test,'Source20ultestPCR;sample5ulat6/8/10/12cycles for2%gel'),('prep_pcr',production,'Source100ulpreparatoryPCR;QCselectedminimumvisible130bpcyclecount,notuniversally12')):
-        enzyme=g.input(key+'_phusion','SourcePhusion/HFbuffer/dNTPs;fourprimersatprintedconcentrations',K.CATALYST);out=g.product(key+'_mixture','SourcePCRcopiesplusoriginalDNA,unextendedprimers,cappedadapterstrands,reagents/remnants;fullcopy/endgeometryunassembled',K.QC if key=='test_pcr' else K.MOLECULAR)
-        g.react(key,label,S.PCR,((substrate,R.TEMPLATE),*((a,R.STRUCTURAL) for a in primers),(enzyme,R.CATALYST)),(out,),geometry=PCRGeometry.unavailable(substrate.state,reason='SelectedPCRknown;nativeDNA/endmarks arenotassumedfaithfullyretainedonnewcopies.'))
-        if key=='test_pcr':g.mark_terminal(Terminal(out.id,Disposition.QC,'Sourceentire20ultestPCRsampled4x5ulforcycle-choicegels;analyticalmaterialnotproduction.'));test_out=out
-        else:x=out
-    # CyclechoiceisaQCobservation,notphysicalmixingoftestPCRintoprepPCR.
+    pcr_source = 'Published 2b-RAD Supplementary Methods, PCR amplification steps 1–2.'
+    for key, substrate, label in (
+        ('test_pcr', test, 'Analytical PCR across the source cycle checkpoints'),
+        ('prep_pcr', production, 'Preparative PCR using the selected cycle count'),
+    ):
+        enzyme = g.input(key + '_phusion', 'Source Phusion, HF buffer and dNTPs', K.CATALYST)
+        out = g.product(key + '_mixture', 'PCR products and remaining reaction components',
+                        K.QC if key == 'test_pcr' else K.MOLECULAR)
+        inputs = [(substrate, R.TEMPLATE), *((primer, R.STRUCTURAL) for primer in primers),
+                  (enzyme, R.CATALYST)]
+        if key == 'prep_pcr':
+            inputs.append((cycles, R.CONDITION))
+        g.react(key, label, S.PCR, inputs, (out,), source=pcr_source,
+                geometry=PCRGeometry.unavailable(
+                    substrate.state, reason='Native DNA and end marks are not assumed to be retained on new copies.'))
+        if key == 'test_pcr':
+            assay = g.product('test_pcr_gel', 'Analytical gel lanes from the four cycle checkpoints', K.QC)
+            cycles = g.product('cycle_choice', 'Minimum cycle count giving a visible band near 130 bp',
+                               K.CONDITION)
+            gel = g.input('test_pcr_gel_condition', '2% agarose gel with low-molecular-weight marker',
+                          K.CONDITION)
+            g.react('measure_test_pcr', 'Compare the 6, 8, 10 and 12 cycle samples on the gel',
+                    S.GENERIC, ((out, R.TEMPLATE), (gel, R.CONDITION)), (assay, cycles),
+                    changes_molecule=False, source=pcr_source)
+            g.mark_terminal(Terminal(assay.id, Disposition.QC, 'Analytical gel material remains separate.'))
+        else:
+            x = out
     x=cleanup(g,'gel',x,'SourceentireprepPCRon2%gel;recover~130bpband,excludehighMWand<=90bpdimers')
     x=op(g,'elute',x,'Sourcegelslice+40ulwater,spin2min,4Covernight',S.EXTRACTION,reagent='Sourcewaterelution;commercialgelextractionalternativeoutside selectedbranch',product='GelpluselutedDNAandcarryover;elutionnotyetphysicaltransfer')
     kept=g.product('eluate','Source~50ultransferredeluentreadyforsequencing;exactpurityandadaptergeometryunreviewed',K.LIBRARY);gel=g.product('residual_gel','Sourcephysicalgel/retainedmaterialaftereluenttransfer;laterfateunassigned',K.MOLECULAR)

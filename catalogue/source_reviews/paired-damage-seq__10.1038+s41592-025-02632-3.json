@@ -91,5 +91,10 @@
     "date": "2026-10-30",
     "scope": "SamealreadyselectedassociatedAM125–185 andpublishedoriginalSupplementaryTable1_1B3/whole relevantorderings,Table1_2C2/C14/C26;noadditionaloriginal.",
     "finding": "Selectedcriticalsource/modelcheckclosedafterfixes: pMENTsadditional20thterminalddC retainedininput/loadedduplexoutsideasserted19ntMEpairing; singleloadedTn5stock/nofreereadditions; RT/anchorandfreshPCRmolecularnucleotideinputs;physical17+17mixedaliquots andmodalitydigest/PCR/indexingorderverified. Independent30localchecks pass. Fullfinal/AMequivalenceunverified; noabsenceorwholegeometryaudit."
+  },
+  "initial_indexing_hold_review": {
+    "locator": "Associated defining PMC12182908 JATS Methods line 185, Indexing PCR and sequencing",
+    "finding": "The same 50 µL Q5 indexing formulation contains a distinct reaction buffer and water contribution and undergoes a 72 °C hold before high-temperature denaturation and PCR cycling. The reagent components are carried forward without a second addition. No precise chemistry or new occupied primer site is assigned to that hold.",
+    "remaining": "Defining final-methods comparison, exact indexed footprints and complete study geometry remain open."
   }
 }

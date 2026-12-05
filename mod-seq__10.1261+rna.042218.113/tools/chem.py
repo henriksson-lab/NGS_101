@@ -244,7 +244,20 @@ def graph_for_control(control='dms'):
     mix=RTMixture(rt_primer().extend());y=g.product('rt_mix','Actual RTmixture retaining RNA and spacer-containing cDNA class',K.MOLECULAR,state=mix.scene(),chemical_state=mix)
     g.react('rt','Source reverse transcription',S.REVERSE_TRANSCRIPTION,((x,R.TEMPLATE),(p,R.STRUCTURAL),(rt,R.CATALYST)),(y,))
     x=op(g,'hydrolyze',y,'Source100mMNaOH98°C20minRNAhydrolysis',S.CHEMICAL_CONVERSION,reagent='Actual source NaOH molecular contribution',molecular=True,product='C18cDNA plusRNAhydrolysisproducts/reagents, not physical removal untilprecipitation/gel')
-    x=clean(g,'cdna_size',x,'Sourceethanolprecipitation then8%ureaPAGE150–330bpclass')
+    source = 'Published Mod-seq Methods, reverse transcription and size selection, JATS line 112.'
+    x = clean(g, 'cdna_precipitate', x, 'Ethanol-precipitate cDNA and resuspend in 10 µL TE',
+              drawing=mix.dna.scene())
+    gel = g.input('cdna_size_gel', '8% denaturing urea gel', K.SELECTION, source=source)
+    selected = g.product('cdna_size_slice', 'Gel fraction containing the 150–330 bp targets',
+                         K.MOLECULAR, state=x.state)
+    excluded = g.product('cdna_size_excluded', 'Material outside the retained gel interval',
+                         K.WASTE)
+    g.react('cdna_size_select', 'Select cDNA in the reported 150–330 bp size range',
+            S.SELECTION, ((x, R.TEMPLATE), (gel, R.SELECTION)), (selected, excluded),
+            changes_molecule=False, source=source)
+    g.discard(excluded, 'Gel material outside the retained interval.')
+    x = clean(g, 'cdna_size', selected, 'Extract the selected cDNA and resuspend in 15 µL TE',
+              drawing=selected.state)
     cat=g.input('circligase','SourceCircLigase100U60°C1.5h',K.CATALYST);circle=rt_primer().extend().close();y=g.product('cdna_circle','SelectedcircularcDNAclass retainingC18nodes, plus unclosed/remnantpopulation unquantified',K.MOLECULAR,state=circle.scene(),chemical_state=circle)
     g.react('circularize','SourcecDNAcircularization',S.CIRCULARIZATION,((x,R.TEMPLATE),(cat,R.CATALYST)),(y,),geometry=CircularizationGeometry.known('single-strand intramolecular ligation',statement='SourceMethods114; exactpriming/spacertraversalPCRpath unassembled.'))
     depletion_source = 'Talkish et al., published Methods, cDNA circularization and subtraction'

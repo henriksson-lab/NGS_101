@@ -87,6 +87,7 @@ def protocol_graph():
         nonlocal x
         c=g.input(key+'_condition',label,K.CONDITION);a=g.product(key+'_kept','Source physically retainedpreparation; recovery/carryoverunassigned',K.MOLECULAR);w=g.product(key+'_waste','Source separatedworkupfractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(a,w));g.discard(w,'Source physicalworkup, no perfect molecular specificity.');x=a
     def pcr(key,label,primers):
+        nonlocal x
         ins=[stock(key+'_enzyme','SourcefreshKAPAHiFiHS'if key!='dna_index'and key!='rna_index'else'SourcefreshNEBQ5'),stock(key+'_nts','Sourcefresh'+('1ul10mMdNTPs'if key in{'dna_index','rna_index'}else'0.5ul10mMdNTPs')+'; per-base/total conventionunassigned',K.MOLECULAR,R.STRUCTURAL)]
         for j,name in enumerate(primers):
             kw={}
@@ -94,6 +95,28 @@ def protocol_graph():
             elif name.startswith('SourceN5XX '):kw={'state':oligo_scene(N5_INDEX,index=(P5,8,S5,'sample_index')),'chemical_state':{'source_ordering':N5_INDEX}}
             elif name.startswith('SourceP7XX '):kw={'state':oligo_scene(P7_INDEX,index=(P7,6,'GTGACTGGAGTTCAGACGTGTGCTCTTCCGATC','sample_index')),'chemical_state':{'source_ordering':P7_INDEX}}
             ins.append(stock(key+'_primer'+str(j),name,K.OLIGO,R.STRUCTURAL,**kw))
+        if key in {'dna_index', 'rna_index'}:
+            source = 'Associated PMC12182908 Methods line 185, Indexing PCR and sequencing'
+            buffer = stock(key+'_q5_buffer', 'Source 10 µL of 5× Q5 reaction buffer', K.CONDITION,
+                           R.CONDITION, source=source)
+            water = stock(key+'_water', 'Source 5 µL water contribution to the indexing mixture',
+                          K.CONDITION, R.CONDITION, source=source)
+            ins.extend((buffer, water))
+            op(key+'_initial_hold', 'Hold the assembled indexing reaction at 72 °C for 5 min before cycling',
+               S.THERMAL_TREATMENT, ins,
+               product='Tagged template and all indexing reaction components after the initial hold')
+            carried = []
+            for item, port in ins:
+                retained = g.product(item.id+'_retained', 'Co-present component after the initial indexing hold',
+                                     item.kind, state=item.state, chemical_state=item.chemical_state)
+                carried.append((retained, port))
+            cycling_input = g.product(key+'_cycling_input', 'Whole indexing mixture passed into PCR',
+                                      K.MOLECULAR)
+            g.react(key+'_carry_components', 'Track the original components in the same heated mixture',
+                    S.GENERIC, ((x,R.TEMPLATE),), (cycling_input, *(item for item,_ in carried)),
+                    changes_molecule=False, source=source)
+            x = cycling_input
+            ins = carried
         if key == 'preamp':
             template = anchor_descendants(show_pcr=True)
             reason = 'Conditional first contacts with the printed PA-F and PA-R. The whole barcoded precursor populations remain unresolved.'
@@ -159,7 +182,7 @@ def protocol_graph():
         else:
             op('rna_tagment','Source10ul2xtagmentbuffer+0.5ul0.05mgmlTn5-N5,37C30min550rpm',S.MAGIC,(stock('rna_tn5_loaded','SourcesinglepreparedTn5-N5loadedstock; separateadapter/enzymecomponentsunassembled',K.MOLECULAR,R.STRUCTURAL),),product='SourceN5-taggedcDNAandcopresentresidualDNA/classes;notnativeRNAtransposition')
             clean('rna_tag_clean','SourceQIAquickPCRpurification/elute30ul0.1xelutionbuffer')
-        pcr(modality+'_index','Source30ultaggedproduct+10ul5xQ5buffer/1uldNTP/0.5ul50uM'+('P5'if modality=='dna'else'N5')+'/2.5ul10uMP7/5ulwater/1ulQ5;72C5min98C30s,8–10x98C10s63C30s72C1min,72C1min',('Source'+('P5XX '+P5_INDEX if modality=='dna'else'N5XX '+N5_INDEX),'SourceP7XX '+P7_INDEX))
+        pcr(modality+'_index','Cycle the preheated indexing mixture: 98 °C for 30 s; 8–10 cycles of 98 °C 10 s, 63 °C 30 s and 72 °C 1 min; final 72 °C 1 min',('Source'+('P5XX '+P5_INDEX if modality=='dna'else'N5XX '+N5_INDEX),'SourceP7XX '+P7_INDEX))
         clean(modality+'_final_clean','Source0.85x42.5ulSPRIcleanup')
         lib=g.product(modality+'_library','Source'+modality+'librarypreparation',K.LIBRARY);g.react(modality+'_load','Sourcesequencerloading',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
         g.sequence(lib, SequencingPlan(

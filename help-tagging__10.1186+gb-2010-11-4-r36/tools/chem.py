@@ -106,7 +106,15 @@ def graph_for_channel(channel='hpaii'):
     g=ProtocolGraph('HELP-tagging — '+channel+'sourcechannel',authority=SOURCE,representation='published_instance')
     x=g.input('genomic','SourceH1WA01genomicDNA;unboundednativeCpG/methylationstatesnotassigned',K.MOLECULAR,primary=True)
     x=op(g,'digest',x,'Source5ugDNA/'+('HpaII' if channel=='hpaii' else 'MspI')+'in200ul;time/bufferunreviewed',S.DIGESTION,reagent='Source'+('HpaII' if channel=='hpaii' else 'MspI'),catalyst=True,product='CutanduncutnativeDNA/fragments/nucleasemixture;nocytosineconversionorfaultlessspecificityassumed')
-    x=cleanup(g,'digest_workup',x,'Sourcephenol/chloroform extraction and ethanol precipitation')
+    source = 'Published HELP-tagging Materials and methods, Sample preparation (JATS line 111).'
+    solvent = g.input('digest_extraction_solvent', 'Phenol/chloroform', K.CONDITION, source=source)
+    aqueous = g.product('digest_aqueous', 'Aqueous phase containing digested DNA', K.MOLECULAR)
+    excluded = g.product('digest_excluded', 'Separated extraction fractions', K.WASTE)
+    g.react('extract_digest', 'Extract the restriction digest and recover the aqueous phase',
+            S.EXTRACTION, ((x, R.TEMPLATE), (solvent, R.CONDITION)), (aqueous, excluded),
+            changes_molecule=False, source=source)
+    g.discard(excluded, 'Separated physical fractions; carryover remains unquantified.')
+    x = cleanup(g, 'digest_workup', aqueous, 'Recover the digested DNA by ethanol precipitation')
     used=g.product('ligation_input','Source'+('3ugHpaII' if channel=='hpaii' else '1ugMspI')+'digestallocationtoAEligation',K.MOLECULAR);rest=g.product('digest_remainder','Independentunuseddigest;mass/fateunassigned',K.MOLECULAR);g.react('allocate','SourceactualAEligationmassallocation',S.SPLIT,((x,R.TEMPLATE),),(used,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Noimplicitlydiscarded/storedDNA.'))
     ae=adapter(g,'ae');cat=g.input('quick_ae','SourceQuickLigase3ul/2xQuickbuffer',K.CATALYST);y=g.product('ae_ligated','AE-genomicclasseswithsourceT7/EcoP15Isequenceplusfreeadapters/otherDNA/ligationremnants;wholejunctionunassembled',K.MOLECULAR);g.react('ae_ligate','SourceAEQuickligation50ul;temperature/timeunreviewed',S.LIGATION,((used,R.TEMPLATE),(ae,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=uncertain_ligation())
     x=cleanup(g,'ae_cleanup',y,'SourceAMPurecleanup')

@@ -2294,3 +2294,12 @@ reagent contributors that share a stock from physical transfers and analytical
 inputs. Where two source-backed routes exist, verify both routes through the
 next material consumer and leave study-specific branch allocation explicit
 when it remains unresolved.
+
+### Checkpoint 3440 source priorities
+
+Prioritize remaining opaque handoffs at final acquisition and independent
+analytical branches. Inspect defining methods and matched run metadata for
+physical acquisition. Keep raw cycle counts distinct from downstream tag
+lengths, and keep published read roles distinct from inferred primer
+placement. Record kit-derived preparation separately when the study does
+not identify the exact revision.

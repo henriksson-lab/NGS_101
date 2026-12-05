@@ -20,12 +20,22 @@ def cleanup(g,key,x,label):
 def split(g,key,x,labels):
  ys=[g.product(key+'_'+str(i),lab,K.MOLECULAR,state=x.state) for i,lab in enumerate(labels)];g.react(key,key,S.SPLIT,((x,R.TEMPLATE),),ys);return ys
 
-def assay(g,key,x,label):
- y=g.product(key+'_0','Production preparation retained after assay allocation',K.MOLECULAR,state=x.state)
- a=g.product(key+'_1',label,K.QC)
- g.react(key,'Allocate separate library quality-control material',S.SPLIT,((x,R.TEMPLATE),),(y,a))
- g.mark_terminal(Terminal(a.id,Disposition.QC,'Separate analytical material; no return to production.'))
- return y
+def assay(g, key, preparation, instrument, measurement):
+ retained = g.product(key + '_0', 'Production library retained after QC allocation',
+                      K.MOLECULAR, state=preparation.state)
+ aliquot = g.product(key + '_1', 'Separate library QC aliquot', K.QC, state=preparation.state)
+ g.react(key, 'Allocate a library aliquot for ' + instrument,
+         S.SPLIT, ((preparation, R.TEMPLATE),), (retained, aliquot))
+ device = g.input(key + '_instrument', instrument, K.CONDITION)
+ analyzed = g.product(key + '_analyzed', measurement + ' measured', K.QC)
+ g.react(key + '_measure', 'Measure ' + measurement + ' with ' + instrument,
+         S.GENERIC, ((aliquot, R.TEMPLATE), (device, R.CONDITION)), (analyzed,),
+         changes_molecule=False)
+ g.mark_terminal(Terminal(analyzed.id, Disposition.QC, 'Separate analytical material.'))
+ g.declare_reviewed_scope(
+     (key, key + '_instrument', key + '_measure'),
+     'Published PMC8059935 XYZeq methodology, line 222, final library QC')
+ return retained
 
 def pcr(g,key,x,label,primers,*,state=None,reason):
  ps=[g.input(key+'_p'+str(i),lab,K.OLIGO,state=primer_state) for i,(lab,primer_state) in enumerate(primers)]
@@ -171,8 +181,8 @@ def protocol_graph():
  x=pcr(g,'final_pcr',y,'Source amplified with Illumina Nextera library p7 index; full partner primer/cycles unknown in selected main scope',(('Source Nextera p7 index primer',None),('Source paired finalPCR primer',None)),
        state=barcode_end(final=True),
        reason='The transferred strand, gap geometry, full primer orders and occupied contacts remain unresolved.')
- x=assay(g,'bioanalyzer_qc',x,'Source BioAnalyzer analytical material; amount unassigned')
- x=assay(g,'qubit_qc',x,'Source Qubit analytical material; amount unassigned')
+ x=assay(g, 'bioanalyzer_qc', x, 'BioAnalyzer', 'library fragment size profile')
+ x=assay(g, 'qubit_qc', x, 'Qubit', 'library concentration')
  g.add_source_item(SourceItem(
      'cell_assignment','Published XYZeq single-cell analysis Methods',
      'The second combinatorial index demultiplexes the paired sequencing output. '

@@ -30,7 +30,7 @@ The terminal NN in linker II is a degenerate ligation end, not an asserted UMI, 
 2. 🟢 Ligate biotinylated linker I to DNase ends. Its 3′ end contains the stated MmeI recognition site. A model can compute linker oligo pairing, but pairing alone does not establish the actual genomic-end ligation geometry.
 3. 🟢 Digest with MmeI, then enrich DNase ends on streptavidin beads. Cleaved unbound genomic DNA stays in the reaction after digestion and is physically separated only at capture/washing. MmeI offsets and exact tag-end geometry remain deferred pending the chemistry supplement/original enzyme conditions.
 4. 🟢 Ligate linker II, then amplify with the printed linker-specific primers and PAGE-purify. The partial model does not invent bead-release conditions, cycler settings or an N-window identifier meaning.
-5. 🟢 Sequence with the printed linker-I primer; the analysis explicitly reports 20 bp Illumina tags. The 454 ~108 bp data constitute another readout branch, not a second read of each Illumina molecule.
+5. 🟢 Sequence with the printed linker-I primer; the analysis reports 20 bp Illumina tags used for alignment. Raw Solexa cycle counts are unresolved. The 454 ~108 bp data constitute another readout branch, not a second read of each Illumina molecule.
 6. 🟢 Uniquely align and collapse reads sharing a 5′ start on the same strand. This is computational duplicate filtering after sequence acquisition; no UMI or molecular pre-sequencing discard is implied.
 
 ## Modelling and source boundaries

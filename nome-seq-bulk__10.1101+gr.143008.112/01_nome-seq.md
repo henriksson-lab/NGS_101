@@ -138,3 +138,9 @@ input library from the material presented to the sequencer. The exact
 historical clustering instructions and flow-cell contacts remain open.
 The cited Miranda et al. 2010 publisher page did not expose the relevant
 isolation procedure during this pass.
+
+The period Illumina cBot guide provides a reference for flow-cell
+capture of denatured DNA followed by bridge amplification. The private
+IMR90 workflow shows these transitions as inferred. The exact study
+clustering kit, surface contacts and run-primer assignment remain open.
+[Illumina cBot User Guide 15006165 Rev C, Appendix A](https://manualzz.com/doc/30599964/illumina-cbot-user-guide)

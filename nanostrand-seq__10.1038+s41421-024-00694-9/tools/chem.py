@@ -5,11 +5,11 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from nextera import ME_RC,ADAPTOR_S5
 from illumina import TRUSEQ_READ1
 TITLE='NanoStrand-seq selected GM12878 route'
-AUTHORITY='Published PMC11231365 main76/172–194; publishedSI FigS1caption and wholeTableS1workbook context inspected,3originals. No historical ONT kit guide review.'
+AUTHORITY='Published PMC11231365 main76/172–194; publishedSI FigS1caption and wholeTableS1workbook context inspected,3originals. SQK-LSK109 Rev. AJ molecular finishing comparison; exact PromethION implementation unassigned.'
 INITIAL='Source GM12878 cultured cells for RO3306 synchronization and24hBrdU exposure; mouse concentrations separate'
 CELL_INPUT=True
 READOUT='Source ONT PromethION48/R9.4.1 SQK-LSK109, native kit finish applied to amplified parental-template derivatives. Distinct 24nt first/second cell barcode identities known but actual codes unassigned due apparent TableS1 conflict; no UMI assigned. PCR products are not original native duplex or methylation-retention claims.'
-DEFERRED='Historical VazymeTn5/SQK-LSK109 guides and complete source-specific primer/end geometry unassembled. ApparentTableS1 conflict: all40 Bar1–24/49–64 sequences repeat AATGATACGGCGACCACCGAGATCT while main188/190 require distinct24nt codes. Main176 explicitly5P/3NH2 ME; TableS1lists5P only. Actual code assignment leftopen; no accepted absence claim.'
+DEFERRED='Historical Vazyme Tn5 guide, exact PromethION SQK-LSK109 implementation and complete source-specific primer/end geometry remain open. ApparentTableS1 conflict: all40 Bar1–24/49–64 sequences repeat AATGATACGGCGACCACCGAGATCT while main188/190 require distinct24nt codes. Main176 explicitly5P/3NH2 ME; TableS1lists5P only. Actual code assignment leftopen; no accepted absence claim.'
 AMP=TRUSEQ_READ1[:24]
 TAG_ARM=ADAPTOR_S5[:21]
 OLIGOS={
@@ -165,9 +165,51 @@ def protocol_graph():
     clean('long_clean2','Source0.7xAMPure second long-fragment selection')
     qc('size_qc','Separate source representative Bioanalyzer sizeQC; not recoveryinto production')
     split('ont_aliquot','Source~1ug pooled amplicon input for ONT kit','Unselected pooled amplicon mass/fate unassigned')
-    op('ont_kit','Source SQK-LSK109 adaptor library construction',S.MAGIC,'Historical ONTkit substrate/end/adapter internals unreviewed','Source ONTadapter-bearing amplified long-fragment preparation')
+    ont_guide = ('Oxford Nanopore SQK-LSK109 GDE_9063_v109_revAJ_14Aug2019, '
+                 'DNA repair and end-prep and Adapter ligation and clean-up, pp. 6–11. '
+                 'Conditional comparison from MinION guide; PromethION loading is outside this scope.')
+    repair_mix = g.input('ont_repair_mix', 'Reference NEBNext FFPE DNA Repair Mix', K.CATALYST,
+                         inferred=True, source=ont_guide)
+    end_mix = g.input('ont_end_prep_mix', 'Reference NEBNext Ultra II End Repair/dA-Tailing Module',
+                      K.CATALYST, inferred=True, source=ont_guide)
+    end_prepared = g.product('ont_end_prepped', 'Reference repaired and end-prepared amplicon mixture',
+                             K.MOLECULAR, inferred=True, source=ont_guide)
+    g.react('ont_end_prep', 'INFERRED — perform same-tube repair and end preparation', S.END_REPAIR,
+            ((x, R.TEMPLATE), (repair_mix, R.CATALYST), (end_mix, R.CATALYST)),
+            (end_prepared,), source=ont_guide,
+            reason='The study names the adaptor kit. Its precise end-prep, control addition '
+                   'and choice of optional preligation bead cleanup remain open.')
+    adapter = g.input('ont_amx', 'Reference SQK-LSK109 Adapter Mix (AMX)', K.ADAPTER,
+                      inferred=True, source=ont_guide)
+    ligase = g.input('ont_quick_ligase', 'Reference NEBNext Quick Ligation Module',
+                     K.CATALYST, inferred=True, source=ont_guide)
+    buffer = g.input('ont_ligation_buffer', 'Reference SQK-LSK109 Ligation Buffer (LNB)',
+                     K.CONDITION, inferred=True, source=ont_guide)
+    ligated = g.product('ont_ligated', 'Adapter-bearing amplicons and remaining ligation components',
+                        K.MOLECULAR, inferred=True, source=ont_guide)
+    g.react('ont_ligate', 'INFERRED — ligate the SQK-LSK109 adapters to the prepared amplicons',
+            S.LIGATION, ((end_prepared, R.TEMPLATE), (adapter, R.STRUCTURAL),
+                         (ligase, R.CATALYST), (buffer, R.CONDITION)), (ligated,),
+            source=ont_guide,
+            geometry=AdapterLigationGeometry('unavailable', 'unavailable', (unknown_scene(),),
+                'Adapter junctions, occupied ends and the optional preligation cleanup remain unresolved.'))
+    beads = g.input('ont_recovery_beads', 'Reference AMPure XP for post-ligation recovery',
+                    K.SELECTION, inferred=True, source=ont_guide)
+    wash = g.input('ont_wash', 'Guide lists LFB or SFB; study choice unassigned',
+                   K.CONDITION, inferred=True, source=ont_guide)
+    recovered = g.product('ont_recovered', 'Adapter-bearing eluate for the loading handoff',
+                          K.MOLECULAR, inferred=True, source=ont_guide)
+    waste = g.product('ont_cleanup_waste', 'Separated post-ligation supernatant and wash fractions',
+                      K.WASTE)
+    g.react('ont_recover', 'INFERRED — recover the ligated library from the bead fraction',
+            S.CLEANUP, ((ligated, R.TEMPLATE), (beads, R.SELECTION), (wash, R.CONDITION)),
+            (recovered, waste), source=ont_guide)
+    g.discard(waste, 'Excluded by the guide-reference bead workup.')
+    g.declare_reviewed_scope(('ont_repair_mix', 'ont_end_prep_mix', 'ont_end_prep',
+                              'ont_amx', 'ont_quick_ligase', 'ont_ligation_buffer', 'ont_ligate',
+                              'ont_recovery_beads', 'ont_wash', 'ont_recover'), ont_guide)
     library=g.product('library','Source sequencing preparation; full source-specific library geometry unassembled',K.LIBRARY)
-    g.react('loading','Physical source loading preparation',S.GENERIC,((x,R.TEMPLATE),),(library,),changes_molecule=False)
+    g.react('loading','Physical source loading preparation',S.GENERIC,((recovered,R.TEMPLATE),),(library,),changes_molecule=False)
     g.sequence(library,SequencingPlan(limitation=READOUT))
     g.add_source_item(SourceItem('pending',DEFERRED,'Selected source scope only; incomplete linked-source/whole molecular review, no accepted absence claim.'))
     return g

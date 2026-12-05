@@ -51,3 +51,18 @@ barcode roles without assigning barcode members. The actual register on
 the twice-tagged substrate before the first PCR cycle remains open.
 The historical SQK-LSK109 kit workflow and the barcode-sheet conflict
 also remain open. No reads were sampled.
+
+## Conditional SQK-LSK109 finishing
+
+The published host-cell Methods (PMC11231365, line 194) transfer
+purified pooled amplicons into adaptor library construction with
+SQK-LSK109 and sequence on PromethION 48 with R9.4.1 flow cells.
+The 2019 ONT Rev. AJ original for the same kit gives a conditional
+molecular reference. Its repair and end-prep supplies share one
+reaction. Adapter Mix and Quick Ligase then enter a separate ligation,
+followed by bead recovery. The graph follows the guide's direct
+ligation option without assigning whether the study used the optional
+preligation cleanup. The study's exact PromethION procedure, control
+and wash choices, adapter junctions and barcode assignments remain
+open. No loading details from the MinION guide are transferred.
+[Oxford Nanopore SQK-LSK109 Rev. AJ, pp. 6–11](https://ostr.ccr.cancer.gov/wp-content/uploads/2023/06/gDNA-sqk-lsk109-GDE_9063_v109_revAJ_14Aug2019-minion.pdf.pdf#page=6)
