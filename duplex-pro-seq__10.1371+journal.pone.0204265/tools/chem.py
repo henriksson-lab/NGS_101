@@ -97,9 +97,13 @@ def protocol_graph():
     qc('kapa','SourceKAPALibraryQuantKitQC')
     op('denature','18ullibrary+2ul1NNaOH5minRT thenice',S.THERMAL_TREATMENT,'SourceNaOH','Denatured sequencing preparation retaining PEG-linked structure and reaction components',state=x.state)
     phix=g.input('phix','Source separately denatured PhiX,5percent libraryconcentration',K.MOLECULAR,primary=True);pool=g.product('phix_pool','Physical loading pool with PhiX',K.MOLECULAR,state=x.state);g.react('phix_add','SourcePhiX addition',S.POOL,((x,R.TEMPLATE),(phix,R.TEMPLATE)),(pool,));x=pool
-    op('neutralize','Source2ul1NHCl/HT1to600ul,5.5pMfinal',S.QUENCHING,'SourceHCl/HT1buffer','Neutralized loading preparation',state=x.state)
-    library=g.product('library','Source sequencing preparation; exact full-library geometry remains unassembled',K.LIBRARY,state=x.state)
-    g.react('loading','Physical source loading preparation',S.GENERIC,((x,R.TEMPLATE),),(library,),changes_molecule=False)
+    op('neutralize', 'Neutralize with 2 µL of 1 N HCl', S.QUENCHING,
+       'Source HCl', 'Neutralized library and PhiX mixture', state=x.state)
+    ht1 = g.input('ht1', 'Illumina HT1 buffer', K.CONDITION)
+    library = g.product('library', '600 µL MiSeq loading pool at 5.5 pM library concentration',
+                        K.LIBRARY, state=x.state)
+    g.react('loading', 'Dilute neutralized pool with HT1', S.GENERIC,
+            ((x,R.TEMPLATE),(ht1,R.CONDITION)), (library,), changes_molecule=False)
     g.sequence(library,SequencingPlan(
         acquired_roles=('Read 1', 'Read 2', 'Index 1', 'Index 2'),
         limitation=READOUT,

@@ -200,9 +200,37 @@ def protocol_graph():
     streptavidin=graph.input('streptavidin', 'streptavidin capture reagent', MaterialKind.SELECTION)
     first = graph.product('first_capture', 'first-capture biotin-labelled fragments', MaterialKind.MOLECULAR, state=_runon_scene())
     first_wash=graph.product('first_wash', 'uncaptured RNA fragments', MaterialKind.WASTE)
-    graph.react('capture_first', 'First streptavidin enrichment and extraction before adapter ligation', StepKind.AFFINITY_CAPTURE,
+    graph.react('capture_first', 'Capture and wash biotin-labelled RNA before adapter ligation', StepKind.AFFINITY_CAPTURE,
                 ((desalted,InputRole.TEMPLATE),(streptavidin,InputRole.SELECTION)),(first,first_wash))
     graph.discard(first_wash,'Original first biotin purification removes uncaptured fragments.')
+    eluates = []
+    for number in (1, 2):
+        trizol = graph.input(f'first_trizol_{number}', 'TRIzol extraction reagent', MaterialKind.CONDITION)
+        eluate = graph.product(f'first_rna_extract_{number}', f'Aqueous RNA from extraction {number}',
+                               MaterialKind.MOLECULAR, state=first.state)
+        residue = graph.product(f'first_extract_residue_{number}', f'Residue from extraction {number}',
+                                MaterialKind.MOLECULAR if number == 1 else MaterialKind.WASTE)
+        step_id = f'first_extract_{number}'
+        graph.react(step_id, f'Extract captured RNA with TRIzol ({number} of 2)', StepKind.EXTRACTION,
+                    ((first, InputRole.TEMPLATE), (trizol, InputRole.CONDITION)), (eluate, residue))
+        graph.declare_reviewed_scope((trizol.id, step_id), SOURCE)
+        eluates.append(eluate)
+        first = residue
+    graph.discard(first, 'Residue excluded after the second extraction')
+    pooled_rna = graph.product('pooled_first_extracts', 'Combined RNA fractions before precipitation',
+                               MaterialKind.MOLECULAR, state=eluates[0].state)
+    graph.react('pool_first_extracts', 'Combine the two aqueous RNA fractions', StepKind.POOL,
+                tuple((eluate, InputRole.TEMPLATE) for eluate in eluates), (pooled_rna,),
+                changes_molecule=False)
+    ethanol = graph.input('first_extract_ethanol', 'Ethanol precipitation', MaterialKind.SELECTION)
+    recovered_rna = graph.product('first_recovered_rna', 'Recovered RNA for 3′ adapter ligation',
+                                  MaterialKind.MOLECULAR, state=pooled_rna.state)
+    rejected = graph.product('first_extract_supernatant', 'Precipitation supernatant', MaterialKind.WASTE)
+    graph.react('precipitate_first_extracts', 'Recover the pooled RNA by ethanol precipitation',
+                StepKind.CLEANUP, ((pooled_rna, InputRole.TEMPLATE), (ethanol, InputRole.SELECTION)),
+                (recovered_rna, rejected), changes_molecule=False)
+    graph.discard(rejected, 'Excluded during RNA recovery')
+    graph.declare_reviewed_scope(('pool_first_extracts', ethanol.id, 'precipitate_first_extracts'), SOURCE)
     vra3=graph.input("vra3","5-prime-phosphorylated 3-prime-blocked VRA3 adapter",
                      MaterialKind.ADAPTER,state=_vra3_geometry().scenes[0])
     ligase3=graph.input("ligase3","T4 RNA ligase I (NEB), 10 pmol adapter, 6 h 20C (original SOM)",MaterialKind.CATALYST)
@@ -210,7 +238,7 @@ def protocol_graph():
                            state=tuple(_three_prime_product_scene().rows()))
     graph.react("ligate_vra3","Ligate VRA3 to the informative RNA 3-prime end",
                 StepKind.LIGATION,
-                ((first,InputRole.TEMPLATE),(vra3,InputRole.STRUCTURAL),
+                ((recovered_rna,InputRole.TEMPLATE),(vra3,InputRole.STRUCTURAL),
                  (ligase3,InputRole.CATALYST)),(ligated3,),geometry=_vra3_geometry())
     captured=graph.product("captured","captured biotin run-on RNA",MaterialKind.MOLECULAR)
     uncaptured=graph.product("uncaptured","unlabelled RNA",MaterialKind.WASTE)

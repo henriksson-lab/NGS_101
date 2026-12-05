@@ -255,14 +255,31 @@ def protocol_graph():
                 StepKind.PCR, ((production_duplex, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
                                (p7, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
                 (amplified,), geometry=production_geometry)
+    # Wu et al. Steps 108–111 describe the iMARGI-specific workup.
+    purified_pcr = graph.product('purified_pcr', 'MinElute-purified PCR product',
+                                 MaterialKind.MOLECULAR, state=native_state('library'))
+    pcr_waste = graph.product('pcr_wash', 'PCR purification flow-through and washes', MaterialKind.WASTE)
+    graph.react('minelute_pcr', 'Purify PCR product on MinElute before gel selection',
+                StepKind.CLEANUP, ((amplified, InputRole.TEMPLATE),), (purified_pcr, pcr_waste))
+    graph.discard(pcr_waste, 'Nonretained PCR purification fractions.')
+    gel_slice = graph.product('gel_slice', 'Library in the excised 250–1000 bp gel slice',
+                              MaterialKind.MOLECULAR, state=native_state('library'))
+    out_of_range = graph.product('size_rejected', 'gel outside the 250–1000 bp interval', MaterialKind.WASTE)
+    gel = graph.input('egel', 'Precast 2% agarose E-gel', MaterialKind.SELECTION)
+    graph.react('size_selection', 'Excise 250–1000 bp from the 2% agarose E-gel',
+                StepKind.SELECTION, ((purified_pcr, InputRole.TEMPLATE), (gel, InputRole.SELECTION)), (gel_slice, out_of_range))
+    graph.discard(out_of_range, 'Gel outside the excised interval.')
     library = graph.product('library', FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=native_state('library'))
-    out_of_range = graph.product('size_rejected', 'primer dimers and fragments outside 250–1000 bp', MaterialKind.WASTE)
-    graph.react('size_selection', 'MinElute purify and cut 250–1000 bp from a 2% agarose E-gel', StepKind.CLEANUP, ((amplified, InputRole.TEMPLATE),), (library, out_of_range))
-    graph.discard(out_of_range, 'left in the gel outside the excised 250–1000 bp range')
+    gel_waste = graph.product('gel_extraction_waste', 'Gel extraction residues and wash fractions',
+                              MaterialKind.WASTE)
+    graph.react('minelute_gel', 'Recover size-selected DNA with MinElute Gel Extraction',
+                StepKind.CLEANUP, ((gel_slice, InputRole.TEMPLATE),), (library, gel_waste))
+    graph.discard(gel_waste, 'Nonretained gel extraction fractions.')
     graph.sequence(library, SequencingPlan(library=FINAL_LIBRARY, primers=(), read_lengths={'Read 1': 100, 'Read 2': 100}, acquired_roles=('Read 1', 'Read 2'), read_uses={'Read 1': 'include', 'Read 2': 'include'},limitation='Native full endpoint/loaded sequencing-primer geometry unassigned; source PE100 explicit.'))
     synthesis = tuple(f"{branch}_{stage}{suffix}"
                       for branch in ("pilot", "production")
                       for stage in ("index_first", "universal_copy", "index_complete")
                       for suffix in ("", "_product"))
-    graph.declare_reviewed_scope((*REVIEWED, *synthesis), source)
+    graph.declare_reviewed_scope((*REVIEWED, *synthesis, 'purified_pcr', 'pcr_wash', 'minelute_pcr',
+                                  'egel', 'gel_slice', 'gel_extraction_waste', 'minelute_gel'), source)
     return graph.require_publishable()

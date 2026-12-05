@@ -147,10 +147,17 @@ def protocol_graph():
     graph.react("reverse_transcribe","Copy linker-ligated nascent RNA",StepKind.REVERSE_TRANSCRIPTION,
                 ((selected_rna,InputRole.TEMPLATE),(rt_primer,InputRole.STRUCTURAL),
                  (rt,InputRole.CATALYST)),(cdna,))
-    rna_removal=graph.input("rna_removal", "NaOH hydrolysis after RT, then neutralization", MaterialKind.CONDITION)
-    clean_cdna=graph.product("clean_cdna", "cDNA after removal of its RNA template", MaterialKind.MOLECULAR, state=CIRCLE.linear)
+    rna_removal=graph.input("rna_removal", "NaOH hydrolysis after RT", MaterialKind.CONDITION)
+    hydrolysate=graph.product("clean_cdna", "cDNA in the alkaline hydrolysate", MaterialKind.MOLECULAR, state=CIRCLE.linear)
     graph.react("remove_rna", "Hydrolyze RNA after reverse transcription", StepKind.CHEMICAL_CONVERSION,
-                ((cdna,InputRole.TEMPLATE),(rna_removal,InputRole.CONDITION)), (clean_cdna,))
+                ((cdna,InputRole.TEMPLATE),(rna_removal,InputRole.CONDITION)), (hydrolysate,))
+    neutralizer = graph.input("cdna_neutralizer", "HCl neutralization followed by cooling",
+                              MaterialKind.CONDITION)
+    clean_cdna = graph.product("neutralized_cdna", "Neutralized cDNA mixture for gel selection",
+                               MaterialKind.MOLECULAR, state=CIRCLE.linear)
+    graph.react("neutralize_cdna", "Neutralize the hydrolysate before gel selection",
+                StepKind.QUENCHING, ((hydrolysate, InputRole.TEMPLATE), (neutralizer, InputRole.CONDITION)),
+                (clean_cdna,), changes_molecule=False)
     size_rule=graph.input("size_rule","inherited cDNA gel-selection rule; numerical 2015 bounds unassigned",
                           MaterialKind.SELECTION)
     selected=graph.product("selected","size-selected first-strand cDNA",MaterialKind.MOLECULAR,
@@ -244,7 +251,8 @@ def protocol_graph():
     graph.declare_reviewed_scope((
         "nascent_rna","linker","linker_ligase","ligate_linker",
         "alkaline_hydrolysis","fragment_rna","rna_size_rule","select_rna","rt_primer",
-        "reverse_transcriptase","reverse_transcribe","rna_removal","remove_rna","size_rule","size_select",
+        "reverse_transcriptase","reverse_transcribe","rna_removal","remove_rna","cdna_neutralizer",
+        "neutralize_cdna","size_rule","size_select",
         "circligase","circularize","allocate_depletion","depletion_oligos","depletion_hybridization",
         "hybridize_depletion","streptavidin_beads","deplete","depletion_isopropanol","recover_depleted","index_forward",
         "reverse_primer","pcr_polymerase","library_pcr","final_gel","select_library","library"),SOURCE)

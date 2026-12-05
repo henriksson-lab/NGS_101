@@ -144,3 +144,10 @@ ligase 1 for both attachments and an anti-BrU recapture after each.
 The period guide identifies the 3′ adapter class. The exact study
 stock and terminal modifications remain open, with the Small RNA v1
 sequence shown only as a conditional reference.
+
+The original Supporting Online Material, Base hydrolysis of RNA
+(text lines 667–673), neutralizes the NaOH reaction with Tris-Cl before
+P-30 recovery, then stops the second DNase I digestion with EDTA before
+BrU capture. The schematic now shows the two stops separately from the
+preceding molecular transformations. RNA end classes carry through
+both stops. Exact fragment and digestion-product distributions remain open.

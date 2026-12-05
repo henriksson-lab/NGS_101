@@ -55,3 +55,9 @@ Deferred: complete acceptor-fold layout; applicable original kit primer/member d
 Figure 1 (printed page 5) and the published Results (PMC JATS lines 82–88) position both nicks in the annealed duplex. Methods lines 52–55 give the adapter orders and annealing, and line 64 gives a complete synthetic human tRNA-Asp/GUC sequence and explicitly pairs it with Y5-C and Y3. The diagram uses that example and displays three adjacent acceptor-stem base pairs. The four Y5 variants remain part of the native adapter input. The published supplement's Fig. S3 caption describes distinct Northern-blot controls and supplies no additional ligation geometry for this example. [Defining article and supplement](https://doi.org/10.1093/nar/gkx005)
 
 The recorded nick ends are Y5-C RNA 3′-OH with tRNA RNA 5′-phosphate, and tRNA RNA 3′-OH with Y3 DNA 5′-phosphate. The sealed product connects the same representative strands at those boundaries. The vendor kit primer identities, native run index and first-strand endpoints remain open for the delegated historical kit review.
+
+The original cDNA amplification Methods (PMC5605243, line 60) anneals
+RTP to ligated RNA at 70 °C before an ice hold and the addition of the
+SuperScript III reaction mix. The schematic carries the primed RNA
+preparation into extension with its annealed primer. The RTP sequence,
+occupied binding interval and complete native kit PCR remain unassigned.

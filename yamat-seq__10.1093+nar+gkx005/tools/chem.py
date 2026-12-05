@@ -138,10 +138,16 @@ def protocol_graph():
              geometry=AdapterLigationGeometry.known('splinted',complex_.state,
               statement='Figure 1 and Results place the Y5 3′-OH/tRNA 5′-P and tRNA 3′-OH/Y3 5′-P nicks on opposite sides of the paired Y adapter and acceptor stem. The regional sequence uses the published synthetic tRNA-Asp/GUC and Y5-C pair.'))
     rtp=g.input('rtp','TruSeq Small RNA kit RTP; native boundary unassigned',M.OLIGO,state=molecule('RTP',(role('native RTP primer'),)))
-    rt=g.input('ssiii','SuperScriptIII;55°C60min after70°C2min primer annealing',M.CATALYST)
+    anneal_rtp=g.input('rtp_annealing_condition','70 °C for 2 minutes, then cool on ice',M.CONDITION)
+    primed=g.product('rtp_primed_rna','Ligated tRNA and annealed RTP in the RT preparation',
+                     M.MOLECULAR,state=sealed.state)
+    g.react('anneal_rtp','Anneal RTP to ligated tRNA before adding the RT mix',K.HYBRIDIZATION,
+             ((sealed,R.TEMPLATE),(rtp,R.STRUCTURAL),(anneal_rtp,R.CONDITION)),(primed,))
+    rt=g.input('ssiii','SuperScript III in the added reverse-transcription mix',M.CATALYST)
+    dntps=g.input('rt_dntps','dNTP component of the same reverse-transcription mix',M.MOLECULAR)
     first=g.product('first_strand','INFERRED — cDNA with retained RNA template',M.MOLECULAR,state=cdna_scene(),inferred=True)
-    g.react('rt','Reverse-transcribe ligated tRNA',K.REVERSE_TRANSCRIPTION,
-             ((sealed,R.TEMPLATE),(rtp,R.STRUCTURAL),(rt,R.CATALYST)),(first,))
+    g.react('rt','Extend the annealed RTP at 55 °C for 60 minutes',K.REVERSE_TRANSCRIPTION,
+             ((primed,R.TEMPLATE),(rt,R.CATALYST),(dntps,R.STRUCTURAL)),(first,))
     f=g.input('forward','TruSeq Small RNA forward library primer; kit member unassigned',M.OLIGO)
     r=g.input('reverse','TruSeq Small RNA indexed reverse library primer; kit member unassigned',M.OLIGO)
     pol=g.input('pml','TruSeq Small RNA PML PCR enzyme mix;11cycles',M.CATALYST)
@@ -160,5 +166,5 @@ def protocol_graph():
     g.mark_terminal(Terminal(residual_after.id,Disposition.UNRESOLVED,'Source does not assign component-specific recovery of original RNA/cDNA templates.'))
     g.sequence(library,SequencingPlan(acquired_roles=ACQUIRED_ROLES,read_lengths=READ_LENGTHS,limitation=SEQUENCING_ENDING))
     g.declare_reviewed_scope(('trna','alkaline','deacylate','ethanol','precipitate','adapter','annealing','anneal',
-                              'rnl2','seal','rtp','ssiii','rt','forward','reverse','pml','pcr','gel','page','library'),SOURCE)
+                              'rnl2','seal','rtp','rtp_annealing_condition','anneal_rtp','ssiii','rt_dntps','rt','forward','reverse','pml','pcr','gel','page','library'),SOURCE)
     return g.require_publishable()

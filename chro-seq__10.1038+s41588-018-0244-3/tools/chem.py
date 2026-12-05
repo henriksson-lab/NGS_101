@@ -61,11 +61,26 @@ def _capture_release(graph, prefix, template):
     beads = graph.input(prefix + "_beads", "streptavidin beads, source S1421S", MaterialKind.SELECTION)
     bound = graph.product(prefix + "_bound", "biotin-RNA retained on streptavidin beads",
                           MaterialKind.MOLECULAR, state=template.state)
-    wash = graph.product(prefix + "_wash", "unbound capture/wash fraction", MaterialKind.WASTE)
+    separate_first_wash = prefix == "first"
+    unbound_label = ("unbound liquid removed at the first magnetic capture"
+                     if separate_first_wash else "unbound capture/wash fraction")
+    wash = graph.product(prefix + "_wash", unbound_label, MaterialKind.WASTE)
     graph.react(prefix + "_capture", "Capture biotin-containing RNA (" + prefix + ")",
                 StepKind.AFFINITY_CAPTURE,
                 ((template, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (bound, wash))
-    graph.discard(wash, "is removed during source streptavidin binding/washes")
+    graph.discard(wash, "Separated from the retained streptavidin beads")
+    if separate_first_wash:
+        wash_source = "Chu et al. ChRO Methods; cited Mahat et al. 2016, PRO-seq steps 25–30"
+        buffers = graph.input("first_wash_buffers", "High-salt, binding, then low-salt wash buffers",
+                              MaterialKind.CONDITION, source=wash_source)
+        washed = graph.product("first_washed_beads", "Washed streptavidin beads bearing biotin-RNA",
+                               MaterialKind.MOLECULAR, state=bound.state)
+        wash_waste = graph.product("first_removed_washes", "Removed wash liquids", MaterialKind.WASTE)
+        graph.react("first_wash_beads", "Wash the captured RNA on streptavidin beads",
+                    StepKind.CLEANUP, ((bound, InputRole.TEMPLATE), (buffers, InputRole.CONDITION)),
+                    (washed, wash_waste), changes_molecule=False, source=wash_source)
+        graph.discard(wash_waste, "Removed while the captured RNA remains on the beads")
+        bound = washed
     trizol = graph.input(prefix + "_trizol", "Trizol RNA recovery", MaterialKind.CONDITION)
     released = graph.product(prefix + "_rna", "recovered biotin-RNA",
                              MaterialKind.MOLECULAR, state=template.state)
@@ -268,7 +283,7 @@ def protocol_graph():
                             "leChRO is length-extension ChRO: RNase cocktail replaces inhibitor during initial isolation and post-run-on hydrolysis is omitted. It is not a linear-amplification branch."))
     graph.annotate(Highlight("library", "Sample-specific six-base molecule identifiers",
                             "The article says first six sequenced bases only for marked libraries. Original Supplementary Table 1 marks UMU94-13_leChr, GBM-88-04_Chr and PDX-88-04_P57 among others. Blank aggregate/subsample cells are not a universal oligo assignment.", slot=AnnotationSlot.SEQUENCING))
-    targets = ["sample", "nun", "isolate", "sonication", "suspend", "engaged_polymerase", "run_on_ntps", "run_condition", "run_on", "stop_trizol", "recover_rna", "hydrolysis_base", "hydrolyse", "adapter3", "ligase3", "ligate3", "rpph", "decap", "pnk", "phosphorylate", "repair_trizol", "purify5", "adapter5", "ligase5", "ligate5", "rt_primer", "rtase", "reverse_transcribe", "pcr_forward", "pcr_reverse", "pcr_enzyme", "library_pcr", "library"]
+    targets = ["sample", "nun", "isolate", "sonication", "suspend", "engaged_polymerase", "run_on_ntps", "run_condition", "run_on", "stop_trizol", "recover_rna", "hydrolysis_base", "hydrolyse", "first_wash_buffers", "first_wash_beads", "adapter3", "ligase3", "ligate3", "rpph", "decap", "pnk", "phosphorylate", "repair_trizol", "purify5", "adapter5", "ligase5", "ligate5", "rt_primer", "rtase", "reverse_transcribe", "pcr_forward", "pcr_reverse", "pcr_enzyme", "library_pcr", "library"]
     for prefix in ("first", "second", "third"):
         targets.extend(prefix + suffix for suffix in ("_beads", "_capture", "_trizol", "_release"))
     graph.declare_reviewed_scope(targets, source)

@@ -107,13 +107,24 @@ def protocol_graph():
                               state=starter_scene(extended=True))
     graph.react('template_switch', 'Template-switch and extend at 60°C for 15 min', StepKind.TEMPLATE_SWITCHING,
                 ((target, InputRole.TEMPLATE), (starter, InputRole.STRUCTURAL), (tgirt, InputRole.CATALYST)), (extended,))
-    alkali = graph.input('alkali', 'NaOH hydrolysis followed by HCl neutralization', MaterialKind.CONDITION)
+    alkali = graph.input('alkali', 'NaOH, then 95 °C for 3 min', MaterialKind.CONDITION)
+    hydrolysate = graph.product('alkaline_cdna', 'Single-stranded cDNA in the alkaline hydrolysate',
+                                MaterialKind.MOLECULAR, state=ADAPTER_CDNA)
+    graph.react('remove_rna', 'Hydrolyze RNA after template switching', StepKind.CHEMICAL_CONVERSION,
+                ((extended, InputRole.TEMPLATE), (alkali, InputRole.CONDITION)), (hydrolysate,))
+    acid = graph.input('neutralizing_acid', 'HCl for neutralization', MaterialKind.CONDITION)
+    neutral = graph.product('neutralized_cdna', 'Neutralized cDNA mixture with hydrolysis products',
+                            MaterialKind.MOLECULAR, state=ADAPTER_CDNA)
+    graph.react('neutralize_cdna', 'Neutralize the hydrolysate with HCl', StepKind.QUENCHING,
+                ((hydrolysate, InputRole.TEMPLATE), (acid, InputRole.CONDITION)),
+                (neutral,), changes_molecule=False)
+    column = graph.input('preligation_minelute', 'MinElute Reaction Cleanup Kit', MaterialKind.SELECTION)
     cdna = graph.product('completed_cdna', 'purified single-stranded R2R-linked cDNA', MaterialKind.MOLECULAR, state=ADAPTER_CDNA)
-    waste = graph.product('hydrolyzed_rna', 'hydrolyzed RNA', MaterialKind.WASTE,
-                          state=molecule('RNA hydrolysis products', (role('RNA fragments'),)))
-    graph.react('remove_rna', 'Hydrolyze RNA and purify cDNA', StepKind.CHEMICAL_CONVERSION,
-                ((extended, InputRole.TEMPLATE), (alkali, InputRole.CONDITION)), (cdna, waste))
-    graph.discard(waste, 'RNA is hydrolyzed before cDNA purification and ligation.')
+    waste = graph.product('preligation_waste', 'Fractions excluded by MinElute', MaterialKind.WASTE)
+    graph.react('purify_cdna', 'Purify cDNA before adapter ligation', StepKind.CLEANUP,
+                ((neutral, InputRole.TEMPLATE), (column, InputRole.SELECTION)),
+                (cdna, waste), changes_molecule=False)
+    graph.discard(waste, 'Physically excluded by the column; composition unresolved.')
     adapter = graph.input('activated_r1r', 'Methods ligation-ready 5-prime-adenylated R1R',
                           MaterialKind.ADAPTER, state=adapter_scene())
     ligase = graph.input('app_ligase', 'Thermostable 5-prime AppDNA/RNA Ligase (NEB)', MaterialKind.CATALYST)

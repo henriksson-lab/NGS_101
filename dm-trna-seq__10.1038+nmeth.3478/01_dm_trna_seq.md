@@ -83,3 +83,9 @@ leaves dose unassigned. This notice is also shown on the schematic page.
 ## First copy on the circular template
 
 The Methods print the RNA starter and forward PCR primer. The last 20 bases of the primer bind the complementary starter region on the minimally reconstructed circle. Following the primer 3′ end across the covalent closure gives an illustrative copying path through the tRNA-derived interval and back to the opposed primer region. That path is shown as one traverse of an intact circle. It contributes a first-copy class within the source's 12-cycle Phusion program. The complete starter, copied tRNA sequence and physical yields remain unassigned. The indexed primer has a printed fixed suffix with an unspecified barcode; later paired amplification remains bounded.
+
+The original template-switching Methods extract the CircLigase II
+reaction and ethanol-precipitate the cDNA before Phusion PCR. The
+model now follows the retained circle through both workups before
+the first PCR copy. Recovery of each molecular class remains
+unassigned. [Original Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4624326/)

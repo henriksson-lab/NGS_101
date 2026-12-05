@@ -156,21 +156,35 @@ def protocol_graph():
     adapter_scene.strand("adapter", [role("indexed adapter duplex core"), Segment("3-prime T", "T")], label="source-known 3′-T adapter end")
     adapter_scene.overhang("adapter", "3-prime T", polarity="3-prime", owner="adapter")
     adapter = reagent("adapter", "RNA CD indexed adapters; compatible reference family, historical revision/member unassigned", MaterialKind.ADAPTER)
-    ligase = reagent("ligase", "LIG Ligation Mix, 30 °C 10 min, followed by STL stop", MaterialKind.CATALYST)
+    ligase = reagent("ligase", "LIG Ligation Mix, 30 °C 10 min", MaterialKind.CATALYST)
     adapted = product("adapted", "indexed-adapter-ligated marked cDNA", drawing=cd_ligated_precursor())
-    react("ligate", "INFERRED — ligate indexed CD reference adapters and stop ligation", StepKind.LIGATION,
+    react("ligate", "INFERRED — ligate indexed CD reference adapters", StepKind.LIGATION,
           ((tailed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)), (adapted,),
           geometry=AdapterLigationGeometry.known("cohesive", tailed.state, adapter_scene,
               statement="The v00 guide explicitly gives complementary single 3′-A substrate and 3′-T adapter ends. Exact historical adapter-core bases remain unassigned."))
-    clean = cleanup("clean_ligation_1", adapted, "first-round purified ligated cDNA")
+    stop = reagent("stl", "STL Stop Ligation Buffer added after ligation", MaterialKind.CONDITION)
+    stopped = product("stopped_ligation", "Quenched adapter-ligation mixture", drawing=adapted.state)
+    react("stop_ligation", "Stop the adapter ligation with STL", StepKind.QUENCHING,
+          ((adapted, InputRole.TEMPLATE), (stop, InputRole.CONDITION)), (stopped,),
+          changes_molecule=False)
+    clean = cleanup("clean_ligation_1", stopped, "first-round purified ligated cDNA")
     clean = cleanup("clean_ligation_2", clean, "second-round purified ligated cDNA")
+    transfer = reagent("pcr_aliquot_volume", "20 µL of cleared second-round eluate per PCR well",
+                       MaterialKind.CONDITION)
+    pcr_input = product("pcr_input", "Selected 20 µL of purified adapter-ligated DNA", drawing=clean.state)
+    remainder = product("ligation_remainder", "Any untransferred second-round eluate", drawing=clean.state)
+    react("sample_pcr_input", "Transfer the source aliquot into the PCR plate", StepKind.SAMPLING,
+          ((clean, InputRole.TEMPLATE), (transfer, InputRole.CONDITION)), (pcr_input, remainder),
+          changes_molecule=False)
+    g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                             "Any material outside the specified transfer has an unassigned fate."))
     ppc = reagent("ppc", "PPC forward primer; ordered strand unassigned", MaterialKind.OLIGO)
     ppc_reverse = reagent("ppc_reverse", "PPC reverse primer; ordered strand unassigned", MaterialKind.OLIGO)
     pmm = reagent("pmm", "PMM PCR Master Mix: polymerase does not incorporate past dUTP; 98 °C 30 s, cycles of 98 °C 10 s / 60 °C 30 s / 72 °C 30 s, 72 °C 5 min", MaterialKind.CATALYST)
     amplified = product("amplified", "PCR-enriched library", drawing=FINAL_LIBRARY)
     react("pcr", f"INFERRED — selectively enrich the CD reference in {PCR_CYCLES} PCR cycles", StepKind.PCR,
-          ((clean, InputRole.TEMPLATE), (ppc, InputRole.STRUCTURAL), (ppc_reverse, InputRole.STRUCTURAL), (pmm, InputRole.CATALYST)), (amplified,),
-          geometry=PCRGeometry.unavailable(clean.state,
+          ((pcr_input, InputRole.TEMPLATE), (ppc, InputRole.STRUCTURAL), (ppc_reverse, InputRole.STRUCTURAL), (pmm, InputRole.CATALYST)), (amplified,),
+          geometry=PCRGeometry.unavailable(pcr_input.state,
               reason="The model has not assigned the ordered PPC strands or their exact sites on this ligated historical adapter. The v22 CD fork shows indices already in the ligated precursor."))
     library = cleanup("clean_pcr", amplified, "purified stranded RNA CD reference library", library=True)
     g.sequence(library, SequencingPlan(library=FINAL_LIBRARY, primers=(),

@@ -111,3 +111,9 @@ kinase-treated beads before TRIzol extraction. The graph now follows
 the washed beads into extraction and keeps the removed wash separate
 from the extraction residue. The selected RNA continues into the
 35–100-nt gel interval. [Original mNET-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4410947/)
+
+The defining mNET-seq Methods (PMC4410947, line 201) orders Pol II
+immunoprecipitation, six NET-2 washes, and one PNKT wash before on-bead
+kinase treatment. The schematic separates capture from this sequential
+wash and follows the washed bead fraction into kinase. The PNKT
+concentration discrepancy and component-specific recovery remain open.

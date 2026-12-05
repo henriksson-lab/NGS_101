@@ -134,6 +134,13 @@ def protocol_graph():
     graph.react("recover_post_chip_dna", "Recover post-ChIP DNA from the column", StepKind.CLEANUP,
                 ((treated, InputRole.TEMPLATE), (column, InputRole.SELECTION)), (purified, excluded))
     graph.discard(excluded, "Excluded during column recovery; molecular-class recovery remains unassigned.")
+    qc = graph.product("post_chip_qc_sample", "Post-ChIP DNA aliquot for Qubit", MaterialKind.QC)
+    capture_input = graph.product("post_chip_capture_input", "Post-ChIP DNA retained for biotin capture",
+                                  MaterialKind.MOLECULAR, state=purified.state)
+    graph.react("allocate_post_chip_qc", "Sample post-ChIP DNA to estimate the Tn5 input",
+                StepKind.SPLIT, ((purified, InputRole.TEMPLATE),), (qc, capture_input),
+                changes_molecule=False)
+    graph.mark_terminal(Terminal(qc.id, Disposition.QC, "Qubit measurement aliquot; volume unassigned."))
     streptavidin = graph.input("streptavidin", "streptavidin capture beads",
                                MaterialKind.SELECTION)
     captured = graph.product("captured_contacts", "biotin-bearing purified contact DNA",
@@ -142,7 +149,7 @@ def protocol_graph():
                                 MaterialKind.WASTE)
     graph.react("capture_biotin", "Capture biotin-bearing contact products",
                 StepKind.AFFINITY_CAPTURE,
-                ((purified, InputRole.TEMPLATE), (streptavidin, InputRole.SELECTION)),
+                ((capture_input, InputRole.TEMPLATE), (streptavidin, InputRole.SELECTION)),
                 (captured, nonjunction))
     graph.discard(nonjunction, "does not retain a biotin-marked proximity junction")
     loaded_adapter = graph.input("loaded_nextera_adapter", "Nextera adapter-loaded transposome",
@@ -199,6 +206,7 @@ def protocol_graph():
         "fill_polymerase", "fill_ends", "proximity_ligase", "proximity_ligation",
         "sonication", "shear", "target_antibody", "immunoprecipitate",
         "combine_ip_eluates", "proteinase_k", "release_dna", "post_chip_column", "recover_post_chip_dna",
+        "allocate_post_chip_qc",
         "loaded_nextera_adapter", "tn5", "tagment", "streptavidin",
         "capture_biotin", "pcr_forward", "pcr_reverse", "pcr_polymerase",
         "gap_fill", "library_pcr", "size_gel", "size_selection", "sequencing_library"), SOURCE)

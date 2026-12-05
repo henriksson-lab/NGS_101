@@ -60,3 +60,13 @@ The v22 RNA CD reference oligos pair through a 12-base stem and leave one
 The example marks both dA junctions, retains both index regions, and keeps
 the dUTP-marked strand in the ligated material before selective PCR. Exact
 PPC footprints and the historical index group remain open.
+
+## Ligation stop and transfer to PCR
+
+The version 00 reference guide's ligation procedure adds Stop Ligation
+Buffer after incubation. Its cleanup procedure then specifies two
+AMPure rounds and transfer of 20 µl of the cleared second-round
+eluate into the PCR plate. The schematic now records the quench
+and the transfer as separate transitions and leaves the fate of
+any untransferred eluate unassigned.
+[Illumina reference guide](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqstrandedmrna/truseq-stranded-mrna-workflow-reference-1000000040498-00.pdf)

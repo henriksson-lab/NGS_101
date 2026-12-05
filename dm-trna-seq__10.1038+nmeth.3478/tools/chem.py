@@ -117,6 +117,27 @@ def protocol_graph():
                 ((cdna, InputRole.TEMPLATE), (circligase, InputRole.CATALYST)), (circle,),
                 geometry=CircularizationGeometry.known('single-strand intramolecular ligation',
                     statement='The 2015 Methods circularize purified single-stranded cDNA with CircLigase II.'))
+    solvent = graph.input('circle_extraction_solvent', 'Phenol/chloroform/isoamyl alcohol',
+                         MaterialKind.CONDITION)
+    extracted = graph.product('extracted_circle', 'Aqueous cDNA fraction after extraction',
+                              MaterialKind.MOLECULAR, state=circle.state,
+                              chemical_state=circle.chemical_state)
+    organic = graph.product('circle_extraction_waste', 'Material outside the retained aqueous fraction',
+                            MaterialKind.WASTE)
+    graph.react('extract_circle', 'Extract the circularization reaction',
+                StepKind.EXTRACTION, ((circle, InputRole.TEMPLATE), (solvent, InputRole.CONDITION)),
+                (extracted, organic))
+    graph.discard(organic, 'Excluded by the extraction workup.')
+    ethanol = graph.input('circle_ethanol', 'Ethanol precipitation workup', MaterialKind.SELECTION)
+    recovered = graph.product('purified_circle', 'Recovered circular cDNA for PCR',
+                              MaterialKind.MOLECULAR, state=extracted.state,
+                              chemical_state=extracted.chemical_state)
+    supernatant = graph.product('circle_precipitation_waste', 'Nonretained precipitation fraction',
+                                MaterialKind.WASTE)
+    graph.react('precipitate_circle', 'Recover cDNA by ethanol precipitation',
+                StepKind.CLEANUP, ((extracted, InputRole.TEMPLATE), (ethanol, InputRole.SELECTION)),
+                (recovered, supernatant))
+    graph.discard(supernatant, 'Outside the recovered cDNA fraction.')
     forward_body = Construct([DM_FORWARD], name='Published multiplex PCR primer')
     forward = graph.input('pcr_forward', 'source multiplex PCR primer stock', MaterialKind.OLIGO,
                           state=forward_body)
@@ -141,7 +162,7 @@ def protocol_graph():
                                   MaterialKind.MOLECULAR, state=first_copy_scene,
                                   chemical_state=copy_reference, inferred=True)
     graph.react('first_copy', 'INFERRED — Copy across the circular junction within the source PCR',
-                StepKind.EXTENSION, ((circle, InputRole.TEMPLATE), (first_forward, InputRole.STRUCTURAL),
+                StepKind.EXTENSION, ((recovered, InputRole.TEMPLATE), (first_forward, InputRole.STRUCTURAL),
                 (polymerase, InputRole.CATALYST)), (first_product,), geometry=first_copy)
     library = graph.product('library', 'indexed DM-tRNA library', MaterialKind.LIBRARY, state=FINAL_LIBRARY)
     graph.react('pcr', 'Complete amplification within the source 12-cycle Phusion HF program',

@@ -187,16 +187,20 @@ def protocol_graph() -> ProtocolGraph:
                 ((first, InputRole.TEMPLATE), (exonuclease, InputRole.CATALYST)),
                 (exo_cleaned, primer_fragments))
     graph.discard(primer_fragments, "unused starters are partially digested before second-strand synthesis")
-    alkali = graph.input("alkali", "1 N NaOH followed by 1 N HCl neutralization", MaterialKind.CONDITION)
+    alkali = graph.input("alkali", "NaOH followed by heating at 95 °C", MaterialKind.CONDITION)
     dna_only = graph.product("rna_removed", "first-strand cDNA after alkaline RNA removal",
                              MaterialKind.MOLECULAR, state=first.state)
-    removed_rna = graph.product("removed_rna", "hydrolyzed RNA and dissociated TGIRT",
-                                MaterialKind.WASTE)
     graph.react("remove_rna", "Hydrolyze RNA and dissociate TGIRT with alkali",
                 StepKind.CHEMICAL_CONVERSION,
                 ((exo_cleaned, InputRole.TEMPLATE), (alkali, InputRole.CONDITION)),
-                (dna_only, removed_rna))
-    graph.discard(removed_rna, "RNA is removed before the second TGIRT reaction")
+                (dna_only,))
+    acid = graph.input("neutralizing_acid", "HCl after cooling to room temperature",
+                       MaterialKind.CONDITION)
+    neutral = graph.product("neutralized_cdna", "Neutralized cDNA mixture with hydrolysis products",
+                            MaterialKind.MOLECULAR, state=dna_only.state)
+    graph.react("neutralize_cdna", "Neutralize the first-strand preparation",
+                StepKind.QUENCHING, ((dna_only, InputRole.TEMPLATE), (acid, InputRole.CONDITION)),
+                (neutral,), changes_molecule=False)
     etoh_beads = graph.input("etoh_ampure", "24 µL 95% EtOH plus 24 µL AMPure XP beads",
                              MaterialKind.SELECTION)
     cdna_clean = graph.product("cdna_recovered", "bead-recovered first-strand cDNA",
@@ -205,7 +209,7 @@ def protocol_graph() -> ProtocolGraph:
                              MaterialKind.WASTE)
     graph.react("cdna_cleanup", "Recover single-stranded cDNA on EtOH-supplemented AMPure beads",
                 StepKind.CLEANUP,
-                ((dna_only, InputRole.TEMPLATE), (etoh_beads, InputRole.SELECTION)),
+                ((neutral, InputRole.TEMPLATE), (etoh_beads, InputRole.SELECTION)),
                 (cdna_clean, cdna_sup))
     graph.discard(cdna_sup, "unbound material removed with the bead supernatant and washes")
     second_primer = graph.input("second_strand_primer", "R1MER blocked RNA/DNA starter; A/T/C/G overhang pool",
@@ -263,7 +267,7 @@ def protocol_graph() -> ProtocolGraph:
         "Both are published by the authors and the bead ratio does not change the drawn molecules.",
         "Which volume was used for the reported libraries is not stated."))
     reviewed = ["nascent_rna", "starter_duplex", "tgirt", "template_switch",
-                "exonuclease_iii", "digest_unused_starters", "alkali", "remove_rna",
+                "exonuclease_iii", "digest_unused_starters", "alkali", "remove_rna", "neutralizing_acid", "neutralize_cdna",
                 "etoh_ampure", "cdna_cleanup", "second_strand_primer", "second_strand",
                 "sds", "dissociate_tgirt", "ss_ampure", "ds_cleanup"]
     forward = graph.input("pcr_forward", "SCP7 universal PCR primer", MaterialKind.OLIGO,

@@ -248,6 +248,22 @@ def protocol_graph():
                 ((captured, InputRole.TEMPLATE), (naoh, InputRole.CONDITION)),
                 (released, bead_strand))
     graph.discard(bead_strand, "stays on the beads; only the cleared supernatant is kept")
+    acid = graph.input("release_neutralizer", "Acetic acid, followed by TE dilution",
+                       MaterialKind.CONDITION)
+    neutral = graph.product("neutralized_ssdna", "Neutralized single-stranded DNA preparation",
+                            MaterialKind.MOLECULAR)
+    graph.react("neutralize_release", "Neutralize the transferred supernatant",
+                StepKind.QUENCHING, ((released, InputRole.TEMPLATE), (acid, InputRole.CONDITION)),
+                (neutral,), changes_molecule=False)
+    precipitant = graph.input("ssdna_precipitant", "Isopropanol precipitation", MaterialKind.SELECTION)
+    recovered = graph.product("recovered_ssdna", "Recovered single-stranded DNA in water",
+                              MaterialKind.MOLECULAR)
+    excluded = graph.product("ssdna_supernatant", "Excluded precipitation supernatant",
+                              MaterialKind.WASTE)
+    graph.react("recover_ssdna", "Precipitate single-stranded DNA and resuspend it in water",
+                StepKind.CLEANUP, ((neutral, InputRole.TEMPLATE), (precipitant, InputRole.SELECTION)),
+                (recovered, excluded), changes_molecule=False)
+    graph.discard(excluded, "Excluded during single-strand recovery")
 
     random_primer = graph.input("random_primer", "random hexamer primers",
                                 MaterialKind.OLIGO,
@@ -258,7 +274,7 @@ def protocol_graph():
                            MaterialKind.MOLECULAR)
     graph.react("second_strand", "Make the second DNA strand by random priming",
                 StepKind.EXTENSION,
-                ((released, InputRole.TEMPLATE), (random_primer, InputRole.STRUCTURAL),
+                ((recovered, InputRole.TEMPLATE), (random_primer, InputRole.STRUCTURAL),
                  (klenow, InputRole.CATALYST)), (duplex,))
 
     mmei = graph.input("mmei", "MmeI restriction enzyme with SAM", MaterialKind.CATALYST)

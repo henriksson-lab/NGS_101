@@ -75,3 +75,13 @@ unassigned.
 ### Final library checks
 
 Procedure step 71 of the [cited original long-read ChIA-PET protocol](https://pmc.ncbi.nlm.nih.gov/articles/PMC5537732/) places high-sensitivity Bioanalyzer and Qubit checks after BluePippin selection. Step 72 then uses paired-end MiSeq sequencing for a library check and gives alternatives for deeper sequencing. The schematic separates the analytical allocations from the retained production material. [ChIA-Drop Supplementary Methods, p. 6](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41586-019-0949-1/MediaObjects/41586_2019_949_MOESM1_ESM.pdf) cites this protocol for the RNAPII ChIA-PET comparator and separately reports its MiSeq read layout.
+
+## Tagmentation size check before bridge capture
+
+Step 56 of the cited published procedure (PMC5537732, JATS line 633)
+takes 1 µl from the tagmented DNA column eluate for a High Sensitivity
+Bioanalyzer size check. The graph now routes that analytical aliquot
+to QC and continues with the remaining DNA for capture of the
+biotinylated bridge. This is separate from the final library checks
+after size selection.
+[Cited long-read ChIA-PET protocol](https://pmc.ncbi.nlm.nih.gov/articles/PMC5537732/)

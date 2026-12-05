@@ -80,3 +80,13 @@ the NEBNext adapter, USER opening and the hairpin topology. The prepared
 contact ends carry 3′ dA. The model shows an inferred local complementary
 3′ dT and marks the contact-to-adapter bond. The complete hairpin arms,
 selected NEBNext kit member and subsequent primer landings remain unassigned.
+
+## Final library quality control
+
+The published detailed protocol, steps 26–27 (v2 JATS lines 896–904),
+places a High Sensitivity Bioanalyzer check and PhiX qPCR quantification
+after elution from the final size selection. The schematic now allocates
+analytical portions separately from the retained sequencing stock.
+The original specifies a Bioanalyzer dilution but leaves the analytical
+aliquot volumes unassigned.
+[Defining paper](https://elifesciences.org/articles/27024)

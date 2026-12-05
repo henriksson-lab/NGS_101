@@ -178,3 +178,13 @@ for either replicate remain open. No reads were sampled.
 ### Paired Q5 product
 
 The [ChRO-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6204104/) name Q5 M0491L for cDNA amplification. The [NEB Q5 PCR guidance](https://www.neb.com/protocols/pcr-using-q5-high-fidelity-dna-polymerase-m0491?device=pdf) describes blunt products. The representative PCR output therefore draws both paired strands with blunt termini, using placeholder widths for the unassigned sequence. This view does not assign a study primer or adapter order.
+
+## Wash before first streptavidin release
+
+The defining Methods (PMC JATS line 154) explicitly refer the first
+streptavidin wash to Mahat et al. 2016. Steps 25–30 of that protocol
+separate removal of unbound liquid from the high-salt, binding-buffer,
+and low-salt washes. The graph now tracks capture and bead washing
+separately before Trizol release. The defining ChRO hydrolysis
+conditions continue to govern the upstream step.
+[Defining paper](https://doi.org/10.1038/s41588-018-0244-3) · [Cited method](https://pmc.ncbi.nlm.nih.gov/articles/PMC5502525/)

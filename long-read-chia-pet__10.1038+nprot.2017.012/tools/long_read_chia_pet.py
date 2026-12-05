@@ -215,6 +215,17 @@ def protocol_graph():
     zymo_waste=graph.product("post_tn5_waste","column flowthrough and wash fractions",MaterialKind.WASTE)
     graph.react("purify_tagmented","Purify tagmented DNA before bridge capture",StepKind.CLEANUP,((tagged,InputRole.TEMPLATE),(zymo,InputRole.SELECTION)),(cleaned_tn5,zymo_waste))
     graph.discard(zymo_waste,"Physically separated by the source column transfers; molecular partition remains unassigned.")
+    qc_volume = graph.input("tagment_qc_volume", "Step 56: 1 µL from the column eluate",
+                            MaterialKind.CONDITION)
+    qc = graph.product("tagment_size_qc", "Analytical aliquot for High Sensitivity Bioanalyzer",
+                       MaterialKind.QC, state=cleaned_tn5.state)
+    capture_input = graph.product("tagment_capture_input", "Column-recovered DNA remaining after QC sampling",
+                                  MaterialKind.MOLECULAR, state=cleaned_tn5.state)
+    graph.react("allocate_tagment_qc", "Reserve a tagmentation size-check aliquot",
+                StepKind.SAMPLING, ((cleaned_tn5, InputRole.TEMPLATE), (qc_volume, InputRole.CONDITION)),
+                (qc, capture_input), changes_molecule=False)
+    graph.mark_terminal(Terminal(qc.id, Disposition.QC,
+                                 "Step 56 assays the sampled DNA on a High Sensitivity Bioanalyzer chip."))
     streptavidin = graph.input("streptavidin", "M280 streptavidin beads, iBlock and sheared-genomic-DNA surface blocking; source B&W washes",
                                MaterialKind.SELECTION)
     captured = graph.product("captured_contact", "biotin-bridge-bearing tagmented fragments",
@@ -223,7 +234,7 @@ def protocol_graph():
                                MaterialKind.WASTE)
     graph.react("capture_bridge", "Capture fragments retaining the internal biotin bridge",
                 StepKind.AFFINITY_CAPTURE,
-                ((cleaned_tn5, InputRole.TEMPLATE), (streptavidin, InputRole.SELECTION)),
+                ((capture_input, InputRole.TEMPLATE), (streptavidin, InputRole.SELECTION)),
                 (captured, unretained))
     graph.discard(unretained, "Physically excluded at the magnetic separation.")
     wash_stock = graph.input("capture_wash_buffer", "2× SSC with 0.5% SDS", MaterialKind.CONDITION)
@@ -307,7 +318,7 @@ def protocol_graph():
         "immunoprecipitate", "end_repair_mix", "end_repair", "tailing_polymerase",
         "datp", "da_tail", "bridge_linker", "bridge_ligase", "bridge_ligation",
         "decrosslinking", "release_dna", "loaded_nextera_adapter", "tn5", "tagment", "streptavidin",
-        "post_tn5_cleanup", "purify_tagmented", "capture_bridge", "capture_wash_buffer", "wash_ssc",
+        "post_tn5_cleanup", "purify_tagmented", "tagment_qc_volume", "allocate_tagment_qc", "capture_bridge", "capture_wash_buffer", "wash_ssc",
         "capture_final_wash_buffer", "wash_bw", "allocate_pcr_beads", "ppc_primers", "pcr_forward", "pcr_reverse", "pcr_polymerase",
         "fill_contact", "library_pcr", "sequencing_library", "post_pcr_cleanup", "cleanup_pcr", "blue_pippin", "size_select", "selected_library", "allocate_final_qc",
         "final_bioanalyzer_qc", "final_qubit_qc", "library_after_qc"), SOURCE)

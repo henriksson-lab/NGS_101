@@ -146,3 +146,10 @@ architecture and the study-specific stock remain unresolved.
 ### Preserve identifiers through end finishing
 
 [Figure 1a and Supplementary Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7001875/) show the GEM barcode and random-primer sequence on each independent barcoded copy before end repair, A-tailing and library-adaptor ligation. The selected duplex view now carries both identifier features through those steps. The insert sequence and full commercial adaptor junction remain unresolved.
+
+The original Supplementary Methods (MOESM1, lines 211–220) adds BSA after
+fragmentation, reserves a separate chromatin aliquot for decrosslinking
+and DNA quantification, then adjusts the production stock before loading.
+The graph follows the adjusted crosslinked complexes into GEMs and
+accounts for the purified DNA as an analytical endpoint. The aliquot
+volume and concentration-adjustment recipe remain unassigned.

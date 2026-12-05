@@ -1765,3 +1765,10 @@ ligation workflows. Inspect the prior step's actual output, especially when
 its product enters multiple reactions or when the model presents a final
 library as the incoming template. Keep the fixture and native material
 distinction explicit wherever the original lacks a complete sequence.
+
+Checkpoint 2200 traced preparation through enzyme treatment, recovery and
+subsequent reaction inputs in nascent-RNA and chromatin-contact workflows.
+The next batch should prioritize junction-producing ligations and
+circularizations where source-known strand polarity or a retained end can
+be made visible. Follow directly delegated originals before assigning an
+end or a historical kit component.

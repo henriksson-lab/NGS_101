@@ -70,7 +70,7 @@ the protocol graph:
 8. On-bead SuperScript III RT (50 °C) primed by the linker bottom strand; T4 PNK + ATP 5′ phosphorylation on beads.
 9. 0.1 M NaOH releases the cDNA-containing strand; 98 °C 20 min hydrolyses RNA; neutralization and SILANE purification.
 10. CircLigase circularization (60 °C 4 h), Cut_oligo annealing, BamHI relinearization, SILANE purification.
-11. NEBNext High-Fidelity 2× PCR with the Universal and Index primers (12 cycles in the authors' experiments); MinElute and 250–1000 bp 2% E-gel size selection.
+11. NEBNext High-Fidelity 2× PCR with the Universal and Index primers (12 cycles in the authors' experiments); Wu et al. Steps 108–111 specify MinElute PCR purification, excision of the 250–1000 bp interval from a 2% agarose E-gel, and DNA recovery from the excised gel with MinElute Gel Extraction. Sridhar et al. Document S1, “Sequencing Library Generation,” describes AMPure selection of 200–2000 bp for the precursor MARGI method. The gel workup shown follows the dedicated iMARGI protocol.
 12. Paired-end 100-cycle sequencing on HiSeq 4000.
 
 🟢 Read 1 is the RNA end and Read 2 the DNA end (Yan et al. Methods line 207).

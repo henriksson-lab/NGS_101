@@ -172,14 +172,21 @@ def protocol_graph():
     dephosphorylated = graph.product('dephosphorylated_rna', '3-prime-ligated RNA after uncapped-end blocking', MaterialKind.MOLECULAR, state=molecule('INFERRED — RNA after AP', (role('protected capped RNA and possible uncapped 5-prime-OH RNA', inferred=True), role('3-prime adapter'))), inferred=True)
     graph.react('dephosphorylate', 'INFERRED — AP removes uncapped 5-prime phosphates while capped ends remain protected', StepKind.DEPHOSPHORYLATION, ((enriched3, InputRole.TEMPLATE), (phosphatase, InputRole.CATALYST)), (dephosphorylated,))
     tap = graph.input('tap', 'tobacco acid pyrophosphatase', MaterialKind.CATALYST)
-    cap_selected = graph.product('cap_selected_rna', 'decapped nascent RNA with ligatable 5-prime monophosphate', MaterialKind.MOLECULAR, state=molecule('PRO-cap cap-selected RNA', (role('ligatable decapped 5-prime monophosphate'), role('nascent RNA body'), role('3-prime RNA adapter'))))
-    uncapped = graph.product('uncapped_biotin_rna', 'INFERRED — possible uncapped biotin RNA with 5-prime OH', MaterialKind.MOLECULAR,
-        state=molecule('uncapped biotin RNA outcome', (role('5-prime OH', inferred=True), role('biotin-labelled RNA body', inferred=True), role('3-prime adapter'))), inferred=True)
+    cap_selected = graph.product('cap_selected_rna', 'RNA mixture after TAP, with possible uncapped RNA carried along',
+                                 MaterialKind.MOLECULAR, state=molecule('Representative ligatable RNA after TAP',
+                                     (role('ligatable decapped 5-prime monophosphate'), role('nascent RNA body'),
+                                      role('3-prime RNA adapter'))))
     graph.react('decap', 'INFERRED — TAP creates ligatable ends from capped RNA; uncapped 5-prime-OH class remains', StepKind.CHEMICAL_CONVERSION,
-        ((dephosphorylated, InputRole.TEMPLATE), (tap, InputRole.CATALYST)), (cap_selected, uncapped))
-    graph.mark_terminal(Terminal(uncapped.id, Disposition.UNRESOLVED,
-        'Possible chemical outcome, not a physical fractionation. Biotin affinity alone does not remove all uncapped 5-prime-OH RNA; downstream recovery/amplification fate unassigned.'))
-    ligated5 = _ligate_adapter(graph, 'five_prime', cap_selected, _cap_ligation_product(),
+        ((dephosphorylated, InputRole.TEMPLATE), (tap, InputRole.CATALYST)), (cap_selected,))
+    ethanol = graph.input('tap_ethanol', 'Ethanol precipitation', MaterialKind.SELECTION)
+    recovered = graph.product('tap_recovered', 'RNA recovered after TAP, with class recovery unassigned',
+                              MaterialKind.MOLECULAR, state=cap_selected.state)
+    waste = graph.product('tap_supernatant', 'Excluded precipitation supernatant', MaterialKind.WASTE)
+    graph.react('recover_tap', 'Precipitate RNA after TAP treatment', StepKind.CLEANUP,
+                ((cap_selected, InputRole.TEMPLATE), (ethanol, InputRole.SELECTION)),
+                (recovered, waste), changes_molecule=False)
+    graph.discard(waste, 'Excluded by precipitation; molecular composition unassigned.')
+    ligated5 = _ligate_adapter(graph, 'five_prime', recovered, _cap_ligation_product(),
                               'standard Illumina 5′ RNA adapter',
                               '5-prime ligation enzyme; not named in the original SOM',
                               _cap_ligation_geometry(), adapter_state=ADAPTER_5,
@@ -228,7 +235,8 @@ def protocol_graph():
     graph.declare_reviewed_scope((
         'nuclei','labelled_ntp','engaged_polymerase','run_on','rna_preparation','extract_rna','runon_capture','enrich_runon',
         'three_prime_adapter','three_prime_ligase','three_prime_ligation','enrich_three_prime_ligated_rna',
-        'phosphatase','dephosphorylate','tap','decap','five_prime_adapter','five_prime_ligase','five_prime_ligation',
+        'phosphatase','dephosphorylate','tap','decap','tap_ethanol','recover_tap',
+        'five_prime_adapter','five_prime_ligase','five_prime_ligation',
         'enrich_five_prime_ligated_rna','rt_primer','reverse_transcriptase','reverse_transcribe',
         'trial_pcr_aliquot','production_rt_remainder','allocate_rt',
         'pcr_reverse','pcr_polymerase','library_pcr','library','page_selection','purified_library','purify_library'),source)

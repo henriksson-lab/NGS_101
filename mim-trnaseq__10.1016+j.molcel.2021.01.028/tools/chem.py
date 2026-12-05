@@ -86,10 +86,24 @@ def protocol_graph():
     ctarget=g.product('clean_cdna','cDNA target after RNA hydrolysis',MaterialKind.MOLECULAR,state=cdna.state)
     hydro=g.product('degraded_rna','RNA hydrolysis products; not removed by hydrolysis',MaterialKind.MOLECULAR)
     g.react('hydrolyse_rna','Hydrolyse RNA templates',StepKind.CHEMICAL_CONVERSION,((cdna,InputRole.TEMPLATE),(rna,InputRole.TEMPLATE),(naoh,InputRole.CONDITION)),(ctarget,hydro))
-    size=g.input('cdna_size_selection','10%denaturingPAGE60–150nt;elution/ethanol precipitation',MaterialKind.SELECTION)
-    sized=g.product('sized_cdna','size-selected physical cDNA',MaterialKind.MOLECULAR,state=ctarget.state)
+    size=g.input('cdna_size_selection','10% denaturing PAGE, 60–150 nt',MaterialKind.SELECTION)
+    excised=g.product('excised_cdna','Excised gel containing the selected cDNA',MaterialKind.MOLECULAR,state=ctarget.state)
     waste=g.product('size_waste','unextended primer/out-of-window gel material',MaterialKind.WASTE)
-    g.react('select_cdna','Select60–150nt cDNA and recover by ethanol precipitation',StepKind.SELECTION,((ctarget,InputRole.TEMPLATE),(size,InputRole.SELECTION)),(sized,waste),changes_molecule=False);g.discard(waste,'physically excluded gel/precipitation fractions')
+    g.react('select_cdna','Excise the 60–150 nt gel region',StepKind.SELECTION,
+            ((ctarget,InputRole.TEMPLATE),(size,InputRole.SELECTION)),(excised,waste),
+            changes_molecule=False)
+    g.discard(waste,'Material excluded with the remainder of the gel')
+    recovery = g.input('cdna_recovery_condition', 'Crushed-gel elution followed by ethanol precipitation',
+                       MaterialKind.SELECTION)
+    sized = g.product('sized_cdna', 'Recovered size-selected cDNA', MaterialKind.MOLECULAR,
+                      state=ctarget.state)
+    recovery_waste = g.product('cdna_recovery_waste', 'Residual gel and precipitation fractions',
+                               MaterialKind.WASTE)
+    g.react('recover_cdna', 'Recover cDNA from the excised gel', StepKind.CLEANUP,
+            ((excised, InputRole.TEMPLATE), (recovery, InputRole.SELECTION)), (sized, recovery_waste),
+            changes_molecule=False)
+    g.discard(recovery_waste, 'Removed during elution and precipitation')
+    g.declare_reviewed_scope((recovery.id, 'recover_cdna'), SOURCE)
     g.mark_terminal(Terminal(hydro.id,Disposition.UNRESOLVED,'Hydrolysis creates fragments/nucleotides. Their individual recovery through source PAGE/ethanol purification is unquantified, not an asserted discard.'))
     enzyme=g.input('circligase','CircLigase;ATP/MgCl2/betaine,60°C3h;80°C10min',MaterialKind.CATALYST)
     circle=g.product('circular_cdna','ss full-length tRNA cDNA circle',MaterialKind.MOLECULAR,state=CircleScene(),chemical_state=CLOSED)

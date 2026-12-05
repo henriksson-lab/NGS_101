@@ -147,23 +147,33 @@ def protocol_graph():
     graph.react("remove_proteins", "Digest proteins with SDS/proteinase K", StepKind.DEPROTEINIZATION,
                 ((dna_digested, InputRole.TEMPLATE), (protein, InputRole.CONDITION)), (deproteinized,))
     recovered = _extract(graph, "recover_rna", deproteinized, "Acid phenol/chloroform extraction and ethanol precipitation")
-    hydrolysis = graph.input("hydrolysis", "NaOH hydrolysis and Tris neutralization", MaterialKind.CONDITION)
+    hydrolysis = graph.input("hydrolysis", "NaOH hydrolysis on ice", MaterialKind.CONDITION)
     fragmented = graph.product("fragmented", "hydrolysed RNA pool", MaterialKind.MOLECULAR,
                                state=_state("hydrolysed RNA", "RNA fragments including hydrolysis-generated 5′-OH ends", "hydrolysis-generated 3′-phosphate ends"))
     graph.react("hydrolyse", "Base-hydrolyse RNA", StepKind.FRAGMENTATION,
                 ((recovered, InputRole.TEMPLATE), (hydrolysis, InputRole.CONDITION)), (fragmented,))
+    tris = graph.input("neutralization_tris", "Tris-Cl pH 6.8 to neutralize NaOH", MaterialKind.CONDITION)
+    neutralized = graph.product("neutralized_fragments", "Neutralized RNA fragment mixture",
+                                MaterialKind.MOLECULAR, state=fragmented.state)
+    graph.react("neutralize_hydrolysis", "Neutralize the hydrolysis reaction with Tris-Cl",
+                StepKind.QUENCHING, ((fragmented, InputRole.TEMPLATE),(tris, InputRole.CONDITION)),
+                (neutralized,))
     p30 = graph.input("p30", "two P-30 spin-column passes", MaterialKind.SELECTION)
     desalted = graph.product("desalted", "column-recovered RNA", MaterialKind.MOLECULAR, state=fragmented.state)
     column_removed = graph.product("column_removed", "spin-column removed fraction", MaterialKind.WASTE)
     graph.react("p30_cleanup", "Recover RNA through P-30 columns", StepKind.CLEANUP,
-                ((fragmented, InputRole.TEMPLATE), (p30, InputRole.SELECTION)), (desalted, column_removed))
+                ((neutralized, InputRole.TEMPLATE), (p30, InputRole.SELECTION)), (desalted, column_removed))
     graph.discard(column_removed, "is separated from the collected RNA during source spin-column cleanup")
     dnase2 = graph.input("dnase_second", "second RNase-free DNase I treatment", MaterialKind.CATALYST)
     edta = graph.input("edta", "EDTA stop after second DNA digestion", MaterialKind.CONDITION)
     redigested = graph.product("redigested", "RNA after second DNA digestion", MaterialKind.MOLECULAR, state=desalted.state)
-    graph.react("digest_dna_second", "Further remove DNA; stop with EDTA", StepKind.DIGESTION,
-                ((desalted, InputRole.TEMPLATE), (dnase2, InputRole.CATALYST), (edta, InputRole.CONDITION)), (redigested,))
-    first = _capture_elute(graph, "first", redigested)
+    graph.react("digest_dna_second", "Digest residual DNA with RNase-free DNase I", StepKind.DIGESTION,
+                ((desalted, InputRole.TEMPLATE), (dnase2, InputRole.CATALYST)), (redigested,))
+    quenched = graph.product("quenched_dnase_mixture", "RNA mixture after DNase quench",
+                             MaterialKind.MOLECULAR, state=redigested.state)
+    graph.react("quench_second_dnase", "Stop the second DNA digestion with EDTA", StepKind.QUENCHING,
+                ((redigested, InputRole.TEMPLATE), (edta, InputRole.CONDITION)), (quenched,))
+    first = _capture_elute(graph, "first", quenched)
     tap = graph.input("tap", "tobacco acid pyrophosphatase", MaterialKind.CATALYST)
     decapped = graph.product("decapped", "decapped RNA pool", MaterialKind.MOLECULAR, state=first.state)
     graph.react("decap", "Remove remaining 5′ caps with TAP", StepKind.DIGESTION,
@@ -286,7 +296,7 @@ def protocol_graph():
                             "quality-control measurements are not separate library-construction reactions here."))
     graph.annotate(Highlight("library", "Physical library versus computational read filtering",
                             "Original reads were 33 bases. Iterative 3′ trimming to 29 and rRNA alignment removal occur after sequencing; they do not discard molecules during this preparation.", slot=AnnotationSlot.SEQUENCING))
-    targets = ["cells", "isolation", "isolate_nuclei", "run_on_ntps", "ctp_tracer", "polymerase", "run_condition", "run_on", "dnase_first", "digest_dna_first", "protein_removal", "remove_proteins", "hydrolysis", "hydrolyse", "p30", "p30_cleanup", "dnase_second", "edta", "digest_dna_second", "tap", "decap", "pnk_low", "repair3", "pnk_high", "repair5", "adapter5", "ligase5", "ligate5", "adapter3", "ligase3", "ligate3", "rt_primer", "rtase", "reverse_transcribe", "rnases", "digest_rna", "pcr_forward", "pcr_reverse", "phusion", "pcr", "gel", "size_select", "library"]
+    targets = ["cells", "isolation", "isolate_nuclei", "run_on_ntps", "ctp_tracer", "polymerase", "run_condition", "run_on", "dnase_first", "digest_dna_first", "protein_removal", "remove_proteins", "hydrolysis", "hydrolyse", "neutralization_tris", "neutralize_hydrolysis", "p30", "p30_cleanup", "dnase_second", "edta", "digest_dna_second", "quench_second_dnase", "tap", "decap", "pnk_low", "repair3", "pnk_high", "repair5", "adapter5", "ligase5", "ligate5", "adapter3", "ligase3", "ligate3", "rt_primer", "rtase", "reverse_transcribe", "rnases", "digest_rna", "pcr_forward", "pcr_reverse", "phusion", "pcr", "gel", "size_select", "library"]
     for prefix in ("recover_rna", "repair_extract"):
         targets.extend((prefix, prefix + "_condition"))
     for prefix in ("first", "second", "third"):

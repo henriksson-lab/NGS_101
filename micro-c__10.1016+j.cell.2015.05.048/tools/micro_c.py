@@ -154,17 +154,33 @@ def protocol_graph():
     graph.mark_terminal(Terminal(free_ends.id,Disposition.UNRESOLVED,"The source uses exonucleaseIII to eliminate biotinylated unligated termini, not a demonstrated physical discard of every entire unligated molecule; product recovery remains unassigned."))
     reversal=graph.input("crosslink_reversal","crosslink-reversal and proteinase condition",
                          MaterialKind.CONDITION)
-    purified=graph.product("purified_contacts","deproteinized Micro-C contact DNA",
-                           MaterialKind.MOLECULAR,state=selected_insert())
-    graph.react("reverse_crosslinks","Reverse crosslinks and purify contact DNA",
+    deproteinized=graph.product("deproteinized_contacts","Deproteinized contact DNA mixture",
+                               MaterialKind.MOLECULAR,state=selected_insert())
+    graph.react("reverse_crosslinks","Treat the contact preparation with proteinase K",
                 StepKind.DEPROTEINIZATION,
-                ((protected,InputRole.TEMPLATE),(reversal,InputRole.CONDITION)),(purified,))
+                ((protected,InputRole.TEMPLATE),(reversal,InputRole.CONDITION)),(deproteinized,))
+    extraction = graph.input("contact_extraction", "PCI extraction and ethanol precipitation",
+                             MaterialKind.SELECTION)
+    purified = graph.product("purified_contacts", "Contact DNA recovered from solvent workup",
+                             MaterialKind.MOLECULAR, state=deproteinized.state)
+    removed = graph.product("contact_workup_waste", "Excluded extraction and precipitation fractions",
+                            MaterialKind.WASTE)
+    graph.react("recover_contacts", "Recover contact DNA by extraction and precipitation",
+                StepKind.CLEANUP, ((deproteinized, InputRole.TEMPLATE), (extraction, InputRole.SELECTION)),
+                (purified, removed), changes_molecule=False)
+    graph.discard(removed, "Excluded during contact DNA recovery")
+    rnase = graph.input("contact_rnase", "RNase A", MaterialKind.CATALYST)
+    treated = graph.product("rnase_treated_contacts", "Contact DNA in the RNase-treated mixture",
+                            MaterialKind.MOLECULAR, state=purified.state)
+    graph.react("digest_contact_rna", "Treat recovered contact DNA with RNase A",
+                StepKind.DIGESTION, ((purified, InputRole.TEMPLATE), (rnase, InputRole.CATALYST)),
+                (treated,))
     gel=graph.input("gel_selection","250–350-bp gel selection",MaterialKind.SELECTION)
     selected=graph.product("selected_contacts","250–350-bp Micro-C contact inserts",
                            MaterialKind.MOLECULAR,state=selected_insert())
     offsize=graph.product("offsize_contacts","off-size contact molecules",MaterialKind.WASTE)
     graph.react("size_select","Select 250–350-bp contact products",StepKind.SELECTION,
-                ((purified,InputRole.TEMPLATE),(gel,InputRole.SELECTION)),(selected,offsize))
+                ((treated,InputRole.TEMPLATE),(gel,InputRole.SELECTION)),(selected,offsize))
     graph.discard(offsize,"molecules outside the reported gel interval are excluded")
     endprep = graph.input("library_endprep", "End-It end-repair reagents",
                           MaterialKind.CATALYST)
@@ -226,6 +242,7 @@ def protocol_graph():
     graph.declare_reviewed_scope(("crosslinked_chromatin","mnase","mnase_digest",
       "phosphatase","dephosphorylate","t4_polymerase","resection_atp","resect_ends","biotin_fill_nucleotides","fill_label","dna_ligase","proximity_ligate",
       "exonuclease_iii","remove_free_ends","crosslink_reversal","reverse_crosslinks",
+      "contact_extraction","recover_contacts","contact_rnase","digest_contact_rna",
       "gel_selection","size_select","library_endprep","library_endprep_step",
       "library_tail_enzyme","library_a_tail","library_adapter_ligase",
       "illumina_adapter","adapter_ligation","streptavidin","capture","pcr_forward",

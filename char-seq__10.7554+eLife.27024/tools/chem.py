@@ -424,12 +424,25 @@ def protocol_graph() -> ProtocolGraph:
                 ((upper_supernatant, InputRole.TEMPLATE), (low_beads, InputRole.SELECTION)), (target_bound, saved_low))
     graph.mark_terminal(Terminal(saved_low.id, Disposition.STORED, "Step26 explicitly saves this low-size supernatant just in case; it is not recorded as discarded."))
     ethanol = graph.input("polishing_wash", "Step26:two700µl70%EtOHwashes;dry~5min;elute50µl20mMTrispH8", MaterialKind.SELECTION)
-    library = graph.product("library", "final source-described~100–500bp eluate; conditional shell is a reference", MaterialKind.LIBRARY,
+    eluate = graph.product("polished_eluate", "Recovered ~100–500 bp eluate", MaterialKind.MOLECULAR,
                             state=FINAL_LIBRARY, source=hairpin_source, inferred=True)
     ethanol_waste = graph.product("polishing_ethanol_waste", "Step26 discarded ethanol wash supernatants", MaterialKind.WASTE)
     graph.react("polishing_elution", "Wash and elute the final~100–500bp production library", StepKind.CLEANUP,
-                ((target_bound, InputRole.TEMPLATE), (ethanol, InputRole.SELECTION)), (library, ethanol_waste))
+                ((target_bound, InputRole.TEMPLATE), (ethanol, InputRole.SELECTION)), (eluate, ethanol_waste))
     graph.discard(ethanol_waste, "Step26 explicitly discards both ethanol wash supernatants")
+    bioanalyzer = graph.product("bioanalyzer_qc", "Analytical material for High Sensitivity Bioanalyzer",
+                                MaterialKind.QC, state=eluate.state)
+    quantification = graph.product("phix_qpcr_qc", "Analytical material for PhiX qPCR quantification",
+                                   MaterialKind.QC, state=eluate.state)
+    library = graph.product("library", "Polished library stock retained for sequencing",
+                            MaterialKind.LIBRARY, state=eluate.state, inferred=True)
+    graph.react("allocate_final_qc", "Reserve separate portions for final QC and quantification",
+                StepKind.SPLIT, ((eluate, InputRole.TEMPLATE),),
+                (bioanalyzer, quantification, library), changes_molecule=False)
+    graph.mark_terminal(Terminal(bioanalyzer.id, Disposition.QC,
+                                 "Step 27 uses a 1:10 dilution for High Sensitivity Bioanalyzer."))
+    graph.mark_terminal(Terminal(quantification.id, Disposition.QC,
+                                 "Step 27 quantifies by PhiX qPCR. Input volume is unassigned."))
     graph.sequence(library, SequencingPlan(
         library=FINAL_LIBRARY, primers=SEQ_PRIMERS, acquired_roles=("Read 1",),
         read_lengths=READ_LENGTHS, read_uses={"Read 1": "include"},
@@ -448,5 +461,5 @@ def protocol_graph() -> ProtocolGraph:
         "pcr1_cleaned", "pcr1_saved_supernatant", "split_pcr1_eluate", "qpcr_aliquot", "production_aliquot",
         "cycle_qpcr_mix", "cycle_qpcr", "qpcr_product", "index_pcr2", "pcr2_product",
         "high_size_ampure", "high_size_selection", "stored_high_size_beads", "low_size_ampure",
-        "low_size_selection", "saved_low_size_supernatant", "polishing_wash", "polishing_elution", "library"), source)
+        "low_size_selection", "saved_low_size_supernatant", "polishing_wash", "polishing_elution", "allocate_final_qc", "library"), source)
     return graph.require_publishable()

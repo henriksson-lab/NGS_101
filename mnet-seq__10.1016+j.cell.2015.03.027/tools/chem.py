@@ -126,12 +126,21 @@ def protocol_graph():
     g.react("recover_soluble","Collect the soluble supernatant",StepKind.SELECTION,
             ((stopped,InputRole.TEMPLATE),(spin,InputRole.SELECTION)),(soluble,pellet),changes_molecule=False)
     g.discard(pellet,"The selected mNET-seq route proceeds with the soluble chromatin supernatant.")
-    antibodies=g.input("polii_beads","Pol II antibody-conjugated beads (40 µg antibody) in 9 ml NET-2, 4 °C 1 h; six 1-ml NET-2 washes and one PNKT wash",MaterialKind.SELECTION)
-    selected=g.product("polii_ip","washed Pol II/RNA immunoprecipitate on beads",MaterialKind.MOLECULAR)
-    unbound=g.product("unbound","unbound and washed material",MaterialKind.WASTE)
-    g.react("immunoprecipitate","Capture the selected Pol II CTD state and wash",StepKind.AFFINITY_CAPTURE,
-            ((soluble,InputRole.TEMPLATE),(antibodies,InputRole.SELECTION)),(selected,unbound))
-    g.discard(unbound,"Material not retained in the selected Pol II immunoprecipitate is removed by washes.")
+    antibodies=g.input("polii_beads","Pol II antibody-conjugated beads (40 µg antibody) in NET-2",MaterialKind.SELECTION)
+    captured=g.product("polii_capture","Pol II/RNA immunoprecipitate before buffer washes",MaterialKind.MOLECULAR)
+    unbound=g.product("unbound","Material outside the captured bead fraction",MaterialKind.WASTE)
+    g.react("immunoprecipitate","Capture the selected Pol II CTD state at 4 °C",
+            StepKind.AFFINITY_CAPTURE,
+            ((soluble,InputRole.TEMPLATE),(antibodies,InputRole.SELECTION)),(captured,unbound))
+    g.discard(unbound,"Outside the retained antibody bead fraction.")
+    wash_buffer=g.input("pre_kinase_buffers","Six NET-2 washes, then one PNKT wash",MaterialKind.CONDITION)
+    selected=g.product("polii_ip","Washed Pol II/RNA immunoprecipitate in the pre-kinase preparation",
+                       MaterialKind.MOLECULAR)
+    removed=g.product("pre_kinase_washes","Removed NET-2 and PNKT wash fractions",MaterialKind.WASTE)
+    g.react("wash_before_kinase","Wash immunoprecipitated beads in NET-2 and then PNKT",
+            StepKind.CLEANUP,((captured,InputRole.TEMPLATE),(wash_buffer,InputRole.CONDITION)),
+            (selected,removed),changes_molecule=False)
+    g.discard(removed,"Removed wash fractions; component-specific recovery remains unresolved.")
     kinase=g.input("rna_kinase","T4 PNK, 3-prime phosphatase minus",MaterialKind.CATALYST)
     atp=g.input("atp","ATP molecular phosphate donor for the on-bead kinase reaction",MaterialKind.MOLECULAR)
     phosphorylated=g.product("phosphorylated_ip","on-bead RNA with phosphorylated 5-prime ends",MaterialKind.MOLECULAR)
@@ -216,7 +225,7 @@ def protocol_graph():
         "Defining article JATS, original supplemental methods PDF text and deposited GEO extraction metadata.",
         "The actual wash volume is unresolved. The GEO paragraph also writes other microlitre/microgram amounts as ml/mg (for example 500 ml PNKT, 40 mg antibody), so its unit rendering is not used to infer any reaction dose."))
     g.declare_reviewed_scope(("native_chromatin","mnase","mnase_digest","egta","stop_mnase","fractionation","recover_soluble",
-        "polii_beads","immunoprecipitate","rna_kinase","atp","phosphorylate","post_kinase_buffer","wash_after_kinase","rna_extraction","extract_rna","rna_size_rule","select_rna",
+        "polii_beads","immunoprecipitate","pre_kinase_buffers","wash_before_kinase","rna_kinase","atp","phosphorylate","post_kinase_buffer","wash_after_kinase","rna_extraction","extract_rna","rna_size_rule","select_rna",
         "adapter3","ligase3","ligate3","adapter5","ligase5","ligate5","rt_primer","rt_enzyme","reverse_transcribe",
         "pcr_forward","pcr_index","pcr_enzyme","library_pcr","library"),SOURCE)
     return g.require_publishable()

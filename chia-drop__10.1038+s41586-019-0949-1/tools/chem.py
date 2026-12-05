@@ -164,6 +164,32 @@ def _chia_graph(spec):
                 StepKind.FRAGMENTATION,
                 ((digested, InputRole.TEMPLATE), (sonication, InputRole.CONDITION)),
                 (released,))
+    bsa = graph.input("chromatin_bsa", "BSA for the fragmented chromatin sample",
+                      MaterialKind.MOLECULAR)
+    stabilized = graph.product("stabilized_chromatin", "Crosslinked chromatin complexes in BSA-containing buffer",
+                               MaterialKind.MOLECULAR, state=released.state)
+    graph.react("add_bsa", "Add BSA to limit aggregation of chromatin complexes", StepKind.GENERIC,
+                ((released, InputRole.TEMPLATE),(bsa, InputRole.STRUCTURAL)), (stabilized,),
+                changes_molecule=False)
+    aliquot = graph.product("chromatin_qc_aliquot", "Chromatin aliquot for DNA quantification",
+                            MaterialKind.MOLECULAR, state=released.state)
+    stock = graph.product("chromatin_stock", "Crosslinked production stock after QC allocation",
+                          MaterialKind.MOLECULAR, state=released.state)
+    graph.react("reserve_chromatin_qc", "Reserve a separate chromatin aliquot for quantification", StepKind.SPLIT,
+                ((stabilized, InputRole.TEMPLATE),), (aliquot, stock), changes_molecule=False)
+    qc_workup = graph.input("chromatin_qc_workup", "Decrosslinking and DNA purification for quantification",
+                            MaterialKind.CONDITION)
+    qc = graph.product("chromatin_qc_dna", "Purified DNA from the analytical aliquot", MaterialKind.QC)
+    graph.react("prepare_chromatin_qc", "Decrosslink and purify DNA from the analytical aliquot",
+                StepKind.EXTRACTION, ((aliquot, InputRole.TEMPLATE),(qc_workup, InputRole.CONDITION)), (qc,))
+    graph.mark_terminal(Terminal(qc.id, Disposition.QC, "Source concentration measurement on purified DNA."))
+    adjustment = graph.input("chromatin_concentration_adjustment", "Adjust production stock to 0.5 ng/µL",
+                             MaterialKind.CONDITION)
+    normalized = graph.product("normalized_chromatin", "Concentration-adjusted crosslinked chromatin stock",
+                               MaterialKind.MOLECULAR, state=released.state)
+    graph.react("normalize_chromatin", "Adjust the production stock using the concentration estimate",
+                StepKind.GENERIC, ((stock, InputRole.TEMPLATE),(adjustment, InputRole.CONDITION)),
+                (normalized,), changes_molecule=False)
     gem = graph.input("gem_condition", "Chromium Genome v2 GEM partition condition",
                       MaterialKind.CONDITION)
     partitioned = graph.product("partitioned", "complex-bearing GEMs, including possible collisions",
@@ -172,7 +198,7 @@ def _chia_graph(spec):
                                 MaterialKind.MOLECULAR, inferred=True)
     graph.react("partition", "Partition chromatin complexes into GEMs",
                 StepKind.PARTITION,
-                ((released, InputRole.TEMPLATE), (gem, InputRole.CONDITION)),
+                ((normalized, InputRole.TEMPLATE), (gem, InputRole.CONDITION)),
                 (partitioned, no_template))
     graph.mark_terminal(Terminal(no_template.id, Disposition.UNRESOLVED,
         "Supplementary Methods p. 5 associates short barcode-only reads with empty or inaccessible-template GEMs. Their detailed downstream products are not traced here; this is not a physical discard. Colliding complexes remain in the main amplification path."))
@@ -189,6 +215,8 @@ def _chia_graph(spec):
                 ((partitioned, InputRole.TEMPLATE), (bead_oligo, InputRole.STRUCTURAL),
                  (polymerase, InputRole.CATALYST)), (copied,))
     reviewed = ["chromatin", "restriction_enzyme", "digest", "sonication", "release",
+                "chromatin_bsa", "add_bsa", "reserve_chromatin_qc", "chromatin_qc_workup",
+                "prepare_chromatin_qc", "chromatin_concentration_adjustment", "normalize_chromatin",
                 "gem_condition", "partition", "bead_oligo", "isothermal_polymerase",
                 "amplify"]
     recovery = graph.input("gem_recovery", "Source GEM release conditions",
