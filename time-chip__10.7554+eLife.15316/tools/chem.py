@@ -23,6 +23,9 @@ def render_page():
      '<p><a href="01_time-chip.html">Research notes</a></p>',
      info('Private 0 h H3.3 ESC schematic. The source prints 500 M NaCl for the wash '
           'buffer. Its intended concentration and the spike-in addition stage remain open.'),
+     '<h2>Prepare the synthetic spike-in mixture</h2>',
+     workflow_panel(workflow_from_protocol_graph(graph, 'spike_aliquot')),
+     '<h2>Prepare the ChIP sequencing library</h2>',
      workflow_panel(workflow_from_protocol_graph(graph, 'library')),
      '</main>',
  ))
@@ -86,10 +89,24 @@ def protocol_graph():
  g.react('picogreen_measure', 'Quantify recovered DNA using PicoGreen', S.GENERIC,
          ((qc, R.TEMPLATE), (dye, R.STRUCTURAL)), (measured, assay), changes_molecule=False)
  g.mark_terminal(Terminal(assay.id, Disposition.QC, 'Analytical material outside library preparation.'))
- stocks=[g.input('control_'+name.lower(),'SourceS5syntheticDNAcontrol'+name+'; listedstrand, partnerandendsunassigned',K.MOLECULAR,state=control_state(name))for name in CONTROLS]
- pool=g.product('control_pool','Source5controls equimolarstock',K.MOLECULAR);g.react('controls_pool','SourceS5equimolarcontrolmixture',S.POOL,tuple((v,R.TEMPLATE)for v in stocks),(pool,))
- spike=g.product('spike_aliquot','SourcecontrolDNAamount=0hrrecoveredDNA/10000, sameabsoluteamountforeachtimepoint',K.MOLECULAR);spikerest=g.product('spike_remainder','Untransferredcontrolstock',K.MOLECULAR)
- g.react('spike_allocation','SourcefixedcontrolDNAallocationperlibrary',S.SPLIT,((pool,R.TEMPLATE),(measured,R.CONDITION)),(spike,spikerest));g.mark_terminal(Terminal(spikerest.id,Disposition.UNRESOLVED,'Unusedstockamount/fateunassigned.'))
+ stocks = [
+  g.input('control_' + name.lower(), 'Supplementary file 5 synthetic DNA control ' + name,
+          K.MOLECULAR, state=control_state(name), source=SOURCE)
+  for name in CONTROLS
+ ]
+ mixture = Scene()
+ for name, sequence in CONTROLS.items():
+  mixture.strand(name, [Segment(name, sequence)], label='Source-listed ' + name + ' strand')
+ pool = g.product('control_pool', 'Synthetic control mixture', K.MOLECULAR, state=mixture)
+ g.react('controls_pool', 'Mix the five synthetic DNA controls', S.POOL,
+         tuple((stock, R.TEMPLATE) for stock in stocks), (pool,), source=SOURCE)
+ spike = g.product('spike_aliquot', 'Synthetic control aliquot allocated for library preparation',
+                  K.MOLECULAR, state=pool.state)
+ spikerest = g.product('spike_remainder', 'Untransferred control stock', K.MOLECULAR, state=pool.state)
+ g.react('spike_allocation', 'Allocate synthetic control using the measured 0 h DNA amount',
+         S.SPLIT, ((pool, R.TEMPLATE), (measured, R.CONDITION)), (spike, spikerest),
+         changes_molecule=False, source=SOURCE)
+ g.mark_terminal(Terminal(spikerest.id, Disposition.UNRESOLVED, 'Unused stock amount and fate unassigned.'))
  bowman='Bowman et al. 2013, doi:10.1186/1471-2164-14-466, Methods: End preparation and adapter ligation; Library amplification by qPCR'
  insert=Construct([Segment('Selected ChIP DNA insert', 'X'*16, placeholder=True)])
  end_mix=g.input('bowman_end_mix','Bowman end-polishing preparation',K.CATALYST,source=bowman)

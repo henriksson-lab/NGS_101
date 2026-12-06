@@ -105,3 +105,15 @@ primer placement unresolved. No reads were sampled.
 [ENA SRP106579](https://www.ebi.ac.uk/ena/browser/view/SRP106579) · [NCBI RunInfo SRR5514743](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRR5514743)
 
 [NEB USER mechanism](https://www.neb.com/en-us/faqs/during-an-nebnext-dna-library-prep-which-enzyme-cleaves-nebnext-dna-loop-adaptors-and-uracil-containing-single-stranded-loops)
+
+### Scope of the cited CoRE method
+
+The recovered Peters Supplementary Methods describes uracil excision
+and incision followed by polymerase I nick translation and a distinct
+directional barcode adapter workflow. SISSOR Appendix §I.3 gives its
+own exonuclease-deficient Klenow step and downstream NEBNext loop
+adapter. The predecessor establishes the fragmentation principle.
+SISSOR Table S9 supplies Alu and mitochondrial primers for amplification
+QC in §I.2. The historical library adapter and indexing sequences
+remain unassigned.
+[Peters Supplementary Methods](https://pmc-oa-opendata.s3.amazonaws.com/PMC3397394.1/NIHMS377834-supplement-3.pdf)

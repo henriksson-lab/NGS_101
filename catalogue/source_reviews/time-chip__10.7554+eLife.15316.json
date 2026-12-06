@@ -84,6 +84,18 @@
   ],
   "bounded_checks": [
     {
+      "round": "7880",
+      "reviewer": "bounded-source-review-7880",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Visible sequence in the genuine synthetic control branch.",
+      "locations": "Published Methods library preparation and Supplementary file 5 Sheet1.",
+      "findings": "The selected branch pools five printed controls and allocates an aliquot whose listed strands carry forward unchanged. Its own workflow panel now renders the verified sequences. The point at which the aliquot joins the ChIP lineage is still unknown.",
+      "deferred": [
+        "Bowman adapter and index orders, addition timing and exact control end chemistry."
+      ]
+    },
+    {
       "round": "2026-10-30-ngs-expansion-27",
       "reviewer": "coordinator_round27",
       "date": "2026-10-30",

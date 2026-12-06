@@ -4584,3 +4584,15 @@ adapter or junction question, sample a bounded number of reads and
 record which positions the evidence covers. Inspectable processed
 pairs that have already lost the relevant interval cannot establish
 the physical end.
+
+### Checkpoint 7880 source priorities
+
+Prioritize disabled previews that fail the visible-reaction sequence
+gate. Check whether verified oligos are confined to notes, order
+tables or hidden panels. Integrate source-supported molecular inputs
+into the relevant visible reaction. Keep analytical QC branches
+separate from the physical sequencing library. Record the remaining
+reason when the known sequence belongs only to QC or the historical
+library input is still unverified.
+Apply the three-base publication gate to fresh renders. The six-base
+presentation ranking is a triage signal and can flag pages that already pass.

@@ -11,8 +11,8 @@
       "pass_1": {
         "reviewer": "expansion_dna_round11",
         "date": "2026-10-29",
-        "locations": "Published VORv2 December14,2020 Methods260\u2013270; array244\u2013252 scope overview",
-        "finding": "K562 soluble-chromatin marking\u2192native SMRTbell acquisition; separate in-vitro arrays/variantMNase routes."
+        "locations": "Published VORv2 December14,2020 Methods260–270; array244–252 scope overview",
+        "finding": "K562 soluble-chromatin marking→native SMRTbell acquisition; separate in-vitro arrays/variantMNase routes."
       }
     },
     {
@@ -48,7 +48,7 @@
       "date": "2026-10-29",
       "documents": 2,
       "scope": "Published-first bounded pass; associated manuscript and excluded-source identities explicit.",
-      "locations": "Published VORv2 December14,2020 Methods260\u2013270; array244\u2013252 scope overview; Reporting-form header/administrative identity only",
+      "locations": "Published VORv2 December14,2020 Methods260–270; array244–252 scope overview; Reporting-form header/administrative identity only",
       "findings": "Source operations/physical remnant distinctions/readout preserved; full end/library geometry unassembled.",
       "deferred": [
         "Directly named historical kit guide/version and original assembly targets in research note; no recursive source chase."
@@ -69,6 +69,18 @@
         "Exact historical kit SKUs and revisions, adapter ends and occupied hairpin junctions. Retain the disabled gate."
       ],
       "verification": "Private suite and preview, direct graph gates, pairing lint and source review validator"
+    },
+    {
+      "round": "7880",
+      "reviewer": "audit_7880_visible_native_sequence",
+      "date": "2026-12-06",
+      "scope": "Native disabled analytical library reactions and visible sequence threshold",
+      "documents": 2,
+      "locations": "Published eLife.59404 version 2 K562 oligonucleosome library Methods and PacBio 101-791-700 v05 scope",
+      "findings": "Verified the quantified annealed SMRTbell working stock is distinct from any adapter inventory disclosed by the 2020 vendor comparator. Comparator concerns amplicon DNA with expressly selected barcoded overhang adapters.",
+      "deferred": [
+        "No study-specific PacBio adapter order or contact can be transferred to the K562 native sequencing library."
+      ]
     }
   ],
   "work_status_reason": "Next action is ordinary reading/retrieval of identified historical kit/source scopes or independent review. The selected capped pass did not establish a specific access barrier; model geometry remains unresolved. No absence conclusion.",
@@ -80,11 +92,11 @@
       {
         "locator": "/husky/henriksson/NGS101_papers/sources/samosa__10.7554+eLife.59404/eLife.59404_v2.xml.txt",
         "version": "Published source manifest URL https://cdn.elifesciences.org/articles/59404/elife-59404-v2.xml; exact VORv2 endpoint",
-        "sections": "Identity1\u20136; Methods260\u2013270; originalJATS frontpub-date/history metadata",
+        "sections": "Identity1–6; Methods260–270; originalJATS frontpub-date/history metadata",
         "scope": "ActualK562 nuclei twoaliquots, EcoGII/controls/purification, wholevolumeSMRTbell continuation, explicit1ulQA/SequelIImovies. Currentpassdoesnotreopenpreviousadministrativereportform."
       }
     ],
-    "scope": "Actual two pre-MNase aliquots; independently processed second stock; nonmethylationcontrol\u2192purify\u219225ulapproximately500ngpositive\u2192ownEcoGII\u2192repurify; initial/replenishingSAM and final1ulQA separated. Exact control-stocksharing constructor-inferred; unfinished control-library continuations explicitly retained.",
+    "scope": "Actual two pre-MNase aliquots; independently processed second stock; nonmethylationcontrol→purify→25ulapproximately500ngpositive→ownEcoGII→repurify; initial/replenishingSAM and final1ulQA separated. Exact control-stocksharing constructor-inferred; unfinished control-library continuations explicitly retained.",
     "missing_claims": [],
     "normal_gate": [
       "authoritative source item 'unreviewed_assembly' is not accounted for",

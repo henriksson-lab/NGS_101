@@ -3,6 +3,20 @@
   "status": "blocked",
   "source_checklist": [
     {
+      "id": "peters2012_supp_methods",
+      "role": "predecessor",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3397394.1/NIHMS377834-supplement-3.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "PMC3397394.1 SD3, NIHMS377834 Supplementary Methods for the 2012 Nature article",
+      "pass_1": {
+        "reviewer": "bounded-source-review-7880",
+        "date": "2026-12-06",
+        "locations": "CoRE fragmentation and Tagged adapter ligation, extracted lines 32–64; compared with SISSOR Appendix §§I.2–I.4",
+        "finding": "Peters specifies uracil excision/incision and polymerase I nick translation, followed by its own directional tagging. SISSOR specifies Klenow and a local NEBNext adapter route. SISSOR Table S9 qPCR orders belong to amplification QC."
+      }
+    },
+    {
       "id": "main",
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/sissor__10.1073+pnas.1707609114/pnas.1707609114_PMC5703283.xml.txt",
@@ -47,10 +61,6 @@
   },
   "missing_claims": [],
   "pending_linked_targets": [
-    {
-      "locator": "Peters etal2012Nature487:190\u2013195,mainRef18/SIRef1",
-      "scope": "ActualCoRE/librarypredecessor;notentiremethodinheritance."
-    },
     {
       "locator": "Adey etal2010GenomeBiology11:R119,mainRef22",
       "scope": "Actualtagmentationpredecessor;historicalpolymer/primerandversionunreviewed."
@@ -131,7 +141,7 @@
     "selftest_checks": 11,
     "result": "pass"
   },
-  "blocking_condition": "Original historical_geometry remains: historicalMDA/end/initiation, NEBNext/tagmentation/primer-product/read geometry and citedPeters/Adey scope unassembled. Genericcapture/retrieve and actualpoolinventory corrected; MDAcomponents fromoneactualstock nowphysical, but source3primephosphorylatedprimer ends not silently repaired. Representative/other23summary notfullarrayassembly; no geometrycoveragewaiver.",
+  "blocking_condition": "Original historical_geometry remains: historicalMDA/end/initiation, NEBNext/tagmentation/primer-product/read geometry remain unassembled. The Peters supplement has now been inspected for fragmentation and its distinct tagging. Genericcapture/retrieve and actualpoolinventory corrected; MDAcomponents fromoneactualstock nowphysical, but source3primephosphorylatedprimer ends not silently repaired. Representative/other23summary notfullarrayassembly; no geometrycoveragewaiver.",
   "final_library_size_recovery_review": {
     "locations": "Published SISSOR SI Appendix §§ I.3–I.5, cached text twin lines 119–160; bundle scraped. Direct originals Peters et al. 2012 Methods Summary and Adey et al. 2010 Fig. 1 and Low input transposase-based library preparation.",
     "finding": "Both routes now separate the 300–700 bp selection from extraction. The transposon route additionally keeps AMPure recovery after PAGE verification separate from the final size selection.",

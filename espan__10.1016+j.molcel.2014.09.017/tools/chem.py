@@ -37,7 +37,7 @@ def render_page():
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
              '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
              info('Private incomplete model. ' + CAVEAT),
-             info('Library construction delegates to <a href="https://doi.org/10.1126/science.1224344">Meyer et al. 2012</a>, cited by the inspected associated manuscript. eSPAN produces the selected nascent ssDNA locally, then applies that library method; the named method is not a prebuilt library input. The cited original supports the direction of copying. Local oligo selection and final-publication applicability remain open.')]
+             info('Library construction delegates to <a href="https://doi.org/10.1126/science.1224344">Meyer et al. 2012</a>, cited by the inspected associated manuscript. eSPAN produces the selected nascent ssDNA locally, then applies that library method; the named method is not a prebuilt library input. The cited original supports the direction of copying. The precursor CL78-2 and CL9 orders are shown with the copying step as a predecessor comparison. The eSPAN supplement is still needed to assign those oligos to the selected library.')]
     if callable(globals().get('oligos')):
         parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
     for label, terminal in PREVIEWS:

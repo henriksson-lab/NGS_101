@@ -97,6 +97,18 @@
         "Linked supplemental PDF, historical library stocks and exact priming"
       ],
       "verification": "14 checks, build and pairing; visible-sequence gate still fails"
+    },
+    {
+      "round": "7880",
+      "reviewer": "audit_7880_visible_native_sequence",
+      "date": "2026-12-06",
+      "scope": "Native disabled analytical library reactions and visible sequence threshold",
+      "documents": 1,
+      "locations": "Published PMC3205567 Methods Nascent strand abundance assay, library preparation paragraph, and original publisher attachment attempt",
+      "findings": "Confirmed that the known-origin primers belong to a library-external diagnostic aliquot. The remaining production stock undergoes random priming and cannot inherit those locus footprints.",
+      "deferred": [
+        "The cited publisher attachment remains inaccessible. Exact DNA Prime template contacts and the downstream historical library oligos remain unresolved."
+      ]
     }
   ],
   "implementation_review": {

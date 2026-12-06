@@ -42,6 +42,18 @@
   "conclusion": "Positive selected-source preparation/private incomplete graph; no complete linked-source/absence audit or public promotion.",
   "bounded_checks": [
     {
+      "round": "7880",
+      "reviewer": "bounded-source-review-7880",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Determine whether sequence in the vendor example can represent the selected native library.",
+      "locations": "Published Biophysical Reports paper NGS section pp. 3–4 and previously recorded Illumina 15041110 Rev D kit comparator.",
+      "findings": "The original names TruSeq DNA Nano and gives local overrides excluding extra fragmentation and size selection. The two-ended LT adapter 1 example is a conditional reference. The study kit format and actual adapter member are unassigned, so the example does not populate the visible native reaction.",
+      "deferred": [
+        "Actual kit format, ordered adapter member and linked historical kit originals."
+      ]
+    },
+    {
       "round": "2026-10-30-ngs-expansion-27",
       "reviewer": "dna_round27",
       "date": "2026-10-30",

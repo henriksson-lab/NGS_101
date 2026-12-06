@@ -148,6 +148,18 @@
         "Exact 2015 detailed original body, controlling published route and actual library molecule ends."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "7880",
+      "reviewer": "audit_7880_visible_native_sequence",
+      "date": "2026-12-06",
+      "scope": "Native disabled analytical library reactions and visible sequence threshold",
+      "documents": 2,
+      "locations": "Published PMC4789492 Methods Library production and sequencing and local NEBNext Ultra E7370 guide adapter ligation scope",
+      "findings": "Verified that adapter ligation precedes the study-specific insert selection and delayed USER. Current reference chemistry does not identify the historical stock or assign which native contacts survive delayed USER.",
+      "deferred": [
+        "Exact paired-state precursor, historical adapter and primer species remain unresolved."
+      ]
     }
   ],
   "unlinked_page_adjudication": {

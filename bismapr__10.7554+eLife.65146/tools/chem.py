@@ -111,7 +111,7 @@ def ligate(g,ident,label,x,adapter_label):
     ligated.note("top", "Historical adapter arms and sealed junctions lie outside this view.")
     out=g.product(ident+'_product',label,K.MOLECULAR,state=ligated)
     geometry=AdapterLigationGeometry.unavailable(
-        'The source establishes the dA-tailed substrate. The historical E7600 adapter end and sealed junction remain open.',
+        'The source establishes the dA-tailed substrate and names E7600. The separate current-guide stem and compatible contact do not assign the historical adapter end or the sealed junction.',
         x.state, adapter_scene)
     g.react(ident,label,S.LIGATION,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(enzyme,R.CATALYST)),(out,),geometry=geometry)
     return out

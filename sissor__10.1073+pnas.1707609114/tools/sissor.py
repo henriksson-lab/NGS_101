@@ -112,13 +112,14 @@ def graph_for_route(route='core'):
     x=op('retrieve',x,'Separately recover one source chamber product;no chamber pooling',S.GENERIC,((retrieve,R.CONDITION),),changes_molecule=False)
     heat=inp('inactivate_phi29','65°C15min',K.CONDITION);x=op('mda_heat',x,'Heat-inactivate Phi29;not physical purification',S.THERMAL_TREATMENT,((heat,R.CONDITION),))
     if route=='core':
+        core_source = 'SISSOR Appendix §I.3; Peters et al. 2012 Supplementary Methods, CoRE fragmentation'
         q=inp('core_enzymes','SourceUDG+EndonucleaseIV/exo-Klenowbuffer37°C2h,65°C15min')
         x=op('core_incision',x,'CoRE uracil-base excision/incision in copied DNA;not entire-strand disposal',S.DIGESTION,((q,R.CATALYST),),state=core_fragment_state(filled=False))
         pol=inp('core_klenow','Source exonuclease-deficient Klenow')
         dntp=inp('core_dntps','dNTPs added with Klenow',K.MOLECULAR)
         x=op('core_fill',x,'Source Klenow copies from incised sites to produce duplex fragments',
              S.EXTENSION,((pol,R.CATALYST),(dntp,R.STRUCTURAL)),
-             state=core_fragment_state(filled=True))
+             state=core_fragment_state(filled=True), source=core_source)
         adapter=inp('neb_loop','Historical sourceNEBNext loop adapter containing uracil;full polymer/ends unreviewed',K.ADAPTER,state=unknown('Source NEBNext loop adapter'))
         ligase=inp('core_ligation','SourceT4DNAligase/KAPArapidbuffer25°C10min')
         geometry=AdapterLigationGeometry('unavailable','unavailable',(unknown('Source CoRE genomic/adapter end geometry not assembled'),),'Source names loop-adapter ligation;historical adapter/genomic junction geometry unassembled,not claimed unreported.')

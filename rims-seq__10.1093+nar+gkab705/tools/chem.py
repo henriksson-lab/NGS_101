@@ -97,10 +97,11 @@ SOURCE='Published RIMS-seq main PMC8565308 Methods114–120/Results188–212 and
 def protocol_graph():
  g=ProtocolGraph('RIMS-seq — source limited alkaline treatment',authority=SOURCE,representation='published_instance')
  motif = [
-     Segment('CCTGG context', 'CCTGG', note='The endogenous K-12 context includes Dcm methylation at the second C.'),
+     Segment('Representative Dcm context', 'CCTGG',
+             note='The published CCWGG motif permits A or T at W. This T example shows the second-C target.'),
  ]
  x=g.input('genomic_dna','Selected isolated E. coli K-12 MG1655 genomic DNA',K.MOLECULAR,
-           state=Scene.duplex(motif, label='Local Dcm context reported in K-12; genomic coordinate unspecified'),
+           state=Scene.duplex(motif, label='Representative K-12 Dcm motif; genomic flanks and coordinate unresolved'),
            primary=True)
  x=op(g,'sonication',x,'Source CovarisS2 in50ul1xTE,nominal200bp insert setting; actual distribution not predicted',S.FRAGMENTATION,'Source mechanical fragmentation conditions')
  end_source = 'NEB E7645 manual v6.1_5/20, Figure 1 and NEBNext End Prep'

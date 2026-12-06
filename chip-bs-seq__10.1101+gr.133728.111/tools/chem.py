@@ -189,8 +189,8 @@ def protocol_graph():
         backup = g.product(branch + '_backup', 'Source untransferred bisulfite DNA after diagnostic consumption and24ul preparative allocation; remaining volume unassigned, stored−80C', K.MOLECULAR)
         g.react(branch + '_pcr_split', 'Retain backup separately from preparative PCR aliquots', S.SPLIT, ((sample, R.TEMPLATE),), (pcr_input, peer_templates, backup))
         g.mark_terminal(Terminal(backup.id, Disposition.STORED, 'Source backup stored at−80°C; not chemically destroyed or added to the library.'))
-        f = g.input(branch + '_lpx1', 'Source Illumina LPX1.1; full body unreviewed', K.OLIGO)
-        r = g.input(branch + '_lpx2', 'Source Illumina LPX2.1; full body unreviewed', K.OLIGO)
+        f = g.input(branch + '_lpx1', 'Source Illumina LPX1.1 production primer; exact ordered body unresolved', K.OLIGO)
+        r = g.input(branch + '_lpx2', 'Source Illumina LPX2.1 production primer; exact ordered body unresolved', K.OLIGO)
         nts=g.input(branch+'_pcr_nt','Actual0.25mMeachdNTP for each25ul preparativePCR; stockcount unassigned',K.MOLECULAR)
         buffer=g.input(branch+'_pcr_buffer','Actual1xTurboCx buffer for preparativePCR',K.CONDITION)
         enzyme = g.input(branch + '_polymerase', 'Source1.25UPfuTurboCx Hotstart per25ul preparative reaction; cycle count chosen from analytical gels, not universally22', K.CATALYST)
@@ -208,7 +208,7 @@ def protocol_graph():
             g.react(branch + '_amplify' + suffix, label, S.PCR,
                     ((template, R.TEMPLATE), *extra_inputs), (output,),
                     source=pcr_source, geometry=PCRGeometry.unavailable(
-                        template.state, reason='Exact historical LPX primers, methylated adapter topology '
+                        template.state, reason='Published Methods name LPX1.1 and LPX2.1 in the productive amplification as well as analytical PCR. Their exact ordered bases, methylated adapter topology '
                                                'and full product strands remain unreviewed.'))
         product = g.product(branch + '_pcr', 'Eight preparations entering the MinElute workup',
                             K.MOLECULAR)

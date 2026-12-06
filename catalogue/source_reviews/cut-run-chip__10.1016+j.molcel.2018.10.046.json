@@ -172,6 +172,18 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "16 focused checks, private build and contact verification"
+    },
+    {
+      "round": "7880",
+      "reviewer": "audit_7880_visible_native_sequence",
+      "date": "2026-12-06",
+      "scope": "Native disabled analytical library reactions and visible sequence threshold",
+      "documents": 2,
+      "locations": "Associated PMC6475595 Methods lines 123–129 and local KAPA Hyper Prep v5.16 end geometry and ligation scope",
+      "findings": "Source supports the independent histone-IP and saved-input libraries and local family A/T contacts, which are one base per end. The kit geometry does not specify the study’s historical TruSeq adapter orders.",
+      "deferred": [
+        "Full native TruSeq ends, exact PCR footprints and the version-of-record cross-check remain unresolved."
+      ]
     }
   ],
   "linked_information": {

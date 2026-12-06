@@ -94,10 +94,20 @@ class G4Observation:
 @dataclass(frozen=True)
 class SequencingPopulation:
     stage:str
+    observed_interval: str = ''
     def rows(self):
         if self.stage not in {'input','library','cluster','primed','baseline','reset','reprimed','ready','stabilized'}:raise ValueError('unsupported G4-seq source stage')
         sc=Scene()
-        sc.strand('template',[role('original genomic DNA-derived template sequence; never converted to erroneous base calls')],label='DNA template, unassigned sequence/ends')
+        if self.observed_interval:
+            sc.strand('template', [
+                role('Unspecified upstream genomic context'),
+                Segment('Reported MYL9 interval excerpt', self.observed_interval, inferred=True),
+                role('Unspecified downstream genomic context'),
+            ], label='INFERRED — PDS branch template example, shown in source interval orientation')
+        else:
+            sc.strand('template', [
+                role('Original genomic DNA-derived template sequence'),
+            ], label='DNA template, unassigned sequence/ends')
         if self.stage == 'primed':
             sc.strand('primer', [role('First-read primer mixture; sequence and landing site open')],
                       label='First-read primed original template')
@@ -124,11 +134,19 @@ def graph_for_condition(condition='Na++PDS'):
     g.react('reset_read','Remove the first-read extension by denaturation',S.STRAND_SEPARATION,((current,R.TEMPLATE),(denaturant,R.CONDITION)),(reset,removed))
     g.discard(removed,'Online Methods state that denaturation removes the newly synthesized DNA strand from the template.')
     current=op(g,'reprime','Hybridize HP10 to the original template',S.HYBRIDIZATION,reset,SequencingPopulation('reprimed'),'Illumina HP10; exact physical bases and landing coordinates unassigned',K.OLIGO,R.STRUCTURAL)
-    current=op(g,'stabilize','Change to '+condition+' G4-stabilizing conditions',S.GENERIC,current,SequencingPopulation('ready'),'source buffer or ligand condition; fold occupancy unassigned')
-    final=g.product('library','Source second-read sequencing population; original genomic DNA template retained',K.LIBRARY,state=SequencingPopulation('stabilized'))
+    myl9 = ('AAAATCAAGTCCAATTCTCTACTGCAGATGGGGAAACACAGGCCC'
+            if condition == 'Na++PDS' else '')
+    current=op(g,'stabilize','Change to '+condition+' G4-stabilizing conditions',S.GENERIC,current,SequencingPopulation('ready', myl9),'source buffer or ligand condition; fold occupancy unassigned')
+    final=g.product('library','Source second-read sequencing population; original genomic DNA template retained',K.LIBRARY,state=SequencingPopulation('stabilized', myl9))
     system=g.input('second_read_system','Source second-read sequencing polymerase',K.CATALYST)
+    if myl9:
+        example_scope = (' Published Supplementary Table 5, MYL9 chr20:35174528–35174722 '
+                         'under PDS, provides a genomic excerpt for the pictured second-read substrate. '
+                         'It does not specify the occupied sequencing site or the full sample haplotype.')
+    else:
+        example_scope = ''
     g.react('second_read','Source stabilized second-read DNApolymerase interference; mismatch/quality is measured data, not a template mutation',S.EXTENSION,((current,R.TEMPLATE),(system,R.CATALYST)),(final,))
-    g.sequence(final, SequencingPlan(acquired_roles=('Read 1', 'Read 2'), limitation=READOUT))
+    g.sequence(final, SequencingPlan(acquired_roles=('Read 1', 'Read 2'), limitation=READOUT + example_scope))
     g.declare_reviewed_scope((
         'genomic_dna', 'library_boundary_reagent', 'library_boundary', 'flowcell_boundary_reagent',
         'flowcell_boundary', 'first_read_reagent', 'first_read', 'stabilize_reagent', 'stabilize',

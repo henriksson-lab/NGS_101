@@ -107,6 +107,18 @@
       "deferred": [
         "The later guide supplies a kit-family arm design. The historical adapter variant, UDG survivor end and matching study primer/member remain open."
       ]
+    },
+    {
+      "round": "7880",
+      "reviewer": "audit_7880_visible_native_sequence",
+      "date": "2026-12-06",
+      "scope": "Native disabled analytical library reactions and visible sequence threshold",
+      "documents": 2,
+      "locations": "Published PMC7901872 Methods library preparation line 152 and NEB E7600 v6.0 June 2024 pp. 2–3",
+      "findings": "The exact current adapter belongs to an explicitly conditional reference. Clarified in the model that a named historical E7600 product family does not establish those current stems or operative junction.",
+      "deferred": [
+        "The study’s historic E7600 version, physical termini and selected index primer remain unresolved."
+      ]
     }
   ],
   "checkpoint_6400_retained_geometry": {

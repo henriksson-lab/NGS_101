@@ -154,7 +154,7 @@ def protocol_graph():
              (polymerase, R.CATALYST)),
             (amplified,), geometry=PCRGeometry.unavailable(
                 x.state,
-                reason="The guide names primer stocks; exact primer and adapter sequences and their binding geometry remain open."))
+                reason="The cited guide identifies PCR primer 1.1 and 2.1 stocks. The separate SE_PCR2.1 reference does not establish exact ordered bases or native contacts for the recovered study fragments."))
     x = cleanup(g, "pcr_cleanup", amplified, "MinElute cleanup after PCR")
     qc = g.product("bioanalyzer_sample", "Library aliquot for Bioanalyzer quantification",
                    K.QC, state=x.state)

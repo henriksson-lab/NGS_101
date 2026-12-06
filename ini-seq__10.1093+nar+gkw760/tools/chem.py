@@ -189,7 +189,7 @@ def protocol_graph():
         recovered=cleanup(g,ident+'_ethanol','Source ethanol precipitation of '+ident+'DNA',recovered,recovered.state)
         kit=g.input(ident+'_kit','Aggregate actual Illumina ChIP-seq kit reagent allocations; historical version, packaging/stock count and full operations unreviewed; no invented single premix',K.MOLECULAR)
         library=g.product('library' if ident=='ip' else 'input_library','source '+ident+' HiSeq2000 library roles',K.LIBRARY,state=unassembled('source '+ident+' ChIP-kit-derived library; exact ends/PCR/run/index geometry unassembled'))
-        g.react(ident+'_library_boundary','Named historical kit boundary for '+ident+'DNA',S.MAGIC,((recovered,R.TEMPLATE),(kit,R.STRUCTURAL)),(library,),reason='Source names kit/readout; no actual constituent library operations inferred from modern kits or matching endpoint.')
+        g.react(ident+'_library_boundary','Named historical kit boundary for '+ident+'DNA',S.MAGIC,((recovered,R.TEMPLATE),(kit,R.STRUCTURAL)),(library,),reason='The study names the historical Illumina ChIP-seq sample-prep family without identifying its release or oligo orders. Supplementary locus/probe sequences support validation and do not assign primers to the selected sequencing library.')
         if ident == 'input':
             g.sequence(library, SequencingPlan(
                 acquired_roles=('Read 1',),

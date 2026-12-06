@@ -83,6 +83,18 @@
       ],
       "verification": "all 18 checks passed; publication graph blocked; no local renderer",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "7880",
+      "reviewer": "audit_7880_visible_native_sequence",
+      "date": "2026-12-06",
+      "scope": "Native disabled analytical library reactions and visible sequence threshold",
+      "documents": 2,
+      "locations": "Published PMC4889966 Methods line 120 and NEB NlaIII product R0125 recognition/cut-site declaration",
+      "findings": "Verified the existing native digest renders a four-base representative NlaIII site and cleavage product. This passes the three-base publication sequence check, although it does not meet the six-base triage metric. Added the exact scope to the preview preamble.",
+      "deferred": [
+        "Sequence visibility is not the remaining gate. The relevant Iossifov adapter supplement and native ligation/PCR contacts remain unresolved."
+      ]
     }
   ],
   "linked_information": {

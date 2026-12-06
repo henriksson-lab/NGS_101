@@ -207,6 +207,7 @@ def render_page():
         head(title),
         '<main class="wrap"><h1>' + html.escape(title) + '</h1>',
         info('Private preview. Source review and molecular verification are still open.'),
+        info('The representative NlaIII reaction shows its documented four-base recognition site and cleavage geometry. The sample-specific genomic flanks, CviKI-1 product distribution and subsequent adapter sequences remain unresolved.'),
         info('The Methods describe paired-end 101-base SSC acquisition. Figure 1 gives a nominal 250–700 bp selection while the Results and Methods give 300–700 bp, so the graphic shows retention without assigning an exact cutoff. Archive bases per spot and processed WGS comparator lengths remain separate from this acquisition.'),
         AnnotationSlot.INTRO,
         AnnotationSlot.BEFORE_WORKFLOW,
