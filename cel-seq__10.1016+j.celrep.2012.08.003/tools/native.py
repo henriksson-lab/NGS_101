@@ -13,17 +13,23 @@ import seqprimers as sp
 
 def rc_parts(parts):
  return [role(p.name+" complementary copy",molecular_feature=p.feature) if p.is_role_token() else replace(p,name=p.name+" complementary copy",top=revcomp(p.top)) for p in reversed(parts)]
-def add_duplex(sc,key,parts,label):
+def add_duplex(sc,key,parts,label,*,complement_label=None):
  sc.strand(key,parts,label=label)
  bottom=complement_segments(parts)
- sc.anneal(key+" complement",bottom,to=key,pair=(parts[0].name+"'",parts[0].name),unpaired=tuple(p.name for p in bottom if p.is_role_token()),label=label)
+ sc.anneal(key+" complement",bottom,to=key,pair=(parts[0].name+"'",parts[0].name),unpaired=tuple(p.name for p in bottom if p.is_role_token()),label=complement_label or label)
 def rna_start(population="endogenous cellular RNA"):
  sc=Scene();sc.strand("original RNA",[role(population+"; polyadenylated physical RNA U")],label=population+" population")
  return sc
 def first_parts(): return [*rt_parts(),role("first-strand antisense transcript cDNA")]
 def rna_parts():
  parts=rt_parts(); t7=next(i for i,p in enumerate(parts) if p.name=="T7 promoter")
- return [Segment("transcribed initial GGG","GGG","t7"),*[replace(p,top=p.top.replace("T","U")) for p in parts[t7+1:]],role("antisense RNA insert; physical U")]
+ initial = C.T7_TRANSCRIBED_G
+ if not parts[t7].top.endswith(initial):
+  raise ValueError("The initial T7 RNA bases must match the end of the coding promoter strand")
+ copied = [replace(p, name="copied poly(U)" if p.name == "oligo-dT" else p.name,
+                   top=p.top.replace("T","U")) for p in parts[t7+1:]]
+ return [Segment("transcribed initial GGG",initial,"t7"),*copied,
+         role("antisense RNA insert; physical U")]
 def first_state(exo=False):
  sc=Scene();sc.strand("first cDNA",first_parts(),label="actual primer-extended single-stranded cDNA")
  sc.strand("original RNA",[role("independent original cellular/ERCC RNA; possible RNA:cDNA hybrid association")],label="original RNA retained; native fold not reconstructed")
@@ -34,17 +40,28 @@ def duplex_state():
  sc.strand("RNA remnants",[role("original RNA/ERCC or RNA fragments; second-strand kit processing/recovery not fully assigned")],label="independent possible RNA lineage")
  sc.strand("primer remnants",[role("possible unincorporated primers/DNA hydrolysate; recovery unassigned")],label="independent possible remnants")
  return sc
-def ivt_state(stage="intact",dnase=False):
- sc=Scene();sc.strand("aRNA",rna_parts(),label="new T7 antisense RNA copies; physical U; "+stage)
+def ivt_state(stage="intact",dnase=False,*,recovered=False):
+ sc = Scene()
+ transcript = rna_parts()
+ rna_label = "Released T7 antisense RNA" if stage == "intact" else "Representative tag-retaining aRNA fragment"
  if dnase:
+  sc.strand("aRNA", transcript, label=rna_label+"; "+stage)
   sc.strand("DNA products",[role("DNaseI-hydrolysed promoter-bearing DNA; possible undigested template")],label="independent DNA products; digestion is not physical discard")
- else: add_duplex(sc,"original promoter DNA",first_parts(),"original promoter-bearing DNA template; IVT does not consume it")
+ else:
+  template = first_parts()
+  start = Construct(template).span("T7 promoter")[1] - len(transcript[0].top)
+  sc.strand("aRNA", transcript, at=start,
+            label=rna_label+" aligned to the copied DNA interval; "+stage)
+  dna_label = "Possible co-carried DNA duplex" if recovered else "Retained DNA duplex"
+  add_duplex(sc,"original promoter DNA",template,
+             dna_label+", coding strand",
+             complement_label=dna_label+", T7 template strand")
  sc.strand("prior RNA",[role("possible original RNA/ERCC and prior primer/RNA fragments; integrity/partition unassigned")],label="independent prior populations")
  if stage!="intact":
   sc.strand("other RNA fragments",[role("other aRNA fragments without the RT1 tag; not expected to enrich with both PCR handles")],label="nonamplification does not physically remove these fragments")
  return sc
 def prepared_arna_state():
- sc=ivt_state("fragmented; phosphatase and PNK treated")
+ sc=ivt_state("fragmented; phosphatase and PNK treated",recovered=True)
  sc.ligation_end("aRNA",rna_parts()[-1].name,kind="single-strand",polarity="3-prime",
                  owner="substrate",text="RNA 3′ hydroxyl acceptor")
  return sc
@@ -140,7 +157,8 @@ def protocol_graph():
            arna.state, changes_molecule=False)
  g.declare_reviewed_scope((dilution.id, "dilute_fragmented_arna"),
                           "Published Supplementary Protocol mmc4, aRNA fragmentation pp. 6–7")
- arna=clean("arna_column","Ambion aRNA column/washes/two warm elutions",arna)
+ arna=clean("arna_column","Ambion aRNA column/washes/two warm elutions",arna,
+            ivt_state("recovered after fragmentation",recovered=True))
  qc=out("arna_qc_sample","Bioanalyzer aRNA quality and yield sample",None,MaterialKind.QC)
  recovered=out("arna_after_qc","Purified aRNA stock remaining after QC sampling",arna.state)
  g.react("arna_qc","Sample the recovered RNA for Bioanalyzer QC",StepKind.SPLIT,
