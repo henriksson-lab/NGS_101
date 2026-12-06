@@ -210,7 +210,11 @@ def protocol_graph():
     op('deacylate', 'Source 10ul tRNA water /95ul100mMTris9;37C30min',
        (inp('deacylation_buffer', 'Actual100mMTris9/37C30min'),),
        kind=S.CHEMICAL_CONVERSION, product='Deacylated native tRNA class plus possible remaining charged/off-products; no selected genome sequence')
-    clean('deacylation_cleanup', 'Source ZymoR1016 retain>=17nt;1.3xethanol after RNAprepBuffer')
+    deacylated = Scene()
+    deacylated.strand("native tRNA", (role("Native mature tRNA and NCCA terminus"),),
+                       mod3="OH", label="Selected deacylated tRNA")
+    clean('deacylation_cleanup', 'Source ZymoR1016 retain>=17nt;1.3xethanol after RNAprepBuffer',
+          recovered_state=deacylated)
     profile_input = g.product('deacylation_qc_used', 'Deacylated tRNA aliquot for TapeStation', K.QC)
     retained = g.product('deacylation_qc_rest', 'Deacylated tRNA retained for padding', K.MOLECULAR,
                          state=x.state)
@@ -230,8 +234,8 @@ def protocol_graph():
             ((p5, R.TEMPLATE), (p3, R.STRUCTURAL),
              inp('padding_conditions', '10mMTris7.5/50mMNaCl; prepared stock allocation unassigned'),
              inp('padding_anneal_rnasin','Actual1ul RNasin protein contribution to padding annealing',K.MOLECULAR,R.STRUCTURAL)), (pad,))
-    pad_used = g.product('padding_used', 'Actual padding contribution, tRNA:padding1.2:1 using source90nt average', K.ADAPTER, state=padding_scene(), chemical_state={'oligos':[descriptor('rna5'),descriptor('rna3')]})
-    pad_rest = g.product('padding_rest', 'Unused prepared padding stock', K.ADAPTER, state=padding_scene(), chemical_state={'oligos':[descriptor('rna5'),descriptor('rna3')]})
+    pad_used = g.product('padding_used', 'Actual padding contribution, tRNA:padding1.2:1 using source90nt average', K.ADAPTER, state=pad.state, chemical_state={'oligos':[descriptor('rna5'),descriptor('rna3')]})
+    pad_rest = g.product('padding_rest', 'Unused prepared padding stock', K.ADAPTER, state=pad.state, chemical_state={'oligos':[descriptor('rna5'),descriptor('rna3')]})
     g.react('padding_allocation', 'Take actual padding contribution; stock total/remainder unassigned', S.SPLIT,
             ((pad, R.TEMPLATE),), (pad_used, pad_rest))
     g.mark_terminal(Terminal(pad_rest.id, Disposition.UNRESOLVED, 'Unused adapter stock; fate unassigned'))
@@ -251,7 +255,7 @@ def protocol_graph():
         inp('padding_ligation_rnasin','Actual fresh1ul RNasin protein contribution to padding ligation',K.MOLECULAR,R.STRUCTURAL)),
        kind=S.LIGATION, state=padded,
        product='Source dual-end padded native tRNA class plus free/partly ligated/off-products; whole junctions unassembled',
-       geometry=AdapterLigationGeometry.known('splinted', padding_scene(),
+       geometry=AdapterLigationGeometry.known('splinted', x.state, pad_used.state,
                   statement='Known adapter duplex and RNA3 5P donor. RNA5 5end and whole occupied tRNA ends/junctions not established by this local view.'))
     clean('padding_cleanup', 'Source2xRNACleanXP/RT15min/70percentEtOH; water elution10min',
           recovered_state=x.state)
@@ -278,8 +282,8 @@ def protocol_graph():
     rta = g.product('rta_stock', 'Source preannealed RTA A/B; free components unassigned', K.ADAPTER, state=rta_scene())
     g.react('rta_anneal', 'RTA A/B annealed as padding recipe; no RNA004 substitution', S.HYBRIDIZATION,
             ((a, R.TEMPLATE), (b, R.STRUCTURAL), inp('rta_conditions', 'Source same annealing conditions; amounts unassigned')), (rta,))
-    ru = g.product('rta_used', 'Actual8.6pmol RTA to source~4.3pmol/200ng RNA', K.ADAPTER, state=rta_scene(), chemical_state={'oligos':[descriptor('rta_a'),descriptor('rta_b')]})
-    rr = g.product('rta_rest', 'Unused preannealed RTA stock', K.ADAPTER, state=rta_scene(), chemical_state={'oligos':[descriptor('rta_a'),descriptor('rta_b')]})
+    ru = g.product('rta_used', 'Actual8.6pmol RTA to source~4.3pmol/200ng RNA', K.ADAPTER, state=rta.state, chemical_state={'oligos':[descriptor('rta_a'),descriptor('rta_b')]})
+    rr = g.product('rta_rest', 'Unused preannealed RTA stock', K.ADAPTER, state=rta.state, chemical_state={'oligos':[descriptor('rta_a'),descriptor('rta_b')]})
     g.react('rta_allocation', 'ActualRNA:RTA1:2 contribution; unused prepared stock separate', S.SPLIT,
             ((rta, R.TEMPLATE),), (ru, rr))
     g.mark_terminal(Terminal(rr.id, Disposition.UNRESOLVED, 'Unused RTA stock; amount/fate unassigned'))
@@ -289,7 +293,7 @@ def protocol_graph():
         inp('rta_ligation_rnasin','Actual fresh0.5ul RNasin protein contribution to RTA ligation',K.MOLECULAR,R.STRUCTURAL)),
        product='RTA joined to padded native RNA plus copresent/unjoined species',
        kind=S.LIGATION, state=native_rta_contact(),
-       geometry=AdapterLigationGeometry.known('splinted', rta_scene(),
+       geometry=AdapterLigationGeometry.known('splinted', x.state, ru.state,
                   statement='The source RTA A/B 5′ phosphate and 10-base T arm permit the nick-adjacent register at the 3′ padding tail. Fig. 1b shows ligation followed by protective RT.'))
     master = g.input('rt_master', 'ONE actual25ulMaxima master:13water+2dNTP+8buffer+2enzyme', K.MOLECULAR)
     enzyme = g.product('rt_enzyme', 'Actual2ulMaximaHMinus from same25ulmaster', K.CATALYST)

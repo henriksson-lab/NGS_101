@@ -72,9 +72,9 @@ def a_tailed_scenes():
               for label,parts in [('chimera',dna_parts()),('singleton',[role('singleton RNA-derived DNA')])])
 
 
-def a_tailed_targets():
+def a_tailed_targets(scenes):
  from protocol_model import Drawing
- return Drawing(tuple(row for scene in a_tailed_scenes() for row in scene.rows()))
+ return Drawing(tuple(row for scene in scenes for row in scene.rows()))
 
 def pcp_oligo():
  sc=Scene();sc.strand('pcp',[Segment('biotin-cytidine','C',note='Biotin attachment atom unassigned')],label='pCp–biotin reagent',mod5='P',mod3='P');return sc
@@ -259,8 +259,9 @@ def protocol_graph():
     repair_clean_waste=graph.product("repair_clean_waste","source bead supernatant/wash fractions",MaterialKind.WASTE)
     graph.react("repair_clean_step","1.8×AMPure recovery after end repair",StepKind.CLEANUP,((repaired,InputRole.TEMPLATE),(repair_clean_rule,InputRole.SELECTION)),(repair_clean,repair_clean_waste));graph.discard(repair_clean_waste,"Physically excluded source bead supernatant and wash fractions; detailed hydrolysate partition remains unassigned.")
     klenow = graph.input("library_a_tailing", "Klenow exo− (GEO extract protocol)", MaterialKind.CATALYST)
+    ligation_substrates = a_tailed_scenes()
     tailed = graph.product("library_a_tailed", "3′-A-tailed ds cDNA", MaterialKind.MOLECULAR,
-                           state=a_tailed_targets())
+                           state=a_tailed_targets(ligation_substrates))
     graph.react("library_a_tail", "Add 3′ adenines", StepKind.TAILING,
                 ((repair_clean, InputRole.TEMPLATE), (klenow, InputRole.CATALYST)), (tailed,))
     adaptors = graph.input("library_adapters", "Illumina Y-shaped adaptors, 2 pmol (Cai 2020 Methods; "
@@ -274,7 +275,7 @@ def protocol_graph():
                                     (ligase_dna, InputRole.CATALYST)),
                 (adapted,), geometry=reported_adapter_end(
                     "2020 Illumina Y adapter", kind="cohesive", terminal_sequence="T",
-                    polarity="3-prime", substrate_scenes=a_tailed_scenes(), inferred=True,
+                    polarity="3-prime", substrate_scenes=ligation_substrates, inferred=True,
                     statement="The 2020 preparation ligates named Illumina Y adapters "
                               "after dA-tailing. A compatible 3′ dT donor end is inferred; "
                               "the complete 2020 adapter orders remain unresolved."))

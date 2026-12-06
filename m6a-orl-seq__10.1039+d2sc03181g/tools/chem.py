@@ -125,16 +125,16 @@ def inferred_acceptor_scene(kind):
     sc.ligation_end('acceptor', 'unassembled '+kind, kind='single-strand', polarity='3-prime', owner='substrate', text='INFERRED intended3OH acceptor class')
     return sc
 
-def ligation_geometry(which):
+def ligation_geometry(which, substrate):
     if which == 'RNA3':
-        sc=rna_linker_scene(); strand='linker'; first='RNA3 linker DNA body'; kind='RNA'
+        sc=rna_linker_scene(); strand='linker'; first='RNA3 linker DNA body'
         statement='Source19nt preadenylated donor5rApp/3SpC3. IntendedRNA3OH population inferred/unassembled; activation AMP is a leaving group, not backbone nucleotide.'
     elif which == 'DNA5':
-        sc=dna_adapter_scene(); strand='adapter'; first='source random N10'; kind='cDNA'
+        sc=dna_adapter_scene(); strand='adapter'; first='source random N10'
         statement='Source32nt donor5P/3SpC3 with randomN10 fragmentbarcode; intendedcDNA3OH inferred/unassembled. SpC3 is a non-nucleotide blocker.'
     else: raise ValueError('Unknown source ligation branch')
     sc.ligation_end(strand, first, kind='single-strand', polarity='5-prime', owner='adapter')
-    return AdapterLigationGeometry.known('single-strand', sc, inferred_acceptor_scene(kind), statement=statement)
+    return AdapterLigationGeometry.known('single-strand', substrate, sc, statement=statement)
 
 def adapted_cdna_view():
     scene = Scene()
@@ -260,12 +260,13 @@ def protocol_graph():
     transfer('rna_library_transfer','Source50ngRNA aliquot forlibrary, prepared5ulRNA forPNK; untransferredstockunassigned')
     op('pnk','Source10ul:5RNA/1buffer/1PNK/1inhibitor/2water;37C1h65C20min',S.MAGIC,
        (reagent('pnk_enzyme','Source1ulPNK catalyst',K.CATALYST,R.CATALYST),reagent('pnk_conditions','SourcePNKbuffer/inhibitor/water; NOATPaddition listed')),
-       reason='SourcePNKoperation positive; do not assert creationofRNA5P withoutATP. Intended3OHacceptorpopulation/wholeends unassembled.')
+       reason='SourcePNKoperation positive; do not assert creationofRNA5P withoutATP. Intended3OHacceptorpopulation/wholeends unassembled.',
+       state=inferred_acceptor_scene('RNA'))
     linker=g.input('rna3_linker','Source1ul10uM preadenylated19ntDNA3linker/3SpC3',K.ADAPTER,state=rna_linker_scene(),chemical_state={'five_prime':'rApp','three_prime':'SpC3','backbone_length':RNA_LINKER_LENGTH})
     lig=g.product('rna3_ligated','OnephysicalRNA3ligationmixture: intendedRNA-linkerproducts pluscopresentreleasedactivationAMP/unreactedlinker/RNA/offproducts',K.MOLECULAR,state=rna_ligation_product(),chemical_state=rna3_mixture_descriptor())
     g.react('rna3_ligate','SourceRNA10+linker1/preheat65C5minice+mix14.5→25.5ul;25C2h16Covernight',S.LIGATION,
        ((x,R.TEMPLATE),(linker,R.STRUCTURAL),reagent('rnl2','Source1ulT4RNAligase2truncatedKQ',K.CATALYST,R.CATALYST),reagent('rna3_conditions','Source2.5buffer/2.5DTT/7.5PEG/1inhibitor; noadditionalATPlisted')),
-       (lig,),geometry=ligation_geometry('RNA3'));x=lig
+       (lig,),geometry=ligation_geometry('RNA3', x.state));x=lig
     selected_adapter_template = x.state
     op('deadenylase','Deadenylate excess activated linker before RecJf',S.CHEMICAL_CONVERSION,
        (reagent('deadenylase_enzyme','Source5primeDeadenylase',K.CATALYST,R.CATALYST),),product='Ligated RNA with processed excess linker; remaining free linker and byproducts unresolved',
@@ -310,13 +311,14 @@ def protocol_graph():
        (reagent('hydroxide', '10 µL of 1 M NaOH', K.MOLECULAR, R.STRUCTURAL),
         reagent('hydrolysis_conditions', '10 µL of 0.5 M EDTA and 10 µL water, '
                 '65 °C for 15 min')),
-       product='cDNA, RNA hydrolysis products and residual reagents before column cleanup')
+       product='cDNA, RNA hydrolysis products and residual reagents before column cleanup',
+       state=inferred_acceptor_scene('cDNA'))
     cleanup('cdna_occ','SourceOCC/elute7ul')
     transfer('dna5_transfer','Source6ulcDNA from7uleluate')
     dna5=g.input('dna5_adapter','Source.3ul80uM5P/N10/22ntbody/3SpC3DNAadaptor',K.ADAPTER,state=dna_adapter_scene(),chemical_state={'five_prime':'P','three_prime':'SpC3','backbone_length':DNA_ADAPTER_LENGTH})
     op('dna5_ligate','Source6cDNA+.3adaptor+1DMSO/preheat65C5minice+mix12.7→20ul;25Covernight',S.LIGATION,
        ((dna5,R.STRUCTURAL),reagent('rnl1','Source1.5ulRNAligase1',K.CATALYST,R.CATALYST),reagent('dna5_atp','Actual.2ul.1MATP',K.MOLECULAR,R.STRUCTURAL),reagent('dna5_conditions','Source2ulbuffer/9ul50percentPEG8000/1ulDMSO')),
-       geometry=ligation_geometry('DNA5'),product='IntendedcDNA3OH-to-DNAadaptor5Pproducts withN10fragmentbarcode, freeadaptor/nativecDNA/offproducts; wholejunctionunassembled',state=adapted_cdna_view())
+       geometry=ligation_geometry('DNA5', x.state),product='IntendedcDNA3OH-to-DNAadaptor5Pproducts withN10fragmentbarcode, freeadaptor/nativecDNA/offproducts; wholejunctionunassembled',state=adapted_cdna_view())
     cleanup('dna5_occ','SourceOCC/elute30ul')
     f=g.input('qpcr_forward','Source1ul10uMFP-Library-qPCR',K.OLIGO,state=qforward_scene())
     r=g.input('qpcr_reverse','Source1ul10uMRP-Library-qPCR equalsRTprimer',K.OLIGO,state=rt_primer_scene())

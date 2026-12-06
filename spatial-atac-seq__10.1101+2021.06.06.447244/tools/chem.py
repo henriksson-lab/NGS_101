@@ -239,6 +239,10 @@ def protocol_graph() -> ProtocolGraph:
     ligase = g.input("ligase", "T4 DNA ligase (NEB M0202L)", MaterialKind.CATALYST)
     a_prod = g.product("a_barcoded", "A-barcoded tagmented fragment", MaterialKind.MOLECULAR,
                        state=a_barcoded_fragment())
+    a_arm = linker1.state[0][-len(nx.ME):]
+    a_acceptor = tagged.state.segments[0].top
+    if linker1.state[1] != revcomp(a_arm + a_acceptor):
+        raise ValueError("Selected barcode A and retained Tn5ME-A do not match linker 1")
     g.react("barcode_a_ligation", "Flow barcode A through channels 1–50 and ligate, 37 °C 30 min",
             StepKind.LIGATION, ((tagged, InputRole.TEMPLATE), (linker1, InputRole.STRUCTURAL),
             (ligase, InputRole.CATALYST)), (a_prod,),
@@ -253,6 +257,10 @@ def protocol_graph() -> ProtocolGraph:
                       MaterialKind.ADAPTER, state=(BARCODE_B_OLIGO_1, LIGATION_LINKER_2))
     ab_prod = g.product("ab_barcoded", "A/B-barcoded tagmented fragment",
                         MaterialKind.MOLECULAR, state=ab_barcoded_fragment())
+    b_arm = linker2.state[0][-len(LINKER_2_B_SIDE):]
+    a_retained_end = a_prod.state.segments[0].top
+    if linker2.state[1] != revcomp(b_arm + a_retained_end):
+        raise ValueError("Selected barcode B and retained barcode A do not match linker 2")
     g.react("barcode_b_ligation", "Rotate the device, flow barcode B and ligate, 37 °C 30 min",
             StepKind.LIGATION, ((a_prod, InputRole.TEMPLATE), (linker2, InputRole.STRUCTURAL),
             (ligase, InputRole.CATALYST)), (ab_prod,),

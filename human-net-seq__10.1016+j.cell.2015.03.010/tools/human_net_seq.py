@@ -183,7 +183,7 @@ def protocol_graph():
     graph.discard(rejected,"cDNA outside the chosen informative cDNA gel band is excised away")
     circligase=graph.input("circligase","CircLigase",MaterialKind.CATALYST)
     circle=graph.product("circle","circularized NET-seq cDNA",MaterialKind.MOLECULAR,
-                         state=CIRCLE)
+                         state=circularize_ssdna(selected.state, five_prime_phosphate=True, three_prime_oh=True))
     graph.react("circularize","Circularize size-selected single-stranded cDNA",
                 StepKind.CIRCULARIZATION,
                 ((selected,InputRole.TEMPLATE),(circligase,InputRole.CATALYST)),
@@ -191,9 +191,9 @@ def protocol_graph():
                     "single-strand intramolecular ligation",
                     statement="CircLigase joins the phosphorylated cDNA 5-prime end to its 3-prime hydroxyl."))
     circle_aliquot=graph.product("circle_aliquot", "5 µL of the circularization reaction for depletion",
-                                MaterialKind.MOLECULAR,state=CIRCLE)
+                                MaterialKind.MOLECULAR,state=circle.state)
     circle_remainder=graph.product("circle_stock_remainder", "Possible untransferred circularization stock",
-                                   MaterialKind.MOLECULAR,state=CIRCLE)
+                                   MaterialKind.MOLECULAR,state=circle.state)
     graph.react("allocate_depletion","Withdraw 5 µL of the circularization reaction per depletion",
                 StepKind.SPLIT,((circle,InputRole.TEMPLATE),),(circle_aliquot,circle_remainder))
     graph.mark_terminal(Terminal(circle_remainder.id,Disposition.UNRESOLVED,

@@ -199,6 +199,18 @@
         "Exact commercial adapter arms and native occupied ends; last reverse application boundary and index cycle acquisition in the archive."
       ],
       "verification": "Original source review, exact archive relationship comparison, scoped suite, page build and pairing lint. No raw reads sampled in this pass."
+    },
+    {
+      "round": "checkpoint-9220",
+      "reviewer": "checkpoint-9220-root",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Retained ligation stocks, local covalent bond and workup",
+      "locations": "Published s41586-019-0949-1 MOESM1 Supplementary Methods lines 217–225; original Chromium Genome Reagent Kits v2 CG00043 Rev A §4.2",
+      "findings": "Built the conditional seal from the actual displayed dT donor and both retained dA-tailed fragment strands. Kept the opposite dA and reused the sealed view at cleanup.",
+      "deferred": [
+        "The exact historical adapter body and distal architecture remain open. No new read analysis."
+      ]
     }
   ],
   "checkpoint_5200_scope": "Retain the blunt and two 3′ dA end states on the primary ChIA-Drop branch. Record the original RNAPII comparator separately and leave the commercial adapter identity open.",

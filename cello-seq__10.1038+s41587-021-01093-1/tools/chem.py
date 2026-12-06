@@ -48,6 +48,14 @@ CELL = feature("cello_cell_barcode", "cell_barcode", "whitelist",
 UMI = feature("cello_umi", "umi", "random",
               note="original 22-nt NRY repeat design")
 
+SWITCHED_CDNA_PARTS = (
+    Segment("oligo(dT) handle", DT_HANDLE),
+    Segment("oligo(dT)-derived tract", DT_TRACT, placeholder=True),
+    Segment("full-length cDNA", "X" * 42, placeholder=True),
+    Segment("first copied TSO riboguanosine", "C", "tso", inferred=True),
+    Segment("template-switch handle complement", revcomp(TSO_DNA), "tso"),
+)
+
 LIGATED_CDNA = Construct([
     Segment("Nextera R2 priming site", NEXTERA_R2, "r2"),
     Segment("cell barcode 1 representative", BARCODE_1, "cbc", feature=CELL),
@@ -55,11 +63,7 @@ LIGATED_CDNA = Construct([
     Segment("22-nt RYN UMI", UMI_PATTERN, "umi", placeholder=True, feature=UMI),
     Segment("splint-derived junction", revcomp(TOP_SPLINT)),
     Segment("splint terminal dT15", "T" * 15),
-    Segment("oligo(dT) handle", DT_HANDLE),
-    Segment("oligo(dT)-derived tract", DT_TRACT, placeholder=True),
-    Segment("full-length cDNA", "X" * 42, placeholder=True),
-    Segment("first copied TSO riboguanosine", "C", "tso", inferred=True),
-    Segment("template-switch handle complement", revcomp(TSO_DNA), "tso"),
+    *SWITCHED_CDNA_PARTS,
 ], name="Representative ligated CELLO-seq first strand")
 R1_PRIMER = Construct([Segment("NexteR1", NEXTERA_R1)], name="NexteR1")
 R2_PRIMER = Construct([Segment("NexteR2", NEXTERA_R2)], name="NexteR2")
@@ -204,11 +208,10 @@ def workflow() -> Workflow:
     wf.react("Reverse-transcribe at high temperature and template-switch",
              _template_switch_scene().rows(), name="Full-length first-strand cDNA",
              note="The TSO carries the exact Nextera R1-derived handle and a 3′ amino block that suppresses TSO-primed artefacts. Exonuclease I (37 °C 1 h) then digests residual oligos and 95 °C 3 min denatures enzyme and cDNA.")
-    geometry = AdapterLigationGeometry.known(
-        "splinted", splint_scene(),
-        statement="Supplementary Table 5 prints both splint strands, including idx1, the 22-nt NRY UMI, the inverted-dT block and terminal T15. The nick template joining the T15 3′ end to the cDNA 5′ phosphate is not described in the Methods (model interpretation of Fig. 1A).")
-    wf.ligate_adapter("Anneal the two splint strands and ligate identifiers to cDNA",
-                      geometry, _ligated_scene().rows(),
+    graph = protocol_graph()
+    geometry = graph.steps["identifier_ligation"].geometry
+    wf.ligate_adapter("Ligate the preannealed identifier splint to cDNA",
+                      geometry, graph.materials["identifier_ligated_cdna"].state.rows(),
                       name="Cell- and molecule-indexed cDNA",
                       note="Splints are pre-annealed (95 °C, 1 °C steps to 4 °C); HiFi Taq ligase with NAD+ ligates at 55 °C 1 h. INFERRED junction: the bottom-splint 3′ T15 is drawn joined to the phosphorylated oligo(dT)-derived cDNA end; the nick template is not described. Proteinase K, pooling and 0.5× AMPure XP clean-up follow.")
     wf.react("INFERRED — check the first NexteR1 copy", FIRST_COPY.rows(),
@@ -247,8 +250,11 @@ def protocol_graph() -> ProtocolGraph:
                  (rt, InputRole.CATALYST)), (first,))
     tso = graph.input("tso", "3'-amino-blocked template-switch oligo",
                       MaterialKind.OLIGO)
+    switched_state = Scene()
+    switched_state.strand("cDNA", SWITCHED_CDNA_PARTS, mod5="/5Phos/",
+                          label="Representative template-switched cDNA")
     switched = graph.product("switched_cdna", "template-switched full-length cDNA",
-                             MaterialKind.MOLECULAR)
+                             MaterialKind.MOLECULAR, state=switched_state, inferred=True)
     graph.react("template_switch", "Install the Nextera R1-derived handle by template switching",
                 StepKind.TEMPLATE_SWITCHING,
                 ((first, InputRole.TEMPLATE), (tso, InputRole.STRUCTURAL),
@@ -261,7 +267,7 @@ def protocol_graph() -> ProtocolGraph:
     exo_conditions = graph.input("exonuclease_conditions", "37 °C for 1 hour", MaterialKind.CONDITION,
                                  source=exo_source)
     oligos_digested = graph.product("oligos_digested_cdna", "cDNA mixture after digestion of residual oligos",
-                                    MaterialKind.MOLECULAR)
+                                    MaterialKind.MOLECULAR, state=switched.state, inferred=True)
     graph.react("digest_free_oligos", "Digest residual oligos after reverse transcription",
                 StepKind.DIGESTION, ((switched,InputRole.TEMPLATE),(exo,InputRole.CATALYST),
                                      (exo_buffer, InputRole.CONDITION), (exo_conditions, InputRole.CONDITION)),
@@ -269,7 +275,7 @@ def protocol_graph() -> ProtocolGraph:
     exo_heat = graph.input("exonuclease_heat", "95 °C for 3 minutes", MaterialKind.CONDITION,
                            source=exo_source)
     heated_cdna = graph.product("splint_ready_cdna", "Heat-treated cDNA mixture for splint ligation",
-                                MaterialKind.MOLECULAR)
+                                MaterialKind.MOLECULAR, state=oligos_digested.state, inferred=True)
     graph.react("inactivate_exonuclease", "Heat-inactivate exonuclease and denature cDNA",
                 StepKind.THERMAL_TREATMENT, ((oligos_digested,InputRole.TEMPLATE),
                                              (exo_heat,InputRole.CONDITION)),
@@ -281,9 +287,10 @@ def protocol_graph() -> ProtocolGraph:
     ligase = graph.input("hifi_ligase", "HiFi Taq DNA ligase",
                          MaterialKind.CATALYST)
     ligated = graph.product("identifier_ligated_cdna", "cell- and molecule-indexed full-length cDNA",
-                            MaterialKind.MOLECULAR, state=LIGATED_CDNA)
+                            MaterialKind.MOLECULAR, state=_ligated_scene(),
+                            chemical_state=LIGATED_CDNA, inferred=True)
     geometry = AdapterLigationGeometry.known(
-        "splinted", splint_scene(),
+        "splinted", splint.state, heated_cdna.state,
         statement="Supplementary Table 5 prints both splint strands, the idx1 barcode, 22-nt NRY UMI, inverted-dT block and terminal T15; the nick template joining the T15 3′ end to the cDNA 5′ phosphate is not described in the Methods (model interpretation of Fig. 1A).")
     graph.react("identifier_ligation", "Splint-ligate the cell barcode and UMI to cDNA",
                 StepKind.LIGATION,
@@ -296,27 +303,27 @@ def protocol_graph() -> ProtocolGraph:
                      MaterialKind.OLIGO, state=R2_PRIMER, inferred=True, source=primer_note)
     proteinase = graph.input("proteinase_k", "Proteinase K for post-ligation digestion", MaterialKind.CATALYST)
     digested = graph.product("post_proteinase_cdna", "Proteinase K-treated ligation preparation",
-                             MaterialKind.MOLECULAR, state=LIGATED_CDNA)
+                             MaterialKind.MOLECULAR, state=ligated.state, chemical_state=LIGATED_CDNA, inferred=True)
     graph.react("post_ligation_proteinase", "Digest residual protein before pooling",
                 StepKind.DEPROTEINIZATION, ((ligated, InputRole.TEMPLATE),
                                           (proteinase, InputRole.CATALYST)), (digested,))
     other_cells = graph.input("other_cell_products", "Other independently ligated cell preparations",
                               MaterialKind.MOLECULAR)
     pooled = graph.product("pooled_ligations", "Pooled barcoded cDNA",
-                           MaterialKind.MOLECULAR, state=LIGATED_CDNA)
+                           MaterialKind.MOLECULAR, state=ligated.state, chemical_state=LIGATED_CDNA, inferred=True)
     graph.react("pool_cdna", "Pool individual barcoded cDNA preparations", StepKind.POOL,
                 ((digested, InputRole.TEMPLATE), (other_cells, InputRole.TEMPLATE)), (pooled,))
     beads = graph.input("pool_cleanup_beads", "Post-ligation AMPure XP", MaterialKind.SELECTION)
     cleaned = graph.product("cleaned_ligations", "Purified pooled cDNA", MaterialKind.MOLECULAR,
-                            state=LIGATED_CDNA)
+                            state=ligated.state, chemical_state=LIGATED_CDNA, inferred=True)
     waste = graph.product("pool_cleanup_waste", "Removed ligation cleanup fraction", MaterialKind.WASTE)
     graph.react("pool_cleanup", "Purify pooled ligations", StepKind.CLEANUP,
                 ((pooled, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (cleaned, waste))
     graph.discard(waste, "Removed during bead purification.")
     qc_input = graph.product("proxy_qpcr_input", "0.75 µL proxy qPCR aliquot",
-                             MaterialKind.MOLECULAR, state=LIGATED_CDNA)
+                             MaterialKind.MOLECULAR, state=ligated.state, chemical_state=LIGATED_CDNA, inferred=True)
     production = graph.product("family_pcr_input", "Retained production preparation",
-                               MaterialKind.MOLECULAR, state=LIGATED_CDNA)
+                               MaterialKind.MOLECULAR, state=ligated.state, chemical_state=LIGATED_CDNA, inferred=True)
     graph.react("allocate_pcr", "Separate the proxy qPCR aliquot from production",
                 StepKind.SPLIT, ((cleaned, InputRole.TEMPLATE),), (production, qc_input))
     polymerase = graph.input("pcr_polymerase", "KAPA HiFi Uracil+ hot-start polymerase",

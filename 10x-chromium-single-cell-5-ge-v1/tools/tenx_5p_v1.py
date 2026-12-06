@@ -174,7 +174,7 @@ def protocol_graph():
     graph.react("ligate", "Ligate the Read 2 adaptor to dA-tailed fragments", StepKind.LIGATION,
                 ((tailed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST)), (adapted,),
-                geometry=AdapterLigationGeometry.known("cohesive", ligation_ready_adapter(),
+                geometry=AdapterLigationGeometry.known("cohesive", tailed.state, ligation_ready_adapter(),
                     statement=TABLE_2B + ", Protocol 6.3 prints the 33-nt top strand paired over 12 nt by 3'-TCTAGCCTTCTCG-5', leaving a single 3'-T; adaptor 5' phosphorylation is not stated."))
     index_f = graph.input("index_forward", "Sample Index PCR Primer PN-220111 (P5 - Partial Read 1)",
                           MaterialKind.OLIGO, state=_oligo("P5 - Partial Read 1", INDEX_FORWARD, "p5"),

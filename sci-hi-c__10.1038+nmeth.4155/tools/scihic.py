@@ -189,9 +189,11 @@ def protocol_graph() -> ProtocolGraph:
     first_plate = graph.input("first_plate", "first 96-well barcode plate",
                               MaterialKind.CONDITION)
     round1 = graph.product("round1_a1", "DpnII fragments in representative A1 well",
-                           MaterialKind.MOLECULAR, state=digested.state)
+                           MaterialKind.MOLECULAR, state=digested.state,
+                           chemical_state=digested.chemical_state)
     other_round1 = graph.product("round1_other", "fragments in the other 95 first wells",
-                                 MaterialKind.MOLECULAR, state=digested.state)
+                                 MaterialKind.MOLECULAR, state=digested.state,
+                                 chemical_state=digested.chemical_state)
     graph.react("partition_round1", "Distribute intact nuclei into first-round wells",
                 StepKind.PARTITION,
                 ((digested, InputRole.TEMPLATE), (first_plate, InputRole.CONDITION)),
@@ -337,7 +339,8 @@ def protocol_graph() -> ProtocolGraph:
                  (y_ligase, InputRole.CATALYST)), (adapter_ligated,),
                 geometry=AdapterLigationGeometry.known(
                     "cohesive", tailed_wells[0].state, *round2_end.scenes, *a1_y.scenes,
-                    statement=a1_y.statement + " " + round2_end.statement))
+                    statement=a1_y.statement + " " + round2_end.statement +
+                    " The inner BC1 contact is pre-existing; the current seal adds BC2 at an outer end."))
     other_y_adapters = graph.input("other_y_adapters", "the other 95 indexed Y duplexes",
                                    MaterialKind.ADAPTER, inferred=True,
                                    source=source + " Supplementary Data lists all 96 members")

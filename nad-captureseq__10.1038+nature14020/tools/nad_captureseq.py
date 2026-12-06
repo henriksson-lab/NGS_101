@@ -37,7 +37,7 @@ def tailed_end(parts):
                             note="Base-pairing class only. The 2015 tail chemistry and span remain open.")]
 
 
-def anchor_contact(parts):
+def anchor_contact(parts=None):
     view = Scene()
     anchor = Segment("AnchorA", ANCHOR_A)
     duplex = Segment("AnchorB paired arm", ANCHOR_B[:len(ANCHOR_A)])
@@ -45,11 +45,12 @@ def anchor_contact(parts):
     view.strand("AnchorB", [duplex, tip], label="Published AnchorB")
     view.anneal("AnchorA", [anchor], to="AnchorB", pair=(anchor.name, duplex.name),
                 mod5="phosphate", mod3="C3 spacer")
-    view.anneal("tailed cDNA", parts, to="AnchorB", pair=(parts[-1].name, tip.name),
-                label="INFERRED selected C-tailed cDNA")
     view.ligation_end("AnchorA", anchor.name, kind="splinted", polarity="5-prime")
-    view.ligation_end("tailed cDNA", parts[-1].name, kind="splinted", polarity="3-prime",
-                      owner="substrate")
+    if parts is not None:
+        view.anneal("tailed cDNA", parts, to="AnchorB", pair=(parts[-1].name, tip.name),
+                    label="INFERRED selected C-tailed cDNA")
+        view.ligation_end("tailed cDNA", parts[-1].name, kind="splinted", polarity="3-prime",
+                          owner="substrate")
     return view
 
 
@@ -57,16 +58,16 @@ def adapter_state():
     scene = Scene()
     scene.strand("AdaptorA", [Segment("AdaptorA DNA", ADAPTER)],
                  mod5="App", mod3="C3 spacer")
+    scene.ligation_end("AdaptorA", "AdaptorA DNA", kind="single-strand", polarity="5-prime")
     return scene
 
 
-def ligation_input():
-    scene = adapter_state()
+def captured_rna_end():
+    scene = Scene()
     scene.strand("RNA", [Segment("Captured RNA", "XXXXXX", placeholder=True)],
                  mod3="OH", label="Selected ligation-competent RNA end")
     scene.ligation_end("RNA", "Captured RNA", kind="single-strand", polarity="3-prime",
                        owner="substrate")
-    scene.ligation_end("AdaptorA", "AdaptorA DNA", kind="single-strand", polarity="5-prime")
     return scene
 
 
@@ -92,7 +93,7 @@ def protocol_graph():
     g = ProtocolGraph(TITLE, authority=FIGURE + " " + OLIGO_TABLE,
                       representation="published_instance")
     captured = g.input("captured", "Bead-associated RNA after the published NAD capture",
-                       MaterialKind.MOLECULAR, primary=True, source=FIGURE)
+                       MaterialKind.MOLECULAR, state=captured_rna_end(), primary=True, source=FIGURE)
     adaptor = g.input("adaptor", "Published preadenylated and C3-blocked AdaptorA",
                       MaterialKind.ADAPTER, state=adapter_state(), source=OLIGO_TABLE)
     ligase = g.input("ligase", "RNA end ligation activity; historical enzyme and settings open",
@@ -104,7 +105,7 @@ def protocol_graph():
             ((captured, InputRole.TEMPLATE), (adaptor, InputRole.STRUCTURAL),
              (ligase, InputRole.CATALYST)), (ligated,),
             geometry=AdapterLigationGeometry.known(
-                "single-strand", ligation_input(),
+                "single-strand", captured.state, adaptor.state,
                 statement="Figure 1 places the first adaptor opposite the bead-bound cap. "
                           "Table 1 supplies the activated 5′ end and blocked distal end."),
             source=FIGURE + " " + OLIGO_TABLE)
@@ -165,7 +166,7 @@ def protocol_graph():
                           state=anchor_contact(selected)))
     anchor_source = OLIGO_TABLE + ' Winz et al. (2017), Nature Protocols Supplementary Fig. 2d–e.'
     anchor = g.input("anchor_pair", "Published AnchorA and complementary AnchorB support strand",
-                     MaterialKind.ADAPTER, state=anchor_contact(selected), source=anchor_source)
+                     MaterialKind.ADAPTER, state=anchor_contact(), source=anchor_source)
     ligase = g.input("anchor_ligase", "cDNA anchor ligation activity; exact 2015 stock unresolved",
                      MaterialKind.CATALYST, inferred=True, source=anchor_source)
     product_view = Scene()
@@ -180,7 +181,7 @@ def protocol_graph():
             ((tail_product,InputRole.TEMPLATE),(anchor,InputRole.STRUCTURAL),
              (ligase,InputRole.CATALYST)), (anchored,),
             geometry=AdapterLigationGeometry.known(
-                "splinted", anchor_contact(selected),
+                "splinted", tail_product.state, anchor.state, anchor_contact(selected),
                 statement="AnchorB supplies the paired reference across the cDNA 3′ and AnchorA 5′ ends. "
                           "The actual 2015 tail length, selection and sealing remain open."),
             source=anchor_source)

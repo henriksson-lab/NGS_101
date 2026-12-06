@@ -59,11 +59,15 @@ def oligos():
 def _s1_annealed_end():
     """Show the telorette-core region after S1 annealing (Methods, Table 7)."""
     core = Segment("telorette core", CORE, "r3")
-    native_end = Segment("telorette arm joined to C-rich chromosome", "[tagged chromosome]", placeholder=True)
+    telorette_side = Segment("Telorette portion toward chromosome", "[telorette continuation]",
+                              placeholder=True)
+    native_end = Segment("C-rich chromosome", "[native chromosome]", placeholder=True)
     paired_s1 = Segment("S1 core complement", S1[:len(CORE)], "r2")
     s1_extension = Segment("S1 3′ extension", S1_EXTENSION, "r2")
     scene = Scene()
-    scene.strand("tagged chromosome", (core, native_end), label="C-rich strand", mod5="P")
+    scene.strand("tagged chromosome", (core, telorette_side, native_end), label="C-rich strand", mod5="P")
+    scene.junction("tagged chromosome", telorette_side.name, native_end.name,
+                   "Previously sealed telorette–chromosome bond")
     scene.anneal("S1", (paired_s1, s1_extension), to="tagged chromosome",
                  pair=(paired_s1.name, core.name), mod3="OH")
     _draw_distal_end(scene, tailed=True)
@@ -111,7 +115,7 @@ def _draw_distal_end(scene, *, tailed):
 def _amii_contact_and_product(precursor=None):
     """Source Fig. 1A geometry with symbolic distal motor domains."""
     ready = deepcopy(precursor) if precursor is not None else _s1_annealed_end()
-    core, native = ready.strands["tagged chromosome"].segs
+    core, telorette_side, native = ready.strands["tagged chromosome"].segs
     splint_core, splint_extension = ready.strands["S1"].segs
     stem = Segment("AMII duplex window", "XXXXXX", placeholder=True)
     opposite_stem, = complement_segments((stem,))
@@ -126,12 +130,14 @@ def _amii_contact_and_product(precursor=None):
                        owner="substrate")
 
     product = Scene()
-    product.strand("motor-adapted chromosome", (stem, amii_tip, core, native),
+    product.strand("motor-adapted chromosome", (stem, amii_tip, core, telorette_side, native),
                    label="AMII attached to telorette-bearing C-rich strand")
     product.anneal("joined splint strand", (splint_core, splint_extension, opposite_stem),
                    to="motor-adapted chromosome", pair=(splint_core.name, core.name))
     product.junction("motor-adapted chromosome", amii_tip.name, core.name,
                      "sealed AMII–telorette junction")
+    product.junction("motor-adapted chromosome", telorette_side.name, native.name,
+                     "Previously sealed telorette–chromosome bond")
     product.junction("joined splint strand", splint_extension.name, opposite_stem.name,
                      "sealed S1–AMII junction")
     _draw_distal_end(product, tailed=True)

@@ -5244,3 +5244,12 @@ where the first join determines which ends reach the next reaction.
 Inspect the prepared stocks, the first supported seal, and the next
 consumer of that product. Preserve known local geometry through cleanup
 and stop the reconstruction where stock identity or attachment is open.
+
+### Checkpoint 9220 preserve joined molecules through subsequent handling
+
+For the remaining detached ligation views, follow the last source-supported
+junction through cleanup, transfer and any second join. Draw newly sealed
+bonds only on products of the step that seals them. When a later view
+projects just one end, retain the earlier bond where it is visible and
+label the projection locally. Keep unknown terminal geometry on the
+particular stock or junction that remains unresolved.

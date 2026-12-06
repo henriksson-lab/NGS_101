@@ -138,7 +138,7 @@ def protocol_graph():
         incoming = LETTERS[name]
         splint = checked_splint(incoming, previous)
         geometry = AdapterLigationGeometry.known(
-            'splinted', local_interface(incoming, previous, splint),
+            'splinted', x.state, local_interface(incoming, previous, splint),
             statement='Supplementary Table 1 splint pairs to the incoming 3′ end '
                       'and the retained 5′ end across the nick.')
         adapter = g.input(key+'_letter', name+' in a separate capped-letter aliquot',

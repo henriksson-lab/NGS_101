@@ -319,6 +319,10 @@ def graph_for_direction(direction='reverse'):
     adapted_rna = z.state.strands['selected ligation product'].segs
     first_strand.strand('carried RNA', adapted_rna,
                         label='Representative adapted RNA before PCR; hybrid occupancy unassigned')
+    first_strand.junction('carried RNA', adapted_rna[0].name, adapted_rna[1].name,
+                          'Retained RNA 5′ adapter bond')
+    first_strand.junction('carried RNA', adapted_rna[1].name, adapted_rna[2].name,
+                          'Retained RNA 3′ adapter bond')
     x = g.product('rt_product', 'RT mixture containing cDNA and carried RNA and reagents',
                   K.MOLECULAR, state=first_strand)
     g.react('rt', 'Reverse-transcribe the adapted RNA', S.REVERSE_TRANSCRIPTION,

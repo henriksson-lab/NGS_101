@@ -1,5 +1,6 @@
 """Protocol-owned source-qualified partial chemistry. No public schematic endpoint."""
 from dataclasses import dataclass
+from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
@@ -306,10 +307,10 @@ def protocol_graph():
             ((bound, R.TEMPLATE), (pnk, R.CATALYST)), (phosphorylated,))
     left = g.input('left_adapter', 'Source C3-blocked mixed DNA/RNA 5′ adapter',
                    K.ADAPTER, state=MixedLeftAdapter().scene(), chemical_state=MixedLeftAdapter())
-    left_end = MixedLeftAdapter().scene()
+    left_end = deepcopy(left.state)
     left_end.ligation_end('left', 'RNAarm', kind='single-strand', polarity='3-prime',
                           text='adapter RNA 3′ hydroxyl')
-    rna_end = capture_product(bound=True, phosphorylated=True)
+    rna_end = deepcopy(phosphorylated.state)
     rna_end.ligation_end('joined RNA and DNA', 'variable RNA and upstream poly(A)',
                          kind='single-strand', polarity='5-prime', owner='substrate',
                          text='PNK-installed RNA 5′ phosphate')

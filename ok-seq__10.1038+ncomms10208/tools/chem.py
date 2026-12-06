@@ -143,31 +143,39 @@ def protocol_graph():
                      "Purify on Bio-Gel P-30 spin columns",waste_label="retained small molecules and hydrolysed ribonucleotides",
                      reason="retained by the gel-filtration column")
     pnk=graph.input("pnk","30 U T4 polynucleotide kinase (Fermentas), 30 min 37 °C; 75 °C 10 min inactivation",MaterialKind.CATALYST)
+    acceptor = Scene()
+    acceptor.strand("Okazaki DNA", (Segment("Short single-stranded Okazaki fragment", "X" * 24, placeholder=True),),
+                    mod5="P", mod3="OH", label="Selected phosphorylated DNA")
     phosphorylated=graph.product("phosphorylated_fragments","5-prime-phosphorylated Okazaki fragments",
-                                 MaterialKind.MOLECULAR)
+                                 MaterialKind.MOLECULAR, state=acceptor)
+    adapter_ends = adapter_geometry()
     graph.react("phosphorylate","Phosphorylate fragment 5-prime ends",StepKind.PHOSPHORYLATION,
                 ((desalted,InputRole.TEMPLATE),(pnk,InputRole.CATALYST)),(phosphorylated,))
     adapters=graph.input("directional_adapters","A1 and A2 random-overhang adapters (80 pM each; 65 °C 10 min, 16 °C 5 min annealing)",
-                         MaterialKind.ADAPTER,state=ADAPTER_OLIGOS)
+                         MaterialKind.ADAPTER,state=adapter_ends.scenes)
     ligase=graph.input("ligase","4 Weiss U T4 DNA ligase (Fermentas), 500 mM betaine, 5% PEG8000, 16 °C overnight",MaterialKind.CATALYST)
     ligated=graph.product("ligated_fragments","directionally adapter-ligated Okazaki fragments",
                           MaterialKind.MOLECULAR,state=native_linked_strand(),inferred=True)
     graph.react("adapter_ligation","Directionally ligate A1 and A2",StepKind.LIGATION,
                 ((phosphorylated,InputRole.TEMPLATE),(adapters,InputRole.STRUCTURAL),
-                 (ligase,InputRole.CATALYST)),(ligated,),geometry=adapter_geometry())
+                 (ligase,InputRole.CATALYST)),(ligated,),geometry=AdapterLigationGeometry.known(
+                     adapter_ends.kind, phosphorylated.state, *adapters.state, statement=adapter_ends.statement))
     reviewed.extend(("pnk","phosphorylate","directional_adapters","ligase","adapter_ligation"))
     captured=cleanup("capture",ligated,"200 µg Dynabeads MyOne Streptavidin T1; 1 M NaCl/Tween washes",
                      "bead-bound biotinylated fragments","Capture biotinylated fragments and wash away unligated adaptors",
                      kind=StepKind.AFFINITY_CAPTURE,waste_label="unbound DNA and unligated adaptors",
                      reason="removed in the streptavidin bead washes")
     adapters2=graph.input("directional_adapters_repeat","A1 and A2 adapters (40 pM each) for the repeated on-bead ligation",
-                          MaterialKind.ADAPTER,state=ADAPTER_OLIGOS)
+                          MaterialKind.ADAPTER,state=adapter_ends.scenes)
     ligase2=graph.input("ligase_repeat","T4 DNA ligase, repeated ligation conditions",MaterialKind.CATALYST)
     religated=graph.product("religated_fragments","bead-bound fragments after a second annealing/ligation",
                             MaterialKind.MOLECULAR,state=captured.state,inferred=True)
     graph.react("adapter_ligation_repeat","Repeat adapter annealing and ligation on 20 µL bead suspension",StepKind.LIGATION,
                 ((captured,InputRole.TEMPLATE),(adapters2,InputRole.STRUCTURAL),(ligase2,InputRole.CATALYST)),
-                (religated,),geometry=adapter_geometry())
+                (religated,),geometry=AdapterLigationGeometry.known(
+                    adapter_ends.kind, captured.state, *adapters2.state,
+                    statement="The source repeats ligation on the captured population. Already sealed ends "
+                              "are retained, while further sealing of eligible ends is conditional."))
     reviewed.extend(("directional_adapters_repeat","ligase_repeat","adapter_ligation_repeat"))
     washed=cleanup("rewash",religated,"repeat bead washes; resuspend in 20 µL 10 mM Tris-HCl",
                    "washed bead-bound adapter-ligated fragments","Wash beads as before",

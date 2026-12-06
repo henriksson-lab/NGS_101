@@ -302,8 +302,10 @@ def _chia_graph(spec):
                 (tailed,), source=end_source)
     ligation_guide = "10x Chromium Genome Reagent Kits v2 CG00043 Rev A §4.2"
     adapter_tip = Segment("candidate adapter 3′ dT", "T", inferred=True)
+    adapter_body = Segment("commercial adapter body", "XXX...XXX",
+                           placeholder=True, inferred=True)
     adapter_reference = Scene()
-    adapter_reference.strand("adapter", [role("commercial adapter body"), adapter_tip],
+    adapter_reference.strand("adapter", [adapter_body, adapter_tip],
                              label="INFERRED local complementary adapter end")
     adapter_reference.ligation_end("adapter", adapter_tip.name, kind="cohesive",
                                    polarity="3-prime", owner="adapter")
@@ -319,19 +321,19 @@ def _chia_graph(spec):
     # Show one successful local junction. The opposite adapter and distal
     # adapter architecture remain outside this conditional view.
     *retained_insert, tail = tailed.state.strands["top"].segs
-    opposite_tail = tailed.state.strands["bottom"].segs[-1]
-    adapter_body = Segment("unknown adapter sequence", "XXX...XXX",
-                           placeholder=True, inferred=True)
+    retained_bottom = tailed.state.strands["bottom"].segs
+    opposite_tail = retained_bottom[-1]
+    donor_body, donor_tip = adapter.state.strands["adapter"].segs
+    local_complement = complement_segments([donor_body])[0]
     insert_name = retained_insert[-1].name
-    joined = [*retained_insert, tail, adapter_body]
-    joined_complement = complement_segments(joined)
+    opposite_insert_name = retained_bottom[0].name
     sealed = Scene()
-    sealed.strand("top", joined, label="INFERRED local ligation product")
-    sealed.anneal("bottom", [
-        *joined_complement, opposite_tail,
-    ], to="top", pair=(insert_name + "'", insert_name), label="local complement")
-    sealed.junction("top", tail.name, adapter_body.name, "conditional 3′ dA–adapter join")
-    sealed.junction("bottom", tail.name + "'", insert_name + "'",
+    sealed.strand("top", [*retained_insert, tail, local_complement],
+                  label="INFERRED local ligation product")
+    sealed.anneal("bottom", [donor_body, donor_tip, *retained_bottom], to="top",
+                  pair=(opposite_insert_name, insert_name), label="local complement")
+    sealed.junction("top", tail.name, local_complement.name, "conditional 3′ dA–adapter join")
+    sealed.junction("bottom", donor_tip.name, opposite_insert_name,
                     "conditional adapter dT–fragment join")
     sealed.overhang("bottom", opposite_tail.name, polarity="3-prime", owner="substrate",
                     text="Opposite 3′ dA in this one-junction view")

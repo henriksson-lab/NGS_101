@@ -142,7 +142,7 @@ def rt_adapter_parts():
             Segment("terminal ddC", "C", note="source /3ddC/; blocked3′end"))
 
 
-def rna_ligation_geometry(*, is_linker):
+def rna_ligation_geometry(*, is_linker, substrate):
     scene = Scene()
     recipient = role("variable RNA fragment")
     if is_linker:
@@ -158,7 +158,7 @@ def rna_ligation_geometry(*, is_linker):
     scene.ligation_end("adapter", tip, kind="single-strand", polarity=adapter_end)
     scene.ligation_end("recipient", recipient.name, kind="single-strand",
                        polarity=rna_end, owner="substrate")
-    return AdapterLigationGeometry.known("single-strand", scene, statement=statement)
+    return AdapterLigationGeometry.known("single-strand", substrate, scene, statement=statement)
 
 
 
@@ -219,7 +219,7 @@ def protocol_graph():
     g.react("ligate_linker", "Ligate the linker 3′ end to RNA 5′ ends", StepKind.LIGATION,
             ((p5rna, InputRole.TEMPLATE), (linker, InputRole.STRUCTURAL),
              (rnl1, InputRole.CATALYST)), (linked,),
-            geometry=rna_ligation_geometry(is_linker=True))
+            geometry=rna_ligation_geometry(is_linker=True, substrate=p5rna.state))
     pnk_buf = g.input("pnk_ph65", "'T4 PNK (3′-phosphatase minus)' in pH 6.5 PNK buffer without "
                       "ATP, 37 °C 20 min (as printed)", MaterialKind.CATALYST)
     oh3 = g.product("oh3", "linker–RNA with 3′-OH (intended)", MaterialKind.MOLECULAR,
@@ -316,7 +316,7 @@ def protocol_graph():
             StepKind.LIGATION,
             ((ligation_rna, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
              (rnl2, InputRole.CATALYST)), (adapted,),
-            geometry=rna_ligation_geometry(is_linker=False))
+            geometry=rna_ligation_geometry(is_linker=False, substrate=ligation_rna.state))
     rt_primer = g.input("rt_primer", "5′-phosphorylated ES-1 RT primer", MaterialKind.OLIGO,
                         state=molecule("5′phosphorylated ES-1 RT primer", rt_primer_parts()))
     ssiii = g.input("ssiii", "SuperScript III with T4 gp32, 50 °C 45 min, 55 °C 20 min; "

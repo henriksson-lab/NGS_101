@@ -101,6 +101,18 @@
       "deferred": [
         "Publisher version of record and exact study motor-adapter components"
       ]
+    },
+    {
+      "round": "checkpoint-9220",
+      "reviewer": "checkpoint-9220-root",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Retained ligation stocks, local covalent bond and workup",
+      "locations": "Published PMC7614850 JATS Methods lines 179–181 and Fig. 1A; Supplementary Table 5 rows 9–12",
+      "findings": "Carried representative phosphorylated switched cDNA through exonuclease treatment, used it and the actual splint stock in the ligation view, and retained the inferred junction through cleanup and allocation.",
+      "deferred": [
+        "The exact nick-templating contact and native motor-adapter junction remain unassigned."
+      ]
     }
   ]
 }

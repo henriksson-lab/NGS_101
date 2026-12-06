@@ -124,7 +124,7 @@ def ligation_scene(which: str, final: Construct) -> Scene:
     sc.anneal("splint", splint_segments(which), to="joined strand",
               pair=("splint tail arm", tail), mod3="ddC",
               label=f"3LV2_{which}_Splint")
-    sc.mark("joined strand", tail, "ligation nick", through=entry)
+    sc.junction("joined strand", tail, entry, "Sealed barcode-to-transposon junction")
     return sc
 
 
@@ -259,7 +259,7 @@ def protocol_graph() -> ProtocolGraph:
     n7_state = Construct(ligation_oligo("N7", final))
     n7 = graph.input("n7_adapter", "N7 split-pool ligation oligo",
                      MaterialKind.ADAPTER, state=n7_state)
-    ligated_ends = (ligation_scene("N5", final), ligation_scene("N7", final))
+    ligated_ends = (pooled1.state, ligation_scene("N7", final))
     second_ligated = graph.product("n7_ligated", "N5/N7 ligation-barcoded fragments",
                                    MaterialKind.MOLECULAR, state=ligated_ends)
     graph.react("n7_ligation", "Ligate the second-round N7 barcode through its splint (25 °C 1 h)",

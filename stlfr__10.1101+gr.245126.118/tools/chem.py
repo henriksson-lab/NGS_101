@@ -64,7 +64,11 @@ def native_state(stage):
  parts=[*S.assembled_bead_oligo().segments,Segment('ligated Transposon1T',S.TRANSPOSON_1_T),role('genomic subfragment; native extent/ends unassigned')]
  if stage=='branch':parts += [Segment('BranchT paired region',S.BRANCH_T[:12]),Segment('BranchT3′tail',S.BRANCH_T[12:])]
  sc.strand('barcoded',parts,label='source-ordered barcoded lineage reference; native opposite/gap extent unassigned',mod5='dual-biotin')
+ last_bead_segment = S.assembled_bead_oligo().segments[-1].name
+ sc.junction('barcoded', last_bead_segment, 'ligated Transposon1T', 'Bead–Transposon1T bond')
  if stage=='branch':
+  sc.junction('barcoded', 'genomic subfragment; native extent/ends unassigned',
+              'BranchT paired region', 'INFERRED selected genomic DNA–BranchT bond')
   sc.anneal('BranchB',[Segment('BranchB DNA',S.BRANCH_B),Segment('terminal3′ddG','G',note='Source /3′dd/G is a physical terminal dideoxyG; not copied as an added internalG')],'barcoded',pair=('terminal3′ddG','BranchT paired region'),label='source blocked opposite adapter strand',mod3='ddG')
   sc.mark('barcoded','BranchT paired region','PCR2 target after denaturation',through='BranchT3′tail')
   sc.note('barcoded','The bead-side PCR1 sequence is on this strand. PCR1 can bind a complementary copy.')

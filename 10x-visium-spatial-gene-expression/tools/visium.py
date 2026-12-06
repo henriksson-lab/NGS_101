@@ -317,8 +317,16 @@ def protocol_graph():
                          state=molecule("fragment population",(role("variable cDNA fragments; barcode-retention classes not reconstructed"),)))
     g.react("fragment","Fragment amplified cDNA",StepKind.FRAGMENTATION,((clean,InputRole.TEMPLATE),(fragmentase,InputRole.CATALYST)),(fragments,))
     endmix=g.input("endprep","Step4.1 end-repair/A-tailing components in same tube",MaterialKind.CATALYST)
+    da_view = Scene()
+    body = Segment("Variable cDNA duplex interval", "N" * 12, placeholder=True)
+    da_view.strand("top", [body, Segment("top dA", "A")], label="Representative dA-tailed duplex")
+    other = replace(body, name="Complementary cDNA interval")
+    da_view.anneal("bottom", [other, Segment("bottom dA", "A")], to="top",
+                   pair=(other.name, body.name))
+    da_view.ligation_end("top", "top dA", kind="cohesive", polarity="3-prime", owner="substrate")
+    da_view.ligation_end("bottom", "bottom dA", kind="cohesive", polarity="3-prime", owner="substrate")
     tailed=g.product("tailed","end-repaired dA-tailed fragments",MaterialKind.MOLECULAR,
-                      state=molecule("dA-tailed population",(role("cDNA duplex fragments with3′dA ends"),)))
+                      state=da_view)
     g.react("end_prep","End-repair and A-tail in the Step4.1 reaction",StepKind.END_REPAIR,((fragments,InputRole.TEMPLATE),(endmix,InputRole.CATALYST)),(tailed,))
     sized=_cleanup(g,"frag_size_select",tailed,"Recover end-prepared cDNA from the second bead cut (§4.2)",double=True)
     adapter=g.input("adapter","PN-2000094 top/bottom adapter",MaterialKind.ADAPTER,state=adapter_scene(),source=SOURCE+" Appendix p71")
@@ -326,7 +334,7 @@ def protocol_graph():
     adapted=g.product("adapted","source barcode-bearing adapter-ligated precursor (no sample indexes)",MaterialKind.MOLECULAR,state=pre_index_scene())
     g.react("ligate","Ligate source adapters; show barcode-bearing precursor",StepKind.LIGATION,
             ((sized,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(adapted,),
-            geometry=AdapterLigationGeometry.known("cohesive",adapter_scene(),statement="RevF Appendix p71 prints the3′T adapter and ligated product. Fragment-class fates remain unresolved."))
+            geometry=AdapterLigationGeometry.known("cohesive",adapter.state,sized.state,statement="RevF Appendix p71 prints the3′T adapter and ligated product. Fragment-class fates remain unresolved."))
     ligclean=_cleanup(g,"ligation_cleanup",adapted,"Step4.4 post-ligation SPRIselect cleanup")
     forward=g.input("visium_forward","Dual Index TT i5 primer pattern",MaterialKind.OLIGO,state=index_primer("i5"),source=SOURCE+" Appendix p71")
     reverse=g.input("visium_reverse","Dual Index TT i7 primer pattern",MaterialKind.OLIGO,state=index_primer("i7"),source=SOURCE+" Appendix p71")

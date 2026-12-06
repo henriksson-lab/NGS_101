@@ -82,10 +82,21 @@ def oligos():
     ]
 
 
-def _cl78_geometry():
-    sc=Scene(); sc.strand("CL78",[seg("5′ phosphorylated CL78 ligating end","AGATCGGAAG"),seg("C3 spacers + TEG-biotin","[C3 spacer]10-[TEG-biotin]",placeholder=True)],label="published CL78")
-    sc.ligation_end("CL78","5′ phosphorylated CL78 ligating end",kind="single-strand",polarity="5-prime",owner="adapter",text="5′-p single-strand ligating end")
-    return AdapterLigationGeometry.known("single-strand",sc,statement="The protocol specifies CircLigase joining the input 3′-OH to the phosphorylated 5′ end of CL78; this is not a duplex overhang.")
+def _cl78_stock():
+    sc = Scene()
+    sc.strand("CL78", [seg("5′ phosphorylated CL78 ligating end", CL78),
+                       seg("C3 spacers + TEG-biotin", "[C3 spacer]10-[TEG-biotin]", placeholder=True)],
+              label="Published CL78", mod5="P")
+    sc.ligation_end("CL78", "5′ phosphorylated CL78 ligating end", kind="single-strand",
+                    polarity="5-prime", owner="adapter")
+    return sc
+
+
+def _cl78_geometry(adapter=None, acceptor=None):
+    if adapter is None:
+        adapter = _cl78_stock()
+    scenes = (adapter,) if acceptor is None else (adapter, acceptor)
+    return AdapterLigationGeometry.known("single-strand", *scenes,statement="The protocol specifies CircLigase joining the input 3′-OH to the phosphorylated 5′ end of CL78; this is not a duplex overhang.")
 
 def _cl53_cl73_geometry():
     sc=Scene()
@@ -152,27 +163,36 @@ def protocol_graph():
                 StepKind.STRAND_SEPARATION,
                 ((treated,InputRole.TEMPLATE),(heat,InputRole.CONDITION)),
                 (strand_a,strand_b),source=PROCEDURE+" Step 4")
+    fragment = Segment("Native DNA fragment", "[DNA]", placeholder=True)
+    ready = Scene()
+    ready.strand("DNA", [fragment], mod3="OH", label="Compatible selected native fragment")
+    ready.ligation_end("DNA", fragment.name, kind="single-strand",
+                       polarity="3-prime", owner="substrate")
     strands=graph.product("single_strands","pool of independently recoverable DNA strands",
-                          MaterialKind.MOLECULAR)
+                          MaterialKind.MOLECULAR, state=ready)
     graph.react("collect_strands","Collect both denatured-strand populations",
                 StepKind.POOL,
                 ((strand_a,InputRole.TEMPLATE),(strand_b,InputRole.TEMPLATE)),
                 (strands,),changes_molecule=False)
     cl78=graph.input("cl78","phosphorylated biotinylated CL78 adapter (0.125 µM)",
-                     MaterialKind.ADAPTER,source="Table 1; "+PROCEDURE+" Step 5")
+                     MaterialKind.ADAPTER,state=_cl78_stock(),source="Table 1; "+PROCEDURE+" Step 5")
     circligase=graph.input("circligase","CircLigase II (5 U/µl) with 20% PEG-4000",MaterialKind.CATALYST,
                            source=PROCEDURE+" Step 5")
+    sealed = Scene()
+    adapter_parts = cl78.state.strands["CL78"].segs
+    sealed.strand("adapted DNA", [fragment, *adapter_parts], label="Selected CL78-ligated fragment")
+    sealed.junction("adapted DNA", fragment.name, adapter_parts[0].name, "DNA–CL78 bond")
     adapted=graph.product("cl78_ligated","CL78-ligated ancient-DNA strands",
-                          MaterialKind.MOLECULAR)
+                          MaterialKind.MOLECULAR, state=sealed)
     graph.react("ligate_cl78","Ligate CL78 to individual strand 3′ ends (60 °C, 1 h; EDTA stop solution)",
                 StepKind.LIGATION,
                 ((strands,InputRole.TEMPLATE),(cl78,InputRole.STRUCTURAL),
-                 (circligase,InputRole.CATALYST)),(adapted,),geometry=_cl78_geometry(),
+                 (circligase,InputRole.CATALYST)),(adapted,),geometry=_cl78_geometry(cl78.state,strands.state),
                 source=PROCEDURE+" Steps 5–7")
     streptavidin=graph.input("streptavidin","MyOne C1 streptavidin beads in bead-binding buffer",
                             MaterialKind.SELECTION,source=PROCEDURE+" Step 8")
     captured=graph.product("captured","bead-captured CL78-bearing strands (with excess CL78)",
-                           MaterialKind.MOLECULAR)
+                           MaterialKind.MOLECULAR, state=adapted.state)
     uncaptured=graph.product("uncaptured","unligated, unbiotinylated DNA",MaterialKind.WASTE)
     graph.react("capture","Heat 95 °C 1 min, bind to beads (20 min, RT), wash with buffers A and B",
                 StepKind.AFFINITY_CAPTURE,
