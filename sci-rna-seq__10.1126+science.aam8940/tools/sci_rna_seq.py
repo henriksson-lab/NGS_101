@@ -280,7 +280,16 @@ def protocol_graph() -> ProtocolGraph:
         graph.mark_terminal(Terminal(result.id, Disposition.QC, "Independent analytical material."))
         graph.declare_reviewed_scope((assay.id, "measure_" + key), qc_source)
     lengths={"Read 1":18,"Index 1 (i7)":10,"Index 2 (i5)":10,"Read 2":52}
-    graph.sequence(library,SequencingPlan(
+    run_source = "Cao et al. 2017 preprint Methods and study ENA run metadata for the two-level library."
+    instrument = graph.input("nextseq", "NextSeq 500 for the selected two-level RNA acquisition",
+                             MaterialKind.CONDITION, source=run_source)
+    loaded = graph.product("nextseq_library", "QC-retained library presented on the NextSeq 500",
+                           MaterialKind.LIBRARY, state=library.state)
+    graph.react("present_nextseq_library", "Present the QC-retained library for sequencing",
+                StepKind.GENERIC, ((library, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
+                (loaded,), changes_molecule=False, source=run_source)
+    graph.declare_reviewed_scope(("nextseq", "present_nextseq_library", "nextseq_library"), run_source)
+    graph.sequence(loaded,SequencingPlan(
         library=final,primers=SEQ_PRIMERS,acquired_roles=tuple(lengths),
         read_lengths=lengths,
         read_uses={"Read 1":"extract","Index 1 (i7)":"demultiplex",

@@ -36,3 +36,10 @@ sample before streptavidin capture. The graph now follows one preparation
 and the other same-sample contributions into that pool. Historical
 adapter strand orders and occupied junctions remain unverified.
 [Author-posted Repair-seq protocol](https://bio-protocol.org/exchange/preprintdetail?id=1011&type=3)
+
+## Published sequencing endpoint
+
+The Science Supplementary Materials, Repair-Seq section, pp. 4–5, identifies
+the selected library as dual-indexed and sequenced as paired-end reads on an
+Illumina NextSeq 500 after pooling. The study-specific cycle counts and occupied
+primer contacts remain open. [Published Supplementary Materials](https://www.science.org/doi/suppl/10.1126/science.abb9032/suppl_file/abb9032_reid_sm.pdf)

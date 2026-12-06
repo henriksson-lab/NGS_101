@@ -35,6 +35,17 @@
       "pass_1": null,
       "pass_2": null,
       "reason": "Administrative peer-review header only, excluded as active preparation authority; no complete missing-information audit."
+    },
+    {
+      "id": "neb_m0201_components",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en-us/products/m0201-t4-polynucleotide-kinase",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "New England Biolabs T4 Polynucleotide Kinase M0201 product and reaction-condition specifications",
+      "inspection_scope": "Published Nature Methods end-repair subsection; NEB M0201 supplied-component and reaction-buffer specification. Verify that the manufacturer treats the enzyme and its reaction buffer as distinct supplies. The two buffer entries in the paper’s Methods and its statement about heat-inactivating both enzymes remain irreconcilable from the vendor reference. No study stock is silently reassigned.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -59,6 +70,20 @@
       ],
       "oligo_scraper": "Mandatory completebundle scrape: scEdU12hits/4representations;Nano154hits/4representations;LABS4hits/2representations. Only exact originals/sections listed here were treated as read.",
       "verification": "49focusedchecks(15scEdU/19Nano/15LABS)pass;guard9exact0fail0exemptions4unassembledinputs;chemistry84unresolved0contradictory. Selected implementation check, not complete molecular validation."
+    },
+    {
+      "round": "post-4760",
+      "reviewer": "checkpoint_4760_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for the disabled native analytical route.",
+      "locations": "Published Nature Methods end-repair subsection; NEB M0201 supplied-component and reaction-buffer specification",
+      "findings": "Verify that the manufacturer treats the enzyme and its reaction buffer as distinct supplies. The two buffer entries in the paper’s Methods and its statement about heat-inactivating both enzymes remain irreconcilable from the vendor reference. No study stock is silently reassigned.",
+      "deferred": [
+        "Study correction or underlying liquid handling recipe for PNK allocation, and actual index and sequencing contacts."
+      ],
+      "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
+      "verification": "15 focused checks and private build pass; visible sequence passes; publication graph blocked"
     }
   ],
   "pending_linked_targets": [

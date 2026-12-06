@@ -34,7 +34,15 @@
         "date": "2026-10-17",
         "locations": "mmc1.pdf.txt lines 75-170 (bead prep, droplets, breakage, RT, Exo I, PCR, Nextera XT, sequencing) and 615-624 (note on bead surface primers)",
         "finding": "DLB composition, 42 C RT with 2.5 uM TSO, Exo I 1 U/uL 37 C 45 min, 1,000-bead PCR 4+8/9 cycles with 0.8 uM TSO_PCR, Nextera XT 600 pg with P5_TSO_Hybrid + N701 for 11 cycles, NextSeq Read 1 20 bp and Read 2 50/60 bp; SeqA beads for human-mouse and retina reps 1-3, SeqB for reps 4-7; note says Read1CustSeqB primes 'read 2' (contradicting line 164 'read 1'). Index-read length not stated."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-source-review-4760",
+          "date": "2026-12-06",
+          "locations": "Original Cell Supplemental Information Elsevier mmc1 PDF, Preparation of Drop-Seq cDNA Library for Sequencing, text lines 151–166, compared with Table S6.",
+          "finding": "The native selected human–mouse route uses a separately supplied Read1CustSeqA instrument primer with NextSeq 500 and 20/50 base paired reads. The species-contamination run on MiSeq and retina Read 2 length are separately described."
+        }
+      ]
     },
     {
       "id": "cell_table_s6",

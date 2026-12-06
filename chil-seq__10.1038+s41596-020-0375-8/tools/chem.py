@@ -216,9 +216,17 @@ def _local_graph(d, final, primers):
                                 MaterialKind.MOLECULAR, state=molecule("DNase-treated ChIL RNA", ("probe-derived RNA", "target-proximal RNA")))
     dna_digest = graph.product("dna_digest", "DNase I digestion products of template DNA",
                                MaterialKind.MOLECULAR)
-    graph.react("dnase_digest", "Digest DNA with DNase I and recover the supernatant",
+    graph.react("dnase_digest", "Digest template DNA in the transcription well",
                 StepKind.DIGESTION, ((rna, InputRole.TEMPLATE), (dnase, InputRole.CATALYST)),
-                (rna_treated, dna_digest), source=proc + "26\u201327")
+                (rna_treated, dna_digest), source=proc + "26")
+    rlt = graph.input("well_rinse_buffer", "RLT buffer for the transcription well rinse",
+                      MaterialKind.CONDITION, source=proc + "28")
+    collected = graph.product("rna_collected", "Transferred supernatant plus the recovered well rinse",
+                              MaterialKind.MOLECULAR, state=rna_treated.state)
+    graph.react("recover_rna_with_rinse", "Combine the supernatant and well rinse in one tube",
+                StepKind.EXTRACTION, ((rna_treated, InputRole.TEMPLATE),
+                                      (dna_digest, InputRole.TEMPLATE), (rlt, InputRole.CONDITION)),
+                (collected,), changes_molecule=False, source=proc + "27–28")
     rneasy = graph.input("rneasy", "RNeasy MinElute column (RLT + ethanol, RPE, 80% ethanol; "
                          "10 \u00b5l water, re-eluted)", MaterialKind.SELECTION,
                          source=proc + "28\u201341")
@@ -227,8 +235,7 @@ def _local_graph(d, final, primers):
     rna_flow = graph.product("rna_column_flow", "RNeasy flow-through and washes, including DNase I digestion products",
                              MaterialKind.WASTE)
     graph.react("rna_cleanup", "Purify ChIL RNA on an RNeasy MinElute column",
-                StepKind.CLEANUP, ((rna_treated, InputRole.TEMPLATE),
-                                   (dna_digest, InputRole.TEMPLATE),
+                StepKind.CLEANUP, ((collected, InputRole.TEMPLATE),
                                    (rneasy, InputRole.SELECTION)),
                 (rna_pure, rna_flow), source=proc + "28\u201341")
     graph.discard(rna_flow, "column flow-through and washes discarded (Steps 31\u201336)")
@@ -385,7 +392,8 @@ def _local_graph(d, final, primers):
         read_lengths={"Read 1": 51}, limitation="Canonical Nextera sequencing sites are a compatible reference on the source-primer/probe-derived endpoint; the template-switch region outside the checked primer site remains unresolved. Index1 is acquired for demultiplexing, with no acquired cycle count assigned."))
     reviewed = ["chromatin", "antibody", "bind", "tn5", "transposome", "taps_dmf", "tagment",
                 "fill_in_enzymes", "post_transposition", "t7_polymerase", "transcribe",
-                "dnase", "dnase_digest", "rna_dnase", "rneasy", "rna_cleanup", "library_rt_primer",
+                "dnase", "dnase_digest", "rna_dnase", "well_rinse_buffer",
+                "recover_rna_with_rinse", "rna_collected", "rneasy", "rna_cleanup", "library_rt_primer",
                 "library_tso", "library_rt_enzyme", "library_rt",
                 "library_forward", "library_reverse", "library_polymerase",
                 "copy_ad1", "copy_ad2", "library_pcr", "library_library", *ampure_scope,

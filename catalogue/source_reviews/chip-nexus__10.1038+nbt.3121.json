@@ -144,6 +144,19 @@
       ],
       "oligo_scraper": "Ran the defining source bundle scraper.",
       "verification": "11 module checks, normal public HTML build, direct handoff assertions and zero duplex lint."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4760",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "iCLIP delegation and native PCR ordering",
+      "locations": "Published PMC4390430 Methods 121–125 and 153–155; existing original iCLIP Supplementary Methods review",
+      "findings": "Native Nex_primer_U and B01 orders are local evidence. The iCLIP citation explains the library architecture but does not replace these primers, native reopening steps or study index assignments.",
+      "deferred": [
+        "Exact native first-copy outcomes and study index choice remain open."
+      ],
+      "verification": "Original comparison and scraper; no reads sampled."
     }
   ],
   "independent_implementation_review": {

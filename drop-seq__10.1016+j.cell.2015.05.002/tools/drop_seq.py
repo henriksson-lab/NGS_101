@@ -380,7 +380,17 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.GENERIC, ((retained, InputRole.TEMPLATE), (ht1, InputRole.CONDITION),
                                    (measured, InputRole.CONDITION)), (loaded,),
                 changes_molecule=False, source=acquisition_source)
-    graph.sequence(loaded, SequencingPlan(
+    r1_stock = graph.input("nextseq_custom_r1", "Separately supplied Read1CustomSeqA for NextSeq Read 1",
+                           MaterialKind.OLIGO, state=Construct([seg("Custom Read 1", custom_r1(variant))]),
+                           source=acquisition_source)
+    flow_cell = graph.product("nextseq_ready", "SeqA indexed library with separate instrument priming stock",
+                              MaterialKind.LIBRARY, state=loaded.state)
+    graph.react("configure_custom_read1", "Supply the custom Read 1 primer for the instrument run",
+                StepKind.GENERIC, ((loaded, InputRole.TEMPLATE), (r1_stock, InputRole.STRUCTURAL)),
+                (flow_cell,), changes_molecule=False, source=acquisition_source)
+    graph.declare_reviewed_scope(("nextseq_custom_r1", "configure_custom_read1", "nextseq_ready"),
+                                  acquisition_source)
+    graph.sequence(flow_cell, SequencingPlan(
         library=final, primers=seq_primers(variant), acquired_roles=("Read 1", "Read 2"),
         read_lengths={"Read 1": 20, "Read 2": 50},
         read_uses={"Read 1": "extract", "Read 2": "include"},

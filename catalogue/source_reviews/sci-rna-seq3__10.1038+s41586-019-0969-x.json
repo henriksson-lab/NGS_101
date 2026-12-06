@@ -19,7 +19,15 @@
         "date": "2026-10-15",
         "locations": "PMC6434952 JATS lines 42–52, sci-RNA-seq3 library preparation and sequencing",
         "finding": "Independently verified 5-prime-phosphorylated anchored oligo(dT) RT primer with 10-bp barcode and UMI, subsequent barcoded hairpin ligation, second-strand synthesis, indexed tagmentation and PCR, and NovaSeq 34/52/10/10-cycle run."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-source-review-4760",
+          "date": "2026-12-06",
+          "locations": "Original registered publisher article PMC6434952 JATS, Multiplex library preparation text lines 182–190 and Sequencing reads section.",
+          "finding": "The 2019 embryo experiment pools and purifies before Qubit and PAGE assessment and uses an Illumina NovaSeq for the retained indexed pool. The article explicitly prints 34/10/10/52. This local run does not inherit the 2017 two-level cycle profile."
+        }
+      ]
     },
     {
       "id": "primer_table",
@@ -107,7 +115,7 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5894354/bin/NIHMS956226-supplement-supplement_1.pdf",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Original sci-RNA-seq supplementary method is PMC download-gated in the predecessor source manifest; its detailed sequence/assignment content has not been independently inspected.",
+      "reason": "Original sci-RNA-seq supplementary method is PMC download-gated in the predecessor source manifest; its detailed sequence/assignment content has not been independently inspected. This round retried the exact NIHMS956226 PDF URL; it remains inaccessible. The 2017 Science publisher main article PDF does not contain its separate supplemental methods.",
       "discovered_from": "predecessor_scirna",
       "pass_1": null,
       "pass_2": null

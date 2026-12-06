@@ -261,7 +261,25 @@ def protocol_graph():
     libpol=inp("library_polymerase","KAPA HiFi ready mix");library=prod("amplified_library","native primer-selected library daughters plus unresolved originals","library",M.LIBRARY)
     g.react("library_pcr","TPC1/TPC2 PCR10–12cycles;98°C45s initial denaturation",K.PCR,((current,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(libpol,R.CATALYST)),(library,),geometry=PCRGeometry.unavailable(current.state,reason="Actual asymmetric native adapter-ligated strands enter PCR, not a completed amplified duplex. Exact first-cycle nick/gap/fill geometry across heterogeneous sheared endpoints remains unassigned."))
     final=cleanup("library_cleanup","AMPureXP purification after library PCR",library)
-    g.sequence(final,SequencingPlan(library=final_library(),primers=SEQ_PRIMERS,acquired_roles=("Read 1","Index 1 (i7)","Read 2"),read_lengths={"Read 1":50,"Index 1 (i7)":None,"Read 2":50},read_uses={"Read 1":"include","Read 2":"include","Index 1 (i7)":"demultiplex"},limitation="Published PE50 comparison cohort selected. Native TRSI-2 index is6nt but this capped pass does not establish acquired index-cycle count; computational WTA-primer trimming is not physical fragment removal. Quartz-Chip IVT branch is not this RNA-seq preparation."))
+    quant_source = "Sasagawa et al. 2013, original LIMprep Methods, PMC4054835 JATS line 262."
+    aliquot = g.product("quantification_aliquot", "Library aliquot for concentration estimation",
+                        M.QC, state=final.state, source=quant_source)
+    retained = g.product("sequencing_stock", "Indexed library retained for sequencing",
+                         M.LIBRARY, state=final.state, source=quant_source)
+    g.react("allocate_library_quantification", "Reserve a library-quantification aliquot",
+            K.SPLIT, ((final, R.TEMPLATE),), (aliquot, retained),
+            changes_molecule=False, source=quant_source)
+    kit = g.input("library_quantification_kit", "KAPA library quantification kit",
+                  M.CONDITION, source=quant_source)
+    estimate = g.product("library_concentration_estimate", "Library concentration estimate", M.QC,
+                         source=quant_source)
+    g.react("measure_library_concentration", "Estimate concentration with the named kit",
+            K.GENERIC, ((aliquot, R.TEMPLATE), (kit, R.CONDITION)), (estimate,),
+            changes_molecule=False, source=quant_source)
+    g.mark_terminal(Terminal(estimate.id, Disposition.QC, "Independent analytical measurement."))
+    g.declare_reviewed_scope(("allocate_library_quantification", kit.id,
+                              "measure_library_concentration", retained.id), quant_source)
+    g.sequence(retained,SequencingPlan(library=final_library(),primers=SEQ_PRIMERS,acquired_roles=("Read 1","Index 1 (i7)","Read 2"),read_lengths={"Read 1":50,"Index 1 (i7)":None,"Read 2":50},read_uses={"Read 1":"include","Read 2":"include","Index 1 (i7)":"demultiplex"},limitation="Published PE50 comparison cohort selected. Native TRSI-2 index is6nt but this capped pass does not establish acquired index-cycle count; computational WTA-primer trimming is not physical fragment removal. Quartz-Chip IVT branch is not this RNA-seq preparation."))
     reviewed=('rt','wta_cleanup_medium','fragment_cleanup_medium','end_repair_mix','repair_cleanup_medium','a_tail_mix','a_tail_cleanup_medium','ligation_cleanup_1_medium','ligation_cleanup_2_medium','library_cleanup_medium','library_cleanup_retained','sample','rt_primer','reverse_transcription','exoi','digest_rt_primer','tailing_stock','tailing_components','tdt','rnase_h','datp','tail_buffer','tail_and_rnase_h','tagging_primer','wta_polymerase','suppression_primer','second_strand_1','suppression_pcr_1','wta_cleanup','shear_input_mass','select_shear_input','covaris','fragment','fragment_cleanup','end_repair','repair_cleanup','a_tail','a_tail_cleanup','adapter','ligase','ligate','ligation_cleanup_1','ligation_cleanup_2','tpc1','tpc2','library_polymerase','library_pcr','library_cleanup')
     g.declare_reviewed_scope(reviewed,source)
     return g.require_publishable()

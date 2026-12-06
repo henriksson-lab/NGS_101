@@ -29,7 +29,7 @@
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Current standard get_sources retry: PMC preparing-download gate; actual PMCCloud listing contains only3 accessible manuscript objects; registered EuropePMC exact NIHMS supplement mirror403 and Science DOI/suppl landing403. Actual final author PDF links historical sciencemag357/6352/661/suppl/DC1. Relevant final SOM still unrecovered; route barrier, not source absence. Registered final-PDF historical DC1 URL also403. Specific supplementary-workbook DOI found as a bibliographic discovery pointer returns404; original workbook identity/location remains unresolved, not proven absent. Additionalregistered canonicalPMC articles/PMC5894354/bin path404; directScience SOM/workbookcandidatepaths403. Candidate SOM filename is notvalidatedoriginalidentity; actualNIHMS956226 remainsidentifiedsource.",
+      "reason": "Current standard get_sources retry: PMC preparing-download gate; actual PMCCloud listing contains only3 accessible manuscript objects; registered EuropePMC exact NIHMS supplement mirror403 and Science DOI/suppl landing403. Actual final author PDF links historical sciencemag357/6352/661/suppl/DC1. Relevant final SOM still unrecovered; route barrier, not source absence. Registered final-PDF historical DC1 URL also403. Specific supplementary-workbook DOI found as a bibliographic discovery pointer returns404; original workbook identity/location remains unresolved, not proven absent. Additionalregistered canonicalPMC articles/PMC5894354/bin path404; directScience SOM/workbookcandidatepaths403. Candidate SOM filename is notvalidatedoriginalidentity; actualNIHMS956226 remainsidentifiedsource. This round retried the exact NIHMS956226 PDF URL; it remains inaccessible. The 2017 Science publisher main article PDF does not contain its separate supplemental methods.",
       "discovered_from": "paper"
     },
     {
@@ -312,7 +312,15 @@
         "date": "2026-10-16",
         "locations": "/husky/henriksson/NGS101_papers/sources/sci-rna-seq__10.1126+science.aam8940/{SRX2784959,SRX2784960,SRX2784961,SRX2784962,SRX2784963,SRX2784964,SRX2784965,SRX2784966,SRX2793634,SRX2793635}.xml; independently parsed original XML after fresh full bundle scraper: all accessions/aliases, sample IDs, complete library fields/protocols, instruments and XREF inventory",
         "finding": "Independent original reading confirms ten paired transcriptomic cDNA RNA-Seq experiments citing the 2017 preprint. The explicitly three-level SRX2784965/GSM2599705 names MiSeq; nine others name NextSeq 500. No additional technical cycle claim is established. This bounded source check does not close the whole archive or uninspected instrument manuals."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-source-review-4760",
+          "date": "2026-12-06",
+          "locations": "Original manifest-registered ENA XML SRX2793634 and SRX2784966 instrument entries; original Cao v1 preprint Methods around text line 991 and defining Science article.",
+          "finding": "Study archive metadata record NextSeq 500 for the displayed two-level RNA run class. The authors’ 2017 preprint details its cycle recipe; archive fields confirm the instrument but do not validate native primer occupancy. The exact final Science supplement remains separately unavailable."
+        }
+      ]
     }
   ],
   "linked_information": {

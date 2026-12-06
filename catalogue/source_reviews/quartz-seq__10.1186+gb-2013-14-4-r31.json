@@ -176,6 +176,19 @@
       ],
       "scope": "Independent critical code review only; documents0. Existing source-checklist and missing-claim status unchanged.",
       "verification": "Parent focused suites/pages/chemistry/source guard/review schemas pass after fixes; rebuilt page pairing checked in final batch integration."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4740",
+      "reviewer": "primary-curator",
+      "date": "2026-12-06",
+      "scope": "Bounded historical native-library handoff check",
+      "locations": "Published Quartz-Seq RNA-seq LIMprep Methods, DOI-matched PMC4054835 JATS lines 256–262.",
+      "findings": "Following bead purification, original Methods report determining library concentration with a KAPA quantification kit. The graph now shows analytical material separately from the retained sequenced library. Exact aliquot volume and kit formulation are not assigned.",
+      "documents": 1,
+      "oligo_scraper": "Ran local source primer scanner and checked original source scope.",
+      "deferred": [
+        "Exact reagent version and acquired index-cycle count"
+      ]
     }
   ]
 }

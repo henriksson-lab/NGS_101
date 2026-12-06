@@ -22,6 +22,10 @@ class B:
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label)),(y,w));self.g.discard(w,'Actual separation only, not perfect specificity or complete molecular cleanup.');self.x=y
 
 AUTHORITY='Associated AM NIHMS1747554/PMC9179101 Fig. 1A; complementary author protocol Reid and Gage 2021.'
+PUBLISHED_SUPPLEMENT = (
+    'Science doi:10.1126/science.abb9032, published Supplementary Materials, '
+    'Repair-Seq section, pp. 4–5.'
+)
 LIBRARY_SOURCE='Reid and Gage, Bio-protocol prep1011 (2021), steps 24–61, explicitly associated with doi:10.1126/science.abb9032.'
 def protocol_graph():
     b=B('Repair-seq neuronal synthesis, associated-manuscript coarse preparation',AUTHORITY,'Source prepared ESC-induced postmitotic neurons; differentiation chemistry outside graph');g=b.g
@@ -89,8 +93,16 @@ def protocol_graph():
         precursor, reason='The study primer members, contacts and exact bead allocation remain open.'),
         product='Amplified library mixture')
     b.clean('pcr_cleanup','Recover the amplified library eluate after post-PCR AMPure cleanup',kind=K.LIBRARY)
-    g.sequence(b.x,SequencingPlan(limitation='Exact platform, adapters, primers, sample indices and run mask remain open.'))
-    g.add_source_item(SourceItem('matmeth','Actual named associated MatMeth/Figs supplement is gated/TDM.','NIHMS1747554-supplement-Figs__S1-S20___Mat___Meth__Refs_.pdf; source partial only.'));return g
+    g.sequence(b.x, SequencingPlan(limitation=(
+        'The published supplement reports pooled dual-index libraries with paired-end '
+        'acquisition on Illumina NextSeq 500. The read and index cycle counts, study '
+        'primer orders and occupied contacts remain open.'
+    )))
+    g.add_source_item(SourceItem(
+        'matmeth', 'Reconcile the published library preparation with the associated author protocol.',
+        PUBLISHED_SUPPLEMENT + ' Historical kit geometry and applicability remain open.',
+    ))
+    return g
 
 def selftest():
     from checks import Check,Source,have

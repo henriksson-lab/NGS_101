@@ -37,6 +37,17 @@
         "locations": "Steps 24\u201361; transfer and PCR discrepancy at steps 52\u201356, converted lines 508\u2013541 and continuing.",
         "finding": "Pre-capture adapter preparation, subsequent streptavidin selection, washed on-bead PCR and eventual eluate are confirmed. PCR input volume and some wording conflict within the protocol."
       }
+    },
+    {
+      "id": "science_published_repair_seq_supp",
+      "role": "supplement",
+      "locator": "https://www.science.org/doi/suppl/10.1126/science.abb9032/suppl_file/abb9032_reid_sm.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Reid et al., published Science Supplementary Materials, doi:10.1126/science.abb9032, April 2021",
+      "inspection_scope": "Published Supplementary Materials title page and Repair-Seq Materials and Methods section pp. 4–5; existing author protocol provenance. Recover the published supplement through the Science download redirect and record pooled paired-end NextSeq 500 sequencing with dual-indexed libraries. Restrict changes to the native repair-synthesis acquisition endpoint.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -67,6 +78,20 @@
       ],
       "oligo_scraper": "Ran on current external cache. No exact geometry asserted.",
       "verification": "10 focused checks, temporary private preview, pairing lint, docs and scope review."
+    },
+    {
+      "round": "post-4760",
+      "reviewer": "checkpoint_4760_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for the disabled native analytical route.",
+      "locations": "Published Supplementary Materials title page and Repair-Seq Materials and Methods section pp. 4–5; existing author protocol provenance",
+      "findings": "Recover the published supplement through the Science download redirect and record pooled paired-end NextSeq 500 sequencing with dual-indexed libraries. Restrict changes to the native repair-synthesis acquisition endpoint.",
+      "deferred": [
+        "Exact cycles, occupied sequencing-primer sites and study index members. Historical kit and comparative bead allocations remain separately open."
+      ],
+      "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
+      "verification": "10 focused checks pass; publication graph blocked; no local renderer"
     }
   ],
   "linked_information": {

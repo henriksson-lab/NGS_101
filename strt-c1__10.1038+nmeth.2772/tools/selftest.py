@@ -17,10 +17,10 @@ if __name__ == "__main__":
     check("STRT-C1 source-owned graph is publishable", graph.publishable, True)
     check("STRT-C1 names its own defining source",
           graph.authority, "https://doi.org/10.1038/nmeth.2772")
-    check("C1 recovery preserves the published operation order",
-          [step.id for step in graph.steps.values()][-7:],
+    check("C1 recovery and acquisition preserve the published operation order",
+          [step.id for step in graph.steps.values()][-8:],
           ["pooled_capture_step", "remove_internal", "digest_three_prime",
-           "wash_digest", "release_strand", "clear_alkaline_eluate", "neutralize_eluate"])
+           "wash_digest", "release_strand", "clear_alkaline_eluate", "neutralize_eluate", "present_187ss_library"])
     check("Neutralized sample carries one modeled DNA strand",
           len(graph.materials["library"].state.strands), 1)
     check.report()

@@ -27,7 +27,15 @@
         "date": "2026-10-15",
         "locations": "MOESM266 extracted PDF and complete bundle scraper",
         "finding": "No full custom run-primer oligo hit in this source."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-source-review-4760",
+          "date": "2026-12-06",
+          "locations": "Original publisher Supplementary Text and Figures MOESM266 PDF, text lines 147–161, direct 187ss/187ss-2 and comparison 187ds paragraph.",
+          "finding": "The source pooled and sequenced the direct 187ss/187ss-2 preparation on a HiSeq 2000, with a different amplified aliquot for the 187ds comparison. The displayed library comes from the direct neutralized stock."
+        }
+      ]
     },
     {
       "id": "supp268",

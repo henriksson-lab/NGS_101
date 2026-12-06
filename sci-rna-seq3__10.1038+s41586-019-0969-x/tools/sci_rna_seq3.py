@@ -409,7 +409,16 @@ def protocol_graph() -> ProtocolGraph:
         graph.mark_terminal(Terminal(result.id, Disposition.QC, "Independent analytical material."))
         graph.declare_reviewed_scope((assay.id, "measure_" + key), qc_source)
     graph.declare_reviewed_scope(("allocate_final_qc", retained.id), qc_source)
-    graph.sequence(retained,SequencingPlan(
+    run_source = "Cao et al. 2019, defining Multiplex library preparation Methods."
+    instrument = graph.input("novaseq", "Illumina NovaSeq used for the pooled experiment",
+                             MaterialKind.CONDITION, source=run_source)
+    loaded = graph.product("novaseq_library", "QC-retained sci-RNA-seq3 library presented to NovaSeq",
+                           MaterialKind.LIBRARY, state=retained.state)
+    graph.react("present_novaseq_library", "Present the retained indexed pool for NovaSeq acquisition",
+                StepKind.GENERIC, ((retained, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
+                (loaded,), changes_molecule=False, source=run_source)
+    graph.declare_reviewed_scope(("novaseq", "present_novaseq_library", "novaseq_library"), run_source)
+    graph.sequence(loaded,SequencingPlan(
         library=final,primers=SEQ_PRIMERS,acquired_roles=tuple(READ_LENGTHS),
         read_lengths=READ_LENGTHS,
         read_uses={"Read 1":"extract","Index 1 (i7)":"demultiplex",

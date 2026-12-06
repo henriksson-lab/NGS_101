@@ -406,6 +406,19 @@
       ],
       "verification": "Bounded original-source comparison. No public sequencing reads sampled.",
       "oligo_scraper": "Protocol source bundle scanned. Any sequence claim is limited to the inspected original."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4760",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "delegated PRO-seq RT inventory",
+      "locations": "Published PMC6204104 Methods 154; Mahat PMC5502525 RT primer mix and Table 1 at 1962–2021 and 2883–2893",
+      "findings": "The cited source differentiates RP1 for PRO-seq from RTP for PRO-cap. The selected Jurkat route is closer to PRO-seq, but this comparison alone does not establish a native RP1 ordering.",
+      "deferred": [
+        "Exact Jurkat RT and PCR oligos and identity of the delegated Illumina procedure."
+      ],
+      "verification": "Original comparison and scraper; no reads sampled."
     }
   ]
 }

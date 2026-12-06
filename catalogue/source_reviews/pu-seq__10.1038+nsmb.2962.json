@@ -66,6 +66,17 @@
         "locations": "Methods, Library preparation steps 3 and 7\u20139",
         "finding": "dUTP-directed selection after adapter attachment and before amplification. Zhang cDNA preparation, UDG variant and study oligos are outside the Pu-seq adaptation."
       }
+    },
+    {
+      "id": "keszthelyi_2015_readout",
+      "role": "detailed_protocol",
+      "locator": "https://www.nature.com/articles/nprot.2015.116",
+      "availability": "available",
+      "relevance": "relevant",
+      "source_version": "Keszthelyi et al., Nature Protocols 10:1786–1801 (2015), doi:10.1038/nprot.2015.116, publisher abstract",
+      "inspection_scope": "Defining associated manuscript Analysis of polymerase usage, lines 117–119; follow-on Nature Protocols publisher abstract. Scope the related detailed protocol to evidence for sequencing-based readout. The defining analysis uses the mapped R1 start for the downstream DNA end. The follow-on abstract describes localization of ribonucleotides by sequencing and does not resolve study-specific instrument branch assignments or occupied contacts.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -108,6 +119,20 @@
       ],
       "oligo_scraper": "/tmp/pu-seq-checkpoint-oligos.txt, bundle returned 0 candidate sequences; no absence conclusion.",
       "verification": "14 self-tests, private build and pairing lint passed. 35 publication issues remain, including required historical_assembly and 34 source-inventory omissions."
+    },
+    {
+      "round": "post-4760",
+      "reviewer": "checkpoint_4760_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for the disabled native analytical route.",
+      "locations": "Defining associated manuscript Analysis of polymerase usage, lines 117–119; follow-on Nature Protocols publisher abstract",
+      "findings": "Scope the related detailed protocol to evidence for sequencing-based readout. The defining analysis uses the mapped R1 start for the downstream DNA end. The follow-on abstract describes localization of ribonucleotides by sequencing and does not resolve study-specific instrument branch assignments or occupied contacts.",
+      "deferred": [
+        "Full follow-on acquisition section and final defining acquisition applicability, actual sample run assignments, adapter and sequencing primer positions."
+      ],
+      "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
+      "verification": "14 focused checks and private build pass; visible sequence blocked; publication graph blocked"
     }
   ],
   "unlinked_page_adjudication": {

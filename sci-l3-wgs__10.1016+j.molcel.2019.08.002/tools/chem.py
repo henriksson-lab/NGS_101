@@ -10,10 +10,17 @@ from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 
 TITLE='sci-L3-WGS selected cultured-cell DNA route'
-AUTHORITY='AssociatedAMPMC6874760 main276–298/Fig1Bcaption764/Fig2caption770;1original. Finalpublished/SI/TableS5oligowhitelistsunreviewed/gated. RNA-DNAcoassayandtargetedbranchseparate.'
+AUTHORITY = (
+    'Associated manuscript PMC6874760 and version-of-record Molecular Cell STAR Methods, '
+    'pp. e4 and e7, doi:10.1016/j.molcel.2019.08.002. Table S5 remains open.'
+)
 INITIAL='Cultured mouse and human cell preparation for the published species-mixing WGS proof of concept'
 READOUT='SourceIlluminaWGS library with threecellbarcode rounds; third-roundUMI tags individualIVTtranscripts ratherthanoriginalgenomicmolecules. SourcepairedendadapterorientationcanreverseP5/P7duetosymmetricligation; exactrunlengths/primerlandingunassembled. Transcript/germlineanalysisneverphysicalDNAremoval.'
-DEFERRED='Publishedfinal/associatedSI/TableS5original andhistoricalkitfinish;bc1widthgarbledasxrefXXinJATS, notinvented. RNAprimer/foldbackRT andone-versus-two-sidedligation remain explicit unassembledsubstrateclasses.'
+DEFERRED = (
+    'Table S5 barcode members and historical kit finish. RNA primer/foldback RT and '
+    'one- versus two-sided ligation remain explicit unassembled substrate classes.'
+)
+BC1_WIDTH = 8  # Version-of-record STAR Methods, design and read processing.
 
 def inventory_state(label):return None
 def inventory_chemistry(label):return None
@@ -24,13 +31,13 @@ SP2='GGGATGCAGCTCGCTCCTG'
 RNA_PRIMER=ME.replace('T','U')
 def inventory_chemistry(label):
     if label=='SourceTn5short5P-MErc':return {'polymer':'DNA','five_prime':'P','sequence':ME_RC}
-    if label.startswith('SourceTn5long'):return {'polymer':'DNA','five_prime':'P','bc1_width':'unassigned from garbledJATS; TableS5unread'}
+    if label.startswith('SourceTn5long'):return {'polymer':'DNA','five_prime':'P','bc1_width':BC1_WIDTH}
     if label=='SourceexternalRNA RTprimer ME-as-RNA':return {'polymer':'RNA','sequence':RNA_PRIMER}
     return None
 def inventory_state(label):
     sc=Scene()
     if label=='SourceTn5short5P-MErc':sc.strand('ME_rc',[Segment('source short mosaic end',ME_RC)],mod5='P');return sc
-    if label.startswith('SourceTn5long'):sc.strand('bc1_Tn5',[Segment('ligation pad','GTCTTG'),Segment('bc1','[bc1 sourcewidthunassembled]',placeholder=True,feature=feature('sci_bc1','cell_barcode','unknown')),Segment('mosaic end',ME)],mod5='P');return sc
+    if label.startswith('SourceTn5long'):sc.strand('bc1_Tn5',[Segment('ligation pad','GTCTTG'),Segment('bc1','N' * BC1_WIDTH,placeholder=True,feature=feature('sci_bc1','cell_barcode','unknown')),Segment('mosaic end',ME)],mod5='P');return sc
     if label=='Sourcebc2hairpin T7loop inventory':
         sc.strand('hairpin',[Segment('ligationoverhang','CAAGAC'),Segment('bc2 reverse','n'*7,placeholder=True,feature=feature('sci_bc2','cell_barcode','unknown')),Segment('sp2reverse','CAGGAGCGAGCTGCATCCC'),Segment('sourceT7loop','AATTTAATACGACTCACTATA'),Segment('sp2',SP2),Segment('bc2','N'*7,placeholder=True,feature=feature('sci_bc2','cell_barcode','unknown'))]);return sc
     if label=='SourceexternalRNA RTprimer ME-as-RNA':sc.strand('RNAprimer',[Segment('RNA RT primer',RNA_PRIMER,note='RNA, not DNA; source explicitrA/rU/rG/rC ordering')]);return sc
@@ -40,7 +47,14 @@ def inventory_state(label):
 SOURCE_ORDERINGS={
 'bc2_ligate_oligo_0':{'source':'j.molcel.2019.08.002_PMC6874760.xml.txt:288','raw':'1. CAAGAC 2. Y’Y’Y’Y’Y’Y’Y’ [reverse complement of 2nd round barcode] 3. CAGGAGCGAGCTGCATCCC 4. AATTTAATACGACTCACTATA 5. GGGATGCAGCTCGCTCCTG 6. YYYYYYY [2nd round barcode]','modifications':'No extra hairpin end modification asserted; full reaction ends unassembled.'},
 'sss_oligo_0':{'source':'j.molcel.2019.08.002_PMC6874760.xml.txt:296','raw':'NNNN [UMI] ZZZZZZ [3rd round barcode] GGGATGCAGCTCGCTCCTG','modifications':'No extra modification stated in this ordering; N4 tags IVTtranscripts, Z6 represents cellbarcode. Concrete codes unassigned.'}}
-SOURCE_OLIGO_EXCEPTIONS={'bc2_ligate_oligo_0':'Associatedmain288 prints six numbered hairpin components with annotations, not one contiguous oligo; sourcepart fixture checked locally, wholeligationgeometryunassembled.','sss_oligo_0':'Associatedmain296 prints adjacent N4UMI and Z6bc3 with bracket annotations; local fullpattern fixture preserves each distinctfeature andsp2.'}
+SOURCE_OLIGO_EXCEPTIONS={
+    'bc1_oligo_1': (
+        'The cached JATS truncates the barcode placeholder as xrefXX. The typeset version '
+        'of record gives XXXXXXXX in STAR Methods p. e4, confirmed by the 8 nt demultiplexing '
+        'specification on p. e7. The source-order check in selftest covers both fixed flanks '
+        'and the eight-position placeholder.'
+    ),
+    'bc2_ligate_oligo_0':'Associatedmain288 prints six numbered hairpin components with annotations, not one contiguous oligo; sourcepart fixture checked locally, wholeligationgeometryunassembled.','sss_oligo_0':'Associatedmain296 prints adjacent N4UMI and Z6bc3 with bracket annotations; local fullpattern fixture preserves each distinctfeature andsp2.'}
 def unknown_scene():
     sc=Scene();sc.strand('unassembled',[Segment('geometry','[source geometry unassembled]',placeholder=True)]);return sc
 
@@ -48,7 +62,7 @@ def bc2_ligation_views():
     """Representative local junction before Bst gap extension."""
     pad = Segment('transposon sp1', 'GTCTTG')
     tip = Segment('hairpin 5′ overhang', 'CAAGAC')
-    bc1 = Segment('transposon bc1', '[bc1]', placeholder=True,
+    bc1 = Segment('transposon bc1', 'N' * BC1_WIDTH, placeholder=True,
                          feature=feature('sci_bc1', 'cell_barcode', 'unknown'))
     flank = Segment('ME and genomic flank outside this window', '[ME and genomic flank]', placeholder=True)
     hairpin = Segment('hairpin bc2 terminus', 'N'*7, placeholder=True,
@@ -213,6 +227,9 @@ def selftest():
     c('WGSkitsnotreplacedbytargetedPCR',g.steps['pcr'].inputs[0].material,'library_kit_product')
     c('RNAprimer remains RNA notDNA',inventory_chemistry('SourceexternalRNA RTprimer ME-as-RNA')['polymer'],'RNA')
     c('RNAprimer introduced beforeheating',g.steps['rt_anneal'].inputs[1].material,'rna_rt_primer')
+    barcode_adapter = g.materials['bc1_oligo_1'].state.strands['bc1_Tn5']
+    c('Published first-round adapter pattern', ''.join(seg.top for seg in barcode_adapter.segs),
+      'GTCTTGNNNNNNNNAGATGTGTATAAGAGACAG')
     c('SourceSSSfixedarmtranscription',SP2,'GGGATGCAGCTCGCTCCTG')
     c('SourceSSSwholepatterntranscription',''.join(seg.top for seg in inventory_state('SourceSSSprimer N4UMI N6bc3 sp2').strands['SSS'].segs),'NNNNNNNNNNGGGATGCAGCTCGCTCCTG')
     c('Sourcehairpinwholepatterntranscription',''.join(seg.top.upper() for seg in inventory_state('Sourcebc2hairpin T7loop inventory').strands['hairpin'].segs),'CAAGACNNNNNNNCAGGAGCGAGCTGCATCCCAATTTAATACGACTCACTATAGGGATGCAGCTCGCTCCTGNNNNNNN')

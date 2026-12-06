@@ -2935,3 +2935,12 @@ source version and exact evidence for each repair. If a sequence can be
 verified in the original but the source guard cannot access the copy, fix
 the retrieval record before treating the passage as automatically checked.
 Keep the catalogue status tied to the graph and visible-sequence gates.
+
+### Checkpoint 4780 source priorities
+
+Prioritize existing library models with a supported source handoff missing
+between retained material and acquisition. Cross-check the defining method
+and the exact delegated preparation where it bears on that handoff. Keep
+source-described analytical fractions separate from the retained material.
+When the graph's sequencing terminal changes, verify the existing readout
+and operation-order assertions against the updated path.

@@ -12,10 +12,10 @@ High-Throughput Single-Cell Sequencing with Linear Amplification. Molecular Cell
 
 ```
 5'/Phos/CTGTCTCTTATACACATCT
-5'/Phos/GTCTTG [bc1] AGATGTGTATAAGAGACAG
+5'/Phos/GTCTTG [8 nt bc1] AGATGTGTATAAGAGACAG
 ```
 
-Main's bc1 text is garbled as `xrefXX`; no concrete code or width is fabricated. TableS5 is genuinely gated. Source duplex annealing95°C5min then−0.1°C/cycle/9s/cycle700cycles→25°C; diluted1.5µM. Equimolar assembly with LucigenTn5 atRT30min produces0.2µM transposome stocks; a0.1µM test dilution is a source alternative, not substituted universally.
+The accepted JATS loses the bc1 width as `xrefXX`. The [published STAR Methods](https://shendure-web.gs.washington.edu/documents/yin_mol_cell_2019.pdf) give eight positions in the oligo design and confirm 8 nt during demultiplexing. The exact Table S5 members remain open. Source duplex annealing95°C5min then−0.1°C/cycle/9s/cycle700cycles→25°C; diluted1.5µM. Equimolar assembly with LucigenTn5 atRT30min produces0.2µM transposome stocks; a0.1µM test dilution is a source alternative, not substituted universally.
 
 🟢24first-round wells contain1.5µlnuclei/6.5µlwater/0.7µl50mMMgCl2/1.2µltransposome,55°C20min. Add5µl40mMEDTA/1mMspermidinestop, physicallypool, add1mllysisbuffer/pellet. Resuspend312µl dNTP/MgTrisbuffer/water/lysisbuffer and redistribute4.7µl into64second-round wells. Each receives0.8µl1.5µMhairpin plus1.18µlT4ligasemix/PEG4000,20°C30min. Source hairpin order:
 

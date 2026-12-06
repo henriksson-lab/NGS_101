@@ -38,7 +38,15 @@
         "date": "2026-10-16",
         "locations": "003236-1.pdf.txt lines 43–75 and 1513–1520 onward",
         "finding": "Original supplement prints E5V6NEXT with iso-dC/iso-dG and rGrGrG, biotin E3V6NEXT BC6/N10/T30/VN, SINGV6, P5NEXTPT5 phosphorothioates, and two 384-plex barcode sets in Table S2."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-source-review-4760",
+          "date": "2026-12-06",
+          "locations": "Original authors’ bioRxiv 003236-1.pdf with matching manifest MD5, pages 2–3, library QC/gel purification and sequencing paragraphs.",
+          "finding": "The gel-recovered Qubit-quantified SCRB-seq library was acquired on HiSeq paired-end flow cells using Read 1 at 17 cycles, i7 at 8, and Read 2 at 34. This is the 2014 workflow and does not inherit mcSCRB-seq acquisition."
+        }
+      ]
     },
     {
       "id": "biorxiv_tables",

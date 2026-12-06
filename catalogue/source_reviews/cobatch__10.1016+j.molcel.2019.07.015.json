@@ -318,6 +318,19 @@
         "Other end classes and loaded sequencing geometry remain as recorded."
       ],
       "verification": "Protocol suite, page and pairing lint, source guard and source-review schema."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4760",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "post-PCR pooling and size boundaries",
+      "locations": "Published Detailed Protocol mmc6 steps 23–27",
+      "findings": "The procedure pools PCR wells before column purification, then gives a positive cleanup and two bead size partitions with the first supernatant carried into the second. Printed index-primer framework does not assign individual members.",
+      "deferred": [
+        "Study-specific Table S1 index assignments and native product populations remain open."
+      ],
+      "verification": "Original comparison and scraper; no reads sampled."
     }
   ]
 }

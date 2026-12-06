@@ -27,6 +27,17 @@
       "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM)",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "mimitou_keeney_2018_followup",
+      "role": "detailed_protocol",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5891823/",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Mimitou and Keeney, Methods in Enzymology 601:309–330 (2018), doi:10.1016/bs.mie.2017.11.031",
+      "inspection_scope": "Defining Science associated manuscript Fig. 1A; 2018 same-author S1-seq chapter, sequencing and mapping discussion. The later chapter describes paired-end acquisition for later libraries and explicitly qualifies that choice by sample generation. Keep the defining 2017 mask, adapters and occupied primers open instead of inferring those details from the later library.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -83,6 +94,20 @@
       ],
       "scope": "Regional private PCR input only",
       "verification": "9 local tests and source review schema passed; source guard checked zero exact oligos"
+    },
+    {
+      "round": "post-4760",
+      "reviewer": "checkpoint_4760_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for the disabled native analytical route.",
+      "locations": "Defining Science associated manuscript Fig. 1A; 2018 same-author S1-seq chapter, sequencing and mapping discussion",
+      "findings": "The later chapter describes paired-end acquisition for later libraries and explicitly qualifies that choice by sample generation. Keep the defining 2017 mask, adapters and occupied primers open instead of inferring those details from the later library.",
+      "deferred": [
+        "Exact published 2017 methods supplement and associated Tables S1–2. The publisher PDF candidate could not be retrieved through the checked route."
+      ],
+      "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
+      "verification": "10 focused checks pass; publication graph blocked; no local renderer"
     }
   ]
 }

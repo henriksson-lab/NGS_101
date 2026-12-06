@@ -107,8 +107,19 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.QUENCHING,
                 ((released, InputRole.TEMPLATE), (neutralizer, InputRole.CONDITION)),
                 (library,), changes_molecule=False)
-    graph.sequence(library, SequencingPlan(library=reference, primers=PRIMERS,
-                                           read_lengths=READ_LENGTHS))
+    acquisition_source = "Islam et al. 2014, published Supplementary Text, direct 187ss acquisition."
+    instrument = graph.input("hiseq_2000", "Illumina HiSeq 2000 used for direct single-strand acquisition",
+                             MaterialKind.CONDITION, source=acquisition_source)
+    loaded = graph.product("hiseq_187ss", "Neutralized 187ss library presented directly to HiSeq",
+                           MaterialKind.LIBRARY, state=library.state)
+    graph.react("present_187ss_library", "Present the neutralized single-stranded library directly for sequencing",
+                StepKind.GENERIC, ((library, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
+                (loaded,), changes_molecule=False, source=acquisition_source)
+    graph.declare_reviewed_scope(("hiseq_2000", "present_187ss_library", "hiseq_187ss"), acquisition_source)
+    graph.sequence(loaded, SequencingPlan(library=reference, primers=PRIMERS,
+                                          read_lengths=READ_LENGTHS,
+                                          limitation="Selected 187ss direct acquisition. The supplement reports "
+                                                     "a separate amplified comparison aliquot, 187ds."))
     reviewed.extend(("preamp_primer", "preamp_polymerase", "preamp", "streptavidin",
                      "capture_ends", "remove_internal", "pvui", "digest_three_prime",
                      "wash_digest", "alkali", "release_strand", "eluate_magnet", "clear_alkaline_eluate", "neutralizer",

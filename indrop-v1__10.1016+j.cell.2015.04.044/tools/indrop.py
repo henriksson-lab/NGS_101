@@ -551,7 +551,19 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
                 ((pcr_template, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (pcr_pol, InputRole.CATALYST)),
                 (out,), geometry=pcr_geometry)
-    graph.sequence(out, SequencingPlan(
+    sequencing_stock = out
+    if protocol == V1:
+        acquisition_source = "Klein et al. 2015 Supplemental Information, Sequencing and Data Filtering and Table S1."
+        instrument = graph.input("reported_illumina_platforms", "Reported MiSeq, HiSeq 2500 or NextSeq acquisition",
+                                 MaterialKind.CONDITION, source=acquisition_source)
+        sequencing_stock = graph.product("illumina_library_stock", "Indexed inDrop v1 library presented for acquisition",
+                                         MaterialKind.LIBRARY, state=out.state)
+        graph.react("present_indrop_v1_library", "Present the v1 library for paired-end Illumina sequencing",
+                    StepKind.GENERIC, ((out, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
+                    (sequencing_stock,), changes_molecule=False, source=acquisition_source)
+        graph.declare_reviewed_scope(("reported_illumina_platforms", "present_indrop_v1_library",
+                                      "illumina_library_stock"), acquisition_source)
+    graph.sequence(sequencing_stock, SequencingPlan(
         library=final, primers=tuple(primers),
         acquired_roles=tuple(p.role for p in primers), read_lengths=lengths,
         read_uses=uses,

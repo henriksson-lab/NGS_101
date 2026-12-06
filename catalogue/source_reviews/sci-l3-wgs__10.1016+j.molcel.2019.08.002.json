@@ -24,6 +24,17 @@
       "source_version": "Associatedmain explicitTableS5 oligos; actualworkbookunread",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "molecular_cell_star_methods_final",
+      "role": "defining",
+      "locator": "https://shendure-web.gs.washington.edu/documents/yin_mol_cell_2019.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Molecular Cell 76:676–690.e10 (2019), author-mirrored typeset version of record doi:10.1016/j.molcel.2019.08.002",
+      "inspection_scope": "Associated PMC6874760 lines 282 and 340; version-of-record STAR Methods pp. e4/e7, transposome design and WGS read processing. Restore the first-round barcode as an eight-base placeholder in the native cultured-cell WGS graph. The version of record prints eight positions in the reagent and independently specifies 8 nt during demultiplexing. Exact barcode members remain unresolved.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -47,6 +58,20 @@
       ],
       "oligo_scraper": "MandatoryscrapersSMM6/2,Sci13/1,Methyl18/1; originalSMMp4 andMethylSITablep4inspected.",
       "verification": "39focusedchecks pass across3graphs;guard9wholetextmatches0failed8independentlyverifiedformattingexemptions5unassembledinputs;chemistry81unresolved0contradictory. No complete molecularvalidation oracceptedabsence claim."
+    },
+    {
+      "round": "post-4760",
+      "reviewer": "checkpoint_4760_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for the disabled native analytical route.",
+      "locations": "Associated PMC6874760 lines 282 and 340; version-of-record STAR Methods pp. e4/e7, transposome design and WGS read processing",
+      "findings": "Restore the first-round barcode as an eight-base placeholder in the native cultured-cell WGS graph. The version of record prints eight positions in the reagent and independently specifies 8 nt during demultiplexing. Exact barcode members remain unresolved.",
+      "deferred": [
+        "Original Table S5 orders and exact study sequencing kit geometry and run lengths."
+      ],
+      "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
+      "verification": "16 focused checks pass; publication graph blocked; no local renderer"
     }
   ],
   "independent_implementation_review": {

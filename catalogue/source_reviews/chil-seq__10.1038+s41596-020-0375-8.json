@@ -254,6 +254,19 @@
         "Completefirst-cycle/TSO and transcription-junction molecularproof remain governed by originalmigration scope"
       ],
       "scope": "Independent implementation-only bounded review; no neworiginal read, completechemistry claim or source-absence acceptance."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4760",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "post-transcription RNA handoff",
+      "locations": "Published 2020 protocol steps 24–34, PDF lines 1604–1648",
+      "findings": "The protocol separates DNase treatment from physical recovery of supernatant plus well rinse into one tube before ethanol and column loading. This is native ChIL material before the delegated cDNA procedure.",
+      "deferred": [
+        "Exact SMART-Seq v4 kit oligo and relevant historical manual remain open."
+      ],
+      "verification": "Seven checks, page build, pairing lint and diff check; no reads sampled."
     }
   ]
 }

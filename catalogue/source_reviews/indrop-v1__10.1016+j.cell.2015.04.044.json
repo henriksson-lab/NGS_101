@@ -81,7 +81,15 @@
         "date": "2026-10-17",
         "locations": "mmc1 Table S5 lines 462-499; device operation/RT-lysis mix/barcoding inside droplets 535-584; BHM synthesis and split-pool barcoding 586-634; DNA-Library Preparation 721-736; Sequencing and Data Filtering 740-749; mmc6 Experimental Procedures 1636-1655",
         "finding": "Published supplement supersedes the PMC-gated author copy (supp1). Prints every v1 bead/template/RLO/RT2/PCR oligo with modifications, Bst 2.0 bead extension, SuperScript III RT mix, post-RT workflow (ExoI+HinFI, SPRI, SSS, IVT, fragmentation, SAP, ligation, RT, 10-13 PCR cycles); no sequencing primers and no per-read cycle counts in the inspected passages or Table S1."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-source-review-4760",
+          "date": "2026-12-06",
+          "locations": "Original publisher Elsevier mmc1 PDF Table S1 and Sequencing and Data Filtering around lines 721–749.",
+          "finding": "Cell 2015 names MiSeq, HiSeq 2500 and NextSeq for paired-end sequencing across runs. It assigns barcode/UMI use to Read 1 and transcript mapping to Read 2, without providing exact per-role cycles or validating the assumed canonical primer sites. Published mmc1 remains distinct from the gated NIHMS PDF."
+        }
+      ]
     }
   ],
   "linked_information": {

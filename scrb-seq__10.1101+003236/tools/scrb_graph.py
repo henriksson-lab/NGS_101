@@ -303,7 +303,17 @@ def graph_for(protocol: str) -> ProtocolGraph:
                 changes_molecule=False)
     graph.mark_terminal(Terminal(qc.id, Disposition.QC, "Used for the concentration measurement."))
     lengths = {"Read 1": 17, "Index 1 (i7)": 8, "Read 2": 34}
-    graph.sequence(library, SequencingPlan(
+    acquisition_source = "Soumillon et al. original Supplementary Information, pp. 2–3."
+    flow_cell = graph.input("hiseq_flow_cell", "Illumina HiSeq paired-end flow cell",
+                             MaterialKind.CONDITION, source=acquisition_source)
+    loaded = graph.product("hiseq_library", "Gel-recovered, quantified library presented to HiSeq",
+                           MaterialKind.LIBRARY, state=library.state)
+    graph.react("present_hiseq_library", "Present the quantified library for the reported HiSeq reads",
+                StepKind.GENERIC, ((library, InputRole.TEMPLATE), (flow_cell, InputRole.CONDITION)),
+                (loaded,), changes_molecule=False, source=acquisition_source)
+    graph.declare_reviewed_scope(("hiseq_flow_cell", "present_hiseq_library", "hiseq_library"),
+                                  acquisition_source)
+    graph.sequence(loaded, SequencingPlan(
         library=final, primers=S.READ_PRIMERS,
         acquired_roles=tuple(p.role for p in S.READ_PRIMERS),
         read_lengths=lengths))

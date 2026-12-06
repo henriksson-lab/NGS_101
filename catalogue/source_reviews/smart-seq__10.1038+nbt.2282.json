@@ -54,6 +54,14 @@
         "locations": "Manualzilla transcript of original PT5163-1 lines 450–456, 590–591",
         "finding": "Names SMARTer II A and IS PCR and says they share sequence; original PDF remains to be checked for full oligo information."
       }
+    },
+    {
+      "id": "epicentre_lit307",
+      "role": "vendor",
+      "locator": "Epicentre Nextera DNA Sample Prep Kit (Illumina-compatible), Lit307; local manifest source_pdf_e4d8cd11a3afee8c8274.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "pp. 2 and 7, original standard PCR inventory and conditions as a kit-family reference."
     }
   ],
   "linked_information": {
@@ -151,6 +159,19 @@
       ],
       "scope": "Implementation cleanup and ownership reconciliation only; no new original read or source-status change.",
       "verification": "SMART2 wrapper-free four source checks and page build pass; parent native SMART checks and final site follow."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4740",
+      "reviewer": "primary-curator",
+      "date": "2026-12-06",
+      "scope": "Bounded historical native-library handoff check",
+      "locations": "DOI-matched SMART-seq PMC3467340 author manuscript, library construction line 117; original publication Supplementary Table 1 HCT21007; contemporaneous Epicentre Nextera DNA sample preparation guide Lit307 pp. 2 and 7 from existing DOI bundle.",
+      "findings": "The manuscript uses the early Epicentre Nextera workflow for the selected Tn5 branch; its older kit guide supports the conditional stock reference. The manuscript specifies study modifications and the original supplement identifies the represented GAIIx run. No exact index or kit primer assignment follows from these sources.",
+      "documents": 3,
+      "oligo_scraper": "Ran local source primer scanner and checked original source scope.",
+      "deferred": [
+        "Specific selected index/primer stock and study-specific footprint, exact publisher article comparison"
+      ]
     }
   ]
 }
