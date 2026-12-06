@@ -469,7 +469,34 @@ def protocol_graph() -> ProtocolGraph:
         "The graph uses the main Methods conditions for the demonstrated representative product.",
         "The main text and the detailed supplement give different cycle counts and cleanup ratios.",
         "The modeled sequence comparison does not assign a program or bead ratio to each sample."))
-    amplified = purified
+    qc_sample = graph.product("ts_cdna_qc_sample", "1 µL amplified cDNA analytical aliquot",
+                              MaterialKind.QC, state=purified.state)
+    prep_stock = graph.product("ts_cdna_prep_stock", "Amplified cDNA remaining after QC sampling",
+                               MaterialKind.MOLECULAR, state=purified.state,
+                               chemical_state=purified.chemical_state)
+    step("ts_allocate_cdna_qc", "Reserve a separate amplified cDNA aliquot for assessment",
+         StepKind.SPLIT, ((purified, InputRole.TEMPLATE),), (qc_sample, prep_stock),
+         changes_molecule=False)
+    assay = inp("ts_cdna_hs_dna", "Agilent Bioanalyzer 2100 High Sensitivity DNA chip",
+                MaterialKind.CONDITION)
+    result = graph.product("ts_cdna_size_trace", "Amplified cDNA Bioanalyzer profile", MaterialKind.QC)
+    step("ts_assess_cdna", "Dilute the analytical aliquot with 5 µL water and examine it on the chip",
+         StepKind.GENERIC, ((qc_sample, InputRole.TEMPLATE), (assay, InputRole.CONDITION)),
+         (result,), changes_molecule=False)
+    graph.mark_terminal(Terminal(result.id, Disposition.QC, "The sizing trace is an analytical result."))
+    desired_mass = inp("ts_fragment_input_mass", "Approximately 50 ng amplified cDNA",
+                       MaterialKind.CONDITION)
+    amplified = graph.product("ts_fragment_input", "Selected cDNA for fragmentation",
+                              MaterialKind.MOLECULAR, state=purified.state,
+                              chemical_state=purified.chemical_state)
+    remaining = graph.product("ts_cdna_untransferred", "Untransferred amplified cDNA",
+                              MaterialKind.MOLECULAR, state=purified.state,
+                              chemical_state=purified.chemical_state)
+    step("ts_allocate_fragment_input", "Select the reported cDNA mass for fragmentation",
+         StepKind.SAMPLING, ((prep_stock, InputRole.TEMPLATE), (desired_mass, InputRole.CONDITION)),
+         (amplified, remaining), changes_molecule=False)
+    graph.mark_terminal(Terminal(remaining.id, Disposition.UNRESOLVED,
+                                 "The optional storage provision does not assign the actual fate."))
     fs = inp("ts_fs_enzyme", "NEB FS DNA Library Prep Kit fragmentation/end-prep enzymes",
              MaterialKind.CATALYST)
     fragments = graph.product("ts_fragments", "end-repaired, dA-tailed barcode-end fragment",

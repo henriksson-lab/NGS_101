@@ -149,3 +149,9 @@ Published Dataset S1 records gene-cluster labels, Dataset S2 tabulates miRNA–t
 ### Checkpoint 3720 Read 1 comparison
 
 The main Methods Read 1 order matches the representative pre-indexing cDNA across its full length. The displayed comparison computes the longest exactly paired 3′ suffix for the different order printed in Table S2 across either strand of this same reference. The result is four bases, so the model keeps the loaded primer identity and its final library footprint open. [Published Methods and Supplemental Table S2](https://pmc.ncbi.nlm.nih.gov/articles/PMC8713755/)
+
+Illumina's March 2020 NextSeq custom-primer guide distinguishes the
+custom Read 1 and custom Index 2 roles for dual-indexed runs. The
+published v2 Methods name both roles. The guide leaves the actual loaded
+Read 1 order and the study cartridge revision unresolved.
+[Illumina custom-primer guide](https://support.illumina.com/content/dam/illumina-support/documents/documentation/system_documentation/nextseq/nextseq-500-550-custom-primers-guide-15057456-03.pdf)

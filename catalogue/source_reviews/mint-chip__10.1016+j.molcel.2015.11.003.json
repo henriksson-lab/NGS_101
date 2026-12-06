@@ -52,6 +52,17 @@
         "finding": "Agilent 600850 is a supplied master mixture of polymerase, dNTPs, magnesium and buffer. Both MINT-ChIP rounds use that product, with separate physical allocations."
       },
       "pass_2": null
+    },
+    {
+      "id": "epicentre_fastlink_ma086e",
+      "role": "vendor",
+      "locator": "https://arb-ls.com/download/epi_protocol/search/pdf/MA086E-Fast-Link-Kits.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Epicentre Fast-Link DNA Ligation kit MA086E, LK6201H, manufacturer PDF hosted by distributor",
+      "inspection_scope": "Published Mint-ChIP native chromatin library procedure line 148; author-designated Fast-Link kit original introduction and kit components. Expose End-It end-repair enzyme mix and Fast-Link ligase as separately supplied catalysts in one source-described reaction. The vendor identifies the Fast-Link ligase stock separately from its ancillary components; the model leaves the defining authors’ either-kit buffer option unassigned.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -81,6 +92,20 @@
       ],
       "oligo_scraper": "Ran mandatory original-bundle scraper.",
       "verification": "Eleven checks, 12 source matches and graph and scene checks passed."
+    },
+    {
+      "round": "post-4860",
+      "reviewer": "checkpoint_4860_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for the disabled native analytical route.",
+      "locations": "Published Mint-ChIP native chromatin library procedure line 148; author-designated Fast-Link kit original introduction and kit components",
+      "findings": "Expose End-It end-repair enzyme mix and Fast-Link ligase as separately supplied catalysts in one source-described reaction. The vendor identifies the Fast-Link ligase stock separately from its ancillary components; the model leaves the defining authors’ either-kit buffer option unassigned.",
+      "deferred": [
+        "Actual source kit edition and buffer option for the selected preparation, opposing strand seal and full library geometry."
+      ],
+      "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
+      "verification": "13 focused checks and private build pass; visible sequence passes; publication graph blocked"
     }
   ],
   "linked_information": {

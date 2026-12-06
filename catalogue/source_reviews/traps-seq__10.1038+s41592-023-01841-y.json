@@ -20,7 +20,7 @@
       "inspection_scope": "Published SupplementaryMethods selected validation sections (CD45 stability/proliferation,cytokine supernatant,qPCR,FAM-polyT and on-array buffer-exchange/saturation controls), Table2 customoligos;rendered originalPDFp28 verifies fullwrapped reporter/5biotinTEG/twoPS notation. Validation assays not used as coreNGS recipe. Fig3 caption202–203 independently checked: antibody covalently coupled to streptavidin before oligo association;exact coupling recipe unreviewed."
     },
     {
-      "id": "visium_vdj_cg000186_reva",
+      "id": "published_table2_oligo_rows",
       "role": "supplement",
       "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-023-01841-y/MediaObjects/41592_2023_1841_MOESM1_ESM.pdf",
       "availability": "read",

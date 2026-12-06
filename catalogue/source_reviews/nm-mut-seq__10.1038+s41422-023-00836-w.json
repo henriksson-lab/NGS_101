@@ -28,7 +28,7 @@
       "inspection_scope": "Published workbook in ZIP, S11 named biological 5′ linker, both 3′ linker orders, SR-RT and SR forward primer, screening-primer row distinguished, and S10 first biological library rows for deposition scope."
     },
     {
-      "id": "visium_vdj_cg000186_reva",
+      "id": "zymo_d4060_vendor",
       "role": "vendor",
       "locator": "https://www.zymoresearch.com/collections/oligo-clean-concentrator-kits/products/oligo-clean-concentrator",
       "availability": "read",

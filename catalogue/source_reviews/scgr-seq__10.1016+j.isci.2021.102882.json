@@ -27,7 +27,7 @@
       "inspection_scope": "Published TableS15 printed primer header, i5/i7 families and cell barcode description. Exported worksheet name TableS11 does not override printed TableS15/file identity."
     },
     {
-      "id": "bowman_2013_library_original",
+      "id": "hayashi_2018_ramda",
       "role": "predecessor",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5809388/",
       "availability": "read",

@@ -133,6 +133,20 @@
       ],
       "scope": "Bounded positive-evidence repair for the published non-pathogenic direct library route; no absence confirmation and no analysis of public reads.",
       "verification": "Local self-test, page build, pairing lint, source review schema, and source oligo guard."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4840",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Islam et al. 2014 published Supplementary Text, MOESM266 lines 148–152 and 171–173",
+      "scope": "Source-qualified analytical or comparison aliquot around the selected preparation.",
+      "findings": "Clarified that 187ds is the amplified comparison aliquot from the pooled material, separate from direct acquisition of 187ss and 187ss-2.",
+      "deferred": [
+        "Physical withdrawal relative to PvuI workup and single-strand preparation, and the complete 187ds reaction inputs."
+      ],
+      "verification": "Protocol selftest and schematic build passed; pairing clean; molecular audit found zero contradictions.",
+      "oligo_scraper": "Ran the cached bundle scraper with a 12-hit display limit. This scoped pass makes no sequence edits."
     }
   ]
 }

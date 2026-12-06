@@ -131,6 +131,17 @@ def protocol_graph():
         waste=g.product(i+"_waste","unretained fraction; class composition unassigned",M.WASTE)
         g.react(i,label,K.CLEANUP,((x,R.TEMPLATE),(reagent,R.SELECTION)),(y,waste));g.discard(waste,"physically unretained fraction; no complete RNA/oligo clearance asserted")
         return y
+    def allocate(identifier, label, material, amount):
+        aliquot = g.product(identifier + "_aliquot", amount, material.kind,
+                            state=material.state)
+        remainder = g.product(identifier + "_remainder", "Remaining stock, if any",
+                              material.kind, state=material.state)
+        g.react(identifier, label, K.SPLIT, ((material, R.TEMPLATE),),
+                (aliquot, remainder), changes_molecule=False)
+        g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                                 "Residual amount and fate are unassigned."))
+        return aliquot
+
     cell=g.input("cell","single-cell lysate",M.BIOLOGICAL,state=native_state("sample"),primary=True)
     up1=inp("up1","UP1",M.OLIGO,Construct([Segment("UP1",UP1)]));up2=inp("up2","UP2",M.OLIGO,Construct([Segment("UP2",UP2)]))
     rt=inp("rt","reverse transcriptase; enzyme identity deferred to cited predecessor")
@@ -150,6 +161,8 @@ def protocol_graph():
     amp=prod("cdna_amplified","20-cycle cDNA daughters plus residual originals","pcr")
     g.react("cdna_pcr","UP1/UP2 PCR20cycles (95°C30s,67°C1min,72°C6min+6s/cycle)",K.PCR,((second,R.TEMPLATE),(pcr_up1,R.STRUCTURAL),(up2,R.STRUCTURAL),(pol,R.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(second.state,reason="Actual UP2-extended native strands, first-strand originals and residual RNA enter PCR; variable tail/landing positions are not assigned exact geometry."))
     recovered=cleanup("cdna_cleanup","Purify first PCR product",amp)
+    blocked_input = allocate("allocate_blocked_pcr", "Draw a portion for blocked-primer PCR",
+                             recovered, "Portion of purified first PCR product")
     astate=Scene();astate.strand("aup1",[Segment("AUP1",AUP1)],mod5="NH2-C6")
     bstate=Scene();bstate.strand("aup2",[Segment("AUP2",AUP2)],mod5="NH2-C6")
     a1=inp("aup1","NH2-C6-UP1",M.OLIGO,astate);a2=inp("aup2","NH2-C6-UP2",M.OLIGO,bstate)
@@ -161,11 +174,13 @@ def protocol_graph():
         statement="Both full primers face inward on the representative purified PCR daughter. "
                   "Their 5′ amines are carried by newly synthesized strands.",
     )
-    g.react("blocked_pcr","NH2-C6-UP1/UP2 PCR9cycles",K.PCR,((recovered,R.TEMPLATE),(a1,R.STRUCTURAL),(a2,R.STRUCTURAL),(pol,R.CATALYST)),(blocked,),geometry=blocked_geometry)
+    g.react("blocked_pcr","NH2-C6-UP1/UP2 PCR9cycles",K.PCR,((blocked_input,R.TEMPLATE),(a1,R.STRUCTURAL),(a2,R.STRUCTURAL),(pol,R.CATALYST)),(blocked,),geometry=blocked_geometry)
     recovered=cleanup("blocked_cleanup","Purify amine-primer PCR products",blocked)
+    library_input = allocate("allocate_solid", "Draw the selected cDNA for SOLiD preparation",
+                             recovered, "Typically 200–500 ng of purified cDNA")
     shear=inp("covaris","Covaris S2; 200–500ng cDNA (0.5–3kb) to80–130bp",M.CONDITION)
     fragments=prod("fragments","sheared internal and end-blocked fragments","fragment")
-    g.react("fragment","Shear cDNA to80–130bp",K.FRAGMENTATION,((recovered,R.TEMPLATE),(shear,R.CONDITION)),(fragments,))
+    g.react("fragment","Shear cDNA to80–130bp",K.FRAGMENTATION,((library_input,R.TEMPLATE),(shear,R.CONDITION)),(fragments,))
     repair=inp("end_repair_mix","SOLiD low-input end repair; vendor implementation unread")
     repaired=prod("repaired","repaired native fragments; detailed end chemistry bounded","repaired")
     g.react("repair","Repair fragment ends; low-input kit details deferred",K.END_REPAIR,((fragments,R.TEMPLATE),(repair,R.CATALYST)),(repaired,))
@@ -176,8 +191,21 @@ def protocol_graph():
     g.react("size_select","Excise150–200bp gel fraction",K.SELECTION,((ligated,R.TEMPLATE),(gel,R.SELECTION)),(selected,w));g.discard(w,"outside excised gel fraction")
     f=inp("lib_primer_1","Library PCR Primer1",M.OLIGO,Construct([Segment("primer1",LIBRARY_PCR_1)]));r=inp("lib_primer_2","Library PCR Primer2",M.OLIGO,Construct([Segment("primer2",LIBRARY_PCR_2)]))
     lib=prod("amplified_library","SOLiD daughters plus possibly co-carried native substrates","library",M.LIBRARY)
-    g.react("library_pcr","Library PCR8–10cycles; cycle selection by FlashGel aliquot",K.PCR,((selected,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(pol,R.CATALYST)),(lib,),geometry=PCRGeometry.unavailable(selected.state,reason="Actual ligated strands enter PCR; native nick/fill state and exact heterogeneous fragment boundaries remain unassigned."))
-    final=cleanup("library_cleanup","Purify SOLiD fragment library",lib)
+    g.react("library_pcr","Amplify the selected library by PCR (8–10 cycles)",K.PCR,((selected,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(pol,R.CATALYST)),(lib,),geometry=PCRGeometry.unavailable(selected.state,reason="Actual ligated strands enter PCR; native nick/fill state and exact heterogeneous fragment boundaries remain unassigned."))
+    qc = g.product("flashgel_aliquot", "PCR aliquot for FlashGel", M.QC)
+    retained = g.product("library_after_flashgel", "PCR product retained for library purification",
+                         M.LIBRARY, state=lib.state)
+    g.react("allocate_flashgel", "Withdraw a PCR aliquot to check cycle sufficiency",
+            K.SPLIT, ((lib, R.TEMPLATE),), (qc, retained), changes_molecule=False)
+    flashgel = inp("flashgel", "Standard Lonza FlashGel", M.CONDITION)
+    result = g.product("flashgel_result", "Visualized PCR aliquot", M.QC)
+    g.react("measure_flashgel", "Check amplification by FlashGel", K.GENERIC,
+            ((qc, R.TEMPLATE), (flashgel, R.CONDITION)), (result,), changes_molecule=False)
+    g.mark_terminal(Terminal(result.id, Disposition.QC,
+                             "Visualization determines the necessary cycle count within the reported 8–10 range."))
+    final=cleanup("library_cleanup","Purify SOLiD fragment library",retained)
     g.sequence(final,SequencingPlan(acquired_roles=("Read 1",),read_uses={"Read 1":"include"},read_lengths={"Read 1":50},limitation="Online Methods declares50-base SOLiD; supplementary runs also35mer. Emulsion PCR uses500pg library and1.6billion P1-primed beads; bead-primer/linkage/full emulsion chemistry and loaded sequencing oligo remain outside this library-preparation graph."))
     g.declare_reviewed_scope(("blocked_cleanup_selection","cdna_cleanup_selection","cdna_polymerase","covaris","datp","end_repair_mix","exoi","gel","library_cleanup_retained","library_cleanup_selection","ligase","rt","tdt","cell","up1","up2","pcr_up1","reverse_transcribe","remove_up1","tail","second_strand","cdna_pcr","cdna_cleanup","aup1","aup2","blocked_pcr","blocked_cleanup","fragment","repair","adapters","ligate","size_select","lib_primer_1","lib_primer_2","library_pcr","library_cleanup"),source)
+    g.declare_reviewed_scope(("allocate_blocked_pcr", "allocate_solid", "allocate_flashgel",
+                              "flashgel", "measure_flashgel"), source)
     return g.require_publishable()

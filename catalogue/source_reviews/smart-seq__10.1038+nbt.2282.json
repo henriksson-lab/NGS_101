@@ -172,6 +172,19 @@
       "deferred": [
         "Specific selected index/primer stock and study-specific footprint, exact publisher article comparison"
       ]
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4860",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "amplified cDNA transfer",
+      "locations": "Published PMC3467340 Methods 111–117 and existing Nextera guide record",
+      "findings": "Approximately 5 ng of amplified cDNA supplies the selected Nextera route. The separate Illumina PE route does not supply chemistry or QC to that branch.",
+      "deferred": [
+        "Precise transferred mass and retained stock for selected sample remain open."
+      ],
+      "verification": "Original comparison and scraper; no reads sampled."
     }
   ]
 }

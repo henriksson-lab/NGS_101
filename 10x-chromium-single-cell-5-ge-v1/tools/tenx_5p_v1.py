@@ -181,6 +181,13 @@ def protocol_graph():
                    acquired_roles=tuple(p.role for p in SEQ_PRIMERS),
                    read_lengths={"Read 1":26,"Index 1 (i7)":8,"Read 2":98}))
     graph.annotate(Highlight(
+        "amplified", "Purified-cDNA measurement in the later guide",
+        "CG000086 Rev K §3.3 uses a separate Bioanalyzer cDNA sample to estimate concentration. "
+        "The 5′ Gene Expression route in §6.1 then chooses its fragmentation input from the purified "
+        "stock based on that estimate. These steps document the later guide’s workflow. Their "
+        "applicability to the 2017 CG000109 Rev D reference remains unverified.",
+    ))
+    graph.annotate(Highlight(
         "library", "Final-library QC in the later guide",
         "CG000086 Rev K §6.7 assigns a diluted aliquot to Bioanalyzer sizing. "
         "Its fragment-size estimate feeds the appendix’s KAPA qPCR quantification. "

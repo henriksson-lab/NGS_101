@@ -26,6 +26,12 @@
           "date": "2026-12-06",
           "locations": "Original Scientific Reports PMC5703850 JATS, Table 1 rows 152–156 and Illumina high-throughput sequencing lines 172–174; compared with final publication Supplementary Figure S1.",
           "finding": "The 45-base first read was acquired with a 50-cycle kit and two independent 8- and 5-base index reads. The degenerate sequence cited as DI-Read1-Seq in Table 1 does not by itself establish the occupied site on the represented library."
+        },
+        {
+          "reviewer": "bounded-source-review-4860",
+          "date": "2026-12-06",
+          "locations": "Publisher PMC5703850 JATS, Illumina high-throughput sequencing, lines 172–174.",
+          "finding": "The Bioanalyzer assesses final library quality and molar concentration before the HiSeq experiments. The procedure does not identify a measured acceptance threshold or an associated loading calculation."
         }
       ]
     },

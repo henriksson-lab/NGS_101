@@ -26,6 +26,12 @@
           "date": "2026-12-06",
           "locations": "Published Nano3P original PMC9834059 Methods, Native RNA branch, capture and original MinION R9.4.1 acquisition text around lines 243–247.",
           "finding": "The modeled article route uses a MinION R9.4.1 flow cell with MinKNOW 3.5.5. The modified cDNA branch uses named kit AMX and prep components. Its native substrate-specific motor junction and cited February 2019 vendor revision remain open."
+        },
+        {
+          "reviewer": "bounded-source-review-4860",
+          "date": "2026-12-06",
+          "locations": "Publisher PMC9834059 JATS, library preparation Methods and Extended Data Figure 1 caption around lines 395–397.",
+          "finding": "TapeStation profiles describe the specified zebrafish RNA inputs and RT products. The separate mouse rRNA qPCR comparison is also an experiment-specific measurement. The general native RNA library preparation does not establish a measurement-derived loading condition from either analysis."
         }
       ]
     },

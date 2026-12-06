@@ -329,7 +329,12 @@ def graph_for(protocol: str) -> ProtocolGraph:
                               (polymerase,InputRole.CATALYST)),(gel_sample,),
                 geometry=PCRGeometry.symmetric(preamp_state,primer,
                     statement="The QC reaction continues the same single-primer amplification."))
-    graph.mark_terminal(Terminal(gel_sample.id,Disposition.QC,"Visualized on a 1.2% agarose E-gel."))
+    gel = graph.input("preamp_e_gel", "1.2% agarose E-gel", MaterialKind.CONDITION)
+    sizing = graph.product("preamp_sizing_result", "E-gel cDNA size-range observation", MaterialKind.QC)
+    graph.react("assess_preamp_size", "Visualize the amplified analytical aliquot",
+                StepKind.GENERIC, ((gel_sample, InputRole.TEMPLATE), (gel, InputRole.CONDITION)),
+                (sizing,), changes_molecule=False)
+    graph.mark_terminal(Terminal(sizing.id, Disposition.QC, "Confirms the cDNA size range."))
     capture = graph.input("streptavidin_beads", "streptavidin beads",
                           MaterialKind.SELECTION)
     bound = graph.product("bead_bound_cdna", "streptavidin-bound amplified cDNA",
@@ -488,7 +493,7 @@ def graph_for(protocol: str) -> ProtocolGraph:
                                    "the reviewed oligo supplement does not identify a full tested binding site."))
     reviewed.extend([
         "cleanup_beads", "bind_well_cdna", "pooled_bead_workup", "pool_cleanup", "preamp_primer", "preamp_polymerase",
-        "preamp", "allocate_preamp_qc", "amplify_preamp_qc", "streptavidin_beads", "immobilize", "dnase_i", "fragment",
+        "preamp", "allocate_preamp_qc", "amplify_preamp_qc", "preamp_e_gel", "assess_preamp_size", "streptavidin_beads", "immobilize", "dnase_i", "fragment",
         "end_repair_enzymes", "end_repair", "da_tailing_enzyme", "da_tail",
         "p2_adapter", "dna_ligase", "ligate_p2", "sali", "sali_select", "ebt_wash", "wash_ligated",
         "library_pcr1", "library_pcr2", "library_polymerase", "library_pcr",

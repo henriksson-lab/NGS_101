@@ -28,7 +28,7 @@
       "inspection_scope": "Human QRICH1 transcript variant 1 reference FASTA positions 1094–1112; Table 4 target-specific SELECT segments bracket A1103. Used for native flanks, not library oligos."
     },
     {
-      "id": "bowman_2013_library_original",
+      "id": "protocol_2022_native_readout",
       "role": "detailed_protocol",
       "locator": "https://www.sciencedirect.com/science/article/pii/S2666166721008029",
       "availability": "read",

@@ -1120,6 +1120,19 @@
       ],
       "verification": "11 local checks, source guard, page build, pairing lint, focused graph checks and source-review validation",
       "oligo_scraper": "Ran the defining source bundle scraper. No oligo added or changed in this handoff."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4860",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "diluted well transfer and QC scope",
+      "locations": "Published PMC9546772 Methods 82–86",
+      "findings": "Low-volume and regular variants have distinct preamplified handling. The selected xpress path draws 1 µL from the diluted well and preserves the untransferred fraction.",
+      "deferred": [
+        "Actual leftover fate and run-specific index remain open."
+      ],
+      "verification": "Original comparison and scraper; no reads sampled."
     }
   ]
 }

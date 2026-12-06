@@ -84,6 +84,17 @@
         "finding": "Published terminal classes, named RA3 and RA5 workflow, and gel recovery support the detailed-protocol preview."
       },
       "pass_2": null
+    },
+    {
+      "id": "truseq_small_rna_15004197_rev_f",
+      "role": "vendor",
+      "locator": "https://www.txpass.org/research/core-facilities/next-generation-sequencing/assets/truseq-small-rna-sample-prep-guide.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Illumina TruSeq Small RNA Sample Preparation Guide 15004197 Rev F, February 2014, institutional mirror of vendor original",
+      "inspection_scope": "Original 2015 PNAS acquisition Methods, detailed 2016 procedure Steps 44–72, vendor guide pp. 3 and 11–14. Identify a period-relevant vendor original for the named kit family. RA3 and RA5 ligations are separate and multiplex indices enter through PCR. The 2016 experimental procedure makes its own end-selection and gel-recovery choices, and the guide cannot identify the 2015 primer orders or run masks. The 2015 published SI still did not open through PMC or the publisher route.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -134,6 +145,20 @@
       ],
       "oligo_scraper": "Ran the acquired bundle scraper. Verified the RA3 interval directly in published 2015 Methods.",
       "verification": "10 tests, private build, visible sequence gate, zero duplex lint and source-review schema validation."
+    },
+    {
+      "round": "post-4860",
+      "reviewer": "checkpoint_4860_source_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Capped source provenance review for the disabled native analytical route.",
+      "locations": "Original 2015 PNAS acquisition Methods, detailed 2016 procedure Steps 44–72, vendor guide pp. 3 and 11–14",
+      "findings": "Identify a period-relevant vendor original for the named kit family. RA3 and RA5 ligations are separate and multiplex indices enter through PCR. The 2016 experimental procedure makes its own end-selection and gel-recovery choices, and the guide cannot identify the 2015 primer orders or run masks. The 2015 published SI still did not open through PMC or the publisher route.",
+      "deferred": [
+        "Exact 2015 published SI and study kit revision, actual PCR index and sequencing primers and full acquired cycles."
+      ],
+      "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
+      "verification": "10 focused checks and private build pass; visible sequence passes; publication graph blocked"
     }
   ],
   "implementation_review": {

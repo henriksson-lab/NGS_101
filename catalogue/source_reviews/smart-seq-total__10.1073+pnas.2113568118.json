@@ -148,6 +148,17 @@
         "locations": "Smart-seq-total.v2, pipeline steps 1–2",
         "finding": "The author analysis extracts the initial sixteen Read 1 bases as a UMI and trims Read 2. Analysis does not identify the loaded sequencing primer or establish an indexed construct."
       }
+    },
+    {
+      "id": "illumina_nextseq_custom_v03",
+      "role": "vendor",
+      "locator": "https://support.illumina.com/content/dam/illumina-support/documents/documentation/system_documentation/nextseq/nextseq-500-550-custom-primers-guide-15057456-03.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Illumina NextSeq 500/550 Custom Primers Guide 15057456 v03, March 2020",
+      "inspection_scope": "Published v2 PNAS Methods acquisition, line 133; original NextSeq vendor guide pp. 3–4, compatible combinations. The vendor distinguishes standard dual-index custom Read 1 and custom Index 2 loading on supported cartridges. This agrees with the defining article’s declaration of both custom primer roles and leaves the conflicting Read 1 order and actual cartridge revision unresolved. The repository history endpoint did not expose a publication-pinned instrument record.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -198,6 +209,20 @@
       "deferred": [],
       "oligo_scraper": "41 sequence hits in4 representations, whole TSO/oligo-dT verified against actual TableS2 originalp37",
       "verification": "17 focused checks PASS; source guard combined1exact/0fail/12unknownwholeinputs, no exemptions. Combined122unresolved chemical claims/0contradictions. Normal page builds deliberately rejected by unchanged required-source gate; no public HTML/pairing acceptance claimed. Coordinator independently verified TableS2p37 v2 FW/RV cDNA Amp and index Amp whole produced oligo orders; three local fixtures cover produced components excluded by external-input guard. Newly added PAGE_FILE wiring removed while source gate is unmet; full-site graph-only discovery remains stable."
+    },
+    {
+      "round": "post-4860",
+      "reviewer": "checkpoint_4860_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for the disabled native analytical route.",
+      "locations": "Published v2 PNAS Methods acquisition, line 133; original NextSeq vendor guide pp. 3–4, compatible combinations",
+      "findings": "The vendor distinguishes standard dual-index custom Read 1 and custom Index 2 loading on supported cartridges. This agrees with the defining article’s declaration of both custom primer roles and leaves the conflicting Read 1 order and actual cartridge revision unresolved. The repository history endpoint did not expose a publication-pinned instrument record.",
+      "deferred": [
+        "Actual loaded Read 1 identity, instrument-specific run record, historic analysis revision and occupied primer/adapter geometry."
+      ],
+      "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
+      "verification": "20 focused checks and private build pass; visible sequence passes; publication graph blocked"
     }
   ],
   "integration_verification": {

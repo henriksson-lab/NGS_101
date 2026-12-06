@@ -17,6 +17,17 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "PublishedSI selected TSO8/anchoredprimer/FigS4 customsequencingprimer and alternative-control identities"
+    },
+    {
+      "id": "illumina_miseq_custom_15041638_01",
+      "role": "vendor",
+      "locator": "https://support.illumina.com/content/dam/illumina-support/documents/documentation/system_documentation/miseq/miseq-system-custom-primers-guide-15041638-01.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Illumina MiSeq System Custom Primers Guide 15041638-01",
+      "inspection_scope": "Defining CATS sequencing Methods line 166 and Supplementary Figure S4; MiSeq vendor guide pp. 3–4. Confirm that the instrument can select a custom primer for Read 1 separately from index and Read 2 options. The article’s named custom primer and reported 77 total cycles on a 50-cycle kit do not establish which cycle counts belonged to each role.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -61,6 +72,20 @@
         "Gel interval, pooling timing and read-cycle allocation remain open"
       ],
       "verification": "9 checks, private build and pairing"
+    },
+    {
+      "round": "post-4860",
+      "reviewer": "checkpoint_4860_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for the disabled native analytical route.",
+      "locations": "Defining CATS sequencing Methods line 166 and Supplementary Figure S4; MiSeq vendor guide pp. 3–4",
+      "findings": "Confirm that the instrument can select a custom primer for Read 1 separately from index and Read 2 options. The article’s named custom primer and reported 77 total cycles on a 50-cycle kit do not establish which cycle counts belonged to each role.",
+      "deferred": [
+        "Exact study-specific run configuration, total-cycle allocation, gel interval and sample pooling timing."
+      ],
+      "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
+      "verification": "9 focused checks and private build pass; visible sequence passes; publication graph blocked"
     }
   ],
   "linked_information": {

@@ -26,6 +26,12 @@
           "date": "2026-12-06",
           "locations": "Original registered publisher article PMC6434952 JATS, Multiplex library preparation text lines 182–190 and Sequencing reads section.",
           "finding": "The 2019 embryo experiment pools and purifies before Qubit and PAGE assessment and uses an Illumina NovaSeq for the retained indexed pool. The article explicitly prints 34/10/10/52. This local run does not inherit the 2017 two-level cycle profile."
+        },
+        {
+          "reviewer": "bounded-source-review-4860",
+          "date": "2026-12-06",
+          "locations": "Publisher PMC6434952 JATS, sci-RNA-seq3 library preparation and sequencing, lines 188–190.",
+          "finding": "The original reports Qubit measurement and visualization on a 6% PAGE gel before the combined NovaSeq run. The existing independent analytical branches and production library agree with this scope. A concentration target, lane inclusion rule or acceptance threshold is unassigned in these methods."
         }
       ]
     },

@@ -8,7 +8,7 @@ import strt as S
 import seqprimers as sp
 from chemdraw import Construct, Scene, complement_segments
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind)
+from protocol_graph import (Highlight, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind)
 from page_parts import _front, _pool, _tagment, seg
 
 
@@ -125,6 +125,12 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.GENERIC, ((library, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
                 (loaded,), changes_molecule=False, source=acquisition_source)
     graph.declare_reviewed_scope(("hiseq_2000", "present_187ss_library", "hiseq_187ss"), acquisition_source)
+    graph.annotate(Highlight(
+        "present_187ss_library", "Separate amplified comparison aliquot",
+        "The published Supplementary Text reports direct sequencing of samples 187ss and 187ss-2. "
+        "It also reports sequencing an amplified aliquot of the pooled tagmented libraries as sample 187ds. "
+        "The comparison passage does not locate the aliquot relative to the single-strand preparation steps.",
+    ))
     graph.sequence(loaded, SequencingPlan(library=reference, primers=PRIMERS,
                                           read_lengths=READ_LENGTHS,
                                           limitation="Selected 187ss direct acquisition. The supplement reports "

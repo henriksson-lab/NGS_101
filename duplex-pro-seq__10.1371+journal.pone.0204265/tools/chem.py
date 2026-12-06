@@ -146,7 +146,8 @@ def protocol_graph():
     g.react('loading', 'Dilute neutralized pool with HT1', S.GENERIC,
             ((x,R.TEMPLATE),(ht1,R.CONDITION)), (library,), changes_molecule=False)
     g.sequence(library,SequencingPlan(
-        acquired_roles=('Read 1', 'Read 2', 'Index 1', 'Index 2'),
+        # The study acquires Index 2 before turnaround and the Read 2 cycles.
+        acquired_roles=('Read 1', 'Index 1', 'Index 2', 'Read 2'),
         limitation=READOUT,
     ))
     g.add_source_item(SourceItem('pending',DEFERRED,'Selected original sections read; linked-source/whole molecular geometry review incomplete. No accepted absence claim.'))

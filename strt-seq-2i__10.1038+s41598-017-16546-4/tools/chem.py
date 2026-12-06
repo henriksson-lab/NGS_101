@@ -242,7 +242,13 @@ def protocol_graph() -> ProtocolGraph:
                              MaterialKind.LIBRARY,state=final,inferred=True,source=source)
     graph.react("allocate_final_qc", "Reserve a library aliquot for Bioanalyzer assessment",
                 StepKind.SPLIT,((library, InputRole.TEMPLATE),),(qc,retained),changes_molecule=False)
-    graph.mark_terminal(Terminal(qc.id,Disposition.QC,"Used to assess library quality and molar concentration."))
+    bioanalyzer = graph.input("library_bioanalyzer", "Bioanalyzer library assay", MaterialKind.CONDITION)
+    assessment = graph.product("final_bioanalyzer_result", "Library quality and molar concentration",
+                               MaterialKind.QC)
+    graph.react("assess_final_library", "Assess the reserved library aliquot on the Bioanalyzer",
+                StepKind.GENERIC, ((qc, InputRole.TEMPLATE), (bioanalyzer, InputRole.CONDITION)),
+                (assessment,), changes_molecule=False)
+    graph.mark_terminal(Terminal(assessment.id, Disposition.QC, "Published pre-sequencing assessment."))
     graph.sequence(retained, SequencingPlan(
         library=final, primers=S.TWO_I_INDEX_PRIMERS,
         acquired_roles=tuple(p.role for p in S.TWO_I_INDEX_PRIMERS),
@@ -258,7 +264,7 @@ def protocol_graph() -> ProtocolGraph:
         "remove_adapters", "post_digest_buffers", "wash_after_digest", "heat_elution", "strand_elution", "p1_second_pcr",
         "p2_second_pcr", "second_pcr_polymerase", "copy_p1", "second_pcr",
         "first_size_selection_beads", "remove_first_bound_fraction",
-        "size_selection_beads", "size_select", "library", "allocate_final_qc", retained.id,
+        "size_selection_beads", "size_select", "library", "allocate_final_qc", "library_bioanalyzer", "assess_final_library", retained.id,
         "captured_dt_end_fragments", "ampure_binding_beads", "ampure_bind",
         "pcr_cleanup_beads", "pcr_cleanup",
     ])

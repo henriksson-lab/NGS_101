@@ -251,6 +251,19 @@
         "Exact study index members and native product populations remain open."
       ],
       "verification": "Original comparison and scraper; no reads sampled."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4860",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "post-cleanup sizing and concentration",
+      "locations": "Linked author Smart-seq3 protocol V.3, PDF text 1407–1421",
+      "findings": "Bioanalyzer and Qubit or equivalent are independent final-library checks after the pooled product is cleaned. The assays do not return material to the retained library.",
+      "deferred": [
+        "Assay aliquot amounts and observed run-specific metrics remain open."
+      ],
+      "verification": "Original comparison and scraper; no reads sampled."
     }
   ]
 }

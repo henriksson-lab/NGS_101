@@ -80,6 +80,20 @@
       ],
       "oligo_scraper": "Mandatory scraper run and relevant main-source literals verified; not absence evidence.",
       "verification": "25focusedchecks across3DNAgraphs pass; sourceguard7exact0failed8unassembled; chemistry0established0conditional65unresolved0contradictory. Independent selected-source critical review closed; no complete molecular validation."
+    },
+    {
+      "round": "post-4860",
+      "reviewer": "checkpoint_4860_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source provenance review for the disabled native analytical route.",
+      "locations": "Published Materials and Methods, MiSeq sequencing paragraph, and S2 figure caption",
+      "findings": "Record the declared physical acquisition order in the graph: the custom Index 2 read occurs before turnaround and before Read 2. This does not assign a per-amplicon cycle length, exact loaded primer footprints or an original sample sheet. The standalone S2 TIFF remains inaccessible through tested original routes.",
+      "deferred": [
+        "Standalone published S2 graphic, target-dependent run masks and occupied read and index primer locations."
+      ],
+      "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
+      "verification": "11 focused checks pass; publication graph blocked; no local renderer"
     }
   ],
   "independent_implementation_review": {

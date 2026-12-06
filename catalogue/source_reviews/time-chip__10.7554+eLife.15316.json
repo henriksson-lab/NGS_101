@@ -42,6 +42,18 @@
       "inspection_scope": "Published eLife v2 library preparation line 385; Bowman original Figure 1 and Library amplification by qPCR. Add the 1.0× SPRI recovery of the amplified library before the unresolved spike-in preparation boundary. Bowman distinguishes this recovery from adapter-ligation cleanup. Its demonstration is single-end, while time-ChIP specifies PE50; no source-specific index order is inherited.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "bowman_additional_file_1",
+      "role": "supplement",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/3711846/bin/1471-2164-14-466-S1.pdf",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "source_version": "Bowman et al. BMC Genomics 14:466, exact Additional file 1 oligonucleotide PDF",
+      "inspection_scope": "Bowman full article supplementary file inventory and exact publisher/PMC download links for Additional files 1–2. Identify distinct authored artifacts for oligo sequences and the detailed workup, both required for the open inherited library scope. The tested Springer, PMC and cloud routes did not yield Additional file 1 and the PMC route did not yield Additional file 2. No comparator oligo is promoted to the study.",
+      "pass_1": null,
+      "pass_2": null,
+      "reason": "Exact Additional file 1 could not be opened through the original publisher, PMC attachment or cloud routes."
     }
   ],
   "bounded_checks": [
@@ -70,6 +82,20 @@
       "findings": "Add the 1.0× SPRI recovery of the amplified library before the unresolved spike-in preparation boundary. Bowman distinguishes this recovery from adapter-ligation cleanup. Its demonstration is single-end, while time-ChIP specifies PE50; no source-specific index order is inherited.",
       "deferred": [
         "Bowman Additional file 1 design and Additional file 2 detailed protocol, exact study barcode allocation, primer occupancy and spike-in join timing."
+      ],
+      "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
+      "verification": "6 focused checks and private build pass; visible sequence blocked; publication graph blocked"
+    },
+    {
+      "round": "post-4860",
+      "reviewer": "checkpoint_4860_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source provenance review for the disabled native analytical route.",
+      "locations": "Bowman full article supplementary file inventory and exact publisher/PMC download links for Additional files 1–2",
+      "findings": "Identify distinct authored artifacts for oligo sequences and the detailed workup, both required for the open inherited library scope. The tested Springer, PMC and cloud routes did not yield Additional file 1 and the PMC route did not yield Additional file 2. No comparator oligo is promoted to the study.",
+      "deferred": [
+        "Obtain Additional files 1 and 2, then verify exact study barcode allocation, primer occupancy and timing of spike-in addition."
       ],
       "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
       "verification": "6 focused checks and private build pass; visible sequence blocked; publication graph blocked"

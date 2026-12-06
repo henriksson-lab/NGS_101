@@ -246,7 +246,8 @@ def protocol_graph():
                   'The status of the opposing backbone is unassigned.')
     b.op('ligation', 'Repair chromatin ends and ligate the T7 adapter in one reaction (80 µL, 2 h)',
          S.LIGATION, ((adapter, R.STRUCTURAL),
-                      b.stock('repair_ligase', 'Source End-It and Fast-Link enzyme mixes (1.6 µL each)'),
+                      b.stock('end_it_mix', 'Source 1.6 µL End-It ER81050 End-Repair Enzyme Mix'),
+                      b.stock('fast_link_ligase', 'Source 1.6 µL Fast-Link LK6201H DNA ligase'),
                       b.stock('ligation_nt', 'Source 1.5 mM ATP and 1× NTP mix; sugar composition unassigned',
                               K.MOLECULAR, R.STRUCTURAL),
                       b.cond('ligation_buffer', 'Source 1× kit buffer, 30 mM EGTA and 5 mM sodium butyrate')),

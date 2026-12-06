@@ -76,7 +76,15 @@
         "date": "2026-10-15",
         "locations": "Supplementary Protocol 2 text lines 34-39 and 136-159",
         "finding": "TS-side protocol lists adapter ligation, RT primer and TSO oligos."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-source-review-4860",
+          "date": "2026-12-06",
+          "locations": "Publisher Supplementary Protocol 2, end of §4, Figure 1 and start of §5, text lines 378–393. Compared with publisher PMC11724362 PDF lines 385–396.",
+          "finding": "The TS amplified cDNA Bioanalyzer sample is a separately diluted 1 µL aliquot. Library preparation selects approximately 50 ng of the retained preparation for fragmentation. The sizing trace is not specified as a quantitative acceptance or mass-selection rule. The main and supplement cleanup ratios remain distinct."
+        }
+      ]
     },
     {
       "id": "protocol3",

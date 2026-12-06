@@ -257,6 +257,19 @@
         "Exact study index members and acquired run cycles remain open."
       ],
       "verification": "Original comparison and scraper; no reads sampled."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4860",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "cDNA and library QC scope",
+      "locations": "Picelli 2013 Methods PDF text 670–695 and existing Illumina Nextera Rev C record",
+      "findings": "The Bioanalyzer dilution distinction applies to the preamplified assay, while separate library sizing and Qubit measurement follow PCR cleanup. Existing graph distinguishes the analytical and production material.",
+      "deferred": [
+        "Exact sample-specific aliquot and run index remain open."
+      ],
+      "verification": "Original comparison and scraper; no reads sampled."
     }
   ]
 }

@@ -19,7 +19,15 @@
         "date": "2026-10-15",
         "locations": "PMC3129258 HTML lines 1172, 1279–1300; scraper",
         "finding": "Confirmed exact construction oligos and Figure 1 custom Read 1 primer role; no run-primer bases in manuscript Methods."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-source-review-4860",
+          "date": "2026-12-06",
+          "locations": "Version-of-record PMC3129258 text, Library preparation, lines 1282–1285.",
+          "finding": "The 5 µL preparation aliquot is amplified for five additional cycles and visualized on a 1.2% agarose E-gel to confirm the cDNA size range. The remaining 45 µL of original preamplification stock is taken forward to capture; a quantitative acceptance threshold is unassigned."
+        }
+      ]
     },
     {
       "id": "supp",

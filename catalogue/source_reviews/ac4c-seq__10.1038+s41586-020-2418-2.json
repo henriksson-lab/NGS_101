@@ -332,7 +332,7 @@
       "pass_2": null
     },
     {
-      "id": "invitrogen_ssiii_1st_strand",
+      "id": "rnatag_seq_mammalian_supplement",
       "role": "predecessor",
       "locator": "https://guttmanlab.caltech.edu/wp-content/uploads/2021/07/RNAtagSeq_protocol.pdf",
       "availability": "read",

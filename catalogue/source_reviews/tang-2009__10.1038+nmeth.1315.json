@@ -265,6 +265,19 @@
       ],
       "scope": "Independent critical code review only; documents0. Existing source-checklist and missing-claim status unchanged.",
       "verification": "Parent focused suites/pages/chemistry/source guard/review schemas pass after fixes; rebuilt page pairing checked in final batch integration."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4860",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "cDNA transfers and pre-purification FlashGel",
+      "locations": "Published Tang 2009 Online Methods PDF 963–985",
+      "findings": "Draw separate cDNA portions for blocked-primer PCR and SOLiD preparation. Track FlashGel analytical material separately from the PCR mixture retained for library purification. Retain the reported cycle selection criterion without fabricating a cycle or assay volume.",
+      "deferred": [
+        "Exact aliquot volume, choice of cycle count and native SOLiD loading geometry remain open."
+      ],
+      "verification": "11 native checks, page build, pairing lint and diff check; no reads sampled."
     }
   ]
 }

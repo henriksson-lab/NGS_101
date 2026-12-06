@@ -2981,3 +2981,18 @@ measurement as a dependency. Record the named assay and source scope
 without extending its result to unmeasured material. In disabled
 protocols, work from the latest concrete blocker and verify any proposed
 repair against the specific preparation the source describes.
+
+### Checkpoint 4880 source priorities
+
+Prioritize reported comparison preparations that share a named stock with
+the primary route. Locate the withdrawal relative to cleanup, strand
+selection, and amplification before drawing a branch. If the source
+reports only a comparison and its endpoint, show that evidence on the
+existing reaction and carry the precise withdrawal point as open. Keep
+later guide procedures scoped to the edition inspected.
+
+Use one lane for source closure where the evidence checklist is short
+and the originals are available. Inspect the entries that still lack an
+independent pass, and review any reported procedural links before closing
+the audit. Preserve the existing review status when the source review is
+still incomplete.

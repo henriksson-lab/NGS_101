@@ -125,7 +125,9 @@
       "scope": "Bounded repair of visible tagmentation for the standard plate workflow.",
       "locations": "Defining standard plate Methods and Supplementary Data 3 rows 2 and 410; Illumina Nextera XT 15031942 v03 pp. 12–13 and 21; Illumina Adapter Sequences v01 Nextera Transposon Adapters.",
       "findings": "Shows the inferred Nextera XT mosaic end on a representative transferred strand and carries it into the amplified state.",
-      "deferred": ["Complete paired-end adapter geometry, selected sample indexes, and acquired index cycles."],
+      "deferred": [
+        "Complete paired-end adapter geometry, selected sample indexes, and acquired index cycles."
+      ],
       "verification": "Normal page build, both local checks, pairing lint, and sequence gate passed."
     },
     {
@@ -169,6 +171,19 @@
       ],
       "scope": "Implementation-only review; no secondoriginal-source read or absenceacceptance.",
       "verification": "Peer re-inspected corrected implementation; 0 additional originals. Parent focused suite/page/chemistry/sourceguard/schema pass; pagepairing0problems."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4860",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "per-well MultiNA and pooled QC",
+      "locations": "Published PMC5809388 Methods 198–202",
+      "findings": "The per-well MultiNA assay precedes each library’s 200 fmol contribution. Bioanalyzer and KAPA assays operate on separate pooled material, and the retained pool continues to sequencing.",
+      "deferred": [
+        "Exact assay and loading aliquot quantities remain open."
+      ],
+      "verification": "Original comparison and scraper; no reads sampled."
     }
   ]
 }

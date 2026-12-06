@@ -253,8 +253,25 @@ def protocol_graph():
                   statement='Known adapter duplex and RNA3 5P donor. RNA5 5end and whole occupied tRNA ends/junctions not established by this local view.'))
     clean('padding_cleanup', 'Source2xRNACleanXP/RT15min/70percentEtOH; water elution10min',
           recovered_state=x.state)
-    aliquot('padded_qc', 'Actual RNAHSQubit aliquot; volume unassigned', qc=True)
-    aliquot('padded_input', 'Actual200ng padded tRNA selected; remaining stock not silently consumed')
+    qc_sample = g.product('padded_qc_used', 'Padded tRNA aliquot for Qubit RNA HS', K.QC, state=x.state)
+    prep_stock = g.product('padded_qc_rest', 'Padded tRNA retained for adapter ligation',
+                           K.MOLECULAR, state=x.state)
+    g.react('padded_qc', 'Withdraw an aliquot for concentration measurement', S.SPLIT,
+            ((x, R.TEMPLATE),), (qc_sample, prep_stock), changes_molecule=False)
+    qubit = inp('padded_qubit_assay', 'RNA HS Qubit fluorometric quantification')
+    concentration = g.product('padded_concentration', 'Measured padded tRNA concentration', K.CONDITION)
+    used_qc = g.product('padded_qc_completed', 'Assayed padded tRNA aliquot', K.QC)
+    g.react('measure_padded_concentration', 'Measure padded tRNA concentration', S.GENERIC,
+            ((qc_sample, R.TEMPLATE), qubit), (used_qc, concentration), changes_molecule=False)
+    g.mark_terminal(Terminal(used_qc.id, Disposition.QC, 'Allocated to the RNA HS assay.'))
+    ligation_input = g.product('padded_input_used', '200 ng padded tRNA for RTA ligation',
+                               K.MOLECULAR, state=x.state)
+    leftover = g.product('padded_input_rest', 'Untransferred padded tRNA', K.MOLECULAR, state=x.state)
+    g.react('padded_input', 'Allocate 200 ng from the retained stock using the measured concentration',
+            S.SAMPLING, ((prep_stock, R.TEMPLATE), (concentration, R.CONDITION)),
+            (ligation_input, leftover), changes_molecule=False)
+    g.mark_terminal(Terminal(leftover.id, Disposition.UNRESOLVED, 'The untransferred stock fate is unassigned.'))
+    x = ligation_input
     a, b = oligo('rta_a'), oligo('rta_b')
     rta = g.product('rta_stock', 'Source preannealed RTA A/B; free components unassigned', K.ADAPTER, state=rta_scene())
     g.react('rta_anneal', 'RTA A/B annealed as padding recipe; no RNA004 substitution', S.HYBRIDIZATION,
@@ -339,7 +356,7 @@ def selftest():
     c('RT retains entire RTA reaction', g.steps['protective_rt'].inputs[0].material, 'rta_ligate_product')
     c('RT enzyme supplied by the same prepared master', g.producer_of('rt_enzyme').id, 'rt_components')
     c('Motor ligation follows RT cleanup', g.steps['rmx_ligate'].inputs[0].material, 'rt_cleanup_kept')
-    c('QC not sequenced', g.terminals['padded_qc_used'].disposition, Disposition.QC)
+    c('QC not sequenced', g.terminals['padded_qc_completed'].disposition, Disposition.QC)
     c('Unused RTA not silently discarded', g.terminals['rta_rest'].disposition, Disposition.UNRESOLVED)
     native = g.materials['native_library'].state
     c('Loading retains the cleaned motor-adapter assembly',
@@ -360,7 +377,7 @@ SOURCE_TARGETS=(
  ('PublishedmainMethods202: selectedcommercialtotalyeasttRNA/deacylation/Zymo>=17nt and analyticalTapeStation. No upstreamculture/syntheticRNAfactory imported.',
   ('trna','deacylation_buffer','deacylate','deacylation_cleanup_conditions','deacylation_cleanup','deacylation_qc')),
  ('Publishedmain206/Fig1b and actualTableS25B4/B6: source5RNA/3RNA-DNApadding, anneal/allocation/Rnl2/cleanup/Qubit/200nginput. Whole occupied tRNA products unassembled.',
-  ('rna5','rna3','padding_anneal_rnasin','padding_ligation_rnasin','padding_conditions','padding_anneal','padding_allocation','rnl2','rnl2_conditions','padding_ligate','padding_cleanup_conditions','padding_cleanup','padded_qc','padded_input')),
+  ('rna5','rna3','padding_anneal_rnasin','padding_ligation_rnasin','padding_conditions','padding_anneal','padding_allocation','rnl2','rnl2_conditions','padding_ligate','padding_cleanup_conditions','padding_cleanup','padded_qc','padded_qubit_assay','measure_padded_concentration','padded_concentration','padded_input')),
  ('Samepublishedmain206/TableS25B7:B8: actualRTAoligos/stock/allocation,15ulRTAreaction thenONE25ulRTmaster addedwithoutcleanup, subsequentRNAClean. Exact source oligos provide an inferred nick-adjacent poly(A)/T register and RTA B priming path.',
   ('rta_a','rta_b','rta_ligation_rnasin','rta_conditions','rta_anneal','rta_allocation','rta_ligase','rta_buffer','rta_ligate','rt_master','rt_components','protective_rt','rt_cleanup_conditions','rt_cleanup')),
  ('Samepublishedmain206: historicalRNA002 RMX/actual fresh3ulligase/cleanup20ulELB/water+RRB/loading. RMXwholebody/mods and readlanding unassembled; not a newer kitrecipe.',

@@ -9,7 +9,12 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "PublishedCCBYmain87/202/206/250 andExtendedData4caption300, actualFig1PDFp3; selectedmixedRNA/DNAdualpadding/MaximaRT/RNA002 route.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-source-review-4860",
+        "date": "2026-12-06",
+        "locations": "Publisher JATS, Methods, Nano-tRNAseq library preparation and data acquisition, lines 202–206.",
+        "finding": "The selected commercial yeast tRNA preparation reports a TapeStation measurement after deacylated stock purification, then RNA HS Qubit on purified padded tRNA and allocation of 200 ng for RTA ligation. Aliquot volume and observed concentration are unassigned."
+      },
       "pass_2": null
     },
     {
