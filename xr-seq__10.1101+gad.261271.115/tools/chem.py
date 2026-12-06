@@ -200,7 +200,16 @@ def protocol_graph():
  pool=g.product('nhf1_lane_pool','Four-library NHF1 sequencing pool',K.LIBRARY,state=FINAL_LIBRARY,inferred=True)
  g.react('pool_nhf1','Pool the four independently indexed NHF1 libraries for one HiSeq lane',S.POOL,
          tuple((sample,R.TEMPLATE) for sample in recovered_libraries+companion),(pool,))
- g.sequence(pool,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE,
+ acquisition_source='Hu et al. 2015, published XR-seq assay, PMC4421983 JATS line 184'
+ platform=g.input('hiseq_2000','Illumina HiSeq 2000, selected NHF1 lane',K.CONDITION,
+                  source=acquisition_source)
+ loaded=g.product('loaded_library','NHF1 pool presented for single-end acquisition',
+                  K.LIBRARY,state=pool.state)
+ g.react('load_nhf1','Present the NHF1 library pool for one single-end sequencing lane',S.GENERIC,
+         ((pool,R.TEMPLATE),(platform,R.CONDITION)),(loaded,),
+         changes_molecule=False,source=acquisition_source)
+ g.declare_reviewed_scope((platform.id,'load_nhf1',loaded.id),acquisition_source)
+ g.sequence(loaded,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE,
                                read_lengths={'Read 1':50},acquired_roles=('Read 1',)))
  finishing_scope.extend(('cpd_nhf1_companion','pp_nhf1_companion','pool_nhf1','nhf1_lane_pool'))
  g.declare_reviewed_scope(('cells','lysis_condition','soluble','pellet','lysis','tfiih_capture','tf_bound','tf_unbound','tf_capture','tf_elution_condition','tf_elution_dna','tf_elution_waste','tf_elution','rnase','rnase_treated','digest_rna','rna_cleanup_condition','rna_cleanup_dna','rna_cleanup_waste','rna_cleanup','adapters','ligase','ligated','ligate','ligation_cleanup_condition','ligation_cleanup_dna','ligation_cleanup_waste','ligation_cleanup','cpd_antibody','cpd_selected','cpd_flowthrough','cpd_capture','pp_antibody','pp_selected','pp_flowthrough','pp_capture','rp1','rpin','kapa','cpd_photolyase','cpd_light','cpd_repaired','cpd_photorepair','cpd_qc_condition','cpd_qc','cpd_for_pcr','cpd_qc_split','cpd_repair_cleanup_condition','cpd_repair_cleanup_dna','cpd_repair_cleanup_waste','cpd_repair_cleanup','cpd_amplified','cpd_pcr_cycles','cpd_pcr','pp_photolyase','pp_light','pp_repaired','pp_photorepair','pp_qc_condition','pp_qc','pp_for_pcr','pp_qc_split','pp_repair_cleanup_condition','pp_repair_cleanup_dna','pp_repair_cleanup_waste','pp_repair_cleanup','pp_amplified','pp_pcr_cycles','pp_pcr',*finishing_scope),g.authority)
@@ -223,6 +232,7 @@ def selftest():
    [g.steps[key+'_band_elution'].inputs[0].material for key in ('cpd','pp')],
    ['cpd_gel_band','pp_gel_band'])
  c('One sequenced NHF1 lane has four physical library contributions',
-   (tuple(g.sequencing),len(g.steps['pool_nhf1'].inputs)),(('nhf1_lane_pool',),4))
+   (tuple(g.sequencing),g.steps['load_nhf1'].inputs[0].material,len(g.steps['pool_nhf1'].inputs)),
+   (('loaded_library',),'nhf1_lane_pool',4))
  render_page()
  c.report()

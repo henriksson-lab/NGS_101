@@ -16,7 +16,7 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/abseq__10.1038+srep44447/srep44447_PMC5349531_supplementary.zip",
       "availability": "available",
       "relevance": "relevant",
-      "inspection_scope": "Archive member names inspected: figure GIF/JPG counterparts. Fig1 read in article PDF; other image originals not individually inspected."
+      "inspection_scope": "Archive member names inspected: figure GIF/JPG counterparts. Fig1 read in article PDF; other image originals not individually inspected. Figure 5f is inspected separately in archived_figure_5."
     },
     {
       "id": "lan2016",
@@ -44,6 +44,19 @@
       "relevance": "relevant",
       "reason": "Retrieval/read deferred by cap; not asserted inaccessible.",
       "inspection_scope": "Reference34 identity read; original not inspected."
+    },
+    {
+      "id": "archived_figure_5",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/abseq__10.1038+srep44447/srep44447_PMC5349531_supplementary.zip :: srep44447-f5.jpg",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_4600_source_review",
+        "date": "2026-12-06",
+        "locations": "Original PMC5349531 archived Figure 5f JPG, opened visually, and Article Figure 5 legend and Methods Bioinformatics.",
+        "finding": "The archived figure demonstrates ten-base example cell barcode labels. The Methods displays eight N characters and the Results says ten bases. Exact molecule width remains unassigned. Other archived figures remain outside this scoped review."
+      }
     }
   ],
   "bounded_checks": [

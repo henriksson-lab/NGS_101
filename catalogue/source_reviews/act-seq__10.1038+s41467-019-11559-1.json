@@ -60,7 +60,7 @@
         "reviewer": "curation",
         "date": "2026-12-05",
         "locations": "Addgene 121137 depositor record, Purpose, Publication, and Gene/Insert sections; defining PMC6702168 Methods line 81.",
-        "finding": "The named pET15bpATnp deposit encodes the His6-tagged Protein A–Tn5 fusion. This resolves the input identity for the modeled chromatin assay. Plasmid reconstruction is outside the selected route."
+        "finding": "The named pET15bpATnp deposit encodes the His6-tagged Protein A\u2013Tn5 fusion. This resolves the input identity for the modeled chromatin assay. Plasmid reconstruction is outside the selected route."
       },
       "discovered_from": "article"
     },
@@ -85,9 +85,10 @@
       "id": "cusanovich2015",
       "role": "predecessor",
       "locator": "https://doi.org/10.1126/science.aab1601",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Article reference15 supports combinatorial-indexing analogy. Original not followed in capped pass; no transfer of adapter sequences or chromatin assay chemistry."
+      "reason": "Comparator for the article\u2019s single-cell indexing strategy. The selected bulk ACT-seq route does not inherit reagents or sequencing geometry from it.",
+      "inspection_scope": "DOI-matched author manuscript at https://stacks.cdc.gov/view/cdc/38983/cdc_38983_DS1.pdf, p. 2 lines 44\u201365 and Figure 1A. Read for the cited indexing relationship only."
     },
     {
       "id": "qiaquick_gel_extraction_comparator_2002",
@@ -152,13 +153,27 @@
       "date": "2026-12-03",
       "documents": 3,
       "scope": "Capped local repair of generic human bulk ACT-seq library PCR handoff. No public sequencing reads sampled.",
-      "locations": "Published Carter 2019 bulk Methods PMC6702168 line 87; corrected published Supplementary Data2 MOESM3 first sheet rows 3–7 (Springer asset); NEB M0531S catalogue-specific product composition, nominal PS-M0531S/L v2.0 specification, later lot not assigned to the paper.",
+      "locations": "Published Carter 2019 bulk Methods PMC6702168 line 87; corrected published Supplementary Data2 MOESM3 first sheet rows 3\u20137 (Springer asset); NEB M0531S catalogue-specific product composition, nominal PS-M0531S/L v2.0 specification, later lot not assigned to the paper.",
       "findings": "Published bulk Methods add both indexed primers and the named stock to the extracted DNA before the first hold. The graph now represents that single PCR setup and carries its retained material and stock-derived nucleotide/polymerase contributors through the distinct initial extension and cycling. Existing exact primer sites validate against the actual filled material. The stock specification corroborates component classes only; old lot/formulation not assigned.",
       "deferred": [
         "Exact native gap completion and product distributions",
         "Standalone iACT-seq, exact loaded run primers and acquired cycles outside the selected bulk handoff"
       ],
       "oligo_scraper": "Bundle scrape ran (nine collapsed hits in one source representation). Bulk primer and adapter orderings verified against corrected published Data2, not the stale PMC workbook."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4580",
+      "reviewer": "primary-curator",
+      "date": "2026-12-06",
+      "scope": "Bulk acquisition and scope of single-cell indexing attribution",
+      "locations": "Defining ACT-seq JATS lines 59 and 101; Cusanovich 2015 author manuscript p. 2, lines 44\u201365; Protocol Exchange DOI access check.",
+      "findings": "The cited Cusanovich workflow supports the single-cell indexing analogy only. Bulk ACT-seq Methods directly establish paired-end HiSeq 2500 acquisition, now declared without assigning index cycles or exact primer landing. Protocol Exchange DOI was inaccessible through the tested route.",
+      "documents": 2,
+      "oligo_scraper": "Ran local source primer scanner and checked original source scope.",
+      "deferred": [
+        "Protocol Exchange published version 10.1038/protex.2019.026, exact original still open",
+        "Rosenberg 2018 indexing analogy and historical Illumina guide"
+      ]
     }
   ]
 }

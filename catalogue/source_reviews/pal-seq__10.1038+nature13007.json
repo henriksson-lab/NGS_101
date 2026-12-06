@@ -241,6 +241,20 @@
       ],
       "oligo_scraper": "Ran the defining source bundle scraper.",
       "verification": "11 module checks, private HTML build, zero duplex lint and conditional landing/state assertions."
+    },
+    {
+      "round": "post-4600",
+      "reviewer": "checkpoint_4600_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of the acquisition boundary in the private route.",
+      "locations": "Published PAL-seq Methods in Subtelny_Nature2014.pdf text line 1522 and author February 2014 PAL-seq protocol, Sequencing and Streptavidin Binding",
+      "findings": "Record the lab protocol accounting for fluorophore-cleavage cycles as one following final SBS base addition plus two further cycles. The published Methods group all three separately from the 36-base acquisition.",
+      "deferred": [
+        "Exact occupied flow-cell primer and complete historical readout geometry"
+      ],
+      "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
+      "verification": "11 focused checks pass; local build and pairing pass; visible-sequence gate passes; graph remains blocked"
     }
   ],
   "implementation_review": {

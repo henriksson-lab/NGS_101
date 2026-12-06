@@ -223,9 +223,11 @@ def protocol_graph():
         'treated','exo_digest','library','bulk_pcr'),SOURCE)
     g.annotate(SourceDiscrepancy(target='barcode_template',title='Cell-barcode width differs within the article',
         claims=(SourceClaim('Published Results, barcode-emulsion generation and bioinformatics','Random 10-mers; cell barcodes described as 10 bp.'),
-                SourceClaim('Published Methods, Bioinformatics','Cell Barcodes printed as NNNN NNNN (eight N characters).')),
+                SourceClaim('Published Methods, Bioinformatics','Cell Barcodes printed as NNNN NNNN (eight N characters).'),
+                SourceClaim('Original archived Figure 5f, example cell barcodes',
+                            'The plotted example cell-barcode labels each have ten bases.')),
         model_choice='No exact cell-barcode length or full molecule is assigned in this model.',
-        evidence='Both descriptions are in the defining article; supplementary/reference checks remain incomplete.',
+        evidence='The original Figure 5f image confirms ten-base example labels, while the Methods notation remains eight N characters.',
         uncertainty='Whether the Methods notation is abbreviated or represents a different barcode construct remains unresolved.',
         slot=AnnotationSlot.BEFORE_WORKFLOW))
     g.declare_reviewed_scope(('blocking_mix', 'fc_block', 'lysis_environment', 'droplet_oil', 'barcode_polymerase_inventory', 'soe_reagents_inventory', 'soe_tween', 'soe_peg', 'split_four', 'bulk_supplies', 'bulk_supplies_inventory', 'bulk_forward', 'bulk_reverse', 'final_qc_allocate', 'load_allocate', 'sequenced'),'Same publishedPMC5349531 Methods132/140/144 and Results68–82: source molecular carriers/PCR supply classes/four actual pre-PCR daughter portions/analytical and15pM loading allocations. Array inventory views are not fresh duplicate doses; bulk formulation/primers unassembled.')

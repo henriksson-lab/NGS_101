@@ -207,13 +207,45 @@ def protocol_graph():
     g.react('copy','Copy released nonbiotin template using primerA',S.EXTENSION,((released,R.TEMPLATE),(primer_a,R.STRUCTURAL),(polymerase,R.CATALYST)),(copied,))
     clean=cleanup(g,'copy_clean','AMPure purification of dsDNA; source diagnosticPCR is QC',copied,copied.state)
     primer_trp1=g.input('primer_trp1','source primertrP1',K.OLIGO,state=reagent('Primer trP1',PRIMER_TRP1))
+    source = 'Mao et al. 2016, published CPD-Seq Library Preparation and Sequencing, PMC4987812'
+    analytical=g.product('verification_aliquot','Copied DNA reserved for diagnostic PCR',
+                         K.QC,state=clean.state)
+    retained=g.product('production_template','Copied DNA retained for production PCR',
+                       K.MOLECULAR,state=clean.state)
+    g.react('allocate_verification','Separate analytical DNA from the production template',
+            S.SPLIT,((clean,R.TEMPLATE),),(analytical,retained),
+            changes_molecule=False,source=source)
+    verify_reagents=g.input('diagnostic_primer_mix','Verification assay with radiolabeled primer A and unlabeled primer trP1',
+                            K.CONDITION,source=source)
+    measured=g.product('verified_copy','Analytical diagnostic PCR material',K.QC)
+    g.react('verify_copy','Verify the copied duplex in a diagnostic PCR assay',S.GENERIC,
+            ((analytical,R.TEMPLATE),(verify_reagents,R.CONDITION)),(measured,),
+            changes_molecule=False,source=source)
+    g.mark_terminal(Terminal(measured.id,Disposition.QC,'Separate analytical material.'))
     pcr=g.input('pcr_condition','six-cycle standard source PCR; complete formulation deferred',K.CONDITION)
     amplified=g.product('amplified','source six-cycle A1 amplicon and possible retained originals',K.LIBRARY,state=LesionState('library'))
-    g.react('pcr','Six-cycle libraryPCR',S.PCR,((clean,R.TEMPLATE),(primer_a,R.STRUCTURAL),(primer_trp1,R.STRUCTURAL),(pcr,R.CONDITION)),(amplified,),geometry=PCRGeometry.exact(
+    g.react('pcr','Six-cycle libraryPCR',S.PCR,((retained,R.TEMPLATE),(primer_a,R.STRUCTURAL),(primer_trp1,R.STRUCTURAL),(pcr,R.CONDITION)),(amplified,),geometry=PCRGeometry.exact(
         LIBRARY, PCRPrimer('Primer trP1', PRIMER_TRP1), PCRPrimer('Primer A', PRIMER_A),
         statement='Both printed PCR primers land on the copied duplex interval. The original terminal ddC is beyond the primer-A site; the amplicon ends at the primer-defined boundary.'))
-    library=cleanup(g,'library','Final AMPure cleanup; selected A1 library (other source sample codes outside this route)',amplified,amplified.state)
-    g.sequence(library, SequencingPlan(library=LIBRARY, acquisition='unspecified', limitation=READOUT))
+    library=cleanup(g,'library','Final AMPure cleanup of the amplified A1 library',amplified,amplified.state)
+    companion = tuple(
+        g.input(key.lower()+'_library',key+' separately produced and purified library',
+                K.LIBRARY,source=source) for key in ('A2','A3')
+    )
+    pool=g.product('sequencing_pool','Three independently barcoded CPD-seq library contributions',
+                   K.LIBRARY,state=library.state)
+    g.react('pool_libraries','Combine the A1, A2 and A3 libraries for sequencing',S.POOL,
+            tuple((sample,R.TEMPLATE) for sample in (library,*companion)),(pool,),
+            changes_molecule=False,source=source)
+    platform=g.input('ion_proton','Ion Proton',K.CONDITION,source=source)
+    loaded=g.product('loaded_library','Barcoded CPD-seq pool presented for Ion Proton acquisition',
+                     K.LIBRARY,state=pool.state)
+    g.react('load_library','Present the barcoded pool for acquisition',S.GENERIC,
+            ((pool,R.TEMPLATE),(platform,R.CONDITION)),(loaded,),
+            changes_molecule=False,source=source)
+    g.declare_reviewed_scope(('allocate_verification',verify_reagents.id,'verify_copy',
+                              'a2_library','a3_library','pool_libraries',platform.id,'load_library',loaded.id),source)
+    g.sequence(loaded, SequencingPlan(library=LIBRARY, acquisition='unspecified', limitation=READOUT))
     g.declare_reviewed_scope(('dna','sonication','shear','fragment_clean_condition','fragment_clean_step','end_modules','end_processing','trp1_top','trp1_bottom','lig1','ligate_trp1','trp1_clean_condition','trp1_clean_step','tdt','ddatp','block_old_ends','block_clean_condition','block_clean_step','endov','endov_digest','endov_clean_condition','endov_clean_step','ape1','make_3oh','ape_clean_condition','ape_clean_step','sap','dephosphorylate','sap_heat','stop_sap','sap_clean_condition','sap_clean_step','denaturation','denature','a1_top','a1_bottom','lig2','ligate_a1','beads','capture','naoh','release','primer_a','copy_polymerase','copy','copy_clean_condition','copy_clean_step','primer_trp1','pcr_condition','pcr','library_condition','library_step','library'),g.authority)
     g.add_source_item(SourceItem(
         'companion_protocol', 'EndoSeq adapter architecture and strand capture',

@@ -358,6 +358,20 @@
         "Historical kit/primer geometry and final Methods applicability"
       ],
       "verification": "6 checks, build and pairing, visible-sequence gate passes, publication gate remains blocked"
+    },
+    {
+      "round": "post-4600",
+      "reviewer": "checkpoint_4600_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source review of the acquisition boundary in the private route.",
+      "locations": "Associated NIHMS778531/PMC4842015 m1A-seq and Peak calling sections lines 160–172",
+      "findings": "Distinguish adapter and quality trimming before IP/input alignment comparison from physical acquisition. Ref. 51 identifies the relevant 2013 predecessor as nprot.2012.148. Its publisher record was located but chemistry remains unread in this pass.",
+      "deferred": [
+        "Full procedural steps from cited Dominissini et al. Nature Protocols 2013 10.1038/nprot.2012.148, historical NEBNext and TruSeq revisions, original cycle and occupied primer geometry, and final Methods applicability"
+      ],
+      "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
+      "verification": "6 focused checks pass; local build and pairing pass; visible-sequence gate passes; graph remains blocked"
     }
   ],
   "checkpoint_3500": {

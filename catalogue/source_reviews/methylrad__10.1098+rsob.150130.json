@@ -26,9 +26,9 @@
       "id": "results2",
       "role": "supplement",
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4680569.1/rsob150130supp2.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Fetched resultstable; notinspectedaschemistryauthority; ordinaryunread.",
+      "inspection_scope": "Checked CCGG and CCWGG sheet headers and example row structure. Columns report genomic site, MethylRAD/WGBS/RTR comparison, with no library preparation inferred.",
       "pass_1": null,
       "pass_2": null
     },
@@ -36,9 +36,9 @@
       "id": "results3",
       "role": "supplement",
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4680569.1/rsob150130supp3.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Incidentalmandatoryscraperpointers toresulttagrowsencountered, notoriginalworkbookchemistryinspection/adoptedtemplate.",
+      "inspection_scope": "Checked Sheet1 tag sequence, methylation site, genome position, statistical and sample count columns. This is a differential-tag result workbook, not oligo or library preparation evidence.",
       "pass_1": null,
       "pass_2": null
     },
@@ -129,6 +129,20 @@
       ],
       "verification": "26 checks, 4 source oligos, build and pairing",
       "oligo_scraper": "15 hits across two cached files"
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4600",
+      "reviewer": "molecular_transition_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Verify sequencer handoff and classify open result workbooks.",
+      "locations": "Wang et al. 2015, published PMC4680569 JATS Methods §5.2 line 376; supplemental workbooks rsob150130supp2 and supp3 sheet headers.",
+      "findings": "Source identifies HiSeq 2000 SE36. The loading material retains the model’s conditional indexed state. Workbook 2 contains cytosine coordinates and MethylRAD/WGBS/RTR comparison; workbook 3 contains differential tag sequences and read-count/statistics fields.",
+      "deferred": [
+        "Full workbook data not analyzed; no complete occupied chemistry, index member or index run mask inferred from processed tag columns."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper. No additional primer order assignments.",
+      "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
     }
   ],
   "linked_information": {

@@ -32,17 +32,17 @@
       "id": "published_vor",
       "role": "other",
       "locator": "https://doi.org/10.1038/nbt.3073",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Full VOR Methods not inspected in capped pass; main text read from explicitly identified accepted manuscript. No whole-version equivalence claimed."
+      "inspection_scope": "Author-hosted publisher-format article (https://www.wulabupenn.org/_files/ugd/2c83d0_82782553a27247399b8cc514d240feff.pdf), title and Online Methods genome-scale library preparation. Read final qPCR, production amplification, cleanup and mapping; the companion accepted manuscript reports the study acquisition explicitly."
     },
     {
       "id": "later_protocol",
       "role": "other",
       "locator": "https://doi.org/10.1038/nprot.2016.069",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Known published later protocol for MAB/caMAB; not inspected or substituted for2014original. Follow-up source rather than inferred predecessor. Route discovered during initial candidate screening, not a link claimed to be present in2014article."
+      "inspection_scope": "Wu et al. 2016, DOI 10.1038/nprot.2016.069, author-hosted typeset protocol, printed Box 3 and step 11. Later comparator, no procedure/conditions substituted for 2014."
     },
     {
       "id": "vendor_e7335_v8",
@@ -114,6 +114,20 @@
         "Contemporary vendor lot/manual and exact study index assignment, final published Methods equivalence, sequencing primer and run mask."
       ],
       "verification": "8 local checks, page, pairing lint, source guard, review schema and diff whitespace."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4600",
+      "reviewer": "molecular_transition_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Check the final library handoff across the defining source versions.",
+      "locations": "Wu et al. 2014 associated manuscript PMC4269366 library Methods line 110; author-hosted publisher PDF Online Methods, Library generation for genome-scale MAB-seq/BS-seq; Wu et al. 2016 nprot.2016.069 Box 3, step 11.",
+      "findings": "The 2014 publisher-format article confirms the qPCR-guided final PCR and bead recovery. The associated manuscript also gives HiSeq 2500 and the single-end ranges. The 2016 procedure describes a later range of instrument options and does not establish a selected 2014 study arm.",
+      "deferred": [
+        "Native primers, exact sample-specific read length and loaded index scheme."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper. No additional primer order assignments.",
+      "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
     }
   ],
   "pass_1": null,

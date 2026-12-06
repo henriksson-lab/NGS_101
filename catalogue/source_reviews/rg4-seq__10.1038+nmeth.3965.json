@@ -340,6 +340,20 @@
       ],
       "oligo_scraper": "Ran the acquired bundle scraper.",
       "verification": "10 tests, private build, zero duplex lint and explicit graph allocation checks across all three conditions. Private schematic already meets the visible-sequence gate."
+    },
+    {
+      "round": "post-4600",
+      "reviewer": "checkpoint_4600_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source review of the acquisition boundary in the private route.",
+      "locations": "Published Kwok et al. (2016) Fig. 1 and previously reviewed final Online Methods human library sequencing",
+      "findings": "Give the quantified and pooled material a traced NextSeq 500 submission handoff for its single-end 150-base acquisition.",
+      "deferred": [
+        "Native index layout and sample assignments, and original kit scope for the study-specific library operations"
+      ],
+      "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
+      "verification": "10 focused checks pass; local build and pairing pass; visible-sequence gate passes; graph remains blocked"
     }
   ],
   "unlinked_page_adjudication": {

@@ -441,6 +441,20 @@
       ],
       "oligo_scraper": "Mandatorywholebundle scraper; adoptedmodifiedoligosverifiedintext and renderedoriginals. Noemptyhitabsence claim.",
       "verification": "31localchecks TIF10/FLAM11/PAL10pass. Sourceguard10exactchecked0failed1independentlyapproved iso_tso-onlytextmatchingexemption/9unassembledinputs across3graphs. Chemistry77steps/81unresolved0contradictory; scoped partial declarations only."
+    },
+    {
+      "round": "post-4600",
+      "reviewer": "checkpoint_4600_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of the acquisition boundary in the private route.",
+      "locations": "Associated PMC3705217 TIF-Seq method lines 286–290 and published MOESM98 Supplementary Table 1 at lines 23828 onward",
+      "findings": "Attach HiSeq 2000 to recovered-library submission and retain its molecular state and PE105 lengths.",
+      "deferred": [
+        "Study-era exact standard Illumina library method and stock versions, fixed chimera-control feature coordinates, occupied primers"
+      ],
+      "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
+      "verification": "10 focused checks pass; local build and pairing pass; visible-sequence gate passes; graph remains blocked"
     }
   ],
   "implementation_review": {

@@ -27,9 +27,9 @@
       "id": "t4endov_original",
       "role": "predecessor",
       "locator": "https://doi.org/10.1016/0921-8777(89)90011-6",
-      "availability": "available",
+      "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Source ref35 enzyme-specificity original, not read within cap."
+      "reason": "DOI resolver did not expose the review full text. PubMed 2671706 supplies title, DOI and abstract; defining article cites this review for enzyme specificity rather than procedure."
     }
   ],
   "linked_information": {
@@ -87,6 +87,20 @@
       ],
       "scope": "Source-bounded selected A1 branch and Ion Proton endpoint. No absence claim.",
       "verification": "Bundle scraper, 9 local checks, source schema, page build, pairing lint and visible-sequence gate pass."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4600",
+      "reviewer": "molecular_transition_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Separate diagnostic material and carry the selected source pool into acquisition.",
+      "locations": "Mao et al. 2016, published PMC4987812 CPD-Seq Library Preparation and Sequencing text line 1295; Dodson and Lloyd 1989 direct source DOI identity and PubMed 2671706 abstract.",
+      "findings": "The treated copy is verified by a distinct PCR assay; cold production PCR precedes cleanup and physical A1/A2/A3 pooling for Ion Proton. Reference 35 is a T4 endonuclease V structure/mechanism review cited for specificity. It is not delegated as an assay preparation.",
+      "deferred": [
+        "The Springer/Elsevier DOI path did not expose the full enzyme review. Exact historical Ion run settings and primer remain unresolved."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper. No additional primer order assignments.",
+      "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
     }
   ],
   "integration_verification": {

@@ -50,11 +50,11 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/nm-seq__10.1038+nmeth.4294/nmeth.4294_41592_2017_BFnmeth4294_MOESM2_ESM.xlsx",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.4294/MediaObjects/41592_2017_BFnmeth4294_MOESM2_ESM.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Deferred at capped breadth-first pass; contents and applicability not fully inspected.",
       "pass_1": null,
-      "pass_2": null
+      "pass_2": null,
+      "inspection_scope": "Single worksheet headings and row structure identify processed genomic coordinates, gene IDs, nucleotide and cell type. No reagent, primer, adapter or run assignment inferred."
     },
     {
       "id": "excluded_correction_pointer",
@@ -158,6 +158,20 @@
       ],
       "scope": "Ordinary RNA modification sequencing handoff only. No public reads or accepted absence claim.",
       "verification": "Protocol suite and page build, pairing lint, source guard and review schema, notes build and diff check."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4600",
+      "reviewer": "molecular_transition_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Identify scope of remaining workbook and recheck separate library handoffs.",
+      "locations": "Dai et al. 2017, associated manuscript PMC5712428 Nm-seq Methods and data/results references, and publisher MOESM2 spreadsheet headings.",
+      "findings": "The single worksheet is a processed genomic position, gene, nucleotide and cell-type table. It supplies no preparation detail for the treated or untreated library. The existing per-sample HiSeq 2500 cluster-generation handoffs agree with the source.",
+      "deferred": [
+        "Native kit oligos, study primer/index load and treated/control run grouping remain open. No source sequencing reads sampled."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper. No additional primer order assignments.",
+      "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
     }
   ],
   "pass_1": null,

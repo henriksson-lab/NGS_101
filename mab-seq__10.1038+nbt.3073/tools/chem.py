@@ -198,7 +198,15 @@ def protocol_graph():
  remaining=g.product('library_remainder','Untransferred purified library stock; amount unassigned',K.LIBRARY,state=library.state)
  g.react('select_loading','Select sequencing loading aliquot',S.SPLIT,((library,R.TEMPLATE),),(loading,remaining),changes_molecule=False)
  g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'Loading does not imply consumption of the whole physical stock. Amounts remain unassigned; no multi-sample pooling arrangement is inferred.'))
- g.sequence(loading,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE,acquired_roles=('Read 1',)))
+ acquisition_source='Wu et al. 2014, associated manuscript PMC4269366, Library generation Methods line 110'
+ platform=g.input('hiseq_2500','Illumina HiSeq 2500',K.CONDITION,source=acquisition_source)
+ loaded=g.product('loaded_library','Purified MAB-seq library contribution presented for acquisition',
+                  K.LIBRARY,state=loading.state)
+ g.react('load_library','Present the selected library for single-end acquisition',S.GENERIC,
+         ((loading,R.TEMPLATE),(platform,R.CONDITION)),(loaded,),
+         changes_molecule=False,source=acquisition_source)
+ g.declare_reviewed_scope((platform.id,'load_library',loaded.id),acquisition_source)
+ g.sequence(loaded,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE,acquired_roles=('Read 1',)))
  g.declare_reviewed_scope(('first_index_extension','first_universal_extension','round1_sam','round2_sam','kapa_components','select_loading','loading_aliquot','library_remainder','dna','lambda','repaired','endprep','repair','adapters','ligation_mix','ligated','ligate','adapter_cleanup_condition','adapter_cleanup_dna','adapter_cleanup_waste','adapter_cleanup','msssi','round1_conditions','protected1','methylate1','round1_purify_condition','round1_purify_dna','round1_purify_waste','round1_purify','round2_conditions','protected2','methylate2','round2_purify_condition','round2_purify_dna','round2_purify_waste','round2_purify','bisulfite_condition','converted','bisulfite','universal_primer','index_primer','kapa','preamplified','preamp','split_condition','qpcr_aliquot','retained_preamp','split_qpcr','measure_final_pcr_cycles','final_cycle_choice','amplified','final_pcr','final_cleanup_condition','final_cleanup_dna','final_cleanup_waste','final_cleanup'),g.authority)
  return g.require_publishable()
 
@@ -222,7 +230,7 @@ def render_page():
   '<h2>Source and reaction boundaries</h2>',
   '<p>This view uses the explicitly identified associated2014 author manuscript and published supplementary controls, without asserting full final-version equivalence. It starts with unenriched genomic DNA; optional ChIP enrichment, locus-specific four-round MAB and caMAB are separate routes. Each protection round is a compound schedule:25µL for4h, then25µL fresh same-concentration enzyme/SAM and8h; purification follows each round. ReadyMix catalyst, nucleotide and buffer classes come from the same named physical supply.</p>',
   '<h2>Read setup and aliquots</h2>',
-  '<p>The source reports HiSeq2500 single-end60or76bp. The candidate Set 1 primer architecture is shown in the workflow. Exact study-era primer version, selected index, sequencing-primer molecules and acquired index mask remain unassigned. The qPCR aliquot stays separate from retained DNA; final library loading has an explicit untransferred stock remainder. No pool membership, read landing or index sequence is inferred from the kit name.</p>',
+  '<p>The 2014 associated manuscript reports HiSeq 2500 single-end 60 or 76 bases. The candidate Set 1 primer architecture is shown in the workflow. Exact study-era primer version, selected index, sequencing-primer molecules and acquired index mask remain unassigned. The qPCR aliquot stays separate from retained DNA; final library loading has an explicit untransferred stock remainder. No pool membership, read landing or index sequence is inferred from the kit name.</p>',
   WorkflowSection('Full preparation and molecular validation'),'</div>'))
 
 def selftest():
@@ -241,6 +249,7 @@ def selftest():
  c('Assayed material terminates separately',g.terminals['qpcr_assayed'].disposition,Disposition.QC)
  c('Final PCR receives the measured cycle choice', 'final_cycle_choice' in
    {entry.material for entry in g.steps['final_pcr'].inputs}, True)
- c('sequencing uses selected aliquot',tuple(g.sequencing),('loading_aliquot',))
+ c('sequencing consumes the loaded library',tuple(g.sequencing),('loaded_library',))
+ c('instrument handoff receives the selected aliquot',g.steps['load_library'].inputs[0].material,'loading_aliquot')
  c('untransferred library survives loading',g.terminals['library_remainder'].disposition,Disposition.UNRESOLVED)
  c.report()

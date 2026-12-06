@@ -214,8 +214,14 @@ def protocol_graph():
     g.react('pool', 'Figure1 physical pooling after sample indexing', S.POOL, ((x, R.TEMPLATE), (other, R.TEMPLATE)), (pool,))
     x = pool
     split('load_allocation', 'Actual pooled loading aliquot, quantity unassigned', 'Untransferred prepared sequencing pool')
-    lib = g.product('library', 'Source standard MethylRAD sequencing library; genomic products and end combinations unassembled', K.LIBRARY)
-    g.react('load', 'Source HiSeq2000 single-end36 sequencing', S.GENERIC, ((x, R.TEMPLATE),), (lib,), changes_molecule=False)
+    acquisition_source = 'Wang et al. 2015, published Methods §5.2, PMC4680569 JATS line 376'
+    platform = g.input('hiseq_2000', 'Illumina HiSeq 2000', K.CONDITION, source=acquisition_source)
+    lib = g.product('library', 'Selected indexed MethylRAD pool presented for acquisition',
+                    K.LIBRARY, state=x.state, inferred=True)
+    g.react('load', 'Present the selected pool for single-end 36-base acquisition',
+            S.GENERIC, ((x, R.TEMPLATE), (platform, R.CONDITION)), (lib,),
+            changes_molecule=False, source=acquisition_source)
+    g.declare_reviewed_scope((platform.id,), acquisition_source)
     g.sequence(lib, SequencingPlan(read_lengths={'R1': READ_LENGTH}, limitation='SourceSE36 only; index primer has6X positions but index acquisition cycles/orientation and complete primer landing unassembled.'))
     g.add_source_item(SourceItem('main', 'PMC4680569 Methods5.1–5.3/overview2.1/Fig1', 'Source-positive preparation; no missing-information claim.'))
     g.add_source_item(SourceItem('s5', 'Published rsob150130supp1.pdf TableS5 actualp6', 'Nine unique whole ordering envelopes including alternative RTR pair; selected graph standardNNNN only.'))
@@ -353,7 +359,9 @@ def selftest():
     c('Only selected pooled aliquot enters sequencer', g.steps['load'].inputs[0].material, 'load_allocation_selected')
     c('Index X positions are sample identifier, not UMI', primer_scene('index').strands['index'].segs[1].feature.role, 'sample_index')
     c('Index acquisition not inferred from primer width', g.sequencing['library'].read_lengths, {'R1': READ_LENGTH})
-    c('Full library remains unassembled', g.materials['library'].state, None)
+    c('Loading retains the inferred indexed pool reference',
+      (g.materials['library'].state is g.materials['load_allocation_selected'].state,
+       g.materials['library'].inferred), (True, True))
     c.report()
 
 PAGE_FILE = 'methylrad.html'

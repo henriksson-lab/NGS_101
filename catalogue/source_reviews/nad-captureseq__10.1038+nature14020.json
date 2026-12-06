@@ -273,6 +273,20 @@
       ],
       "oligo_scraper": "Ran the defining source bundle scraper.",
       "verification": "5 tests, private build/visible sequence, zero duplex lint and direct local anchor and handoff assertions."
+    },
+    {
+      "round": "post-4600",
+      "reviewer": "checkpoint_4600_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source review of the acquisition boundary in the private route.",
+      "locations": "Published Cahová et al. (2015) Extended Data Figure 2 and article acknowledgements at doi:10.1038/nature14020",
+      "findings": "Identify Solexa platform family and the meaning of reported forward/reverse strand-specific counts while keeping the B1 preparation boundary prior to the unresolved completed library.",
+      "deferred": [
+        "Closed 2015 Methods retrieval, native adapter assembly, read and index cycle layout"
+      ],
+      "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
+      "verification": "5 focused checks pass; local build and pairing pass; visible-sequence gate passes; graph remains blocked"
     }
   ],
   "independent_component_recheck": {

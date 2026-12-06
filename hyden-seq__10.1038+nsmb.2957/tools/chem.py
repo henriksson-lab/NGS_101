@@ -133,10 +133,18 @@ def protocol_graph():
  own=select('own_pool_aliquot',library,'Selected represented ARC84 library contribution; volume unassigned')
  others=g.input('other_library_stocks','Actual other source libraries for sequencing pool; indices, stock quantities and whole polymers unassembled',K.LIBRARY)
  other=select('other_pool_aliquots',others,'Actual other library aliquots; multiplicity/volumes unassigned')
- pooled=g.product('sequencing_pool','Source library pool; ARC84 is representative component only, other members unexpanded',K.LIBRARY)
+ pooled=g.product('sequencing_pool','Source library pool; ARC84 is representative component only, other members unexpanded',K.LIBRARY,state=own.state)
  g.react('library_pool','Pool actual library contributions after purification',S.POOL,((own,R.TEMPLATE),(other,R.TEMPLATE)),(pooled,))
  library=select('loading',pooled,'Selected source pool for HiSeq2500; loading amount unassigned')
- g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE,read_lengths={'Read 1':50,'Read 2':50},acquired_roles=('Read 1','Read 2')))
+ acquisition_source='Clausen et al. 2015, associated manuscript PMC4351163, HydEn-seq Methods line 134'
+ platform=g.input('hiseq_2500','Illumina HiSeq 2500',K.CONDITION,source=acquisition_source)
+ loaded=g.product('loaded_library','Selected HydEn-seq pool presented for paired-end acquisition',
+                  K.LIBRARY,state=library.state)
+ g.react('load_library','Present the selected pool for paired-end sequencing',S.GENERIC,
+         ((library,R.TEMPLATE),(platform,R.CONDITION)),(loaded,),
+         changes_molecule=False,source=acquisition_source)
+ g.declare_reviewed_scope((platform.id,'load_library',loaded.id),acquisition_source)
+ g.sequence(loaded,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE,read_lengths={'Read 1':50,'Read 2':50},acquired_roles=('Read 1','Read 2')))
  g.declare_reviewed_scope(ADDITIONAL_REVIEWED_SCOPE+('dna','hydrolyze_reagent','hydrolyze_product','hydrolyze','ethanol_condition','ethanol_dna','ethanol_waste','ethanol','heat1_reagent','heat1_product','heat1','phosphorylate_reagent','phosphorylate_product','phosphorylate','pnk_cleanup_condition','pnk_cleanup_dna','pnk_cleanup_waste','pnk_cleanup','heat2_reagent','heat2_product','heat2','arc140','rna_ligase','joined','capture','ligation_cleanup_condition','ligation_cleanup_dna','ligation_cleanup_waste','ligation_cleanup','heat3_reagent','heat3_product','heat3','second_strand_adapter','primed','anneal','t7','filled','second_strand','second_cleanup_condition','second_cleanup_dna','second_cleanup_waste','second_cleanup','arc49','arc84','kapa','amp','pcr','final_cleanup_condition','final_cleanup_dna','final_cleanup_waste','final_cleanup'),g.authority)
  return g.require_publishable()
 ADDITIONAL_REVIEWED_SCOPE=('retained_adapter','synthesis_nucleotides','kapa_stock','kapa_nucleotides','kapa_buffer','kapa_components','own_pool_aliquot_selected','own_pool_aliquot_remaining','own_pool_aliquot','other_library_stocks','other_pool_aliquots_selected','other_pool_aliquots_remaining','other_pool_aliquots','sequencing_pool','library_pool','loading_selected','loading_remaining','loading')

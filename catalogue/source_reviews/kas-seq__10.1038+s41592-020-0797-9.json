@@ -56,15 +56,21 @@
       "availability": "available",
       "relevance": "relevant",
       "discovered_from": "accepted_manuscript",
-      "reason": "Reference43 specifies version1; detailed original not retrieved/inspected within cap. Do not substitute a current export or count source bundles as equivalent."
+      "reason": "Reference43 specifies version1; detailed original not retrieved/inspected within cap. Do not substitute a current export or count source bundles as equivalent. The cited DOI did not open in the 4600 web retrieval; exact version remains unread."
     },
     {
       "id": "keth_seq_synthesis",
       "role": "predecessor",
       "locator": "https://doi.org/10.1038/s41589-019-0459-3",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Reference17 explicitly supplies N3-kethoxal synthesis and prior RNA structure labeling. Parent original not inspected within cap; only reagent-synthesis ancestry suggested, no RNA library inheritance."
+      "pass_1": {
+        "reviewer": "checkpoint_4600_source_review",
+        "date": "2026-12-06",
+        "locations": "Weng et al., published Keth-seq PDF Methods p. 5, Synthesis of N3-kethoxal and identification, and Figure 1.",
+        "finding": "The cited reagent source establishes the analytical guanine adduct on RNA and delegates the preparative synthesis to its supplementary procedure. The paper does not transfer its RNA library protocol into KAS-seq. Synthetic-reagent appendix remains unread."
+      },
+      "original": "https://zhanglab.net/files/20200203_NatureChem.pdf"
     },
     {
       "id": "reporting_summary",
@@ -81,6 +87,15 @@
       "availability": "available",
       "relevance": "relevant",
       "reason": "Fetched original identified by root as source-data figures; rendered chemistry/oligo information not independently inspected in this capped pass. No absence claim accepted."
+    },
+    {
+      "id": "keth_seq_synthesis_supplement",
+      "role": "linked_material",
+      "locator": "Weng et al. 2020, Supplementary Information to https://www.nature.com/articles/s41589-019-0459-3, N3-kethoxal synthesis and characterization",
+      "discovered_from": "keth_seq_synthesis",
+      "availability": "unread",
+      "relevance": "relevant",
+      "reason": "Methods cite its Supplementary Information for preparative reagent synthesis and characterization. No synthesis details transferred in checkpoint 4600."
     }
   ],
   "linked_information": {
@@ -101,9 +116,11 @@
       "date": "2026-12-03",
       "documents": 3,
       "scope": "Bounded repair of indexing PCR for the bulk human chromatin route.",
-      "locations": "Published MOESM1 bulk protocol lines 30–79; associated manuscript p. 10; Swift Accel-NGS Methyl-Seq v2.0 guide pp. 2 and 10–12 and Appendices D and E.",
+      "locations": "Published MOESM1 bulk protocol lines 30\u201379; associated manuscript p. 10; Swift Accel-NGS Methyl-Seq v2.0 guide pp. 2 and 10\u201312 and Appendices D and E.",
       "findings": "Shows the shared P5-side arm as an inference for the named Swift 30024 kit. The deposited study does not assign the historical indexing option or exact primer sites.",
-      "deferred": ["Cited Protocol Exchange v1, historical kit revision and lot, selected indexes, and exact PCR binding sites."],
+      "deferred": [
+        "Cited Protocol Exchange v1, historical kit revision and lot, selected indexes, and exact PCR binding sites."
+      ],
       "verification": "Normal page build, all 17 local checks, sequence gate, and pairing lint passed."
     },
     {
@@ -143,7 +160,7 @@
       "date": "2026-12-05",
       "documents": 2,
       "scope": "Swift 30024 bulk input and enriched library preparation after the respective source heat recovery steps.",
-      "locations": "Published KAS-seq Supplementary Protocol section 1 steps 11–14, text lines 65–77. Original Swift Methyl-Seq 30024 version 2.0, pp. 4, 10–13, Adaptase, Extension, Ligation and Indexing PCR.",
+      "locations": "Published KAS-seq Supplementary Protocol section 1 steps 11\u201314, text lines 65\u201377. Original Swift Methyl-Seq 30024 version 2.0, pp. 4, 10\u201313, Adaptase, Extension, Ligation and Indexing PCR.",
       "findings": "The named Swift 30024 kit guide supports Adaptase tailing and first truncated adaptor attachment, extension, separate bead workup, second truncated adaptor ligation and workup, then indexing PCR and PCR cleanup. The graph exposes those stages as reference chemistry and keeps source cycle differences and two separate bulk routes.",
       "oligo_scraper": "Reran the defining cached bundle scan. No new oligo sequences asserted.",
       "deferred": [

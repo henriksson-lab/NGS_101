@@ -329,10 +329,19 @@ def graph_for_condition(condition='K+'):
     g.mark_terminal(Terminal(assayed.id, Disposition.QC, 'Analytical material from library quantification.'))
     other=g.input("other_libraries","Other independently prepared library stocks; index assignments unassigned",
                   K.MOLECULAR)
-    pool=g.product("sequencing_pool","Quantified sequencing pool",K.LIBRARY,state=library.state)
-    g.react("pool","Pool independently indexed libraries after quantification",S.POOL,
-            ((stock,R.TEMPLATE),(other,R.TEMPLATE),(estimate,R.CONDITION)),(pool,),changes_molecule=False)
-    g.sequence(pool,SequencingPlan(library=final_library(),acquired_roles=("Read 1",),read_lengths={"Read 1":150},
+    pool = g.product("quantified_pool", "Quantified sequencing pool", K.LIBRARY, state=library.state)
+    g.react("pool", "Pool independently indexed libraries after quantification", S.POOL,
+            ((stock, R.TEMPLATE), (other, R.TEMPLATE), (estimate, R.CONDITION)), (pool,),
+            changes_molecule=False)
+    run_source = SOURCE + ", human library sequencing"
+    sequencer = g.input("nextseq", "Illumina NextSeq 500", K.CONDITION, source=run_source)
+    submitted = g.product("sequencing_pool", "Pool submitted for single-end acquisition", K.LIBRARY,
+                          state=pool.state)
+    g.react("submit_pool", "Submit the quantified library pool to the NextSeq 500", S.GENERIC,
+            ((pool, R.TEMPLATE), (sequencer, R.CONDITION)), (submitted,),
+            changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope((sequencer.id, "submit_pool"), run_source)
+    g.sequence(submitted,SequencingPlan(library=final_library(),acquired_roles=("Read 1",),read_lengths={"Read 1":150},
                read_uses={"Read 1": "Map inserts and compare RT stop signals between folding conditions"},
                limitation="NextSeq 500, single-end 150 bases. The published negative-strand "
                           "RTS scoring script compares KPDS and Li signals from aligned inputs. "

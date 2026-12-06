@@ -180,7 +180,10 @@ def graph_for_scope(footprints=False,aha_present=True):
         g.declare_reviewed_scope((instrument.id, 'submit_footprint_library', submitted.id),
                                  footprint_source)
         x = submitted
-        acquisition = 'Source HiSeq 2500 single-end 50 bases. Historical module 2 primer and index geometry remains open.'
+        acquisition = ('Source HiSeq 2500 single-end 50 bases. Footprint processing removes the '
+                       '5′ adapter, discards reads shorter than 20 bases, then trims the first '
+                       'base of the remaining reads. Historical module 2 primer and index '
+                       'geometry remain open.')
     else:
         rna_qc_source = 'Published eLife v2 Methods, AHARIBO-rC RNA isolation, JATS line 359'
         for key, label in (
@@ -410,7 +413,8 @@ def render_page():
         '<h2>Ribosome footprints</h2>',
         workflow_panel(workflow_from_protocol_graph(footprints, 'footprint_submission')),
         info('The footprint libraries use RiboLace module 2 and a 50-base single-end HiSeq 2500 run. '
-             'The ordered adapters and primer placement remain open.'),
+             'The published processing removes the 5′ adapter, discards reads shorter than 20 bases, '
+             'and trims one more base from retained reads. Ordered adapters and primer placement remain open.'),
         '</main>',
     ))
 

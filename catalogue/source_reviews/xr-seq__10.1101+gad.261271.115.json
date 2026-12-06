@@ -45,10 +45,10 @@
       "id": "hu2013",
       "role": "linked_material",
       "locator": "https://doi.org/10.1074/jbc.M113.482257",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
       "discovered_from": "article",
-      "reason": "Article explicitly cites TFIIH/excision-product isolation and lesion IP procedures. Original not inspected within three-original cap; no invented buffer recipe or complete inheritance claim."
+      "inspection_scope": "Published JBC PDF p.20919 Experimental Procedures, Immunoprecipitation of In Vivo Excision Products and preceding lesion IP method, compared with defining 2015 XR-seq methods. Inheritance limited to relevant capture/recovery steps with local changes."
     },
     {
       "id": "selby2006",
@@ -121,6 +121,20 @@
       ],
       "oligo_scraper": "Ran the full cached bundle and verified finishing and lane composition from the defining paper.",
       "verification": "8 focused checks, build, pairing lint, source guard, review schema and diff check passed."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4600",
+      "reviewer": "molecular_transition_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Check cited isolation and the selected lane handoff.",
+      "locations": "Hu et al. 2015 PMC4421983 Methods, XR-seq assay, lines 178–184; Hu et al. 2013, JBC 288:20918–20926, published PDF p.20919 Experimental Procedures, lesion and excision-product immunoprecipitation.",
+      "findings": "The 2013 source establishes separate TFIIH and lesion IP handling. The 2015 version specifies reagent, lysis, washes and serial lesion IP modifications locally and provides the NHF1 four-library HiSeq 2000 lane. The original does not supply the 2015 barcoded library sequence or load.",
+      "deferred": [
+        "Selby 2006 and 2012 photolyase source originals remain unread; exact native sequencer primer and sample index assignments remain open."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper. No additional primer order assignments.",
+      "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
     }
   ]
 }

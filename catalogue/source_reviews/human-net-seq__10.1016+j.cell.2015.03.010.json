@@ -139,9 +139,14 @@
       "id": "churchman2011_main",
       "role": "predecessor",
       "locator": "/husky/henriksson/NGS101_papers/sources/human-net-seq__10.1016+j.cell.2015.03.010/nature09652_PMC3880149.html.txt",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Validated original recovered by registered DOI route; full source/link inspection pending. Not counted as a source pass."
+      "pass_1": {
+        "reviewer": "checkpoint_4600_source_review",
+        "date": "2026-12-06",
+        "locations": "Original cited Churchman and Weissman 2011 PMC3880149, cDNA synthesis and sequencing, lines 1185–1199; Mayer PMC4528962 Methods library construction and alignment.",
+        "finding": "Churchman 2011 yeast uses oLSC003, direct amplification of circular cDNA, Agilent HS QC and 40-base Genome Analyser 2 output with oLSC006. The 2015 human order and fragment/depletion modifications remain distinct."
+      }
     },
     {
       "id": "churchman2011_si",

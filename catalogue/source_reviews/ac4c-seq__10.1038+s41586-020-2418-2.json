@@ -239,10 +239,14 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/ac4c-seq__10.1038+s41586-020-2418-2/s41586-020-2418-2_41586_2020_2418_MOESM5_ESM.xlsx",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41586-020-2418-2/MediaObjects/41586_2020_2418_MOESM5_ESM.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Actual original acquired but not inspected in this capped pass; no absence/irrelevance judgment.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint_4600_source_review",
+        "date": "2026-12-06",
+        "locations": "Publisher MOESM5 Supplementary Table 2, comparisons sheet, H. sap experiment 1 and pooling footnote.",
+        "finding": "The HeLa total-RNA reduction comparison is separately tabulated against mock, deacetylation and knockout controls. The table defines pooled as parsed misincorporation output after JACUSA, not a physical library transfer. Library primer and adapter orders remain unresolved."
+      },
       "pass_2": null
     },
     {

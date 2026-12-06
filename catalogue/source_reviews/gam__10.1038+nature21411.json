@@ -48,9 +48,14 @@
       "id": "gam_notes",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/gam__10.1038+nature21411/nature21411_supp_NIHMS71147-supplement-Supplementary_Notes.pdf(.txt) (PMC Cloud original)",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint_4600_source_review",
+        "date": "2026-12-06",
+        "locations": "Original PMC Cloud Supplementary Notes, Note 3.1 p. 32, sequencing depth saturation; associated Methods 197, library sequencing.",
+        "finding": "Depth saturation uses mapped positive genomic windows and is post-acquisition computation. Native HT pool is sequenced in two lanes as stated by the associated Methods. WGA4 and dark-cycle mask boundaries remain unaffected."
+      },
       "pass_2": null,
       "previous_state": "unavailable: Original source inventory located, but PDF not downloaded or read.",
       "previous_locator": "PMC5366070 NIHMS71147-supplement-Supplementary_Notes.pdf (1.3 MB)",
@@ -138,7 +143,9 @@
       "scope": "Bounded repair of the visible TruSeq HT library for mouse profile F5C2.",
       "locations": "Defining Supplementary Table 1, Illumina 15026486 Rev. C Table 15, and directly cited Baslan WGA procedure steps 9–17 and 31–35.",
       "findings": "Shows the published F5C2 pair in representative indexed arms. The defining method retains the 30-base WGA4 regions, while Baslan removes the corresponding adapters by later sonication.",
-      "deferred": ["Exact WGA4 primer sequences and dark-cycle acquisition geometry."],
+      "deferred": [
+        "Exact WGA4 primer sequences and dark-cycle acquisition geometry."
+      ],
       "verification": "Normal page build, three source checks, pairing lint, and visible-sequence gate passed."
     },
     {

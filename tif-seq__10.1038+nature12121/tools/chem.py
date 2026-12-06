@@ -72,8 +72,13 @@ def assess_rna_integrity(g, rna):
     return kept
 
 def finish(g, x, label, limitation):
-    lib = g.product('library', label, K.LIBRARY)
-    g.react('library_identity', 'Transfer the recovered library to the HiSeq paired-end route', S.GENERIC, ((x, R.TEMPLATE),), (lib,), changes_molecule=False)
+    run_source = 'Associated PMC3705217 TIF-Seq method, lines 286–290; published SI Table 1'
+    sequencer = g.input('hiseq_2000', 'Illumina HiSeq 2000', K.CONDITION, source=run_source)
+    lib = g.product('library', label, K.LIBRARY, state=x.state)
+    g.react('library_identity', 'Submit the recovered library for paired-end HiSeq acquisition',
+            S.GENERIC, ((x, R.TEMPLATE), (sequencer, R.CONDITION)), (lib,),
+            changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope((sequencer.id, 'library_identity'), run_source)
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 105, 'Read 2': 105},

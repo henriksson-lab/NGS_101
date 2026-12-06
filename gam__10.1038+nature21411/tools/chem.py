@@ -50,7 +50,7 @@ FINAL_LIBRARY=Construct([
 SEQ_PRIMERS=()
 READ_LENGTHS=None
 FINAL_CAPTION="INFERRED — representative F5C2 nuclear-profile library with the reported D702/D503 pair, vendor HT arms and symbolic WGA4 and genomic regions."
-SEQUENCING_INTRO="Methods reports single-end 100 bp HiSeq rapid-run on two lanes per library pool, with imaging skipped during the first 30 cycles of the custom recipe. Whether those dark cycles are inside or additional to the100 is unresolved. Table1 gives8-base i7/i5 index sequences for selected NP HT libraries; acquired index cycles remain unassigned."
+SEQUENCING_INTRO="Methods reports single-end 100 bp HiSeq rapid-run on two lanes per library pool, with imaging skipped during the first 30 cycles of the custom recipe. Whether those dark cycles are inside or additional to the100 is unresolved. Table1 gives8-base i7/i5 index sequences for selected NP HT libraries; acquired index cycles remain unassigned. Supplementary Note 3.1 assesses saturation after mapping; this affects analysis rather than the molecules loaded."
 SEQUENCING_ENDING=SEQUENCING_INTRO
 SEQUENCING_UNAVAILABLE="Exact physical sequencing-primer sites and imaged genomic coverage are unassigned."
 READ_SPECS=(sp.read_spec("Read 1","100bp as printed;30 dark cycles, relation unresolved","profile genomic sequence after WGA4 end; imaged genomic extent unassigned","include"),)
@@ -243,7 +243,18 @@ def protocol_graph():
                      MaterialKind.LIBRARY, state=FINAL_LIBRARY)
  g.react("pool_libraries", "Pool the indexed libraries in a batch of 96",
          StepKind.POOL, ((contribution, InputRole.TEMPLATE), (others, InputRole.TEMPLATE)), (library,), changes_molecule=False)
- g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,acquired_roles=("Read 1",),limitation=SEQUENCING_INTRO))
+ lane_source = "Beagrie et al., published Methods, Library preparation and sequencing"
+ lane_one = g.product("first_pooled_lane", "Pooled profile libraries for the first HiSeq lane",
+                      MaterialKind.LIBRARY, state=library.state)
+ lane_two = g.product("second_pooled_lane", "Pooled profile libraries for the second HiSeq lane",
+                      MaterialKind.LIBRARY, state=library.state)
+ g.react("allocate_hiseq_lanes", "Allocate each library pool across two HiSeq lanes",
+         StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (lane_one, lane_two),
+         changes_molecule=False, source=lane_source)
+ g.declare_reviewed_scope(("allocate_hiseq_lanes", lane_one.id, lane_two.id), lane_source)
+ for lane in (lane_one, lane_two):
+  g.sequence(lane, SequencingPlan(library=FINAL_LIBRARY, acquired_roles=("Read 1",),
+                                  limitation=SEQUENCING_INTRO))
  g.declare_reviewed_scope(("nucleus","cryosection","section","capture_cap","microdissect","wga4_lysis","lyse","wga4_reagent","prepare","wga_forward","wga_reverse","wga_polymerase","wga","wga_cleanup","purify_wga","select_ht_input","ht_fragmentation_conditions","ht_fragment","ht_end_prep","ht_repair","ht_tailing_mix","ht_tail","ht_kit","ht_indexes","ht_ligate","ht_cleanup_beads","ht_cleanup","ht_primer_cocktail","ht_primer_components","ht_enrichment_mix","ht_library","pippin","select_library","allocate_pool","other_indexed_profiles","pool_libraries","library"),SOURCE)
  return g.require_publishable()
 

@@ -250,6 +250,14 @@ def graph_for_control(control='reduced', *, spike_reference=False):
         'field also carries a different cell-line protocol. This metadata supports the platform only. '
         if control == 'reduced' and not spike_reference else ''
     )
+    comparisons = (
+        "Published Supplementary Table 2, comparisons sheet, human experiment 1, associates "
+        "HeLa total-RNA reduction with a separate mock library comparison and independently listed "
+        "deacetylation and NAT10 knockout comparisons. Its ‘pooled’ label applies to parsed "
+        "misincorporation output after JACUSA. Physical library pooling and adapter and primer "
+        "identities remain unassigned. "
+        if control in {"reduced", "mock"} and not spike_reference else ""
+    )
     submission = g.product('submission', 'Amplified cDNA submitted for paired Illumina acquisition',
                            K.LIBRARY, state=library.state, inferred=library.inferred)
     g.react('submit_library', 'Submit the analytical library for paired Illumina sequencing',
@@ -261,7 +269,7 @@ def graph_for_control(control='reduced', *, spike_reference=False):
         acquired_roles=('Read 1', 'Read 2'),
         read_uses={'Read 1': 'Map the pair in strand-specific mode for transcript assignment',
                    'Read 2': 'Map the pair in strand-specific mode for transcript assignment'},
-        limitation=archive + 'Manuscript Methods report paired reads of 25–55 bases per end on NextSeq 500 '
+        limitation=archive + comparisons + 'Manuscript Methods report paired reads of 25–55 bases per end on NextSeq 500 '
                    'or NovaSeq 6000. The associated manuscript quantifies expression using '
                    'paired, strand-specific alignments. Exact library and read geometry remain open.'))
     scope += ['cdna_adapter', 'cdna_ligase', 'cdna_ligation',

@@ -279,6 +279,9 @@ def protocol_graph():
         "The 2012 oNTI231 sequence pairs with the 2015 RT primer tract. The selected 2015 forward primer and its footprint remain open.",
         state=reverse_primer_region()))
     graph.annotate(Highlight("library_pcr", "Predecessor primers and background are version-specific",
+        "The 2011 yeast precursor uses the same oLSC006 sequencing primer but reports a "
+        "different RT primer (oLSC003) and a 40-base Genome Analyser 2 read. The selected "
+        "human run length and modified RNA linker come from Mayer et al. 2015. "
         "The 2012 original prints oNTI230/oNTI231 and indexed oMHL001/002 alternatives. This does not identify the selected 2015 forward member. "
         "Its RT primer oLSC003 carried the oNTI230 tract; the 2015 oLSC007 omits it, so oNTI230 alone has no site in the 2015 circle, whereas the oMHL001/002 3-prime ends match the oLSC006 site (sequence comparison, not a source statement). "
         "The 2016 successor names only an Illumina Index forward primer. "

@@ -19,6 +19,8 @@ SWIFT_GUIDE = 'Swift Accel-NGS Methyl-Seq DNA Library Kit 30024, version 2.0, pp
 SUMMARY='N3-kethoxal tags accessible guanines in single-stranded DNA. Azide–DBCO coupling adds biotin for streptavidin enrichment. Bulk sonication/Swift library preparation and low-input tagmentation/on-bead PCR remain distinct branches.'
 CAVEAT=('INFERRED — the displayed guanine represents a possible accessible site, not an assigned genomic coordinate or complete labeling. '
 'Only fragment enrichment is mapped; the sequencing read does not directly identify the adduct position. '
+'The cited Keth-seq reagent paper characterizes the corresponding guanine adduct on RNA. '
+'The KAS-seq DNA capture and library steps are taken from the KAS-seq sources. '
 'The graph follows the published Supplementary Protocol: bulk click input2µg and RNaseA15min; low-input D4074 and Tn5 15027865. '
 'The associated accepted-manuscript Methods instead describes1µg/5min, D4068 and10527865. Those source/version differences are not silently merged. '
 'The published correction changes the synthetic-oligo characterization concentration from100mM to100µM; live-cell5mM N3-kethoxal is unchanged. '

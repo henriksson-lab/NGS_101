@@ -32,17 +32,17 @@
       "id": "published_vor",
       "role": "other",
       "locator": "https://doi.org/10.1038/nsmb.2957",
-      "availability": "available",
+      "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "CompleteVORMethodsunread;mainassociatedmanuscriptexplicitlynamed,nocompleteversionequivalenceclaimed."
+      "reason": "Publisher DOI page exposes subscription preview, not full VOR Methods."
     },
     {
       "id": "additional_source_tables",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/hyden-seq__10.1038+nsmb.2957/nsmb.2957_41594_2015_BFnsmb2957_MOESM8_ESM.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Fetchedstrains/librarystatisticsnotfullyread;exactstudyindex/cycleassignmentsandfullgraphic/sourcechecklistremainopen."
+      "inspection_scope": "MOESM8 sole worksheet and heading are Supplementary Table 6, an RNase H2 subunit A BLAST output. This is a result/reference table, not a library preparation specification. The other supplements are separate entries or follow-up work."
     }
   ],
   "linked_information": {
@@ -115,6 +115,20 @@
       ],
       "verification": "17 checks, 5 guarded oligos, build and pairing",
       "oligo_scraper": "10 hits across two cached files"
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4600",
+      "reviewer": "molecular_transition_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Acquisition and scope of the open workbook.",
+      "locations": "Clausen et al. 2015, accepted manuscript PMC4351163 Methods line 134; publisher DOI preview; MOESM8 workbook sole worksheet and table header.",
+      "findings": "The accepted manuscript specifies HighPrep purification followed by pooled paired-end HiSeq 2500 acquisition. MOESM8 is Supplementary Table 6, an RNase H2 subunit A BLAST export, with no experimental library-statistics or sequencing-sheet heading. Publisher preview does not expose complete Methods.",
+      "deferred": [
+        "Full publisher VOR Methods, study selected index, exact primer landing and pooling composition."
+      ],
+      "oligo_scraper": "Ran the defining source bundle scraper. No additional primer order assignments.",
+      "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
     }
   ]
 }

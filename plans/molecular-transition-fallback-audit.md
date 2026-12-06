@@ -2863,3 +2863,13 @@ independent corroboration. When an original confirms the modeled branch,
 record the checked scope and keep the existing graph. Check the actual kit,
 revision, or cited predecessor before attempting to infer missing sequence
 from public reads.
+
+### Checkpoint 4620 source priorities
+
+Prioritize remaining analytical protocols with a specific available original
+that bears on the selected preparation. Where the source queue has no
+available original, check named procedural references through the existing
+fetch routes before revisiting generic fallback labels. A background citation
+or analysis-only supplement should leave the chemistry graph untouched.
+Record the inspected scope and the outstanding dependency so a later pass
+can pick up at the next original.

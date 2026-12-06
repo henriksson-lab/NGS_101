@@ -89,7 +89,7 @@ def finish_graph(g,native):
             S.GENERIC, ((library, R.TEMPLATE), (flow_cell, R.CONDITION)),
             (loaded,), changes_molecule=False, source=loading_source)
     g.declare_reviewed_scope((flow_cell.id, 'load_native_library', loaded.id), loading_source)
-    g.sequence(loaded,SequencingPlan(limitation='Published native-DNA branch: low input expansion pack plus SQK-MAP007 R9, sequenced on R9.4 flow cells for 48 h. Adapter geometry, strand acquisition and per-molecule read length remain unassigned. Human MDA/T7-endonuclease/SQK-LSK308 R9.5 and companion Illumina branches are outside scope.',acquired_roles=('Sequencing output',),read_uses={'Sequencing output':'include'}))
+    g.sequence(loaded,SequencingPlan(limitation='Published native-DNA branch: low input expansion pack plus SQK-MAP007 R9, sequenced on R9.4 flow cells for 48 h. Adapter geometry, strand acquisition and per-molecule read length remain unassigned. The study reports MinKNOW basecalling and read exclusion for its separate human R9.5 workflow. Basecaller and filtering settings for this native R9.4 route remain unresolved.',acquired_roles=('Sequencing output',),read_uses={'Sequencing output':'include'}))
     g.declare_reviewed_scope(('parent','guides','nuclease','cut','proteinase','deproteinize','pfge','isolate','agarase','agarose_conditions','digest_agarose','recovery','ethanol_wash','resuspension_water','recover','kit','prepare','kit_library'),SOURCE+' Example DNA and boundaries are invented; historical kit protocol is deferred, not claimed absent.')
     return g.require_publishable()
 

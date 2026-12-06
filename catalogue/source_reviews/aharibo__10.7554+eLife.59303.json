@@ -411,6 +411,20 @@
       ],
       "oligo_scraper": "Ran the acquired bundle scraper. Large associated result table skipped at normal size cap.",
       "verification": "15 self-tests, private HTML build, zero duplex lint and direct library-handoff assertions."
+    },
+    {
+      "round": "post-4600",
+      "reviewer": "checkpoint_4600_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source review of the acquisition boundary in the private route.",
+      "locations": "Published eLife v2 PMC7932693 AHARIBO RIBO-seq and RIBO-seq data analysis lines 465–470",
+      "findings": "Distinguish source 50-base acquisition from computational adaptor removal, short-read filtering and first-base trimming of retained footprints.",
+      "deferred": [
+        "Original RiboLace RL001_mod2 instructions and native footprint primer and index geometry; RNA-seq sample-level mate layout"
+      ],
+      "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
+      "verification": "15 focused checks pass; local build and pairing pass; visible-sequence gate passes; graph remains blocked"
     }
   ],
   "unlinked_page_adjudication": {

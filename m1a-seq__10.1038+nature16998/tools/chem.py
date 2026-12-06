@@ -283,8 +283,9 @@ def graph_for_branch(rearranged=True, *, elution_method='competitive'):
             S.GENERIC, ((library, R.TEMPLATE), (cluster_stock, R.CONDITION)),
             (loaded,), changes_molecule=False, source=loading_source)
     run_limit = ('Associated accepted manuscript reports HiSeq 2500, TruSeq SBS v3-HS and the '
-                 'TruSeq Multiplex Sequencing Primer Kit. Cycles, complete primer/index geometry '
-                 'and final published Methods applicability remain unverified.')
+                 'TruSeq Multiplex Sequencing Primer Kit. The Methods trim adapter and low-quality '
+                 'bases before comparing immunoprecipitation and input alignments. The original '
+                 'cycle mask, primer/index geometry and final Methods applicability remain open.')
     if elution_method == 'competitive':
         run_limit += (' The deposited HeLa mRNA IP and input replicate B records list HiSeq 2000, '
                       'and explicitly name kit 7530. The matched runs SRR2086046 and SRR2086047 '

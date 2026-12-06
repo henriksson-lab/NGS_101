@@ -60,9 +60,9 @@
       "id": "publisher_mmc2",
       "role": "supplement",
       "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S1097276512000834-mmc2.zip; inner molcel_4184_mmc2.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "bounded_scope": "Workbook identity, three sheet names and first header rows inspected in memory: GC-skew genomic-coordinate and GO tables. No complete cell-by-cell inspection or blanket chemistry-relevance exclusion is recorded."
+      "bounded_scope": "Inspected the full three-sheet workbook schema and shared strings in the DOI-matched publisher ZIP in memory. All GC skewed regions and Promoters with positive GC skew report genomic coordinates; Gene Ontology classifications reports enrichment metadata. No procedural role found for the library prep in this workbook. Independent relevance check remains open."
     }
   ],
   "linked_information": {
@@ -92,7 +92,9 @@
       "scope": "Bounded repair of visible restriction geometry for the defining human route.",
       "locations": "Defining 2012 methods and NEB recognition specificity reference, EcoRI entry.",
       "findings": "Shows a representative EcoRI cut within the reported restriction digest, with the R-loop kept separate. The fate of those ends through later sonication remains open.",
-      "deferred": ["Original library adapter assignment, post-capture RNA processing, and linked Weber Methods."],
+      "deferred": [
+        "Original library adapter assignment, post-capture RNA processing, and linked Weber Methods."
+      ],
       "verification": "Normal page build, visible-sequence gate, and pairing lint passed."
     },
     {
@@ -127,6 +129,20 @@
         "RNA fate, physical adapter/index/junction, any amplification and acquired sequencing mask"
       ],
       "verification": "Native graph/page suite passes with0 independent base-transcription checks; page build; chemistry7steps0established0conditional11unresolved0contradictory; expected RNA/library boundary MAGIC warning; source guard0exact checked0failed1unrepresented adapter input; pairing0 problems"
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4580",
+      "reviewer": "primary-curator",
+      "date": "2026-12-06",
+      "scope": "Bounded source disposition for the genomic DRIP branch",
+      "locations": "Published JATS Experimental Procedures line 113 and Article Table S1 discussion lines 46–52; publisher mmc2 ZIP inner XLSX, all three worksheet schemas and shared strings.",
+      "findings": "The workbook supplies GC-skew region and ontology results. This pass verified the existing graph keeps antibody recovery, sonication, size selection and barcoded adapter ligation distinct, with the original library-end details unresolved.",
+      "documents": 2,
+      "oligo_scraper": "Ran local source primer scanner and checked original source scope.",
+      "deferred": [
+        "Weber 2005 predecessor applicability and exact library adaptor/end structure",
+        "Independent source relevance check for publisher workbook"
+      ]
     }
   ]
 }

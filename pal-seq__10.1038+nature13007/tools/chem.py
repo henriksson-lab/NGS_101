@@ -415,8 +415,10 @@ def protocol_graph():
     g.react('sequence_insert', 'Acquire the insert read by sequencing by synthesis',
             S.GENERIC, ((acquired, R.TEMPLATE), (optics, R.CONDITION)), (sequenced,),
             source=tail_measurement_source)
-    cleavage = g.input('post_sbs_cleavage_cycle', 'Three fluorophore-cleavage cycles',
-                       K.CONDITION, source=tail_measurement_source)
+    cleavage_source = ('PMC4086860 PAL-seq Methods and Bartel lab PAL-seq protocol, '
+                       'February 2014, Sequencing and Streptavidin Binding')
+    cleavage = g.input('post_sbs_cleavage_cycle', 'Final SBS cleavage and two further cleavage cycles',
+                       K.CONDITION, source=cleavage_source)
     cleared = g.product('flowcell_after_cleavage', 'Sequenced flow cell after fluorophore cleavage',
                         K.MOLECULAR, state=sequenced.state)
     g.react('remove_sbs_fluorophores', 'Clear residual SBS fluorophores before tail imaging',
@@ -460,7 +462,8 @@ def render_page():
         '<h2>Sequencing and tail-length measurement</h2>',
         info('The Genome Analyzer II records 36 cycles of insert sequence. Three additional '
              'cleavage cycles remove residual sequencing fluorophores before washing, blocking '
-             'and background imaging. Streptavidin binding and fluorescence imaging on that '
+             'and background imaging. The lab protocol counts one after the final base addition '
+             'and two further cycles. Streptavidin binding and fluorescence imaging on that '
              'same flow cell measure the incorporated biotin associated with the tail copy.'),
         panel(conditional_full_first_strand().rows(),
               caption='INFERRED — copy of the complete printed mixed 5′ adapter if first-strand synthesis reaches its end.'),

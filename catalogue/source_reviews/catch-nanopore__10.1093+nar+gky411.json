@@ -6,9 +6,14 @@
       "id": "article",
       "role": "defining",
       "locator": "https://doi.org/10.1093/nar/gky411; external nar_gky411_PMC6101500.xml.txt",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Published JATS Methods54\u201370, Figure1 caption42 and native target Results78\u201380."
+      "pass_1": {
+        "reviewer": "checkpoint_4600_source_review",
+        "date": "2026-12-06",
+        "locations": "Published PMC6101500 Nanopore sequencing Methods lines 62\u201366, native and human acquisition reporting.",
+        "finding": "Separates the native R9.4 endpoint from human R9.5 read-processing reporting. The document assigns MinKNOW basecalling and read exclusion to the separate human workflow. Historical kit ends and native read-processing settings remain unresolved."
+      }
     },
     {
       "id": "published_si",
@@ -19,7 +24,7 @@
       "pass_1": {
         "reviewer": "curation",
         "date": "2026-12-05",
-        "locations": "Published supplement identity, Figure S1–S5 captions, Table S1 and S2 headings and scope, and Tables S3–S4 headings; published JATS Methods lines 64–72.",
+        "locations": "Published supplement identity, Figure S1\u2013S5 captions, Table S1 and S2 headings and scope, and Tables S3\u2013S4 headings; published JATS Methods lines 64\u201372.",
         "finding": "Figures and Table S2 compare output from the distinct human library routes, including optional size selection. Table S1 documents separate PCR primers for Sanger variant validation. The selected native nanopore adapter geometry stays open."
       }
     }
