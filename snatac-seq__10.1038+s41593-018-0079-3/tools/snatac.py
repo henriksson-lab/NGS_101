@@ -11,7 +11,7 @@ import illumina as il
 import nextera as nx
 import seqprimers as sp
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import (AnnotationSlot, Disposition, InputRole, MaterialKind,
+from protocol_graph import (AnnotationSlot, Disposition, InputRole, MaterialKind, MolecularRelation,
                             ProtocolGraph, SequencingPlan, SourceClaim, SourceDiscrepancy,
                             StepKind, Terminal)
 
@@ -94,6 +94,10 @@ SEQ_PRIMERS = (
 )
 
 
+PCR_I5 = feature("cell_i5", "cell_barcode", "combinatorial", group="cell_id", part="i5")
+PCR_I7 = feature("cell_i7", "cell_barcode", "combinatorial", group="cell_id", part="i7")
+
+
 def final_library() -> Construct:
     """Dual-PCR-indexed, dual-transposon-indexed snATAC library.
 
@@ -104,10 +108,10 @@ def final_library() -> Construct:
     con = Construct([
         _seg("P5", il.P5, "p5"),
         _seg("i5", "N" * PCR_INDEX_LEN, "cbc", placeholder=True,
-             feature=feature("cell_i5", "cell_barcode", "combinatorial", group="cell_id", part="i5")),
+             feature=PCR_I5),
         *tagged.segments,
         _seg("i7 read", "N" * PCR_INDEX_LEN, "cbc", placeholder=True,
-             feature=feature("cell_i7", "cell_barcode", "combinatorial", group="cell_id", part="i7")),
+             feature=PCR_I7),
         _seg("P7'", il.P7_RC, "p7"),
     ], name="snATAC-seq library")
     errors = sp.verify(con, SEQ_PRIMERS)
@@ -118,12 +122,14 @@ def final_library() -> Construct:
 
 def p5_index_primer(value: str | None = None) -> list[Segment]:
     idx = barcode("i5", value, "N")
+    idx.feature = PCR_I5
     return [_seg("P5", il.P5, "p5"), idx,
             _seg("s5", nx.S5, "s5")]
 
 
 def p7_index_primer(value: str | None = None) -> list[Segment]:
     idx = barcode("i7 as ordered", value, "N")
+    idx.feature = PCR_I7
     return [_seg("P7", il.P7, "p7"),
             idx,
             _seg("s7", nx.S7, "s7")]
@@ -175,9 +181,9 @@ def protocol_graph() -> ProtocolGraph:
     forward = tuple(p5_index_primer())
     reverse = tuple(p7_index_primer())
     i5=graph.input("i5_primer","second-round i5 PCR primer",MaterialKind.OLIGO,
-                   state=forward)
+                   state=Construct(forward))
     i7=graph.input("i7_primer","second-round i7 PCR primer",MaterialKind.OLIGO,
-                   state=reverse)
+                   state=Construct(reverse))
     final=final_library()
     amplified=graph.product("amplified_wells","Indexed PCR products in their wells",MaterialKind.MOLECULAR,state=final)
     graph.react("indexed_pcr","Add second i5/i7 barcode pair: 11 PCR cycles (main); 13 for species mix",StepKind.PCR,
@@ -187,7 +193,8 @@ def protocol_graph() -> ProtocolGraph:
                     tagged,
                     PCRPrimer("i5 PCR primer", "".join(segment.top for segment in forward), len(nx.S5)),
                     PCRPrimer("i7 PCR primer", "".join(segment.top for segment in reverse), len(nx.S7)),
-                    statement="Supplementary Table 5 places the indexed primers inward at S5 and S7 on the gap-filled A-to-B fragment."))
+                    statement="Supplementary Table 5 places the indexed primers inward at S5 and S7 on the gap-filled A-to-B fragment."),
+                relations=(MolecularRelation.PCR_PRODUCT,))
     pooled_pcr = graph.product("pooled_pcr", "Combined PCR well products", MaterialKind.MOLECULAR,
                                state=final)
     graph.react("pool_pcr_wells", "Combine the PCR products from the indexed wells",

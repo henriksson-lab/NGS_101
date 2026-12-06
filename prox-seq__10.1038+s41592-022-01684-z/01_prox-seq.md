@@ -57,3 +57,10 @@ Verification: 5 source tests;13steps/2established15unresolved0contradictory. All
 ## First-copy precursor in the plate PCR
 
 The plate Supplementary Methods add Oligo_dTGT and U_fwd to the same lysate PCR. From the Table 8 primer and Table 10 probe-B sequences, the terminal `GT` on Oligo_dTGT pairs to the reporter's `AC` immediately before its 29-A tail. The printed primer has 30 dTs, leaving one dT in its 5′ overhang beside the handle. The first complementary copy exposes the full U_fwd site. U_fwd then starts a daughter strand six bases into the original probe A. The model displays both copies in sequence and preserves the mixed lysate and the constrained UMI. The exact later index assignments and recovery of all lysate classes remain open. [Defining paper and supplement](https://doi.org/10.1038/s41592-022-01684-z)
+
+The preamplification diagram follows the Oligo_dTGT daughter into
+the U_fwd copy and shows the resulting pair before continued PCR.
+The exact product check applies to that representative reporter.
+After cleanup, the known ends support local contacts for SmartPLA
+P5 and the N701 example. The native i5 member and complete indexed
+reporter remain unresolved.

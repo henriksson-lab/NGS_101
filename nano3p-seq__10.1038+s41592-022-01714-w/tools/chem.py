@@ -74,11 +74,10 @@ def protocol_graph():
     digested=g.product('digested_cdna','cDNA target after RNase',MaterialKind.MOLECULAR,state=cdna.state)
     fragments=g.product('rna_fragments','hydrolysed native/starter RNA products',MaterialKind.MOLECULAR)
     g.react('digest_rna','Digest native and starterRNA',StepKind.DIGESTION,((cdna,InputRole.TEMPLATE),(residual,InputRole.TEMPLATE),(rnase,InputRole.CATALYST)),(digested,fragments))
-    g.mark_terminal(Terminal(fragments.id,Disposition.UNRESOLVED,'RNase produces fragments, not physical removal. Individual recovery through the following0.8×bead cleanup is unassigned; graph follows cDNA targets.'))
     beads=g.input('first_cleanup','0.8×AMPureXP;physical supernatant/70%ethanol removal;16µLwater elution',MaterialKind.SELECTION)
     purified=g.product('purified_cdna','purified cDNA target component',MaterialKind.MOLECULAR,state=digested.state)
     wash=g.product('first_cleanup_wash','excluded small molecules/adapters and ethanol washes',MaterialKind.WASTE)
-    g.react('purify_cdna','Purify cDNA targets on0.8×AMPureXP',StepKind.CLEANUP,((digested,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),(purified,wash),changes_molecule=False);g.discard(wash,'physical magnet/supernatant and ethanol removals in source')
+    g.react('purify_cdna','Purify cDNA targets on0.8×AMPureXP',StepKind.CLEANUP,((digested,InputRole.TEMPLATE),(fragments,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),(purified,wash),changes_molecule=False);g.discard(wash,'physical magnet/supernatant and ethanol removals in source')
     comp=g.input('compa','CompA_DNA1µL10µM;Methods94°C1min→25°C',MaterialKind.OLIGO,state=COMPA_DNA,source='Published Methods243/SuppProtocol')
     ready=g.product('ligation_ready','partially duplex CompA-bound cDNA;3′A on CompA',MaterialKind.MOLECULAR,state=ready_scene())
     g.react('anneal_compa','Anneal CompA to actual cDNA handle',StepKind.HYBRIDIZATION,((purified,InputRole.TEMPLATE),(comp,InputRole.STRUCTURAL)),(ready,))
@@ -87,10 +86,25 @@ def protocol_graph():
     ligated=g.product('amx_ligated','AMX-ligated cDNA target',MaterialKind.MOLECULAR,state=amx_ligated_scene(),inferred=True)
     g.react('ligate_motor','INFERRED — ligate AMX to the CompA-bound cDNA end',StepKind.LIGATION,((ready,InputRole.TEMPLATE),(amx,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(ligated,),geometry=amx_ligation_geometry())
     post=g.input('motor_cleanup','0.8×AMPureXP;WSB washes,elutionbuffer',MaterialKind.SELECTION)
-    lib=g.product('library','purified PCR-free Nano3P library',MaterialKind.LIBRARY,state=FINAL_LIBRARY,inferred=True)
+    lib=g.product('library','purified PCR-free Nano3P library',MaterialKind.LIBRARY,
+                  state=ligated.state,inferred=True)
     waste=g.product('motor_cleanup_waste','WSB/supernatant and unbound adapter material',MaterialKind.WASTE)
     g.react('motor_cleanup_step','Purify AMX-ligated targets before loading',StepKind.CLEANUP,((ligated,InputRole.TEMPLATE),(post,InputRole.SELECTION)),(lib,waste),changes_molecule=False);g.discard(waste,'source physical postligation bead/WSB wash removal')
-    g.sequence(lib,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_INTRO+' '+SEQUENCING_UNAVAILABLE))
+    loading_source = "Published Nano3P-seq Methods, Nano3P-Seq library preparation"
+    load_mix = g.input('sequencing_buffer_and_beads', 'Sequencing buffer and loading beads',
+                       MaterialKind.CONDITION, source=loading_source)
+    flow_cell = g.input('primed_flow_cell', 'Primed R9.4.1 Flongle or MinION flow cell',
+                        MaterialKind.CONDITION, source=loading_source)
+    loaded = g.product('loaded_library', 'AMX-ligated cDNA preparation at the flow cell',
+                       MaterialKind.LIBRARY, state=lib.state, inferred=True)
+    g.react('load_library','Mix with sequencing buffer and beads and load the primed flow cell',
+            StepKind.GENERIC, ((lib,InputRole.TEMPLATE),(load_mix,InputRole.CONDITION),
+                               (flow_cell,InputRole.CONDITION)), (loaded,), changes_molecule=False,
+            source=loading_source)
+    g.declare_reviewed_scope(('sequencing_buffer_and_beads','primed_flow_cell','load_library', loaded.id),
+                              loading_source)
+    g.sequence(loaded,SequencingPlan(library=FINAL_LIBRARY,acquired_roles=('Nanopore strand',),
+                                     limitation=SEQUENCING_INTRO+' '+SEQUENCING_UNAVAILABLE))
     g.annotate(Highlight('ligate_motor','Published condition alternatives','This graph selects article Methods100µLligation. SupplementaryProtocol lists22.5µLcDNA+2.5µLAMX+25µLligasemix and90°CCompA anneal; article lists100µLligation and94°Canneal. These are retained as separate stated recipes, not silently merged.',slot=AnnotationSlot.AFTER_WORKFLOW))
     g.declare_reviewed_scope(('rna','rt_starter','reverse_transcriptase','template_switch_rt','rnase_cocktail','digest_rna','first_cleanup','purify_cdna','compa','anneal_compa','motor_adapter','adapter_ligase','ligate_motor','motor_cleanup','motor_cleanup_step','library'),SOURCE)
     return g.require_publishable()

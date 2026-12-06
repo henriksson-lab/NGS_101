@@ -55,4 +55,4 @@ Both drawings leave the actual RT primer, fragment ends and frequency
 of each copying outcome open. No study reads were sampled.
 
 
-The two 28S reverse-transcription views now lead into separate recorded NEB library preparations and paired HiSeq 2500 acquisition, following the authors’ GSM1906563 and GSM1906565 metadata. The graph leaves assembly unresolved until the defining full Methods and exact module can be checked.
+The 28S reverse-transcription views illustrate selected outcomes at A1322 from Supplementary Figures 4–5. The native and demethylated sequencing graphs begin at the RNA inputs identified by GSM1906563 and GSM1906565 and carry each preparation into paired HiSeq 2500 acquisition. The exact relationship between the 28S assay products and the deposited library intermediates remains open, along with the exact NEB module and library assembly.

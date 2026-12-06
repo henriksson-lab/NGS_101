@@ -70,3 +70,10 @@ two-primer geometry describes amplification after that copy. The Methods
 identify the primers only by direction in the PCR recipe, so assignment
 to the printed NexteR1/NexteR2 pair remains inferred.
 [Defining CELLO-seq Methods and Supplementary Table 5](https://doi.org/10.1038/s41587-021-01093-1)
+
+
+The proxy qPCR and production PCR each show one new NexteR1 copy
+paired with its own original ligated strand. Both drawings retain
+the inline cell barcode and patterned UMI. The 3′ contact remains
+conditional on the copied TSO riboguanosine used by the representative
+first-copy model.

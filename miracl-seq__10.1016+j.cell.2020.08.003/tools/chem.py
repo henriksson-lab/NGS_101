@@ -5,6 +5,7 @@ from endprep import EndPreparedDuplex, dA_tailed_scene
 import rt
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import role
+from assembly_geometry import pcr_product
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 import illumina as il
 import seqprimers as sp
@@ -178,10 +179,6 @@ def _miracl_graph(spec):
     cdna_r = graph.input("cdna_reverse", "v2 cDNA reverse primer", MaterialKind.OLIGO,
                          state=Construct([Segment("cDNA reverse", switch_dna)]), inferred=True, source=V2_GUIDE)
     cdna_pol = graph.input("cdna_polymerase", "v2 cDNA amplification mix", MaterialKind.CATALYST)
-    amplified = graph.product("amplified_cdna", "representative duplex after cDNA amplification",
-                              MaterialKind.MOLECULAR,
-                              state=Scene.duplex(switched_parts, label="Amplified barcoded cDNA"),
-                              inferred=True)
     first_extension = PrimerExtension(
         recovered_strand, cdna_r.state, len(switch_dna),
         statement="CG000108 Rev A step 2.2 prints the reverse primer and its "
@@ -196,18 +193,34 @@ def _miracl_graph(spec):
         (cdna_f, InputRole.STRUCTURAL), (cdna_r, InputRole.STRUCTURAL),
         (cdna_pol, InputRole.CATALYST), (additive, InputRole.CONDITION),
     )
+    paired_view = Scene()
+    paired_view.strand("recovered template", list(recovered_strand))
+    paired_view.anneal("first reverse-primer copy", list(copied), to="recovered template",
+                       pair=("cDNA reverse", "copied TSO"),
+                       unpaired=tuple(part.name for part in copied if part.placeholder))
     paired = graph.product(
         "paired_cdna", "Representative cDNA duplex when the first copy reaches the bead-derived end",
-        MaterialKind.MOLECULAR, state=recovered_strand, chemical_state=copied, inferred=True)
+        MaterialKind.MOLECULAR, state=paired_view, chemical_state=copied, inferred=True)
     graph.react("first_cdna_copy", "INFERRED — make the first copy within cDNA amplification",
                 StepKind.EXTENSION,
                 ((recovered, InputRole.TEMPLATE), *cdna_reagents), (paired,), geometry=first_extension,
                 source=V2_GUIDE)
     geometry = PCRGeometry.exact(
-        paired.state, PCRPrimer("v2 forward", cdna_f.state.top(), len(cdna_f.state)),
-        PCRPrimer("v2 reverse", cdna_r.state.top(), len(cdna_r.state)),
+        paired.chemical_state, PCRPrimer("v2 reverse", cdna_r.state.top(), len(cdna_r.state)),
+        PCRPrimer("v2 forward", cdna_f.state.top(), len(cdna_f.state)),
         statement="Both primer footprints on the representative duplex whose first copy "
                   "reached the bead-derived end. Occupancy of the study's cDNA pool remains open.")
+    amplified_copy = pcr_product(
+        geometry, cdna_r.state, cdna_f.state, name="Representative paired cDNA amplicon",
+        whole_placeholders=True)
+    bead_oriented = Construct(complement_segments(amplified_copy.segments),
+                             name="Representative bead-oriented cDNA amplicon")
+    if not PrimerExtension.matches_reference(bead_oriented, recovered_strand):
+        raise ValueError("The derived v2 PCR product must retain the bead barcode and UMI")
+    amplified = graph.product("amplified_cdna", "Representative duplex after cDNA amplification",
+                              MaterialKind.MOLECULAR,
+                              state=Scene.duplex(switched_parts, label="Amplified barcoded cDNA"),
+                              chemical_state=bead_oriented, inferred=True)
     graph.react("amplify_cdna", "INFERRED — amplify the representative full-length barcoded duplex",
                 StepKind.PCR,
                 ((paired, InputRole.TEMPLATE), *cdna_reagents),

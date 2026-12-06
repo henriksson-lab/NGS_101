@@ -66,3 +66,9 @@ the remaining v3 construction boundary.
 
 
 The cited inDrop protocol, steps 138–140, separates cDNA recovery from second-strand synthesis. The graph shows the local copied oligo(dT) window as an inferred comparator. Occupied primer contacts and the precise spinDrop v3 chemistry are unresolved.
+
+
+The reported NextSeq acquisition takes the inherited inDrop-v3
+library with its cell-barcode, UMI and sample-index roles still visible.
+The paper reports all four cycle counts. The exact v3 oligo spans
+and placement of the identifier bases remain unassigned.

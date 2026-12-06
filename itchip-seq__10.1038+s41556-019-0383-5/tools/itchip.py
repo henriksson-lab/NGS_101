@@ -11,7 +11,7 @@ import nextera as nx
 import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph,
+from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, MolecularRelation, ProtocolGraph,
                             SequencingPlan, StepKind)
 
 # Verbatim representative oligos from Ai et al., Supplementary Table 1.
@@ -67,13 +67,17 @@ def loaded_end_scene(which: str) -> Scene:
     return sc
 
 
+PCR_I5 = feature("sample_i5", "sample_index", "whitelist", whitelist="published Nextera PCR index set")
+PCR_I7 = feature("sample_i7", "sample_index", "whitelist", whitelist="published Nextera PCR index set")
+
+
 def indexed_p5_segments() -> list[Segment]:
-    return [seg("P5", il.P5, "p5"), seg("i5", I5_OLIGO_INDEX, "cbc"),
+    return [seg("P5", il.P5, "p5"), seg("i5", I5_OLIGO_INDEX, "cbc", feature=PCR_I5),
             seg("s5", nx.S5, "s5")]
 
 
 def indexed_p7_segments() -> list[Segment]:
-    return [seg("P7", il.P7, "p7"), seg("i7 oligo", I7_OLIGO_INDEX, "cbc"),
+    return [seg("P7", il.P7, "p7"), seg("i7 oligo", I7_OLIGO_INDEX, "cbc", feature=PCR_I7),
             seg("s7", nx.S7, "s7")]
 
 
@@ -92,12 +96,12 @@ def final_library() -> Construct:
     return Construct([
         seg("P5", il.P5, "p5"),
         seg("i5", I5_OLIGO_INDEX, "cbc",
-            feature=feature("sample_i5", "sample_index", "whitelist", whitelist="published Nextera PCR index set")),
+            feature=PCR_I5),
         *t5_segments(),
         seg("immunoprecipitated DNA", "XXXXXXXX...XXXXXXXX", placeholder=True),
         *right,
         seg("i7", revcomp(I7_OLIGO_INDEX), "cbc",
-            feature=feature("sample_i7", "sample_index", "whitelist", whitelist="published Nextera PCR index set")),
+            feature=PCR_I7),
         seg("P7'", il.P7_RC, "p7"),
     ], name="itChIP-seq custom-Nextera library")
 
@@ -193,7 +197,7 @@ def protocol_graph() -> ProtocolGraph:
                     statement="The published index primers bind the complementary S5 and S7 "
                               "sites on the gap-filled T5/T7 fragment.",
                     amplicon_id="amplified"),
-                source=BENCH + "; " + TABLE_1)
+                source=BENCH + "; " + TABLE_1, relations=(MolecularRelation.PCR_PRODUCT,))
     beads = graph.input("ampure", "AMPure XP for 1× cleanup and two 0.5× size-selection stages",
                         MaterialKind.SELECTION, source=BENCH)
     library = graph.product("library", final.name, MaterialKind.LIBRARY, state=final)

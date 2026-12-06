@@ -6,8 +6,9 @@ import nextera as nx
 import rt
 import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
+from assembly_geometry import dna_window
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
-from protocol_graph import (Disposition, Terminal, InputRole,MaterialKind,ProtocolGraph,SequencingPlan,StepKind)
+from protocol_graph import (Disposition, Terminal, InputRole,MaterialKind,MolecularRelation,ProtocolGraph,SequencingPlan,StepKind)
 
 
 def seg(name: str, top: str, tag: str | None = None, **kw) -> Segment:
@@ -62,13 +63,17 @@ def bead_oligo() -> Construct:
     return bead
 
 
+I5_FEATURE = feature("sample_i5", "sample_index", "whitelist", whitelist="published HYi5 primer set")
+I7_FEATURE = feature("sample_i7", "sample_index", "whitelist", whitelist="published HYi7 primer set")
+
+
 def hyi7_primer() -> list[Segment]:
-    return [seg("P7", il.P7, "p7"), seg("i7", I7_OLIGO_INDEX, "cbc"),
+    return [seg("P7", il.P7, "p7"), seg("i7", I7_OLIGO_INDEX, "cbc", feature=I7_FEATURE),
             seg("spacer", HYI7_SPACER), seg("bead-backbone anneal", BEAD_HYI7_SITE, "tso")]
 
 
 def hyi5_primer() -> list[Segment]:
-    return [seg("P5", il.P5, "p5"), seg("i5", I5_OLIGO_INDEX, "cbc"),
+    return [seg("P5", il.P5, "p5"), seg("i5", I5_OLIGO_INDEX, "cbc", feature=I5_FEATURE),
             seg("s5", nx.S5, "s5"), seg("ME prefix", nx.ME[:7], "me")]
 
 
@@ -136,7 +141,7 @@ def final_library(insert_nt: int = 28) -> Construct:
     lib = Construct([
         seg("P5", il.P5, "p5"),
         seg("i5 sample index", I5_OLIGO_INDEX, "cbc",
-            feature=feature("sample_i5", "sample_index", "whitelist", whitelist="published HYi5 primer set")),
+            feature=I5_FEATURE),
         seg("s5", nx.S5, "s5"),
         seg("mosaic end", nx.ME, "me"),
         seg("accessible genomic DNA", "X" * insert_nt, placeholder=True),
@@ -150,7 +155,7 @@ def final_library(insert_nt: int = 28) -> Construct:
         seg("bead-backbone tail", revcomp(BEAD_HYI7_SITE), "tso"),
         seg("HYi7 spacer reverse complement", revcomp(HYI7_SPACER)),
         seg("i7 reverse complement", revcomp(I7_OLIGO_INDEX), "cbc",
-            feature=feature("sample_i7", "sample_index", "whitelist", whitelist="published HYi7 primer set")),
+            feature=I7_FEATURE),
         seg("P7 reverse complement", il.P7_RC, "p7"),
     ], name="HyDrop-ATAC sequencing library")
     problems = sp.verify(lib, SEQ_PRIMERS)
@@ -287,38 +292,54 @@ def protocol_graph() -> ProtocolGraph:
     hyi5=graph.input("hyi5","HYi5 bulk-PCR primer",MaterialKind.OLIGO,
                      state=hyi5_reference)
     hyi7=graph.input("hyi7","HYi7 bulk-PCR primer",MaterialKind.OLIGO,
-                     state=tuple(hyi7_primer()))
+                     state=Construct(hyi7_primer()))
     pcr_pol=graph.input("pcr_polymerase","bulk-PCR polymerase",MaterialKind.CATALYST)
     opening = PrimerExtension(
         linear_reference, hyi5_reference, len(nx.S5) + 7,
         "The printed HYi5 pairs through s5 and seven mosaic-end bases on the released "
         "linear copy. The P5 and i5 regions remain a 5′ primer overhang.")
     copy_reference = opening.product("first HYi5 extension")
-    paired_scene = Scene()
-    paired_scene.strand("bead-primed strand", list(linear_reference), label="in-droplet linear copy")
-    paired_scene.anneal("HYi5 extension", list(copy_reference), to="bead-primed strand",
-                       pair=("s5", "copied s5"), label="first HYi5 copy",
-                       unpaired=("P5", "i5", *(part.name for part in copy_reference if part.placeholder)))
-    paired = graph.product("hyi5_extended", "paired precursor for bulk index PCR",
-                           MaterialKind.MOLECULAR, state=paired_scene, chemical_state=copy_reference)
+    first_state = Scene()
+    first_state.strand("HYi5 copy", list(copy_reference), label=copy_reference.name)
+    copied = graph.product("hyi5_extended", copy_reference.name, MaterialKind.MOLECULAR,
+                           state=first_state, chemical_state=copy_reference, inferred=True)
     graph.react("index_first_copy","Extend HYi5 on the linear single strand within bulk PCR",
                 StepKind.EXTENSION,
                 ((recovered,InputRole.TEMPLATE),(hyi5,InputRole.STRUCTURAL),
-                 (pcr_pol,InputRole.CATALYST)),(paired,),geometry=opening)
+                 (pcr_pol,InputRole.CATALYST)),(copied,),geometry=opening)
+    second=PrimerExtension(copy_reference, hyi7.state, len(BEAD_HYI7_SITE),
+                           "HYi7 contacts the copied bead-backbone sequence on the first daughter.")
+    complete=second.product("Representative completed HyDrop-ATAC strand")
+    pair=Scene()
+    pair.strand("HYi7 copy",list(complete))
+    _, contact_end = second.site()
+    paired_region = dna_window(copy_reference, 0, contact_end, prefix="", whole_placeholders=True)
+    overhang = dna_window(copy_reference, contact_end, len(copy_reference), prefix="Unpaired / ",
+                          whole_placeholders=True)
+    pair.anneal("HYi5 copy",[*paired_region, *overhang],to="HYi7 copy",
+                pair=(paired_region[0].name,complete.segments[-1].name),
+                unpaired=tuple(part.name for part in [*overhang, *(part for part in paired_region
+                                                                 if part.placeholder)]))
+    founded=graph.product("hyi7_extended",complete.name,MaterialKind.MOLECULAR,
+                          state=pair,chemical_state=complete,inferred=True)
+    graph.react("index_second_copy","INFERRED within bulk PCR — extend HYi7 from the new bead site",
+                StepKind.EXTENSION,
+                ((copied,InputRole.TEMPLATE),(hyi7,InputRole.STRUCTURAL),
+                 (pcr_pol,InputRole.CATALYST)),(founded,),geometry=second)
+    graph.declare_reviewed_scope(("index_second_copy",founded.id),source)
     final=final_library()
     amplified=graph.product("amplified_library", "Indexed library before size selection",
-                            MaterialKind.MOLECULAR, state=final)
+                            MaterialKind.MOLECULAR, state=complete)
     graph.react("library_pcr","Add flow-cell adapters and sample indexes with HYi5/HYi7",
                 StepKind.PCR,
-                ((paired,InputRole.TEMPLATE),(hyi5,InputRole.STRUCTURAL),
+                ((founded,InputRole.TEMPLATE),(hyi5,InputRole.STRUCTURAL),
                  (hyi7,InputRole.STRUCTURAL),(pcr_pol,InputRole.CATALYST)),(amplified,),
                 geometry=PCRGeometry.exact(
-                    linear_reference,
-                    PCRPrimer("HYi7","".join(s.top for s in hyi7_primer()),
-                              anneal_nt=len(BEAD_HYI7_SITE)),
-                    PCRPrimer("HYi5","".join(s.top for s in hyi5_primer()),
-                              anneal_nt=len(nx.S5)+7),
-                    statement="The paired reference follows the first HYi5 extension. HYi7 binds the copied bead-backbone region; HYi5 binds the original s5/ME region. The HYi5 copy retains its indexed P5 overhang."))
+                    complete,
+                    PCRPrimer("HYi7",hyi7.state.top(),anneal_nt=len(BEAD_HYI7_SITE)),
+                    PCRPrimer("HYi5",hyi5.state.top(),anneal_nt=len(nx.S5)+7),
+                    statement="Both primer sites are present after the two modelled copies."),
+                relations=(MolecularRelation.PCR_PRODUCT,))
     sizing_source = "Published HyDrop-ATAC Methods and cited protocol bxsbpnan, double-sided purification"
     first_beads = graph.input("size_first_beads", "0.4× AMPure beads", MaterialKind.SELECTION)
     supernatant = graph.product("size_supernatant", "Retained supernatant after first bead cut",

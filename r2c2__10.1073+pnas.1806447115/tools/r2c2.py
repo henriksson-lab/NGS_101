@@ -321,7 +321,18 @@ def protocol_graph(*, human=False):
                     geometry=AdapterLigationGeometry.unavailable(
                         "The SIRV source identifies SQK-LSK108. The historical guide supports dA-tailing. "
                         "Stock strands and sealed junctions remain open.", prepared.state, ont_adapter.state))
-        graph.sequence(library, SequencingPlan(
+        acquisition_source = "Volden et al. 2018, Materials and Methods, ONT sequencing"
+        flow_cell = graph.input("sirv_flow_cell", "Single R9.5 nanopore flow-cell run",
+                                MaterialKind.CONDITION, source=acquisition_source)
+        loaded = graph.product("sirv_loaded_library", "SIRV E2 concatemer library at acquisition",
+                               MaterialKind.LIBRARY, state=library.state)
+        graph.react("load_sirv_library", "Supply the adapted SIRV E2 preparation to the reported run",
+                    StepKind.GENERIC, ((library, InputRole.TEMPLATE),
+                                       (flow_cell, InputRole.CONDITION)),
+                    (loaded,), changes_molecule=False, source=acquisition_source)
+        graph.declare_reviewed_scope(("sirv_flow_cell", "load_sirv_library", loaded.id),
+                                     acquisition_source)
+        graph.sequence(loaded, SequencingPlan(
             acquired_roles=("Sequencing output",),
             limitation="Nanopore entry is motor-mediated and primer-free; selected historical adapter bases remain unassigned."))
     graph.declare_reviewed_scope((

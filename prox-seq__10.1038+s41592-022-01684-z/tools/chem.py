@@ -1,7 +1,7 @@
 """Published plate-based Prox-seq: actual ssDNA reporters, no assumed RT."""
 from chemdraw import Construct,Scene,Segment,feature,revcomp,iupac_complement
 from protocol_model import role
-from protocol_graph import DetailView,ProtocolGraph,MaterialKind as M,InputRole as I,StepKind as K,SequencingPlan,SourceClaim,SourceDiscrepancy,Terminal,Disposition
+from protocol_graph import DetailView,MolecularRelation,ProtocolGraph,MaterialKind as M,InputRole as I,StepKind as K,SequencingPlan,SourceClaim,SourceDiscrepancy,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 import seqprimers as sp
@@ -108,7 +108,14 @@ def protocol_graph():
  g=ProtocolGraph(TITLE,authority=SOURCE)
  def inp(i,l,k=M.CONDITION,state=None):return g.input(i,l,k,state=state)
  def clean(i,l,x):
-  sel=inp(i+'_selection',l,M.SELECTION);y=g.product(i+'_out',l+' retainedfraction',M.MOLECULAR,state=x.state);w=g.product(i+'_waste','actual nonretainedsupernatant/washes',M.WASTE);g.react(i,l,K.CLEANUP,((x,I.TEMPLATE),(sel,I.SELECTION)),(y,w));g.discard(w,'Actual removedfraction; complete molecularclass depletion not presumed.');return y
+  sel=inp(i+'_selection',l,M.SELECTION)
+  y=g.product(i+'_out',l+' retained fraction',M.MOLECULAR,state=x.state,
+              chemical_state=x.chemical_state,inferred=x.inferred)
+  w=g.product(i+'_waste','Actual nonretained supernatant and washes',M.WASTE)
+  g.react(i,l,K.CLEANUP,((x,I.TEMPLATE),(sel,I.SELECTION)),(y,w),changes_molecule=False)
+  g.discard(w,'Actual removed fraction; recovery of individual molecular classes remains open.')
+  return y
+
  cell=g.input('cell','non-PFAfixed Jurkat/Raji sourceplate cells',M.BIOLOGICAL,state=mix('cell'),primary=True)
  antibodies=inp('antibodies','DBCO-conjugatedantibodies; sourceDBCO NHSreaction/50kDa cleanup; exactstoichiometryunassigned',M.MOLECULAR)
  conjugation_conditions=inp('conjugation_conditions','source4°Covernight')
@@ -142,8 +149,8 @@ def protocol_graph():
  remainder=g.product('remaining_lysate','remainingmixedlysate; optionalSmartseq2notperformed inselectedexperiment',M.MOLECULAR,state=lysate.state)
  aliquot_rule=inp('aliquot_rule','source2–4µl mixedlysate')
  g.react('allocate','Takeactuallysate aliquot; no modalitypurification',K.SAMPLING,((lysate,I.TEMPLATE),(aliquot_rule,I.CONDITION)),(used,remainder));g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'Paper saysplateexperiment didnotmeasuremRNA; possible optionalroute is not an observedlibrary.'))
- f=inp('u_fwd','0.1µMU_fwd',M.OLIGO,oligo_state('U_fwd',[Segment('U_fwd',U_FWD)]))
- r=inp('dtgt','0.1µMoligodTGT',M.OLIGO,oligo_state('oligodTGT',DTGT_PARTS))
+ f=inp('u_fwd','0.1µMU_fwd',M.OLIGO,Construct([Segment('U_fwd',U_FWD)]))
+ r=inp('dtgt','0.1µMoligodTGT',M.OLIGO,Construct(DTGT_PARTS))
  pol=inp('kapa','KAPAHiFiHotStartReadymix',M.CATALYST)
  first, second = preamp_extensions()
  copied=g.product('preamp_first_copy','First Oligo_dTGT copy on a representative reporter in the lysate',M.MOLECULAR,
@@ -152,20 +159,47 @@ def protocol_graph():
          K.EXTENSION,((used,I.TEMPLATE),(r,I.STRUCTURAL),(pol,I.CATALYST)),(copied,))
  g.annotate(DetailView('preamp_first_extension','INFERRED — Oligo_dTGT priming on the ligated reporter',
                        first.statement,state=first))
+ first_strand = second.template
+ denatured = Scene()
+ denatured.strand('selected first copy', first_strand.segments,
+                  label='INFERRED — Oligo_dTGT daughter within the denatured mix')
+ first_copy = g.product('preamp_selected_strand','Representative first strand after denaturation',
+                        M.MOLECULAR,state=denatured,chemical_state=first_strand,inferred=True)
+ denaturation=inp('preamp_denaturation','98 °C for 20 s within the source preamplification program')
+ g.react('preamp_denature','INFERRED — track the first copy after denaturation within the same PCR',
+         K.THERMAL_TREATMENT,((copied,I.TEMPLATE),(denaturation,I.CONDITION)),(first_copy,))
  preamp_model = second.product('representative pre-amplified reporter')
- preamp_scene = Scene.duplex(preamp_model.segments, label=preamp_model.name)
+ preamp_scene = Scene()
+ preamp_scene.strand('U_fwd daughter', preamp_model.segments)
+ preamp_scene.anneal('Oligo_dTGT daughter', first_strand.segments, to='U_fwd daughter',
+                     pair=(first_strand.segments[0].name, preamp_model.segments[-1].name))
  preamp_scene.strand('remaining classes',[role('independent original reporters, probes, RNA, genomic DNA, antibodies and free oligos')])
- pre=g.product('preamp','new reporter DNA alongside possible original species',M.MOLECULAR,state=preamp_scene)
- g.react('preamp_pcr','Amplify reporter DNA: 5 cycles at 55 °C and 17 at 67 °C',K.PCR,
-         ((copied,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(pol,I.CATALYST)),(pre,),
-         geometry=PCRGeometry.unavailable(copied.state,reason='Both primer sites are shown on the representative reporter path. Other lysate and amplicon classes remain unresolved.'))
- paired_geometry = PCRGeometry.exact(preamp_model,
-     PCRPrimer('U_fwd',U_FWD,anneal_nt=len(U_FWD)),
+ founding_pair = g.product('preamp_founder','INFERRED — paired PCR founder with co-carried classes',
+                            M.MOLECULAR,state=preamp_scene,chemical_state=preamp_model,inferred=True)
+ g.react('preamp_second_extension','INFERRED — U_fwd copies the Oligo_dTGT daughter',
+         K.EXTENSION,((first_copy,I.TEMPLATE),(f,I.STRUCTURAL),(pol,I.CATALYST)),
+         (founding_pair,),geometry=second)
+ paired_geometry = PCRGeometry.exact(
+     preamp_model, PCRPrimer('U_fwd',U_FWD,anneal_nt=len(U_FWD)),
      PCRPrimer('Oligo_dTGT',''.join(part.top for part in DTGT_PARTS),anneal_nt=sum(len(part) for part in DTGT_PARTS)),
-     statement='U_fwd binds the first copy and defines the pre-amplified boundary at the probe-A end. Oligo_dTGT binds opposite its own sequence after that end is copied.')
- g.annotate(DetailView('preamp_pcr','INFERRED — paired primer footprints on the representative pre-amplified reporter',
-                       paired_geometry.statement,state=paired_geometry))
+     statement='Both sites are present on the selected founder. The source cycle counts '
+               'apply to the whole preamplification, including the displayed founding copies.')
+ pre=g.product('preamp','new reporter DNA alongside possible original species',
+               M.MOLECULAR,state=preamp_scene,chemical_state=preamp_model,inferred=True)
+ g.react('preamp_pcr','Amplify reporter DNA within the same source program: 5 cycles at 55 °C and 17 at 67 °C',
+         K.PCR,((founding_pair,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(pol,I.CATALYST)),(pre,),
+         geometry=paired_geometry,relations=(MolecularRelation.PCR_PRODUCT,))
  pre=clean('preamp_cleanup','1.8×AMPurepreampcleanup',pre)
+ p5_site = PCRGeometry.single_contact(
+     pre.chemical_state,PCRPrimer('SmartPLA_P5_S5XX 3′ arm',P5_ARM,20),strand='bottom',
+     statement='Table 8 P5 arm shares this contact with the U_fwd-initiated strand. '
+               'The native i5 member and its physical width remain unassigned.')
+ p7_site = PCRGeometry.single_contact(
+     pre.chemical_state,PCRPrimer('SmartPLA_P7_N701',P7_PREFIX+P7_INDEX+P7_ARM,23),strand='top',
+     statement='The Table 9 N701 example has a compatible 3′ contact at the copied Oligo_dTGT handle.')
+ for geometry in (p5_site,p7_site):
+  g.annotate(DetailView(pre.id,'INFERRED — index-primer contact on a retained reporter class',
+                        geometry.statement,state=geometry))
  i5=inp('index_i5','SmartPLA_P5_S5XX;Table8nativei5family;member/physicalwidthunassigned',M.OLIGO,oligo_state('i5',index_parts(True)))
  i7=inp('index_i7','SmartPLA_P7_N7XX;Table9N701example',M.OLIGO,oligo_state('i7',index_parts(False)))
  indexed=g.product('indexed','newduallyindexedPLAcopies pluspossibleoriginals',M.MOLECULAR,state=mix('indexed'))
@@ -177,4 +211,4 @@ def protocol_graph():
  g.sequence(library,SequencingPlan(read_lengths={'Read 1':75,'Index 1 (i7)':8,'Index 2 (i5)':8},acquired_roles=('Read 1','Index 1 (i7)','Index 2 (i5)'),limitation=SEQUENCING_ENDING+' Fullnativeendassembly/customprimerlandings bounded.'))
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
-REVIEWED=('aliquot_rule','conjugation_conditions','cell','antibodies','probe_a','probe_b','conjugate','binding_conditions','bind','binding_washes_selection','binding_washes','connector','hybridize','ligase','ligate','post_ligation_selection','post_ligation','sort','sort_lyse','allocate','u_fwd','dtgt','kapa','preamp_first_extension','preamp_pcr','preamp_cleanup_selection','preamp_cleanup','index_i5','index_i7','index_pcr','indexed_cleanup_selection','indexed_cleanup','other_indexed_wells','pool','library')
+REVIEWED=('aliquot_rule','conjugation_conditions','cell','antibodies','probe_a','probe_b','conjugate','binding_conditions','bind','binding_washes_selection','binding_washes','connector','hybridize','ligase','ligate','post_ligation_selection','post_ligation','sort','sort_lyse','allocate','u_fwd','dtgt','kapa','preamp_first_extension','preamp_denaturation','preamp_denature','preamp_selected_strand','preamp_second_extension','preamp_founder','preamp_pcr','preamp_cleanup_selection','preamp_cleanup','index_i5','index_i7','index_pcr','indexed_cleanup_selection','indexed_cleanup','other_indexed_wells','pool','library')

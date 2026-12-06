@@ -271,13 +271,36 @@ def protocol_graph() -> ProtocolGraph:
          (aminoallyl_dutp, InputRole.STRUCTURAL)),
         (rolony_product,), relations=(MolecularRelation.ROLLING_CIRCLE_COPY,))
 
-    library = graph.product("sequencing_library", "cross-linked FISSEQ rolony",
-                            MaterialKind.LIBRARY, state=rolony())
-    graph.react("immobilize_rolony",
-                "Cross-link the amplified rolony in place (BS(PEG)9 1 h, Tris quench)",
+    finishing_source = "Lee et al. (2015), Nature Protocols, Procedure Steps 15–16"
+    post_rca_pbs = graph.input("post_rca_pbs", "PBS for the pre-crosslink wash",
+                               MaterialKind.CONDITION, source=finishing_source)
+    washed_rolony = graph.product("washed_rolony", "Washed aminoallyl-bearing rolony",
+                                  MaterialKind.MOLECULAR, state=rolony_product.state,
+                                  chemical_state=rolony_product.chemical_state)
+    removed_rca = graph.product("removed_rca_liquid", "Removed RCA and PBS wash liquid",
+                               MaterialKind.WASTE)
+    graph.react("wash_after_rca", "Wash away the RCA reaction mixture before cross-linking",
+                StepKind.CLEANUP, ((rolony_product, InputRole.TEMPLATE),
+                                   (post_rca_pbs, InputRole.CONDITION)),
+                (washed_rolony, removed_rca), changes_molecule=False, source=finishing_source)
+    graph.discard(removed_rca, "Removed liquid outside the retained rolony.")
+    fixed_rolony = graph.product("fixed_rolony", "Cross-linked FISSEQ rolony before quenching",
+                                 MaterialKind.MOLECULAR, state=washed_rolony.state,
+                                 chemical_state=washed_rolony.chemical_state)
+    graph.react("immobilize_rolony", "Cross-link the amplified rolony in place (BS(PEG)9 1 h)",
                 StepKind.CROSS_LINKING,
-                ((rolony_product, InputRole.TEMPLATE),
-                 (crosslinker, InputRole.CONDITION)), (library,))
+                ((washed_rolony, InputRole.TEMPLATE), (crosslinker, InputRole.CONDITION)),
+                (fixed_rolony,), source=finishing_source)
+    quench = graph.input("post_rca_tris", "PBS wash and Tris quench after cross-linking",
+                         MaterialKind.CONDITION, source=finishing_source)
+    library = graph.product("sequencing_library", "Cross-linked FISSEQ rolony after quenching",
+                            MaterialKind.LIBRARY, state=fixed_rolony.state,
+                            chemical_state=fixed_rolony.chemical_state)
+    graph.react("quench_rolony_crosslinker", "Wash the rolony with PBS and quench with Tris",
+                StepKind.QUENCHING, ((fixed_rolony, InputRole.TEMPLATE), (quench, InputRole.CONDITION)),
+                (library,), changes_molecule=False, source=finishing_source)
+    graph.declare_reviewed_scope(("post_rca_pbs", "wash_after_rca", "post_rca_tris",
+                                  "quench_rolony_crosslinker"), finishing_source)
     graph.sequence(library, SequencingPlan(
         acquired_roles=("Sequencing output",),
         limitation=("FISSEQ uses five offset SOLiD sequencing-by-ligation primers on "

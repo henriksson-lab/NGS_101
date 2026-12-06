@@ -43,3 +43,10 @@ The defining STAR Methods name the GemCode v2 library preparation and delegate a
 ### Fragmentation and end preparation
 
 The defining Methods assign GemCode 3′ v2 library preparation to the manufacturer. The [Chromium Single Cell 3′ v2 guide CG00052 Rev D, step 3.1](https://assets.ctfassets.net/an68im79xiti/UhAMGmlaEMmYMaA4A4Uwa/274a813b81e42cba81345d49380432d7/CG00052_SingleCell3_ReagentKitv2UserGuide_RevD.pdf) uses one fragmentation mix under sequential incubation conditions for fragmentation, end repair and A-tailing. The representative cDNA duplex has opposed 3′ dA overhangs. The selected duplex enters the adaptor ligation view alongside the vendor reference dT adaptor. Actual occupied ends and the index primer sites remain unassigned.
+
+
+The first cDNA amplification copy remains paired with the original
+barcode-bearing strand in the representative view. The subsequent
+PCR checks both printed v2 primer contacts on this copied daughter.
+The graph does not assign that geometry to every molecule in the
+study's pooled cDNA.

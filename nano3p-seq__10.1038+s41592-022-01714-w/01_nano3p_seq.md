@@ -61,3 +61,9 @@ the cited DCB_9091_v109_revC_04Feb2019 native-barcoding original, which
 remains unverified. Only the matching kit adaptor/end reasoning is used.
 The publication's selected reaction and alternate supplement conditions
 remain separate. No sequencing reads were sampled.
+
+
+The selected AMX-ligated cDNA view retains the CompA end context through
+the WSB bead cleanup and loading with sequencing buffer and beads.
+The article identifies R9.4.1 flow cells, with either Flongle or MinION
+as the acquisition context. The precise motor composition remains open.

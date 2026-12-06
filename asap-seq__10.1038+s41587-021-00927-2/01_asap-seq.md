@@ -100,3 +100,9 @@ The published ASAP-seq Methods quantify the final libraries with Qubit
 dsDNA HS and a High Sensitivity DNA chip on an Agilent Bioanalyzer 2100.
 The graph shows separate assay aliquots and retains each production
 library for its own acquisition plan. The assay volumes are unspecified.
+
+The selected TotalSeq-A strand is tracked into an RPI-x-initiated
+first copy within the source indexing PCR. The copy keeps the
+bead barcode, UBI and antibody identifier, and gains the RPI-x
+index field. The P5 contact and recovery of other tagmentation
+and droplet classes remain open.

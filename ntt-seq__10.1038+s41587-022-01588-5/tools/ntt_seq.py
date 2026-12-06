@@ -8,9 +8,9 @@ import nextera as nx
 import seqprimers as sp
 from batch_ngs import seg
 from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, feature, oligo, revcomp
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from tagmentation import loaded_tn5_adapter
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from protocol_graph import (InputRole, MaterialKind, MolecularRelation, ProtocolGraph, SequencingPlan,
                             StepKind)
 from protocol_model import molecule, role
 
@@ -156,7 +156,7 @@ def recovered_chromatin_copies():
 def recover_fraction(graph, source_material, key, title, reagent, retained, separated):
     supply = graph.input(key+"_reagent", reagent, MaterialKind.SELECTION, source=ATAC_GUIDE)
     recovered = graph.product(key+"_retained", retained, MaterialKind.MOLECULAR,
-                              state=source_material.state)
+                              state=source_material.state, chemical_state=source_material.chemical_state)
     separated_material = graph.product(key+"_separated", separated, MaterialKind.WASTE)
     graph.react(key, title, StepKind.CLEANUP,
                 ((source_material, InputRole.TEMPLATE), (supply, InputRole.SELECTION)),
@@ -240,7 +240,7 @@ def protocol_graph():
         MaterialKind.CATALYST)
     cell_barcoded = graph.product(
         "cell_barcoded", "Cell-barcoded GEM reaction and linear DNA products",
-        MaterialKind.MOLECULAR, state=recovered_chromatin_copies(),
+        MaterialKind.MOLECULAR, state=recovered_chromatin_copies(), chemical_state=PRE_PCR,
         source=SOURCE + "; " + ATAC_GUIDE)
     graph.react("linear_amplification",
                 "GEM incubation: 72 °C 5 min (inferred gap fill), 98 °C 30 s, 12 cycles linear amplification with gel-bead oligo",
@@ -259,17 +259,56 @@ def protocol_graph():
         graph, silane_eluate, "spri_cleanup", "Retain the chromatin DNA in the SPRIselect cleanup",
         "SPRIselect beads (Step 3.2)", "Purified cell-barcoded chromatin DNA",
         "SPRIselect supernatant and washes in the chromatin-only route")
-    forward = graph.input("si_pcr_forward", "10x scATAC SI-PCR forward primer",
-                          MaterialKind.OLIGO, source=ATAC_GUIDE)
-    reverse = graph.input("si_pcr_reverse", "10x scATAC SI-PCR reverse primer",
-                          MaterialKind.OLIGO, source=ATAC_GUIDE)
+    index_feature = next(part.feature for part in FINAL_LIBRARY
+                         if part.feature and part.feature.role == "sample_index")
+    forward_state = Construct([seg("Partial P5", SI_PCR_FORWARD, inferred=True)])
+    reverse_state = Construct([
+        seg("P7", il.P7, inferred=True),
+        seg("i7", "N" * 8, "cbc", placeholder=True, feature=index_feature, inferred=True),
+        seg("Partial Read 2N", nx.S7, inferred=True),
+    ])
+    forward = graph.input("si_pcr_forward", "10x scATAC SI-PCR Primer B",
+                          MaterialKind.OLIGO, state=forward_state, inferred=True, source=ATAC_GUIDE)
+    reverse = graph.input("si_pcr_reverse", "10x scATAC indexed reverse primer family",
+                          MaterialKind.OLIGO, state=reverse_state, inferred=True, source=ATAC_GUIDE)
     polymerase = graph.input("pcr_polymerase", "SI-PCR polymerase", MaterialKind.CATALYST)
+    first = PrimerExtension(pcr_template.chemical_state, reverse_state, len(nx.S7),
+                            "The vendor reverse primer binds the recovered MEDSB S7 complement.")
+    first_copy = first.product("Representative first indexed copy")
+    first_state = Scene()
+    first_state.strand("first index copy", list(first_copy))
+    copied = graph.product("first_index_copy", first_copy.name, MaterialKind.MOLECULAR,
+                           state=first_state, chemical_state=first_copy, inferred=True)
+    graph.react("copy_index_reverse", "INFERRED within SI-PCR — copy the recovered linear strand",
+                StepKind.EXTENSION, ((pcr_template, InputRole.TEMPLATE),(reverse, InputRole.STRUCTURAL),
+                                     (polymerase, InputRole.CATALYST)), (copied,),
+                source=ATAC_GUIDE, geometry=first)
+    second = PrimerExtension(first_copy, forward_state, len(SI_PCR_FORWARD),
+                             "SI-PCR Primer B contacts the new partial P5 complement.")
+    complete = second.product("Representative paired NTT-seq library strand")
+    pair = Scene()
+    pair.strand("second index copy", list(complete))
+    pair.anneal("first index copy", list(first_copy), to="second index copy",
+                pair=(first_copy.segments[0].name, complete.segments[-1].name),
+                unpaired=tuple(part.name for part in first_copy if part.placeholder))
+    founded = graph.product("paired_index_copy", complete.name, MaterialKind.MOLECULAR,
+                            state=pair, chemical_state=complete, inferred=True)
+    graph.react("copy_index_forward", "INFERRED within SI-PCR — copy from the complementary P5 site",
+                StepKind.EXTENSION, ((copied, InputRole.TEMPLATE),(forward, InputRole.STRUCTURAL),
+                                     (polymerase, InputRole.CATALYST)), (founded,),
+                source=ATAC_GUIDE, geometry=second)
+    graph.declare_reviewed_scope(("copy_index_reverse", "copy_index_forward", copied.id, founded.id), ATAC_GUIDE)
     library = graph.product("sequencing_library", FINAL_LIBRARY.name,
-                            MaterialKind.LIBRARY, state=FINAL_LIBRARY)
-    graph.react("library_pcr", "PCR-complete the Chromium ATAC library", StepKind.PCR,
-                ((pcr_template, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                            MaterialKind.LIBRARY, state=complete)
+    graph.react("library_pcr", "Amplify the representative paired Chromium ATAC product", StepKind.PCR,
+                ((founded, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
-                (library,), geometry=si_pcr_geometry())
+                (library,), geometry=PCRGeometry.exact(
+                    complete, PCRPrimer("SI-PCR Primer B", SI_PCR_FORWARD, len(SI_PCR_FORWARD)),
+                    PCRPrimer("10x indexed reverse", SI_PCR_REVERSE, len(nx.S7)),
+                    statement="The guide-derived conditional strand class has both sites after "
+                              "these two representative copies."),
+                relations=(MolecularRelation.PCR_PRODUCT,))
     graph.sequence(library, SequencingPlan(
         library=FINAL_LIBRARY, primers=tuple(SEQ_PRIMERS),
         acquired_roles=tuple(p.role for p in SEQ_PRIMERS), read_lengths=READ_LENGTHS))

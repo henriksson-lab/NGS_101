@@ -215,7 +215,9 @@ def protocol_graph():
                       amplified, amplified.state, kind=K.LIBRARY)
     g.sequence(current, SequencingPlan(
         acquired_roles=('Read 1',),
-        limitation='The published Methods specify single-end reads. GEO lists the HEK293T '
+        read_uses={'Read 1': 'Trim the 3′ adapter, map to the human reference, and record the first mapped nucleotide'},
+        limitation='The published Methods specify single-end reads. The first mapped base '
+                   'provides the candidate site coordinate in this analysis. GEO lists the HEK293T '
                    'replicates on NextSeq 500 (GSM3357736–GSM3357738) and the Ab151230 '
                    'replicates on MiSeq (GSM3432533–GSM3432535). Read length, primer sites '
                    'and index geometry remain open.',

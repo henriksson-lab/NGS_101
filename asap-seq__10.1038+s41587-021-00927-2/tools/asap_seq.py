@@ -13,9 +13,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 import illumina as il
 import nextera as nx
 import seqprimers as sp
-from chemdraw import Construct, Segment, feature, revcomp
+from chemdraw import Construct, Scene, Segment, feature, revcomp
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
-from protocol_graph import (AnnotationSlot, DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, Terminal,
+from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph, Terminal,
                             SequencingPlan, StepKind)
 from protocol_model import molecule, role
 
@@ -151,13 +151,33 @@ def oligos():
     ]
 
 
+def tag_strand(construct):
+    scene = Scene()
+    scene.strand("selected tag strand", construct.segments, label=construct.name)
+    return scene
+
+
 def _endpoint(g, prefix, template, final, primers, reviewed, *, forward_state, reverse_state,
-              geometry, limitation=""):
+              geometry=None, limitation="", first_extension=None):
     forward = g.input(prefix + "_forward", prefix + " indexing forward primer", MaterialKind.OLIGO,
                       state=forward_state, inferred=forward_state is None)
     reverse = g.input(prefix + "_reverse", prefix + " indexing reverse primer", MaterialKind.OLIGO,
                       state=reverse_state, inferred=reverse_state is None)
     polymerase = g.input(prefix + "_polymerase", prefix + " indexing polymerase", MaterialKind.CATALYST)
+    if first_extension is not None:
+        daughter = first_extension.product("INFERRED — RPI-x-initiated tag strand")
+        first_copy = g.product(prefix + "_first_copy", daughter.name, MaterialKind.MOLECULAR,
+                               state=tag_strand(daughter), chemical_state=daughter, inferred=True)
+        copy_step = prefix + "_copy"
+        g.react(copy_step, "INFERRED — make the first RPI-x copy in the source indexing PCR",
+                StepKind.EXTENSION, ((template, InputRole.TEMPLATE), (reverse, InputRole.STRUCTURAL),
+                                     (polymerase, InputRole.CATALYST)), (first_copy,),
+                geometry=first_extension)
+        reviewed.extend((copy_step, first_copy.id))
+        template = first_copy
+        geometry = PCRGeometry.unavailable(
+            template.state, reason="The representative first copy carries RPI-x. "
+                                   "The P5 primer order, its contact, and other native products remain open.")
     indexed = g.product(prefix + "_indexed", "Indexed " + prefix + " library preparation",
                         MaterialKind.LIBRARY, state=final)
     g.react(prefix + "_pcr", "Index and amplify the " + prefix + " library", StepKind.PCR,
@@ -217,17 +237,19 @@ def protocol_graph():
     tn5 = g.input("tn5", "Tn5 transposase", MaterialKind.CATALYST)
     tagged = g.product("tagged", "cells with tagmented chromatin and antibody tags", MaterialKind.MOLECULAR,
                        state=molecule("tagmented stained cells", (role("antibody tags"), role("Read 1N/Read 2N tagmented chromatin"))))
-    tn5_waste = g.product("tn5_waste", "non-library tagmentation products", MaterialKind.WASTE)
+    other_tagment = g.product("other_tagmentation", "Other tagmentation product classes", MaterialKind.MOLECULAR)
     g.react("tagment", "Tagment accessible chromatin (10x step 1)", StepKind.TAGMENTATION,
             ((permeable, InputRole.TEMPLATE), (transposome, InputRole.STRUCTURAL), (tn5, InputRole.CATALYST)),
-            (tagged, tn5_waste))
-    g.discard(tn5_waste, "does not retain an amplifiable accessibility fragment")
+            (tagged, other_tagment))
+    g.mark_terminal(Terminal(other_tagment.id, Disposition.UNRESOLVED,
+                             "Physical recovery of the other tagmentation classes is open."))
     droplets = g.input("droplets", "10x scATAC GEM partitioning", MaterialKind.CONDITION)
     occupied = g.product("occupied", "GEMs with cell, bead, barcoding mix and bridge", MaterialKind.MOLECULAR, state=tagged.state)
-    failed = g.product("failed", "empty or multiply occupied GEM products", MaterialKind.WASTE)
+    other_gems = g.product("other_gems", "Empty or multiply occupied GEM classes", MaterialKind.MOLECULAR)
     g.react("partition", "Partition cells with gel beads and barcoding mix", StepKind.PARTITION,
-            ((tagged, InputRole.TEMPLATE), (droplets, InputRole.CONDITION)), (occupied, failed), changes_molecule=False)
-    g.discard(failed, "filtered computationally; not a separate library")
+            ((tagged, InputRole.TEMPLATE), (droplets, InputRole.CONDITION)), (occupied, other_gems), changes_molecule=False)
+    g.mark_terminal(Terminal(other_gems.id, Disposition.UNRESOLVED,
+                             "The source does not assign a physical recovery path for these classes."))
     bridge = g.input("bridge", "0.5 µl 1 µM BOA (and/or BOB) 3′-inverted-dT bridge in barcoding mix", MaterialKind.OLIGO,
                      state=boa_state(), source=SOURCE + " (Methods; MOESM1 Oligos)")
     bead = g.input("bead_primer", "scATAC v1.1 gel-bead primer PN-2000210", MaterialKind.OLIGO, state=bead_primer(), source=GUIDE)
@@ -267,8 +289,10 @@ def protocol_graph():
             StepKind.CLEANUP, ((sup, InputRole.TEMPLATE), (add_beads, InputRole.SELECTION)),
             (recovered_tags, unretained))
     g.discard(unretained, "Removed during recovery and washing of the 2.0× beads.")
-    adt = g.product("adt_branch", "Combined input for tag indexing",
-                    MaterialKind.MOLECULAR, state=adt_precursor())
+    selected_tag = adt_precursor()
+    adt = g.product("adt_branch", "Representative tag strand in the combined indexing input",
+                    MaterialKind.MOLECULAR, state=tag_strand(selected_tag),
+                    chemical_state=selected_tag, inferred=True)
     g.react("pool_tags", "Combine the short-tag eluate with the reserved silane aliquot",
             StepKind.POOL, ((recovered_tags, InputRole.TEMPLATE), (set_aside, InputRole.TEMPLATE)),
             (adt,))
@@ -289,18 +313,11 @@ def protocol_graph():
                      Segment("i7 index", "N" * 8, "cbc", placeholder=True, feature=ADT_I7),
                      Segment("RPI-x arm", RPI_ARM, "r2")], name="RPI-x")
     first_copy = PrimerExtension(
-        adt.state, rpi, len(TSA_HANDLE),
+        selected_tag, rpi, len(TSA_HANDLE),
         "The printed RPI-x 3′ end matches the TSA small-RNA handle on the representative tag.",
     )
     _endpoint(g, "adt", adt, ADT, ADT_P, reviewed, forward_state=None,
               reverse_state=rpi,
-              geometry=PCRGeometry.unavailable(adt.state, reason=(
-                  "The RPI-x 3′ footprint is checked on the representative input. The source "
-                  "names the other primer as P5; its exact sequence and site remain open.")),
-              limitation=ADT_LIMITATION)
-    g.annotate(DetailView(
-        "adt_branch", "INFERRED — RPI-x primer on the TotalSeq-A indexing input",
-        first_copy.statement, state=first_copy, slot=AnnotationSlot.AFTER_WORKFLOW,
-    ))
+              first_extension=first_copy, limitation=ADT_LIMITATION)
     g.declare_reviewed_scope(reviewed, SOURCE)
     return g.require_publishable()

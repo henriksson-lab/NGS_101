@@ -312,13 +312,27 @@ def _local_graph(d, final, primers):
          (atac_mix, InputRole.CATALYST)), (atac_pcr,), geometry=PCRGeometry.exact(atac_template.state,
             PCRPrimer("SI-PCR Primer B", ATAC_FORWARD, len(ATAC_FORWARD)), PCRPrimer("Chromium i7 Set A family", ATAC_REVERSE, len(nx.S7)),
             statement="Figure S1A steps 3–4 gives the pre-PCR template and primer families; Methods S1 step 7(1) specifies Amp Mix and 9–12 cycles."))
-    atac_library_product = graph.product("atac_library", "SNuBar-ATAC accessible-DNA sequencing library", MaterialKind.LIBRARY, state=final)
-    atac_selection = graph.input("atac_selection", "SPRIselect 0.4X/1.2X double-sided selection; optional extra 1.2X", MaterialKind.SELECTION)
-    atac_waste = graph.product("atac_cleanup_waste", "ATAC size-selection excluded fractions and washes", MaterialKind.WASTE)
-    graph.react("atac_cleanup", "Size-select the ATAC library", StepKind.SELECTION,
-        ((atac_pcr, InputRole.TEMPLATE), (atac_selection, InputRole.SELECTION)), (atac_library_product, atac_waste), changes_molecule=False)
-    graph.discard(atac_waste, "excluded fractions and ethanol washes are removed during SPRIselect cleanup (Methods S1 step 8)")
-    graph.sequence(atac_library_product, SequencingPlan(library=final, primers=tuple(primers), read_lengths=READ_LENGTHS))
+    atac_size_source = "Wang et al., published Methods S1, Step 8"
+    first_cut = graph.input("atac_selection", "0.4× SPRIselect first cut", MaterialKind.SELECTION)
+    atac_supernatant = graph.product("atac_size_supernatant", "ATAC DNA transferred in the first supernatant",
+                                     MaterialKind.MOLECULAR, state=atac_pcr.state)
+    large_atac = graph.product("atac_large_fragments", "Large fragments retained in the first bead cut",
+                               MaterialKind.WASTE)
+    graph.react("atac_first_cut", "Transfer the first ATAC supernatant",
+                StepKind.CLEANUP, ((atac_pcr,InputRole.TEMPLATE),(first_cut,InputRole.SELECTION)),
+                (atac_supernatant, large_atac), source=atac_size_source, changes_molecule=False)
+    graph.discard(large_atac, "The first high-size fraction is excluded from the transferred supernatant.")
+    second_cut = graph.input("atac_second_cut_beads", "SPRIselect second cut to 1.2×",
+                             MaterialKind.SELECTION)
+    atac_library_product = graph.product("atac_library", "SNuBar-ATAC accessible-DNA library",
+                                          MaterialKind.LIBRARY, state=atac_supernatant.state)
+    atac_waste = graph.product("atac_cleanup_waste", "Second supernatant and ethanol wash fractions",
+                               MaterialKind.WASTE)
+    graph.react("atac_cleanup", "Recover the selected ATAC library from the second bead cut",
+                StepKind.CLEANUP, ((atac_supernatant,InputRole.TEMPLATE),(second_cut,InputRole.SELECTION)),
+                (atac_library_product, atac_waste), source=atac_size_source, changes_molecule=False)
+    graph.discard(atac_waste, "Excluded during the second capture and wash.")
+    graph.declare_reviewed_scope(("atac_first_cut", second_cut.id), atac_size_source)
     barcode_final, barcode_primers = sbo_library()
     sbo_forward = graph.input("sbo_forward", "P5 Adaptor", MaterialKind.OLIGO,
         state=Construct([Segment("P5 Adaptor", P5_ADAPTOR)]), source=_SRC)
@@ -361,7 +375,24 @@ def _local_graph(d, final, primers):
                                  "SBO library remaining outside the transferred eluate is unquantified."))
     graph.declare_reviewed_scope(("sbo_ethanol_wash", "wash_sbo_beads", "sbo_elution_water",
                                   "elute_sbo_library"), recovery_source)
-    graph.sequence(barcode_library, SequencingPlan(library=barcode_final, primers=tuple(barcode_primers),
+    mix_source = "Wang et al., published Methods S1, Step 10"
+    mixed_library = graph.product("mixed_sequencing_library", "Mixed ATAC and SBO library for NextSeq",
+                                  MaterialKind.LIBRARY, state=(final, barcode_final))
+    graph.react("mix_sequencing_library", "Combine ATAC and SBO libraries for the same NextSeq run",
+                StepKind.POOL, ((atac_library_product,InputRole.TEMPLATE),(barcode_library,InputRole.TEMPLATE)),
+                (mixed_library,), source=mix_source, changes_molecule=False)
+    atac_readout = graph.product("mixed_atac_component", "ATAC component of the same sequencing mixture",
+                                 MaterialKind.LIBRARY, state=atac_library_product.state)
+    sbo_readout = graph.product("mixed_sbo_component", "SBO component of the same sequencing mixture",
+                                MaterialKind.LIBRARY, state=barcode_library.state)
+    graph.react("represent_mixed_readouts", "Identify the two co-present sequencing substrates",
+                StepKind.GENERIC, ((mixed_library,InputRole.TEMPLATE),),
+                (atac_readout,sbo_readout), source=mix_source, changes_molecule=False)
+    graph.declare_reviewed_scope(("mix_sequencing_library", "represent_mixed_readouts",
+                                  atac_readout.id, sbo_readout.id), mix_source)
+    graph.sequence(atac_readout,
+                   SequencingPlan(library=final, primers=tuple(primers), read_lengths=READ_LENGTHS))
+    graph.sequence(sbo_readout, SequencingPlan(library=barcode_final, primers=tuple(barcode_primers),
         read_lengths={"Read 1": 50, "Index 2 (i5)": 16},
         unplaced_reads=(
             sp.read_spec("Index 1 (i7)", 8, "RPIX i7 has 6 bases; SBO primer/site unassigned", "undetermined"),

@@ -2813,3 +2813,13 @@ For short-product assays, check the source primer family and local contact
 for each native product class before assigning an entire PCR endpoint.
 Continue following directly cited originals needed to clear specific
 disabled-protocol publication blockers.
+
+### Checkpoint 4520 source priorities
+
+Prioritize workflows where the defining source specifies a sequencing
+submission or PCR reaction but the model ends with a preparation or
+substitutes a generic product. Follow the actual retained material into
+that step. Preserve supported identifier and strand geometry throughout,
+and record a primer contact or product relation only within its checked
+scope. For disabled protocols, prefer a specifically identified source
+whose inspection can resolve the recorded blocker.

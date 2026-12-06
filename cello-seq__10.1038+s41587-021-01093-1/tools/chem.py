@@ -321,17 +321,24 @@ def protocol_graph() -> ProtocolGraph:
     polymerase = graph.input("pcr_polymerase", "KAPA HiFi Uracil+ hot-start polymerase",
                              MaterialKind.CATALYST)
     dye = graph.input("evagreen", "EvaGreen for proxy qPCR", MaterialKind.CONDITION)
+    first_duplex = Scene()
+    first_duplex.strand("ligated template", list(LIGATED_CDNA))
+    first_duplex.anneal(
+        "NexteR1 copy", list(PCR_DUPLEX), to="ligated template",
+        pair=("NexteR1", "template-switch handle complement"),
+        shift=FIRST_COPY.site()[0] - LIGATED_CDNA.span("template-switch handle complement")[0],
+        unpaired=tuple(part.name for part in PCR_DUPLEX if part.placeholder))
     qc_duplex = graph.product(
-        "proxy_qpcr_first_duplex", "Representative first duplex in the proxy qPCR",
-        MaterialKind.MOLECULAR, state=PCR_DUPLEX, inferred=True)
+        "proxy_qpcr_first_duplex", "Representative paired strands in the proxy qPCR",
+        MaterialKind.MOLECULAR, state=first_duplex, chemical_state=PCR_DUPLEX, inferred=True)
     graph.react("proxy_qpcr_first_copy", "INFERRED — first NexteR1 copy in the proxy qPCR",
                 StepKind.EXTENSION,
                 ((qc_input, InputRole.TEMPLATE), (r1, InputRole.STRUCTURAL),
                  (polymerase, InputRole.CATALYST), (dye, InputRole.CONDITION)),
                 (qc_duplex,), geometry=FIRST_COPY)
     production_duplex = graph.product(
-        "family_pcr_first_duplex", "Representative first duplex in the production PCR",
-        MaterialKind.MOLECULAR, state=PCR_DUPLEX, inferred=True)
+        "family_pcr_first_duplex", "Representative paired strands in the production PCR",
+        MaterialKind.MOLECULAR, state=first_duplex, chemical_state=PCR_DUPLEX, inferred=True)
     graph.react("family_pcr_first_copy", "INFERRED — first NexteR1 copy in the production PCR",
                 StepKind.EXTENSION,
                 ((production, InputRole.TEMPLATE), (r1, InputRole.STRUCTURAL),

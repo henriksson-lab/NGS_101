@@ -363,7 +363,12 @@ def finish_library(g, products, preamp_forward, preamp_reverse, insert):
     g.sequence(library,SequencingPlan(
         acquired_roles=('Read 1','Read 2','Index 1'),
         read_lengths={'Read 1':63,'Read 2':14,'Index 1':6},
-        limitation='Reported NextSeq 500 acquisition. Actual primer landings and coverage of the cell barcode and random window remain unresolved.'))
+        read_uses={'Read 1': 'Read the transcript or antibody reporter sequence',
+                   'Read 2': 'Read the cell barcode and molecular identifier',
+                   'Index 1': 'Read the six-base sample index'},
+        limitation='Published preparation and acquisition Methods specify the purpose of each '
+                   'NextSeq 500 read. The native occupied primer sites and exact cell-barcode and '
+                   'molecular-identifier cycle spans remain open.'))
     g.declare_reviewed_scope((
         'preamp_exoi','preamp_digest','preamp_cleanup_selection','preamp_cleanup',
         'index_mix','index_mix_inventory','index_reverse','index_pcr','index_exoi',

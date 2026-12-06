@@ -272,8 +272,39 @@ def protocol_graph() -> ProtocolGraph:
                     PCRPrimer("i7 PCR primer","".join(s.top for s in i7_pcr_primer()),
                               anneal_nt=len(SBS12_PARTIAL)),
                     statement="The i7 primer lands on the copied partial Read 2 arm. The paired diagram shows the duplex during continued amplification."))
+    cleanup_source = source + " (s3-ATAC Library Generation, post-PCR recovery)"
+    peers = graph.input("other_pcr_wells", "Independently indexed products from other PCR wells",
+                        MaterialKind.MOLECULAR)
+    pool = graph.product("pooled_wells", "25 µL per PCR well pooled for the column",
+                         MaterialKind.MOLECULAR, state=library.state)
+    graph.react("pool_wells", "Combine selected volumes from the indexed wells",
+                StepKind.POOL, ((library,InputRole.TEMPLATE),(peers,InputRole.TEMPLATE)),
+                (pool,), changes_molecule=False, source=cleanup_source)
+    recovered = pool
+    for key, reagent, label in (
+        ("column", "QIAquick PCR purification column", "Recover the 50 µL pooled column eluate"),
+        ("spri", "1× SPRIselect cleanup and two ethanol washes", "Transfer the retained Library SPRI eluate"),
+    ):
+        supply = graph.input(key + "_cleanup_reagent", reagent, MaterialKind.SELECTION)
+        kept = graph.product(key + "_eluate", label, MaterialKind.LIBRARY, state=recovered.state)
+        rejected = graph.product(key + "_excluded", "Excluded cleanup fractions", MaterialKind.WASTE)
+        graph.react(key + "_cleanup", label, StepKind.CLEANUP,
+                    ((recovered,InputRole.TEMPLATE),(supply,InputRole.SELECTION)),
+                    (kept,rejected), changes_molecule=False, source=cleanup_source)
+        graph.discard(rejected, "Excluded by the stated physical cleanup.")
+        graph.declare_reviewed_scope((supply.id, key + "_cleanup", kept.id), cleanup_source)
+        recovered = kept
+    qc = graph.product("final_qc", "Analytical library fraction for Qubit and TapeStation", MaterialKind.QC,
+                       state=recovered.state)
+    ready = graph.product("sequencing_stock", "Retained s3-ATAC library diluted for sequencing",
+                          MaterialKind.LIBRARY, state=recovered.state)
+    graph.react("allocate_qc", "Reserve analytical material and retain the sequencing library",
+                StepKind.SPLIT, ((recovered,InputRole.TEMPLATE),), (qc,ready),
+                changes_molecule=False, source=cleanup_source)
+    graph.mark_terminal(Terminal(qc.id, Disposition.QC, "For concentration and sizing."))
+    graph.declare_reviewed_scope((peers.id, "pool_wells", "allocate_qc", ready.id), cleanup_source)
     lengths={"Read 1":85,"Index 1 (i7)":10,"Index 2 (i5)":10,"Read 2":85}
-    graph.sequence(library,SequencingPlan(
+    graph.sequence(ready,SequencingPlan(
         library=final,primers=SEQ_PRIMERS,acquired_roles=tuple(lengths),read_lengths=lengths,
         read_uses={"Read 1":"include","Index 1 (i7)":"extract",
                    "Index 2 (i5)":"extract","Read 2":"extract_then_include"}))

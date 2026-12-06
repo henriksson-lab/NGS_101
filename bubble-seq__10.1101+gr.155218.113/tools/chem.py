@@ -198,12 +198,14 @@ def protocol_graph():
     library=g.product('library','source IlluminaGenomeAnalyzerII origin-DNA sequencing library',K.LIBRARY,state=BubblePopulation('library'))
     g.react('ngs_boundary','Unassembled genomic NGS preparation boundary',S.MAGIC,((pooled,R.TEMPLATE),(kit,R.CONDITION)),(library,),reason='Primary source establishes NGS readout; actual origin-DNA NGS preparation is deferred, not imported from RNA-seq or vendor overview.')
     lane_source = 'Published Genome Research article, sequencing of GM06990 origin libraries'
-    lane = g.input('technical_lane', 'Technical lane of the independently trapped B1 genomic library',
+    lane = g.input('technical_lane', 'Parallel lanes for two samples of the cloned B1 genomic library',
                    K.CONDITION, source=lane_source)
     loaded = g.product('b1_lane_library', 'Indexed status unassigned; B1 origin library for its technical lane',
                        K.LIBRARY, state=library.state)
-    g.react('allocate_b1_lane', 'Route the prepared B1 library to a technical lane',
-            S.GENERIC, ((library, R.TEMPLATE), (lane, R.CONDITION)), (loaded,),
+    second_lane = g.product('b1_other_lane', 'Other reported parallel-lane B1 library sample',
+                            K.LIBRARY, state=library.state)
+    g.react('allocate_b1_lane', 'Allocate two samples of B1 to parallel sequencing lanes',
+            S.SPLIT, ((library, R.TEMPLATE), (lane, R.CONDITION)), (loaded, second_lane),
             changes_molecule=False, source=lane_source)
     g.sequence(loaded, SequencingPlan(
         acquired_roles=('Read 1',),
@@ -211,6 +213,13 @@ def protocol_graph():
         limitation='GSM949926 identifies single-end Genome Analyzer IIx run SRR504313, '
                    'with a reported mean length of 63 deposited bases. Native adapter '
                    'and primer positions, exact instrument cycles and index acquisition remain open.'))
+
+    g.sequence(second_lane, SequencingPlan(
+        acquisition='unspecified',
+        limitation='The published study describes a second B1 sample in an independent parallel lane. '
+                   'Its archive identity, read layout and primer geometry remain open here. '
+                   'The B2 sample came from a separate origin-trapping experiment.'))
+    g.declare_reviewed_scope((lane.id, 'allocate_b1_lane', loaded.id, second_lane.id), lane_source)
 
     g.add_source_item(SourceItem('supporting_methods','Exact genomic library finishing and full cloning recipe','Defining Methods and publisher Supplemental_Material.pdf were reviewed. The cited 2011 preparation establishes an EcoRI/pGem7 reference. GEO GSM949926 delegates to manufacturer instructions whose applicable version and precise genomic library setup remain open.'))
     return g

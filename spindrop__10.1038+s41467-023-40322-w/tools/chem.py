@@ -166,7 +166,19 @@ def protocol_graph() -> ProtocolGraph:
                 reason="Published PMC10409775 Methods, Picoinjection of RT mix (line 293), delegates downstream preparation to inDrop. "
                        "IVT, later RNA/cDNA transformations, adapter assembly and final PCR are not yet mapped for this v3 implementation. "
                        "This is a model/source-review boundary; it is not evidence that those methods were unpublished.")
-    graph.sequence(library, SequencingPlan(library=final,
+    acquisition_source = "Published spinDrop Methods, Picoinjection of RT mix"
+    sequencing_context = graph.input(
+        "nextseq_sequencing_context", "NextSeq 75-bp High Output acquisition",
+        MaterialKind.CONDITION, source=acquisition_source)
+    loaded = graph.product("loaded_library", "spinDrop library at the reported acquisition",
+                           MaterialKind.LIBRARY, state=library.state)
+    graph.react("load_library", "Supply the inDrop-v3 library to the reported NextSeq run",
+                StepKind.GENERIC, ((library, InputRole.TEMPLATE),
+                                   (sequencing_context, InputRole.CONDITION)), (loaded,),
+                changes_molecule=False, source=acquisition_source)
+    graph.declare_reviewed_scope(("nextseq_sequencing_context", "load_library", loaded.id),
+                                 acquisition_source)
+    graph.sequence(loaded, SequencingPlan(library=final,
         acquired_roles=("Read 1", "Index 1 (i7)", "Index 2 (i5)", "Read 2"), read_lengths=READ_LENGTHS,
         limitation="Published NextSeq profile: R1 61, I1 8, I2 8, R2 14 cycles. The v3 primer landing sites and identifier architecture remain open; acquired index cycles do not establish index-region lengths."))
     reviewed.extend(("rt_mix", "picoinject", "identify_rt_components", "library_rt",

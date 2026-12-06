@@ -92,7 +92,7 @@ NOTES='01_samosa.html'
 SOURCE='Published eLife.59404 VORv2 (exact manifest-versioned original), Methods260–270; in-vitro array branch244–252 kept separate.'
 CAVEAT='Selected original solubleK562 oligonucleosome route. EcoGII physical adenine marking and PacBioIPD/HMM computational calls remain distinct. No complete methylation or perfect nucleosome specificity. Historical SMRTbell assembly/motor/primer geometry unreviewed. INFERRED allocation convention: the matched nonmethylation control is drawn from a representative prepared soluble-chromatin stock; exact experimental stock-sharing is unassigned.'
 READOUT='Source SequelII,three30h movies with2h first pre-extension and0.7h later pre-extension. These times are not nucleotide cycle counts. Native m6dA retained; single-moleculeIPD/NN/HMM nucleosome classification is computational.'
-PREVIEWS=(('K562 soluble-oligonucleosome route','production_library'),)
+PREVIEWS=(('K562 soluble-oligonucleosome route','sequel_submission'),)
 @dataclass(frozen=True)
 class AdenineMarks:
     sequence:str
@@ -286,7 +286,16 @@ def protocol_graph():
     g.mark_terminal(Terminal(size_profile.id, Disposition.QC, 'Separate analytical result.'))
     g.declare_reviewed_scope(('final_qa_allocations', production.id, qubit_kit.id, chip.id,
                              'measure_qubit', 'measure_size_profile'), adapter_source)
-    x=production
-    native(g,x,'Source SequelII native SMRT acquisition,three30h movies,2h then0.7h pre-extension; historical sequencing-primer/motor/closed-library geometry unreviewed, no cycle count invented.')
+    instrument = g.input('sequel_ii_flowcell', 'Sequel II flow cells at UC Berkeley QB3 Genomics Core',
+                         K.CONDITION, source=adapter_source)
+    submitted = g.product('sequel_submission', 'Native SMRTbell library at Sequel II acquisition',
+                          K.LIBRARY, state=production.state)
+    g.react('submit_sequel_library', 'Send the retained native library to Sequel II acquisition',
+            S.GENERIC, ((production, R.TEMPLATE), (instrument, R.CONDITION)), (submitted,),
+            changes_molecule=False, source=adapter_source)
+    g.declare_reviewed_scope((instrument.id, 'submit_sequel_library', submitted.id), adapter_source)
+    native(g, submitted, 'Three 30-hour movies with a two-hour first pre-extension and two subsequent '
+                         '0.7-hour pre-extensions. Historical primers, polymerase binding and the '
+                         'closed-library geometry remain open.')
     pending(g,'Original historical PacBio SMRTbell/repair/exonuclease/SequelII documents and precise adaptor polymers')
     return g

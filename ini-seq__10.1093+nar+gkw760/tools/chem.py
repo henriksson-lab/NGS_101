@@ -193,12 +193,15 @@ def protocol_graph():
         if ident == 'input':
             g.sequence(library, SequencingPlan(
                 acquired_roles=('Read 1',),
-                limitation=INPUT_RUN + ' Read length, index mask and occupied primers remain open.',
+                read_uses={'Read 1': 'Map the matched input sample for comparison with the IP libraries'},
+                limitation=INPUT_RUN + ' The published general Methods name HiSeq 2000. '
+                           'The matched input archive separately identifies a Genome Analyzer IIx. '
+                           'Read length, index mask and occupied primers remain open.',
             ))
         else:
             g.sequence(library, SequencingPlan(
                 acquisition='unspecified',
-                limitation='The published Methods report HiSeq 2000. Physical IP library ends, '
+                limitation='The published Methods report HiSeq 2000 for sequencing overall. The two independent IP biological replicates remain distinct. Physical IP library ends, '
                            'read layout and primer placement remain open.',
             ))
     # Literal independently reviewed source inventory. The two branch labels are
