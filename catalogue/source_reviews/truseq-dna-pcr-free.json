@@ -141,5 +141,10 @@
       ],
       "verification": "2 focused tests, public build and zero chemistry contradictions."
     }
-  ]
+  ],
+  "checkpoint_6100_decision_check": {
+    "source_scope": "Illumina Workflow Reference 1000000039279-00, Quantify Libraries, Assess Libraries Qualitatively, Normalize and Pool Libraries.",
+    "assessment": "Confirmed the analytical concentration estimate already reaches the 4 nM production normalization; the separately generated sizing profile does not supply that adjustment. The manual permits clustering without pooling.",
+    "open": "Instrument-specific loading and an executed sample dilution remain unassigned."
+  }
 }

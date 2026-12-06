@@ -86,11 +86,24 @@ def protocol_graph():
         nonlocal x
         c=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Physical source recovered preparation; carryover and recovery unquantified',K.MOLECULAR,state=x.state);w=g.product(key+'_waste','Actual source physically separated fractions',K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(y,w));g.discard(w,'Physical workup, not a perfect molecular specificity assertion.');x=y
-    def qc(key,label):
+    def qc(key, label, result_label, source):
         nonlocal x
-        y=g.product(key+'_retained','Production preparation retained after independent analytical allocation',K.MOLECULAR,state=x.state);q=g.product(key+'_assay',label,K.QC);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,q));g.mark_terminal(Terminal(q.id,Disposition.QC,'Analytical aliquot; not returned to production.'));x=y
+        retained = g.product(key+'_retained','Production preparation retained after analytical allocation',
+                             K.MOLECULAR,state=x.state)
+        aliquot = g.product(key+'_aliquot',label,K.MOLECULAR,state=x.state)
+        g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(retained,aliquot),
+                changes_molecule=False,source=source)
+        measured = g.product(key+'_assay','Measured analytical material',K.QC)
+        result = g.product(key+'_result',result_label,K.CONDITION)
+        g.react(key+'_measure','Record the analytical measurement',S.GENERIC,
+                ((aliquot,R.ANALYTE),),(measured,result),changes_molecule=False,source=source)
+        g.mark_terminal(Terminal(measured.id,Disposition.QC,'Analytical material outside production.'))
+        x=retained
+        return result
     clean('extract','Source plasma2000g10min4C/QIAampCirculatingNucleicAcidKit;2x100ul0.1xTE10min/20000g3min;Monarchcleanup/elute15ul0.1xTDTE')
-    qc('copy_quant','SourceCOG5/ALB qPCR input-copy assay with serial dilutions and reference standard')
+    copy_source = 'Published Duplex Pro-Seq Methods, PMC6168144 lines 200–204.'
+    copies = qc('copy_quant','Separate COG5/ALB qPCR input-copy assay',
+                'Measured genomic copies for selecting the droplet input',copy_source)
     dropletizer = g.input('partition_stock', 'RainDrop Source with ThunderBolts consumables',
                          K.CONDITION)
     targeted = g.product('partition_targeted', 'Droplets containing target duplex DNA',
@@ -98,8 +111,8 @@ def protocol_graph():
     other = g.product('partition_other', 'Droplets without target duplex DNA; background may remain',
                       K.MOLECULAR)
     g.react('partition', 'Partition the undenatured preparation into droplets',
-            S.PARTITION, ((x,R.TEMPLATE),(dropletizer,R.CONDITION)),
-            (targeted,other), changes_molecule=False)
+            S.PARTITION, ((x,R.TEMPLATE),(dropletizer,R.CONDITION),(copies,R.CONDITION)),
+            (targeted,other), changes_molecule=False,source=copy_source)
     # Both classes remain in the physical emulsion and enter PCR together.
     compartment_scene = Scene()
     compartment_scene.strand('target duplex', [Segment('original duplex and local reagent inventory',
@@ -135,7 +148,9 @@ def protocol_graph():
        S.THERMAL_TREATMENT, 'Source heat-inactivation conditions',
        'Heat-treated preparation with digestion products still present', state=x.state)
     clean('digest_clean','AMPure1.6:1/elute25ul0.1xTE')
-    qc('kapa','SourceKAPALibraryQuantKitQC')
+    loading_source = 'Published Duplex Pro-Seq DNA sequencing, PMC6168144 line 220.'
+    quant = qc('kapa','Separate KAPA library quantification aliquot',
+               'Measured library concentration for the loading target',loading_source)
     op('denature','18ullibrary+2ul1NNaOH5minRT thenice',S.THERMAL_TREATMENT,'SourceNaOH','Denatured sequencing preparation retaining PEG-linked structure and reaction components',state=x.state)
     phix=g.input('phix','Source separately denatured PhiX,5percent libraryconcentration',K.MOLECULAR,primary=True);pool=g.product('phix_pool','Physical loading pool with PhiX',K.MOLECULAR,state=x.state);g.react('phix_add','SourcePhiX addition',S.POOL,((x,R.TEMPLATE),(phix,R.TEMPLATE)),(pool,));x=pool
     op('neutralize', 'Neutralize with 2 µL of 1 N HCl', S.QUENCHING,
@@ -144,7 +159,8 @@ def protocol_graph():
     library = g.product('library', '600 µL MiSeq loading pool at 5.5 pM library concentration',
                         K.LIBRARY, state=x.state)
     g.react('loading', 'Dilute neutralized pool with HT1', S.GENERIC,
-            ((x,R.TEMPLATE),(ht1,R.CONDITION)), (library,), changes_molecule=False)
+            ((x,R.TEMPLATE),(ht1,R.CONDITION),(quant,R.CONDITION)), (library,),
+            changes_molecule=False,source=loading_source)
     g.sequence(library,SequencingPlan(
         # The study acquires Index 2 before turnaround and the Read 2 cycles.
         acquired_roles=('Read 1', 'Index 1', 'Index 2', 'Read 2'),

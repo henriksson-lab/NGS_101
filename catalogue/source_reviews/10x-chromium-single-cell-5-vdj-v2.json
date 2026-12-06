@@ -327,6 +327,20 @@
       ],
       "verification": "Native tests and schematic builds passed, pairing clean, zero chemistry contradictions. Exact printed KAPA oligo orders checked in the cached manufacturer document.",
       "oligo_scraper": "Ran the owning bundle scraper. Checked both whole primer orders directly in the manufacturer data sheet."
+    },
+    {
+      "round": "6100",
+      "reviewer": "checkpoint_6100_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped review of native analytical QC and whether its result controls a later physical operation.",
+      "locations": "10x CG000331 Rev F \u00a7\u00a73.4\u20133.5 and 4.1 pp. 46\u201347 and 49; separate completed-library \u00a74.6.",
+      "findings": "The first Bioanalyzer measurement follows the double-sided post-enrichment cleanup. Model its aliquot and concentration result separately, then use that result to allocate retained V(D)J amplicons for fragmentation. The completed-library assay remains a separate loading decision.",
+      "deferred": [
+        "Actual concentration and selected input per library. Source caps construction at 50 ng within a maximum 20 \u00b5L sample."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "Wrapper build and pairing lint; direct graph check verifies QC terminal, measured allocation and production input"
     }
   ]
 }

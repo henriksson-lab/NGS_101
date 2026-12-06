@@ -223,19 +223,38 @@ def protocol_graph() -> ProtocolGraph:
                     statement="Table S12 prints scT7_S502 and N701. Their 3′ ends pair at the "
                               "15-base IVT connector and 15-base s7 site after the opening hold."))
     finishing_source = source + " (scTHS-seq library validation, pooling and sequencing)"
-    gel_sample = graph.product("validation_gel_sample", "qPCR product aliquot for validation gel",
-                               MaterialKind.QC)
-    well_stock = graph.product("validated_well_stock", "Indexed PCR stock available for pooling",
+    gel_sample = graph.product("validation_gel_sample", "1 µL qPCR product for validation gel",
+                               MaterialKind.MOLECULAR)
+    well_stock = graph.product("validated_well_stock", "Indexed PCR stock retained for pooling",
                                MaterialKind.LIBRARY, state=final)
     graph.react("allocate_validation", "Reserve a qPCR aliquot for gel validation", StepKind.SPLIT,
-                ((library, InputRole.TEMPLATE),), (gel_sample, well_stock), changes_molecule=False)
-    graph.mark_terminal(Terminal(gel_sample.id, Disposition.QC, "Used for the SYBR Gold-stained TBE gel."))
+                ((library, InputRole.TEMPLATE),), (gel_sample, well_stock),
+                changes_molecule=False, source=finishing_source)
+    gel = graph.input("validation_gel", "SYBR Gold-stained TBE validation gel",
+                      MaterialKind.CONDITION, source=finishing_source)
+    measured = graph.product("validation_gel_measured", "Assayed qPCR validation material",
+                             MaterialKind.QC)
+    yield_result = graph.product("pooling_yield_result", "Yield assessment informing pooling volume",
+                                 MaterialKind.CONDITION, inferred=True)
+    graph.react("observe_validation_gel", "Assess the separate validation sample",
+                StepKind.GENERIC, ((gel_sample, InputRole.ANALYTE), (gel, InputRole.CONDITION)),
+                (measured, yield_result), changes_molecule=False, source=finishing_source)
+    graph.mark_terminal(Terminal(measured.id, Disposition.QC, "Gel material stays outside the pool."))
+    contribution = graph.product("well_pool_contribution", "Selected aliquot from the retained well",
+                                 MaterialKind.LIBRARY, state=final)
+    remainder = graph.product("well_pool_remainder", "Remaining indexed well stock",
+                              MaterialKind.MOLECULAR, state=final)
+    graph.react("allocate_pool_contribution",
+                "Select 2 µL, or 4–6 µL for a low-yield well", StepKind.SAMPLING,
+                ((well_stock, InputRole.TEMPLATE), (yield_result, InputRole.CONDITION)),
+                (contribution, remainder), changes_molecule=False, source=finishing_source)
+    graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED, "Fate of unused stock is unassigned."))
     peers = graph.input("other_indexed_wells", "Aliquots of other uniquely indexed qPCR reactions",
                         MaterialKind.LIBRARY)
     pooled = graph.product("pooled_qpcr_library", "Pool of indexed qPCR reactions",
                            MaterialKind.LIBRARY, state=final)
     graph.react("pool_indexed_reactions", "Pool uniquely indexed qPCR aliquots", StepKind.POOL,
-                ((well_stock, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)),
+                ((contribution, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)),
                 (pooled,), changes_molecule=False)
     size_source = ("Sos et al. 2016, THS-seq Methods, PMID 26846207, gel size selection; "
                    "cited by the scTHS-seq pooling Methods.")
@@ -255,7 +274,8 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("allocate_pool_qc", "Reserve pool material for Qubit quantification", StepKind.SPLIT,
                 ((selected, InputRole.TEMPLATE),), (qubit, retained), changes_molecule=False)
     graph.mark_terminal(Terminal(qubit.id, Disposition.QC, "Used for Qubit quantification."))
-    graph.declare_reviewed_scope(("allocate_validation", peers.id, "pool_indexed_reactions",
+    graph.declare_reviewed_scope(("allocate_validation", gel.id, "observe_validation_gel", "allocate_pool_contribution",
+                                  peers.id, "pool_indexed_reactions",
                                   selector.id, "select_pool_sizes", "allocate_pool_qc", retained.id),
                                  finishing_source)
     graph.sequence(retained, SequencingPlan(

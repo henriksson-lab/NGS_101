@@ -240,6 +240,20 @@
         "Exact borrowing of specific barcode oligos or reagent stocks and chromatin-route inheritance remain open."
       ],
       "verification": "Compared current graph with the listed originals. Full review schema validated."
+    },
+    {
+      "round": "post-6100",
+      "reviewer": "checkpoint_6100_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Selected native downstream analytical QC and production decisions. No public reads sampled.",
+      "locations": "Published MOESM1 Supplementary Note pp. 3–4, Hi-C and scRNA-seq sequencing library construction",
+      "findings": "Scope Qubit concentration to the existing mass-based selection of Hi-C and RNA-derived preamplified stocks ahead of tagmentation. Final PCR cycles are prescribed in their own sections.",
+      "oligo_scraper": "Ran bounded source bundle scraper. Sequence evidence follows the originals.",
+      "deferred": [
+        "Actual Qubit concentrations, aliquot sizes and sample-specific library inventories remain unassigned."
+      ],
+      "verification": "Suite and preview, direct graph and visible sequence checks"
     }
   ],
   "checkpoint_4960_scope": "Separate analytical Qubit branches now supply the production mass allocations. The displayed first PolyC12-S contact is conditional; G-tail length and full occupied PCR geometry remain open."

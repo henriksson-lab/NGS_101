@@ -109,7 +109,27 @@ def cleanup(g,key,template,reagent,library=False):
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE)
-    lysate=g.input('lysate','single-cell RLTPlus/SUPERase-In lysate',MaterialKind.BIOLOGICAL,state=populations('genomic DNA','poly(A) RNA'),primary=True)
+    cells = g.input('es_cells', 'E14 mouse embryonic stem cells', MaterialKind.BIOLOGICAL, primary=True)
+    gate = g.input('live_low_dna_gate', 'ToPro-3 and Hoechst 33342 FACS gate for live G0/G1 cells',
+                   MaterialKind.SELECTION)
+    selected = g.product('selected_cell', 'One live cell selected for low DNA content',
+                         MaterialKind.BIOLOGICAL)
+    excluded = g.product('nonselected_cells', 'Cells outside the selected single-cell allocation',
+                         MaterialKind.BIOLOGICAL)
+    g.react('sort_cell', 'Select a live G0/G1 cell by FACS', StepKind.SELECTION,
+            ((cells, InputRole.TEMPLATE), (gate, InputRole.SELECTION)), (selected, excluded),
+            changes_molecule=False)
+    g.mark_terminal(Terminal(excluded.id, Disposition.UNRESOLVED,
+                             'Other cells are outside this single-cell library preparation.'))
+    collection = g.input('facs_collection_buffer', 'RLT Plus buffer with SUPERase-In',
+                         MaterialKind.CONDITION)
+    lysate = g.product('lysate', 'Single-cell RLT Plus/SUPERase-In lysate', MaterialKind.BIOLOGICAL,
+                       state=populations('genomic DNA','poly(A) RNA'))
+    g.react('collect_for_lysis', 'Collect the selected cell in lysis buffer', StepKind.GENERIC,
+            ((selected, InputRole.TEMPLATE), (collection, InputRole.CONDITION)), (lysate,),
+            changes_molecule=False)
+    g.declare_reviewed_scope((cells.id, gate.id, 'sort_cell', collection.id, 'collect_for_lysis'),
+                             'Angermueller et al. 2016, Methods, scM&T-seq, PMC4770512 line 84')
     beads=g.input('bead_capture','G&T2015 biotin-triethyleneglycol oligo(dT) streptavidin beads',MaterialKind.SELECTION,state=capture_primer())
     rna=g.product('rna_fraction','bead-bound poly(A) RNA fraction',MaterialKind.MOLECULAR,state=populations('bead-bound poly(A) RNA; native pairing unassigned'))
     dna=g.product('dna_fraction','genomic DNA supernatant plus retained washes',MaterialKind.MOLECULAR,state=populations('genomic DNA'))

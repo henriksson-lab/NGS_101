@@ -181,6 +181,20 @@
       ],
       "oligo_scraper": "Ran the full protocol bundle and verified the two analytical oligo orders and operation order directly in the publisher supplement.",
       "verification": "2 focused checks, page build, pairing lint, source guard, review schema and diff check passed."
+    },
+    {
+      "round": "6100",
+      "reviewer": "checkpoint_6100_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped review of native analytical QC and whether its result controls a later physical operation.",
+      "locations": "Published 2024 Genome Biology original supplementary protocol MOESM1 pp. 6\u20137, post-GEM library steps 2\u20135.",
+      "findings": "A 1 \u00b5L test sample provides the qPCR profile controlling production on the separately retained 40 \u00b5L. Current graph carries decision data and ends spent analytical material at QC. Published computational cell-quality thresholds have no physical production dependency.",
+      "deferred": [
+        "Actual production cycle selected for each prepared library."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "2 focused checks; build, pairing lint and source schema"
     }
   ],
   "checkpoint_5080_scope": "Clarified raw Tn5/ME bases vs genomic alignment input on the selected native plant assay. The original historical Rev E guide remains unavailable and generic instrument settings do not specify acquired mate lengths."

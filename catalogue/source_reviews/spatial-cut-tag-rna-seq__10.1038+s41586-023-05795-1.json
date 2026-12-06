@@ -341,6 +341,20 @@
         "Independent scoped review of both recovered originals and exact study-local acquisition attachment/revision."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "post-6100",
+      "reviewer": "checkpoint_6100_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Selected native downstream analytical QC and production decisions. No public reads sampled.",
+      "locations": "Published PMC10076218 Methods RNA amplification line 280",
+      "findings": "Keep the bead-free production PCR solution and its retained mix. Add dye to that solution and monitor the onset of the plateau during continued PCR.",
+      "oligo_scraper": "Ran bounded source bundle scraper. Sequence evidence follows the originals.",
+      "deferred": [
+        "Exact sample-specific plateau and stopping cycle remain unassigned. The selected CUT&Tag DNA preparation has a fixed source program."
+      ],
+      "verification": "Suite and preview, direct graph and visible sequence checks"
     }
   ],
   "checkpoint_3440": {

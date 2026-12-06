@@ -94,6 +94,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
       "verification": "11 focused checks pass; publication graph blocked; no local renderer"
+    },
+    {
+      "round": "post-6100",
+      "reviewer": "checkpoint_6100_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Selected native downstream analytical QC and production decisions. No public reads sampled.",
+      "locations": "Published PMC6168144 Methods lines 200–204 and 220",
+      "findings": "Connect analytical copy count to input partition and library concentration to the loading condition. Keep both measured materials outside production.",
+      "oligo_scraper": "Ran bounded source bundle scraper. Sequence evidence follows the originals.",
+      "deferred": [
+        "Exact native primer/motor-independent cluster geometry, historical acquisition settings and existing source obligations remain open."
+      ],
+      "verification": "Private suite and direct graph checks, no renderer"
     }
   ],
   "independent_implementation_review": {

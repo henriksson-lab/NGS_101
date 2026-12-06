@@ -3674,3 +3674,13 @@ connect the result to the production decision when the paper makes
 that dependency explicit. Preserve the unknown assay reagent identities
 and the actual downstream cycle or volume assignment when the source
 does not specify them.
+
+### Checkpoint 6120 source priorities
+
+Check whether the workflow diagram exposes the analytical reaction
+that supplies a production condition. Follow derived conditions such
+as cycle counts back to their measurement on the graph while keeping
+the analytical DNA outside the production lineage. Show that
+measurement and its input allocation without redrawing the shared
+preparation. Prioritize workflows with a verified decision edge and
+a hidden analytical reaction.

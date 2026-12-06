@@ -286,5 +286,10 @@
       ],
       "verification": "104 checks, normal public page, direct aliquot/stock provenance validation, zero duplex lint issues, notes build, and source review validation."
     }
-  ]
+  ],
+  "checkpoint_6100_decision_check": {
+    "source_scope": "Defining Gansauge and Meyer nprot.2013.038 Procedure steps 27–31; human ancient-library readout only.",
+    "assessment": "Connected the qPCR-derived cycle choice to indexing as a condition; analytical assay material remains outside the undiluted production stock.",
+    "open": "Actual sample cycle count and complete primer-product geometry remain open."
+  }
 }

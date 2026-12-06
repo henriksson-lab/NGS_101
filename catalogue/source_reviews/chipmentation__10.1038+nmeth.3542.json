@@ -299,6 +299,20 @@
         "Actual Cq and selected native primer member remain open."
       ],
       "verification": "Original comparison and scraper; no reads sampled."
+    },
+    {
+      "round": "post-6100",
+      "reviewer": "checkpoint_6100_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Selected native downstream analytical QC and production decisions. No public reads sampled.",
+      "locations": "Published PMC4589892 Amplification and sequencing Methods line 76",
+      "findings": "Attach the original source to the existing analytical Cq decision, which enters the separate production library as a condition.",
+      "oligo_scraper": "Ran bounded source bundle scraper. Sequence evidence follows the originals.",
+      "deferred": [
+        "Actual sample Cq, chosen index members and complete native primer contacts remain unassigned."
+      ],
+      "verification": "Suite and preview, direct graph and visible sequence checks"
     }
   ],
   "checkpoint_5200_scope": "Preserve the native bead-bound branch and do not transfer the commercial full-library recipe or claim a verified historical loaded adapter.",

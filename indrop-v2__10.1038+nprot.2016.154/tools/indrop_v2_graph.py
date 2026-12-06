@@ -337,6 +337,16 @@ def protocol_graph() -> ProtocolGraph:
     graph.discard(cleanup_waste, "Removed during AMPure recovery. Molecular carryover remains open.")
     graph.declare_reviewed_scope(("pre_pcr_water", "dilute_second_rt", "allocate_pre_pcr",
                                   "pre_pcr_ampure", "purify_second_rt"), recovery_source)
+    diagnostic_source = "Zilionis et al. 2017, main protocol Steps 157–161 and Fig. 7"
+    diagnostic = graph.product("diagnostic_aliquot", "0.5 µL purified cDNA for diagnostic qPCR",
+                               MaterialKind.MOLECULAR, state=converted.state, chemical_state=sense,
+                               inferred=True)
+    production = graph.product("production_aliquot", "9.5 µL purified cDNA for production PCR",
+                               MaterialKind.MOLECULAR, state=converted.state, chemical_state=sense,
+                               inferred=True)
+    graph.react("allocate_diagnostic_qpcr", "Separate diagnostic and production PCR inputs",
+                StepKind.SPLIT, ((converted, InputRole.TEMPLATE),), (diagnostic, production),
+                changes_molecule=False, source=diagnostic_source)
     forward_oligo = Construct([Segment("PE2 primer", PE2_PCR)])
     reverse_oligo = Construct([Segment("PE1 index 1 primer", PE1_INDEX1)])
     forward = graph.input("pcr_forward", "PE2 primer (P5 side)",
@@ -360,7 +370,7 @@ def protocol_graph() -> ProtocolGraph:
     paired = graph.product("paired_index_input", "representative paired cDNA within enrichment PCR",
                            MaterialKind.MOLECULAR, state=tuple(paired_view.rows()), chemical_state=daughter, inferred=True)
     graph.react("first_index_copy", "INFERRED — first PE1-indexed copy within the source PCR",
-                StepKind.EXTENSION, ((converted, InputRole.TEMPLATE), (reverse, InputRole.STRUCTURAL),
+                StepKind.EXTENSION, ((production, InputRole.TEMPLATE), (reverse, InputRole.STRUCTURAL),
                                      (forward, InputRole.STRUCTURAL),
                                      (pcr_pol, InputRole.CATALYST)), (paired,), geometry=copy, source=MAIN)
     sense_for_indexing = Construct(paired_view.strands["sense strand"].segs)
@@ -370,6 +380,33 @@ def protocol_graph() -> ProtocolGraph:
         statement="PE2 and PE1 face inward over the paired tag-retaining cDNA.")
     amplicon = pcr_product(geometry, forward_oligo, reverse_oligo,
                            name="Representative inDrop v2 index 1 library", whole_placeholders=True)
+    dye = graph.input("diagnostic_evagreen", "EvaGreen reporter for the diagnostic reaction",
+                      MaterialKind.MOLECULAR, source=diagnostic_source)
+    diagnostic_pair = graph.product("diagnostic_paired_cdna", "Representative paired diagnostic cDNA",
+                                    MaterialKind.MOLECULAR, state=paired.state,
+                                    chemical_state=paired.chemical_state, inferred=True)
+    graph.react("diagnostic_first_copy", "INFERRED — first copy in the separate diagnostic reaction",
+                StepKind.EXTENSION, ((diagnostic, InputRole.TEMPLATE), (reverse, InputRole.STRUCTURAL),
+                                     (forward, InputRole.STRUCTURAL), (pcr_pol, InputRole.CATALYST),
+                                     (dye, InputRole.STRUCTURAL)),
+                (diagnostic_pair,), geometry=copy, source=diagnostic_source)
+    trace = graph.product("diagnostic_amplified", "Amplified analytical aliquot",
+                          MaterialKind.MOLECULAR, state=final, chemical_state=amplicon, inferred=True)
+    graph.react("diagnostic_qpcr", "Amplify the diagnostic aliquot and record the fluorescence trace",
+                StepKind.PCR, ((diagnostic_pair, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                               (reverse, InputRole.STRUCTURAL), (pcr_pol, InputRole.CATALYST),
+                               (dye, InputRole.STRUCTURAL)),
+                (trace,), geometry=geometry, source=diagnostic_source)
+    cycles = graph.product("production_cycle_choice", "Production cycle count from the adjusted qPCR threshold",
+                           MaterialKind.CONDITION)
+    assayed = graph.product("diagnostic_assayed", "Assayed diagnostic DNA", MaterialKind.QC,
+                            state=trace.state)
+    graph.react("interpret_diagnostic_qpcr", "Adjust the diagnostic threshold for unequal PCR inputs",
+                StepKind.GENERIC, ((trace, InputRole.TEMPLATE),), (assayed, cycles),
+                changes_molecule=False, source=diagnostic_source)
+    graph.mark_terminal(Terminal(assayed.id, Disposition.QC, "Independent analytical material."))
+    graph.declare_reviewed_scope(("allocate_diagnostic_qpcr", dye.id, "diagnostic_first_copy",
+                                  "diagnostic_qpcr", "interpret_diagnostic_qpcr"), diagnostic_source)
     next_copy = PrimerExtension(daughter, forward_oligo, 18,
                                "PE2 binds the complementary site created by the first PE1 copy.")
     if not PrimerExtension.matches_reference(next_copy.product(), amplicon):
@@ -387,7 +424,8 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("library_pcr", "Add P5, P7 and sample index by enrichment PCR",
                 StepKind.PCR,
                 ((indexed_pair, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
-                 (reverse, InputRole.STRUCTURAL), (pcr_pol, InputRole.CATALYST)),
+                 (reverse, InputRole.STRUCTURAL), (pcr_pol, InputRole.CATALYST),
+                 (cycles, InputRole.CONDITION)),
                 (amplified,), geometry=PCRGeometry.exact(
                     indexed_pair.chemical_state, PCRPrimer("PE2", PE2_PCR),
                     PCRPrimer("PE1 index 1", PE1_INDEX1),

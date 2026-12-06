@@ -305,6 +305,20 @@
       ],
       "scope": "One bounded early RNA-PCR precursor in Spatial ATAC–RNA only, preserving original 2023 preparation. No later protocol inheritance, public reads or accepted absence finding.",
       "verification": "Eight local source tests, five direct graph and chemistry assertions, notes/page build, pairing lint and source schema check."
+    },
+    {
+      "round": "post-6100",
+      "reviewer": "checkpoint_6100_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Selected native downstream analytical QC and production decisions. No public reads sampled.",
+      "locations": "Published PMC10076218 Methods ATAC library construction line 278",
+      "findings": "Split the 5 µL analytical aliquot from 45 µL retained production. Use fresh master mix and dye for qPCR and carry the one-third-saturated signal decision to production as a condition.",
+      "oligo_scraper": "Ran bounded source bundle scraper. Sequence evidence follows the originals.",
+      "deferred": [
+        "Exact additional cycle number and occupied assay/production primer sites remain open."
+      ],
+      "verification": "Suite and preview, direct graph and visible sequence checks"
     }
   ],
   "checkpoint_5740_scope": "Preserved separate genomic and RNA-derived read use. Physical index acquisition remains unresolved. The legacy exact renderer may label undeclared index roles as not acquired despite this limit.",

@@ -251,5 +251,10 @@
       "locator": "Beckman Coulter Agencourt RNAClean XP and AMPure XP manufacturer instructions",
       "question": "Identify the versions contemporary to the original Online Methods and disposition any adopted workup details."
     }
-  ]
+  ],
+  "checkpoint_6100_decision_check": {
+    "source_scope": "Defining published Online Methods printed pp. 17–18, CAGEscan cDNA amplification and CAGEscan cDNA sequencing.",
+    "assessment": "Connected the first pilot result to semi-suppressive production PCR. Kept the adapter stage at the same reported program as its pilot and scoped the ND-1000-derived concentration adjustment.",
+    "open": "Exact selected first-stage cycle count and the material used for ND-1000 remain unassigned."
+  }
 }

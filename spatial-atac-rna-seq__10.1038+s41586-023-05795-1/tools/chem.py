@@ -195,9 +195,18 @@ def protocol_graph():
   allocation=inp('qpcr_rule','5µl qPCR aliquot;45µl remaining preamp')
   qc=g.product('qpcr_input','5µl forqPCR',M.MOLECULAR,state=dna.state);rest=g.product('dna_main','45µl main preamp',M.MOLECULAR,state=dna.state)
   g.react('qpcr_sample','Sample actualqPCR aliquot',K.SAMPLING,((dna,I.TEMPLATE),(allocation,I.CONDITION)),(qc,rest),changes_molecule=False)
-  newp5=inp('qpcr_p5','source newP5PCRprimer;ordered identity unassigned',M.OLIGO)
-  qc=amp('qpcr','20cycle sourceqPCR withSYBRGreen;determineone-thirdplateau',qc,dna_copies(),newp5,p7,pol);unresolved(qc,'Measurement products not physically recombined with45µl mainlibrary; postmeasurementfate unassigned.')
-  threshold=inp('additional_cycles','sourceqPCR-selected additionalcyclecount;sample-specific')
+  newp5=inp('qpcr_p5','source new P5 PCR primer; ordered identity unassigned',M.OLIGO)
+  qpcr_mix=inp('qpcr_mix','Fresh NEBNext Master Mix for the analytical qPCR',M.CATALYST)
+  dye=inp('dna_qpcr_dye','SYBR Green for the analytical qPCR')
+  amplified_qc=amp('qpcr','Amplify the separate DNA aliquot in the reported 20-cycle qPCR',
+                   qc,dna_copies(),newp5,p7,qpcr_mix,conditions=(dye,))
+  measurement=g.product('dna_qpcr_measured','Measured analytical qPCR fraction',M.QC)
+  threshold=g.product('additional_cycles','Additional cycles selected at one-third of saturated signal',
+                      M.CONDITION)
+  g.react('read_dna_qpcr','Use the measured DNA signal to select additional production cycles',
+          K.GENERIC,((amplified_qc,I.TEMPLATE),),(measurement,threshold),
+          changes_molecule=False,source=SOURCE)
+  g.mark_terminal(Terminal(measurement.id,Disposition.QC,'Analytical products remain separate from the 45 µL production fraction.'))
   dna=amp('dna_additional','INFERRED amplify45µl mainfraction tosourceqPCR-selected cyclecount',rest,dna_copies(),p5,p7,pol,conditions=(threshold,))
  dna=recover('dna_final_cleanup','1.3×AMPureXP' if CUTTAG else '1×AMPureXP',dna)
  library=g.product('dna_library','INFERRED representative nativeDNA library',M.LIBRARY,state=dna.state,inferred=True)
@@ -269,4 +278,4 @@ def protocol_graph():
 RECOVERY_SHARED=('fix_wash','tag_wash','rt_wash','lig_a_wash','lig_b_wash','lysate_cleanup','dna_cleanup','dna_final_cleanup','bound_wash','switch_wash','rna_preamp_cleanup','rna_final_cleanup')
 REVIEWED_SHARED=('tissue','fixative','fix','perm','permeabilize','transposome','tn5','activation','tagment','edta','stop_tn5','rt_primer','rt_enzyme','rt','ligase','barcode_a','lig_a','barcode_b','lig_b','proteinase','reverse_crosslink','streptavidin','separate','dna_p5','dna_p7','dna_pol','dna_initial','dna_initial_extension','dna_pcr','dna_library','retain_dna','tso','switch','rna_f','rna_r','kapa','rna_pcr_open_hold','rna_pcr_open','rna_pcr_first_extension','rna_first_pcr','bead_removal_selection','remove_beads','rna_qpcr_dye','rna_add_dye','rna_more_pcr','rna_1ng_rule','sample_rna','xt','xt_tn5','rna_tagment','nt','rna_stop','rna_index_p5','rna_index_p7','npm','rna_index_pcr','rna_library','retain_rna')+tuple(x for key in RECOVERY_SHARED for x in (key+'_selection',key))
 REVIEWED_CUT=('primary_antibody','bind_primary','secondary','bind_secondary','antibody_wash_selection','antibody_wash','tether_tn5','tn5_wash_selection','tn5_wash','cut_hold','dna_prehold')
-REVIEWED_ATAC=('qpcr_rule','qpcr_sample','qpcr_p5','qpcr','additional_cycles','dna_additional')
+REVIEWED_ATAC=('qpcr_rule','qpcr_sample','qpcr_p5','qpcr_mix','dna_qpcr_dye','qpcr','read_dna_qpcr','additional_cycles','dna_additional')

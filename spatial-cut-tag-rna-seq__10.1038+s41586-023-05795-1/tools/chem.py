@@ -260,14 +260,16 @@ def protocol_graph():
  free=g.product('free_cdna','free daughterDNA inPCRsolution',M.MOLECULAR,
                 state=rna_copies(free_template),chemical_state=free_template);beads=g.product('removed_beads','removed originalbiotinDNA/matrix and possibleco-carriedclasses',M.MOLECULAR,state=original_bound.state)
  g.react('remove_beads','Physically remove originalcDNA beads',K.SELECTION,((cdna,I.TEMPLATE),(bead_rule,I.SELECTION)),(free,beads));unresolved(beads,'Source removes beads; subsequentstorage/disposal unassigned. Originalbiotin/RNA classes are not chemically erased by PCR.')
- qpol=inp('rna_qpol','KAPA/SYBRGreen;up to15cycles stopatplateau',M.CATALYST)
+ dye=inp('rna_qpcr_dye','SYBR Green added to the retained PCR solution')
+ monitored=op('rna_add_dye','Add SYBR Green to the retained PCR solution',K.GENERIC,
+              free,free.state,((dye,I.CONDITION),),changes_molecule=False)
  free_geometry=PCRGeometry.exact(
   free_template,PCRPrimer('Table 4 PCR Primer 1',B_PREFIX,anneal_nt=len(B_PREFIX)),
   PCRPrimer('Table 4 PCR Primer 2',PCR2,anneal_nt=len(PCR2)),
   statement='The source primers bind the B-barcode ligation arm and copied TSO site '
             'of a representative paired daughter after bead removal.')
- cdna=amp('rna_more_pcr','Amplify free cDNA daughters to the source plateau',free,
-          rna_copies(free_template),f,r,qpol,geometry=free_geometry)
+ cdna=amp('rna_more_pcr','Continue the existing PCR to the onset of the qPCR plateau',
+          monitored,rna_copies(free_template),f,r,kapa,geometry=free_geometry)
  cdna=recover('rna_preamp_cleanup','0.8×AMPureXP;elute20µl',cdna)
  mass=inp('rna_1ng_rule','1ng selected cDNA input intoXT')
  aliquot=g.product('rna_1ng','1ng forXT',M.MOLECULAR,state=cdna.state);excess=g.product('rna_preamp_rest','remainingpreampnotallocated',M.MOLECULAR,state=cdna.state)
@@ -295,6 +297,6 @@ def protocol_graph():
 # Explicit source inventory, not generated from graph nodes. Each named recovery
 # contributes its known selection reagent and physical operation.
 RECOVERY_SHARED=('fix_wash','tag_wash','rt_wash','lig_a_wash','lig_b_wash','lysate_cleanup','dna_cleanup','dna_final_cleanup','bound_wash','switch_wash','rna_preamp_cleanup','rna_final_cleanup')
-REVIEWED_SHARED=('tissue','fixative','fix','perm','permeabilize','transposome','tn5','activation','tagment','edta','stop_tn5','rt_primer','rt_enzyme','rt','ligase','barcode_a','lig_a','barcode_b','lig_b','proteinase','reverse_crosslink','streptavidin','separate','dna_p5','dna_p7','dna_pol','dna_initial','dna_initial_extension','dna_pcr','dna_library','allocate_dna_qc','tso','switch','rna_f','rna_r','kapa','rna_pcr_open_hold','rna_pcr_open','rna_pcr_first_extension','rna_first_pcr','bead_removal_selection','remove_beads','rna_qpol','rna_more_pcr','rna_1ng_rule','sample_rna','xt','xt_tn5','rna_tagment','nt','rna_stop','rna_index_p5','rna_index_p7','npm','rna_index_pcr','rna_library','allocate_rna_qc')+tuple(x for key in RECOVERY_SHARED for x in (key+'_selection',key))
+REVIEWED_SHARED=('tissue','fixative','fix','perm','permeabilize','transposome','tn5','activation','tagment','edta','stop_tn5','rt_primer','rt_enzyme','rt','ligase','barcode_a','lig_a','barcode_b','lig_b','proteinase','reverse_crosslink','streptavidin','separate','dna_p5','dna_p7','dna_pol','dna_initial','dna_initial_extension','dna_pcr','dna_library','allocate_dna_qc','tso','switch','rna_f','rna_r','kapa','rna_pcr_open_hold','rna_pcr_open','rna_pcr_first_extension','rna_first_pcr','bead_removal_selection','remove_beads','rna_qpcr_dye','rna_add_dye','rna_more_pcr','rna_1ng_rule','sample_rna','xt','xt_tn5','rna_tagment','nt','rna_stop','rna_index_p5','rna_index_p7','npm','rna_index_pcr','rna_library','allocate_rna_qc')+tuple(x for key in RECOVERY_SHARED for x in (key+'_selection',key))
 REVIEWED_CUT=('primary_antibody','bind_primary','secondary','bind_secondary','antibody_wash_selection','antibody_wash','tether_tn5','tn5_wash_selection','tn5_wash','cut_hold','dna_prehold')
 REVIEWED_ATAC=('qpcr_rule','qpcr_sample','qpcr_p5','qpcr','additional_cycles','dna_additional')

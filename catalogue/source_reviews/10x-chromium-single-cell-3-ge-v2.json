@@ -437,6 +437,20 @@
         "Exact study lots, instrument and process-selected i7 member remain open."
       ],
       "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
+    },
+    {
+      "round": "6100",
+      "reviewer": "checkpoint_6100_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped review of native analytical QC and whether its result controls a later physical operation.",
+      "locations": "10x original CG00052 Rev D \u00a73.7 and Appendix Post Library Construction Quantification.",
+      "findings": "The fragment-size trace contributes to qPCR concentration estimation used for clustering. The graph threads measured-size and concentration information into acquisition while ending the actual assayed aliquots separately. This final assay cannot determine prior production PCR.",
+      "deferred": [
+        "Actual cluster loading and measured values are user- or run-specific."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "1 focused check; build, pairing lint and source schema"
     }
   ],
   "checkpoint_4920_scope": "The measured purified cDNA yield informs the library index PCR cycle recommendation. This is separate from the final qPCR-based concentration estimate for clustering.",

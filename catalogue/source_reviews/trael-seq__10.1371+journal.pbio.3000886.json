@@ -683,6 +683,20 @@
       ],
       "oligo_scraper": "Ran the defining source bundle scraper; checked exact SEC-seq barcode against the dated vendor row.",
       "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
+    },
+    {
+      "round": "6100",
+      "reviewer": "checkpoint_6100_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped review of native analytical QC and whether its result controls a later physical operation.",
+      "locations": "Published PLOS Biology 3000886 Methods, Library amplification, PMC8021198 PDF lines 895\u2013910.",
+      "findings": "The 18-cycle pilot followed by Bioanalyzer estimates the production PCR cycle choice, with separate physical production template. Final Bioanalyzer/KAPA characterize the finished library after the two physical cleanup rounds. Existing graph separates decisions and spent analytical material.",
+      "deferred": [
+        "Actual production cycle decision and final concentration per library."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "2 focused checks; build, pairing lint and source schema"
     }
   ],
   "checkpoint_4920_scope": "The publication names the analyzers and reagent products for both the test and final library. The NEBNext E7335S example is not enough to assign a specific physical index primer to the study. KAPA v8.17 establishes KK4835 kit identity only.",

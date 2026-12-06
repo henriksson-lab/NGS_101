@@ -293,7 +293,10 @@ def protocol_graph():
         ("dna",dna_pre,DNA,DNA_P,DNA_FINAL_F,DNA_FINAL_R,"about 40 ng","TDE1;7PCRcycles"),
         ("rna",rna_pre,RNA,RNA_P,RNA_FINAL_F,RNA_FINAL_R,"about 1.5 ng","Nextera XT;12PCRcycles"),
     ):
-        assay_source = "Published GAGE-seq Supplementary Note, Hi-C and RNA library construction."
+        assay_source = ("Published GAGE-seq Supplementary Note MOESM1 pp. 3–4, "
+                        "Hi-C and scRNA-seq sequencing library construction. Qubit guides "
+                        "the mass allocation for tagmentation. Final PCR cycles are prescribed "
+                        "separately by the corresponding library procedure.")
         sample = g.product(prefix+"_preamp_qc_sample", "Purified preamplification sample for Qubit",
                            MaterialKind.QC)
         retained = g.product(prefix+"_preamp_prep_stock", "Purified stock retained for library preparation",

@@ -208,7 +208,8 @@ def protocol_graph():
          geometry=PCRGeometry.unavailable(qex.state,reason='Actual native nick-translated aliquot; the cited ATAC primer family is known. The study index member and initial footprints remain unresolved.'))
  assay = g.product('qpcr_assessment', 'Analytical qPCR result', M.QC, state=qamp.state,inferred=qamp.inferred)
  g.react('read_qpcr', 'Round up the measured Cq to select the production cycle count',
-         K.GENERIC, ((qamp, I.TEMPLATE),), (assay, choice), changes_molecule=False)
+         K.GENERIC, ((qamp, I.TEMPLATE),), (assay, choice), changes_molecule=False,
+         source='Published ChIPmentation Methods, PMC4589892 line 76.')
  g.mark_terminal(Terminal(assay.id, Disposition.QC, 'Analytical qPCR fraction.'))
  main_conditions=inp('production_assembly','50 µL enrichment reaction with 0.75 µM primers')
  main_ports=nick_translation('main_nick','Initial library nick translation; exact fill geometry unassigned',

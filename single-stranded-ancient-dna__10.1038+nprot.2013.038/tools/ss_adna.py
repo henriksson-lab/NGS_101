@@ -267,7 +267,15 @@ def protocol_graph():
                 geometry=PCRGeometry.unavailable(qc_template.state,
                     reason="The assay uses common library arms. Complete founding cycles and strand occupancy remain open."),
                 source=PROCEDURE+" Steps 27–29")
-    graph.mark_terminal(Terminal(measured.id, Disposition.QC, "The qPCR assay does not supply production PCR template."))
+    cycle_choice = graph.product("index_cycle_choice", "Sample-specific cycle selection from the assay A amplification plot",
+                                 MaterialKind.CONDITION)
+    qc_remnant = graph.product("qpcr_assay_remnant", "Assay A material outside production",
+                               MaterialKind.QC)
+    graph.react("choose_index_cycles", "Use the assay A amplification plot to select index PCR cycles",
+                StepKind.GENERIC, ((measured, InputRole.TEMPLATE),), (qc_remnant, cycle_choice),
+                changes_molecule=False, source=PROCEDURE+" Steps 29 and 31")
+    graph.mark_terminal(Terminal(qc_remnant.id, Disposition.QC,
+                                 "The qPCR assay does not supply production PCR template."))
     graph.annotate(DetailView(
         "allocate_qpcr", "Library quantification before indexing",
         "Assay A uses IS7 and IS8 on diluted analytical aliquots. "
@@ -285,7 +293,8 @@ def protocol_graph():
     graph.react("index_pcr","Amplify and index: 95 °C 2 min, then qPCR-chosen cycles of 95 °C 15 s / 60 °C 30 s / 68 °C 1 min",
                 StepKind.PCR,
                 ((production_stock,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
-                 (reverse,InputRole.STRUCTURAL),(pcr_polymerase,InputRole.CATALYST)),
+                 (reverse,InputRole.STRUCTURAL),(pcr_polymerase,InputRole.CATALYST),
+                 (cycle_choice,InputRole.CONDITION)),
                 (amplified,),geometry=PCRGeometry.unavailable(
                     released_copy(show_primers=True),reason="The common P5 arm pairs to CL73, and the common P7 arm pairs to a copied CL9 interval. Individual index members and complete founding products remain unassigned."),
                 source=PROCEDURE+" Steps 30–31")
@@ -320,6 +329,6 @@ def protocol_graph():
         "fastap","dephosphorylate","overhang_removal","remove_overhang","second_adapter","blunt_ligase",
         "ligate_second","release_heat","release","allocate_qpcr","qpcr_tet","dilute_qpcr",
         "allocate_qpcr_replicates","qpcr_is7","qpcr_is8","qpcr_mix","qpcr_assay_a",
-        "pcr_forward","pcr_reverse","pcr_polymerase",
+        "choose_index_cycles","index_cycle_choice","pcr_forward","pcr_reverse","pcr_polymerase",
         "index_pcr","amplified_library","pcr_cleanup","purify","library"),SOURCE)
     return graph.require_publishable()

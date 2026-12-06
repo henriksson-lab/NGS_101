@@ -254,5 +254,10 @@
       "verification": "Source review schema validated."
     }
   ],
-  "checkpoint_5760_scope": "Marked both technical index acquisitions unassigned and retained the first biological read molecular barcode and second read interpretation."
+  "checkpoint_5760_scope": "Marked both technical index acquisitions unassigned and retained the first biological read molecular barcode and second read interpretation.",
+  "checkpoint_6100_decision_check": {
+    "source_scope": "Defining PMC4005689 Methods, Sequencing library preparation and Gel electrophoresis detection of RNase P hydroxyl radical probing; supplementary gel figure. Analytical scope only.",
+    "assessment": "Confirmed the radiolabeled gel is an independent validation of the probing readout. Retained the separate purified sequencing pool and did not connect gel normalization to a production decision.",
+    "open": "No acquisition adjustment from these gel measurements is established."
+  }
 }

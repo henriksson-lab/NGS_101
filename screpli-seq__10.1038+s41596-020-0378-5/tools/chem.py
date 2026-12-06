@@ -242,16 +242,23 @@ def protocol_graph():
               K.GENERIC, ((tpc_stock, I.TEMPLATE),), (pf, pr),
               changes_molecule=False, source=tpc_source)
         qmix=inp("qpcr_mix","KK2702 HiFi HotStart real-time mix;TPC primers;standards1–4 measured in separate wells",M.CATALYST)
-        qc=prod("qpcr_product","real-time PCR product for cycle determination","pcr",kind=M.QC)
-        react("qpcr","Determine cycle count from least cycle exceedingStd2;5–7cycles for bulkPCR",K.PCR,((q,I.TEMPLATE),(pf,I.STRUCTURAL),(pr,I.STRUCTURAL),(qmix,I.CATALYST)),(qc,),geometry=PCRGeometry.unavailable(q.state,reason="Actual1.5µl native ligated aliquot; The catalogue windows establish regional footprints only; complete native first-cycle geometry remains unassigned."))
-        g.mark_terminal(Terminal(qc.id,Disposition.QC,"Physically separate diagnostic PCR aliquot; not returned to bulk library."))
+        qc=prod("qpcr_product","Amplified analytical aliquot with its fluorescence trace","pcr",kind=M.QC)
+        react("qpcr","Amplify the diagnostic aliquot and record the fluorescence trace",K.PCR,((q,I.TEMPLATE),(pf,I.STRUCTURAL),(pr,I.STRUCTURAL),(qmix,I.CATALYST)),(qc,),geometry=PCRGeometry.unavailable(q.state,reason="Actual1.5µl native ligated aliquot; The catalogue windows establish regional footprints only; complete native first-cycle geometry remains unassigned."))
+        cycle_choice = prod("production_cycle_choice", "Production cycle count from standard 2 and the source minimum",
+                            kind=M.CONDITION)
+        assayed = prod("diagnostic_assayed", "Assayed diagnostic DNA", "pcr", kind=M.QC)
+        react("interpret_qpcr", "Select the production cycles from the standard 2 threshold",
+              K.GENERIC, ((qc,I.TEMPLATE),), (assayed,cycle_choice), changes_molecule=False,
+              source=AUTHORITY + "; Procedure Steps 68–71")
+        g.mark_terminal(Terminal(assayed.id,Disposition.QC,
+                                 "Physically separate diagnostic PCR aliquot; not returned to bulk library."))
         for primer in ("TPC1", "TPC2"):
             g.annotate(DetailView(bulk.id, "INFERRED — "+primer+" footprint on a NEXTflex window",
                                   "This regional pairing leaves whole first-cycle geometry open.",
                                   state=nextflex_tpc_footprint(primer)))
         mix=inp("pcr_mix","KAPA HiFi HotStart ReadyMix KK2602 7.5µl, 0.5µl 10µM TPC primer mix;98°C2min, n×(98°C15s/60°C30s/72°C30s), 72°C1min; n=5–7, source datasets5or6 (Steps70–71)",M.CATALYST)
         amplified=prod("pcr_product","TPC-initiated library daughters and possible carried originals","pcr")
-        react("library_pcr","Amplify separate bulk-library aliquot with TPC1/TPC2",K.PCR,((bulk,I.TEMPLATE),(pf,I.STRUCTURAL),(pr,I.STRUCTURAL),(mix,I.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(bulk.state,reason="Actual7µl native ligated aliquot; Catalogue-derived regional footprints do not establish complete native first-cycle product ends."))
+        react("library_pcr","Amplify separate bulk-library aliquot with TPC1/TPC2",K.PCR,((bulk,I.TEMPLATE),(pf,I.STRUCTURAL),(pr,I.STRUCTURAL),(mix,I.CATALYST),(cycle_choice,I.CONDITION)),(amplified,),geometry=PCRGeometry.unavailable(bulk.state,reason="Actual7µl native ligated aliquot; Catalogue-derived regional footprints do not establish complete native first-cycle product ends."))
         x=cleanup("post_pcr_cleanup",amplified,"0.9×AMPure XP;repeat if adaptor dimers remain;Steps72–78","pcr")
         library=prod("library","individual indexed library retained for pooled sequencing","pcr",kind=M.LIBRARY)
         qc=prod("final_library_qc","Material for library size and concentration checks",kind=M.QC)

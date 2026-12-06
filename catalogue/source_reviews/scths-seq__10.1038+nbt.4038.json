@@ -120,6 +120,20 @@
       ],
       "scope": "Representative ordinary human chromatin-library precursor, no public reads or enzyme redesign.",
       "verification": "Direct source transcription and five graph/chemistry checks; page and notes built; pairing lint and source schema passed."
+    },
+    {
+      "round": "post-6100",
+      "reviewer": "checkpoint_6100_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Selected native downstream analytical QC and production decisions. No public reads sampled.",
+      "locations": "Published PMC5951394 Library validation, pooling and sequencing line 174",
+      "findings": "Keep the analytical gel sample outside the pool and select the pooling contribution from retained indexed stock. The source increases volume if yield is low; gel-linked assessment is a scoped inference.",
+      "oligo_scraper": "Ran bounded source bundle scraper. Sequence evidence follows the originals.",
+      "deferred": [
+        "The exact yield threshold, well-specific allocation and unused stock fate remain unassigned."
+      ],
+      "verification": "Suite and preview, direct graph and visible sequence checks"
     }
   ]
 }

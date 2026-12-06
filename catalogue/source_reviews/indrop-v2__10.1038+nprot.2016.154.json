@@ -217,5 +217,10 @@
       ],
       "verification": "One source test, graph/page build, pairing lint and diff check passed."
     }
-  ]
+  ],
+  "checkpoint_6100": {
+    "source": "Zilionis et al., published main steps 156–161 and Fig. 7, publisher PDF pp. 65–66.",
+    "finding": "The graph now allocates a separate diagnostic sample and models its first copy and qPCR from the same supported primer geometry. Only the interpreted threshold controls the production PCR.",
+    "remaining": "Actual trace and chosen cycles are sample-specific. The represented indexed primer is a source member."
+  }
 }

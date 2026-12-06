@@ -348,5 +348,10 @@
       ],
       "verification": "Suite and preview; endpoint, visible sequence and pairing checks"
     }
-  ]
+  ],
+  "checkpoint_6100": {
+    "source": "Takahashi et al., published procedure Steps 66–71, publisher PDF printed pp. 4079–4080.",
+    "finding": "Separate diagnostic DNA stays outside production. Its standard 2 threshold and the source minimum supply the cycle-choice input to both represented library PCR routes.",
+    "remaining": "Actual well-specific threshold and whole native NEXTflex first-copy geometry stay unresolved."
+  }
 }

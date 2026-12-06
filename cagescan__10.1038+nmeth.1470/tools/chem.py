@@ -115,7 +115,7 @@ def _cleanup(graph, prefix, template, reagent):
 def _pcr(graph, prefix, template, forward, reverse, enzyme, label, *, geometry, program, qc=False, state=None, catalyst=None):
     if catalyst is None:
         catalyst = graph.input(prefix + "_enzyme", enzyme, MaterialKind.CATALYST)
-    cycling = graph.input(prefix + "_program", program, MaterialKind.CONDITION)
+    cycling = graph.input(prefix + "_program", program, MaterialKind.CONDITION) if isinstance(program, str) else program
     out = graph.product(prefix + "_product", "pilot qPCR products" if qc else label,
                         MaterialKind.QC if qc else MaterialKind.MOLECULAR, state=state or template.state)
     graph.react(prefix, label, StepKind.PCR,
@@ -123,8 +123,6 @@ def _pcr(graph, prefix, template, forward, reverse, enzyme, label, *, geometry, 
                  (reverse, InputRole.STRUCTURAL), (catalyst, InputRole.CATALYST),
                  (cycling, InputRole.CONDITION)), (out,),
                 geometry=geometry)
-    if qc:
-        graph.mark_terminal(Terminal(out.id, Disposition.QC, "pilot reaction informs source cycle selection"))
     return out
 
 
@@ -170,10 +168,18 @@ def protocol_graph():
                                whole_placeholders=True)
     initial_reason = ("The recovered material is first-strand cDNA. Both later-cycle "
                       "primer sites belong to the inferred duplex after a first forward copy.")
-    _pcr(graph, "pilot_semi", pilot1, semi_f, semi_r, "SYBR Premix Ex Taq",
+    semi_assay = _pcr(graph, "pilot_semi", pilot1, semi_f, semi_r, "SYBR Premix Ex Taq",
          "Pilot qPCR for semi-suppressive cycle selection",
          geometry=PCRGeometry.unavailable(pilot1.state, reason=initial_reason),
          program="40 cycles after initial denaturation, with 65 °C annealing", qc=True)
+    semi_cycles = graph.product("semi_pcr_program", "Production cycle count selected from the semi-suppressive pilot",
+                                MaterialKind.CONDITION)
+    semi_remnant = graph.product("pilot_semi_remnant", "Assayed pilot material outside production",
+                                 MaterialKind.QC)
+    graph.react("choose_semi_cycles", "Select the production cycle count from the pilot qPCR",
+                StepKind.GENERIC, ((semi_assay, InputRole.TEMPLATE),), (semi_remnant, semi_cycles),
+                changes_molecule=False, source=SOURCE)
+    graph.mark_terminal(Terminal(semi_remnant.id, Disposition.QC, "Analytical pilot material."))
     polymerase = graph.input("semi_pcr_enzyme", "TaKaRa Ex Taq HS", MaterialKind.CATALYST)
     founding = graph.product("semi_copy", "Representative first forward-created duplex",
                              MaterialKind.MOLECULAR, state=second_strand, inferred=True)
@@ -186,7 +192,7 @@ def protocol_graph():
                 "Semi-suppressive second-strand synthesis/amplification",
                 geometry=semi_geometry,
                 state=semi_product, catalyst=polymerase,
-                program="Pilot-selected cycle count with 65 °C annealing, as specified for the production reaction")
+                program=semi_cycles)
     cleaned_ampure = _cleanup(graph, "ampure_first", semi, "Agencourt AMPure XP")
     gel_source = "Published CAGEscan supplementary method, CAGEscan cDNA amplification"
     gel1_rule = graph.input("semi_gel_rule", "1% SeaKem GTG agarose electrophoresis",
@@ -225,9 +231,10 @@ def protocol_graph():
         "the representative semi-suppressive amplicon. The whole primer also has a "
         "16-base match on the opposite strand, so occupancy remains unresolved.",
     )
-    _pcr(graph, "pilot_final", pilot2, forward, reverse, "SYBR Premix Ex Taq",
+    adapter_assay = _pcr(graph, "pilot_final", pilot2, forward, reverse, "SYBR Premix Ex Taq",
          "Pilot qPCR for adapter-replacement amplification", geometry=final_geometry,
          program="One 55 °C annealing cycle followed by 20 amplification cycles with 65 °C annealing", qc=True)
+    graph.mark_terminal(Terminal(adapter_assay.id, Disposition.QC, "The publication gives the same program for production."))
     adapted = _pcr(graph, "adapter_pcr", production2, forward, reverse, "TaKaRa Ex Taq HS",
                    "Replace semi-suppressive ends by paired-end library PCR",
                    geometry=final_geometry, state=FINAL_LIBRARY,
@@ -249,7 +256,7 @@ def protocol_graph():
     graph.mark_terminal(Terminal(checked.id, Disposition.QC, "Analytical gel material."))
     graph.annotate(Highlight("sample_final", "Reported spectrophotometry",
                              "The source names the ND-1000 but does not identify which aliquot was measured."))
-    concentration = graph.input("library_concentration_rule", "Adjust the checked library to 10 nM",
+    concentration = graph.input("library_concentration_rule", "ND-1000 concentration measurement informs adjustment to 10 nM; sampled material unassigned",
                                 MaterialKind.CONDITION)
     adjusted = graph.product("adjusted_library", "CAGEscan library after concentration adjustment",
                              MaterialKind.LIBRARY, state=library.state)
@@ -299,7 +306,7 @@ def protocol_graph():
                             "The source describes shorter/homoadapter templates as less efficiently amplified. They are not declared a discarded physical fraction at PCR; cleanup fates are represented separately."))
     graph.annotate(Highlight("adjusted_library", "Published custom primers; unfinished molecular assembly",
                             "Both sequencing primers and all RT/PCR oligos are source-positive. The RT and semi-reverse sequences differ upstream of a shorter exact 3′ match; this is retained without claiming a proven oligo typo. The first copy and later semi-suppressive primer sites are drawn for a representative class. Final PCR has a checked representative reverse contact; one compatible forward register is shown separately from the opposite-strand alternative.", slot=AnnotationSlot.SEQUENCING))
-    targets = ["rna", "rt_primer", "rtase", "reverse_transcribe", "tso", "template_switch", "first_sampling_rule", "sample_first", "remainder1", "semi_forward", "semi_reverse", "second_sampling_rule", "sample_second", "sample_semi_gel", "semi_gel_qc", "forward", "reverse", "final_sampling_rule", "sample_final", "gel_qc", "final_qc_gel", "check_final_gel", "library_concentration_rule", "adjust_library_concentration", "adjusted_library"]
+    targets = ["choose_semi_cycles", "rna", "rt_primer", "rtase", "reverse_transcribe", "tso", "template_switch", "first_sampling_rule", "sample_first", "remainder1", "semi_forward", "semi_reverse", "second_sampling_rule", "sample_second", "sample_semi_gel", "semi_gel_qc", "forward", "reverse", "final_sampling_rule", "sample_final", "gel_qc", "final_qc_gel", "check_final_gel", "library_concentration_rule", "adjust_library_concentration", "adjusted_library"]
     for prefix in ("rna_clean", "ampure_first", "ampure_final"):
         targets.extend((prefix, prefix + "_beads"))
     for prefix in ("pilot_semi", "semi_pcr", "pilot_final", "adapter_pcr"):

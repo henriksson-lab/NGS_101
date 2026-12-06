@@ -445,5 +445,10 @@
       ],
       "verification": "4 focused checks, public build and zero chemistry contradictions."
     }
-  ]
+  ],
+  "checkpoint_6100_decision_check": {
+    "source_scope": "Defining PMC7289078 Results and Fig. 1A–B, human cultured-cell pilot readout.",
+    "assessment": "Confirmed fluorescence evidence for nuclear labeling and second-well sorting have different scopes. Retained the source-supported selected second-well input without inventing a cycle, concentration or pass/fail decision from the microscopy.",
+    "open": "Defining supplementary pilot acquisition/finishing details remain open."
+  }
 }

@@ -124,11 +124,52 @@ def protocol_graph() -> ProtocolGraph:
                forward=("T/B Cell Mix 2 v2 forward PCR Primer",_oligo("V(D)J forward",seg1("V(D)J forward",VDJ_FORWARD,"r1"))),
                reverse=("T/B Cell Mix 2 v2 reverse inner constant-region pool (human T PN-2000246: 2 oligos)",None),
                polymerase="Amp Mix",geometry=CHEM.vdj_pcr(inner=True))
+    handoff_source = "10x CG000331 Rev F §§3.4–3.5 and 4.1, pp. 46–47 and 49"
+    selection = g.input("vdj_pre_library_beads", "SPRIselect for double-sided size selection",
+                        MaterialKind.SELECTION, source=handoff_source)
+    cleaned_vdj = g.product("vdj_size_selected", "Size-selected V(D)J amplicon eluate",
+                            MaterialKind.MOLECULAR, state=inner.state)
+    excluded = g.product("vdj_pre_library_excluded", "Fractions excluded by both bead cuts",
+                         MaterialKind.WASTE)
+    g.react("select_vdj_amplicons", "Retain the double-sided size-selected V(D)J eluate",
+            StepKind.SELECTION, ((inner, InputRole.TEMPLATE), (selection, InputRole.SELECTION)),
+            (cleaned_vdj, excluded), changes_molecule=False, source=handoff_source)
+    g.discard(excluded, "First-cut retained beads and second-cut supernatant are outside the eluate.")
+    qc_sample = g.product("vdj_amplicon_qc_aliquot", "Separate amplified V(D)J aliquot for sizing",
+                          MaterialKind.MOLECULAR, state=cleaned_vdj.state)
+    vdj_stock = g.product("vdj_amplicon_stock", "Size-selected V(D)J stock reserved for construction",
+                          MaterialKind.MOLECULAR, state=cleaned_vdj.state)
+    g.react("split_vdj_amplicon_qc", "Reserve a separate sample for post-amplification QC",
+            StepKind.SPLIT, ((cleaned_vdj, InputRole.TEMPLATE),), (qc_sample, vdj_stock),
+            changes_molecule=False, source=handoff_source)
+    chip = g.input("vdj_amplicon_bioanalyzer", "Agilent Bioanalyzer High Sensitivity chip",
+                   MaterialKind.CONDITION, source=handoff_source)
+    trace = g.product("vdj_amplicon_trace", "Assayed V(D)J sample and electropherogram",
+                      MaterialKind.QC)
+    estimate = g.product("vdj_amplicon_concentration", "V(D)J amplicon concentration estimate",
+                         MaterialKind.CONDITION)
+    g.react("measure_vdj_amplicon", "Measure the diluted sample and estimate the stock concentration",
+            StepKind.GENERIC, ((qc_sample, InputRole.TEMPLATE), (chip, InputRole.CONDITION)),
+            (trace, estimate), changes_molecule=False, source=handoff_source)
+    g.mark_terminal(Terminal(trace.id, Disposition.QC, "Independent analytical aliquot."))
+    vdj_input = g.product("vdj_construction_input", "Selected V(D)J input for library construction",
+                          MaterialKind.MOLECULAR, state=vdj_stock.state)
+    vdj_reserve = g.product("vdj_amplicon_remainder", "V(D)J stock outside the selected input",
+                            MaterialKind.MOLECULAR, state=vdj_stock.state)
+    g.react("allocate_vdj_construction_input", "Use the measured concentration to allocate up to 50 ng",
+            StepKind.SPLIT, ((vdj_stock, InputRole.TEMPLATE), (estimate, InputRole.CONDITION)),
+            (vdj_input, vdj_reserve), changes_molecule=False, source=handoff_source)
+    g.mark_terminal(Terminal(vdj_reserve.id, Disposition.UNRESOLVED,
+                             "The unused amount and its subsequent fate are unspecified."))
+    g.declare_reviewed_scope((
+        selection.id, "select_vdj_amplicons", "split_vdj_amplicon_qc", chip.id,
+        "measure_vdj_amplicon", "allocate_vdj_construction_input",
+    ), handoff_source)
     fragmentase=g.input("fragmentase","Fragmentation Enzyme",MaterialKind.CATALYST)
     fragments=g.product("fragments","fragmented barcode-bearing V(D)J amplicons",
                         MaterialKind.MOLECULAR)
     g.react("fragment","Fragment nested V(D)J amplicons",StepKind.FRAGMENTATION,
-            ((inner,InputRole.TEMPLATE),(fragmentase,InputRole.CATALYST)),(fragments,))
+            ((vdj_input,InputRole.TEMPLATE),(fragmentase,InputRole.CATALYST)),(fragments,))
     end_mix=g.input("end_mix","Fragmentation Enzyme/Buffer end repair and A-tailing",MaterialKind.CATALYST)
     representative = Construct(
         [*list(inner.state)[:5], role("variable V(D)J fragment")],
