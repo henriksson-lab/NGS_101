@@ -9,7 +9,7 @@ c.section("source transcription")
 c("representative P5/P7 barcode pair", (M.P5_BARCODE, M.P7_BARCODE), ("ATCGATT", "GACTTAT"))
 
 g = M.protocol_graph()
-for step_id, material_id in (("prehyb_pcr", "filled"), ("index_pcr", "prehyb")):
+for step_id, material_id in (("prehyb_pcr", "filled"), ("index_pcr", "index_template")):
     step = g.steps[step_id]
     c(step_id+" geometry references the actual short-adapter input",
       step.inputs[0].material == material_id and

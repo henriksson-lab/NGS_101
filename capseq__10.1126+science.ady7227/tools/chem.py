@@ -160,11 +160,11 @@ def protocol_graph():
                 changes_molecule=False, source=GEO)
     graph.mark_terminal(Terminal(reserve.id, Disposition.UNRESOLVED,
                                  "The GEO entry does not assign subsequent use of the untransferred stock."))
-    forward = graph.input("forward_index", "Forward indexing primer cited in Table S25",
+    forward = graph.input("forward_index", "2.5 µL forward indexing primer cited in Table S25",
                           K.OLIGO, source=GEO)
-    reverse = graph.input("reverse_index", "Reverse indexing primer cited in Table S25",
+    reverse = graph.input("reverse_index", "2.5 µL reverse indexing primer cited in Table S25",
                           K.OLIGO, source=GEO)
-    mix = graph.input("pcr_mix", "2× KAPA HiFi HotStart ReadyMix", K.MOLECULAR, source=GEO)
+    mix = graph.input("pcr_mix", "25 µL 2× KAPA HiFi HotStart ReadyMix", K.MOLECULAR, source=GEO)
     pol = graph.product("pcr_polymerase", "Polymerase from the same ReadyMix", K.CATALYST)
     dntps = graph.product("pcr_dntps", "Nucleotides from the same ReadyMix", K.MOLECULAR)
     buffer = graph.product("pcr_buffer", "Buffer from the same ReadyMix", K.CONDITION)
@@ -172,8 +172,15 @@ def protocol_graph():
                 S.GENERIC, ((mix, R.TEMPLATE),), (pol, dntps, buffer),
                 changes_molecule=False, source=GEO)
     graph.declare_reviewed_scope((mix.id, "declare_pcr_mix"), GEO)
-    copied = graph.product("indexed", "Indexed library preparation", K.LIBRARY)
-    graph.react("index_pcr", "Amplify with the two Table S25 primers for 12 cycles",
+    insert, *_ = pcr_template.state.strands["ligated top"].segs
+    paired_product = Scene.duplex((
+        Segment("First PCR library end", "XXX", placeholder=True, inferred=True),
+        insert,
+        Segment("Second PCR library end", "XXX", placeholder=True, inferred=True),
+    ), label="INFERRED — representative indexed cDNA duplex")
+    copied = graph.product("indexed", "Indexed library preparation", K.LIBRARY,
+                           state=paired_product, inferred=True)
+    graph.react("index_pcr", "INFERRED — representative product of 12 cycles with Table S25 primers",
                 S.PCR, ((pcr_template, R.TEMPLATE), (forward, R.STRUCTURAL),
                         (reverse, R.STRUCTURAL), (pol, R.CATALYST),
                         (dntps, R.STRUCTURAL), (buffer, R.CONDITION)), (copied,),

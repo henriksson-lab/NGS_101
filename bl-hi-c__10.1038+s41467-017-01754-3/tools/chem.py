@@ -6,9 +6,9 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from endprep import EndPreparedDuplex, dA_tailed_scene
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 
 def scene(label):
     sc=Scene();sc.strand('preparation',[Segment('population','['+label+']',placeholder=True)]);return sc
@@ -198,41 +198,36 @@ def protocol_graph():
             (y,),geometry=sequencing_ligation_geometry(x.state))
     x=cleanup(g,'ligate_wash',y,'Source2xTWB/EB',state=y.state)
     x=split(g,'pcr_allocate',x,'Source60ulEBdivided20ulaliquots;selectone20ul,othersstored−20C',True)
-    inputs=[(x,R.TEMPLATE)]
-    for name in ('universal','index','ntr_f','ntr_r'):
-        primer=g.input('primer_'+name,'Sourcefour-primerQ5 '+name,K.OLIGO,state=oligo_state(name));inputs.append((primer,R.STRUCTURAL))
+    pcr_source = "Published BL-Hi-C Supplementary Methods §10"
+    inputs = [(x, R.TEMPLATE)]
+    for name in ('universal', 'index', 'ntr_f', 'ntr_r'):
+        oligo = oligo_state(name)
+        primer = g.input('primer_' + name, 'Source four-primer Q5 ' + name, K.OLIGO,
+                         state=oligo,
+                         chemical_state=Construct(oligo.strands[name].segs, name=name))
+        inputs.append((primer, R.STRUCTURAL))
     cat = g.input('q5', 'Source Q5 Hot Start High-Fidelity polymerase', K.CATALYST)
-    inputs.append((cat, R.CATALYST))
+    water = g.input('pcr_water', 'Separately dispensed PCR water', K.CONDITION, source=pcr_source)
+    buffer = g.input('pcr_buffer', 'Separately dispensed Q5 Reaction Buffer', K.CONDITION,
+                     source=pcr_source)
+    dntps = g.input('pcr_dntps', 'Separately dispensed dNTP mix', K.MOLECULAR, source=pcr_source)
+    inputs.extend(((cat, R.CATALYST), (water, R.CONDITION), (buffer, R.CONDITION),
+                   (dntps, R.STRUCTURAL)))
+    g.declare_reviewed_scope((water.id, buffer.id, dntps.id), pcr_source)
     amplified = Scene.duplex([
         Segment('Amplified junction fragment and unassigned primer-derived ends',
                 'XXXXXXXX', placeholder=True),
     ], label='Selected duplex within PCR mixture')
     y = g.product('pcr_product', 'Amplified duplexes and reaction companions',
                   K.MOLECULAR, state=amplified)
-    g.react('pcr', 'Source four-primer Q5 PCR', S.PCR, inputs, (y,),
-            geometry=PCRGeometry.unavailable(
-                x.state, reason='The local index-primer register is shown separately. '
-                'Native two-strand template assignment and the remaining contacts are unresolved.'))
-    # Compare the documented index-primer suffix with the retained Y-F arm.
-    index = oligo_state('index').strands['index'].segs
-    suffix = index[-1]
-    forward = x.state.strands['joined DNA'].segs[-1]
-    footprint = revcomp(suffix.top)
-    offset = forward.top.index(footprint)
-    paired_arm = Segment('Index Primer 1.0 footprint on Y-F', footprint, inferred=True)
-    view = Scene()
-    view.strand('retained Y-F arm', [
-        *([Segment('Y-F upstream flank', forward.top[:offset], inferred=True)] if offset else []),
-        paired_arm,
-        Segment('Y-F terminal flank', forward.top[offset + len(footprint):], inferred=True),
-    ], label='INFERRED — locally retained Y-F arm')
-    view.anneal('Index Primer 1.0', index, to='retained Y-F arm',
-                pair=(suffix.name, paired_arm.name),
-                unpaired=tuple(seg.name for seg in index[:-1]))
-    g.annotate(DetailView('pcr', 'INFERRED — local Index Primer 1.0 contact',
-                          'Supplementary Methods §§1 and 10 identify the ordered oligos. The '
-                          'primer suffix matches the retained Y-F arm. This local view omits '
-                          'the other strand and does not assign template occupancy or first copies.', view))
+    index = g.materials['primer_index'].chemical_state
+    contact = PCRStrandContact('joined DNA', 'primer_index', index, len(index.segments[-1]))
+    geometry = StrandPCRGeometry(
+        x.state, (contact,),
+        'The ordered Index Primer 1.0 suffix pairs on the retained representative Y-F strand. '
+        'Native two-strand template assignment, occupied sites and the remaining contacts remain open.')
+    g.react('pcr', 'INFERRED — local contact in the source four-primer Q5 PCR',
+            S.PCR, inputs, (y,), source=pcr_source, geometry=geometry)
     x=cleanup(g,'remove_dynabeads',y,'SourcePCRproduct transferred withoutDynabeads',state=y.state)
     x=cleanup(g,'ampure_large',x,'Source0.6xAMPure: retainSUPERNATANT/removebeads',state=x.state)
     x=cleanup(g,'ampure_small',x,'Sourceadditional7.5ul/cumulative0.75xAMPure: retainBEADS/removeSUPERNATANT;80%EtOHwash2/elute20ulwater',state=x.state)

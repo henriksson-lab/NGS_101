@@ -183,27 +183,66 @@ def protocol_graph():
     prehyb_reverse=graph.input("prehyb_reverse","PreHyb PCR reverse primer",
                                MaterialKind.OLIGO,inferred=True,
                                source=SOURCE+" (supplementary sequence unavailable)")
-    polymerase=graph.input("pcr_polymerase","library PCR polymerase",MaterialKind.CATALYST)
+    polymerase=graph.input("pcr_polymerase","Pfu Turbo Cx Hotstart DNA Polymerase for PreHyb PCR",
+                          MaterialKind.CATALYST)
+    prehyb_buffer=graph.input("prehyb_buffer","Pfu Turbo Cx reaction buffer",MaterialKind.CONDITION)
+    prehyb_dntps=graph.input("prehyb_dntps","dNTPs for PreHyb PCR",MaterialKind.MOLECULAR)
     prehyb=graph.product("prehyb","PreHyb-amplified short-adapter library",
                          MaterialKind.MOLECULAR,state=short_adapter_precursor(filled=True),inferred=True,
                          source=ligated.source)
     graph.react("prehyb_pcr","Amplify the short-adapter library before capture: 30 cycles with Pfu Turbo Cx",
                 StepKind.PCR,
                 ((filled,InputRole.TEMPLATE),(prehyb_forward,InputRole.STRUCTURAL),
-                 (prehyb_reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
+                 (prehyb_reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST),
+                 (prehyb_buffer,InputRole.CONDITION),(prehyb_dntps,InputRole.STRUCTURAL)),
                 (prehyb,),geometry=PCRGeometry.unavailable(
                     filled.state,reason="The accessible paper names PreHyb PCR with primer assignment still unresolved."))
+    cleanup=graph.input("prehyb_cleanup","Two MinElute columns and pooled eluates from PreHyb PCR",
+                        MaterialKind.SELECTION)
+    short_library=graph.product("prehyb_clean","Purified short-adapter library",
+                                MaterialKind.MOLECULAR,state=prehyb.state,inferred=True)
+    waste=graph.product("prehyb_cleanup_waste","Removed PreHyb PCR and column workup fraction",
+                        MaterialKind.WASTE)
+    graph.react("clean_prehyb","Purify the PreHyb products and retain the short library",
+                StepKind.CLEANUP,((prehyb,InputRole.TEMPLATE),(cleanup,InputRole.SELECTION)),
+                (short_library,waste),changes_molecule=False)
+    graph.discard(waste,"Material outside the retained column eluates.")
+    dilution=graph.input("index_dilution","One microlitre of a 20-fold dilution for indexing",
+                         MaterialKind.CONDITION)
+    index_template=graph.product("index_template","Diluted short-library aliquot for indexing",
+                                 MaterialKind.MOLECULAR,state=short_library.state,inferred=True)
+    remainder=graph.product("prehyb_library_remainder","Short-library stock outside the indexing aliquot",
+                             MaterialKind.MOLECULAR,state=short_library.state,inferred=True)
+    graph.react("allocate_index_pcr","Take a diluted aliquot of the purified short library",
+                StepKind.SPLIT,((short_library,InputRole.TEMPLATE),(dilution,InputRole.CONDITION)),
+                (index_template,remainder),changes_molecule=False)
+    graph.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,
+                                 "This view follows the aliquot used for long adapter preparation."))
     index_forward=graph.input("index_forward","i5 indexing PCR primer",MaterialKind.OLIGO,
                               inferred=True,source=SOURCE+" (selected index varies)")
     index_reverse=graph.input("index_reverse","i7 indexing PCR primer",MaterialKind.OLIGO,
                               inferred=True,source=SOURCE+" (selected index varies)")
+    index_polymerase=graph.input("index_polymerase","Agilent Herculase II Fusion DNA Polymerase",
+                                MaterialKind.CATALYST)
+    index_buffer=graph.input("index_buffer","Herculase II reaction buffer",MaterialKind.CONDITION)
+    index_dntps=graph.input("index_dntps","dNTPs for indexing PCR",MaterialKind.MOLECULAR)
+    indexed=graph.product("indexed_products","Amplified dual-index library and reaction companions",
+                          MaterialKind.MOLECULAR,state=FINAL_LIBRARY,inferred=True,source=ligated.source)
+    graph.react("index_pcr","Complete i5 and i7 arms by 20-cycle indexing PCR",StepKind.PCR,
+                ((index_template,InputRole.TEMPLATE),(index_forward,InputRole.STRUCTURAL),
+                 (index_reverse,InputRole.STRUCTURAL),(index_polymerase,InputRole.CATALYST),
+                 (index_buffer,InputRole.CONDITION),(index_dntps,InputRole.STRUCTURAL)),
+                (indexed,),geometry=PCRGeometry.unavailable(
+                    index_template.state,reason="Index identities vary by experiment and the supplementary adapter table remains deferred."))
+    index_cleanup=graph.input("index_cleanup","MinElute purification after indexing",MaterialKind.SELECTION)
     library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,
-                          state=FINAL_LIBRARY,inferred=True,source=ligated.source)
-    graph.react("index_pcr","Complete i5 and i7 arms by indexing PCR",StepKind.PCR,
-                ((prehyb,InputRole.TEMPLATE),(index_forward,InputRole.STRUCTURAL),
-                 (index_reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
-                (library,),geometry=PCRGeometry.unavailable(
-                    prehyb.state,reason="Index identities vary by experiment and the supplementary adapter table remains deferred."))
+                          state=indexed.state,inferred=True,source=ligated.source)
+    index_waste=graph.product("index_cleanup_waste","Removed indexing reaction and workup fraction",
+                              MaterialKind.WASTE)
+    graph.react("clean_indexed_library","Purify the indexing PCR products",
+                StepKind.CLEANUP,((indexed,InputRole.TEMPLATE),(index_cleanup,InputRole.SELECTION)),
+                (library,index_waste),changes_molecule=False)
+    graph.discard(index_waste,"Material outside the retained indexing-PCR column eluate.")
     run_source = SOURCE + " Methods (k), Sequencing and analysis for the samples analysed in this study."
     other = graph.input("other_indexed_libraries", "Independent indexed libraries in the study pool",
                         MaterialKind.LIBRARY, primary=True, source=run_source)
@@ -231,6 +270,8 @@ def protocol_graph():
         "ancient_dna","udg","endonuclease_viii","partial_user","repair_enzymes",
         "ugi","inhibit_udg","end_repair","barcoded_adapters","adapter_ligase","ligate_adapters",
         "fill_polymerase","fill_in","prehyb_forward","prehyb_reverse",
-        "pcr_polymerase","prehyb_pcr","index_forward","index_reverse","index_pcr",
+        "pcr_polymerase","prehyb_buffer","prehyb_dntps","prehyb_pcr","prehyb_cleanup",
+        "clean_prehyb","index_dilution","allocate_index_pcr","index_forward","index_reverse",
+        "index_polymerase","index_buffer","index_dntps","index_pcr","index_cleanup","clean_indexed_library",
         "library"),SOURCE)
     return graph.require_publishable()

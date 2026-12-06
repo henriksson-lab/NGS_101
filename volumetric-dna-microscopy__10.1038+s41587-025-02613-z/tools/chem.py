@@ -153,7 +153,14 @@ def protocol_graph():
     b.op('ivt_rt_anneal','Primers/dNTP500uM65C5min/ice BEFOREenzymeaddition',S.THERMAL_TREATMENT,((rt1,R.STRUCTURAL),(rt2,R.STRUCTURAL),b.stock('ivt_rt_nt','Actual500uMdNTP',K.MOLECULAR,R.STRUCTURAL),b.cond('ivt_rt_anneal_condition','Sourceprogramme')))
     b.op('ivt_rt','AddSSIII10Uul/Superase/5mMDTT/FSbuffer50C1h70C15min',S.MAGIC,(b.stock('ivt_ssiii','ActualSSIII'),b.stock('ivt_rt_inhibitor','ActualSuperase',K.MOLECULAR,R.STRUCTURAL),b.cond('ivt_rt_buffer','FSbuffer/DTT')),reason='SourceRNApostDNase/carryingactualexternalprimers/NTs fromanneal; nofreshprimer/NTaddition orwholeproductsproof.')
     b.op('ivt_exo','ExoI3.3Uul37C30min80C20min',S.DIGESTION,(b.stock('ivt_exo_stock','ActualExoI'),b.cond('ivt_exo_condition','Sourceprogramme')))
-    allocations=[g.product('cdna_template_'+str(i),'ActualpostRTstockaliquotforcDNAPCR'+str(i)+' atfinal1:80dilution',K.MOLECULAR)for i in range(4)]+[g.product('uei_template_'+str(i),'ActualpostRTstockaliquotforUEIPCR'+str(i)+' atfinal1:40dilution',K.MOLECULAR)for i in range(2)]
+    recovered_state = unknown_scene()
+    recovered = g.product('post_rt_pcr_stock','Post-RT and exonuclease-treated stock for PCR',
+                          K.MOLECULAR,state=recovered_state)
+    g.react('identify_post_rt_pcr_stock','Represent the actual post-RT stock allocated to PCR',
+            S.GENERIC,((b.x,R.TEMPLATE),),(recovered,),changes_molecule=False,
+            source='Published Methods PMC12339006 line 234, native transcript-derived library')
+    b.x=recovered
+    allocations=[g.product('cdna_template_'+str(i),'ActualpostRTstockaliquotforcDNAPCR'+str(i)+' atfinal1:80dilution',K.MOLECULAR,state=recovered_state)for i in range(4)]+[g.product('uei_template_'+str(i),'ActualpostRTstockaliquotforUEIPCR'+str(i)+' atfinal1:40dilution',K.MOLECULAR,state=recovered_state)for i in range(2)]
     rem=g.product('template_stock_remaining','ActualuntransferredpostRTstock, amount/fateunassembled',K.MOLECULAR);g.react('allocate_pcr_templates','Source4cDNA+2UEIPCRallocationsfromONEpostRTstock',S.SPLIT,((b.x,R.TEMPLATE),),tuple(allocations)+(rem,));g.mark_terminal(Terminal(rem.id,Disposition.UNRESOLVED,'UntransferredstocknotclonedintosixPCRs.'))
     cdna_forward = list(oligo_scene('21.081b').strands['oligo'].segs)
     cdna_reverse = list(oligo_scene('21.046G1-BC').strands['oligo'].segs)
@@ -166,7 +173,7 @@ def protocol_graph():
     for i,template in enumerate(allocations):
         kind='cdna'if i<4 else'uei';key=kind+'_pcr'+str(i if i<4 else i-4);b.x=template
         program='95C2min/5cycles95C30s56C30s68C2min/20cycles95C30s68C2min/68C5min'if kind=='cdna'else'95C2min/1cycle95C30s66C30s68C2min/18cycles95C30s68C2min/68C5min'
-        b.op(key,'Source'+kind+'PCR '+program,S.PCR,pcr_inputs(b,key,kind),geometry=PCRGeometry.unavailable(unknown_scene(),reason='Wholeoccupiedprimerlanding/heterogeneousampliconproductsunassembled; sourcewholeprimers/blockersretained.'),
+        b.op(key,'Source'+kind+'PCR '+program,S.PCR,pcr_inputs(b,key,kind),geometry=PCRGeometry.unavailable(template.state,reason='Wholeoccupiedprimerlanding/heterogeneousampliconproductsunassembled; sourcewholeprimers/blockersretained.'),
              state=cdna_product if kind == 'cdna' else None);products.append(b.x)
     cleaned = {}
     for family, family_products in (('cdna', products[:4]), ('uei', products[4:])):

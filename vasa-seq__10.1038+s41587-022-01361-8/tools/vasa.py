@@ -269,8 +269,6 @@ def protocol_graph() -> ProtocolGraph:
     ligase = graph.input("rna_ligase", "RNA adapter ligase", MaterialKind.CATALYST)
     rtp = graph.input("rtp", "published RTP reverse-transcription primer",
                       MaterialKind.OLIGO, state=Construct(rtp_segments(), name="RTP"))
-    pcr_polymerase = graph.input("pcr_polymerase", "library PCR polymerase",
-                                 MaterialKind.CATALYST)
     branch_data = (
         ("plate", plate_input, plate_library(),
          "VASA-plate capture oligo and PCR arm assignments remain unverified.",
@@ -285,8 +283,7 @@ def protocol_graph() -> ProtocolGraph:
     reviewed = [
         "total_rna", "heat_condition", "fragmentation", "repair_enzymes", "end_repair",
         "poly_a_polymerase", "poly_a_tailing", "format_split", "reverse_transcriptase",
-        "ds_polymerase", "t7_polymerase", "rnase_h", "ra3", "rna_ligase", "rtp",
-        "pcr_polymerase"]
+        "ds_polymerase", "t7_polymerase", "rnase_h", "ra3", "rna_ligase", "rtp"]
     for fmt, branch_input, final, limitation, lengths, uses in branch_data:
         capture = graph.input(f"{fmt}_capture_oligo", f"VASA-{fmt} capture oligo",
                               MaterialKind.OLIGO, state=capture_primer(fmt), inferred=True,
@@ -506,12 +503,28 @@ def protocol_graph() -> ProtocolGraph:
         graph.react(f"{fmt}_pcr_components", "Identify the two roles in the terminal PCR set",
                     StepKind.GENERIC, ((primers, InputRole.TEMPLATE),),
                     (primer_forward, primer_reverse), changes_molecule=False)
+        mix_label = ("25 µL NEBNext High-Fidelity 2× PCR Master Mix" if fmt == "plate"
+                     else "25 µL KAPA HiFi HotStart PCR Mix")
+        pcr_mix = graph.input(f"{fmt}_pcr_mix", mix_label, MaterialKind.MOLECULAR,
+                              source=recovery_source)
+        pcr_polymerase = graph.product(f"{fmt}_pcr_polymerase", "Polymerase from this master mix",
+                                       MaterialKind.CATALYST)
+        components = graph.product(f"{fmt}_pcr_mix_components", "Other master mix contributions",
+                                   MaterialKind.MOLECULAR)
+        graph.react(f"{fmt}_pcr_mix_inventory", "Identify co-present master mix contributions",
+                    StepKind.GENERIC, ((pcr_mix, InputRole.TEMPLATE),), (pcr_polymerase, components),
+                    changes_molecule=False, source=recovery_source)
+        water_volume = 11 if fmt == "plate" else 10
+        water = graph.input(f"{fmt}_pcr_water", f"{water_volume} µL separately added nuclease-free water",
+                            MaterialKind.CONDITION, source=recovery_source)
+        reviewed.extend((pcr_mix.id, water.id, f"{fmt}_pcr_mix_inventory"))
         library = graph.product(f"{fmt}_library", final.name, MaterialKind.LIBRARY,
                                 state=final, inferred=True, source=unresolved)
         graph.react(f"{fmt}_pcr", f"PCR-complete the VASA-{fmt} library", StepKind.PCR,
                     ((aliquot, InputRole.TEMPLATE), (primer_forward, InputRole.STRUCTURAL),
                      (primer_reverse, InputRole.STRUCTURAL),
-                     (pcr_polymerase, InputRole.CATALYST)), (library,),
+                     (pcr_polymerase, InputRole.CATALYST), (components, InputRole.STRUCTURAL),
+                     (water, InputRole.CONDITION)), (library,),
                     geometry=PCRGeometry.unavailable(
                         aliquot.state, reason=pcr_geometry_limit), source=primer_source)
         graph.sequence(library, SequencingPlan(

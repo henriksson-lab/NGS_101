@@ -37,12 +37,22 @@ def assay(g, key, preparation, instrument, measurement):
      'Published PMC8059935 XYZeq methodology, line 222, final library QC')
  return retained
 
-def pcr(g,key,x,label,primers,*,state=None,reason):
+def pcr(g,key,x,label,primers,*,state=None,reason,mix_label=None):
  ps=[g.input(key+'_p'+str(i),lab,K.OLIGO,state=primer_state) for i,(lab,primer_state) in enumerate(primers)]
- e=g.input(key+'_enzyme',label+' source catalyst',K.CATALYST)
+ additional = ()
+ if mix_label is None:
+  e=g.input(key+'_enzyme',label+' source catalyst',K.CATALYST)
+ else:
+  stock=g.input(key+'_mix',mix_label,K.MOLECULAR)
+  e=g.product(key+'_enzyme','Polymerase in this master mix',K.CATALYST)
+  components=g.product(key+'_mix_components','Other components in this master mix',K.MOLECULAR)
+  g.react(key+'_mix_inventory','Identify co-present master mix contributions',S.GENERIC,
+          ((stock,R.TEMPLATE),),(e,components),changes_molecule=False,
+          source='Published XYZeq Methods PMC8059935 line 222')
+  additional=((components,R.STRUCTURAL),)
  y=g.product(key+'_product','New DNA copies plus original DNA/free primers/reagents',K.MOLECULAR,state=state)
  geom=PCRGeometry.unavailable(x.state,reason=reason)
- g.react(key,label,S.PCR,((x,R.TEMPLATE),*((p,R.STRUCTURAL) for p in ps),(e,R.CATALYST)),(y,),geometry=geom)
+ g.react(key,label,S.PCR,((x,R.TEMPLATE),*((p,R.STRUCTURAL) for p in ps),(e,R.CATALYST),*additional),(y,),geometry=geom)
  return y
 
 def finish(g,x,limitation):
@@ -166,7 +176,8 @@ def protocol_graph():
  rp2=g.input('second_rt_primer','Source second RT primer(s), exact identities/geometry unassembled',K.OLIGO);e2=g.input('second_rt_catalyst','Source second RT enzyme/mix; identity unassembled',K.CATALYST);x=g.product('second_rt_product','Second RT preparation retaining original sorted material/reagents; complete product unassembled',K.MOLECULAR,state=sorted_cells.state,inferred=True);g.react('rt2','Source second RT42C1.5h in plate wells; full mix/lysis/template-switch chemistry unassembled',S.REVERSE_TRANSCRIPTION,((sorted_cells,R.TEMPLATE),(rp2,R.STRUCTURAL),(e2,R.CATALYST)),(x,))
  x=pcr(g,'well_index_pcr',x,'Source2xKapaHotStartReadyMix PCR with P5-i5-R1 indexing primer; companion primer/program unassembled',(('Main222 indexing primer; i5 identifies PCR well',pcr_index_primer()),('Source companion PCR primer not assembled',None)),
        state=barcode_end(),
-       reason='The second RT products and their occupied PCR sites remain unresolved.')
+       reason='The second RT products and their occupied PCR sites remain unresolved.',
+       mix_label='2× KAPA HotStart ReadyMix for PCR-well indexing')
  other_wells = g.input('other_indexed_wells', 'Independently indexed PCR products from other wells',
                        K.MOLECULAR, primary=True)
  pooled = g.product('pooled_pcr','Physical pool of indexed well contents',K.MOLECULAR,state=x.state)

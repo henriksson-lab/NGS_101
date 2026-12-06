@@ -177,11 +177,16 @@ def protocol_graph():
     contacts = vendor_pcr_extensions()
     reference_duplex = Scene.duplex(contacts[-1].product().segments,
                                    label='INFERRED — selected E7335S reference duplex')
+    retained_umi = next(segment for segment in b.x.state.strands['cDNA'].segs
+                        if segment.feature is not None and segment.feature.role == 'umi')
     native_duplex = Scene.duplex(
-        [Segment('Amplified native cDNA; occupied PCR ends unresolved',
-                 'XXXXXXXX', placeholder=True)],
-        label='Selected native indexed cDNA class',
+        [Segment('Amplified native cDNA window', 'XXXXXXXX', placeholder=True),
+         retained_umi,
+         Segment('Unassigned amplified adapter-side sequence', 'XXXXXXXX', placeholder=True)],
+        label='INFERRED — representative native indexed cDNA class',
     )
+    native_duplex.note('top', 'The ligation-adapter UMI is retained in the source library readout. '
+                       'The illustrated insert and adapter-side widths are symbolic.')
     b.op('pcr','Source40ul/all10ulcDNA/13PCRcycles',S.PCR,inputs=((pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(enz,R.CATALYST),(pn,R.STRUCTURAL),(pb,R.CONDITION),b.cond('pcr_conditions','Source98C30s;13x98C10s/60C30s/65C45s;65C5min')),geometry=PCRGeometry.unavailable(b.x.state,reason='SourceactualPCRwithtwofunctionalprimerclasses; wholehistoricalprimerorders/landing/occupiedtemplateandampliconunassembled. E7335Sisexample, noconstructororabsenceinherited.'),state=native_duplex,product='Amplified native library; study primer occupancy unassigned')
     for title, extension in zip(('Universal primer on the ligated cDNA',
                                  'i7 arm on its complementary copy'), contacts):

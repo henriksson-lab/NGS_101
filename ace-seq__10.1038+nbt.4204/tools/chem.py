@@ -195,16 +195,28 @@ def _conversion_graph(definition, final: Construct, primers: tuple) -> ProtocolG
                 ((ligated, InputRole.TEMPLATE), (ligation_beads, InputRole.SELECTION)),
                 (cleaned_ligation, post_ligation_waste), changes_molecule=False, source=SWIFT_MANUAL)
     graph.discard(post_ligation_waste, 'Separated bead-cleanup fractions; carryover unassigned.')
-    p5 = graph.input('p5_primer', 'Unindexed Set A P5 primer', MaterialKind.OLIGO, source=SWIFT_MANUAL)
+    p5 = graph.product('p5_primer', 'Reference Set A forward-primer role',
+                       MaterialKind.OLIGO, inferred=True)
     p7 = graph.input('p7_primer', 'Indexed Set A P7 primer', MaterialKind.OLIGO, source=SWIFT_MANUAL)
-    pcr_enzyme = graph.input('pcr_enzyme', 'Swift indexing PCR enzyme',
-                            MaterialKind.CATALYST, source=SWIFT_MANUAL)
+    pcr_reference = "Swift v2.0 standard protocol, p. 13, steps 18–21"
+    mix = graph.input('indexing_reference_mix', 'Reference prepared Swift Indexing PCR Reaction Mix',
+                      MaterialKind.MOLECULAR, inferred=True, source=pcr_reference)
+    pcr_enzyme = graph.product('pcr_enzyme', 'Enzyme R3 in the reference reaction mix',
+                               MaterialKind.CATALYST, inferred=True)
+    remaining = graph.product('indexing_mix_components',
+                              'Low EDTA TE, Buffer R1 and Reagent R2 in the same reference mix',
+                              MaterialKind.MOLECULAR, inferred=True)
+    graph.react('indexing_mix_inventory', 'INFERRED — identify the prepared reagent mix contributions',
+                StepKind.GENERIC, ((mix, InputRole.TEMPLATE),), (p5, pcr_enzyme, remaining),
+                changes_molecule=False, source=pcr_reference)
+    graph.declare_reviewed_scope((mix.id, 'indexing_mix_inventory'), pcr_reference)
     amplified = graph.product('amplified_library', 'Indexed ACE-seq PCR mixture',
                               MaterialKind.MOLECULAR, state=final, inferred=True)
     graph.react('index_pcr', 'INFERRED — representative Set A indexed PCR product',
                 StepKind.PCR,
                 ((cleaned_ligation, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
-                 (p7, InputRole.STRUCTURAL), (pcr_enzyme, InputRole.CATALYST)), (amplified,),
+                 (p7, InputRole.STRUCTURAL), (pcr_enzyme, InputRole.CATALYST),
+                 (remaining, InputRole.STRUCTURAL)), (amplified,),
                 geometry=PCRGeometry.unavailable(
                     cleaned_ligation.state, reason='Swift Appendix D prints completed arms. The first-cycle '
                     'primer footprints on the truncated-adapter precursor remain unresolved.'),

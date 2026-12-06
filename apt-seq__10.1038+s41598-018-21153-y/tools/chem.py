@@ -138,7 +138,10 @@ def protocol_graph():
     polymerase=g.product('pcr_polymerase','Polymerase functional component ofsameactualPCRsupplies; identity unassembled',K.CATALYST)
     nucleotides=g.product('pcr_nucleotides','Nucleotide functional component ofsameactualPCRsupplies; dose/packaging unassembled',K.MOLECULAR)
     g.react('pcr_inventory','Functional components of aggregateactualPCRsupplies; no extra fresh doses',S.GENERIC,((supplies,R.TEMPLATE),),(polymerase,nucleotides),changes_molecule=False)
-    g.react('preamplify','13cycle jointPCR;aptamer-specificprimers1:20 relative tosmartPCRprimer',S.PCR,((copied,R.TEMPLATE),(primer,R.STRUCTURAL),(smart,R.STRUCTURAL),(polymerase,R.CATALYST),(nucleotides,R.STRUCTURAL)),(product,),geometry=PCRGeometry.unavailable(copied.state,reason='Methods identify the two copied substrate classes and joint primer pool; full occupied products and primer sites remain open.'))
+    program = g.input('preamplification_program', '13 cycles for the joint library PCR',
+                      K.CONDITION, source='Published Apt-seq Methods line 99')
+    g.declare_reviewed_scope((program.id,), 'Published Apt-seq Methods line 99')
+    g.react('preamplify','Joint PCR with the aptamer-specific and smart primers',S.PCR,((copied,R.TEMPLATE),(primer,R.STRUCTURAL),(smart,R.STRUCTURAL),(polymerase,R.CATALYST),(nucleotides,R.STRUCTURAL),(program,R.CONDITION)),(product,),geometry=PCRGeometry.unavailable(copied.state,reason='Methods identify the two copied substrate classes and joint primer pool; full occupied products and primer sites remain open.'))
     g.annotate(DetailView(
         'preamplify', 'INFERRED — aptamer-specific primer on the copied flank',
         'Supplementary Tables 1 and 2 give the shared TD05 flank and the ordered PCR primer. '

@@ -22,7 +22,7 @@ class B:
         y=self.g.product(key+'_kept','Actual source retained physical fraction; yield/carryover unassigned',K.MOLECULAR);w=self.g.product(key+'_waste','Actual separated source workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label)),(y,w));self.g.discard(w,'Actual workup fraction excluded; no perfect specificity or molecular yield claim.');self.x=y
     def split(self,key,label,selected,remainder):
-        y=self.g.product(key+'_selected',selected,K.MOLECULAR);r=self.g.product(key+'_remainder',remainder,K.MOLECULAR)
+        y=self.g.product(key+'_selected',selected,K.MOLECULAR,state=self.x.state);r=self.g.product(key+'_remainder',remainder,K.MOLECULAR,state=self.x.state)
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r));self.g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,remainder));self.x=y;return y
 
 AUTHORITY='Associated manuscript PMC4907330 Experimental Procedures 148/150/156/178 and published Cell correction 10.1016/j.cell.2016.08.063. Full supplements remain open.'
@@ -85,18 +85,27 @@ def protocol_graph():
             ((b.x, R.TEMPLATE), b.cond('elution_conditions', 'Source elution operation; chemistry unassigned')),
             (eluted, beads))
     g.mark_terminal(Terminal(beads.id, Disposition.UNRESOLVED, 'Fate after elution is unassigned.'))
-    stock = g.input('indexed_pcr_preparation', 'Source indexed TruSeq amplification supplies', K.MOLECULAR)
-    forward = g.product('indexed_forward', 'Forward priming role within source supplies; oligo unassigned', K.OLIGO)
+    pcr_source = 'Associated PMC4907330 DAP-seq Methods Summary, line 148'
+    forward = g.input('indexed_forward', 'Forward priming role; order and packaging unassigned',
+                      K.OLIGO, source=pcr_source)
     corrected_index = Scene()
     corrected_index.strand('index primer', corrected_index_parts())
-    reverse = g.product('indexed_reverse', 'Corrected TruSeq index primer family', K.OLIGO,
-                        state=corrected_index, source=CORRECTION)
-    polymerase = g.product('indexed_polymerase', 'Source PCR catalyst; identity unassigned', K.CATALYST)
-    g.react('index_pcr_inventory', 'Represent primer and catalyst roles of the source PCR supplies',
-            S.GENERIC, ((stock, R.TEMPLATE),), (forward, reverse, polymerase), changes_molecule=False)
-    b.x = eluted
-    b.op('index_pcr', 'Amplify the recovered DNA with indexed TruSeq primers', S.PCR,
-         ((forward, R.STRUCTURAL), (reverse, R.STRUCTURAL), (polymerase, R.CATALYST)),
+    reverse = g.input('indexed_reverse', 'Corrected TruSeq index primer family', K.OLIGO,
+                      state=corrected_index, source=CORRECTION)
+    polymerase = g.input('indexed_polymerase', 'PCR catalyst; identity and packaging unassigned',
+                         K.CATALYST, source=pcr_source)
+    indexed_view = Scene.duplex(
+        [Segment('Unassigned left library arm', 'X' * 8, placeholder=True),
+         Segment('Recovered Arabidopsis DNA interval', 'X' * 24, placeholder=True),
+         Segment('Unassigned right library arm', 'X' * 8, placeholder=True)],
+        label='INFERRED — representative amplified library')
+    indexed_view.note('top', 'The source establishes an indexed amplified library. The '
+                      'symbolic intervals have unassigned native lengths and primer boundaries.')
+    b.x = g.product('index_pcr_product', 'Indexed capture amplicons and reaction companions',
+                    K.MOLECULAR, state=indexed_view, inferred=True)
+    g.react('index_pcr', 'Amplify the recovered DNA with indexed TruSeq primers', S.PCR,
+         ((eluted, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
+          (polymerase, R.CATALYST)), (b.x,), source=pcr_source,
          geometry=PCRGeometry.unavailable(eluted.state,
              reason='The corrigendum establishes the index primer family and Adaptor B. '
                     'Their conditional contact is shown separately. The complete native duplex, '
@@ -105,7 +114,8 @@ def protocol_graph():
                           'The corrected index primer’s terminal bases pair with phosphorylated '
                           'Adaptor B. This local reference leaves the actual eluted fragment and '
                           'selected index open.', state=corrected_index_contact()))
-    b.split('load_aliquot','Actualsequencingloadallocation, amountunassembled','SelectedDAPsequencingaliquot','UntransferredpurifiedDAPpreparation; exactfateunassembled')
+    b.split('load_aliquot','Allocate the indexed DAP library for sequencing',
+            'Selected DAP sequencing aliquot','Library stock outside the sequencing allocation')
     run_source = 'Associated PMC4907330 DAP-seq Methods Summary, line 148'
     device = g.input('hiseq_2500', 'Illumina HiSeq 2500', K.CONDITION, source=run_source)
     lib = g.product('library', 'Native Arabidopsis DNA capture library submitted for sequencing',

@@ -5415,3 +5415,10 @@ Where a source describes analytical and production PCR, or duplicate
 amplifications after capture, give each reaction its own substrate and
 reagent aliquots. Check graphics-based reagent tables when text extraction
 only exposes captions.
+
+### Checkpoint 9700 preserve source distinctions across PCR and library recovery
+
+Check whether the source changes enzyme, template allocation or cleanup
+between amplifications. Carry the recovered preparation into the next
+reaction and qualify representative library drawings where the original
+primer orders and native contacts remain open.

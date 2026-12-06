@@ -7,7 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 from chemdraw import Construct, Scene, Segment, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from illumina import PE_PCR_PRIMER_2, PE_READ2_PRIMER, TRUSEQ_P5_FULL, TRUSEQ_READ1
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
 import seqprimers as sp
 
@@ -114,20 +114,30 @@ def protocol_graph():
                             state=Construct([Segment('Forward primer', TRUSEQ_P5_FULL)]))
     reverse = graph.product('reverse', 'Chapter §3.2 reverse PCR primer', MaterialKind.OLIGO,
                             state=Construct([Segment('Reverse primer', PE_PCR_PRIMER_2)]))
-    mix = graph.product('phusion_mix', 'Phusion HF, HF buffer and dNTPs in the same PCR preparation',
-                        MaterialKind.CATALYST)
-    graph.react('pcr_components', 'Identify the primer and enzyme contributions of the master mix',
-                StepKind.GENERIC, ((premix, InputRole.TEMPLATE),), (forward, reverse, mix),
-                changes_molecule=False)
+    polymerase = graph.product('phusion_mix', 'Phusion HF polymerase from the PCR master mix',
+                                MaterialKind.CATALYST)
+    dntps = graph.product('pcr_dntps', 'dNTPs from the PCR master mix', MaterialKind.MOLECULAR)
+    buffer = graph.product('pcr_buffer', 'HF buffer and water from the PCR master mix',
+                           MaterialKind.CONDITION)
+    graph.react('pcr_components', 'Identify the contributions of the master mix',
+                StepKind.GENERIC, ((premix, InputRole.TEMPLATE),),
+                (forward, reverse, polymerase, dntps, buffer), changes_molecule=False)
+    initial_site, copied_site = primer_extension_sites()
+    landing = StrandPCRGeometry(
+        template.state, (PCRStrandContact('ligated strand', reverse.id, reverse.state, len(initial_site)),),
+        'On the represented ligated strand, the reverse primer contacts the adapter junction. '
+        'The forward contact arises on a complementary copy after this extension.')
+    first_copy, = landing.bindings()
+    reciprocal = PrimerExtension(
+        first_copy.product("Copy from PE reverse primer"), forward.state, len(copied_site),
+        "Forward primer on the first PCR copy.")
     amplified = graph.product('amplified', 'Adapter-bearing DNA after PCR', MaterialKind.MOLECULAR,
-                              state=final_library(), inferred=True)
-    graph.react('amplify', 'Amplify the ligation eluate for 12–18 cycles', StepKind.PCR,
+                              state=reciprocal.product("Amplified CATCH-IT PE library"), inferred=True)
+    graph.react('amplify', 'INFERRED — Amplify the ligation eluate for 12–18 cycles', StepKind.PCR,
                 ((template, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
-                 (reverse, InputRole.STRUCTURAL), (mix, InputRole.CATALYST)), (amplified,),
-                geometry=PCRGeometry.unavailable(
-                    template.state, reason='The forward contact arises on the complementary copy '
-                    'after the reverse primer has extended through the adapter. The local '
-                    'reference views show those two successive contacts.'))
+                 (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
+                 (dntps, InputRole.STRUCTURAL), (buffer, InputRole.CONDITION)), (amplified,),
+                geometry=landing)
     beads = graph.input('ampure', 'AMPure XP post-PCR cleanup', MaterialKind.SELECTION)
     eluate = graph.product('cleaned_library', 'Recovered amplified DNA', MaterialKind.MOLECULAR,
                            state=amplified.state, inferred=True)

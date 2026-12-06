@@ -443,15 +443,21 @@ def protocol_graph() -> ProtocolGraph:
                 changes_molecule=False, source=hairpin_source)
     graph.mark_terminal(Terminal(assessed.id, Disposition.QC, "Analytical material from the cycle-selection assay."))
     prep_source = "Bell et al. eLife version 2, library PCR 2, Steps 24–25"
+    pcr2_p5 = graph.input("pcr2_universal_primer", "2.5 µL NEBNext Universal primer for PCR2",
+                          MaterialKind.OLIGO, source=prep_source)
+    pcr2_p7 = graph.input("pcr2_indexed_primer", "2.5 µL NEBNext Indexing primer for PCR2",
+                          MaterialKind.OLIGO, source=prep_source)
+    pcr2_stock = graph.input("pcr2_master_mix", "30 µL 2× NEBNext High-Fidelity master mix for PCR2",
+                             MaterialKind.MOLECULAR, source=prep_source)
     pcr2_mix = graph.product("pcr2_mix", "Off-bead PCR2 mixture prepared from the production aliquot",
                              MaterialKind.MOLECULAR, state=production_aliquot.state)
     graph.react("prepare_index_pcr2", "Assemble PCR2 from the retained PCR1 eluate and fresh reagents",
                 StepKind.GENERIC,
-                ((production_aliquot, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
-                 (p7, InputRole.STRUCTURAL), (pcr, InputRole.CATALYST)),
+                ((production_aliquot, InputRole.TEMPLATE), (pcr2_p5, InputRole.STRUCTURAL),
+                 (pcr2_p7, InputRole.STRUCTURAL), (pcr2_stock, InputRole.STRUCTURAL)),
                 (pcr2_mix,), changes_molecule=False, source=prep_source)
     pcr2_reagents = mix_components(pcr2_mix)
-    graph.declare_reviewed_scope(("prepare_index_pcr2", pcr2_mix.id + "_components"), prep_source)
+    graph.declare_reviewed_scope(("prepare_index_pcr2", pcr2_mix.id + "_components", pcr2_p5.id, pcr2_p7.id, pcr2_stock.id), prep_source)
     pcr2 = graph.product("pcr2_product", "off-bead production-PCR2 amplicons", MaterialKind.MOLECULAR,
                          state=_unknown_end_duplex("off-bead PCR2 product"))
     graph.react("index_pcr2", "Re-amplify the25µl production aliquot off bead for qPCR-determined cycles", StepKind.PCR,

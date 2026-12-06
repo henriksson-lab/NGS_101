@@ -153,10 +153,22 @@ def protocol_graph():
     dna=g.input('dna','4ng Jurkat genomic DNA in source double-emulsion dPCR mix',K.MOLECULAR,primary=True,state=DetectionMixture().scene())
     f=g.input('forward','TP53 detection forward primer',K.OLIGO,state=Construct([Segment('TP53 forward',FORWARD)]))
     r=g.input('reverse','TP53 detection reverse primer',K.OLIGO,state=Construct([Segment('TP53 reverse',REVERSE)]))
-    enzyme=g.input('detector_mix','Samplix2×dPCR mix;40cycles94°C3s/60°C30s after94°C2min',K.CATALYST)
+    pcr_source = "Published Xdrop Methods, Jurkat TP53 preparation and droplet PCR §§2.1, 2.5"
+    mix = g.input('detector_mix', 'Samplix 2× dPCR mix', K.MOLECULAR, source=pcr_source)
+    enzyme = g.product('detector_enzyme', 'Polymerase supplied by the dPCR mix', K.CATALYST)
+    components = g.product('detector_reagents', 'Other components of the same dPCR mix',
+                           K.MOLECULAR)
+    g.react('detector_mix_inventory', 'Identify the dPCR stock contributions', S.GENERIC,
+            ((mix,R.TEMPLATE),),(enzyme,components),changes_molecule=False,source=pcr_source)
+    water = g.input('detector_water', 'Water added to the Jurkat detection reaction',
+                    K.CONDITION, source=pcr_source)
+    cycling = g.input('detector_cycling', '94 °C preheat, then 40 cycles at 94 and 60 °C', K.CONDITION,
+                      source=pcr_source)
+    g.declare_reviewed_scope(('detector_mix_inventory',water.id,cycling.id),pcr_source)
     detected_state=DetectionMixture().detect()
     detected=g.product('detected','Double-emulsion PCR mixture retains long template and short detector products',K.MOLECULAR,state=detected_state.scene(),chemical_state=detected_state)
-    g.react('detect','Target-detection PCR in double-emulsion droplets',S.PCR,((dna,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(enzyme,R.CATALYST)),(detected,),geometry=PCRGeometry.unavailable(dna.state,reason='The companion TP53 reference view verifies both primer contacts. Actual Jurkat fragment geometry and alleles remain unassigned.'))
+    g.react('detect','Target-detection PCR in double-emulsion droplets',S.PCR,((dna,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(enzyme,R.CATALYST),(components,R.STRUCTURAL),
+            (water,R.CONDITION),(cycling,R.CONDITION)),(detected,),geometry=PCRGeometry.unavailable(dna.state,reason='The companion TP53 reference view verifies both primer contacts. Actual Jurkat fragment geometry and alleles remain unassigned.'))
     stain=g.input('stain','Source DropletStain and dPCR buffer; TP53 intercalating-dye branch',K.MOLECULAR)
     stained=g.product('stained','Stained double-emulsion reaction populations',K.MOLECULAR,
                       state=detected_state.scene(),chemical_state=detected_state)

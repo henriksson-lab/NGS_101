@@ -154,9 +154,12 @@ def library_preparation(graph, partitioned, barcode_primers):
         ('hashtag_primer', 'Added hashtag primer'),
     ))
     mix = graph.input('preamp_mix', 'Preamplification enzyme mixture', K.CATALYST)
+    program = graph.input('preamp_program', 'Twelve-cycle preamplification program',
+                          K.CONDITION, source='GSM6042328 deposited extraction protocol')
     amplified = graph.product('preamp_product', 'Preamplified cDNA and reporter products', K.MOLECULAR)
     graph.react('preamp', 'Preamplify the joint preparation for 12 cycles', S.PCR,
-                ((aliquot,R.TEMPLATE),(mix,R.CATALYST),*((p,R.STRUCTURAL) for p in primers)),
+                ((aliquot,R.TEMPLATE),(mix,R.CATALYST),(program,R.CONDITION),
+                 *((p,R.STRUCTURAL) for p in primers)),
                 (amplified,), geometry=PCRGeometry.unavailable(
                     aliquot.state, reason='Native cDNA and reporter primer contacts remain unassigned.'))
     reporter_copy = Construct(

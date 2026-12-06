@@ -269,16 +269,36 @@ def protocol_graph():
                        MaterialKind.OLIGO, state=Construct([Segment("N501", N501)]))
     n701 = graph.input("n701", "published N701 indexed PCR primer",
                        MaterialKind.OLIGO, state=Construct([Segment("N701", N701)]))
-    polymerase = graph.input("pcr_polymerase", "NEB Phusion HF master mix",
-                             MaterialKind.CATALYST)
+    pcr_source = "Published TrAC-looping Methods, PMC7212307 line 159"
+    mix = graph.input("index_pcr_mix", "25 µL NEB Phusion HF master mix",
+                      MaterialKind.MOLECULAR, source=pcr_source)
+    polymerase = graph.product("pcr_polymerase", "Polymerase in the supplied Phusion HF mix",
+                               MaterialKind.CATALYST)
+    components = graph.product("pcr_mix_components", "Other Phusion HF mix components",
+                               MaterialKind.MOLECULAR)
+    graph.react("index_pcr_inventory", "Identify co-present Phusion HF mix contributions",
+                StepKind.GENERIC, ((mix, InputRole.TEMPLATE),), (polymerase, components),
+                changes_molecule=False, source=pcr_source)
+    water = graph.input("index_pcr_water", "23 µL water added separately",
+                        MaterialKind.CONDITION, source=pcr_source)
+    aliquot = graph.product("index_pcr_aliquot", "One microlitre of RCA material for indexing",
+                            MaterialKind.MOLECULAR, state=rca.state)
+    reserve = graph.product("index_pcr_reserve", "Remaining RCA stock",
+                            MaterialKind.MOLECULAR, state=rca.state)
+    graph.react("sample_rca", "Transfer the source RCA aliquot to PCR", StepKind.SPLIT,
+                ((rca, InputRole.TEMPLATE),), (aliquot, reserve),
+                changes_molecule=False, source=pcr_source)
+    graph.mark_terminal(Terminal(reserve.id, Disposition.UNRESOLVED, "Remaining stock outside the PCR aliquot."))
+    graph.declare_reviewed_scope((mix.id, water.id, "index_pcr_inventory", "sample_rca"), pcr_source)
     library = graph.product("amplified_library", FINAL_LIBRARY.name,
                             MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
     graph.react("indexed_pcr", "Amplify RCA product with N501/N701 for 11 cycles",
                 StepKind.PCR,
-                ((rca, InputRole.TEMPLATE), (n501, InputRole.STRUCTURAL),
-                 (n701, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
+                ((aliquot, InputRole.TEMPLATE), (n501, InputRole.STRUCTURAL),
+                 (n701, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
+                 (components, InputRole.STRUCTURAL), (water, InputRole.CONDITION)),
                 (library,), geometry=PCRGeometry.unavailable(
-                    rca.state,
+                    aliquot.state,
                     reason="N501 and N701 face inward across the copied closure between adjacent linker repeats. The selected duplex represents one path through the heterogeneous RCA material."))
     gel = graph.input("size_gel", "E-gel 250–650 bp recovery interval", MaterialKind.SELECTION)
     final = graph.product("sequencing_library", FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=FINAL_LIBRARY)

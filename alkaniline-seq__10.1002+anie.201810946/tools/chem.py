@@ -178,12 +178,25 @@ def protocol_graph():
                           copy.statement, state=copy))
     forward = g.input('library_forward', 'historical library forward primer; identity unassigned', MaterialKind.OLIGO)
     reverse = g.input('library_reverse', 'historical library opposite-end primer; identity unassigned', MaterialKind.OLIGO)
-    pol = g.input('library_polymerase', 'historical library PCR preparation; identity unassigned', MaterialKind.CATALYST)
+    pcr_source = KIT_AUTHORITY + ", §5.1 amplification setup (kit reference)"
+    mix = g.input('library_pcr_mix', 'Reference LongAmp Taq 2× Master Mix',
+                  MaterialKind.MOLECULAR, inferred=True, source=pcr_source)
+    pol = g.product('library_polymerase', 'Polymerase role in the reference master mix',
+                    MaterialKind.CATALYST, inferred=True)
+    components = g.product('library_mix_components', 'Other components of the reference master mix',
+                           MaterialKind.MOLECULAR, inferred=True)
+    g.react('library_mix_inventory', 'INFERRED — identify PCR master-mix contributions',
+            StepKind.GENERIC, ((mix, InputRole.TEMPLATE),), (pol, components),
+            changes_molecule=False, source=pcr_source)
+    water = g.input('library_pcr_water', 'Water added separately in the kit reference',
+                    MaterialKind.CONDITION, inferred=True, source=pcr_source)
     library = g.product('library', 'AlkAniline dsDNA library', MaterialKind.LIBRARY, state=FINAL_LIBRARY)
     g.react('library_pcr', 'Amplify cleavage-selected cDNA into the source dsDNA library', StepKind.PCR,
-        ((cdna, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL), (pol, InputRole.CATALYST)),
+        ((cdna, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL), (pol, InputRole.CATALYST),
+         (components, InputRole.STRUCTURAL), (water, InputRole.CONDITION)),
         (library,), geometry=PCRGeometry.unavailable(cdna.state, reason=
             'The shown precursor includes the RT-primer region. Actual 2018 PCR primer sequences and first-copy pairing remain open.'))
+    g.declare_reviewed_scope((mix.id, 'library_mix_inventory', water.id), pcr_source)
     g.sequence(library, SequencingPlan(library=FINAL_LIBRARY, acquired_roles=('Read 1',),
         limitation=SEQUENCING_UNAVAILABLE))
     g.declare_reviewed_scope(('input','alkaline_condition','hydrolyse','phosphatase','dephosphorylate',
