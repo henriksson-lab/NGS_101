@@ -369,10 +369,22 @@ def protocol_graph() -> ProtocolGraph:
         tape.id, "measure_sizing", "dilute_for_sequencing", ready.id,
     ), cleanup_source)
     lengths={"Read 1":85,"Index 1 (i7)":10,"Index 2 (i5)":10,"Read 2":85}
-    graph.sequence(ready,SequencingPlan(
+    run_source = 'Published s3-ATAC library generation, PMC8678206 JATS line 128'
+    platform = graph.input("sequencing_platform", 'Illumina NextSeq 500 or selected NovaSeq S2 flowcell',
+                           MaterialKind.CONDITION, source=run_source)
+    submitted = graph.product("submitted_library", "Physically retained library submitted for acquisition",
+                              MaterialKind.LIBRARY, state=ready.state)
+    graph.react("submit_library", 'Submit the diluted s3-ATAC library with the reported read and index cycle mask',
+                StepKind.GENERIC, ((ready, InputRole.TEMPLATE), (platform, InputRole.CONDITION)),
+                (submitted,), changes_molecule=False, source=run_source)
+    graph.declare_reviewed_scope((platform.id, "submit_library", submitted.id), run_source)
+    graph.sequence(submitted,SequencingPlan(
         library=final,primers=SEQ_PRIMERS,acquired_roles=tuple(lengths),read_lengths=lengths,
         read_uses={"Read 1":"include","Index 1 (i7)":"extract",
-                   "Index 2 (i5)":"extract","Read 2":"extract_then_include"}))
+                   "Index 2 (i5)":"extract","Read 2":"extract_then_include"},
+        limitation="The paper uses the same 85/10/10/85 mask on the NextSeq 500 and "
+                   "selected NovaSeq S2 runs. The beginning of Read 2 carries "
+                   "an inline barcode and are extracted before genomic alignment."))
     graph.declare_reviewed_scope((
         "nuclei","indexed_transposome","tn5","tagment","npm_stock","npm_components","npm","gap_fill_dntps",
         "gap_fill","switching_oligo","adapter_switch","i5_primer","i7_primer",

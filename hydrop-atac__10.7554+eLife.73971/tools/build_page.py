@@ -50,7 +50,7 @@ def render() -> str:
         head("HyDrop-ATAC library chemistry"), '<div class="wrap" data-protocol-complete="true">',
         '<h1>HyDrop-ATAC &mdash; droplet single-cell chromatin accessibility</h1>',
         info('Defining source: <a href="https://doi.org/10.7554/eLife.73971">De Rop et al., <i>eLife</i> (2022)</a>.'),
-        oligos(), construction(graph), sequencing(graph.sequencing["sequencing_pool"]), '</div>'
+        oligos(), construction(graph), sequencing(graph.sequencing["submitted_library"]), '</div>'
     ])
 
 

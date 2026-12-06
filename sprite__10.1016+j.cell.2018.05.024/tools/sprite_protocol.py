@@ -416,7 +416,8 @@ def protocol_graph():
         unassigned_roles=("Index 1 (i7)",),
         read_lengths=READ_MINIMUMS, read_length_basis="minimum",
         read_uses={"Read 1": "extract_then_include", "Read 2": "extract"},
-        limitation=SEQUENCING_INTRO + " The original acquisition section does not assign an index read.",
+        limitation=SEQUENCING_INTRO + " Native mouse embryonic stem cell library GSM3154192 identifies HiSeq 2500 and "
+        "single-index preparation. Acquired index-read settings remain unassigned.",
     ))
     graph.annotate(SourceDiscrepancy(
         target="dpm_adapter", title="DPM sequencing-read labels disagree",

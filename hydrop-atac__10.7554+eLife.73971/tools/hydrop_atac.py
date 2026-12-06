@@ -412,7 +412,16 @@ def protocol_graph() -> ProtocolGraph:
     graph.declare_reviewed_scope(("allocate_pool_aliquot", "other_hydrop_libraries", "pool_libraries", pool.id),
                                  pooling_source)
     lengths={"Read 1":50,"Index 1 (i7)":52,"Index 2 (i5)":10,"Read 2":50}
-    graph.sequence(pool,SequencingPlan(
+    run_source = 'Published HyDrop-ATAC sequencing, PMC8993220 JATS line 424'
+    platform = graph.input("sequencing_platform", 'Illumina NextSeq 500 or NextSeq 2000',
+                           MaterialKind.CONDITION, source=run_source)
+    submitted = graph.product("submitted_library", "Physically retained library submitted for acquisition",
+                              MaterialKind.LIBRARY, state=pool.state)
+    graph.react("submit_library", 'Submit the retained HyDrop-ATAC pool for sequencing',
+                StepKind.GENERIC, ((pool, InputRole.TEMPLATE), (platform, InputRole.CONDITION)),
+                (submitted,), changes_molecule=False, source=run_source)
+    graph.declare_reviewed_scope((platform.id, "submit_library", submitted.id), run_source)
+    graph.sequence(submitted,SequencingPlan(
         library=final,primers=SEQ_PRIMERS,acquired_roles=tuple(lengths),read_lengths=lengths,
         read_uses={"Read 1":"include","Index 1 (i7)":"extract",
                    "Index 2 (i5)":"demultiplex","Read 2":"include"},

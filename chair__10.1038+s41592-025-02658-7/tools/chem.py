@@ -121,8 +121,7 @@ SEQUENCING_ENDING = ("ChAIR-DNA and ChAIR-RNA libraries were \"prepared and sequ
                      "accordance with the manufacturer's guidelines\" and demultiplexed with "
                      "bcl2fastq (Methods). ChAIR-ATAC and ChAIR-PET are computational "
                      "partitions of the ChAIR-DNA reads (linker trimming in ChAIR-PIPE).")
-SEQUENCING_UNAVAILABLE = ("ChAIR states no read lengths and no kit revision; the "
-                          "CG000338 cycle recommendations are not assigned to ChAIR here.")
+SEQUENCING_UNAVAILABLE = "Native primer placement, instrument cycles and the ChAIR kit revision remain open."
 
 
 def oligos():
@@ -360,7 +359,10 @@ def protocol_graph():
 
     g.sequence(reserve_final_qc("dna", dna_lib, 73), SequencingPlan(acquisition="unspecified",
         limitation="ChAIR-DNA yields one sequencing library. ChAIR-PIPE separates ATAC and PET classes "
-                   "after linker processing. The ChAIR acquisition cycle mask remains unassigned."))
+                   "after linker processing. The K562 replicate 1 pipeline example uses ATAC FASTQ "
+                   "R1, R2 and R3. In the Cell Ranger ARC ATAC convention, R2 carries the cell "
+                   "barcode and R3 is the second genomic mate. This is a FASTQ naming convention; "
+                   "instrument cycles remain open."))
 
     cdna_clean = g.product("cdna_clean", "1.8× SPRI-purified cDNA component", M, state=molecule("cDNA component", (role("GEX cell barcode"), role("molecular UMI"), role("cDNA"))))
     cdna_rej = g.product("cdna_sup_rejects", "1.8× SPRI supernatant", MaterialKind.WASTE)
@@ -467,7 +469,8 @@ def protocol_graph():
                           waste_label="Second SPRI supernatant and bead washes")
     g.sequence(reserve_final_qc("rna", rna_lib, 82), SequencingPlan(acquisition="unspecified",
         limitation="ChAIR-RNA is the separately prepared gene expression library analyzed by Cell Ranger. "
-                   "The ChAIR acquisition cycle mask remains unassigned."))
+                   "The K562 replicate 1 pipeline example uses RNA FASTQ R1 and R2. "
+                   "Instrument cycles and separate index acquisition remain open."))
 
     g.annotate(SourceDiscrepancy(
         "permeabilize", "Permeabilization time differs between Methods and protocol",

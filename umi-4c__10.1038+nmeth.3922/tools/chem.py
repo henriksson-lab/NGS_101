@@ -333,8 +333,8 @@ def protocol_graph() -> ProtocolGraph:
     graph.declare_reviewed_scope(("allocate_size_profile",tapestation.id,"measure_library_size",retained.id),
                                  SUPP_FIG1)
     graph.sequence(retained, SequencingPlan(
-        final, tuple(primers), acquired_roles=tuple(p.role for p in primers
-                                                    if p.role != "Index 1 (i7)"),
+        final, tuple(primers), acquired_roles=("Read 1", "Read 2"),
+        read_uses={"Read 1": "include", "Read 2": "include"},
         unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),
         limitation=definition.sequencing))
     graph.declare_reviewed_scope((

@@ -88,6 +88,38 @@
         "locations": "Original MOESM1 detailed protocol, Steps 69–73, 76–77 and 81–82",
         "finding": "The early DNA measurement before 48 µL allocation and the early cDNA measurement are distinct from final ChAIR-DNA and ChAIR-RNA quality controls. Both final libraries have independently assessed concentration and fragment profile."
       }
+    },
+    {
+      "id": "chair_pipe_input_example",
+      "role": "linked_material",
+      "discovered_from": "paper",
+      "locator": "https://github.com/fengchuiguo1994/ChAIR-PIPE#example",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "K562 replicate 1 example filename mappings and software requirements",
+      "pass_1": {
+        "reviewer": "molecular-audit-8460",
+        "date": "2026-12-06",
+        "locations": "K562 replicate 1 example filename mappings and software requirements",
+        "finding": "The authors map HRR1686121 to three ChAIR-DNA input filenames and HRR1686122 to two ChAIR-RNA input filenames. The example uses Cell Ranger ARC 2.0.2 and gives no instrument cycles."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "arc2_fastq_conventions",
+      "role": "linked_material",
+      "discovered_from": "chair_pipe_input_example",
+      "locator": "https://www.10xgenomics.com/support/software/cell-ranger-arc/2.0/analysis/inputs/specifying-input-fastq-count",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Three-file ATAC convention accepted by Cell Ranger ARC 2.0",
+      "pass_1": {
+        "reviewer": "molecular-audit-8460",
+        "date": "2026-12-06",
+        "locations": "Three-file ATAC convention accepted by Cell Ranger ARC 2.0",
+        "finding": "The ATAC candidate input labels use R2 for the barcode file and R3 for the opposite genomic mate; these file roles do not supply cycle widths or verified physical primer sites for ChAIR."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {

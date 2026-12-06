@@ -557,7 +557,8 @@ def protocol_graph():
         acquired_roles=("Read 1",), unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),
         read_lengths={"Read 1": MIN_READ_LEN}, read_length_basis="minimum",
         read_uses={"Read 1": "extract_then_include"},
-        limitation="The model establishes the physical SRX barcode and the UMI-first Read 1 entry site. "
+        limitation="The published GSE81287 includes native hESC Small-seq sample GSM2149590. "
+                   "The model establishes the physical SRX barcode and the UMI-first Read 1 entry site. "
                    "Step 38 gives a minimum of 51 bases; the executed Read 1 cycle count remains unassigned. "
                    "Index acquisition and the loaded instrument Read 1 oligo remain unassigned."))
     graph.declare_reviewed_scope(("single_cell_rna","rrna_mask","mask_rrna","ra3","rnl2",

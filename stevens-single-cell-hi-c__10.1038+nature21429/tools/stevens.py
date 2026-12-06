@@ -300,7 +300,7 @@ def protocol_graph() -> ProtocolGraph:
     return g.require_publishable()
 
 SOURCE=CITATION
-CAVEAT="Source-owned adapter-ligation route. The CAA member is a source example;3nt inline cell identification tags are not an assigned index-read cycle mask. Original biotin/methylation and adapter backbone modifications are not copied into daughter DNA; physically incorporated PCR primers retain their own source terminal phosphorothioate bonds. Local PCR geometry follows inferred first reverse copying on the native R arm. Full original Y-fork occupancy remains open. Read4 includes the adapter dT/A junction before genomic sequence."
+CAVEAT="Source-owned adapter-ligation route. The CAA member is a source example. The three-base inline cell identification tags are not an assigned index-read cycle mask. Original biotin/methylation and adapter backbone modifications are not copied into daughter DNA; physically incorporated PCR primers retain their own source terminal phosphorothioate bonds. Local PCR geometry follows inferred first reverse copying on the native R arm. Full original Y-fork occupancy remains open. The fourth base of each represented mate reports the adapter dT/A junction before genomic sequence."
 FINAL_LIBRARY=final_library()
 FINAL_CAPTION=LIBRARY_CAPTION
 SEQUENCING_INTRO=READOUT
@@ -343,6 +343,7 @@ def nextera_graph():
  g.react('xt_pooling','Pool independently indexed libraries',StepKind.POOL,((x,InputRole.TEMPLATE),(pool,InputRole.TEMPLATE)),(pooled,))
  selection=g.input('xt_size_selection','concentratedAMPure double0.5–0.7× selection300–700bp',MaterialKind.SELECTION);lib=g.product('xt_library',XT_LIBRARY.name,MaterialKind.LIBRARY,state=xt_state('size-selected amplified'));w=g.product('xt_size_waste','outside physically recovered fraction',MaterialKind.WASTE)
  g.react('xt_size','Select pooled size interval',StepKind.SELECTION,((pooled,InputRole.TEMPLATE),(selection,InputRole.SELECTION)),(lib,w));g.discard(w,'Physical double-selection fractions; no complete class purge assumed.')
- g.sequence(lib,SequencingPlan(library=XT_LIBRARY,primers=(),acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':75,'Read 2':75},limitation='Source MiSeqPE75; native i5/i7 index acquisition/width remains unassigned.'))
+ g.sequence(lib,SequencingPlan(library=XT_LIBRARY,primers=(),acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':75,'Read 2':75},limitation=('MiSeq paired-end 75 is reported for this route. GSM2219497 describes the '
+       'Nextera XT library separately from the adapter-ligation CAA pool. Its i5 and i7 cycle counts remain unassigned.')))
  g.declare_reviewed_scope(('xt_captured','xt_pre_wash','xt_pre_wash_selection','xt_alui','xt_fragment','xt_post_alui_wash','xt_post_alui_wash_selection','xt_transposase','xt_loaded_adapter','xt_tag','xt_nt','xt_neutralize','xt_tag_wash','xt_tag_wash_selection','xt_i5','xt_i7','xt_kapa','xt_pcr1','xt_cleanup1','xt_cleanup1_selection','xt_pcr2','xt_cleanup2','xt_cleanup2_selection','xt_other_libraries','xt_pooling','xt_size_selection','xt_size','xt_library'),CITATION)
  return g.require_publishable()

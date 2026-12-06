@@ -327,8 +327,16 @@ def protocol_graph() -> ProtocolGraph:
                 (lane,), changes_molecule=False, source=qc_source,
                 reason="The published Methods use different transposon and PCR oligos for the control library.")
     graph.declare_reviewed_scope(("base_diversity_library", "mix_base_diversity_library", "main_lane_library_mix"), qc_source)
-    graph.sequence(lane,SequencingPlan(
-        library=final,primers=SEQ_PRIMERS,acquired_roles=tuple(p.role for p in SEQ_PRIMERS),
+    hiseq = graph.input("hiseq_2500", "Illumina HiSeq 2500 for the main native lane",
+                        MaterialKind.CONDITION, source=qc_source)
+    acquired = graph.product("loaded_main_lane", "Retained snATAC and base-diversity library lane",
+                             MaterialKind.LIBRARY, state=lane.state)
+    graph.react("load_main_lane", "Load the library lane for the reported main HiSeq run",
+                StepKind.GENERIC, ((lane, InputRole.TEMPLATE), (hiseq, InputRole.CONDITION)),
+                (acquired,), changes_molecule=False, source=qc_source)
+    graph.declare_reviewed_scope((hiseq.id, "load_main_lane", acquired.id), qc_source)
+    graph.sequence(acquired,SequencingPlan(
+        library=final,primers=SEQ_PRIMERS,acquired_roles=("Read 1", "Index 1 (i7)", "Index 2 (i5)", "Read 2"),
         read_lengths={"Read 1":50,"Index 1 (i7)":43,"Index 2 (i5)":37,"Read 2":50},
         limitation="The table shows the main HiSeq run. The separate human–mouse mixture used 13 PCR cycles and a 44/43/37/44-cycle MiSeq run.",
         read_uses={"Read 1":"include","Index 1 (i7)":"extract",

@@ -146,3 +146,16 @@ and adds 2 µL of EB for double-sided size selection. The diagram shows
 that handoff and leaves the separate analytical withdrawals and any
 reserve unassigned.
 [ChAIR Supplementary Information, steps 69–73](https://static-content.springer-cdn.net/esm/art%3A10.1038%2Fs41592-025-02658-7/MediaObjects/41592_2025_2658_MOESM1_ESM.pdf)
+
+
+## File roles in the K562 replicate 1 pipeline example
+
+The authors’ ChAIR-PIPE example identifies DNA run HRR1686121 and RNA
+run HRR1686122. Its inputs are three DNA FASTQ files named R1, R2 and R3,
+and two RNA FASTQ files named R1 and R2. The Cell Ranger ARC 2.0 ATAC
+three-file convention uses R2 for the cell barcode and R3 for the second
+genomic mate. These names document the analysis inputs. The instrument
+cycle count, separate sample-index acquisition and native bound
+primers are still open.
+[ChAIR-PIPE example](https://github.com/fengchuiguo1994/ChAIR-PIPE#example)
+[Cell Ranger ARC 2.0 FASTQ input naming](https://www.10xgenomics.com/support/software/cell-ranger-arc/2.0/analysis/inputs/specifying-input-fastq-count)

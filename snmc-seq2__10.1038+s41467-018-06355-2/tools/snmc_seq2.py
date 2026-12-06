@@ -339,7 +339,8 @@ def protocol_graph():
     g.sequence(library_out, SequencingPlan(
         library=FINAL_LIBRARY, acquired_roles=('Read 1', 'Read 2'),
         limitation='Luo et al. report NovaSeq acquisition and compute snmC-seq2 mapping '
-                   'from forward and reverse reads. The cycles, index acquisition and '
+                   'from forward and reverse reads. Native mouse cortical sample GSM3070753 links an indexed '
+                   'processed specimen to this study. Template cycles, index acquisition and '
                    'native Adaptase junction remain unassigned.',
     ))
     g.declare_reviewed_scope((

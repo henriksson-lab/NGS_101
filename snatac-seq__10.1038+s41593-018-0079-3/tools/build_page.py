@@ -167,7 +167,7 @@ def main() -> None:
     html = assemble_page(graph, [head("snATAC-seq library chemistry"), preamble(),
                        AnnotationSlot.INTRO, oligos(),
                        '<h2>Reaction workflow</h2>', protocol_graph_panels(graph, cls="long"),
-                       '<h2>Molecular details</h2>', steps(), sequencing(graph.sequencing["main_lane_library_mix"])])
+                       '<h2>Molecular details</h2>', steps(), sequencing(graph.sequencing["loaded_main_lane"])])
     html = html.replace('<div class="wrap">',
                         '<div class="wrap" data-protocol-complete="true">', 1)
     OUT.write_text(html, encoding="utf-8")

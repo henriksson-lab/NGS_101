@@ -384,7 +384,16 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
                 (selected, spent_gel), source=gel_source)
     graph.discard(spent_gel, "Outside the recovered sequencing library fraction.")
     graph.declare_reviewed_scope(("gel_dissolution_buffer", "dissolve_library_gel"), gel_source)
-    graph.sequence(selected, SequencingPlan(
+    run_source = 'Author-deposited GSM4977255, SRX9690617 and SRR19355492'
+    platform = graph.input("sequencing_platform", 'DNBSEQ-T7 for GM12878 HiCAR replicate 1',
+                           MaterialKind.CONDITION, source=run_source)
+    submitted = graph.product("submitted_library", "Physically retained library submitted for acquisition",
+                              MaterialKind.LIBRARY, state=selected.state)
+    graph.react("submit_library", 'Submit the gel-selected HiCAR library for the representative paired run',
+                StepKind.GENERIC, ((selected, InputRole.TEMPLATE), (platform, InputRole.CONDITION)),
+                (submitted,), changes_molecule=False, source=run_source)
+    graph.declare_reviewed_scope((platform.id, "submit_library", submitted.id), run_source)
+    graph.sequence(submitted, SequencingPlan(
         final, tuple(primers), ("Read 1", "Read 2"), {},
         {"Read 1": "include", "Read 2": "include"},
         unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),

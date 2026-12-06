@@ -4887,3 +4887,13 @@ Record fixed deposited spans only where the descriptor supplies the
 boundary. Leave instrument cycles and index roles open when the
 records do not establish them. Continue source-qualified repairs to
 the loaded library in parallel.
+
+### Checkpoint 8460 read roles grounded in the selected molecule
+
+Continue from verified archive matches to source-supported read roles.
+Check whether an inline tag, UMI or sample index is physically carried
+by the selected library and whether the source assigns it to a read.
+Derive a span only from a supported layout and known molecule geometry.
+Keep file-level read roles separate from instrument cycles and
+computational trimming. Prioritize a specific open requirement where a
+cached original or verified archive descriptor can support the repair.

@@ -297,7 +297,16 @@ def protocol_graph() -> ProtocolGraph:
                 (sequencing_pool,), source=pool_source)
     graph.declare_reviewed_scope(("balance_library","pool_for_sequencing","sequencing_pool"),
                                  pool_source)
-    graph.sequence(sequencing_pool,SequencingPlan(
+    run_source = 'Published scifi-ATAC Additional file 1, Supplementary Methods VI.5'
+    platform = graph.input("sequencing_platform", 'Illumina NovaSeq 6000 S4, dual-index mode',
+                           MaterialKind.CONDITION, source=run_source)
+    submitted = graph.product("submitted_library", "Physically retained library submitted for acquisition",
+                              MaterialKind.LIBRARY, state=sequencing_pool.state)
+    graph.react("submit_library", 'Submit the balanced scifi-ATAC pool for the custom-primer run',
+                StepKind.GENERIC, ((sequencing_pool, InputRole.TEMPLATE), (platform, InputRole.CONDITION)),
+                (submitted,), changes_molecule=False, source=run_source)
+    graph.declare_reviewed_scope((platform.id, "submit_library", submitted.id), run_source)
+    graph.sequence(submitted,SequencingPlan(
         library=final,primers=SEQ_PRIMERS,
         acquired_roles=("Read 1","Index 1 (i7)","Index 2 (i5)","Read 2"),
         limitation="The published maize libraries used custom primers on NovaSeq 6000 S4 in dual-index mode. "

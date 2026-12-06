@@ -227,7 +227,8 @@ def protocol_graph():
         read_uses={"Read 2":"extract_then_include"},
         unplaced_reads=(READ_SPECS[0],),
         unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),
-        limitation=("The two-level author parser establishes Read 1 FASTQ content without establishing "
+        limitation=("The modeled two-level pilot corresponds to the species-mixing sample GSM4150376. "
+                    "The two-level author parser establishes Read 1 FASTQ content without establishing "
                     "its physical primer site or total cycle count. Read 2 has a computed contact on the "
                     "representative hash-derived molecule. Physical index acquisition remains unresolved.")))
     graph.annotate(Highlight("library","Model correction (2026-10-17)",

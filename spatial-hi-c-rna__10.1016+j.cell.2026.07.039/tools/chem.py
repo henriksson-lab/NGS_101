@@ -379,9 +379,14 @@ def protocol_graph():
         lib = g.product(name + '_library', 'Separate ' + name + ' sequencing library', K.LIBRARY)
         g.react(name + '_load', 'Allocate selected library to NovaSeq X Plus acquisition',
                 S.GENERIC, ((b.x, R.TEMPLATE),), (lib,), changes_molecule=False)
+        read_2_use = {
+            'hic': 'Filter Read 2 by ligation linker 1 or 2 before Hi-C alignment.',
+            'rna': 'Extract spatial barcodes A and B and the UMI from Read 2.',
+        }[name]
         g.sequence(lib, SequencingPlan(
             acquired_roles=('Read 1', 'Read 2'),
             read_lengths={'Read 1': 150, 'Read 2': 150},
+            read_uses={'Read 2': read_2_use},
             limitation='The manuscript reports paired-end 150-base acquisition. '
                        'Exact primer sites, index reads and replicate pooling remain unassigned.',
         ))
@@ -410,8 +415,10 @@ def render_page():
         info("The two workflows follow the separate DNA and RNA fractions. Table S7 establishes the P5 stock. Occupied contacts and sequencing-primer geometry remain open."),
         "<h2>Hi-C library</h2>",
         workflow_panel(workflow_from_protocol_graph(graph, "hic_library")),
+        info(graph.sequencing["hic_library"].read_uses["Read 2"]),
         "<h2>RNA library</h2>",
         workflow_panel(workflow_from_protocol_graph(graph, "rna_library")),
+        info(graph.sequencing["rna_library"].read_uses["Read 2"]),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '<p><a href="01_spatial-hi-c-rna.html">Research notes</a></p></main>',
     ))

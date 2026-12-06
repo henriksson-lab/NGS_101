@@ -433,14 +433,28 @@ def protocol_graph():
                 changes_molecule=False, source=mock_source)
     graph.mark_terminal(Terminal(negative_result.id, Disposition.QC,
                                  "Parallel analytical control outside the sequenced library."))
-    graph.sequence(library, SequencingPlan(library=FINAL_LIBRARY,
+    run_source = "Published GRID-seq, PMC5953555 JATS lines 138–142"
+    platform = graph.input("sequencing_platform", "Illumina HiSeq 2500",
+                           MaterialKind.CONDITION, source=run_source)
+    run_primer = graph.input("custom_run_primer", "Published GRID-seq sequencing primer",
+                             MaterialKind.OLIGO,
+                             state=Construct([seg("GRID-seq Read 1 primer", GRID_R1)]),
+                             source=run_source)
+    submitted = graph.product("submitted_library", "Recovered 194-bp library submitted for sequencing",
+                              MaterialKind.LIBRARY, state=library.state)
+    graph.react("submit_library", "Sequence the recovered library with the published custom primer",
+                StepKind.GENERIC, ((library, InputRole.TEMPLATE), (run_primer, InputRole.STRUCTURAL),
+                                   (platform, InputRole.CONDITION)),
+                (submitted,), changes_molecule=False, source=run_source)
+    graph.sequence(submitted, SequencingPlan(library=FINAL_LIBRARY,
                                            primers=tuple(SEQ_PRIMERS),
                                            acquired_roles=("Read 1",),
                                            read_lengths=READ_LENGTHS,
                                            unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),
                                            read_uses={"Read 1": "extract_then_include"},
                                            limitation="The original Methods specify a 100-base single-end read. "
-                                                      "The 5-base multiplex barcode is part of the library design. "
-                                                      "Index-read acquisition and cycle counts remain unassigned."))
+                                                      "RNA and DNA tags become separate mates after computational splitting "
+                                                      "of that single acquired read. The physical five-base multiplex barcode "
+                                                      "does not establish an acquired index role or cycle count."))
     graph.declare_reviewed_scope(tuple(graph.materials) + tuple(graph.steps), SOURCE)
     return graph.require_publishable()

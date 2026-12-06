@@ -116,3 +116,13 @@ index run mask remains open. [Accepted manuscript, STAR Methods](https://pmc.ncb
 ### Checkpoint 3900 source follow-up
 
 The RNA library-generation Methods report a second amplification after bead separation and addition of SYBR Green. The graph now identifies the primers, polymerase and nucleotides carried by the recovered first-PCR material and represents the monitored reaction as physical PCR. Its product proceeds to SPRI and Nextera XT. The Table S7 orders and occupied contacts remain open. [Accepted STAR Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC13509204/)
+
+
+## Read 2 in the separate Hi-C and RNA libraries
+
+The published processing methods filter Hi-C Read 2 for the two
+ligation linkers before alignment. The RNA workflow extracts both
+spatial barcodes and the UMI from Read 2. Those assignments describe
+the paired-end data used in analysis. Their base-by-base span on the
+selected libraries and the loaded primer sites remain open.
+[Published processing methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC13509204/)

@@ -61,7 +61,7 @@ def main() -> None:
     page = assemble_page(graph, [head("scifi-ATAC-seq library chemistry"), '<div class="wrap" data-protocol-complete="true">',
         '<h1>scifi-ATAC-seq &mdash; plate pre-indexing plus overloaded 10x scATAC</h1>',
         info('Defining source: <a href="https://doi.org/10.1186/s13059-024-03235-5">Zhang et al., Genome Biology 25:90 (2024)</a> and its Additional files 1&ndash;2 (preprint <a href="https://doi.org/10.1101/2023.09.17.558155">bioRxiv 2023.09.17.558155</a> superseded). Droplet chemistry follows the 10x CG000209 v1.1 guide; The paper-cited Rev E establishes the GEM single-stranded handoff and the bead and sample-index primer family structures. The i7 sample index is an unassigned 8-nt placeholder: the paper names no index well.'),
-        AnnotationSlot.INTRO, oligos(), construction(graph), AnnotationSlot.AFTER_WORKFLOW, sequencing(graph.sequencing["sequencing_pool"]), '</div>'])
+        AnnotationSlot.INTRO, oligos(), construction(graph), AnnotationSlot.AFTER_WORKFLOW, sequencing(graph.sequencing["submitted_library"]), '</div>'])
     OUT.write_text(page, encoding="utf-8")
     print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")
 

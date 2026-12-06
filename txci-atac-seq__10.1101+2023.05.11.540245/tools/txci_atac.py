@@ -149,7 +149,8 @@ def short_sbs() -> list[Segment]:
 # PDF (dx.doi.org/10.17504/protocols.io.dm6gp3o68vzp/v1) steps 1-7 and 50-52.
 SEQUENCING_NOTE = (
     "The authors' protocols.io run sheet (step 52) gives Read 1 51, i7 8, i5 16 and Read 2 78 "
-    "cycles. The published lung/liver run acquired 10 i7 cycles only to accommodate a co-pooled "
+    "cycles. Native mouse liver replicate GSM7296477 documents index FASTQ generation, i7 sample "
+    "assignment, i5 bead assignment and the Read 2 Tn5 tag. The published lung/liver run acquired 10 i7 cycles only to accommodate a co-pooled "
     "bulk ATAC library (the txci library has an 8-bp i7). Read 2 cycles 9-27 read the fixed "
     "mosaic end: the authors spiked 5% bulk ATAC library and recommend PhiX or dark cycles 9-27 "
     "when the library is sequenced alone.")

@@ -506,6 +506,7 @@ def sequencing(plan) -> str:
             required_roles=plan.required_roles, content_primers=plan.primers,
             read_lengths=plan.read_lengths, read_uses=plan.read_uses,
             unassigned_roles=plan.unassigned_roles, read_length_basis=plan.read_length_basis)
+            + info(plan.limitation)
             + "<h3>Read processing</h3>\n"
             + info(f"The 2018 procedure first moves the UMI into the FASTQ read name. CA and 3′ adapter trimming then apply to the sequence field, with a {sm.SMALLRNA_MIN_NT}-nt minimum after trimming.")
             + table(["Step", "What happens"],

@@ -401,7 +401,14 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.GENERIC, ((size_sample, InputRole.TEMPLATE), (analyzer, InputRole.CONDITION)),
                 (assayed,), changes_molecule=False,source=star)
     graph.mark_terminal(Terminal(assayed.id, Disposition.QC, "STAR Methods library size assay."))
-    graph.sequence(library, SequencingPlan(
+    hiseq = graph.input("protocol_hiseq", "Illumina HiSeq", MaterialKind.CONDITION, source=star)
+    loaded = graph.product("hiseq_library", "Retained Microwell library submitted to the HiSeq",
+                           MaterialKind.LIBRARY, state=library.state)
+    graph.react("load_library", "Submit the retained indexed library for sequencing",
+                StepKind.GENERIC, ((library, InputRole.TEMPLATE), (hiseq, InputRole.CONDITION)),
+                (loaded,), changes_molecule=False, source=star)
+    graph.declare_reviewed_scope((hiseq.id, "load_library", loaded.id), star)
+    graph.sequence(loaded, SequencingPlan(
         library=final, primers=SEQ_PRIMERS, acquired_roles=RUN_ROLES,
         unassigned_roles=UNASSIGNED_INDEX_ROLES,
         read_uses={"Read 1": "extract", "Read 2": "include"},

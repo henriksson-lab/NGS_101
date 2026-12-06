@@ -329,7 +329,15 @@ def protocol_graph() -> ProtocolGraph:
             StepKind.POOL, ((sequencing_stock, InputRole.TEMPLATE), (phix, InputRole.TEMPLATE)),
             (loaded,), changes_molecule=False, source=acquisition_source)
     g.declare_reviewed_scope((phix.id, "pool_with_phix", loaded.id), acquisition_source)
-    g.sequence(loaded, SequencingPlan(
+    instrument = g.input("nextseq", "Illumina NextSeq 500, High Output kit",
+                         MaterialKind.CONDITION, source=acquisition_source)
+    flowcell = g.product("loaded_library", "Whole-genome TAPS and PhiX pool on the NextSeq",
+                         MaterialKind.LIBRARY, state=loaded.state)
+    g.react("load_nextseq", "Load the retained library and PhiX pool",
+            StepKind.GENERIC, ((loaded, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
+            (flowcell,), changes_molecule=False, source=acquisition_source)
+    g.declare_reviewed_scope((instrument.id, "load_nextseq", flowcell.id), acquisition_source)
+    g.sequence(flowcell, SequencingPlan(
         FINAL_LIBRARY, tuple(SEQ_PRIMERS), ("Read 1", "Read 2"),
         read_lengths=READ_LENGTHS, read_uses=READ_USES,
         unassigned_roles=("Index 1 (i7)",)))
