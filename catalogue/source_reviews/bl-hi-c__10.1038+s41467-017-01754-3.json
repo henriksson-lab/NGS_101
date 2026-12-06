@@ -3,6 +3,22 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "published_peer_review_opening",
+      "role": "supplement",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC5696378.1/41467_2017_1754_MOESM2_ESM.pdf",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "source_version": "Published supplemental review MOESM2",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5680",
+        "date": "2026-12-06",
+        "locations": "Published Methods library sequencing and Supplementary peer review MOESM2, opening description of the HaeIII preparation",
+        "finding": "The authors describe paired genomic sequencing, now declared in the read plan. The peer reviewer identifies the HaeIII route but does not independently assign a run mask. The published HiSeq X Ten and BL01 depositor instrument field remain distinct."
+      },
+      "pass_2": null,
+      "reason": "Reviewer summary with no delegated library or sequencing instruction."
+    },
+    {
       "id": "read_0",
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/bl-hi-c__10.1038+s41467-017-01754-3/s41467-017-01754-3_PMC5696378.xml.txt",
@@ -82,6 +98,20 @@
       ],
       "verification": "all 11 checks passed; no private renderer; publication graph blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "post-5680",
+      "reviewer": "bounded-source-review-5680",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of downstream native analytical library readout.",
+      "locations": "Published Methods library sequencing and Supplementary peer review MOESM2, opening description of the HaeIII preparation",
+      "findings": "The authors describe paired genomic sequencing, now declared in the read plan. The peer reviewer identifies the HaeIII route but does not independently assign a run mask. The published HiSeq X Ten and BL01 depositor instrument field remain distinct.",
+      "deferred": [
+        "Match exact BL01 physical instrument, run mask and primer sites, and add a renderer."
+      ],
+      "verification": "all 11 checks passed; graph-only, no private renderer; publication blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
     }
   ],
   "independent_implementation_review": {

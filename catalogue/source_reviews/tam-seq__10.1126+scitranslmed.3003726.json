@@ -48,6 +48,20 @@
         "Separate vendor and run originals remain open outside the scoped Table S2 binding sites"
       ],
       "oligo_scraper": "Bundle scrape ran and returned 18 hits in the final-article/SI exhibit. Verified full PE and tag bodies and FLD0001 against the printed SI."
+    },
+    {
+      "round": "post-5680",
+      "reviewer": "bounded-source-review-5680",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source review of downstream native analytical library readout.",
+      "locations": "Published SI, Barcoding for sequencing and Quantification and clean up of DNA library, SI page 3",
+      "findings": "The selected pooled plasma DNA route uses a single 100-base template read and a separate 10-base index acquisition on GAIIx. The SI delegates the custom primer procedure to unspecified manufacturer recommendations; the source does not identify a dated manual or exact order record for that run.",
+      "deferred": [
+        "Identify the exact GAIIx manufacturer custom primer instructions and resolve the two printed primer-placement descriptions."
+      ],
+      "verification": "all 11 checks passed; graph-only, no private renderer; publication blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
     }
   ],
   "linked_information": {

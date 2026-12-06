@@ -196,11 +196,12 @@ def protocol_graph():
                 StepKind.SPLIT, ((amplified, InputRole.TEMPLATE),), (assay, library),
                 changes_molecule=False)
     graph.mark_terminal(Terminal(assay.id, Disposition.QC, "Analytical aliquot for library quantification."))
-    graph.sequence(library,SequencingPlan(limitation=SEQUENCING_UNAVAILABLE + " Quantified libraries were pooled before sequencing.",
-                                          read_lengths={"Read 1":146,"Index 1 (i7)":18,
-                                                        "Index 2 (i5)":8,"Read 2":146},
-                                          read_uses={"Read 1":"include","Index 1 (i7)":"extract",
-                                                     "Index 2 (i5)":"demultiplex","Read 2":"include"}))
+    graph.sequence(library, SequencingPlan(
+        acquired_roles=("Read 1", "Index 1 (i7)", "Index 2 (i5)", "Read 2"),
+        limitation=SEQUENCING_UNAVAILABLE + " Quantified libraries were pooled before sequencing.",
+        read_lengths={"Read 1": 146, "Index 1 (i7)": 18, "Index 2 (i5)": 8, "Read 2": 146},
+        read_uses={"Read 1": "include", "Index 1 (i7)": "extract",
+                   "Index 2 (i5)": "demultiplex", "Read 2": "include"}))
     graph.declare_reviewed_scope((
         "hmw_dna","bead_adapter","spacer_beads","mua","capture_ligase","capture_transfer",
         "second_adapter","second_transfer","like_ended_candidates","disruption_condition",

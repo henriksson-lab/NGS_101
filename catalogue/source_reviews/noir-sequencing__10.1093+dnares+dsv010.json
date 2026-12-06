@@ -8,7 +8,13 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4535617.1/PMC4535617.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "PublishedmainMethods2.3/2.4,librarylinearcopyingversusconsensussoftware andIon/Illuminaacquisition"
+      "inspection_scope": "PublishedmainMethods2.3/2.4,librarylinearcopyingversusconsensussoftware andIon/Illuminaacquisition",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5680",
+        "date": "2026-12-06",
+        "locations": "Published PMC4535617 Massively parallel sequencing Methods lines 91\u201393",
+        "finding": "Ion Proton uses a bead-based template preparation and named version alternatives. The independent MiSeq acquisition has single-end reads. No study-wide kit version combination or read schedule follows from the reported options."
+      }
     },
     {
       "id": "source2",
@@ -46,5 +52,6 @@
     "Complete source-specific molecular/end/read geometry and allremainingtarget/indexmembers",
     "Exact historicalkitanddirectlycitedcomponent/predecessororiginals;uncuratedoriginsremainunspecified",
     "Source-specificbranch/allocation/workupquestionsdescribedinprotocolnote"
-  ]
+  ],
+  "checkpoint_5680_scope": "Native extracted human DNA library and acquisition scope. Distinct platform options and exact selection remain open."
 }

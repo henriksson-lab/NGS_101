@@ -228,7 +228,11 @@ def protocol_graph():
             S.GENERIC, ((x, R.TEMPLATE), (platform, R.CONDITION)), (lib,),
             changes_molecule=False, source=acquisition_source)
     g.declare_reviewed_scope((platform.id,), acquisition_source)
-    g.sequence(lib, SequencingPlan(read_lengths={'R1': READ_LENGTH}, limitation='SourceSE36 only; index primer has6X positions but index acquisition cycles/orientation and complete primer landing unassembled.'))
+    g.sequence(lib, SequencingPlan(
+        acquired_roles=('Read 1',), read_lengths={'Read 1': READ_LENGTH},
+        limitation='The published HiSeq 2000 run acquired one 36-base biological read. '
+                   'The index primer has six variable positions. Index acquisition cycles, '
+                   'orientation and occupied primer sites remain open.'))
     g.add_source_item(SourceItem('main', 'PMC4680569 Methods5.1–5.3/overview2.1/Fig1', 'Source-positive preparation; no missing-information claim.'))
     g.add_source_item(SourceItem('s5', 'Published rsob150130supp1.pdf TableS5 actualp6', 'Nine unique whole ordering envelopes including alternative RTR pair; selected graph standardNNNN only.'))
     g.cover_source_item(SourceCoverage('main', 'modelled', 'digest'))
@@ -364,7 +368,8 @@ def selftest():
     c('IndexPCR uses separate25ng gel product', g.steps['index_pcr'].inputs[0].material, 'index_template_selected')
     c('Only selected pooled aliquot enters sequencer', g.steps['load'].inputs[0].material, 'load_allocation_selected')
     c('Index X positions are sample identifier, not UMI', primer_scene('index').strands['index'].segs[1].feature.role, 'sample_index')
-    c('Index acquisition not inferred from primer width', g.sequencing['library'].read_lengths, {'R1': READ_LENGTH})
+    c('Index acquisition not inferred from primer width',
+      g.sequencing['library'].acquired_roles, ('Read 1',))
     c('Loading retains the inferred indexed pool reference',
       (g.materials['library'].state is g.materials['load_allocation_selected'].state,
        g.materials['library'].inferred), (True, True))

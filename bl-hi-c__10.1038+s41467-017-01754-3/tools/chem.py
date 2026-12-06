@@ -167,6 +167,7 @@ def protocol_graph():
     x=measure_library(g,x)
     lib=g.product('library','SourceBL-Hi-C DNAsequencinglibrary; fullstrand/primer/readgeometryunassembled',K.LIBRARY);g.react('identity','Sourcephysicalfinal library',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'),
         limitation='The published Methods describe HiSeq X Ten paired-end acquisition. '
                    'The deposited five-million-cell HaeIII/two-step replicate BL01 '
                    '(GSM2465022) names HiSeq 2500 in its instrument field. '

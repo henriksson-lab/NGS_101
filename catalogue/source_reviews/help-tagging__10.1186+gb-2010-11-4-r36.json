@@ -10,7 +10,12 @@
       "availability": "read",
       "relevance": "relevant",
       "source_version": "PublishedmainMethods103–111/Results37–51/Fig1, not acceptedmanuscript",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5680",
+        "date": "2026-12-06",
+        "locations": "Published PMC2884539 Illumina library preparation lines 109–111",
+        "finding": "The source explicitly purifies the two-adapter material before Ambion IVT, then purifies RNA before RT. First-strand cDNA enters PCR. Delegated kit and occupied contacts cannot be inferred merely from the adapter role names."
+      },
       "pass_2": null
     },
     {
@@ -93,5 +98,6 @@
     "date": "2026-10-29",
     "scope": "CachedpublishedmainMethods103–111/publishedSITableS9 source107474–107501; selected critical implementationreview,notabsenceaudit.",
     "finding": "12checks pass,no consequentialdefect. ActualAE/ASorder/phosphates/AS1terminalPSbondT,retainedEcoP15Idaughters,NEWRNAIVTwithoutinstantDNA/AS-ASdiscard andnoinventedRNAhydrolysis;RT/PCRgeometryunassembled."
-  }
+  },
+  "checkpoint_5680_scope": "Verified native human ES downstream library handoffs. Some exact reaction/reagent registrations and complete acquisition geometry remain open."
 }

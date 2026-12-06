@@ -3,6 +3,21 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "parsons_2020_predecessor",
+      "role": "predecessor",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7654718/",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Parsons et al. 10.1158/1078-0432.CCR-19-3005, associated author manuscript",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5680",
+        "date": "2026-12-06",
+        "locations": "Associated MAESTRO Methods, Sequencing and Data Analysis; cited Parsons 2020 PMC7654718 Sample Processing and Sequencing and Data Analysis",
+        "finding": "Parsons identifies duplex-UMI IDT adapters and HiSeq 4000 or HiSeq X, with library details deferred to its Supplementary Methods. The newer study names a different instrument set and local UMI preprocessing. The predecessor does not assign the modeled native pool to a particular run or primer scheme."
+      },
+      "pass_2": null
+    },
+    {
       "id": "source1",
       "role": "defining",
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC9089460.1/PMC9089460.1.xml",
@@ -56,6 +71,20 @@
       ],
       "scope": "Bounded molecular material allocation review. The private schematic remains incomplete.",
       "verification": "9 local checks and explicit graph allocation and terminal assertions passed"
+    },
+    {
+      "round": "post-5680",
+      "reviewer": "bounded-source-review-5680",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of downstream native analytical library readout.",
+      "locations": "Associated MAESTRO Methods, Sequencing and Data Analysis; cited Parsons 2020 PMC7654718 Sample Processing and Sequencing and Data Analysis",
+      "findings": "Parsons identifies duplex-UMI IDT adapters and HiSeq 4000 or HiSeq X, with library details deferred to its Supplementary Methods. The newer study names a different instrument set and local UMI preprocessing. The predecessor does not assign the modeled native pool to a particular run or primer scheme.",
+      "deferred": [
+        "Inspect Parsons Supplementary Methods and directly cited Abbosh original, then verify actual MAESTRO primer and run assignments."
+      ],
+      "verification": "all 9 checks passed; graph-only, no private renderer; publication blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
     }
   ],
   "linked_information": {

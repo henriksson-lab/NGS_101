@@ -9,7 +9,7 @@
       "original": "https://genome.cshlp.org/content/20/7/972.full.pdf",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "ExactpublishedPDFHTTP403;EuropePMCXML500;PMCpagechallengecooldown;officialPMCCloudPMC2892098no usablefile. Oneboundedstandardextraattemptclosed;noalternatechallenge route or recursivechase.",
+      "reason": "The publisher issue PDF did not resolve. The Washington University repository record for the published issue is https://digitalcommons.wustl.edu/open_access_pubs/1944/ and its linked PDF export was also inaccessible.",
       "source_version": "Published2010definingoriginal;identity/overviewonly,fullMethodsunread",
       "pass_1": null,
       "pass_2": null
@@ -25,8 +25,14 @@
       "pass_1": {
         "reviewer": "bounded-source-model-review",
         "date": "2026-12-03",
-        "locations": "Paired-end library preparation and DNA sequencing, PDF early-online pages 6\u20137.",
+        "locations": "Paired-end library preparation and DNA sequencing, PDF early-online pages 6–7.",
         "finding": "Internal-adaptor biotin retains the ligated mate-pair DNA on streptavidin beads, which are washed and incubated with DNA polymerase I before bead-templated PCR."
+      },
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5680",
+        "date": "2026-12-06",
+        "locations": "Publisher advance PDF Paired-end library preparation and emulsion sequencing Methods",
+        "finding": "The study explicitly adapts the SOLiD mate-pair protocol and reports 25-base R2 and F2 tags. It points to the manufacturer for adapter orders but does not state the manual revision."
       }
     },
     {
@@ -36,7 +42,7 @@
       "availability": "read",
       "relevance": "relevant",
       "source_version": "SOLiD 3 Plus System Library Preparation Guide PN 4442697A, October 2009, historical comparator. Study guide revision unassigned.",
-      "inspection_scope": "Section 3.2 Fig. 9; Appendix D printed pp. 216 and 218. Confirms the opposing P1/P2 directions and exact guide primer orders for the EcoP15I 2 \u00d7 25 mate-pair route. Supports a reference product with unassembled center and no claim of actual on-bead contacts."
+      "inspection_scope": "Section 3.2 Fig. 9; Appendix D printed pp. 216 and 218. Confirms the opposing P1/P2 directions and exact guide primer orders for the EcoP15I 2 × 25 mate-pair route. Supports a reference product with unassembled center and no claim of actual on-bead contacts."
     },
     {
       "id": "solid4_pcr_and_sequencing_roles",
@@ -48,8 +54,8 @@
       "pass_1": {
         "reviewer": "checkpoint_3980_source_reader",
         "date": "2026-12-06",
-        "locations": "Printed pp. 44\u201346, Figures 8\u201310; Appendix part inventories",
-        "finding": "The 2 \u00d7 25 mate-pair architecture assigns distinct P1/P2 adapters and truncated primers for amplification, and separates the sequencing primer role. This is a comparator; the study cites an earlier SOLiD workflow."
+        "locations": "Printed pp. 44–46, Figures 8–10; Appendix part inventories",
+        "finding": "The 2 × 25 mate-pair architecture assigns distinct P1/P2 adapters and truncated primers for amplification, and separates the sequencing primer role. This is a comparator; the study cites an earlier SOLiD workflow."
       },
       "pass_2": null
     },
@@ -85,7 +91,7 @@
         "FullpublishedarticleincludingactualMethodsandchemistrySupplementalMaterial, if supplied with their actual identities; exactSIidentitynotresolvedfrominspectedmetadata, no inventedfilename/request."
       ],
       "oligo_scraper": "0originals/0files; mandatoryscraper0hits. Primarydiscoveryidentity/abstract does not establishfullchemistryreading.",
-      "verification": "HELP12checks pass/guard6literalstrands0fail0exempt1unassembledRTprimer;chemistry19unresolved0contradictory. Other2identity/accessonlynogr\u00adaphs(notcollected).3reviewschemasvalid1in_progress2blocked;6note/refpagesbuilt. IndependentcriticalHELPimplementationreviewclosed,notabsenceaudit."
+      "verification": "HELP12checks pass/guard6literalstrands0fail0exempt1unassembledRTprimer;chemistry19unresolved0contradictory. Other2identity/accessonlynogr­aphs(notcollected).3reviewschemasvalid1in_progress2blocked;6note/refpagesbuilt. IndependentcriticalHELPimplementationreviewclosed,notabsenceaudit."
     },
     {
       "round": "2026-12-03-methyl-maps-bead-precursor",
@@ -93,7 +99,7 @@
       "date": "2026-12-03",
       "documents": 1,
       "scope": "Human restriction-enzyme-compartment mate-pair capture and on-bead PCR handoff.",
-      "locations": "Paired-end library preparation and DNA sequencing, PDF early-online pages 6\u20137.",
+      "locations": "Paired-end library preparation and DNA sequencing, PDF early-online pages 6–7.",
       "findings": "Internal-adaptor biotin retains the ligated mate-pair DNA on streptavidin beads, which are washed and incubated with DNA polymerase I before bead-templated PCR.",
       "deferred": [
         "Applied Biosystems SOLiD System Mate-paired Library Preparation Protocol",
@@ -157,5 +163,6 @@
   ],
   "open_questions": [
     "Exact local adaptor, primer and on-bead fill-in geometry."
-  ]
+  ],
+  "checkpoint_5680_scope": "The university issue-reprint repository item was identified. Its PDF export and publisher issue PDF remain inaccessible."
 }

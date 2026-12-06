@@ -3,6 +3,21 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "ont_lsk108_cde_9001_control",
+      "role": "vendor",
+      "locator": "https://nanopore.yilimart.com/static/images/media/1D%20Lambda%20Control%20Experiment%20%28SQK-LSK108%29.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "ONT CDE_9001_v108_revV_18Oct2016",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5680",
+        "date": "2026-12-06",
+        "locations": "Published SMAC-seq VOR Methods, Nanopore sequencing; historical same-kit control guide and genomic guide identity",
+        "finding": "SQK-LSK108 is the named 1D direct-DNA route. The graph now declares one variable-length read and separates instrument acquisition from base and modification analysis. The dated same-kit control reference supplies limited component evidence and does not establish the study-selected genomic edition."
+      },
+      "pass_2": null
+    },
+    {
       "id": "source_0",
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/smac-seq__10.1038+s41592-019-0730-2/s41592-019-0730-2_PMC7968351.xml.txt",
@@ -77,6 +92,20 @@
       ],
       "scope": "One local, inferred precursor for ordinary yeast/human chromatin sequencing. Existing private graph remains private; no public reads or accepted absence finding.",
       "verification": "Nine module tests, four direct precursor checks, private selected render pairing lint, notes and source-review schema check."
+    },
+    {
+      "round": "post-5680",
+      "reviewer": "bounded-source-review-5680",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of downstream native analytical library readout.",
+      "locations": "Published SMAC-seq VOR Methods, Nanopore sequencing; historical same-kit control guide and genomic guide identity",
+      "findings": "SQK-LSK108 is the named 1D direct-DNA route. The graph now declares one variable-length read and separates instrument acquisition from base and modification analysis. The dated same-kit control reference supplies limited component evidence and does not establish the study-selected genomic edition.",
+      "deferred": [
+        "Exact native genomic guide edition, archival AMX oligos and occupied motor junction."
+      ],
+      "verification": "all 9 checks passed; graph-only, no private renderer; publication blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
     }
   ],
   "independent_implementation_review": {

@@ -154,7 +154,13 @@ def protocol_graph():
             (lib,), changes_molecule=False, source=optics_source)
     g.declare_reviewed_scope((microscope.id, *(image.id for image in image_records)),
                              optics_source)
-    g.sequence(lib, SequencingPlan(read_lengths={'in_situ_barcode':8},limitation='Source8roundsnonamerSBL ±direction/figureS8. Exactcycle-anchoroffset/dye-to-template-to-reportedbase mapping/readmasknotinferredfromrawprobeDNA; codetargetidentitynotUMI. In-situphysicalsample, notIllumina loadinglibrary.'))
+    g.sequence(lib, SequencingPlan(
+        acquired_roles=("in_situ_barcode",),
+        read_lengths={"in_situ_barcode": 8},
+        read_uses={"in_situ_barcode": "Identify each amplicon's target by matching its called barcode to the probe barcode list"},
+        limitation="Eight four-color optical observations yield one called barcode per amplicon. "
+                   "Exact cycle-to-anchor placement and molecular ligation junctions remain unresolved.",
+    ))
     g.add_source_item(SourceItem('scope',AUTHORITY,'Source-knownmoleculeinterfaces/circlebackbone/RCAcopycheckedlocally; targetRNAperfectmatchinferred, wholesample/aa-dUplacement/BSPEG9adductstoichiometry/sequencingjunctions remainunassembled.'))
     reviewed_inventory(g)
     return g

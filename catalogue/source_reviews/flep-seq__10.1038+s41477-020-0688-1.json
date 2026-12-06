@@ -112,6 +112,21 @@
         "finding": "The printed sequence and both terminal modifications agree with the typeset article. The study specifies its own incubation and reagent additions."
       },
       "pass_2": null
+    },
+    {
+      "id": "nature_plants_native_library_vor_institutional",
+      "role": "defining",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://xialab.scau.edu.cn/_upload/article/files/9b/0a/3727c75c40dc9523d930fc087600/7b0b450c-5f31-4585-8985-816ca5f4effd.pdf",
+      "source_version": "Nature Plants 2020 published VOR in author institution PDF, DOI 10.1038/s41477-020-0688-1",
+      "reason": "Exact publisher-formatted article through institutional mirror. Review bounded to native RNA library construction paragraph.",
+      "pass_1": {
+        "reviewer": "checkpoint 5680 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Jia et al. Nature Plants VOR printed DOI and Library construction and sequencing using Nanopore and PacBio in original institutional facsimile, p. 7 text 1035 onward.",
+        "finding": "The article delegates cycle-optimization procedures to a PacBio guide before distinct MinION and PacBio library preparations. The shared upstream QC does not establish that the two loading stocks or sequencing adapters are interchangeable. The native plant route was the sole inspected branch."
+      }
     }
   ],
   "linked_information": {
@@ -211,6 +226,20 @@
       ],
       "oligo_scraper": "Cached defining bundle scraped. Named vendor information was inspected directly.",
       "verification": "5 checks, private build and duplex lint, source audit and diff check."
+    },
+    {
+      "round": "2026-12-06-source-curation-5680",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Jia et al. Nature Plants VOR printed DOI and Library construction and sequencing using Nanopore and PacBio in original institutional facsimile, p. 7 text 1035 onward.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded native analytical output, exact source revision and acquisition versus analysis.",
+      "findings": "The article delegates cycle-optimization procedures to a PacBio guide before distinct MinION and PacBio library preparations. The shared upstream QC does not establish that the two loading stocks or sequencing adapters are interchangeable. The native plant route was the sole inspected branch.",
+      "deferred": [
+        "Actual selected PacBio and MinION kit lots/flowcell geometry and complete production primer contacts."
+      ],
+      "verification": "5 local checks passed; source review schema validated."
     }
   ],
   "integration_verification": {

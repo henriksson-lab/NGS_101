@@ -3,6 +3,22 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "geo_gse85155_deposit",
+      "discovered_from": "main",
+      "role": "linked_material",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE85155",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Depositor GEO series GSE85155",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5680",
+        "date": "2026-12-06",
+        "locations": "Published Data Availability and library readout scope; original GEO GSE85155 and SRP080869 relationship",
+        "finding": "The authors cite the human DHX9 uvCLAP series for the non-MLE data and a separate series for MLE. The series metadata provides an accession lead but no verified prepared-sample index, branch allocation or run cycles for the selected human library."
+      },
+      "pass_2": null
+    },
+    {
       "id": "main",
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/uvclap__10.1038+s41467-018-03575-4/s41467-018-03575-4_PMC5861125.xml.txt",
@@ -76,6 +92,20 @@
         "Unreviewed source materials per earlier bounded pass"
       ],
       "verification": "9 local tests, source guard, direct precursor identity and endpoint checks, scoped chemistry, Markdown, schema and diff."
+    },
+    {
+      "round": "post-5680",
+      "reviewer": "bounded-source-review-5680",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of downstream native analytical library readout.",
+      "locations": "Published Data Availability and library readout scope; original GEO GSE85155 and SRP080869 relationship",
+      "findings": "The authors cite the human DHX9 uvCLAP series for the non-MLE data and a separate series for MLE. The series metadata provides an accession lead but no verified prepared-sample index, branch allocation or run cycles for the selected human library.",
+      "deferred": [
+        "Map the selected isolated native RNA readout to an exact sample and run, and verify historical ScriptSeq primer sources first."
+      ],
+      "verification": "all 9 checks passed; graph-only, no private renderer; publication blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
     }
   ],
   "independent_implementation_recheck": {

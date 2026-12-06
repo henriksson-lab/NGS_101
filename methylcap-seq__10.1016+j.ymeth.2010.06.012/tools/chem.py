@@ -213,16 +213,27 @@ def protocol_graph():
         checks = (
             ('size_assay', 'Experion library sizing'),
             ('concentration_assay', 'PicoGreen or Qubit library quantification'),
-            ('library_qpcr', 'P5/P7 qPCR library-generation quality check'),
+            ('locus_qpcr', 'qPCR with the same locus primers used before library preparation'),
+            ('library_qpcr', 'P5/P7 qPCR on dilutions as a library-generation check'),
         )
-        aliquots = [(graph.product(name + '_' + key, text, MaterialKind.QC), text)
+        qc_source = SOURCE + ', §3.5'
+        aliquots = [(key, graph.product(name + '_' + key, text, MaterialKind.QC), text)
                     for key, text in checks]
-        graph.react(name + '_allocate_qc', 'Allocate size, concentration and generation checks',
+        graph.react(name + '_allocate_qc', 'Allocate aliquots for four library checks',
                     StepKind.SPLIT, ((library, InputRole.TEMPLATE),),
-                    (sequencing_stock, *(aliquot for aliquot, _ in aliquots)),
-                    changes_molecule=False, source=SOURCE + ', §3.5')
-        for aliquot, detail in aliquots:
-            graph.mark_terminal(Terminal(aliquot.id, Disposition.QC, detail))
+                    (sequencing_stock, *(aliquot for _, aliquot, _ in aliquots)),
+                    changes_molecule=False, source=qc_source)
+        for key, aliquot, detail in aliquots:
+            condition = graph.input(name + '_' + key + '_condition', detail, MaterialKind.CONDITION,
+                                    source=qc_source)
+            measured = graph.product(name + '_' + key + '_measured', 'Assayed analytical material',
+                                     MaterialKind.QC)
+            graph.react(name + '_' + key + '_measure', detail, StepKind.GENERIC,
+                        ((aliquot, InputRole.TEMPLATE), (condition, InputRole.CONDITION)), (measured,),
+                        changes_molecule=False, source=qc_source)
+            note = ('Qualitative library-generation check, not a concentration measurement.'
+                    if key == 'library_qpcr' else 'Separate analytical aliquot.')
+            graph.mark_terminal(Terminal(measured.id, Disposition.QC, note))
         graph.sequence(sequencing_stock, SequencingPlan(acquired_roles=('Read 1',),
             read_lengths={'Read 1': 36}, limitation='Separate GAII lane for each salt fraction.'))
         graph.mark_terminal(Terminal(balance.id, Disposition.UNRESOLVED,

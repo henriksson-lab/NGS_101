@@ -30,7 +30,12 @@
         "locations": "Published main identity;Results58–72/Fig1A;Methods140–150;separate validation154",
         "finding": "Positive preparative chemistry and separated low/high source branches;exact oligos/end/kit/read geometry remain unassembled. No absence claim."
       },
-      "pass_2": null
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5680",
+        "date": "2026-12-06",
+        "locations": "Published PMC3371717 native ChIP-BS library Methods line 150 and issue PDF supplemental locator",
+        "finding": "The analytical PCRs after conversion determine the production cycle count. Size-enriched sequencing libraries are combined computationally only after acquisition. Issue PDF identifies exact DC1 supplement route."
+      }
     },
     {
       "id": "publisher_supplements",
@@ -255,5 +260,6 @@
     "source": "Published PMC3371717 Methods lines 148 and 150, analytical amplification and final preparations.",
     "finding": "Promoted separate analytical gel interpretation to a condition carried into each preparative PCR, preserving physical separation. Unread predecessor and exact LPX library constraints remain.",
     "scope": "Bounded selected analytical workflow. No sequencing reads sampled."
-  }
+  },
+  "checkpoint_5680_scope": "Substitution for engineered CypherSeq route. The official DC1 remains inaccessible and precise historical primer contacts remain open."
 }

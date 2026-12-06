@@ -171,6 +171,20 @@
         "Exact pex-1333/v1 body and native pooling and indexing geometry."
       ],
       "verification": "9 local tests and source review schema passed."
+    },
+    {
+      "round": "2026-12-06-source-curation-5680",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Porter et al. published PMC7946914 Methods native sequencing preparation and reference 41 (text 230 and 555); exact pex-1333/v1 link and dated Current Protocols comparator scoped.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded native analytical output, exact source revision and acquisition versus analysis.",
+      "findings": "The article's native library readout and 2021 handling remain attributable to the defining source and its supplementary data. The 2023 updated protocol and exact PEX original are distinct; current routes do not provide the latter body or certify equivalence.",
+      "deferred": [
+        "Exact 2021 Protocol Exchange v1 body and native pooling/index geometry."
+      ],
+      "verification": "9 local checks passed; source review schema validated."
     }
   ],
   "independent_implementation_recheck": {

@@ -146,7 +146,12 @@ def protocol_graph():
     qc = graph.product("ivt_qubit", "1 µL RNA aliquot for Qubit RNA HS", MaterialKind.QC)
     graph.react("allocate_ivt_qc", "Separate the RNA quantification aliquot from the next RT input",
                 StepKind.SPLIT, ((cleaned, InputRole.TEMPLATE),), (rt_input, qc))
-    graph.mark_terminal(Terminal(qc.id, Disposition.QC, "Analytical RNA quantification aliquot."))
+    rna_assay = graph.input("qubit_rna_hs", "Qubit RNA HS assay, Q32852", MaterialKind.CONDITION)
+    measured_rna = graph.product("ivt_rna_measured", "Measured IVT RNA concentration", MaterialKind.QC)
+    graph.react("measure_ivt_rna", "Quantify the separate IVT RNA aliquot", StepKind.GENERIC,
+                ((qc, InputRole.TEMPLATE), (rna_assay, InputRole.CONDITION)), (measured_rna,),
+                changes_molecule=False)
+    graph.mark_terminal(Terminal(measured_rna.id, Disposition.QC, "Analytical material outside the final RT."))
     p7 = Construct((Segment("Source P7 primer", P7),), name="Source P7 primer")
     rt_primer = graph.input("final_rt_p7", p7.name, MaterialKind.OLIGO, state=p7)
     rt_mix = graph.input("final_rt_mix", "Source SuperScript II reaction mixture", MaterialKind.CATALYST)
@@ -197,7 +202,12 @@ def protocol_graph():
     graph.react("sample_final_qc", "Sample the recovered library for Qubit dsDNA HS",
                 StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (loading, library_qc),
                 changes_molecule=False)
-    graph.mark_terminal(Terminal(library_qc.id, Disposition.QC, "Source final DNA concentration assay."))
+    dna_assay = graph.input("qubit_dsdna_hs", "Qubit dsDNA HS assay, Q32851", MaterialKind.CONDITION)
+    measured_dna = graph.product("library_dna_measured", "Measured library DNA concentration", MaterialKind.QC)
+    graph.react("measure_library_dna", "Quantify the separate library DNA aliquot", StepKind.GENERIC,
+                ((library_qc, InputRole.TEMPLATE), (dna_assay, InputRole.CONDITION)), (measured_dna,),
+                changes_molecule=False)
+    graph.mark_terminal(Terminal(measured_dna.id, Disposition.QC, "Analytical material outside sequencing stock."))
     graph.sequence(loading, SequencingPlan(
         acquired_roles=("Read 1",),
         limitation="Protocol Exchange v1 specifies single-end HiSeq 2500 or NextSeq 500. "
@@ -218,6 +228,8 @@ def protocol_graph():
          "digest_ivt_dna", "ivt_cleanup_beads", "ivt_cleanup", "allocate_ivt_qc"),
         SOURCE,
     )
+    graph.declare_reviewed_scope(("qubit_rna_hs", "measure_ivt_rna", "qubit_dsdna_hs", "measure_library_dna"),
+                                 "Cited Protocol Exchange v1, steps 45 and 54; author reagent inventory")
     graph.add_source_item(SourceItem("main_methods", "Defining published full Methods and local library geometry",
                                      "Su et al. 2021, doi:10.1038/s41556-021-00696-9"))
     return graph

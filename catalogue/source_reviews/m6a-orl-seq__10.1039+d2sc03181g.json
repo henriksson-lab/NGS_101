@@ -159,6 +159,20 @@
       ],
       "verification": "all 25 checks passed; visible sequence passes; publication graph unverified or blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "2026-12-06-source-curation-5680",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Xie et al. published Chemical Science PMC9600483 text 109–121 (native human RNA library handoff and preprocessing, excluding labeling procedures).",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded native analytical output, exact source revision and acquisition versus analysis.",
+      "findings": "The defining source describes a measured RNA allocation to library construction and a paired-end acquisition. The random-decamer adapter barcode belongs to the prepared molecule; later sequence trimming and selection of paired alignments are computational. No unknown primer assignment was inferred.",
+      "deferred": [
+        "Actual original indexed PCR member and complete occupied library/primer contacts."
+      ],
+      "verification": "25 local checks passed; source review schema validated."
     }
   ],
   "linked_information": {

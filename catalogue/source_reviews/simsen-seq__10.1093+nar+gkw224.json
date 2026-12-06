@@ -8,7 +8,13 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4914102.1/PMC4914102.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Publishedmain Methods65–75/Results79–93,Fig1originalPDFp4render /tmp/simsen20-fig1.png; protectedprimer/hairpinbody andsourceTmtext/caption independently retained"
+      "inspection_scope": "Publishedmain Methods65–75/Results79–93,Fig1originalPDFp4render /tmp/simsen20-fig1.png; protectedprimer/hairpinbody andsourceTmtext/caption independently retained",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5680",
+        "date": "2026-12-06",
+        "locations": "Published PMC4914102 Sequencing Methods line 71",
+        "finding": "The second PCR already supplies sequencing adapters and indexes. Low-depth MiSeq Nano v2 single-end runs assess multiplex primer performance. Full production uses the named MiSeq or HiSeq instruments and can be single- or paired-end."
+      }
     },
     {
       "id": "source2",
@@ -85,5 +91,6 @@
     "Source-specificbranch/allocation/workupquestionsdescribedinprotocolnote"
   ],
   "blocking_condition": "Original unassembled sourceinputs/targetmixtures/variant-polymers/PCRproducts/readlanding/directlinkedtarget scope remains. Source67/69 supports actualPCRclasses andsequencer-readyDNA, but correctlibrarytyping/literalinventory/stockviews do not assemble fullgeometry orallnoGG/GGGtarget variants. No requireditemrenamed/excluded andno sourceabsenceclaim.",
-  "conclusion": "Bounded model/source hold with source-positive typed reactions and inventory corrections; no acceptedabsenceclaim."
+  "conclusion": "Bounded model/source hold with source-positive typed reactions and inventory corrections; no acceptedabsenceclaim.",
+  "checkpoint_5680_scope": "The analytical acquisition is separate from full production. Exact native production route and index acquisition remain open."
 }

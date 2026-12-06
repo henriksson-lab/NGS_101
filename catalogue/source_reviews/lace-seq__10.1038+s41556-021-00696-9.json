@@ -73,6 +73,36 @@
         "finding": "The original series groups different organism and experiment arms. Its processed files label a HeLa PTBP1 arm independently of oocyte preparations; aggregate accession membership cannot identify a run mask or primer set for the selected preparation."
       },
       "pass_2": null
+    },
+    {
+      "id": "qubit_rna_hs_q32852",
+      "role": "vendor",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://tools.qa.thermofisher.com/content/sfs/manuals/Qubit_RNA_HS_Assay_UG.pdf",
+      "source_version": "MAN0002327 A.0, Q32852",
+      "reason": "Original manufacturer user guide verifies the named IVT RNA assay scope. Actual study guide revision and kit lot remain unassigned.",
+      "pass_1": {
+        "reviewer": "checkpoint 5680 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Su et al. exact cited Protocol Exchange v1 DOI 10.21203/rs.3.pex-1499/v1 reagent inventory and steps 45, 54; Thermo Fisher Q32852 RNA HS MAN0002327 A.0 p. 1 and Q32851 dsDNA HS MAN0002326 C.0 pp. 1–2.",
+        "finding": "Modeled the separate Qubit quantification of IVT RNA and final DNA library with their study-assigned kit identities. Both assays quantify withdrawn analytical material; production RT and sequencing retain their respective stock. The manufacturer guides corroborate analyte identity without assigning study guide revisions."
+      }
+    },
+    {
+      "id": "qubit_dsdna_hs_q32851",
+      "role": "vendor",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://assets.thermofisher.com/TFS-Assets/LSG/manuals/Qubit_dsDNA_HS_Assay_UG.pdf",
+      "source_version": "MAN0002326 C.0, Q32851",
+      "reason": "Original manufacturer user guide verifies the named final library dsDNA assay scope. Actual study guide revision and kit lot remain unassigned.",
+      "pass_1": {
+        "reviewer": "checkpoint 5680 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Su et al. exact cited Protocol Exchange v1 DOI 10.21203/rs.3.pex-1499/v1 reagent inventory and steps 45, 54; Thermo Fisher Q32852 RNA HS MAN0002327 A.0 p. 1 and Q32851 dsDNA HS MAN0002326 C.0 pp. 1–2.",
+        "finding": "Modeled the separate Qubit quantification of IVT RNA and final DNA library with their study-assigned kit identities. Both assays quantify withdrawn analytical material; production RT and sequencing retain their respective stock. The manufacturer guides corroborate analyte identity without assigning study guide revisions."
+      }
     }
   ],
   "linked_information": {
@@ -140,6 +170,20 @@
       ],
       "verification": "all 5 checks passed; visible sequence passes; publication graph unverified or blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "2026-12-06-source-curation-5680",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Su et al. exact cited Protocol Exchange v1 DOI 10.21203/rs.3.pex-1499/v1 reagent inventory and steps 45, 54; Thermo Fisher Q32852 RNA HS MAN0002327 A.0 p. 1 and Q32851 dsDNA HS MAN0002326 C.0 pp. 1–2.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded native analytical output, exact source revision and acquisition versus analysis.",
+      "findings": "Modeled the separate Qubit quantification of IVT RNA and final DNA library with their study-assigned kit identities. Both assays quantify withdrawn analytical material; production RT and sequencing retain their respective stock. The manufacturer guides corroborate analyte identity without assigning study guide revisions.",
+      "deferred": [
+        "Defining full local Methods, actual analytical reagent lots and complete library/read geometry."
+      ],
+      "verification": "5 local checks passed; source review schema validated."
     }
   ],
   "independent_implementation_recheck": {

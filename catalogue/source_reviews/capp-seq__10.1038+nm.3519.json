@@ -3,6 +3,21 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "fisher_2011_with_bead",
+      "role": "predecessor",
+      "locator": "https://link.springer.com/article/10.1186/gb-2011-12-1-r1",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Fisher et al. 2011 version of record",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5680",
+        "date": "2026-12-06",
+        "locations": "Original CAPP-Seq SI A3 library optimization; directly cited Fisher 2011 Results Figure 2 and with-bead narrative",
+        "finding": "Fisher supplies the documented end-repair/A-tailing order with bead retention. The local CAPP-Seq source applies a with-bead adaptation and distinct historical kits. The predecessor independently supports the modeled reaction ordering without establishing CAPP-Seq stock or whole oligo identity."
+      },
+      "pass_2": null
+    },
+    {
       "id": "source1",
       "role": "defining",
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4016134.1/PMC4016134.1.xml",
@@ -42,6 +57,20 @@
       ],
       "verification": "25focusedchecks (9MAESTRO/9TAm/7CAPP) pass;sourceguard0exact/0fail/0exempt/26unassembledinputs across3graphs;chemistry58unresolved/0contradictory. Exact separate inventories have source fixtures; no fullreactionvalidation.",
       "oligo_scraper": "Mandatory final bundle scrapers:MAESTRO208candidates/3files,TAm18/1,CAPP20/2. Selectedoriginalpointers andmodifiedprobeverified;notabsenceevidence."
+    },
+    {
+      "round": "post-5680",
+      "reviewer": "bounded-source-review-5680",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of downstream native analytical library readout.",
+      "locations": "Original CAPP-Seq SI A3 library optimization; directly cited Fisher 2011 Results Figure 2 and with-bead narrative",
+      "findings": "Fisher supplies the documented end-repair/A-tailing order with bead retention. The local CAPP-Seq source applies a with-bead adaptation and distinct historical kits. The predecessor independently supports the modeled reaction ordering without establishing CAPP-Seq stock or whole oligo identity.",
+      "deferred": [
+        "Verify original historical KAPA, TruSeq and SeqCap guides and native occupied primer and index geometry."
+      ],
+      "verification": "all 7 checks passed; graph-only, no private renderer; publication blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
     }
   ],
   "linked_information": {

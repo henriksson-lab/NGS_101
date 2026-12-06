@@ -40,3 +40,5 @@ Protocol Exchange v1 steps 34–45 transfer the liquid above the old streptavidi
 ## Low-input cDNA library and acquisition
 
 Protocol Exchange v1 steps 46–55 use P7 for reverse transcription and fresh P7 with the five-base P5 index primer for PCR. The graph follows the recovered 130–300 bp gel slice through DNA extraction, records a separate Qubit dsDNA HS sample, and sends the retained stock to single-end sequencing. The original specifies HiSeq 2500 or NextSeq 500. The selected index, read cycles, and complete IVT-to-PCR primer and product geometry remain open. [Cited low-input procedure, revision 1](https://doi.org/10.21203/rs.3.pex-1499/v1).
+
+The cited Protocol Exchange v1 assigns Qubit RNA HS to the IVT product aliquot and Qubit dsDNA HS to the final library aliquot (steps 45 and 54). The graph models those separate measurements and retains the production material at both stages.

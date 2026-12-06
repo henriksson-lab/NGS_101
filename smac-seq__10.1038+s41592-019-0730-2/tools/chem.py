@@ -113,7 +113,13 @@ def protocol_graph_for(variant='yeast_combined'):
                 changes_molecule=False, source=acquisition)
         g.declare_reviewed_scope(('minion_flowcell', 'load_minion', 'minion_library'), acquisition)
         lib = loading
-    g.sequence(lib,SequencingPlan(limitation='Source R9.4 MinION up to48h; native DNA direct readout. No PCR/bisulfite conversion imposed on the ONT route. Tombo/Albacore processing is computational, not physical loss. Modified base identities are not ordinary base substitutions.'))
+    g.sequence(lib, SequencingPlan(
+        acquired_roles=('Read 1',),
+        read_uses={'Read 1': 'Direct native DNA signal for base and modification calling'},
+        limitation='R9.4 MinION native DNA acquisition with a variable-length read. '
+                   'The Methods describe acquisition for up to 48 hours. The Tombo and '
+                   'Albacore stages interpret the signal computationally.',
+    ))
     g.add_source_item(SourceItem('pending','Historical MagAttract and exact genomic SQK-LSK108 guide; remaining publication supplements','Published Methods and same-kit ONT control end preparation checked; full source inventory and exact product geometry remain open.'))
     return g
 

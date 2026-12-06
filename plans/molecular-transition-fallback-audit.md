@@ -3388,3 +3388,16 @@ matches the specific PCR precursor, aliquot boundary, or acquired role
 shown in the protocol. Preserve evidence limits where an exact historical
 attachment or stock still needs verification. Treat computational read
 reordering and index extraction as read handling after acquisition.
+
+### Checkpoint 5700 source priorities
+
+A source-declared cycle count can be present in a sequencing plan whose
+acquired-role list is empty because it also lacks exact primer geometry.
+The next acquisition audit should start with BOLORAMIS, CHEM-map,
+Spatial VDJ, and TF-ChRDP, where the model currently supplies read
+lengths without an explicit acquired-role list. Compare each endpoint
+with the selected sample in the original Methods. Keep the known
+instrument acquisition visible wherever it is supported and retain
+unresolved primer locations. Once these paths are reviewed, assess
+whether a shared verifier can flag this mismatch without misclassifying
+conditional read settings or unknown acquisition.

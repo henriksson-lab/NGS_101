@@ -185,6 +185,20 @@
       ],
       "verification": "all 10 checks passed; visible sequence passes; publication graph unverified or blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "2026-12-06-source-curation-5680",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Honda et al. published PNAS PMC4517238 Fig. 5 and cP-RNA-Seq Materials and Methods; 2016 Nature Protocols VOR pp. 3–4 reagent table and native library preparation scope, exact 2015 SI attachment access checked.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded native analytical output, exact source revision and acquisition versus analysis.",
+      "findings": "The later author's protocol identifies the TruSeq library family and an explicit stock for its own workflow. Its backward reference identifies the study's library readout context, but does not determine the study's exact kit revision or index member. The exact 2015 SI remains inaccessible.",
+      "deferred": [
+        "Original PNAS supporting methods PDF and historical adapter/index member on the actual native preparation."
+      ],
+      "verification": "10 local checks passed; source review schema validated."
     }
   ],
   "implementation_review": {

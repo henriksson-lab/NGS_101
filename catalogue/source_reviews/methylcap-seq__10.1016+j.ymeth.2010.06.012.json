@@ -20,7 +20,13 @@
       "locator": "https://www.academia.edu/13775069/Whole_genome_DNA_methylation_profiling_using_MethylCap_seq",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Typeset in-press copy with printed DOI; Figure 1 and Methods sections 3.2 and 3.5."
+      "inspection_scope": "Typeset in-press copy with printed DOI; Figure 1 and Methods sections 3.2 and 3.5.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5680",
+        "date": "2026-12-06",
+        "locations": "DOI-matched in-press copy §3.5, final QC and sequencing",
+        "finding": "The source specifies Experion sizing, fluorometric DNA quantity, locus-control qPCR, and separate P5/P7 qPCR for checking library generation. Each fraction is sequenced in its own lane."
+      }
     },
     {
       "id": "vendor_comparator",
@@ -118,5 +124,6 @@
       "oligo_scraper": "Ran the defining cache scraper. Unavailable cache text remains a retrieval limitation, not evidence of absence.",
       "verification": "3 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
     }
-  ]
+  ],
+  "checkpoint_5680_scope": "Added the missing locus-qPCR arm and represented each reported analytical operation explicitly. The published final text and exact kit revision remain open."
 }

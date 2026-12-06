@@ -281,6 +281,20 @@
       ],
       "verification": "all 11 checks passed; visible sequence passes; publication graph unverified or blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "2026-12-06-source-curation-5680",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Wilkening et al. original published NAR PMC3597643 Library preparation, 3′T-fill reaction and Read preprocessing (text 50–60), verified against the publisher facsimile via Huber lab p. 3.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded native analytical output, exact source revision and acquisition versus analysis.",
+      "findings": "The final native yeast cDNA library enters the cBot filling operation before acquisition. Later computational poly(A)/adapter trimming is a distinct step and cannot resolve the native occupied sequencing-primer strand or complete old adapter orders.",
+      "deferred": [
+        "Exact historical primer stock and selected insert-end assignments; remaining supplementary original identities."
+      ],
+      "verification": "11 local checks passed; source review schema validated."
     }
   ],
   "implementation_review": {
