@@ -149,7 +149,7 @@ def protocol_graph():
     g.discard(supernatant, "Excluded from the precipitated DNA used for library preparation.")
     repair=g.input("end_repair_mix","PNK/Klenow end repair, inherited from the cited procedure",
                    MaterialKind.CATALYST,inferred=True,source=inferred_source)
-    polished=blunt_duplex_scene(Construct([seg("protected DNA", "XXX...XXX", placeholder=True)]),
+    polished=blunt_duplex_scene(Construct(recovered.state.strands["top"].segs),
                          label="Representative blunt end-repaired duplex",
                          five_prime_phosphates=(True, True))
     repaired=g.product("repaired_fragments","Blunt protected DNA in the cited procedure",

@@ -139,7 +139,11 @@ def protocol_graph():
     x=cleanup(g,'repair_cleanup','SelectedHU/depletion source0.4xAMPureXP cleanup',x,x.state)
     ds=mixture(('source1D adaptor',(role('originalLSK109 adaptor polymer and motor association; exact geometry unreviewed'),)))
     donor=g.input('adapter','source1DLSK109 adaptor',K.ADAPTER,state=ds);enzyme=g.input('ligase','source QuickT4DNA ligaseE6065',K.CATALYST)
-    out=g.product('ligated','source1D adaptor-linked genomicDNA preparation',K.LIBRARY,state=pop('adaptor-linkedBrdU genomicDNA with associated motor; possible unligatedDNA/adaptor/reagents'))
+    selected_insert = Scene.duplex(x.state.strands['DNA'].segs,
+                                  label='Genomic duplex interval in the adapter-bearing library')
+    selected_insert.note('top', 'Adapter and motor contacts remain outside this view. '
+                                'The native BrdU-bearing genomic interval continues into bead recovery.')
+    out=g.product('ligated','source1D adaptor-linked genomicDNA preparation',K.LIBRARY,state=selected_insert)
     g.react('ligate','Source selected1D adaptor ligation',S.LIGATION,((x,R.TEMPLATE),(donor,R.STRUCTURAL),(enzyme,R.CATALYST)),(out,),geometry=AdapterLigationGeometry('unavailable','unavailable',(x.state, ds),'The E6050 reference supplies a representative blunt substrate. The historical LSK109 adaptor contact and sealed junction remain open.'))
     beads = g.input('library_beads', '0.4× AMPure XP beads', K.SELECTION)
     bound = g.product('library_bead_mix', 'Bead-bound library and free reaction material',

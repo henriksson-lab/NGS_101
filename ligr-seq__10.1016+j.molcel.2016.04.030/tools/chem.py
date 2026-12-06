@@ -9,10 +9,11 @@ vendor evidence supports an inferred universal PCR primer in the single-index ki
 """
 from __future__ import annotations
 
+from dataclasses import replace
 from types import SimpleNamespace
 import seqprimers as sp
 from illumina import TRUSEQ_P5_FULL
-from chemdraw import Construct, Scene, Segment, feature
+from chemdraw import Construct, Scene, Segment, complement_segments, feature
 from pcr import PCRGeometry
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind, Disposition, Highlight, Terminal)
@@ -202,7 +203,8 @@ def protocol_graph():
                      MaterialKind.CATALYST)
     first_parts = (
         role("first-strand 5′ universal sequence"),
-        role("chimera cDNA"),
+        Segment("chimera cDNA", "N" * 24, placeholder=True,
+                note="Representative drawing width; the native copied interval varies."),
         role("added 3′ nucleotides"),
     )
     first = graph.product("first_strand", "first-strand cDNA with universal 5-prime sequence and added 3-prime nucleotides",
@@ -218,11 +220,18 @@ def protocol_graph():
     second_strand = Scene()
     second_strand.strand("first cDNA", list(first.state.strands["molecule"].segs),
                          label="First strand retained after synthesis")
-    second_strand.strand("second cDNA", [
+    first_body = first.state.strands["molecule"].segs[1]
+    copied_body = replace(complement_segments((first_body,))[0],
+                          name="copy of the chimera cDNA", inferred=True)
+    second_parts = [
         role("universal forward primer sequence", inferred=True),
-        role("copy of the chimera cDNA", inferred=True),
+        copied_body,
         role("copy of the first-strand universal region", inferred=True),
-    ], label="Second-strand contribution; precise register unassigned")
+    ]
+    second_strand.anneal("second cDNA", second_parts, to="first cDNA",
+                         pair=(copied_body.name, first_body.name),
+                         unpaired=(second_parts[0].name, second_parts[-1].name),
+                         label="Paired chimera body; terminal contacts unassigned")
     double = graph.product("ds_cdna", "double-stranded SMARTer cDNA", MaterialKind.MOLECULAR,
                            state=second_strand)
     graph.react("second_strand", "Second-strand synthesis from the universal forward primer",

@@ -70,6 +70,19 @@
       "deferred": [
         "Actual terminal bases and mixture occupancy, historical kit multiplex orders and whole PCR/run geometry. The separate cisplatin comparator and Hu 2016 branch remain out of scope."
       ]
+    },
+    {
+      "round": "8820",
+      "reviewer": "bounded-source-review-8820",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Retained native analytical DNA library handoff.",
+      "locations": "Published PADD-seq Supplementary Protocol, extension through second ligation, cleanup and production PCR, steps 41–53.",
+      "findings": "The retained O3P strand supplies the ligation-ready view and the conditional sealed Ad2 product. The recovered sealed strand is preserved in each eluate allocation. Step 52 analytical PCR and gel have their own terminal branch.",
+      "deferred": [
+        "Native splint occupancy, whole indexed PCR geometry and exact study primer assignments."
+      ],
+      "verification": "Scoped self-test, private render and pairing."
     }
   ],
   "independent_implementation_recheck": {

@@ -228,7 +228,10 @@ def protocol_graph():
     water = g.input('pcr_water', '11 µL study water addition', K.CONDITION, source=pcr_source)
     forward = stock('pcr_oligo_0', 'Published RP1')
     index_primer = stock('pcr_oligo_1', 'Published RPI1 example')
-    amplified = g.product('pcr_product', 'Source amplified Illumina library classes', K.MOLECULAR)
+    amplified = g.product('pcr_product', 'Source amplified Illumina library classes', K.MOLECULAR,
+                          state=Scene.duplex([
+                              Segment('Amplified library interior', 'N' * 24, placeholder=True),
+                          ], label='Selected indexed duplex interior'))
     g.react('pcr', 'Amplify cDNA with RP1 and the study RPIx primer', S.PCR,
             ((x, R.TEMPLATE), (forward, R.STRUCTURAL), (index_primer, R.STRUCTURAL),
              (enzyme, R.CATALYST), (dntps, R.STRUCTURAL), (buffer, R.CONDITION), (water, R.CONDITION)),
@@ -263,7 +266,7 @@ def protocol_graph():
         g.mark_terminal(Terminal(assessed.id, Disposition.QC, 'Separate analytical aliquot.'))
     g.declare_reviewed_scope(('final_qc', 'measure_final_qubit', 'measure_final_bioanalyzer'), qc_source)
     x = retained
-    library=g.product('library','Source sequencing preparation; full source-specific library geometry unassembled',K.LIBRARY)
+    library=g.product('library','Source sequencing preparation; full source-specific library geometry unassembled',K.LIBRARY,state=x.state)
     g.react('loading','Physical source loading preparation',S.GENERIC,((x,R.TEMPLATE),),(library,),changes_molecule=False)
     g.sequence(library,SequencingPlan(limitation=READOUT))
     g.add_source_item(SourceItem('pending',DEFERRED,'Selected source scope only; incomplete linked-source/whole molecular review, no accepted absence claim.'))

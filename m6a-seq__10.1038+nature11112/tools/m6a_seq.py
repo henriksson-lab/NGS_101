@@ -157,8 +157,21 @@ def finish_kit_cdna(graph, prefix, template):
     pool = inp("pe_adapter_mix", "Reference PE Adapter Oligo Mix, part 1001782",
                MaterialKind.ADAPTER, adapter)
     ligase = inp("adapter_ligase", "Reference T4 DNA ligase", MaterialKind.CATALYST)
+    body, overhang = template.state.strands["top"].segs
+    opposite = template.state.strands["bottom"].segs
+    donated_arm = Segment("Unassigned adapter arm after local ligation", "N" * 10,
+                          placeholder=True, inferred=True)
+    joined = Scene()
+    joined.strand("local ligated strand", (body, overhang, donated_arm),
+                  label="INFERRED — one compatible adapter junction")
+    joined.anneal("retained cDNA partner", opposite, to="local ligated strand",
+                  pair=(opposite[0].name, body.name), unpaired=(opposite[-1].name,))
+    joined.overhang("retained cDNA partner", opposite[-1].name, polarity="3-prime",
+                    owner="substrate", text="Opposite cDNA 3′ dA in this one-junction view")
+    joined.junction("local ligated strand", overhang.name, donated_arm.name,
+                    "Conditional cDNA-to-adapter junction")
     adapted = graph.product(prefix + "_adapted_cdna", "Reference adapter-ligated cDNA",
-                            MaterialKind.MOLECULAR, state=FINAL_LIBRARY, inferred=True,
+                            MaterialKind.MOLECULAR, state=joined, inferred=True,
                             source=KIT_FINISH_SOURCE)
     graph.react(prefix + "_attach_adapters", "INFERRED — ligate compatible adapters to the dA-tailed cDNA",
                 StepKind.LIGATION,

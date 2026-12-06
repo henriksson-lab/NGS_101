@@ -306,11 +306,22 @@ def protocol_graph():
                       K.ADAPTER, state=adapter_view, inferred=True, source=end_reference)
     ligase = g.input('truseq_ligase', 'TruSeq reference DNA ligase',
                       K.CATALYST, inferred=True, source=end_reference)
-    joined_view = Scene()
-    joined_view.strand('selected seal', [adapter_body, adapter_end, *insert],
-                       label='INFERRED — selected adapter-to-cDNA strand')
-    joined_view.junction('selected seal', adapter_end.name, insert_region.name,
-                         text='Selected adapter 3′ end joined to cDNA')
+    def joined_reference(template):
+        source_strand = template.strands['top'].segs
+        partner = template.strands['bottom'].segs
+        joined = Scene()
+        joined.strand('selected seal', [adapter_body, adapter_end, *source_strand],
+                      label='INFERRED — selected adapter-to-cDNA junction')
+        joined.anneal('retained cDNA partner', partner, to='selected seal',
+                      pair=(partner[0].name, source_strand[0].name))
+        joined.overhang('selected seal', source_strand[-1].name,
+                        polarity='3-prime', owner='substrate',
+                        text='Opposite cDNA 3′ dA in this one-junction view')
+        joined.junction('selected seal', adapter_end.name, source_strand[0].name,
+                        text='Selected adapter 3′ end joined to cDNA')
+        return joined
+
+    joined_view = joined_reference(prepared.state)
     ligated = g.product('truseq_ligated', 'Representative adapter-ligated cDNA',
                         K.MOLECULAR, state=joined_view, inferred=True, source=end_reference)
     g.react('truseq_ligation', 'INFERRED — ligate the dT adapter to dA-tailed cDNA',
@@ -461,7 +472,8 @@ def protocol_graph():
     input_ligase = g.input('input_ligase', 'Guide-reference input DNA ligase',
                            K.CATALYST, inferred=True, source=end_reference)
     input_ligated = g.product('input_ligated', 'Selected reference input adapter junction',
-                               K.MOLECULAR, state=joined_view, inferred=True)
+                               K.MOLECULAR, state=joined_reference(input_tailed.state),
+                               inferred=True)
     g.react('input_ligate', 'INFERRED — attach the candidate adapters to input cDNA',
             S.LIGATION, ((input_tailed, R.TEMPLATE), (input_adapter, R.STRUCTURAL),
                          (input_ligase, R.CATALYST)), (input_ligated,), source=end_reference,

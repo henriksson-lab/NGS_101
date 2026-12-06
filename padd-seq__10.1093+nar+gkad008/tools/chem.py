@@ -61,9 +61,10 @@ def eligible_extension_parts():
     ]
 
 
-def extension_scene(*, denatured=True):
+def extension_scene(*, denatured=True, prior=None):
     scene = Scene()
-    scene.strand("extension", eligible_extension_parts(),
+    parts = eligible_extension_parts() if prior is None else prior.strands["extension"].segs
+    scene.strand("extension", parts,
                  label=("eligible denatured O3P extension" if denatured else
                         "representative retained O3P extension backbone"), mod3="OH")
     if not denatured:
@@ -71,9 +72,9 @@ def extension_scene(*, denatured=True):
     return scene
 
 
-def ad2_ligation_geometry(substrate=None):
+def ad2_ligation_geometry(substrate):
     scene = adapter_scene(2)
-    scene.anneal("extension", eligible_extension_parts(), to="bottom",
+    scene.anneal("extension", substrate.strands["extension"].segs, to="bottom",
                  pair=("extension terminal five bases", "Ad2 random splint"),
                  above=True, label="eligible O3P extension", mod3="OH")
     _, substrate_end = scene.strands["extension"].span("extension terminal five bases")
@@ -83,17 +84,20 @@ def ad2_ligation_geometry(substrate=None):
     scene.stack("extension", "top", "bottom")
     scene.ligation_end("extension", "extension terminal five bases",
                        kind="splinted", polarity="3-prime", owner="substrate")
-    views = (substrate, scene) if substrate is not None else (scene,)
     return AdapterLigationGeometry.known(
-        "splinted", *views,
+        "splinted", substrate, scene,
         statement="An appropriately complementary Ad2 random-five member places the "
                   "extension 3′OH next to the Ad2T 5′ phosphate. The terminal bases and "
                   "occupancy of individual products are unassigned.")
 
 
-def sealed_ad2_scene(*, show_splint=True):
+def sealed_ad2_scene(substrate, *, show_splint=True):
     scene = Scene()
-    scene.strand("sealed", [*eligible_extension_parts(), Segment("Ad2T", AD2T)],
+    if show_splint:
+        parts = [*substrate.strands["extension"].segs, Segment("Ad2T", AD2T)]
+    else:
+        parts = substrate.strands["sealed"].segs
+    scene.strand("sealed", parts,
                  label="selected Ad2T-sealed extension", mod3="C3 spacer")
     if show_splint:
         scene.anneal("splint", [
@@ -134,6 +138,8 @@ def render_page():
         info('Private schematic. The i5 contact uses a later vendor reference; the '
              'study kit, PCR occupancy and i7 contact remain open.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '<h2>Analytical ligation quality check</h2>',
+        workflow_panel(workflow_from_protocol_graph(graph, 'qc_assayed', stop_steps={'qc'})),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</main>',
     ))
@@ -204,19 +210,51 @@ def protocol_graph():
     clean('cpd_wash','Source magneticcapture;sequentialwashU/I/II/III/IV/TEatRT, physicallyretainCPDbeads')
     op('cpd_elute','Source100ul1percentSDS/TE65C10min1100rpm',S.GENERIC,(condition('cpd_elution_condition','SourceSDSelution'),))
     clean('cpd_clean','Sourceisolateeluate/phenolchloroform/ethanol;dissolve6ul0.1xTE')
-    op('extend','Source6ulDNA+7.5ulQ5mix+1.5ul30pmolO3P;98C50s65C5min',S.EXTENSION,(inp('o3p','SourceO3P '+O3P,K.OLIGO,R.STRUCTURAL,state=inventory('o3p')),inp('q5_extension','SourcefreshNEBNextUltraIIQ5')),product='SourceO3Pextensionstrands, lesion-stalledandfulllength/unextendedclasses plusoriginaldamagedtemplates; no perfectstopfrequency or fragment disappearance')
-    op('exoi','Source1ulExoI37C15min; nucleaseactionnotphysicalcleanup',S.DIGESTION,(inp('exoi_enzyme','SourceExoI;SIprintsExo1,mainExoI'),))
+    op('extend','Source6ulDNA+7.5ulQ5mix+1.5ul30pmolO3P;98C50s65C5min',S.EXTENSION,(inp('o3p','SourceO3P '+O3P,K.OLIGO,R.STRUCTURAL,state=inventory('o3p')),inp('q5_extension','SourcefreshNEBNextUltraIIQ5')),product='SourceO3Pextensionstrands, lesion-stalledandfulllength/unextendedclasses plusoriginaldamagedtemplates; no perfectstopfrequency or fragment disappearance',
+       state=extension_scene(denatured=False))
+    op('exoi','Source1ulExoI37C15min; nucleaseactionnotphysicalcleanup',S.DIGESTION,(inp('exoi_enzyme','SourceExoI;SIprintsExo1,mainExoI'),), state=x.state)
     clean('extension_clean','Sourceadd25ulTE,1.1xFragSelect45.6ul/elute100ul;ethanolconcentrate6.5ul',
-          state=extension_scene(denatured=False))
+          state=x.state)
     op('denature2','INFERRED eligible strand — denature O3P extension products',S.THERMAL_TREATMENT,
-       (condition('denature2_condition','Source 98 °C for 3 min, then 1 min on ice'),),state=extension_scene())
+       (condition('denature2_condition','Source 98 °C for 3 min, then 1 min on ice'),),state=extension_scene(prior=x.state))
     op('ligate2','INFERRED eligible strand — ligate Ad2 to the denatured extension',S.LIGATION,
        ((ad2,R.STRUCTURAL),inp('ligase2','Source 1 µL of 40 µM Ad2 plus 7.5 µL of 2× Instant Sticky-Ends Ligase, 4 °C overnight')),
-       geometry=ad2_ligation_geometry(x.state),state=sealed_ad2_scene())
-    clean('ad2_clean','Sourceadd35ulTE,1.1xFragSelect55ul/elute15.5ul',state=sealed_ad2_scene(show_splint=False))
-    production=g.product('qc_used','Source15ul productionligationproduct',K.MOLECULAR,state=x.state);analytical=g.product('qc_rest','Source0.3ul analytical22cycleQ5PCR/5percentPAGE',K.QC);unused=g.product('qc_unused','Nominal0.2uluntransferredligationeluate;laterfateunassigned',K.MOLECULAR)
-    g.react('qc','Physical15.5ul eluate allocation:15ulproduction,0.3ulQC,nominal0.2ulunused',S.SPLIT,((x,R.TEMPLATE),),(production,analytical,unused));g.mark_terminal(Terminal(analytical.id,Disposition.QC,'Source0.3ulQCworkflow'));g.mark_terminal(Terminal(unused.id,Disposition.UNRESOLVED,'Untransferrednominal0.2ul, not analyticalQC'));x=production
-    op('pcr','Source15ulDNA+5uleachi5/i7atLITERAL10mM+25ulQ5mix;98C30s,15x98C10s65C75s,65C5min',S.PCR,(inp('i5','SourceNEBMultiplexi5primer stock,exactorder/indexunassembled',K.OLIGO,R.STRUCTURAL),inp('i7','SourceNEBMultiplexi7primerstock,exactorder/indexunassembled',K.OLIGO,R.STRUCTURAL),inp('q5_pcr','SourcefreshNEBNextUltraIIQ5')),geometry=PCRGeometry.unavailable(
+       geometry=ad2_ligation_geometry(x.state),state=sealed_ad2_scene(x.state))
+    clean('ad2_clean','Sourceadd35ulTE,1.1xFragSelect55ul/elute15.5ul',state=sealed_ad2_scene(x.state, show_splint=False))
+    production = g.product('qc_used', 'Source 15 µL production ligation product',
+                           K.MOLECULAR, state=x.state)
+    analytical = g.product('qc_rest', 'Source 0.3 µL for analytical Q5 PCR and PAGE',
+                           K.QC, state=x.state)
+    unused = g.product('qc_unused', 'Nominal 0.2 µL of untransferred ligation eluate',
+                       K.MOLECULAR, state=x.state)
+    qc_source = 'Published PADD-seq supplementary protocol, steps 52–53'
+    g.react('qc', 'Allocate the recovered Ad2 ligation stock to production and quality control',
+            S.SPLIT, ((x, R.TEMPLATE),), (production, analytical, unused), source=qc_source)
+    g.mark_terminal(Terminal(unused.id, Disposition.UNRESOLVED,
+                             'Untransferred nominal eluate remainder.'))
+    i5 = inp('i5', 'Source NEB multiplex i5 primer; exact order and index unassigned',
+             K.OLIGO, R.STRUCTURAL)
+    i7 = inp('i7', 'Source NEB multiplex i7 primer; exact order and index unassigned',
+             K.OLIGO, R.STRUCTURAL)
+    qc_mix = inp('qc_pcr_mix', 'Separate analytical NEBNext Ultra II Q5 Master Mix aliquot')
+    qc_amplified = g.product('qc_amplified', 'Analytical amplicon preparation', K.QC)
+    g.react('qc_pcr', 'Amplify the small analytical aliquot for 22 cycles', S.PCR,
+            ((analytical, R.TEMPLATE), i5, i7, qc_mix), (qc_amplified,),
+            geometry=PCRGeometry.unavailable(
+                analytical.state, reason='The assay uses the source i5/i7 stocks. Exact '
+                'primer orders, contacts and whole analytical products remain open.'),
+            source=qc_source)
+    gel = inp('qc_page_condition', '5% polyacrylamide gel', K.CONDITION, R.CONDITION)
+    qc_assayed = g.product('qc_assayed', 'Analytical gel material', K.QC)
+    g.react('qc_page', 'Check analytical product length and quantity on the gel', S.GENERIC,
+            ((qc_amplified, R.TEMPLATE), gel), (qc_assayed,),
+            changes_molecule=False, source=qc_source)
+    g.mark_terminal(Terminal(qc_assayed.id, Disposition.QC, 'Separate analytical branch.'))
+    g.declare_reviewed_scope(('qc', 'i5', 'i7', 'qc_pcr_mix', 'qc_pcr',
+                              'qc_page_condition', 'qc_page'), qc_source)
+    x = production
+    op('pcr','Source15ulDNA+5uleachi5/i7atLITERAL10mM+25ulQ5mix;98C30s,15x98C10s65C75s,65C5min',S.PCR,
+       (i5, i7, inp('q5_pcr','SourcefreshNEBNextUltraIIQ5')),geometry=PCRGeometry.unavailable(
         x.state, reason='The production aliquot retains the local O3P-to-Ad2T strand, represented for '
         'one compatible ligation class. Supplementary Protocol step 53 gives the i5/i7 roles and '
         'Q5 mix. The specific primer orders and contacts on the selected fibroblast preparation remain open.'))
@@ -266,7 +304,8 @@ def selftest():
     c('Ad2sourceblockingretained',inventory('ad2b').strands['oligo'].mod3,'C3 spacer')
     c('FirstsizefractionisdiscardedNOTsilently',g.terminals['size1_beads'].disposition,Disposition.UNRESOLVED)
     c('Secondsizecutreceivesfirstsupernatant',g.steps['size2'].inputs[0].material,'size1_supernatant')
-    c('QCseparatefromproductionPCR',g.terminals['qc_rest'].disposition,Disposition.QC)
+    c('Analytical PCR uses the dedicated aliquot', g.steps['qc_pcr'].inputs[0].material, 'qc_rest')
+    c('Analytical gel stays separate from production PCR', g.terminals['qc_assayed'].disposition, Disposition.QC)
     c('UnusedeluateisnotQC',g.terminals['qc_unused'].disposition,Disposition.UNRESOLVED)
     for n in(1,2):c('Adapterselectedfrompreparedstock '+str(n),g.steps[f'ad{n}_aliquot'].inputs[0].material,f'ad{n}_annealed_stock')
     src=sources_root()/Path(__file__).resolve().parents[1].name/'nar_gkad008_supp_gkad008_supplemental_file.pdf.txt'

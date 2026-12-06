@@ -114,7 +114,7 @@ def protocol_graph():
     template = graph.product("dual_adapter_ssdna", original.name, MaterialKind.MOLECULAR,
                              state=recovered.state, chemical_state=original)
     ligation_qc = graph.product("ligation_qpcr_aliquot", "Small aliquot for ligation-efficiency qPCR",
-                               MaterialKind.QC)
+                               MaterialKind.QC, state=recovered.state, chemical_state=recovered.chemical_state)
     graph.react("sample_ligation_qc", "Take a small fraction of the eluate for ligation-efficiency qPCR",
                 StepKind.SPLIT, ((recovered, InputRole.TEMPLATE),), (template, ligation_qc), source=SOURCE)
     graph.mark_terminal(Terminal(ligation_qc.id, Disposition.QC,
@@ -123,7 +123,7 @@ def protocol_graph():
     primer = graph.input("primer_a", primer_sequence.name, MaterialKind.OLIGO,
                          state=primer_sequence, source=SOURCE)
     enzyme = graph.input("polymerase", "Herculase II fusion DNA polymerase", MaterialKind.CATALYST)
-    extension = PrimerExtension(original, primer_sequence, len(A),
+    extension = PrimerExtension(template.chemical_state, primer_sequence, len(A),
                                 "Table 1 places the full A binding site at the RC-A1 end.",
                                 template_mod3="inverted dT")
     copied = extension.product("Adapter A-initiated complement")
@@ -136,7 +136,7 @@ def protocol_graph():
     p1_primer = graph.input("primer_p1", p1_order.name, MaterialKind.OLIGO,
                             state=p1_order, source=SOURCE)
     opposite_extension = PrimerExtension(
-        copied, p1_order, len(P1),
+        product.chemical_state, p1_order, len(P1),
         "The first A-primed copy creates the full complementary P1 site.",
     )
     daughter = opposite_extension.product("Selected P1-initiated daughter")
@@ -149,25 +149,26 @@ def protocol_graph():
                 ((product, InputRole.TEMPLATE), (p1_primer, InputRole.STRUCTURAL),
                  (enzyme, InputRole.CATALYST)), (copied_pair,), geometry=opposite_extension)
     pcr_geometry = PCRGeometry.exact(
-        daughter, PCRPrimer("P1", P1, len(P1)), PCRPrimer("Adapter A", A, len(A)),
+        copied_pair.chemical_state, PCRPrimer("P1", P1, len(P1)), PCRPrimer("Adapter A", A, len(A)),
         statement="The two verified first-copy operations define the selected daughter duplex.",
     )
     amplified = graph.product("amplified", "Amplified barcoded preparation", MaterialKind.LIBRARY,
-                              state=duplex, inferred=True)
+                              state=copied_pair.state, chemical_state=copied_pair.chemical_state, inferred=True)
     graph.react("amplify", "Continue the reported 10–14-cycle library PCR",
                 StepKind.PCR, ((copied_pair, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL),
                                (p1_primer, InputRole.STRUCTURAL), (enzyme, InputRole.CATALYST)),
                 (amplified,), geometry=pcr_geometry)
-    qc = graph.product("bioanalyzer_aliquot", "Library aliquot for Bioanalyzer QC", MaterialKind.QC)
+    qc = graph.product("bioanalyzer_aliquot", "Library aliquot for Bioanalyzer QC",
+                       MaterialKind.QC, state=amplified.state, chemical_state=amplified.chemical_state)
     production = graph.product("retained_library", "Library retained for pooling", MaterialKind.LIBRARY,
-                               state=duplex)
+                               state=amplified.state, chemical_state=amplified.chemical_state)
     graph.react("allocate_qc", "Analyze library size and quantity on a separate aliquot",
                 StepKind.SPLIT, ((amplified, InputRole.TEMPLATE),), (qc, production))
     graph.mark_terminal(Terminal(qc.id, Disposition.QC, "Source library QC."))
     other_libraries = graph.input("other_barcoded_libraries", "Other independently barcoded libraries",
                                   MaterialKind.LIBRARY, primary=True)
     pool = graph.product("pool", "Pooled barcoded libraries (selected duplex shown)", MaterialKind.LIBRARY,
-                         state=duplex)
+                         state=production.state, chemical_state=production.chemical_state)
     graph.react("pool_libraries", "Pool the barcoded libraries", StepKind.POOL,
                 ((production, InputRole.TEMPLATE), (other_libraries, InputRole.TEMPLATE)), (pool,))
     particle_guide = "Ion PGM Template OT2 200 guide MAN0007220 Rev. B.0, chapter 3 reference"

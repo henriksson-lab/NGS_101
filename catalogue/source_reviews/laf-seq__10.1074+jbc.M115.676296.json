@@ -141,6 +141,19 @@
       "deferred": [
         "Occupied P1 and actual sequencing primer remain unverified. Keep disabled."
       ]
+    },
+    {
+      "round": "8820",
+      "reviewer": "bounded-source-review-8820",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Retained native analytical DNA library handoff.",
+      "locations": "Published JBC Methods, PMC4645595 text 1268–1270, with Table 1 orders.",
+      "findings": "Use each reaction input’s own construct for the next priming relation. Keep the corresponding selected construct on the analytical and production aliquots.",
+      "deferred": [
+        "Native occupied splint and initial ligation geometry, specific historical instrument and library setup."
+      ],
+      "verification": "Scoped self-test, private render and pairing."
     }
   ],
   "linked_information": {

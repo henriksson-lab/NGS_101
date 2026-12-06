@@ -208,9 +208,11 @@ def protocol_graph():
     clean('pcr_clean','Source0.7xAMPure/elute30ulTE')
     qc('final_quant','SourceQubitpostPCRquantification')
     run_source = 'Published PMC8993124 Methods, line 138, SMM-seq library preparation'
+    # The scene follows the selected sample's molecules across pooling.
+    # It does not assign that molecular state to independent peer stocks.
     others = g.input('other_libraries', 'Other independently prepared sample libraries',
                      K.LIBRARY, primary=True)
-    pool = g.product('pool', 'Pooled sample libraries after quantification', K.LIBRARY,
+    pool = g.product('pool', 'Pool containing the retained selected sample and independent peer libraries', K.LIBRARY,
                      state=x.state, source=run_source)
     g.react('pool_samples', 'Pool the quantified sample libraries', S.POOL,
             ((x, R.TEMPLATE), (others, R.TEMPLATE)), (pool,), source=run_source)

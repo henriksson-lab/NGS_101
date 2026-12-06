@@ -35,7 +35,7 @@ def finish(g, pool, limitation):
  binding_kit = 'PacBio Sequel II Binding Kit 2.0 PN 101-789-500, insert 101-811-600 Rev 03'
  primer = g.input('sequencing_primer_v4', 'PacBio sequencing primer v4; exact order unassigned',
                   K.OLIGO, source=source)
- annealed = g.product('primed_pool', 'Multiplexed SMRTbell pool after primer annealing', K.MOLECULAR)
+ annealed = g.product('primed_pool', 'Multiplexed SMRTbell pool after primer annealing', K.MOLECULAR, state=pool.state)
  g.react('anneal_sequencing_primer', 'Anneal sequencing primer v4 before polymerase binding',
          S.HYBRIDIZATION, ((pool, R.TEMPLATE), (primer, R.STRUCTURAL)),
          (annealed,), source=source)
@@ -43,7 +43,8 @@ def finish(g, pool, limitation):
                        K.MOLECULAR, source=binding_kit)
  conditions = g.input('sequencing_binding_conditions', 'Sequel II Binding Kit 2.0; 1 hour binding',
                        K.CONDITION, source=source)
- library = g.product('library', 'Primer- and polymerase-associated library for diffusion loading', K.LIBRARY)
+ library = g.product('library', 'Primer- and polymerase-associated library for diffusion loading', K.LIBRARY,
+                     state=annealed.state)
  g.react('bind_sequencing_polymerase', 'Bind sequencing polymerase to the primed SMRTbell pool',
          S.BINDING, ((annealed, R.TEMPLATE), (polymerase, R.STRUCTURAL), (conditions, R.CONDITION)),
          (library,), source=binding_kit)
@@ -258,7 +259,8 @@ def graph_for_mode(mode, *, residual_dimers=False):
  g.mark_terminal(Terminal(tape_measured.id, Disposition.QC,
                          'The reported size criterion is an observation, not a physical cutoff.'))
  other = g.input('other_run_libraries', 'Independent source-barcoded libraries for the run', K.LIBRARY, primary=True)
- pool = g.product('pooled', 'Qubit-normalized pool of at least 50 ng in at most 15 µL', K.MOLECULAR)
+ pool = g.product('pooled', 'Qubit-normalized pool of at least 50 ng in at most 15 µL', K.MOLECULAR,
+                  state=retained.state)
  g.react('pooling', 'Multiplex the retained libraries using final concentration measurements',
          S.POOL, ((retained, R.TEMPLATE), (other, R.TEMPLATE), (estimate, R.CONDITION)), (pool,),
          source=qc_source)

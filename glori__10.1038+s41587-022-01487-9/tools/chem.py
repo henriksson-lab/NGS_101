@@ -252,7 +252,10 @@ def protocol_graph() -> ProtocolGraph:
     forward = graph.input("library_forward", "P5 primer (selected 2023 study member unassigned)", MaterialKind.OLIGO, source=M23)
     reverse = graph.input("library_reverse", "Illumina-indexed P7 primer (selected 2023 member/index length unassigned)", MaterialKind.OLIGO, source=M23)
     pol = graph.input("library_polymerase", "library PCR polymerase identity unassigned in this declaration", MaterialKind.CATALYST, source=M23)
-    product_parts = [UMI if part.name == "10-nt UMI" else part for part in FINAL_LIBRARY]
+    retained_umi = next(part for part in adapted.state.strands["molecule"].segs
+                        if part.feature == UMI.feature)
+    product_parts = [retained_umi if part.feature == UMI.feature else part
+                     for part in FINAL_LIBRARY]
     product = Scene.duplex(
         product_parts,
         label="INFERRED — newly amplified DNA duplex; native ordered ends open",

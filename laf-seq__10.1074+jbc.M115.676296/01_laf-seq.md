@@ -74,3 +74,10 @@ route now carries these material states into template-positive enrichment
 and then chip loading. The actual study kit, primer contacts, particle-bound
 strand and sequencing cycles remain open.
 [OT2 200 guide, chapter 3 and instrument status glossary](https://assets.thermofisher.com/TFS-Assets/LSG/manuals/MAN0007220_Ion_PGM_Template_OT2_200_Kit_UG.pdf)
+
+## Library and analytical allocations
+
+The small ligation assay aliquot and the production PCR input each carry
+the selected eluted dual-adapter strand. The PCR view follows the first
+A-primed copy into P1 extension. Both the Bioanalyzer aliquot and the
+library retained for pooling carry the selected amplified duplex.

@@ -70,12 +70,14 @@ def protocol_graph():
     donor=g.input('udp_azidoglucose','Actual source UDP-6-N3-Glu molecular glycosyl donor; genomic concentration and transferred fraction unassembled',K.MOLECULAR)
     x=op(g,'glyco',x,'Source betaGT transfers6azidoglucose fromUDP6N3Glu',S.CHEMICAL_CONVERSION,reagent='Actual T4 beta-glucosyltransferase catalyst; genomic dose and packaging unassembled',reagent_kind=K.CATALYST,reagent_role=R.CATALYST,additional=((donor,R.STRUCTURAL),),product='SelectedN3-glucosyl5hmCDNA and otherDNA/enzyme/cofactor remnants; no genomicCsubstitution; exactgenomicconditionsunreviewed')
     click_environment=g.input('click_environment','Source copper-free click environment; genomic reaction conditions unassembled',K.CONDITION)
-    x=op(g,'click',x,'Source cyclooctynebiotin compound1 copperfreeclick',S.CHEMICAL_CONVERSION,reagent='Actual source cyclooctyne-biotin compound1 molecular reactant; genomic dose and packaging unassembled',reagent_kind=K.MOLECULAR,reagent_role=R.STRUCTURAL,additional=((click_environment,R.CONDITION),),product='Selectedbiotin-N3-5gmCDNA plus unreactedDNA/freecompound1/enzyme/reagent mixture; no disulfide tag inferred from laterSMRTmethod')
+    tagged = scene("Selected genomic DNA with a covalent 5hmC-derived biotin tag")
+    tagged.note("preparation", "Native tag position and occupancy are unassigned.")
+    x=op(g,'click',x,'Source cyclooctynebiotin compound1 copperfreeclick',S.CHEMICAL_CONVERSION,state=tagged,reagent='Actual source cyclooctyne-biotin compound1 molecular reactant; genomic dose and packaging unassembled',reagent_kind=K.MOLECULAR,reagent_role=R.STRUCTURAL,additional=((click_environment,R.CONDITION),),product='Selectedbiotin-N3-5gmCDNA plus unreactedDNA/freecompound1/enzyme/reagent mixture; no disulfide tag inferred from laterSMRTmethod')
     capture_guide = 'Pierce Monomeric Avidin Kit, MAN0011221 Rev. B, p. 2; study revision open'
     for pass_number in (1, 2):
         avidin = g.input(f"avidin_{pass_number}", "Pierce Monomeric Avidin Kit", K.SELECTION)
         bound = g.product(f"avidin_bound_{pass_number}", "Washed resin with bound biotin-tagged DNA",
-                          K.MOLECULAR, inferred=True)
+                          K.MOLECULAR, state=x.state, inferred=True)
         washes = g.product(f"avidin_removed_{pass_number}", "Unbound and wash fractions", K.WASTE)
         g.react(f"avidin_capture_{pass_number}",
                 f"INFERRED — bind tagged DNA and wash the avidin column, pass {pass_number}",
@@ -85,7 +87,7 @@ def protocol_graph():
         elution = g.input(f"avidin_elution_buffer_{pass_number}", "Biotin elution buffer",
                           K.CONDITION, inferred=True)
         recovered = g.product(f"avidin_eluate_{pass_number}", "Biotin-tagged DNA in collected eluate",
-                              K.MOLECULAR, inferred=True)
+                              K.MOLECULAR, state=bound.state, inferred=True)
         g.react(f"avidin_release_{pass_number}",
                 f"INFERRED — competitively elute DNA with biotin, pass {pass_number}",
                 S.EXTRACTION, ((bound, R.TEMPLATE), (elution, R.CONDITION)), (recovered,),
@@ -93,23 +95,27 @@ def protocol_graph():
         x = recovered
     x = cleanup(g, "concentrate_eluate", x, "Concentrate eluate with a 10 kDa Amicon centrifugal filter")
     x = cleanup(g, "purify_eluate", x, "Purify concentrated eluate with the Qiagen DNA purification kit")
-    selected = g.product("library_input", "25 ng affinity-enriched DNA for library preparation", K.MOLECULAR)
+    selected = g.product("library_input", "25 ng affinity-enriched DNA for library preparation",
+                         K.MOLECULAR, state=x.state)
     remainder = g.product("unallocated_eluate", "Enriched DNA outside the library aliquot", K.MOLECULAR)
     g.react("allocate_library", "Take the enriched DNA aliquot into library preparation", S.SPLIT,
             ((x, R.TEMPLATE),), (selected, remainder), changes_molecule=False)
     g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
                              "Online Methods gives no further transfer for material outside this aliquot."))
-    insert = Segment("Enriched genomic duplex", "N" * 24, placeholder=True)
+    insert = Segment("Biotin-tagged original genomic insert", "N" * 24, placeholder=True)
+    tag_scope = "Covalent 5hmC-derived tag retained on the original DNA. Genomic position and strand are unassigned."
     blunt = Scene()
     blunt.strand("fragment", [insert], mod5="p")
     complement = Segment("Opposite genomic strand", "n" * 24, placeholder=True)
     blunt.anneal("complement", [complement], to="fragment",
                  pair=(complement.name, insert.name), mod5="p")
+    blunt.note("fragment", tag_scope)
     x = op(g, "prepare_ends", selected, "INFERRED — repair DNA to phosphorylated blunt ends",
            S.END_REPAIR, reagent="T4 DNA polymerase, Klenow DNA polymerase and T4 PNK",
            reagent_kind=K.CATALYST, reagent_role=R.CATALYST, state=blunt)
     x = cleanup(g, "repair_cleanup", x, "INFERRED — recover end-repaired DNA by QIAquick")
     tailed = dA_tailed_scene(repair_and_dA_tail(Construct([insert]), inferred=True))
+    tailed.note("top", tag_scope)
     datp = g.input("tail_datp", "dATP for the A-tailing reaction", K.MOLECULAR, source=GUIDE)
     x = op(g, "a_tail", x, "INFERRED — add opposing 3′ dA overhangs",
            S.TAILING, reagent="Klenow fragment (3′ to 5′ exonuclease minus)",
@@ -138,6 +144,7 @@ def protocol_graph():
     product_view.overhang("retained genomic partner", partner[-1].name,
                           polarity="3-prime", owner="substrate",
                           text="Opposite genomic 3′ dA in this one-junction view")
+    product_view.note("ligated", tag_scope)
     product_view.junction("ligated", junction_base.name, adapter_arm.name,
                           "Conditional genomic DNA-to-adapter junction")
     ligated = g.product("ligated_library", "Adapter-ligated genomic fragments", K.MOLECULAR,
@@ -152,7 +159,8 @@ def protocol_graph():
     polymerase = g.input("library_polymerase", "Phusion polymerase", K.CATALYST)
     amplicon = Scene.duplex([
         Segment("Left amplification-adapter region", "N" * 8, placeholder=True),
-        insert,
+        Segment("PCR copy of the affinity-enriched genomic interval", "N" * 24,
+                placeholder=True),
         Segment("Right amplification-adapter region", "N" * 8, placeholder=True),
     ], label="Paired library regions; schematic widths and terminal chemistry unassigned")
     amplified = g.product("amplified_library", "PCR-amplified adapter-bearing genomic DNA",

@@ -72,3 +72,12 @@ and indexed portion are unassigned to the experiment, and the actual
 i7 contact and full PCR geometry remain open.
 [Published Supplementary Table S1](https://pmc.ncbi.nlm.nih.gov/articles/PMC10085696/)
 · [NEB E7600 manual](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7600.pdf)
+
+## Retained extension strand and Ad2 product
+
+The Ad2 preview now uses the same O3P-derived strand that proceeds
+through exonuclease treatment, cleanup and denaturation. The inferred
+sealed strand keeps that backbone through bead recovery and allocation
+into production and analytical fractions. The analytical aliquot is amplified
+and checked on a separate gel. Splint occupancy after cleanup
+and the selected PCR contacts remain open.

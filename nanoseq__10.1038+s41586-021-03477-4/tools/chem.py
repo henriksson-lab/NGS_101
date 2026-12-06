@@ -248,8 +248,12 @@ def protocol_graph():
                 geometry=PCRGeometry.unavailable(
                     diluted.state, reason="The published bench protocol specifies the UDI primer arms. The historical "
                     "xGen adapter strands and the primer footprints on this ligated input remain open."))
-    final = _cleanup(graph, "library", "two consecutive 0.7x AMPure clean-ups",
-                     amplified, beads, FINAL, kind=MaterialKind.LIBRARY)
+    first_recovery = _cleanup(graph, "post_pcr_first", "first 0.7x AMPure cleanup",
+                              amplified, beads, amplified.state, kind=MaterialKind.LIBRARY)
+    final = _cleanup(graph, "library", "second 0.7x AMPure cleanup",
+                     first_recovery, beads, first_recovery.state, kind=MaterialKind.LIBRARY)
+    graph.declare_reviewed_scope(("post_pcr_first", "post_pcr_first_cleanup"),
+                                 AM + " NanoSeq library preparation, two successive post-PCR cleanups.")
     graph.sequence(final, SequencingPlan(library=FINAL, acquired_roles=("Read 1","Read 2"), read_lengths=READ_LENGTHS,
         limitation="Paired 150-base reads are reported. UDI acquisition cycles and native primer landing sites remain unresolved."))
     graph.declare_reviewed_scope(("dna","ampure","bead_bound_cleanup","hpych4v","digest","fragments_clean_cleanup","klenow","datp_ddbtp","a_tail","duplex_adapters","ligase","ligate","ligated_clean_cleanup","kapa_qpcr","qpcr_dilution","sample_qpcr","nanoqpcr1","nanoqpcr2","qpcr","dilution_target","bottleneck","udi_forward","udi_reverse","q5","library_pcr","library_cleanup","library"),source)

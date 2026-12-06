@@ -261,15 +261,21 @@ def protocol_graph():
              state=ligated_rna5_scene())
         c.clean('lig5_cleanup','ActualOligoCleanConcentratorrecovery',(c.material('lig5_column','Actual source RNAcleanupmaterials',K.SELECTION),))
         primer=g.input(prefix+'rt_primer','Actual 5 pmol sourceRTprimer; anneal72°C2min/ice2min',K.OLIGO,state=Construct([Segment('computedsourceRTprimer',Adapter().rt_primer())]))
-        c.op('rt_anneal', 'Anneal the supplied RT primer to the recovered RNA', S.HYBRIDIZATION,
-             ((primer, R.STRUCTURAL),
-              c.cond('rt_anneal_condition', '72 °C for 2 min, then 2 min on ice')),
-             state=whole_rt_binding())
+        primed = g.product(prefix + 'rt_anneal_product', 'Selected primer-bound RNA in the RT preparation',
+                           K.MOLECULAR, state=whole_rt_binding())
+        carried_primer = g.product(prefix + 'carried_rt_primer', 'Source primer carried in the same tube',
+                                   K.OLIGO, state=primer.state)
+        g.react(prefix + 'rt_anneal', 'Anneal the supplied RT primer to the recovered RNA',
+                S.HYBRIDIZATION, ((c.x, R.TEMPLATE), (primer, R.STRUCTURAL),
+                                  c.cond('rt_anneal_condition', '72 °C for 2 min, then 2 min on ice')),
+                (primed, carried_primer))
+        c.x = primed
         rt_supply=g.input(prefix+'rt_supplies','Actual RT aggregate supplies; nucleotide/buffer amounts and stock packaging unassigned',K.MOLECULAR)
         rt_nt=g.product(prefix+'rt_nts','Copresent RT nucleotide functional class; no extra dose',K.MOLECULAR)
         rt_buf=g.product(prefix+'rt_buffer','Copresent RT buffer class; exact source formulation unassembled',K.CONDITION)
         g.react(prefix+'rt_inventory','Actual RT supply components; bookkeeping, not physical separation or a claimed premix',S.GENERIC,((rt_supply,R.TEMPLATE),),(rt_nt,rt_buf),changes_molecule=False)
-        c.op('rt','Actual SSIII50°C1h; RNAtemplateretainedunlesssourceworkupchangesit',S.REVERSE_TRANSCRIPTION,(c.cat('ssiii','Actual 200 U SuperScriptIII'),(rt_nt,R.STRUCTURAL),(rt_buf,R.CONDITION)),chemical_state={'DNA':'ActualcDNApopulation; fullcopies/endlandingunassembled','RNA':'RTsourceRNAtemplatestillcopresent; noseparatevalidationRNaseborrowed','ddC':'OriginaladaptertemplateblockedddCretained; no3blockerassignedtocopiedDNA'},state=rt_product_view())
+        c.op('rt','Actual SSIII50°C1h; RNAtemplateretainedunlesssourceworkupchangesit',S.REVERSE_TRANSCRIPTION,((carried_primer, R.STRUCTURAL), c.cat('ssiii','Actual 200 U SuperScriptIII'),
+              (rt_nt,R.STRUCTURAL),(rt_buf,R.CONDITION)),chemical_state={'DNA':'ActualcDNApopulation; fullcopies/endlandingunassembled','RNA':'RTsourceRNAtemplatestillcopresent; noseparatevalidationRNaseborrowed','ddC':'OriginaladaptertemplateblockedddCretained; no3blockerassignedtocopiedDNA'},state=rt_product_view())
         c.op('rt_stop','Actual70°C15minstop',S.THERMAL_TREATMENT,(c.cond('rt_stop_condition','Actual source 70°C15min'),),state=c.x.state)
         stock=g.input(prefix+'phusion','ActualPhusionHighFidelityPCRmastermixstockallocation',K.MOLECULAR);enzyme=g.product(prefix+'phusion_enzyme','CopresentPhusionpolymerasecomponent',K.CATALYST);nts=g.product(prefix+'phusion_nts','CopresentdNTPcomponentofsameactualmastermix',K.MOLECULAR);buffer=g.product(prefix+'phusion_buffer','CopresentPCRbuffercomponentofsameactualmastermix',K.CONDITION)
         g.react(prefix+'phusion_inventory','SamephysicalPhusionmastermixcomponents; noextraindependentdoses',S.GENERIC,((stock,R.TEMPLATE),),(enzyme,nts,buffer),changes_molecule=False)
@@ -298,7 +304,7 @@ def protocol_graph():
     return g.require_publishable()
 
 COMMON_SCOPE=tuple("""rna initial_ethanol initial_ethanol_kept initial_ethanol_waste initial_ethanol_reagent polya polya_kept polya_waste polya_matrix polya_ethanol polya_ethanol_kept polya_ethanol_waste polya_ethanol_reagent fragment fragment_product fragment_buffer fragment_ethanol fragment_ethanol_kept fragment_ethanol_waste fragment_ethanol_reagent pnk pnk_product pnk_enzyme pnk_atp pnk_atp_product atp end_cleanup end_cleanup_kept end_cleanup_waste end_column adapter3 ligate3 ligate3_product rnl2 lig3_bsa lig3_peg lig3_buffer lig3_cleanup lig3_cleanup_kept lig3_cleanup_waste lig3_beads spike spike_add spike_add_product denature denature_product denature_condition antibody antibody_product antibody_protein ip_inhibitor ip_buffer uv_allocate uv_one uv_other uv_conditions uv_crosslink uv_one_product uv_other_product uv_pool uv_recombined input_split input_rna enriched_rna proteina_beads block_bsa blocked_beads block_waste block_beads""".split())
-BRANCH_SCOPE=tuple("""proteinase proteinase_product pk elution_sds elution_buffer ethanol ethanol_kept ethanol_waste ethanol_reagent adapter5 ligate5 ligate5_product rnl1 lig5_peg lig5_inhibitor lig5_cleanup lig5_cleanup_kept lig5_cleanup_waste lig5_column rt_primer rt_anneal_condition rt_anneal_product rt_anneal ssiii rt_supplies rt_inventory rt_nts rt_buffer rt rt_product rt_stop rt_stop_product rt_stop_condition phusion phusion_inventory phusion_enzyme phusion_nts phusion_buffer pcr_forward pcr_reverse pcr pcr_product ampure ampure_kept ampure_waste ampure_beads loading_allocate loading library_stock""".split())
+BRANCH_SCOPE=tuple("""proteinase proteinase_product pk elution_sds elution_buffer ethanol ethanol_kept ethanol_waste ethanol_reagent adapter5 ligate5 ligate5_product rnl1 lig5_peg lig5_inhibitor lig5_cleanup lig5_cleanup_kept lig5_cleanup_waste lig5_column rt_primer rt_anneal_condition rt_anneal_product carried_rt_primer rt_anneal ssiii rt_supplies rt_inventory rt_nts rt_buffer rt rt_product rt_stop rt_stop_product rt_stop_condition phusion phusion_inventory phusion_enzyme phusion_nts phusion_buffer pcr_forward pcr_reverse pcr pcr_product ampure ampure_kept ampure_waste ampure_beads loading_allocate loading library_stock""".split())
 ENRICHED_SCOPE=tuple("""capture capture_kept capture_waste capture_washes denature denature_product denature_condition xrn1 xrn1_product xrn1_enzyme xrn1_inhibitor xrn1_buffer xrn1_wash xrn1_wash_kept xrn1_wash_waste xrn1_washes""".split())
 
 def render_page():

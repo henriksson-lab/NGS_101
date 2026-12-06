@@ -5066,3 +5066,11 @@ Prioritize cases where the graph can carry an observed oligo or retained
 molecule into the actual next reaction. Use the resulting graph and page
 to check whether the publication hold can be closed. Preserve any remaining
 constraints at the step they affect.
+
+### Checkpoint 8820 verify retained identity across reaction boundaries
+
+Prioritize steps whose input view loses a verified adapter, barcode,
+primer, or paired strand carried by the preceding material. Reuse that
+material through recovery and allocation. For a molecular operation,
+derive the changed interval from the incoming state and keep unknown
+ends explicit. Recheck publication eligibility against the fresh preview.

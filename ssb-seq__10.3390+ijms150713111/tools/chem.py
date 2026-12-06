@@ -14,16 +14,18 @@ AUTHORITY='PublishedPMC4139894main54–72/94–120; originalFigure1aPDFp3. PubMe
 def oligo(seq):
     s=Scene();s.strand('primer',[Segment('whole source primer',seq)]);return s
 
-def adapted_fragment():
+def adapted_fragment(tailed):
     scene = Scene()
+    insert = tailed.strands['top'].segs[0]
+    opposite = tailed.strands['bottom'].segs[0]
     scene.strand('fragment', (
         Segment('adapter-derived end', '[adapter]', placeholder=True),
-        Segment('genomic fragment', 'XXXX', placeholder=True),
+        insert,
         Segment('opposite adapter-derived end', '[adapter]', placeholder=True),
     ), label='Representative adapter-ligated DNA')
     scene.anneal('insert_complement', (
-        Segment('genomic complement', 'xxxx', placeholder=True),
-    ), to='fragment', pair=('genomic complement', 'genomic fragment'))
+        opposite,
+    ), to='fragment', pair=(opposite.name, insert.name))
     scene.note('fragment', 'Adapter strands, exact junctions and residual classes remain unresolved.')
     return scene
 
@@ -94,7 +96,7 @@ def protocol_graph():
         Segment("adapter reagent", "[stock strands and ends unresolved]", placeholder=True),
     ])
     op('ligate','Source.1ulIlluminaadaptoroligomix/1000UT4ligaseRT30min',S.LIGATION,(inp('adapter','SourceactualIlluminaAdaptoroligomix; historicalwholeoligos/endsunassembled',K.ADAPTER,R.STRUCTURAL,state=adapter_view),inp('ligase','SourceT4DNAligase1000U',K.CATALYST,R.CATALYST),inp('ligation_conditions','SourceRT30min; fullbufferunassembled')),
-       geometry=AdapterLigationGeometry('unavailable','unavailable',(x.state, adapter_view),'The prepared duplex has representative reciprocal 3′ dA ends. The native adapter ends and sealed junction remain unresolved.'),state=adapted_fragment())
+       geometry=AdapterLigationGeometry('unavailable','unavailable',(x.state, adapter_view),'The prepared duplex has representative reciprocal 3′ dA ends. The native adapter ends and sealed junction remain unresolved.'),state=adapted_fragment(x.state))
     clean('ligation_clean','SourceQIAquickPCRpurification')
     clean('pre_pcr_gel','Source2percentEgel/200–400bpbandexcise/MinEluteelute12ul; retainedbandandactualrejectedgel separate')
     pcrstock=g.input('pcr_stock','Sourceprepared18cyclePCRreactionstock; exactstockquantitiesunassembled',K.MOLECULAR)

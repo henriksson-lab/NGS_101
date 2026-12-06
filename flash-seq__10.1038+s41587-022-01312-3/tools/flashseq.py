@@ -109,14 +109,21 @@ def protocol_graph():
                          Segment("polyA", "A" * DT_LENGTH)]), primary=True)
     dt = graph.input("dt", "Biotinylated FS dT30VN", MaterialKind.OLIGO, state=rt_primer())
     rt = graph.input("rt", "SuperScript IV reverse transcriptase", MaterialKind.CATALYST)
-    first = graph.product("first", "First-strand cDNA; terminal cytidine addition not resolved base by base", MaterialKind.MOLECULAR)
+    founder_parts = [*dt.state.segments,
+                     Segment("Copied transcript", "[copied span]", placeholder=True)]
+    founder = Scene()
+    founder.strand("first cDNA", founder_parts,
+                   label="Selected first-strand cDNA with incorporated FS dT primer")
+    founder.note("first cDNA", "The terminal cytidine addition remains unresolved.")
+    first = graph.product("first", "First-strand cDNA; terminal cytidine addition not resolved base by base",
+                          MaterialKind.MOLECULAR, state=founder)
     graph.react("reverse_transcription", "Reverse-transcribe in the combined RT-PCR mix", StepKind.REVERSE_TRANSCRIPTION,
                 ((rna, InputRole.TEMPLATE), (dt, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)), (first,))
     switch = graph.input("tso", "Biotinylated FS TSO ending in rGrGrG", MaterialKind.OLIGO, state=tso())
     first_strand = Scene()
     first_strand.strand(
-        "switched cDNA", [*dt.state.segments,
-                          Segment("Copied transcript and switch end", "[copied span]", placeholder=True)],
+        "switched cDNA", [*first.state.strands["first cDNA"].segs,
+                          Segment("Copied switch end", "[switch extent unassigned]", placeholder=True)],
         label="Selected first-strand cDNA with incorporated FS dT primer",
     )
     switched = graph.product("switched", "Template-switched cDNA; terminal pairing geometry unassigned",
