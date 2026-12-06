@@ -10,8 +10,8 @@ from chemdraw import (Scene,Segment,MolecularState,
                      Workflow,workflow_panel,workflow_from_protocol_graph)
 from protocol_model import role,closed_circle
 
-def unknown_scene():
- s=Scene();s.strand('unassembled',[Segment('unknown_template','[unassembled]',placeholder=True,inferred=True)]);return s
+def unresolved_strand(label):
+ s=Scene();s.strand('unassembled',[role(label,inferred=True)],label=label);return s
 class T:
  def __init__(self,g,x):self.g=g;self.x=x
  def inp(self,k,label,kind=K.CONDITION,role=R.CONDITION,**kw):return(self.g.input(k,label,kind,**kw),role)
@@ -37,9 +37,13 @@ AUTHORITY='Published OUP/NAR2024 PDF Methods77–122/Resultsmethodologyp4/actual
 
 def _finish(g,x,prefix,ng):
  b=T(g,x);b.aliquot(prefix+'_rna_input',str(ng)+'ng RNA selected for separate Collibri library')
- stock=g.input(prefix+'_kit_inventory','Actual Collibri Stranded RNA library preparation aggregate supplies; number/packaging/addition schedule unassembled, not a proven premix',K.MOLECULAR)
+ stock=g.input(prefix+'_kit_inventory', 'Collibri Stranded RNA kit reagent collection',
+               K.MOLECULAR, source='Published Methods, Next generation sequencing experiment',
+               chemical_state={'input_class':'reagent collection',
+                               'scope':'Stock packaging and study-specific formulation unassigned.'})
  vendor = 'Thermo Fisher Collibri MAN0017583 Rev D.0, pp. 18–29'
- adapter = g.product(prefix + '_kit_adapters', 'Reference helper-adapter mix', K.ADAPTER, inferred=True)
+ adapter = g.product(prefix + '_kit_adapters', 'Reference helper-adapter mix',
+                     K.ADAPTER, state=unresolved_strand("Helper-adapter component; ends unassigned"), inferred=True)
  ligase = g.product(prefix + '_kit_ligase', 'Reference ligation enzyme mix', K.CATALYST, inferred=True)
  rt = g.product(prefix + '_kit_rt', 'Reference SuperScript IV RT mix', K.CATALYST, inferred=True)
  rt_primer = g.product(prefix + '_kit_rt_primer', 'RT primer shown in the reference schematic; stock unassigned', K.OLIGO, inferred=True)
@@ -57,13 +61,14 @@ def _finish(g,x,prefix,ng):
  g.react(prefix + '_index_primer_components', 'Reference forward and reverse roles of the same Index Primer Mix',
          S.GENERIC, ((index_mix, R.TEMPLATE),), (pcr_f, pcr_r), changes_molecule=False, source=vendor)
  b.op(prefix + '_fragment', 'INFERRED — fragment RNA with RNase III',
-      ((rnase, R.CATALYST),), kind=S.FRAGMENTATION, source=vendor)
+      ((rnase, R.CATALYST),), kind=S.FRAGMENTATION, source=vendor,
+      state=unresolved_strand('Selected fragmented RNA; ends unassigned'))
  b.clean(prefix + '_fragment_cleanup', 'INFERRED — retain fragmented RNA after bead cleanup',
          ports=((beads[0], R.SELECTION),))
  hybrid = g.product(prefix + '_helper_hybrid', 'Reference RNA and hybridized helper-adapter preparation',
-                    K.MOLECULAR, inferred=True)
+                    K.MOLECULAR, state=b.x.state, inferred=True)
  carried_adapters = g.product(prefix + '_carried_adapters', 'Helper adapters already present from hybridization',
-                              K.ADAPTER, inferred=True)
+                              K.ADAPTER, state=adapter.state, inferred=True)
  g.react(prefix + '_helper_hybridization', 'INFERRED — hybridize helper adapters to RNA fragments',
          S.HYBRIDIZATION, ((b.x, R.TEMPLATE), (adapter, R.STRUCTURAL)),
          (hybrid, carried_adapters), source=vendor)
@@ -77,8 +82,9 @@ def _finish(g,x,prefix,ng):
       ((carried_adapters, R.STRUCTURAL), (ligase, R.CATALYST)), kind=S.LIGATION,
       source=vendor, state=ligated_rna,
       geometry=AdapterLigationGeometry.unavailable(
-          'Guide shows directional end attachment. Actual stock and occupied junctions remain open.',
-          unknown_scene()))
+          'Guide shows directional end attachment. The kit inventory supplies reagents, '
+          'while the locally fragmented RNA is the substrate. Occupied junctions remain open.',
+          b.x.state, carried_adapters.state))
  cdna = Scene()
  cdna.strand('cDNA', [
      role('helper-adapter-derived sequence, unassigned', inferred=True),

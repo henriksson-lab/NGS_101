@@ -226,7 +226,9 @@ def seq_graph():
     fragment=material('fragmentation','Actual historical E7760S RNA fragmentation contributions; internal formulation unassembled')
     fc=material('fragment_condition','Source90C10min physical fragmentation conditions',K.CONDITION)
     x=op('fragment','90C10min RNA fragmentation targeting150–200nt; physical fragments retained',kit_input,((fragment,R.STRUCTURAL),(fc,R.CONDITION)),S.FRAGMENTATION)
-    kit=material('kit_reagents','Actual historical NEBNext UltraII Directional RNA Library Prep E7760S reagent collection; edition, components and stock packaging unassembled')
+    kit = g.input('kit_reagents', 'Historical NEBNext E7760S reagent collection',
+                  K.MOLECULAR, source='Published POINT STAR Methods Key resources table '
+                  '(PMC8122139, JATS line 405); exact supplied kit edition unassigned.')
     cdna_source = 'NEB E7760S Instruction Manual v1.0, April 2017, §§ 4.1–4.4 and FAQ.'
     random_primer = g.product('kit_random_primers', 'Kit-reference random primers', K.OLIGO,
                               inferred=True)

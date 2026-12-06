@@ -189,7 +189,8 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
                     (converted_clean, discarded))
         graph.discard(discarded, "Column flowthrough remains outside the recovered DNA.")
         kit = graph.input("pico_kit_primers", "Pico Methyl-Seq PrepAmp random primer, diluted 1:2",
-                          MaterialKind.OLIGO, source=PICO_AUTHORITY)
+                          MaterialKind.OLIGO, source="Published scNOMe-seq Methods "
+                          "PMC5487215 line 444 (primer dilution); " + PICO_AUTHORITY)
         prepamp_mix = graph.input("prepamp_first_mix", "First PrepAmp mix: buffer, pre-mix and polymerase",
                                   MaterialKind.MOLECULAR, inferred=True, source=PICO_AUTHORITY)
         polymerase = graph.product("kit_polymerase", "Polymerase from the first PrepAmp mix",

@@ -207,7 +207,7 @@ def protocol_graph() -> ProtocolGraph:
                 ((amplified, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
                 (library, discarded), changes_molecule=False, source=BENCH)
     graph.discard(discarded, "PCR carryover and out-of-range fragments are removed by bead cleanup")
-    sequencing_source = BENCH + "; Protocol Exchange steps 28–29"
+    sequencing_source = BENCH + "; DOI 10.21203/rs.2.11366/v1, p. 9, steps 28–29"
     qc = graph.product("library_qpcr_sample", "qPCR concentration sample",
                        MaterialKind.QC, state=library.state)
     sequencing_stock = graph.product("library_for_loading", "Retained itChIP sequencing stock",
@@ -218,7 +218,7 @@ def protocol_graph() -> ProtocolGraph:
     graph.mark_terminal(Terminal(qc.id, Disposition.QC, "Analytical library quantification."))
     phix = graph.input("phix", "PhiX sequencing control library", MaterialKind.LIBRARY,
                        source=sequencing_source)
-    balance_control = graph.input("base_diversity_stock", "Separate base-diversity control library",
+    balance_control = graph.input("base_diversity_stock", "Study-prepared base-diversity library with randomized connector regions",
                                   MaterialKind.LIBRARY, source=sequencing_source)
     loaded = graph.product("lane_stock", "Custom Nextera sequencing pool with both control libraries",
                            MaterialKind.LIBRARY, state=sequencing_stock.state)

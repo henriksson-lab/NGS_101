@@ -3580,3 +3580,14 @@ intermediate, check the cited original and the consumed stage before
 declaring a handoff. Use an explicit source-named boundary when the
 stage is documented and the producer revision or molecular state is
 still unresolved. Verify the input in the consuming graph.
+
+### Checkpoint 5960 source priorities
+
+Return to disabled analytical protocols with existing private graphs
+and a small, specific publication blocker. Treat previous preview
+results as triage only. Recheck each selected original and delegated
+method, then rebuild the selected graph locally to identify the active
+gate. Restore catalogue status only after the repaired schematic passes
+the current verifier, visible-sequence check, and pairing lint. Keep
+the exact open source or modelling question in the review for each
+entry that remains disabled.

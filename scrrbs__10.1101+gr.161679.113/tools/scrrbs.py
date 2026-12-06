@@ -136,7 +136,9 @@ def protocol_graph():
     cell=g.input("cell","one picked mouse cell",M.BIOLOGICAL,primary=True)
     lysis=g.input("lysis","Tris–EDTA, KCl and Triton X-100 lysis buffer; 50 °C for 3 h",M.CONDITION)
     protease=g.input("lysis_protease","QIAGEN protease in the lysis reaction",M.CATALYST)
-    lam=g.input("lambda","60fg unmethylated lambda DNA",M.MOLECULAR)
+    lam = g.input("lambda", "60 fg Fermentas unmethylated lambda DNA, bisulfite conversion control",
+                  M.MOLECULAR, source="Guo et al. published Methods, Construction of single-cell "
+                  "RRBS sequencing libraries (PMC3847781, line 105).")
     lysate=g.product("cell_lysate","Released mouse DNA and lambda DNA in the protease-treated lysate",
                      M.MOLECULAR,state=population("released"))
     g.react("lyse","Lyse the cell with the lambda spike-in",K.EXTRACTION,

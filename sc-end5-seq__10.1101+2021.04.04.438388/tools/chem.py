@@ -138,8 +138,10 @@ def protocol_graph() -> ProtocolGraph:
         reviewed.extend((prefix + "_primer", prefix + "_rt_enzyme", prefix + "_rt",
                          prefix + "_bead_tso", prefix + "_template_switch"))
         cycles = CDNA_PCR_CYCLES[label]
-        primer_mix = graph.input(prefix + "_primer_mix", "kit cDNA primer mix",
-                                 MaterialKind.MOLECULAR)
+        primer_mix = graph.input(prefix + "_primer_mix", "Initial Chromium Single Cell 5′ kit amplification primer mix",
+                                 MaterialKind.OLIGO, source=SOURCE + " (v2 Methods, native 5′ library construction)",
+                                 chemical_state={"input_class": "primer mix",
+                                                 "scope": "Primer supply for the locally template-switched cDNA; exact kit revision and primer orders unassigned."})
         cdna_primers = graph.product(prefix + "_cdna_primers",
                                      "bead-oligo-end primer class", MaterialKind.OLIGO,
                                      inferred=True)

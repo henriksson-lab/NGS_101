@@ -163,7 +163,10 @@ def protocol_graph():
     ready=g.product('prepared','Source5primephosphorylated RNA with final3OH/3P classes retained',K.MOLECULAR,state=end_classes(),chemical_state={'RNA_ends3':prior.chemical_state['RNA_ends3'],'end5_expected':'phosphate','scope':'selected endclasses, no completeconversion/purityclaim'})
     g.react('phosphorylate5','Source5primephosphorylation, not removal of final3primeP',S.PHOSPHORYLATION,((prior,R.TEMPLATE),(pnk,R.CATALYST),(atp,R.STRUCTURAL),(pnk_buffer,R.CONDITION)),(ready,))
     kit_rna=_clean(g,'post_pnk_cleanup',ready,'ActualpublishedStep18RNAcolumn;elute8uL forlibraryprep')
-    kit=g.input('kit_supply','ActualNEBNextSmallRNALibraryPrepSetE7330S reagentcollection; multiple stocks, not asserted to be one premix',K.MOLECULAR)
+    kit = g.input('kit_supply', 'Historical NEBNext E7330S small-RNA library reagent collection',
+                  K.MOLECULAR, source='Published Supplementary Protocol 1, Materials and '
+                  'steps 18–19. The local column eluate is the RNA template; the E7330S '
+                  'collection supplies the ligation reagents.')
     adapter=g.product('kit_adapter3','Sourcekit3prime-adapter class; wholepolymer/modifications/geometry unassembled',K.ADAPTER)
     ligase=g.product('kit_ligase3','Source3prime-ligation catalystclass; identity/formulation unassigned',K.CATALYST)
     remainder=g.product('kit_remaining','Remaining actualkit reagentcollection; stockcount/composition/ordering unassembled',K.MOLECULAR)

@@ -248,18 +248,35 @@ def protocol_graph():
     clean1 = g.product('clean1', 'First 0.8× SPRI recovered pool', MaterialKind.LIBRARY,
                        state=POST_PCR_STATE)
     waste1 = g.product('waste1', 'First library-cleanup non-retained fraction', MaterialKind.WASTE)
-    g.react('cleanup1', 'Combine corresponding PCR wells from four plates into two with SPRI beads',
-            StepKind.CLEANUP, ((amplified, InputRole.TEMPLATE), (paired_amp, InputRole.TEMPLATE),
-                               (spri, InputRole.SELECTION)), (clean1, waste1))
+    cleanup_source = 'Luo et al. 2018, published snmC-seq2 Supplementary Methods steps 17–22'
+    magnet_workup = g.input('magnet_workup', 'Magnetic separation, washes and elution',
+                            MaterialKind.CONDITION, source=cleanup_source)
+    round1 = g.product('first_plate_pool', 'Corresponding indexed PCR well contents combined with SPRI beads',
+                       MaterialKind.LIBRARY, state=POST_PCR_STATE)
+    g.react('pool_first_plate_pairs', 'Combine corresponding PCR wells from four plates into two',
+            StepKind.POOL, ((amplified, InputRole.TEMPLATE), (paired_amp, InputRole.TEMPLATE),
+                           (spri, InputRole.SELECTION)), (round1,),
+            changes_molecule=False, source=cleanup_source)
+    g.react('cleanup1', 'Recover the first combined plate eluates',
+            StepKind.CLEANUP, ((round1, InputRole.TEMPLATE), (magnet_workup, InputRole.CONDITION)),
+            (clean1, waste1), source=cleanup_source)
     g.discard(waste1, 'Physical cleanup fraction.')
     paired_eluate = g.input('paired_eluate', 'First cleanup eluate from the corresponding well of the other plate',
                             MaterialKind.MOLECULAR)
     clean2 = g.product('clean2', 'Second 0.8× SPRI recovered pool', MaterialKind.LIBRARY,
                        state=POST_PCR_STATE)
     waste2 = g.product('waste2', 'Second library-cleanup non-retained fraction', MaterialKind.WASTE)
-    g.react('cleanup2', 'Combine corresponding eluted wells from two plates into one with SPRI beads',
-            StepKind.CLEANUP, ((clean1, InputRole.TEMPLATE), (paired_eluate, InputRole.TEMPLATE),
-                               (spri, InputRole.SELECTION)), (clean2, waste2))
+    round2 = g.product('second_plate_pool', 'Corresponding first-cleanup eluates combined with fresh SPRI beads',
+                       MaterialKind.LIBRARY, state=POST_PCR_STATE)
+    g.react('pool_second_plate_pairs', 'Combine corresponding eluates from two plates into one',
+            StepKind.POOL, ((clean1, InputRole.TEMPLATE), (paired_eluate, InputRole.TEMPLATE),
+                           (spri, InputRole.SELECTION)), (round2,),
+            changes_molecule=False, source=cleanup_source)
+    g.react('cleanup2', 'Recover the second combined plate eluates',
+            StepKind.CLEANUP, ((round2, InputRole.TEMPLATE), (magnet_workup, InputRole.CONDITION)),
+            (clean2, waste2), source=cleanup_source)
+    g.declare_reviewed_scope((magnet_workup.id, 'pool_first_plate_pairs', 'pool_second_plate_pairs',
+                              round1.id, round2.id), cleanup_source)
     g.discard(waste2, 'Physical cleanup fraction.')
     other_wells = g.input('other_column_wells', 'Recovered eluates from the seven other wells in the column',
                           MaterialKind.MOLECULAR)

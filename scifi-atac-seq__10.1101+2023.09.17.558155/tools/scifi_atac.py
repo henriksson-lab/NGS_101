@@ -152,6 +152,18 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("pool","Pool the 96 tagmentation wells",StepKind.POOL,
                 ((indexed,InputRole.TEMPLATE),(peers,InputRole.TEMPLATE)),(pooled,),
                 changes_molecule=False)
+    handoff_source = "Zhang et al., published Indexed Tn5 tagmentation and pooling Methods"
+    wash = graph.input("nuclei_pool_workup", "Diluted nuclei buffer, filtration and pellet recovery",
+                       MaterialKind.SELECTION, source=handoff_source)
+    recovered = graph.product("prepared_nuclei", "Recovered indexed nuclei resuspended for GEM loading",
+                              MaterialKind.MOLECULAR, state=pooled.state)
+    separated = graph.product("pool_workup_removed", "Removed liquid and nonretained material",
+                              MaterialKind.WASTE)
+    graph.react("prepare_pool_for_gems", "Wash, filter and recover pooled tagmented nuclei",
+                StepKind.CLEANUP, ((pooled, InputRole.TEMPLATE), (wash, InputRole.SELECTION)),
+                (recovered, separated), changes_molecule=False, source=handoff_source)
+    graph.discard(separated, "Excluded from the retained nuclei loaded into the chip.")
+    graph.declare_reviewed_scope((wash.id, "prepare_pool_for_gems", recovered.id), handoff_source)
     droplets=graph.input("droplet_device","overloaded 10x scATAC v1.1 channel",
                          MaterialKind.CONDITION)
     productive=graph.product("productive_droplets","droplets with plate-indexed nuclei and gel bead",
@@ -160,7 +172,7 @@ def protocol_graph() -> ProtocolGraph:
                         MaterialKind.WASTE)
     graph.react("partition","Overload pooled nuclei into the 10x scATAC channel",
                 StepKind.PARTITION,
-                ((pooled,InputRole.TEMPLATE),(droplets,InputRole.CONDITION)),(productive,empty))
+                ((recovered,InputRole.TEMPLATE),(droplets,InputRole.CONDITION)),(productive,empty))
     graph.discard(empty,"unproductive droplets do not contribute library molecules")
     bead=graph.input("bead_oligo","10x scATAC v1.1 gel-bead oligo",MaterialKind.ADAPTER,
                      state=tuple(bead_oligo()))

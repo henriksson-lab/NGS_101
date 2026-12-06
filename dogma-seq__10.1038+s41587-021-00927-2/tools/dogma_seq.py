@@ -355,14 +355,14 @@ def protocol_graph():
     reviewed = ["cells", "antibodies", "stain", "lysis", "permeabilize", "transposome", "tn5", "tagment", "droplets",
                 "partition", "rna_bead_primer", "atac_bead_primer", "rt", "gem_incubation", "gem_recovery_agent", "recover_gem_phase", "silane", "silane_cleanup",
                 "preamp_primers", "adt_additive", "preamp_polymerase", "preamp", "preamp_cleanup_supplies", "purify_preamp", "allocate"]
-    cdna_stock = g.input("cdna_primer_stock", "10x cDNA Primers PN-2000089",
+    cdna_stock = g.input("cdna_primer_stock", "10x cDNA Primers stock PN-2000089",
                          MaterialKind.MOLECULAR, source=GUIDE)
     cdna_primers = g.product("cdna_primers", "Forward priming role in the cDNA primer stock",
                              MaterialKind.OLIGO, inferred=True)
     cdna_reverse = g.product("cdna_reverse", "Reverse priming role in the same cDNA primer stock",
                              MaterialKind.OLIGO, inferred=True)
     g.react("cdna_primer_roles", "Account for both priming roles in the supplied cDNA primer mix",
-            StepKind.GENERIC, ((cdna_stock, InputRole.TEMPLATE),),
+            StepKind.GENERIC, ((cdna_stock, InputRole.STRUCTURAL),),
             (cdna_primers, cdna_reverse), changes_molecule=False, source=GUIDE)
     cdna_pol = g.input("cdna_polymerase", "cDNA amplification mix", MaterialKind.CATALYST)
     cdna = g.product("cdna", "amplified transcript cDNA", MaterialKind.MOLECULAR,

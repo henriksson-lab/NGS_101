@@ -747,7 +747,7 @@ def _same_drawn_state(a, b) -> bool:
 
 
 def _display_spine(graph: ProtocolGraph, step, output: str) -> tuple[str, bool]:
-    """Choose the template drawn as ``output``'s lineage through ``step``.
+    """Choose the input drawn as ``output``'s lineage through ``step``.
 
     The first template input is the default display spine.  A step such as a pooled
     cleanup or size selection may carry several template classes through unchanged; if
@@ -755,9 +755,14 @@ def _display_spine(graph: ProtocolGraph, step, output: str) -> tuple[str, bool]:
     display lineage. Returns the spine and whether this matching-state hint was used.
     This layout hint does not establish that the other templates did not contribute;
     their produced preparation lineages must remain visible.
+    An unchanged component view can draw its sole structural stock as the input.
     """
     templates = [p.material for p in step.inputs if p.role is InputRole.TEMPLATE]
     if not templates:
+        # A stock can be shown as the source of its component views.
+        if (step.kind is StepKind.GENERIC and not step.changes_molecule
+                and len(step.inputs) == 1 and step.inputs[0].role is InputRole.STRUCTURAL):
+            return step.inputs[0].material, False
         raise ValueError(f"cannot draw step {step.id!r}: it has no template input")
     if len(templates) > 1:
         state = graph.materials[output].state
@@ -820,7 +825,7 @@ def workflow_from_protocol_graph(graph: ProtocolGraph, terminal: str, *,
                                                bound, geometry.statement))
             workflow.current = bound
         reagents = [graph.materials[p.material].label for p in step.inputs
-                    if p.role is not InputRole.TEMPLATE]
+                    if p.role is not InputRole.TEMPLATE and p.material != spine_template]
         notes = [("Inputs: " + "; ".join(reagents))] if reagents else []
         if (step.kind is StepKind.PCR
                 and getattr(geometry, "availability", None) == "unavailable"):

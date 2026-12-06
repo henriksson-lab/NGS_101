@@ -5,6 +5,7 @@ import nextera as nx
 import seqprimers as sp
 from chemdraw import Construct,Scene,Segment,feature,revcomp
 from pcr import PCRGeometry, PCRPrimer
+from protocol_handoff import declare_input_origin
 from protocol_graph import Disposition, InputRole, MaterialKind, MolecularRelation, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import molecule, role
 import sys as _sys
@@ -63,15 +64,28 @@ def protocol_graph():
     g=ProtocolGraph("10x Chromium 3-prime v3 Cell Surface Protein",authority=authority)
     cells=g.input("cells","cells with surface epitopes",MaterialKind.BIOLOGICAL,
                   state=molecule("cells",(role("surface epitopes"),)),primary=True)
-    antibodies=g.input("antibodies","antibody-conjugated Feature Barcode oligos (e.g. TotalSeq-B), then washes",
+    antibodies=g.input("antibodies","antibody-conjugated Feature Barcode oligos (e.g. TotalSeq-B)",
                        MaterialKind.SELECTION)
-    stained=g.product("stained","cells retaining epitope-bound Feature Barcode oligos",
-                      MaterialKind.MOLECULAR,state=molecule("stained cells",(role("surface epitopes"),role("antibody feature tags"))))
-    unbound=g.product("unbound","unbound antibody tags",MaterialKind.WASTE)
-    g.react("stain","Stain cells (Fc block, 30 min 4 °C) and wash away unbound conjugates",
-            StepKind.BINDING,((cells,InputRole.TEMPLATE),(antibodies,InputRole.SELECTION)),
-            (stained,unbound)); g.discard(unbound,"removed in the CG000149 cell washes")
-    reviewed=["cells","antibodies","stain"]
+    label_source = '10x CG000185 Rev B Cell Surface Protein Labeling Guidelines and CG000149 Rev D, cell washing'
+    bound = g.product("bound_cells", "Antibody-tagged cells before removal of unbound conjugates",
+                      MaterialKind.MOLECULAR,
+                      state=molecule("labeled cell suspension", (
+                          role("cells with epitope-bound barcode tags"), role("free conjugate"))))
+    g.react("stain", "Fc-block cells and bind antibody Feature Barcode conjugates (guide example: 30 min at 4 °C)", StepKind.BINDING,
+            ((cells, InputRole.TEMPLATE), (antibodies, InputRole.SELECTION)), (bound,),
+            source=label_source)
+    wash = g.input("label_wash", "Cell-wash reagents for the selected sample",
+                   MaterialKind.SELECTION)
+    stained = g.product("stained", "Washed cells retaining epitope-bound Feature Barcode oligos",
+                        MaterialKind.MOLECULAR, state=molecule("washed labeled cells", (
+                            role("surface epitopes"), role("epitope-bound antibody feature tags"))))
+    unbound = g.product("unbound", "Wash fraction containing unbound antibody tags",
+                        MaterialKind.WASTE)
+    g.react("wash_labeled_cells", "Recover washed labeled cells for GEM generation",
+            StepKind.CLEANUP, ((bound, InputRole.TEMPLATE), (wash, InputRole.SELECTION)),
+            (stained, unbound), changes_molecule=False, source=label_source)
+    g.discard(unbound, "Excluded with the wash liquid. Remaining carryover is unassigned.")
+    reviewed = ["cells", "antibodies", "stain", "label_wash", "wash_labeled_cells"]
     occupied=partition_material(g,stained,reviewed,label="stained cells")
     bead=g.input("bead_primer","Capture Sequence 1 cell-barcode/UMI gel-bead primer",
                  MaterialKind.OLIGO,state=Construct(bead_primer(),name="Capture Sequence 1 gel-bead primer"))
@@ -246,6 +260,15 @@ def protocol_graph():
     gene_library = g.input("gene_expression_library_for_pool",
                             "Separately completed 3′ Gene Expression library with a distinct sample index",
                             MaterialKind.LIBRARY, source=pooling_source)
+    declare_input_origin(
+        g, gene_library, title="10x CG000185 Rev B — 3′ Gene Expression library route",
+        url="https://teichlab.github.io/scg_lib_structs/data/10X-Genomics/CG000185_ChromiumSingleCell3__FeatureBarcode_CellSurfaceProtein_Rev_B.pdf",
+        version="CG000185 Rev B",
+        stage="Finished and independently indexed 3′ Gene Expression library for optional final pooling",
+        source=pooling_source,
+        limitation="The guide permits pooling with the Feature Barcode library only after "
+                   "separate indexing. No particular gene-expression index member or library "
+                   "composition is assigned in this Feature Barcode graph.")
     sequencing_stock = g.product("library", "Illustrated Feature Barcode and Gene Expression sequencing pool",
                                  MaterialKind.LIBRARY, state=lib)
     g.react("pool_feature_and_gene_expression", "Combine selected Feature Barcode and Gene Expression libraries",

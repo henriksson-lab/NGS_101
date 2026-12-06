@@ -365,22 +365,30 @@ def protocol_graph() -> ProtocolGraph:
     i7 = graph.input("i7_index_primer", "i7 index primer (Buenrostro et al. 2013 set; bases not printed)",
                      MaterialKind.OLIGO, source=proto)
     kapa = graph.input("kapa_hifi", "KAPA HiFi polymerase", MaterialKind.CATALYST, source=proto)
-    pcr_dntp = graph.input("library_pcr_dntp", "Library PCR dNTP stock", MaterialKind.MOLECULAR, source=proto)
+    pcr_dntp = graph.input("library_pcr_dntp", "dNTP stock for the indexed amplification master mix",
+                           MaterialKind.MOLECULAR, source=proto,
+                           chemical_state={"input_class": "nucleotide reagent stock"})
     pcr_buffer = graph.input("library_pcr_buffer", "KAPA HiFi PCR buffer", MaterialKind.CONDITION, source=proto)
     library_reagents = (
         (p5s, InputRole.STRUCTURAL), (i7, InputRole.STRUCTURAL),
         (kapa, InputRole.CATALYST), (pcr_dntp, InputRole.STRUCTURAL),
         (pcr_buffer, InputRole.CONDITION),
     )
+    carried_reagents = tuple(
+        (graph.product("carried_" + reagent.id, "Carried in the same PCR tube: " + reagent.label,
+                       reagent.kind, state=reagent.state, chemical_state=reagent.chemical_state,
+                       source=proto), role)
+        for reagent, role in library_reagents
+    )
     extended = graph.product("library_extended", "Tagmented substrate after the initial extension",
                              MaterialKind.MOLECULAR, state=stopped.state, source=proto)
     graph.react("library_initial_extension", "Initial extension at 72 °C in the assembled library PCR",
                 StepKind.EXTENSION, ((stopped, InputRole.TEMPLATE), *library_reagents),
-                (extended,), source=proto)
+                (extended, *(reagent for reagent, _ in carried_reagents)), source=proto)
     pcr_product = graph.product("indexed_pcr", "indexed bead-end library PCR product", MaterialKind.MOLECULAR,
                                 state=final, source=proto)
     graph.react("library_pcr", "Denature and run 16 cycles (63 °C anneal) with P5 SMART PCR + i7 index primer",
-                StepKind.PCR, ((extended, InputRole.TEMPLATE), *library_reagents),
+                StepKind.PCR, ((extended, InputRole.TEMPLATE), *carried_reagents),
                 (pcr_product,), source=proto,
                 geometry=PCRGeometry.unavailable(
                     extended.state,

@@ -166,9 +166,10 @@ class Prep:
     def __init__(self):
         self.g = ProtocolGraph('CoLa-seq accepted-manuscript K562 preparation', authority=AUTHORITY,
                                representation='published_instance')
-        self.x = self.g.input('cells', 'Source K562 library cohort: RNA from200million cells', K.BIOLOGICAL,
-                              primary=True, chemical_state={'reference_batch': 'Methods fractionation recipe uses50million cells; actual array multiplicity/scaling unassigned.',
-                                                           'scope': 'Aggregate source cohort inventory, not four invented reactions or one unscaled reagent dose.'})
+        self.x = self.g.input('cells', 'K562 starting cell cohort for chromatin isolation', K.BIOLOGICAL,
+                              primary=True, source=AUTHORITY + ' Methods: chromatin RNA isolation and enrichment',
+                              chemical_state={'reference_batch': 'Methods fractionation recipe uses50million cells; actual array multiplicity/scaling unassigned.',
+                                                           'scope': 'RNA from 200 million cells per library is a downstream cohort allocation. This input represents unfractionated cells; source isolation precedes RNA enrichment.'})
     def supply(self, key, label, kind=K.CATALYST, role=R.CATALYST, **kw):
         return self.g.input(key, label, kind, **kw), role
     def condition(self, key, label):

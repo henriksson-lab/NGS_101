@@ -221,7 +221,10 @@ def protocol_graph():
             (fragmented,), source=fragmentation_source)
     g.declare_reviewed_scope(("fragmentation_conditions", "fragment_amplicons"),
                              fragmentation_source)
-    prep=g.input("ngs_prep","manufacturer Illumina library-preparation components; selected kit unassigned",K.MOLECULAR)
+    prep=g.input("ngs_prep","Unassigned manufacturer Illumina reagent collection", K.MOLECULAR,
+                 source="de Vree et al., Online Methods: TLA sample preparation and Supplementary Figure 1a",
+                 chemical_state={"input_class": "reagent collection",
+                                 "scope": "No specific kit is named. The graph supplies random fragments of locally amplified TLA DNA."})
     library=g.product("library","Illumina libraries from randomly fragmented TLA amplicons",K.LIBRARY,
         state=duplex("INFERRED library class; adapter identity/order unassigned", "unassigned sequencing-library end", "random fragment of chimeric amplicon", "unassigned sequencing-library end opposite"))
     g.react("prepare_library","INFERRED end arrangement — prepare the fragmented DNA for Illumina sequencing",S.MAGIC,

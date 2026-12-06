@@ -95,12 +95,13 @@ def sections():
 
 def protocol_graph():
     graph = ProtocolGraph(TITLE, authority=SOURCE)
-    ds_library = graph.input("indexed_library", "MGI Duplex UMI/UDB dual-barcode PCR library (caller-selected upstream preparation)",
+    ds_library = graph.input("indexed_library", "Purified MGI dual-barcode PCR product passed from a caller-selected compatible kit",
                              MaterialKind.MOLECULAR, primary=True, state=indexed_duplex_view(),
                              chemical_state={"input_class": "MGI Duplex UMI/UDB or MGI dual-barcode standard PCR product",
                                              "strandedness": "double-stranded DNA", "single_barcode_compatible": False,
-                                             "upstream_producer": "caller selected; no unique protocol inferred"},
-                             source=SOURCE + " (Manual7.0 sections1.1–1.2; no selected complete upstream polymer)")
+                                             "upstream_producer": "caller selected; no unique protocol inferred",
+                                             "stage": "purified indexed PCR product before denaturation and circularization"},
+                             source=SOURCE + " (Manual 7.0 §§1.1–1.2, 2.1 and 3.1; selected purified PCR-product route)")
     denaturant = graph.input("denaturant", "95 °C, 3 min heat denaturation of 1 pmol PCR product in 48 µL TE, then ice",
                              MaterialKind.CONDITION)
     strand = graph.product("library_strand", LINEAR.name, MaterialKind.MOLECULAR,

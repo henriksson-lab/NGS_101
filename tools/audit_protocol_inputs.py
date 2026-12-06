@@ -13,7 +13,7 @@ sys.path[:0]=[str(ROOT/'lib'),str(ROOT/'tools'),str(ROOT)]
 
 def worker(name):
     from selftest_source_oligos import graph_module_paths,load
-    from protocol_graph import MaterialKind
+    from protocol_graph import InputRole, MaterialKind, StepKind
     import contextlib,io,re
     from dataclasses import asdict
     paths=graph_module_paths(ROOT/name)
@@ -26,6 +26,16 @@ def worker(name):
         binding=g.imports.get(key)
         origin=g.input_origins.get(key)
         if not binding and not origin and not re.search(r'(?i)\b(?:cDNA|librar(?:y|ies)|amplicon|tagmented|pre.?amplified)\b',m.label):continue
+        consumers = g.consumers_of(key)
+        if not binding and not origin and consumers and all(
+            step.kind is StepKind.GENERIC and not step.changes_molecule
+            and all(port.role is InputRole.STRUCTURAL for port in step.inputs if port.material == key)
+            and step.outputs
+            and all(g.materials[output].kind in {MaterialKind.OLIGO, MaterialKind.ADAPTER}
+                    for output in step.outputs)
+            for step in consumers
+        ):
+            continue
         pooled=bool(re.search(r'(?i)(?:other|independent|PhiX|calibrat|quantif|standard|sequencing.?pool|other.?run)',key+' '+m.label))
         row={'material':key,'label':m.label,'kind':m.kind.value,'primary':m.primary,'source':m.source,
              'status':'validated_handoff'if binding else'source_named_handoff'if origin else'pool_or_control_review'if pooled else'needs_source_review'}

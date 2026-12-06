@@ -6,6 +6,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, complement_segments
 from protocol_model import role, molecule
+from protocol_handoff import declare_input_origin
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SourceCoverage, SequencingPlan
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from pcr import PCRGeometry, PCRPrimer
@@ -146,7 +147,17 @@ class LesionState:
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority='Published PMC4987812 SI Methods1289–1297 and main FigureS1; selected A1 branch')
-    dna=g.input('dna','source extracted yeast genomic DNA after UV treatment; repair-time branch upstream',K.MOLECULAR,state=LesionState('input'),primary=True)
+    extraction_source = 'Mao et al. 2016, published SI Materials and Methods, UV Irradiation and Yeast Genomic DNA Isolation'
+    dna = g.input('dna', 'Purified yeast genomic DNA after source cell exposure and extraction',
+                  K.MOLECULAR, state=LesionState('input'), primary=True, source=extraction_source)
+    declare_input_origin(
+        g, dna, title='Mao et al. 2016, published Supporting Information',
+        url='https://doi.org/10.1073/pnas.1606667113',
+        stage='Recovered Saccharomyces genomic DNA before library sonication',
+        source=extraction_source,
+        limitation='The published library path uses DNA recovered after final extraction and '
+                   'ethanol precipitation. Native sequence and lesion occupancy remain unassigned. '
+                   'Purified DNA irradiated in vitro is a separate source control.')
     sonic=g.input('sonication','Bioruptor300,15cycles30sON/OFF; near400bp',K.CONDITION)
     cut=g.product('sonicated','fragmented genomic DNA',K.MOLECULAR,state=dna.state)
     g.react('shear','Sonicate genomic DNA',S.FRAGMENTATION,((dna,R.TEMPLATE),(sonic,R.CONDITION)),(cut,))

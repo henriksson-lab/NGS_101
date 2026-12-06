@@ -299,8 +299,10 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.CLEANUP, ((final_paci, InputRole.TEMPLATE), (paci_cleanup, InputRole.SELECTION)),
                 (cleaned_paci, post_paci_waste), changes_molecule=False, source=source)
     graph.discard(post_paci_waste, "Excluded by the second 0.7× cleanup.")
-    library_primers = graph.input("library_primers", "Illumina primers supplied to the library PCR",
-                                  MaterialKind.MOLECULAR, source=source)
+    library_primers = graph.input("library_primers", "Source Illumina PCR primer supply; exact orders unassigned",
+                                  MaterialKind.OLIGO, source=source,
+                                  chemical_state={"input_class": "primer supply",
+                                                  "scope": "The preserved post-PacI eluate supplies the DNA template."})
     library_forward = graph.product("library_forward", "Inferred forward primer contribution",
                                     MaterialKind.OLIGO, inferred=True, source=inferred_source)
     library_reverse = graph.product("library_reverse", "Inferred reverse primer contribution",

@@ -273,7 +273,7 @@ def protocol_graph() -> ProtocolGraph:
     reverse = graph.product("library_reverse_primer", "Reverse PCR role in the same reference mix",
                             MaterialKind.OLIGO, inferred=True)
     graph.react("library_primer_components", "INFERRED — identify primer roles in the reference mix",
-                StepKind.GENERIC, ((primer_mix, InputRole.TEMPLATE),), (forward, reverse),
+                StepKind.GENERIC, ((primer_mix, InputRole.STRUCTURAL),), (forward, reverse),
                 changes_molecule=False, source=primer_source)
     graph.declare_reviewed_scope((primer_mix.id, "library_primer_components"), primer_source)
     polymerase=graph.input("library_polymerase","KAPA DNA polymerase library preparation kit",MaterialKind.CATALYST)

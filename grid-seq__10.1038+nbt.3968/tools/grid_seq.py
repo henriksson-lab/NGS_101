@@ -414,17 +414,23 @@ def protocol_graph():
                             state=FINAL_LIBRARY)
     pcr_waste = graph.product("pcr_gel_waste", "primers and off-size PCR products",
                               MaterialKind.WASTE)
-    expected_negative = graph.input("parallel_negative_control",
-                                    "Parallel library-preparation negative control",
-                                    MaterialKind.MOLECULAR, source=SOURCE)
-    negative_result = graph.product("negative_control_gel_result",
-                                    "Check absence of a comparable target band in the control lane",
-                                    MaterialKind.QC)
-    graph.react("select_194bp", "Gel-recover the 194-bp library while checking the parallel negative-control lane",
-                StepKind.SELECTION, ((amplified, InputRole.TEMPLATE), (gel10, InputRole.SELECTION),
-                                     (expected_negative, InputRole.TEMPLATE)),
-                (library, pcr_waste, negative_result), changes_molecule=False)
+    graph.react("select_194bp", "Gel-recover the 194-bp library from the production lane",
+                StepKind.SELECTION, ((amplified, InputRole.TEMPLATE), (gel10, InputRole.SELECTION)),
+                (library, pcr_waste), changes_molecule=False)
     graph.discard(pcr_waste, "Outside the recovered 194-bp band.")
+    mock_source = ("Li et al. 2017, Construction of GRID-seq library, PMC5953555 PDF "
+                   "lines 752–753, and the same-group Nature Protocols reference "
+                   "PMC7721247 steps 114 and 141–146 and Figure 2c.")
+    expected_negative = graph.input("parallel_negative_control",
+                                    "Reference mock preparation carried through PCR",
+                                    MaterialKind.MOLECULAR, source=mock_source)
+    negative_result = graph.product("negative_control_gel_result",
+                                    "Check the separate mock lane for a library-size band",
+                                    MaterialKind.QC)
+    graph.react("check_mock_lane", "Inspect the reference mock lane alongside the sample",
+                StepKind.GENERIC, ((expected_negative, InputRole.TEMPLATE),
+                                   (gel10, InputRole.SELECTION)), (negative_result,),
+                changes_molecule=False, source=mock_source)
     graph.mark_terminal(Terminal(negative_result.id, Disposition.QC,
                                  "Parallel analytical control outside the sequenced library."))
     graph.sequence(library, SequencingPlan(library=FINAL_LIBRARY,
