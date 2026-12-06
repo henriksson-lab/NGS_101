@@ -3341,3 +3341,13 @@ route. Review the relevant section before broadening a search. Record
 publisher and institutional retrieval results against the same source
 identity. Apply a supported repair only where the source establishes the
 molecular starting material, reagent scope, or terminal handoff.
+
+### Checkpoint 5600 source priorities
+
+Prioritize source-only entries with an accessible defining paper and
+chemistry supplement, and disabled graphs where exact source-supported
+states can replace a specific unresolved operation. Record graph coverage
+separately from source review. For a disabled entry with a partial model,
+verify the publication blocker directly and name the next original
+needed to address it. Preserve the distinction between instrument setup,
+library preparation and post-acquisition processing.

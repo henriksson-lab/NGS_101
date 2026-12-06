@@ -34,6 +34,21 @@
       "reason": "Defining preview cites ENCSR885DVH. The public experiment and document records identify this 2018 Lécuyer lab preparation attachment. Standard source fetch returned HTTP 405; chemistry contents and historical applicability are unread.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "bouvrette_2018_companion_pmc5733575",
+      "role": "other",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5733575/pdf/#page=1",
+      "source_version": "Published RNA 2018 companion DOI 10.1261/rna.063172.117",
+      "reason": "Original comparator for the same method family's separate study and sequencing handoff; chemistry transfer remains unassigned.",
+      "pass_1": {
+        "reviewer": "checkpoint 5580 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Benoit Bouvrette et al. published RNA 2018 companion PMC5733575 PDF Library generation and RNA sequencing, lines 820–824; exact Methods article and ENCODE attachment availability checked.",
+        "finding": "The later companion supplies its own RNA quality assay, TruSeq Stranded mRNA kit family and PE50 HiSeq2000 acquisition. Its different DOI and the unavailable 2017 Methods do not establish which components transfer to the catalogue entry."
+      }
     }
   ],
   "linked_information": {
@@ -89,6 +104,20 @@
         "2017 defining full-text library methods and its relevant procedural references after access.",
         "Actual 2017 kit version, adapter variant, read/index cycle layout and exact molecular precursor. No public sequencing reads sampled."
       ]
+    },
+    {
+      "round": "2026-12-06-source-curation-5580",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Benoit Bouvrette et al. published RNA 2018 companion PMC5733575 PDF Library generation and RNA sequencing, lines 820–824; exact Methods article and ENCODE attachment availability checked.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded native analytical output, exact source revision and acquisition versus analysis.",
+      "findings": "The later companion supplies its own RNA quality assay, TruSeq Stranded mRNA kit family and PE50 HiSeq2000 acquisition. Its different DOI and the unavailable 2017 Methods do not establish which components transfer to the catalogue entry.",
+      "deferred": [
+        "2017 Methods full workflow and exact ENCODE preparation attachment body; chemistry identity by experiment."
+      ],
+      "verification": "Source review schema validated; notes-only model has no local suite."
     }
   ]
 }

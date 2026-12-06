@@ -105,11 +105,16 @@
       "id": "author_code",
       "role": "linked_material",
       "locator": "https://github.com/mazutislab/capseq",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Author analysis repository linked by existing note was not independently inspected in this pass.",
+      "reason": "Original author README and tree describe analysis and an external STARsolo wrapper. Limited to scope and provenance; no raw data inspection.",
       "discovered_from": "preprint",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint 5580 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Mazutis lab original CapSeq GitHub README and repository tree lines 145–184; publisher supplement endpoint checked for access.",
+        "finding": "The exact author repository defines its role as analysis and delegates read processing to a STARsolo wrapper. It is not a preparation original and supplies neither the exact physical PCR oligos nor the missing published Tables S21–S25."
+      },
       "pass_2": null
     },
     {
@@ -205,6 +210,20 @@
         "Native upstream capsule RT/barcoding geometry, Table S25 indexing primers and acquired cycles"
       ],
       "verification": "Private graph builds and remains outside publication gate, 2 exact source oligos, 2 established/11 unresolved/0 contradictory, direct ligation end and PCR precursor checks, notes/schema/diff."
+    },
+    {
+      "round": "2026-12-06-source-curation-5580",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Mazutis lab original CapSeq GitHub README and repository tree lines 145–184; publisher supplement endpoint checked for access.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded native analytical output, exact source revision and acquisition versus analysis.",
+      "findings": "The exact author repository defines its role as analysis and delegates read processing to a STARsolo wrapper. It is not a preparation original and supplies neither the exact physical PCR oligos nor the missing published Tables S21–S25.",
+      "deferred": [
+        "Published Science Methods and supplement originals, plus exact oligo-table body and physical contacts."
+      ],
+      "verification": "4 checks passed. Source review schema validated."
     }
   ],
   "unlinked_page_adjudication": {

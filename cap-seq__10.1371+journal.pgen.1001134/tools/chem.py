@@ -22,7 +22,9 @@ CAVEAT = (
     "MAP-seq input and Solexa library preparation. The cited supplement supports "
     "end repair, 3′ dA tailing, paired-end adapter stock, and post-capture PCR and "
     "gel selection. The representative 3′ dA/dT ends follow the cited MAP preparation "
-    "and the vendor’s corresponding legacy PE family. "
+    "and the vendor’s corresponding legacy PE family. The 2009 Illumina product guide "
+    "lists the PE adapter mix and two separate PCR primer stocks. This is a period reference "
+    "for the cited Skene library preparation. "
     "CAP-specific fragment lengths and exact adapter and primer strands "
     "remain unassigned."
 )

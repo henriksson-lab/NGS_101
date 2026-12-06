@@ -196,5 +196,6 @@
     "date": "2026-10-29",
     "scope": "PublishedMethods169\u2013201,actualTableS6p8all3wholeprimerrows andFigS20p52;implementation/selectedsourceonly,notfullsourceorabsenceaudit",
     "finding": "15checks pass;nominal15\u21921/14,20\u2192separatediagnosticand18PCRallocation,noreplicatescalinginvented;carrier/template/capidentities,Q2conditionalcleanup,physicalremnantsandlatepool/sourcefrontgapconsistent. SelectedcutreferenceconservesallDNAandpredictsnoenzyme/yield."
-  }
+  },
+  "checkpoint_5580_scope": "Published PMC6280763 Methods lines 199–220 separate the physical final carrier qPCR aliquot from sequencing and CAGEr processing. The private preview now distinguishes their roles. The selected yeast acquisition is MiSeq single-end 50 bp. Exact occupied sequencing-primer geometry remains unresolved."
 }

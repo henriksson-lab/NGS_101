@@ -269,12 +269,16 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/aharibo__10.7554+eLife.59303/eLife.59303_elife-59303-fig4-data2-v2.txt",
       "original": "https://cdn.elifesciences.org/articles/59303/elife-59303-fig4-data2-v2.txt",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-source-review-5580",
+        "date": "2026-12-06",
+        "locations": "eLife version 2 Figure 4 source data 2, header and Ensembl identifiers",
+        "finding": "The eLife V2 file contains mouse transcript and gene identifiers with CPM results. Its scope is processed transcript readout, so it leaves the exact historical isolated-RNA library identity unresolved."
+      },
       "pass_2": null,
-      "source_version": "Publishedoriginaloractualuninspectedmanifesttarget",
-      "reason": "eLife supplementary file fig4sdata2: A table with the list of long non-coding RNAs\u00a0(lncRNAs) identified by RIBO-seq i"
+      "source_version": "Publishedoriginaloractualuninspectedmanifesttarget"
     },
     {
       "id": "source_23",
@@ -483,6 +487,20 @@
         "Exact RL001_mod2 period procedure and oligo composition, independent check of the downstream technical opening."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "post-5580",
+      "reviewer": "bounded-source-review-5580",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source review of downstream native nonpathogen RNA readout.",
+      "locations": "eLife version 2 Figure 4 source data 2, header and Ensembl identifiers",
+      "findings": "The eLife V2 file contains mouse transcript and gene identifiers with CPM results. Its scope is processed transcript readout, so it leaves the exact historical isolated-RNA library identity unresolved.",
+      "deferred": [
+        "Original historical kit manual and applicability of the study-specific library stock and acquisition."
+      ],
+      "verification": "all 15 checks passed; visible sequence gate passes; publication marker absent",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
     }
   ],
   "unlinked_page_adjudication": {

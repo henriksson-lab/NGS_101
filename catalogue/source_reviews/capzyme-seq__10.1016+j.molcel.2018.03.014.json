@@ -8,7 +8,13 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5935523/",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Associated NIHMS952835 manuscript, 5′ adaptor ligation and Analysis of sequencing reads derived from cDNA sections. Selected in vitro substrate only."
+      "inspection_scope": "Associated NIHMS952835 manuscript, 5′ adaptor ligation and Analysis of sequencing reads derived from cDNA sections. Selected in vitro substrate only.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5580",
+        "date": "2026-12-06",
+        "locations": "Associated PMC5935523 Methods, endogenous small-RNA result, cDNA amplification and High-throughput sequencing",
+        "finding": "The endogenous cellular analysis is distinct from the promoter-library experiment. The paper names custom s1115 and NextSeq at study scope, with no sample-matched run allocation in the inspected methods."
+      }
     },
     {
       "id": "companion",
@@ -75,5 +81,6 @@
     "source": "Published PMC5935523 STAR Methods CapZyme-Seq (downstream sequencing); checked companion protocol Key Resources Table s1115, i107 and RP1.",
     "finding": "The companion-supported conditional Read 1 footprint is declared directly in the acquisition graph. Original Table S1, native PCR and Micellula version remain open.",
     "scope": "Private selected analytical workflow. No sequencing reads sampled."
-  }
+  },
+  "checkpoint_5580_scope": "Endogenous cellular small-RNA analytical readout only. The official Table S1 workbook remains unavailable and the existing private preview models another branch. No scoped model or accessions inferred."
 }

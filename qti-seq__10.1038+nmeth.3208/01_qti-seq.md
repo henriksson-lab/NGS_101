@@ -98,3 +98,5 @@ not assign the aliquot volumes or disclose the measured amounts.
 
 The 2015 Online Methods give the qNTI201 and qNTI200 orders and a native-gel recovery before pool preparation. The graph carries the daughter duplex derived from both checked primer contacts into the selected gel band and through its recovery. The synthetic abasic chemistry, native product distributions and run-cycle mask remain open.
 [Final Online Methods, pp. 8–9](https://rnajc.ucsf.edu/sites/rnajc.ucsf.edu/files/Gao_et_al-2014-Nature_Methods.pdf)
+
+The published Online Methods first remove 10 bases from the 3′ end and then removes a 3′ adenosine stretch. It applies the 25–35-base length filter afterward and measures the 12-base P-site offset from the uniquely mapped read’s 5′ end. These are processing coordinates.

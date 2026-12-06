@@ -355,7 +355,8 @@ def graph_for_sample(fraction='polyA',bs=True):
     g.mark_terminal(Terminal(rt_input_rest.id,Disposition.UNRESOLVED,
                              'Outside the selected reverse-transcription reaction.'))
     scope += ['allocate_rt_input','selected_rt_input']
-    primer=g.input('rt_primer','Source barcodedRTprimer; exact member, barcode/end/priming geometry unassembled',K.OLIGO);rt=g.input('ssii','SuperScriptII per source supplier procedure',K.CATALYST)
+    primer = g.input('rt_primer', 'Study barcoded RT primer; exact member and contact unresolved', K.OLIGO)
+    rt = g.input('ssii', 'SuperScript II for the adapter-ligated RNA library', K.CATALYST)
     rt_view = Scene()
     rt_view.strand("cDNA class", [Segment("cDNA", "[sequence and native ends unresolved]", placeholder=True)])
     rt_view.strand("RNA template class", [
@@ -503,6 +504,12 @@ def graph_for_sample(fraction='polyA',bs=True):
                                                'candidate-site validation used targeted amplicons and MiSeq. '
                                                'Historical library and index primer geometry remains unresolved.'))
     g.declare_reviewed_scope(scope, SOURCE)
+    g.add_source_item(SourceItem(
+        'superscript_ii_validation_reference', 'Invitrogen SuperScript II MAN0001342 (20 May 2010)',
+        'Pages 1–2 document first-strand cDNA synthesis with random or specific primers. SI Appendix '
+        'page 7 invokes the supplier procedure for random-hexamer targeted validation. The separate '
+        'adapter-ligated RNA library uses a study barcoded primer. The insert does not identify that '
+        'primer or establish the revision used by the study.'))
     g.add_source_item(SourceItem(
         'unreviewed_library_geometry', 'Historical library adapter, primer and read geometry',
         'Published main and SI; directly cited historical library procedures and kit components.'))

@@ -3,6 +3,21 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "superscript_ii_man0001342_2010",
+      "role": "vendor",
+      "locator": "https://documents.thermofisher.com/TFS-Assets/LSG/manuals/superscriptII_pps.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Invitrogen part 18064.pps, MAN0001342, 20 May 2010",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5580",
+        "date": "2026-12-06",
+        "locations": "Pages 1–2, Components and First-Strand cDNA Synthesis",
+        "finding": "Historical instructions for the named supplier reagent. The study invokes supplier instructions in targeted validation and separately specifies its barcode-bearing primer for the analytical RNA library. The study does not identify this exact printing."
+      },
+      "pass_2": null
+    },
+    {
       "id": "source_1",
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/rbs-seq__10.1073+pnas.1817334116/pnas.1817334116_PMC6452723.pdf.txt",
@@ -362,6 +377,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
       "verification": "13 focused checks and private build pass; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "post-5580",
+      "reviewer": "bounded-source-review-5580",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of downstream native nonpathogen RNA readout.",
+      "locations": "2019 SI Appendix page 7 RT-PCR and page 6 library first-strand synthesis; Invitrogen MAN0001342, 20 May 2010, pages 1–2",
+      "findings": "The historical manufacturer insert covers first-strand cDNA synthesis with random or specific primers. The study invokes the supplier instructions for random-hexamer targeted validation. Its selected native sequencing library instead uses a separate Illumina barcoded primer on adapter-ligated RNA, with unresolved physical primer identity.",
+      "deferred": [
+        "Actual manufacturer revision used by the study and exact barcoded RNA-library primer/PCR orders and junctions."
+      ],
+      "verification": "all 13 checks passed; visible sequence gate passes; publication marker absent",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
     }
   ],
   "unlinked_page_adjudication": {

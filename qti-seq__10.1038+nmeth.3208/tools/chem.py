@@ -247,7 +247,9 @@ def protocol_graph():
     library = b.finish(
         'library', 'QTI-seq barcoded pool submitted to HiSeq',
         'The source specifies the custom read primer. Complete occupied contacts and cycle mask '
-        'remain open. The 25–35-base filter and 12-base P-site offset are post-acquisition.',
+        'remain open. The published Online Methods describe trimming 10 bases from the 3′ end '
+        'and then removing a 3′ adenosine stretch before the 25–35-base filter. The '
+        '12-base P-site offset is measured from the 5′ end of the uniquely mapped read.',
         ((device, R.CONDITION), (primer, R.STRUCTURAL)), run_source,
     )
     g.declare_reviewed_scope((device.id, primer.id), run_source)

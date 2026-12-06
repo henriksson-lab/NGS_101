@@ -182,11 +182,15 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/m1a-seq__10.1038+nature16998/nature16998_41586_2016_BFnature16998_MOESM124_ESM.xlsx.txt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature16998/MediaObjects/41586_2016_BFnature16998_MOESM124_ESM.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
-      "pass_2": null,
-      "reason": "Actual cached original/analysis file not inspected in capped pass; no absence/irrelevance conclusion. Main/SI file variants are not assumed identical by filename."
+      "pass_1": {
+        "reviewer": "bounded-source-review-5580",
+        "date": "2026-12-06",
+        "locations": "Nature supplement MOESM124, List of troughs worksheet and coordinate headers",
+        "finding": "This supplement is a list of processed trough intervals. Its chromosome and interval columns cannot identify the E7530 inputs, actual index or acquired primer site."
+      },
+      "pass_2": null
     },
     {
       "id": "source_15",
@@ -416,6 +420,20 @@
         "Historical E7530 workflow selection and complete ordered oligos/index assignments for all study samples."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "post-5580",
+      "reviewer": "bounded-source-review-5580",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source review of downstream native nonpathogen RNA readout.",
+      "locations": "Nature supplement MOESM124, List of troughs worksheet and coordinate headers",
+      "findings": "This supplement is a list of processed trough intervals. Its chromosome and interval columns cannot identify the E7530 inputs, actual index or acquired primer site.",
+      "deferred": [
+        "Exact historical kit applicability, ordered library components and study index assignment."
+      ],
+      "verification": "all 6 checks passed; visible sequence gate passes; publication marker absent",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
     }
   ],
   "checkpoint_3500": {

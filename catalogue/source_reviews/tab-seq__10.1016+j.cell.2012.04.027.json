@@ -68,16 +68,30 @@
         "date": "2026-10-16",
         "locations": "Later TAB-seq detailed protocol JATS Table 2 lines 1132–1146",
         "finding": "Prints 5hmC and methylation-control PCR primers for validation; original supplement still unavailable."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5580",
+          "date": "2026-12-06",
+          "locations": "PMC3641661 JATS step 25B(i–ii), lines 677–687",
+          "finding": "The historical companion points to Illumina WGBS guide 15021861 Rev A for this library preparation. The exact version remains unavailable at its linked URL."
+        }
+      ]
     },
     {
       "id": "bisulfite_predecessor",
       "role": "linked_material",
       "locator": "https://doi.org/10.1038/nprot.2008.176",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Referenced bisulfite sequencing library-preparation predecessor/version not yet checked.",
-      "discovered_from": "original"
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Publisher title identifies an unrelated paper. This DOI is not the delegated TAB-seq preparation.",
+      "discovered_from": "original",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5580",
+        "date": "2026-12-06",
+        "locations": "Nature Protocols DOI landing page, title and bibliographic identity only",
+        "finding": "This DOI identifies the E-clonal antibodies paper. It is an incorrectly assigned source and supplies no TAB-seq procedural evidence."
+      }
     },
     {
       "id": "companion_wgbs_15021861_a",
@@ -206,5 +220,6 @@
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "1 focused checks pass; private build passes; visible sequence blocked; publication graph passes"
     }
-  ]
+  ],
+  "checkpoint_5580_scope": "Corrected a false linked-source requirement. Historical guide and defining Cell supplements remain unresolved."
 }

@@ -101,6 +101,20 @@
       ],
       "verification": "all 9 checks passed (1 skipped); no private renderer; publication graph blocked",
       "oligo_scraper": "Ran the scraper against the defining bundle. It had no readable source documents, so no sequence was assigned from the extraction."
+    },
+    {
+      "round": "2026-12-06-source-curation-5580",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Marshall published PNAS original via Broad author mirror, Generation of emulsions / Sequencing p. 33410 lines 371–383; exact v1 export route and publisher dataset endpoint checked.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded native analytical output, exact source revision and acquisition versus analysis.",
+      "findings": "The Methods separate the soluble pre-emulsion indexing primer whose order is delegated to Dataset S3 from sequencer primers supplied later. The article legacy protocols.io URL resolves to the registered v1 document but does not expose a readable export body.",
+      "deferred": [
+        "Exact Dataset S3 workbook pnas.2010738117.sd03.xlsx, published SI Appendix and verified v1 procedure export."
+      ],
+      "verification": "9 checks passed; 1 skipped for the unavailable local published JATS copy. Source review schema validated."
     }
   ],
   "linked_information": {

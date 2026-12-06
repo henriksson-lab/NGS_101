@@ -131,6 +131,15 @@
         "finding": "GSM535967 is an MBD MAP-seq comparator in the same multi-method series. Its single-end alignment statement cannot be used to assign an Illingworth CXXC capture sample’s settings. The existing native CXXC evidence pertains separately to GSM535953/SRX019589. The exact captured-lane adapter and cycle settings remain open."
       },
       "pass_2": null
+    },
+    {
+      "id": "illumina_2009_catalogue_pe",
+      "role": "vendor",
+      "locator": "https://www.illumina.com/content/dam/illumina-marketing/documents/products/guides/2009_product_guide_dna_sequencing.pdf#page=12",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Illumina 2009 DNA Sequencing Product Guide, February 2009 inventory",
+      "inspection_scope": "Printed pp. 63 and 65, Paired-End Sample Prep Kit v1 PE-102-1001. PE Adapter Oligo Mix, PCR Primer PE 1.0, and PCR Primer PE 2.0 are distinct stock entries. This is a period comparator for the stock family named by the Skene supplement. It does not identify the CAP study’s stock lot, adapter order, first-cycle contacts or run setup."
     }
   ],
   "linked_information": {

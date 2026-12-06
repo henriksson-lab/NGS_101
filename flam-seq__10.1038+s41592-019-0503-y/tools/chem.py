@@ -305,13 +305,31 @@ def protocol_graph():
             ((annealed, R.TEMPLATE), (polymerase, R.STRUCTURAL), (binding_buffer, R.CONDITION)),
             (x,), source=f'{setup_source}, steps 6–7')
     x=clean(g,'complex_clean',x,'SourceMagbeadbindingbuffer/AMPurecleanup; NOethanolwash; collectsupernatantafterresuspension')
-    x=qc(g,'recovered_qc',x,'SourceQubitrecoveredDNAaliquotbeforeloadingmix')
+    recovery_source = f'{setup_source}, steps 11–13'
+    aliquot = g.product('recovered_qc_aliquot', 'Analytical aliquot of the recovered DNA',
+                        K.QC, state=x.state)
+    retained = g.product('recovered_qc_retained', 'Recovered production stock for the loading mix',
+                         K.MOLECULAR,state=x.state)
+    g.react('recovered_qc', 'Withdraw a Qubit sample from the recovered stock',
+            S.SPLIT, ((x,R.TEMPLATE),), (aliquot,retained),
+            source=recovery_source,changes_molecule=False)
+    qubit = g.input('recovered_qubit', 'Qubit fluorometer', K.CONDITION, source=recovery_source)
+    measured = g.product('recovered_qc_measurement', 'Measured DNA aliquot', K.QC)
+    estimate = g.product('recovered_dna_concentration', 'Recovered DNA concentration for Sample Setup',
+                         K.CONDITION)
+    g.react('measure_recovered_dna', 'Measure DNA concentration for the Sample Setup Module',
+            S.GENERIC, ((aliquot,R.TEMPLATE),(qubit,R.CONDITION)), (measured,estimate),
+            source=recovery_source,changes_molecule=False)
+    g.mark_terminal(Terminal(measured.id,Disposition.QC,'Separate analytical aliquot.'))
+    g.declare_reviewed_scope(('recovered_qc', qubit.id, 'measure_recovered_dna'), recovery_source)
+    x = retained
     control=g.input('internal_control','SourceDILUTEDINTERNALCONTROL stock; actualidentity/amountunassigned',K.MOLECULAR)
     load_mix=g.input('load_mix','SourceDTT/SequelAdditive/SequelComplexDilutionBuffer',K.CONDITION)
     loaded = g.product('loaded_preparation', 'Prepared template and internal control mixed for the SMRT cell',
                        K.MOLECULAR)
     g.react('loading_pool', 'Make an 85 µL template and control mix per SMRT cell', S.POOL,
-            ((x, R.TEMPLATE), (control, R.TEMPLATE), (load_mix, R.CONDITION)), (loaded,))
+            ((x, R.TEMPLATE), (control, R.TEMPLATE), (load_mix, R.CONDITION),
+             (estimate, R.CONDITION)), (loaded,), source=recovery_source)
     cell = g.input('smrt_cell_loading', 'Sequel SMRT Cell 1M v3; one 85 µL prepared mixture',
                    K.CONDITION)
     run_source = f'{setup_source}, steps 13–17'

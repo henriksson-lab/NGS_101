@@ -226,11 +226,15 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/poly-a-seq-yu2020__10.1371+journal.pone.0234696/journal.pone.0234696_supp_pone.0234696.s005.pdf",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7297374.1/pone.0234696.s005.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
       "source_version": "Manifest original; version and chemistry not inspected",
-      "reason": "Unreviewed original, not judged irrelevant; supplementary file (PMC Cloud)",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-source-review-5580",
+        "date": "2026-12-06",
+        "locations": "Published S1 Figure (s005), panel A and published Supporting information caption",
+        "finding": "The supplementary figure summarizes the 5′ boundary of called poly(A) tracts in reads. It documents the processed boundary statistic rather than the physical adapter flank or read-primer footprint."
+      },
       "pass_2": null
     },
     {
@@ -471,6 +475,20 @@
         "Historical GnomeGen and SMARTer details, exact surviving aliquot/loading and index geometry. Protocol targeted test and build."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "post-5580",
+      "reviewer": "bounded-source-review-5580",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source review of downstream native nonpathogen RNA readout.",
+      "locations": "Published S1 Figure (s005), panel A and published Supporting information caption",
+      "findings": "The supplementary figure summarizes the 5′ boundary of called poly(A) tracts in reads. It documents the processed boundary statistic rather than the physical adapter flank or read-primer footprint.",
+      "deferred": [
+        "Exact historic GnomeGen documentation and physical primer/index assignment for the selected libraries."
+      ],
+      "verification": "all 8 checks passed; visible sequence gate passes; publication marker absent",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
     }
   ],
   "implementation_review": {

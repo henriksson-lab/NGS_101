@@ -85,7 +85,12 @@
         "locations": "All preparative/SMRTbell/sequencing setup sections; originalp2oligosrendered; historicalkitinternalmoleculargeometryunassembled.",
         "finding": "Source-positive published supplementary protocol preparation; source final main unavailable, exactGIkitinternals, TSO incorporation, fullPCR/SMRTbell/primer geometry remain unassembled."
       },
-      "pass_2": null,
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5580",
+        "date": "2026-12-06",
+        "locations": "Nature Methods MOESM3 Supplementary Protocol, sequencing setup steps 11–17",
+        "finding": "The post-cleanup Qubit aliquot informs PacBio loading setup. The recovered pool remains the library source, and the control is a separate input."
+      },
       "source_version": "Published supplementary detailed protocol",
       "reason": "Selected positive reading only; no full disclosure/absence audit."
     },
@@ -266,5 +271,6 @@
     "source": "Published MOESM3 Supplementary Protocol, Sample setup and sequencing steps 11–17, text lines 223–237.",
     "finding": "Replaced terminal-only identity conversion with actual Sequel SMRT cell loading following prepared sample/control mixing.",
     "scope": "Private selected analytical workflow. No sequencing reads sampled."
-  }
+  },
+  "checkpoint_5580_scope": "QC, recovered production stock and separately supplied control are distinct. Original Protocol Exchange v1 could not be retrieved from its DOI or prior route."
 }

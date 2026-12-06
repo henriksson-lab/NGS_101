@@ -70,6 +70,12 @@
         "date": "2026-12-03",
         "locations": "Figure S2C, original ligation and primer extension sections and Table S2",
         "finding": "Original predecessor geometry and oligo identities were read. Exact uptake in eSPAN remains open."
+      },
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5580",
+        "date": "2026-12-06",
+        "locations": "Original published Meyer supplement, Method details and Table S2 locator",
+        "finding": "The predecessor names ordering oligos and documents a strand-conversion reference. That evidence does not establish exact eSPAN template occupancy."
       }
     },
     {
@@ -139,5 +145,6 @@
       "oligo_scraper": "Current local bundle scanned after registering and retrieving the cited main and supplement. CL78-2 and CL9 verified in supplement Table S2 (converted lines 3616–3619); their exact use in eSPAN remains open.",
       "verification": "10 focused tests, private build, pairing lint, scoped docs and source review checks."
     }
-  ]
+  ],
+  "checkpoint_5580_scope": "Exact linked supplement and eSPAN sequencing statement checked. The exact eSPAN supplementary procedure and erratum full text still block study-specific closure."
 }

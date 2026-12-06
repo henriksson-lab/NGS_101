@@ -8,7 +8,13 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/stapleton-synthetic-long-reads__10.1371+journal.pone.0147229/journal.pone.0147229_PMC4720449.xml.txt",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Published original (author manuscriptFalse),Results105–139/Fig1 and Methods183–212 genomicpreparation,two/single-tubepairing,complexity,mRNAfront and multiplexing;ref27/36 identities only."
+      "inspection_scope": "Published original (author manuscriptFalse),Results105–139/Fig1 and Methods183–212 genomicpreparation,two/single-tubepairing,complexity,mRNAfront and multiplexing;ref27/36 identities only.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5580",
+        "date": "2026-12-06",
+        "locations": "Published PLOS JATS lines 184–200, native two-tube workflow and Complexity determination",
+        "finding": "The separately prepared MiSeq complexity library does not establish production-library layout."
+      }
     },
     {
       "id": "s13",
@@ -16,7 +22,13 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/stapleton-synthetic-long-reads__10.1371+journal.pone.0147229/journal.pone.0147229_supp_pone.0147229.s030.docx",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "PublishedS13Table alloligo/keyinventory;selectedOligo1secondvariant,Oligo2unambiguousinternal-dUvariant,Oligos3–10and12–13 ordering/modifications verified. Index key explicitly6baseTruSeqSmallRNAindex. Remainingvariant applicability/actualselectedsamplevalues unresolved."
+      "inspection_scope": "PublishedS13Table alloligo/keyinventory;selectedOligo1secondvariant,Oligo2unambiguousinternal-dUvariant,Oligos3–10and12–13 ordering/modifications verified. Index key explicitly6baseTruSeqSmallRNAindex. Remainingvariant applicability/actualselectedsamplevalues unresolved.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5580",
+        "date": "2026-12-06",
+        "locations": "Published S13 ordering table, rows 1–2 and 7–10",
+        "finding": "The disclosure distinguishes barcode adapter stocks and pairing-PCR reagents. Their listed roles do not by themselves resolve occupied sites in the complete native production precursor."
+      }
     },
     {
       "id": "s1note",
@@ -148,5 +160,6 @@
     "Historical kit sources and independentlinked-source review"
   ],
   "index_width_validation": "Source S13 Index=n-base key is parsed;both actual model primer feature widths are compared to that source value. Unknown-width generic matching alone cannot establish the width.",
-  "conclusion": "Keep notes status. Source-supported physical library operations and allocations are explicit; complete modified products, sequence and remaining procedural sources are open."
+  "conclusion": "Keep notes status. Source-supported physical library operations and allocations are explicit; complete modified products, sequence and remaining procedural sources are open.",
+  "checkpoint_5580_scope": "Native genomic analytical branch only. Production supports distinct barcodes, while the separate complexity assay does not establish native production read geometry."
 }

@@ -145,6 +145,20 @@
       ],
       "verification": "all 8 checks passed; visible sequence passes; publication graph blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "post-5580",
+      "reviewer": "bounded-source-review-5580",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of downstream native nonpathogen RNA readout.",
+      "locations": "Publisher version of record and Kim et al. Methods detailed procedure PII S1046202318300641",
+      "findings": "The Cell publisher PDF route and the ScienceDirect detailed procedure route did not deliver full Methods. The previous verified GSM2459873 archive layout remains a route-specific metadata check and cannot establish the oligo orders.",
+      "deferred": [
+        "Obtain full STAR Methods and the 2019 detailed procedure, then verify the exact downstream library oligos."
+      ],
+      "verification": "all 8 checks passed; visible sequence gate passes; publication marker absent",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
     }
   ],
   "linked_information": {

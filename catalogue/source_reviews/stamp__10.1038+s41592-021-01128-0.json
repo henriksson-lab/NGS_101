@@ -273,12 +273,16 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/stamp__10.1038+s41592-021-01128-0/s41592-021-01128-0_supp_NIHMS1688158-supplement-Supplementary_Table_1.xlsx.txt",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8148648.1/NIHMS1688158-supplement-Supplementary_Table_1.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-source-review-5580",
+        "date": "2026-12-06",
+        "locations": "Supplementary Table 1, Control-STAMP result sheet names and column headers",
+        "finding": "The workbook records genomic C-to-T call intervals, strand and supporting read counts. It establishes a processed call schema and supplies no independent physical library-end or index evidence."
+      },
       "pass_2": null,
-      "source_version": "Manifest identity only; original not inspected",
-      "reason": "Uninspected original or manifest access barrier; no irrelevance or missing-information conclusion. Published supersession of any preprint pending identity check, never active chemistry authority."
+      "source_version": "Manifest identity only; original not inspected"
     },
     {
       "id": "source_21",
@@ -532,6 +536,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
       "verification": "12 focused checks pass; graph has open publication blockers; no local schematic renderer"
+    },
+    {
+      "round": "post-5580",
+      "reviewer": "bounded-source-review-5580",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source review of downstream native nonpathogen RNA readout.",
+      "locations": "Supplementary Table 1, Control-STAMP result sheet names and column headers",
+      "findings": "The workbook records genomic C-to-T call intervals, strand and supporting read counts. It establishes a processed call schema and supplies no independent physical library-end or index evidence.",
+      "deferred": [
+        "Bulk input preparation, occupied sequencing/index sites and a private renderer for the modeled route."
+      ],
+      "verification": "all 12 checks passed; graph-only, no private renderer; publication blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
     }
   ],
   "unlinked_page_adjudication": {
