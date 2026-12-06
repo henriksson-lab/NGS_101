@@ -55,8 +55,9 @@ def first_state(exo=False):
            label="Original RNA templates retained")
  sc.strand("primer products",[role("ExoI hydrolysed free-primer DNA; possible unreacted primers" if exo else "possible unincorporated RT primers")],label="independent primer population; hydrolysis is not physical removal")
  return sc
-def duplex_state():
- sc=Scene();add_duplex(sc,"T7 DNA template",first_parts(),
+def duplex_state(first=None):
+ parts = first_parts() if first is None else first.strands["first cDNA"].segs
+ sc=Scene();add_duplex(sc,"T7 DNA template",parts,
                        "First-strand cDNA, T7 coding strand",
                        complement_label="Second-strand cDNA, T7 template strand")
  sc.strand("ERCC duplexes", [role("Independent spike-in-derived promoter-bearing duplexes")],
@@ -129,12 +130,17 @@ def ligated_state(prepared):
  sc.junction("tagged RNA",transcript[-1].name,adapter[0].name,"RNA3′–adapter5′ phosphodiester; detailed facing-end state bounded")
  sc.strand("other populations",[role("possible untagged/internal aRNA fragments, unligated adapters, original RNA/ERCC, promoter DNA/DNA fragments and free primers")],label="independent possible co-carried populations")
  return sc
-def rt2_parts(): return [*rt2_head(),*rc_parts(rna_parts())]
-def rt2_state():
- sc=Scene();sc.strand("second RT cDNA",rt2_parts(),label=RT2_LABEL)
- sc.strand("RNA template",[*rna_parts(),*adapter_parts()],mod3=ADAPTER_MOD3,label="independent original RNA–adapter template; not consumed by RT")
- sc.strand("other populations",[role("possible earlier original RNA/ERCC, promoter DNA/DNA hydrolysate, primers and non-tagged RNA fragments; recovery unresolved")],label="independent molecular populations")
+def rt2_state(primed):
+ template = primed.strands["tagged RNA"]
+ fragment = template.segs[:-len(adapter_parts())]
+ sc = Scene()
+ sc.strand("second RT cDNA", [*rt2_head(), *rc_parts(fragment)], label=RT2_LABEL)
+ sc.strand("RNA template", template.segs, mod3=template.mod3,
+           label="Original RNA–adapter template carried through reverse transcription")
+ companions = primed.strands["other populations"]
+ sc.strand("other populations", companions.segs, label=companions.label)
  return sc
+
 def amplified_state():
  sc=Scene();add_duplex(sc,"expected PCR daughter",list(FINAL_LIBRARY),"expected two-primer amplified library; bounded native precursor geometry")
  sc.strand("prior templates",[role("possible original RNA/ERCC, promoter templates/hydrolysate, RNA–adapter templates, RT2cDNA, free primers and nonamplifying fragments; partition unresolved")],label="independent possible carried original/copy populations")
@@ -193,9 +199,9 @@ def protocol_graph():
  rt=inp("array_script","MessageAmpII ArrayScript;42°C2h")
  first=op("reverse_transcription","Prime and copy endogenous/ERCC RNA in each well",StepKind.REVERSE_TRANSCRIPTION,((primary,InputRole.TEMPLATE),(ercc,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),first_state())
  mix=inp("second_mix","MessageAmpII DNA polymerase+RNaseH;16°C2h")
- ds=op("second_strand","Second-strand synthesis with RNaseH processing; actual paired T7 promoter",StepKind.EXTENSION,((first,InputRole.TEMPLATE),(mix,InputRole.CATALYST)),duplex_state())
+ ds=op("second_strand","Second-strand synthesis with RNaseH processing; actual paired T7 promoter",StepKind.EXTENSION,((first,InputRole.TEMPLATE),(mix,InputRole.CATALYST)),duplex_state(first.state))
  peers=inp("peer_wells","independently indexed ds-cDNA from other cells",MaterialKind.MOLECULAR,duplex_state())
- pooled=op("pool","Pool only after each well's second-strand synthesis",StepKind.POOL,((ds,InputRole.TEMPLATE),(peers,InputRole.TEMPLATE)),duplex_state())
+ pooled=op("pool","Pool only after each well's second-strand synthesis",StepKind.POOL,((ds,InputRole.TEMPLATE),(peers,InputRole.TEMPLATE)),ds.state)
  pooled=clean("cdna_column","Ambion cDNA column/washes/two warm elutions;speedvac6.4µl",pooled)
  t7=inp("t7_mix","MessageAmpII T7 polymerase+A/C/G/U rNTPs;37°C13h")
  ivt_template=pooled.state
@@ -285,7 +291,7 @@ def protocol_graph():
              StepKind.REVERSE_TRANSCRIPTION,
              ((primed, InputRole.TEMPLATE), (carried_rtp, InputRole.STRUCTURAL),
               (rt2, InputRole.CATALYST), (rt_dntp, InputRole.STRUCTURAL),
-              (rt_buffer, InputRole.CONDITION)), rt2_state())
+              (rt_buffer, InputRole.CONDITION)), rt2_state(primed.state))
  f = inp("rp1", "TruSeq RP1; ordered sequence unassigned", MaterialKind.OLIGO)
  r = inp("rpix", "Selected TruSeq RPIX; exact member unassigned", MaterialKind.OLIGO,
          Construct([role("RPIX primer region", molecular_feature=INDEX)],

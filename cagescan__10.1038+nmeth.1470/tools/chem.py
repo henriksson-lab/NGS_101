@@ -60,6 +60,8 @@ def switched_reference():
 def first_strand_pool(reference):
     sc = Scene()
     sc.strand("cap_linked", list(reference), label=reference.name)
+    sc.strand("template_rna", [role("Possible source RNA or RNA–cDNA hybrids")],
+              label="RNA is not consumed by copying; its recovery is unassigned")
     sc.strand("other_cdna", [role("other first-strand cDNA")], label="other first-strand class")
     sc.strand("primer_artifacts", [role("primer-derived short templates")], label="primer-artifact class")
     sc.note("primer_artifacts", "Conceptual classes in the same pool; not covalently joined or physically separated.")

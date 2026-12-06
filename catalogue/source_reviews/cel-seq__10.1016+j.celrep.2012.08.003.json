@@ -389,6 +389,19 @@
         "Exact study kit edition and occupied native RA3/RTP orders, RA3 activation and 3′ modification, and selected RPIX member."
       ],
       "verification": "Original source review, checked local product–precursor relations, fresh page build and pairing lint. No raw reads sampled."
+    },
+    {
+      "round": "8920",
+      "reviewer": "bounded-source-review-8920",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native analytical RT, retained RNA and cDNA handoff.",
+      "locations": "Published 2012 CEL-seq Supplementary Protocol mmc4, second-strand synthesis, IVT and library reverse transcription.",
+      "findings": "Use the actual first-strand view in the T7 duplex and derive the second RT copy from the retained ligation product with the original RNA shown separately.",
+      "deferred": [
+        "Exact native RTP and RA3 modifications, binding geometry and selected primer orders."
+      ],
+      "verification": "Scoped self-test, canonical preview, review schema and pairing."
     }
   ],
   "conclusion_update": "2026-10-17 (agent-K-second-reader): the detailed 9-page supplement (mmc4) is now retrieved from the publisher CDN and read by two readers. Review status changed from blocked to in_progress: the supplement barrier is resolved and the remaining action is ordinary retrieval and reading of the 2012 TruSeq Small RNA kit guide. The conclusion above is kept as the earlier state.",

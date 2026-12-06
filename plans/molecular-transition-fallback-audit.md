@@ -5110,3 +5110,12 @@ selected molecule through physical cleanup, loading, and the reported
 acquisition. Keep deposited spans and computational filtering separate
 from instrument cycles and molecular changes. Preserve unknown loaded
 primers or index roles at their respective steps.
+
+### Checkpoint 8920 distinguish copied strands from their templates
+
+Prioritize extension, reverse transcription and fill-in cases where the
+source defines a local priming contact or copy boundary. Carry the original
+template and the known primer-derived product interval as separate strands.
+Follow the selected copy through the next cleanup or ligation, preserving
+its identifier and end chemistry. Verify the normal page builder whenever
+a graph endpoint or downstream handoff changes.

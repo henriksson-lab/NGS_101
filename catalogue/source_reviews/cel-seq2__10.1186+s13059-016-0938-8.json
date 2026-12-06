@@ -415,6 +415,19 @@
         "The loaded sequencing-primer footprints and actual selected index family member remain open."
       ],
       "verification": "Original source review, scoped graph assertions, page build and pairing lint."
+    },
+    {
+      "round": "8920",
+      "reviewer": "bounded-source-review-8920",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native analytical RT, retained RNA and cDNA handoff.",
+      "locations": "Published CEL-Seq2 Additional File 4 randomhexRT order and library reverse-transcription section.",
+      "findings": "Carry the supplied randomhexRT oligo into the first cDNA and preserve the actual fragmented RNA preparation separately from the PCR template.",
+      "deferred": [
+        "Native location selected by the random hexamer and downstream RNA partition."
+      ],
+      "verification": "Scoped self-test, canonical preview, review schema and pairing."
     }
   ],
   "checkpoint_3480": {

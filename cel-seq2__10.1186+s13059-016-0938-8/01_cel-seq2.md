@@ -104,3 +104,10 @@ and into the QC-retained stock. Before library synthesis, the
 tag-retaining fragmentation view uses the RNA already present in the
 post-IVT ExoSAP-treated reaction.
 [Published protocol, Additional file 4](https://doi.org/10.1186/s13059-016-0938-8)
+
+## Retained randomhexRT primer and RNA template
+
+The cDNA used for library PCR begins with the previously supplied
+randomhexRT primer. The fragmented aRNA remains present alongside the
+DNA copy after RT. Its eventual fate remains unassigned. The
+following RP1 extension uses the selected single DNA strand.

@@ -313,8 +313,12 @@ def protocol_graph() -> ProtocolGraph:
     # ligase with its buffer, dNTP and T4 DNA polymerase, 37 C 60 min. Placement and
     # reagents are printed. The represented fill product uses the expected end
     # order derived from the oligo layout, with actual nick completion unresolved.
-    t4_pol=graph.input("t4_dna_polymerase","T4 DNA polymerase with dNTP",MaterialKind.CATALYST)
-    ampligase=graph.input("ampligase","Ampligase thermostable DNA ligase",MaterialKind.CATALYST)
+    t4_pol = graph.input("t4_dna_polymerase", "T4 DNA polymerase", MaterialKind.CATALYST)
+    ampligase = graph.input("ampligase", "Ampligase thermostable DNA ligase", MaterialKind.CATALYST)
+    fill_nucleotides = graph.input("fill_nucleotides", "dNTPs in the reported gap-fill mix",
+                                   MaterialKind.MOLECULAR)
+    fill_buffer = graph.input("fill_buffer", "Ampligase DNA ligase buffer",
+                              MaterialKind.CONDITION)
     filled_a=graph.product("hy_filled_a","Conditional filled mixed-end fragments in PCR well A",
                            MaterialKind.MOLECULAR,state=filled_reference(),inferred=True)
     filled_b=graph.product("hy_filled_b","Conditional filled mixed-end fragments in PCR well B",
@@ -323,8 +327,9 @@ def protocol_graph() -> ProtocolGraph:
         graph.react("hy_fill_"+suffix,
                     "Gap-fill with T4 DNA polymerase and seal with Ampligase in PCR well "+suffix.upper(),
                     StepKind.EXTENSION,
-                    ((template,InputRole.TEMPLATE),(hy,InputRole.STRUCTURAL),
-                     (t4_pol,InputRole.CATALYST),(ampligase,InputRole.CATALYST)),(filled,),
+                    ((template, InputRole.TEMPLATE), (fill_nucleotides, InputRole.STRUCTURAL),
+                     (t4_pol, InputRole.CATALYST), (ampligase, InputRole.CATALYST),
+                     (fill_buffer, InputRole.CONDITION)), (filled,),
                     source=METHODS)
     # STAR Methods (mmc3 p. e4): proteinase K/SDS nuclei lysis 55 C 15 min, Tween
     # quench, then PCR mix in the same well.
@@ -426,7 +431,7 @@ def protocol_graph() -> ProtocolGraph:
     graph.declare_reviewed_scope((
         "nuclei","tn5_split","indexed_transposomes","tn5","tagment_a","tagment_b",
         "tn5_pooling","hy_split","hy_duplex","hybridize_a","hybridize_b","block_tail_oligo",
-        "block_a","block_b","hy_pooling","t4_pnk","pnk","pcr_split","t4_dna_polymerase","ampligase",
+        "block_a","block_b","hy_pooling","t4_pnk","pnk","pcr_split","t4_dna_polymerase","ampligase","fill_nucleotides","fill_buffer",
         "hy_fill_a","hy_fill_b","nuclei_lysis","lyse_a","lyse_b","kapa_hifi","mgi_p5_primer",
         "indexed_mgi_p7_primer","library_pcr_a","library_pcr_b","library_a","library_b",
         "pool_pcr","library_cleanup_beads","clean_pcr_pool","cleaned_linear_library"),source)

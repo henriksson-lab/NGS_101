@@ -71,7 +71,8 @@ def protocol_graph():
     op('repair', 'Repair and end-prepare extracted DNA', S.END_REPAIR,
        'Historical LSK109/110 repair and end-prep supplies; exact stock unassigned',
        'End-prepared DNA preparation', state=repaired)
-    tailed = dA_tailed_scene(EndPreparedDuplex(insert, five_prime_phosphate=None,
+    repaired_insert = Construct(x.state.strands['top'].segs)
+    tailed = dA_tailed_scene(EndPreparedDuplex(repaired_insert, five_prime_phosphate=None,
                                                   five_prime_phosphates=(None, None)),
                              label='Representative dA-tailed duplex; 5′ chemistry unassigned')
     op('tail', 'Add dA to the repaired DNA', S.TAILING,
@@ -81,7 +82,7 @@ def protocol_graph():
     donor_view = molecule('AMX stock', [role('Adapter Mix strands and ends unassigned')])
     adapter = g.input('adapter','LSK109 Adapter Mix (AMX)',K.ADAPTER,state=donor_view,source=LSK109)
     ligase = g.input('ligase','LSK109 T4 DNA ligase and Ligation Buffer',K.CATALYST,source=LSK109)
-    regional_product = Scene.duplex(list(insert), label='Selected adapter-associated genomic DNA interval')
+    regional_product = Scene.duplex(repaired_insert.segments, label='Selected adapter-associated genomic DNA interval')
     regional_product.note('top','AMX is associated after ligation; the occupied end and junction remain unassigned.')
     ligated = g.product('ligated','Selected LSK109 ligation product region',K.MOLECULAR,
                         state=regional_product,inferred=True,source=LSK109)

@@ -114,29 +114,30 @@ def protocol_graph():
     g = ProtocolGraph(TITLE, authority=AUTHORITY)
     cell = g.input("cell", "single cell with poly(A) RNA and ERCC spike-in", MaterialKind.BIOLOGICAL,
                    primary=True, state=molecule("single-cell RNA", (role("poly(A) RNA"), role("ERCC spike-in"))))
-    rt_primer = g.input("rt_primer", "RT primer: handle–N8–16-bp cell barcode–T30VN", MaterialKind.OLIGO,
-                        source=METHODS)
-    ssiii = g.input("superscript_iii", "SuperScript III (replacing Smart-seq2 SuperScript II)",
-                    MaterialKind.CATALYST)
-    first = g.product("first_strand", "first-strand cDNA with handle/UMI/cell barcode/T30 at its 5′ end",
-                      MaterialKind.MOLECULAR,
-                      state=molecule("first strand", (role("RT handle"), role("UMI"), role("cell barcode"),
-                                                      role("T30VN"), role("antisense cDNA"))))
-    g.react("reverse_transcribe", "Oligo(dT)-primed reverse transcription", StepKind.REVERSE_TRANSCRIPTION,
-            ((cell, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL), (ssiii, InputRole.CATALYST)),
-            (first,), source=METHODS)
-    smart_source = "Picelli et al. 2014, doi:10.1038/nprot.2014.006, Reagent Setup and steps 13–14"
-    tso_body = RT_HANDLE + "ACATGGG"
-    tso = g.input("tso", "Cited Smart-seq2 TSO; terminal rGrG+G", MaterialKind.OLIGO,
-                  state=Construct([Segment("TSO DNA-alphabet view", tso_body)]),
-                  inferred=True, source=smart_source)
-    preamp_template = Construct([
+    rt_parts = [
         Segment("RT handle", RT_HANDLE),
         Segment("UMI", "N" * 8, feature=UMI),
         Segment("cell barcode", "B" * 16, placeholder=True, feature=CELL),
         Segment("oligo(dT)", "T" * 30),
         Segment("VN anchor", "VN", placeholder=True),
-        Segment("antisense cDNA", "X" * 36, placeholder=True),
+    ]
+    rt_primer = g.input("rt_primer", "RT primer: handle–N8–16-bp cell barcode–T30VN", MaterialKind.OLIGO,
+                        state=Construct(rt_parts), source=METHODS)
+    ssiii = g.input("superscript_iii", "SuperScript III (replacing Smart-seq2 SuperScript II)",
+                    MaterialKind.CATALYST)
+    smart_source = "Picelli et al. 2014, doi:10.1038/nprot.2014.006, Reagent Setup and steps 13–14"
+    tso_body = RT_HANDLE + "ACATGGG"
+    tso = g.input("tso", "Cited Smart-seq2 TSO; terminal rGrG+G", MaterialKind.OLIGO,
+                  state=Construct([Segment("TSO DNA-alphabet view", tso_body)]),
+                  inferred=True, source=smart_source)
+    first_parts = [*rt_primer.state, Segment("antisense cDNA", "X" * 36, placeholder=True)]
+    first = g.product("first_strand", "First-strand cDNA with source RT-primer features and copied insert",
+                      MaterialKind.MOLECULAR, state=molecule("first strand", tuple(first_parts)))
+    g.react("reverse_transcribe", "Oligo(dT)-primed reverse transcription", StepKind.REVERSE_TRANSCRIPTION,
+            ((cell, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL), (ssiii, InputRole.CATALYST)),
+            (first,), source=METHODS)
+    preamp_template = Construct([
+        *first_parts,
         Segment("Copied terminal TSO residues", revcomp(tso_body[len(RT_HANDLE):]), inferred=True),
         Segment("Copied ISPCR contact", revcomp(RT_HANDLE), inferred=True),
     ], name="INFERRED switched cDNA reference")

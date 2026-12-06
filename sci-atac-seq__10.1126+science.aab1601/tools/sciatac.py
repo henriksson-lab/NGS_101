@@ -148,13 +148,13 @@ def sci3_library() -> Construct:
     return con
 
 
-def gap_filled_fragment() -> Construct:
-    """Double-stranded T5...T7 fragment after the 9-nt gaps are filled, before PCR."""
-    right = t7()
+def gap_filled_fragment(tagmented: Scene | None = None) -> Construct:
+    """Selected T5/T7 fragment after gap filling, before PCR."""
+    precursor = two_tagmented() if tagmented is None else tagmented
+    left = precursor.strands["T5 end"].segs[:-2]
+    right = precursor.strands["T7 end"].segs[:-2]
     return Construct([
-        *t5(), variable("genomic insert", 19, "X", None),
-        *[Segment(s.name + "'", revcomp(s.top) if not s.placeholder else s.top.lower(),
-                  s.tag, s.placeholder, feature=s.feature) for s in reversed(right)],
+        *left, variable("genomic insert", 19, "X", None), *complement_segments(right),
     ], name="gap-filled T5...T7 fragment")
 
 

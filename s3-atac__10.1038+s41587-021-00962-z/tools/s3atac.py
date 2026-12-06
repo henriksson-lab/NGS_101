@@ -119,14 +119,6 @@ def switching_scene(insert_nt: int = 28) -> Scene:
     return sc
 
 
-def switched_strand(insert_nt: int = 28) -> Construct:
-    """Adapter-switched strand produced by the scene above."""
-    return Construct([
-        *gap_filled_strand(insert_nt),
-        seg("copied s5", nx.S5_RC, "s5"),
-    ], name="adapter-switched s3-ATAC strand")
-
-
 def first_i5_copy(template: Construct) -> PrimerExtension:
     return PrimerExtension(
         template, Construct(i5_pcr_primer(), name="Indexed i5 primer"), len(nx.S5),
@@ -256,8 +248,10 @@ def protocol_graph() -> ProtocolGraph:
                  (npm,InputRole.CATALYST)),(filled,))
     switch=graph.input("switching_oligo","A14-ME LNA adapter-switching oligo",
                        MaterialKind.OLIGO,state=tuple(switching_oligo()))
-    switched=graph.product("switched",switched_strand().name,MaterialKind.MOLECULAR,
-                           state=switched_strand())
+    copied_s5 = seg("copied s5", revcomp(switch.state[0].top), "s5")
+    switched_strand = Construct([*filled.state, copied_s5], name="Adapter-switched s3-ATAC strand")
+    switched = graph.product("switched", switched_strand.name, MaterialKind.MOLECULAR,
+                             state=switched_strand)
     graph.react("adapter_switch","Template addition of s5: 10 adapter-switching cycles",
                 StepKind.EXTENSION,
                 ((filled,InputRole.TEMPLATE),(switch,InputRole.STRUCTURAL),

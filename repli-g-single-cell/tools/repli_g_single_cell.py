@@ -204,14 +204,17 @@ def protocol_graph() -> ProtocolGraph:
     reverse = g.input("n7xx", "N7XX i7 index-primer family", M.OLIGO, source=NEXTERA_SEQUENCES)
     filled = g.product("filled", "gap-filled tagmented fragments", M.MOLECULAR,
                        state=GAP_FILLED, inferred=True)
+    first_hold = ((forward, I.STRUCTURAL), (reverse, I.STRUCTURAL),
+                  (cocktail, I.STRUCTURAL), (pcr_mix, I.CATALYST))
+    carried = tuple((g.product("carried_" + stock.id, stock.label + " in the same PCR mixture",
+                               stock.kind, state=stock.state), role) for stock, role in first_hold)
     g.react("gap_fill", "INFERRED — fill the staggered gaps during the initial 72 °C, 3 min extension",
-            K.EXTENSION, ((purified, I.TEMPLATE), (pcr_mix, I.CATALYST)), (filled,),
-            source=NEXTERA_GUIDE)
+            K.EXTENSION, ((purified, I.TEMPLATE), *first_hold),
+            (filled, *(stock for stock, _ in carried)), source=RG35 + " " + NEXTERA_GUIDE)
     indexed = g.product("indexed", "dual-indexed Nextera library molecules", M.MOLECULAR,
                         state=FINAL_LIBRARY)
     g.react("index_pcr", "Amplify for five cycles with N5XX and N7XX primers",
-            K.PCR, ((filled, I.TEMPLATE), (forward, I.STRUCTURAL), (reverse, I.STRUCTURAL),
-                    (cocktail, I.STRUCTURAL), (pcr_mix, I.CATALYST)),
+            K.PCR, ((filled, I.TEMPLATE), *carried),
             (indexed,), source=RG35 + " " + NEXTERA_GUIDE,
             geometry=PCRGeometry.exact(
                 GAP_FILLED, PCR_FORWARD, PCR_REVERSE,

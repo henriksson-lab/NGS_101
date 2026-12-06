@@ -122,23 +122,21 @@ READ2_CYCLES = 36
 PROTOCOL_FILE = "Additional file 4 (MOESM4, CEL-Seq2 Protocol)"
 
 
-def native_randomhex_copy():
-    """The actual first DNA strand begins with the randomhexRT primer."""
-    computed = complement_segments(library_pcr_template().segments)
-    copy = Construct([replace(part, inferred=True) for part in computed],
+def native_randomhex_copy(primer):
+    """Retain the supplied primer on the representative first DNA strand."""
+    # The final two reference segments represent the randomhexRT priming site and tail.
+    rna_derived = complement_segments(library_pcr_template().segments[:-2])
+    parts = (*primer.strands["randomhexRT"].segs, *rna_derived)
+    copy = Construct([replace(part, inferred=True) for part in parts],
                      name="randomhexRT single-stranded library precursor")
     if not copy.top().upper().startswith(DESIGN.randomhex_tail + "N" * DESIGN.randomhex_nt):
         raise ValueError("the randomhexRT tail must start the first DNA copy")
     return copy
 
 
-def single_copy_scene(construct, *, retain_rna=False):
+def single_copy_scene(construct):
     sc = Scene()
     sc.strand("tracked copy", list(construct), label=construct.name)
-    if retain_rna:
-        sc.strand("input RNAs", [Segment("fragmented aRNA and residual species",
-                                          "[RNA template and other fragments]",
-                                          placeholder=True)], label="retained RNA class")
     return sc
 
 
@@ -423,16 +421,22 @@ def protocol_graph() -> ProtocolGraph:
     library_rt = graph.input("library_reverse_transcriptase",
                              "SuperScript II (25 °C 10 min, then 42 °C 1 h)",
                              MaterialKind.CATALYST)
-    native_copy = native_randomhex_copy()
+    native_copy = native_randomhex_copy(carried_primer.state)
     pcr_template = graph.product(
         "pcr_template", "random-primed library-PCR template",
-        MaterialKind.MOLECULAR, state=tuple(single_copy_scene(native_copy, retain_rna=True).rows()),
+        MaterialKind.MOLECULAR, state=single_copy_scene(native_copy),
         chemical_state=native_copy, inferred=True)
+    retained_rna = graph.product("library_rt_copresent_rna",
+                                 "RNA templates and other RNA species carried through RT",
+                                 MaterialKind.MOLECULAR, state=rt_input.state)
     graph.react("library_reverse_transcription",
                 "Reverse-transcribe fragmented aRNA with randomhexRT",
                 StepKind.REVERSE_TRANSCRIPTION,
                 ((rt_input, InputRole.TEMPLATE), (carried_primer, InputRole.STRUCTURAL),
-                 (library_rt, InputRole.CATALYST)), (pcr_template,))
+                 (library_rt, InputRole.CATALYST)), (pcr_template, retained_rna))
+    graph.mark_terminal(Terminal(
+        retained_rna.id, Disposition.UNRESOLVED,
+        "Co-present RNA after reverse transcription. Its later fate is unassigned."))
     note("randomhex_rt", "randomhex_dntps", "randomhex_heat", "prepare_randomhex_rt",
          "library_reverse_transcriptase",
          "library_reverse_transcription")

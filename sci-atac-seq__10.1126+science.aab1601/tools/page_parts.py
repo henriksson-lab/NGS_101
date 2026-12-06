@@ -155,7 +155,7 @@ def protocol_graph(protocol: str, *, doi: str | None = None,
         final = final_library or S.library(protocol)
         filled = graph.product(
             "gap_filled_fragments", "gap-filled redistributed fragments",
-            MaterialKind.MOLECULAR, state=S.gap_filled_fragment(), inferred=inferred,
+            MaterialKind.MOLECULAR, state=S.gap_filled_fragment(released.state), inferred=inferred,
             source=(source + " (2015 PCR-index layout inferred from compatible kit)"
                     if inferred else None))
         graph.react("gap_fill", "Fill the 9-nt tagmentation gaps",

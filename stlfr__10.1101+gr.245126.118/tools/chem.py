@@ -4,7 +4,7 @@ from chemdraw import Construct, Scene, Segment, complement_segments, revcomp, pa
 from protocol_model import role
 from circular import CircularizationGeometry
 from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
-from protocol_graph import Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind
+from protocol_graph import DetailView, Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind
 import seqprimers as sp
 import stlfr_chem as S
 if not S.BEAD_COMMON_T.endswith(S.PCR1):raise ValueError('workbook PCR1 doesnot land at common-primer boundary')
@@ -83,9 +83,10 @@ def selected_amplified_copy(native, pcr1, pcr2):
  branch_copy=PrimerExtension(
      template,pcr2,len(S.PCR2),'PCR2 pairs to the full covalent BranchT sequence after denaturation.'
  ).product('Selected complementary strand copied from PCR2')
- return PrimerExtension(
+ following_copy = PrimerExtension(
      branch_copy,pcr1,len(S.PCR1),'PCR1 pairs to the copied workbook common-primer region.'
  ).product('stLFR amplified lineage reference')
+ return branch_copy, following_copy
 
 def wash(g,key,template,label):
  reagent=g.input(key+'_condition',label,MaterialKind.SELECTION)
@@ -145,7 +146,7 @@ def protocol_graph():
     p1=g.input('pcr1','sourceworkbook PCR1',MaterialKind.OLIGO,state=Construct([Segment('PCR1',S.PCR1)],name='PCR1'))
     p2=g.input('pcr2','sourcebranch PCR2',MaterialKind.OLIGO,state=Construct([Segment('PCR2',S.PCR2)],name='PCR2'))
     pol=g.input('polymerase','sourcePfuCx; programme variants disclosed separately',MaterialKind.CATALYST)
-    amplicon=selected_amplified_copy(current.state,p1.state,p2.state)
+    first_copy, amplicon=selected_amplified_copy(current.state,p1.state,p2.state)
     amplified=g.product('amplified','source co-barcoded PCR products',MaterialKind.MOLECULAR,state=amplicon)
     originals=g.product('originals','bead-tethered originals/RNAbridge/blockedBranchB and other unassigned polymers',MaterialKind.MOLECULAR,state=current.state)
     g.react('pcr', 'Amplify the retained branch-ligated DNA with PCR1 and PCR2',
@@ -157,6 +158,10 @@ def protocol_graph():
                 'PCR1 pairs on a complementary daughter. Native gaps, the complete first-cycle '
                 'order and occupied product geometry remain unresolved.',
             ))
+    g.annotate(DetailView('pcr', 'INFERRED — PCR2 daughter before the PCR1 contact',
+                          'The workbook PCR2 copies the bead-side primer region. That copied strand supports the '
+                          'computed PCR1 contact. Its abundance and actual first-cycle order remain open.',
+                          state=first_copy))
     g.mark_terminal(Terminal(originals.id,Disposition.UNRESOLVED,'PCRcopies do not establish disposal ofbiotin-tethered originals orblocked/ribose strands; physical recovery unassigned.'))
     amplified=wash(g,'pcr_cleanup',amplified,'Originalstep81→59–60:AgencourtXPpurification; source no barcode-ambiguity rejection')
     circle=g.product('native_circle','reportedBGIcircle; native strand/closure geometry unassigned',MaterialKind.MOLECULAR,state=native_readout_state('BGIcircle'))

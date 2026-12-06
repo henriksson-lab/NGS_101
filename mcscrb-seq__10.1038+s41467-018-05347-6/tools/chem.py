@@ -11,6 +11,7 @@ from chemdraw import Construct, Scene, Segment, complement_segments
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind, Terminal)
+from protocol_model import role
 from scrb_graph import rt_scenes, tagmented_enrichment_scene
 
 SOURCE_OLIGO_EXCEPTIONS = {
@@ -45,6 +46,8 @@ def protocol_graph() -> ProtocolGraph:
     first_parts = [*S.oligo_dt_segments(), *switch_contact.strands["first-strand cDNA"].segs[-2:]]
     first_state = Scene()
     first_state.strand("first-strand cDNA", first_parts)
+    first_state.strand("RNA templates", [role("Possible source RNA or RNA–cDNA hybrids")],
+                       label="No RNA digestion is assigned during reverse transcription")
     first = graph.product("first_strand", "barcoded first-strand cDNA",
                           MaterialKind.MOLECULAR, state=first_state)
     graph.react("reverse_transcription",
@@ -56,6 +59,8 @@ def protocol_graph() -> ProtocolGraph:
     tso = graph.input("tso", "E5V6NEXT template-switching oligo",
                       MaterialKind.OLIGO, state=Construct(S.tso_segments(protocol)))
     switched_state = Scene()
+    switched_state.strand("RNA templates", first.state.strands["RNA templates"].segs,
+                          label="Possible original RNA; not consumed by template switching")
     switched_state.strand("switched cDNA", [*first.state.strands["first-strand cDNA"].segs,
                                             *complement_segments(tso.state.segments[:-1])])
     switched_strand = Construct(switched_state.strands["switched cDNA"].segs,
@@ -90,6 +95,18 @@ def protocol_graph() -> ProtocolGraph:
                 ((spri_clean, InputRole.TEMPLATE),
                  (exonuclease, InputRole.CATALYST)), (cleaned,))
 
+    heat_source = source + "; Methods, cDNA synthesis (PMC6062574, JATS line 143)"
+    hot_step = graph.input("exoi_heat", "Post-exonuclease heat inactivation",
+                           MaterialKind.CONDITION, source=heat_source)
+    heat_inactivated = graph.product("heat_inactivated_cdna", "cDNA preparation after Exonuclease I heat inactivation",
+                                     MaterialKind.MOLECULAR, state=tuple(cleaned.state.rows()),
+                                     chemical_state=cleaned.chemical_state)
+    graph.react("inactivate_exoi", "Heat-inactivate Exonuclease I in the retained preparation",
+                StepKind.THERMAL_TREATMENT,
+                ((cleaned, InputRole.TEMPLATE), (hot_step, InputRole.CONDITION)),
+                (heat_inactivated,), changes_molecule=False, source=heat_source)
+    graph.declare_reviewed_scope((hot_step.id, "inactivate_exoi", heat_inactivated.id), heat_source)
+
     preamp_primer = PCRPrimer("SINGV6", S.PCR_HANDLE)
     preamp_source = source + "; cDNA synthesis Methods and Supplementary Methods, SINGV6"
     preamp_stock = graph.input("preamp_master_mix", "Study Terra direct PCR master mix",
@@ -99,7 +116,7 @@ def protocol_graph() -> ProtocolGraph:
                                  state=Construct([seg("SINGV6", S.PCR_HANDLE)]), source=preamp_source)
     preamp_polymerase = graph.product("preamp_polymerase", "Terra direct polymerase",
                                       MaterialKind.CATALYST, source=preamp_source)
-    first_copy = PrimerExtension(cleaned.chemical_state, preamp_oligo.state, len(S.PCR_HANDLE),
+    first_copy = PrimerExtension(heat_inactivated.chemical_state, preamp_oligo.state, len(S.PCR_HANDLE),
                                  "The first SINGV6 copy starts on the copied template-switch handle.")
     copied_state = first_copy.product("Representative first SINGV6 copy")
     copied = graph.product("preamp_first_copy", copied_state.name, MaterialKind.MOLECULAR,
@@ -118,7 +135,7 @@ def protocol_graph() -> ProtocolGraph:
                        component.kind, state=component.state, source=preamp_source), role)
         for component, role in mix_components)
     graph.react("make_preamp_first_copy", "INFERRED within preamplification — copy the recovered first strand",
-                StepKind.EXTENSION, ((cleaned, InputRole.TEMPLATE), *mix_components),
+                StepKind.EXTENSION, ((heat_inactivated, InputRole.TEMPLATE), *mix_components),
                 (copied, *(component for component, _ in continued_mix)),
                 geometry=first_copy, source=preamp_source)
     graph.declare_reviewed_scope(("make_preamp_first_copy", "preamp_inventory", preamp_stock.id),

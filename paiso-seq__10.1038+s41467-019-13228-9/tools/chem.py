@@ -69,17 +69,25 @@ READ_SPECS = (sp.ReadContent('Polymerase read', 'not fixed',
                             'Repeated subreads of full-length cDNA and its copied RNA poly(A) tail',
                             POLYMERASE_HANDLING),)
 
+def original_rna_parts(extended=False):
+ parts = [role('original RNAtranscript; physicalU'),
+          role('original RNApolyAtail; variablelength and nonAcontent')]
+ if extended:
+  parts += [seg('DNAcopiedBC3',revcomp(REPRESENTATIVE_BARCODE),'cbc',feature=SAMPLE_BARCODE),
+            seg('DNAcopiedRTguide',revcomp(RT_PRIMER))]
+ return parts
+
 def native_state(stage):
  sc=Scene()
  if stage in ('rna','extended','user'):
-  parts=[role('original RNAtranscript; physicalU'),role('original RNApolyAtail; variablelength and nonAcontent')]
-  if stage!='rna':parts += [seg('DNAcopiedBC3',revcomp(REPRESENTATIVE_BARCODE),'cbc',feature=SAMPLE_BARCODE),seg('DNAcopiedRTguide',revcomp(RT_PRIMER))]
+  parts = original_rna_parts(extended=stage != 'rna')
   sc.strand('originalRNA',parts,label='originalRNA'+(' with dNTP-derived DNA3′extension' if stage!='rna' else ''))
   if stage=='extended':sc.strand('guide',list(extension_oligo_state()),label='independent DNAguide; bothdUphysical, pairingextentunassigned')
   if stage=='user':sc.strand('guidefragments',[role('USER-cleaved dUguideDNA fragments; chemistrynotphysicalremoval')])
  elif stage in ('first','switched'):
   sc.strand('cDNA',first_parts(stage=='switched'),label='actual '+('switched' if stage=='switched' else 'first')+' ssDNA')
-  sc.strand('originalRNA',[role('independent originalRNA–DNAextendedtemplates; postRTchemicalfateunassigned')])
+  sc.strand('originalRNA',original_rna_parts(extended=True),
+            label='Original RNA with DNA extension; pairing and subsequent recovery unassigned')
  elif stage in ('amplified','selected'):
   parts=list(INSERT);sc.strand('daughter',parts,label='PCRdaughter DNA; originalRNA/dU/TSOrG/LNA modifications not copied')
   sc.anneal('daughteropposite',complement_segments(parts),to='daughter',pair=(parts[0].name+"'",parts[0].name),unpaired=tuple(p.name+"'" for p in parts if p.is_role_token()))

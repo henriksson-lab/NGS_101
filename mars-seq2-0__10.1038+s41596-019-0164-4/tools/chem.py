@@ -77,11 +77,13 @@ def ligated_state():
 def rt2_parts():
  # The variable insert is cDNA after RT2 even though its template was RNA.
  return [*rt2_head(), role("Transcript insert; variable length"), *rc_parts(rna_parts()[:-1])]
-def rt2_state(*copies):
+def rt2_state(*copies, template_parts=None):
  sc=Scene();sc.strand("second RT cDNA",rt2_parts(),label=RT2_LABEL)
  for copy in copies:
   sc.strand(copy.name, list(copy), label=copy.name)
- sc.strand("RNA template",[*rna_parts(),*adapter_parts()],mod3=ADAPTER_MOD3,label="independent original RNA–adapter template; not consumed by RT")
+ if template_parts is None:
+  template_parts = (*rna_parts(), *adapter_parts())
+ sc.strand("RNA template",template_parts,mod3=ADAPTER_MOD3,label="independent original RNA–adapter template; not consumed by RT")
  sc.strand("other populations",[role("possible earlier original RNA/ERCC, promoter DNA/DNA hydrolysate, primers and non-tagged RNA fragments; recovery unresolved")],label="independent molecular populations")
  return sc
 def amplified_state():
@@ -247,7 +249,7 @@ def protocol_graph():
           (mixed_ligase,InputRole.CATALYST),(mixed_atp,InputRole.STRUCTURAL),
           (mixed_conditions,InputRole.CONDITION)),ligated_state(),geometry=geom)
  if IS_MARS2: arna=clean("ligation_cleanup","1.5×SPRI ligation-product recovery",arna)
- rt2_source = "Published MARS-seq2.0 protocol, steps 62–66 and Table 2"
+ rt2_source = "Published MARS-seq2.0 protocol, steps 50–53 and Table 2"
  rt2_primer = Segment("Source RT2 primer", RT2, "r1")
  rt2 = inp("rt2", "Source-written second RT primer", MaterialKind.OLIGO,
            Construct([rt2_primer], name="RT2"))
@@ -272,7 +274,8 @@ def protocol_graph():
  copied=op("second_reverse_transcription", RT2_LABEL, StepKind.REVERSE_TRANSCRIPTION,
            ((primed,InputRole.TEMPLATE),(retained_rt2,InputRole.STRUCTURAL),
             (rt2mix,InputRole.CATALYST),(rt2_nt,InputRole.STRUCTURAL),(rt2_buf,InputRole.CONDITION)),
-           tuple(rt2_state().rows()), chemical_state=RT2_COPY)
+           tuple(rt2_state(template_parts=primed.state.strands["tagged RNA"].segs).rows()),
+           chemical_state=RT2_COPY)
  g.declare_reviewed_scope(("rt2_heat", "rt2_prepare", "rt2_dntps", "rt2_buffer"), rt2_source)
  copied=clean("rt2_cleanup","1.5×SPRI RT2cDNA recovery",copied)
  enrichment_source = "MARS-seq2.0 reagent setup, Enrichment primers, and Steps 53–54"

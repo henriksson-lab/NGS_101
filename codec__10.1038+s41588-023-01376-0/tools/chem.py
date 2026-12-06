@@ -273,7 +273,7 @@ def _local_graph(d, final, primers):
     ext_beads = graph.input("extension_ampure", "0.75x AMPure XP", MaterialKind.SELECTION,
                             source=methods + " exception (4)")
     linked_clean = graph.product("linked_clean", "purified linked-duplex products", MaterialKind.MOLECULAR,
-                                 state=codec_linked_duplex())
+                                 state=linked.state)
     ext_waste = graph.product("extension_waste", "extension reaction components and short material",
                               MaterialKind.WASTE)
     graph.react("extension_cleanup", "0.75x AMPure cleanup after strand-displacing extension",

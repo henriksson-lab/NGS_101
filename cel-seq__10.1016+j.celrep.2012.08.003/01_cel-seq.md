@@ -481,3 +481,11 @@ member remain open.
 
 [Illumina Rev C kit guide](https://www.bu.edu/iscf/files/2011/05/TruSeq_SmallRNA_SamplePrep_Guide_15004197_C.pdf)
 · [Illumina RA3 and RTP orders](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm)
+
+## Retained templates and copies
+
+The original per-cell cDNA strand supplies the paired T7 duplex now
+carried into pooling. At the second reverse transcription, the selected
+aRNA fragment in the retained RA3-bearing preparation supplies the
+copied sequence. The RNA–adapter template remains visible beside the
+DNA copy. The exact RTP contact and occupied native modifications remain open.

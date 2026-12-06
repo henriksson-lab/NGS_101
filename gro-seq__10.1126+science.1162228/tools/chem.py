@@ -1,4 +1,5 @@
 """Original Core2008 GRO-seq chemistry, owned by its defining source."""
+from copy import deepcopy
 from types import SimpleNamespace
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, revcomp
@@ -265,9 +266,8 @@ def protocol_graph():
                             MaterialKind.OLIGO, source=rt_source)
     rtase = graph.input("rtase", "SuperScript III reverse transcriptase", MaterialKind.CATALYST)
     cdna_parts = (role("3′ adapter-derived end"), role("Nascent-RNA-derived cDNA"), ADAPTER_5_CDNA)
-    rt_state = Scene()
+    rt_state = deepcopy(rt_input.state)
     rt_state.strand("cdna", cdna_parts, label="Adapter-primed cDNA")
-    rt_state.strand("rna", (ADAPTER_5_RNA, RNA_INSERT, ADAPTER_3_RNA), label="RNA template")
     cdna = graph.product("cdna", "RNA/cDNA after reverse transcription", MaterialKind.MOLECULAR,
                          state=rt_state)
     graph.react("reverse_transcribe", "Reverse-transcribe the represented 10 µL reaction", StepKind.REVERSE_TRANSCRIPTION,

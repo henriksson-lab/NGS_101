@@ -103,7 +103,7 @@ def protocol_graph():
         y=g.product(key+'_product',product,K.MOLECULAR,state=state,inferred=state is not None);g.react(key,label,kind,inputs,(y,),**kw);x=y
     def clean(key,label):
         nonlocal x
-        c=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Physical source recovered preparation; carryover and recovery unquantified',K.MOLECULAR);w=g.product(key+'_waste','Actual source physically separated fractions',K.WASTE)
+        c=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Physical source recovered preparation; carryover and recovery unquantified',K.MOLECULAR,state=x.state);w=g.product(key+'_waste','Actual source physically separated fractions',K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(y,w));g.discard(w,'Physical workup, not a perfect molecular specificity assertion.');x=y
     def aliquot(key,label):
         nonlocal x
@@ -185,10 +185,13 @@ def protocol_graph():
     g.react('rt','Source SSIV55C15min60C10min65C12min70C8min75C5min80C10min; consumes co-retained external RNA primer, not a new stock addition or asserted intramolecular primer',S.REVERSE_TRANSCRIPTION,((x,R.TEMPLATE),(retained,R.STRUCTURAL),(e,R.CATALYST)),(rt,))
     x=rt
     op('rna_digest','Source0.5ulRNaseH/0.3ulRNaseA37C30min',S.DIGESTION,'RNaseH/RNaseA','SourcecDNAandRNAtranscript/primerfragments; noinstantaneousphysicalRNAremoval')
-    op('sss','SourceQ5secondstrandsynthesis; programmeunassignedinselectedmain',S.EXTENSION,'27ulwater/20ul5xQ5buffer/20ulGCenhancer/1ulQ5/1ulSSSprimer','Sourcebc3/UMI-taggeddsDNAclassesandRNA/reagentremnants',('SourceSSSprimer N4UMI N6bc3 sp2',))
+    window = Segment('Mouse-derived tagged cDNA window', 'X' * 24, placeholder=True)
+    double_stranded = Scene.duplex([window], label='Selected DNA duplex after second-strand synthesis')
+    double_stranded.note('top', 'Barcode and UMI boundaries are outside this genomic window.')
+    op('sss','SourceQ5secondstrandsynthesis; programmeunassignedinselectedmain',S.EXTENSION,'27ulwater/20ul5xQ5buffer/20ulGCenhancer/1ulQ5/1ulSSSprimer','Sourcebc3/UMI-taggeddsDNAclassesandRNA/reagentremnants',('SourceSSSprimer N4UMI N6bc3 sp2',),state=double_stranded)
     clean('sss_clean','SourceDCC5')
-    representative = Construct([Segment('Mouse-derived tagged cDNA window', 'X' * 24, placeholder=True)])
-    tailed = dA_tailed_scene(EndPreparedDuplex(representative),
+    representative = Construct(x.state.strands['top'].segs)
+    tailed = dA_tailed_scene(EndPreparedDuplex(representative, five_prime_phosphate=None),
                             label='Selected WGS duplex with opposed 3′ dA ends')
     op('library_tail', 'INFERRED — dA-tail the WGS duplexes in library preparation', S.TAILING,
        'Source library-preparation A-tailing chemistry; exact formulation unassigned',
