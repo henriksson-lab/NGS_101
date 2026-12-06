@@ -188,9 +188,9 @@ def protocol_graph():
         StepKind.PCR,((depleted,InputRole.TEMPLATE),(f2,InputRole.STRUCTURAL),(r2,InputRole.STRUCTURAL),
                       (pol2,InputRole.CATALYST)),(library,),
         geometry=PCRGeometry.unavailable(depleted.state,
-            reason='PCR2 receives the entire ZapR tube. Intact indexed cDNA can amplify, while '
-                   'cleavage fragments remain co-present. Exact universal primer orders and '
-                   'binding geometry are unassigned.'))
+            reason='The dated vendor guide sends the full ZapR treatment mixture into PCR2. It contains '
+                   'intact indexed cDNA and co-present cleavage fragments. The study guide edition, '
+                   'universal primer orders and occupied contacts remain open.'))
     final_clean=graph.product('final_clean',FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY,inferred=True)
     kit_wash2=graph.product('kit_wash2','final library cleanup wash material',MaterialKind.WASTE)
     graph.react('cleanup_pcr2','INFERRED — dated-kit final cleanup after PCR2',StepKind.CLEANUP,

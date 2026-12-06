@@ -30,7 +30,7 @@ def pcr(g,key,template,state,label,forward,reverse,polymerase,symmetric=False):
  residual=g.product(key+'_residual','original-template and other co-carried molecular classes; recovery unassigned',M.MOLECULAR,state=template.state)
  inputs=[(template,I.TEMPLATE),(forward,I.STRUCTURAL),(polymerase,I.CATALYST)]
  if reverse is not None:inputs.insert(2,(reverse,I.STRUCTURAL))
- g.react(key,label,K.PCR,inputs,(product,residual),geometry=PCRGeometry.unavailable(template.state,reason='Actual incoming native precursor is shown; first-cycle/end geometry remains unvalidated. Completed library is a separate output.',symmetric_species=symmetric))
+ g.react(key,label,K.PCR,inputs,(product,residual),geometry=PCRGeometry.unavailable(template.state,reason='The guide adds the LV UDI pair and master mix directly to the size-selected first-strand preparation. Both oligos are contributions of the named primer pair. Neither occupied first-copy contact nor the selected UDI member is established.',symmetric_species=symmetric))
  g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'PCR does not chemically erase original templates or physically purify co-carried polymers; later recovery is unassigned.'))
  return product
 
@@ -140,8 +140,15 @@ def protocol_graph():
  g.react('rt_first_bind','Bind large products; retain supernatant §6.6',K.SELECTION,((copied,I.TEMPLATE),(rt_debris,I.TEMPLATE),(beads1,I.SELECTION)),(short,large),changes_molecule=False)
  g.discard(large,'Physically discarded first beads carrying unwanted large fragments.')
  selected=recover(g,'rt_second_bind',short,'§6.7–6.17 add53µl1X beads+40µl isopropanol; retain boundcDNA; discard supernatant/washes')
- f=g.input('forward','LVUDI forward; selectedwell/nativeMay2026width/strand unassigned',M.OLIGO)
- r=g.input('reverse','LVUDI reverse; selectedwell/nativeMay2026width/strand unassigned',M.OLIGO)
+ primer_source = SOURCE + " §7.1, NEBNext LV UDI Primer Pair"
+ pair = g.input('lv_udi_primer_pair', 'Supplied LV UDI Primer Pair for the selected well',
+                M.MOLECULAR, source=primer_source)
+ f = g.product('forward', 'Forward contribution of the supplied LV UDI primer pair', M.OLIGO)
+ r = g.product('reverse', 'Reverse contribution of the supplied LV UDI primer pair', M.OLIGO)
+ g.react('index_primer_components', 'Identify the two co-present primer contributions',
+         K.GENERIC, ((pair, I.TEMPLATE),), (f, r), changes_molecule=False,
+         source=primer_source)
+ g.declare_reviewed_scope((pair.id, 'index_primer_components'), primer_source)
  pol=g.input('polymerase','UltraIIQ5:source9–22cycles/62Canneal',M.CATALYST)
  amp=pcr(g,'pcr',selected,FINAL_LIBRARY,'INFERRED read-through intervals — UDI amplification §7',f,r,pol)
  b=g.input('post_first_beads','selected§8A 60µl1.2X beads',M.SELECTION)

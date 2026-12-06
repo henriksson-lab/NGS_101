@@ -262,6 +262,20 @@
       "deferred": [
         "Cited study adaptation does not assign exact historical loaded XT primer contacts or the copied TSO extent."
       ]
+    },
+    {
+      "round": "post-8120",
+      "reviewer": "bounded-source-review-8140",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native RNA preamplification and inherited G&T reference",
+      "locations": "Angermueller et al. online Methods; Macaulay et al. G&T-seq capture, template switching and ISPCR orders.",
+      "findings": "The conditional ISPCR view derives the copied handle from the structural TSO input and uses the actual declared ISPCR oligo.",
+      "oligo_scraper": "Ran the original source bundle scraper.",
+      "deferred": [
+        "Extent of native TSO copying and whole PCR geometry remain unresolved."
+      ],
+      "verification": "Protocol suite, preview, scoped chemistry and duplex pairing checks passed."
     }
   ],
   "checkpoint_5060_scope": "Read the original Rev. C kit comparator and added the reported RNA library pooling before acquisition; no common DNA/RNA pool or MiSeq loading inferred.",

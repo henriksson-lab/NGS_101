@@ -8,7 +8,7 @@ import seqprimers as sp
 from endprep import blunt_duplex_scene
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, StrandPCRGeometry
 from protocol_graph import (DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceCoverage, SourceItem, StepKind, Terminal)
 
@@ -239,12 +239,6 @@ def protocol_graph():
     reverse = g.input("pcr_reverse", "Source six-index PCR reverse primer", MaterialKind.OLIGO,
         state=Construct([Segment("P7", il.P7), Segment("six-position multiplexing index", "N" * 6,
                          placeholder=True, feature=SAMPLE_INDEX), Segment("source 23-base read2 arm", il.TRUSEQ_READ2[:23])]))
-    first = PrimerExtension(
-        Construct(pcr_template.state.strands["top"].segs, name="Original ligated Y-tag strand"),
-        reverse.state, 23,
-        statement="The source reverse primer copies an original Y-tag strand; the forward site "
-                  "becomes available on the daughter.")
-    g.annotate(DetailView(pcr_template.id, "First reverse-primer copy", first.statement, state=first.rows()))
     g.annotate(DetailView(pcr_template.id, "Conditional copied duplex core",
                           PCR_GEOMETRY.statement, state=PCR_GEOMETRY.rows()))
     kapa = g.input("kapa", "KAPA HiFi PCR polymerase", MaterialKind.CATALYST)
@@ -252,9 +246,13 @@ def protocol_graph():
     g.react("library_pcr", "PCR-copy the Y arms and amplify strand families (40 amol template, 18–20 cycles)", StepKind.PCR,
             ((pcr_template, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
              (reverse, InputRole.STRUCTURAL), (kapa, InputRole.CATALYST)),
-            (library,), geometry=PCRGeometry.unavailable(
-                pcr_template.state, reason="The recovered native substrate is the Y-tagged duplex. "
-                "The reverse-primer first copy and later paired core are separate views."))
+            (library,), geometry=StrandPCRGeometry(
+                pcr_template.state,
+                (PCRStrandContact("top", reverse.id, reverse.state, 23),),
+                "The published reverse primer matches one original Y-tag arm. The forward "
+                "site appears on a daughter. This local contact does not assign the other "
+                "strand’s products or the complete native founding geometry.",
+            ))
     g.sequence(library, SequencingPlan(
         library=FINAL_LIBRARY, primers=SEQ_PRIMERS,
         acquired_roles=("Read 1", "Read 2"),

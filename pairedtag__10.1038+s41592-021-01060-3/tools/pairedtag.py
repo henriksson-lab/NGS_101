@@ -574,14 +574,41 @@ def protocol_graph():
             adapter=g.input("n5_transposome","sourceTn5-N5 loadedadapter; complete nativecompositionunassigned",MaterialKind.ADAPTER)
             enzyme=g.input("rna_tn5","sourceTn5-N5;37°C30min",MaterialKind.CATALYST)
             tagged=g.product("rna_tagged","pre-indexN5taggedRNA targetclasses plusbackground",MaterialKind.MOLECULAR,state=branch_population(kind,"newN5end; native strand/gaps/fragmentextent unassigned"))
-            other=g.product("rna_other_ends","otherRNA-Tn5endclasses",MaterialKind.MOLECULAR)
-            g.react("tagment_rna","Tagment mixedRNA-preparation aliquot",StepKind.TAGMENTATION,((cut,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(enzyme,InputRole.CATALYST)),(tagged,other));g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,"Nonamplification is not physicaldiscard; sourcecleanup recovery unassigned."))
+            tagged.state.strand("other Tn5 products", [role("other RNA-branch Tn5 end classes")],
+                                label="Independent molecules in the same reaction")
+            g.react("tagment_rna", "Tagment mixed RNA-preparation aliquot", StepKind.TAGMENTATION,
+                    ((cut, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
+                     (enzyme, InputRole.CATALYST)), (tagged,))
             tagged=cleanup(g,"rna_tagment_cleanup",tagged,"QIAquickPCRpurification;30µl0.1×EB")
         f=g.input(prefix+"_forward","sourceP5Universal (*terminalbond)" if kind=="DNA" else "sourceN5XX8Nindexprimer",MaterialKind.OLIGO,state=Construct([Segment("P5Universal",P5_UNIVERSAL,note="source terminal*mark; exact bond interpretation unassigned")]) if kind=="DNA" else _n5xx_state())
         r=g.input(prefix+"_reverse","sourceP7XX6Nindexprimer;32ntR2arm",MaterialKind.OLIGO,state=_p7xx_state())
-        q5=g.input(prefix+"_polymerase","NEBQ5;72°C5min then source8–13additionalStep2repeats to10nM",MaterialKind.CATALYST)
-        amp=g.product(prefix+"_amplified","conditional"+prefix+" libraryendpoint component",MaterialKind.MOLECULAR,state=final,inferred=True)
-        g.react(prefix+"_pcr","INFERRED native assembly — sourceindexedlibraryPCR",StepKind.PCR,((tagged,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(q5,InputRole.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(tagged.state,reason="Actualpre-index mixedlibraryprep retained; complete nativegap/ligation/first-cycleassembly is unassigned, not an expectedfinaltemplate."))
+        q5 = g.input(prefix + "_polymerase", "NEB Q5 in the prepared indexing mixture",
+                     MaterialKind.CATALYST)
+        pcr_source = SOURCE + " Indexing PCR and sequencing"
+        dntps = g.input(prefix + "_index_dntps", "dNTPs in the indexing PCR", MaterialKind.MOLECULAR,
+                        source=pcr_source)
+        buffer = g.input(prefix + "_index_buffer", "Q5 buffer and water in the indexing PCR",
+                         MaterialKind.CONDITION, source=pcr_source)
+        mixture = ((f, InputRole.STRUCTURAL), (r, InputRole.STRUCTURAL),
+                   (q5, InputRole.CATALYST), (dntps, InputRole.STRUCTURAL),
+                   (buffer, InputRole.CONDITION))
+        g.declare_reviewed_scope((dntps.id, buffer.id), pcr_source)
+        filled_view = branch_population(kind, "adapter-derived end after initial extension; occupied geometry open")
+        if kind == "RNA":
+            filled_view.strand("other Tn5 products", [role("co-carried RNA-branch Tn5 end classes")])
+        filled = g.product(prefix + "_initial_extension_product", "Mixed preparation after initial extension",
+                           MaterialKind.MOLECULAR, state=filled_view, inferred=True)
+        g.react(prefix + "_initial_extension", "Initial 72 °C hold in the assembled index PCR",
+                StepKind.EXTENSION, ((tagged, InputRole.TEMPLATE), *mixture),
+                (filled,), source=pcr_source)
+        amp = g.product(prefix + "_amplified", "Conditional " + prefix + " library endpoint",
+                        MaterialKind.MOLECULAR, state=final, inferred=True)
+        g.react(prefix + "_pcr", "INFERRED native assembly — amplify the initially extended preparation",
+                StepKind.PCR, ((filled, InputRole.TEMPLATE), *mixture),
+                (amp,), geometry=PCRGeometry.unavailable(
+                    filled.state, reason="The recovered mixed preparation passes through the first "
+                    "extension hold in the same indexing mixture. The complete native contacts and "
+                    "copied boundaries remain open."))
         lib=cleanup(g,prefix+"_final_cleanup",amp,"0.9×SPRI",library=True)
         g.sequence(lib, SequencingPlan(
             library=final, primers=primers, acquired_roles=tuple(p.role for p in primers),
@@ -609,4 +636,4 @@ def protocol_graph():
     return g.require_publishable()
 
 SOURCE_OLIGO_EXCEPTIONS={"bc1_transposome":"Physical pMENTs terminalddC is a nucleotide; scraper._letters strips it withoutC. Direct wholemodifiedpMENTs and transferredstrand source regressions cover thisinput; no alteredsequence supplied."}
-REVIEWED_TARGETS=("nuclei","bc1_transposome","tn5","tagment","dt_primer","n6_primer","rt","reverse_transcribe","rt_recovery_rule","rt_recovery","barcode_ligase","bc2","ligate_bc2","stop2","stop_bc2","bc3","ligate_bc3","stop3","stop_bc3","sublibrary_rule","sublibraries","lysis","lyse","lysis_cleanup_rule","lysis_cleanup","denature","denature_step","tdt","tail","anchor","extension_polymerase","extend_anchor","preamp_mix","pa_f","pa_r","preamp_mix_components","preamp_polymerase","preamp_first_copy","track_preamp_founder","preamp_pcr","preamp_cleanup_rule","preamp_cleanup","split","dna_restriction","digest_dna","dna_digest_cleanup_rule","dna_digest_cleanup","rna_restriction","digest_rna","rna_digest_cleanup_rule","rna_digest_cleanup","p5_adapter","adapter_ligase","ligate_p5","dna_ligation_cleanup_rule","dna_ligation_cleanup","n5_transposome","rna_tn5","tagment_rna","rna_tagment_cleanup_rule","rna_tagment_cleanup","dna_forward","dna_reverse","dna_polymerase","dna_pcr","dna_final_cleanup_rule","dna_final_cleanup","dna_final_cleanup_clean","rna_forward","rna_reverse","rna_polymerase","rna_pcr","rna_final_cleanup_rule","rna_final_cleanup","rna_final_cleanup_clean")
+REVIEWED_TARGETS=("nuclei","bc1_transposome","tn5","tagment","dt_primer","n6_primer","rt","reverse_transcribe","rt_recovery_rule","rt_recovery","barcode_ligase","bc2","ligate_bc2","stop2","stop_bc2","bc3","ligate_bc3","stop3","stop_bc3","sublibrary_rule","sublibraries","lysis","lyse","lysis_cleanup_rule","lysis_cleanup","denature","denature_step","tdt","tail","anchor","extension_polymerase","extend_anchor","preamp_mix","pa_f","pa_r","preamp_mix_components","preamp_polymerase","preamp_first_copy","track_preamp_founder","preamp_pcr","preamp_cleanup_rule","preamp_cleanup","split","dna_restriction","digest_dna","dna_digest_cleanup_rule","dna_digest_cleanup","rna_restriction","digest_rna","rna_digest_cleanup_rule","rna_digest_cleanup","p5_adapter","adapter_ligase","ligate_p5","dna_ligation_cleanup_rule","dna_ligation_cleanup","n5_transposome","rna_tn5","tagment_rna","rna_tagment_cleanup_rule","rna_tagment_cleanup","dna_forward","dna_reverse","dna_polymerase","dna_initial_extension","dna_pcr","dna_final_cleanup_rule","dna_final_cleanup","dna_final_cleanup_clean","rna_forward","rna_reverse","rna_polymerase","rna_initial_extension","rna_pcr","rna_final_cleanup_rule","rna_final_cleanup","rna_final_cleanup_clean")

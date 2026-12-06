@@ -4,7 +4,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, feature, oligo, revcomp
 from protocol_model import role
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 from protocol_graph import DetailView, ProtocolGraph, MaterialKind, InputRole, StepKind, SequencingPlan, Terminal, Disposition
 import seqprimers as sp
 TITLE='snmC2T-seq — transcriptome and methylome in one bisulfite library'
@@ -68,7 +68,7 @@ def mixture(stage):
   sc.strand('cDNA',[role(ends),role('RNA-derived DNA body; newly synthesized cytosines are5mC'),role('TSO-derived end; '+ends if stage in ('switched','amplified','treated') else 'nascent3′ cDNA end')],label=('amplified double-strand cDNA population' if stage in ('amplified','treated') else 'single-strand cDNA'))
  return sc
 
-def cdna_pcr_contacts(*, show_primers=False):
+def cdna_pcr_input():
  sc = mixture('raw')
  rt_handle = DT30VN[:len(ISPCR23)]
  tso_handle = TSO[:len(ISPCR23)]
@@ -80,14 +80,19 @@ def cdna_pcr_contacts(*, show_primers=False):
   role('RT-primer continuation, RNA-derived cDNA and switched junction', inferred=True),
   Segment('copied TSO handle', copied_tso, inferred=True),
  ], mod5='SpC3', label='INFERRED switched cDNA')
- if show_primers:
-  sc.anneal('first ISPCR', [Segment('ISPCR23', ISPCR23, note='U is deoxyuridine')],
-            to='switched cDNA', pair=('ISPCR23', 'copied TSO handle'), mod5='SpC3')
-  sc.strand('daughter', [Segment('copied RT handle', revcomp(rt_handle.replace('U','T')), inferred=True)],
-            label='INFERRED first-copy RT interval')
-  sc.anneal('later ISPCR', [Segment('ISPCR23', ISPCR23, note='Same primer species')],
-            to='daughter', pair=('ISPCR23', 'copied RT handle'), mod5='SpC3')
  return sc
+
+
+def later_ispcr_reference(template, primer):
+ sc = Scene()
+ rt_handle = template.strands['switched cDNA'].segs[0]
+ copied_handle = Segment('copied RT handle', revcomp(rt_handle.top), inferred=True)
+ sc.strand('daughter', [copied_handle], label='INFERRED first-copy RT interval')
+ oligo = primer.strands['oligo']
+ sc.anneal('later ISPCR', oligo.segs, to='daughter',
+           pair=(oligo.segs[-1].name, copied_handle.name), mod5=oligo.mod5)
+ return sc
+
 
 def converted_state():
  sc=Scene()
@@ -129,7 +134,7 @@ def protocol_graph():
                                          (rt,InputRole.CATALYST),(rt_nucleotides,InputRole.STRUCTURAL)),
          (first,residual_nt))
  tso=g.input('tso','source TSO_3 with5′C3 and rGrG+G tail',MaterialKind.OLIGO,state=source_oligo(TSO,'TSO_3 as written'))
- switched=g.product('switched','template-switched methylated cDNA reaction',MaterialKind.MOLECULAR,state=cdna_pcr_contacts())
+ switched=g.product('switched','template-switched methylated cDNA reaction',MaterialKind.MOLECULAR,state=cdna_pcr_input())
  switched_nt=g.product('switched_nucleotide_remainder','Nucleotides remaining after template switching',
                         MaterialKind.MOLECULAR)
  g.react('template_switch','Template switch nascent cDNA during RT',StepKind.TEMPLATE_SWITCHING,
@@ -147,22 +152,29 @@ def protocol_graph():
                                      (heat_rt,InputRole.CONDITION)),(treated_rt,carried_nt),
          changes_molecule=False,source=rt_source)
  g.declare_reviewed_scope(('rt_terminal_heat','finish_rt_heating'),rt_source)
- ispcr=g.input('ispcr','source ISPCR23_2',MaterialKind.OLIGO,state=source_oligo(ISPCR23,'ISPCR23_2 as written'))
+ ispcr_body = Construct([Segment('ISPCR23_2 DNA primer', ISPCR23,
+                                 note='U represents physical deoxyuridine')], name='ISPCR23_2')
+ ispcr_scene = Scene()
+ ispcr_scene.strand('oligo', ispcr_body.segments, label='ISPCR23_2', mod5='SpC3')
+ ispcr=g.input('ispcr','source ISPCR23_2',MaterialKind.OLIGO,
+               state=ispcr_scene, chemical_state=ispcr_body)
  kapa2g=g.input('kapa2g','KAPA2G Robust HotStart',MaterialKind.CATALYST)
  amplified=g.product('amplified','amplified methylated cDNA beside genome/RNA',MaterialKind.MOLECULAR,state=mixture('amplified'))
  g.react('cdna_pcr','Brain nuclear cDNA amplification14cycles; cultured nuclei15 is a separate condition',StepKind.PCR,
          ((treated_rt,InputRole.TEMPLATE),(ispcr,InputRole.STRUCTURAL),(kapa2g,InputRole.CATALYST),
-          (carried_nt,InputRole.STRUCTURAL)),(amplified,),geometry=PCRGeometry.unavailable(
-          treated_rt.state, reason='The heated mixture supplies switched first cDNA with genomic DNA and RNA. '
-                                   'The source ISPCR23_2 binds different copies through successive handles. '
-                                   'The contact model retains physical dU and the blocked 5′ end; '
-                                   'exact switch and insert geometry remain open.',
+          (carried_nt,InputRole.STRUCTURAL)),(amplified,),geometry=StrandPCRGeometry(
+          treated_rt.state,
+          (PCRStrandContact('switched cDNA', ispcr.id, ispcr_body, len(ISPCR23),
+                            primer_deoxyuridines=tuple(i for i, base in enumerate(ISPCR23) if base == 'U'),
+                            primer_mod5='SpC3'),),
+          'The ISPCR23_2 DNA primer contacts the copied TSO handle beside the '
+          'co-present genomic DNA and RNA. Its physical dU residues and blocked 5′ end '
+          'are retained. The opposed contact depends on a later copy.',
           symmetric_species=True))
  g.annotate(DetailView(
-     'cdna_pcr', 'INFERRED — successive ISPCR23 contacts',
-     'The primer pairs to the copied TSO handle on the switched parent and to the '
-     'complementary RT handle on a later copy. The daughter is a calculated reference.',
-     state=cdna_pcr_contacts(show_primers=True)))
+     'cdna_pcr', 'INFERRED — ISPCR23 on the later copy',
+     'The same source primer pairs to the complementary RT handle if the first copy reaches it.',
+     state=later_ispcr_reference(treated_rt.state, ispcr.state)))
  udg=g.input('udg','brain UDG-only primer treatment; no added EndoVIII',MaterialKind.CATALYST)
  treated=g.product('treated','UDG-treated mixed genome/cDNA reaction',MaterialKind.MOLECULAR,state=mixture('treated'))
  abasic=g.product('abasic_oligos','unused-oligo abasic products; later alkaline cleavage',MaterialKind.MOLECULAR)

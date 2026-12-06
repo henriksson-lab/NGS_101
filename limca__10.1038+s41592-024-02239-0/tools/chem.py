@@ -226,8 +226,8 @@ def protocol_graph():
  nuc=pcr('meta_pcr','META20 preamplification, 13 cycles',nuc,forward,reverse,q,
          native_state('nuclear','META preamp'),
          reason='The two primer contributions come from the same twenty-member pool. '
-                'Which members contact the individual tagged ends and which copies enter these '
-                'cycles remain unresolved.')
+                'The physical template is the 72 °C extension product. Which pool members occupy '
+                'individual tagged ends and the sequence of those first copies remain unresolved.')
  for n in (1,2):
   ex=inp('exo'+str(n),'ExoI37°C30min80°C20min',M.CATALYST);nuc=op('exo_step'+str(n),'Digest excessprimers; productsnotphysicaldiscard',K.DIGESTION,nuc,((ex,I.CATALYST),),nuc.state)
   if n==1:

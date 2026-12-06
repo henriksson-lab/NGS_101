@@ -360,7 +360,9 @@ distinction does not waive source checks or establish that information is absent
   templates continue in the PCR, name the material carrying the contact.
   Set `symmetric_species=True` when the source uses one primer species
   for both roles. Declare that oligo once. The local checks leave the
-  full PCR unresolved.
+  full PCR unresolved. For source-specified deoxyuridine in a DNA primer,
+  record its zero-based position in the physical primer and retain the
+  U. Validate a stated 5′ modification against the drawn primer input.
 - **Component inventories preserve the source stock.** Use an unchanged generic
   step for co-present views of one supply. Keep formulation and allocation
   limits visible. For unresolved physical operations, keep the specific evidence

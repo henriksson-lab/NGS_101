@@ -442,13 +442,27 @@
       "date": "2026-12-06",
       "documents": 1,
       "scope": "Capped native readout review of acquired orientation and length versus mapped evidence and coordinates.",
-      "locations": "Defining Luo et al. PMC9004682, STAR Methods snmCAT processing, JATS lines 560\u2013573.",
+      "locations": "Defining Luo et al. PMC9004682, STAR Methods snmCAT processing, JATS lines 560–573.",
       "findings": "Derive both table rows from the shared paired-end 150 plan and distinguish Bismark methylome mapping and STAR transcriptome mapping with read-level mCH selection. Remove the previously presumed inline identifier role on Read 1 while leaving identifier positions unresolved.",
       "deferred": [
         "Native cycle allocation and read assignments for physical identifier intervals."
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "4 focused checks, public build and rendered readout comparison"
+    },
+    {
+      "round": "post-8120",
+      "reviewer": "bounded-source-review-8140",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native nuclear cDNA PCR after the RT heat step",
+      "locations": "Luo et al. STAR Methods, Key Resources Table ISPCR23_2 and cDNA amplification.",
+      "findings": "The production contact on the copied TSO handle preserves the physical deoxyuridines and the source 5′ C3 spacer on the named DNA primer input.",
+      "oligo_scraper": "Ran the original source bundle scraper.",
+      "deferred": [
+        "Opposed contact depends on a later copy. Selected switch extent and full amplification remain unresolved."
+      ],
+      "verification": "Protocol suite, preview, scoped chemistry and duplex pairing checks passed."
     }
   ],
   "checkpoint_5020_scope": "Verified exact published predecessor for the nuclear-library finish. The separate Smart-seq2 delegation and native member/end assignments stay open.",

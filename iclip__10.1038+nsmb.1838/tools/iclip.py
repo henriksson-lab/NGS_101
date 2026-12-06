@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
-from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_views import WorkflowSection,assemble_page
 from page import head,info
 from chemdraw import Construct, Scene, Segment, revcomp, feature, panel,MolecularState,Workflow,workflow_panel,complement_segments
@@ -300,16 +300,16 @@ def protocol_graph():
     g.react('immomix_components','Inventory decomposition of one actual Immomix addition',S.GENERIC,((mix,R.TEMPLATE),),(enz,nts,buf),changes_molecule=False)
     amp = g.product('pcr_product', 'PCR mixture with a conditional amplified library duplex',
                     K.MOLECULAR, state=product_scene(), inferred=True)
+    first_copy, second_copy = initial_pcr_copies()
     g.react('pcr', 'INFERRED — amplify the representative library class for 35 cycles',
             S.PCR, ((opened, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL),
                     (nts, R.STRUCTURAL), (enz, R.CATALYST), (buf, R.CONDITION)),
-            (amp,), geometry=PCRGeometry.unavailable(
-                opened.state, reason='The printed primers support the separate conditional '
-                'reference. Actual occupied precursor and product populations remain open.'))
-
-    first_copy, second_copy = initial_pcr_copies()
-    g.annotate(DetailView('pcr', 'INFERRED — P5 on the designed-site opening reference',
-                          first_copy.statement, state=first_copy.rows()))
+            (amp,), geometry=StrandPCRGeometry(
+                opened.state,
+                (PCRStrandContact('opened', f.id, first_copy.primer, first_copy.anneal_nt),),
+                'The published P5 primer has a local contact on the retained representative '
+                'strand if it was reopened at the designed BamHI site. Other recovered '
+                'molecules and the complete PCR product population remain unresolved.'))
     g.annotate(DetailView('pcr', 'INFERRED — P7 on the new P5 daughter',
                           second_copy.statement, state=second_copy.rows()))
 
@@ -390,7 +390,11 @@ def selftest():
     c('source labelled Immomix is one actual stock',ports('immomix_components'),('immomix',))
     c('other selected membrane fraction unresolved',g.terminals['membrane_fraction_remaining'].disposition,Disposition.UNRESOLVED)
     c('loading remainder unresolved',g.terminals['loading_remaining'].disposition,Disposition.UNRESOLVED)
-    c('no exact whole PCR reference invented',g.steps['pcr'].geometry.availability,'unavailable')
+    pcr_geometry = g.steps['pcr'].geometry
+    c('PCR checks only P5 on the designed-site opened strand',
+      (pcr_geometry.availability, tuple((contact.strand, contact.primer_id)
+                                        for contact in pcr_geometry.contacts)),
+      ('strand_contacts', (('opened', 'pcr_forward'),)))
     from checks import Source,have
     from storage import sources_root
     import re

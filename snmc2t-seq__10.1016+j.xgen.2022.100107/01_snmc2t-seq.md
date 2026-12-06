@@ -32,3 +32,8 @@ RT temperature program. The schematic now follows the remaining
 RT nucleotide supply into amplification and places the terminal
 RT heat treatment after template switching.
 [Published STAR Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC9004682/)
+
+The production PCR checks the ISPCR23_2 contact on the copied TSO
+handle. The contact retains the printed deoxyuridines, including
+the terminal residue, and the 5′ C3 spacer. Binding on a later
+copy remains a reference.

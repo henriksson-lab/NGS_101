@@ -1024,6 +1024,10 @@ without requiring a completed duplex or assigning a full amplicon. A closed
 circle can carry a footprint across its closure. The check pairs only the
 supported site and makes no strand traversal claim. A reaction with several
 template inputs names the material carrying the checked contacts.
+Published deoxyuridines in a DNA primer are declared at their actual
+positions. The contact preserves the physical U bases and any verified
+terminal group. A local pairing check leaves polymerase behavior and
+complete product geometry open.
 
 **Why.** PCR defines which part of a molecule survives and which adapter tails are added.
 A finished amplicon by itself cannot distinguish those choices or reveal an incorrectly

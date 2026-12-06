@@ -111,8 +111,9 @@ def protocol_graph():
          ((released,I.TEMPLATE),(is_primer,I.STRUCTURAL),(p2_primer,I.STRUCTURAL),
           (preamp_mix,I.CATALYST)),(prepared,),source=preamp_source,
          geometry=PCRGeometry.unavailable(released.state,
-             reason='The K562 comparison identifies both primer orders and an optional later '
-                    'DNA preamplification. The actual first copies, recovery and branch allocation remain open.'))
+             reason='The K562 comparison identifies IS and P2 for cDNA preamplification on the released '
+                    'mixed preparation. A later DNA preamplification is separate. The first copies, '
+                    'recovery and branch allocation remain open.'))
  g.declare_reviewed_scope((is_primer.id,p2_primer.id,preamp_mix.id,'cdna_preamp'),preamp_source)
  aliquot=g.input('aliquot_condition','conditional branch allocation reference; actual physical allocation/amounts/recovery unassigned',M.CONDITION)
  dna=g.product('dna_aliquot','conditional mixed native input class for chromatin finishing',M.MOLECULAR,state=prepared.state);rna=g.product('rna_aliquot','conditional mixed native input class for RNA finishing',M.MOLECULAR,state=prepared.state)

@@ -1081,6 +1081,19 @@ strand_graph.react("single_primer", "Amplify", StepKind.PCR, strand_ports[:2],
 check("one primer species supports one checked contact without resolving the opposite site",
       [c.status for c in check_chemistry(strand_graph) if c.target == "single_primer"][:2],
       [Status.ESTABLISHED, Status.UNRESOLVED])
+from pcr import PrimerExtension
+
+du_primer = Construct([Segment("DNA primer with terminal dU", "AGU")])
+du_target = Construct([Segment("single-stranded DNA", "AAACTCG")])
+check.raises("an unqualified U cannot occupy a typed DNA primer footprint",
+             lambda: PrimerExtension(du_target, du_primer, 3, "Synthetic conditional case"))
+check.raises("a deoxyuridine declaration must identify the actual U position",
+             lambda: PrimerExtension(du_target, du_primer, 3, "Synthetic conditional case",
+                                     primer_deoxyuridines=(1,)))
+du_extension = PrimerExtension(du_target, du_primer, 3, "Synthetic DNA primer",
+                               primer_deoxyuridines=(2,), primer_mod5="SpC3")
+check("explicit dU pairs at the physical 3′ end and remains in the copied strand",
+      (du_extension.site(), du_extension.product().top()), ((2, 5), "AGUTT"))
 from circular import circularize_ssdna
 from pcr import CircularPrimerBinding
 

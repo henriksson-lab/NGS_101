@@ -4723,3 +4723,13 @@ and leave the other contact and full product unresolved where needed.
 Tighten the graph invariant and cover it with a regression check if the
 named-strand geometry lacks this representation. Continue the production
 PCR queue alongside these cases.
+
+### Checkpoint 8140 physical oligo chemistry
+
+Review production primer contacts where the paper specifies modified
+DNA and the sequence model currently rejects it. Start with snmC2T-seq
+ISPCR23_2. Preserve each printed deoxyuridine and its 5′ block. Check
+whether the local DNA site can be represented with explicit residue
+identity and retain open polymerase or product behavior. Unknown sugar
+and RNA primers still require their own source-qualified geometry.
+Continue other retained-template audits in parallel.

@@ -64,13 +64,14 @@ def rna_state(switched=False,amplified=False):
     return sc
 
 
-def ispcr_reference():
-    copied = Segment('copied TSO handle', revcomp(SMART_HANDLE), inferred=True)
-    primer = Segment('2015 ISPCR primer', ISPCR)
+def ispcr_reference(tso, primer):
+    handle, = (part for part in tso.strands['TSO'].segs if part.name == 'SMART handle')
+    copied = Segment('copied TSO handle', revcomp(handle.top), inferred=True)
+    primer_part, = primer.segments
     view = Scene()
     view.strand('conditional cDNA', [copied])
-    view.anneal('ISPCR primer', [primer], to='conditional cDNA',
-                pair=(primer.name, copied.name))
+    view.anneal('ISPCR primer', primer.segments, to='conditional cDNA',
+                pair=(primer_part.name, copied.name))
     return view
 
 
@@ -142,7 +143,7 @@ def protocol_graph():
     tso=g.input('tso','G&T2015 TSO; native linker assignment inferred',MaterialKind.OLIGO,state=tso_state,inferred=True)
     switched=g.product('rna_switched','template-switched single-strand cDNA mixture',MaterialKind.MOLECULAR,state=rna_state(True),inferred=True)
     g.react('rna_switch','INFERRED inherited TSO choice — switch nascent cDNA',StepKind.TEMPLATE_SWITCHING,((first,InputRole.TEMPLATE),(tso,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(switched,))
-    ispcr=g.input('ispcr','G&T2015 ISPCR species; two complete native sites are not assumed on ss input',MaterialKind.OLIGO,state=ISPCR)
+    ispcr=g.input('ispcr','G&T2015 ISPCR species; two complete native sites are not assumed on ss input',MaterialKind.OLIGO,state=Construct([Segment('2015 ISPCR primer', ISPCR)], name='G&T2015 ISPCR'))
     pol=g.input('rna_preamplification_polymerase','G&T2015 KAPAHiFi reference; individual2016 cycle choice unassigned',MaterialKind.CATALYST)
     preamp=g.product('rna_preamp','amplified full-length cDNA mixture',MaterialKind.MOLECULAR,state=rna_state(True,True))
     g.react('rna_preamp_pcr','Amplify native template-switched cDNA',StepKind.PCR,((switched,InputRole.TEMPLATE),(ispcr,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(preamp,),geometry=PCRGeometry.unavailable(switched.state,symmetric_species=True,reason='A single-stranded cDNA mixture enters one-species ISPCR. The copied TSO extent and native first-cycle sites remain unresolved.'))
@@ -151,7 +152,7 @@ def protocol_graph():
         'The cited 2015 G&T oligos support this match if reverse transcriptase '
         'copies the full TSO handle. The actual copied extent and native PCR '
         'geometry remain unresolved.',
-        ispcr_reference(),
+        ispcr_reference(tso.state, ispcr.state),
     ))
     preamp=cleanup(g,'rna_preamp_cleanup',preamp,'G&T2015 reference1:1AMPure recovery; exact2016 elution choice unassigned')
     trans=g.input('xt_transposome','historical NexteraXT native loaded adapters; strands/gaps unassigned',MaterialKind.ADAPTER)

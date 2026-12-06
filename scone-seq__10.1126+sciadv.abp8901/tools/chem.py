@@ -335,20 +335,19 @@ def protocol_graph():
     p5tn5 = g.input("p5_tn5", "P5-Tn5 adaptor/Mosaic transposome, 55 °C 15 min",
                     MaterialKind.ADAPTER, state=p5_tn5_adaptor(), source=TABLE_S2 + "; Methods line 229")
     tn5_2 = g.input("tn5_library", "Tn5 transposase loaded with P5-Tn5 (TAPS, PEG-8000)", MaterialKind.CATALYST)
-    end_frag = g.product("tagged_end_fragments", "fragments with the preamplified tagged end and one P5-Tn5 end",
-                         MaterialKind.MOLECULAR,
-                         state=molecule("tagged-end fragment", (
-                             role("P5-Tn5 end"), role("insert"), role("UMI′/tag′/handle′/tail′"))))
-    internal = g.product("internal_p5_fragments",
-                         "candidate internal fragments with P5-Tn5 ends only", MaterialKind.MOLECULAR,
-                         inferred=True)
+    retagged_view = Scene()
+    retagged_view.strand("tagged-end candidate", (
+        role("P5-Tn5 end"), role("insert"), role("UMI′/tag′/handle′/tail′"),
+    ), label="Retagmented candidate retaining the original tagged end")
+    retagged_view.strand("internal candidate", (
+        role("Internal fragments with P5-Tn5 ends and no original tag/handle"),
+    ), label="Independent possible internal fragments in the same reaction")
+    end_frag = g.product("tagged_end_fragments", "Retagmented mixture submitted to index PCR",
+                         MaterialKind.MOLECULAR, state=retagged_view, inferred=True)
     g.react("retagment", "Second tagmentation adds the Read 1 (P5-Tn5) end", StepKind.TAGMENTATION,
             ((purified, InputRole.TEMPLATE), (p5tn5, InputRole.STRUCTURAL),
-             (tn5_2, InputRole.CATALYST)), (end_frag, internal),
+             (tn5_2, InputRole.CATALYST)), (end_frag,),
             source=METHODS + " line 229; Supplementary Text; Fig. S1C legend")
-    g.mark_terminal(Terminal("internal_p5_fragments", Disposition.UNRESOLVED,
-                             "Derived candidate: lacks the handle site for the P7 index primer; the "
-                             "source states only that the 5′ tagged end is kept and describes no separation."))
 
     p5_idx = g.input("p5_index_primers", "P5 index-primer family ([i5])", MaterialKind.OLIGO, source=TABLE_S2)
     p7_idx = g.input("p7_index_primers", "P7 index-primer family ([i7], 3′ handle)", MaterialKind.OLIGO,
@@ -362,7 +361,7 @@ def protocol_graph():
              (p7_idx, InputRole.STRUCTURAL), (hifi, InputRole.CATALYST)), (indexed,),
             source=METHODS + " line 229",
             geometry=PCRGeometry.unavailable(
-                end_frag.state, reason="The incoming retagmented fragment has role-level ends; exact index-primer contacts remain open."))
+                end_frag.state, reason="Retagmented fragments enter PCR together. The original tagged-end class is the productive candidate for the P7 handle primer; possible internal fragments are co-carried. Exact occupied index-primer contacts remain open."))
 
     index_peers = g.input("peer_indexed_libraries", "Other independently indexed samples",
                           MaterialKind.LIBRARY)

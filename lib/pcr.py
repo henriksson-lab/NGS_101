@@ -239,6 +239,31 @@ class PCRGeometry:
         return rows
 
 
+def _dna_primer_footprint(primer: Construct, anneal_nt: int,
+                          deoxyuridines: tuple[int, ...]) -> str:
+    sequence = primer.top().upper()
+    if any(index < 0 or index >= len(sequence) or sequence[index] != "U"
+           for index in deoxyuridines):
+        raise ValueError("declared deoxyuridine positions must identify physical U residues")
+    start = len(sequence) - anneal_nt
+    footprint = sequence[start:]
+    if any(base not in "ACGT" and not (base == "U" and index in deoxyuridines)
+           for index, base in enumerate(footprint, start)):
+        raise ValueError("Primer extension needs explicit DNA at the paired 3′ end")
+    return footprint
+
+
+def _validate_primer_mod5(material, reference: Construct, mod5: str) -> None:
+    if not mod5:
+        return
+    scene = material.state
+    if not isinstance(scene, Scene) or len(scene.strands) != 1:
+        raise ValueError("PCR primer end chemistry needs its actual single-strand state")
+    drawn, = scene.strands.values()
+    if drawn.mod5 != mod5 or not PrimerExtension.matches_reference(Construct(drawn.segs), reference):
+        raise ValueError(f"PCR primer {material.id!r} has different 5′ end chemistry or sequence")
+
+
 @dataclass(frozen=True)
 class PrimerExtension:
     """One verified primer extending on a physical single strand.
@@ -253,6 +278,8 @@ class PrimerExtension:
     anneal_nt: int
     statement: str
     template_mod3: str = ""
+    primer_deoxyuridines: tuple[int, ...] = ()
+    primer_mod5: str = ""
 
     def __post_init__(self) -> None:
         if not self.statement.strip() or not 0 < self.anneal_nt <= len(self.primer):
@@ -263,9 +290,7 @@ class PrimerExtension:
         self._split(self.template, start, end)
 
     def site(self) -> tuple[int, int]:
-        suffix = self.primer.top()[-self.anneal_nt:].upper()
-        if set(suffix) - set("ACGT"):
-            raise ValueError("Primer extension needs explicit DNA at the paired 3′ end")
+        suffix = _dna_primer_footprint(self.primer, self.anneal_nt, self.primer_deoxyuridines)
         self._split(self.primer, len(self.primer) - self.anneal_nt, len(self.primer))
         target = self.template.top().upper()
         site = revcomp(suffix)
@@ -326,6 +351,7 @@ class PrimerExtension:
                             if self.matches_reference(self._reference(primer), self.primer)]
         if len(matching_primers) != 1:
             raise ValueError("single-strand copying geometry requires exactly one matching primer input")
+        _validate_primer_mod5(matching_primers[0], self.primer, self.primer_mod5)
         scene = templates[0].state
         if isinstance(scene, Scene):
             if len(scene.strands) != 1:
@@ -347,7 +373,8 @@ class PrimerExtension:
                      label=self.template.name, mod3=self.template_mod3)
         scene.anneal("primer", [*primer_5, *primer_site], to="template",
                      pair=(primer_site[-1].name, template_site[0].name),
-                     label=self.primer.name, unpaired=tuple(part.name for part in primer_5))
+                     label=self.primer.name, mod5=self.primer_mod5,
+                     unpaired=tuple(part.name for part in primer_5))
         scene.arrow("primer", "Copy the template toward its 5′ end")
         return scene.rows()
 
@@ -360,6 +387,8 @@ class PCRStrandContact:
     primer_id: str
     primer: Construct
     anneal_nt: int
+    primer_deoxyuridines: tuple[int, ...] = ()
+    primer_mod5: str = ""
 
 
 @dataclass(frozen=True)
@@ -369,6 +398,8 @@ class CircularPrimerBinding:
     template: ClosedCircle
     primer: Construct
     anneal_nt: int
+    primer_deoxyuridines: tuple[int, ...] = ()
+    primer_mod5: str = ""
 
     def paired_segments(self) -> tuple[tuple[Segment, ...], tuple[Segment, ...]]:
         from assembly_geometry import dna_window
@@ -376,11 +407,8 @@ class CircularPrimerBinding:
         circle = self.template.linear
         if not 0 < self.anneal_nt <= min(len(circle), len(self.primer)):
             raise ValueError("circular PCR contact needs a footprint fitting both inputs")
-        _, paired, _ = PrimerExtension._split(
-            self.primer, len(self.primer) - self.anneal_nt, len(self.primer))
-        primer_site = "".join(part.top.upper() for part in paired)
-        if set(primer_site) - set("ACGT"):
-            raise ValueError("circular PCR contact needs explicit primer bases")
+        PrimerExtension._split(self.primer, len(self.primer) - self.anneal_nt, len(self.primer))
+        primer_site = _dna_primer_footprint(self.primer, self.anneal_nt, self.primer_deoxyuridines)
         site = revcomp(primer_site)
         sequence = "".join("?" * len(part) if part.placeholder else part.top.upper()
                            for part in circle)
@@ -411,7 +439,7 @@ class CircularPrimerBinding:
             scene.junction("circle site", first[-1].name, second[0].name, "Circle closure")
         scene.anneal("primer", [*tail, *paired], to="circle site",
                      pair=(paired[-1].name, first[0].name), label=self.primer.name,
-                     unpaired=tuple(part.name for part in tail))
+                     mod5=self.primer_mod5, unpaired=tuple(part.name for part in tail))
         return scene.rows()
 
 
@@ -439,7 +467,8 @@ class StrandPCRGeometry:
             if isinstance(self.template, ClosedCircle):
                 if contact.strand != "circle":
                     raise ValueError("a closed PCR input has one strand named circle")
-                binding = CircularPrimerBinding(self.template, contact.primer, contact.anneal_nt)
+                binding = CircularPrimerBinding(self.template, contact.primer, contact.anneal_nt,
+                                                contact.primer_deoxyuridines, contact.primer_mod5)
                 binding.paired_segments()
                 bindings.append(binding)
                 continue
@@ -449,7 +478,8 @@ class StrandPCRGeometry:
             bindings.append(PrimerExtension(
                 Construct(strand.segs, name=strand.label or contact.strand),
                 contact.primer, contact.anneal_nt, self.statement,
-                template_mod3=strand.mod3,
+                template_mod3=strand.mod3, primer_deoxyuridines=contact.primer_deoxyuridines,
+                primer_mod5=contact.primer_mod5,
             ))
         return tuple(bindings)
 
@@ -479,6 +509,7 @@ class StrandPCRGeometry:
             if primer is None or not PrimerExtension.matches_reference(
                     PrimerExtension._reference(primer), contact.primer):
                 raise ValueError(f"PCR strand contact needs matching primer input {contact.primer_id!r}")
+            _validate_primer_mod5(primer, contact.primer, contact.primer_mod5)
         self.bindings()
         return template
 

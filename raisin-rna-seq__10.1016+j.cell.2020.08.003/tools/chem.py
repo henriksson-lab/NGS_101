@@ -161,7 +161,7 @@ def protocol_graph():
          ((neutralized,InputRole.TEMPLATE),
           (lf,InputRole.STRUCTURAL),(lr,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),
          (well,residual),geometry=PCRGeometry.unavailable(
-          neutralized.state,reason='The neutralized native tagmentation mixture enters PCR. Custom XT primer members, widths and native gap/first-copy geometry are unassigned.'))
+          neutralized.state,reason='The neutralized tagged cDNA enters PCR in its original well. Other wells enter only after indexing. Custom XT primer members, widths and native gap/first-copy geometry remain open.'))
  g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,
                           'Fate of material outside the indexed library class is unassigned.'))
  acquisition_source = "Drokhlyansky et al., plate-based RAISIN RNA-seq, PMC8358727 JATS lines 1067–1072."

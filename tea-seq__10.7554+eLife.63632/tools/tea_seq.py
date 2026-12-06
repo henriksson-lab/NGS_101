@@ -7,7 +7,7 @@ import nextera as nx
 import seqprimers as sp
 from chemdraw import Construct, Row, Scene, Segment, complement_segments, feature, oligo, revcomp
 from endprep import dA_tailed_scene, repair_and_dA_tail
-from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, StrandPCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 from protocol_graph import DetailView, Disposition, InputRole, MaterialKind, MolecularRelation, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import molecule, role
@@ -275,18 +275,23 @@ def protocol_graph():
      state=Construct([Segment("P5",il.P5),Segment("cell barcode","N"*16,placeholder=True,feature=CELL),Segment("ATAC spacer",ATAC_SPACER)]),source=MULTIOME_GUIDE)
  barcoding=g.input("barcoding_enzyme","Multiome Barcoding Enzyme Mix PN-2000266",MaterialKind.CATALYST)
  pool_state=molecule("barcoded TEA-seq mixture",(role("cell-barcoded transcript cDNA"),role("cell-barcoded ATAC DNA"),role("cell-barcoded ADT cDNA")))
- barcoded=g.product("barcoded_pool","barcoded GEX, ATAC and ADT molecules in one pool",MaterialKind.MOLECULAR,state=pool_state)
+ barcoded_state = Scene()
+ barcoded_state.strand("transcript cDNA", [role("cell-barcoded transcript cDNA")])
+ barcoded_state.strand("ATAC DNA", [role("cell-barcoded ATAC DNA")])
+ barcoded_state.strand("ADT cDNA", list(adt_precursor()),
+                        label="Representative cell-barcoded ADT cDNA strand")
+ barcoded=g.product("barcoded_pool","barcoded GEX, ATAC and ADT molecules in one pool",MaterialKind.MOLECULAR,state=barcoded_state)
  g.react("reverse_transcribe","GEM reverse transcription, template switching and ATAC barcoding (37°C 45 min, 25°C 30 min)",StepKind.REVERSE_TRANSCRIPTION,
      ((occupied,InputRole.TEMPLATE),(bead,InputRole.STRUCTURAL),(atac_bead,InputRole.STRUCTURAL),
       (tso,InputRole.STRUCTURAL),(rt,InputRole.CATALYST),(barcoding,InputRole.CATALYST)),(barcoded,))
  quench = g.input("gem_quench_agent", "5 µL Quenching Agent PN-2000269", MaterialKind.CONDITION)
  stopped = g.product("quenched_gem_pool", "Quenched GEM mixture before phase separation",
-                     MaterialKind.MOLECULAR, state=pool_state)
+                     MaterialKind.MOLECULAR, state=barcoded_state)
  g.react("quench_gems", "Quench the GEM incubation", StepKind.QUENCHING,
      ((barcoded, InputRole.TEMPLATE), (quench, InputRole.CONDITION)), (stopped,), changes_molecule=False)
  recovery = g.input("gem_recovery_agent", "Recovery Agent PN-220016", MaterialKind.CONDITION)
  aqueous = g.product("gem_aqueous", "Retained aqueous phase containing barcoded molecules",
-                     MaterialKind.MOLECULAR, state=pool_state)
+                     MaterialKind.MOLECULAR, state=barcoded_state)
  separated = g.product("gem_nonretained_phase", "Nonretained fraction from phase separation", MaterialKind.WASTE)
  g.react("recover_aqueous", "Separate the phases and retain the aqueous fraction", StepKind.EXTRACTION,
      ((stopped, InputRole.TEMPLATE), (recovery, InputRole.CONDITION)),
@@ -321,14 +326,12 @@ def protocol_graph():
  g.react("preamp","Preamplify the shared molecules with added ADT-Rev-AMP (7 cycles)",StepKind.PCR,
      ((recovered,InputRole.TEMPLATE),(preamp,InputRole.STRUCTURAL),(adt_amp,InputRole.STRUCTURAL),
       (preamp_pol,InputRole.CATALYST)),(amplified,),
-     geometry=PCRGeometry.unavailable(recovered.state,reason="The source describes shared ATAC/cDNA preamplification; the commercial primer mixture and multiple precursor duplexes are not assembled in this model."))
- tag_strand = Construct(adt_precursor().segments,
-                        name="Representative recovered ADT cDNA strand before preamplification")
- first_contact = PrimerExtension(tag_strand, adt_amp.state, len(adt_amp.state),
-     "The printed ADT-Rev-AMP can extend on the copied handle of a recovered tag strand. "
-     "This local reference leaves other precursor classes and companion primer sites unresolved.")
- g.annotate(DetailView(recovered.id, "INFERRED — first ADT-Rev-AMP contact on recovered tag cDNA",
-                       first_contact.statement, state=first_contact.rows()))
+     geometry=StrandPCRGeometry(
+         recovered.state,
+         (PCRStrandContact("ADT cDNA", adt_amp.id, adt_amp.state, len(adt_amp.state)),),
+         "The printed ADT-Rev-AMP contacts the copied capture handle on a selected recovered "
+         "ADT strand. Commercial primer identities and contacts on the other precursor "
+         "classes remain unresolved."))
  adt_contact = PCRGeometry.single_contact(
      adt_precursor(), PCRPrimer("ADT-Rev-AMP", adt_amp.state.top(), len(adt_amp.state)),
      strand="top", statement="Supplementary file 5 and TEA-seq Methods name this primer. "

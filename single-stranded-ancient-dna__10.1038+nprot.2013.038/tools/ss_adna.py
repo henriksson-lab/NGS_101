@@ -8,7 +8,7 @@ import seqprimers as sp
 from batch_ngs import seg
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import revcomp, Construct, Scene, Segment, feature
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 from protocol_graph import Disposition, Terminal
 from protocol_graph import (DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind)
@@ -255,7 +255,8 @@ def protocol_graph():
                 source=PROCEDURE+" Steps 27–28")
     graph.mark_terminal(Terminal(qc_stock.id, Disposition.STORED, "The guide keeps the dilution for further assays."))
     is7 = graph.input("qpcr_is7", "IS7 assay A primer", MaterialKind.OLIGO,
-                      state=(IS7,), source="Table 1; "+PROCEDURE+" Step 27")
+                      state=Construct([Segment("IS7", IS7)]),
+                      source="Table 1; "+PROCEDURE+" Step 27")
     is8 = graph.input("qpcr_is8", "IS8 assay A primer", MaterialKind.OLIGO,
                       state=(IS8,), source="Table 1; "+PROCEDURE+" Step 27")
     qpcr_mix = graph.input("qpcr_mix", "Maxima SYBR Green qPCR master mix", MaterialKind.CATALYST)
@@ -264,8 +265,12 @@ def protocol_graph():
     graph.react("qpcr_assay_a", "Quantify the analytical library dilution with IS7 and IS8",
                 StepKind.PCR, ((qc_template,InputRole.TEMPLATE),(is7,InputRole.STRUCTURAL),
                                (is8,InputRole.STRUCTURAL),(qpcr_mix,InputRole.CATALYST)), (measured,),
-                geometry=PCRGeometry.unavailable(qc_template.state,
-                    reason="The assay uses common library arms. Complete founding cycles and strand occupancy remain open."),
+                geometry=StrandPCRGeometry(
+                    qc_template.state, (PCRStrandContact("released", is7.id, is7.state, len(IS7)),),
+                    "IS7 contacts CL73 on the released strand in the diluted assay input. "
+                    "IS8 can contact the CL9-derived region on a complementary copy. "
+                    "Full amplified products and native strand occupancy remain open.",
+                ),
                 source=PROCEDURE+" Steps 27–29")
     cycle_choice = graph.product("index_cycle_choice", "Sample-specific cycle selection from the assay A amplification plot",
                                  MaterialKind.CONDITION)
