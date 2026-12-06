@@ -25,7 +25,16 @@ SUMMARY = 'Independent tissue DNA and RNA-derived cDNA receive the same two chan
 CAVEAT = ('The graph uses the2023 publication. A1/B1 and N501/N701 are source-printed reference members; actual study-specific primer/index assignments remain unverified. The DNA reference readout is INFERRED, including compatible standardNextera sequencing primers. Native DNA transposition gaps, full first-cycle completion and exact RNA-library indexing ends remain unassigned. Biotin stays on the original RT-primer cDNA; PCR copying does not reproduce that modification. Residual RNA/DNA and other molecular classes have unresolved recovery unless a physical separation is specified.')
 FINAL_LIBRARY = None
 SEQ_PRIMERS = ()
-SEQUENCING_ENDING = 'Source native acquisition: NovaSeq6000 paired-end150 for both libraries. DNARead1 maps genomic DNA; RNARead1 maps transcript-derived DNA; Read2 supplies spatial identifiers and RNAUMI where present. Native index-read acquisition is unassigned; the DNA compatible-primer panel is a conditional reference.'
+SEQUENCING_INTRO = (
+    "Both libraries use NovaSeq 6000 paired-end 150-base acquisition. In the released "
+    "DNA workflow, raw Read 2 passes the linker filter and supplies a genomic segment "
+    "and spatial barcodes to reformatted Read 1 and Read 2, respectively. Raw Read 1 "
+    "supplies the other genomic mate in reformatted Read 3. The author README's "
+    "raw-read summary reverses these names. The "
+    '<a href="https://github.com/di-0579/Spatial_epigenome-transcriptome_co-sequencing/blob/main/Data_preprocessing/Spatial-ATAC-seq/Snakefile">released workflow</a> '
+    "specifies which reads are passed to the conversion script. For RNA, raw Read 1 "
+    "supplies transcript sequence and Read 2 supplies spatial barcodes and the UMI. "
+    "Native index acquisition and loaded DNA primers remain open.")
 SEQUENCING_UNAVAILABLE = ''
 A_FEATURE=feature('spatial_a','spatial_barcode','whitelist',whitelist='Zhang2023 Table5 A1–A100')
 B_FEATURE=feature('spatial_b','spatial_barcode','whitelist',whitelist='Zhang2023 Table6 B1–B100')

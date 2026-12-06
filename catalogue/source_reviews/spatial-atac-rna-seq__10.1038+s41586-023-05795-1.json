@@ -244,6 +244,20 @@
   "conclusion": "The 2023 original publishes full oligo and spatial barcode tables; missing claims about these are false. Full linked-source coverage and second independent pass remain outstanding.",
   "bounded_checks": [
     {
+      "round": "post-6340",
+      "reviewer": "checkpoint_6340_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "raw spatial-ATAC mate versus Cell Ranger output",
+      "locations": "Published PMC10076218 JATS lines 284, 292, 296–298; linked author ATAC workflow Snakefile lines 112–130 and BC_process.py lines 14–29",
+      "findings": "Correct caption to match declared Read 2 extraction and mapping. In the released code, raw Read 2 contributes barcode and genomic outputs; raw Read 1 is carried as reformatted Read 3. RNA raw mate roles are distinct.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Native index acquisition and primer loading remain open. The repository README has inconsistent raw mate shorthand and does not pin the preprocessing commit applied to every sample."
+      ],
+      "verification": "Suite (8), public build and runtime/readout checks"
+    },
+    {
       "round": "2026-10-17-breadth-first-19",
       "reviewer": "root",
       "date": "2026-10-17",

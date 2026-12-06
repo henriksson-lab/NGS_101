@@ -22,7 +22,7 @@ SEQUENCING_INTRO='Original2018 detailed protocol describes PE100 genomic reads a
 SOURCE_LIMITATION = (
     "Published Results assign two 100-base genomic reads to stLFR-1–4 on BGISEQ-500. "
     "Supplemental Table S2 lists 254 total cycles for those samples and 200 for the comparator "
-    "lanes. The Cheng protocol identifies a 42-base co-barcode suffix associated with Read 1. "
+    "lanes. The Cheng protocol depicts a 42-position co-barcode string associated with Read 1. That reported string does not assign physical cycle placement. "
     "The remaining cycle allocation and occupied primer sites on the native circles remain unresolved."
 )
 SEQUENCING_ENDING=SOURCE_LIMITATION
@@ -30,7 +30,8 @@ SEQUENCING_UNAVAILABLE=''  # Graph draws native circle/DNB scope; do not invent 
 _readout_view=Scene();_readout_view.strand('reported string',READOUT_REFERENCE.segments,label='source barcode/readout reference; not native DNB topology')
 TOPOLOGY_PANELS=(('Reported barcode/readout architecture',panel(_readout_view.rows(),caption='Source-reported single string reference only. It is not the physical circle or DNB repeat topology.')),)
 SHOW_READ_CONTENT=False
-READ_SPECS=(sp.read_spec('Read 1',100,'genomic read plus separately reported42positionbarcode/common-adapter string','include'),sp.read_spec('Read 2',100,'opposite genomic read','include'))
+READ_SPECS=(sp.read_spec('Read 1', None, '100 reported genomic bases; the co-barcode string is described separately', 'include'),
+            sp.read_spec('Read 2', None, '100 reported genomic bases from the opposite mate', 'include'))
 oligos=S.oligos
 
 def native_readout_state(kind):
@@ -167,7 +168,7 @@ def protocol_graph():
             (library,), source=dnb_source)
     g.declare_reviewed_scope((array.id, 'load_array'), dnb_source)
     g.sequence(library, SequencingPlan(acquired_roles=("Read 1", "Read 2"),
-                                       read_lengths={"Read 1": 100, "Read 2": 100},
+                                       read_uses={"Read 1": "include", "Read 2": "include"},
                                        limitation=SOURCE_LIMITATION))
     g.declare_reviewed_scope(REVIEWED, SOURCE)
     g.declare_reviewed_scope((

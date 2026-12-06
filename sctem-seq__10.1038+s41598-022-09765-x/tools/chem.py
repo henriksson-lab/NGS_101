@@ -176,6 +176,7 @@ def protocol_graph() -> ProtocolGraph:
                 ((purified_library, InputRole.TEMPLATE), (peer_libraries, InputRole.TEMPLATE)),
                 (sequencing_pool,), changes_molecule=False)
     graph.sequence(sequencing_pool, SequencingPlan(library=final, acquired_roles=("Read 1", "Read 2"),
+        read_uses={"Read 1": "extract_then_include", "Read 2": "extract_then_include"},
         limitation="DNA branch: paired MiSeq reads are source-stated, but acquired cycle counts and selected NEBNext primer/site assignments are not declared here. The two internal eight-base well indexes are not the outer kit indexes."))
     rna_source = ("Hunt et al. Results and Library preparation; Angermueller et al. "
                   "2016 Online Methods, Sample collection & Single-cell sequencing")
@@ -248,6 +249,7 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.POOL, ((rna_library, InputRole.TEMPLATE), (phix, InputRole.TEMPLATE)),
                 (rna_pool,), changes_molecule=False)
     graph.sequence(rna_pool, SequencingPlan(acquired_roles=("Read 1", "Read 2"),
+        read_uses={"Read 1": "include", "Read 2": "include"},
         limitation="Published Methods report paired-end processing on NextSeq. The insert read "
                    "cycle counts, index reads and exact primer landing remain open."))
     graph.declare_reviewed_scope(("rna_preparation",),

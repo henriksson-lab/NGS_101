@@ -11,14 +11,14 @@
       "pass_1": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
-        "locations": "Methods lines 141\u2013163; scraper run on bundle",
+        "locations": "Methods lines 141–163; scraper run on bundle",
         "finding": "Original says 40-mer backbone = 28 fixed + N12 and assigns common sequences and index primers to Supplemental Table S9; gap-fill/ligation/exonuclease steps given."
       },
       "pass_2": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "JATS Methods lines 139\u2013163; full source bundle scraped for oligos before reading",
-        "finding": "Independently verified the 40-nt backbone with N12, arm/gap dimensions, phosphorylation, circularization, exonuclease removal, PCR and read layout. The article explicitly sends common oligos, custom sequencing primers and sample indexes to Table S9. Its gap-fill recipe also prints water to 10 mL while calling the final reaction 20 \u00b5L; the page records this contradiction."
+        "locations": "JATS Methods lines 139–163; full source bundle scraped for oligos before reading",
+        "finding": "Independently verified the 40-nt backbone with N12, arm/gap dimensions, phosphorylation, circularization, exonuclease removal, PCR and read layout. The article explicitly sends common oligos, custom sequencing primers and sample indexes to Table S9. Its gap-fill recipe also prints water to 10 mL while calling the final reaction 20 µL; the page records this contradiction."
       }
     },
     {
@@ -37,7 +37,7 @@
         "reviewer": "root",
         "date": "2026-10-16",
         "locations": "ZIP central directory independently listed with unzip -Z1: 18 files named 843fig, 843equ or 843tbl",
-        "finding": "Contains only rendered article figures, equations and tables 1\u20134, not Supplemental Table S9."
+        "finding": "Contains only rendered article figures, equations and tables 1–4, not Supplemental Table S9."
       },
       "reason": "Europe PMC supplementary ZIP does not contain Table S9, so original table remains missing."
     },
@@ -56,7 +56,7 @@
       "pass_2": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "JATS protocol lines 362, 394\u2013402; scraper hits checked against these lines",
+        "locations": "JATS protocol lines 362, 394–402; scraper hits checked against these lines",
         "finding": "The 2017 author protocol supplies complete universal PCR and sequencing primers and a different example amplicon; it does not print the 2013 panel's 28-nt backbone."
       },
       "discovered_from": "paper"
@@ -78,20 +78,20 @@
     "pass_1": {
       "reviewer": "audit_s_z",
       "date": "2026-10-16",
-      "locations": "Original Methods lines 141\u2013163 and later protocol checked; original Table S9 absent, so no sequence absence accepted.",
+      "locations": "Original Methods lines 141–163 and later protocol checked; original Table S9 absent, so no sequence absence accepted.",
       "finding": "Source/link inventory is partial; independent second read and listed gaps remain open."
     },
     "pass_2": {
       "reviewer": "root",
       "date": "2026-10-16",
-      "locations": "Original JATS Methods lines 139\u2013163, local supplement ZIP directory, linked O'Roak 2017 JATS lines 362 and 394\u2013402, publisher supplement landing URL",
+      "locations": "Original JATS Methods lines 139–163, local supplement ZIP directory, linked O'Roak 2017 JATS lines 362 and 394–402, publisher supplement landing URL",
       "finding": "The linked author protocol answers PCR and run-primer sequence questions but not original probe backbone identity. Original Supplemental Table S9 is relevant and inaccessible, so no sequence absence is accepted."
     }
   },
   "missing_claims": [
     {
       "claim": "Exact 28-base original invariant smMIP backbone and source index/primer family",
-      "evidence": "Original Methods lines 141\u2013163 and later protocol checked; original Table S9 absent, so no sequence absence accepted.",
+      "evidence": "Original Methods lines 141–163 and later protocol checked; original Table S9 absent, so no sequence absence accepted.",
       "disposition": "blocked"
     }
   ],
@@ -102,9 +102,9 @@
       "reviewer": "root",
       "date": "2026-10-17",
       "documents": 3,
-      "locations": "Published Hiatt 2013 PMC3638140 JATS gr.147686.112_PMC3638140.xml.txt Methods lines139\u2013163 (probe preparation/phosphorylation141, capture/gap-fill/ligation147, exonuclease149, PCR151, Ampure/PAGE155\u2013157, sequencing161, read processing163); Europe PMC supplementary ZIP directory (843fig/equ/tbl images only, no Table S9) and PMC Cloud listing PMC3638140.1 (no supplement); Cantsilieris et al. 2017 PMC5484527 JATS front matter lines1\u201312, Materials line40, Notes8 (line362), 15\u201318 (lines390\u2013402)",
+      "locations": "Published Hiatt 2013 PMC3638140 JATS gr.147686.112_PMC3638140.xml.txt Methods lines139–163 (probe preparation/phosphorylation141, capture/gap-fill/ligation147, exonuclease149, PCR151, Ampure/PAGE155–157, sequencing161, read processing163); Europe PMC supplementary ZIP directory (843fig/equ/tbl images only, no Table S9) and PMC Cloud listing PMC3638140.1 (no supplement); Cantsilieris et al. 2017 PMC5484527 JATS front matter lines1–12, Materials line40, Notes8 (line362), 15–18 (lines390–402)",
       "oligo_scraper": "Bundle scraper run: only hits are the Cantsilieris 2017 PCR primers (line362) and sequencing primers (line402); no 2013 backbone, primer or index bases in the accessible originals.",
-      "findings": "Corrected misattribution of the 2017 MIP protocol (Cantsilieris, Stessman, Shendure, Eichler, not O'Roak). Its 70-mer, 5\u20138-nt-tag, 162-nt-capture design differs from the 2013 80-mer N12 112-nt panel, so the drawn PCR handles, PCR primers and custom run primers are now marked INFERRED later-protocol stand-ins (2013 assigns its own to Table S9). Named T4 PNK, Ampligase, Phusion, ExoI+ExoIII and Phusion Hot-Start II with source conditions; added 26-cycle PCR, 1.8x Ampure cleanup and 6% PAGE ~280 bp band excision with discarded supernatant/low-MW artifact; read lengths HiSeq 2x101+8 drawn, MiSeq 2x152+8 stated. Existing 10 mL vs 20 \u00b5L gap-fill volume discrepancy retained.",
+      "findings": "Corrected misattribution of the 2017 MIP protocol (Cantsilieris, Stessman, Shendure, Eichler, not O'Roak). Its 70-mer, 5–8-nt-tag, 162-nt-capture design differs from the 2013 80-mer N12 112-nt panel, so the drawn PCR handles, PCR primers and custom run primers are now marked INFERRED later-protocol stand-ins (2013 assigns its own to Table S9). Named T4 PNK, Ampligase, Phusion, ExoI+ExoIII and Phusion Hot-Start II with source conditions; added 26-cycle PCR, 1.8x Ampure cleanup and 6% PAGE ~280 bp band excision with discarded supernatant/low-MW artifact; read lengths HiSeq 2x101+8 drawn, MiSeq 2x152+8 stated. Existing 10 mL vs 20 µL gap-fill volume discrepancy retained.",
       "deferred": [
         "Hiatt 2013 Supplemental Table S9 (backbone, PCR/sequencing primers, 8-nt indexes): Cloudflare challenge at https://genome.cshlp.org/content/23/5/843/suppl/DC1",
         "Shen et al. 2011 and O'Roak et al. 2012 predecessor capture/design methods",
@@ -119,14 +119,20 @@
       "reviewer": "plac_repair",
       "date": "2026-12-03",
       "documents": 3,
-      "locations": "Hiatt 2013 version of record PMC3638140, Methods JATS lines 139\u2013163 and PDF supplement listing; Europe PMC supplementary ZIP file list; Cantsilieris et al. 2017, JATS Materials line 40 and Notes 8 and 15\u201318",
+      "locations": "Hiatt 2013 version of record PMC3638140, Methods JATS lines 139–163 and PDF supplement listing; Europe PMC supplementary ZIP file list; Cantsilieris et al. 2017, JATS Materials line 40 and Notes 8 and 15–18",
       "oligo_scraper": "Bundle scraper returned five hits from the later 2017 protocol. Verified the printed PCR and sequencing oligos in Notes 8 and 18.",
-      "findings": "Methods lines 147\u2013151 specify capture gap fill/ligation, degradation of uncircularized DNA, and direct PCR of the selected capture fraction. The PCR stage now displays its native covalently closed ssDNA rather than the linear final library. The printed publisher supplement landing page was inaccessible in this pass. The later 2017 design provides inferred reference handles only.",
+      "findings": "Methods lines 147–151 specify capture gap fill/ligation, degradation of uncircularized DNA, and direct PCR of the selected capture fraction. The PCR stage now displays its native covalently closed ssDNA rather than the linear final library. The printed publisher supplement landing page was inaccessible in this pass. The later 2017 design provides inferred reference handles only.",
       "deferred": [
         "Hiatt 2013 original Supplemental Table S9, via the supplement landing page identified in the version-of-record PDF",
-        "Shen et al. 2011 and O\u2019Roak et al. 2012 predecessor capture/design methods remain open from prior pass"
+        "Shen et al. 2011 and O’Roak et al. 2012 predecessor capture/design methods remain open from prior pass"
       ],
       "scope": "Capped local repair of the PCR precursor for the human DNA assay. No public sequencing reads sampled and no absence claim closed."
     }
-  ]
+  ],
+  "checkpoint_6340_renderer_check": {
+    "source_scope": "Hiatt et al. 2013 PMC3638140 Methods Sequencing and primary analysis line 161, native human analytical panel.",
+    "assessment": "Analytical aliquots feed a 152/8/152 MiSeq QC assay; its data condition the repooling of independent retained stock for the displayed 101/8/101 HiSeq production plan.",
+    "open": "Very rapid MiSeq workflow is separate. Selected exact original custom primer identities remain unresolved.",
+    "verification": "Focused selftest, protocol build and rendered readout inspection passed."
+  }
 }

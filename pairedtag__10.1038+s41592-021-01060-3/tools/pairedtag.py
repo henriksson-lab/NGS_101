@@ -367,7 +367,7 @@ FINAL_LIBRARIES = (
      "The DNA branch uses the P5-FokI adapter and P5 Universal primer. Index 1 is six source-defined bases acquired in a seven-cycle index read. Methods give Read 1 as 50 or 100 cycles; the 100-cycle option is drawn."),
     ("Transcriptome library", RNA_LIBRARY, RNA_PRIMERS,
      "INFERRED complete endpoint — zero-phase oligo(dT)-primed representative. Read 1 maps transcript cDNA from the N5/ME end; Read 2 carries the same UMI and three-part nuclear identity. Random-N6-primed molecules replace the VN/poly(A) tract with the six-base priming tract.",
-     "The RNA branch receives N5 by tagmentation. The physical i5 primer window is retained; index2acquisition remains unassigned. Methods give Read 1 as 50 or 100 cycles; the 100-cycle option is drawn."),
+     "The RNA branch receives N5 by tagmentation. The physical i5 primer window is retained; Index 2 acquisition remains unassigned. Methods give Read 1 as 50 or 100 cycles; the 100-cycle option is drawn."),
 )
 READ_LENGTHS = {
     "Histone-mark DNA library": {"Read 1": 100, "Index 1 (i7)": 7, "Read 2": 100},
@@ -580,7 +580,13 @@ def protocol_graph():
         amp=g.product(prefix+"_amplified","conditional"+prefix+" libraryendpoint component",MaterialKind.MOLECULAR,state=final,inferred=True)
         g.react(prefix+"_pcr","INFERRED native assembly — sourceindexedlibraryPCR",StepKind.PCR,((tagged,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(q5,InputRole.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(tagged.state,reason="Actualpre-index mixedlibraryprep retained; complete nativegap/ligation/first-cycleassembly is unassigned, not an expectedfinaltemplate."))
         lib=cleanup(g,prefix+"_final_cleanup",amp,"0.9×SPRI",library=True)
-        g.sequence(lib,SequencingPlan(library=final,primers=primers,acquired_roles=tuple(p.role for p in primers),read_lengths=READ_LENGTHS[heading],read_uses=READ_USES[heading]))
+        g.sequence(lib, SequencingPlan(
+            library=final, primers=primers, acquired_roles=tuple(p.role for p in primers),
+            unassigned_roles=("Index 2 (i5)",), read_lengths=READ_LENGTHS[heading],
+            read_uses=READ_USES[heading],
+            limitation="The reported recipes are 50/7/100 or 100/7/100 for Read 1, "
+                       "Index 1 and Read 2. This table represents the 100-cycle Read 1 option."
+        ))
     g.annotate(SourceDiscrepancy("reverse_transcribe","Oligo(dT) length differs between Methods and Supplementary Table 1",
         (SourceClaim("Online Methods, Reverse transcription (PMC7954905 JATS text line 138)","2.5 µM barcoded T15 primer"),
          SourceClaim("Supplementary Table 1, sheet BC Plate #01, rows B1–B12 (RNA_#01_RE–RNA_#12_RE)","SbfI site followed by 16 T and VN")),
@@ -597,8 +603,5 @@ def protocol_graph():
     g.declare_reviewed_scope(REVIEWED_TARGETS,SOURCE)
     return g.require_publishable()
 
-SHOW_READ_CONTENT=False
-READ_SPECS={name:(sp.read_spec("Read 1",100,"targetDNA or transcriptcDNA;50cycle publishedalternative retained innarrative","include"),sp.read_spec("Index 1 (i7)",7,"source6ntindex plus adjacentadapterbase (derived seventhcycle)","demultiplex"),sp.read_spec("Read 2",100,"N10UMI andBC3/BC2/BC1 chain","extract"),sp.read_spec("Index 2 (i5)","unassigned","RNAphysical8ntprimerwindow; acquisitionunassigned (not applicable toDNAprimerpair)","undetermined")) for name,*_ in FINAL_LIBRARIES}
-READ_SPECS_NOTE="Published100+7+100 example retained;50+7+100 is a separate positive source option. Index2acquisition remainsunassigned."
 SOURCE_OLIGO_EXCEPTIONS={"bc1_transposome":"Physical pMENTs terminalddC is a nucleotide; scraper._letters strips it withoutC. Direct wholemodifiedpMENTs and transferredstrand source regressions cover thisinput; no alteredsequence supplied."}
 REVIEWED_TARGETS=("nuclei","bc1_transposome","tn5","tagment","dt_primer","n6_primer","rt","reverse_transcribe","rt_recovery_rule","rt_recovery","barcode_ligase","bc2","ligate_bc2","stop2","stop_bc2","bc3","ligate_bc3","stop3","stop_bc3","sublibrary_rule","sublibraries","lysis","lyse","lysis_cleanup_rule","lysis_cleanup","denature","denature_step","tdt","tail","anchor","extension_polymerase","extend_anchor","pa_f","pa_r","pa_f_allocation","preamp_polymerase","preamp_first_copy","preamp_pcr","preamp_cleanup_rule","preamp_cleanup","split","dna_restriction","digest_dna","dna_digest_cleanup_rule","dna_digest_cleanup","rna_restriction","digest_rna","rna_digest_cleanup_rule","rna_digest_cleanup","p5_adapter","adapter_ligase","ligate_p5","dna_ligation_cleanup_rule","dna_ligation_cleanup","n5_transposome","rna_tn5","tagment_rna","rna_tagment_cleanup_rule","rna_tagment_cleanup","dna_forward","dna_reverse","dna_polymerase","dna_pcr","dna_final_cleanup_rule","dna_final_cleanup","dna_final_cleanup_clean","rna_forward","rna_reverse","rna_polymerase","rna_pcr","rna_final_cleanup_rule","rna_final_cleanup","rna_final_cleanup_clean")

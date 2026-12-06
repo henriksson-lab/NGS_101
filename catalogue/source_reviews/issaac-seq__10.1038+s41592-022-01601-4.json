@@ -266,6 +266,20 @@
       ],
       "oligo_scraper": "Ran complete source bundle and verified the literal primer order families and source PCR/cleanup sections.",
       "verification": "14 focused checks, build, pairing lint, reviewed-source schema, source guard and diff check passed."
+    },
+    {
+      "round": "6340",
+      "reviewer": "checkpoint_6340_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped native joint and split readout review of source run variants, graph plans and the resulting public tables.",
+      "locations": "Published Xu et al., Nature Methods 10.1038/s41592-022-01601-4, Sequencing, PDF lines 1646\u20131650; published MOESM1 Supplementary Protocol 2 step 67, PDF line 2386.",
+      "findings": "Use the article's executed 75/8/8/75 plate recipe in both readout views, against the supplement's 150/8/8/150 bench instructions. Display both with their scope and distinguish the separate 150/8/16/150 droplet run.",
+      "deferred": [
+        "Exact historical instrument mask per well is unverified."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "14 focused checks, public build and rendered readout comparison"
     }
   ]
 }

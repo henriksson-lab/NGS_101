@@ -216,7 +216,8 @@ def protocol_graph():
  g.mark_terminal(Terminal(dna_qc.id, Disposition.QC,
                           'Agilent Bioanalyzer High Sensitivity Chip measures library size distribution and concentration. The source does not specify the QC allocation volume.'))
  g.sequence(library,SequencingPlan(library=DNA_REFERENCE,primers=DNA_READ_PRIMERS,acquired_roles=('Read 1','Read 2'),unassigned_roles=('Index 1 (i7)', 'Index 2 (i5)'),read_lengths={'Read 1':150,'Read 2':150},read_uses={'Read 1': 'include', 'Read 2': 'extract_then_include'},
-                      limitation='Illumina NovaSeq 6000 PE150. The DNA pipeline filters acquired Read 2 by linkers 1 and 2 before creating the Cell Ranger ATAC barcode read. INFERRED N501/N701 compatible-standard-primer reference. Native study primer/index member, loaded sequencing-primer identities and first-cycle gap completion remain unverified; sourcePE150known, native indexacquisition unassigned.'))
+                      limitation='Illumina NovaSeq 6000 PE150. The paper describes joint CUT&Tag and ATAC reformatting. '
+                                 'The released ATAC code splits acquired Read 2 into a genomic suffix and a spatial barcode read. INFERRED N501/N701 compatible-standard-primer reference. Native study primer/index member, loaded sequencing-primer identities and first-cycle gap completion remain unverified; sourcePE150known, native indexacquisition unassigned.'))
  cdna=recover('bound_wash','TwoB&W/Tween washes thenTris/Tween',cdna)
  tso=inp('tso','physical sourceTSO withterminalrGrG+G',M.OLIGO,ss('modifiedTSO',[Segment('TSO',TSO_DNA,note='terminalRNA/RNA/LNA-G; modificationsnotcopied')]))
  cdna=op('switch','On-beadtemplate switch;MaximaHMinus/RT30min/42°C90min',K.TEMPLATE_SWITCHING,cdna,native_state(2,tagged=False,rt=True,switched=True,rna_only=True),((tso,I.STRUCTURAL),(rt,I.CATALYST)))

@@ -346,5 +346,11 @@
       ],
       "oligo_scraper": "Bundle scrape ran and returned 91 hits across 5 representations; verified matching components against the original ordered workbook."
     }
-  ]
+  ],
+  "checkpoint_6340_renderer_check": {
+    "source_scope": "Wang et al. 2019 PMC6499310 Results line 142, original Supplemental Table S2 row CycleNumber, and Cheng Protocol Exchange demultiplexing lines 966–975.",
+    "assessment": "The table now keeps 100 reported genomic bases per mate and the 42-position processed barcode string distinct from the 254 total cycles. Both genomic mates have declared use.",
+    "open": "Exact instrument cycle allocation and occupied primer sites remain unresolved; the legacy first-read FASTQ suffix is a processing contract.",
+    "verification": "Focused selftest, protocol build and rendered readout inspection passed."
+  }
 }

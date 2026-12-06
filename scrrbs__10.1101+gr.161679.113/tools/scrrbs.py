@@ -20,8 +20,10 @@ FINAL_LIBRARY=None
 SEQ_PRIMERS=()
 SEQUENCING_ENDING = ("The 2013 single-cell libraries used paired-end HiSeq 2000 sequencing. "
                      "Adapter and quality trimming shortened the reads before alignment. "
-                     "Native primer sites, raw cycle counts and index acquisition remain unassigned.")
-READ_SPECS=(sp.read_spec("Read 1",None,"Bisulfite-derived mouse or lambda genomic DNA; methylation readout C/T versus G/A depends on strand","include"),sp.read_spec("Read 2",None,"Opposite end of same source paired-end library","include"))
+                     "The paired genomic data also include unmethylated lambda conversion controls. "
+                     "No-cell controls were prepared as separate sequencing libraries. Native primer sites, "
+                     "raw cycle counts and index acquisition remain unassigned.")
+READ_SPECS=(sp.read_spec("Read 1",None,"Paired genomic data contain mouse library reads and lambda spike-in reads. Lambda alignments estimate bisulfite conversion.","include"),sp.read_spec("Read 2",None,"Opposite mate from the same library fragment; raw length unassigned","include"))
 READ_SPECS_NOTE = ("The paired FASTQ reads were trimmed before alignment. The 2013 source and selected "
                    "mESC sample metadata leave the raw mate cycle counts unassigned. "
                    "The ligated sample index's acquisition, read role and cycle count remain unassigned.")

@@ -363,5 +363,11 @@
     "scope": "Downstream DNA/RNA read-use and QC handoff; no sequencing reads sampled."
   },
   "checkpoint_5740_scope": "Preserved separate genomic and RNA-derived read use. Physical index acquisition remains unresolved. The legacy exact renderer may label undeclared index roles as not acquired despite this limit.",
-  "checkpoint_5760_scope": "Declared both index roles unassigned on the conditional exact DNA sequencing plan. Native RNA-derived endpoint remains paired PE150 with its own handling."
+  "checkpoint_5760_scope": "Declared both index roles unassigned on the conditional exact DNA sequencing plan. Native RNA-derived endpoint remains paired PE150 with its own handling.",
+  "checkpoint_6340": {
+    "sources_checked": "PMC10076218 Methods lines 284, 292, 296–298; linked author ATAC Snakefile lines 112–130 and BC_process.py lines 14–29; defining scraper rerun.",
+    "corrections": "Explain acquired versus reformatted mates. Retain Read 2 identifier extraction plus genomic sequence use under the joint paper description, with the released ATAC code identified as the implementation evidence.",
+    "deferred": "Separate CUT&Tag preprocessing code, native loaded primer identities and index acquisition remain unassigned.",
+    "verification": "8 focused checks, public build and pairing passed."
+  }
 }

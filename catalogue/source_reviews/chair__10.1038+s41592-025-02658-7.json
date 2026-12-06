@@ -115,6 +115,20 @@
   "conclusion": "The publisher's detailed ChAIR protocol has a located reading of the post-index DNA allocation and analytical QC. The gated NIHMS attachment identity and remaining linked original checks remain open.",
   "bounded_checks": [
     {
+      "round": "post-6340",
+      "reviewer": "checkpoint_6340_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "library output versus computed DNA classifications",
+      "locations": "Published PMC12955729 JATS Methods ChIATAC line 175, ChAIR line 179 and Data analysis line 187",
+      "findings": "Scope both independently prepared libraries as acquisition unspecified. DNA ATAC/PET classifications are analytical outputs of one DNA library; RNA counts come from a separate RNA library. Do not assign the separately stated bulk ChIATAC PE150 to these libraries.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact ChAIR kit edition, run mask and loaded oligos remain unresolved."
+      ],
+      "verification": "Suite (3), public build and runtime/readout checks"
+    },
+    {
       "round": "2026-10-17-breadth-first-07",
       "reviewer": "root",
       "date": "2026-10-17",

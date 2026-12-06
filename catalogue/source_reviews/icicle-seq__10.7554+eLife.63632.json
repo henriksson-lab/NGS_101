@@ -252,6 +252,20 @@
   "conclusion": "Original Mulqueen 2019 predecessor recovered for the selected ICICLE scope. Independent linked-method checks still include its loading reference, the scATAC comparator guide and the TotalSeq-A product documentation.",
   "bounded_checks": [
     {
+      "round": "post-6340",
+      "reviewer": "checkpoint_6340_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "ADT unplaced acquisition and independent ATAC payload",
+      "locations": "Published PMC8034981 ICICLE-seq sequencing line 722 and Figure 3 supplement 1e",
+      "findings": "Add verified unplaced ADT i7 and Read 2 roles and lengths to the graph, correcting the limitation that implied cycle counts were unknown. The shared acquisition has only one genomic insert mate for the ATAC library.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Loaded ADT primer sequences and binding coordinates remain open."
+      ],
+      "verification": "Suite (10), public build and runtime/readout checks"
+    },
+    {
       "round": "2026-10-17-breadth-first-11",
       "reviewer": "root",
       "date": "2026-10-17",

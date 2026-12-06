@@ -370,7 +370,11 @@ def protocol_graph() -> ProtocolGraph:
     step("ivt_add_phix", "Add the PhiX control library for the IVT reference run",
          StepKind.GENERIC, ((ivt_prepared, InputRole.TEMPLATE), (phix, InputRole.SPIKE_IN)),
          (ivt_loaded,), changes_molecule=False, source="Published Supplementary Protocol 1, step 11.")
-    graph.sequence(ivt_loaded, SequencingPlan(limitation=_IVT_SEQ))
+    graph.sequence(ivt_loaded, SequencingPlan(
+        acquired_roles=("Read 1", "Index 1 (i7)", "Read 2"),
+        read_lengths={"Read 1": 54, "Index 1 (i7)": 8},
+        read_uses={"Read 1": "extract", "Index 1 (i7)": "demultiplex", "Read 2": "include"},
+        limitation=_IVT_SEQ))
     reviewed.extend(("ivt_library", "ivt_loaded"))
 
     # Template-switching branch ---------------------------------------------
@@ -559,7 +563,11 @@ def protocol_graph() -> ProtocolGraph:
     ts_lib = select_library("ts", ts_amp)
     ts_prepared = prepare_sequencing("ts", ts_lib, 2, 9, 10,
                                      "Platform-dependent final concentration for the TS library")
-    graph.sequence(ts_prepared, SequencingPlan(limitation=_TS_SEQ))
+    graph.sequence(ts_prepared, SequencingPlan(
+        acquired_roles=("Read 1", "Index 1 (i7)", "Read 2"),
+        read_lengths={"Read 1": 28, "Index 1 (i7)": 8},
+        read_uses={"Read 1": "extract", "Index 1 (i7)": "demultiplex", "Read 2": "include"},
+        limitation=_TS_SEQ))
     reviewed.extend(("ts_library", "ts_loading_prep"))
     graph.declare_reviewed_scope(reviewed, source)
     return graph.require_publishable()

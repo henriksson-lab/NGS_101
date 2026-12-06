@@ -56,7 +56,7 @@ CAVEAT = "<b>Source scope.</b> The paper depicts the oligos in raster figures. T
 FINAL_CAPTION = 'AD06 example. Published modified-P5/modified-P7 library; the proximal orientation is shown. Read 1 starts at the repaired native break. The six-base sample index is printed in the original detailed method.'
 READ_LENGTHS = {'Read 1': 75, 'Read 2': 75}
 READ_USES = {'Index 1 (i7)': 'undetermined'}
-SEQUENCING_INTRO = "The paper used 2×75-bp NextSeq runs (and 2×50-bp MiSeq for the EcoRV pilot); downstream break calling retains the proximal Read 1. The linked original detailed method specifies a six-base single index; whether and how the instrument acquired its separate index read remains unstated."
+SEQUENCING_INTRO = "The paper used 2×75-bp NextSeq runs (and 2×50-bp MiSeq for the EcoRV pilot); Read 2 is acquired and contributes to duplicate discrimination before downstream break calling retains the proximal Read 1. The linked original detailed method specifies a six-base single index; whether and how the instrument acquired its separate index read remains unstated."
 SEQUENCING_ENDING = ''
 SEQUENCING_UNAVAILABLE = ''
 # Ends from the printed oligo list (Protocol Exchange, pp. 8-9): the modified P5 top strand,
@@ -66,7 +66,7 @@ DSB_P7_END = revcomp(DSB_PCR_R_AD06[:len(il.P7)])
 def dsbcapture_library():
     # Original Protocol Exchange pp8–9 explicitly supplies this six-base AD06 example.
     lib=Construct([Segment("P5 + Read1 arm",DSB_P5,"p5"),
-        role("DNA beginning at repaired DSB"),Segment("ligation junction","A"),
+        role("genomic insert between the repaired DSB and distal fragment end"),Segment("ligation junction","A"),
         Segment("Index1 + Read2 arm",DSB_P7,"r2"),
         Segment("6-base i7 reverse complement",DSB_AD006,"cbc",
                 feature=feature("sample_index_i7","sample_index","whitelist",whitelist="published DSBCapture AD primer set")),
@@ -281,7 +281,8 @@ def protocol_graph():
     graph.discard(off_size, "excluded by the selected BluePippin branch")
     graph.sequence(final, SequencingPlan(library=FINAL_LIBRARY,primers=tuple(SEQ_PRIMERS),
         acquired_roles=("Read 1","Read 2"),read_lengths={"Read 1":75,"Read 2":75},
-        read_uses={"Read 1":"include","Read 2":"include"},
+        read_uses={"Read 1":"include","Read 2":"not_used"},
+        unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),
         limitation="Representative2×75 NextSeq500 branch. The2×50 MiSeq EcoRV pilot is a separate run variant; six-base index content does not establish acquired index cycles."))
     reviewed = ["nuclei", "repair_enzyme", "repair", "tailing_enzyme", "tail",
                 "modified_p5", "p5_ligase", "ligate_p5", "lambda_exonuclease",

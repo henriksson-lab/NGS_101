@@ -107,13 +107,42 @@ CAVEAT += (" <strong>Article vs bench protocol:</strong> the article Methods (TE
            "which the model labels.")
 
 FINAL_LIBRARIES=(("RNA library",RNA,SEQ_PRIMERS,"Poly(A) RNA captured by the Multiome bead.","Read 1 carries cell barcode and UMI; Read 2 reports cDNA."),("ATAC library",ATAC,ATAC_P,"Tagmented accessible chromatin carrying the same cell identity.","Paired genomic reads use Nextera sites."),("Antibody-tag library",ADT,ADT_P,"Polyadenylated antibody tags selectively amplified from the shared product.","Barcode and UMI identify the epitope observation."))
-READ_LENGTHS={"RNA library":{"Read 1":28,"Index 1 (i7)":10,"Index 2 (i5)":10,"Read 2":90},"ATAC library":{"Read 1":50,"Index 1 (i7)":8,"Index 2 (i5)":16,"Read 2":50},"Antibody-tag library":{"Read 1":28,"Index 1 (i7)":8,"Read 2":90}}
-ADT_LIMITATION="Table 5 establishes the PCR-derived small-RNA read arm, but the exact loaded ADT Read 2/Index 1 sequencing oligos have not been verified. Their binding sites and barcode-cycle coordinates are not asserted."
-READ_SPECS={"Antibody-tag library":(
-    sp.read_spec("Read 1",28,"16-base cell barcode and 12-base UMI","extract"),
-    sp.read_spec("Index 1 (i7)",8,"ADT sample index","demultiplex"),
-    sp.read_spec("Index 2 (i5)",None,"not retained by the ADT demultiplexing mask","not_applicable"),
-    sp.read_spec("Read 2",90,"antibody-tag read; exact entry site unresolved","extract"))}
+# Swanson et al., published v2 Methods, Sequencing: all three libraries
+# share these instrument reads. The datatype-specific masks are applied later.
+RUN_LENGTHS = {"Read 1": 50, "Index 1 (i7)": 10, "Index 2 (i5)": 16, "Read 2": 90}
+RUN_USES = {
+    "rna": {"Read 1": "extract", "Index 1 (i7)": "demultiplex",
+            "Index 2 (i5)": "demultiplex", "Read 2": "include"},
+    "atac": {"Read 1": "include", "Index 1 (i7)": "demultiplex",
+             "Index 2 (i5)": "extract", "Read 2": "include"},
+    "adt": {"Read 1": "extract", "Index 1 (i7)": "demultiplex",
+            "Index 2 (i5)": "technical", "Read 2": "extract"},
+}
+RETAINED_CYCLES = {
+    "RNA library": dict(zip(RUN_LENGTHS, (28, 10, 10, 90))),
+    "ATAC library": dict(zip(RUN_LENGTHS, (50, 8, 16, 50))),
+    "Antibody-tag library": dict(zip(RUN_LENGTHS, (28, 8, 0, 90))),
+}
+
+
+def _run_note(heading):
+    acquired = "/".join(str(length) for length in RUN_LENGTHS.values())
+    retained = "/".join(str(length) for length in RETAINED_CYCLES[heading].values())
+    return f"The NovaSeq acquires {acquired} cycles. The {heading} mask retains {retained}."
+
+
+ADT_LIMITATION = (_run_note("Antibody-tag library") +
+                  " Table 5 establishes the PCR-derived small-RNA read arm. The loaded ADT "
+                  "Read 2 and Index 1 primers and their exact contacts remain unresolved.")
+ADT_READ_CONTENT = {
+    "Read 1": "Cell barcode and UMI in the 28 retained cycles",
+    "Index 1 (i7)": "ADT sample index in the 8 retained cycles",
+    "Index 2 (i5)": "Acquired by the instrument and fully masked for ADT processing",
+    "Read 2": "Antibody-tag read; exact entry site unresolved",
+}
+READ_SPECS = {"Antibody-tag library": tuple(
+    sp.read_spec(role, length, ADT_READ_CONTENT[role], RUN_USES["adt"][role])
+    for role, length in RUN_LENGTHS.items())}
 SEQUENCING_UNAVAILABLE={"Antibody-tag library":ADT_LIMITATION}
 def oligos():
     """Author Table 5 primers and the cited 10x Rev A gel-bead scaffolds."""
@@ -181,7 +210,7 @@ def gex_index_geometry(reference):
 
 
 
-def _index_library(g,prefix,template,final,primers,lengths,reviewed,*,geometry,
+def _index_library(g,prefix,template,final,primers,reviewed,*,geometry,
                    forward_state=None,reverse_state=None,limitation="",conditions="",cleanup="",relations=()):
     """Declare this protocol's indexing step with explicit endpoint and geometry."""
     forward=g.input(prefix+"_forward",prefix+" indexing forward primer",MaterialKind.OLIGO,
@@ -217,7 +246,8 @@ def _index_library(g,prefix,template,final,primers,lengths,reviewed,*,geometry,
     g.mark_terminal(Terminal(sizing.id, Disposition.QC, "Independent analytical sizing sample."))
     g.declare_reviewed_scope((beads.id, cleanup_step, allocate), cleanup_source)
     g.sequence(final_material,SequencingPlan(library=final,primers=tuple(primers),
-        acquired_roles=tuple(lengths),read_lengths=lengths,limitation=limitation))
+        acquired_roles=tuple(RUN_LENGTHS),read_lengths=RUN_LENGTHS,
+        read_uses=RUN_USES[prefix],limitation=limitation))
     reviewed.extend((forward.id,reverse.id,polymerase.id,prefix+"_pcr",final_material.id))
 
 
@@ -364,15 +394,17 @@ def protocol_graph():
  gex_geometry = gex_index_geometry(reference)
  g.annotate(DetailView(gex_input.id, "INFERRED — paired GEX index-PCR footprints",
                        gex_geometry.statement, state=gex_geometry.rows()))
- _index_library(g,"rna",gex_input,RNA,SEQ_PRIMERS,READ_LENGTHS["RNA library"],reviewed,
+ _index_library(g,"rna",gex_input,RNA,SEQ_PRIMERS,reviewed,
+     limitation=_run_note("RNA library"),
      conditions="Dual Index TT Set A, 14 cycles", cleanup="0.6×/0.8× SPRIselect",
      geometry=gex_geometry)
- _index_library(g,"atac",atac,ATAC,ATAC_P,READ_LENGTHS["ATAC library"],reviewed,
+ _index_library(g,"atac",atac,ATAC,ATAC_P,reviewed,
+     limitation=_run_note("ATAC library"),
      conditions="SI-PCR Primer B + Sample Index Plate N Set A, 9 cycles", cleanup="0.6×/1.6× SPRIselect",
      geometry=PCRGeometry.unavailable(atac.state,reason="The completed ATAC product is printed in CG000338 Rev A; the barcoded pre-index duplex and selected sample-index primer pair are not yet assembled in this graph."))
  adt_forward=PCRPrimer("SI-PCR-Oligo",ADT_P5_PRIMER,anneal_nt=13)
  adt_reverse=PCRPrimer("ADT-i7 primer",il.P7+"N"*8+ADT_I7_ARM,anneal_nt=len(ADT_CAPTURE))
- _index_library(g,"adt",copied,ADT,ADT_P,READ_LENGTHS["Antibody-tag library"],reviewed,
+ _index_library(g,"adt",copied,ADT,ADT_P,reviewed,
      conditions="KAPA HiFi, 15 cycles", cleanup="1.6× SPRIselect",
      forward_state=Construct([Segment(adt_forward.name,adt_forward.sequence)]),
      reverse_state=Construct([Segment("P7",il.P7),Segment("i7 index","N"*8,placeholder=True,feature=ADT_I7),Segment("ADT binding arm",ADT_I7_ARM)]),

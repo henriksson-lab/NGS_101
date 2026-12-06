@@ -153,6 +153,20 @@
   "conclusion": "Published Table S1 disproves broad absence; sample-specific index choice and inherited branches remain blocked.",
   "bounded_checks": [
     {
+      "round": "post-6340",
+      "reviewer": "checkpoint_6340_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "MiSeq targeted DNA versus NextSeq RNA analysis",
+      "locations": "Published PMC8986802 JATS Methods lines 130–140 and scRNA-seq data processing",
+      "findings": "Separate paired DNA processing after inner-index extraction from paired transcriptome read inclusion. Distinguishes library branches in the graph and rendered readout.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Outer index acquisition/cycle allocation, actual sequencer recipe and occupied native primer sites remain open."
+      ],
+      "verification": "Local suite, public build and runtime/readout checks"
+    },
+    {
       "round": "post-6140",
       "reviewer": "checkpoint_6140_source_reader",
       "date": "2026-12-06",

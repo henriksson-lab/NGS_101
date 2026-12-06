@@ -164,6 +164,20 @@
       ],
       "oligo_scraper": "Cached complete bundle scanned; applicable workbook rows reread directly.",
       "verification": "Protocol suite, standard build, primer and handoff assertions, pairing lint, notes, source audit and diff."
+    },
+    {
+      "round": "6340",
+      "reviewer": "checkpoint_6340_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native joint and split readout review of source run variants, graph plans and the resulting public tables.",
+      "locations": "Defining Zhu et al. PMC7954905, Methods library sequencing, PDF lines 724\u2013727.",
+      "findings": "Render both molecular library endpoints from their graph plans, with 100/7/100 as the illustrated acquired recipe and 50/7/100 as the independent source alternative. Keep Index 2 acquisition unassigned across both views.",
+      "deferred": [
+        "Exact experimental allocation between the two Read 1 widths, and Index 2 acquisition."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "18 focused checks, public build and rendered readout comparison"
     }
   ]
 }

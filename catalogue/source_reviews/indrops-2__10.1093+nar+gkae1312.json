@@ -169,6 +169,20 @@
   "conclusion": "Independent second source review recorded where originals were read; inaccessible originals or linked evidence remain blocked.",
   "bounded_checks": [
     {
+      "round": "post-6340",
+      "reviewer": "checkpoint_6340_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "IVT and TS fixed and varying acquisitions",
+      "locations": "Published NAR gkae1312 Methods inDrops-2 IVT and TS lines 113 and 117, processing line 157",
+      "findings": "Record acquired roles, read uses, and the branch-specific fixed Read 1 and i7 counts independently. Leave Read 2 fixed length open and retain IVT minimum and TS range separately.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Run-specific Read 2 length and loaded oligo landing remain open."
+      ],
+      "verification": "Local suite, public build and runtime/readout checks"
+    },
+    {
       "round": "2026-10-17-breadth-first-11",
       "reviewer": "root",
       "date": "2026-10-17",

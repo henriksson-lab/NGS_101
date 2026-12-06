@@ -3788,3 +3788,12 @@ table with the selected graph terminal and the cited source.
 Correct contradictory index widths, role names and run plans.
 Keep the independently sourced variants visible with their own
 scope and verify all affected rendered readouts.
+
+### Checkpoint 6360 source priorities
+
+Prioritize pages where read names change during demultiplexing,
+barcode extraction, overlapping mates or FASTQ reformatting.
+Trace each published analysis input to its original acquisition role.
+Use author-linked analysis code to resolve ambiguous naming when
+its applicability is established, and retain read evidence limits
+for other branches.

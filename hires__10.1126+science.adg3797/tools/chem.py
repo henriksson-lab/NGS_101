@@ -20,8 +20,22 @@ FINAL_LIBRARY = None
 FINAL_LIBRARIES = (('Contact read-class reference', CONTACT, (), 'Computational class from one physicaljointlibrary; native strandassembly unassigned.', 'PE150; native index acquisition unassigned.'), ('Transcript read-class reference', RNA, (), 'Computational class from samejointlibrary; native RNA-P7junction unassigned.', 'RNA reads recognized by sourceGAT5RT arm nearRead2; RNARead1aligned.'))
 SEQ_PRIMERS = ()
 SHOW_READ_CONTENT = False
-READ_SPECS = (sp.read_spec('Read 1', 150, 'contact or RNA-derived sequence; class-specific mapping', 'include'), sp.read_spec('Read 2', 150, 'contact mapping or GAT5RTarm/UMI-based RNAclassrecognition; nativecyclepositions unassigned', 'extract_then_include'), sp.read_spec('Index 1 (i7)', 'unassigned', 'WellUD member/physicalwidth/acquisition unassigned', 'undetermined'), sp.read_spec('Index 2 (i5)', 'unassigned', 'WellUD member/physicalwidth/acquisition unassigned', 'undetermined'))
-SEQUENCING_ENDING = 'BioProtocol/GSM6998595: NovaSeq6000PE150; DNA/RNA are computationalclasses of onejointphysicallibrary. NativeUDindex acquisition remains unassigned.'
+JOINT_READ_LENGTHS = {"Read 1": 150, "Read 2": 150}
+JOINT_READ_USES = {"Read 1": "include", "Read 2": "extract_then_include"}
+JOINT_READ_CONTENT = {
+    "Read 1": "Mapped for DNA contact calls or, after class assignment, transcript alignment",
+    "Read 2": "Mapped with Read 1 for DNA contacts. In the RNA class, the GAT5-RT arm "
+              "and UMI support classification and deduplication, and Read 1 provides alignment.",
+}
+READ_SPECS = (
+    *(sp.read_spec(role, length, JOINT_READ_CONTENT[role], JOINT_READ_USES[role])
+      for role, length in JOINT_READ_LENGTHS.items()),
+    sp.read_spec("Index 1 (i7)", "unassigned", "Well UD index acquisition unassigned", "undetermined"),
+    sp.read_spec("Index 2 (i5)", "unassigned", "Well UD index acquisition unassigned", "undetermined"),
+)
+SEQUENCING_ENDING = ("The author protocol reports a single NovaSeq 6000 paired-end 150 run. "
+                    "The DNA and RNA classes are assigned computationally from those same paired reads. "
+                    "The native dual-index run settings remain unassigned.")
 GAT5_RT = 'GTAGGTGTGAGTGATGGTTGAGGTAGTATTGCGCAATGNNNNNNNNTTTTTTTTTTTTTTTVN'
 GAT5_7N = 'GTAGGTGTGAGTGATGGTTGAGGTAGTNNNNNNN'
 GAT5 = 'GTAGGTGTGAGTGATGGTTGAGGTAGT'
@@ -188,6 +202,8 @@ def protocol_graph():
     size_waste = g.product('size_waste', 'fragments outside the bead size window and leftover primers', MaterialKind.WASTE)
     g.react('pool_select', 'Pool wells and size-select with AMPure XP', StepKind.CLEANUP, ((indexed, InputRole.TEMPLATE), (ampure, InputRole.SELECTION)), (joint, size_waste), changes_molecule=False)
     g.discard(size_waste, 'removed by the double-sided AMPure selection')
-    g.sequence(joint, SequencingPlan(acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 150, 'Read 2': 150}, limitation=SEQUENCING_ENDING))
+    g.sequence(joint, SequencingPlan(
+        acquired_roles=tuple(JOINT_READ_LENGTHS), read_lengths=JOINT_READ_LENGTHS,
+        read_uses=JOINT_READ_USES, limitation=SEQUENCING_ENDING))
     g.declare_reviewed_scope(('cells', 'formaldehyde', 'fix_permeabilize', 'gat5_rt', 'rt', 'reverse_transcribe', 'mboi', 'digest', 'ligase', 'proximity_ligate', 'facs', 'sort', 'qiagen_protease', 'lyse', 'gat5', 'gat5_7n', 'polymerase', 'preamp', 'transposome', 'tn5', 'tagment', 'sds_stop', 'stop_tagment', 'rna_p7', 'i5', 'pcr_polymerase', 'initial_extension', 'enrich_pcr', 'i7', 'index_pcr', 'other_well_libraries', 'pool_wells', 'ampure', 'pool_select', 'joint_library'), source)
     return g.require_publishable()

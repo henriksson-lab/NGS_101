@@ -336,5 +336,11 @@
       "verification": "all 5 checks passed; visible sequence passes; publication graph passes",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
-  ]
+  ],
+  "checkpoint_6340_renderer_check": {
+    "source_scope": "Ponnaluri et al. 2017 PMC5488340 Methods lines 174–178, native HCT116 NicE library and distinct ATAC comparison.",
+    "assessment": "Acquisition table now shows only its two reported genomic mates with graph-declared uses; index uncertainty remains in the note without appearing as an acquired read row.",
+    "open": "The printed 75-base NextSeq run is the ATAC comparator. Native cycle and index acquisition values remain unassigned.",
+    "verification": "Focused selftest, protocol build and rendered readout inspection passed."
+  }
 }

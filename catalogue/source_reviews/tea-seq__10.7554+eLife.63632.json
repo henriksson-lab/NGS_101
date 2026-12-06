@@ -399,6 +399,20 @@
         "Actual loaded ADT Read 2/Index 1 molecules, study-era exact antibody-tag members and a second independent scope check of the cited ICICLE-only Mulqueen method."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "6340",
+      "reviewer": "checkpoint_6340_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native joint and split readout review of source run variants, graph plans and the resulting public tables.",
+      "locations": "Defining Swanson et al. eLife.63632 v2, Methods Sequencing, JATS lines 796\u2013802.",
+      "findings": "All three output tables now report the joint 50/10/16/90 instrument acquisition and describe the separate GEX, ATAC and ADT masks. The 16 acquired ADT Index 2 cycles are technical and fully masked.",
+      "deferred": [
+        "Loaded ADT Index 1 and Read 2 primer polymers and native binding windows."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "15 focused checks, public build and rendered readout comparison"
     }
   ],
   "checkpoint_5360_scope": "Show separate final bead recoveries and withdraw concentration and sizing samples for each library. Study-specific analytical amounts and pooling allocations remain open."

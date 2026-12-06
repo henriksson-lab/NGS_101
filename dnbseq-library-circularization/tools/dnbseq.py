@@ -174,6 +174,20 @@ def protocol_graph():
                 ((quenched, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
                 (pure_circle, bead_waste))
     graph.discard(bead_waste, "is removed with the supernatant and ethanol washes")
+    qc_aliquot = graph.product("circle_qc_aliquot", "Purified ssCir aliquot for Qubit ssDNA QC",
+                               MaterialKind.MOLECULAR, state=pure_circle.state)
+    circle_stock = graph.product("retained_circle", "Purified ssCir stock at the kit endpoint",
+                                 MaterialKind.MOLECULAR, state=pure_circle.state,
+                                 chemical_state=pure_circle.chemical_state)
+    graph.react("allocate_circle_qc", "Withdraw a purified ssCir aliquot for quantification", StepKind.SPLIT,
+                ((pure_circle, InputRole.TEMPLATE),), (qc_aliquot, circle_stock), changes_molecule=False)
+    qubit = graph.input("ssdna_qubit", "Qubit ssDNA assay and 80 fmol minimum product-yield criterion",
+                        MaterialKind.CONDITION, source="Manual 7.0 section 3.4")
+    assayed = graph.product("circle_qc_assayed", "Qubit-assayed ssCir aliquot", MaterialKind.QC)
+    graph.react("measure_circle_yield", "Measure purified ssCir yield by Qubit", StepKind.GENERIC,
+                ((qc_aliquot, InputRole.ANALYTE), (qubit, InputRole.CONDITION)), (assayed,),
+                changes_molecule=False, source="Manual 7.0 section 3.4")
+    graph.mark_terminal(Terminal(assayed.id, Disposition.QC, "Independent kit endpoint yield measurement."))
     phi29 = graph.input("phi29", "rolling-circle replication polymerase (DNB-preparation reagent; not part of the circularization kit)",
                         MaterialKind.CATALYST)
     dnb = graph.product("dna_nanoball", "DNA nanoball sequencing library",
@@ -181,7 +195,7 @@ def protocol_graph():
                              source=SOURCE + " (the circularization manual stops at the purified ssCir library; rolling-circle replication and nanoball loading come from the DNBSEQ platform architecture, not from this manual)")
     graph.react("rolling_circle", "INFERRED UDB view — copy and compact the circle",
                 StepKind.EXTENSION,
-                ((pure_circle, InputRole.TEMPLATE), (phi29, InputRole.CATALYST)), (dnb,))
+                ((circle_stock, InputRole.TEMPLATE), (phi29, InputRole.CATALYST)), (dnb,))
     graph.sequence(dnb, SequencingPlan(
         acquisition="unspecified",
         limitation="The circularization manual ends at purified ssCir. DNBSEQ instrument guides "
@@ -198,6 +212,7 @@ def protocol_graph():
         "circle_ligase", "circularize", "digestion_stock", "digestion_components",
         "digestion_enzyme", "digestion_buffer", "digest_linear", "digestion_stop_buffer",
         "stop_digestion",
-        "clean_beads", "clean_up", "clean_circle", "phi29",
+        "clean_beads", "clean_up", "clean_circle", "allocate_circle_qc", "circle_qc_aliquot",
+        "ssdna_qubit", "measure_circle_yield", "circle_qc_assayed", "retained_circle", "phi29",
         "rolling_circle", "dna_nanoball"), SOURCE)
     return graph.require_publishable()

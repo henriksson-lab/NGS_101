@@ -10,7 +10,7 @@ from chemdraw import Construct, Row, Segment, circle_rows, feature
 from circular import CircularizationGeometry, circularize_ssdna
 from pcr import PCRGeometry
 from protocol_graph import (InputRole, MaterialKind, MolecularRelation, ProtocolGraph, SequencingPlan,
-                            StepKind)
+                            Disposition, StepKind, Terminal)
 from protocol_model import molecule, role
 
 TITLE="Single-molecule molecular inversion probes (smMIPs)"
@@ -58,7 +58,8 @@ if problems:=sp.verify(FINAL_LIBRARY,SEQ_PRIMERS,
 
 FINAL_CAPTION="INFERRED — handle bases from the later Cantsilieris et al. 2017 MIP primers, not the unavailable 2013 Table S9. Single-index smMIP amplicon (2013 PAGE band ~280 bp). Read 2 encounters the twelve-base molecular tag first; the separate eight-base index read identifies the sample."
 SEQUENCING_INTRO=("Hiatt et al. 2013 collected two 101-nt reads and one 8-nt sample-index read on HiSeq 2000 (shown), or two 152-nt reads and one 8-nt read on MiSeq, "
-                  "using custom sequencing primers. It has no i5/Index 2 read. The first 12 nt of the reverse read are the molecular tag. "
+                  "using custom sequencing primers. The pre-PAGE, equal-volume MiSeq quality check informed repooling for the HiSeq run. A separate rapid MiSeq workflow is also reported. "
+                  "Each run describes one index read. The first 12 nt of the reverse read are the molecular tag. "
                   "INFERRED — the primer bases drawn are from the later Cantsilieris et al. 2017 protocol.")
 
 
@@ -138,9 +139,35 @@ def protocol_graph():
  graph.react("purify","Purify each PCR product with 1.8× Ampure XP",StepKind.CLEANUP,((amplified,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),(purified,bead_waste))
  graph.discard(bead_waste,"supernatant and ethanol washes removed")
  peers=graph.input("other_purified_samples","Other individually purified sample libraries",MaterialKind.MOLECULAR)
+ qc_contributions = []
+ retained_contributions = []
+ for stock, suffix in ((purified, "selected"), (peers, "peers")):
+  qc = graph.product("miseq_" + suffix, "Contribution to equal-volume QC pool",
+                     MaterialKind.MOLECULAR, state=stock.state)
+  retained = graph.product("retained_" + suffix, "Separate stock retained for production repooling",
+                           MaterialKind.MOLECULAR, state=stock.state)
+  graph.react("allocate_" + suffix, "Withdraw a contribution to the initial MiSeq pool", StepKind.SPLIT,
+              ((stock, InputRole.TEMPLATE),), (qc, retained), changes_molecule=False)
+  qc_contributions.append((qc, InputRole.TEMPLATE))
+  retained_contributions.append((retained, InputRole.TEMPLATE))
+ qc_pool = graph.product("miseq_pool", "Equivolume unselected pool of all 55 samples",
+                         MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
+ graph.react("pool_miseq_qc", "Pool analytical aliquots before size selection", StepKind.POOL,
+             tuple(qc_contributions), (qc_pool,), changes_molecule=False)
+ run = graph.input("miseq_qc_run", "MiSeq QC with two 152-base mates and an 8-base index",
+                   MaterialKind.CONDITION)
+ assayed = graph.product("miseq_assayed", "Aliquot pool used for initial sequencing QC",
+                         MaterialKind.QC)
+ decision = graph.product("miseq_pooling_data", "MiSeq capture and balance information for repooling",
+                          MaterialKind.CONDITION)
+ graph.react("measure_miseq_qc", "Assess initial capture performance by MiSeq", StepKind.GENERIC,
+             ((qc_pool, InputRole.ANALYTE), (run, InputRole.CONDITION)), (assayed, decision),
+             changes_molecule=False, source="Hiatt et al. 2013, Sequencing and primary analysis")
+ graph.mark_terminal(Terminal(assayed.id, Disposition.QC,
+                             "Equal-volume MiSeq aliquots do not enter the HiSeq production pool."))
  pool=graph.product("purified_pool","Pool of separately purified PCR products",MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
- graph.react("pool_samples","Pool the purified samples for PAGE",StepKind.POOL,
-             ((purified,InputRole.TEMPLATE),(peers,InputRole.TEMPLATE)),(pool,),changes_molecule=False)
+ graph.react("pool_samples","Repool retained sample stocks using the initial MiSeq data",StepKind.POOL,
+             (*retained_contributions, (decision, InputRole.CONDITION)), (pool,), changes_molecule=False)
  gel=graph.input("page_gel","6% polyacrylamide TBE gel and SYBR Gold",MaterialKind.SELECTION)
  band=graph.product("excised_band","Excised capture-product band",MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
  artifact=graph.product("low_mw_artifact","Low-molecular-weight PCR artifact left in the gel",MaterialKind.WASTE)
@@ -161,7 +188,10 @@ def protocol_graph():
              changes_molecule=False)
  graph.discard(waste,"Excluded from the recovered DNA.")
  graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,primers=tuple(SEQ_PRIMERS),acquired_roles=("Read 1","Index 1 (i7)","Read 2"),
-                read_lengths={"Read 1":101,"Index 1 (i7)":8,"Read 2":101}))
- graph.declare_reviewed_scope(["genomic_dna","unphosphorylated_probe","t4_pnk","phosphorylate_probe","probe","hybridize","gap_polymerase","gap_fill","circle_ligase","circularize","exonuclease","digest_linear","universal_forward","indexed_reverse","pcr_polymerase","amplify","amplified","ampure_1p8x","purify","purified","ampure_1p8x_waste","other_purified_samples","pool_samples","page_gel","size_select","low_mw_artifact",
+                read_lengths={"Read 1":101,"Index 1 (i7)":8,"Read 2":101},
+                read_uses={"Read 1": "include", "Index 1 (i7)": "demultiplex", "Read 2": "extract_then_include"}))
+ graph.declare_reviewed_scope(["genomic_dna","unphosphorylated_probe","t4_pnk","phosphorylate_probe","probe","hybridize","gap_polymerase","gap_fill","circle_ligase","circularize","exonuclease","digest_linear","universal_forward","indexed_reverse","pcr_polymerase","amplify","amplified","ampure_1p8x","purify","purified","ampure_1p8x_waste","other_purified_samples","allocate_selected","allocate_peers","miseq_selected","miseq_peers",
+ "retained_selected","retained_peers","pool_miseq_qc","miseq_pool","miseq_qc_run","measure_miseq_qc",
+ "miseq_assayed","miseq_pooling_data","pool_samples","page_gel","size_select","low_mw_artifact",
  "band_elution_buffer","elute_band","recovery_beads","recover_band_dna","library"],SOURCE)
  return graph.require_publishable()

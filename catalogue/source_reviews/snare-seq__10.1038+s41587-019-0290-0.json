@@ -221,6 +221,20 @@
         "Run identifiers, assignment of study-specific members and actual Nextera XT guide revision remain open. The two originals described in the stale conclusion have been independently read."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "6340",
+      "reviewer": "checkpoint_6340_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native joint and split readout review of source run variants, graph plans and the resulting public tables.",
+      "locations": "Defining Chen et al. PMC6893138, NGS Sequencing, JATS line 72.",
+      "findings": "For RNA, replace the inferred absence of both indices with explicit acquisition uncertainty. The distinct chromatin acquisition keeps 30/75/8/75, with Index 1 used as a genomic mate and Index 2 as the source-declared demultiplexing read.",
+      "deferred": [
+        "RNA index roles and chromatin Index 2 primer contact remain unassigned."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "4 focused checks, public build and rendered readout comparison"
     }
   ],
   "checkpoint_3480": {

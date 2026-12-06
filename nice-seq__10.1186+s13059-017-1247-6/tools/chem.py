@@ -278,7 +278,9 @@ def protocol_graph() -> ProtocolGraph:
                     aliquot.state,
                     reason="The study-specific oligos and pre-PCR adapter-ligated template geometry remain unresolved."))
     graph.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,"PCR does not consume internally biotinylated bead-bound originals; source-specific recovery after amplification is unassigned."))
-    graph.sequence(library, SequencingPlan(library=final, acquired_roles=("Read 1","Read 2"), limitation=SEQUENCING_ENDING))
+    graph.sequence(library, SequencingPlan(library=final, acquired_roles=("Read 1", "Read 2"),
+                            read_uses={"Read 1": "include", "Read 2": "include"},
+                            limitation=SEQUENCING_ENDING))
     graph.declare_reviewed_scope((
         "cells", "nuclei_isolation", "isolate_nuclei", "nickase", "nick",
         "biotin_dntps", "polymerase_i", "nick_translation", "crosslink_reversal",
@@ -292,6 +294,4 @@ def protocol_graph() -> ProtocolGraph:
 
 ACQUIRED_ROLES=("Read 1","Read 2")
 READ_SPECS=(sp.read_spec("Read 1",None,"Sourcepaired-end genomic read; native length/entry unassigned","include"),
-            sp.read_spec("Read 2",None,"Sourcepaired-end opposite genomic read; native length/entry unassigned","include"),
-            sp.read_spec("Index 1 (i7)",None,"Native indexscheme/acquisition unassigned","undetermined"),
-            sp.read_spec("Index 2 (i5)",None,"Native indexscheme/acquisition unassigned","undetermined"))
+            sp.read_spec("Read 2", None, "Opposite genomic read; native length and entry unassigned", "include"))

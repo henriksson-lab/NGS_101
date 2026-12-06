@@ -499,6 +499,20 @@
         "Actual Exiqon TSO variant and study well-specific iTAG. Current source evidence does not establish a separate order document covering those choices."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "6340",
+      "reviewer": "checkpoint_6340_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native joint and split readout review of source run variants, graph plans and the resulting public tables.",
+      "locations": "Defining Clark et al. PMC5823944, EL16 and E14 sequencing Methods, JATS lines 138\u2013145.",
+      "findings": "Both EL16 acquisition tables use the same reported PE125 declarations as their graph plans. Clarify that the earlier MiSeq SE50 DNA QC was a tested subset, including three negative controls, and keep E14 EB PE75 DNA and SE75 RNA separate.",
+      "deferred": [
+        "Native index acquisition and exact kit-primer contacts remain open."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "Public build, graph self-test and rendered readout comparison"
     }
   ],
   "checkpoint_5820_scope": "Checked the existing distinct first-copy, ExoI, recovered precursor and second-copy panels. No additional base interval promoted from precedent."

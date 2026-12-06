@@ -233,7 +233,7 @@ def rna_finish(g,key,template,final):
         g.declare_reviewed_scope(("rna_allocate_final_qc", "rna_peer_sublibraries", "rna_pool_sublibraries"),
                                  SOURCE)
     name="RNA-only library" if key=="rna" else "Multiome RNA library"
-    g.sequence(library,SequencingPlan(library=final,primers=RP,acquired_roles=("Read 1",),read_lengths={"Read 1":28},unplaced_reads=tuple(x for x in READ_SPECS[name] if x.read!="Read 1"),limitation=SEQUENCING_UNAVAILABLE))
+    g.sequence(library,SequencingPlan(library=final,primers=RP,acquired_roles=("Read 1",),read_lengths={"Read 1":28},read_uses={"Read 1":"extract"},unplaced_reads=tuple(x for x in READ_SPECS[name] if x.read!="Read 1"),limitation=SEQUENCING_UNAVAILABLE))
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE)
@@ -304,7 +304,10 @@ def protocol_graph():
             g.react("atac_pcr","Index ATAC preparation aliquot",StepKind.PCR,((aa,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),(ip,InputRole.STRUCTURAL),(pol2,InputRole.CATALYST)),(ap,),geometry=PCRGeometry.unavailable(aa.state,reason="Actual mixed preamplified aliquot enters ATAC PCR; complete SampleIndexN/native ATAC assembly remains unassigned."))
             ap=clean(g,"atac_size",ap,"source double-sidedSPRI selection; precise kitrevision/cutoffs unassigned",library=True)
             # The physically selected material is the library endpoint.
-            g.sequence(ap,SequencingPlan(library=ATAC,acquired_roles=tuple(k for k,_ in ATAC_READS),read_lengths=dict(ATAC_READS),limitation=SEQUENCING_UNAVAILABLE))
+            g.sequence(ap,SequencingPlan(library=ATAC,acquired_roles=tuple(k for k,_ in ATAC_READS),read_lengths=dict(ATAC_READS),
+                                         read_uses={"Read 1": "include", "Index 1 (i7)": "extract_and_demultiplex",
+                                                    "Index 2 (i5)": "extract", "Read 2": "include"},
+                                         limitation=SEQUENCING_UNAVAILABLE))
     g.annotate(Highlight("rna_gem_barcode","RNA-template fate unassigned","RT output tracks cDNA beside DNA; source does not quantitatively assign nativeRNA recovery/degradation in this model."))
     g.declare_reviewed_scope(REVIEWED_TARGETS,SOURCE)
     return g.require_publishable()

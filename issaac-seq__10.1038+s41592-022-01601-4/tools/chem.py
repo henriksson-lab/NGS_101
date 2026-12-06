@@ -39,8 +39,13 @@ TRUSEQ_R1_SHORT = "CTACACGACGCTCTTCCGATCT"
 TRUSEQ_R2_SHORT = "CAGACGTGTGCTCTTCCGATCT"
 UMI_LENGTH = 10
 DT_LENGTH = 30  # MOESM4 TruseqR1_oligo_dT / TruseqR2_oligo_dT: T30VN
-PLATE_READ_LENGTHS = {"Read 1": 150, "Index 1 (i7)": 8,
-                      "Index 2 (i5)": 8, "Read 2": 150}
+PLATE_READ_LENGTHS = {"Read 1": 75, "Index 1 (i7)": 8,
+                      "Index 2 (i5)": 8, "Read 2": 75}
+PLATE_RUN_SCOPE = (
+    "Published Methods, Sequencing, gives 75/8/8/75 for the executed plate libraries and "
+    "150/8/16/150 for droplet libraries. Supplementary Protocol 2 step 67 instead instructs "
+    "150/8/8/150 for the plate method. This table uses the reported study plate acquisition; "
+    "the exact instrument setting for each well is unverified.")
 # Supplementary Table 4 plate primers, with the 8-nt index window as N.
 # ATAC_plate_SS5xx = P5 + i5 + Nextra_S5_short; RNA_plate_S5xx = P5 + i5 +
 # ACACTCTTTCCCTACACGACGCTCTTCCG (a TruSeq Read 1 prefix ending 4 nt before the
@@ -510,7 +515,7 @@ def protocol_graph():
         g.sequence(library, SequencingPlan(
             library=final, primers=tuple(primers), acquired_roles=tuple(p.role for p in primers),
             read_lengths=PLATE_READ_LENGTHS, read_uses=READ_USES[readout],
-            limitation="Published plate-based run mask, distinct from the droplet-based acquisition."))
+            limitation=PLATE_RUN_SCOPE))
     reviewed.extend(("atac_forward", "rna_forward", "final_pcr_allocation", "final_q5", "final_pcr",
                      "final_beads", "final_cleanup", "atac_library", "rna_library"))
     g.declare_reviewed_scope(reviewed, SOURCE)

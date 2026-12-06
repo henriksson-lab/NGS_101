@@ -240,6 +240,20 @@
       ],
       "scope": "Bounded regional library-geometry repair using the study authors' detailed protocol and accession-specific procedural record. Historical review status and missing-claim disposition retained.",
       "verification": "Five focused source checks, graph/page build, pairing lint and source-review schema passed."
+    },
+    {
+      "round": "6340",
+      "reviewer": "checkpoint_6340_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped native joint and split readout review of source run variants, graph plans and the resulting public tables.",
+      "locations": "Author Bio-protocol 4886, Procedure H conclusion, PDF line 700; study GEO GSM6998595, Data processing lines 19\u201321.",
+      "findings": "Tie the joint PE150 table and typed endpoint to the same roles and lengths. Explain that Read 2 contributes to contact mapping for DNA and to read classification and deduplication for RNA; RNA alignment uses Read 1.",
+      "deferred": [
+        "Exact historical index mask and native strand placements remain unassigned."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "5 focused checks, public build and rendered readout comparison"
     }
   ],
   "checkpoint_4960_scope": "Source evidence supports the local RNA-P7 reference and same-well staged indexing. The publisher Science supplementary PDF still could not be inspected. Exact primary identity and native paired-PCR sites remain open.",

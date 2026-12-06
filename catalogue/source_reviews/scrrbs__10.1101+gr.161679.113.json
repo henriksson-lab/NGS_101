@@ -167,5 +167,11 @@
     "source_scope": "Defining PMC3847781 Methods, Single-cell reduced-representation bisulfite sequencing, line 105.",
     "assessment": "Added Fragment Analyzer sizing and standard-curve qPCR as separate analytical operations. The reserved production library stays outside both assays.",
     "open": "Assay input volumes and qPCR chemistry are unassigned."
+  },
+  "checkpoint_6340_renderer_check": {
+    "source_scope": "Guo et al. 2013 PMC3847781 Methods lines 105, 111–113 and Results on lambda conversion control, native mouse scRRBS.",
+    "assessment": "The readout explicitly identifies lambda alignments as conversion measurements from the same paired acquisition and no-cell controls as separate libraries.",
+    "open": "No in-run index schedule, raw cycle counts or sample-specific assignment is supplied.",
+    "verification": "Focused selftest, protocol build and rendered readout inspection passed."
   }
 }

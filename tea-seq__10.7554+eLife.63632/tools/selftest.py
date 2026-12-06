@@ -27,8 +27,8 @@ if have(c,article,label="TEA-specific demultiplexing masks"):
     c("all three source masks located",len(masks),3)
     if len(masks)==3:
         for heading,mask in zip(("RNA library","ATAC library","Antibody-tag library"),masks):
-            source_cycles=tuple(int(re.search(r"\d+",x)[0]) if re.search(r"\d+",x) else None for x in mask.split(","))
-            c(heading+" follows its own published mask",tuple(M.READ_LENGTHS[heading].get(role) for role in M.sp.ROLES),source_cycles)
+            source_cycles=tuple(int(re.search(r"\d+",x)[0]) if re.search(r"\d+",x) else 0 for x in mask.split(","))
+            c(heading+" follows its own published mask",tuple(M.RETAINED_CYCLES[heading].get(role) for role in M.sp.ROLES),source_cycles)
 table=Source(bundle/"eLife.63632_elife-63632-supp5-v2.xlsx.txt","TEA Supplementary file 5")
 if have(c,table,label="whole ADT amplification primers from original table"):
     rows={line.split("\t")[0]:line.split("\t")[1] for line in table.path.read_text().splitlines() if "\t" in line}

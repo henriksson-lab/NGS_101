@@ -52,17 +52,21 @@ FINAL_LIBRARIES = (
      'Native 6NF/PE1.0/iTAG endpoint roles; selected EL16 DNA paired125.',
      'No historical scBS-seq adapter shell or index width is substituted.'),
 )
+EL16_READ_LENGTHS = {"Read 1": 125, "Read 2": 125}
+EL16_READ_USES = {role: "include" for role in EL16_READ_LENGTHS}
 READ_SPECS = {
-    name: (sp.read_spec('Read 1', 125, content, 'include'),
-           sp.read_spec('Read 2', 125, content, 'include'),
+    name: (*(
+            sp.read_spec(role, length, content, EL16_READ_USES[role])
+            for role, length in EL16_READ_LENGTHS.items()
+           ),
            sp.read_spec('Index 1 (i7)', 'unassigned', 'Native index acquisition unassigned', 'undetermined'),
            sp.read_spec('Index 2 (i5)', 'unassigned', 'Native index acquisition unassigned', 'undetermined'))
     for name, content in (('RNA branch', 'EL16 transcript-derived sequence'),
                            ('DNA branch', 'EL16 bisulfite-DNA sequence; context-filtered computationally'))
 }
 READ_SPECS_NOTE = {
-    'RNA branch': 'Selected EL16: HiSeq2500 PE125. Separate E14 EB RNA cohort uses75-base single-end reads; it has no acquired Read2. Index acquisition unassigned.',
-    'DNA branch': 'Selected EL16: HiSeq2500 PE125. Separate initial20-library QC cohort including3controls uses MiSeq50-base single-end; E14 EB DNA uses NextSeq PE75. These are different runs; index acquisition unassigned.',
+    'RNA branch': 'Selected EL16: HiSeq 2500 PE125. Separate E14 EB RNA cohort uses 75-base single-end reads. Index acquisition unassigned.',
+    'DNA branch': 'Selected EL16: HiSeq 2500 PE125. The initial QC survey sequenced a 20-library subset, including three negative controls, on a 50-base single-end MiSeq run. E14 EB DNA uses NextSeq PE75. Index acquisition remains unassigned.',
 }
 
 
@@ -377,11 +381,11 @@ def protocol_graph():
     g.react('pool_dna_libraries', 'Pool purified DNA libraries for sequencing', StepKind.POOL,
             ((dna_library, InputRole.TEMPLATE), (dna_peers, InputRole.TEMPLATE)),
             (dna_pool,), changes_molecule=False)
-    g.sequence(rna_library, SequencingPlan(library=RNA_LIBRARY, acquired_roles=("Read 1", "Read 2"),
-               read_lengths={"Read 1": 125, "Read 2": 125},
+    g.sequence(rna_library, SequencingPlan(library=RNA_LIBRARY, acquired_roles=tuple(EL16_READ_LENGTHS),
+               read_lengths=EL16_READ_LENGTHS, read_uses=EL16_READ_USES,
                limitation='Selected EL16 RNA PE125; native primer landing and index acquisition unassigned.'))
-    g.sequence(dna_pool, SequencingPlan(library=DNA_LIBRARY, acquired_roles=("Read 1", "Read 2"),
-               read_lengths={"Read 1": 125, "Read 2": 125},
+    g.sequence(dna_pool, SequencingPlan(library=DNA_LIBRARY, acquired_roles=tuple(EL16_READ_LENGTHS),
+               read_lengths=EL16_READ_LENGTHS, read_uses=EL16_READ_USES,
                limitation='Selected EL16 DNA PE125; native primer landing and index acquisition unassigned. GCG and CCG interpretation exclusions are computational.'))
     g.declare_reviewed_scope((
         'cell','mcvi_pi','sam','mark_accessibility','marked','rlt_plus','stop_marking','lysate',

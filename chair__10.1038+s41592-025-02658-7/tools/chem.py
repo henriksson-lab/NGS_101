@@ -343,7 +343,9 @@ def protocol_graph():
         g.mark_terminal(Terminal(sizing.id, Disposition.QC, "Independent Bioanalyzer sizing sample."))
         return retained
 
-    g.sequence(reserve_final_qc("dna", dna_lib, 73), SequencingPlan(limitation=SEQUENCING_ENDING))
+    g.sequence(reserve_final_qc("dna", dna_lib, 73), SequencingPlan(acquisition="unspecified",
+        limitation="ChAIR-DNA yields one sequencing library. ChAIR-PIPE separates ATAC and PET classes "
+                   "after linker processing. The ChAIR acquisition cycle mask remains unassigned."))
 
     cdna_clean = g.product("cdna_clean", "1.8× SPRI-purified cDNA component", M, state=molecule("cDNA component", (role("GEX cell barcode"), role("molecular UMI"), role("cDNA"))))
     cdna_rej = g.product("cdna_sup_rejects", "1.8× SPRI supernatant", MaterialKind.WASTE)
@@ -435,7 +437,9 @@ def protocol_graph():
                           "Recover 32 µL of eluate from the second bead-bound fraction at 0.8× SPRI",
                           indexed_sup, sequence_ready=True,
                           waste_label="Second SPRI supernatant and bead washes")
-    g.sequence(reserve_final_qc("rna", rna_lib, 82), SequencingPlan(limitation=SEQUENCING_ENDING))
+    g.sequence(reserve_final_qc("rna", rna_lib, 82), SequencingPlan(acquisition="unspecified",
+        limitation="ChAIR-RNA is the separately prepared gene expression library analyzed by Cell Ranger. "
+                   "The ChAIR acquisition cycle mask remains unassigned."))
 
     g.annotate(SourceDiscrepancy(
         "permeabilize", "Permeabilization time differs between Methods and protocol",

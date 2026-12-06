@@ -691,5 +691,11 @@
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "12 focused checks; build, pairing lint and source guard"
     }
-  ]
+  ],
+  "checkpoint_6340": {
+    "sources_checked": "PMC10764288 Methods Sequencing lines 248–250; defining bundle scraper rerun.",
+    "corrections": "Scope the NextSeq P2 and NovaSeq resequencing statements to the RNA and spatial barcode outputs. Give the Multiome ATAC panel its own unassigned study acquisition record.",
+    "deferred": "ATAC-specific instrument and cycle program, branch-specific cycle masks and resequenced library identities remain unassigned.",
+    "verification": "12 focused checks, public build and pairing passed."
+  }
 }

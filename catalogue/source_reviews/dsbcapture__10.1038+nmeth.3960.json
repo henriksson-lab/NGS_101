@@ -142,5 +142,11 @@
       "verification": "local suite7/7; page build; chemistry12steps5established4conditional12unresolved0contradictory; source guard6 exact oligo strands0failed; pairing0 problems",
       "oligo_scraper": "Ran full source-bundle scraper and followed relevant oligo pointers into the original methods/printed oligo tables. Drawn upstream pages were not evidence."
     }
-  ]
+  ],
+  "checkpoint_6340_renderer_check": {
+    "source_scope": "Lensing et al. 2016, defining article.xml Methods Sequencing and Sequencing analysis lines 83–89, native NHEK scope.",
+    "assessment": "NextSeq paired 75 is retained. The distal mate is labeled acquired and used upstream for duplicate discrimination; only proximal Read 1 drives the final break calls. Both index roles are unassigned.",
+    "open": "EcoRV 50-base MiSeq pilot is separate; six-base AD06 component is not an acquisition setting.",
+    "verification": "Focused selftest, protocol build and rendered readout inspection passed."
+  }
 }

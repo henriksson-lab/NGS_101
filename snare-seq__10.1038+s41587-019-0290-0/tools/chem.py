@@ -577,7 +577,8 @@ def protocol_graph() -> ProtocolGraph:
     graph.mark_terminal(Terminal(rna_loaded.id, Disposition.SEQUENCING),
                         SequencingPlan(RNA, RP, tuple(p.role for p in RP),
                                        read_lengths={"Read 1": 30, "Read 2": 80},
-                                       read_uses={"Read 1": "extract", "Read 2": "include"}))
+                                       read_uses={"Read 1": "extract", "Read 2": "include"},
+                                       unassigned_roles=("Index 1 (i7)", "Index 2 (i5)")))
     graph.mark_terminal(Terminal(atac_loaded.id, Disposition.SEQUENCING),
                         SequencingPlan(ATAC, AP, tuple(p.role for p in AP),
                                        read_lengths={"Read 1": 30, "Index 1 (i7)": 75,

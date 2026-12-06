@@ -110,14 +110,14 @@ CAVEAT=("<strong>INFERRED regions:</strong> the 10x 3′ v3.1 gel-bead oligo (pa
         "the tagmented fragments carry one Poly-T and one R2N end; same-end fragments stay in the mixture and are "
         "not drawn as a separated product. The ADT Read 2/Index 1 entry is named only as a "
         "\"TruSeq small RNA/i7 Read 2 priming site\"; the loaded primer sequence is not asserted.")
-FINAL_LIBRARIES=(("ATAC library",ATAC,ATAC_P,"Single-end ATAC insert read from the R2N end; Read 1 gives cell barcode and UMI.",
+FINAL_LIBRARIES=(("ATAC library",ATAC,ATAC_P,"Read 2 carries the genomic ATAC insert from the R2N end. Read 1 supplies the cell barcode and UMI.",
                   "Custom TruSeq Read 1 reads cell barcode + UMI (28); i7 via the Nextera Read 2 site (8); Read 2 reads gDNA (100)."),
                  ("Antibody-tag library",ADT,ADT_P,"Antibody barcode amplified with SI-P5-22 and ADT-i7.",
                   "Custom TruSeq Read 1 reads cell barcode + UMI; Read 2 identifies the antibody."))
 READ_LENGTHS={"ATAC library":{"Read 1":28,"Index 1 (i7)":8,"Read 2":100},
               "Antibody-tag library":{"Read 1":28,"Index 1 (i7)":8,"Read 2":100}}
 ADT_LIMITATION=("Figure 3—figure supplement 1e names a TruSeq small RNA/i7 Read 2 priming site for ADT Index 1 and Read 2, "
-                "but the loaded sequencing-primer sequence is not printed; those binding sites and cycle coordinates are not asserted.")
+                "and the Methods give 8 i7 cycles and 100 Read 2 cycles. The loaded primer sequences and physical binding coordinates remain open.")
 READ_SPECS={"Antibody-tag library":(
     sp.read_spec("Read 1",28,"16-base cell barcode and 12-base UMI","extract"),
     sp.read_spec("Index 1 (i7)",8,"ADT-i7 sample index","demultiplex"),
@@ -266,7 +266,8 @@ def protocol_graph():
   g.mark_terminal(Terminal(concentration_sample.id, Disposition.QC, "KAPA library qPCR; volume unassigned."))
   g.declare_reviewed_scope((prefix + "_allocate_library_qc", sequencing.id), qc_source)
   return sequencing
- g.sequence(allocate_library_qc("atac", atac_lib_state),SequencingPlan(library=ATAC,primers=ATAC_P,acquired_roles=tuple(READ_LENGTHS["ATAC library"]),read_lengths=READ_LENGTHS["ATAC library"]))
+ g.sequence(allocate_library_qc("atac", atac_lib_state),SequencingPlan(library=ATAC,primers=ATAC_P,acquired_roles=tuple(READ_LENGTHS["ATAC library"]),read_lengths=READ_LENGTHS["ATAC library"],
+     read_uses={"Read 1": "extract", "Index 1 (i7)": "demultiplex", "Read 2": "include"}))
  # ADT indexing: SI-P5-22 + ADT-i7, KAPA HiFi, 15 cycles; exact primer landing.
  i7=PCRPrimer("ADT-i7 Primer",il.P7+"N"*8+ADT_I7_ARM,anneal_nt=len(ADT_REV_AMP))
  adt_f=g.input("adt_forward","SI-P5-22 (10 µM)",MaterialKind.OLIGO,state=Construct([Segment("SI-P5-22",SI_P5_22)]),source=TABLE5)
@@ -279,6 +280,9 @@ def protocol_graph():
  adt_lib_state,ids=_cleanup(g,"adt_spri","1.2× SPRIselect",adt_amp,"1.2× SPRIselect","primers and small products removed",ADT.name,MaterialKind.LIBRARY,ADT)
  reviewed+=["adt_forward","adt_reverse","adt_polymerase","adt_pcr","adt_amplified",*ids]
  g.sequence(allocate_library_qc("adt", adt_lib_state),SequencingPlan(library=ADT,primers=ADT_P,acquired_roles=("Read 1",),
-     read_lengths={"Read 1":READ_LENGTHS["Antibody-tag library"]["Read 1"]},limitation=ADT_LIMITATION))
+     read_lengths={"Read 1": READ_LENGTHS["Antibody-tag library"]["Read 1"]},
+     read_uses={"Read 1": "extract"},
+     unplaced_reads=tuple(row for row in READ_SPECS["Antibody-tag library"] if row.read != "Read 1"),
+     limitation=ADT_LIMITATION))
  g.declare_reviewed_scope([r for r in dict.fromkeys(reviewed) if r in g.materials or r in g.steps],SOURCE)
  return g.require_publishable()

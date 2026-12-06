@@ -22,7 +22,7 @@
 
 🟡 Model correction (2026-10-17): the earlier graph drew a separate gap fill, an Exonuclease I cleanup, a physical ATAC/RNA split and one dual-index PCR per branch. The graph now follows the order above. The i7 well barcode enters in the well and i5 enters in the pooled final PCR. That pass described one tube using separate primer-pair views. `RNA_plate_S5xx` ends in `…CTACACGACGCTCTTCCG`, so its 3′ 18 nt anneal within the 22-nt capture arm and the primer extends it to the full TruSeq Read 1 site.
 
-🟢 Plate libraries are sequenced 150 + 8 + 8 + 150 cycles (R1 + I1 + I2 + R2) on a NovaSeq 6000 (step 67, line 2386).
+🟢 The published article Methods, Sequencing, report **75 + 8 + 8 + 75** cycles (R1 + I1 + I2 + R2) for the study plate libraries and **150 + 8 + 16 + 150** for the separate droplet libraries. Supplementary Protocol 2 step 67 (extracted line 2386) instead prescribes **150 + 8 + 8 + 150** for the plate method. The schematic uses the executed-setting statement in the article. The exact instrument setting for each well remains unverified.
 
 🟢 Supplementary Table 4 also prints the full `N7001`–`N7384` i7 well-index family and the RNA/ATAC-specific plate i5 PCR primer families. The page now exposes one source-printed member of each family (`N7001`, `RNA_plate_S502`, `ATAC_plate_SS502`) as ordering examples; the other family members remain in the source workbook, not represented by a falsely universal selected index.
 
