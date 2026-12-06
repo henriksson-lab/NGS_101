@@ -156,10 +156,14 @@ def sample_library(graph, sample):
                                 K.OLIGO, state=tailed_primer(sample, side))
                     for side in ("A", "B"))
     polymerase = graph.input(sample + "_polymerase", "Platinum Taq", K.CATALYST)
+    dntps = graph.input(sample + "_universal_dntps", "Source dNTP substrate stock", K.MOLECULAR)
+    conditions = graph.input(sample + "_universal_conditions",
+                             "Reported magnesium, betaine, Tris-HCl and KCl conditions", K.CONDITION)
     amplified = graph.product(sample + "_amplified", "Sample-indexed amplicon preparation",
                               K.MOLECULAR)
     graph.react(sample + "_pcr", "Amplify with sample-specific 454-tailed universal primers",
                 S.PCR, ((purified, R.TEMPLATE), (polymerase, R.CATALYST),
+                        (dntps, R.STRUCTURAL), (conditions, R.CONDITION),
                         *((primer, R.STRUCTURAL) for primer in primers)), (amplified,),
                 geometry=PCRGeometry.unavailable(
                     purified.state,

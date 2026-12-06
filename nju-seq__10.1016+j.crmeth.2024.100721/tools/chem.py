@@ -117,12 +117,20 @@ def small_rna_library(g, arm, rna):
           S.REVERSE_TRANSCRIPTION, ((retained_primer, R.STRUCTURAL), rt), cdna)
     primers = tuple(reagent('sr_pcr_' + end, 'Kit PCR primer, ' + end + ' end',
                             K.OLIGO, R.STRUCTURAL) for end in ('first','indexed'))
-    polymerase = reagent('sr_pcr_enzyme', 'LongAmp Taq PCR master mix',
-                         K.CATALYST, R.CATALYST)
+    mix, _ = reagent('sr_pcr_mix', 'LongAmp Taq 2× Master Mix', K.MOLECULAR, R.STRUCTURAL)
+    polymerase = g.product(prefix + 'sr_pcr_enzyme', 'Polymerase from that master mix',
+                           K.CATALYST)
+    mix_components = g.product(prefix + 'sr_pcr_mix_components', 'Other constituents of that master mix',
+                               K.MOLECULAR)
+    inventory = prefix + 'sr_pcr_mix_inventory'
+    g.react(inventory, 'Identify the co-present constituents of the LongAmp PCR mix',
+            S.GENERIC, ((mix, R.TEMPLATE),), (polymerase, mix_components),
+            changes_molecule=False, source=NEB_SMALL_RNA)
+    scope.append(inventory)
     indexed = g.product(prefix + 'kit_product', 'Indexed DNA and retained reaction companions',
                         K.MOLECULAR)
     react('smallrna_kit', cdna, 'Amplify and index the RNA-derived cDNA',
-          S.PCR, (*primers, polymerase), indexed,
+          S.PCR, (*primers, (polymerase, R.CATALYST), (mix_components, R.STRUCTURAL)), indexed,
           geometry=PCRGeometry.unavailable(cdna.state, reason='The common kit-reference SR contact is checked on a '
                                            'selected first cDNA. The whole incoming RT preparation is retained, '
                                            'and study-specific occupancy and the opposite index site remain open.'))

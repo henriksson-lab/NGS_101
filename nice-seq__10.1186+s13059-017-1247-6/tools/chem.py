@@ -265,15 +265,25 @@ def protocol_graph() -> ProtocolGraph:
                           MaterialKind.OLIGO)
     reverse = graph.input("pcr_reverse", "study library PCR reverse primer (identity under review)",
                           MaterialKind.OLIGO)
-    pcr_polymerase = graph.input("pcr_polymerase", "E7370S library PCR polymerase",
-                                 MaterialKind.CATALYST)
+    mix_source = "NEB E7370 manual v9.1 (January 2023), §4.1, reagent roles only"
+    master_mix = graph.input("pcr_master_mix", "E7370 guide-reference amplification master mix",
+                             MaterialKind.MOLECULAR, inferred=True, source=mix_source)
+    pcr_polymerase = graph.product("pcr_polymerase", "Polymerase role in the master mix",
+                                   MaterialKind.CATALYST, inferred=True)
+    mix_components = graph.product("pcr_mix_components", "Other components of the same master mix",
+                                   MaterialKind.MOLECULAR, inferred=True)
+    graph.react("inventory_pcr_mix", "INFERRED — identify PCR master mix contributions",
+                StepKind.GENERIC, ((master_mix, InputRole.TEMPLATE),),
+                (pcr_polymerase, mix_components), changes_molecule=False, source=mix_source)
+    graph.declare_reviewed_scope((master_mix.id, "inventory_pcr_mix"), mix_source)
     library = graph.product("sequencing_library", "NicE-seq library",
                             MaterialKind.LIBRARY, state=final)
     residual=graph.product("pcr_originals","original bead-bound internally biotinylated DNA and co-carried products after copying",MaterialKind.MOLECULAR,state=aliquot.state)
     graph.react("library_pcr", "Amplify the 4-µL bead aliquot (ten cycles usually sufficient)",
                 StepKind.PCR,
                 ((aliquot, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
-                 (reverse, InputRole.STRUCTURAL), (pcr_polymerase, InputRole.CATALYST)),
+                 (reverse, InputRole.STRUCTURAL), (pcr_polymerase, InputRole.CATALYST),
+                 (mix_components, InputRole.STRUCTURAL)),
                 (library,residual), geometry=PCRGeometry.unavailable(
                     aliquot.state,
                     reason="The study-specific oligos and pre-PCR adapter-ligated template geometry remain unresolved."))

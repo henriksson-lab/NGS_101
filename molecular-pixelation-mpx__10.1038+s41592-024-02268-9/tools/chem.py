@@ -59,7 +59,7 @@ def protocol_graph():
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(out,w));g.discard(w,'Physical source workup; not complete molecular selectivity.');x=out
     def aliquot(key,label,remainder):
         nonlocal x
-        out=g.product(key+'_used',label,K.MOLECULAR);rest=g.product(key+'_rest',remainder,K.MOLECULAR)
+        out=g.product(key+'_used',label,K.MOLECULAR,state=x.state);rest=g.product(key+'_rest',remainder,K.MOLECULAR,state=x.state)
         g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(out,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Source stock remaining outside selected reaction.'));x=out
     def qc(key,label):
         nonlocal x
@@ -155,14 +155,14 @@ def protocol_graph():
                               label='Cleavage products and other possible DNA remain in the transferred reaction')
     op('lambda','MainlambdaExo10U/100uMdNTP/1mMNAD+/1xrCutSmart37C30min→75C10min',S.DIGESTION,'Sourcelambdaexonuclease','Source exonuclease-treated reporter mixture including cleavage products; selection not perfectphysicalpurification',
        state=retained_reporters)
-    op('pcr','Mainwhole15ulExoproduct into40ulQ5HotStartHiFiPCR/.4uMprimers',S.PCR,'SourceQ5HotStartHiFi master mix; actualPCRcycles unassigned inmainselectedscope','Sourceindexedampliconmixture with AOCUMI/proteinID/twoUPI meanings, exact wholelibrary unassembled',('ILM_p5_PCR','ILM_p7_PCR'))
+    op('pcr','Mainwhole15ulExoproduct into40ulQ5HotStartHiFiPCR/.4uMprimers',S.PCR,'SourceQ5HotStartHiFi master mix; actualPCRcycles unassigned inmainselectedscope','Sourceindexedampliconmixture with AOCUMI/proteinID/twoUPI meanings, exact wholelibrary unassembled',('ILM_p5_PCR','ILM_p7_PCR'),state=reporter_scene('library'))
     aliquot('cleanup_input','SI1Step4 uses30ul of40ulPCR;source-qualified cleanupallocation','SI1remaining10ulPCR may be stored−20C; stocknotimplicitlydiscarded')
     for key, volume in (('ampure1', 30), ('ampure2', 20)):
         beads = g.input(key + '_beads', 'Fresh AMPure XP bead mixture at 1.5×',
                         K.SELECTION)
         ethanol = g.input(key + '_wash', 'Two washes with 70% ethanol', K.CONDITION)
         retained = g.product(key + '_bound', 'Washed bead fraction with retained PCR DNA',
-                             K.MOLECULAR)
+                             K.MOLECULAR, state=x.state)
         washes = g.product(key + '_waste', 'Removed binding supernatant and ethanol washes',
                            K.WASTE)
         g.react(key, 'Bind PCR products to AMPure XP beads and wash',
@@ -170,7 +170,7 @@ def protocol_graph():
                 (retained, washes))
         g.discard(washes, 'Removed fractions may contain shorter DNA and carryover.')
         te = g.input(key + '_te', f'{volume} µl TE elution buffer', K.CONDITION)
-        x = g.product(key + '_eluate', 'Transferred DNA-containing supernatant', K.MOLECULAR)
+        x = g.product(key + '_eluate', 'Transferred DNA-containing supernatant', K.MOLECULAR, state=retained.state)
         pellet = g.product(key + '_pellet', 'Residual beads after eluate transfer', K.WASTE)
         g.react(key + '_elute', 'Recover PCR products in TE', S.EXTRACTION,
                 ((retained, R.TEMPLATE), (te, R.CONDITION)), (x, pellet))

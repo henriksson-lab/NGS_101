@@ -145,10 +145,16 @@ def protocol_graph():
  sds=inp('sds','source microwellSDSdenaturation; conditions delegatedref62');x=op('release','SDS release native taggedDNA',K.DEPROTEINIZATION,x,((sds,I.CONDITION),),population('native released actualPCRprecursor',3,True))
  tr=inp('triton','source microwellTritonX100 neutralization');x=op('neutralize','Neutralize SDS',K.CHEMICAL_CONVERSION,x,((tr,I.CONDITION),),x.state)
  f=inp('i5_primer','source sci_Ad1.1_TAGATCGC example;72family',M.OLIGO,SCI_AD1_1);r=inp('i7_primer','source sci_Ad2.1_TAAGGCGA example;72family',M.OLIGO,SCI_AD2_1);pol=inp('polymerase','KAPA HiFi PCR mix, directly cited Janssens et al. 2021 single-cell CUT&Tag',M.CATALYST)
- x=op('initial_extension','Initial microwell extension phase of cited programme (58°C 5 min, 72°C 10 min)',
-      K.EXTENSION,x,((pol,I.CATALYST),),extended_pcr_precursor())
+ initialized=g.product('initial_extension_out', 'Tagged DNA after initial microwell extension',
+                       M.MOLECULAR, state=extended_pcr_precursor())
+ carried_f=g.product('i5_carried', 'i5 primer carried into cycling', M.OLIGO,state=f.state)
+ carried_r=g.product('i7_carried', 'i7 primer carried into cycling', M.OLIGO,state=r.state)
+ carried_mix=g.product('polymerase_carried', 'KAPA HiFi PCR mix carried into cycling',M.CATALYST)
+ g.react('initial_extension','Initial extension in the assembled microwell PCR (58 °C 5 min, 72 °C 10 min)',
+         K.EXTENSION,((x,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(pol,I.CATALYST)),
+         (initialized,carried_f,carried_r,carried_mix))
  lib=g.product('amplified','native microwell-indexed daughter/original mixture',M.MOLECULAR,state=population('amplified daughters/native originals unresolved',3,True,True))
- g.react('pcr','Denature and index-amplify with the cited 15-cycle single-cell programme',K.PCR,((x,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(pol,I.CATALYST)),(lib,),geometry=PCRGeometry.unavailable(x.state,reason='Selected adapter-compatible template after the cited initial phase; native gap completion and physical occupancy of the mixed populations remain unresolved.'))
+ g.react('pcr','Denature and index-amplify with the cited 15-cycle single-cell programme',K.PCR,((initialized,I.TEMPLATE),(carried_f,I.STRUCTURAL),(carried_r,I.STRUCTURAL),(carried_mix,I.CATALYST)),(lib,),geometry=PCRGeometry.unavailable(initialized.state,reason='Selected adapter-compatible template and primer stocks continue in the same well after the initial phase. Native gap completion and physical occupancy of the mixed populations remain unresolved.'))
  collect=inp('collect_condition','reaggregate microwell contents');x=op('collect','Pool microwell products',K.GENERIC,lib,((collect,I.CONDITION),),lib.state)
  x=wash('cleanup1','First1.3×HighPrep cleanup',x);x=wash('cleanup2','Second1.3×HighPrep cleanup;20µlTris/EDTA',x)
  final=g.product('library',FINAL_LIBRARY.name,M.LIBRARY,state=x.state);g.react('retain','Retain recovered libraries',K.GENERIC,((x,I.TEMPLATE),),(final,),changes_molecule=False)

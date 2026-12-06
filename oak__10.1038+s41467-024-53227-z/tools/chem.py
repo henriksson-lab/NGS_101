@@ -282,9 +282,24 @@ def protocol_graph():
             g.react("multi_pre_components", "Track both primer roles from one commercial mix",
                     StepKind.GENERIC, ((primer_mix,InputRole.TEMPLATE),), (pre,pre_other),
                     changes_molecule=False)
-            pol=g.input("multi_pre_pol","NEBNextHighFidelity2×50µl/100µl reaction;10cycles",MaterialKind.CATALYST)
+            pre_source = "OAK Methods, PMC11499997 line 200, Multiome library preparation"
+            pre_mix = g.input("multi_pre_pol", "50 µL NEBNext High-Fidelity 2× PCR Master Mix (M0541S)",
+                              MaterialKind.MOLECULAR, source=pre_source)
+            pol = g.product("multi_pre_polymerase", "Polymerase in the allocated master mix",
+                            MaterialKind.CATALYST)
+            mix_components = g.product("multi_pre_mix_components", "Other components of the same master mix",
+                                       MaterialKind.MOLECULAR)
+            g.react("multi_pre_mix_inventory", "Identify co-present master mix contributions",
+                    StepKind.GENERIC, ((pre_mix,InputRole.TEMPLATE),), (pol,mix_components),
+                    changes_molecule=False, source=pre_source)
             amp=g.product("multi_preamp","pre-amplified mixed cDNA/ATAC populations",MaterialKind.MOLECULAR,state=carrier("preamplified mixed products; native duplex ends unassigned",copied=True,atac=True,duplex=True))
-            g.react("multi_preamp_pcr","Pre-amplify both modalities10cycles",StepKind.PCR,((recovered,InputRole.TEMPLATE),(pre,InputRole.STRUCTURAL),(pre_other,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(recovered.state,reason="Named commercial primer mix on actual mixed ss-cDNA/ATAC inputs; species/first-cycle geometry unassigned. One mix does not establish one molecular primer species."))
+            g.react("multi_preamp_pcr","Pre-amplify both modalities for 10 cycles in 100 µL",StepKind.PCR,
+                    ((recovered,InputRole.TEMPLATE),(pre,InputRole.STRUCTURAL),
+                     (pre_other,InputRole.STRUCTURAL),(pol,InputRole.CATALYST),
+                     (mix_components,InputRole.STRUCTURAL)),(amp,),
+                    geometry=PCRGeometry.unavailable(recovered.state,reason="The named commercial "
+                        "primer mix acts on the recovered mixed cDNA and ATAC preparation. Exact "
+                        "primer species and first-cycle geometry remain unassigned."), source=pre_source)
             g.annotate(SourceDiscrepancy(
                 "multi_preamp_pcr", "Part number for the Multiome pre-amplification primers",
                 (
@@ -304,9 +319,30 @@ def protocol_graph():
             rna_finish(g,"multi_rna",ra,MULTI_RNA)
             p5=g.input("atac_p5","source partialP5 primer",MaterialKind.OLIGO,state=RNA_PARTIAL_P5)
             ip=g.input("atac_i7","sampleIndexN PN1000212; species/physical width unassigned",MaterialKind.OLIGO)
-            pol2=g.input("atac_pol","NEBNextHighFidelity;98/67/72°C, nsource-recommended cycles",MaterialKind.CATALYST)
+            atac_mix = g.input("atac_pol", "50 µL NEBNext High-Fidelity 2× PCR Master Mix (M0541S)",
+                               MaterialKind.MOLECULAR, source=pre_source)
+            atac_enzyme = g.product("atac_polymerase", "Polymerase in the ATAC indexing master mix",
+                                    MaterialKind.CATALYST)
+            atac_components = g.product("atac_mix_components", "Other components of the same ATAC master mix",
+                                        MaterialKind.MOLECULAR)
+            g.react("atac_mix_inventory", "Identify co-present ATAC master mix contributions",
+                    StepKind.GENERIC, ((atac_mix,InputRole.TEMPLATE),), (atac_enzyme,atac_components),
+                    changes_molecule=False, source=pre_source)
+            water = g.input("atac_pcr_water", "36.9 µL nuclease-free water for ATAC indexing",
+                            MaterialKind.CONDITION, source=pre_source)
+            program = g.input("atac_pcr_program", "98/67/72 °C cycling; count selected for the sample",
+                              MaterialKind.CONDITION, source=pre_source)
+            g.declare_reviewed_scope(("multi_pre_mix_inventory", "atac_mix_inventory",
+                                      water.id, program.id),
+                                     pre_source)
             ap=g.product("atac_amplified","ATAC indexed candidate plus carried background",MaterialKind.MOLECULAR,state=ATAC,inferred=True)
-            g.react("atac_pcr","Index ATAC preparation aliquot",StepKind.PCR,((aa,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),(ip,InputRole.STRUCTURAL),(pol2,InputRole.CATALYST)),(ap,),geometry=PCRGeometry.unavailable(aa.state,reason="Actual mixed preamplified aliquot enters ATAC PCR; complete SampleIndexN/native ATAC assembly remains unassigned."))
+            g.react("atac_pcr","Index ATAC preparation aliquot",StepKind.PCR,
+                    ((aa,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),(ip,InputRole.STRUCTURAL),
+                     (atac_enzyme,InputRole.CATALYST),(atac_components,InputRole.STRUCTURAL),
+                     (water,InputRole.CONDITION),(program,InputRole.CONDITION)),(ap,),
+                    geometry=PCRGeometry.unavailable(aa.state,reason="The mixed preamplified aliquot "
+                        "enters ATAC PCR. The full Sample Index N order and native ATAC contacts "
+                        "remain unassigned."), source=pre_source)
             ap=clean(g,"atac_size",ap,"source double-sidedSPRI selection; precise kitrevision/cutoffs unassigned",library=True)
             # The physically selected material is the library endpoint.
             g.sequence(ap,SequencingPlan(library=ATAC,acquired_roles=tuple(k for k,_ in ATAC_READS),read_lengths=dict(ATAC_READS),

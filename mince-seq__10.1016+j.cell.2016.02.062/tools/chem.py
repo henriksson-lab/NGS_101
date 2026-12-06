@@ -234,7 +234,7 @@ def protocol_graph():
         rev = g.input(branch+'_reverse', 'Legacy reverse primer; study order unassigned', K.OLIGO)
         pol = g.input(branch+'_polymerase', 'Library PCR polymerase; study stock unassigned', K.CATALYST)
         amplicon = Scene.duplex(
-            [Segment('Inferred legacy PE Read 1 handle', TRUSEQ_READ1, inferred=True),
+            [clean.state.strands['local legacy PE interval'].segs[0],
              Segment('Copied MNase fragment and opposite end', 'X' * 24, placeholder=True)],
             label='INFERRED — amplified reference duplex at the legacy adapter boundary',
         )

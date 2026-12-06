@@ -231,11 +231,29 @@ def protocol_graph():
         ('tenx_partitioning_oil', 'tenx_rt_enzyme', 'tenx_partition', 'tenx_boundary',
          'tenx_recovery_agent', 'tenx_gem_break', 'tenx_silane_cleanup', 'tenx_silane_elution'),
         TENX_V2_PROCEDURE)
-    mix=g.input('amplification_mix','Source10xcDNA amplification master mix',K.CATALYST)
-    tenxprimers=g.input('tenx_primers','Historical10xcDNA primer mix; exact members unassembled',K.OLIGO)
-    additive=g.input('additive','Published SI19nt MULTI-seq additive primer',K.OLIGO,state=Construct([Segment('additive',ADDITIVE_SI)]))
+    amplification_source = "Published MULTI-seq Supplementary Information, Library Preparation step 10"
+    mix=g.input('amplification_mix','50 µL 10x cDNA amplification master mix',K.CATALYST)
+    tenxprimers=g.input('tenx_primers','2 µL 10x cDNA primer mix; exact members unassigned',K.OLIGO)
+    additive=g.input('additive','Published SI 19-nt MULTI-seq additive primer',K.OLIGO,
+                     state=Construct([Segment('additive',ADDITIVE_SI)]))
+    water=g.input('amplification_water','7 µL nuclease-free water',K.CONDITION)
+    tenx_additive=g.input('tenx_cdna_additive','5 µL distinct 10x cDNA additive',K.CONDITION)
+    assembled=g.product('assembled_amplification_mix','Per-lane amplification mix with both additives',K.MOLECULAR)
+    g.react('assemble_amplification_mix','Prepare the SI cDNA amplification mix',S.GENERIC,
+            ((mix,R.CATALYST),(water,R.CONDITION),(tenx_additive,R.CONDITION),
+             (tenxprimers,R.STRUCTURAL),(additive,R.STRUCTURAL)),(assembled,),
+            source=amplification_source,changes_molecule=False)
+    carried_mix=g.product('carried_amplification_mix','10x catalyst contribution in the prepared mix',K.CATALYST)
+    carried_primers=g.product('carried_amplification_primers','10x primers in the prepared mix',K.OLIGO)
+    carried_additive=g.product('carried_multi_seq_additive','MULTI-seq primer in the prepared mix',
+                              K.OLIGO,state=additive.state)
+    g.react('amplification_mix_components','Identify co-present amplification contributions',S.GENERIC,
+            ((assembled,R.TEMPLATE),),(carried_mix,carried_primers,carried_additive),
+            source=amplification_source,changes_molecule=False)
+    g.declare_reviewed_scope(('amplification_water','tenx_cdna_additive','assemble_amplification_mix',
+                              'amplification_mix_components'),amplification_source)
     amplified=g.product('amplified','Amplified endogenous and barcode-derived populations in same reaction',K.MOLECULAR)
-    g.react('cdna_amplification','Amplify with source10xprimer mix plus SI-specific additive primer',S.PCR,((captured,R.TEMPLATE),(tenxprimers,R.STRUCTURAL),(additive,R.STRUCTURAL),(mix,R.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(captured.state,reason='The companion view shows the additive site on the tag copy. The historical 10x primer members and full mixed-population PCR geometry remain open.'))
+    g.react('cdna_amplification','Amplify with source10xprimer mix plus SI-specific additive primer',S.PCR,((captured,R.TEMPLATE),(carried_primers,R.STRUCTURAL),(carried_additive,R.STRUCTURAL),(carried_mix,R.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(captured.state,reason='The companion view shows the additive site on the tag copy. The historical 10x primer members and full mixed-population PCR geometry remain open.'))
     spri=g.input('partition_spri','0.6×SPRI size selection',K.SELECTION)
     endogenous=g.product('endogenous','Bead-bound endogenous cDNA fraction retained for separate10x library preparation',K.MOLECULAR)
     tags=g.product('tag_supernatant','Barcode-derived DNA supernatant; RETAINED, not discarded',K.MOLECULAR)

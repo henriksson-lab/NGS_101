@@ -5368,3 +5368,10 @@ Use the recovered insert or aliquot to derive the next modeled product.
 Check a primer contact against that same input when the source establishes
 the arm. Record primer family, native orders and occupied sites at their
 respective levels of evidence.
+
+### Checkpoint 9560 attach primer contacts to the strand that enters PCR
+
+When a selected strand survives cleanup and is the PCR input, attach any
+checked contact to that strand. Derive contacts on later copies from the
+first extension. Track separately allocated commercial stock and water
+through the stage to which the report assigns them.

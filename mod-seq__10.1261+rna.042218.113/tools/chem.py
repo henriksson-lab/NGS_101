@@ -306,15 +306,6 @@ def graph_for_control(control='dms'):
             ((x, R.TEMPLATE),), (pcr_input, remainder), changes_molecule=False,
             source='Talkish et al. published PMC3988572 Methods, lines 114–116')
     g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'Outside the selected PCR aliquot.'))
-    g.annotate(DetailView(pcr_input.id, 'Universal forward-primer contact on the circular cDNA',
-                          'The 20-base 3′ contact lands in the first DNA block of the RT-primer backbone. '
-                          'This local view stops before the first C18 spacer.', state=forward_circle_contact(pcr_input.chemical_state)))
-    g.annotate(DetailView(
-        pcr_input.id, 'INFERRED — indexed reverse-primer contact on a first copy',
-        'The cited Ingolia, Brar et al. protocol uses the same spacer-bearing RT primer and corrected PCR arms. '
-        'Forward copying proceeds around the circular closure toward this contact without needing to cross '
-        'a C18 spacer. The model leaves the exact first-copy endpoint and complete amplicon open.',
-        state=reverse_first_copy_contact(pcr_input.chemical_state)))
     f=g.input('forward','SourceP5forwardPCRprimer',K.OLIGO,state=oligo_scene('forward',P5))
     r=g.input('reverse','Corrected2019 reversePCRfamily; exactsampleindexunassigned. '+CORRECTION,K.OLIGO,state=reverse_primer())
     pcr_source = ('Talkish et al. Methods, with published 2019 primer correction; '
@@ -331,6 +322,15 @@ def graph_for_control(control='dms'):
                 pcr_input.state, reason='The forward contact is shown on the circle. The corrected reverse contact '
                                         'is conditional on a first copy reaching its site. Exact copy ends and '
                                         'the complete amplification product remain unresolved.'))
+    g.annotate(DetailView('pcr', 'Universal forward-primer contact on the circular cDNA',
+                          'The 20-base 3′ contact lands in the first DNA block of the RT-primer backbone. '
+                          'This local view stops before the first C18 spacer.', state=forward_circle_contact(pcr_input.chemical_state)))
+    g.annotate(DetailView(
+        'pcr', 'INFERRED — indexed reverse-primer contact on a first copy',
+        'The cited Ingolia, Brar et al. protocol uses the same spacer-bearing RT primer and corrected PCR arms. '
+        'Forward copying proceeds around the circular closure toward this contact without needing to cross '
+        'a C18 spacer. The model leaves the exact first-copy endpoint and complete amplicon open.',
+        state=reverse_first_copy_contact(pcr_input.chemical_state)))
     purified=clean(g,'final_cleanup',amp,'Purify amplified library on MinElute',kind=K.LIBRARY)
     acquisition_source = 'Talkish et al. 2014, Methods, PMC3988572 JATS line 116'
     x=g.product('sequencing_contribution','Purified library contribution to the source pool',

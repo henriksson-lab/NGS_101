@@ -3,7 +3,7 @@
 No accessibility, enzyme specificity, efficiency or methylation population is
 predicted. The reference helper is conditional on caller-supplied methylations.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
@@ -70,7 +70,7 @@ class MethylatedReference:
         return self.bisulfite_reference().replace('U', 'T')
 
 
-def reference_scene(stage, *, adapted=False, repaired=False):
+def reference_scene(stage, *, adapted=False, repaired=False, precursor=None):
     unmarked = {
         'marked': ('selected unmodified C class', 'C'),
         'sulphonated': ('selected deaminated base bearing sulphonate', 'U'),
@@ -85,6 +85,12 @@ def reference_scene(stage, *, adapted=False, repaired=False):
         parts = [Segment('genomic flank', 'XXXX', placeholder=True),
                  Segment('illustrative GCG context', 'G' + value + 'G', inferred=True),
                  Segment('genomic flank', 'XXXX', placeholder=True)]
+        if precursor is not None:
+            parts = [
+                replace(part, top=part.top.replace('U', 'T')) for part in
+                precursor.strands[ident].segs
+                if part.name in ('genomic flank', 'illustrative GCG context')
+            ]
         if adapted:
             adapter = 'Adapter-derived segment' if stage == 'copied' else 'Methylated adapter segment'
             parts = [Segment('5′ ' + adapter, '[adapter end]', placeholder=True), *parts,
@@ -272,7 +278,7 @@ def protocol_graph():
     r = g.input('reverse', 'Historical source PCR reverse primer; polymer unreviewed', K.OLIGO)
     pcr = g.input('pcr_condition', 'GSM1001125 reports up to six PCR cycles; exact formulation and program remain open', K.CONDITION)
     library = g.product('library', 'PCR-amplified NOMe library; copies and original template/carryover not quantitatively resolved', K.LIBRARY,
-                        state=reference_scene('copied', adapted=True))
+                        state=reference_scene('copied', adapted=True, precursor=ready.state))
     g.react('pcr', 'PCR copies U-derived sequence as T; methylated-origin bases copy as C', S.PCR,
             ((ready, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL), (pcr, R.CONDITION)), (library,),
             geometry=PCRGeometry.unavailable(

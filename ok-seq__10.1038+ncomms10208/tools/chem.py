@@ -5,8 +5,8 @@ from protocol_extensions import native_three_prime_end
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import (Construct, MolecularState, Row, Scene, Segment, Workflow,
                       feature, oligo, revcomp)
-from pcr import PCRGeometry, PrimerExtension
-from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
+from protocol_graph import (DetailView, Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
 TITLE="OK-seq — Okazaki-fragment sequencing"
 NOTES="01_ok-seq.html"
@@ -51,16 +51,6 @@ def native_linked_strand():
                  mod3="ddC")
     scene.mark("ligated", "A2 Watson", "reverse primer footprint after denaturation")
     return scene
-
-
-def selected_amplicon(native, forward, reverse):
-    original = Construct(native.strands["ligated"].segs, name="Selected strand with A1 and A2")
-    first = PrimerExtension(original, reverse, len(A2_WATSON),
-        "The reverse primer initially pairs with A2 Watson on the covalent template.",
-        template_mod3="ddC").product("Selected complementary strand")
-    return PrimerExtension(first, forward, len(A1_WATSON),
-        "The printed forward primer pairs with the copied A1 Watson region."
-    ).product("Selected completed OK-seq copy")
 
 
 FINAL_CAPTION="Adapter orientation preserves whether the captured Okazaki fragment came from the Watson or Crick strand."
@@ -191,7 +181,15 @@ def protocol_graph():
     reverse=graph.input("pcr_reverse","TruSeq Index reverse PCR primer (six-base index printed as asterisks)",MaterialKind.OLIGO,
                         state=REVERSE_PRIMER,source=source+", Library amplification and sequencing")
     polymerase=graph.input("pcr_polymerase","Phusion polymerase (NEB), 12 cycles, 10 µL bead suspension",MaterialKind.CATALYST)
-    copied=selected_amplicon(aliquot.state,forward.state,reverse.state)
+    landing = StrandPCRGeometry(
+        aliquot.state, (PCRStrandContact("ligated", reverse.id, reverse.state, len(A2_WATSON)),),
+        "The indexed reverse primer pairs with A2 Watson on the selected covalently ligated "
+        "strand after denaturation. Occupancy across the bead preparation remains unresolved.")
+    first, = landing.bindings()
+    second = PrimerExtension(
+        first.product("Selected complementary strand"), forward.state, len(A1_WATSON),
+        "The printed forward primer pairs with the A1-derived region of the first PCR copy.")
+    copied = second.product("Selected completed OK-seq copy")
     if copied.top()!=FINAL_LIBRARY.top():
         raise ValueError("Selected sequential OK-seq footprints do not yield the displayed library")
     amplified=graph.product("amplified","amplified OK-seq library before size selection",MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
@@ -199,8 +197,9 @@ def protocol_graph():
                 StepKind.PCR,
                 ((aliquot,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
                  (reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(amplified,),
-                geometry=PCRGeometry.unavailable(aliquot.state,
-                    reason="The original single strand supplies the A2 footprint. The forward primer can bind the copied A1 region. Exact first-cycle occupancy in the bead preparation remains unresolved."))
+                geometry=landing)
+    graph.annotate(DetailView("library_pcr", "Forward-primer contact on the first PCR copy",
+                              second.statement, state=second.rows()))
     reviewed.extend(("allocate_pcr","pcr_forward","pcr_reverse","pcr_polymerase","library_pcr"))
     columned=cleanup("minelute",amplified,"Qiagen MinElute column","column-purified PCR products",
                      "Purify PCR products on MinElute columns",waste_label="column flow-through",

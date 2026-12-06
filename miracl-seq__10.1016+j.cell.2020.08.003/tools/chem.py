@@ -289,18 +289,41 @@ def _miracl_graph(spec):
                 (recovered, cleanup_waste), changes_molecule=False, source=cleanup_source)
     graph.discard(cleanup_waste, "The guide recovers the bead eluate for sample-index PCR.")
     graph.declare_reviewed_scope(("post_ligation_beads", "recover_ligated_cdna"), cleanup_source)
-    forward = graph.input("library_forward", "P5 – partial Read 1 sample-index PCR primer (vendor kit)",
-                          MaterialKind.OLIGO)
-    reverse = graph.input("library_reverse", "P7 – sample index – partial Read 2 primer (study member unassigned)",
-                          MaterialKind.OLIGO)
-    polymerase = graph.input("library_polymerase", "sample-index PCR polymerase (vendor kit)",
-                             MaterialKind.CATALYST)
+    index_source = "10x CG00052 Rev D, Step 3.5, Sample Index PCR"
+    si_primer = graph.input("si_primer_stock", "Guide SI-PCR Primer PN 220111",
+                            MaterialKind.OLIGO, source=index_source)
+    amplification_mix = graph.input("index_amplification_stock", "Guide Amplification Master Mix",
+                                    MaterialKind.MOLECULAR, source=index_source)
+    water = graph.input("index_water", "Guide nuclease-free water",
+                        MaterialKind.CONDITION, source=index_source)
+    prepared_mix = graph.product("index_prepared_mix", "Guide 60 µL Sample Index PCR Mix",
+                                 MaterialKind.MOLECULAR, inferred=True)
+    graph.react("prepare_index_mix", "INFERRED — prepare Sample Index PCR Mix",
+                StepKind.GENERIC, ((amplification_mix, InputRole.TEMPLATE),
+                                   (si_primer, InputRole.STRUCTURAL),
+                                   (water, InputRole.CONDITION)), (prepared_mix,),
+                changes_molecule=False, source=index_source)
+    forward = graph.product("library_forward", "SI-PCR forward-primer contribution",
+                            MaterialKind.OLIGO, inferred=True)
+    reverse = graph.input("library_reverse", "Separately added sample-index primer; study member open",
+                          MaterialKind.OLIGO, source=index_source)
+    polymerase = graph.product("library_polymerase", "Polymerase contribution in the prepared mix",
+                               MaterialKind.CATALYST, inferred=True)
+    mix_components = graph.product("index_mix_components", "Other components of the prepared mix",
+                                   MaterialKind.MOLECULAR, inferred=True)
+    graph.react("index_mix_inventory", "Identify co-present Sample Index PCR Mix components",
+                StepKind.GENERIC, ((prepared_mix, InputRole.TEMPLATE),),
+                (forward, polymerase, mix_components), changes_molecule=False,
+                source=index_source)
+    graph.declare_reviewed_scope(("si_primer_stock", "index_amplification_stock", "index_water",
+                                  "prepare_index_mix", "index_mix_inventory"), index_source)
     library = graph.product("library_library", "MIRACL-seq GemCode-v2 sequencing library",
                             MaterialKind.LIBRARY, state=spec.FINAL_LIBRARY)
     graph.react("library_pcr", "Sample-index PCR adds P5, P7 and the i7 sample index", StepKind.PCR,
                 ((recovered, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
-                 (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
-                (library,), geometry=PCRGeometry.unavailable(
+                 (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
+                 (mix_components, InputRole.STRUCTURAL)),
+                (library,), source=index_source, geometry=PCRGeometry.unavailable(
                     recovered.state, reason="The representative post-ligation strand is shown. Exact initial paired "
                     "index landings and the study member remain unassigned."))
     qc_source = "10x CG00052 Rev D, §§3.7–3.8, post-library QC and quantification"

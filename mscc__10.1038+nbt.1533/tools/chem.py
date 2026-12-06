@@ -110,10 +110,13 @@ def unknown_pcr(g,key,x,label,reagent):
     dntps = g.input(key + '_dntps', 'Separate study dNTP addition', K.MOLECULAR)
     buffer = g.input(key + '_buffer', 'Separate study iProof HF buffer', K.CONDITION)
     amplified = Scene()
-    for size in (18, 19):
-        strand = f'{size} bp genomic tag'
+    for precursor in x.state.strands.values():
+        tag = next((part for part in precursor.segs if part.name == 'genomic tag'), None)
+        if tag is None:
+            continue
+        strand = f'{len(tag)} bp genomic tag'
         parts = (Segment('A-derived arm', 'XXXX', placeholder=True),
-                 Segment('Copied genomic tag', 'N' * size, placeholder=True),
+                 replace(tag, name='Copied genomic tag', inferred=True),
                  Segment('B-derived arm', 'XXXX', placeholder=True))
         opposite = complement_segments(parts)
         amplified.strand(strand, parts, label='INFERRED — successful amplification class')

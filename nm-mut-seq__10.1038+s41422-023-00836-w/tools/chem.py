@@ -161,24 +161,45 @@ def protocol_graph():
         reverse = g.input(arm + '_qc_reverse', 'Indexed primer for qPCR; specific index unresolved',
                           K.OLIGO,source=qc_source)
         mix = g.input(arm + '_qc_master','Roche FastStart SYBR Master Mix',K.CATALYST,source=qc_source)
+        water = g.input(arm + '_qc_water', '7 µL water added to the qPCR', K.CONDITION,
+                        source=qc_source)
         measured = g.product(arm + '_qc','Analytical qPCR products and library quality assessment',K.QC)
         cycle_choice = g.product(arm + '_cycle_choice', 'Source qPCR-based production cycle choice',
                                  K.CONDITION)
         g.react(arm + '_measure_qpcr','Inspect the library with analytical qPCR and the melt program',
                 S.PCR, ((aliquot,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),
-                        (mix,R.CATALYST)),(measured,cycle_choice),source=qc_source,
+                        (mix,R.CATALYST),(water,R.CONDITION)),(measured,cycle_choice),source=qc_source,
                 geometry=PCRGeometry.unavailable(aliquot.state,reason='Native indexed contact and complete assay products remain open.'))
         g.mark_terminal(Terminal(measured.id,Disposition.QC,'Separate analytical material.'))
-        g.declare_reviewed_scope((forward.id,reverse.id,mix.id,arm + '_measure_qpcr'),qc_source)
+        g.declare_reviewed_scope((forward.id,reverse.id,mix.id,water.id,arm + '_measure_qpcr'),qc_source)
         x = pc
-        mix=g.input(arm+'_longamp','Source12.5ul2xLongAmpTaqbulkstock',K.MOLECULAR);e=g.product(arm+'_pcr_enzyme','SamebulkLongAmpTaqcatalystcomponent',K.CATALYST);n=g.product(arm+'_pcr_nt','Samebulk molecular nucleotide substrate component',K.MOLECULAR);b=g.product(arm+'_pcr_buffer','Samebulkbuffercomponent',K.CONDITION);g.react(arm+'_pcr_components','Representoneactualbulkaddition,notthreeindependentstocks',S.GENERIC,((mix,R.TEMPLATE),),(e,n,b),changes_molecule=False)
+        pcr_source = 'Published Nm-Mut-seq Extended Protocol MOESM2, Day 3 §3'
+        longamp = g.input(arm + '_longamp', '12.5 µL 2× LongAmp Taq', K.MOLECULAR,
+                          source=pcr_source)
+        sr = g.input(arm + '_sr', '0.625 µL SR forward primer', K.OLIGO,
+                     state=Construct([Segment('SR PCR forward primer', SR_PCR)]),
+                     chemical_state={'source_ordering':SR_PCR_ORDER}, source=pcr_source)
+        water = g.input(arm + '_pcr_water', '1.25 µL water for the PCR mix',
+                        K.CONDITION, source=pcr_source)
+        mix = g.product(arm + '_prepared_pcr_mix','Prepared PCR mix, nominally 14.38 µL',
+                        K.MOLECULAR)
+        g.react(arm + '_prepare_pcr_mix','Prepare the LongAmp PCR mix with SR primer and water',
+                S.GENERIC, ((longamp,R.TEMPLATE),(sr,R.STRUCTURAL),(water,R.CONDITION)),
+                (mix,), changes_molecule=False, source=pcr_source)
+        e = g.product(arm + '_pcr_enzyme','Polymerase supplied by the PCR mix',K.CATALYST)
+        n = g.product(arm + '_pcr_nt','Nucleotides supplied by the PCR mix',K.MOLECULAR)
+        b = g.product(arm + '_pcr_buffer','Buffer in the PCR mix',K.CONDITION)
+        carried_sr = g.product(arm + '_pcr_sr','SR primer carried in the PCR mix',K.OLIGO,
+                               state=sr.state, chemical_state=sr.chemical_state)
+        g.react(arm + '_pcr_components','Identify the components of the prepared PCR mix',
+                S.GENERIC, ((mix,R.TEMPLATE),), (e,n,b,carried_sr),
+                changes_molecule=False, source=pcr_source)
         first_copy = sr_pcr_extension_view(x.state).product('Conditional SR-derived first copy')
         copied_duplex = Scene.duplex(
             first_copy.segments, label='INFERRED — paired interval from the selected SR copy',
             unpaired=tuple(part.name + "'" for part in first_copy if part.is_role_token()),
         )
-        op(arm+'_pcr','Source.625uleachSR/indexprimer+14.38ulPCRmix; prose15cyclespermissive/21restrictive versus adjacentchart12–15 retained',S.PCR,((e,R.CATALYST),(n,R.STRUCTURAL),(b,R.CONDITION),inp(arm+'_sr','Source SR forward primer from Supplementary Table S11',K.OLIGO,R.STRUCTURAL,
-            state=Construct([Segment('SR PCR forward primer', SR_PCR)]),chemical_state={'source_ordering':SR_PCR_ORDER}),inp(arm+'_index','Sourceindexedprimer,wholeordering/indexunassigned',K.OLIGO,R.STRUCTURAL),
+        op(arm+'_pcr','Add the prepared SR-containing PCR mix and 0.625 µL indexed primer',S.PCR,((e,R.CATALYST),(n,R.STRUCTURAL),(b,R.CONDITION),(carried_sr,R.STRUCTURAL),inp(arm+'_index','Sourceindexedprimer,wholeordering/indexunassigned',K.OLIGO,R.STRUCTURAL),
             (cycle_choice,R.CONDITION)),PCRGeometry.unavailable(x.state,reason='The companion view checks the SR primer footprint on a representative full-length copy. The indexed primer and occupied native PCR contacts remain open.'), state=copied_duplex)
         clean(arm+'_gel','Source2.5percentlowmeltagarose90V90min/select160–200bp/MinElute13ul', state=x.state)
         q = g.product(arm + '_qubit', 'Final Qubit aliquot', K.QC)

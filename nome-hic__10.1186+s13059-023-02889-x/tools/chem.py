@@ -415,7 +415,7 @@ def protocol_graph():
     g.declare_reviewed_scope(('allocate_converted_dna_qc', analyzer.id, 'measure_converted_dna_qc'),
                              physical_qc_source)
     selected = g.product('index_pcr_input', 'Reported 100 ng converted DNA allocated to PCR',
-                         K.MOLECULAR, state=converted)
+                         K.MOLECULAR, state=checked.state)
     reserve = g.product('index_pcr_input_remainder', 'Any recovered DNA outside the selected PCR aliquot',
                         K.MOLECULAR)
     pcr_source = 'Published Additional file 1, Library amplification and sequencing.'
@@ -432,6 +432,11 @@ def protocol_graph():
                     K.OLIGO,state=scene('first family','[exact primer/index geometry unassigned]'))
     reverse=g.input('index_pcr_primer_r','Truncated TruSeq-compatible primer family, opposite end',
                     K.OLIGO,state=scene('opposite family','[exact primer/index geometry unassigned]'))
+    primer_concentration = g.input(
+        'index_pcr_primer_concentration',
+        'Reported 0.5 µM truncated indexing primer; allocation between primer roles unassigned',
+        K.CONDITION, source=pcr_source,
+    )
     kapa_source = 'Roche KAPA KR0413 v6.19, Product Description and Protocol, pp. 1–4'
     readymix = g.input('index_pcr_reagent', 'One KAPA HiFi Uracil+ ReadyMix KK2801 stock',
                        K.MOLECULAR, source=pcr_source)
@@ -456,14 +461,15 @@ def protocol_graph():
          Segment('Opposite primer-defined end', 'N' * 8, placeholder=True)],
         label='Representative amplified DNA duplex',
     )
-    copied.strand('possible retained parent',list(converted.strands['parent'].segs),
+    copied.strand('possible retained parent',list(dna.state.strands['parent'].segs),
                   label='Possible co-carried converted template; recovery unassigned')
     amplified=g.product('index_pcr_product','DNA library and reaction companions, including possible converted parents',
                         K.LIBRARY,state=copied)
     g.react('index_pcr','Source 10–15-cycle truncated TruSeq-compatible indexing PCR',
             S.PCR,((dna,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),
                    (polymerase,R.CATALYST),(nucleotides,R.STRUCTURAL),
-                   (buffer,R.CONDITION),(magnesium,R.CONDITION)),(amplified,),
+                   (buffer,R.CONDITION),(magnesium,R.CONDITION),
+                   (primer_concentration,R.CONDITION)),(amplified,),
             geometry=PCRGeometry.unavailable(
                 dna.state,reason='The recovered converted DNA is the PCR substrate. Exact methylated '
                                  'stubby and truncated primer sequences and landing footprints remain open.'))

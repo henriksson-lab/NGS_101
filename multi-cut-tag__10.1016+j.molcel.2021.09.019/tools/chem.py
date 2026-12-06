@@ -282,10 +282,6 @@ def protocol_graph():
                 (extracted, protein_waste), changes_molecule=False)
     graph.discard(protein_waste, "phenol phase and supernatants are discarded")
     hifi = graph.input("nebnext_hifi", "NEBNext HiFi 2x PCR Master Mix", MaterialKind.CATALYST)
-    filled = graph.product("gap_filled", "gap-filled antibody-coded fragments",
-                           MaterialKind.MOLECULAR, state=GAP_FILLED)
-    graph.react("gap_fill", "Fill the 9-nt Tn5 gaps: 72 °C 5 min in the PCR mix", StepKind.EXTENSION,
-                ((extracted, InputRole.TEMPLATE), (hifi, InputRole.CATALYST)), (filled,))
     bulk_forward = graph.input(
         "bulk_forward", "barcoded i5 PCR primer (sequence not in inspected sources)",
         MaterialKind.OLIGO, inferred=True,
@@ -296,12 +292,25 @@ def protocol_graph():
         MaterialKind.OLIGO, inferred=True,
         source="Published STAR Methods name the bulk PCR primers. Published Table S1 lists loading "
                "and sequencing oligos.")
+    filled = graph.product("gap_filled", "gap-filled antibody-coded fragments",
+                           MaterialKind.MOLECULAR, state=GAP_FILLED)
+    carried_forward = graph.product("bulk_forward_carried", bulk_forward.label, MaterialKind.OLIGO,
+                                    inferred=True)
+    carried_reverse = graph.product("bulk_reverse_carried", bulk_reverse.label, MaterialKind.OLIGO,
+                                    inferred=True)
+    carried_mix = graph.product("bulk_hifi_carried", "NEBNext HiFi mix in the same tube",
+                                MaterialKind.CATALYST)
+    graph.react("gap_fill", "Fill the 9-nt Tn5 gaps: 72 °C 5 min in the assembled PCR",
+                StepKind.EXTENSION,
+                ((extracted, InputRole.TEMPLATE), (bulk_forward, InputRole.STRUCTURAL),
+                 (bulk_reverse, InputRole.STRUCTURAL), (hifi, InputRole.CATALYST)),
+                (filled, carried_forward, carried_reverse, carried_mix))
     amplified = graph.product("bulk_amplified", FINAL_LIBRARY.name + " (in PCR mix)",
                               MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
     graph.react("bulk_pcr", "INFERRED — barcoded i5/i7 primer arms not printed; PCR: 98 °C 30 s; 17 cycles 98 °C 10 s / 63 °C 30 s; 72 °C 1 min",
                 StepKind.PCR,
-                ((filled, InputRole.TEMPLATE), (bulk_forward, InputRole.STRUCTURAL),
-                 (bulk_reverse, InputRole.STRUCTURAL), (hifi, InputRole.CATALYST)), (amplified,),
+                ((filled, InputRole.TEMPLATE), (carried_forward, InputRole.STRUCTURAL),
+                 (carried_reverse, InputRole.STRUCTURAL), (carried_mix, InputRole.CATALYST)), (amplified,),
                 geometry=PCRGeometry.unavailable(
                     GAP_FILLED,
                     reason="The barcoded i5/i7 amplification primers are not printed in the inspected "

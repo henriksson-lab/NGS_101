@@ -124,12 +124,15 @@ def branch_graph(branch='lectin'):
     if branch == "lectin":
         mix = g.input("pcr1_mix", "First-round PCR polymerase and reagent stock",
                       K.CATALYST)
-        amplicon = Scene()
-        amplicon.strand('code1_copy', [
-            Segment('Unassigned first sample-index arm', '[sample index]', placeholder=True),
-            *lectin_code_reference().segments,
-            Segment('Unassigned second sample-index arm', '[sample index]', placeholder=True),
-        ], label='Selected Code1-derived first-round amplicon strand')
+        amplicon = Scene.duplex([
+            Segment('Unassigned first sample-index arm', 'X' * 8, placeholder=True,
+                    feature=feature('nggm.sample.left', 'sample_index', 'unknown')),
+            *chosen.state.segments,
+            Segment('Unassigned second sample-index arm', 'X' * 8, placeholder=True,
+                    feature=feature('nggm.sample.right', 'sample_index', 'unknown')),
+        ], label='INFERRED — Code1-derived duplex with schematic sample-index arms')
+        amplicon.note('top', 'The code is copied from the selected template. Index sequences, '
+                      'occupied first-copy sites and lengths remain unassigned.')
         amplified = g.product("pcr1_product",
                               "New sample-coded DNA amplicons and retained reaction companions",
                               K.MOLECULAR, state=amplicon, inferred=True)

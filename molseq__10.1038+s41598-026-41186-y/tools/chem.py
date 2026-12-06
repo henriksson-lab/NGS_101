@@ -110,7 +110,8 @@ def protocol_graph():
         y=g.product(key+'_kept','Physically retained source preparation; recovery/carryover unassigned',K.MOLECULAR, state=x.state if state is None else state, inferred=x.inferred)
         w=g.product(key+'_waste','Source removed wash/cleanup fractions',K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),inp(key+'_condition',label)),(y,w));g.discard(w,'Source physical separation, not perfect molecular specificity.');x=y
-    def pcr(key,label,forward=None,reverse=None,enzyme='Source catalyst component; historical identity unassembled'):
+    def pcr(key,label,forward=None,reverse=None,enzyme='Source catalyst component; historical identity unassembled',
+            *, state=None):
         bulk=g.input(key+'_stock','Aggregate actual source PCR supplies; packaging/stockcount/quantities/internal historical formulation unassigned',K.MOLECULAR)
         e=g.product(key+'_enzyme',enzyme,K.CATALYST);n=g.product(key+'_nts','Nucleotide component of aggregate actual PCR supplies; packaging unassigned; pool/dose unassigned',K.MOLECULAR)
         f=g.product(key+'_forward','Forward-primer component of aggregate actual PCR supplies; packaging unassigned',K.OLIGO,state=literal_scene(forward)if forward else None)
@@ -118,6 +119,7 @@ def protocol_graph():
         b=g.product(key+'_buffer','Condition component of aggregate actual PCR supplies; packaging unassigned',K.CONDITION)
         g.react(key+'_components','Expose aggregate actual PCR supplies; packaging/stockcount unassigned, not an asserted prepared premix',S.GENERIC,((bulk,R.TEMPLATE),),(e,n,f,r,b),changes_molecule=False)
         op(key,label,S.PCR,((e,R.CATALYST),(n,R.STRUCTURAL),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(b,R.CONDITION)),
+           state=state,
            geometry=PCRGeometry.unavailable(
                x.state if x.state is not None else unknown_template(x.label),
                reason='Complete incoming molecules, occupied primer sites and native PCR products remain unresolved.'))
@@ -207,7 +209,7 @@ def protocol_graph():
     g.react('extract','Source50ulwater/.1percentTriton93C4min,aspirate and coolRT',S.EXTRACTION,
             ((x,R.TEMPLATE),inp('extraction_condition','Sourceheatedextraction')),(solution,residual))
     g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'Sourceaspiratessolution; cell/surfaceresidualnotimplicitlysequenced.'));x=solution
-    pcr('ld_pcr','SourceLD-PCR perTakaraSmartseqV4 instructions; exact cycle count unassembled',SMART3,LD_REVERSE,'SourceSeqAmpDNApolymerase from same preparedPCRstock')
+    pcr('ld_pcr','SourceLD-PCR perTakaraSmartseqV4 instructions; exact cycle count unassembled',SMART3,LD_REVERSE,'SourceSeqAmpDNApolymerase from same preparedPCRstock', state=reference_scene('ld'))
     clean('ld_clean','Source0.8xAMPureXP')
     xt_stock = g.input('xt_preparation', 'Source Nextera XT tagmentation preparation', K.MOLECULAR)
     xt_enzyme = g.product('xt_transposase', 'Transposase component of the loaded stock', K.CATALYST)
@@ -217,7 +219,8 @@ def protocol_graph():
     op('tagment', 'Tagment purified cDNA with Nextera XT', S.TAGMENTATION,
        ((xt_enzyme, R.CATALYST), (xt_adapter, R.STRUCTURAL)),
        product='Tagmented cDNA preparation; occupied adapter junctions remain open')
-    pcr('enrich','Source5primeenrichmentPCR, not unbiased wholetranscriptome molecule recovery',ENRICH_FORWARD,ENRICH_REVERSE)
+    pcr('enrich','Source5primeenrichmentPCR, not unbiased wholetranscriptome molecule recovery',ENRICH_FORWARD,ENRICH_REVERSE,
+        state=reference_scene('enriched'))
     clean('enrich_clean','Source0.8xAMPureXP')
     pcr('index_pcr','Source furtherPCR addsP5/i5/P7/i7; actual index identities/wholeprimers unassembled')
     clean('index_clean','Source0.8xAMPureXP')
@@ -348,10 +351,10 @@ def walkthrough(graph):
     add('4 · Ligate the final SmartSeq3 tag and extract',graph.materials['extracted_solution'].state,
         'INFERRED — recovered barcoded cDNA; final tag junction unresolved',
         'The source adds the SmartSeq3 sequence after barcode writing, then extracts with50 µl water/0.1%Triton at93°C for4 min. Aspirate the DNA-containing solution and cool to room temperature; remaining cell/surface material is not implicitly sequenced. Exact final-tag splint/occupied junctions remain unassembled. The reference uses known primer ends and an unassigned barcode/RNA/switch interval.')
-    add('5 · LD-PCR with SmartSeq3 forward and TSO-related reverse primer',reference_scene('ld'),
+    add('5 · LD-PCR with SmartSeq3 forward and TSO-related reverse primer',graph.materials['ld_pcr_product'].state,
         'INFERRED — both source primer footprints checked on the reference',
         'Use source SeqAmp and the cited TakaraSmartseqV4 instructions; exact historical programme/cycle count remains unassembled. SmartSeq3 primes the barcode side; LD reverse binds the copied TSO side. Source-source compatibility is checked on the declared conditional end reference, not a fabricated complete cellular transcript. Purify with0.8×AMPureXP.')
-    add('6 · Tagment; select barcode-side molecules by custom 5′enrichment PCR',reference_scene('enriched'),
+    add('6 · Tagment; select barcode-side molecules by custom 5′enrichment PCR',graph.materials['enrich_product'].state,
         'INFERRED — one tag-retaining copied-end reference; cut sites unassigned',
         'The source names NexteraXT FC-131-1024, followed by a custom forward primer composed of the exact Nextera Read1 arm plus SmartSeq3 and a Nextera Read2 reverse primer. The3′SmartSeq3 portion selects tag-bearing material; its5′Nextera arm is initially an overhang. The reference shows a later bounded product class, not a complete first Tn5 integration/gap-fill reaction or all fragment fates. Purify again with0.8×AMPureXP.')
     final_parts=[role('P5-side junction',inferred=True),role('unassigned i5 index',inferred=True,molecular_feature=feature('molseq.reference.i5','sample_index','unknown')),*list(primer_reference('enriched')),role('unassigned i7 index',inferred=True,molecular_feature=feature('molseq.reference.i7','sample_index','unknown')),role('P7-side junction',inferred=True)]
