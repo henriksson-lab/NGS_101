@@ -210,6 +210,20 @@
   "conclusion": "VASA-plate GEO mapping recovered with 384 exact barcodes. Published drop indexes are in Table S12. Inherited 2012 plate adapters and 2018 v3 bead scheme need original source review.",
   "bounded_checks": [
     {
+      "round": "post-7680",
+      "reviewer": "checkpoint_7680_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "VASA-drop terminal PCR on RTP-extended native RNA-derived cDNA",
+      "locations": "Published PMC9750877 “Library preparation” extracted 387–390 and Supplementary Table 12, VD_ILMN8 family rows",
+      "findings": "Compared tested primer suffixes against the real retained single-stranded graphical precursor; recorded the missing complementary intervals on PCR and source-qualified the two drop primer families",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "First complementary PCR copy and distal adapter/linker basis; VASA-plate uses separate original dependencies"
+      ],
+      "verification": "Cached and empty selftests, graph template comparison and page build"
+    },
+    {
       "round": "post-7460",
       "reviewer": "checkpoint_7460_source_reader",
       "date": "2026-12-06",

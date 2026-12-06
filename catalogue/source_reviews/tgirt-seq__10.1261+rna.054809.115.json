@@ -411,6 +411,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-7680",
+      "reviewer": "checkpoint_7680_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native mammalian library PCR on representative paired founders",
+      "locations": "Published PMC4691826 plasma RNA-seq Methods lines 193–195",
+      "findings": "Attached Methods source and made explicit why the checked founders cannot be converted into a fully complementary duplex for the later PCR",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Selected P7 member and width, exact asymmetric founder occupancy and whole amplified span"
+      ],
+      "verification": "Cached and empty selftests and page build"
+    },
+    {
       "round": "post-7460",
       "reviewer": "checkpoint_7460_source_reader",
       "date": "2026-12-06",

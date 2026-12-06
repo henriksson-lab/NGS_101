@@ -120,6 +120,20 @@
       ],
       "scope": "Regional inferred handle and derived stem in the selected human WGA route. No read analysis or absence claim.",
       "verification": "Normal build, graph construction, pairing lint and sequence gate."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-7660",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Zong et al. published article Fig. 1 and PMC3600412 manuscript line 40; exact supplement links checked separately",
+      "oligo_scraper": "Protocol source-bundle oligo scraper ran before source inspection.",
+      "scope": "Published native analytical PCR template and structural primer contact",
+      "findings": "Confirmed one common 27-nt primer species and the source-reported common handle architecture. The corresponding previously checked candidate contact remains a conditional reference.",
+      "deferred": [
+        "Publisher supplement and NIHMS attachment did not open. Exact study order, occupied incoming strand and downstream library geometry remain open."
+      ],
+      "verification": "Focused cached and empty-source checks, page build, pairing lint and chemistry passed. No reads sampled."
     }
   ],
   "checkpoint_5000_scope": "No schematic change. The exact NIHMS445444 supplementary DOCX still returned an HTML download interstitial rather than an inspectable original; the accessible lab-mirrored article does not substitute for the supplement. No additional study-specific priming or library details were assigned."

@@ -4464,3 +4464,19 @@ interval in the actual incoming material. Replace the fallback with
 local or full geometry only where the corresponding source and
 molecular checks pass. Record the dependency that remains open and
 check whether it can be resolved from the cited original.
+
+### Checkpoint 7700 source priorities
+
+Prioritize unavailable adapter geometry where the actual adapter
+input already has a sequence-bearing view, or where the actual
+reaction has a source-qualified substrate end and an identified
+adapter original. The graph survey recorded 106 unavailable
+ligation steps in 58 documented protocols. Ten of those steps had
+an already drawn adapter input. Two protocols returned survey errors
+during concurrent edits and need to be rerun before ranking them.
+
+Verify that the shown strand is the physical donor and that its
+joining end is the end used in the selected reaction. Where the
+original fixes only a local end, preserve that end and the uncertainty
+about the full stock and sealed product. Conditional examples stay
+separate from the incoming material.

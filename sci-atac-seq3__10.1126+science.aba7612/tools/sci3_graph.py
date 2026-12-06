@@ -333,18 +333,27 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.EXTENSION,((test_template,InputRole.TEMPLATE),(polymerase,InputRole.CATALYST)),
                 (test_filled,),source=PROTOCOLS_IO)
     sybr = graph.input("test_sybr", "SYBR Green for fluorescence monitoring", MaterialKind.CONDITION)
+    test_p5 = graph.input("test_p5", "Analytical-well P5 index primer family",
+                          MaterialKind.OLIGO, state=p5_state, source=PROTOCOLS_IO)
+    test_p7 = graph.input("test_p7", "Analytical-well P7 index primer family",
+                          MaterialKind.OLIGO, state=p7_state, source=PROTOCOLS_IO)
     test_product = graph.product("test_product", "Amplified material from analytical wells",
-                                 MaterialKind.MOLECULAR)
+                                 MaterialKind.MOLECULAR, state=final, inferred=True)
     cycles = graph.product("production_cycles", "Cycle count selected before test fluorescence saturates",
                            MaterialKind.CONDITION)
     graph.react("test_pcr", "Monitor test PCR fluorescence and choose the production cycle count",
                 StepKind.PCR,
-                ((test_filled, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
-                 (p7, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
+                ((test_filled, InputRole.TEMPLATE), (test_p5, InputRole.STRUCTURAL),
+                 (test_p7, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
                  (sybr, InputRole.CONDITION)), (test_product, cycles),
-                geometry=PCRGeometry.unavailable(
-                    test_filled.state, reason="The opening extension and N5/N7 head architecture are source-scoped. "
-                                              "The exact test-well index members remain unassigned."))
+                geometry=PCRGeometry.exact(
+                    test_filled.state, p5_primer, p7_primer,
+                    statement="Step 10 specifies P5 and P7 for the analytical wells. Table S7 "
+                              "supports their fixed N5/N7 contacts. The test-well index members "
+                              "remain unassigned and independent of the production allocation."),
+                relations=(MolecularRelation.PCR_PRODUCT,))
+    graph.declare_reviewed_scope((test_p5.id, test_p7.id),
+                                 PROTOCOLS_IO + " step 10 and published Table S7")
     gel_sample = graph.product("test_gel_sample", "One microlitre of test PCR product for PAGE",
                                MaterialKind.QC)
     unused_test = graph.product("unused_test", "Test PCR material outside the gel aliquot",

@@ -6,9 +6,9 @@ from chemdraw import Construct, Scene, Segment, complement_segments, feature, ol
 import illumina as il
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_model import molecule, role
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from protocol_graph import (DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
 
 TITLE="TAIL-seq — poly(A)-tail length and terminal-base sequencing"
@@ -244,23 +244,45 @@ def protocol_graph():
                 (pol,InputRole.CATALYST)),(copied,),geometry=first_copy,source=SI)
     reverse_copy = second_copy.product("Indexed reverse PCR copy")
     indexed_view = _single_strand(reverse_copy)
-    indexed_view.strand("forward PCR copy", list(copied.chemical_state),
-                        label="Co-present forward-copy DNA template; duplex occupancy unassigned")
     indexed = graph.product("reverse_copy",reverse_copy.name,MaterialKind.MOLECULAR,
                             state=indexed_view,chemical_state=reverse_copy)
     graph.react("pcr_second_copy","Within indexing PCR, extend the indexed reverse primer on the first copy",
                 StepKind.EXTENSION,((copied,InputRole.TEMPLATE),(rev,InputRole.STRUCTURAL),
                 (pol,InputRole.CATALYST)),(indexed,),geometry=second_copy,source=SI)
+    graph.annotate(DetailView(
+        "pcr_second_copy", "Co-present first PCR copy",
+        "The first PCR copy remains in the reaction. The next extension tracks the selected indexed strand.",
+        state=copied_view.rows(),
+    ))
+    reciprocal = PrimerExtension(
+        reverse_copy, first_copy.primer, len(PCR_FORWARD),
+        "The full forward primer binds its copied complement on the indexed reverse strand.",
+    )
+    forward_daughter = reciprocal.product("Reciprocal copy of the indexed reverse strand")
+    if forward_daughter.top().upper() != revcomp(reverse_copy.top()).upper():
+        raise ValueError("The reciprocal TAIL-seq copy must reproduce the selected duplex")
+    indexed_duplex = graph.product(
+        "indexed_duplex", "Representative indexed PCR duplex",
+        MaterialKind.MOLECULAR, state=Scene.duplex(list(forward_daughter)),
+        chemical_state=forward_daughter, inferred=True,
+    )
+    graph.react("pcr_reciprocal_copy", "INFERRED — within indexing PCR, copy the indexed reverse strand",
+                StepKind.EXTENSION, ((indexed,InputRole.TEMPLATE),(fwd,InputRole.STRUCTURAL),
+                (pol,InputRole.CATALYST)), (indexed_duplex,), geometry=reciprocal, source=SI)
+    graph.declare_reviewed_scope(("pcr_reciprocal_copy",), SI)
     amplified = graph.product("amplified_library", "Indexed PCR products before purification",
-                              MaterialKind.MOLECULAR, state=FINAL_LIBRARY, source=SI)
+                              MaterialKind.MOLECULAR, state=indexed_duplex.state,
+                              chemical_state=forward_daughter, source=SI)
     graph.react("library_pcr","Amplify the indexed descendants",StepKind.PCR,
-                ((indexed,InputRole.TEMPLATE),(fwd,InputRole.STRUCTURAL),
+                ((indexed_duplex,InputRole.TEMPLATE),(fwd,InputRole.STRUCTURAL),
                  (rev,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amplified,),
-                geometry=PCRGeometry.unavailable(
-                    indexed.state,
-                    reason="The preceding step supplies one indexed strand. The two initial "
-                           "primer contacts are shown on their respective single-stranded "
-                           "templates above. Later-cycle duplex occupancy is unresolved."),
+                geometry=PCRGeometry.exact(
+                    indexed_duplex.chemical_state,
+                    PCRPrimer("Forward PCR primer", PCR_FORWARD, len(PCR_FORWARD)),
+                    PCRPrimer("Reverse PCR primer 2", second_copy.primer.top(),
+                              len(second_copy.primer.top())),
+                    statement="Both full primers face inward on the derived indexed duplex.",
+                ),
                 source=SI)
     cleanup = graph.input("library_cleanup_medium", "Post-PCR purification (method unspecified)",
                           MaterialKind.SELECTION, source=SI)

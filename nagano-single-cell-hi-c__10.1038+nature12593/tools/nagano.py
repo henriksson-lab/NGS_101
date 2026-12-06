@@ -226,8 +226,13 @@ def protocol_graph() -> ProtocolGraph:
                 "cohesive", tailed.state, adapter.state,
                 statement=LIBRARY_ADAPTER_GEOMETRY.statement))
     ligated=physical_wash(g,"adapter_wash",ligated,"Source washes after adapter ligation and into Pfx buffer")
+    forward_view = pcr_primer_scene("PCR forward", PCR_FORWARD)
+    forward_body = Construct([Segment(
+        "PCR forward", PCR_FORWARD,
+        note="Source terminal phosphorothioate bond retained on this primer-derived tract")],
+        name="Source forward PCR primer")
     forward = g.input("pcr_forward", "source-printed library PCR forward primer", MaterialKind.OLIGO,
-                      state=pcr_primer_scene("PCR forward", PCR_FORWARD))
+                      state=forward_view, chemical_state=forward_body)
     reverse_body = Construct([Segment("Reverse PCR primer", PCR_REVERSE,
         note="Source primer terminal phosphorothioate retained here on the primer-derived tract")],
         name="Source reverse PCR primer")
@@ -252,15 +257,38 @@ def protocol_graph() -> ProtocolGraph:
     g.react("library_initial_copy", "Extend the reverse primer within the source Pfx PCR",
             StepKind.EXTENSION, ((ligated, InputRole.TEMPLATE), (reverse_first, InputRole.STRUCTURAL),
             (pcr, InputRole.CATALYST)), (copied,), geometry=first_extension)
+    # The source P5 leader projects beyond the first copy. Determine the
+    # longest uniquely matching 3′ arm on that copy before extending it.
+    from seqprimers import SeqPrimer, locate_all
+    forward_hits = [hit for hit in locate_all(
+        first_reference, SeqPrimer("PCR", forward_body.name, forward_body.top()))
+        if hit.strand == "top"]
+    if len(forward_hits) != 1:
+        raise ValueError("The source forward oligo needs one contact on the first PCR copy")
+    second_extension = PrimerExtension(
+        first_reference, forward_body, forward_hits[0].end - forward_hits[0].start,
+        "The source forward primer copies the representative reverse-initiated PCR strand.")
+    second_reference = second_extension.product("Representative forward-initiated PCR copy")
+    copies = Scene()
+    copies.strand("First PCR copy", list(first_reference), label=first_reference.name)
+    copies.strand("Second PCR copy", list(second_reference), label=second_reference.name)
+    second_copy = g.product("library_second_copy", "First and second PCR copies in the same tube",
+                            MaterialKind.MOLECULAR, state=copies, chemical_state=second_reference)
+    forward_carried = g.product("forward_carried", forward.label, MaterialKind.OLIGO,
+                                state=forward_view, chemical_state=forward_body)
+    g.react("library_second_extension", "Extend the forward primer on the first PCR copy",
+            StepKind.EXTENSION, ((copied, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+            (pcr, InputRole.CATALYST)), (second_copy, forward_carried), geometry=second_extension,
+            source="Nagano 2013 Supplementary Information pp. 2 and 5, library amplification")
     final = final_library()
     library = g.product("amplified", final.name, MaterialKind.MOLECULAR, state=amplified_scene())
     g.react("library_pcr", "Complete amplification within the published 25-cycle Pfx program",
             StepKind.PCR,
-            ((copied, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+            ((second_copy, InputRole.TEMPLATE), (forward_carried, InputRole.STRUCTURAL),
              (reverse_remaining, InputRole.STRUCTURAL), (pcr, InputRole.CATALYST)),
             (library,), geometry=PCRGeometry.unavailable(
-                first_scene, reason="The representative first-copy strand is the physical "
-                "precursor displayed. Subsequent paired occupancy and other forked classes remain unresolved."))
+                copies, reason="The two representative copies are shown as separate strands. "
+                "Subsequent paired occupancy and other forked classes remain unresolved."))
     bead_removal = g.input("streptavidin_removal", "Magnetic separation of carried streptavidin beads",
                            MaterialKind.SELECTION)
     released_pcr = g.product("released_pcr_products", "PCR product liquid after streptavidin removal",
@@ -291,6 +319,8 @@ def protocol_graph() -> ProtocolGraph:
                                        read_uses={role: "extract_then_include" for role in REQUIRED_ROLES},
                                        unassigned_roles=("Index 1 (i7)", "Index 2 (i5)")))
     g.declare_reviewed_scope(('sample', 'isolation', 'isolate', 'bgl2', 'digest', 'biotin_datp', 'fill_polymerase', 'fill', 'contact_ligase', 'contact_ligation', 'post_ligation_wash', 'post_ligation_wash_selection', 'reversal', 'reverse_crosslinks', 'streptavidin', 'capture', 'capture_wash', 'capture_wash_selection', 'alui', 'alui_digest', 'alui_wash', 'alui_wash_selection', 'datp', 'klenow_exo', 'da_tail', 'tail_wash', 'tail_wash_selection', 'adapter', 'adapter_ligase', 'adapter_ligation', 'adapter_wash', 'adapter_wash_selection', 'pcr_forward', 'pcr_reverse', 'allocate_pcr_reverse', 'pcr_polymerase', 'library_initial_copy', 'library_pcr', 'streptavidin_removal', 'remove_capture_beads', 'ampure', 'post_pcr_cleanup', 'size_gel', 'size_selection', 'library'), CITATION)
+    g.declare_reviewed_scope(('library_second_extension',),
+                             'Nagano 2013 Supplementary Information pp. 2 and 5, library amplification')
     return g.require_publishable()
 
 SOURCE=CITATION

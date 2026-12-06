@@ -252,6 +252,20 @@
         "Exact HiSeq 2500 historical run recipe, chemistry and loaded primer stocks."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-7660",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Chang et al. published mmc1 Extended Experimental Procedures, lines 1105–1118 and 1359–1379",
+      "oligo_scraper": "Protocol source-bundle oligo scraper ran before source inspection.",
+      "scope": "Published native analytical PCR template and structural primer contact",
+      "findings": "Derived the reciprocal copy of the indexed reverse daughter and used the selected duplex as the actual input to later-cycle PCR. Both source-printed primers have verified inward-facing contacts on this representative product.",
+      "deferred": [
+        "Actual sample index, cycle count, and distribution of physical PCR products remain unassigned."
+      ],
+      "verification": "Eight cached checks and one empty-source check passed, with one expected empty-source group skip. The page builds, pairing passes, and the graph verifies both selected PCR contacts."
     }
   ],
   "checkpoint_6060_acquisition_check": {

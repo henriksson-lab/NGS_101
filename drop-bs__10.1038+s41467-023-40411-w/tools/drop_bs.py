@@ -294,20 +294,27 @@ def protocol_graph():
  if second_daughter.top().upper() != Construct(pre_pcr_scene().strands["prePCR"].segs).top().upper():
   raise ValueError("The first two copies do not reproduce the source-derived pre-PCR strand")
  primer_source = "Published Drop-BS Methods, pre-PCR and Supplementary Figure 1"
+ paired_product = Scene.duplex(
+  list(second_daughter), label="Representative duplex after the first P7 and P5 copies",
+  unpaired=tuple(part.name + "'" for part in second_daughter if part.is_role_token()))
+ pre_pcr_geometry = PCRGeometry.exact(
+  second_daughter, PCRPrimer("P5 transposon primer", p5t.state.top(), len(p5t.state)),
+  PCRPrimer("P7 transposon BS primer", p7t.state.top(), len(p7t.state)),
+  statement="Both published pre-PCR primers match the representative duplex formed "
+  "by the first P7 and P5 copies. This does not resolve other native duplex populations.")
  paired_copy = graph.product("first_p5_copy", second_daughter.name,
-                             MaterialKind.MOLECULAR,state=pre_pcr_scene(),
+                             MaterialKind.MOLECULAR,state=paired_product,
                              chemical_state=second_daughter)
  graph.react("pre_pcr_second_copy","Extend the P5 primer on the first P7 copy",
              StepKind.EXTENSION,((first_copy,InputRole.TEMPLATE),(p5t,InputRole.STRUCTURAL),
              (kapa,InputRole.CATALYST)),(paired_copy,),geometry=second,source=primer_source)
  pre=graph.product("pre_pcr_product","Pre-PCR product before cleanup",
-                   MaterialKind.MOLECULAR,state=paired_copy.state)
+                   MaterialKind.MOLECULAR,state=paired_copy.state,chemical_state=second_daughter)
  graph.react("pre_pcr","Complete the five-cycle pre-PCR program in the same mixture",StepKind.PCR,
              ((paired_copy,InputRole.TEMPLATE),(p5t,InputRole.STRUCTURAL),(p7t,InputRole.STRUCTURAL),
               (kapa,InputRole.CATALYST)),(pre,),
-             geometry=PCRGeometry.unavailable(paired_copy.state,
-                 reason="The representative P7 and P5 copies are checked separately. "
-                        "Complete native duplex populations remain unresolved."))
+             geometry=pre_pcr_geometry,source=primer_source,
+             relations=(MolecularRelation.PCR_PRODUCT,))
  pre_beads = graph.input("pre_pcr_spri","Published 1× SPRIselect cleanup",MaterialKind.SELECTION)
  pre_recovered = graph.product("pre_pcr_recovered","Recovered pre-PCR stock for indexing",
                                MaterialKind.MOLECULAR,state=pre.state)

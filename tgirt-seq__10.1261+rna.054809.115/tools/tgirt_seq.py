@@ -209,7 +209,9 @@ def protocol_graph():
                     founder.state,
                     reason="Both source primer footprints are checked in the founding copies. "
                            "The complete indexed P7 primer and exact product span depend on the "
-                           "unassigned width of the selected index."))
+                           "unassigned width of the selected index. The displayed founder is an "
+                           "asymmetric two-strand Scene, so treating it as a symmetric template "
+                           "would supply an unobserved complementary tract."), source=pcr_source)
     beads = graph.input('ampure', 'AMPure XP beads', MaterialKind.SELECTION)
     library = graph.product('library', FINAL_LIBRARY.name, MaterialKind.LIBRARY,
                             state=amplified.state)

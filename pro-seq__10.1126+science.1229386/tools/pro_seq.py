@@ -360,9 +360,10 @@ def protocol_graph():
                 ((trial, InputRole.TEMPLATE), (trial_forward, InputRole.STRUCTURAL),
                  (trial_reverse, InputRole.STRUCTURAL), (trial_mix, InputRole.CATALYST)),
                 (products,), geometry=PCRGeometry.unavailable(
-                    trial.state, reason="The original specifies trial amplifications on a portion "
-                                        "of the RT product. For the selected RP1 route, the aliquot can carry "
-                                        "residual RT primer. Trial supplements and occupied footprints remain unresolved."))
+                    trial.state, reason="The 2013 supplement specifies a withdrawn RT aliquot for "
+                                        "trial amplification and gives GX1 or RPI-index only in its "
+                                        "description of the final PCR. Trial primer order and occupied "
+                                        "contacts remain open."))
     graph.react("assess_trial", "Use the trial amplification to set production cycles",
                 StepKind.GENERIC, ((products, InputRole.TEMPLATE),), (assay, cycles),
                 changes_molecule=False)

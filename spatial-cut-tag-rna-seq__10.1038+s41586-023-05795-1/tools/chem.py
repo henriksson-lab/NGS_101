@@ -236,7 +236,8 @@ def protocol_graph():
  tso=inp('tso','physical sourceTSO withterminalrGrG+G',M.OLIGO,ss('modifiedTSO',[Segment('TSO',TSO_DNA,note='terminalRNA/RNA/LNA-G; modificationsnotcopied')]))
  cdna=op('switch','On-beadtemplate switch;MaximaHMinus/RT30min/42°C90min',K.TEMPLATE_SWITCHING,cdna,native_state(2,tagged=False,rt=True,switched=True,rna_only=True),((tso,I.STRUCTURAL),(rt,I.CATALYST)))
  cdna=recover('switch_wash','Tris/Tween thenwater bead washes',cdna)
- f=inp('rna_f','source PCR Primer 1',M.OLIGO,ss('PCR Primer 1',[Segment('P1',B_PREFIX)]))
+ p1_reference=Construct([Segment('PCR Primer 1',B_PREFIX)],name='Table 4 PCR Primer 1')
+ f=inp('rna_f','source PCR Primer 1',M.OLIGO,p1_reference)
  p2_reference=Construct([Segment('PCR Primer 2',PCR2)],name='Table 4 PCR Primer 2')
  r=inp('rna_r','source PCR Primer 2',M.OLIGO,p2_reference)
  kapa=inp('kapa','KAPA HiFi HotStart Master Mix; source five-cycle program',M.CATALYST)
@@ -255,21 +256,35 @@ def protocol_graph():
      'Table 4 PCR Primer 2 pairs to the copied TSO on a representative bead-bound first strand. '
      'The primer extends across the transcript and barcode arms; the copied DNA carries no biotin.')
  first_copy=extension.product('First RNA-library Primer 2 copy')
- cohort=native_state(2,tagged=False,rt=True,switched=True,rna_only=True)
- cohort.strand('primer 2 copy',list(first_copy),label='representative new daughter strand')
- seeded=g.product('rna_initial_copy','First Primer 2 daughter with the bead-bound original',
-                  M.MOLECULAR,state=cohort,chemical_state=first_copy)
+ seeded=g.product('rna_initial_copy','Representative free Primer 2 daughter',
+                  M.MOLECULAR,state=ss('Primer 2 daughter',list(first_copy)),chemical_state=first_copy)
+ bead_parent=g.product('rna_carried_bead_parent','Original bead-bound and co-carried molecules',
+                       M.MOLECULAR,state=original_bound.state)
  g.react('rna_pcr_first_extension','Extend Primer 2 on the switched strand within the source PCR',
-         K.EXTENSION,((opening,I.TEMPLATE),(r,I.STRUCTURAL),(kapa,I.CATALYST)),(seeded,),geometry=extension)
+         K.EXTENSION,((opening,I.TEMPLATE),(r,I.STRUCTURAL),(kapa,I.CATALYST)),
+         (seeded,bead_parent),geometry=extension)
+ opposite=PrimerExtension(first_copy,p1_reference,len(B_PREFIX),
+     'Table 4 PCR Primer 1 pairs to the copied barcode-B arm on the free Primer 2 daughter.')
+ opposite_copy=opposite.product('First copy initiated by PCR Primer 1')
+ daughter_pair=Scene()
+ daughter_pair.strand('primer 2 copy',list(first_copy),label='retained Primer 2 daughter')
+ daughter_pair.strand('primer 1 copy',list(opposite_copy),label='new Primer 1 daughter')
+ two_copies=g.product('rna_opposite_copy','Selected Primer 1 and Primer 2 daughters',
+                       M.MOLECULAR,state=daughter_pair,chemical_state=opposite_copy)
+ g.react('rna_pcr_opposite_extension','Extend Primer 1 on the free Primer 2 daughter',
+         K.EXTENSION,((seeded,I.TEMPLATE),(f,I.STRUCTURAL),(kapa,I.CATALYST)),
+         (two_copies,),geometry=opposite)
+ g.declare_reviewed_scope(('rna_pcr_opposite_extension',),
+                          'Published Supplementary Information Table 4 and on-bead PCR')
  free_template=rna_copy_template()
  first_mixture=rna_copies(free_template)
  first_mixture.strand('bead originals',[role('original biotinylated cDNA/RNA and possible co-carried classes; remain on beads')],label='original bead-associated population retained through first5cycles')
  first=g.product('rna_first_mixture','first5cycle PCR mixture with original beads and free daughterDNA',M.MOLECULAR,state=first_mixture,chemical_state=free_template)
  g.react('rna_first_pcr','Continue amplification within the source five-cycle on-bead PCR',K.PCR,
-         ((seeded,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(kapa,I.CATALYST)),(first,),
-         geometry=PCRGeometry.unavailable(seeded.state,
-             reason='The first Primer 2 copy and bead-associated original are explicit. Full paired '
-                    'cycling and relative populations remain unresolved before bead removal.'))
+         ((two_copies,I.TEMPLATE),(bead_parent,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(kapa,I.CATALYST)),(first,),
+         geometry=PCRGeometry.unavailable(two_copies.state,
+             reason='Both initiating contacts are shown separately in the selected ancestry. The representative '
+                    'mixture does not establish a complete paired duplex or all products before bead removal.'))
  cdna=first
  bead_rule=inp('bead_removal_selection','Source removebeads after5PCRcycles',M.SELECTION)
  free=g.product('free_cdna','free daughterDNA inPCRsolution',M.MOLECULAR,

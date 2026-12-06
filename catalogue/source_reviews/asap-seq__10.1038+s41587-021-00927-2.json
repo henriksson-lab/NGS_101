@@ -281,6 +281,18 @@
       ],
       "verification": "Scoped build, suite, chemistry, pairing and source review checks.",
       "oligo_scraper": "Re-ran original source-bundle scan and directly checked the cited appendices."
+    },
+    {
+      "round": "7680",
+      "reviewer": "audit_7680_verified_pcr_contacts",
+      "date": "2026-12-06",
+      "scope": "Native analytical PCR substrate and primer contacts",
+      "documents": 1,
+      "locations": "Published Nature Biotechnology VOR ASAP-seq Methods lines 3389–3403 and separate DOGMA-seq lines 3448–3454",
+      "findings": "Confirmed selected native tag-library RPI-x first copy and documented that the adjacent printed SI-PCR sequence applies to DOGMA-seq. Kept the selected P5 primer fallback. Exact selected ASAP P5 order and contact on the first daughter remain open.",
+      "deferred": [
+        "Exact selected ASAP P5 order and contact on the first daughter remain open."
+      ]
     }
   ]
 }

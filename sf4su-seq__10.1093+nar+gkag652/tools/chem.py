@@ -371,7 +371,7 @@ def protocol_graph():
                  (reverse, InputRole.STRUCTURAL), (pcr_polymerase, InputRole.CATALYST)),
                 (amplified, dimer), geometry=PCRGeometry.unavailable(
                     founding_duplex, reason="The founding reference retains the unpaired indexed tail. "
-                    "Subsequent copies and actual later-cycle occupancy remain open."))
+                    "The published Methods identify the NEBNext Small RNA Library kit family without specifying an index stock or guide revision. The manual-supported front-primer contact is conditional on the modeled founding duplex. Actual later-cycle occupancy remains open."))
     graph.mark_terminal(Terminal(dimer.id, Disposition.UNRESOLVED, "Supplementary Figure4C shows an adapter-dimer band; its experiment-specific removal or carryover is not assigned by the inspected source."))
     library = graph.product("library_library", "indexed sequencing library retained after QC allocation",
                             MaterialKind.LIBRARY, state=SPEC.FINAL_LIBRARY)

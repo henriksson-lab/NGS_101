@@ -361,6 +361,18 @@
         "Exact additional cycle number and occupied assay/production primer sites remain open."
       ],
       "verification": "Suite and preview, direct graph and visible sequence checks"
+    },
+    {
+      "round": "7680",
+      "reviewer": "audit_7680_verified_pcr_contacts",
+      "date": "2026-12-06",
+      "scope": "Native analytical PCR substrate and primer contacts",
+      "documents": 2,
+      "locations": "Published Native mouse brain RNA preparation, PMC10076218, and 2023 MOESM1 Supplementary Table 4",
+      "findings": "Computed the PCR Primer 1 contact on the free Primer 2 daughter. The bead-original material is carried separately into later on-bead PCR until the physical removal. Full paired-cycle state and native indexed library geometry remain unresolved.",
+      "deferred": [
+        "Full paired-cycle state and native indexed library geometry remain unresolved."
+      ]
     }
   ],
   "checkpoint_5740_scope": "Preserved separate genomic and RNA-derived read use. Physical index acquisition remains unresolved. The legacy exact renderer may label undeclared index roles as not acquired despite this limit.",

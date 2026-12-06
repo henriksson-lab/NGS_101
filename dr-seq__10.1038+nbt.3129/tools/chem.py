@@ -585,7 +585,7 @@ def protocol_graph():
         source=SOURCE+" cites historical CEL-Seq finishing; no component-specific enzyme inheritance established")
     rna_adapted = g.product(
         "rna_adapted", "reverse-transcribed CEL-Seq library template",
-        MaterialKind.MOLECULAR, state=cdna_reference, inferred=True,
+        MaterialKind.MOLECULAR, state=cdna_reference, chemical_state=cdna_reference, inferred=True,
         source=SOURCE + " (CEL-Seq finishing delegated)")
     g.react(
         "rna_library_rt", "Reverse-transcribe the adapter-ligated aRNA",
@@ -614,19 +614,28 @@ def protocol_graph():
     rna_reverse = g.input("rna_reverse", "CEL-Seq RPIX indexed primer family; member unassigned",
                           MaterialKind.OLIGO, source=cel_ligation_source)
     rna_pol=g.input("rna_polymerase","CEL-Seq library PCR reagent; versioned recipe not reconstructed",MaterialKind.CATALYST)
+    daughter = first_pcr_copy.product("Inferred CEL-Seq RP1 first PCR daughter")
+    daughter_view = Scene()
+    daughter_view.strand("RP1 daughter", list(daughter))
+    daughter_view.strand("original cDNA", list(cdna_reference),
+                         label="Original cDNA still present in the PCR reaction")
+    seeded = g.product("rna_pcr_first_daughter", "Representative first copy and retained original",
+                       MaterialKind.MOLECULAR, state=daughter_view,
+                       chemical_state=daughter, inferred=True)
+    g.react("rna_pcr_first_extension", "INFERRED — extend the cited RP1 on selected cDNA",
+            StepKind.EXTENSION, ((rna_adapted, InputRole.TEMPLATE),
+                                 (rna_forward, InputRole.STRUCTURAL),
+                                 (rna_pol, InputRole.CATALYST)), (seeded,),
+            geometry=first_pcr_copy, source=cel_ligation_source)
     rna_library=g.product("rna_library","cell-barcoded transcriptome sequencing library",MaterialKind.LIBRARY,state=RNA)
     g.react("rna_library_pcr","PCR-complete the CEL-Seq-derived library",StepKind.PCR,
-        ((rna_adapted,InputRole.TEMPLATE),(rna_forward,InputRole.STRUCTURAL),(rna_reverse,InputRole.STRUCTURAL),(rna_pol,InputRole.CATALYST)),(rna_library,),
+        ((seeded,InputRole.TEMPLATE),(rna_forward,InputRole.STRUCTURAL),(rna_reverse,InputRole.STRUCTURAL),(rna_pol,InputRole.CATALYST)),(rna_library,),
         geometry=PCRGeometry.unavailable(
-            rna_adapted.state,
-            reason="The incoming cDNA is single-stranded. The cited RP1 reference can "
-                   "copy the depicted strand. The indexed primer identity, its physical "
-                   "contact and full PCR product remain unassigned."))
-    g.annotate(DetailView(
-        "rna_library_pcr", "INFERRED — first PCR copy from the CEL-Seq RP1 contact",
-        first_pcr_copy.statement, state=first_pcr_copy.rows()))
+            seeded.state,
+            reason="The source-qualified RP1 first copy is shown alongside the original. "
+                   "The exact indexed primer, its contact, and full PCR product remain unassigned."))
     g.sequence(rna_library,SequencingPlan(library=RNA,acquired_roles=("Read 1","Read 2"),read_lengths={"Read 1":100,"Read 2":100},limitation="Published paired100 RNA run retained; actual CEL-Seq primer/index geometry and exact read allocations remain unassigned."))
-    reviewed.extend(("rna_forward","rna_reverse","rna_polymerase","rna_library_pcr","rna_library"))
+    reviewed.extend(("rna_forward","rna_reverse","rna_polymerase","rna_pcr_first_extension","rna_library_pcr","rna_library"))
     g.annotate(SourceDiscrepancy(
         "ad2", "Ad-2 3′ end: eight random nucleotides or GGG/TTT?",
         (SourceClaim("Article main text p.2 (PMC PDF text line 77)",

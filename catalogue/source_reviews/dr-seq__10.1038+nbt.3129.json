@@ -254,6 +254,18 @@
       ],
       "verification": "Scoped source-review schema check; publication status unchanged.",
       "oligo_scraper": "Scanned the defining protocol bundle; bibliography used for locator identity only."
+    },
+    {
+      "round": "7680",
+      "reviewer": "audit_7680_verified_pcr_contacts",
+      "date": "2026-12-06",
+      "scope": "Native analytical PCR substrate and primer contacts",
+      "documents": 2,
+      "locations": "Associated PMC4374170 mRNA sequencing Methods line 74 and directly delegated original CEL-Seq library finishing",
+      "findings": "Made the representative RP1-initiated first PCR copy a tracked conditional result and preserved the original cDNA alongside it for subsequent amplification. The RPIX member and exact contact remain open. The genomic P3 first cycles still have unresolved mismatch geometry.",
+      "deferred": [
+        "The RPIX member and exact contact remain open. The genomic P3 first cycles still have unresolved mismatch geometry."
+      ]
     }
   ],
   "checkpoint_5500_scope": "Native genome readout. Modeled Bioanalyzer as an explicit assay and retained the independent production template. Scoped later E7370 guide separately from the study-era original."

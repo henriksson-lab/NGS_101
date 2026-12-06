@@ -186,6 +186,18 @@
       "deferred": [
         "The initial hold is specified, while its fill-in assignment and selected native strand occupancy remain conditional."
       ]
+    },
+    {
+      "round": "7680",
+      "reviewer": "audit_7680_verified_pcr_contacts",
+      "date": "2026-12-06",
+      "scope": "Native analytical PCR substrate and primer contacts",
+      "documents": 2,
+      "locations": "Published protocols.io be8mjhu6, Step 10 Test PCR Master Mix, and Science Supplemental Table S7",
+      "findings": "Replaced analytical PCR geometry fallback with the verified fixed P5/N5 and P7/N7 contacts on the selected filled fragment, keeping test and production primer stocks separate. Selected test-well index members and population proportions remain unassigned.",
+      "deferred": [
+        "Selected test-well index members and population proportions remain unassigned."
+      ]
     }
   ],
   "checkpoint_4980_scope": "The test branch now distinguishes the inferred pre-cycle opening extension and the source-stated diagnostic gel result. The exact linked Science supplementary original remains blocked."

@@ -121,6 +121,20 @@
   "conclusion": "First source pass only; independent second reading and unchecked linked material remain pending.",
   "bounded_checks": [
     {
+      "round": "post-7680",
+      "reviewer": "checkpoint_7680_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Indexed PCR on retained well-indexed cDNA",
+      "locations": "Published PMC5703850 oligo table and Methods “Indexed PCR and extraction”, extracted 140–166",
+      "findings": "Attached Methods to actual PCR and made explicit that the two local P1A sites in the grafted reference occur in a PCR with two distinct oligos",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Complete occupation and propagation of the index-grafted templates with both actual primer species"
+      ],
+      "verification": "Cached and empty selftests and page build"
+    },
+    {
       "round": "post-7580",
       "reviewer": "checkpoint_7580_source_reader",
       "date": "2026-12-06",

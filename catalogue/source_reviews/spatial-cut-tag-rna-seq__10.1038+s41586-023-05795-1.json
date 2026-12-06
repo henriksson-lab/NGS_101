@@ -369,6 +369,18 @@
         "Exact sample-specific plateau and stopping cycle remain unassigned. The selected CUT&Tag DNA preparation has a fixed source program."
       ],
       "verification": "Suite and preview, direct graph and visible sequence checks"
+    },
+    {
+      "round": "7680",
+      "reviewer": "audit_7680_verified_pcr_contacts",
+      "date": "2026-12-06",
+      "scope": "Native analytical PCR substrate and primer contacts",
+      "documents": 2,
+      "locations": "Published Native mouse brain RNA preparation, PMC10076218, and 2023 MOESM1 Supplementary Table 4",
+      "findings": "Computed the PCR Primer 1 contact on the free Primer 2 daughter and tracked the retained bead-original material into the later PCR mixture. Whole paired-cycle state and occupancy of reported index families remain unassigned.",
+      "deferred": [
+        "Whole paired-cycle state and occupancy of reported index families remain unassigned."
+      ]
     }
   ],
   "checkpoint_3440": {

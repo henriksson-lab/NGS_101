@@ -78,7 +78,11 @@ def protocol_graph() -> ProtocolGraph:
                 ((grafted, InputRole.TEMPLATE), *carried_reagents), (amplified,),
                 geometry=PCRGeometry.unavailable(
                     grafted.state, reason="P1A contacts are checked on the well-index-grafted "
-                                          "reference. Occupancy in the two-primer reaction remains open."))
+                                          "reference. The well-index primer remains a distinct "
+                                          "structural oligo in the same PCR. The reference does not "
+                                          "establish a single-species reaction or the complete "
+                                          "amplification geometry for both supplied primers."),
+                source=source + " Methods, Indexed PCR and extraction")
     graph.annotate(DetailView("indexed_pcr", "INFERRED — P1A contacts after well-index grafting",
                               "P1A can pair at both ends of this grafted cDNA reference. The "
                               "well-index primer also remains in the reaction.",

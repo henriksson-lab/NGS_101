@@ -322,6 +322,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-7680",
+      "reviewer": "checkpoint_7680_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native tRNA PCR using actual circular material and representative indexed copy",
+      "locations": "Published PMC4624326 “Template switching reactions”, extracted line 90",
+      "findings": "Verified both ordered primer roles and retained circle/copy distinction; existing checked first-copy contacts are bounded",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "The mixed-template PCR cannot be promoted from local contacts without complete copy geometry and selected index evidence"
+      ],
+      "verification": "Cached and empty selftests"
+    },
+    {
       "round": "post-7220",
       "reviewer": "checkpoint_7220_source_reader",
       "date": "2026-12-06",

@@ -234,7 +234,7 @@ def droplet_library(graph: ProtocolGraph, tagged, *, protocol: str):
                     geometry=bead_extension)
         cycle_geometry = PCRGeometry.unavailable(
             precursor, reason="The local bead extension precedes the remaining cycles. Exact bead "
-                              "5′ arm, study-specific index primer and full paired geometry remain unresolved.")
+                              "5′ arm and study-specific index primer remain unresolved. The source SureCell guide 10000106678 documents the droplet mixture, but does not identify a study index-primer polymer or an occupied site on this first copy.")
     graph.react("droplet_pcr", "Bead barcoding and sample indexing PCR in droplets (8 cycles)" if sci else
                 "Bead barcoding and sample indexing within the eight-cycle droplet PCR",
                 StepKind.PCR,

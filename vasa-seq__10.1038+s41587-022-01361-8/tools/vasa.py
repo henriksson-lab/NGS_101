@@ -472,10 +472,18 @@ def protocol_graph() -> ProtocolGraph:
                               MaterialKind.MOLECULAR, inferred=True, source=unresolved)
         forward_state = reverse_state = None
         primer_source = unresolved
+        pcr_geometry_limit = limitation
         if fmt == "drop":
             forward_state = drop_i5_primer("N" * INDEX_LEN)
             reverse_state = drop_i7_primer("N" * INDEX_LEN)
             primer_source = "Published Supplementary Table 12, VD_ILMN8 families with unassigned members"
+            pcr_geometry_limit = (
+                "The recovered aliquot is a single-stranded RTP-extended cDNA. "
+                "Its modeled known intervals do not establish a complementary site for "
+                "either published VD_ILMN8 3′ tail. The terminal library contains primer-derived "
+                "sequence but cannot establish a site on the incoming cDNA. "
+                "The distal adapter and linker intervals and first PCR copy remain open."
+            )
         primer_forward = graph.product(f"{fmt}_pcr_forward", "Forward member of terminal PCR set",
                                       MaterialKind.OLIGO, state=forward_state,
                                       inferred=fmt == "plate", source=primer_source)
@@ -492,7 +500,7 @@ def protocol_graph() -> ProtocolGraph:
                      (primer_reverse, InputRole.STRUCTURAL),
                      (pcr_polymerase, InputRole.CATALYST)), (library,),
                     geometry=PCRGeometry.unavailable(
-                        aliquot.state, reason=limitation), source=unresolved)
+                        aliquot.state, reason=pcr_geometry_limit), source=primer_source)
         graph.sequence(library, SequencingPlan(
             limitation=limitation, acquired_roles=tuple(lengths),
             read_lengths=lengths, read_uses=uses))

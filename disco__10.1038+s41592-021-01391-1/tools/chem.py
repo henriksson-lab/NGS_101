@@ -328,7 +328,7 @@ def protocol_graph() -> ProtocolGraph:
                 (amplified,), source=proto,
                 geometry=PCRGeometry.unavailable(
                     first_pcr_copy.state, symmetric_species=True,
-                    reason="The initial TSO-side copy is computed above; the opposite bead-side priming footprint remains unassigned."))
+                    reason="The initial TSO-side copy is computed above. The author bench protocol lists SMART PCR and P5 SMART PCR separately and uses SMART PCR at this cDNA stage. The opposite bead-side footprint remains unassigned; the later P5 SMART PCR oligo cannot fill that gap."))
     bead_removal = graph.input("bead_removal", "spin down capture beads and transfer the PCR supernatant",
                                MaterialKind.CONDITION, source=proto)
     soluble = graph.product("soluble_cdna", "bead-free amplified cDNA", MaterialKind.MOLECULAR,

@@ -247,6 +247,18 @@
       "deferred": [
         "Trial supplement specifics and exact native indexed sites remain unresolved."
       ]
+    },
+    {
+      "round": "7680",
+      "reviewer": "audit_7680_verified_pcr_contacts",
+      "date": "2026-12-06",
+      "scope": "Native analytical PCR substrate and primer contacts",
+      "documents": 2,
+      "locations": "2013 Science author-hosted SOM lines 139–148 and Illumina TruSeq Small RNA guide 15004197 Rev C RPI stock listing",
+      "findings": "Verified that the final PCR cites RPI-index or GX1, while the trial PCR withdraws a separate RT aliquot with no assigned complete primer pair. Kept the later RPI register as a comparator. Exact historical trial primer pairing, index member and early-cycle strand occupancy remain open.",
+      "deferred": [
+        "Exact historical trial primer pairing, index member and early-cycle strand occupancy remain open."
+      ]
     }
   ],
   "checkpoint_6360": {
