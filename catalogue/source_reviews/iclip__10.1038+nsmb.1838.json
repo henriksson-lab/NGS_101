@@ -69,10 +69,42 @@
       },
       "linked_information": "Only named deferred targets followed up later; no confirmed-absence conclusion.",
       "inspection_scope": "Only locations recorded in pass_1; remaining material not adjudicated."
+    },
+    {
+      "id": "ule_nova_2003",
+      "role": "linked_material",
+      "locator": "https://docente.unife.it/franco.pagani/lezione%204/Ule%20Nova%20primo%20articolo%202003%20copy.pdf",
+      "discovered_from": "article",
+      "source_version": "Published Science 302:1212–1215, DOI 10.1126/science.1090095",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "molecular-transition audit",
+        "date": "2026-12-06",
+        "locations": "Fig. 1 and first experimental results, pp. 1212–1213.",
+        "finding": "Ancestry only. The Nova RNA tags use linker ligation and RT-PCR after recovery from the membrane. The iCLIP library independently supplies its specialized steps."
+      },
+      "reason": "Method-development background only. The selected iCLIP library steps are explicitly specified in its original Supplementary Methods."
+    },
+    {
+      "id": "ule_clip_2005",
+      "role": "linked_material",
+      "locator": "https://www.academia.edu/16425147/CLIP_A_method_for_identifying_protein_RNA_interaction_sites_in_living_cells",
+      "discovered_from": "article",
+      "source_version": "Published Methods 37:376–386, DOI 10.1016/j.ymeth.2005.07.018",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "molecular-transition audit",
+        "date": "2026-12-06",
+        "locations": "Table 1 and §§3.8–4.3 compared with König supplement Methods.",
+        "finding": "Ancestry only. The on-bead 3′ ligation resembles the later operational ordering, while paired RNA linkers, separate 5′ ligation and BanI concatemer cloning differ from iCLIP cDNA circle and BamHI opening."
+      },
+      "reason": "Method-development background only. The selected iCLIP library steps are explicitly specified in its original Supplementary Methods."
     }
   ],
   "deferred": [
-    "Earlier cited CLIP originals not followed within capped pass; conceptual ancestry only.",
+    "Ule 2003 and Ule 2005 are checked scope exclusions. The other CLIP references need a disposition before closing the review.",
     "Replicate2 oligo/orientation comparison; explicit BamHI circular opening and PCR product.",
     "Upstream IP graph, molecular RNA removal and gel reject branches; exact acquired run-primer geometry."
   ],
@@ -131,6 +163,20 @@
         "Actual acquired run-primer polymers/Read2/index acquisition mask"
       ],
       "verification": "18 focused protocol checks pass; source guard no failures; pairing0; native Chrome inspected."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-5100",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "König et al. published iCLIP Supplementary Methods lines 2048–2100 and 2159–2198, introduction references 9–12; Ule et al. Science 2003 Fig. 1 and pp. 1212–1213; Ule et al. Methods 2005 Table 1 and §§3.8–4.3.",
+      "scope": "Native post-IP preparation and CLIP ancestry scope",
+      "oligo_scraper": "Ran the study bundle scanner before checking the relevant original source sections.",
+      "findings": "The cited early Nova CLIP articles establish methodological ancestry. The 2003 report ligates after membrane recovery; the 2005 method moves 3′ ligation to the beads but still uses separate 5′ linker ligation and concatemer cloning. The selected iCLIP L3/cDNA circle/BamHI/PCR route is fully described in its own supplement for those stages, so these precursor workflows do not supply stock orders.",
+      "deferred": [
+        "Complete disposition of the remaining HITS-CLIP/Yeo references, replicate and assay-specific primers or run geometry, and any required manufacturer originals."
+      ],
+      "verification": "Focused tests, public build and zero chemistry contradictions."
     }
   ],
   "conclusion": "Normal source/inventory/endpoint gate passes for this selected public preparation; complete molecular mechanism, source review and missing-information acceptance are not claimed.",
@@ -139,5 +185,17 @@
     "finding": "The selected hnRNP C replicate 1 contributes to one 54-nt GA2 lane alongside independently prepared replicates 2 and 3. Published inline experiment barcodes TG, TC and CA are reported across the pool; the no-antibody controls have their separate lane allocation.",
     "remaining": "Amounts, per-experiment primer-stock occupancy and full run/index topology remain unassigned."
   },
-  "checkpoint_4880_scope": "The two source representations have distinct manifest identities and the published supplement governs. Exact run-primer geometry and the replicate-2 oligo/mapping-label comparison remain open. No missing-information claim accepted."
+  "checkpoint_4880_scope": "The two source representations have distinct manifest identities and the published supplement governs. Exact run-primer geometry and the replicate-2 oligo/mapping-label comparison remain open. No missing-information claim accepted.",
+  "pending_linked_targets": [
+    {
+      "source": "article",
+      "locator": "https://doi.org/10.1038/nature07488",
+      "question": "Reference 11, Licatalosi 2008. Check scope of earlier HITS-CLIP before excluding any methodological transfer."
+    },
+    {
+      "source": "article",
+      "locator": "https://doi.org/10.1038/nsmb.1545",
+      "question": "Reference 12, Yeo 2009. Delimit its CLIP background citation and separate computational FDR reference from library construction."
+    }
+  ]
 }

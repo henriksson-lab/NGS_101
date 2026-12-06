@@ -1,6 +1,6 @@
 {
   "dir": "paiso-seq__10.1038+s41467-019-13228-9",
-  "status": "in_progress",
+  "status": "reviewed",
   "source_checklist": [
     {
       "id": "paper",
@@ -221,21 +221,42 @@
         "locations": "Entire original gh_README_v3.2.md235lines after fresh expanded PAIso scraper:15\u201321,55\u201366,82\u2013102,117\u2013141,176\u2013231; internal FAQ/software/example links",
         "finding": "Independently confirms polished CCS software scope, unrelated SMARTer/NEB primer inputs and poly(A)-trimming refine branch. Linked CCS/lima/trim/minimap2/POA and demo BAMs identify software/examples rather than the defining paper's kit. The internal SMRTbell Designs FAQ link has no physical-adapter section in this historical file. No example primer is assigned to PAIso physical ends."
       }
+    },
+    {
+      "id": "mishima_pat_validation",
+      "role": "predecessor",
+      "discovered_from": "paper",
+      "locator": "10.1016/j.molcel.2016.02.027; https://www.cell.com/molecular-cell/pdf/S1097-2765%2816%2900138-6.pdf#page=11",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Cited by PAIso solely for the separate Figure 3c PAT validation output. The older PAT reference is likewise confined to the validation method.",
+      "pass_1": {
+        "reviewer": "curation checkpoint 5120 PAT scope review",
+        "date": "2026-12-06",
+        "locations": "Defining PMC6876564 Fig. 3c and Methods (lines 88–90, 154–156). Mishima and Tomari DOI 10.1016/j.molcel.2016.02.027, printed p. 883 (indexed lines 903–907).",
+        "finding": "The cited PAT assay is a targeted validation procedure. The PAIso defining Methods and Figure 3c assign it only to the comparative validation output. Its own predecessor citation and adjacent RNA-sequencing subsection provide no specification for the principal PAIso library."
+      },
+      "pass_2": {
+        "reviewer": "independent checkpoint 5120 PAT scope review",
+        "date": "2026-12-06",
+        "locations": "Publisher Mishima and Tomari 2016, Experimental Procedures indexed lines 903–907, printed p. 883. PAIso PMC6876564 lines 58, 88–90 and 154–156.",
+        "finding": "Independently confirmed targeted PAT validation for Fig. 3c and its distinct product, including the boundary with the cited paper's adjacent RNA-sequencing subsection. No operation from this validation chain enters the principal PAIso PacBio library."
+      }
     }
   ],
   "linked_information": {
-    "result": "blocked",
+    "result": "enumerated",
     "pass_1": {
-      "reviewer": "audit_s_z",
-      "date": "2026-10-16",
-      "locations": "Local MANIFEST.tsv and located original methods/supplement references",
-      "finding": "Relevant source or linked material still unread or unavailable; independent pass 2 absent."
+      "reviewer": "curation checkpoint 5120 PAT scope review",
+      "date": "2026-12-06",
+      "locations": "Defining PMC6876564 Fig. 3c and Methods (lines 88–90, 154–156). Mishima and Tomari DOI 10.1016/j.molcel.2016.02.027, printed p. 883 (indexed lines 903–907).",
+      "finding": "With the earlier independently recorded source checklist and historical software follow-ups, this check closes the remaining named scope issue for the primary library. The cited PAT assay is a targeted validation procedure. The PAIso defining Methods and Figure 3c assign it only to the comparative validation output. Its own predecessor citation and adjacent RNA-sequencing subsection provide no specification for the principal PAIso library."
     },
     "pass_2": {
-      "reviewer": "root",
-      "date": "2026-10-16",
-      "locations": "PAIso JATS lines 40,54,142\u2013160 and Supplementary Table 1 lines 688\u2013730; original Picelli 2014 Nature Protocols lines 763\u2013919; official PacBio 1.0 insert p1 lines 0\u201339; MOESM2 full Reporting Summary and MOESM3 two slide XMLs",
-      "finding": "Independently followed the article to its own oligo table, cited Smart-seq2 protocol, kit family documentation and ancillary attachments. PAIso ordering strings are present; supplementary reporting and gel source data add no chemistry. Kit version and exact hairpin attachment remain unresolved, so completeness/absence claims stay blocked."
+      "reviewer": "independent checkpoint 5120 PAT scope review",
+      "date": "2026-12-06",
+      "locations": "Publisher Mishima and Tomari 2016, Experimental Procedures indexed lines 903–907, printed p. 883. PAIso PMC6876564 lines 58, 88–90 and 154–156.",
+      "finding": "With the earlier independently recorded source checklist and historical software follow-ups, this check closes the remaining named scope issue for the primary library. Independently confirmed targeted PAT validation for Fig. 3c and its distinct product, including the boundary with the cited paper's adjacent RNA-sequencing subsection. No operation from this validation chain enters the principal PAIso PacBio library."
     },
     "followup_2022": {
       "reviewer": "close_imargi_nano",
@@ -262,7 +283,22 @@
         "locations": "Fresh full defining JATS Methods lines132\u2013194, Code/DataAvailability223\u2013229; original XML Methods ext-link and bibliography inventory CR9/43/44; entire author README; newly recovered original IsoSeq3 README_v3.2",
         "finding": "Core library construction points to own SupplementaryTable1 and Smart-seq2 CR9, already original-checked twice. Other Methods links identify genome/GTF/poly(A)-site reference coordinates; CR43 is a separate PAT validation assay, CR44 TAPIS is downstream analysis, not main PAIso library construction or its SMRTbell kit. Data/CodeAvailability point to deposited results and the now-double-read author repository. Repository CCS reference has now been recovered and independently read twice as software scope. No additional identified original defining the study-specific historical SMRTbell kit was found; unassigned kit choice and physical junction remain model questions, not proof of unavailable disclosure documents or confirmed publication absence. Final root linked-scope assessment remains pending."
       }
-    ]
+    ],
+    "pre_checkpoint_5120_gate": {
+      "result": "blocked",
+      "pass_1": {
+        "reviewer": "audit_s_z",
+        "date": "2026-10-16",
+        "locations": "Local MANIFEST.tsv and located original methods/supplement references",
+        "finding": "Relevant source or linked material still unread or unavailable; independent pass 2 absent."
+      },
+      "pass_2": {
+        "reviewer": "root",
+        "date": "2026-10-16",
+        "locations": "PAIso JATS lines 40,54,142–160 and Supplementary Table 1 lines 688–730; original Picelli 2014 Nature Protocols lines 763–919; official PacBio 1.0 insert p1 lines 0–39; MOESM2 full Reporting Summary and MOESM3 two slide XMLs",
+        "finding": "Independently followed the article to its own oligo table, cited Smart-seq2 protocol, kit family documentation and ancillary attachments. PAIso ordering strings are present; supplementary reporting and gel source data add no chemistry. Kit version and exact hairpin attachment remain unresolved, so completeness/absence claims stay blocked."
+      }
+    }
   },
   "missing_claims": [
     {
@@ -271,7 +307,7 @@
       "evidence": "Withdrawn as a publication-absence assertion. The page now states that the exact 2019 kit and hairpin junction are unassigned in this model; original main-library oligos and author read orientation are positively available. This correction supplies neither undisclosed bases nor proof of publication absence."
     }
   ],
-  "conclusion": "Original main-library oligos, ancillary supplement contents, vendor version comparators, pinned author analysis files and linked historical IsoSeq v3.2 README have independent located readings. Software primer examples and later kit geometry are not assigned to the unversioned 2019 experiment. The prior blanket absence assertion is withdrawn; unknown historical kit/junction remain model questions. Full audit stays in progress pending original-source scope checks for the separate PAT predecessor and any relevant linked material; no absence or unexamined exclusion accepted.",
+  "conclusion": "Two independent readings confirmed the cited PAT procedure belongs to an orthogonal targeted validation output. Neither PAT nor its references supplies a molecular or computational step to the primary PacBio PAIso library. Completed the source review for that library scope. The exact 2019 SMRTbell kit and hairpin junction remain unassigned in the model. The prior absence assertion was withdrawn.",
   "previous_missing_claims": [
     {
       "claim": "Any asserted absence of exact oligo, reagent, reaction detail or read-layout information",
@@ -345,6 +381,20 @@
       ],
       "oligo_scraper": "Cached bundle scan and direct source PCR oligo verification.",
       "verification": "Protocol suite, standard page and notes builds, primer and handoff assertions, pairing lint, source audit and diff."
+    },
+    {
+      "round": "2026-12-06-source-curation-5120",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Defining PMC6876564 Fig. 3c and Methods (lines 88–90, 154–156). Mishima and Tomari DOI 10.1016/j.molcel.2016.02.027, printed p. 883 (indexed lines 903–907).",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded original-source and linked-source scope check.",
+      "findings": "Two independent readings confirmed the cited PAT procedure belongs to an orthogonal targeted validation output. Neither PAT nor its references supplies a molecular or computational step to the primary PacBio PAIso library. Completed the source review for that library scope.",
+      "deferred": [
+        "The exact 2019 SMRTbell kit and hairpin junction remain open model questions."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }

@@ -122,3 +122,13 @@ show uniform 54-base single reads in ERR018282, ERR018283, and ERR018284 on
 Illumina Genome Analyzer II. The archive confirms the represented read
 role and length. It does not assign the chapter’s CA inline sequence to
 one of those accessions or identify the loaded strand. No reads were sampled.
+
+### Scope of the cited CLIP precedents
+
+The first Nova CLIP report ligates linkers after recovery from the
+membrane. The 2005 protocol moves 3′ ligation to the beads and proceeds
+through a separate 5′ RNA linker and concatemer cloning. The selected
+iCLIP path follows König's Supplementary Methods for on-bead L3 ligation,
+cDNA circularization, BamHI reopening and Illumina PCR. The two Nova
+papers provide the methodological background for that route.
+[Ule et al. 2003](https://docente.unife.it/franco.pagani/lezione%204/Ule%20Nova%20primo%20articolo%202003%20copy.pdf) · [Ule et al. 2005](https://doi.org/10.1016/j.ymeth.2005.07.018)

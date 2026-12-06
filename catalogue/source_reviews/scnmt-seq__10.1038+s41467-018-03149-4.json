@@ -301,6 +301,35 @@
         "locations": "Original Picelli 2013 Supplementary Table 2 workbook, Sheet1 all 16 lines, especially TSO variants at lines 4–16; scNMT bundle oligo scraper run first",
         "finding": "The predecessor tests several modified TSOs. Both rGrGrG and C6 Amino rows use AAGCAGTGGTATCAACGCAGAGTACATrGrGrG; other variants differ. This does not identify which Exiqon TSO Clark used in scNMT."
       }
+    },
+    {
+      "id": "gtseq_2016_detailed_successor",
+      "role": "detailed_protocol",
+      "locator": "https://www.pure.ed.ac.uk/ws/files/181359881/Separation_and_parallel_sequencing_of_the_genomes_and_transcriptomes_of_single_cells_using_G_T_seq.pdf",
+      "source_version": "DOI 10.1038/nprot.2016.138, author accepted manuscript, separately identified from Nature Methods 2015",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "gtseq_2015_predecessor",
+      "pass_1": {
+        "reviewer": "audit_a_h",
+        "date": "2026-10-16",
+        "locations": "Macaulay 2015 original author-uploaded Nat Methods PDF web-extracted lines 67-71, 554-605, 612-623; original 2016 author Nat Protoc PDF text lines 644-656; scraper run on local 2016 original before reading",
+        "finding": "The 2016 detailed G&T protocol is a distinct source for the historical comparison. 2015 original uses 5-prime biotin-TEG oligo-dT30VN on streptavidin beads to separate poly(A) RNA from genomic DNA, then on-bead RT with TSO ending AGTACrGrG+G and ISPCR; Nextera XT prepares amplified cDNA/gDNA libraries. 2016 detailed successor prints TSO ending AGTACATrGrG+G, an extra AT. These are predecessor/implementation sequences, not evidence that scNMT ordered either exact TSO or chose any iTAG well."
+      },
+      "pass_2": {
+        "reviewer": "root",
+        "date": "2026-10-16",
+        "locations": "Independently read Macaulay 2015 author-uploaded original Nature Methods PDF Online Methods web lines 554–623 and main text 67–71; ran scraper on local G&T source bundle, then checked authors’ detailed 2016 Nature Protocols PDF text lines 644–656",
+        "finding": "The 2016 detailed G&T protocol is a distinct source for the historical comparison. The original physically separates poly(A) RNA using 5′ biotin-TEG oligo-dT30VN and transfers genomic DNA with wash supernatants. Its on-bead RT explicitly prints TSO ending AGTACrGrG+G, while the authors’ 2016 detailed successor prints AGTACATrGrG+G. These distinct predecessor variants do not identify the reagent Clark scNMT ordered; G&T does not specify a scNMT iTAG well."
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-source-review-5120",
+          "date": "2026-12-06",
+          "locations": "Clark PMC5823944 JATS Methods line 136 and Macaulay 2016 G&T-seq accepted manuscript supplied by Edinburgh, Development and overview lines 72–89 and steps 29–34.",
+          "finding": "The previously reviewed 2016 Nature Protocols detailed successor now has its own source row apart from the 2015 Nature Methods predecessor. It supports the bead/on-bead RT comparison and describes ISPCR on the retained RNA branch. It cannot assign the Clark study RT oligo, TSO, or iTAG wells."
+        }
+      ]
     }
   ],
   "linked_information": {
@@ -420,6 +449,20 @@
         "Exact ordered 6NF and iTAG member sequences and the two native first-cycle contacts. The DNA product SKU and stock equivalence with the RNA mix remain open."
       ],
       "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
+    },
+    {
+      "round": "post-5120",
+      "reviewer": "bounded-source-review-5120",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a documented native analytical assay.",
+      "locations": "Clark PMC5823944 JATS Methods line 136 and Macaulay 2016 G&T-seq accepted manuscript supplied by Edinburgh, Development and overview lines 72–89 and steps 29–34.",
+      "findings": "The previously reviewed 2016 Nature Protocols detailed successor now has its own source row apart from the 2015 Nature Methods predecessor. It supports the bead/on-bead RT comparison and describes ISPCR on the retained RNA branch. It cannot assign the Clark study RT oligo, TSO, or iTAG wells.",
+      "deferred": [
+        "Actual Clark oligo assignments and first-cycle DNA PCR contacts."
+      ],
+      "verification": "all 0 checks passed; visible sequence passes; publication graph passes",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ]
 }

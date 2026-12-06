@@ -733,6 +733,23 @@
         "locations": "Independently read actual redirected source body257–322 and direct child link after own full-bundle scraper39hits.",
         "finding": "Confirms current NextSeq500/550/MiniSeq two-channel registration context, first-two-cycle constraint and N/H705 example. This does not assign HiSeq4000 molecular geometry or custom Pi indexes. Table images are not sequence-transcription evidence here; actual two-channel technology child remains unopened. No frozen2016 identity or publication absence accepted."
       }
+    },
+    {
+      "id": "illumina_two_channel_background",
+      "role": "vendor",
+      "locator": "https://www.illumina.com/science/technology/next-generation-sequencing/sequencing-technology/2-channel-sbs.html",
+      "source_version": "Current Illumina 2-Channel SBS Technology page",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "discovered_from": "nextseq_miniseq_pooling_bulletin",
+      "reason": "Instrument-level optical background does not specify the Pi-ATAC HiSeq 4000 primer stocks, wells or index recipe. Independent second read remains pending.",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5120",
+        "date": "2026-12-06",
+        "locations": "Published Chen PMC6214962 Methods 200–204 and Illumina 2-Channel SBS Technology page, SBS Chemistry Comparison and Featured instruments, lines 1138–1164.",
+        "finding": "Read the actual child linked by the previously reviewed NextSeq/MiniSeq pooling bulletin. It explains instrument-level optical chemistry and notes variation between two-channel systems. No physical Pi HiSeq4000 oligos, well assignment, or cycle mask can be derived from this scope."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -811,14 +828,14 @@
       "evidence": "Well-to-primer assignment remains an open model/source question. NewAPI/image/GEO originals and linked-source inventory require scoped independent checks; no absence accepted merely from empty scraper results or original article sections."
     }
   ],
-  "conclusion": "Thirty-five inventoried source groups have located independent original-reading passes. Recovered adapter/readout originals positively distinguish physical sequences, sample-sheet orientation, obsolete variants and historical/current instrument workflows. Current named two-channel bulletin is excluded only from assigning Pi HiSeq4000 physical oligos/well pairs after both readers inspected its original body. Its actual two-channel background child remains a concrete pending source. Source audit remains in_progress; no accepted missing-information claim, whole-database absence or invented access barrier. Scientific corrections already published on the page remain unchanged.",
+  "conclusion": "Thirty-five inventoried source groups have located independent original-reading passes. Recovered adapter/readout originals positively distinguish physical sequences, sample-sheet orientation, obsolete variants and historical/current instrument workflows. Current named two-channel bulletin is excluded only from assigning Pi HiSeq4000 physical oligos/well pairs after both readers inspected its original body. Its actual two-channel background child has a first reading. Independent review of its scoped exclusion remains pending. Source audit remains in_progress; no accepted missing-information claim, whole-database absence or invented access barrier. Scientific corrections already published on the page remain unchanged.",
   "pending_link_checks": [
     {
       "source": "Actual current NextSeq/MiniSeq bulletin child",
       "identified_originals": [
         "https://www.illumina.com/science/technology/next-generation-sequencing/sequencing-technology/2-channel-sbs.html (actual further background link, plus regional mirror)"
       ],
-      "next_action": "Original two-channel background page remains unopened by both readers. Keep this bounded source-scope obligation explicit; do not infer exclusion from the referring bulletin alone or accept publication absence."
+      "next_action": "The first reader inspected the original linked background page. Obtain the independent second read for the background relevance disposition."
     },
     {
       "source": "Uninspected breadth beyond the declared molecular claims",
@@ -881,6 +898,20 @@
         "Selected well-specific oligo assignments and actual acquired index mask remain open."
       ],
       "verification": "Original comparison and scraper; no reads sampled."
+    },
+    {
+      "round": "post-5120",
+      "reviewer": "bounded-source-review-5120",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a documented native analytical assay.",
+      "locations": "Published Chen PMC6214962 Methods 200–204 and Illumina 2-Channel SBS Technology page, SBS Chemistry Comparison and Featured instruments, lines 1138–1164.",
+      "findings": "Read the actual child linked by the previously reviewed NextSeq/MiniSeq pooling bulletin. It explains instrument-level optical chemistry and notes variation between two-channel systems. No physical Pi HiSeq4000 oligos, well assignment, or cycle mask can be derived from this scope.",
+      "deferred": [
+        "Independently verify and record the background child exclusion. Study wells and acquired index positions remain open."
+      ],
+      "verification": "Focused suite exits 0; visible sequence passes; publication graph passes",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ]
 }

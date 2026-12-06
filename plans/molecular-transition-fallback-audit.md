@@ -3124,3 +3124,13 @@ identifies an unreviewed detailed supplement despite an empty structured
 pending list. Record confirmed source obligations explicitly, and close
 a review only when the original checks, link dispositions and resulting
 schematic support closure.
+
+### Checkpoint 5140 source priorities
+
+Continue the source closure pass with the next documented entries that
+have substantiated defining-original and supplement checks. Resolve the
+role of each cited original at the affected operation. PAIso-seq shows
+how a verified separate validation branch can close a primary-library
+source obligation. Treat a cited method as part of the production route
+when it supplies the modeled operation, and record remaining reagent,
+lot and run choices separately from unread originals.

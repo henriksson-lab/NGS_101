@@ -98,6 +98,21 @@
           "finding": "The final preparation uses agarose and NanoDrop checks, adjusts the library to 10 nM, pools libraries with inline template-switch barcodes and reports a 10 pM Genome Analyzer II load. Custom end primers and acquisition lengths remain open."
         }
       ]
+    },
+    {
+      "id": "bentley_ga2_platform",
+      "role": "linked_material",
+      "locator": "https://www.nature.com/articles/nature07517.pdf",
+      "discovered_from": "paper",
+      "source_version": "Nature version of record 10.1038/nature07517",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "molecular-transition audit",
+        "date": "2026-12-06",
+        "locations": "Fig. 1a–d narrative and Methods Summary; publisher extraction lines 13–45 and 359–365.",
+        "finding": "Bridge amplification and opposite-strand sequencing explain the CAGEscan reference. Bentley genomic DNA preparation and long-junction route are not delegated operations in CAGEscan."
+      }
     }
   ],
   "linked_information": {
@@ -152,7 +167,7 @@
     {
       "original": "Bentley et al.2008, doi:10.1038/nature07517, reference16",
       "from": "Original CAGEscan paired-end adapter/bridge-PCR source reference",
-      "status": "Actual named original remains to be read for bounded instrument/adapter scope; title alone is not an exclusion."
+      "status": "Bentley version of record inspected. Platform context is accounted for; no inheritance of original genomic or long-range preparation."
     },
     {
       "original": "Actual cited nanoCAGE/RT methodological provenance and manufacturer instructions for RNACleanXP/AMPureXP",
@@ -200,6 +215,27 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 6/6 pass; page builds; pairing 0 problems; chemistry 0 established/0 conditional/17 unresolved/0 contradictory; source guard 4 exact checked (semi F/R, final F/R), 0 failed, 2 inputs without exact states (RT N6 primer, TSO Xn/rGrGrG); Markdown built; review schema checked"
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-5100",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Plessy et al. PMC2906222 JATS line 115; original CAGEscan Online Methods lines 96–118 and Supplementary Table 8; Bentley et al. Nature 456 Fig. 1a–d and Methods Summary.",
+      "scope": "Paired-end platform citation and custom sequencing primer stocks",
+      "oligo_scraper": "Ran the study bundle scanner before checking the relevant original source sections.",
+      "findings": "CAGEscan delegates historical instrument chemistry to Bentley for bridge PCR and paired-end reading. That paper separates opposite-strand paired-end acquisition from its distinct long-junction construction. Add both source custom sequencing oligos as instrument inputs on the CAGEscan library path without assigning primer contacts or a mate-pair preparation.",
+      "deferred": [
+        "Named source-era RNAClean XP and AMPure XP instructions, historical RT precursor-method applicability, remaining supplement scope, and exact study run contacts and mask."
+      ],
+      "verification": "6 focused checks, public build and zero chemistry contradictions."
+    }
+  ],
+  "pending_linked_targets": [
+    {
+      "source": "online_methods",
+      "locator": "Beckman Coulter Agencourt RNAClean XP and AMPure XP manufacturer instructions",
+      "question": "Identify the versions contemporary to the original Online Methods and disposition any adopted workup details."
     }
   ]
 }

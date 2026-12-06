@@ -324,6 +324,20 @@
         "Exact kit SKU, master-mix formulation and selected run dilution remain open."
       ],
       "verification": "Native checks, public build and pairing lint; no reads sampled."
+    },
+    {
+      "round": "2026-12-06-source-curation-5120",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "CG000674 Rev C Step 1, lines 2362–2401. CG000529 Rev C TotalSeq-C design, lines 475–500. Human WTA v1.0.1 reference CSV header and columns.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded original-source and linked-source scope check.",
+      "findings": "The guide locates addition of a selected AB reagent in probe hybridization. The antibody guide establishes distinct TotalSeq-C tag architecture, and the WTA CSV labels target-region sequences. These three scopes leave the AB attachment transition and physical commercial probe orders unresolved.",
+      "deferred": [
+        "Physical AB-to-product transition, exact AB oligo geometry and commercial WTA probe ordering specifications."
+      ],
+      "verification": "Source review schema validated."
     }
   ],
   "checkpoint_3460": {

@@ -16,9 +16,9 @@ from chemdraw import Construct, Scene, Segment, feature, oligo, panel, revcomp
 from checks import Check, Source, have
 from page import head, info
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import (AnnotationSlot, Highlight, InputRole, MaterialKind,
+from protocol_graph import (AnnotationSlot, Disposition, Highlight, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, SourceClaim,
-                            SourceDiscrepancy, StepKind)
+                            SourceDiscrepancy, StepKind, Terminal)
 from protocol_views import assemble_page, WorkflowSection
 
 PAGE_FILE = "flash-seq.html"
@@ -129,14 +129,48 @@ def protocol_graph():
     beads = graph.input("beads", "SeraMag cleanup beads", MaterialKind.SELECTION)
     clean = graph.product("clean", "Purified cDNA for QC and normalization", MaterialKind.MOLECULAR, state=preamp)
     rejected = graph.product("cleanup_waste", "Material outside the retained cDNA fraction", MaterialKind.WASTE)
-    graph.react("cleanup", "Clean up (0.8:1 SeraMag beads), PicoGreen-quantify and normalize standard FS cDNA to 100–200 pg/µl", StepKind.CLEANUP,
+    graph.react("cleanup", "Clean up amplified cDNA with 0.8:1 SeraMag beads", StepKind.CLEANUP,
                 ((amplified, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (clean, rejected))
     graph.discard(rejected, "Removed in the standard-FS cDNA cleanup; no quantitative recovery is asserted.")
+    qc_source = "Hahaut et al. published Methods, Sample QC and Sample normalization"
+    assay_sample = graph.product("picogreen_sample", "Separate amplified cDNA QC sample",
+                                 MaterialKind.QC, state=clean.state)
+    prep_stock = graph.product("cdna_stock", "Amplified cDNA retained for library preparation",
+                                MaterialKind.MOLECULAR, state=clean.state)
+    graph.react("sample_for_picogreen", "Allocate a separate PicoGreen assay sample", StepKind.SPLIT,
+                ((clean, InputRole.TEMPLATE),), (assay_sample, prep_stock),
+                changes_molecule=False, source=qc_source)
+    assay = graph.input("picogreen", "Quant-iT PicoGreen dsDNA assay and Hidex Sense measurement",
+                        MaterialKind.CONDITION, source=qc_source)
+    assayed = graph.product("assayed_cdna", "Analytical sample after PicoGreen measurement",
+                            MaterialKind.QC)
+    concentration = graph.product("cdna_concentration", "Measured cDNA concentration",
+                                  MaterialKind.CONDITION)
+    graph.react("measure_picogreen", "Measure amplified cDNA concentration", StepKind.GENERIC,
+                ((assay_sample, InputRole.TEMPLATE), (assay, InputRole.CONDITION)),
+                (assayed, concentration), changes_molecule=False, source=qc_source)
+    graph.mark_terminal(Terminal(assayed.id, Disposition.QC, "Independent analytical material."))
+    normalized = graph.product("normalized_cdna", "100–200 pg/µL cDNA working dilution",
+                               MaterialKind.MOLECULAR, state=prep_stock.state)
+    graph.react("normalize_cdna", "Normalize the retained cDNA using its measured concentration",
+                StepKind.GENERIC, ((prep_stock, InputRole.TEMPLATE),
+                                   (concentration, InputRole.CONDITION)), (normalized,),
+                changes_molecule=False, source=qc_source)
+    transferred = graph.product("cdna_for_tagmentation", "1 µL cDNA working dilution",
+                                MaterialKind.MOLECULAR, state=normalized.state)
+    remainder = graph.product("remaining_cdna_dilution", "Working dilution left in original plate",
+                              MaterialKind.MOLECULAR, state=normalized.state)
+    graph.react("allocate_tagmentation_input", "Transfer the production sample to a new plate",
+                StepKind.SPLIT, ((normalized, InputRole.TEMPLATE),), (transferred, remainder),
+                changes_molecule=False, source=qc_source)
+    graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                                 "Later use of the remainder is unstated in the selected route."))
+    graph.declare_reviewed_scope((assay.id,), qc_source)
     adapter = graph.input("transposome", "Commercial Nextera XT ATM transposome", MaterialKind.ADAPTER)
     tn5 = graph.input("tn5", "Tn5 activity in ATM", MaterialKind.CATALYST)
     tagged = graph.product("tagged", "Tagmented cDNA; exact commercial end state unassigned", MaterialKind.MOLECULAR)
     graph.react("tagment", "Tagment using the commercial Nextera XT option", StepKind.TAGMENTATION,
-                ((clean, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL), (tn5, InputRole.CATALYST)), (tagged,))
+                ((transferred, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL), (tn5, InputRole.CATALYST)), (tagged,))
     nt = graph.input("nt", "Nextera NT neutralization buffer", MaterialKind.CONDITION)
     neutralized = graph.product("neutralized", "Neutralized tagmentation mixture", MaterialKind.MOLECULAR)
     graph.react("neutralize", "Neutralize with NT", StepKind.QUENCHING,

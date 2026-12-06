@@ -263,6 +263,22 @@
         "locations": "Entire original NCBI experiment and all four RUN Statistics/Read and original file identity fields after mandatory full bundle scraper",
         "finding": "Experiment SRX11439177 alias GSM5452295 declares SINGLE. SRR15130590–93 all have Read index 0 average 75, stdev 0 and count equal total spots (83767894, 82619771, 87952911, 84837388); index 1 count zero. Original files are L001–004 R1 only. Sample-specific deposited single genomic read length 75 is positive; complete instrument/index cycle mask is unassigned. No raw files downloaded."
       }
+    },
+    {
+      "id": "snu_analysis_repository",
+      "role": "linked_material",
+      "locator": "https://github.com/ugerlevik/SNU-seq",
+      "source_version": "Gerlevik et al. paper-linked author repository, current README",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "original",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5120",
+        "date": "2026-12-06",
+        "locations": "Published PMC13309788 Data Availability line 326 and author SNU-seq GitHub repository README, Scripts in order lines 179–231.",
+        "finding": "The linked original documents HEK293 trimming and downstream processing at repository-index level. That does not assign physical sf4sU paired-mate acquisition, kit revision or primer identities. Archive DOI resolver and direct Zenodo record both did not render in the browsing route."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -392,6 +408,20 @@
       "deferred": [
         "Study kit revision, actual index member, final cycles and library architecture, and dimer fate remain open. No raw read analysis in this pass."
       ]
+    },
+    {
+      "round": "post-5120",
+      "reviewer": "bounded-source-review-5120",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a documented native analytical assay.",
+      "locations": "Published PMC13309788 Data Availability line 326 and author SNU-seq GitHub repository README, Scripts in order lines 179–231.",
+      "findings": "The linked original documents HEK293 trimming and downstream processing at repository-index level. That does not assign physical sf4sU paired-mate acquisition, kit revision or primer identities. Archive DOI resolver and direct Zenodo record both did not render in the browsing route.",
+      "deferred": [
+        "Review relevant child scripts and the exact archive 10.5281/zenodo.19616293 before using processing to constrain a selected acquisition claim."
+      ],
+      "verification": "all 9 checks passed; visible sequence passes; publication graph passes",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ]
 }

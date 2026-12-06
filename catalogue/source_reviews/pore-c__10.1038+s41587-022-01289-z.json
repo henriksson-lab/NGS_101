@@ -22,7 +22,15 @@
       },
       "previous_state": "unavailable: Publisher main article is absent from local bundle; only two Springer supplements are cached.",
       "previous_locator": "https://doi.org/10.1038/s41587-022-01289-z",
-      "reading_note": "Two independent readings (agent-K-second-reader, agent-P4-source-reviews) on 2026-10-17."
+      "reading_note": "Two independent readings (agent-K-second-reader, agent-P4-source-reviews) on 2026-10-17.",
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5120",
+          "date": "2026-12-06",
+          "locations": "Published version of record archived PDF, Nanopore sequencing, extracted lines 2590–2599",
+          "finding": "The study names SQK-LSK109 and preselects the native Pore-C concatemers. The article does not specify the manufacturer guide revision or post-ligation wash choice."
+        }
+      ]
     },
     {
       "id": "supp1",
@@ -162,6 +170,45 @@
         "locations": "/husky/henriksson/NGS101_papers/sources/pore-c__10.1038+s41587-022-01289-z/geo_GSE149117_series-family_full.soft.txt series header lines 1-12 (Series_pubmed_id 35637420); sample blocks GSM4490689 (lines 5293-5334), GSM4490690 (5407-5448), GSM4490691 (5468-5509), GSM5923734 (5535-5574), GSM5923735 (5588-5627): titles, treatment protocol, extract protocols and instrument model; compared the five treatment and extract protocol lines programmatically (one distinct text each).",
         "finding": "Agree with pass 1. All five samples (GM12878, HCC1954, HG002, LNCaP vehicle, LNCaP DHT) carry identical cross-linking, digestion (DpnII/NlaIII heat or HindIII SDS inactivation 65 C 20 min), T4 ligation 16 C 6 h, proteinase K reversal, phenol-chloroform, SPRI >1.5 kb and SQK-LSK109 text; instruments MinION or PromethION. No adapter or oligo sequence. The protocol wording matches the published Methods (row paper)."
       }
+    },
+    {
+      "id": "ont_gdna_lsk109_rev_aq",
+      "role": "vendor",
+      "locator": "https://nanoporetech.com/document/gDNA-sqk-lsk109",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "reason": "Later original issued for the same product. Exact printed revision is AQ March 2026.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5120",
+        "date": "2026-12-06",
+        "locations": "Original ONT genomic SQK-LSK109 public manual, printed GDE_9063_v109_revAQ_11Mar2026, §§4–5",
+        "finding": "The current same-kit guide corroborates separate LNB and Quick T4 stocks, AMX, cleanup and sampling as a comparator. Its edition is later than the study and cannot establish the exact historical workflow."
+      }
+    },
+    {
+      "id": "ont_lambda_lsk109_rev_a",
+      "role": "vendor",
+      "locator": "https://nanopore.yilimart.com/static/images/media/1D%20Lambda%20Control%20Experiment%20%28SQK-LSK109%29.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "reason": "Period SQK-LSK109 comparator in a Lambda control workflow.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5120",
+        "date": "2026-12-06",
+        "locations": "Original ONT Lambda control CDE_9062_v109_revA_23May2018, cover and adapter ligation p. 3, cached in FLEP-seq",
+        "finding": "Period same-kit comparator identifies AMX, supplied LNB and separately contributed Quick T4. Its positive-control sample scope does not establish which choices the Pore-C genomic preparation made."
+      }
+    },
+    {
+      "id": "ont_gdna_lsk109_historical",
+      "role": "vendor",
+      "locator": "Oxford Nanopore historical Ligation sequencing gDNA manual for SQK-LSK109, kit cited in Deshpande et al. 2022 Methods",
+      "availability": "unread",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "reason": "The current page prints Rev AQ March 2026. Exact revision used in the original human series remains unidentified."
     }
   ],
   "linked_information": {
@@ -284,5 +331,6 @@
       ]
     }
   ],
-  "conclusion_update": "2026-10-17 (agent-P4-source-reviews): the published Nature Biotechnology article is retrieved and its Methods have two independent readings (row paper); they agree with GEO GSE149117 and with the modelled step conditions. The preprint is excluded as superseded (identity checked twice). The historical SQK-LSK109 adapter/end geometry remains blocked pending that kit document; no absence claim accepted. The earlier conclusion text is kept as history."
+  "conclusion_update": "2026-10-17 (agent-P4-source-reviews): the published Nature Biotechnology article is retrieved and its Methods have two independent readings (row paper); they agree with GEO GSE149117 and with the modelled step conditions. The preprint is excluded as superseded (identity checked twice). The historical SQK-LSK109 adapter/end geometry remains blocked pending that kit document; no absence claim accepted. The earlier conclusion text is kept as history.",
+  "checkpoint_5120_scope": "Registered both exact documented same-kit resources and the remaining study-era genomic instructions. A previously gated URL now serves a current public revision."
 }

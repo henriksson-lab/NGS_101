@@ -586,6 +586,20 @@
         "Reagent formulation and physical recovery of RNA degradation products"
       ],
       "verification": "16 tests, public build, both graph dependency and sequence assertions, duplex lint, source registry and diff validation."
+    },
+    {
+      "round": "2026-12-06-source-curation-5120",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "2026 DOI gkag652 supplementary file lines 380–387 and 731–741. Lexogen 012UG036V0130 Ion guide lines 1427–1434. Lexogen 015UG009V0260 FWD guide lines 208–224.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded original-source and linked-source scope check.",
+      "findings": "The 2026 supplement lists Ion 012.24A and Illumina FWD 015.96. The historical Ion manual maps 012.24A to barcode set A. The FWD manual distinguishes its included i7 system from optional i5 and UDI products. These references delimit stock families and do not assign a per-sample barcode or establish which optional modules were used.",
+      "deferred": [
+        "Sample-level index choice, archived Zenodo 19616293 code equivalence, and exact applicability of the named optional guide modules."
+      ],
+      "verification": "Source review schema validated."
     }
   ],
   "checkpoint_5020_scope": "Scoped the exact author repository landing page to processing evidence. Existing vendor evidence and study-specific primer ordering/member identity limits remain."

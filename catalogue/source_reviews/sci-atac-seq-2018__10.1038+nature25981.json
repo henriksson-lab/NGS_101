@@ -61,7 +61,7 @@
       "role": "linked_material",
       "locator": "Author bioRxiv 166066 v1 full PDF",
       "availability": "read",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": {
         "reviewer": "audit_s_z",
         "date": "2026-10-15",
@@ -74,7 +74,9 @@
         "locations": "166066_v1.full.pdf.txt lines 70-111 and 432-445",
         "finding": "Author preprint describes same two-level combinatorial ATAC workflow and does not supplant final published Table S12."
       },
-      "discovered_from": "paper"
+      "discovered_from": "paper",
+      "original": "https://www.biorxiv.org/content/10.1101/166066v1",
+      "reason": "Historical identity and methods reviewed twice. Published methods and Table S12 govern current chemistry."
     },
     {
       "id": "sci2015",
@@ -201,6 +203,20 @@
       ],
       "verification": "Native tests and schematic builds passed, pairing clean, zero chemistry contradictions.",
       "oligo_scraper": "Ran the owning bundle oligo scraper. Existing source transcriptions were reused; no sequence values were edited."
+    },
+    {
+      "round": "post-5120",
+      "reviewer": "bounded-source-review-5120",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a documented native analytical assay.",
+      "locations": "Published Cusanovich PMC5866720 JATS Methods line 133 and ref 35 lines 495–499. Author bioRxiv v1 manifest row and opening title page identify DOI 10.1101/166066, posted July 20, 2017.",
+      "findings": "The published custom sequencing recipe cites the already-inventoried Amini original. The final publication explicitly reports 50-base mates and is the current acquisition authority. The superseded preprint remains an independently checked historical record without a current procedural role.",
+      "deferred": [
+        "Study-specific programmed index cycles and supplied NPM catalogue assignment."
+      ],
+      "verification": "all 3 checks passed; visible sequence passes; publication graph passes",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "checkpoint_4980_scope": "The Illumina and Amini sources now have two located passes. The supplied NPM code and exact NextSeq index settings remain open."

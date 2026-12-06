@@ -70,7 +70,15 @@
         "date": "2026-10-17",
         "locations": "/husky/henriksson/NGS101_papers/sources/cel-seq__10.1016+j.celrep.2012.08.003/j.celrep.2012.08.003_mmc4.pdf (9 pages; matches the article's 9-page detailed protocol) .txt lines 1-90 (title/author/date, reagents, primer design, primers #1-#40) and the library steps lines 255-430 (phosphatase, PNK, RNeasy clean-up, RA3 ligation with T4 RNA ligase 2 truncated, RTP RT, RP1/RPIX PCR 12 cycles, AMPure); /husky/henriksson/NGS101_papers/sources/cel-seq__10.1016+j.celrep.2012.08.003/j.celrep.2012.08.003_mmc5.pdf.txt lines 505-530 (accession and Supplemental Information statement). Computed over the 40 printed primers: one common 59-nt prefix CGATTGAGGCCGGTAATACGACTCACTATAGGGGTTCAGAGTTCTACAGTCCGACGATC, 40 distinct 8-nt barcodes, common T24V tail, minimum Hamming distance 2.",
         "finding": "Agree with pass 1. mmc5 says the Supplemental Information includes \"detailed protocol of the CEL-Seq method\"; mmc4 is that 9-page protocol (Hashimshony, Technion, 16 July 2012). It prints the 40 RT primers in full; RA3, RTP, RP1, RPIX, PML, HML and STP are taken \"from Illumina kit\" and line 28 states \"RNA RT primer, RNA PCR primers (sequences available from Illumina)\". No outer-arm or sequencing-primer bases are printed."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5120",
+          "date": "2026-12-06",
+          "locations": "Original publisher 2012 mmc4 CEL-Seq Protocol, Reagents lines 8–26, RT and second-strand workflow lines 123–157, library steps 304–373",
+          "finding": "The study directly names AM1751 and uses custom cell-barcoded priming. Illumina RS-200 trays are separately named and contribute defined oligo roles. The authors print Enzyme/Buffer choices and perform individual-cell second strands before pooling."
+        }
+      ]
     },
     {
       "id": "illumina_oligos",
@@ -90,6 +98,54 @@
         "locations": "Original Illumina TruSeq Small RNA vendor table in CEL-Seq2 bundle lines 180-198",
         "finding": "Vendor gives public RP1/RPI family; original 2012 CEL-Seq kit use and exact chosen variant still need defining supplement."
       }
+    },
+    {
+      "id": "messageamp_am1751_rev_e",
+      "role": "vendor",
+      "locator": "https://documents.thermofisher.com/TFS-Assets/LSG/manuals/1751ME.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "original_supp",
+      "reason": "Actual AM1751 period comparator; the study uses customized primer and workflow.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5120",
+        "date": "2026-12-06",
+        "locations": "Original Ambion MessageAmp II AM1751 PN 1751M Rev E, Procedure Overview and §II.D, pp. 2 and 14–15",
+        "finding": "The selected vendor comparator identifies ArrayScript and DNA polymerase/RNase H supply roles. Its own unbarcoded primer and standard reaction scale do not apply to CEL-Seq."
+      }
+    },
+    {
+      "id": "truseq_small_rna_v02",
+      "role": "vendor",
+      "locator": "https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqsmallrna/truseq-small-rna-library-prep-kit-reference-guide-15004197-02.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "original_supp",
+      "reason": "Same catalogue-family original; later revision does not close study-era guide identity.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5120",
+        "date": "2026-12-06",
+        "locations": "Original Illumina 15004197 v02 July 2016, revision history and Kit Contents pp. 26–30; cached in small-seq bundle",
+        "finding": "The 2016 guide identifies the same RS-200-0012, -0024, -0036 and -0048 families and named RA3/RTP/RP1/RPI stocks. Revision history distinguishes May 2012 Rev D and documents an intervening correction to the RT recipe. No earlier revision equivalence established."
+      }
+    },
+    {
+      "id": "truseq_small_rna_rev_d",
+      "role": "vendor",
+      "locator": "Illumina TruSeq Small RNA Sample Preparation Guide, part 15004197 Rev D May 2012, identified from Illumina 15004197 v02 revision history",
+      "availability": "unread",
+      "relevance": "relevant",
+      "discovered_from": "truseq_small_rna_v02",
+      "reason": "Exact study revision is unassigned; this period release remains to be located and checked."
+    },
+    {
+      "id": "ercc_am4456740",
+      "role": "vendor",
+      "locator": "Ambion ERCC RNA Spike-In Mix 4456740 protocol, named in mmc4 Reagents and sampling instructions",
+      "availability": "unread",
+      "relevance": "relevant",
+      "discovered_from": "original_supp",
+      "reason": "Explicit procedural reference; exact dilution source and historical revision beyond this source cap."
     }
   ],
   "linked_information": {
@@ -222,5 +278,6 @@
       "verification": "Original comparison and scraper; no reads sampled."
     }
   ],
-  "conclusion_update": "2026-10-17 (agent-K-second-reader): the detailed 9-page supplement (mmc4) is now retrieved from the publisher CDN and read by two readers. Review status changed from blocked to in_progress: the supplement barrier is resolved and the remaining action is ordinary retrieval and reading of the 2012 TruSeq Small RNA kit guide. The conclusion above is kept as the earlier state."
+  "conclusion_update": "2026-10-17 (agent-K-second-reader): the detailed 9-page supplement (mmc4) is now retrieved from the publisher CDN and read by two readers. Review status changed from blocked to in_progress: the supplement barrier is resolved and the remaining action is ordinary retrieval and reading of the 2012 TruSeq Small RNA kit guide. The conclusion above is kept as the earlier state.",
+  "checkpoint_5120_scope": "Registered actual AM1751, Illumina guide and ERCC procedural dependencies. The exact study-era Illumina documentation and native allocations remain open."
 }

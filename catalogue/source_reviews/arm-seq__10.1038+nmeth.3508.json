@@ -24,7 +24,15 @@
         "finding": "RNA size selection and historical named NEBNext workflow are followed by post-PCR library gel selection. BioAnalyzer measures a separate library dilution. The short instrument description does not specify the library kit lot or exact index stocks."
       },
       "linked_information": "Only named deferred targets followed up later; no confirmed-absence conclusion.",
-      "inspection_scope": "Only locations recorded in pass_1; remaining material not adjudicated."
+      "inspection_scope": "Only locations recorded in pass_1; remaining material not adjudicated.",
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5120",
+          "date": "2026-12-06",
+          "locations": "Published PMC4553111 original Size selection and preparation of RNA sequencing libraries, JATS lines 103–107",
+          "finding": "The historical paper starts with purified total RNA and explicitly delegates the <200-nt enrichment to mirVana. It also names RNA Clean & Concentrator-25 and a distinct NEBNext Small RNA library kit."
+        }
+      ]
     },
     {
       "id": "publisher_supplement",
@@ -78,6 +86,39 @@
       "relevance": "relevant",
       "source_version": "Agilent High Sensitivity DNA Kit Guide G2938-90321 Rev. B, 11/2013",
       "inspection_scope": "Printed pp. 14–19 and 21–23: gel-dye chip, marker and separate ladder, sample loading, traces and spent chip. Supports components and handoff of the named assay. Study aliquot dilution and applied volumes remain open."
+    },
+    {
+      "id": "mirvana_1560m_rev_c",
+      "role": "vendor",
+      "locator": "https://documents.thermofisher.com/TFS-Assets/LSG/manuals/cms_055423.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "article",
+      "reason": "Same named vendor kit, likely procedure scope for starting purified RNA; study revision unassigned.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5120",
+        "date": "2026-12-06",
+        "locations": "Original Ambion/Life Technologies PN 1560M Rev C, title and §IV.A, pp. 19–20",
+        "finding": "Registered historical guide gives a two-filter small-RNA enrichment from purified total RNA. The defining study does not identify the kit revision. No precise filtering parameters override the selected study preparation."
+      }
+    },
+    {
+      "id": "zymo_rna_cleanup_25",
+      "role": "vendor",
+      "locator": "Zymo Research RNA Clean & Concentrator-25 user instructions for the concentration step named in PMC4553111 line 105",
+      "availability": "unread",
+      "relevance": "relevant",
+      "discovered_from": "article",
+      "reason": "Selected historical revision and reagent inventory remain unread."
+    },
+    {
+      "id": "nebnext_small_rna_historical",
+      "role": "vendor",
+      "locator": "NEBNext Small RNA Library Prep Kit for Illumina historical manual, named in PMC4553111 line 105",
+      "availability": "unread",
+      "relevance": "relevant",
+      "discovered_from": "article",
+      "reason": "Selected historical catalogue and revision unassigned. Candidate E7300/E7330/E7560/E7580 guides are comparators only."
     }
   ],
   "deferred": [
@@ -142,5 +183,6 @@
     "finding": "Both acquired mates enter barcode/adapter trimming and pairing. A minimum 15-nt merged RNA insert is an analytical filter independent of the 18–120 nt equivalent gel-selection window.",
     "remaining": "Actual run lengths, barcode/index occupancy and kit revision remain open."
   },
-  "checkpoint_4880_scope": "Historical NEBNext kit version, exact oligo stocks and linked primer-extension workbook remain open. The existing BioAnalyzer aliquot and retained MiSeq stock match the checked publication."
+  "checkpoint_4880_scope": "Historical NEBNext kit version, exact oligo stocks and linked primer-extension workbook remain open. The existing BioAnalyzer aliquot and retained MiSeq stock match the checked publication.",
+  "checkpoint_5120_scope": "Registered original source targets for the RNA-only preparation. Library kit revision and stock assignments remain open."
 }

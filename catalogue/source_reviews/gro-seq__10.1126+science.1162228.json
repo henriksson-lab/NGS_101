@@ -65,7 +65,15 @@
           "pass_2": null
         }
       ],
-      "original_identity": "Registered public mirror https://www.cecerelab.com/_files/ugd/594009_9144e1ea58ad4573871ec024827290f3.pdf, 3,979,386bytes; original cover identifies title/authors/DOI/DC1. Narrow registered vendor/Folder fetch72837 completed successfully. Gated PMC copy does not mean this source is unavailable."
+      "original_identity": "Registered public mirror https://www.cecerelab.com/_files/ugd/594009_9144e1ea58ad4573871ec024827290f3.pdf, 3,979,386bytes; original cover identifies title/authors/DOI/DC1. Narrow registered vendor/Folder fetch72837 completed successfully. Gated PMC copy does not mean this source is unavailable.",
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5120",
+          "date": "2026-12-06",
+          "locations": "Original SOM Methods lines 629–645 and 690–711; bibliography refs 21 and 39",
+          "finding": "The original explicitly delegates modified nuclei isolation and refers to the historical Illumina Small RNA Isolation Kit. Later TruSeq procedures cannot fill the older kit recipe."
+        }
+      ]
     },
     {
       "id": "later_author_2018",
@@ -116,6 +124,39 @@
         "locations": "Original sample metadata8894–8986: identical extraction8910/8960, processing8918/8968, instrument8930/8980 and actual SRX003135/SRX003136 plus BioSample relations; fresh own-bundle scraper4hits1file",
         "finding": "Independently read both sample bodies. Source confirms5′ adapter first, three captures and TAP plus low/high-pH PNK. Genome Analyzer instrument and rDNA alignment filtering are positive readout metadata, not physical library processing. No ordered kit oligo identity is supplied by these inspected fields; no global absence claim accepted."
       }
+    },
+    {
+      "id": "strobl_eick_1992",
+      "role": "predecessor",
+      "locator": "https://onlinelibrary.wiley.com/doi/pdfdirect/10.1002/j.1460-2075.1992.tb05409.x",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "core_2008_supp",
+      "reason": "Directly cited modified nuclei-isolation source.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5120",
+        "date": "2026-12-06",
+        "locations": "Original EMBO J 11:3307–3314, Materials and methods, pp. 3313–3314, Nuclear run-on transcription",
+        "finding": "Original isolation method separates nuclei before run-on and uses a separate radioactive study workflow. Core explicitly modifies isolation for its own IMR90 samples. Its citation does not delegate the earlier authors’ radioactive run-on or transcript detection scheme."
+      }
+    },
+    {
+      "id": "cameron_uhlenbeck_1977",
+      "role": "linked_material",
+      "locator": "https://doi.org/10.1021/bi00642a027",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "discovered_from": "core_2008_supp",
+      "reason": "Original ACS full text paywalled through current route. PubMed abstract PMID199248 identifies low-pH phosphatase activity but full mechanistic scope remains unread."
+    },
+    {
+      "id": "illumina_small_rna_isolation_historical",
+      "role": "vendor",
+      "locator": "Historical Illumina Small RNA Isolation Kit instructions explicitly named in original SOM pp. 18–19",
+      "availability": "unread",
+      "relevance": "relevant",
+      "discovered_from": "core_2008_supp",
+      "reason": "Exact 2008 edition and vendor original URL to identify; newer TruSeq supplies are not equivalent."
     }
   ],
   "linked_information": {
@@ -248,5 +289,6 @@
       ],
       "verification": "Original comparison and bundle scraper; no reads sampled."
     }
-  ]
+  ],
+  "checkpoint_5120_scope": "Converted three previously prose-only original dependencies into actionable source targets. Read the actual nuclei predecessor; its deeper references remain follow-up scope only if relevant to the selected isolation."
 }

@@ -576,6 +576,20 @@
         "Complete physical Iso-Seq and Kinnex primer oligos, array junctions, terminal-adapter arms and sequencing primer footprint. No public sequence reads sampled."
       ],
       "verification": "7 source checks, public build, per-tube graph provenance checks, zero duplex lint issues, notes build, and source review validation."
+    },
+    {
+      "round": "2026-12-06-source-curation-5120",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Longbow project documentation at https://broadinstitute.github.io/longbow/, Introduction, Features, and command index.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded original-source and linked-source scope check.",
+      "findings": "The directly linked documentation states that Longbow models and segments MAS-seq read arrays and supports several array/cDNA model combinations. The documentation landing supplies software scope and no proof of a commercial physical adapter or of historical model identity.",
+      "deferred": [
+        "Independent original-scope read of the Longbow documentation. Exact historical MASseq_0.0.2 FASTA and bounds references and the other named direct targets in pending_link_checks."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }

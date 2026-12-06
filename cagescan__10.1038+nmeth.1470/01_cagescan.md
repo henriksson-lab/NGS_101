@@ -104,11 +104,14 @@ the other enters from the random-primer-defined downstream end. Genome Analyzer 
 explicitly named. Paired-end alignment, rDNA alignment exclusion and collapsing identical
 mapping pairs are computational operations, not physical library purification.
 
-The review remains in progress for actual linked materials, including reference 16
-(Bentley *et al.* 2008, DOI 10.1038/nature07517), cited nanoCAGE/RT methodological provenance,
-manufacturer instructions for RNAClean XP/AMPure XP, and remaining supplement scope.
-No unavailable “instrument-context document” is invented from the unfinished model.
-No missing-information claim is accepted at this checkpoint.
+Reference 16 explains Genome Analyzer bridge amplification and paired-end
+sequencing on opposite strands. The CAGEscan Online Methods supply the
+library-preparation route and Supplementary Table 8 supplies the two custom
+sequencing primers. The graph shows them as separate instrument inputs.
+Exact primer contacts and the acquired cycle mask remain open. The
+remaining source review includes the cited nanoCAGE/RT methods,
+manufacturer instructions for RNAClean XP and AMPure XP, and the
+rest of the supplement. [Bentley et al., Fig. 1](https://www.nature.com/articles/nature07517.pdf)
 
 The final adapter-replacement PCR now shows one checked contact on the representative semi-suppressive amplicon. The Table 8 reverse primer pairs over 18 terminal bases across the RT-side boundary. The forward-primer register and whole reaction remain unresolved. [Defining paper and corrected Supplementary Table 8](https://doi.org/10.1038/nmeth.1470)
 

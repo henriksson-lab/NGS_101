@@ -107,3 +107,5 @@ shows the discrepancy rather than silently repairing a component.
 The source review remains in progress. No missing-information claim is accepted.
 
 The source S502 and N714 families bind through their terminal S5 and S7 arms on a representative inferred gap-filled commercial fragment. The P5/P7 and index tails sit outside those terminal contacts. The graph tracks the same index features from their ordered primers into the amplified and recovered representative library. The displayed S502/N714 pair is illustrative.
+
+The standard FLASH-seq workflow samples the cleaned cDNA for PicoGreen measurement, then uses that concentration to prepare a separate working dilution. The tagmentation reaction receives a transfer from the working dilution. The study also sized a subset of wells on a Bioanalyzer. The selected schematic does not assign that test to every well. [Published Sample QC and Sample normalization Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC9546769/).

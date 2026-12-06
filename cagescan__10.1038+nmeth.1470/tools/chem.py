@@ -271,9 +271,22 @@ def protocol_graph():
     graph.react("prepare_ga2_load", "Prepare the pooled library at the reported final concentration",
                 StepKind.GENERIC, ((pooled, InputRole.TEMPLATE), (loading_rule, InputRole.CONDITION)),
                 (loaded,), changes_molecule=False, source=sequencing_source)
+    forward_read = graph.input("ga2_forward_primer", "Table 8 custom forward sequencing primer",
+                               MaterialKind.OLIGO, state=oligo_state("Forward primer", ORDERED_OLIGOS[6]),
+                               source=sequencing_source)
+    reverse_read = graph.input("ga2_reverse_primer", "Table 8 custom reverse sequencing primer",
+                               MaterialKind.OLIGO, state=oligo_state("Reverse primer", ORDERED_OLIGOS[7]),
+                               source=sequencing_source)
+    ready = graph.product("ga2_ready_library", "CAGEscan pool with separate instrument primer stocks",
+                          MaterialKind.LIBRARY, state=loaded.state)
+    graph.react("configure_ga2_primers", "Supply the study's two custom GA2 sequencing primers",
+                StepKind.GENERIC, ((loaded, InputRole.TEMPLATE), (forward_read, InputRole.STRUCTURAL),
+                                   (reverse_read, InputRole.STRUCTURAL)), (ready,),
+                changes_molecule=False, source=sequencing_source)
     graph.declare_reviewed_scope(("other_barcoded_libraries", "pool_barcoded_libraries", "ga2_loading_concentration",
-                                  "prepare_ga2_load", "loaded_cagescan_pool"), sequencing_source)
-    graph.sequence(loaded, SequencingPlan(library=FINAL_LIBRARY, acquired_roles=ACQUIRED_ROLES,
+                                  "prepare_ga2_load", "loaded_cagescan_pool", "ga2_forward_primer",
+                                  "ga2_reverse_primer", "configure_ga2_primers", "ga2_ready_library"), sequencing_source)
+    graph.sequence(ready, SequencingPlan(library=FINAL_LIBRARY, acquired_roles=ACQUIRED_ROLES,
                    limitation=SEQUENCING_UNAVAILABLE + " Genome Analyzer II final sequencing concentration was 10 pM."))
     graph.annotate(SourceDiscrepancy("semi_pcr", "Apparent primer concentration unit issue in the source",
                     (SourceClaim("Online Methods printed p.17, CAGEscan cDNA amplification", "100 mM semi-suppressive primers"),

@@ -243,12 +243,12 @@
   "missing_claims": [
     {
       "claim": "The exact adapter/RT-primer variant used in each 2015 miCLIP library is not established by the currently readable originals",
-      "evidence": "Grozhik 2017 and Huppertz 2014 print candidate L3 and RT/PCR families, resolving categorical sequence absence. Linder 2015 Methods delegate to König 2010; its original Supplementary Methods attachment remains inaccessible, and no checked source maps every 2015 sample to a primer variant.",
+      "evidence": "Corrected the current absence rationale. The predecessor supplement was recovered and establishes its own historical oligos. The 2015 barcode processing and predecessor documentation do not establish which complete oligos were used in each 2015 library.",
       "disposition": "blocked",
       "evidence_update": "2026-10-17: the König 2010 Supplementary Methods (MOESM21) is now retrieved and read by two readers; it prints the 2010 oligo generation, which does not match the barcode layout used in Linder 2015 read processing. The claim stays blocked: no checked source maps the 2015 libraries to a primer variant, and GEO/SRA run records are not inspected."
     }
   ],
-  "conclusion": "Two independent readers checked the original 2010 iCLIP article and the accessible 2014/2017 detailed family protocols. Their L3 adapter and RT/PCR families are published; the 2010 Supplementary Methods remains inaccessible, and no source yet assigns a precise oligo variant to the 2015 miCLIP experiment. No missing-information claim is accepted.",
+  "conclusion": "Corrected the current absence rationale. The predecessor supplement was recovered and establishes its own historical oligos. The 2015 barcode processing and predecessor documentation do not establish which complete oligos were used in each 2015 library. Exact 2015 sample-to-oligo assignments and linked acquisition metadata remain open.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-12",
@@ -294,6 +294,26 @@
       ],
       "oligo_scraper": "/tmp/miclip-checkpoint-oligos.txt found 170 candidates in eight files, verified selected L3 against the later original.",
       "verification": "Eight focused checks, build, pairing lint and source schema passed."
+    },
+    {
+      "round": "2026-12-06-source-curation-5120",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Linder PMC4487409 Methods, read processing and accession (lines 169–177, 211). König 2010 MOESM21 Experimental Procedures (extracted lines 2080, 2106 onward).",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded original-source and linked-source scope check.",
+      "findings": "Corrected the current absence rationale. The predecessor supplement was recovered and establishes its own historical oligos. The 2015 barcode processing and predecessor documentation do not establish which complete oligos were used in each 2015 library.",
+      "deferred": [
+        "Exact 2015 sample-to-oligo assignments. GSE63753 sample and corresponding run metadata are a concrete unresolved source lead."
+      ],
+      "verification": "Source review schema validated."
+    }
+  ],
+  "pending_linked_targets": [
+    {
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE63753",
+      "scope": "Check sample and corresponding run metadata for a 2015 library-to-oligo assignment."
     }
   ]
 }

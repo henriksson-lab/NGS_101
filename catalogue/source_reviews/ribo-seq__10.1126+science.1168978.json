@@ -53,7 +53,12 @@
         "locations": "Original supplement pp. 2–5, Ribosome Footprinting, RNA Size Selection, cDNA Synthesis, Sequencing, Alignment of Sequences; alternate archive path cover identifies Science Express DC1 and DOI.",
         "finding": "2009 original specifies poly(A), oNTI223 with 5′ phosphate and abasic spacer, CircLigase and APE1, original amplification primers and 36-base RNA-sense footprint followed by poly(A). Its custom sequencing primer oNT1202 has an additional A compared with the calculated product site."
       },
-      "pass_2": null,
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5120",
+        "date": "2026-12-06",
+        "locations": "Original 2009 Supporting Online Material, Sequencing pp. 4–5, extracted lines 137–149",
+        "finding": "Selected amplification product is quantified with Agilent DNA 1000, then submitted to Genome Analyzer 2 with printed oNTI202. Several prior production PCR reaction lengths are tested. The assay does not serve as sequencing template."
+      },
       "recovery_attempt": {
         "reviewer": "fisseq_ribo_recovery",
         "date": "2026-10-16",
@@ -80,6 +85,30 @@
       },
       "discovered_from": "ingolia2012",
       "reason": "ZIP contains a Galaxy exercise dataset archive: FASTQ/FASTA/GTF/SAM/BAM/BED and metadata; no protocol oligo document."
+    },
+    {
+      "id": "agilent_dna1000_2006",
+      "role": "vendor",
+      "locator": "https://content.ilabsolutions.com/wp-content/uploads/2013/04/DNA1000-Guide.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "original_si",
+      "reason": "Original period DNA 1000 assay comparator.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5120",
+        "date": "2026-12-06",
+        "locations": "Original Agilent DNA 1000 guide G2938-90014 printed 08/2006, physical/analytical specs p. 4 and guide back cover",
+        "finding": "A period manual corroborates separate chip-based sizing and concentration assay. The article does not identify this exact revision or say how its aliquot was prepared."
+      }
+    },
+    {
+      "id": "illumina_genome_analyzer_ii",
+      "role": "vendor",
+      "locator": "Illumina Genome Analyzer 2 sequencing/cluster generation manufacturer instructions cited in 2009 Supporting Online Material, Sequencing pp. 4–5",
+      "availability": "unread",
+      "relevance": "relevant",
+      "discovered_from": "original_si",
+      "reason": "Historical protocol and actual software/mode edition unassigned."
     }
   ],
   "linked_information": {
@@ -130,5 +159,6 @@
       "reviewer": "protocol-curation",
       "documents": 1
     }
-  ]
+  ],
+  "checkpoint_5120_scope": "Registered specific historical vendor assay and instrument obligations. The original custom primer mismatch and actual Genome Analyzer II workflows remain open."
 }

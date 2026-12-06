@@ -33,6 +33,14 @@
           "locations": "Fresh original JATS133–153,161–187,279–287; original SupplementFig1p3 andNote2p79 visually; fullscraper166hits/12files.",
           "finding": "Independently confirms separateFS/LA/UMI recipes and commercial/inhouse/plexWell branches; standard75/8/8/0; actual cross-out removesISPCR and Note2 assignsISPCR only to SS2 comparator. Cached standardv4 is later than article-linkedv3, not asserted identical."
         }
+      ],
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5120",
+          "date": "2026-12-06",
+          "locations": "Published PMC9546769 JATS lines 153–167, Sample QC, Sample normalization and Standard tagmentation",
+          "finding": "PicoGreen is a separated assay at modified reaction scale. Measured cDNA concentration informs the working dilution, which is independently transferred to production. FS-LA is separately described."
+        }
       ]
     },
     {
@@ -166,6 +174,21 @@
         "date": "2026-10-16",
         "locations": "Actual historical PDF header/ID, oligo/index tables pp4–6, RT-PCR pp14–15 and commercial steps pp21–22, SE75 pp27–28; independent visual p21 and full original p22; fresh full-bundle scraper.",
         "finding": "Independently confirms Version3/ID59800 and selected H25-dT/TSO, complete N714/S502 modifications, combined SSIV/KAPA and separate commercial route. Exact source-derived index tests pass. Actual p21 entries0.250+2.000+0.500 sum2.750, but p22 declares3.000/dispense3 before1cDNA. Paper gives0.5ATM+2TD+1cDNA+water to4. Public discrepancy is recorded without an invented volume correction or blanket revision-equivalence claim."
+      }
+    },
+    {
+      "id": "picogreen_working_guide",
+      "role": "vendor",
+      "locator": "https://tools.thermofisher.com/content/sfs/manuals/mp07581.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "reason": "Same named assay-family original; study uses half-scale reaction on a different configured reader.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5120",
+        "date": "2026-12-06",
+        "locations": "Original Invitrogen Quant-iT PicoGreen dsDNA Reagent and Kits publication MP07581, Table 1, DNA Standard Curve and Sample Analysis",
+        "finding": "The assay original distinguishes dye/sample wells from the concentration calibration. FLASH-seq names the assay family and scales reaction volumes; exact standard lots or preparation volumes cannot be derived from this guide."
       }
     }
   ],
@@ -301,5 +324,6 @@
       "verification": "5 checks, 4 source oligos, build and pairing",
       "oligo_scraper": "116 hits across 16 cached files"
     }
-  ]
+  ],
+  "checkpoint_5120_scope": "Made upstream assay evidence and production aliquot dependencies explicit on the standard RNA workflow."
 }

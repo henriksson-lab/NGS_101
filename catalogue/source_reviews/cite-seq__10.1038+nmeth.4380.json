@@ -348,6 +348,20 @@
       ],
       "verification": "Native tests and schematic builds passed, pairing clean, zero chemistry contradictions.",
       "oligo_scraper": "Ran the owning bundle scraper. Historical parts are checked against the exact cited guide or predecessor text."
+    },
+    {
+      "round": "2026-12-06-source-curation-5120",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Stoeckius PMC5669064 lines 154–166. Publisher MOESM1 Supplementary Table 2, lines 202–213. Publisher MOESM3 author ONT oligo list, lines 403–434.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded original-source and linked-source scope check.",
+      "findings": "The four CD8a FACS aliquots were processed on the Drop-seq branch. The printed antibody identifier is also present in the separately labeled 10x v2 oligo family. That identity does not transfer the 10x v2 capture handle to the FACS aliquots.",
+      "deferred": [
+        "Full handle-bearing oligo assignment for each CD8a FACS validation aliquot and remaining completeness checks on image-rich adjuncts."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }

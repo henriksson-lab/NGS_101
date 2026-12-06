@@ -140,6 +140,12 @@
         "date": "2026-12-06",
         "locations": "Original PMC5866720 author manuscript PDF p. 8 targeted chromatin library sequencing paragraph; compared with Cao 2018 Supplementary Materials native chromatin library preparation text around lines 235–243.",
         "finding": "Cusanovich publishes a 50-base mate recipe with custom primers. The local sci-CAR supplement explicitly cites this approach and reports 51-base mates. Do not equate exact acquired indices or historical primer occupancies with the predecessor."
+      },
+      "pass_2": {
+        "reviewer": "bounded-source-review-5120",
+        "date": "2026-12-06",
+        "locations": "Original Cao supplement NIHMS1033869 p. 24 lines 235–244 and Cusanovich PMC5866720 JATS Methods line 133 and ref 35 line 495.",
+        "finding": "Independent native ATAC source pass confirms that reference 29 supplies the custom acquisition approach. Cao explicitly specifies 51-base mates and detection of both tag classes on NextSeq 500, versus 50-base mates in the cited Cusanovich setting. The reference does not establish exact achieved sites or Cao cycle lengths."
       }
     }
   ],
@@ -279,7 +285,21 @@
         "Exact sci-CAR indexed transposon members and i7-only cDNA transposome ordered bases."
       ],
       "verification": "Compared current graph with the listed originals. Full review schema validated."
+    },
+    {
+      "round": "post-5120",
+      "reviewer": "bounded-source-review-5120",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a documented native analytical assay.",
+      "locations": "Original Cao supplement NIHMS1033869 p. 24 lines 235–244 and Cusanovich PMC5866720 JATS Methods line 133 and ref 35 line 495.",
+      "findings": "Independent native ATAC source pass confirms that reference 29 supplies the custom acquisition approach. Cao explicitly specifies 51-base mates and detection of both tag classes on NextSeq 500, versus 50-base mates in the cited Cusanovich setting. The reference does not establish exact achieved sites or Cao cycle lengths.",
+      "deferred": [
+        "Study-selected Tn5 members, exact primer binding and programmed index cycles."
+      ],
+      "verification": "all 21 checks passed; visible sequence passes; publication graph passes",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
-  "conclusion_update": "2026-10-17 (deferred-followup-03): the defining supplementary Materials and Methods and the supplementary workbook are now on disk and read once (rows cao2018_methods, cao2018_table). Reaction order, conditions, printed primers and the RNA read recipe come from the SM; the workbook is not an oligo table. Status in_progress: rows need an independent second reader, and ref 29 (Cusanovich 2018) is a newly linked unread source for the ATAC sequencing primers."
+  "conclusion_update": "The defining supplementary Methods and workbook are available and reviewed. Ref. 29 now has two bounded readers; it informs the ATAC custom acquisition approach while Cao reports its own mate lengths. Exact study-specific oligo assignments and index settings remain open."
 }
