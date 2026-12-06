@@ -32,9 +32,9 @@ def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chem
     if kind == S.REVERSE_TRANSCRIPTION and not structural:
         inputs.append((g.input(key + '_primer', 'Source RT primer; geometry unassembled', K.OLIGO, state=scene(key + '_primer', '[source RT primer]')), R.STRUCTURAL))
     if kind == S.LIGATION:
-        kwargs['geometry'] = geometry or AdapterLigationGeometry('unavailable', 'unavailable', (scene(key + '_ends', '[source ligation; complete substrate/end geometry unassembled]'),), 'This incomplete model does not claim publication absence.')
-        if not structural:
-            inputs.append((g.input(key + '_adapter', 'Source ligating adapter; full geometry unassembled', K.ADAPTER, state=scene(key + '_adapter', '[source adapter]')), R.STRUCTURAL))
+        if geometry is None or not structural:
+            raise ValueError(f"{key} requires explicit ligation geometry and an adapter stock")
+        kwargs['geometry'] = geometry
     y = g.product(key + '_product', product or label + '; physical companions retained until separation', K.MOLECULAR, state=state)
     g.react(key, label, kind, inputs, (y,), **kwargs); return y
 
@@ -94,27 +94,35 @@ def capture_view(*, named_stock):
     return view
 
 
-def rnase_end_scene(*, adapter=False, ligated=False):
-    sc=Scene()
-    parts=native_tail_parts()
-    adapter_end=role('GnomeGen adapter span; sequence and activation chemistry unassigned')
+def rnase_end_scene():
+    sc = Scene()
+    sc.strand('native RNA', native_tail_parts(), mod5='OH', mod3='OH',
+              label='native 3′ end of a fragment cleaved upstream')
+    sc.strand('cleaved RNA', [role('possible carried fragment with a newly cleaved end')],
+              label='independent RNase T1 cleavage-end class', mod3='phosphate')
+    return sc
+
+
+def native_end_ligation_view(substrate, stock, *, ligated=False):
+    sc = Scene()
+    native = substrate.strands['native RNA']
+    cleaved = substrate.strands['cleaved RNA']
+    donor = stock.strands['adapter']
+    native_parts = [*native.segs, *donor.segs] if ligated else native.segs
+    sc.strand('native RNA', native_parts, mod5=native.mod5,
+              mod3=donor.mod3 if ligated else native.mod3,
+              label='local ligated RNA' if ligated else 'local retained native 3′ RNA end')
+    sc.strand('cleaved RNA', cleaved.segs, mod3=cleaved.mod3, label=cleaved.label)
     if ligated:
-        adapter_end = Segment('GnomeGen adapter contact window', 'XXXXX', placeholder=True)
-    if ligated:
-        sc.strand('native RNA', [*parts,adapter_end], mod5='OH',
-                  label='representative native RNA with ligated 3′ adapter')
-        sc.junction('native RNA',parts[-1].name,adapter_end.name,'sealed native-end junction')
+        sc.junction('native RNA', native.segs[-1].name, donor.segs[0].name,
+                    'sealed native-end junction')
     else:
-        sc.strand('native RNA',parts,mod5='OH',mod3='OH',
-                  label='native 3′ end of a fragment cleaved upstream')
-    sc.strand('cleaved RNA',[role('possible carried fragment with a newly cleaved end')],
-              label='independent RNase T1 cleavage-end class',mod3='phosphate')
-    if adapter:
-        sc.strand('adapter',[adapter_end],label='separate 3′ adapter reagent')
-        sc.ligation_end('adapter',adapter_end.name,kind='single-strand',polarity='5-prime',owner='adapter',
+        sc.strand('adapter', donor.segs, label=donor.label, mod5=donor.mod5, mod3=donor.mod3)
+        sc.ligation_end('adapter', donor.segs[0].name, kind='single-strand',
+                        polarity='5-prime', owner='adapter',
                         text='adapter 5′ donor; exact chemistry unassigned')
-        sc.ligation_end('native RNA',parts[-1].name,kind='single-strand',polarity='3-prime',owner='substrate',
-                        text='native RNA 3′ hydroxyl')
+        sc.ligation_end('native RNA', native.segs[-1].name, kind='single-strand',
+                        polarity='3-prime', owner='substrate', text='native RNA 3′ hydroxyl')
     return sc
 
 
@@ -196,14 +204,20 @@ def protocol_graph_for(mode='nextseq'):
     if mode!='nextseq':
         control=g.input('spike_rna','Independentlysynthesized40A/120AspikeRNAs;source30pgor9pgsamplechoiceunassigned;upstreamPCR/BsrDI/T7/PAGEunassembled',K.MOLECULAR,primary=True)
         y=g.product('spiked','PhysicalpolyAselectedRNAplusspikeRNAs',K.MOLECULAR,state=x.state);g.react('spike','SourcespikeadditionAFTERoligo-dTcapture',S.POOL,((x,R.TEMPLATE),(control,R.TEMPLATE)),(y,));x=y
+    adapter_stock = Scene()
+    adapter_stock.strand('adapter', [Segment('GnomeGen adapter contact window', 'XXXXX', placeholder=True)],
+                         label='GnomeGen 3′ adapter; sequence and activation chemistry unassigned')
     adapter=g.input('three_ligation_adapter','Source GnomeGen 3′ adapter',K.ADAPTER,
-                    state=scene('adapter stock','[GnomeGen adapter sequence unassigned]'))
-    geometry=AdapterLigationGeometry.known('single-strand',rnase_end_scene(adapter=True),
+                    state=adapter_stock)
+    ready = native_end_ligation_view(x.state, adapter.state)
+    joined = native_end_ligation_view(x.state, adapter.state, ligated=True)
+    geometry=AdapterLigationGeometry.known('single-strand',ready,
         statement='Published Results and Fig. 1A place ligation at native 3′-OH and exclude the '
-                  'RNase T1-derived 3′-phosphate class. Adapter 5′ activation is unresolved.')
+                  'RNase T1-derived 3′-phosphate class. This local view omits bead association. '
+                  'Adapter 5′ activation is unresolved.')
     x=op(g,'three_ligation',x,'Ligate the GnomeGen adapter to the native RNA 3′ end',S.LIGATION,
          reagent='Historical GnomeGen sRNA-seq kit; later route K02420-L',
-         structural=(adapter,),geometry=geometry,state=rnase_end_scene(ligated=True),
+         structural=(adapter,),geometry=geometry,state=joined,
          product='RNA with a sealed native-end junction plus possible unreacted components')
     if mode == 'nextseq':
         g.annotate(DetailView(
@@ -211,7 +225,7 @@ def protocol_graph_for(mode='nextseq'):
             'CN105734053B names K02420s for this related preparation and SSV21124 '
             'for terminal tagging. The defining article leaves its NextSeq stock suffix open. '
             'The comparison does not assign an adapter order or modification.',
-            state=rnase_end_scene(adapter=True)))
+            state=ready))
         x = clean(g, 'adapter_precipitation', x,
                   'INFERRED — recover adapter-ligated RNA by the related CN105734053A ethanol workup',
                   recovered_state=x.state)

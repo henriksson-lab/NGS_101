@@ -1,4 +1,5 @@
 """nano-COP native-RNA tail and supportive-cDNA states, qualified to inspected manuscript."""
+from copy import deepcopy
 from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
@@ -237,10 +238,10 @@ def c10_adapter_scene(*, acceptor=False, sealed=False):
     return scene
 
 
-def prepared_rna_scene(*, supportive_cdna=False, motor_attached=False):
+def prepared_rna_scene(*, supportive_cdna=False, motor_attached=False, retained=None):
     from protocol_model import role
 
-    scene = c10_adapter_scene(sealed=True)
+    scene = c10_adapter_scene(sealed=True) if retained is None else deepcopy(retained)
     if supportive_cdna:
         scene.strand('supportive cDNA', [role('RNA-templated cDNA; copied span unspecified')],
                      label='Supportive cDNA region; priming connectivity unassigned', rev=True)
@@ -251,8 +252,8 @@ def prepared_rna_scene(*, supportive_cdna=False, motor_attached=False):
     return scene
 
 
-def motor_ligation_geometry():
-    scene = prepared_rna_scene(supportive_cdna=True)
+def motor_ligation_geometry(retained):
+    scene = deepcopy(retained)
     from protocol_model import role
 
     scene.strand('incoming adapter', [role('incoming sequencing adapter with motor')],
@@ -347,8 +348,8 @@ def selected_graph():
     rtsup = inp('rt_supplies', 'RT supplies, including unassigned priming and nucleotide contributions',
                 source=NATIVE_PREP)
     supported = g.product('supported_rna', 'Adapter-bearing native RNA with supportive cDNA',
-                          K.MOLECULAR, state=prepared_rna_scene(supportive_cdna=True),
-                          chemical_state=NativeRNA().tailed('I').ligated().reverse_transcribed())
+                          K.MOLECULAR, state=prepared_rna_scene(supportive_cdna=True, retained=joined.state),
+                          chemical_state=joined.chemical_state.reverse_transcribed())
     g.react('supportive_rt', 'Copy native RNA into supportive cDNA', S.REVERSE_TRANSCRIPTION,
             ((joined, R.TEMPLATE), (ssiii, R.CATALYST), (rtsup, R.STRUCTURAL)),
             (supported,), source=NATIVE_PREP)
@@ -359,13 +360,13 @@ def selected_graph():
     g.react('motor_inventory','Inventory components ofONEsourcepreloadedmotor-adapterstock, notfreshseparateproteinaddition',S.GENERIC,((loaded,R.TEMPLATE),),(ad,motor),changes_molecule=False)
     ms=inp('motor_ligation_supplies','Actual source motor-adapter ligation supplies; freshenzymeidentity/dose/packaging not assigned')
     prepared = g.product('motor_rna', 'Motor-adapter-ligated native RNA with supportive cDNA',
-                         K.MOLECULAR, state=prepared_rna_scene(supportive_cdna=True, motor_attached=True),
+                         K.MOLECULAR, state=prepared_rna_scene(motor_attached=True, retained=x.state),
                          chemical_state={'polymer': 'RNA', 'sequenced_polymer': 'RNA',
                                          'supporting_cDNA': 'copresent, not sequenced',
                                          'motor': 'preloaded protein; exact occupied junction unassigned'})
     g.react('motor_ligate', 'Ligate the sequencing adapter carrying its preloaded motor', S.LIGATION,
             ((x, R.TEMPLATE), (ad, R.STRUCTURAL), (motor, R.STRUCTURAL), (ms, R.STRUCTURAL)),
-            (prepared,), source=NATIVE_PREP, geometry=motor_ligation_geometry())
+            (prepared,), source=NATIVE_PREP, geometry=motor_ligation_geometry(x.state))
     x=clean('motor_clean',prepared,inp('second_xp','Actual second AgencourtRNACleanXP purification',K.SELECTION),'Source secondRNAcleanup')
     eb=inp('elution_buffer','Actual source ElutionBuffer contribution; exactvolume/composition unassigned')
     eluted=g.product('eluted','RNA sequencing preparation resuspended in Elution Buffer',

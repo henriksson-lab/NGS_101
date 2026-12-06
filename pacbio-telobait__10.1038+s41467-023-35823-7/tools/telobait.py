@@ -101,6 +101,8 @@ INSERT=Construct([_SUBTEL,_TELOMERE,*RELEASED_PARTS],name="overhang-trimmed telo
 RELEASED=Scene.duplex(list(INSERT.segments), on=RELEASED_PARTS[-1].name,
                       bottom=[Segment("EcoRI 5′ overhang",ECORI.overhang,"r3"),
                               *complement_segments(INSERT.segments)])
+RELEASED.junction("top", _TELOMERE.name, RELEASED_PARTS[0].name,
+                  "Retained telomere–F01 bond")
 SMRTBELL=Dumbbell(INSERT,"N"*16,"N"*16,name="telobait SMRTbell")
 KIT_GUIDE="https://www.pacb.com/wp-content/uploads/Procedure-Checklist-Preparing-HiFi-SMRTbell-Libraries-using-SMRTbell-Express-Template-Prep-Kit-2.0.pdf"
 SOURCE='Tham et al., Nature Communications (2023), doi:10.1038/s41467-023-35823-7'

@@ -92,6 +92,8 @@ def cdna_class(*,uncaged=False,adapter=False,switched=False):
     if switched:parts.append(Segment('copied TSO DNA',revcomp(SMART_HANDLE+'GAAT'),inferred=True))
     sc=Scene();sc.strand('cdna',parts,mod5='Biotin' if adapter else 'P' if uncaged else 'PC linker',
                        label='INFERRED — selected cDNA class')
+    if adapter:
+        sc.junction('cdna', 'adapter linker arm', parts[4].name, 'Retained PCL adapter bond')
     return sc
 
 
@@ -264,7 +266,8 @@ def protocol_graph():
     op('adapter_ligate','Source1uMlinker/1uMadapterhybrid15minRT;2xSSC/T4washthenligase37C30min',S.LIGATION,'SourceT4DNAligase20Uul/1xT4buffer','SourcebiotinylatedROIadapter-cDNAplusincomplete/unligatedclasses',('linker','adapter1'),state=cdna_class(adapter=True))
     clean('formamide','Source65percentformamidewashbeforetissuelysis')
     release_buffer=g.input('initial_release_stock','Source50mMTris/1mMEDTA/.2MNaCl/ProteinaseK1mgml55C2min',K.CATALYST)
-    released=g.product('initial_lysate','Actualinitiallysatetransferredfromsection;recovery/compositionunquantified',K.MOLECULAR)
+    released=g.product('initial_lysate','Actual initial lysate with the selected adapted cDNA class',
+                       K.MOLECULAR,state=x.state,inferred=True)
     residual=g.product('residual_section','Physicalsectionremainingafterinitiallysatecollection;notanindependentDNAinput',K.BIOLOGICAL)
     g.react('initial_release','Sourceinitialproteolysisandlysatecollection55C2min',S.DEPROTEINIZATION,((x,R.TEMPLATE),(release_buffer,R.CATALYST)),(released,residual))
     rinse_buffer=g.input('slide_rinse_buffer','SourcethreeadditionalslidewashadditionswithsamereversecrosslinksolutionincludingProteinaseK1mgml;volumes/timesunassigned',K.CATALYST)
@@ -272,9 +275,10 @@ def protocol_graph():
     slide=g.product('washed_slide','Physicalslidematerialremainingafterthreewashcollections;laterfate/contentunassigned',K.BIOLOGICAL)
     rinse_condition=g.input('rinse_collection','Sourcethreesuccessivephysicalsliderinsesandcollectionintosametube;noadditionalincubationprogrammeassigned',K.CONDITION)
     g.react('recover_slide_washes','Actualthreewashcollectionsfromretainedsource-sectionmaterial',S.EXTRACTION,((residual,R.TEMPLATE),(rinse_buffer,R.CATALYST),(rinse_condition,R.CONDITION)),(washes,slide));g.mark_terminal(Terminal(slide.id,Disposition.UNRESOLVED,'Unrecoveredslidematerialnotdeclaredemptyordiscarded.'))
-    pooled=g.product('collected','Physicalinitiallysateplus3collectedslidewashsolutions',K.MOLECULAR);g.react('collect_washes','Actualsourcecollectedslidewashpool',S.POOL,((released,R.TEMPLATE),(washes,R.TEMPLATE)),(pooled,));x=pooled
+    pooled=g.product('collected','Physicalinitiallysateplus3collectedslidewashsolutions',
+                     K.MOLECULAR,state=released.state,inferred=True);g.react('collect_washes','Actualsourcecollectedslidewashpool',S.POOL,((released,R.TEMPLATE),(washes,R.TEMPLATE)),(pooled,));x=pooled
     # ProteinaseK remains in the collected solution; no second external enzyme addition.
-    op('overnight','SourceaddSDSfinal1percent/55Covernight',S.THERMAL_TREATMENT,'SourceSDS/heat;PKalreadycarriedincollectedmixture','Sourceovernightreversecrosslinkedlysatewithproteolysisproducts')
+    op('overnight','SourceaddSDSfinal1percent/55Covernight',S.THERMAL_TREATMENT,'SourceSDS/heat;PKalreadycarriedincollectedmixture','Sourceovernightreversecrosslinkedlysatewithproteolysisproducts',state=x.state)
     clean('first_ampure','Source.6xAMPure')
     beads=g.input('beads','SourcewashedMyOneStreptavidinC1',K.SELECTION);buf=g.input('capture_buffer','Source10mMTris7.5/1mMEDTA/1MNaCl;1600rpm30minRT',K.CONDITION);bound=g.product('bound','SourcebeadassociatedbiotincDNA/RNApreparation; purityunquantified',K.MOLECULAR,state=cdna_class(adapter=True));unbound=g.product('unbound','Actualunretainedphysicalcapturefraction',K.WASTE);g.react('capture','Sourcebiotincapture',S.AFFINITY_CAPTURE,((x,R.TEMPLATE),(beads,R.SELECTION),(buf,R.CONDITION)),(bound,unbound));g.discard(unbound,'Physicalunretainedcapturefraction; notperfectspecificity.');x=bound
     clean('capture_wash','1xSSC/.1percentSDS15minRTonce; .1xSSC/.1percentSDS10min65Cthreetimes')

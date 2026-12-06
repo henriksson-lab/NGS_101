@@ -1,4 +1,5 @@
 """mim-tRNAseq owns primer-dependent TGIRT, chemical ends and ss-circle input."""
+from copy import deepcopy
 from chemdraw import Construct,Scene,Segment,feature,revcomp
 from circular import circularize_ssdna,CircularizationGeometry
 from adapter_ligation import AdapterLigationGeometry
@@ -78,8 +79,12 @@ def protocol_graph():
     activated=g.product('activated_adapter','preadenylated I1/ddC adapter',MaterialKind.ADAPTER,state=_single('ligation-ready I1',adapter_parts(),mod5='App',mod3='ddC'))
     g.react('preadenylate','Preadenylate ordered5′P adapter before ligation',StepKind.CHEMICAL_CONVERSION,((adapter,InputRole.TEMPLATE),(mth,InputRole.CATALYST)),(activated,))
     ligase=g.input('adapter_ligase','T4RNA ligase2trKQ200U;3h25°C,25%PEG8000,4:1adapter:tRNA',MaterialKind.CATALYST)
-    adapted=g.product('adapted_trna','I1-adapter-ligated tRNA',MaterialKind.MOLECULAR,state=_single('adapter-ligated tRNA',[role('native tRNA'),*adapter_parts()],mod3='ddC'))
-    ast=activated.state;ast.ligation_end('strand','I1 demultiplexing prefix',kind='single-strand',polarity='5-prime',owner='adapter',text='5′App ligation end')
+    target = trna.state.strands['strand']
+    donor = activated.state.strands['strand']
+    sealed = _single('adapter-ligated tRNA', [*target.segs, *donor.segs], mod3=donor.mod3)
+    sealed.junction('strand', target.segs[-1].name, donor.segs[0].name)
+    adapted=g.product('adapted_trna','I1-adapter-ligated tRNA',MaterialKind.MOLECULAR,state=sealed)
+    ast=deepcopy(activated.state);ast.ligation_end('strand','I1 demultiplexing prefix',kind='single-strand',polarity='5-prime',owner='adapter',text='5′App ligation end')
     g.react('adapter_ligation','Ligate preadenylated3′adapter to tRNA3′OH',StepKind.LIGATION,((trna,InputRole.TEMPLATE),(activated,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(adapted,),geometry=AdapterLigationGeometry.known('single-strand',ast,statement='Published5′P precursor is preadenylated by Mth; ddC prevents adapter concatemerization and remains the physical3′terminal base.'))
     gel=g.input('ligation_gel','10%denaturingPAGE;excise95–125nt',MaterialKind.SELECTION)
     clean=g.product('clean_trna','gel-purified adapter-ligated tRNA',MaterialKind.MOLECULAR,state=adapted.state)

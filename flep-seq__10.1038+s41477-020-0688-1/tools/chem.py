@@ -118,7 +118,7 @@ def protocol_graph():
                 ((rna, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL), (heat, InputRole.CONDITION)),
                 (prepared, heated_linker), source=SOURCE)
     ligation = AdapterLigationGeometry.known(
-        "single-strand", ready, statement="Join the compatible RNA 3′-OH to the activated linker 5′ end.")
+        "single-strand", prepared.state, ready, statement="Join the compatible RNA 3′-OH to the activated linker 5′ end.")
     ligated = Construct([*template, LINKER], name="RNA with covalently attached 3′ linker")
     joined = strand(ligated, mod3="NH2")
     joined.junction("strand", rna_region.name, LINKER.name, text="sealed RNA–linker junction")
@@ -344,7 +344,7 @@ def protocol_graph():
                  (ligase, InputRole.CATALYST), (buffer, InputRole.CONDITION)), (ligated,),
                 geometry=reported_adapter_end(
                     "SQK-LSK109 AMX", kind="cohesive", polarity="3-prime",
-                    terminal_sequence=adapter_end.top, inferred=True, substrate_scenes=(ends,),
+                    terminal_sequence=adapter_end.top, inferred=True, substrate_scenes=(ready.state,),
                     statement="The named checklist couples this AMX stock to dA-tailed DNA. "
                               "A compatible dT is inferred for the selected end."),
                 source=ONT_REFERENCE)

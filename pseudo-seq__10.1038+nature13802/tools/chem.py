@@ -143,8 +143,12 @@ def protocol_graph() -> ProtocolGraph:
                 ((modified, InputRole.TEMPLATE), (alkali, InputRole.CONDITION)), (persistent,))
     persistent = precipitate("precipitate_after_alkali", persistent, "Recover RNA after alkaline reversal")
     cip = graph.input("repair_enzyme", "CIP M0290 and T4 PNK M0201", MaterialKind.CATALYST)
+    acceptor = Scene()
+    acceptor.strand("RNA", [role("repaired RNA fragment")], mod3="OH")
+    acceptor.ligation_end("RNA", "repaired RNA fragment", kind="single-strand",
+                          polarity="3-prime", owner="substrate")
     repaired = graph.product("repair_product", "dephosphorylated RNA fragments", MaterialKind.MOLECULAR,
-                             state=molecule("RNA acceptor", (role("CMC-treated RNA fragment"), role("3′ OH acceptor end"))))
+                             state=acceptor)
     graph.react("repair", "Dephosphorylate RNA ends with CIP and PNK", StepKind.DEPHOSPHORYLATION,
                 ((persistent, InputRole.TEMPLATE), (cip, InputRole.CATALYST)), (repaired,))
     selected = _select(graph, "rna_size", repaired, "8% urea-TBE PAGE: source 80–100, 100–120 or 120–140-nt fraction",
@@ -158,14 +162,10 @@ def protocol_graph() -> ProtocolGraph:
                   junctions=(("CMC-treated RNA fragment", PSEUDO_ADAPTER.name, "reported RNA–adapter junction"),))
     tagged = graph.product("ligate_product", "reported adapter-ligated RNA (donor activation unresolved)",
                            MaterialKind.MOLECULAR, state=tagged_state)
-    acceptor = Scene()
-    acceptor.strand("RNA", [role("repaired RNA fragment")], mod3="OH")
-    acceptor.ligation_end("RNA", "repaired RNA fragment", kind="single-strand",
-                          polarity="3-prime", owner="substrate")
     adapter_state.ligation_end("adapter", PSEUDO_ADAPTER.name, kind="single-strand",
                                polarity="5-prime", text="donor 5′ end; activation disputed")
     ligation = AdapterLigationGeometry.known(
-        "single-strand", adapter_state, acceptor,
+        "single-strand", selected.state, adapter.state,
         statement="The reported bond joins the RNA 3′ hydroxyl to the adapter 5′ end. "
                   "The printed phosphate and prose adenylation differ.")
     graph.react("ligate", "Ligate the reported 3′ adapter (published activation conflict)", StepKind.LIGATION,

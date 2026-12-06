@@ -6,6 +6,8 @@ The bioRxiv preprint 10.1101/2021.10.14.464375 names the directory but is supers
 """
 from __future__ import annotations
 
+from copy import deepcopy
+
 import illumina as il
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
@@ -79,23 +81,23 @@ def sso_h_1() -> Scene:
 
 def splat_adapter() -> Scene:
     sc = Scene()
-    sc.strand("ss1b", [Segment("ss1b ligating strand", SS1B)], label="SPLAT adapter",
+    sc.strand("ss1b", [Segment("ss1b SPLAT adapter", SS1B, "r2")], label="SPLAT adapter",
               mod5="p", mod3="AmMo")
     sc.anneal("ss1a", [Segment("ss1a paired arm", SS1A[:-6]),
                        Segment("ss1a random splint", "N" * 6)],
-              to="ss1b", pair=("ss1a paired arm", "ss1b ligating strand"),
+              to="ss1b", pair=("ss1a paired arm", "ss1b SPLAT adapter"),
               label="SPLAT adapter", mod5="AmMC6", mod3="AmMo",
               unpaired=("ss1a random splint",))
     sc.overhang("ss1a", "ss1a random splint", polarity="3-prime", owner="adapter",
                 text="3′ random hexamer splint")
-    sc.ligation_end("ss1b", "ss1b ligating strand", kind="splinted", polarity="5-prime",
+    sc.ligation_end("ss1b", "ss1b SPLAT adapter", kind="splinted", polarity="5-prime",
                     owner="adapter", text="5′ phosphate joins the single-strand 3′-OH")
     return sc
 
 
-def adapter_geometry() -> AdapterLigationGeometry:
+def adapter_geometry(substrate: Scene, stock: Scene) -> AdapterLigationGeometry:
     return AdapterLigationGeometry.known(
-        "splinted", splat_adapter(),
+        "splinted", stock, substrate,
         statement="Published Methods/Table S1 print ss1a (5′AmMC6/GACGTGTGCTCTTCCGATCTNNNNNN/3′AmMo) "
                   "and ss1b (5′Phos/AGATCGGAAGAGCACACGTC/3′AmMo); the protruding 3′ N6 of the bottom "
                   "strand hybridizes to the single-stranded 3′ end so T4 DNA ligase joins it to the "
@@ -137,10 +139,13 @@ def _primed_duplex() -> Scene:
     return sc
 
 
-def _ligated_strand() -> Scene:
-    sc = _single("SPLAT-ligated single strand",
-                 [*_barcoded_segments(), Segment("ss1b SPLAT adapter", SS1B, "r2")])
-    sc.junction("strand", "Klenow copy of converted DNA", "ss1b SPLAT adapter",
+def _ligated_strand(substrate: Scene, stock: Scene) -> Scene:
+    acceptor = substrate.strands["strand"]
+    donor = stock.strands["ss1b"]
+    sc = Scene()
+    sc.strand("strand", [*acceptor.segs, *donor.segs],
+              label="SPLAT-ligated single strand", mod5=acceptor.mod5, mod3=donor.mod3)
+    sc.junction("strand", acceptor.segs[-1].name, donor.segs[0].name,
                 "splinted ligation")
     return sc
 
@@ -232,11 +237,11 @@ def protocol_graph():
     ligase = graph.input("t4_ligase", "T4 DNA ligase HC (15 U), T4 PNK (10 U), 1× ligase buffer, PEG4000; 20 °C 1 h",
                          MaterialKind.CATALYST)
     ligated = graph.product("ligated", "SPLAT-ligated barcoded single strand", MaterialKind.MOLECULAR,
-                            state=_ligated_strand())
+                            state=_ligated_strand(single.state, adapter.state))
     graph.react("splat", "SPLAT: splinted ligation of ss1b to the 3′ end in bulk",
                 StepKind.LIGATION,
                 ((single, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
-                 (ligase, InputRole.CATALYST)), (ligated,), geometry=adapter_geometry())
+                 (ligase, InputRole.CATALYST)), (ligated,), geometry=adapter_geometry(single.state, adapter.state))
     spri2 = graph.input("spri_ligation", "SPRI 1:1; elute 10 µl", MaterialKind.SELECTION)
     ligated_reference = Construct(list(ligated.state.strands["strand"].segs),
                                   name="SPLAT-ligated single strand")
@@ -263,7 +268,7 @@ def protocol_graph():
         "Conditional E7780-family i7 footprint on the ligated ss1b arm.",
         template_mod3="AmMo")
     copy = extension.product("Representative i7-initiated complement")
-    paired = _ligated_strand()
+    paired = deepcopy(clean.state)
     paired.anneal("i7 copy", list(copy), to="strand", pair=("E7780 i7 footprint", "ss1b SPLAT adapter"),
                   unpaired=("unassigned i7 member and upstream tail", "E7780 i7 unpaired arm"),
                   label="inferred i7-initiated complement")

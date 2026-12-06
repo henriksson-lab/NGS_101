@@ -129,9 +129,10 @@ def protocol_graph():
     op('rna_ligate','Source4ulRnl2truncatedKQ/5ul10xbuffer/15ul50percentPEG,50ul25C2h16C8hormore',S.LIGATION,((p,R.STRUCTURAL),inp('rnl2','Source T4RNA ligase2 truncatedKQ')),AdapterLigationGeometry.known('single-strand',ends('rna'),statement='Source-known adapter 5′ rApp and selected RNA 3′ hydroxyl.'),
        state=rna_ligation_product())
     selected_adapter_template = x.state
-    op('deadenylate','Source dilute97ul+3ul5Deadenylase30C1h',S.CHEMICAL_CONVERSION,(inp('deadenylase','Source5Deadenylase'),))
-    op('recjf','Source1.5ulRecJf37C1h',S.DIGESTION,(inp('recjf_enzyme','SourceRecJf'),),product='Source ligated RNA plus residual adapter/substrate classes; no perfect depletion claim')
-    clean('ligated_clean','SourceRNAcleanconcentrator')
+    op('deadenylate','Source dilute97ul+3ul5Deadenylase30C1h',S.CHEMICAL_CONVERSION,(inp('deadenylase','Source5Deadenylase'),), state=selected_adapter_template)
+    op('recjf','Source1.5ulRecJf37C1h',S.DIGESTION,(inp('recjf_enzyme','SourceRecJf'),),product='Source ligated RNA plus residual adapter/substrate classes; no perfect depletion claim',
+       state=selected_adapter_template)
+    clean('ligated_clean','SourceRNAcleanconcentrator', state=x.state)
     op('reduce','Source1MNaBH4 stock as5x,25C45–60min; conversion incomplete',S.CHEMICAL_CONVERSION,(nt('nabh4','Source freshly aqueous NaBH4 reducing reagent; final convention from5xstock'),cond('reduction_condition','Source25C45–60minaqueous reaction'),))
     clean('reduction_workup','Source7volRNA binding buffer to quench;RNAcolumn recovery')
     op('biotinylate','Source35ulRNA+5ul1MMESpH4.5+10ul50mMhydrazidebiotininDMSO55C1h',S.CHEMICAL_CONVERSION,(nt('hydrazide_biotin','SourceEZLinkHydrazideBiotin, incorporated tag contribution'),cond('mes','SourceMES/DMSO')),product='Source biotinylated abasic RNA and unconverted/reduced/unlabelled classes; no stoichiometric conversion asserted')

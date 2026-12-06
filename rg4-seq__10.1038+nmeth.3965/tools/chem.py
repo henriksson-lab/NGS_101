@@ -169,7 +169,7 @@ def graph_for_condition(condition='K+'):
     fragments=clean(g,"fragment_cleanup",fragments,"Clean and concentrate fragmented RNA",state=fragments.state)
     pnk=g.input("pnk","T4 PNK in buffer without added ATP",K.CATALYST)
     end_ready=g.product("end_ready","RNA with ligation-compatible 3′ OH",K.MOLECULAR,
-                        state=ligation_ready("3").scenes[0])
+                        state=state("RNA fragments with eligible 3′ hydroxyl termini"))
     g.react("dephosphorylate","Remove RNA 3′ phosphates",S.DEPHOSPHORYLATION,
             ((fragments,R.TEMPLATE),(pnk,R.CATALYST)),(end_ready,))
     a3=g.input("adapter3","5′ rApp, 3′ C3-blocked DNA3′ adapter",K.ADAPTER,state=adapter_scene("3"))
@@ -180,10 +180,10 @@ def graph_for_condition(condition='K+'):
     g.react("ligate3","Ligate the preadenylated adapter to the RNA 3′ end",S.LIGATION,
             ((end_ready,R.TEMPLATE),(a3,R.STRUCTURAL),(lig,R.CATALYST)),(linked3,),
             geometry=ligation_ready("3"))
-    cleaned=clean(g,"ligate3_cleanup",linked3,"Clean and concentrate adapter-ligated RNA",state=linked3_state)
+    cleaned=clean(g,"ligate3_cleanup",linked3,"Clean and concentrate adapter-ligated RNA",state=linked3.state)
     aliquots = {
         label: g.product(key, f"Adapter-ligated RNA allocated to {label}",
-                         K.MOLECULAR, state=linked3_state)
+                         K.MOLECULAR, state=cleaned.state)
         for label, key in (("Li+", "aliquot_li"), ("K+", "aliquot_k"), ("K++PDS", "aliquot_k_pds"))
     }
     g.react("allocate_folding_conditions", "Divide adapter-ligated RNA among the three folding conditions",

@@ -74,6 +74,8 @@ def _cap_ligation_product():
                  label='5′-adapter-ligated RNA')
     scene.junction('ligated RNA', ADAPTER_5.name, NAS_CAPPED.name,
                    'sealed 5′ adapter junction')
+    scene.junction('ligated RNA', NAS_CAPPED.name, ADAPTER_3_REGION.name,
+                   'retained 3′ adapter junction')
     return scene
 
 
@@ -187,13 +189,18 @@ def protocol_graph():
     graph.react('enrich_three_prime_ligated_rna', 'Re-enrich biotin-labelled RNA after 3-prime ligation', StepKind.AFFINITY_CAPTURE, ((ligated3, InputRole.TEMPLATE), (capture, InputRole.SELECTION)), (enriched3, rejected3))
     graph.discard(rejected3, 'lacks the run-on biotin label')
     phosphatase = graph.input('phosphatase', 'Antarctic phosphatase (original 2013)', MaterialKind.CATALYST)
-    dephosphorylated = graph.product('dephosphorylated_rna', '3-prime-ligated RNA after uncapped-end blocking', MaterialKind.MOLECULAR, state=molecule('INFERRED — RNA after AP', (role('protected capped RNA and possible uncapped 5-prime-OH RNA', inferred=True), role('3-prime adapter'))), inferred=True)
+    ap_rna = role('Protected capped RNA and possible uncapped 5′-OH RNA', inferred=True)
+    ap_view = molecule('INFERRED — RNA after AP', (ap_rna, ADAPTER_3_REGION),
+                       junctions=((ap_rna.name, ADAPTER_3_REGION.name, 'retained 3′ adapter junction'),))
+    dephosphorylated = graph.product('dephosphorylated_rna', '3-prime-ligated RNA after uncapped-end blocking',
+                                     MaterialKind.MOLECULAR, state=ap_view, inferred=True)
     graph.react('dephosphorylate', 'INFERRED — AP removes uncapped 5-prime phosphates while capped ends remain protected', StepKind.DEPHOSPHORYLATION, ((enriched3, InputRole.TEMPLATE), (phosphatase, InputRole.CATALYST)), (dephosphorylated,))
     tap = graph.input('tap', 'tobacco acid pyrophosphatase', MaterialKind.CATALYST)
     cap_selected = graph.product('cap_selected_rna', 'RNA mixture after TAP, with possible uncapped RNA carried along',
                                  MaterialKind.MOLECULAR, state=molecule('Representative ligatable RNA after TAP',
-                                     (role('ligatable decapped 5-prime monophosphate'), role('nascent RNA body'),
-                                      role('3-prime RNA adapter'))))
+                                     (NAS_CAPPED, ADAPTER_3_REGION),
+                                     junctions=((NAS_CAPPED.name, ADAPTER_3_REGION.name,
+                                                 'retained 3′ adapter junction'),)))
     graph.react('decap', 'INFERRED — TAP creates ligatable ends from capped RNA; uncapped 5-prime-OH class remains', StepKind.CHEMICAL_CONVERSION,
         ((dephosphorylated, InputRole.TEMPLATE), (tap, InputRole.CATALYST)), (cap_selected,))
     ethanol = graph.input('tap_ethanol', 'Ethanol precipitation', MaterialKind.SELECTION)

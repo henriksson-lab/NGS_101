@@ -204,8 +204,12 @@ def protocol_graph():
                         state=primer_view, source=SOURCE)
     priming = Scene()
     tail = Segment('Selected poly(A) contact', 'A' * 18, inferred=True)
-    priming.strand('mRNA', [role('Upstream terminal transcript base', inferred=True), tail,
-                            role('Remaining poly(A) if present', inferred=True)])
+    retained_ligated = x.state.strands['Representative product'].segs
+    priming.strand('mRNA', [*retained_ligated, tail,
+                            role('Remaining poly(A) if present', inferred=True)],
+                   label='Representative adapter-bearing poly(A) RNA')
+    priming.junction('mRNA', retained_ligated[0].name, retained_ligated[1].name,
+                     'Retained 5′ adapter bond')
     priming.anneal('oligo(dT)', primer_parts,
                    to='mRNA', pair=(rt_d_t.name, tail.name),
                    unpaired=('Unassigned 5′ RT-primer arm', 'Unassigned V anchor'))

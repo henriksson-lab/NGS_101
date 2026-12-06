@@ -162,7 +162,9 @@ def protocol_graph():
          (adapted,), geometry=geometry)
  ligated=recover(g,'ligated_cleanup',adapted,'§1.4 1X93µl beads; selected≤10ng branch27µl elution')
  carrier=g.input('carrier','§1.4.9B add1µl NEBNext CarrierDNA after recovery',M.MOLECULAR)
- mixed=g.product('carrier_added','three adapted DNA populations plus independent carrier',M.MOLECULAR,state=population('unconverted adapted DNA',adapted=True,carrier=True))
+ carrier_view = ss('carrier', (role('Independent carrier DNA added after ligation'),))
+ mixed=g.product('carrier_added','three adapted DNA populations plus independent carrier',
+                 M.MOLECULAR,state=tuple(ligated.state)+tuple(carrier_view.rows()))
  g.react('add_carrier','Add carrier for selected≤10ng branch',K.GENERIC,((ligated,I.TEMPLATE),(carrier,I.SPIKE_IN)),(mixed,),changes_molecule=False)
  protect=g.input('protect','TET2/T4-BGT/UDP-glucose/FeII:37C1h; source low-input dilution',M.CATALYST)
  protected=g.product('protected','physical5caC/5gmC protected DNA',M.MOLECULAR,state=population('protected5caC/5gmC plus unmodifiedC',adapted=True,carrier=True))

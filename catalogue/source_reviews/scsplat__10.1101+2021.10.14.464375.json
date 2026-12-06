@@ -336,6 +336,18 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "3 focused checks and public build; pairing lint and source guard"
+    },
+    {
+      "round": "checkpoint-9260",
+      "reviewer": "checkpoint-9260-root",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Ligation inputs and first downstream consumer",
+      "locations": "Published PMC8986790 Methods line 131 and Supplementary Table S1 (ss1a and ss1b)",
+      "findings": "Passed the actual released barcoded strand and preannealed stock into ligation and derived the sealed template from them. The first conditional PCR extension retains the cleanup product.",
+      "deferred": [
+        "Selected native inserts, 6-base splint occupancy, and the complete library primer/index scheme remain unassigned."
+      ]
     }
   ]
 }

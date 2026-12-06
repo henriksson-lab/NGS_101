@@ -578,6 +578,18 @@
         "Historical GnomeGen K02420-L, ScriptSeq v2 and SMARTer 634837 study-specific revisions, junctions and index geometry. Keep disabled."
       ],
       "verification": "Private suite/build and pairing lint, current gate and source-review schema"
+    },
+    {
+      "round": "checkpoint-9260",
+      "reviewer": "checkpoint-9260-root",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Ligation inputs and first downstream consumer",
+      "locations": "Published PMC7297374 Methods lines 79 and 99, Results lines 126–130, Figure 1A",
+      "findings": "Used one adapted stock view to make the local contact and sealed native RNA product. Reused the retained RNA end and distinguished the independent cleavage-end class. The ligation requires explicit geometry and a stock.",
+      "deferred": [
+        "Exact GnomeGen adapter bases and activation remain open; the drawing is a local end view without a bead-association assignment."
+      ]
     }
   ],
   "implementation_review": {

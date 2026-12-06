@@ -318,7 +318,7 @@ def protocol_graph() -> ProtocolGraph:
                  (ligase,InputRole.CATALYST)),(opened,),
                 geometry=reported_adapter_end(
                     "NEBNext Ultra-compatible adaptor", kind="cohesive", polarity="3-prime",
-                    terminal_sequence="T", inferred=True,
+                    terminal_sequence="T", inferred=True, substrate_scenes=(prepared.state,),
                     statement=(BJ_EXAMPLE + " names NEBNext Ultra DNA Library Prep. "
                                "The available E7370 v9.1 guide documents the dA-tailed "
                                "workflow as a kit-family reference. Complementary 3′ dT "
@@ -335,6 +335,8 @@ def protocol_graph() -> ProtocolGraph:
     opposite = complement_segments([core])[0]
     opened_state.anneal("retained complement", [opposite], to="retained DNA",
                          pair=(opposite.name, core.name))
+    opened_state.junction("retained DNA", core.name, "right adaptor-derived end",
+                          "Selected fragment–adaptor bond retained after loop opening")
     opened_state.note("retained DNA", "The guide treatment opens the adaptor. The original study "
                       "does not establish the resulting terminal sequences or exact USER substrate.")
     processed = graph.product("user_processed", "Guide-reference opened adaptor preparation",

@@ -231,7 +231,7 @@ def protocol_graph() -> ProtocolGraph:
     streptavidin = graph.input("streptavidin", "streptavidin affinity beads",
                               MaterialKind.SELECTION)
     bound = graph.product("bound_library", "bead-bound internally biotinylated molecules",
-                          MaterialKind.MOLECULAR, state=native_fragment("streptavidin-bound internally biotin-labelled original DNA"))
+                          MaterialKind.MOLECULAR, state=adapted.state, inferred=adapted.inferred)
     unlabelled = graph.product("unlabelled_library", "unbound liquid separated after streptavidin capture",
                                MaterialKind.WASTE)
     graph.react("capture", "Capture internally biotinylated molecules directly after ligation",

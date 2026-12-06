@@ -1,4 +1,5 @@
 """Private m7G-MaP-seq human small-RNA library fragment."""
+from copy import deepcopy
 from pathlib import Path
 import sys
 
@@ -27,15 +28,17 @@ def single(name, parts, **mods):
 
 
 def rna_with_three():
-    return single("RNA with 3′ adaptor", [role("treated human small RNA"),
-                                         Segment("3′ adaptor", THREE, inferred=True)],
-                  mod3="amine block")
+    rna = role("treated human small RNA")
+    adapter = Segment("3′ adaptor", THREE, inferred=True)
+    view = single("RNA with 3′ adaptor", [rna, adapter], mod3="amine block")
+    view.junction("RNA with 3′ adaptor", rna.name, adapter.name)
+    return view
 
 
-def primer_site():
+def primer_site(retained):
     if revcomp(RT) != THREE:
         raise ValueError("The vendor RT primer must complement the entire 3′ adaptor body")
-    sc = rna_with_three()
+    sc = deepcopy(retained)
     sc.anneal("kit RT primer", [Segment("RT primer", RT, inferred=True)],
               to="RNA with 3′ adaptor", pair=("RT primer", "3′ adaptor"))
     return sc
@@ -77,7 +80,7 @@ def protocol_graph():
                      state=single("RT primer", [Segment("body", RT)]),
                      inferred=True, source=MANUAL)
     annealed = g.product("annealed", "RT primer annealed to the 3′ adaptor", K.MOLECULAR,
-                         state=primer_site())
+                         state=primer_site(ligated.state))
     g.react("anneal_rt", "INFERRED — anneal the RT primer to the 3′ adaptor",
             S.HYBRIDIZATION, ((ligated, R.TEMPLATE), (primer, R.STRUCTURAL)), (annealed,))
 
@@ -85,7 +88,17 @@ def protocol_graph():
                        state=single("5′ adapter", [Segment("RNA body", FIVE)]),
                        inferred=True, source=MANUAL)
     ligase5 = g.input("ligase5", "Kit 5′ ligation enzyme mix", K.CATALYST, source=MANUAL)
-    twice = g.product("ligated5", "RNA bearing both kit adapters", K.MOLECULAR)
+    before_five = annealed.state.strands["RNA with 3′ adaptor"]
+    five_arm = Segment("Conditional 5′ adaptor", FIVE, inferred=True)
+    dual = single("RNA with 3′ adaptor", [five_arm, *before_five.segs],
+                  mod3=before_five.mod3)
+    dual.junction("RNA with 3′ adaptor", five_arm.name, before_five.segs[0].name)
+    dual.junction("RNA with 3′ adaptor", before_five.segs[0].name, before_five.segs[1].name)
+    existing_primer = annealed.state.strands["kit RT primer"]
+    dual.anneal("kit RT primer", existing_primer.segs, to="RNA with 3′ adaptor",
+                pair=("RT primer", "3′ adaptor"))
+    twice = g.product("ligated5", "Conditional dual-adapter RNA carrying the annealed primer",
+                      K.MOLECULAR, state=dual, inferred=True)
     g.react("ligate5", "INFERRED — attach the kit 5′ RNA adaptor after RT-primer annealing",
             S.LIGATION, ((annealed, R.TEMPLATE), (adapter5, R.STRUCTURAL), (ligase5, R.CATALYST)),
             (twice,), geometry=AdapterLigationGeometry.unavailable(
@@ -194,5 +207,5 @@ def selftest():
     check("The recovered library feeds the NextSeq submission",
           graph.steps["submit_library"].inputs[0].material, "library")
     check("The selected adapter and RT-primer reference shares one binding scene",
-          set(primer_site().strands), {"RNA with 3′ adaptor", "kit RT primer"})
+          set(primer_site(rna_with_three()).strands), {"RNA with 3′ adaptor", "kit RT primer"})
     check.report()

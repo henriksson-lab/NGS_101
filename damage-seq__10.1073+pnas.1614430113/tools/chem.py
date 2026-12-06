@@ -291,7 +291,7 @@ def protocol_graph():
  hybridization = g.input('adapter2_hybridization', 'Reported hybridization buffer and two-temperature annealing',
                          K.CONDITION, source=GEO_METHOD)
  primed = g.product('adapter2_hybridized', 'Extension products mixed with Ad2 before covalent sealing',
-                    K.MOLECULAR, state=free_extension.state)
+                    K.MOLECULAR, state=free_extension.state.scene(), chemical_state=free_extension.state)
  annealed_ad2 = g.product('adapter2_annealed_component', 'Ad2 donor and splint in the same hybridization mixture',
                            K.ADAPTER, state=a2.state)
  g.react('hybridize_adapter2', 'Hybridize the splinted Ad2 stock with recovered extension products',
@@ -305,7 +305,7 @@ def protocol_graph():
          S.LIGATION, ((primed, R.TEMPLATE), (annealed_ad2, R.STRUCTURAL),
                       (a2_ligase, R.CATALYST), (ligation_buffer, R.CONDITION)),
          (tagged,), geometry=AdapterLigationGeometry.known(
-             'splinted', recovered.state.scene(), a2.state,
+             'splinted', primed.state, annealed_ad2.state,
              statement='The original sample recipe names Ad2 and its 3′ attachment to the recovered '
                        'strand. Ad2’s 5′ phosphate is adjacent to a random splint arm. The occupied '
                        'genomic bases and particular splint member remain unassigned.'),

@@ -108,8 +108,11 @@ def protocol_graph():
     current = protected
     repair = graph.input("proximal_repair", "Quick Blunting Kit (NEB), 2 h in beads",
                          MaterialKind.CATALYST)
+    blunt_end = Scene.duplex([Segment("Native break-adjacent duplex", "X" * 24,
+                                       placeholder=True)],
+                              label="Selected blunt native break; genomic 5′ chemistry unassigned")
     repaired = graph.product("repaired_breaks", "blunted native breaks",
-                             MaterialKind.MOLECULAR, state=current.state)
+                             MaterialKind.MOLECULAR, state=blunt_end)
     graph.react("repair_breaks", "Blunt native breaks in beads (Quick Blunting Kit)",
                 StepKind.END_REPAIR,
                 ((current, InputRole.TEMPLATE), (repair, InputRole.CATALYST)), (repaired,))
@@ -130,7 +133,7 @@ def protocol_graph():
                 ((repaired, InputRole.TEMPLATE), (proximal, InputRole.STRUCTURAL),
                  (proximal_ligase, InputRole.CATALYST)), (labelled,),
                 geometry=reported_adapter_end(
-                    "BLESS proximal hairpin", kind="blunt",
+                    "BLESS proximal hairpin", kind="blunt", substrate_scenes=(repaired.state,),
                     statement="Methods: in-bead DNA-end blunting with Quick Blunting Kit precedes proximal-adapter ligation; the adapter carries a printed 5′ phosphate. Methods name blunting only for this step (phosphorylation is named for the distal step)."))
     sonication = graph.input("sonication", "Covaris S220 sonication", MaterialKind.CONDITION)
     first = graph.product("initial_sonicated", "initially sonicated encapsulated DNA", MaterialKind.MOLECULAR, state=labelled.state)
@@ -178,7 +181,7 @@ def protocol_graph():
                 ((distal_ready, InputRole.TEMPLATE), (distal, InputRole.STRUCTURAL),
                  (distal_ligase, InputRole.CATALYST)), (dual,),
                 geometry=reported_adapter_end(
-                    "BLESS distal hairpin", kind="blunt",
+                    "BLESS distal hairpin", kind="blunt", substrate_scenes=(distal_ready.state,),
                     statement="Methods: captured fragments are blunted and phosphorylated with Quick Blunting Kit (NEB), then ligated to the 5′-phosphorylated distal adapter."))
     iscei = graph.input("iscei", "I-SceI (NEB)", MaterialKind.CATALYST)
     # The Table 4 adapter intervals between each genomic junction and the

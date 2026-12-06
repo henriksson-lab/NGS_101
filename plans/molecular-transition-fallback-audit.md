@@ -5260,3 +5260,11 @@ For each remaining candidate, inspect the first cleanup or other consumer
 of the joined material as well as the ligation. Preserve the supported
 junction in the retained fraction. If the readout depends on a region
 outside that local view, keep the separate evidence limit on that region.
+
+### Checkpoint 9260 verify continuity when a ligation begins with prepared material
+
+Check whether the first ligation view depicts the actual retained
+precursor. Follow that molecule through adapter attachment and the next
+consumer. Preserve known ends and local joins if the full library cannot
+be reconstructed. Keep unassigned adapter identity or occupancy on the
+particular stock or bond for which the evidence is incomplete.

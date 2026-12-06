@@ -10,6 +10,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 from circular import CircularizationGeometry
+from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Row
 from chemdraw import Scene
 import illumina as il
@@ -17,7 +18,7 @@ import nextera as nx
 import seqprimers as sp
 from batch_ngs import seg
 from chemdraw import circle_rows, complement_segments, feature
-from endprep import (ThreePrimeOverhangAdapter, cohesive_ligation_geometry,
+from endprep import (ThreePrimeOverhangAdapter,
                      dA_tailed_scene, repair_and_dA_tail)
 from chemdraw import Construct, Segment
 from pcr import PCRGeometry
@@ -141,6 +142,7 @@ def adapter_ligation_scene() -> Scene:
     for strand, body in (("top", insert), ("bottom", opposite)):
         sc.junction(strand, "universal stem and terminal T", body[0].name, "adapter ligation")
         sc.junction(strand, "insert dA", "index stem", "adapter ligation")
+        sc.junction(strand, body[1].name, body[2].name, "Retained circle-closing bond")
     return sc
 
 
@@ -233,12 +235,16 @@ def protocol_graph():
                          MaterialKind.MOLECULAR, state=dA_tailed_scene(tailed_duplex))
     graph.react("da_tail","Add one 3-prime dA to each end",StepKind.TAILING,
                 ((repaired,InputRole.TEMPLATE),(tailing,InputRole.CATALYST)),(tailed,))
-    adapter=graph.input("truseq_adapter","TruSeq DNA Adapter Index (one of 12)",MaterialKind.ADAPTER)
+    adapter=graph.input("truseq_adapter","TruSeq DNA Adapter Index (one of 12)",
+                        MaterialKind.ADAPTER, chemical_state=TRUSEQ_STEM,
+                        source="Illumina Mate Pair 15035209 v02, Ligate Adapters")
     ligase=graph.input("adapter_ligase","Ligation Mix, on bead (30 °C, 10 min; Ligation Stop Buffer, bead washes)",MaterialKind.CATALYST)
     adapted=graph.product("adapted","TruSeq-adapted mate-pair junction fragments",
                           MaterialKind.MOLECULAR,state=adapter_ligation_scene())
-    adapter_geometry=cohesive_ligation_geometry(
-        tailed_duplex, TRUSEQ_STEM,
+    if not adapter.chemical_state.accepts(tailed_duplex):
+        raise ValueError("The TruSeq stem must pair with the prepared mate-pair dA end")
+    adapter_geometry=AdapterLigationGeometry.known(
+        "cohesive", tailed.state, adapter.chemical_state.scene(),
         statement="Mate Pair v02 names the TruSeq DNA LT adapter; Illumina Adapter Sequences v22 gives the single-index strands and the complementary 3′ T tip.")
     graph.react("ligate_adapter","Ligate the TruSeq index adapter",StepKind.LIGATION,
                 ((tailed,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),

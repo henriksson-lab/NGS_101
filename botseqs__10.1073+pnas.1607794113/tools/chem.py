@@ -5,7 +5,7 @@ import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, feature, revcomp
 from circular import CircularizationGeometry
-from endprep import ThreePrimeOverhangAdapter, ligation_product_scene, react_dA_tail_then_ligate, repair_and_dA_tail
+from endprep import ThreePrimeOverhangAdapter, dA_tailed_scene, ligation_product_scene, react_dA_tail_then_ligate, repair_and_dA_tail
 from protocol_model import closed_circle, molecule, role
 from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
@@ -33,7 +33,7 @@ PCR_CYCLES = (18, 20)
 TRUSEQ_Y_END = ThreePrimeOverhangAdapter(
     "TruSeq Y adapter", il.STEM + "T", il.STEM_COMPLEMENT)
 
-def inferred_y_ligation():
+def inferred_y_ligation(*substrate):
     """Check only the representative A:T end used by the compatibility model."""
     scene = Scene()
     scene.strand("fragment", [role("genomic insert"), Segment("3′ dA", "A", inferred=True)])
@@ -43,7 +43,7 @@ def inferred_y_ligation():
     scene.ligation_end("fragment", "3′ dA", kind="cohesive", polarity="3-prime", owner="substrate")
     scene.ligation_end("Y adapter", "3′ dT", kind="cohesive", polarity="3-prime")
     return AdapterLigationGeometry.known(
-        "cohesive", scene,
+        "cohesive", *substrate, scene,
         statement="Canonical TruSeq compatibility model. Exact 2016 adapter and index-set "
                   "revision and full native reagent ends remain unassigned.",
     )
@@ -192,7 +192,8 @@ def protocol_graph():
                           MaterialKind.CATALYST)
     tailed_state = repair_and_dA_tail(repaired_state)
     tailed = graph.product("tailed_fragments", "dA-tailed genomic fragments",
-                           MaterialKind.MOLECULAR, state=tailed_state)
+                           MaterialKind.MOLECULAR, state=dA_tailed_scene(tailed_state),
+                           chemical_state=tailed_state)
     graph.react("a_tail", "Add one 3-prime dA to each end", StepKind.TAILING,
                 ((selected, InputRole.TEMPLATE), (tailing, InputRole.CATALYST)),
                 (tailed,))
@@ -205,7 +206,7 @@ def protocol_graph():
                             MaterialKind.MOLECULAR, state=precursor, inferred=True, source=source+" source-named kit; exact2016 adapter architecture not assigned")
     graph.react("adapter_ligation", "INFERRED architecture — ligate source-named kit Y adapters", StepKind.LIGATION,
                 ((tailed, InputRole.TEMPLATE), (adapters, InputRole.STRUCTURAL),
-                 (ligase, InputRole.CATALYST)), (adapted,), geometry=inferred_y_ligation())
+                 (ligase, InputRole.CATALYST)), (adapted,), geometry=inferred_y_ligation(tailed.state))
 
     split_condition=graph.input("reference_split_condition",
         "SI WGS route:10 µL of the20 µL adapter pool for matched WGS when prepared from this pool; "
