@@ -314,6 +314,20 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "3 focused checks and build; pairing lint and source schema"
+    },
+    {
+      "round": "6140",
+      "reviewer": "checkpoint_6140_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped review of the native analytical library normalization, retained pooling material and decision provenance.",
+      "locations": "Cusanovich et al. author manuscript nature25981, Collection of sci-ATAC-seq data p. 8.",
+      "findings": "After well pooling, column recovery and bead cleanup, the BioAnalyzer concentration determines the selected equimolar contribution for each time point. The separate 1.5 pM loading declaration applies to the combined pool. Current graph already distinguishes the result-dependent split from the downstream fixed target.",
+      "deferred": [
+        "Individual contribution volumes, recovered quantities and analytical assay details."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "3 focused checks; build, pairing lint and direct dependency check"
     }
   ],
   "checkpoint_4980_scope": "The Illumina and Amini sources now have two located passes. The supplied NPM code and exact NextSeq index settings remain open."

@@ -69,6 +69,20 @@
         "Exact contemporaneous E7370 manual, method revision and oligo stocks, PCR primer landings, specimen-level sequencing assignment."
       ],
       "oligo_scraper": "Mandatory bundle scan repeated. Promoter sequence hits did not enter the library model."
+    },
+    {
+      "round": "6140",
+      "reviewer": "checkpoint_6140_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped review of the native analytical library normalization, retained pooling material and decision provenance.",
+      "locations": "Published PLOS Biology 3001306 Methods, MG1655 baseline source identification and source-qualified matched lysate allocation.",
+      "findings": "For the documented baseline laboratory-strain comparison, matched IPOD-HR and RNA polymerase ChIP lysates are pooled when they come from the same culture, before one common input draw. This is a material provenance decision, while downstream computational occupancy correction is not a physical subtraction. Existing graph captures the matched-route boundary.",
+      "deferred": [
+        "Full source inventory and publication gate, exact library preparation and occupied physical geometry."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "11 focused graph checks; no page wrapper; graph remains private"
     }
   ],
   "linked_information": {

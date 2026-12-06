@@ -151,7 +151,24 @@ def protocol_graph():
             ((tailed, InputRole.TEMPLATE), (beads_1, InputRole.SELECTION)),
             (tailed_clean, end_prep_waste))
     g.discard(end_prep_waste, "unbound end-prep reaction components removed with the supernatant")
-    normalise = g.input("equimolar_rule", "Qubit quantification; equimolar mass per sample",
+    end_prep_sample = g.product("end_prep_sample", "1 µL of each end-prep eluate for Qubit",
+                                MaterialKind.QC, state=tailed_clean.state)
+    end_prep_stock = g.product("end_prep_stock", "Remaining end-prep eluate from the same sample",
+                               MaterialKind.MOLECULAR, state=tailed_clean.state)
+    g.react("sample_end_prep", "Separate an analytical aliquot from each sample",
+            StepKind.SPLIT, ((tailed_clean, InputRole.TEMPLATE),),
+            (end_prep_sample, end_prep_stock), changes_molecule=False)
+    qubit = g.input("qubit_assay", "Qubit dsDNA HS assay", MaterialKind.CONDITION, source=SOURCE)
+    end_prep_concentration = g.product("end_prep_concentration", "Measured dsDNA concentration",
+                                       MaterialKind.CONDITION)
+    measured_end_prep = g.product("measured_end_prep", "Completed end-prep Qubit assay",
+                                    MaterialKind.QC)
+    g.react("measure_end_prep", "Quantify each separate aliquot by Qubit",
+            StepKind.GENERIC, ((end_prep_sample, InputRole.TEMPLATE),
+                               (qubit, InputRole.CONDITION)),
+            (end_prep_concentration, measured_end_prep), changes_molecule=False, source=SOURCE)
+    g.mark_terminal(Terminal(measured_end_prep.id, Disposition.QC, "Outside the barcode ligation."))
+    normalise = g.input("equimolar_rule", "Select an equimolar contribution per sample",
                         MaterialKind.CONDITION)
     normalised = g.product("normalised", "equimolar end-prepped DNA for barcode ligation",
                            MaterialKind.MOLECULAR, state=tailed_clean.state)
@@ -159,7 +176,8 @@ def protocol_graph():
                          MaterialKind.MOLECULAR, state=tailed_clean.state)
     g.react("normalise", "Take an equimolar mass of each sample into barcode ligation",
             StepKind.SAMPLING,
-            ((tailed_clean, InputRole.TEMPLATE), (normalise, InputRole.CONDITION)),
+            ((end_prep_stock, InputRole.TEMPLATE), (end_prep_concentration, InputRole.CONDITION),
+             (normalise, InputRole.CONDITION)),
             (normalised, leftover), changes_molecule=False)
     g.mark_terminal(Terminal(leftover.id, Disposition.UNRESOLVED,
                              "Not sampled into barcode ligation; source does not prescribe disposal."))
@@ -248,7 +266,14 @@ def protocol_graph():
                            MaterialKind.LIBRARY, state=library_clean.state)
     g.react("allocate_qc", "Take a Qubit aliquot from the purified library", StepKind.SPLIT,
             ((library_clean, InputRole.TEMPLATE),), (qc, quantified))
-    g.mark_terminal(Terminal(qc.id, Disposition.QC, "Library quantification aliquot."))
+    final_concentration = g.product("final_concentration", "Measured concentration of purified library",
+                                    MaterialKind.CONDITION)
+    measured_library = g.product("measured_library", "Completed purified library Qubit assay",
+                                 MaterialKind.QC)
+    g.react("measure_library", "Quantify the purified library aliquot by Qubit",
+            StepKind.GENERIC, ((qc, InputRole.TEMPLATE), (qubit, InputRole.CONDITION)),
+            (final_concentration, measured_library), changes_molecule=False, source=SOURCE)
+    g.mark_terminal(Terminal(measured_library.id, Disposition.QC, "Outside the loaded library."))
     loading_rule = g.input("loading_rule", "Select the fragment-length-appropriate DNA input",
                            MaterialKind.CONDITION)
     aliquot = g.product("loading_aliquot", "Selected DNA library contribution for one flow cell",
@@ -256,7 +281,8 @@ def protocol_graph():
     remainder = g.product("loading_remainder", "Remaining quantified library stock",
                            MaterialKind.LIBRARY, state=library_clean.state)
     g.react("allocate_loading", "Allocate the DNA contribution for one flow cell", StepKind.SPLIT,
-            ((quantified, InputRole.TEMPLATE), (loading_rule, InputRole.CONDITION)),
+            ((quantified, InputRole.TEMPLATE), (final_concentration, InputRole.CONDITION),
+             (loading_rule, InputRole.CONDITION)),
             (aliquot, remainder))
     g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED, "Later use is unassigned."))
     buffer = g.input("sequencing_buffer", "37.5 µL Sequencing Buffer (SB)",
@@ -273,11 +299,12 @@ def protocol_graph():
         read_uses={"Nanopore strand": "Yes — analyze genomic reads after inline barcode demultiplexing"},
         limitation=MOTOR_LIMITATION))
     g.declare_reviewed_scope(("dna", "dna_control", "repair_mix", "end_prep", "end_prep_beads",
-                              "end_prep_cleanup", "equimolar_rule", "normalise",
+                              "end_prep_cleanup", "sample_end_prep", "qubit_assay", "measure_end_prep",
+                              "equimolar_rule", "normalise",
                               "barcode_adapter", "barcode_ligase", "barcode", "edta", "stop",
                               "other_barcoded", "pool", "pool_beads", "pool_cleanup",
                               "native_adapter", "native_ligase", "native_adapter_ligation",
                               "library_beads", "library_cleanup", "library_clean", "allocate_qc",
-                              "loading_rule", "allocate_loading", "sequencing_buffer",
+                              "measure_library", "loading_rule", "allocate_loading", "sequencing_buffer",
                               "loading_medium", "prepare_loading", "prepared_loading_mix"), SOURCE)
     return g.require_publishable()

@@ -81,6 +81,20 @@
   "conclusion": "Current official sequence table provides adapter and barcode families; proprietary assembly claims remain blocked.",
   "bounded_checks": [
     {
+      "round": "post-6140",
+      "reviewer": "checkpoint_6140_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "per-sample equimolar allocation and final loading mass on the selected native analytical preparation",
+      "locations": "NBE_9169_v114 rev X 15 Jul 2026 original lines 187, 763–777, 895–903 and 1180–1205",
+      "findings": "Split separate analytical aliquots and carry measured concentration as a condition alongside retained end-prep inputs for equimolar allocation and retained final pool for size-based loading.",
+      "oligo_scraper": "Bundle scraper run as a locator. This review concerns decision dependencies and does not add oligo assignments.",
+      "deferred": [
+        "Exact fragment-size estimate, measured concentration and selected loading mass remain specimen-specific. Separate post-barcoding pool QC does not establish a native-adapter loading decision."
+      ],
+      "verification": "Local suite passed (27) and preview built"
+    },
+    {
       "round": "2026-10-17-breadth-first-14",
       "reviewer": "root",
       "date": "2026-10-17",

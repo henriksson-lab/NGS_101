@@ -321,6 +321,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6140",
+      "reviewer": "checkpoint_6140_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "equal molar cDNA fraction contributions on the selected native analytical preparation",
+      "locations": "PMC6876564 JATS Methods PAIso-seq library construction line 144",
+      "findings": "Existing graph faithfully selects equal molar contributions from two bead-selected cDNA fractions before SMRTbell preparation.",
+      "oligo_scraper": "Bundle scraper run as a locator. This review concerns decision dependencies and does not add oligo assignments.",
+      "deferred": [
+        "Source establishes neither assay used to choose volumes nor actual take volumes."
+      ],
+      "verification": "Local suite passed (4) and preview built"
+    },
+    {
       "round": "2026-10-17-breadth-first-14",
       "reviewer": "root",
       "date": "2026-10-17",

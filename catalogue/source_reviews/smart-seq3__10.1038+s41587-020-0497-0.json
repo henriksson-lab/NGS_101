@@ -180,6 +180,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6140",
+      "reviewer": "checkpoint_6140_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "cDNA normalization and common-library pooling on the selected native analytical preparation",
+      "locations": "Author 36wgq5rjxgk5 protocol steps 10–13 and 15, lines 918–932, 1354–1360, 1417–1424",
+      "findings": "Existing cDNA normalization determines pre-tagmentation allocation, while the subsequent pooled library receives sizing and Qubit measurements. The two sequence classes belong to the same pooled library.",
+      "oligo_scraper": "Bundle scraper run as a locator. This review concerns decision dependencies and does not add oligo assignments.",
+      "deferred": [
+        "Observed concentrations, selected final target and well-level contributions remain unassigned."
+      ],
+      "verification": "Local suite passed (9) and preview built"
+    },
+    {
       "round": "2026-10-17-breadth-first-18",
       "reviewer": "root",
       "date": "2026-10-17",

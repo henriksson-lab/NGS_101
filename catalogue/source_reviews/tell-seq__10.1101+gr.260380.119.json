@@ -187,5 +187,10 @@
     }
   ],
   "checkpoint_5720_scope": "Retained all four published acquisition rows and separated platform-specific primer requirements from the optional single-sample guide route.",
-  "checkpoint_5780_scope": "Confirmed all four exact counts reflect the published run rather than only physical barcode widths."
+  "checkpoint_5780_scope": "Confirmed all four exact counts reflect the published run rather than only physical barcode widths.",
+  "checkpoint_6140": {
+    "source": "Published Chen et al., PMC7370886 TELL-seq library construction and sequencing, line 180.",
+    "finding": "The Qubit dsDNA BR assay now consumes the analytical aliquot separately from the retained human library. The source states quantification and pooling but specifies no quantitative dependency or transfer rule.",
+    "remaining": "Target concentration, pool proportions and final physical primer stocks remain unassigned."
+  }
 }

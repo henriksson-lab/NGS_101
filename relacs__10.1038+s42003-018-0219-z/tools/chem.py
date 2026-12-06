@@ -351,13 +351,37 @@ def protocol_graph():
         ('ampure_first_conditions', 'ampure_first', 'ampure_second_conditions', 'ampure_second'),
         'Published RELACS Methods, RELACS ChIP-seq library preparation, line 189',
     )
-    alloc('qubit_qc','ActualQubitDNAHSaliquot; volumeunassigned',qc=True)
-    alloc('fragment_qc','ActualFragmentAnalyzeraliquot; volumeunassigned',qc=True)
+    qc_source = 'Published RELACS, Library quality control and sequencing, PMC6281648 line 197'
+    qubit_sample = g.product('qubit_sample', 'Analytical library aliquot for Qubit', K.QC)
+    fragment_sample = g.product('fragment_sample', 'Analytical library aliquot for Fragment Analyzer', K.QC)
+    retained = g.product('library_qc_retained', 'Library stock reserved outside the assays',
+                         K.MOLECULAR, state=x.state)
+    g.react('allocate_library_qc', 'Allocate library material for concentration and sizing assays',
+            S.SPLIT, ((x,R.TEMPLATE),), (qubit_sample,fragment_sample,retained),
+            changes_molecule=False, source=qc_source)
+    qubit = g.input('qubit_dna_hs', 'Qubit DNA HS assay Q32851', K.CONDITION)
+    measured = g.product('qubit_qc_used', 'Assayed Qubit material', K.QC)
+    concentration = g.product('measured_concentration', 'Measured library DNA concentration', K.CONDITION)
+    g.react('measure_qubit', 'Measure library DNA concentration',
+            S.GENERIC, ((qubit_sample,R.TEMPLATE),(qubit,R.CONDITION)), (measured,concentration),
+            changes_molecule=False, source=qc_source)
+    g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Assayed material remains analytical.'))
+    sizing = g.input('fragment_analyzer', 'Fragment Analyzer NGS 1–6000 bp HS DNA kit', K.CONDITION)
+    sized = g.product('fragment_qc_used', 'Assayed size-distribution material', K.QC)
+    g.react('measure_fragments', 'Measure library size distribution',
+            S.GENERIC, ((fragment_sample,R.TEMPLATE),(sizing,R.CONDITION)), (sized,),
+            changes_molecule=False, source=qc_source)
+    g.mark_terminal(Terminal(sized.id, Disposition.QC,
+                             'The study does not state how sizing data enter the molarity calculation.'))
+    x = retained
     op('normalize_library', 'Normalize the cleaned library to the desired molarity',
-       kind=S.GENERIC, ports=(inp('normalization_condition', 'Source desired molarity and dilution volume unassigned'),),
-       state=x.state, changes_molecule=False, product='Molar-normalized library stock before pooling')
+       kind=S.GENERIC, ports=((concentration,R.CONDITION),),
+       state=x.state, product='Molar-normalized library stock before pooling',
+       reason='The measurement precedes molar normalization. Target, dilution and mass-to-molar conversion are unassigned.')
+    g.declare_reviewed_scope(('allocate_library_qc', 'qubit_dna_hs', 'measure_qubit',
+                              'fragment_analyzer', 'measure_fragments', 'normalize_library'), qc_source)
     alloc('pool_allocation','Actualmolar-normalizedlibrarycontribution; amountunassigned')
-    others=g.input('other_finished_libraries','OtheractualQCpassednormalizedlibrarycontributions; exactcount/identities/amountsunassigned',K.MOLECULAR)
+    others=g.input('other_finished_libraries','Other normalized library contributions; count, identities and amounts unassigned',K.MOLECULAR)
     phix=g.input('phix','Actual10percentPhiXspike-inlibrary; wholemoleculesunassembled',K.LIBRARY)
     final=g.product('library_pool','ActualnormalizedRELACSlibrarypoolwith10percentPhiX',K.MOLECULAR);g.react('final_pool','Poolactualnormalizedcontributionsand10percentPhiX',S.POOL,((x,R.TEMPLATE),(others,R.TEMPLATE),(phix,R.TEMPLATE)),(final,));x=final
     op('denature','Sourcedenaturation/instrumentloadingprep; exactIlluminarecipeunassembled',ports=(inp('denaturation_conditions','Actualsourceinstrumentloadingprogrammeunassembled'),),kind=S.GENERIC)
@@ -416,6 +440,9 @@ def selftest():
     c('PCRprimerscarriedthroughUSER',g.producer_of('carried_primer_supplies_universal').id,'user_open')
     c('PCRusesactualopenedDNA',g.steps['pcr'].inputs[0].material,'user_open_product')
     c('QubitQCnotproduction',g.terminals['qubit_qc_used'].disposition,Disposition.QC)
+    c('Normalization uses retained library and the measured concentration',
+      tuple((port.material, port.role) for port in g.steps['normalize_library'].inputs),
+      (('library_qc_retained', R.TEMPLATE), ('measured_concentration', R.CONDITION)))
     c('PhiXisactualfinalpoolinput','phix'in{p.material for p in g.steps['final_pool'].inputs},True)
     c('Native PCR geometry remains unresolved', g.steps['pcr'].geometry.availability, 'unavailable')
     c('Privatepartial',bool(g.publication_problems()),True);c.report()

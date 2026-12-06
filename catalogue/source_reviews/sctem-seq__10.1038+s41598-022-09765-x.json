@@ -153,6 +153,20 @@
   "conclusion": "Published Table S1 disproves broad absence; sample-specific index choice and inherited branches remain blocked.",
   "bounded_checks": [
     {
+      "round": "post-6140",
+      "reviewer": "checkpoint_6140_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "pre-index and final indexed-library normalization on the selected native analytical preparation",
+      "locations": "PMC8986802 JATS Library preparation lines 124–126",
+      "findings": "Existing measured Qubit HS result belongs to first amplification-product pooling before indexing. Keep second normalization separate after index PCR and cleanup.",
+      "oligo_scraper": "Bundle scraper run as a locator. This review concerns decision dependencies and does not add oligo assignments.",
+      "deferred": [
+        "Exact final normalization assay, target and pool fraction remain unassigned."
+      ],
+      "verification": "Local suite and preview passed"
+    },
+    {
       "round": "2026-10-16-breadth-first-03",
       "reviewer": "root",
       "date": "2026-10-16",

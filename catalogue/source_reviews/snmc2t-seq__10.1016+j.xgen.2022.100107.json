@@ -339,6 +339,20 @@
   "conclusion": "Published Key Resources resolves four input oligos; inherited library finish and proprietary Adaptase need second-pass linked-source review.",
   "bounded_checks": [
     {
+      "round": "post-6140",
+      "reviewer": "checkpoint_6140_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "inherited column-pool Qubit normalization on the selected native analytical preparation",
+      "locations": "PMC9004682 JATS Bisulfite conversion and library preparation line 554; cited snmC-seq2 s41467-018-06355-2 MOESM1 Supplementary Methods steps 25–26 lines 1274–1279",
+      "findings": "Existing graph reflects cited per-column-pool Qubit BR measurement withdrawn from retained material before normalization and pooling on the selected brain-nuclear branch.",
+      "oligo_scraper": "Bundle scraper run as a locator. This review concerns decision dependencies and does not add oligo assignments.",
+      "deferred": [
+        "Neither cited step nor study specifies loading amount, individual volumes or normalization concentration. Whole-cell branch follows a different original."
+      ],
+      "verification": "Local suite passed (4) and preview built"
+    },
+    {
       "round": "2026-10-16-breadth-first-03",
       "reviewer": "root",
       "date": "2026-10-16",

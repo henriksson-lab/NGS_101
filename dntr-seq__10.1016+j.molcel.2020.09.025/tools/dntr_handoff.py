@@ -217,16 +217,34 @@ def protocol_graph():
                 changes_molecule=False, source=QUANT_SOURCE)
     dye = graph.input('mrna_qc_dye', 'Qubit HS dsDNA reagent and plate reader',
                       MaterialKind.CONDITION, source=QUANT_SOURCE)
-    measured = graph.product('mrna_qc_result', 'Fluorescence-derived measurement from a sampled well',
+    measured = graph.product('mrna_qc_result', 'Assayed material from the sampled well',
                              MaterialKind.QC, inferred=True)
+    sample_result = graph.product('mrna_sample_concentration', 'Concentration estimate for the sampled well',
+                                  MaterialKind.CONDITION, inferred=True)
     graph.react('mrna_measure_cdna', 'INFERRED — quantify the analytical cDNA aliquot',
                 StepKind.GENERIC, ((aliquot, InputRole.TEMPLATE), (dye, InputRole.CONDITION)),
-                (measured,), changes_molecule=False, source=QUANT_SOURCE)
+                (measured, sample_result), changes_molecule=False, source=QUANT_SOURCE)
     graph.mark_terminal(Terminal(measured.id, Disposition.QC,
                                'Version 1 samples selected wells for a plate-wide estimate.'))
-    graph.mark_terminal(Terminal(retained.id, Disposition.UNRESOLVED,
-                                 'The retained cDNA proceeds to normalization, tagmentation and indexing.'))
-    graph.declare_reviewed_scope(('mrna_qc_split', dye.id, 'mrna_measure_cdna'), QUANT_SOURCE)
+    peers = graph.input('mrna_other_well_estimates', 'Concentration estimates from the other sampled wells',
+                        MaterialKind.CONDITION, source=QUANT_SOURCE)
+    average = graph.product('mrna_plate_estimate', 'Average cDNA concentration across sampled wells',
+                            MaterialKind.CONDITION, inferred=True)
+    graph.react('mrna_estimate_plate', 'Average the sampled-well concentration estimates',
+                StepKind.GENERIC, ((sample_result, InputRole.CONDITION), (peers, InputRole.CONDITION)),
+                (average,), changes_molecule=False, source=QUANT_SOURCE)
+    target = graph.input('mrna_normalization_target', 'Nominal target of 150 pg/µL in 15 µL',
+                         MaterialKind.CONDITION, source=QUANT_SOURCE)
+    normalized = graph.product('mrna_normalized_cdna', 'Diluted cDNA ready for tagmentation',
+                               MaterialKind.MOLECULAR, state=retained.state, inferred=True)
+    graph.react('mrna_normalize_cdna', 'Use the sampled-well average to prepare the cDNA dilution plate',
+                StepKind.GENERIC, ((retained, InputRole.TEMPLATE), (average, InputRole.CONDITION),
+                                   (target, InputRole.CONDITION)), (normalized,),
+                changes_molecule=False, source=QUANT_SOURCE)
+    graph.mark_terminal(Terminal(normalized.id, Disposition.UNRESOLVED,
+                                 'The protocol specifies a preparation target. Actual concentrations in individual wells remain unassigned.'))
+    graph.declare_reviewed_scope(('mrna_qc_split', dye.id, 'mrna_measure_cdna', peers.id,
+                                  'mrna_estimate_plate', target.id, 'mrna_normalize_cdna'), QUANT_SOURCE)
     graph.mark_terminal(Terminal(quenched.id, Disposition.UNRESOLVED,
                                  'Table S4 orders and indexed nuclear-library assembly remain open.'))
     graph.add_source_item(SourceItem(
@@ -251,8 +269,9 @@ def render_page():
              'selected ME-A/ME-B product. The independently transferred cytosolic fraction '
              'is shown through cDNA preamplification and cleanup. The native genomic PCR geometry remains open.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'quenched_genomic_input')),
-        workflow_panel(workflow_from_protocol_graph(graph, 'mrna_retained_cdna')),
-        workflow_panel(workflow_from_protocol_graph(graph, 'mrna_qc_result')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'mrna_normalized_cdna')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'mrna_plate_estimate',
+                                                     stop_steps={'mrna_qc_split'})),
         info(f'<a href="{DETAILED_V1}">Cited DNTR-seq Version 1</a> measures selected wells by '
              'Qubit HS dsDNA before normalizing the cDNA for tagmentation.'),
         panel(graph.materials['loaded_adapters'].state.rows(),

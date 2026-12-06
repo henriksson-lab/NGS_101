@@ -290,7 +290,7 @@ def protocol_graph():
     g.react('cleanup3', 'Third final 0.8× SPRI cleanup', StepKind.CLEANUP,
             ((column, InputRole.TEMPLATE), (spri, InputRole.SELECTION)), (clean3, waste3))
     g.discard(waste3, 'Physical cleanup fraction.')
-    measurement_source = 'Luo et al. 2018, Library preparation for snmC-seq2, PMC6147798 line 153'
+    measurement_source = 'Luo et al. 2018, Supplementary Protocol step 26 and Methods, PMC6147798 line 153'
     measured = g.product('measured_pool', 'Column pool retained for sequencing',
                          MaterialKind.LIBRARY, state=POST_PCR_STATE)
     qc = g.product('qubit_qc', 'Aliquot of the third SPRI-cleaned column pool',
@@ -300,11 +300,12 @@ def protocol_graph():
             changes_molecule=False, source=measurement_source)
     qubit = g.input('qubit_reagent', 'Qubit dsDNA BR assay reagent', MaterialKind.CONDITION,
                     source=measurement_source)
-    result = g.product('qubit_result', 'Measured dsDNA concentration of the column pool',
-                       MaterialKind.QC)
+    result = g.product('qubit_result', 'Assayed aliquot from the column pool', MaterialKind.QC)
+    estimate = g.product('column_pool_concentration', 'Measured dsDNA concentration of the column pool',
+                         MaterialKind.CONDITION)
     g.react('measure_column_pool', 'Measure concentration by Qubit dsDNA BR',
             StepKind.GENERIC, ((qc, InputRole.TEMPLATE), (qubit, InputRole.CONDITION)),
-            (result,), changes_molecule=False, source=measurement_source)
+            (result, estimate), changes_molecule=False, source=measurement_source)
     g.mark_terminal(Terminal(result.id, Disposition.QC, 'Assayed material remains outside the sequencing pool.'))
     g.declare_reviewed_scope(('quantify', qubit.id, 'measure_column_pool', result.id),
                              measurement_source)
@@ -312,8 +313,9 @@ def protocol_graph():
                             MaterialKind.MOLECULAR)
     library_out = g.product('library', FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=POST_PCR_STATE)
     g.react('pool_for_sequencing', 'Normalize concentrations and pool the libraries for sequencing',
-            StepKind.POOL, ((measured, InputRole.TEMPLATE), (other_columns, InputRole.TEMPLATE)),
-            (library_out,))
+            StepKind.POOL, ((measured, InputRole.TEMPLATE), (other_columns, InputRole.TEMPLATE),
+                            (estimate, InputRole.CONDITION)), (library_out,),
+            changes_molecule=False, source=measurement_source)
     g.sequence(library_out, SequencingPlan(library=FINAL_LIBRARY, primers=(), limitation='NovaSeq source-stated; acquired cycle allocation and native Adaptase junction unassigned.'))
     g.declare_reviewed_scope((
         'nucleus','lambda','proteinase','release_dna','released','bisulfite','convert','converted',

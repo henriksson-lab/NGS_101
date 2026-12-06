@@ -14,8 +14,8 @@ def op(g,key,x,label,kind,reagent='Source reagents; complete formulation/geometr
  if kind==S.GENERIC:kw['changes_molecule']=False
  g.react(key,label,kind,((x,R.TEMPLATE),(st,role)),(y,),**kw);return y
 
-def cleanup(g,key,x,label):
- st=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Source recovered preparation; recovery/carryover not presumed perfect',K.MOLECULAR,state=x.state);w=g.product(key+'_waste','Actual separated physical workup fractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(st,R.CONDITION)),(y,w));g.discard(w,'Source physical separation, not computational filtering.');return y
+def cleanup(g,key,x,label,*,conditions=()):
+ st=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Source recovered preparation; recovery/carryover not presumed perfect',K.MOLECULAR,state=x.state);w=g.product(key+'_waste','Actual separated physical workup fractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(st,R.CONDITION))+conditions,(y,w));g.discard(w,'Source physical separation, not computational filtering.');return y
 
 def split(g,key,x,labels):
  ys=[g.product(key+'_'+str(i),lab,K.MOLECULAR,state=x.state) for i,lab in enumerate(labels)];g.react(key,key,S.SPLIT,((x,R.TEMPLATE),),ys,changes_molecule=False);return ys
@@ -221,8 +221,13 @@ def graph_for_mode(mode, *, residual_dimers=False):
  g.mark_terminal(Terminal(qubit_measured.id, Disposition.QC, 'Separate analytical aliquot.'))
  screentape = g.input('final_screentape', 'High Sensitivity D5000 ScreenTape', K.CONDITION, source=qc_source)
  tape_measured = g.product('final_screentape_measured', 'Assayed size distribution aliquot', K.QC)
+ tape_outputs = (tape_measured,)
+ if residual_dimers:
+  dimer_signal = g.product('detected_adapter_dimers', 'ScreenTape detects residual adapter dimers',
+                           K.CONDITION)
+  tape_outputs += (dimer_signal,)
  g.react('measure_final_screentape', 'Measure size distribution for library quality assessment',
-         S.GENERIC, ((tape, R.TEMPLATE), (screentape, R.CONDITION)), (tape_measured,),
+         S.GENERIC, ((tape, R.TEMPLATE), (screentape, R.CONDITION)), tape_outputs,
          changes_molecule=False, source=qc_source)
  g.mark_terminal(Terminal(tape_measured.id, Disposition.QC,
                          'The reported size criterion is an observation, not a physical cutoff.'))
@@ -234,7 +239,8 @@ def graph_for_mode(mode, *, residual_dimers=False):
  g.declare_reviewed_scope(('final_qc', 'measure_final_qubit', 'measure_final_screentape', 'pooling'), qc_source)
  if residual_dimers:
   pool = cleanup(g, "conditional_pool_cleanup", pool,
-                 "If ScreenTape shows residual dimers: purify the pooled blunt libraries with 1.3× diluted AMPure beads")
+                 "Remove residual dimers from the pooled blunt libraries with 1.3× diluted AMPure beads",
+                 conditions=((dimer_signal,R.CONDITION),))
  return finish(g,pool,'SequelII/IIe,8MSMRTCell,Binding2.0/Sequencing2.0,primerv4,1hbinding/diffusionload125–160pM/2hpreextension/30hmovie. NativeDNAnoPCR;A-tailedandbluntbranchesnotmerged. ActualUdamagepreservedchemicallyunlessexplicitlytreated;C>TcallnotliteralU→Tconversion. Ancillarystockanneal95Cseparatefrom≤37ClibraryDNAprocessing.')
 def protocol_graph():return graph_for_mode('blunt')
 def selftest():
@@ -243,6 +249,12 @@ def selftest():
  c=Check();c('Derived fold candidate is inferred by default',source_hairpin().inferred,True)
  for name,(seq,bc) in ADAPTERS.items():
   h=source_hairpin(name);c('Callerindependentexactselfpair '+name,h.left_stem,revcomp(h.right_stem));c('Wholehairpinsequenceconserved '+name,h.left_stem+h.loop+h.right_stem,seq)
+ conditional = graph_for_mode('blunt', residual_dimers=True)
+ downstream = conditional.steps['conditional_pool_cleanup']
+ c('Pooled DNA is cleaned only on the ScreenTape-triggered route',
+   (downstream.inputs[0].material, downstream.inputs[-1].material, downstream.inputs[-1].role,
+    conditional.producer_of('detected_adapter_dimers').id),
+   ('pooled', 'detected_adapter_dimers', R.CONDITION, 'measure_final_screentape'))
  g=protocol_graph();a=graph_for_mode('a_tailed');c('NonAtailedspecificextraAMPurebranch',('blunt_dimer_cleanup' in g.steps,'blunt_dimer_cleanup' in a.steps),(True,False));c('SourceleftoverDNAexplicit','klenow_input_1' in g.terminals,True);c('Noamplificationinvented',all(st.kind!=S.PCR for st in g.steps.values()),True);c('CompleteSMRTbellgeometrynotclaimed',bool(g.publication_problems()),True)
  src=Source(sources_root()/'hidef-seq__10.1038+s41586-024-07532-8'/'s41586-024-07532-8_PMC11216816.xml.txt','Associatedmainhairpinsequences/phosphates')
  if have(c,src,label='SourceAM'):

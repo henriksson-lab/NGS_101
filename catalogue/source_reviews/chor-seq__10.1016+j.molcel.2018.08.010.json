@@ -127,5 +127,10 @@
     "source_scope": "Defining PMC6202308 STAR Methods, ChOR-seq protocols and Data Sequencing and Processing lines 393–399. Selected analytical library only.",
     "assessment": "Confirmed that qChOR pools independently indexed timepoints before capture and retains the PCR supernatant after magnetic separation. The distinct chromatin-first biotin-dUTP route does not supply these steps.",
     "open": "Bead carryover, exact Pentabase assignments and sample-to-acquisition mapping remain open."
+  },
+  "checkpoint_6140_decision_check": {
+    "source_scope": "Defining PMC6202308 STAR Methods, ChOR-seq protocols and Data Sequencing and Processing lines 393–399. Selected analytical library only.",
+    "assessment": "Confirmed indexing-stage pooling and early S2 reference material. The Drosophila unique-read divisor is a post-acquisition measurement and does not determine library pool composition.",
+    "open": "The source does not assign loading amounts or sample-specific run configuration."
   }
 }

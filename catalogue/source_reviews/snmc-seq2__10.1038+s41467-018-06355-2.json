@@ -206,6 +206,20 @@
         "Actual 2018 manual or lot-specific formulation and exact original generated end. Current v2 operation is a comparator."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "6140",
+      "reviewer": "checkpoint_6140_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped review of the native analytical library normalization, retained pooling material and decision provenance.",
+      "locations": "Luo et al. 2018 main Methods, PMC6147798 line 153, and published Supplementary Protocol steps 25\u201326.",
+      "findings": "The documented Qubit assay uses each completed column-pool eluate and supplies the normalization preceding final pooling. Carry the concentration result into the pooling step and keep the assayed aliquot as QC. Other column stocks retain separate provenance.",
+      "deferred": [
+        "Actual measured pool concentrations and individual contributions."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "5 focused checks; build, pairing lint and direct dependency check"
     }
   ]
 }

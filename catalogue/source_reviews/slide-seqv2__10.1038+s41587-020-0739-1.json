@@ -200,6 +200,20 @@
         "Independent source-scope reread and unresolved PMC attachment identities."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "6140",
+      "reviewer": "checkpoint_6140_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped review of the native analytical library normalization, retained pooling material and decision provenance.",
+      "locations": "Stickels et al. s41587-020-0739-1 published PDF Online Methods, sequencing-library preparation pp. 13\u201314 extracted lines 1324\u20131336.",
+      "findings": "The final library is quantified by Bioanalyzer before normalization to 4 nM. Model the analytical aliquot and concentration result separately and consume the concentration in the production normalization. Six samples per lane describes allocation, with no undocumented per-puck contribution amounts.",
+      "deferred": [
+        "Actual measured concentrations and per-sample pooling amounts."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "Wrapper source fixture and build; pairing lint and direct dependency check"
     }
   ]
 }

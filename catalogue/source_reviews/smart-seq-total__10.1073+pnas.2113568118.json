@@ -200,6 +200,20 @@
   "preliminary_history": "2026-10-28 task paused before completed source review. Preliminary pointers/fetches are not a separate independent reader or completed pass. Resumed2026-10-29 inspection scope is listed here.",
   "bounded_checks": [
     {
+      "round": "post-6140",
+      "reviewer": "checkpoint_6140_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "post-selection plate qPCR and equal-volume pooling on the selected native analytical preparation",
+      "locations": "PMC8713755 JATS Methods line 133",
+      "findings": "Existing graph already carries separate analytical qPCR into 2 nM normalization of each retained plate pool and then takes equal-volume allocations from eight pools.",
+      "oligo_scraper": "Bundle scraper run as a locator. This review concerns decision dependencies and does not add oligo assignments.",
+      "deferred": [
+        "Individual pool volumes and measured concentrations are unassigned. Existing disabled gate remains."
+      ],
+      "verification": "Local suite passed (20)"
+    },
+    {
       "round": "2026-10-28-ngs-expansion-06",
       "reviewer": "rna_round06_reader",
       "date": "2026-10-29",

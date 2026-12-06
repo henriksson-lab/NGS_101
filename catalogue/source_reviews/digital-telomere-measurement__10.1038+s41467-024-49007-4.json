@@ -197,5 +197,10 @@
     "source_scope": "Defining PMC11189511 Methods, Whole-genome and Telomere capture sequencing nanopore library preparation lines 150–160; selected native R9.4.1 branch.",
     "assessment": "Clarified in the public acquisition limitation that multiplex combines independently prepared post-capture stocks before adapter ligation, while the visible endpoint follows simplex.",
     "open": "Exact historical motor assembly and individual library contributions remain open."
+  },
+  "checkpoint_6140_decision_check": {
+    "source_scope": "Defining PMC11189511 Methods, Telomere capture sequencing nanopore library preparation lines 156–160; selected native DNA library only.",
+    "assessment": "Clarified that Qubit BR dsDNA measurements govern equal-mass multiplex contributions before motor ligation. The displayed simplex acquisition stays outside that pooling dependency.",
+    "open": "Per-library amount and exact sequencing adapter assemblies remain open."
   }
 }

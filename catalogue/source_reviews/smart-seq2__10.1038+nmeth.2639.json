@@ -313,6 +313,20 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "4 focused checks; build, pairing lint and source guard"
+    },
+    {
+      "round": "6140",
+      "reviewer": "checkpoint_6140_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped review of the native analytical library normalization, retained pooling material and decision provenance.",
+      "locations": "Picelli et al. 2013 nmeth.2639 published Online Methods, preparation of indexed library and pooling.",
+      "findings": "The authors check sizing separately from library quantification, dilute the individual libraries to 2 nM, pool separate library members, and allocate a reported amount from the combined pool. The graph already passes size and mass concentration as conditions into normalization while preserving the molecular stock.",
+      "deferred": [
+        "Actual per-library concentrations, equal-molar contribution amounts and loaded run values."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "4 focused checks; build, pairing lint and direct dependency check"
     }
   ]
 }

@@ -3699,3 +3699,12 @@ Trace explicit conditions for pooling, normalization or acceptance.
 When source evidence only establishes an independent QC measurement,
 keep the aliquot and result on that analytical branch without adding
 a production dependency.
+
+### Checkpoint 6160 source priorities
+
+Prioritize disabled entries with a concrete missing production step
+and a verified procedural source that can resolve it. Start with
+the actual retained state, trace the cited library operation and
+its visible sequence, then recheck the complete route and its
+publication gates. Record which required model or source obligation
+remains when the available evidence supports a partial repair.

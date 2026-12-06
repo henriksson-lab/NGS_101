@@ -151,5 +151,10 @@
   "run_loading_review": {
     "locator": "Published PMC7641733 JATS Methods line 101, sequencing paragraph",
     "finding": "The final 10–12 pM is a measured loading concentration for the multiplexed sequencing contribution. It does not specify a dilution recipe, stock concentration, primer layout or consumed volumes."
+  },
+  "checkpoint_6140_decision_check": {
+    "source_scope": "Defining associated published PMC for gkaa769, Methods, Library preparation and Sequencing lines 95–101.",
+    "assessment": "Confirmed the reported Bioanalyzer and Qubit are separate analytical paths. Target loading concentration and multiplexing are reported without assigning a Qubit-based normalization or pool allocation rule.",
+    "open": "Exact pooling amounts and run member assignment remain open."
   }
 }

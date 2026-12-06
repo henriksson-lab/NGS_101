@@ -188,7 +188,13 @@ def _dna_prep_graph(d, library, primers):
         "bases; a CD-indexed library has 8 bp index windows."))
     graph.annotate(Highlight("index_pcr", "Input-dependent PCR cycles",
         "Guide p.26-27 BLT PCR table: " + ", ".join(f"{k} → {v} cycles" for k, v in PCR_CYCLES.items())
-        + ". Libraries from <100 ng are not yield-normalized and must be quantified individually."))
+        + "."))
+    graph.annotate(Highlight("library", "Pooling and quantification by input range",
+        "Guide v12 pp. 30–31 specifies equal-volume pooling for 100–500 ng libraries "
+        "prepared in the same experiment, followed by quantification of the combined pool. "
+        "For inputs below 100 ng, quantify each library individually and normalize before sequencing. "
+        "This molecular diagram ends at the individual library and does not assign a pooling mode "
+        "to a particular input."))
     reviewed = ["dna", "blt_beads", "tb1", "bind_blt", "transposome_adapter", "tn5",
                 "tag_program", "tagment", "tsb", "stop_tagmentation", "wash_condition",
                 "wash", "paired_index_stock", "index_stock_components", "i7_adapter", "i5_adapter", "epm", "pcr_program", "gap_fill", "index_pcr", "ipb",

@@ -85,5 +85,10 @@
     "scope": "Independent selected original/model critical review, not full source/linked-material absence audit",
     "finding": "CRISPR publishedMethods140–172 including wholePCR/inosineblockers,sourcepolaritywording andphysicalfates;OSAM68–98 plusall8actualadaptertable rows originalrender,pairing/singleprimerPCR/flowcellbranch;HiDEFAM316–364all4wholehairpins/sourcebeadratios/physicalbranches. Requiredderivedfoldcandidateuncertaintyfixedwithprotocol-local frozenSelectedHairpin(inferred=True),knownlinearoligobasesunchanged.33localchecks pass; no furtherblockingselected-scopeissue."
   },
-  "checkpoint_5660_scope": "Modeled explicit, separate final QC assays and connected measured concentration to the production pool as an observation. Historical primer and loaded motor geometry remain open."
+  "checkpoint_5660_scope": "Modeled explicit, separate final QC assays and connected measured concentration to the production pool as an observation. Historical primer and loaded motor geometry remain open.",
+  "checkpoint_6140_decision_check": {
+    "source_scope": "Defining associated PMC11216816, final library QC Methods lines 338–340 and Library sequencing lines 402–406; downstream native library only.",
+    "assessment": "Added the observed residual-dimer condition to the optional blunt pooled cleanup. The earlier post-cleanup Qubit condition guides pooling independently.",
+    "open": "The observed dimer signal and precise resulting composition remain unspecified by sample; full publication requirements remain open."
+  }
 }

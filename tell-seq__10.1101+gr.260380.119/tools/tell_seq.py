@@ -196,8 +196,17 @@ def protocol_graph():
     graph.react("allocate_qubit", "Allocate a library aliquot for Qubit quantification",
                 StepKind.SPLIT, ((amplified, InputRole.TEMPLATE),), (assay, library),
                 changes_molecule=False)
-    graph.mark_terminal(Terminal(assay.id, Disposition.QC, "Analytical aliquot for library quantification."))
     acquisition_source = "Chen et al. 2020, TELL-seq library construction and sequencing, PMC7370886 line 180."
+    assay_kit = graph.input("qubit_assay", "Qubit dsDNA BR Assay kit",
+                            MaterialKind.CONDITION, source=acquisition_source)
+    measured = graph.product("measured_library_aliquot", "Assayed aliquot and concentration result",
+                             MaterialKind.QC)
+    graph.react("measure_library", "Measure the withdrawn library sample by Qubit",
+                StepKind.GENERIC, ((assay, InputRole.TEMPLATE), (assay_kit, InputRole.CONDITION)),
+                (measured,), changes_molecule=False, source=acquisition_source)
+    graph.mark_terminal(Terminal(measured.id, Disposition.QC,
+                                 "The publication does not identify a target concentration or pooling rule."))
+    graph.declare_reviewed_scope((assay_kit.id, "measure_library"), acquisition_source)
     peers = graph.input("other_human_libraries", "Other independently prepared human libraries",
                         MaterialKind.LIBRARY, source=acquisition_source)
     pool = graph.product("human_novaseq_pool", "Pool of separately quantified human TELL-seq libraries",

@@ -334,16 +334,27 @@ def protocol_graph():
                 ((pcr_lib,InputRole.TEMPLATE),(ampure2,InputRole.SELECTION)),(library,lib_waste))
     graph.discard(lib_waste,"removed with the bead supernatant")
     qc=graph.product("library_quantification_aliquot","Bioanalyzer library quantification aliquot",MaterialKind.QC)
-    retained=graph.product("measured_library","Purified library retained after quantification",
+    retained=graph.product("measured_library","Purified library stock reserved for normalization",
                            MaterialKind.LIBRARY,state=final)
     graph.react("allocate_library_qc","Reserve a Bioanalyzer quantification sample",StepKind.SPLIT,
                 ((library,InputRole.TEMPLATE),),(qc,retained),changes_molecule=False)
-    graph.mark_terminal(Terminal(qc.id,Disposition.QC,"Used for library concentration measurement."))
+    quant_source = "Stickels et al., published Online Methods, Library preparation and sequencing"
+    instrument = graph.input("library_bioanalyzer", "Bioanalyzer library quantification",
+                             MaterialKind.CONDITION, source=quant_source)
+    assayed = graph.product("assayed_library_aliquot", "Assayed library aliquot", MaterialKind.QC)
+    estimate = graph.product("library_concentration_estimate", "Measured library concentration",
+                             MaterialKind.CONDITION)
+    graph.react("measure_library_concentration", "Measure the library aliquot by Bioanalyzer",
+                StepKind.GENERIC, ((qc, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
+                (assayed, estimate), changes_molecule=False, source=quant_source)
+    graph.mark_terminal(Terminal(assayed.id, Disposition.QC, "Independent analytical aliquot."))
+    graph.declare_reviewed_scope((instrument.id, "measure_library_concentration"), quant_source)
     diluent=graph.input("sequencing_diluent","Diluent for 4 nM normalization",MaterialKind.CONDITION)
     loaded=graph.product("normalized_library","Library normalized to 4 nM for sequencing",
                          MaterialKind.LIBRARY,state=final)
     graph.react("normalize_library","Dilute the measured library to 4 nM",StepKind.GENERIC,
-                ((retained,InputRole.TEMPLATE),(diluent,InputRole.CONDITION)),(loaded,),
+                ((retained, InputRole.TEMPLATE), (diluent, InputRole.CONDITION),
+                 (estimate, InputRole.CONDITION)), (loaded,),
                 changes_molecule=False)
     graph.sequence(loaded,SequencingPlan(library=final,primers=tuple(primers),
                                           read_lengths=READ_LENGTHS,read_uses=READ_USES))
