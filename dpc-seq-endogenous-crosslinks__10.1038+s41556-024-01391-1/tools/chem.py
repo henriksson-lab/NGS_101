@@ -117,6 +117,26 @@ def protocol_graph():
     lib=g.product('library','SourceequimolarpooledNovaSeqsequencinglibrary',K.LIBRARY);g.react('pool','Actualequimolarpoolofselectedownandothersourcealiquots',S.POOL,((x,R.TEMPLATE),(oa,R.TEMPLATE),*measurements),(lib,))
     g.sequence(lib,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 50, 'Read 2': 50}, limitation='Published Illumina NovaSeq paired-end run. Biologicalreplicateincludespooledtechnicaltriplicates;pooltiming/technicalreplicatesindividualcontributionsunassigned,nofabricatedearlypool. Wholeadapter/index/readlandingunassembled. Coverage/DPCratio/readfiltersarecomputational,notphysicalDNAremoval.'))
     g.add_source_item(SourceItem('pending','CitedProtocolExchangev1accessactuallyCloudflareblocked;historicalkitoligos/endsandtechnicalreplicatepooltimingunassembled. Table6CRISPRi/otherassayoligosnotimposedonDPCkit.','Selectedsource-positiveprivatepreparation;noabsence/fullsourceaudit.'));return g
+PAGE_FILE = 'dpc-seq-endogenous-crosslinks.html'
+
+
+def render_page():
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+
+    graph = protocol_graph()
+    title = 'DPC-seq endogenous crosslinks'
+    workflow = workflow_from_protocol_graph(graph, 'library', stop_steps={'library_dna'})
+    return "\n".join((
+        head(title),
+        '<main class="wrap"><h1>' + title + '</h1>',
+        '<p><a href="01_dpc-seq-endogenous.html">Research notes</a></p>',
+        info('Selected endogenous DPC-derived DNA library preparation. The historical adapter orders and native junctions remain open.'),
+        workflow_panel(workflow),
+        '</main>',
+    ))
+
+
 def selftest():
     from checks import Check
     c=Check();g=protocol_graph()

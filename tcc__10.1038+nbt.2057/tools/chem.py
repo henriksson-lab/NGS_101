@@ -4,7 +4,8 @@ from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment
+from chemdraw import Construct, Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from page import head, info
 import illumina as il
 from protocol_graph import DetailView,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
@@ -307,6 +308,20 @@ def protocol_graph():
                    'Exact GAIIx read-primer footprints and any index acquisition remain open.'))
     g.add_source_item(SourceItem('pending','Final main applicability, historical Illumina kit identity, exact TCC primer/adapter selection and sequencing geometry','PublishedSIcorrected3July2012active;earlierincorrectexperimentalprotocolhistoricalexcluded. OtherMboI/non-tetheredHiCsourcebranchesnotimported.'))
     return g
+PAGE_FILE = 'tcc.html'
+
+
+def render_page():
+    graph = protocol_graph()
+    return '\n'.join((
+        head('TCC'), '<main class="wrap"><h1>TCC</h1>',
+        '<p><a href="01_chemistry.html">Research notes</a></p>',
+        info('Private schematic. ' + 'This depicts the tethered HindIII path for human chromatin. The inferred filled contact and late library views are regional. Exact native junction populations and study PCR stocks remain open.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '</main>',
+    ))
+
+
 def selftest():
     from checks import Check
     c=Check();a=MarkedStrand('AGCT',(2,),(0,));kept,debris=a.selected_3prime_resection(2)

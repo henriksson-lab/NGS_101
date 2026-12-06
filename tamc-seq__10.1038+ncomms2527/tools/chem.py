@@ -183,6 +183,29 @@ def protocol_graph():
     g.add_source_item(SourceItem('pending','HistoricalC1capturemanualandIlluminagenomicChIPlibraryprotocol','Mainref26hmC-SeallabelingcomponentexplicitlycitedbutTAmCSIdisulfidelinker/DTT100mMlocalvaluescontrol; noexternalrecipeimportorequalfullprotocolclaim.'))
     return g
 
+PAGE_FILE = 'tamc-seq.html'
+
+
+def render_page():
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+
+    graph = protocol_graph()
+    workflow = workflow_from_protocol_graph(
+        graph, 'clustered_library', stop_steps=frozenset(('library_allocate',)),
+    )
+    return "\n".join((
+        head('TAmC-Seq genomic library preparation'), '<main class="wrap"><h1>TAmC-Seq genomic library preparation</h1>',
+        '<p><a href="01_tamc_seq.html">Research notes</a></p>',
+        info(
+            'Private downstream preview from the isolated affinity-enriched genomic DNA. INFERRED — the '
+            'guide-supported opposing overhangs show the end class. The historical adapter strands and '
+            'native seals remain open.'
+        ),
+        workflow_panel(workflow), '</main>',
+    ))
+
+
 def selftest():
     from checks import Check
     c=Check();original=SelectedLabelMap('ACCGC',((1,'5mC'),(2,'5hmC')));blocked=original.block_existing_hmc();tag=blocked.oxidize_and_trap_selected().click_selected();released=tag.reduce_selected()

@@ -207,6 +207,29 @@ def protocol_graph():
                                  'The kit revision, actual barcoded stock and native contacts remain open.'))
     return g
 
+PAGE_FILE = 'rap-dna.html'
+
+
+def render_page():
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+
+    graph = protocol_graph()
+    workflow = workflow_from_protocol_graph(
+        graph, 'submitted_rap_library', stop_steps=frozenset(('recover_released_dna',)),
+    )
+    return "\n".join((
+        head('RAP-DNA library preparation'), '<main class="wrap"><h1>RAP-DNA library preparation</h1>',
+        '<p><a href="01_chem.html">Research notes</a></p>',
+        info(
+            'Private downstream preview begins with recovered DNA from the endogenous Xist capture. '
+            'INFERRED — the later kit guide supports the terminal end class; study barcoded adapters, '
+            'occupied seals and PCR contacts remain open.'
+        ),
+        workflow_panel(workflow), '</main>',
+    ))
+
+
 def selftest():
     from checks import Check,Source,have
     from storage import sources_root

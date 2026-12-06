@@ -5,6 +5,8 @@ from chemdraw import Scene,Segment,revcomp,feature
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
+PAGE_FILE = 'spatial-hi-c-rna.html'
+
 class B:
     def __init__(self,title,authority,start,kind=K.BIOLOGICAL):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,kind,primary=True)
@@ -236,6 +238,27 @@ def protocol_graph():
                        'Exact primer sites, index reads and replicate pooling remain unassigned.',
         ))
     g.add_source_item(SourceItem('mixture_limits','RNA-TSOdescribed200ulbutcomponents220ul; barcodeprepared5.5ulversusloaded4.5ul retainedasstock/aliquot; RTandP5recipeNT/volumeclosureunassembled.','No silentunit/volumeclosure or publicationerrorclaim; TableS7SD8gated, N10suffixnotUMIproof.'));return g
+
+def render_page():
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+    from protocol_graph import AnnotationSlot
+    from protocol_views import render_annotations
+
+    graph = protocol_graph()
+    title = "Spatial Hi-C-RNA"
+    return "\n".join((
+        head(title),
+        f'<main class="wrap"><h1>{title}</h1>',
+        info("The two workflows follow the separate DNA and RNA fractions. Table S7, occupied contacts and sequencing-primer geometry remain open."),
+        "<h2>Hi-C library</h2>",
+        workflow_panel(workflow_from_protocol_graph(graph, "hic_library")),
+        "<h2>RNA library</h2>",
+        workflow_panel(workflow_from_protocol_graph(graph, "rna_library")),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '<p><a href="01_spatial-hi-c-rna.html">Research notes</a></p></main>',
+    ))
+
 
 def selftest():
     from checks import Check,Source,have

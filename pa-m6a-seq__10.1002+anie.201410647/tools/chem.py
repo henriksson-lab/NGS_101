@@ -59,7 +59,7 @@ def ligated_rna(*, five_prime_adapter=False):
         adapter5 = region("5′ RNA adapter region")
         parts.insert(0, adapter5)
     scene = Scene()
-    scene.strand("RNA", parts, mod5=None if five_prime_adapter else "P")
+    scene.strand("RNA", parts, mod5="" if five_prime_adapter else "P")
     scene.mark("RNA", body.name, "3′ adapter junction", through=adapter3.name)
     if five_prime_adapter:
         scene.mark("RNA", adapter5.name, "5′ adapter junction", through=body.name)
@@ -236,6 +236,26 @@ def protocol_graph():
         'Study-specific oligo, gel selection and sequencing details remain open.',
     ))
     return g
+
+PAGE_FILE = 'pa-m6a-seq.html'
+
+
+def render_page():
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+
+    graph = protocol_graph()
+    title = 'PA-m6A-seq library preparation'
+    workflow = workflow_from_protocol_graph(graph, 'library', stop_steps={'pk_rna_workup'})
+    return "\n".join((
+        head(title),
+        '<main class="wrap"><h1>' + title + '</h1>',
+        '<p><a href="01_pa-m6a-seq.html">Research notes</a></p>',
+        info('The preview follows isolated, recovered RNA from the HeLa analytical preparation. The TruSeq Small RNA oligo orders and study gel window remain open.'),
+        workflow_panel(workflow),
+        '</main>',
+    ))
+
 
 def selftest():
     from checks import Check,Source,have

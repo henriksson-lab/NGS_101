@@ -3,7 +3,8 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment, feature
+from chemdraw import Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
+from page import head, info
 from pcr import PCRGeometry
 from protocol_graph import DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 
@@ -244,6 +245,20 @@ def protocol_graph():
                    'The discarded read bases do not establish an observed adapter or index footprint.'))
     g.add_source_item(SourceItem('pending','Exact Pico-MethylSeq study revision, primers, index and end geometry;source-linkedGinno2012/ Yu2003/Hayatsu2004','Source main standardIProuteinspected;controlroutesidentifiedbutnotfullymodeled;noacceptedabsence.'))
     return g
+
+PAGE_FILE = 'bisdrip-seq.html'
+
+
+def render_page():
+    graph = protocol_graph()
+    return '\n'.join((
+        head('bisDRIP-seq'), '<main class="wrap"><h1>bisDRIP-seq</h1>',
+        '<p><a href="01_chem.html">Research notes</a></p>',
+        info('Private schematic. ' + 'The selected mammalian DNA analysis and library path keeps the kit-derived terminal and primer views conditional. Exact historical Pico Methyl-Seq stocks and occupied primer contacts remain open.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'pool')),
+        '</main>',
+    ))
+
 
 def selftest():
     from checks import Check

@@ -3,7 +3,8 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment
+from chemdraw import Scene,Segment, workflow_from_protocol_graph, workflow_panel
+from page import head, info
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
@@ -158,6 +159,20 @@ def protocol_graph():
                              'Associated Science manuscript PMC5234563 Figure 1A caption, line 440')
     g.add_source_item(SourceItem('gated_si','Actual2017Supplemental_material.pdf','PMCdownloadgate; figures/MaterialsMethods/TablesS1–2originalunread. Movies/Exo1simulationdonotreplacechemistrySI. Detailed2018methodnotpartofthisoriginalscope.'))
     return g
+
+PAGE_FILE = 's1-seq.html'
+
+
+def render_page():
+    graph = protocol_graph()
+    return '\n'.join((
+        head('S1-seq'), '<main class="wrap"><h1>S1-seq</h1>',
+        '<p><a href="01_s1_seq.html">Research notes</a></p>',
+        info('Private schematic. ' + 'The selected meiotic yeast library view follows Figure 1A. The original methods supplement remains open, including adapter bodies, both junctions and primer contacts. Inferred workup steps are identified in the workflow.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'loading_selected')),
+        '</main>',
+    ))
+
 
 def selftest():
     from checks import Check

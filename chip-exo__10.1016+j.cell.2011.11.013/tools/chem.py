@@ -3,7 +3,8 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp
+from chemdraw import Scene,Segment,revcomp, workflow_from_protocol_graph, workflow_panel
+from page import head, info
 from protocol_graph import DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
@@ -225,6 +226,20 @@ def protocol_graph():
                    "unassigned. Reported strand-specific peak positions are calculated after acquisition."))
     g.add_source_item(SourceItem('pending','Published Extended Experimental Procedures, upstream ChIP workup and exact SOLiD reagent selection','Published main and associated manuscript establish P2 extension and P1 ligation order. Exact published chemistry supplement remains inaccessible.'))
     return g
+PAGE_FILE = 'chip-exo.html'
+
+
+def render_page():
+    graph = protocol_graph()
+    return '\n'.join((
+        head('ChIP-exo'), '<main class="wrap"><h1>ChIP-exo</h1>',
+        '<p><a href="01_chemistry.html">Research notes</a></p>',
+        info('Private schematic. ' + 'Original yeast SOLiD path from recovered ChIP chromatin. The inferred copying views preserve the strand order; exact historical adapter stocks, contacts and the full library remain open.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'submitted_solid_library')),
+        '</main>',
+    ))
+
+
 def selftest():
     from checks import Check
     c=Check();a=selected_5prime_resection('ACGTGCC',3)

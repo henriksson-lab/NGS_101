@@ -89,8 +89,9 @@ def protocol_graph():
         "DNA purification and library geometry remain open pending its Supporting Information."))
     graph.add_source_item(SourceItem(
         "supplement", "Original Supporting Information",
-        "Exact capture probe ordering forms, recovered DNA workup and library preparation "
-        "are outside the inspected article sections."))
+        "PNAS DCSupplemental for doi:10.1073/pnas.1113536108. The Results identify "
+        "two RNase H-eluted roX2 replicates for genome-wide sequencing. Their exact DNA "
+        "workup, adapter orders and occupied contacts remain unresolved."))
     return graph
 
 

@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment
+from chemdraw import Construct, Scene, Segment, revcomp
 from endprep import dA_tail_only, dA_tailed_scene
 from illumina import P7,TRUSEQ_READ1
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
@@ -42,7 +42,7 @@ def protocol_graph():
         g.react(k,label,S.CLEANUP,((x,R.TEMPLATE),inp(k+'_conditions',label)),(y,w));g.discard(w,'Source removed fractions, molecular recovery/carryover unassigned');x=y
     def split(k,label,branches):
         nonlocal x
-        yy=tuple(g.product(k+'_'+name,desc,K.MOLECULAR)for name,desc,disp in branches);g.react(k,label,S.SPLIT,((x,R.TEMPLATE),),yy)
+        yy=tuple(g.product(k+'_'+name,desc,K.MOLECULAR,state=x.state)for name,desc,disp in branches);g.react(k,label,S.SPLIT,((x,R.TEMPLATE),),yy)
         for y,(_,desc,disp)in zip(yy,branches):
             if disp is not None:g.mark_terminal(Terminal(y.id,disp,desc))
         x=yy[0];return yy
@@ -100,12 +100,39 @@ def protocol_graph():
     pcrstock=g.input('pcr_stock','Sourceprepared18cyclePCRreactionstock; exactstockquantitiesunassembled',K.MOLECULAR)
     f=g.product('pcr_forward','SourcewholeFwprimer',K.OLIGO,state=oligo(FORWARD));rev=g.product('pcr_reverse','SourcewholeRvprimer',K.OLIGO,state=oligo(REVERSE));e=g.product('pcr_enzyme','SourcePCRpolymerasecomponent; identityunassembled',K.CATALYST);nts=g.product('pcr_nts','SourcedNTPcomponentofsamePCRstock',K.MOLECULAR);buf=g.product('pcr_buffer','SourceconditioncomponentofsamePCRstock',K.CONDITION)
     g.react('pcr_components','Representcomponentsofsamepreparedstock, notfreshduplicateadditions',S.GENERIC,((pcrstock,R.TEMPLATE),),(f,rev,e,nts,buf),changes_molecule=False)
-    op('pcr','Source18cycles98C30s/65C30s/72C30s',S.PCR,((f,R.STRUCTURAL),(rev,R.STRUCTURAL),(e,R.CATALYST),(nts,R.STRUCTURAL),(buf,R.CONDITION)),geometry=PCRGeometry.unavailable(x.state,reason='Whole historicaladapter/primerlanding and amplifiedDNAproducts unassembled; sourcewholeprimersretained.'))
+    amplified = Scene.duplex((
+        Segment('Forward-primer-derived end', FORWARD, inferred=True),
+        Segment('Unassigned amplified interval', 'XXXX', placeholder=True),
+        Segment('Reverse-primer-derived complement', revcomp(REVERSE), inferred=True),
+    ), label='INFERRED — selected product of both source PCR primers')
+    amplified.note('top', 'The primer-derived ends bound one product class. '
+                   'Adapter landings and the intervening sequence remain open.')
+    op('pcr','Source18cycles98C30s/65C30s/72C30s',S.PCR,((f,R.STRUCTURAL),(rev,R.STRUCTURAL),(e,R.CATALYST),(nts,R.STRUCTURAL),(buf,R.CONDITION)),geometry=PCRGeometry.unavailable(x.state,reason='Whole historicaladapter/primerlanding and amplifiedDNAproducts unassembled; sourcewholeprimersretained.'),state=amplified)
     clean('post_pcr_gel','Source2.5percentagarose/220–500bpbandexcise/Qiagengelpurification')
     split('load_aliquot','Sourceclusterloadingallocation; amountunassigned',[('selected','ActualGenomeAnalyzerloadingaliquot',None),('remainder','Untransferredsourcepurifiedlibrarystock; fateunassigned',Disposition.UNRESOLVED)])
-    lib=g.product('library','SelectedSSB-Seq2014productionlibrary',K.LIBRARY);g.react('load','SourceIlluminaGenomeAnalyzerclustergeneration/sequencing',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
+    lib=g.product('library','SelectedSSB-Seq2014productionlibrary',K.LIBRARY,state=x.state);g.react('load','SourceIlluminaGenomeAnalyzerclustergeneration/sequencing',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(limitation='Sourcealigned36bpreads; precisephysicalrunmask/primerlanding/indexstructure unassigned. NoUMI inferred fromcomputationalduplicate removal. DIGlabelpatchesnotbaseexactbreakpositions. SeparateDSBTdT/biotin/S1route anddTTPnegativecontrolnotmerged.'))
     g.add_source_item(SourceItem('source_variant','MainMethods3.1 etoposide20min versusFigure5caption5min; graphselectsMethods, intendedperfigureexperiment unresolved.','PublishedPMC4139894main94/92; no silentdose reconciliation.'));return g
+
+PAGE_FILE = 'ssb-seq.html'
+
+
+def render_page():
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+
+    graph = protocol_graph()
+    title = 'SSB-seq library preparation'
+    workflow = workflow_from_protocol_graph(graph, 'library', stop_steps={'capture_dna'})
+    return "\n".join((
+        head(title),
+        '<main class="wrap"><h1>' + title + '</h1>',
+        '<p><a href="01_ssb-seq.html">Research notes</a></p>',
+        info('This preview starts with purified human DNA. INFERRED — the selected product carries the printed PCR primer-derived ends. Occupied precursor sites and historical adapter strands remain open.'),
+        workflow_panel(workflow),
+        '</main>',
+    ))
+
 
 def selftest():
     from checks import Check,Source,have

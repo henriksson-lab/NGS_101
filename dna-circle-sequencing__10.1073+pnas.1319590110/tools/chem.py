@@ -4,7 +4,8 @@ from pathlib import Path
 import sys
 HERE=Path(__file__).resolve().parent
 sys.path[:0]=[str(HERE),str(HERE.parents[1]/'lib')]
-from chemdraw import Construct,Segment,Scene
+from chemdraw import Construct,Segment,Scene, workflow_from_protocol_graph, workflow_panel
+from page import head, info
 from circular import circularize_ssdna,rolling_circle,RCAProduct,CircularizationGeometry
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan
 SOURCE='Printed finalPNAS2013 DOI10.1073/pnas.1319590110, UC repository original: Results128–177/215–260,Methods499–513. SI MaterialsMethods unavailable via printed index403; exact wet-workup/adapter details unassembled.'
@@ -83,6 +84,20 @@ def protocol_graph():
     ))
     g.add_source_item(SourceItem('pending','ActualSI MaterialsMethods/FigS1 detailed preparation and end/workup/library inventories','Printed supplement index returned403; main repositoryoriginalread. The barcoded-sample clause delegates to Schmitt et al. 2012 (PMC3437896, Sequencing Library Preparation), which documents its own blunt-end repair, T-tailing and Duplex Tag adapter workflow. The defining Circle Sequencing Methods do not establish that the selected unassigned yeast tandem-copy library is one of those barcoded samples. No primer lengths, junctions or stock sequences are transferred.'))
     return g
+
+PAGE_FILE = 'dna-circle-sequencing.html'
+
+
+def render_page():
+    graph = protocol_graph()
+    return '\n'.join((
+        head('DNA circle sequencing'), '<main class="wrap"><h1>DNA circle sequencing</h1>',
+        '<p><a href="01_dna_circle.html">Research notes</a></p>',
+        info('Private schematic. ' + 'This depicts the published S288C yeast genomic DNA path. Inferred strand and repeat views show classes of material. The linked supplement is still needed for the exact end, cleanup and sequencing adapter assignments.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '</main>',
+    ))
+
 
 def selftest():
     from checks import Check,Source,have

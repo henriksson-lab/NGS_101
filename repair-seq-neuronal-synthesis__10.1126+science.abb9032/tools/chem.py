@@ -11,14 +11,14 @@ class B:
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,K.BIOLOGICAL,primary=True)
     def stock(self,key,label,kind=K.CATALYST,role=R.CATALYST,**kw):return(self.g.input(key,label,kind,**kw),role)
     def cond(self,key,label):return self.stock(key,label,K.CONDITION,R.CONDITION)
-    def op(self,key,label,kind,inputs=(),geometry=None,product='Source mixture with incomplete/unreacted classes; occupancy and recovery unassigned',reason=None):
-        y=self.g.product(key+'_product',product,K.MOLECULAR);kw={}
+    def op(self,key,label,kind,inputs=(),geometry=None,product='Source mixture with incomplete/unreacted classes; occupancy and recovery unassigned',reason=None,state=None):
+        y=self.g.product(key+'_product',product,K.MOLECULAR,state=state);kw={}
         if kind==S.MAGIC:kw['reason']=reason or 'Positive source operation; whole source-specific molecular inputs/products unassembled, not a missing-information conclusion.'
         if kind==S.GENERIC:kw['changes_molecule']=False
         if geometry is not None:kw['geometry']=geometry
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
     def clean(self,key,label,*,kind=K.MOLECULAR):
-        y=self.g.product(key+'_kept','Actual retained source fraction; yield/carryover unassigned',kind);w=self.g.product(key+'_waste','Actual separated workup fraction',K.WASTE)
+        y=self.g.product(key+'_kept','Actual retained source fraction; yield/carryover unassigned',kind,state=self.x.state);w=self.g.product(key+'_waste','Actual separated workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label)),(y,w));self.g.discard(w,'Actual separation only, not perfect specificity or complete molecular cleanup.');self.x=y
 
 AUTHORITY='Associated AM NIHMS1747554/PMC9179101 Fig. 1A; complementary author protocol Reid and Gage 2021.'
@@ -42,10 +42,15 @@ def protocol_graph():
         ('repair_i', 'Repair I', 'Enzyme W2'),
         ('repair_ii', 'Repair II', 'Enzymes G3 and G4'),
     ):
+        repaired = Scene()
+        repaired.strand('sample DNA', [Segment('Unassigned genomic strand interval',
+                                              '[sample DNA]', placeholder=True)],
+                        label='Regional DNA view after ' + label)
         b.op(key, 'Run Swift Accel-NGS 2S ' + label, S.END_REPAIR, (
             b.stock(key + '_enzymes', enzymes + ' in the kit premix', source=LIBRARY_SOURCE),
             b.cond(key + '_mix', 'Other co-present ' + label + ' premix components'),
-        ), product='DNA in the ' + label + ' reaction mixture; end groups remain open')
+        ), product='DNA in the ' + label + ' reaction mixture; end groups remain open',
+            state=repaired)
         b.clean(key + '_cleanup', 'Recover the bead-retained material after ' + label)
     for key, label, adapter in (
         ('ligation_i', 'Ligation I', 'Y2 truncated adapter'),
@@ -53,6 +58,10 @@ def protocol_graph():
     ):
         adapter_view = Scene()
         adapter_view.strand('kit adapter', [Segment('Source ' + adapter, '[adapter]', placeholder=True)])
+        attached = Scene()
+        attached.strand('adapted DNA', [Segment('DNA with unresolved adapter junction',
+                                                '[adapter-bearing sample DNA]', placeholder=True)],
+                        label='Regional adapted DNA view after ' + label)
         b.op(key, 'Run Swift Accel-NGS 2S ' + label, S.LIGATION, (
             b.stock(key + '_adapter', adapter + ' contribution to the premix',
                     K.ADAPTER, R.STRUCTURAL, source=LIBRARY_SOURCE),
@@ -61,15 +70,21 @@ def protocol_graph():
         ), geometry=AdapterLigationGeometry.unavailable(
             'The author protocol identifies this adapter in the premix. Exact historical '
             'strand ends and the joined product remain open.',
-            Scene(), adapter_view,
-        ), product='DNA after ' + label + ' with residual reaction components')
+            b.x.state, adapter_view,
+        ), product='DNA after ' + label + ' with residual reaction components', state=attached)
         b.clean(key + '_cleanup', 'Recover the ' + label + ' DNA fraction before the next operation')
     additional = g.input('same_sample_libraries', 'Other same-sample kit preparations after elution',
                          K.MOLECULAR, source=LIBRARY_SOURCE)
     prep = g.product('pooled_library', 'Pooled adapter-bearing DNA from the same sample', K.MOLECULAR)
     g.react('pool_same_sample', 'Pool the recovered preparations for streptavidin enrichment',
             S.POOL, ((b.x, R.TEMPLATE), (additional, R.TEMPLATE)), (prep,), source=LIBRARY_SOURCE)
-    bound=g.product('bound','Streptavidin-bead retained biotinylated adapter-bearing DNA',K.MOLECULAR)
+    precursor = Scene()
+    precursor.strand('Bead-associated DNA', [
+        Segment('first adapter region', '[adapter]', placeholder=True),
+        Segment('biotinylated sample DNA', '[sample DNA]', placeholder=True),
+        Segment('second adapter region', '[adapter]', placeholder=True),
+    ], label='Selected bead-bound PCR precursor')
+    bound=g.product('bound','Streptavidin-bead retained biotinylated adapter-bearing DNA',K.MOLECULAR,state=precursor)
     unbound=g.product('unbound','Physically non-retained capture fraction',K.WASTE)
     beads=b.stock('streptavidin','Source streptavidin beads',K.SELECTION,R.SELECTION)
     g.react('capture','Enrich adapter-bearing biotin-DNA on streptavidin beads',S.AFFINITY_CAPTURE,
@@ -77,12 +92,6 @@ def protocol_graph():
     g.discard(unbound,'The linked author protocol removes the pull-down supernatant.')
     b.x=bound
     b.clean('bound_wash','Wash and retain the adapter-bearing DNA on streptavidin beads')
-    precursor = Scene()
-    precursor.strand('Bead-associated DNA', [
-        Segment('first adapter region', '[adapter]', placeholder=True),
-        Segment('biotinylated sample DNA', '[sample DNA]', placeholder=True),
-        Segment('second adapter region', '[adapter]', placeholder=True),
-    ], label='Selected bead-bound PCR precursor')
     b.op('amplify', 'Amplify the washed bead-associated DNA', S.PCR, (
         b.stock('index_d50x', 'Selected Index D50X primer', K.OLIGO, R.STRUCTURAL),
         b.stock('index_d7xx', 'Selected Index D7XX primer', K.OLIGO, R.STRUCTURAL),
@@ -90,7 +99,7 @@ def protocol_graph():
         b.stock('pcr_reagent', 'Author-protocol Reagent R2', K.MOLECULAR, R.STRUCTURAL),
         b.cond('pcr_buffer', 'Author-protocol Buffer R3 and low-EDTA TE'),
     ), geometry=PCRGeometry.unavailable(
-        precursor, reason='The study primer members, contacts and exact bead allocation remain open.'),
+        b.x.state, reason='The study primer members, contacts and exact bead allocation remain open.'),
         product='Amplified library mixture')
     b.clean('pcr_cleanup','Recover the amplified library eluate after post-PCR AMPure cleanup',kind=K.LIBRARY)
     g.sequence(b.x, SequencingPlan(
@@ -104,6 +113,26 @@ def protocol_graph():
         PUBLISHED_SUPPLEMENT + ' Historical kit geometry and applicability remain open.',
     ))
     return g
+
+PAGE_FILE = 'repair-seq-neuronal-synthesis.html'
+
+
+def render_page():
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+
+    graph = protocol_graph()
+    title = 'Repair-seq neuronal synthesis'
+    workflow = workflow_from_protocol_graph(graph, 'pcr_cleanup_kept', stop_steps={'clicked_cleanup'})
+    return "\n".join((
+        head(title),
+        '<main class="wrap"><h1>' + title + '</h1>',
+        '<p><a href="01_repair-seq.html">Research notes</a></p>',
+        info('Library preparation starts with recovered neuronal DNA. Swift adapter and primer assignments remain limited to the named kit components.'),
+        workflow_panel(workflow),
+        '</main>',
+    ))
+
 
 def selftest():
     from checks import Check,Source,have

@@ -204,6 +204,30 @@ def protocol_graph():
  x=assay(g,'qubit_qc',x,'Separate source Qubitquantification aliquot')
  return finish(g,x,'SourceMiSeq6pMorNextSeq5501.8pM;Read1=35bp customREAD1,customINDEX1,both;NextSeq also customINDEX2. '+INDEXING_NOTICE+' ReporterUMIs label hybridization/ligation events; many probes can bind sameRNA, not oneUMI-per-nativeRNA guarantee. Bead merging is computational, not chemical barcode fusion. UnselectedactualRNAvariant/modification is not directly sequenced.')
 
+PAGE_FILE = 'hypr-seq.html'
+
+
+def render_page():
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+
+    graph = protocol_graph()
+    workflow = workflow_from_protocol_graph(
+        graph, 'library', stop_steps=frozenset(('readout_wash',)),
+    )
+    return "\n".join((
+        head('HyPR-seq native transcript reporter readout'), '<main class="wrap"><h1>HyPR-seq native transcript reporter readout</h1>',
+        '<p><a href="01_chem.html">Research notes</a></p>',
+        info(
+            'Private preview begins with the associated probe preparation for an endogenous host '
+            'transcript. INFERRED — the ligation schematic shows local reporter contact. The full study '
+            'probe panel, soluble indexing primer and exact emulsion products remain open. The Methods '
+            'cycle labels and computational index assignments differ; see the research notes.'
+        ),
+        workflow_panel(workflow), '</main>',
+    ))
+
+
 def selftest():
  from checks import Check,Source,have
  from storage import sources_root

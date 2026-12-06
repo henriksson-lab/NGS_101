@@ -194,6 +194,26 @@ def protocol_graph():
     return graph
 
 
+PAGE_FILE = 'g4access.html'
+
+
+def render_page():
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+
+    graph = protocol_graph()
+    title = 'G4access Raji library preparation'
+    workflow = workflow_from_protocol_graph(graph, 'raji_library_at_acquisition')
+    return "\n".join((
+        head(title),
+        '<main class="wrap"><h1>' + title + '</h1>',
+        '<p><a href="01_g4access.html">Research notes</a></p>',
+        info('The preview begins with the purified digest. Kit-family end preparation is shown with unresolved study adapter and primer orders.'),
+        workflow_panel(workflow),
+        '</main>',
+    ))
+
+
 def selftest():
     from checks import Check
 

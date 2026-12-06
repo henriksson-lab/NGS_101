@@ -169,6 +169,31 @@ def graph_for_target(target='5fC'):
     return g
 
 def protocol_graph():return graph_for_target()
+PAGE_FILE = 'dip-cab-seq-5fc-5cac.html'
+
+
+def render_page():
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+
+    graph = protocol_graph()
+    panels = [
+        workflow_panel(workflow_from_protocol_graph(graph, target, stop_steps=frozenset(('bs_allocate', 'cab_allocate'))))
+        for target in ('bs_library', 'cab_library')
+    ]
+    return "\n".join((
+        head('DIP-CAB-seq genomic library arms'), '<main class="wrap"><h1>DIP-CAB-seq genomic library arms</h1>',
+        '<p><a href="01_chemistry.html">Research notes</a></p>',
+        info(
+            'Private downstream preview of the 5fC channel. Drawings begin with isolated, bisulfite- '
+            'treated DNA. The retained BS and CAB libraries contribute to a common pool alongside a '
+            'separately prepared input-control library and other study libraries. INFERRED — terminal '
+            'and primer positions remain guide-level reference geometry.'
+        ),
+        *panels, '</main>',
+    ))
+
+
 def selftest():
     from checks import Check,Source,have
     from storage import sources_root

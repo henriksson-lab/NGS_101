@@ -3,7 +3,8 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Construct, Scene, Segment
+from chemdraw import Construct, Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from page import head, info
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView
 from adapter_ligation import AdapterLigationGeometry
@@ -213,6 +214,20 @@ def protocol_graph():
                    'index window remains distinct from instrument index cycles.'))
     g.add_source_item(SourceItem('pending','Fixationnumericformulation/fulljunction/end/readgeometry and unreviewed sourcealternatives','PublishedSIp12values internally incompatible aswritten; no silentvolume repair. Sourceone-stepS1/overhangenzymevariants outside selectedHaeIII/two-stepS2 route; privateincomplete.'))
     return g
+
+PAGE_FILE = 'bl-hi-c.html'
+
+
+def render_page():
+    graph = protocol_graph()
+    return '\n'.join((
+        head('BL-Hi-C'), '<main class="wrap"><h1>BL-Hi-C</h1>',
+        '<p><a href="01_chemistry.html">Research notes</a></p>',
+        info('Private schematic. ' + 'This depicts the HaeIII and two-step S2 bridge route. Inferred pairing is local to the labeled junction. The source fixation amounts conflict, and terminal sequencing adapters and primer contacts remain open.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '</main>',
+    ))
+
 
 def selftest():
     from checks import Check,Source,have

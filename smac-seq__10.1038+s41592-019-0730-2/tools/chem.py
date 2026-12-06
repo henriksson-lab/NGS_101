@@ -127,6 +127,29 @@ def protocol_graph_for(variant='yeast_combined'):
     return g
 
 def protocol_graph():return protocol_graph_for()
+PAGE_FILE = 'smac-seq.html'
+
+
+def render_page():
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+
+    graph = protocol_graph_for('human_eco')
+    workflow = workflow_from_protocol_graph(
+        graph, 'minion_library', stop_steps=frozenset(('hmw',)),
+    )
+    return "\n".join((
+        head('SMAC-seq native human DNA library'), '<main class="wrap"><h1>SMAC-seq native human DNA library</h1>',
+        '<p><a href="01_chem.html">Research notes</a></p>',
+        info(
+            'Private downstream preview begins with isolated GM12878 genomic DNA. INFERRED — the '
+            'historical ONT guide supports the illustrated kit end class. Exact study adapter strands '
+            'and occupied junctions remain open.'
+        ),
+        workflow_panel(workflow), '</main>',
+    ))
+
+
 def selftest():
     from checks import Check
     c=Check();r=SelectedModifiedStrand('ACGATC',(0,3),(1,5));c('Modifications preserve DNA letters',r.dna,'ACGATC');c('Inference default retained',r.inferred,True)

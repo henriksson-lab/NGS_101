@@ -90,10 +90,13 @@ def protocol_graph():
     b.clean('pre_pcr_gel','Source2percentEGel200–400bpband/MinElutegelcleanup/elute12ul; rejectedgel physicallyseparate')
     stock=g.input('pcr_stock','Sourceprepared18cyclePCRstock, exactquantitiesunassembled',K.MOLECULAR);f=g.product('fw','SourcewholeFw',K.OLIGO,state=oligo(FW));r=g.product('rv','SourcewholeRv23nt',K.OLIGO,state=oligo(RV));nts=g.product('pcr_nts','SamepreparedPCR nucleotidecomponent',K.MOLECULAR);enzyme=g.product('pcr_enzyme','SamePCR enzymecomponent, identityunassembled',K.CATALYST);buf=g.product('pcr_buffer','SamepreparedPCRconditions',K.CONDITION)
     g.react('pcr_components','Same source preparedPCRstockcomponents, not freshduplicateadditions',S.GENERIC,((stock,R.TEMPLATE),),(f,r,nts,enzyme,buf),changes_molecule=False)
-    amplified = Scene.duplex(
-        [Segment('Amplified library interval', 'XXXX', placeholder=True)],
-        label='Representative amplified DNA duplex')
-    amplified.note('top', 'Exact duplex ends and mixture composition remain unassigned.')
+    amplified = Scene.duplex((
+        Segment('Forward-primer-derived end', FW, inferred=True),
+        Segment('Unassigned amplified interval', 'XXXX', placeholder=True),
+        Segment('Reverse-primer-derived complement', revcomp(RV), inferred=True),
+    ), label='INFERRED — selected product of both source PCR primers')
+    amplified.note('top', 'The primer-derived ends bound one product class. '
+                   'Adapter landings and the intervening sequence remain open.')
     b.op('pcr','Source18cycles98C30s/65C30s/72C30s',S.PCR,((f,R.STRUCTURAL),(r,R.STRUCTURAL),(nts,R.STRUCTURAL),(enzyme,R.CATALYST),(buf,R.CONDITION)),geometry=PCRGeometry.unavailable(b.x.state,reason='Wholehistoricaladapter/occupiedprimerlanding/completeDNAproducts unassembled; actualsourcewholeFW/RV retained.'), state=amplified)
     b.clean('post_pcr_gel','Source2.5percentagarose220–500bpband/Qiagengelpurification')
     b.split('load_aliquot','Sourceclusterloadingallocation, exactamountunassigned','ActualGenomeAnalyzerloadingaliquot','Untransferredsourcepurifiedlibrarystock, fateunassigned')
@@ -104,6 +107,26 @@ def protocol_graph():
             source='Published Methods §3.7, Library Preparation and Sequencing')
     g.sequence(lib,SequencingPlan(limitation='Source3.7 aligned36bpreads; completephysicalrunmask/primerlanding/indexlayoutunassembled. TdTbiotin/S1classesnotbaseexactDSBcoordinates. Negative-labelcontrolnotmerged withproduction.'))
     g.add_source_item(SourceItem('source_discrepancy','Source3.4actualPDFp9literal200mLTE retained, intendedvolumeunresolved. Methods3.1ETO20min versusFig5caption5min bothretained.','No silentunit/dose repair; no fullsource/reaction/absenceaudit.'));return g
+
+PAGE_FILE = 'dsb-seq.html'
+
+
+def render_page():
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+
+    graph = protocol_graph()
+    title = 'DSB-seq library preparation'
+    workflow = workflow_from_protocol_graph(graph, 'library', stop_steps={'s1_clean'})
+    return "\n".join((
+        head(title),
+        '<main class="wrap"><h1>' + title + '</h1>',
+        '<p><a href="01_dsb-seq.html">Research notes</a></p>',
+        info('This preview starts with purified human DNA after S1 treatment. INFERRED — the selected product carries the printed PCR primer-derived ends. Occupied precursor sites and historical adapter strands remain open.'),
+        workflow_panel(workflow),
+        '</main>',
+    ))
+
 
 def selftest():
     from checks import Check,Source,have

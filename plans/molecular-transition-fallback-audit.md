@@ -4795,3 +4795,11 @@ already declared outside the affected reaction. Follow the original and
 trace each supported oligo through the physical input or output. Keep
 closed reference details out of the publication check. Recheck the
 remaining publication gates before changing any catalogue status.
+
+### Checkpoint 8280 disabled graph build coverage
+
+Inventory disabled entries with protocol tools and no built local
+preview. Attempt a private build when the module exposes a page
+builder. Record actual graph-only entries and source-dependent build
+failures. Prioritize a verified missing component or source locator
+ahead of repeating sequence-gate checks on unchanged previews.

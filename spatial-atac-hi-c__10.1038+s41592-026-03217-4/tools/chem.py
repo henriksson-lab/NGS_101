@@ -7,6 +7,8 @@ import nextera as nx
 from protocol_graph import DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer
+PAGE_FILE = 'spatial-atac-hi-c.html'
+
 class B:
     def __init__(self,title,authority,start,kind=K.BIOLOGICAL):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,kind,primary=True)
@@ -206,6 +208,27 @@ def protocol_graph():
         conditional_sequencing_contacts(),
     ))
     g.add_source_item(SourceItem('printed_reagent_descriptors','ActualmainPDFp15confirms36ul10percentSDS; prewashlists1MTris/5MNaCl/1MMgCl2/10percentTween/5percentBSAwithoutvolumes. Modelretainsprinteddescriptors, finalwashformulationunassembled.','No silentunitfix or provenpublicationerrorclaim; sourceonlyprimer/template/componentgeometrypartial.'));return g
+
+def render_page():
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+    from protocol_graph import AnnotationSlot
+    from protocol_views import render_annotations
+
+    graph = protocol_graph()
+    title = "Spatial-ATAC-Hi-C"
+    return "\n".join((
+        head(title),
+        f'<main class="wrap"><h1>{title}</h1>',
+        info("The source reports paired-end acquisition. The archive packaging and native primer occupancy remain unresolved."),
+        "<h2>Transposome preparation</h2>",
+        workflow_panel(workflow_from_protocol_graph(graph, "transposome_aliquot_selected")),
+        "<h2>Joint contact and accessibility library</h2>",
+        workflow_panel(workflow_from_protocol_graph(graph, "joint_library")),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '<p><a href="01_spatial-atac-hi-c.html">Research notes</a></p></main>',
+    ))
+
 
 def selftest():
     from checks import Check,Source,have
