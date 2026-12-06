@@ -321,6 +321,20 @@
       ],
       "oligo_scraper": "Ran the defining source bundle scraper; checked exact SEC-seq barcode against the dated vendor row.",
       "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
+    },
+    {
+      "round": "post-5520",
+      "reviewer": "bounded-source-review-5520",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a native analytical assay.",
+      "locations": "Defining Methods, sequencing; author library-structure page, Library sequencing steps 3–6",
+      "findings": "The author reference distinguishes the NextSeq custom i5 entry from the NovaSeq pathway. The published NextSeq biological-mate cycles and index allocation apply separately from the shorter PBMC chromatin-only option.",
+      "deferred": [
+        "Exact selected i5/i7 members and complete optional-tag readout materials."
+      ],
+      "verification": "all 6 checks passed; visible sequence passes; publication graph passes",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "checkpoint_5260_scope": "Review native sequencing finishing only. No upstream targeting or protein preparation evaluated in this pass."

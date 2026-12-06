@@ -191,6 +191,22 @@
       "pass_1": null,
       "pass_2": null,
       "reason": "Potential source for synthesized degenerate SeqPlex primer and end chemistry; no validated matching historical manual in source bundle."
+    },
+    {
+      "id": "seqxe_2014_technical_bulletin",
+      "role": "vendor",
+      "locator": "https://www.sigmaaldrich.com/deepweb/assets/sigmaaldrich/product/documents/419/804/seqxebul.pdf",
+      "source_version": "SEQXE 06/14-1 technical bulletin",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "miura_2020",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5520",
+        "date": "2026-12-06",
+        "locations": "Miura defining Procedure steps 34–44; Sigma SEQXE technical bulletin June 2014, Primer Removal and Sequencing",
+        "finding": "Study Eco57I is the named SEQXE Primer Removal Enzyme. The period vendor bulletin establishes 5′ phosphorylation and opposing two-base 3′ overhangs for the completely cut duplex class. Residual parent molecules remain a separate unresolved class."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -303,6 +319,20 @@
         "Native NEXTflex first-cycle junctions and indexed duplex ends. The regional reference windows do not certify a complete incoming template."
       ],
       "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
+    },
+    {
+      "round": "post-5520",
+      "reviewer": "bounded-source-review-5520",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a native analytical assay.",
+      "locations": "Miura defining Procedure steps 34–44; Sigma SEQXE technical bulletin June 2014, Primer Removal and Sequencing",
+      "findings": "Study Eco57I is the named SEQXE Primer Removal Enzyme. The period vendor bulletin establishes 5′ phosphorylation and opposing two-base 3′ overhangs for the completely cut duplex class. Residual parent molecules remain a separate unresolved class.",
+      "deferred": [
+        "Actual retained genome cut positions and bases, study lot, NEXTflex member and complete occupied PCR/index geometry."
+      ],
+      "verification": "all 8 checks passed; visible sequence passes; publication graph passes",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ]
 }

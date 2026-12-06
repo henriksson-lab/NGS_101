@@ -336,6 +336,21 @@ def protocol_graph() -> ProtocolGraph:
                 source=wta_source, changes_molecule=False)
     graph.mark_terminal(Terminal(qc.id, Disposition.QC, "Used for the post-WTA fragment-size check."))
     graph.declare_reviewed_scope((other_wta.id, "pool_wta_reactions", "allocate_wta_qc"), wta_source)
+    tagmentation_source = "2017 Seq-Well Master Protocol v1.0, Tagmentation of cDNA step 2"
+    tagmentation_aliquot = graph.product(
+        "tagmentation_aliquot", "750 pg of purified WTA cDNA for tagmentation",
+        MaterialKind.MOLECULAR, state=retained_wta.state)
+    residual_wta = graph.product(
+        "residual_wta", "WTA cDNA outside the tagmentation withdrawal",
+        MaterialKind.MOLECULAR, state=retained_wta.state)
+    graph.react("allocate_tagmentation_cdna", "Withdraw the 750 pg library input",
+                StepKind.SPLIT, ((retained_wta, InputRole.TEMPLATE),),
+                (tagmentation_aliquot, residual_wta), changes_molecule=False,
+                source=tagmentation_source)
+    graph.mark_terminal(Terminal(
+        residual_wta.id, Disposition.UNRESOLVED,
+        "The protocol selects an aliquot. The remaining quantity and its fate are unassigned."))
+    graph.declare_reviewed_scope(("allocate_tagmentation_cdna",), tagmentation_source)
     atm = graph.input("atm", "One Nextera XT ATM preparation", MaterialKind.MOLECULAR)
     transposome = graph.product("transposome", "Adapter contribution of the Nextera XT ATM stock",
                                 MaterialKind.ADAPTER)
@@ -351,7 +366,7 @@ def protocol_graph() -> ProtocolGraph:
     other = graph.product("other_tagmented", "tagmented fragments without the bead-end SMART handle "
                           "(internal fragments and TSO-end fragments)", MaterialKind.MOLECULAR)
     graph.react("tagment", "Tagment the WTA cDNA with Nextera XT at 55 °C for 5 min", StepKind.TAGMENTATION,
-                ((retained_wta, InputRole.TEMPLATE), (transposome, InputRole.STRUCTURAL),
+                ((tagmentation_aliquot, InputRole.TEMPLATE), (transposome, InputRole.STRUCTURAL),
                  (tn5, InputRole.CATALYST), (tagmentation_buffer, InputRole.CONDITION)),
                 (tagged, other))
     neutralization_buffer = graph.input("neutralization_buffer", "Nextera XT Neutralization Buffer",

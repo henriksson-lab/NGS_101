@@ -106,3 +106,9 @@ the indexed adapter. The preview shows the cohesive ends and one inferred
 regional seal from adapter 3′ dT to fragment 5′ phosphate. The opposite
 backbone and the study’s exact adapter and PCR primer orders remain open.
 [NEBNext E6000 protocol](https://www.neb.com/en/protocols/protocol-for-use-with-nebnext-dna-library-prep-reagent-set-for-illumina-e60001?pdf=true) · [Illumina TruSeq DNA HS card](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqdna/truseq-dna-sample-prep-hs-euc-15026488-c.pdf)
+
+The Roche NimbleGen SeqCap EZ Library SR User’s Guide v5.1, Chapter 7,
+shows that Accessory Kit v2 supplies both post-capture PCR oligos in one
+stock. This applies to the kit named for the KAPA alternative. The paper’s
+other master-mix route and the physical primer contacts remain unassigned.
+[SeqCap EZ guide](https://doczz.net/doc/8029758/seqcap-ez-library-sr-user-s-guide)

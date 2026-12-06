@@ -132,8 +132,32 @@ def protocol_graph():
              'primer binds opposing SMART ends after the first copy. Both copies are '
              'within the same polymerase program; the RNA and junction remain symbolic.'))
  rna=clean('rna_pre_cleanup','0.7×AMPure cleanup',rna)
+ rna_input_source = 'LiMCA cited Protocol Exchange v1, Part 1, steps 2.3 and 3.1'
+ assay_sample = g.product('pre_tagment_qubit_sample','cDNA aliquot for Qubit',M.QC,state=rna.state)
+ measured_stock = g.product('pre_tagment_stock','Purified cDNA retained for preparation',
+                           M.MOLECULAR,state=rna.state)
+ g.react('allocate_pre_tagment_qc','Sample purified cDNA for Qubit',
+         K.SPLIT,((rna,I.TEMPLATE),),(assay_sample,measured_stock),
+         changes_molecule=False,source=rna_input_source)
+ instrument = inp('pre_tagment_qubit','Qubit fluorometer')
+ measured_sample = g.product('pre_tagment_qubit_result','Measured cDNA aliquot',M.QC)
+ concentration = g.product('pre_tagment_concentration','Measured cDNA concentration',M.CONDITION)
+ g.react('measure_pre_tagment_cdna','Measure cDNA concentration',
+         K.GENERIC,((assay_sample,I.TEMPLATE),(instrument,I.CONDITION)),
+         (measured_sample,concentration),changes_molecule=False,source=rna_input_source)
+ g.mark_terminal(Terminal(measured_sample.id,Disposition.QC,'Separate analytical sample.'))
+ tagment_input = g.product('rna_tagment_input','Selected cDNA for TD502 tagmentation',
+                           M.MOLECULAR,state=rna.state)
+ unused = g.product('rna_tagment_remainder','Purified cDNA outside the selected input',
+                     M.MOLECULAR,state=rna.state)
+ g.react('allocate_rna_tagment_input','Select the cDNA input using its measured concentration',
+         K.SPLIT,((measured_stock,I.TEMPLATE),(concentration,I.CONDITION)),(tagment_input,unused),
+         changes_molecule=False,source=rna_input_source)
+ g.mark_terminal(Terminal(unused.id,Disposition.UNRESOLVED,'The source does not assign a downstream fate.'))
+ g.declare_reviewed_scope(('allocate_pre_tagment_qc',instrument.id,'measure_pre_tagment_cdna',
+                           'allocate_rna_tagment_input'),rna_input_source)
  tag=inp('rna_loaded','nativeVazymeTD502loadedends; strandsunassigned',M.ADAPTER);tn=inp('rna_tn5','TruePrepTTE/TTBL55°C10min;selected5ng',M.CATALYST)
- rna=op('rna_tag','Tagment actual cDNAamplicons',K.TAGMENTATION,rna,((tag,I.STRUCTURAL),(tn,I.CATALYST)),native_state('RNA','tagged'))
+ rna=op('rna_tag','Tagment actual cDNAamplicons',K.TAGMENTATION,tagment_input,((tag,I.STRUCTURAL),(tn,I.CATALYST)),native_state('RNA','tagged'))
  stop=inp('rna_stop','2.5µlTSstopbuffer');rna=op('rna_stop_step','Stop source transposition',K.QUENCHING,rna,((stop,I.CONDITION),),rna.state)
  f=inp('rna_i5','UDP0001i5 familyexample; selectedmemberunassigned',M.OLIGO,UDP5);r=inp('rna_i7','UDP0001i7 familyexample; selectedmemberunassigned',M.OLIGO,UDP7);q=inp('rna_q5','sourceQ5mastermix',M.CATALYST)
  rna=op('rna_extend','Authorv1native72°C5min initialextension',K.EXTENSION,rna,((f,I.STRUCTURAL),(r,I.STRUCTURAL),(q,I.CATALYST)),native_state('RNA','extended'))

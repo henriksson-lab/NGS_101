@@ -65,6 +65,21 @@
         "locations": "Defining published mmc1 lines 1116–1118 and 1243–1264; official HiSeq 2500 System Guide 15035786 v03 printed p. 46, Table 6; Illumina Rapid v2 launch 2014 shipping statement.",
         "finding": "The original separates the 51×251 raw read arrangement and RTA signal extraction from computational delimiter clipping and tail-length modeling. A later Rapid v2 guide supports the possible 251-cycle capability but Illumina announced regular v2 shipments after the article. The guide cannot assign a historical study kit or justify identifying raw cycles from trimmed coordinates."
       }
+    },
+    {
+      "id": "hiseq_rta_117213_release",
+      "role": "vendor",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://support.illumina.com/content/dam/illumina-support/documents/downloads/software/hiseq/hcs_2-0-12/hiseq1500-2500_hcs_softwarepackage_externalreleasenotes.pdf",
+      "source_version": "Official HiSeq 1500/2500 software release June 2013, RTA 1.17.21.3",
+      "reason": "Exact RTA version explicitly used for downstream data processing; source remains separate from physical library stock identity.",
+      "pass_1": {
+        "reviewer": "checkpoint 5520 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Chang published original mmc1 lines 1116–1118 and 1243–1264; exact Illumina HiSeq 1500/2500 June 2013 software release HCS 2.0.12, RTA 1.17.21.3, pp. 1–3.",
+        "finding": "Matched the exact named RTA release to an original manufacturer record. It is the processing software release and is compatible with distinct instrument modes. The run-dependent library recipe, chemical stock and loaded primer assignment cannot be inferred. Signal clipping and base processing follow acquisition."
+      }
     }
   ],
   "linked_information": {
@@ -179,6 +194,20 @@
       "findings": "The original separates the 51×251 raw read arrangement and RTA signal extraction from computational delimiter clipping and tail-length modeling. A later Rapid v2 guide supports the possible 251-cycle capability but Illumina announced regular v2 shipments after the article. The guide cannot assign a historical study kit or justify identifying raw cycles from trimmed coordinates.",
       "deferred": [
         "Actual historical HiSeq chemistry, custom run recipe and loaded primer stocks remain open."
+      ],
+      "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-06-source-curation-5520",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Chang published original mmc1 lines 1116–1118 and 1243–1264; exact Illumina HiSeq 1500/2500 June 2013 software release HCS 2.0.12, RTA 1.17.21.3, pp. 1–3.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical native RNA library QC and acquisition handoffs.",
+      "findings": "Matched the exact named RTA release to an original manufacturer record. It is the processing software release and is compatible with distinct instrument modes. The run-dependent library recipe, chemical stock and loaded primer assignment cannot be inferred. Signal clipping and base processing follow acquisition.",
+      "deferred": [
+        "Exact HiSeq 2500 historical run recipe, chemistry and loaded primer stocks."
       ],
       "verification": "Source review schema validated."
     }

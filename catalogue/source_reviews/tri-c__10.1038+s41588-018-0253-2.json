@@ -213,6 +213,16 @@
       "reason": "The cited original and predecessor identify reagent families but no unique historical guide revision or selected index pair; original vendor-end geometry remains unverified."
     },
     {
+      "id": "neb_e6040_current_reference",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en/protocols/protocol-for-use-with-nebnext-dna-library-prep-master-mix-set-for-illumina-e60401",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "protex_2018_v1",
+      "source_version": "Current manufacturer E6040 protocol, study revision unassigned",
+      "inspection_scope": "Sections 1.5 and 1.8 distinguish the E6040 preparation mix from the separately supplied oligo kit. USER is conditional on the NEBNext adaptor. The 2018 detailed Tri-C protocol identifies E6040 and oligo kit families separately. This establishes the scope of the catalogue numbers but cannot identify which adaptor option or sample index the original study used."
+    },
+    {
       "id": "protex_2018_v1",
       "role": "detailed_protocol",
       "locator": "/husky/henriksson/NGS101_papers/sources/tri-c__10.1038+s41588-018-0253-2/305eb587-1929-4194-ae08-2f671e6ca7b6.pdf.txt",

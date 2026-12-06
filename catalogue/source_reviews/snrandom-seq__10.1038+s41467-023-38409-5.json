@@ -78,13 +78,19 @@
     {
       "id": "vazyme_nd607",
       "role": "vendor",
-      "locator": "Vazyme VAHTS Universal DNA Library Prep Kit for Illumina V3 ND607-01",
-      "availability": "unavailable",
+      "locator": "https://cellagentech.com/content/product_files/Vazyme/ND607_VAHTS_Universal_Library_Prep-Kit_V3.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint 5520 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Defining PMC10182092 lines 254–258 and original Vazyme ND607 v8.1 components, Fig. 2 and §6.6.",
+        "finding": "Verified the original vendor reference for the named kit; it separates the available PCR primer inventory from alternatives and confirms the adapter tip class. The study also explicitly measures input concentration and fragment size before end repair. Added those QC withdrawals and retained production input; final-library QC is a later action."
+      },
       "pass_2": null,
-      "reason": "Kit named in original lines 254-256, but original vendor adapter/primer table not obtained.",
-      "discovered_from": "paper"
+      "reason": "Actual vendor original for the exact named product; clinical-study kit lot and oligo choice still open.",
+      "discovered_from": "paper",
+      "source_version": "Vazyme manufacturer manual ND607 v8.1"
     }
   ],
   "linked_information": {
@@ -109,7 +115,7 @@
       "evidence": "Final library kit named, but vendor source unavailable; no fixed chemistry absence accepted."
     }
   ],
-  "conclusion": "First located pass only; vendor kit and bead predecessor remain blocked.",
+  "conclusion": "The named ND607-01 kit has a located original comparator. Study-specific working adapter and primer choices, independent source checks and remaining supplements stay open.",
   "bounded_checks": [
     {
       "round": "2026-10-16-breadth-first-04",
@@ -154,6 +160,20 @@
         "Full RT variant/barcode member scope and molecular-class recovery"
       ],
       "verification": "Read-only critical review except this documents0 record; snRandom owner correction checked in current code and owner-rebuilt page. Full focused verification remains parent-owned."
+    },
+    {
+      "round": "2026-12-06-source-curation-5520",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Defining PMC10182092 lines 254–258 and original Vazyme ND607 v8.1 components, Fig. 2 and §6.6.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical native RNA library QC and acquisition handoffs.",
+      "findings": "Verified the original vendor reference for the named kit; it separates the available PCR primer inventory from alternatives and confirms the adapter tip class. The study also explicitly measures input concentration and fragment size before end repair. Added those QC withdrawals and retained production input; final-library QC is a later action.",
+      "deferred": [
+        "Actual loaded Vazyme adapter/primer set, historical lot and exact analytical withdrawals remain unassigned."
+      ],
+      "verification": "Source review schema; snRandom-seq 8 checks and page build passed."
     }
   ],
   "checkpoint_5020_scope": "Added separate final library QC assay samples and retained sequencing stock. Read the Delley original; leave exact ND607 stock and other unresolved preparations open."

@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "Original PMC10789043 JATS Methods lines 113-141 and code link line 227",
         "finding": "Independently read 12N puroR and 6N iBAR cloning, Chromium X 5′ HT direct guide and puro RT spike-ins, nested enrichment, and Tapestri custom amplicons. Supplementary Table S2 is explicitly cited for primers."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5520",
+          "date": "2026-12-06",
+          "locations": "Published PMC10789043 PDF, Methods downstream transcriptome library, text lines 375–381",
+          "finding": "The study identifies Chromium X and the 5′ HT kit for the cDNA Gene Expression library route without stating a manual revision."
+        }
+      ]
     },
     {
       "id": "preprint2023",
@@ -162,6 +170,20 @@
       "availability": "unavailable",
       "relevance": "relevant",
       "reason": "Repository exists and top-level contents were inspected; DNA/RNA subdirectories and versioned analysis files still need examination for chemistry or read-layout information."
+    },
+    {
+      "id": "tenx_5ht_cg000423_revc",
+      "role": "vendor",
+      "locator": "https://cdn.10xgenomics.com/image/upload/v1660261285/support-documents/CG000423_ChromiumNextGEMSingleCell5-HTv2_UserGuide_RevC.pdf",
+      "relevance": "relevant",
+      "reason": "Exact period manufacturer original. Checked only the native amplified cDNA analytical readout scope.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5520",
+        "date": "2026-12-06",
+        "locations": "10x original CG000423 Rev C, 5′ Gene Expression §5 pp. 81–90 and appendix pp. 109–111",
+        "finding": "The period guide identifies amplified full-length cDNA entering fragmentation and the later dual-index PCR. This does not assign individual study index members or full guide equivalence."
+      },
+      "availability": "read"
     }
   ],
   "linked_information": {
@@ -234,5 +256,6 @@
       "scope": "Independent critical code/record review within supplied source scope; no independent original-source absence pass and no status upgrade.",
       "verification": "Focused suites7/1/1 pass; all3pages build; chemistry3established86unresolved0contradictory; sourceguard26checked0failed17unassigned0exemptions; pairing0problems; review-schema checked."
     }
-  ]
+  ],
+  "checkpoint_5520_scope": "Endogenous Gene Expression library only. Retained study-specific guide revision and kit assignment details as open."
 }

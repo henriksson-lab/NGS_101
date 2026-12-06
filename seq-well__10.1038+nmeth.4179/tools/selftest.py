@@ -20,4 +20,6 @@ c("second SMART copy uses the newly synthesized opposite strand",
   graph.steps["smart_second"].inputs[0].material, "smart_first_product")
 c("amplification starts from the representative paired product",
   graph.steps["preamp"].inputs[0].material, "smart_second_product")
+c("Tagmentation uses the selected WTA aliquot rather than the whole retained pool",
+  graph.steps["tagment"].inputs[0].material, "tagmentation_aliquot")
 c.report()

@@ -477,6 +477,20 @@
         "Exact published Nechaev and Henriques supplement PDFs, original kit revision and custom 3′ oligo orders."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-06-source-curation-5520",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Defining PMC3435875 text and Figure legend 198; original study depositor GSM463298 metadata lines 19–34; historic Illumina small RNA guide 1004239 Rev. D, kit contents and preface.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical native RNA library QC and acquisition handoffs.",
+      "findings": "The deposited 5′ record distinguishes a manufactured standard small-RNA library from the separate 3′ strategy, and describes 26-nt computational trimming. The older Illumina guide supplies architectural context, while its date and standard workflow cannot identify the original study cartridge or reagent modifications.",
+      "deferred": [
+        "Both original methods supplements remain unread after current exact link checks. Exact original study kit revision and acquired cycle counts remain open."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }

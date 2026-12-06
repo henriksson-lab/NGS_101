@@ -231,7 +231,15 @@ def protocol_graph():
  # ATAC indexing: SI-P5-22 + Chromium i7 Multiplex Kit N Set A, Amp Mix, 7 cycles.
  p5=PCRPrimer("SI-P5-22",SI_P5_22,anneal_nt=len(F_BC_PRIMER))
  atac_f=g.input("atac_forward","SI-P5-22 (20 µM)",MaterialKind.OLIGO,state=Construct([Segment("SI-P5-22",SI_P5_22)]),source=TABLE5)
- atac_r=g.input("atac_reverse","Chromium i7 Multiplex Kit N Set A primer",MaterialKind.OLIGO,inferred=True,source=SOURCE+" (vendor index primer sequence not printed)")
+ reverse_source = "Swanson ICICLE Methods, PN-3000262; 10x CG000209 Rev B, Appendix p. 49"
+ reverse_stock = Construct([
+     Segment("P7", il.P7),
+     Segment("unassigned stock index member", "N" * 8, placeholder=True,
+             feature=ATAC_I7),
+     Segment("partial Read 2N", nx.S7),
+ ], name="Chromium i7 Plate N, Set A reverse primer family")
+ atac_r=g.input("atac_reverse","Chromium i7 Multiplex Kit N Set A primer pool",MaterialKind.OLIGO,
+     state=reverse_stock,source=reverse_source + " (four index members per selected well; well unassigned)")
  atac_pol=g.input("atac_polymerase","10x Amp Mix",MaterialKind.CATALYST)
  atac_amp=g.product("atac_amplified","indexed ATAC amplicons",MaterialKind.MOLECULAR,state=ATAC)
  g.react("atac_pcr","ATAC index PCR: 98°C 45 s; 7 × (98/54/72°C)",StepKind.PCR,((atac_t,InputRole.TEMPLATE),(atac_f,InputRole.STRUCTURAL),(atac_r,InputRole.STRUCTURAL),(atac_pol,InputRole.CATALYST)),(atac_amp,),
@@ -239,7 +247,7 @@ def protocol_graph():
          atac_t.state, p5, reverse_pool="Chromium i7 Multiplex Kit N Set A",
          reverse_region="Tn5ME-s7 R2N reverse complement",
          statement="Table 5 gives SI-P5-22 and identifies Tn5ME-s7 as compatible with Nextera i7 primers. "
-                   "The SI-P5-22 footprint uses the inferred bead scaffold. The kit primer register remains open."))
+                   "The SI-P5-22 footprint uses the inferred bead scaffold. CG000209 Rev B gives the stock 3′ partial Read 2N arm. The selected stock well and full occupied precursor remain open."))
  atac_lib_state,ids=_cleanup(g,"atac_spri","Dual-sided 0.4×/1.2× SPRIselect",atac_amp,"0.4×/1.2× SPRIselect","outside the retained size window",ATAC.name,MaterialKind.LIBRARY,ATAC)
  reviewed+=["atac_forward","atac_reverse","atac_polymerase","atac_pcr","atac_amplified",*ids]
  qc_source = "Swanson et al., published Methods, ICICLE-seq sequencing"

@@ -45,13 +45,18 @@ def indexed_core(protein=True) -> Construct:
     return Construct(parts, "QBC antibody reporter" if protein else "QBC targeted-RNA reporter")
 
 def final_library(protein=True) -> Construct:
-    payload=list(indexed_core(protein))
-    return Construct([seg("P5",il.P5,"p5"),seg("i5 sample index","I"*8,"cbc",placeholder=True,
-      feature=feature("qbc_i5","sample_index","random")),seg("Read 1 site",il.TRUSEQ_READ1,"r1"),
-      *payload,seg("Read 2 site reverse complement",il.TRUSEQ_READ2[::-1].translate(str.maketrans("ACGT","TGCA")),"r2"),
-      seg("i7 sample index reverse complement","J"*8,"cbc",placeholder=True,
-          feature=feature("qbc_i7","sample_index","random")),seg("P7 reverse complement",il.P7_RC,"p7")],
-      "QBC antibody Illumina library" if protein else "QBC targeted-RNA Illumina library")
+    p5_end = [seg("P5", il.P5, "p5")]
+    if not protein:
+        p5_end.append(seg("i5 sample index", "I" * 8, "cbc", placeholder=True,
+                          feature=feature("qbc_i5", "sample_index", "random")))
+    return Construct([
+        *p5_end, seg("Read 1 site", il.TRUSEQ_READ1, "r1"), *indexed_core(protein),
+        seg("Read 2 site reverse complement", il.TRUSEQ_READ2[::-1].translate(str.maketrans("ACGT", "TGCA")), "r2"),
+        seg("i7 sample index reverse complement", "J" * (6 if protein else 8), "cbc",
+            placeholder=True, feature=feature("qbc_i7", "sample_index", "random")),
+        seg("P7 reverse complement", il.P7_RC, "p7"),
+    ], "QBC antibody Illumina library" if protein else "QBC targeted-RNA Illumina library")
+
 
 def pcr_template(protein=True) -> Construct:
     right=(seg("AHCA Read 2-side arm",RIGHT_ARM,"r2") if protein else
@@ -63,8 +68,9 @@ def pcr_template(protein=True) -> Construct:
 
 PROTEIN_LIBRARY=final_library(True); RNA_LIBRARY=final_library(False)
 PRIMERS=(sp.TRUSEQ["R1"],sp.TRUSEQ["I1"],sp.TRUSEQ["I2"],sp.TRUSEQ["R2"])
-for _lib in (PROTEIN_LIBRARY,RNA_LIBRARY):
-    _problems=sp.verify(_lib,PRIMERS)
+PROTEIN_PRIMERS = tuple(sp.TRUSEQ[key] for key in ("R1", "I1", "R2"))
+for _lib, _primers in ((PROTEIN_LIBRARY, PROTEIN_PRIMERS), (RNA_LIBRARY, PRIMERS)):
+    _problems=sp.verify(_lib, _primers, required_roles=tuple(primer.role for primer in _primers))
     if _problems: raise ValueError(_lib.name+": "+"; ".join(_problems))
 
 def splint_scene() -> Scene:
@@ -130,10 +136,19 @@ def ligation_geometry(round_no):
                     "SC3 is printed without a 5′ phosphate and carries the partial Read 1 PCR handle.")),
       substrate_scenes=(splint_scene(),))
 
-def pcr_geometry(template):
-    f=PCRPrimer("NEBNext universal primer",il.NEBNEXT_UNIVERSAL_PRIMER,anneal_nt=24)
-    r=PCRPrimer("NEBNext indexed primer",il.nebnext_i7_primer("N"*8),anneal_nt=len(il.TRUSEQ_READ2))
-    return PCRGeometry.exact(template,f,r,statement="Methods name NEBNext E7600S primers for the targeted-RNA PCR and E7335 for protein-only PCR; Supplementary Data 1 and 'Primer design' print the internal primer-binding arms. Vendor index layouts were not inspected; both branches are drawn with the dual-index form.")
+def pcr_geometry(template, kit):
+    if kit == "E7600S":
+        f = PCRPrimer("NEBNext i5 primer family", il.nebnext_i5_primer("N" * 8), anneal_nt=24)
+        statement = ("The targeted-RNA Methods name E7600S. NEB's dual-index guide identifies "
+                     "i5 and i7 primer families, and the published substrate arms support the "
+                     "two contacts. The study-selected members remain unassigned.")
+    else:
+        f = PCRPrimer("NEBNext universal primer", il.NEBNEXT_UNIVERSAL_PRIMER, anneal_nt=24)
+        statement = ("The protein-only Methods name E7335. The period Set 1 manual supplies a universal primer "
+                     "and a six-base single-index family. The selected member remains open.")
+    r = PCRPrimer("NEBNext i7 primer family", il.P7 + "N" * (8 if kit == "E7600S" else 6) + il.TRUSEQ_READ2,
+                  anneal_nt=len(il.TRUSEQ_READ2))
+    return PCRGeometry.exact(template, f, r, statement=statement)
 
 def protocol_graph() -> ProtocolGraph:
     g=ProtocolGraph(TITLE,authority=SOURCE)
@@ -194,7 +209,7 @@ def protocol_graph() -> ProtocolGraph:
       out=g.product(f"{key}_amplified",lib.name,MaterialKind.MOLECULAR,state=lib)
       g.react(f"{key}_pcr",f"Indexed library PCR for the {key} branch",StepKind.PCR,
         ((temp,InputRole.TEMPLATE),(fp,InputRole.STRUCTURAL),(rp,InputRole.STRUCTURAL),
-         (pol,InputRole.CATALYST)),(out,),geometry=pcr_geometry(temp.state))
+         (pol,InputRole.CATALYST)),(out,),geometry=pcr_geometry(temp.state, kit))
       reviewed.extend((fp.id, rp.id, pol.id))
       cleanup_source = "O’Huallachain et al. 2020, Library preparation and PCR, PMC7205613 JATS line 256"
       cleanup_beads = g.input(f"{key}_kapa_beads", "KAPA Pure Beads, source bead-cleanup option",
@@ -208,9 +223,10 @@ def protocol_graph() -> ProtocolGraph:
               (recovered,waste),changes_molecule=False,source=cleanup_source)
       g.discard(waste,"Outside the recovered sequencing library.")
       g.declare_reviewed_scope((cleanup_beads.id,f"{key}_recover_library"),cleanup_source)
-      roles=tuple(p.role for p in PRIMERS)
-      g.sequence(recovered,SequencingPlan(library=lib,primers=PRIMERS,acquired_roles=roles,
-        read_uses={"Read 1":"include","Index 1 (i7)":"extract","Index 2 (i5)":"extract","Read 2":"include"}))
+      primers = PRIMERS if key == "rna" else PROTEIN_PRIMERS
+      g.sequence(recovered, SequencingPlan(
+          library=lib, primers=primers, acquisition="unspecified",
+          limitation="The kit defines available library primer sites. Study index members and acquisition cycles remain unresolved."))
       reviewed.extend((f"{key}_pcr",f"{key}_library"))
     g.annotate(SourceDiscrepancy(
         "dna_antibodies","Published AHCA oligo anchor differs by one 5′ base",

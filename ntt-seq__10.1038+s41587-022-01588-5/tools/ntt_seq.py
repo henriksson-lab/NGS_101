@@ -322,7 +322,7 @@ def protocol_graph():
         library=FINAL_LIBRARY, primers=tuple(SEQ_PRIMERS),
         acquired_roles=tuple(p.role for p in SEQ_PRIMERS), read_lengths=READ_LENGTHS,
         limitation="This view uses the reported 60-cycle paired-end run. The PBMC "
-                   "chromatin-only run used 50 cycles on each mate."))
+                   "chromatin-only run used 50 cycles on each mate. This model follows the custom NextSeq i5 entry described in the author library-structure reference."))
     graph.declare_reviewed_scope((
         "nuclei", "primary_antibodies", "loaded_medsa_medsb", "nanobody_tn5",
         "target_chromatin", "tagmentation_buffer", "tagment",

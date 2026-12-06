@@ -70,9 +70,9 @@ guides were not read.
 
 ## Open questions
 
-- Not inspected: vendor index layout for NEBNext E7335 versus E7600S. Both libraries
-  are drawn with placeholder dual 8-nt indices; acquired index cycles are not
-  stated in the inspected passages.
+- The targeted-RNA Methods name NEBNext E7600S. The manufacturer guide gives
+  distinct i5 and i7 primer families. The selected members and acquired index
+  cycles remain open. The period E7335 Set 1 manual supports the separate protein-only single-index route. The selected E7335 member remains open.
 - Supplementary Data 3–11 (subcode lists, RT/second-strand primers, SNAIL probes)
   were not transcribed.
 - The TotalSeq-B linker/Phi29 extension and SNAIL in-situ amplification variants
@@ -82,4 +82,4 @@ guides were not read.
 
 ### Post-barcoding PCR routing
 
-The targeted-RNA preparation routes barcoded cells through RNase H, Proteinase K lysis and heat inactivation, then adds Herculase II and second-strand reagents directly to that lysate. The study's selected cell-line mixtures receive an optional thermolabile Exonuclease I treatment after second-strand synthesis. The schematic follows the route without that optional treatment. In the separate protein-only preparation, PCR reagents are added directly to barcoded cells. The PCR inputs use E7600S with Herculase II for the RNA branch and E7335 with PfuUltra II for the protein-only branch. Exact kit index structure remains unresolved. [O’Huallachain et al., Methods](https://www.nature.com/articles/s42003-020-0896-2)
+The targeted-RNA preparation routes barcoded cells through RNase H, Proteinase K lysis and heat inactivation, then adds Herculase II and second-strand reagents directly to that lysate. The study's selected cell-line mixtures receive an optional thermolabile Exonuclease I treatment after second-strand synthesis. The schematic follows the route without that optional treatment. In the separate protein-only preparation, PCR reagents are added directly to barcoded cells. The PCR inputs use E7600S with Herculase II for the RNA branch and E7335 with PfuUltra II for the protein-only branch. The E7600S family has dual 8-base indexes. The protein-only E7335 Set 1 reference has one 6-base index. The study-selected members and acquisition cycles remain unresolved. [O’Huallachain et al., Methods](https://www.nature.com/articles/s42003-020-0896-2)

@@ -316,6 +316,21 @@
         ],
         "finding": "Publisher403, EuropePMC XML500 / supplemental error response. Corrected previous speculative October28 route to September30 publisher-index lead; no attachment identity or content was invented."
       }
+    },
+    {
+      "id": "miseq_period_guide_15027617_v01",
+      "role": "vendor",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://device.report/m/42346b3ccbe318cb1b816b45c825fb94bf97ea1bcfc470aa17dcd8ec06c09e97",
+      "source_version": "15027617 v01 September 2015",
+      "reason": "Genuine period manufacturer guide through a mirror. Applicability limited to instrument comparator.",
+      "pass_1": {
+        "reviewer": "checkpoint 5520 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Hagemann et al. 2018 Original Small-seq Procedure steps 36–38, text 1283–1290. Illumina MiSeq System Guide 15027617 v01 (Sep. 2015), pp. 25–26.",
+        "finding": "The authors identify the initial analytical run as a 48-library pilot pool on either MiSeq or NextSeq. The nominated read length is separately stated. The period MiSeq guide distinguishes cycles performed from bases analyzed and describes instrument loading, but does not choose the actual study instrument, software revision or reagent cartridge."
+      }
     }
   ],
   "linked_information": {
@@ -422,6 +437,20 @@
       "findings": "The protocol's MiSeq/NextSeq choice refers to the pilot pool; the 51 bases or longer statement describes acquisition. The cited ligation predecessor tests a preadenylated-adapter/end-modification interaction and has its own cloning assays. Those assays do not assign revised Small-seq adapters or the selected instrument guide revision.",
       "deferred": [
         "The cited experimental figure attachments and the exact instrument guide used. Checked original Munafo DC1 and Landgraf DOC routes remained inaccessible."
+      ],
+      "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-06-source-curation-5520",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Hagemann et al. 2018 Original Small-seq Procedure steps 36–38, text 1283–1290. Illumina MiSeq System Guide 15027617 v01 (Sep. 2015), pp. 25–26.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical native RNA library QC and acquisition handoffs.",
+      "findings": "The authors identify the initial analytical run as a 48-library pilot pool on either MiSeq or NextSeq. The nominated read length is separately stated. The period MiSeq guide distinguishes cycles performed from bases analyzed and describes instrument loading, but does not choose the actual study instrument, software revision or reagent cartridge.",
+      "deferred": [
+        "Exact initial study instrument/guide and earlier attachment originals remain open."
       ],
       "verification": "Source review schema validated."
     }

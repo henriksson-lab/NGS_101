@@ -286,6 +286,20 @@
         "Contemporaneous Swift 33096 manual, exact historical P7L footprint, sample-specific index assignment and sequencing entry/cycles outside the verified Read 1 site."
       ],
       "verification": "Focused suite, page, pairing lint, source guard, review schema and diff whitespace."
+    },
+    {
+      "round": "post-5520",
+      "reviewer": "bounded-source-review-5520",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source provenance review for a native analytical assay.",
+      "locations": "Published single-cell Supplementary Protocol, finishing steps 15–17",
+      "findings": "The supplement allows either fluorometric quantification or qPCR on the cleaned indexed library. The main Methods’ sequencing QA does not identify a novel library reagent. The named historical 33096 identity and its occupied product junction remain separate questions.",
+      "deferred": [
+        "Contemporaneous Swift 33096 original and original P7L footprint, sample-specific index assignment and acquired read register."
+      ],
+      "verification": "all 5 checks passed; visible sequence passes; publication graph passes",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ]
 }

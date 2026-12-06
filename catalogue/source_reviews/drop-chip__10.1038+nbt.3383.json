@@ -256,6 +256,20 @@
       ],
       "scope": "Capped primary-source pass, not a full review or acceptance of absent information.",
       "verification": "Local suite and page build pass; pairing0; review schema valid; scoped chemistry0contradictions (limited coverage); batch sourceguard39checked0failed"
+    },
+    {
+      "round": "post-5520",
+      "reviewer": "bounded-source-review-5520",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source provenance review for a native analytical assay.",
+      "locations": "Published Rotem Methods, Library preparation and Sequencing and barcodes",
+      "findings": "The paper gives paired 60-base reads and 11 initial dark cycles to pass nonvariable barcode-adapter sequence. It does not allocate the dark segment separately to each mate. The Illumina adapter and primer names are generic.",
+      "deferred": [
+        "Find the defining run recipe and historically assigned outer adapter/primer stocks."
+      ],
+      "verification": "verified published paired 60-base read roles; visible sequence passes; publication graph passes",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ]
 }

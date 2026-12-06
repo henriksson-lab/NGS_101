@@ -415,7 +415,7 @@ def _local_graph(d, final, primers):
             sp.read_spec("Index 1 (i7)", 8, "RPIX i7 has 6 bases; SBO primer/site unassigned", "undetermined"),
             sp.read_spec("Read 2", 50, "SBO primer/site unassigned in this mixed run", "undetermined"),
         ),
-        limitation="Methods S1 step 10 acquires R1/I1/I2/R2 at 50/8/16/50 cycles for the mixed libraries. SBO R1 and I2 sites are source-defined; SBO Index 1 and Read 2 primer assignments remain unresolved. Its RPIX index is only 6 nt."))
+        limitation="Methods S1 step 10 acquires R1/I1/I2/R2 at 50/8/16/50 cycles for the mixed libraries. SBO R1 and I2 sites are source-defined; SBO Index 1 and Read 2 primer assignments remain unresolved. Its RPIX index is six bases. The linked demultiplexing scripts process the resulting reads and do not assign those contacts."))
     reviewed.extend(("gem_enzyme", "gem_gap_fill", "cell_barcode_primer", "gem_linear_amplification",
         "atac_template", "barcode_template", "atac_forward", "atac_reverse", "atac_polymerase", "atac_pcr",
         "atac_selection", "atac_cleanup", "atac_library", "sbo_forward", "sbo_reverse", "sbo_polymerase",

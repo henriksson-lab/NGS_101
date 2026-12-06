@@ -8,7 +8,12 @@
       "locator": "Original publisher-layout s42003-020-0896-2_PMC7205613.pdf and corresponding JATS in external published-slug bundle.",
       "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5520",
+        "date": "2026-12-06",
+        "locations": "Published PMC7205613 Methods, targeted-RNA library PCR JATS lines 249–252",
+        "finding": "Targeted-RNA cDNA PCR specifically uses E7600S forward and reverse index primers. The other assay branch names a different kit."
+      },
       "pass_2": null,
       "inspection_scope": "Printed title and DOI; post-split-pool PCR and cleanup JATS 251–256, Sequencing 292. Source specifies alternative purification routes and broad instrument options."
     },
@@ -31,6 +36,20 @@
       "reason": "Exact vendor revision/member unresolved until defining supplement inspected.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "nebnext_e7600s_v60",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en/-/media/nebus/files/manuals/manuale7600.pdf?hash=FE525D5D7D0489B71B3300D3A3A12BF1&rev=aa1238754b164373a9a213119e2573d3",
+      "relevance": "relevant",
+      "reason": "Same named NEB family, later manual revision with both primer tables read.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5520",
+        "date": "2026-12-06",
+        "locations": "Original NEB manual E7600S Version 6.0 June 2024, pp. 11–14",
+        "finding": "Different i5 and i7 primer families are present in E7600S. The manual history distinguishes documented primer architecture from exact date/lot and selected pair; no study assignment or acquired index cycles are inferred."
+      },
+      "availability": "read"
     }
   ],
   "linked_information": {
@@ -97,5 +116,6 @@
       "oligo_scraper": "Ran the defining source bundle scraper. No additional primer order assignments.",
       "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
     }
-  ]
+  ],
+  "checkpoint_5520_scope": "The native targeted-RNA PCR uses the E7600S dual-index families. For the separate protein-only E7335 PCR, original NEB Set 1 instruction manual v3.1 (April 2016), pp. 7–9, confirms the universal primer and the six-base single-index family (https://manualzz.com/doc/23807359/new-england-biolabs-nebnext-multiplex-oligos-for-illumina...). The study-selected members and index acquisition remain open."
 }

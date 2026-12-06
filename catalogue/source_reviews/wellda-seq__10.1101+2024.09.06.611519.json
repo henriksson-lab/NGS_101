@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "Preprint Methods PDF text lines 820–842 and procedure 829 onward; oligo scraper run on local original bundle",
         "finding": "Independently located the phosphorylated ME reverse oligo and Illumina 20034198 as the distinct second DNA Tn5; the ATAC transposome is assembled from author oligos."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5520",
+          "date": "2026-12-06",
+          "locations": "Defining preprint Methods, Tn5 transposome assembly lines 818–823 and wellDA-seq Step 2 line 878",
+          "finding": "The second, genomic DNA readout specifically uses Illumina 20034198/TDE1. This is separate from the first custom chromatin readout preparation."
+        }
+      ]
     },
     {
       "id": "preprint_supp",
@@ -67,11 +75,17 @@
     {
       "id": "illumina_tn5",
       "role": "vendor",
-      "locator": "https://www.illumina.com/",
-      "availability": "unavailable",
+      "locator": "https://knowledge.illumina.com/library-preparation/dna-library-prep/library-preparation-dna-library-prep-reference_material-list/000001817",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Paper names product 20034198 for DNA Tn5; its versioned oligo geometry has not been verified.",
-      "discovered_from": "preprint"
+      "reason": "Official vendor comparator identifies the study-named 20034198 product inventory. Exact assembled oligo geometry remains open.",
+      "discovered_from": "preprint",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5520",
+        "date": "2026-12-06",
+        "locations": "Illumina Knowledge Article 1817, 20034198 vendor inventory table",
+        "finding": "The ordered large kit contains TDE1 and TD buffer, distinct kit items. The catalogue does not disclose an actual expanded oligo sequence set for the study sample."
+      }
     }
   ],
   "linked_information": {
@@ -157,5 +171,6 @@
       "scope": "Bounded repair of the on-chip PCR precursor and supported pair geometry. Preprint authority, published figure discrepancies and missing-information dispositions are unchanged.",
       "verification": "Twelve focused checks, page build, pairing lint, source guard and source-review schema checked."
     }
-  ]
+  ],
+  "checkpoint_5520_scope": "Downstream native genomic readout only. Established vendor stock identity while preserving unknown occupied adapter strands."
 }

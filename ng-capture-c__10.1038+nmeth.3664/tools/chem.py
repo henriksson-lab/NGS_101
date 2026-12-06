@@ -16,7 +16,10 @@ NEB_INDEX_REFERENCE = ("NEB E6000 manual §1.8A, E7335/E7500 oligo sets: an inde
 CAVEAT = ("The Online Methods place indexing in the first Herculase II PCR, before pooling. "
           "The cited NEBNext catalog sets support a primer-borne index as an inference. The authors "
           "also call their adapters TruSeq indexed, so the exact physical oligos, index width and "
-          "landing positions remain unassigned. The published Hba-1 probe is one capture-pool example.")
+          "landing positions remain unassigned. The published Hba-1 probe is one capture-pool example. "
+          "The SeqCap EZ v5.1 guide documents a shared stock containing both post-capture PCR "
+          "oligos for Accessory Kit v2, the kit named in the KAPA alternative. The physical "
+          "primer sequences and contacts in the study remain unassigned.")
 SEQUENCING="Mostly MiSeq150nt paired-end, with one HiSeq100nt paired-end run. Index acquisition and cycles remain unassigned. DpnII digestion and identical-coordinate PCR-duplicate removal in analysis are computational, not physical molecular disposal."
 READ_SPECS=(sp.read_spec("Read 1","unassigned","150nt MiSeq or100nt HiSeq source alternatives; viewpoint/reporter fragment","include"),sp.read_spec("Read 2","unassigned","Opposite fragment end,150nt MiSeq or100nt HiSeq alternatives","include"),sp.read_spec("Index 1 (i7)","unassigned","TruSeq sample index; native acquisition recipe unassigned","undetermined"))
 HBA_PROBE="GATCCATGGTAGCACAGGGCAGCTAAGATGCAAGTCTGAAGGAGGAGTCTGGCGAGCTGCTCCTGCAGTTCCCTGGACCCAGAAGGATGAGCTAGCAGATTCACTTGAGCCAAAGGATTC"

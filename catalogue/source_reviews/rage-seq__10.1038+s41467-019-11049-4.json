@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "Published JATS Methods lines 163–180",
         "finding": "Independently confirms 10x 3-prime v2 full-length cDNA, TSO/R1 amplification, Roche NimbleGen double capture, and ONT LSK108 with one LSK308 sample; vendor-specific reagents remain linked blockers."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5520",
+          "date": "2026-12-06",
+          "locations": "Published PMC6635368 Methods, Droplet-based scRNA-Seq and Targeted capture, lines 163–173",
+          "finding": "Study splits amplified full-length cDNA into Illumina GEX and targeted native analytical readout. The extra cDNA amplification cycles and branch-specific input are study substitutions."
+        }
+      ]
     },
     {
       "id": "supp_figures",
@@ -123,10 +131,16 @@
     {
       "id": "tenx_v2",
       "role": "vendor",
-      "locator": "10x Chromium Single Cell 3′ v2 guide cited JATS lines 163–165",
-      "availability": "unavailable",
+      "locator": "https://assets.ctfassets.net/an68im79xiti/UhAMGmlaEMmYMaA4A4Uwa/274a813b81e42cba81345d49380432d7/CG00052_SingleCell3_ReagentKitv2UserGuide_RevD.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Underlying bead/cDNA chemistry guide not yet checked."
+      "reason": "Original CG00052 Rev D manifest-validated vendor PDF in the Chromium 3′ v2 source bundle. Exact edition used by study remains open.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5520",
+        "date": "2026-12-06",
+        "locations": "Original 10x CG00052 Rev D, Step 2 post cDNA amplification QC and Step 3 library preparation overview",
+        "finding": "Cleared full-length amplified cDNA is the physical handoff into the v2 gene-expression library, before fragmentation. A separate study capture branch can only inherit this precursor scope."
+      }
     },
     {
       "id": "seqcap",
@@ -260,5 +274,6 @@
       ],
       "verification": "Five checks, normal public build, both sequencing outputs plus transition and sequence assertions, duplex lint, source registry and diff validation."
     }
-  ]
+  ],
+  "checkpoint_5520_scope": "Downstream acquired native RNA/cDNA analytical readout only. Recorded historical v2 original while keeping ONT revision, capture-probe members and precise study allocation open."
 }

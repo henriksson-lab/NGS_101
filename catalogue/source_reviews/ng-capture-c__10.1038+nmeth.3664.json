@@ -132,6 +132,15 @@
       "availability": "unavailable",
       "relevance": "relevant",
       "reason": "Methods cite NimbleGen HE blocking oligos and hybridization buffer; historical exact product/version remains unchecked."
+    },
+    {
+      "id": "nimblegen_seqcap_ez_v51_reference",
+      "role": "vendor",
+      "locator": "https://doczz.net/doc/8029758/seqcap-ez-library-sr-user-s-guide",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Roche NimbleGen SeqCap EZ Library SR User’s Guide v5.1, September 2015, mirrored manufacturer original",
+      "inspection_scope": "Chapter 5 Step 2 and Chapter 7 Steps 1–2. The Accessory Kit v2 guide specifies a single stock tube containing both Post-LM-PCR oligos. NG Capture-C lists a SeqCap master-mix route and an Accessory Kit v2 KAPA alternative. The vendor guide establishes the packaging of the latter, with no transfer of study cycle count or assignment of whole primer bodies."
     }
   ],
   "linked_information": {

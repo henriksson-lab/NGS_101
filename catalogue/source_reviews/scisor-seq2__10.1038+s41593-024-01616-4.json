@@ -26,6 +26,12 @@
           "date": "2026-12-06",
           "locations": "Published PMC11156538, Methods, lines 224 and 228",
           "finding": "Separate native LAP-CAP preparations feed PacBio and Nanopore, with branch-specific starting inputs and vendor products."
+        },
+        {
+          "reviewer": "bounded-precursor-source-check-5520",
+          "date": "2026-12-06",
+          "locations": "Published PMC11156538 Methods lines 222–228, PacBio and ONT library preparation",
+          "finding": "LAP-CAP cDNA separately enters PacBio Express Template Prep 2.0 PN 100-938-900 and ONT SQK-LSK110 ACDE_9110_v110_revC_10Nov2020. Study-known end-repair in the PacBio route does not establish exact proprietary hairpin stock or justify substituting the native gDNA ONT guide."
         }
       ]
     },
@@ -191,5 +197,6 @@
       "verification": "Source review schema validated."
     }
   ],
-  "checkpoint_5180_scope": "Trace branch identity and check the manufacturer component inventory only. Keep the publication-era native cDNA procedure and the exact ONT guide open."
+  "checkpoint_5180_scope": "Trace branch identity and check the manufacturer component inventory only. Keep the publication-era native cDNA procedure and the exact ONT guide open.",
+  "checkpoint_5520_scope": "Native cDNA readout. Exact ONT amplicon revision and the applicable historical PacBio cDNA guide remain open."
 }

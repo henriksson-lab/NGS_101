@@ -14,7 +14,7 @@ SEQPLEX_SOURCE = ("Sigma-Aldrich SeqPlex Enhanced DNA Amplification Kit (SEQXE) 
                   "technical bulletin, SeqPlex Process and Amplification")
 SOURCE = '<a href="https://doi.org/10.1038/s41596-020-0378-5">Miura et al., Nature Protocols (2020)</a>; published Procedure17–79 and Reagents.'
 SUMMARY = "Individual S-phase and G1 control cells undergo SeqPlex WGA, Eco57I adaptor digestion, KAPA LTP preparation, NEXTflex index-adaptor ligation and TPC1/TPC2 library PCR. Genomic copy number reports replication timing."
-CAVEAT = "The matched NEXTflex catalogue manual supports a representative duplex end and regional TPC footprints. Exact study adapter members, native SeqPlex strands, cut coordinates, residual handles and complete first-cycle PCR geometry remain unassigned. The predicted SEQXE and single-index trimming patterns are analysis observations, not synthesized oligos or a measured index width. No canonical TruSeq shell is substituted. Independent original DNA and modified-primer-derived PCR daughters remain distinct; component-specific cleanup recovery is unresolved."
+CAVEAT = "The matched NEXTflex catalogue manual supports a representative duplex end and regional TPC footprints. Exact study adapter members, universal SeqPlex primer sequences, native cut coordinates, residual handles and complete first-cycle PCR geometry remain unassigned. The predicted SEQXE and single-index trimming patterns are analysis observations, not synthesized oligos or a measured index width. No canonical TruSeq shell is substituted. Independent original DNA and modified-primer-derived PCR daughters remain distinct; component-specific cleanup recovery is unresolved."
 TPC1 = "AATGATACGGCGACCACCGAG"
 TPC2 = "CAAGCAGAAGACGGCATACGAG"
 def sample_index(label):
@@ -99,7 +99,18 @@ def state(label, stage):
         sc.strand("carried", [role("Possible carried genomic originals and residual primers")],
                   label="Independent possible carried populations")
     elif stage == "digested":
-        sc.strand("dna", [role("possible residual SEQXE; left end unassigned"),role(label+" WGA genomic fragment"),role("possible residual SEQXE; right end unassigned")],label=stage+" native DNA population")
+        fragment = Segment(label + " WGA duplex interior", "X" * 24, placeholder=True)
+        other = Segment("complementary WGA duplex interior", "X" * 24, placeholder=True)
+        top_end = Segment("top 3′ overhang", "NN", placeholder=True)
+        bottom_end = Segment("bottom 3′ overhang", "NN", placeholder=True)
+        sc.strand("dna", [fragment, top_end], mod5="p",
+                  label="INFERRED complete SEQXE handle-removal product")
+        sc.anneal("cut_bottom", [other, bottom_end], to="dna",
+                  pair=(other.name, fragment.name), mod5="p")
+        sc.overhang("dna", top_end.name, polarity="3-prime", owner="substrate",
+                    text="3′ two-base overhang")
+        sc.overhang("cut_bottom", bottom_end.name, polarity="3-prime", owner="substrate",
+                    text="3′ two-base overhang")
         sc.strand("carried", [role("possible carried genomic originals and residual primers; class recovery unassigned")],label="independent possible carried originals")
     elif stage in {"ligated", "pcr"}:
         if stage=="ligated":
@@ -190,7 +201,9 @@ def protocol_graph():
         eco=inp("eco57i","Primer Removal Enzyme Eco57I / Buffer / Solution;37°C1h,65°C20min",M.CATALYST)
         dna=prod("digested","Eco57I-digested WGA genomic population","digested")
         cuts=prod("cut_adaptors","released~40bp SEQXE adaptor polymers; exact strands/cut coordinates unassigned")
-        react("digest","Digest universal SEQXE adaptors",K.DIGESTION,((x,I.TEMPLATE),(eco,I.CATALYST)),(dna,cuts))
+        react("digest", "INFERRED — digest universal SEQXE adaptors", K.DIGESTION,
+              ((x, I.TEMPLATE), (eco, I.CATALYST)), (dna, cuts),
+              source=SEQPLEX_SOURCE + "; " + AUTHORITY)
         beads=inp("adaptor_removal_reagent","1.8×AMPure XP;repeat if~40bp fragments remain;Steps36–43",M.SELECTION)
         x=prod("adaptor_removed","retained100–500bp WGA population; residual handles possible","digested")
         waste=prod("adaptor_removal_waste","physical supernatant/washes including digested SEQXE adaptors",kind=M.WASTE)

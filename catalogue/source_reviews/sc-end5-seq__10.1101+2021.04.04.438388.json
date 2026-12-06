@@ -65,6 +65,21 @@
           "finding": "Later official guide supplies same-family bead and downstream library provenance, while the study supplies different RT inputs and does not pin the guide edition or index well."
         }
       ]
+    },
+    {
+      "id": "tenx_cg000109_revd_native_gex",
+      "role": "vendor",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "/husky/henriksson/NGS101_papers/sources/eccite-seq__10.1038+s41592-019-0392-0/scg_CG000109_AssayConfiguration_VDJ_RevD.pdf.txt",
+      "source_version": "10x CG000109 Rev D original native gene expression assay configuration",
+      "reason": "Contemporary manufacturer technical note, 5′ GEX scope only. The study still does not select an exact edition or historical stock.",
+      "pass_1": {
+        "reviewer": "checkpoint 5520 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Wan and Wang preprint v2 text lines 1417–1437, native gene-expression branches. Official contemporary 10x CG000109 Rev D, archived technical note pp. 1–2 and Fig. 2.",
+        "finding": "Registered an older same-era original 5′ gene expression readout comparator. It distinguishes gel-bead contribution from later library adapter/index incorporation. Its standard acquisition should not fill the study's separate branch-specific read settings or prove any historical selected i7 well."
+      }
     }
   ],
   "linked_information": {
@@ -154,6 +169,20 @@
         "Exact kit formulation and occupied qPCR primer positions remain open."
       ],
       "verification": "Original comparison and scraper; no reads sampled."
+    },
+    {
+      "round": "2026-12-06-source-curation-5520",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Wan and Wang preprint v2 text lines 1417–1437, native gene-expression branches. Official contemporary 10x CG000109 Rev D, archived technical note pp. 1–2 and Fig. 2.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical native RNA library QC and acquisition handoffs.",
+      "findings": "Registered an older same-era original 5′ gene expression readout comparator. It distinguishes gel-bead contribution from later library adapter/index incorporation. Its standard acquisition should not fill the study's separate branch-specific read settings or prove any historical selected i7 well.",
+      "deferred": [
+        "Exact initial guide revision and historical library stock/primer assignment."
+      ],
+      "verification": "Source review schema validated."
     }
   ],
   "checkpoint_5340_scope": "Record which initial-kit details remain historically unresolved after comparing the official GEX path. No later full recipe transfer."

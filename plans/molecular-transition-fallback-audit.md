@@ -3312,3 +3312,13 @@ contacts. When a guide documents a different branch or remains a version
 comparator, record that fact with its exact revision. Preserve unresolved
 study-specific sequence assignments. Use the reviewed originals to check
 which analytical aliquots leave the production route before loading.
+
+### Checkpoint 5540 source priorities
+
+Prioritize unresolved sequencing-library steps with a cited revision,
+kit part number, or clearly identified original table. Verify the study
+uses that stock in the selected branch before bringing its published
+sequence into the diagram. Where a guide identifies a stock family but
+leaves the study member open, preserve the known scaffold and carry the
+unassigned bases as a placeholder. Check that the schematic retains the
+identity of the material entering cleanup, QC and loading.

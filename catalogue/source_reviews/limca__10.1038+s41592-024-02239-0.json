@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "Published PMC JATS LiMCA Methods extracted lines 179–201 and Data/code availability around 479; oligo scraper run on local original bundle",
         "finding": "Cytoplasmic RT uses oligo-dT30VN, TSO and ISPCR primer, while nuclei undergo 3C then META WGA with 20 tags; cDNA Nextera tagmentation uses Vazyme TD502. Exact tags are delegated to other methods/detailed protocol; author analysis code is linked."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5520",
+          "date": "2026-12-06",
+          "locations": "Published PMC11166570 Methods, Library construction lines 199–201",
+          "finding": "Quantified cytoplasmic cDNA amplicons supply a measured input to the named TD502 transposition route."
+        }
+      ]
     },
     {
       "id": "author_protocol",
@@ -33,6 +41,12 @@
         "date": "2026-12-06",
         "locations": "Original pex-2423 v1 PDF, printed DOI/date page 1, Part 1 steps 2.3 and 3.7–4 and Part 2 steps 6–7, pages 7–9.",
         "finding": "The cited protocol specifies Qubit after RNA library size selection, Qubit for per-cell nuclear libraries before pooling, and PE150 NovaSeq 6000 for both. The 2024 paper selection conditions remain authoritative."
+      },
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5520",
+        "date": "2026-12-06",
+        "locations": "Exact cited LiMCA Protocol Exchange v1, Part 1 steps 2.3 and 3.1–3.8, text lines 179–194",
+        "finding": "Qubit measurement of cleaned cDNA precedes physical allocation into TD502. Independently measured final library belongs after indexed pooling and size selection."
       }
     },
     {
@@ -61,6 +75,20 @@
       "relevance": "relevant",
       "reason": "Article names Vazyme TD502 for cDNA library tagmentation; versioned oligo ends not checked.",
       "discovered_from": "article"
+    },
+    {
+      "id": "trueprep_td502_v62",
+      "role": "vendor",
+      "locator": "https://cellagentech.com/content/product_files/Vazyme/TD501_TD502_TD503_TruePrep_DNA_Library_Prep_Kit_V2.pdf",
+      "relevance": "relevant",
+      "reason": "Distributor mirror of printed v6.2 manufacturer original, also cached under HiRES.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5520",
+        "date": "2026-12-06",
+        "locations": "Vazyme TruePrep DNA Library Prep Kit V2 v6.2, pp. 1–3, TD502/TD503 workflow",
+        "finding": "TD502 product inventory supports families for the tagmentation supply. The study’s Q5 and UDP reagents are local substitutions, so bundled PCR reagents or vendor indexes are not inherited."
+      },
+      "availability": "read"
     }
   ],
   "linked_information": {
@@ -148,5 +176,6 @@
       "oligo_scraper": "Cached bundle scan and direct check of original attached workbook.",
       "verification": "Protocol suite, standard build, direct graph checks, pairing, note build, source audit and diff."
     }
-  ]
+  ],
+  "checkpoint_5520_scope": "Native cytoplasmic cDNA library only. Modeled separate analytical concentration sample and transferred its measurement to physical selection of the tagmentation input."
 }

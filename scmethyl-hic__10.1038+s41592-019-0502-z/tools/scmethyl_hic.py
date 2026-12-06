@@ -407,7 +407,7 @@ def protocol_graph() -> ProtocolGraph:
             ((size_selected, InputRole.TEMPLATE),), (qc, retained), changes_molecule=False,
             source=finishing_source)
     g.mark_terminal(Terminal(qc.id, Disposition.QC,
-                             "The sequencing Methods name qPCR and TapeStation; aliquot volumes are unspecified."))
+                             "The sequencing Methods name qPCR and TapeStation. The single-cell supplement also allows fluorometry for the cleaned library. Aliquot volumes are unspecified."))
     g.sequence(retained, SequencingPlan(
         acquired_roles=("Read 1", "Index 1 (i7)", "Index 2 (i5)", "Read 2"),
         limitation="The 2019 Adaptase junction and selected PCR index members are unresolved; only Read 1 has a source-derived exact site in this representative shell."))

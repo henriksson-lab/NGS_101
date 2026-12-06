@@ -196,22 +196,23 @@
       "id": "nextera_xt_rev_e",
       "role": "vendor",
       "discovered_from": "master_protocol",
-      "locator": "2017 Seq-Well Master Protocol reagent list p. 36 names Nextera XT FC-131-1096 and N70X; contemporary Illumina 15031942 Rev E at https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_nextera/nextera-xt/nextera-xt-library-prep-guide-15031942-e.pdf",
-      "availability": "unavailable",
+      "locator": "https://manualzilla.com/doc/5986296/nextera-xt-dna-library-preparation-guide-part---support",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Official historical Rev E URL is inaccessible via web reader and local network DNS is unavailable; official current product documentation is a later revision. The kit and N70X family are identified, but the sample-specific index member remains unspecified.",
+      "reason": "Verified manufacturer facsimile defining ordinary stock roles and the study's asymmetric PCR exception.",
       "pass_1": {
-        "reviewer": "audit_vendor_links",
-        "date": "2026-10-16",
-        "locations": "2017 Master Protocol reagent list text lines 1168–1175 and Nextera tagmentation/indexing section; direct web open of official 15031942 Rev E URL failed; Illumina current product documentation page and official FC-131-1096 support listing checked",
-        "finding": "Master Protocol names kit FC-131-1096 and an N70X oligo. Official support confirms this catalog belongs to Nextera XT, but exact Rev E original remains unavailable and the protocol does not select a specific N70X member."
+        "reviewer": "checkpoint 5520 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Defining published Seq-Well Master Protocol v1.0, text 777–824; exact mirrored Illumina Nextera XT 15031942 Rev. E indexed stock table lines 1129–1167.",
+        "finding": "Verified the exact historic XT reference as a family and period comparator. The defining protocol withdraws 750 pg from the purified WTA product for tagmentation after analytical sizing. Added graph allocation and unresolved remainder. It supplies its own hybrid primer and uses a kit N70X member."
       },
       "pass_2": {
         "reviewer": "audit_sci_hic",
         "date": "2026-10-16",
         "locations": "Original 2017 Seq-Well Master Protocol reagent list p. 36/text lines 1168–1175 names Nextera XT FC-131-1096 and N70X; independent direct web open of official 15031942 Rev E failed; exact-document search found only links/citations, no original PDF",
         "finding": "The original identifies the Nextera XT kit and N70X family but no particular N70X member. Historical Rev E guide remains unavailable and later vendor documents cannot supply a sample-specific index absent from the protocol."
-      }
+      },
+      "source_version": "15031942 Rev. E January 2015"
     },
     {
       "id": "later_illumina_adapter_sequences",
@@ -294,7 +295,7 @@
       "evidence": "Original MOESM241 Table 4 ZIP member was streamed in full by both reviewers: 4,638 TBI sample columns and 9,381 gene rows of numeric expression values, with no chemistry or oligo fields. Seq-Well source-exact five oligos are in original Supplementary Table 1 (MOESM237 lines 264–300)."
     }
   ],
-  "conclusion": "The 2017 oligos are in Supplementary Table 1. Two readers checked official MiSeq 2016 custom-primer loading; the later Illumina manual confirms N7xx alternatives. Exact NextSeq 2015 and Nextera XT Rev E guides remain inaccessible, and no sample-specific N70X member is selected. Review stays in progress; no missing claim is accepted.",
+  "conclusion": "The original Seq-Well oligos and period Nextera XT Rev. E guide have located readings. The exact 2015 NextSeq custom-primer guide and native sample N70X member remain open. No missing-information claim is accepted.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-18",
@@ -377,6 +378,20 @@
         "Exact counts and volume of production remainder remain open."
       ],
       "verification": "Eight checks, page build, pairing lint and diff check; no reads sampled."
+    },
+    {
+      "round": "2026-12-06-source-curation-5520",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Defining published Seq-Well Master Protocol v1.0, text 777–824; exact mirrored Illumina Nextera XT 15031942 Rev. E indexed stock table lines 1129–1167.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical native RNA library QC and acquisition handoffs.",
+      "findings": "Verified the exact historic XT reference as a family and period comparator. The defining protocol withdraws 750 pg from the purified WTA product for tagmentation after analytical sizing. Added graph allocation and unresolved remainder. It supplies its own hybrid primer and uses a kit N70X member.",
+      "deferred": [
+        "Exact cited 15057456-01 NextSeq original and actual selected N70X member remain open."
+      ],
+      "verification": "Source review schema; Seq-Well 9 checks and page build passed."
     }
   ],
   "identity_note_2026-10-17": "Bounded-check deferred item 'Nature Protocol Exchange Seq-Well Protocol (Gierahn et al. 2016)' is now identified as doi:10.1038/protex.2017.006a (row protocol_exchange, identity_pass_1). Its chemistry content still needs two reading passes; a second identity reader is also welcome but the publisher erratum is direct evidence."

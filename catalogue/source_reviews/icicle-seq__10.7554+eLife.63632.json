@@ -192,10 +192,16 @@
     {
       "id": "tenx_atac_guide",
       "role": "vendor",
-      "locator": "10x CG000209 Rev B, cited in Swanson et al. scATAC comparator Methods line 656",
-      "availability": "unavailable",
+      "locator": "https://assets.ctfassets.net/an68im79xiti/29gSwd7XsAhfWyq9MMN7Hb/e7e85f54868cc5f3f3e730ce5d59f641/CG000209_Chromium_NextGEM_SingleCell_ATAC_ReagentKits_v1.1_UserGuide_RevB.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Exact revision has not been inspected. This citation is in the scATAC comparator branch; the ICICLE protocol spells out its own GEM barcode and post-index QC route in lines 714–724."
+      "source_version": "10x Genomics CG000209 Rev B, cited ATAC comparator with PN-3000262 also named on ICICLE branch",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5520",
+        "date": "2026-12-06",
+        "locations": "Swanson final Methods, ICICLE-seq library preparation; cited 10x CG000209 Rev B pp. 36 and 49",
+        "finding": "Both sources identify PN-3000262 for the relevant reverse index stock. The cited revision prints the P7, eight-base index and partial Read 2N primer scaffold. This verifies the stock family; Swanson supplies a custom forward primer and does not assign selected index well members."
+      }
     },
     {
       "id": "totalseq_a",
@@ -290,6 +296,20 @@
         "Independent read of the Mulqueen original, Picelli loading scope and actual CG000209 Rev B applicability to the comparator; exact TotalSeq-A original."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "post-5520",
+      "reviewer": "bounded-source-review-5520",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a native analytical assay.",
+      "locations": "Swanson final Methods, ICICLE-seq library preparation; cited 10x CG000209 Rev B pp. 36 and 49",
+      "findings": "Both sources identify PN-3000262 for the relevant reverse index stock. The cited revision prints the P7, eight-base index and partial Read 2N primer scaffold. This verifies the stock family; Swanson supplies a custom forward primer and does not assign selected index well members.",
+      "deferred": [
+        "Exact stock well and members; actual complete occupied PCR molecules and independent ADT loading contacts."
+      ],
+      "verification": "all 10 checks passed; visible sequence passes; publication graph passes",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "checkpoint_5360_scope": "Confirm vendor assay as separate from production and native sequencing. The cited older 10x ATAC guide belongs to the standalone scATAC comparator."

@@ -131,6 +131,30 @@ def protocol_graph():
  waste=g.product('clean_amplicon_waste','post-PCR AMPure non-retained fraction; composition unassigned',MaterialKind.WASTE)
  g.react('clean_amplicon','AMPure purification after cDNA amplification',StepKind.CLEANUP,((amp,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),(clean,waste))
  g.mark_terminal(Terminal(waste.id,Disposition.DISCARD,reason='Non-retained physical fraction at this source-described purification; no species-specific depletion asserted.'))
+ qc_input_source = 'Sun et al. published Methods, Library preparation'
+ input_quant = g.product('input_qubit_sample','Input DNA sample for Qubit 2.0',
+                         MaterialKind.QC,state=clean.state)
+ input_size = g.product('input_qsep_sample','Input DNA sample for Qsep100',
+                         MaterialKind.QC,state=clean.state)
+ endprep_input = g.product('endprep_input','Retained DNA input for end repair',
+                           MaterialKind.MOLECULAR,state=clean.state)
+ g.react('allocate_input_qc','Sample input DNA for concentration and fragment sizing',
+         StepKind.SPLIT,((clean,InputRole.TEMPLATE),),(input_quant,input_size,endprep_input),
+         changes_molecule=False,source=qc_input_source)
+ g.declare_reviewed_scope(('allocate_input_qc', endprep_input.id), qc_input_source)
+ for key, aliquot, instrument_name, measurement in (
+     ('qubit', input_quant, 'Qubit 2.0', 'input DNA concentration'),
+     ('qsep', input_size, 'Qsep100 DNA Fragment Analyzer', 'input DNA fragment size'),
+ ):
+  instrument = g.input('input_' + key + '_instrument', instrument_name,
+                       MaterialKind.CONDITION, source=qc_input_source)
+  result = g.product('input_' + key + '_result', measurement, MaterialKind.QC)
+  step = 'measure_input_' + key
+  g.react(step, 'Measure ' + measurement, StepKind.GENERIC,
+          ((aliquot, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
+          (result,), changes_molecule=False, source=qc_input_source)
+  g.mark_terminal(Terminal(result.id, Disposition.QC, reason='Separate analytical material.'))
+  g.declare_reviewed_scope((instrument.id, step), qc_input_source)
  endmix=g.input('endprep_reagents','ND607-01 end-repair/adenylation reagents',MaterialKind.CATALYST)
  insert = Construct([Segment('barcoded cDNA fragment','XXXX',placeholder=True,
                              note='Representative duplex region; insert bases and length unassigned')])
@@ -139,7 +163,7 @@ def protocol_graph():
      label='End-repaired and dA-tailed cDNA')
  repaired=g.product('endprepped','end-repaired and adenylated barcoded DNA fragments',
                     MaterialKind.MOLECULAR,state=prepared)
- g.react('endprep','End repair+adenylation:30°C30min,65°C30min',StepKind.END_REPAIR,((clean,InputRole.TEMPLATE),(endmix,InputRole.CATALYST)),(repaired,))
+ g.react('endprep','End repair+adenylation:30°C30min,65°C30min',StepKind.END_REPAIR,((endprep_input,InputRole.TEMPLATE),(endmix,InputRole.CATALYST)),(repaired,))
  adapter_source = 'snRandom-seq Methods, Library preparation; Vazyme ND607 v8.1 manual, Fig. 2 and Steps 1–2.'
  geometry = reported_adapter_end(
      'ND607-family working adapter', kind='cohesive', polarity='3-prime',
