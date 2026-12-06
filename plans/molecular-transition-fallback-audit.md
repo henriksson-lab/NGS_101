@@ -4660,3 +4660,14 @@ layout and length. Keep archive layout, processed read length and physical
 sequencer cycle counts separate. Complete the procedural source checklist
 before sampling any reads. For other protocols, prioritize a named stock,
 run or missing end relation that can change the displayed chemistry.
+
+### Checkpoint 8020 production PCR priorities
+
+Return to published schematics that contain an unavailable PCR geometry
+declaration. Select production reactions that already display an identified
+primer and a retained incoming template. Inspect whether a source-backed
+contact is representable on that exact material, or whether the earlier
+state dropped an established sequence or geometry. Apply single-contact
+geometry only where the specified strand qualifies. Leave conditional
+contacts on reference views and keep whole-reaction uncertainty visible.
+Keep candidates with concrete blocked original sources in the queue.

@@ -257,8 +257,8 @@ def protocol_graph():
                  (nucleotide_mix, InputRole.STRUCTURAL), (buffer, InputRole.CONDITION)), (final,),
                 geometry=PCRGeometry.unavailable(
                     cdna.state, reason="Q5 consumes the first-strand cDNA preparation. The VRA3-complementary interval follows the inferred Jurkat "
-                                       "adapter. The RT primer choice, other cDNA end and both PCR "
-                                       "footprints remain open."),
+                                       "adapter. The RT primer choice and other cDNA end remain open. The cited option contacts shown below cannot assign either study PCR footprint. Both native PCR "
+                                       "contacts remain unverified."),
                 source=source + "; " + Q5_REFERENCE)
     graph.declare_reviewed_scope(("pcr_dntps", "pcr_buffer"), Q5_REFERENCE)
     graph.annotate(Highlight("library_pcr", "Manufacturer PCR reference in the published article",

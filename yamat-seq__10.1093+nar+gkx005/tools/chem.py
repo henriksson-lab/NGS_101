@@ -1,8 +1,8 @@
 """Published YAMAT native chemistry; unknown kit members remain local roles."""
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
-from illumina import TRUSEQ_SMALL_RNA_RA3
-from pcr import PCRGeometry
+from illumina import P5, P7, TRUSEQ_SMALL_RNA_PCR_ARM, TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA5
+from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import Disposition, InputRole as R, MaterialKind as M, ProtocolGraph, SequencingPlan, StepKind as K, Terminal, DetailView
 from protocol_model import molecule, role
 import seqprimers as sp
@@ -108,6 +108,33 @@ def rtp_contact_scene():
     return sc
 
 
+
+def vendor_pcr_references():
+    """Vendor RP1 and RPI contacts if RT copied through Y5."""
+    footprint = TRUSEQ_SMALL_RNA_RA5[:-5]
+    if not Y5_DNA.startswith(footprint):
+        raise ValueError('The Y5 adapter must supply the vendor RP1 interval')
+    template = Construct((
+        Segment('Vendor RTP', RTP_REFERENCE, inferred=True),
+        role('Intervening copied material', inferred=True),
+        Segment('Copied Y5 arm', revcomp(Y5_DNA), inferred=True),
+    ), name='Representative cDNA conditional on copying through Y5')
+    primer = Construct((Segment('Vendor RP1', P5 + footprint, inferred=True),),
+                       name='Illumina RP1 vendor reference')
+    rp1_copy = PrimerExtension(template, primer, len(footprint),
+                               'Vendor RP1 binds the complementary Y5 interval.')
+    indexed_primer = Construct((
+        Segment('Vendor RPI P7 tail', P7, inferred=True),
+        Segment('Vendor RPI index slot', 'N' * 6, placeholder=True, inferred=True,
+                feature=feature('yamat.vendor_reference_index', 'sample_index', 'fixed')),
+        Segment('Vendor RPI common arm', TRUSEQ_SMALL_RNA_PCR_ARM, inferred=True),
+    ), name='Illumina RPI vendor reference')
+    rpi_copy = PrimerExtension(
+        rp1_copy.product('Conditional RP1 daughter'), indexed_primer,
+        len(TRUSEQ_SMALL_RNA_RA3),
+        'Vendor RPI binds the copied RA3 interval, leaving the terminal ddC-derived base outside the contact.')
+    return rp1_copy, rpi_copy
+
 def cdna_scene():
     sc=Scene()
     sc.strand('cdna',[role('kit RTP-derived DNA, extent unassigned',inferred=True),
@@ -185,6 +212,17 @@ def protocol_graph():
     g.react('pcr','INFERRED — eleven-cycle library PCR on actual first-strand input',K.PCR,
              ((first,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(pol,R.CATALYST)),(amplified,residual),
              geometry=PCRGeometry.unavailable(first.state,reason='The inspected defining Methods names the library kit primers without assigning native member sequences or first-strand boundaries; assay-control RT-PCR primers are not substituted.'))
+    rp1_reference, rpi_reference = vendor_pcr_references()
+    for title, reference in (
+        ('RP1 contact on a complete Y5 copy', rp1_reference),
+        ('RPI contact on the RP1 daughter', rpi_reference),
+    ):
+        g.annotate(DetailView(
+            'pcr', 'INFERRED — ' + title,
+            'Illumina Adapter Sequences #1000000002694 v22, TruSeq Small RNA. '
+            'The reference requires copying the Y5 arm and using the vendor orders. '
+            'Native first-strand reach and historical kit revision remain open.',
+            state=reference.rows()))
     gel=g.input('gel','8% native PAGE; excise mature-tRNA amplified region',M.SELECTION)
     selected=g.product('selected_gel_slice','Excised native-PAGE slice carrying mature-tRNA amplicons',
                        M.MOLECULAR,state=amplified.state,inferred=True)

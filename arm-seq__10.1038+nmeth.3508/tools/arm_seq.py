@@ -197,7 +197,8 @@ def protocol_graph():
         g.react(prefix + "kit_prepare", "Amplify and index the adapter-derived cDNA library", StepKind.PCR,
                 ((heated, InputRole.TEMPLATE), (fwd, InputRole.STRUCTURAL), (idx, InputRole.STRUCTURAL),
                  (pol, InputRole.CATALYST)), (dna,), geometry=PCRGeometry.unavailable(
-                    heated.state, reason="Historical ordered PCR primers and their first-copy sites remain open."),
+                    heated.state, reason="The retained input contains the RT-derived DNA strand and "
+                    "co-present RNA. The historical SR primer orders and first DNA-site boundaries remain open."),
                 source=KIT_AUTHORITY)
         template = dna
         gel_source = SOURCE + "; Life Technologies E-Gel SizeSelect, MAN0006812 (2012), Run Conditions"

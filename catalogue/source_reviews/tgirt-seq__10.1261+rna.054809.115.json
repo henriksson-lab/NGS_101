@@ -492,6 +492,20 @@
         "Exact original Legends/Tables attachment and vendor M0319/E2610 protocol body, plus independent scope check of the named predecessor."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "post-8000",
+      "reviewer": "bounded-source-review-8020",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Original plasma cDNA library PCR",
+      "locations": "Qin Methods, RNA-seq library construction; original Supplemental Figure S1, multiplex and barcode primer orders.",
+      "findings": "Both PCR primers are checked on their corresponding asymmetric founding strands. The P5 contact uses the newly copied original primer tract on the P7 daughter; P7 lands on the original R2R copy in the P5 daughter.",
+      "oligo_scraper": "Ran the original source bundle scraper; contact bases checked against the originals.",
+      "deferred": [
+        "Selected index sequence and width, and full geometry across the asymmetric founders."
+      ],
+      "verification": "Protocol suite, preview and pairing lint passed."
     }
   ]
 }

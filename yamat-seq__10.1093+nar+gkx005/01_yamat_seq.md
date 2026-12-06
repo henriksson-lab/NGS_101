@@ -77,3 +77,13 @@ The article’s cDNA amplification and Illumina sequencing section specifies gel
 
 
 The defining cDNA amplification Methods describe native PAGE and purification of the mature-tRNA amplicon region. The model now separates the excised slice from the recovered cDNA fed to HiSeq or the separate confirmation branch. The extraction chemistry remains open.
+
+## Conditional vendor PCR contacts
+
+Illumina's RP1 contact fits the complementary Y5 interval if the first
+strand reaches that arm. Its indexed RPI primer can then bind the copied
+RA3 interval on the RP1 daughter. The daughter carries an extra base at
+its 3′ end outside that footprint. The vendor index window in this view
+applies to the vendor order. The exact study kit, first-strand reach and
+selected index remain open.
+[Illumina TruSeq Small RNA oligo sheet](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm)

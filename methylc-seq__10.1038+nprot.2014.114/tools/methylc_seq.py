@@ -295,8 +295,9 @@ def protocol_graph() -> ProtocolGraph:
          Input(polymerase.id, InputRole.CATALYST)),
         (amplified.id,), geometry=PCRGeometry.unavailable(
             converted.state,
-            reason="The index is supplied by the ligated protected adapter. The named primer stock's "
-                   "native precursor contacts and initial product geometry remain unassigned."),
+            reason="The ligated protected adapter supplies the index before bisulfite conversion. "
+                   "The cited Bioo 511912 primer mix has unassigned contacts on the converted precursor. "
+                   "The related 511911 manual does not establish those contacts or the initial product."),
         source=source), (amplified,))
     recovery_scope = source + ", Procedure steps 38–41 and referenced steps 8–15"
     beads = add_input("post_pcr_beads", "AMPure XP, one volume per volume of library PCR",

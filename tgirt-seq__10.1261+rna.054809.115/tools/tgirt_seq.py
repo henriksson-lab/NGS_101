@@ -8,7 +8,7 @@ import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature, revcomp
 from pcr import PCRGeometry, PrimerExtension
-from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
+from protocol_graph import DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import molecule, role
 
 TITLE = 'TGIRT-seq — Qin 2016 RNA-adapter / cDNA-ligation method'
@@ -212,6 +212,22 @@ def protocol_graph():
                            "unassigned width of the selected index. The displayed founder is an "
                            "asymmetric two-strand Scene, so treating it as a symmetric template "
                            "would supply an unobserved complementary tract."), source=pcr_source)
+    # The initial P5 copy and its indexed daughter retain distinct physical ends.
+    # Trace the available sites on those actual strands without making either
+    # whole strand the asserted full complement of the other.
+    p5_repeat = PrimerExtension(
+        second_ref, p5_after.state, len(P5_PRIMER),
+        "The indexed P7 daughter copied the P5 primer end in full.")
+    graph.annotate(DetailView(
+        'index_pcr', 'INFERRED — P5 primer contact on the indexed founder',
+        "This contact is computed on the P7-initiated strand in the paired founder. "
+        "The index itself and the complete symmetric PCR span remain unassigned.",
+        state=p5_repeat.rows()))
+    graph.annotate(DetailView(
+        'index_pcr', 'INFERRED — P7 primer contact on the P5 founder',
+        "The printed P7 annealing arm contacts the complementary R2R tract on "
+        "the P5-initiated strand in the paired founder.",
+        state=second.rows()))
     beads = graph.input('ampure', 'AMPure XP beads', MaterialKind.SELECTION)
     library = graph.product('library', FINAL_LIBRARY.name, MaterialKind.LIBRARY,
                             state=amplified.state)

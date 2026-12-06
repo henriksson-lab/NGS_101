@@ -119,7 +119,8 @@ def protocol_graph():
     amplicons = []
     geometry = PCRGeometry.unavailable(
         ready.state, reason='Figure 2 establishes outward orientation on the circular precursor. Table 3 gives one '
-        'demultiplexing primer per example; matched non-reading order and occupied landings remain unassigned.')
+        'demultiplexing primer per example. A read-demultiplexing sequence alone does not determine '
+        'the complete order and occupied sites of the matched primer pair.')
     for number, template in enumerate(aliquots, 1):
         suffix = '' if number == 1 else f'_{number}'
         product = g.product('first_amplicon' + suffix, f'First-PCR mixture {number}',

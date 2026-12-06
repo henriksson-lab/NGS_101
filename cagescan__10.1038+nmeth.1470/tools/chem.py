@@ -172,6 +172,13 @@ def protocol_graph():
          "Pilot qPCR for semi-suppressive cycle selection",
          geometry=PCRGeometry.unavailable(pilot1.state, reason=initial_reason),
          program="40 cycles after initial denaturation, with 65 °C annealing", qc=True)
+    graph.annotate(DetailView(
+        "pilot_semi", "INFERRED — first forward copy in the analytical pilot",
+        "The Supplementary Note specifies the same Table 8 primer pair for this first-strand "
+        "aliquot. The forward contact is shown on the representative switched strand. "
+        "The reverse primer's duplex site follows a first forward copy.",
+        state=first_copy.rows(),
+    ))
     semi_cycles = graph.product("semi_pcr_program", "Production cycle count selected from the semi-suppressive pilot",
                                 MaterialKind.CONDITION)
     semi_remnant = graph.product("pilot_semi_remnant", "Assayed pilot material outside production",

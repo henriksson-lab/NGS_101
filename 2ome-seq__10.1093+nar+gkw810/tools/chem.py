@@ -132,6 +132,17 @@ def protocol_graph():
                                ('RPI conditional daughter', second_reference)):
             g.annotate(DetailView(x.id, f'INFERRED — {arm}-dNTP {label}', contact.statement,
                                   state=contact.rows()))
+        reference_daughter = Scene()
+        reference_daughter.strand(
+            'RPI daughter', second_reference.product('Representative indexed daughter'),
+            label='New indexed strand in the TruSeq reference',
+        )
+        g.annotate(DetailView(
+            x.id, f'INFERRED — {arm}-dNTP indexed strand in the TruSeq reference',
+            'This is the conditional RPI daughter computed on the RP1 copy. '
+            'The selected index member and full occupied production duplex remain unresolved.',
+            state=reference_daughter,
+        ))
         mix=g.input(key('pcr_mix'),'Aggregate actual source PCR supplies with standardTruSeq primerpair; packaging/stockcount/wholeorders/enzyme identity unassigned',K.MOLECULAR);f=g.product(key('pcr_f'),'Forward primer component of aggregate PCR supplies; packaging/ordering unassigned',K.OLIGO);r=g.product(key('pcr_r'),'Reverse primer component of aggregate PCR supplies; packaging/ordering unassigned',K.OLIGO);e=g.product(key('pcr_e'),'Catalyst component of aggregate PCR supplies; identity/packaging unassigned',K.CATALYST);b=g.product(key('pcr_b'),'Buffer component of aggregate PCR supplies; packaging unassigned',K.CONDITION);pn=g.product(key('pcr_n'),'Required nucleotide contribution from aggregate PCR supplies; formulation/packaging unassigned',K.MOLECULAR);g.react(key('pcr_components'),'Expose aggregate actual PCR supplies; packaging and stockcount unassigned, not an asserted bulk premix',S.GENERIC,((mix,R.TEMPLATE),),(f,r,e,b,pn),changes_molecule=False)
         y=g.product(key('pcr_product'),'Source15cycleindexedampliconmixture;fullprimer/strandgeometryunassembled',K.MOLECULAR);g.react(key('pcr'),'SourceMethod1exact15cycles,notMethod2eighteen',S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(e,R.CATALYST),(b,R.CONDITION),(pn,R.STRUCTURAL)),(y,),geometry=PCRGeometry.unavailable(x.state,reason='The separate RP1 and RPI reference checks both contacts on representative copy products. The study-selected indexed member and complete occupied products remain unresolved.'));x=y;clean('pcr_clean','SourceAMPureXPexcessprimerremoval')
         selected=g.product(key('pool_aliquot'),'Sourcecontributionnormalizedforequimolarpool;volumeunassigned',K.MOLECULAR);remaining=g.product(key('pool_remainder'),'UntransferredpurifiedPCRstockifany;volume/lateruseunassigned',K.MOLECULAR);g.react(key('pool_allocate'),'Sourceequimolarpoolstockallocation',S.SPLIT,((x,R.TEMPLATE),),(selected,remaining));g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'Normalizationvolumeanduntransferredstockfateunassembled'));arms[arm]=selected

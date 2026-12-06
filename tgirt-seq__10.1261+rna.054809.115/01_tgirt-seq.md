@@ -81,3 +81,12 @@ Inspected: Published PMC4691826 JATS185–200, RNA treatments and Construction o
 Specified 60°C/15min TGIRT extension and 12-cycle Phusion PCR. Confirmed original blocked RNA starter, preadenylated R1R ligation and dataset-specific paired75/100/150 reads; later dual-index chemistry not substituted.
 
 Deferred: Original SupplementalFigS1 modified oligos and ordered-versus-activated R1R check, individual dataset run/index selection and two MinElute/AMPure recovery states. This pass does not establish a complete source review or publication-wide absence.
+
+## Primer contacts on the paired founders
+
+The indexed P7 daughter has a full complementary copy of the P5
+primer. The P5 daughter carries the complementary R2R interval
+for the P7 primer. Both contacts are shown on the strands derived
+from the printed primers. The founders have asymmetric ends and the
+selected sample index and its width remain open.
+[Qin et al., Methods and Supplemental Figure S1](https://pmc.ncbi.nlm.nih.gov/articles/PMC4691826/)

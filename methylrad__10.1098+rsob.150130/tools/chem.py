@@ -126,7 +126,8 @@ def protocol_graph():
         if key == 'pcr1':
             geometry = PCRGeometry.unavailable(
                 x.state, reason='The physical ligation mixture precedes PCR. Occupied genomic '
-                'ends and complete sealed adapter junctions remain unassigned.',
+                'ends and complete sealed adapter junctions remain unassigned. Table S5 orders qualify the '
+                'separate P1/P2 reference only; the retained aliquot has unassigned mixed occupancy.',
             )
         else:
             geometry = PCRGeometry.exact(x.state, comparator.forward, comparator.reverse,

@@ -133,7 +133,10 @@ def protocol_graph():
  rtp=inp("second_rt_primer","native adapter-complementary secondRT primer; unassigned",MaterialKind.OLIGO);rt2=inp("second_rt","Jemt second cDNA-synthesis enzyme; detailed identity deferred")
  copied=op("second_rt_copy","Copy adapter-ligated RNA into actual ssDNA",StepKind.REVERSE_TRANSCRIPTION,((arna,InputRole.TEMPLATE),(rtp,InputRole.STRUCTURAL),(rt2,InputRole.CATALYST)),second_cdna_scene(arna.state));copied=clean("second_rt_cleanup","Jemt reaction cleanup after second cDNA synthesis",copied)
  f=inp("forward","native library forward primer; unassigned",MaterialKind.OLIGO);r=inp("reverse","native library indexed opposite primer; member/width unassigned",MaterialKind.OLIGO);pol=inp("pcr_mix","native indexing PCR mix; detailed chemistry deferred")
- final=second_cdna_scene();add_duplex(final,"expected library",list(FINAL_LIBRARY),"native expected library plus possible carried originals/copies")
+ final=Scene()
+ add_duplex(final,"expected library",list(FINAL_LIBRARY),"Expected amplified duplex class; native PCR ends unassigned")
+ final.strand("retained second RT class",copied.state.strands["second cDNA"].segs,
+              label="Independent original second-RT molecules could remain in the PCR reaction")
  library=out("library","HDST native amplified library",final,MaterialKind.LIBRARY)
  g.react("pcr","Amplify actual secondRTssDNA; native boundaries unassigned",StepKind.PCR,((copied,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(library,),geometry=PCRGeometry.unavailable(copied.state,reason="Actual recovered ssDNA supplied; native ordered primers and first-cycle geometry remain deferred, not a finished-duplex input."))
  g.sequence(library,SequencingPlan(acquired_roles=("Read 1","Read 2"),read_lengths={"Read 1":125,"Read 2":175},limitation=SEQUENCING_ENDING))

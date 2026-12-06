@@ -84,7 +84,9 @@ SUMMARY = 'Random-primed DMS-stop cDNA receives a degenerate hairpin adapter by 
 CAVEAT = ('This graph follows the PAGE purification branch. The biotin/streptavidin variation '
           'and the original Structure-seq comparison libraries are separate experimental variants. '
           'INFERRED — the ligation drawing represents one compatible cDNA and donor pairing; '
-          'the terminal cDNA bases and matching donor species vary.')
+          'the terminal cDNA bases and matching donor species vary. A representative '
+          'first copy in the shared PCR mixture shows the source-defined forward-primer '
+          'contact; complete PCR product populations remain unresolved.')
 FINAL_LIBRARY = SS2_FINAL_LIBRARY
 FINAL_CAPTION = 'Representative six-base-index PCR product. The custom primer abuts the unique insert, bypassing the 22-nt low-diversity prefix.'
 SEQ_PRIMERS = SS2_SEQ_PRIMERS
@@ -149,17 +151,13 @@ _SECOND_COPY = PrimerExtension(
     'The indexed reverse primer pairs to the copied RT handle.',
 )
 TOPOLOGY_PANELS += (
-    ('Initial forward-primer copying',
-     panel(_FIRST_COPY.rows(), caption='The forward primer binds the 5′ region of the ligated hairpin donor.')),
     ('Indexed reverse-primer copying',
      panel(_SECOND_COPY.rows(), caption='The indexed primer binds the copied RT handle.')),
 )
-# The six-base index is a selected representative, not the study-specific value.
-PCR_GEOMETRY=PCRGeometry.unavailable(LIGATED,reason='Actual hairpin-ligated ssDNA enters PCR. The companion views check the successive PCR binding sites for one ligated strand. Matching cDNA and donor bases vary, and other PCR product classes remain unresolved.')
-
 def _purify(g,current,identifier,label,kind=MaterialKind.MOLECULAR):
     sel=g.input(identifier+'_selection',label,MaterialKind.SELECTION)
-    out=g.product(identifier+'_recovered',label+' recovered molecules',kind,state=current.state)
+    out=g.product(identifier+'_recovered',label+' recovered molecules',kind,state=current.state,
+                  chemical_state=current.chemical_state)
     waste=g.product(identifier+'_waste','excluded gel fractions and recovery waste',MaterialKind.WASTE)
     g.react(identifier,label,StepKind.CLEANUP,((current,InputRole.TEMPLATE),(sel,InputRole.SELECTION)),(out,waste),changes_molecule=False)
     g.discard(waste,'Physically excluded gel fractions, filtration waste and precipitation supernatants')
@@ -186,7 +184,8 @@ def protocol_graph():
     donor_state=Scene();donor_state.strand('hairpin donor',SS2_HAIRPIN_DONOR.segments,mod5='p',mod3='C3 spacer')
     donor=g.input('hairpin','5-prime-phosphorylated, 3-prime-C3-blocked hairpin donor',MaterialKind.ADAPTER,state=donor_state)
     ligase=g.input('ligase','T4 DNA ligase, betaine and PEG 8000',MaterialKind.CATALYST)
-    ligated=g.product('ligated','hairpin-ligated ssDNA',MaterialKind.MOLECULAR,state=LIGATED)
+    ligated=g.product('ligated','hairpin-ligated ssDNA',MaterialKind.MOLECULAR,state=LIGATED,
+                      chemical_state=_FIRST_COPY.template)
     other=g.product('ligate_other','unreacted donor and residual primer-donor by-product',MaterialKind.MOLECULAR,state=molecule('residual reaction classes',(role('unassigned residual donor/primer-donor population'),)))
     g.react('ligate','INFERRED compatible pairing — ligate the cDNA 3-prime end to the donor 5-prime phosphate',StepKind.LIGATION,((recovered,InputRole.TEMPLATE),(donor,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(ligated,other),geometry=AdapterLigationGeometry.known(
         'splinted', _splinted_donor(), statement=
@@ -195,14 +194,30 @@ def protocol_graph():
         'arms belong to one covalent strand. The matching donor and cDNA sequences vary.'))
     g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'The following above-90-nt PAGE targets donor/by-product exclusion; exact residual carryover is unassigned.'))
     selected=_purify(g,ligated,'ligate_page','Denaturing PAGE above 90 nt; recover ligated cDNA')
-    fwd=g.input('forward','Illumina TruSeq forward primer',MaterialKind.OLIGO,state=SS2_FORWARD)
+    fwd=g.input('forward','Illumina TruSeq forward primer',MaterialKind.OLIGO,
+                state=SS2_FORWARD, chemical_state=_FIRST_COPY.primer)
     rev=g.input('reverse','Indexed reverse primer, selected six-base member',MaterialKind.OLIGO,state=SS2_REVERSE_PRIMER)
     pol=g.input('polymerase','Q5 High Fidelity DNA polymerase; PCR cycle test selects cycle count',MaterialKind.CATALYST)
     library=g.product('amplified','PCR-derived library before final PAGE',MaterialKind.LIBRARY,state=FINAL_LIBRARY)
-    g.react('pcr','Amplify with published forward and indexed reverse primers',StepKind.PCR,((selected,InputRole.TEMPLATE),(fwd,InputRole.STRUCTURAL),(rev,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(library,),geometry=PCRGeometry.unavailable(selected.state,reason=PCR_GEOMETRY.statement))
+    first_copy = g.product(
+        'pcr_first_copy', 'Copied strand with original ligated cDNA and shared PCR reagents still present',
+        MaterialKind.MOLECULAR, state=_FIRST_COPY.product('Representative forward-primer copy'),
+        inferred=True,
+    )
+    g.react('copy_ligated_cdna', 'INFERRED — copy the selected ligated strand in the initial PCR mixture',
+            StepKind.EXTENSION, ((selected, InputRole.TEMPLATE), (fwd, InputRole.STRUCTURAL),
+                                 (rev, InputRole.STRUCTURAL), (pol, InputRole.CATALYST)),
+            (first_copy,), geometry=_FIRST_COPY, source=SOURCE)
+    g.react('pcr','Continue amplification with the published primers in the same PCR mixture',
+            StepKind.PCR, ((first_copy, InputRole.TEMPLATE), (fwd, InputRole.STRUCTURAL),
+                           (rev, InputRole.STRUCTURAL), (pol, InputRole.CATALYST)), (library,),
+            geometry=PCRGeometry.unavailable(
+                first_copy.state, reason='The forward contact is checked on the actual retained '
+                'strand at the preceding step. The indexed primer can contact a full first copy. '
+                'Complete product classes and the selected index remain unassigned.'))
     final=_purify(g,library,'final_page','Denaturing PAGE 220-600 nt; exclude residual amplified by-product and primer dimers',MaterialKind.LIBRARY)
     g.sequence(final,SequencingPlan(library=FINAL_LIBRARY,primers=SEQ_PRIMERS,acquired_roles=ACQUIRED_ROLES,read_lengths=READ_LENGTHS,read_uses=READ_USES))
     g.declare_reviewed_scope(REVIEWED,SOURCE)
     return g.require_publishable()
 
-REVIEWED=('input','dms','probed','probe','rna_purify_selection','rna_purify_recovered','rna_purify_waste','rna_purify','rt_primer','rt_enzyme','first','rt','rnase','cdna','rna_hydrolysate','digest_rna','rt_page_selection','rt_page_recovered','rt_page_waste','rt_page','hairpin','ligase','ligated','ligate_other','ligate','ligate_page_selection','ligate_page_recovered','ligate_page_waste','ligate_page','forward','reverse','polymerase','amplified','pcr','final_page_selection','final_page_recovered','final_page_waste','final_page')
+REVIEWED=('input','dms','probed','probe','rna_purify_selection','rna_purify_recovered','rna_purify_waste','rna_purify','rt_primer','rt_enzyme','first','rt','rnase','cdna','rna_hydrolysate','digest_rna','rt_page_selection','rt_page_recovered','rt_page_waste','rt_page','hairpin','ligase','ligated','ligate_other','ligate','ligate_page_selection','ligate_page_recovered','ligate_page_waste','ligate_page','forward','reverse','polymerase','copy_ligated_cdna','pcr_first_copy','amplified','pcr','final_page_selection','final_page_recovered','final_page_waste','final_page')
