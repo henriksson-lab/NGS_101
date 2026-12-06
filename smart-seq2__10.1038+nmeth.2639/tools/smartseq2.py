@@ -6,12 +6,12 @@ instead of restating its oligos or calling them unavailable.
 from __future__ import annotations
 
 from chemdraw import (Construct, Scene, Segment, annotation_rows, feature,
-                      panel, revcomp)
+                      panel, revcomp, complement_segments)
 from illumina import P5, P7, P7_RC
 import nextera as nx
 from end_combinations import (EndCombinationGeometry, EndProductGroup,
                               LoadedEnd, LoadedEndPool)
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 import rt
 import seqprimers as sp
 from page import head, info
@@ -128,8 +128,12 @@ def protocol_graph() -> ProtocolGraph:
                  (rt_conditions, InputRole.CONDITION)), (first,))
 
     tso = graph.input("tso", tso_label, MaterialKind.OLIGO, state=switch_scene)
+    switched_strand = Construct(complement_segments(preamp_template.segments),
+                               name="Template-switched antisense cDNA")
+    switched_view = Scene()
+    switched_view.strand("switched cDNA", list(switched_strand))
     switched = graph.product("switched", "template-switched full-length cDNA",
-                             MaterialKind.MOLECULAR, state=preamp_template)
+                             MaterialKind.MOLECULAR, state=switched_view, chemical_state=switched_strand)
     switch_label = TEMPLATE_SWITCH_CAPTION
     graph.react("template_switch", switch_label,
                 StepKind.TEMPLATE_SWITCHING,
@@ -141,7 +145,8 @@ def protocol_graph() -> ProtocolGraph:
                                     MaterialKind.CONDITION, source=rt_source)
     inactivated_rt = graph.product("heated_switched_cdna",
                                    "Template-switched cDNA in the heat-inactivated RT mixture",
-                                   MaterialKind.MOLECULAR, state=preamp_template)
+                                   MaterialKind.MOLECULAR, state=switched.state,
+                                   chemical_state=switched.chemical_state)
     graph.react("inactivate_rt", "Heat-inactivate reverse transcriptase before preamplification",
                 StepKind.THERMAL_TREATMENT,
                 ((switched, InputRole.TEMPLATE), (inactivation_heat, InputRole.CONDITION)),
@@ -154,12 +159,27 @@ def protocol_graph() -> ProtocolGraph:
          "for cells (98 degrees C 15 s, 67 degrees C 20 s, 72 degrees C 6 min), 72 degrees C 5 min"),
         MaterialKind.CATALYST)
     ispcr = graph.input("ispcr", "ISPCR primer (1 ul of 10 uM; Online Methods) at both cDNA ends",
-                        MaterialKind.OLIGO, state=ISPCR)
+                        MaterialKind.OLIGO, state=Construct([Segment("ISPCR", ISPCR)]))
+    first_extension = PrimerExtension(switched_strand, ispcr.state, len(ISPCR),
+                                      "ISPCR extends the copied TSO handle on first-strand cDNA.")
+    first_duplex = first_extension.product("Representative first ISPCR copy")
+    paired_view = Scene()
+    paired_view.strand("ISPCR copy", list(first_duplex))
+    paired_view.anneal("original cDNA", list(switched_strand), to="ISPCR copy",
+                       pair=(switched_strand.segments[0].name, first_duplex.segments[-1].name))
+    initial_copy = graph.product("preamp_first_copy", "Representative first ISPCR copy",
+                                 MaterialKind.MOLECULAR, state=paired_view,
+                                 chemical_state=first_duplex)
+    graph.react("copy_ispcr", "Extend ISPCR from the copied TSO handle in the PCR mix",
+                StepKind.EXTENSION, ((inactivated_rt, InputRole.TEMPLATE),
+                (ispcr, InputRole.STRUCTURAL), (preamp_polymerase, InputRole.CATALYST)),
+                (initial_copy,), geometry=first_extension, source=rt_source)
+    graph.declare_reviewed_scope(("copy_ispcr",), rt_source)
     preamp_geometry = PCRGeometry.symmetric(
-        preamp_template, PCRPrimer("ISPCR", rt.SMART_HANDLE),
+        first_duplex, PCRPrimer("ISPCR", rt.SMART_HANDLE),
         statement=("The source-defined SMART handle occurs in opposite orientations "
                    "at the two cDNA ends, so one ISPCR reagent supplies both inward sites."))
-    preamp_inputs = ((inactivated_rt, InputRole.TEMPLATE),
+    preamp_inputs = ((initial_copy, InputRole.TEMPLATE),
                      (ispcr, InputRole.STRUCTURAL),
                      (preamp_polymerase, InputRole.CATALYST))
     primer_reviewed = ["ispcr"]

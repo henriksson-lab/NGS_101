@@ -13,7 +13,7 @@
       "pass_1": {
         "reviewer": "rna_round07_reader",
         "date": "2026-10-29",
-        "locations": "Accepted-manuscript provenance94; reduction rationale100; model-validation/treatment196\u2013218; NGS library228\u2013230; Fig1caption1186",
+        "locations": "Accepted-manuscript provenance94; reduction rationale100; model-validation/treatment196–218; NGS library228–230; Fig1caption1186",
         "finding": "Limited AM-qualified reduction/copying model. Original-count cap reached after two early structural-table identity screens; publisher chemistry SI and oligo workbook are available but unreviewed. No absent-oligo or VOR-equivalence claim."
       },
       "pass_2": null
@@ -178,10 +178,10 @@
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41586-020-2418-2/MediaObjects/41586_2020_2418_MOESM12_ESM.xlsx",
       "availability": "read",
       "relevance": "not_relevant",
-      "reason": "Publisher Supplementary Table 9, MOESM12, sole sheet \u201cac4c data organisms\u201d, header and LC-MS measurement fields. This is separate LC-MS quantitation and does not specify the HeLa sequencing-library procedure.",
+      "reason": "Publisher Supplementary Table 9, MOESM12, sole sheet “ac4c data organisms”, header and LC-MS measurement fields. This is separate LC-MS quantitation and does not specify the HeLa sequencing-library procedure.",
       "pass_1": null,
       "pass_2": null,
-      "inspection_scope": "Publisher Supplementary Table 9, MOESM12, sole sheet \u201cac4c data organisms\u201d, header and LC-MS measurement fields. This is separate LC-MS quantitation and does not specify the HeLa sequencing-library procedure."
+      "inspection_scope": "Publisher Supplementary Table 9, MOESM12, sole sheet “ac4c data organisms”, header and LC-MS measurement fields. This is separate LC-MS quantitation and does not specify the HeLa sequencing-library procedure."
     },
     {
       "id": "deferred_15",
@@ -194,7 +194,7 @@
       "pass_1": {
         "reviewer": "checkpoint_2680_source_reader",
         "date": "2026-12-05",
-        "locations": "MOESM1 Supplementary Note 1, text lines 24\u201337; compared accepted manuscript Methods XML text lines 214, 218, 228 and 292",
+        "locations": "MOESM1 Supplementary Note 1, text lines 24–37; compared accepted manuscript Methods XML text lines 214, 218, 228 and 292",
         "finding": "The published supplement connects acidic sodium cyanoborohydride reduction and the reduced product to model-RNA TGIRT/Sanger validation. The strand-specific library methods and targeted reporter workflow are separate descriptions. Do not assign either validation workup or targeted reporter cleanup to the strand-specific route."
       },
       "pass_2": null,
@@ -207,10 +207,10 @@
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41586-020-2418-2/MediaObjects/41586_2020_2418_MOESM2_ESM.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "reason": "Publisher Reporting Summary MOESM2, text lines 34\u201345, Software and code / Data collection. Corroborates NextSeq and NovaSeq platform families only; exact selected library reads and oligo contacts remain governed by Methods and matched study evidence.",
+      "reason": "Publisher Reporting Summary MOESM2, text lines 34–45, Software and code / Data collection. Corroborates NextSeq and NovaSeq platform families only; exact selected library reads and oligo contacts remain governed by Methods and matched study evidence.",
       "pass_1": null,
       "pass_2": null,
-      "inspection_scope": "Publisher Reporting Summary MOESM2, text lines 34\u201345, Software and code / Data collection. Corroborates NextSeq and NovaSeq platform families only; exact selected library reads and oligo contacts remain governed by Methods and matched study evidence."
+      "inspection_scope": "Publisher Reporting Summary MOESM2, text lines 34–45, Software and code / Data collection. Corroborates NextSeq and NovaSeq platform families only; exact selected library reads and oligo contacts remain governed by Methods and matched study evidence."
     },
     {
       "id": "deferred_17",
@@ -232,7 +232,7 @@
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
-      "inspection_scope": "Publisher MOESM4 sheet SupplementaryTable1a rows 2\u201319: inspected named human targeted and Sanger applications; exact library polymer orders remain unassigned. Table1b heading identifies a separate depletion application."
+      "inspection_scope": "Publisher MOESM4 sheet SupplementaryTable1a rows 2–19: inspected named human targeted and Sanger applications; exact library polymer orders remain unassigned. Table1b heading identifies a separate depletion application."
     },
     {
       "id": "deferred_19",
@@ -297,7 +297,7 @@
       "availability": "read",
       "relevance": "relevant",
       "source_version": "Thermo Scientific FastAP MAN0012876, terminal specificity only.",
-      "inspection_scope": "Product information pp. 1\u20132 and associated study Methods line 228. Supports the chemistry of 3\u2032 and 5\u2032 RNA dephosphorylation. The study reaction formulation and actual terminal population remain unassigned."
+      "inspection_scope": "Product information pp. 1–2 and associated study Methods line 228. Supports the chemistry of 3′ and 5′ RNA dephosphorylation. The study reaction formulation and actual terminal population remain unassigned."
     },
     {
       "id": "engreitz_published_supplement",
@@ -314,7 +314,7 @@
       "locator": "https://authors.library.caltech.edu/records/amcs7-wre05/files/1237973s5.xlsx",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Caltech DOI deposit and workbook checksum matched. Sheet1 RNA sequencing rows 16\u201319 specify RiL-19, AR17, 3Tr3 and PCR enrichers. The selected reference verifies the AR17 footprint; the ac4C-seq study did not assign these orders in the reviewed Methods."
+      "inspection_scope": "Caltech DOI deposit and workbook checksum matched. Sheet1 RNA sequencing rows 16–19 specify RiL-19, AR17, 3Tr3 and PCR enrichers. The selected reference verifies the AR17 footprint; the ac4C-seq study did not assign these orders in the reviewed Methods."
     }
   ],
   "linked_information": {
@@ -349,7 +349,7 @@
       "date": "2026-10-29",
       "documents": 3,
       "scope": "Defining originals and available chemistry material first; precise limited inspection recorded",
-      "locations": "Accepted-manuscript provenance94; reduction rationale100; model-validation/treatment196\u2013218; NGS library228\u2013230; Fig1caption1186; Opening accession/chain/model-length table rows only, screened before chemistry SI arrived; no library/chemistry conclusion from header; Opening accession/chain/model-length table rows only; no whole-document irrelevance judgment or chemical review",
+      "locations": "Accepted-manuscript provenance94; reduction rationale100; model-validation/treatment196–218; NGS library228–230; Fig1caption1186; Opening accession/chain/model-length table rows only, screened before chemistry SI arrived; no library/chemistry conclusion from header; Opening accession/chain/model-length table rows only; no whole-document irrelevance judgment or chemical review",
       "findings": "Limited AM-qualified reduction/copying model. Original-count cap reached after two early structural-table identity screens; publisher chemistry SI and oligo workbook are available but unreviewed. No absent-oligo or VOR-equivalence claim.",
       "deferred": [
         "https://doi.org/10.1038/s41586-020-2418-2",
@@ -357,12 +357,25 @@
       ],
       "oligo_scraper": "Mandatory full downloaded-bundle scan; actual relevant hits verified in their original contexts. Zero hits are not an absence conclusion.",
       "verification": "Local suites22checks pass across4models. Source guard0exact oligo inputs checked,0failures,2unassembled oligo inputs,4graphs. Chemistry audit18unresolved claims,0contradictions; no shared relation declarations, explicit unresolved workup warning. Not full chemical validation."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4320",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Source-qualified analytical sequencing lineage in disabled preview",
+      "locations": "Associated manuscript PMC8130014 ac4C-seq Methods line 228",
+      "findings": "Carry the amplified analytical cDNA to the reported paired-end acquisition",
+      "deferred": [
+        "Final Methods scope and exact ligated adapter and library primer geometry"
+      ],
+      "verification": "7 checks, build and pairing, visible-sequence gate passes, publication gate remains blocked"
     }
   ],
   "unlinked_page_adjudication": {
     "date": "2026-10-30",
     "result": "blocked_source_model_scope",
-    "source_scope": "s41586-020-2418-2_PMC8130014.xml.txt196\u2013230 free-nucleoside/primerextension/Sangervalidationdistinction andbriefactualNGSlibrarypreparation. PublishedMOESM1.pdf.txt18\u201339 SupplementaryNote1reductionoptimization/mechanisticrationale only. MOESM12.xlsx.txtopeningfirstsheet/first12rows:SupplementaryTable9LCMSmeasurements, identity/metadataonly, nochemistry orlibraryadapterauthority. Oldstructural-tableidentitiesnotreopened/countedinthispass. No39/40protocol/VOR/vendor/extraoligooriginalopen; no wholeAM/SIequivalence.",
+    "source_scope": "s41586-020-2418-2_PMC8130014.xml.txt196–230 free-nucleoside/primerextension/Sangervalidationdistinction andbriefactualNGSlibrarypreparation. PublishedMOESM1.pdf.txt18–39 SupplementaryNote1reductionoptimization/mechanisticrationale only. MOESM12.xlsx.txtopeningfirstsheet/first12rows:SupplementaryTable9LCMSmeasurements, identity/metadataonly, nochemistry orlibraryadapterauthority. Oldstructural-tableidentitiesnotreopened/countedinthispass. No39/40protocol/VOR/vendor/extraoligooriginalopen; no wholeAM/SIequivalence.",
     "originals_read": 3,
     "source_cap": 3,
     "source_investigation_closed": true,
@@ -372,7 +385,7 @@
     "missing_information_claims": []
   },
   "checkpoint_3600": {
-    "source": "Associated PMC8130014 Methods \u201cAc4C-seq library preparation\u201d and \u201cSamples used in ac4C-seq analysis\u201d; official GSE135826, GSM4034818 fields and SRX6714147 relation.",
+    "source": "Associated PMC8130014 Methods “Ac4C-seq library preparation” and “Samples used in ac4C-seq analysis”; official GSE135826, GSM4034818 fields and SRX6714147 relation.",
     "finding": "Added matched human sample/platform corroboration with explicit scope for inconsistent sample metadata. ENA filereport route did not establish exact run cycles. Whole library and reaction workup remain required.",
     "scope": "Private selected analytical workflow. No sequencing reads sampled."
   }

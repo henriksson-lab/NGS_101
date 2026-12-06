@@ -54,3 +54,6 @@ QuantiFluor and dsDNA standards. The fluorescence-derived concentration
 sets the water addition for the normalization aliquot. The analytical
 material stays outside the tagmentation branch.
 [Author protocol](https://doi.org/10.17504/protocols.io.bcq4ivyw)
+
+
+Smart-seq3 published preamplification and Table 1 primer orders. The forward-copy view retains the original biotinylated switched strand beside its daughter. The reverse primer uses the new strand’s copied dT-handle site.

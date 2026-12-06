@@ -32,3 +32,6 @@ to the defining study’s exact enzyme and library kit choices remains open. The
 private graph now represents the first-strand cDNA separately from the downstream
 library steps named in the defining supplement.
 [Detailed protocol, step 11](https://pmc.ncbi.nlm.nih.gov/articles/PMC8760545/)
+
+
+The published comparison figure now appears through both sequencing submissions in the private preview. The matched treated record establishes its HiSeq X Ten platform. The later authors’ protocol remains a separate source, and its library details do not close the defining study’s production Methods gap.

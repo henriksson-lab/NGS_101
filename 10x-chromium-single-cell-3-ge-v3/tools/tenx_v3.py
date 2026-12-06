@@ -6,7 +6,7 @@ import rt
 import seqprimers as sp
 from chemdraw import Construct,Scene,Segment,feature,revcomp
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_graph import Disposition, InputRole, MaterialKind, SequencingPlan, StepKind, Terminal
 from protocol_model import molecule, role
@@ -89,7 +89,7 @@ def _cleanup(g, reviewed, ident, label, material, reagent, wastes, *,
     """A CG000183 Rev A bead cleanup: the kept fraction and each removed fraction."""
     beads=g.input(ident+"_beads", reagent, MaterialKind.SELECTION)
     kept=g.product(kept_id or ident+"_kept", kept_label or label+" (retained DNA)", kind,
-                   state=material.state)
+                   state=material.state, chemical_state=material.chemical_state)
     removed=[g.product(ident+"_waste%d" % i, text, MaterialKind.WASTE)
              for i, (text, _) in enumerate(wastes, 1)]
     g.react(ident, label, StepKind.CLEANUP,
@@ -110,11 +110,10 @@ SMALL=("supernatant after 0.8X SPRIselect (below the lower size cut-off)",
 
 
 def _source_pcr(g, reviewed, prefix, label, template, product_state, primers, *, library=False,
-                site_template=None):
+                first_strand=False):
     """The source prints both primers; locate their sites rather than claiming absence.
 
-    ``site_template`` is the duplex on which both primer sites are drawn when the input
-    material is single-stranded (the switched first strand gains its complement in cycle 1).
+    A single-stranded cDNA precursor first receives the opposite-strand copy.
     """
     forward, reverse=primers
     f=g.input(prefix+"_forward", forward.name, MaterialKind.OLIGO,
@@ -124,10 +123,31 @@ def _source_pcr(g, reviewed, prefix, label, template, product_state, primers, *,
     polymerase=g.input(prefix+"_polymerase", label+" polymerase", MaterialKind.CATALYST)
     product=g.product("index_pcr_product" if library else "amplified", label+" product",
                       MaterialKind.MOLECULAR, state=product_state)
+    site_template = template.state
+    if first_strand:
+        extension = PrimerExtension(template.chemical_state, r.state, len(reverse.sequence),
+                                    "The reverse primer first occupies the copied TSO handle.")
+        copied = extension.product("Representative first cDNA PCR copy")
+        paired_view = Scene()
+        paired_view.strand("reverse primer copy", list(copied))
+        paired_view.anneal("recovered first strand", list(extension.template), to="reverse primer copy",
+                           pair=(extension.template.segments[0].name, copied.segments[-1].name),
+                           unpaired=tuple(part.name for part in extension.template if part.placeholder))
+        precursor = g.product(prefix + "_first_copy", copied.name, MaterialKind.MOLECULAR,
+                              state=paired_view, chemical_state=copied)
+        g.react(prefix + "_copy_tso", "Extend the reverse primer on recovered first-strand cDNA",
+                StepKind.EXTENSION,
+                ((template, InputRole.TEMPLATE), (f, InputRole.STRUCTURAL),
+                 (r, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
+                (precursor,), geometry=extension)
+        reviewed.append(prefix + "_copy_tso")
+        template = precursor
+        site_template = copied
+        forward, reverse = reverse, forward
     g.react(prefix, label, StepKind.PCR,
             ((template,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),
              (r,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)), (product,),
-            geometry=PCRGeometry.exact(site_template or template.state,forward,reverse,
+            geometry=PCRGeometry.exact(site_template, forward, reverse,
                 statement="Both primer architectures are printed in CG000183 Rev A Appendix pp. 54–55."))
     reviewed.extend((f.id,r.id,polymerase.id,prefix,product.id))
     return product
@@ -179,13 +199,13 @@ def protocol_graph():
     switch_oligo = graph.input("tso", "template-switch oligo", MaterialKind.OLIGO,
                               state=Construct(tso(), name="template-switch oligo"))
     switched = graph.product("switched", "template-switched cell-barcoded cDNA", MaterialKind.MOLECULAR,
-                             state=switched_cdna())
+                             state=switched_cdna(), chemical_state=amplified_cdna())
     graph.react("template_switch", "Install the opposite cDNA amplification handle", StepKind.TEMPLATE_SWITCHING,
                 ((first, InputRole.TEMPLATE), (switch_oligo, InputRole.STRUCTURAL),
                  (enzyme, InputRole.CATALYST)), (switched,))
     recovery = graph.input("gem_recovery", "GEM break and cDNA recovery condition", MaterialKind.CONDITION)
     recovered = graph.product("recovered", "recovered cell-barcoded cDNA", MaterialKind.MOLECULAR,
-                              state=switched.state)
+                              state=switched.state, chemical_state=switched.chemical_state)
     graph.react("recover", "Break GEMs and recover pooled cDNA", StepKind.EXTRACTION,
                 ((switched, InputRole.TEMPLATE), (recovery, InputRole.CONDITION)),
                 (recovered,), changes_molecule=False)
@@ -195,7 +215,7 @@ def protocol_graph():
           "removed from the magnet-held Silane beads"),))
     amplified = _source_pcr(graph, reviewed, "preamp", "Amplify recovered full-length cDNA",
                             recovered, amplified_cdna(), cdna_primers(),
-                            site_template=amplified_cdna())
+                            first_strand=True)
     amplified = _cleanup(graph, reviewed, "cdna_spri", "cDNA SPRIselect cleanup (0.6X)",
                          amplified, "SPRIselect reagent, 0.6X", (SUPERNATANT,))
     fragmentase = graph.input("fragmentase", "CG000183 Rev A Step 3.1 Fragmentation Enzyme", MaterialKind.CATALYST)

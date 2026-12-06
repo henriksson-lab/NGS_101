@@ -200,3 +200,6 @@ The source leaves the residual well's later fate unassigned. The
 normalization described for the other low-volume route is outside
 this selected handoff.
 [Defining paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC9546772/)
+
+
+Final Smart-seq3xpress Methods, Low-volume Smart-seq3 and Smart-seq3xpress library preparation. The graph shows the representative biotinylated first cDNA before switching. The reverse primer copies the initial forward daughter, supplying a paired site for the full-length forward primer in subsequent cycles.

@@ -99,14 +99,6 @@ def first_copy_pair(extension):
     return scene
 
 
-def preamp_core_geometry(primer_footprint):
-    return PCRGeometry.exact(switched_cdna(),
-        PCRPrimer("Forward PCR", FORWARD_PCR, anneal_nt=primer_footprint),
-        PCRPrimer("Reverse PCR", REVERSE_PCR, anneal_nt=len(REVERSE_PCR)),
-        statement="Shared first-cycle core. The forward primer adds the s5/ME arm, and the reverse primer "
-                  "anneals to the oligo(dT)-handle complement on the newly copied sense strand.")
-
-
 def ordered_oligos():
     rows = [oligo("Smartseq3_OligodT30VN", rt_primer().segments, mods="/5BiosG/"),
             oligo("Smartseq3xpress_TSO", [*tso_segments()[:-1],
@@ -283,7 +275,12 @@ def protocol_graph() -> ProtocolGraph:
                         "RNase inhibitor; 72 C 10 min", MaterialKind.CONDITION)
     rt_buffer = graph.input("rt_buffer", "RT mix: 25 mM Tris-HCl pH 8.3, 30 mM NaCl, 0.5 mM GTP, 2.5 mM MgCl2, "
                             "8 mM DTT; 42 C 90 min, 10x(50 C 2 min, 42 C 2 min)", MaterialKind.CONDITION)
-    first = graph.product("first_strand", "First-strand cDNA; terminal addition not resolved base by base", MaterialKind.MOLECULAR)
+    first_scene = Scene()
+    first_scene.strand("first cDNA", [*rt_primer(), Segment("copied RNA", "X" * 32, placeholder=True),
+                                     Segment("unresolved terminal addition", "X", placeholder=True)],
+                       label="Representative un-switched first strand", mod5="biotin")
+    first = graph.product("first_strand", "First-strand cDNA before copying the TSO",
+                          MaterialKind.MOLECULAR, state=first_scene)
     graph.react("reverse_transcription", "Reverse-transcribe from anchored oligo(dT)", StepKind.REVERSE_TRANSCRIPTION,
                 ((mrna, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL), (lysis, InputRole.CONDITION),
                  (rt_buffer, InputRole.CONDITION), (enzyme, InputRole.CATALYST)), (first,))
@@ -303,7 +300,7 @@ def protocol_graph() -> ProtocolGraph:
     polymerase = graph.input("preamp_polymerase", "SeqAmp polymerase, 0.025 U/uL in 0.6 uL (represented published option); 95 C 1 min, "
                              "6-18 cycles of 98 C 10 s / 65 C 30 s / 68 C 2-6 min, 72 C 10 min", MaterialKind.CATALYST)
     copied = graph.product("preamp_first_copy", "First forward copy paired with the original cDNA",
-                           MaterialKind.MOLECULAR, state=first_copy_pair(first_copy),
+                           MaterialKind.MOLECULAR, state=first_copy_pair(first_copy).rows(),
                            chemical_state=first_copy.product())
     graph.react("preamp_first_extension", "Make the forward-primer copy in the pre-amplification mix",
                 StepKind.EXTENSION,
@@ -311,10 +308,25 @@ def protocol_graph() -> ProtocolGraph:
                 (copied,), geometry=first_copy)
     preamp = switched_cdna(amplified=True)
     require_preamp_sites(preamp)
-    preamp_geometry = preamp_core_geometry(first_copy.anneal_nt)
+    reverse_copy = PrimerExtension(copied.chemical_state, reverse.state, len(REVERSE_PCR),
+                                   "The reverse primer occupies the newly copied dT-primer handle.")
+    opposite = reverse_copy.product("Reverse copy with the full forward-primer arm")
+    paired_view = Scene()
+    paired_view.strand("forward copy", list(preamp))
+    paired_view.anneal("reverse copy", list(opposite), to="forward copy",
+                       pair=(opposite.segments[-1].name, preamp.segments[0].name))
+    paired = graph.product("preamp_paired_copy", "Representative duplex with both full PCR handles",
+                           MaterialKind.MOLECULAR, state=paired_view,
+                           chemical_state=opposite)
+    graph.react("preamp_reverse_extension", "Copy the new forward strand with the reverse primer",
+                StepKind.EXTENSION, ((copied, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
+                (paired,), geometry=reverse_copy, source=SOURCE)
+    graph.declare_reviewed_scope(("preamp_reverse_extension",), SOURCE)
+    preamp_geometry = require_preamp_sites(preamp)
     amplified = graph.product("amplified", "Amplified cDNA including the forward-primer s5/ME overhang", MaterialKind.MOLECULAR, state=preamp)
     graph.react("preamp", "Pre-amplify with the published asymmetric primer pair", StepKind.PCR,
-                ((copied, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                ((paired, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (amplified,),
                 geometry=preamp_geometry)
     graph.annotate(DetailView("preamp", "Asymmetric pre-amplification primer binding",

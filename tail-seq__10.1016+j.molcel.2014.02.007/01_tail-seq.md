@@ -99,3 +99,5 @@ The forward primer contacts the first-strand cDNA, and the representative indexe
 reverse primer contacts that first PCR copy. Each extension shows its own
 single-stranded template. The continuation of the PCR starts from the indexed
 strand shown by the second extension. Subsequent duplex occupancy remains unresolved.
+
+The 5′ ligation view retains the 3′ adapter and its blocked terminus from the earlier ligation. The RTP contact is checked directly against the printed 3′ adapter interval of that same dual-adapter RNA. The first PCR contact follows cDNA copying.

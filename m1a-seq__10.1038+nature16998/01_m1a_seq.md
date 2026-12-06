@@ -157,3 +157,6 @@ universal primer then pairs on the opposite end of the first copy. The
 study's selected adapter stock, index member and template occupancy
 remain open.
 [NEBNext Ultra RNA guide, §§3.5–3.7](https://www.neb.com/en-us/protocols/protocol-for-use-with-purified-mrna-or-ribosome-depleted-rna-e7530)
+
+
+The preview carries the cluster-prepared library into the single-read acquisition described in the associated manuscript. The instrument difference between the manuscript and matched deposit remains visible. Final published Methods equivalence and exact kit revision remain unresolved.

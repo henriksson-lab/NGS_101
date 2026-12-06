@@ -177,6 +177,19 @@
       ],
       "scope": "Second-reader re-adjudication of the thesis barcode table and the barcode-membership claim; no accepted missing-information claim.",
       "verification": "audit_protocol_sources --check passes"
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4320",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "The capped RNA/cDNA precursor from priming through cap trapping",
+      "locations": "Batut and Gingeras detailed RAMPAGE protocol PMC4372803 Basic Protocol steps 5–9 and 14–32",
+      "findings": "Show the same RT primer and TSO in the initial setup, and carry the selected RNA–cDNA hybrid through switch, oxidation, biotinylation and RNase I trim. The released first strand matches its retained cDNA in the captured representative.",
+      "deferred": [
+        "Exact study barcode assignments and class-specific recovery"
+      ],
+      "verification": "Six checks, build and pairing"
     }
   ],
   "conclusion_update": "2026-10-17 (agent-K-second-reader): the author thesis copy of Table 25B.11.1 is now retrieved and read by two readers; the 40-member barcode family is resolved from that reproduction. Per-sample assignments, the author-manuscript Supplementary File 1 and the Genome Research supplement remain open. The conclusion above is the earlier state and is kept unchanged."

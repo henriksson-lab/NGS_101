@@ -120,9 +120,9 @@ def _three_prime_ligation(substrate:list[Segment])->AdapterLigationGeometry:
 def _five_prime_ligation(substrate:list[Segment])->AdapterLigationGeometry:
     sc=Scene()
     sc.strand("adapter",[Segment("5′ adapter",ADAPTER_5P_RNA)],label="mmc1 5′ RNA adapter")
-    sc.strand("rna",substrate,label="PNK-phosphorylated captured fragment",mod5="P")
+    sc.strand("rna",substrate,label="PNK-phosphorylated captured fragment",mod5="P",mod3="ddC")
     sc.ligation_end("adapter","5′ adapter",kind="single-strand",polarity="3-prime",owner="adapter")
-    sc.ligation_end("rna","gene fragment",kind="single-strand",polarity="5-prime",owner="substrate")
+    sc.ligation_end("rna",substrate[0].name,kind="single-strand",polarity="5-prime",owner="substrate")
     return AdapterLigationGeometry.known("single-strand",sc,statement="mmc1 prints the 5′ adapter as RNA, ligated after PNK phosphorylation and 500-1000-nt gel purification; the ligase and the adapter's 3′-end chemistry are not stated.")
 
 
@@ -191,16 +191,27 @@ def protocol_graph():
     graph.discard(offsize,"outside the 500-1000-nt gel window")
     adapter5=graph.input("five_prime_adapter","5′ RNA adapter",MaterialKind.ADAPTER,state=ADAPTER_5P_RNA,source=SI)
     ligase5=graph.input("five_prime_ligase","5′-adapter ligase (not named in the source)",MaterialKind.CATALYST)
-    selected=[Segment("gene fragment","X"*20,placeholder=True),Segment("native poly(A) tail (variable length)","A"*12,placeholder=True),Segment("native 3′ end (variable length)","X"*3,placeholder=True),Segment("3′ adapter","X"*8,placeholder=True)]
+    selected = list(tagged_con)
     dual_con=Construct([Segment("5′ adapter",ADAPTER_5P_RNA,"r1"),*tagged_con],name="two-adapter terminal RNA")
     dual=graph.product("dual_adapter","two-adapter terminal RNA",MaterialKind.MOLECULAR,state=_rna_state(dual_con))
     graph.react("ligate_five_prime","Ligate the 5-prime RNA adapter",StepKind.LIGATION,((repaired,InputRole.TEMPLATE),(adapter5,InputRole.STRUCTURAL),(ligase5,InputRole.CATALYST)),(dual,),geometry=_five_prime_ligation(selected),source=SI)
     rt_primer=graph.input("rt_primer","RT primer",MaterialKind.OLIGO,state=RT_PRIMER,source=SI)
     rt=graph.input("reverse_transcriptase","reverse transcriptase (Invitrogen 18080085; conditions not stated)",MaterialKind.CATALYST,source=SI)
+    rt_input = _rna_state(dual_con)
+    rt_input.anneal("bound RT primer", [Segment("RTP", RT_PRIMER, "r2")],
+                    to="rna", pair=("RTP", "RTP site"))
+    primed = graph.product("primed_rna", "Two-adapter RNA with RTP on its complementary interval",
+                          MaterialKind.MOLECULAR, state=rt_input)
+    carried = graph.product("carried_rtp", "RT primer already in the annealed preparation",
+                            MaterialKind.OLIGO, state=rt_primer.state)
+    graph.react("anneal_rtp", "Pair the RT primer at the 3′ adapter’s RTP site",
+                StepKind.HYBRIDIZATION,
+                ((dual, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL)),
+                (primed, carried), source=SI)
     first_copy, second_copy = pcr_first_copies()
     cdna=graph.product("cdna","TAIL-seq first-strand cDNA",MaterialKind.MOLECULAR,
                        state=_single_strand(first_copy.template),chemical_state=first_copy.template)
-    graph.react("reverse_transcribe","Reverse-transcribe from the 3′-adapter RT primer",StepKind.REVERSE_TRANSCRIPTION,((dual,InputRole.TEMPLATE),(rt_primer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(cdna,),source=SI)
+    graph.react("reverse_transcribe","Reverse-transcribe from the 3′-adapter RT primer",StepKind.REVERSE_TRANSCRIPTION,((primed,InputRole.TEMPLATE),(carried,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(cdna,),source=SI)
     fwd=graph.input("pcr_forward","PCR primer (forward)",MaterialKind.OLIGO,state=first_copy.primer,source=SI)
     rev=graph.input("pcr_reverse","PCR primer (reverse) 2, a representative of the nine indexed primers (per-sample member not stated)",MaterialKind.OLIGO,state=second_copy.primer,source=SI)
     pol=graph.input("pcr_polymerase","Phusion DNA polymerase (Thermo F-530L; cycles not stated)",MaterialKind.CATALYST,source=SI)
@@ -248,5 +259,5 @@ def protocol_graph():
                 ((purified, InputRole.TEMPLATE), (phix, InputRole.TEMPLATE),
                  (controls, InputRole.TEMPLATE)), (library,), source=controls_source)
     graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,primers=SEQ_PRIMERS,acquired_roles=("Read 1","Read 2"),read_lengths=READ_LENGTHS,read_uses={"Read 1":"include","Read 2":"extract_then_include"}))
-    graph.declare_reviewed_scope(["total_rna","ribozero","deplete","gel_selection","size_select","three_prime_adapter","three_prime_ligase","ligate_three_prime","rnase_t1","digest","streptavidin","capture","end_repair","repair","five_prime_adapter","five_prime_ligase","ligate_five_prime","rt_primer","reverse_transcriptase","reverse_transcribe","pcr_forward","pcr_reverse","pcr_polymerase","pcr_first_copy","pcr_second_copy","library_pcr","amplified_library","library_cleanup_medium","library_cleanup","library_cleanup_excluded","phix_library","poly_a_controls","pool_controls","library"],authority)
+    graph.declare_reviewed_scope(["total_rna","ribozero","deplete","gel_selection","size_select","three_prime_adapter","three_prime_ligase","ligate_three_prime","rnase_t1","digest","streptavidin","capture","end_repair","repair","five_prime_adapter","five_prime_ligase","ligate_five_prime","rt_primer","anneal_rtp","reverse_transcriptase","reverse_transcribe","pcr_forward","pcr_reverse","pcr_polymerase","pcr_first_copy","pcr_second_copy","library_pcr","amplified_library","library_cleanup_medium","library_cleanup","library_cleanup_excluded","phix_library","poly_a_controls","pool_controls","library"],authority)
     return graph.require_publishable()

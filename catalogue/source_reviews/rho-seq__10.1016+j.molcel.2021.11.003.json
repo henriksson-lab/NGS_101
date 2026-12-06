@@ -8,7 +8,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8792297.1/PMC8792297.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "AssociatedauthorMS PMC8792297.1/NIHMS1756155 identity/Methods260/268/288,keyresources884\u2013886;nofinalbody/SIequivalence."
+      "inspection_scope": "AssociatedauthorMS PMC8792297.1/NIHMS1756155 identity/Methods260/268/288,keyresources884–886;nofinalbody/SIequivalence."
     },
     {
       "id": "star_protocols",
@@ -25,9 +25,9 @@
       "reviewer": "bounded-source-model-pass",
       "date": "2026-10-30",
       "documents": 1,
-      "scope": "AssociatedauthorMS PMC8792297.1/NIHMS1756155 identity/Methods260/268/288,keyresources884\u2013886;nofinalbody/SIequivalence.",
-      "locations": "AssociatedauthorMS PMC8792297.1/NIHMS1756155 identity/Methods260/268/288,keyresources884\u2013886;nofinalbody/SIequivalence.",
-      "findings": "Associated-manuscript-qualified R+/R\u2212 endogenous-RNA preparation: borohydride versus mock followed by rhodamine in both arms, RNA-adapter/RT/DNA-adapter endpoint libraries, explicit source allocations and whole modified adapter inventory; study spike timing remains unassembled.",
+      "scope": "AssociatedauthorMS PMC8792297.1/NIHMS1756155 identity/Methods260/268/288,keyresources884–886;nofinalbody/SIequivalence.",
+      "locations": "AssociatedauthorMS PMC8792297.1/NIHMS1756155 identity/Methods260/268/288,keyresources884–886;nofinalbody/SIequivalence.",
+      "findings": "Associated-manuscript-qualified R+/R− endogenous-RNA preparation: borohydride versus mock followed by rhodamine in both arms, RNA-adapter/RT/DNA-adapter endpoint libraries, explicit source allocations and whole modified adapter inventory; study spike timing remains unassembled.",
       "deferred": [
         "Actuallinkedassociated-manuscriptSupplementaryPDFgated/notCloudTDMobject;needinspectactualchemistry/figure/oligoroles,notassumedprimerdisclosure."
       ],
@@ -47,6 +47,19 @@
       ],
       "oligo_scraper": "Cached defining bundle scraped. Companion orders checked against the publisher PDF Key Resources rows.",
       "verification": "17 protocol checks, private build/visible reaction sequence/no completion marker, duplex lint, source-review validation and diff check."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4320",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Source-qualified analytical sequencing lineage in disabled preview",
+      "locations": "Associated manuscript PMC8792297 sequencing Methods JATS 288",
+      "findings": "Carry the first cDNA through hydrolysis and cleanup and report separate paired 50-base acquisitions",
+      "deferred": [
+        "Full final study version, native PCR and primer geometry and kit details"
+      ],
+      "verification": "17 checks, build and pairing, visible-sequence gate passes, publication gate remains blocked"
     }
   ],
   "linked_information": {

@@ -151,3 +151,5 @@ the RT-primer-derived region, copied transcript and terminal
 template-switch-derived handle on the same cDNA. Bead cleanup carries
 that representative first strand to Iso-Seq amplification. The
 ordered physical oligos and occupied PCR sites remain unassigned.
+
+The workflow shows primer annealing (§2.2) before the RT enzyme enters (§2.3). The primer carried into first-strand copying comes from that same annealed mixture. Its exact sequence and occupied contact remain unassigned.

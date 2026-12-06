@@ -185,8 +185,16 @@ def protocol_graph() -> ProtocolGraph:
                        MaterialKind.BIOLOGICAL)
     rt_enzyme = graph.input("reverse_transcriptase", "SuperScript II (42 °C, 1 h)",
                             MaterialKind.CATALYST)
+    first_copy = C.double_stranded_cdna(protocol, design)
+    first_view = Scene()
+    first_view.strand("barcoded cDNA", list(first_copy), label="First cDNA with uncopied T7 primer end")
+    transcript = first_copy.segments[-1]
+    first_view.anneal("retained RNA", [Segment("symbolic RNA template interval", transcript.bottom_text(),
+                                               placeholder=True)], to="barcoded cDNA",
+                      pair=("symbolic RNA template interval", transcript.name),
+                      label="RNA template shown over the copied interval")
     first = graph.product("first_strand", "well-barcoded first-strand cDNA:RNA hybrid",
-                          MaterialKind.MOLECULAR, state=C.rt_scene(protocol, design))
+                          MaterialKind.MOLECULAR, state=first_view, chemical_state=first_copy)
     free_primers = graph.product("free_rt_primers", "unincorporated RT primers",
                                  MaterialKind.MOLECULAR)
     graph.react("reverse_transcription",
@@ -214,7 +222,7 @@ def protocol_graph() -> ProtocolGraph:
         MaterialKind.CATALYST)
     duplex = graph.product("duplex", "double-stranded barcoded T7 template",
                            MaterialKind.MOLECULAR,
-                           state=C.double_stranded_cdna(protocol, design))
+                           state=first_copy)
     graph.react("second_strand", "Synthesize the second cDNA strand",
                 StepKind.EXTENSION,
                 ((inactivated, InputRole.TEMPLATE), (second_mix, InputRole.CATALYST)),

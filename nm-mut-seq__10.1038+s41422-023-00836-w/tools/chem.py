@@ -168,7 +168,19 @@ def protocol_graph():
         op(arm+'_pcr','Source.625uleachSR/indexprimer+14.38ulPCRmix; prose15cyclespermissive/21restrictive versus adjacentchart12–15 retained',S.PCR,((e,R.CATALYST),(n,R.STRUCTURAL),(b,R.CONDITION),inp(arm+'_sr','Source SR forward primer from Supplementary Table S11',K.OLIGO,R.STRUCTURAL,
             state=Construct([Segment('SR PCR forward primer', SR_PCR)]),chemical_state={'source_ordering':SR_PCR_ORDER}),inp(arm+'_index','Sourceindexedprimer,wholeordering/indexunassigned',K.OLIGO,R.STRUCTURAL)),PCRGeometry.unavailable(x.state,reason='The companion view checks the SR primer footprint on a representative full-length copy. The indexed primer and occupied native PCR contacts remain open.'))
         clean(arm+'_gel','Source2.5percentlowmeltagarose90V90min/select160–200bp/MinElute13ul')
-        q=g.product(arm+'_qubit','Source1ulfinalQubit aliquot',K.MOLECULAR);lib=g.product(arm+'_library','Source remainingNmMutlibrary afterQubit',K.LIBRARY);g.react(arm+'_final_split','SourcefinalQCaliquotandremaininglibrary',S.SPLIT,((x,R.TEMPLATE),),(q,lib));g.mark_terminal(Terminal(q.id,Disposition.QC,'SourceQubitnotreturned.'));g.sequence(lib,SequencingPlan(limitation='SourceNextSeq550SE75.Wholelibrary/readlandingandtwoN5randomwindowmeaningunassembled; calibration/reportingnotchemicalyieldvalidation.'))
+        q = g.product(arm + '_qubit', 'Final Qubit aliquot', K.QC)
+        retained = g.product(arm + '_retained_library', 'Library retained after final Qubit allocation',
+                             K.MOLECULAR, state=x.state)
+        g.react(arm + '_final_split', 'Reserve the source final Qubit aliquot', S.SPLIT,
+                ((x,R.TEMPLATE),), (q,retained))
+        g.mark_terminal(Terminal(q.id, Disposition.QC, 'The analytical aliquot is not returned.'))
+        library = g.product(arm + '_library', 'Separate Nm-Mut-seq preparation for NextSeq 550',
+                            K.LIBRARY, state=retained.state)
+        g.react(arm + '_load', 'Submit this library to NextSeq 550', S.GENERIC,
+                ((retained,R.TEMPLATE),), (library,), changes_molecule=False,
+                source='Published Supplementary Information Extended library protocol, line 4254')
+        g.sequence(library, SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1':75},
+            limitation='Exact library primer landing and the function of both N5 windows remain unassigned.'))
     g.add_source_item(SourceItem('pending','SelectedExtendedDay2/3only. SIshortMethodsstart50ug→100ugintermediate differs fromExtended50ug; not imported upstream. Actual21ul/equal-halves/table10ul and PCR15/21vs12–15wordings retained.','No confirmedabsence or complete source review.'));return g
 
 def render_page():

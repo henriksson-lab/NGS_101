@@ -415,3 +415,5 @@ manganese-containing buffer, five EBT washes to stop that reaction and
 two EBT washes after each of end repair and dA-tailing. The workflow now
 follows the cDNA retained on streptavidin beads through those three
 recoveries into P2 ligation. The removed liquids stay separate.
+
+Figure 1A distinguishes terminal cytosines on the first cDNA from the barcode and handle added by template switching. The graph displays these states in order and carries the switched first strand into initial amplification. The shared SMART handle supports the later symmetric PCR geometry.

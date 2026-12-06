@@ -181,6 +181,19 @@
       ],
       "scope": "Independent code-only implementation peer review; zero new originals and no missing-information/status upgrade.",
       "verification": "Focused suites1/5/5 pass; all3pages build; chemistry0contradictions; pairing0; sourceguard5checked0failed2historicalPCRstrand exceptions8unassigned. Schema checked after append."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4320",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Immediate RT2 primer landing on the recovered plate-adapter ligation product",
+      "locations": "Published MARS-seq2.0 Methods and Table 2, protocol steps 62–66; associated exact protocol export 7hkhj4w",
+      "findings": "Before AffinityScript addition, show the reported heat and cooling with the RT2 primer paired to its source handle. Carry that same primer into RT and keep the original sequential enrichment primer contacts.",
+      "deferred": [
+        "Real sample-specific occupied template and individual recoveries"
+      ],
+      "verification": "Six checks, build and pairing"
     }
   ],
   "checkpoint_3480": {

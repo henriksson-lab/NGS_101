@@ -47,7 +47,7 @@ from chemdraw import Construct, Scene, Segment, feature, revcomp
 from illumina import P5, P7, P7_RC, TRUSEQ_SMALL_RNA_RA5, TRUSEQ_SMALL_RNA_RA3
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             Disposition, StepKind, Terminal)
 
@@ -344,7 +344,7 @@ def protocol_graph():
                 ((masked,InputRole.TEMPLATE),(ra3,InputRole.STRUCTURAL),
                  (rnl2,InputRole.CATALYST)),(lig3,free_ra3),
                 geometry=ra3_geometry)
-    rtp=graph.input("rtp","biotin-blocked RTP oligo",MaterialKind.OLIGO)
+    rtp=graph.input("rtp","biotin-blocked RTP oligo",MaterialKind.OLIGO,state=RTP)
     deadenylase=graph.input("deadenylase","5′ deadenylase",MaterialKind.CATALYST)
     deadenylated=graph.product("deadenylated_ra3","deadenylated free RA3–RTP duplex",
                                MaterialKind.MOLECULAR,state=free_ra3_rtp_duplex())
@@ -369,20 +369,44 @@ def protocol_graph():
                 geometry=ra5_geometry)
     rt=graph.input("reverse_transcriptase","SuperScript II reverse transcriptase",
                    MaterialKind.CATALYST)
-    cdna=graph.product("cdna","small-RNA first-strand cDNA",MaterialKind.MOLECULAR)
+    rt_extension = PrimerExtension(ligated_rna(), Construct([Segment("RTP", RTP)]),
+                                   len(RTP), "RTP pairs to the ligated RA3 interval.", template_mod3="ddC")
+    first_cdna = rt_extension.product("RTP-initiated first cDNA")
+    first_view = Scene()
+    first_view.strand("first cDNA", list(first_cdna), mod5="biotin")
+    cdna=graph.product("cdna","small-RNA first-strand cDNA",MaterialKind.MOLECULAR,
+                       state=first_view, chemical_state=first_cdna)
     graph.react("reverse_transcribe","Reverse-transcribe from RTP",StepKind.REVERSE_TRANSCRIPTION,
                 ((doubly,InputRole.TEMPLATE),(rtp,InputRole.STRUCTURAL),
-                 (rt,InputRole.CATALYST)),(cdna,))
-    rp1=graph.input("rp1","RP1 forward PCR primer",MaterialKind.OLIGO)
+                 (rt,InputRole.CATALYST)),(cdna,), geometry=rt_extension)
+    rp1=graph.input("rp1","RP1 forward PCR primer",MaterialKind.OLIGO,state=Construct([Segment("RP1", RP1)]))
     pol=graph.input("polymerase","Phusion Hot Start II polymerase",MaterialKind.CATALYST)
+    rp1_copy = PrimerExtension(first_cdna, Construct([Segment("RP1", RP1)]),
+                               RP1_ANNEAL_NT, "RP1 binds the RA5 copy on first-strand cDNA.")
+    first_duplex = rp1_copy.product("RP1 first-copy strand")
+    paired_view = Scene()
+    paired_view.strand("RP1 copy", list(first_duplex))
+    paired_view.anneal("original cDNA", list(first_cdna), to="RP1 copy",
+                       pair=(first_cdna.segments[0].name, first_duplex.segments[-1].name),
+                       mod5="biotin")
+    initial_copy = graph.product("pcr1_first_copy", "Representative RP1 copy paired with RTP-derived cDNA",
+                                 MaterialKind.MOLECULAR, state=paired_view,
+                                 chemical_state=first_duplex)
+    graph.react("copy_rp1", "Extend RP1 on the RTP-derived strand in the first PCR",
+                StepKind.EXTENSION, ((cdna,InputRole.TEMPLATE),(rp1,InputRole.STRUCTURAL),
+                (rtp,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(initial_copy,),
+                geometry=rp1_copy, source=SOURCE)
+    graph.declare_reviewed_scope(("copy_rp1",), SOURCE)
     pcr1_state=pcr1_product()
+    if not PrimerExtension.matches_reference(first_duplex, pcr1_state):
+        raise ValueError("the RP1 copy must match the selected pre-index amplicon")
     pcr1=graph.product("pcr1_product","first-round small-RNA amplicon",MaterialKind.MOLECULAR,
                        state=pcr1_state)
     graph.react("pcr1","Amplify with RP1 and leftover RTP",StepKind.PCR,
-                ((cdna,InputRole.TEMPLATE),(rp1,InputRole.STRUCTURAL),
+                ((initial_copy,InputRole.TEMPLATE),(rp1,InputRole.STRUCTURAL),
                  (rtp,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(pcr1,),
                 geometry=PCRGeometry.exact(
-                    pcr1_state, PCRPrimer("RP1", RP1, anneal_nt=RP1_ANNEAL_NT),
+                    first_duplex, PCRPrimer("RP1", RP1, anneal_nt=RP1_ANNEAL_NT),
                     PCRPrimer("RTP", RTP),
                     statement="The detailed protocol prints RP1 and RTP; their inward-facing sites are computed on the first-round amplicon."))
     srx=graph.input("srx","SRX indexed reverse primer",MaterialKind.OLIGO,

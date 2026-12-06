@@ -151,12 +151,26 @@ def oligos():
     ]
 
 
-def cap_tag_view(cap, terminal_ribose):
+def cap_tag_view(cap, terminal_ribose, *, switched=True, trimmed=False):
+    """Representative capped RNA–cDNA hybrid with the noncopied arms visible."""
+    cdna = list(NATIVE_CDNA)
+    if not switched:
+        cdna = cdna[:3]
+    copied_interval = Segment("Copied RNA interval", "X" * len(cdna[2].top), placeholder=True)
+    primed_interval = Segment("RNA at the random-primer contact", "X" * len(cdna[1].top),
+                              placeholder=True)
+    rna = [copied_interval, primed_interval]
+    if not trimmed:
+        rna.append(Segment("Uncopied RNA 3′ interval", "[RNA beyond the random primer]",
+                           placeholder=True))
     view = Scene()
-    view.strand("selected RNA",
-                [Segment("Variable RNA sequence", "[RNA]", placeholder=True)],
-                label="RNA component of a representative RNA:cDNA hybrid",
+    view.strand("selected RNA", rna, label="Representative selected capped RNA",
                 mod5=cap, mod3=terminal_ribose)
+    view.anneal("cDNA", cdna, to="selected RNA",
+                pair=(cdna[2].name, copied_interval.name),
+                unpaired=(cdna[0].name, *(part.name for part in cdna[3:])),
+                label="Representative first cDNA with copied TSO" if switched else
+                      "Representative first cDNA before template switching")
     return view
 
 
@@ -191,22 +205,38 @@ def protocol_graph():
     rt = graph.input("reverse_transcriptase",
                      "SuperScript III with sorbitol/trehalose and betaine; 22 °C 1 min, 42 °C 30 min, 75 °C 15 min",
                      MaterialKind.CATALYST)
-    first = graph.product("first_strand", "random-primed cDNA reaching RNA 5′ ends",
-                          MaterialKind.MOLECULAR)
+    rt_source = "Batut and Gingeras, RAMPAGE detailed protocol, steps 5–9"
+    denaturation = graph.input("rt_denaturation", "65 °C for 10 minutes, then immediate cooling",
+                               MaterialKind.CONDITION, source=rt_source)
+    priming_mix = graph.product("rt_priming_mix", "TEX-treated RNA with RT and TSO oligos",
+                                MaterialKind.MOLECULAR)
+    carried_rt = graph.product("carried_rt_primer", "RT primer already in the priming mix",
+                               MaterialKind.OLIGO, state=rt_primer.state)
+    carried_tso = graph.product("carried_tso", "TSO already in the priming mix",
+                                MaterialKind.OLIGO, state=tso.state)
+    graph.react("prepare_rt_priming_mix", "Denature and cool RNA with both source oligos",
+                StepKind.THERMAL_TREATMENT,
+                ((tex_rna, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL),
+                 (tso, InputRole.STRUCTURAL), (denaturation, InputRole.CONDITION)),
+                (priming_mix, carried_rt, carried_tso), changes_molecule=False, source=rt_source)
+    graph.declare_reviewed_scope(("rt_denaturation", "prepare_rt_priming_mix"), rt_source)
+    first = graph.product("first_strand", "Random-primed cDNA on a selected capped RNA",
+                          MaterialKind.MOLECULAR,
+                          state=cap_tag_view("cap", "OH", switched=False), inferred=True)
     graph.react("reverse_transcribe", "Random-primed RT in the same reaction as the TSO",
                 StepKind.REVERSE_TRANSCRIPTION,
-                ((tex_rna, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL),
+                ((priming_mix, InputRole.TEMPLATE), (carried_rt, InputRole.STRUCTURAL),
                  (rt, InputRole.CATALYST)), (first,))
-    complete = graph.product("complete", "template-switched cDNA:RNA hybrids carrying the barcoded Read 1 arm",
-                             MaterialKind.MOLECULAR)
-    graph.react("template_switch", "Template switching at the RNA 5′ end installs the TSO",
+    complete = graph.product("complete", "Template-switched cDNA:RNA hybrids carrying the barcoded Read 1 arm",
+                             MaterialKind.MOLECULAR, state=cap_tag_view("cap", "OH"), inferred=True)
+    graph.react("template_switch", "Copy the carried TSO at the RNA 5′ end",
                 StepKind.TEMPLATE_SWITCHING,
-                ((first, InputRole.TEMPLATE), (tso, InputRole.STRUCTURAL),
+                ((first, InputRole.TEMPLATE), (carried_tso, InputRole.STRUCTURAL),
                  (rt, InputRole.CATALYST)), (complete,))
     pooling = graph.input("pooling", "RNAClean XP; optionally after qPCR (rampage_F/R) quantification and equimolar pooling of barcoded RT products",
                           MaterialKind.SELECTION)
     pooled = graph.product("pooled", "purified (optionally pooled) barcoded cDNA:RNA hybrids",
-                           MaterialKind.MOLECULAR)
+                           MaterialKind.MOLECULAR, state=complete.state, inferred=True)
     rt_waste = graph.product("rt_cleanup_waste", "RNAClean XP supernatant and washes",
                              MaterialKind.WASTE)
     graph.react("pool", "Purify RT products; barcoded samples may be pooled here",
@@ -256,7 +286,8 @@ def protocol_graph():
     rnase = graph.input("rnase_i", "RNase I, 37 °C 30–60 min, then 65 °C 5 min",
                         MaterialKind.CATALYST)
     trimmed = graph.product("trimmed", "Trimmed RNA:cDNA hybrids still mixed with RNase I digest products",
-                            MaterialKind.MOLECULAR)
+                            MaterialKind.MOLECULAR,
+                            state=cap_tag_view("Biotinylated cap", "", trimmed=True), inferred=True)
     graph.react("rnase_i_digest", "Digest exposed single-stranded RNA, retaining biotin on protected caps",
                 StepKind.DIGESTION,
                 ((biotinylated, InputRole.TEMPLATE), (rnase, InputRole.CATALYST)),
@@ -264,7 +295,7 @@ def protocol_graph():
     rnase_beads = graph.input("rnase_cleanup_beads", "RNAClean XP cleanup supplies",
                              MaterialKind.SELECTION)
     cleaned_hybrids = graph.product("cleaned_hybrids", "Recovered cap-tagged hybrids for cap trapping",
-                                    MaterialKind.MOLECULAR)
+                                    MaterialKind.MOLECULAR, state=trimmed.state, inferred=True)
     rnase_frag = graph.product("rnase_fragments", "Excluded RNAClean XP supernatant and wash fractions",
                                MaterialKind.WASTE)
     graph.react("rnase_cleanup", "Recover digested hybrids by RNAClean XP before cap trapping",
@@ -275,7 +306,7 @@ def protocol_graph():
     captrap = graph.input("streptavidin", "tRNA-blocked MPG streptavidin beads; washes with buffers 1–4",
                           MaterialKind.SELECTION)
     captured = graph.product("captured", "bead-bound cap-trapped 5′-complete hybrids",
-                             MaterialKind.MOLECULAR)
+                             MaterialKind.MOLECULAR, state=cleaned_hybrids.state, inferred=True)
     unbound = graph.product("unbound", "unbiotinylated hybrids and wash supernatants",
                             MaterialKind.WASTE)
     graph.react("cap_trap", "Streptavidin pulldown (cap trapping)", StepKind.AFFINITY_CAPTURE,

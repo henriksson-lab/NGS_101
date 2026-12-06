@@ -39,9 +39,9 @@ def render_page():
              'identifies the site and RefSeq supplies the reference flanks. '
              'The matched cyclized HEK293T record identifies HIV reverse transcriptase and HiSeq X Ten. Fragment ends, library oligos and exact read layout remain unresolved.'),
         '<h2>Untreated enriched RNA</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'ip_library')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'ip_submission')),
         '<h2>Cyclization and library construction</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'treated_library',
+        workflow_panel(workflow_from_protocol_graph(graph, 'treated_submission',
                                                    stop_steps={'comparison_split'})),
         '<p><a href="01_chem.html">Research notes and remaining source review</a></p></main>',
     ))
@@ -102,7 +102,12 @@ def protocol_graph():
                 reason='Figure S4 establishes RT before library construction. Study-specific '
                        'reagents and the final library pathway remain open.')
         platform = ('Matched GEO GSM4491380 records HiSeq X Ten. ' if arm == 'treated' else '')
-        g.sequence(lib,SequencingPlan(limitation=platform + 'Library primer, index and complete read layout remain open.'))
+        submitted = g.product(arm + '_submission', 'Independent ' + arm + ' sequencing submission',
+                              K.LIBRARY, state=lib.state)
+        g.react(arm + '_load', 'Submit this arm’s library for sequencing',
+                S.GENERIC, ((lib,R.TEMPLATE),), (submitted,), changes_molecule=False,
+                source='Published Supplementary Figure S4 workflow')
+        g.sequence(submitted,SequencingPlan(limitation=platform + 'Library primer, index and complete read layout remain open.'))
 
     g.add_source_item(SourceItem('pending','Actual final main Methods needed; SI31 validation oligos and analytical RT screens are not assigned to core library. Workflow-only source scope.','No confirmed absence or complete source review.'));return g
 

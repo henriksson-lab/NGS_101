@@ -129,11 +129,24 @@ def protocol_graph():
     pr2 = g.input("pr2", "PR2 second-strand primer; exact bases unassigned", MaterialKind.OLIGO)
     second_pol = g.input("second_strand_polymerase", "LongAmp Taq 2× Master Mix",
                          MaterialKind.CATALYST)
+    primed = g.product("second_strand_prepared",
+                       "Recovered first cDNA with PR2 from the second-strand reaction",
+                       MaterialKind.MOLECULAR, state=clean_first.state, inferred=True)
+    carried_pr2 = g.product("carried_pr2", "PR2 carried into extension",
+                            MaterialKind.OLIGO, inferred=True)
+    carried_pol = g.product("carried_second_strand_mix", "LongAmp mix already in the tube",
+                            MaterialKind.CATALYST)
+    g.react("anneal_pr2", "Denature and anneal PR2 (94 °C, 1 min; 50 °C, 1 min)",
+            StepKind.HYBRIDIZATION,
+            ((clean_first, InputRole.TEMPLATE), (pr2, InputRole.STRUCTURAL),
+             (second_pol, InputRole.CATALYST)),
+            (primed, carried_pr2, carried_pol), source=VENDOR_PROTOCOL,
+            reason="The manual identifies PR2. No native primer footprint is assigned.")
     duplex = g.product("duplex", "duplex cDNA", MaterialKind.MOLECULAR, state=CDNA, inferred=True)
     g.react("second_strand",
-            "INFERRED — show VNP region after PR2-directed second-strand synthesis (94 °C, 1 min; 50 °C, 1 min; 65 °C, 15 min)",
-            StepKind.EXTENSION, ((clean_first, InputRole.TEMPLATE), (pr2, InputRole.STRUCTURAL),
-                                (second_pol, InputRole.CATALYST)), (duplex,), source=VENDOR_PROTOCOL)
+            "INFERRED — show VNP region after PR2-directed second-strand synthesis (65 °C, 15 min)",
+            StepKind.EXTENSION, ((primed, InputRole.TEMPLATE), (carried_pr2, InputRole.STRUCTURAL),
+                                (carried_pol, InputRole.CATALYST)), (duplex,), source=VENDOR_PROTOCOL)
     clean_duplex = _cleanup(g, "clean_duplex", duplex, "40 µL", "two 70% ethanol washes",
                             "21 µL water", source=VENDOR_PROTOCOL)
 

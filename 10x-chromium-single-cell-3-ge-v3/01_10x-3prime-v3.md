@@ -73,3 +73,6 @@ Bounded source scope: CG000183 Rev A source original Appendix pp54–55 (extract
 Remaining work: Exact transcript-dependent fragmentation/end-preparation product states and molecular reaction relations remain unresolved; Later CG000183 revisions not compared.
 
 Represent opposing 3′ dA tails on the barcode-bearing fragment carried through size selection into adapter ligation. Preserve the v3 barcode and UMI feature identities. Native fragment boundaries and 5′ phosphorylation remain unresolved.
+
+
+CG000183 Rev A, section 2.2 and Appendix pp. 54–55. The recovered single strand presents a copied TSO site to the reverse primer. Its first opposite strand provides the complementary bead-side site for subsequent PCR.

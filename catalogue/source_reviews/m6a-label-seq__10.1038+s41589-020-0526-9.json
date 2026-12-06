@@ -58,6 +58,19 @@
       ],
       "verification": "6 local checks passed, private preview built, sequence-step verifier passed and 0 problematic duplexes.",
       "oligo_scraper": "Bundle rescanned. Table 4 provides locus validation; its oligos do not serve as production reagents."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4320",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Source-qualified analytical sequencing lineage in disabled preview",
+      "locations": "Published SI31 Fig. S4 workflow and matched GSM4491380 metadata",
+      "findings": "Show both library submissions separately after the source-specified comparison",
+      "deferred": [
+        "Defining full production Methods and historical acquisition/adapter geometry"
+      ],
+      "verification": "6 checks, build and pairing, visible-sequence gate passes, publication gate remains blocked"
     }
   ],
   "linked_information": {

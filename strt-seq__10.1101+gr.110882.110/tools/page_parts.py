@@ -94,7 +94,7 @@ def oligos(protocol: str) -> str:
     return "<h2>Key oligos</h2>\n<seq>\n" + "\n".join(rows) + "\n</seq>"
 
 
-def rt_scenes(protocol: str) -> tuple[Scene, Scene]:
+def rt_scenes(protocol: str) -> tuple[Scene, Scene, Scene]:
     body = seg("body", "XXXXXXXX...XXXXXXXX", placeholder=True)
     if protocol == S.STRT:
         poly = "A" * S.STRT_DT_LEN
@@ -113,7 +113,15 @@ def rt_scenes(protocol: str) -> tuple[Scene, Scene]:
     first = [*primer, *complement_segments([body]), seg("CCC", "CCC", "tso")]
     p = Scene(); p.strand("mRNA", mrna); p.anneal("oligo-dT", primer, to="mRNA", pair=("dT", "poly(A)"), mod5="biotin"); p.arrow("oligo-dT", "reverse transcriptase")
     sw = Scene(); sw.strand("mRNA", mrna); sw.anneal("first-strand cDNA", first, to="mRNA", pair=("dT", "poly(A)"), mod5="biotin"); sw.anneal("TSO", tso, to="first-strand cDNA", pair=("GGG", "CCC"), above=True); sw.arrow("first-strand cDNA", "template switch")
-    return p, sw
+    if protocol != S.STRT:
+        return p, p, sw
+    first_copy = Scene()
+    first_copy.strand("mRNA", mrna)
+    first_copy.anneal("first cDNA", first, to="mRNA", pair=("dT", "poly(A)"), mod5="biotin")
+    switched = Scene()
+    switched.strand("switched cDNA", [*first, *complement_segments(tso[:-1])],
+                    mod5="biotin", label="Representative template-switched first strand")
+    return p, first_copy, switched
 
 
 def indexed_tn5_scene() -> Scene:
@@ -151,7 +159,7 @@ def strt_p2_adapter_scene() -> Scene:
 
 
 def _front(graph: ProtocolGraph, protocol: str):
-    prime, switched_state = rt_scenes(protocol)
+    prime, first_state, switched_state = rt_scenes(protocol)
     mrna = graph.input("mrna", "polyadenylated RNA from one cell",
                        MaterialKind.BIOLOGICAL, state=prime, primary=True)
     if protocol == S.STRT:
@@ -181,7 +189,7 @@ def _front(graph: ProtocolGraph, protocol: str):
     rt = graph.input("reverse_transcriptase", "template-switching reverse transcriptase",
                      MaterialKind.CATALYST)
     first = graph.product("first_strand", "first-strand cDNA",
-                          MaterialKind.MOLECULAR, state=prime)
+                          MaterialKind.MOLECULAR, state=first_state)
     graph.react("reverse_transcription", "Reverse-transcribe polyadenylated RNA",
                 StepKind.REVERSE_TRANSCRIPTION,
                 ((mrna, InputRole.TEMPLATE), (dt, InputRole.STRUCTURAL),
@@ -282,9 +290,9 @@ def graph_for(protocol: str) -> ProtocolGraph:
                 ((clean, InputRole.TEMPLATE),
                  (preamp_primer, InputRole.STRUCTURAL),
                  (polymerase, InputRole.CATALYST)), (amplified,),
-                geometry=PCRGeometry.symmetric(
-                    preamp_state, primer,
-                    statement="STRT-PCR binds the shared SMART handle at both ends."))
+                geometry=PCRGeometry.unavailable(
+                    clean.state, symmetric_species=True,
+                    reason="The recovered template is first-strand cDNA. Both ends of the later duplex use the same SMART handle."))
     qc_template = graph.product("preamp_qc_aliquot", "5 µL cDNA aliquot for the sizing check",
                                 MaterialKind.MOLECULAR,state=preamp_state)
     retained_preamp = graph.product("preamp_production_stock", "Remaining 45 µL of amplified cDNA",

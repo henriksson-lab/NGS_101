@@ -298,3 +298,6 @@ combined pool, preserves its well remainder, and carries the column eluate
 to the 2018 optional size-selection stage. [2016 article](https://doi.org/10.1038/nbt.3701) · [2018 detailed protocol](https://doi.org/10.1038/s41596-018-0049-y)
 
 The modeled Zymo cleanup follows the detailed protocol’s Step 32A. The PCR pool enters binding buffer before column loading and centrifugation. Two washes precede elution into TE or water, and the recovered eluate supplies the analytical aliquot. [Hagemann-Jensen et al., Step 32A](https://doi.org/10.1038/s41596-018-0049-y).
+
+
+Hagemann-Jensen et al., Small-seq detailed protocol, steps 19–24. The graph derives the RTP-primed first strand from the ligated RNA and starts PCR1 with the RP1 copy on the RA5-derived contact. The computed daughter must match the pre-index amplicon.

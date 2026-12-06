@@ -250,7 +250,14 @@ def graph_for_control(control='reduced', *, spike_reference=False):
         'field also carries a different cell-line protocol. This metadata supports the platform only. '
         if control == 'reduced' and not spike_reference else ''
     )
-    g.sequence(library, SequencingPlan(
+    submission = g.product('submission', 'Amplified cDNA submitted for paired Illumina acquisition',
+                           K.LIBRARY, state=library.state, inferred=library.inferred)
+    g.react('submit_library', 'Submit the analytical library for paired Illumina sequencing',
+            S.GENERIC, ((library,R.TEMPLATE),), (submission,), changes_molecule=False,
+            source='Associated manuscript PMC8130014, ac4C-seq sequencing Methods')
+    g.declare_reviewed_scope(('submit_library', submission.id),
+                             'Associated manuscript PMC8130014, ac4C-seq sequencing Methods')
+    g.sequence(submission, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         limitation=archive + 'Manuscript Methods report paired reads of 25–55 bases per end on NextSeq 500 '
                    'or NovaSeq 6000. Exact library and read geometry remain open.'))
@@ -303,7 +310,7 @@ def render_page():
         info('Private preview of the reduced-RNA route. The RNA degradation step is inferred '
              'from the cited RNAtag-Seq library method and the downstream single-stranded cDNA '
              'substrate. Exact oligo orders, study cleanup and sequencing primer sites are open.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'submission')),
         *(render_annotations(graph, slot) for slot in AnnotationSlot),
         '<h2>Published ac4C-seq spike-in control</h2>',
         info('Supplementary Table 1a prints the template for ac4C_spike1. Figure 1e reports '

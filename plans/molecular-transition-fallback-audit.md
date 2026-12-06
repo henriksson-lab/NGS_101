@@ -2717,3 +2717,13 @@ incoming molecule. Leave the unmatched arms visible. For a contact
 created by the first copy, show the later binding on that daughter or a
 qualified reference view. Continue the disabled-source lane and keep
 unresolved examples out of the public catalogue.
+
+### Checkpoint 4360 source priorities
+
+Prioritize public reactions that obtain their second primer site from
+a founding copy. Follow the first strand through cleanup into the
+correct founding primer, then show where the other primer can bind.
+Keep all first-copy steps within the same experimental PCR when the
+source describes one cycling reaction. Track stock contributions through
+source-described priming and heating steps. Keep the disabled-source
+lane focused on exact originals and record the precise remaining gate.

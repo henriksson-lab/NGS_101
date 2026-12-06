@@ -289,8 +289,13 @@ def graph_for_branch(rearranged=True, *, elution_method='competitive'):
                       'and explicitly name kit 7530. The matched runs SRR2086046 and SRR2086047 '
                       'are single-end with 50 mean deposited bases per spot. The historical kit '
                       'revision, occupied primer and instrument cycle allocation remain open.')
-    g.sequence(loaded, SequencingPlan(acquired_roles=('Read 1',), limitation=run_limit))
-    g.declare_reviewed_scope(('cluster_loading', 'allocate_for_clustering', loaded.id), loading_source)
+    run_input = g.product('run_input', 'Cluster-prepared library entering single-read acquisition',
+                          K.LIBRARY, state=loaded.state, inferred=loaded.inferred)
+    g.react('submit_for_sequencing', 'Transfer the cluster-prepared library into acquisition',
+            S.GENERIC, ((loaded,R.TEMPLATE),), (run_input,), changes_molecule=False,
+            source=loading_source)
+    g.sequence(run_input, SequencingPlan(acquired_roles=('Read 1',), limitation=run_limit))
+    g.declare_reviewed_scope(('cluster_loading', 'allocate_for_clustering', loaded.id, 'submit_for_sequencing', run_input.id), loading_source)
     g.declare_reviewed_scope(COMMON_SCOPE+LIBRARY_SCOPE+(REARRANGEMENT_SCOPE if rearranged else ()),SOURCE)
     g.add_source_item(SourceItem('pending_historical_kit','Historical NEBNext Ultra kit and complete adapter/read geometry','Associated AM Methods160; published SI Note2'))
     g.add_source_item(SourceItem('pending_vor','Final published Methods applicability','https://doi.org/10.1038/nature16998'))
@@ -309,7 +314,7 @@ def render_page():
              'supplement. INFERRED — the later NEBNext E7530 comparator shows a representative '
              'cDNA cleanup, end preparation and adapter workup. Final Methods applicability, study-specific '
              'adapter and amplification geometry remain open.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'loaded_library')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'run_input')),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</main>',
     ))

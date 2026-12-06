@@ -160,15 +160,23 @@ def protocol_graph():
     rt_primer = graph.input(
         "rt_primer", "poly(A)-primed Iso-Seq RT primer mix", MaterialKind.OLIGO,
         inferred=True, source=SOURCE + " (primer bases unverified)")
+    annealed = graph.product("annealed_rna", "RNA prepared with its assigned RT primer mix",
+                             MaterialKind.MOLECULAR)
+    carried_primer = graph.product("carried_rt_primer", "RT primer mix carried from annealing",
+                                   MaterialKind.OLIGO, inferred=True)
+    graph.react("anneal_rt_primer", "Anneal the RT primer mix (70 °C, 5 min) before adding the enzyme",
+                StepKind.HYBRIDIZATION,
+                ((rna, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL)),
+                (annealed, carried_primer), source=SOURCE + " (section 2.2)")
     reverse_transcriptase = graph.input(
         "reverse_transcriptase", "Iso-Seq RT enzyme mix (template-switching reverse transcriptase)",
         MaterialKind.CATALYST)
     first = graph.product("first_strand", "full-length first-strand cDNA",
                           MaterialKind.MOLECULAR, state=_isoseq_first_copy(), inferred=True)
     graph.react("reverse_transcribe",
-                "Anneal RT primer mix (70 °C 5 min), reverse-transcribe 42 °C 45 min",
+                "Extend the annealed RT primer (42 °C, 45 min) before adding TSO 2.0",
                 StepKind.REVERSE_TRANSCRIPTION,
-                ((rna, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL),
+                ((annealed, InputRole.TEMPLATE), (carried_primer, InputRole.STRUCTURAL),
                  (reverse_transcriptase, InputRole.CATALYST)), (first,))
     tso = graph.input(
         "tso", "Iso-Seq Express TSO 2.0", MaterialKind.OLIGO,
@@ -242,7 +250,7 @@ def protocol_graph():
                                  "The guide includes overage in the prepared volume. Its later fate is open."))
     oriented = []
     reviewed = [
-        "rna", "rt_primer", "reverse_transcriptase", "reverse_transcribe", "tso",
+        "rna", "rt_primer", "anneal_rt_primer", "reverse_transcriptase", "reverse_transcribe", "tso",
         "template_switch", "isoseq_forward", "isoseq_reverse",
         "isoseq_pcr", "split_eight", "rt_beads", "rt_cleanup", "full_length_clean",
         "cdna_pcr_mix", "cdna_beads", "cdna_cleanup", "amplified_cdna_clean",

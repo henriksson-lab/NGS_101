@@ -89,8 +89,8 @@
       "pass_1": {
         "reviewer": "rna_round09_reader",
         "date": "2026-10-29",
-        "locations": "Notes1\u20133pp1\u20132; especially Note2competitive elution and partial alkaline rearrangement beforeRT",
-        "finding": "Published SI-qualified partial m1A\u2192m6A control; AM-qualified fragmentation/IP/kit/readout order. Separate from Li demethylation/AMV."
+        "locations": "Notes1–3pp1–2; especially Note2competitive elution and partial alkaline rearrangement beforeRT",
+        "finding": "Published SI-qualified partial m1A→m6A control; AM-qualified fragmentation/IP/kit/readout order. Separate from Li demethylation/AMV."
       },
       "pass_2": null,
       "source_version": "Published SI"
@@ -221,7 +221,7 @@
         "reviewer": "rna_round09_reader",
         "date": "2026-10-29",
         "locations": "Provenance72, Methods144/160 and mismatchanalysis184",
-        "finding": "Published SI-qualified partial m1A\u2192m6A control; AM-qualified fragmentation/IP/kit/readout order. Separate from Li demethylation/AMV."
+        "finding": "Published SI-qualified partial m1A→m6A control; AM-qualified fragmentation/IP/kit/readout order. Separate from Li demethylation/AMV."
       },
       "pass_2": null,
       "source_version": "Associated accepted manuscript NIHMS778531; final-VOR procedural applicability unverified"
@@ -236,7 +236,7 @@
       "pass_1": {
         "reviewer": "m1a_source_reader",
         "date": "2026-12-05",
-        "locations": "\u00a73.5, adaptor ligation and USER treatment, and start of \u00a73.6.",
+        "locations": "§3.5, adaptor ligation and USER treatment, and start of §3.6.",
         "finding": "The comparator ligates separately supplied adapter after end prep and applies USER before cleanup. The study first-strand kit identity does not establish downstream occupancy."
       },
       "pass_2": null
@@ -263,7 +263,7 @@
       "reviewer": "rna_round09_reader",
       "date": "2026-10-29",
       "locations": "Selected exact source sections above and protocol notes",
-      "finding": "Published SI-qualified partial m1A\u2192m6A control; AM-qualified fragmentation/IP/kit/readout order. Separate from Li demethylation/AMV. Directly named originals deferred at source cap; no independent second pass."
+      "finding": "Published SI-qualified partial m1A→m6A control; AM-qualified fragmentation/IP/kit/readout order. Separate from Li demethylation/AMV. Directly named originals deferred at source cap; no independent second pass."
     },
     "pass_2": null
   },
@@ -293,8 +293,8 @@
       "date": "2026-10-29",
       "documents": 2,
       "scope": "Defining/chemistry originals first, no recursive source chase",
-      "locations": "Notes1\u20133pp1\u20132; especially Note2competitive elution and partial alkaline rearrangement beforeRT; Provenance72, Methods144/160 and mismatchanalysis184",
-      "findings": "Published SI-qualified partial m1A\u2192m6A control; AM-qualified fragmentation/IP/kit/readout order. Separate from Li demethylation/AMV.",
+      "locations": "Notes1–3pp1–2; especially Note2competitive elution and partial alkaline rearrangement beforeRT; Provenance72, Methods144/160 and mismatchanalysis184",
+      "findings": "Published SI-qualified partial m1A→m6A control; AM-qualified fragmentation/IP/kit/readout order. Separate from Li demethylation/AMV.",
       "deferred": [
         "https://doi.org/10.1038/nature16998",
         "Published SI Note2cited originalm6A-seq procedure (reference50); associated AMMethods160cited predecessor51",
@@ -324,7 +324,7 @@
       "date": "2026-12-05",
       "documents": 2,
       "scope": "Associated manuscript protease alternative and scope of published Supplementary Note 2. Source bundle oligo scraper run.",
-      "locations": "PMC4842015 accepted manuscript Methods line 160; original MOESM118 Supplementary Note 2 p. 1, lines 20\u201341.",
+      "locations": "PMC4842015 accepted manuscript Methods line 160; original MOESM118 Supplementary Note 2 p. 1, lines 20–41.",
       "findings": "Associated manuscript names the separate Proteinase K route, collection of supernatant, TRIzol extraction and ethanol precipitation. Published Supplementary Note 2 describes the competitive route. Private model preserves that default and makes the manuscript alternative inspectable independently.",
       "deferred": [
         "Applicability to final published Methods and route assignments",
@@ -338,13 +338,26 @@
       "date": "2026-12-05",
       "documents": 2,
       "scope": "Conditional post-end-prep adapter workup in the m1A-seq branches.",
-      "locations": "Associated accepted manuscript PMC4842015, Methods line 160. NEB E7530 manufacturer manual v10.1, \u00a73.5 and start of \u00a73.6.",
+      "locations": "Associated accepted manuscript PMC4842015, Methods line 160. NEB E7530 manufacturer manual v10.1, §3.5 and start of §3.6.",
       "findings": "The named kit-family manual supports a conditional ligation to prepared cDNA followed by distinct USER digestion. The selected dT end is inferred from compatibility with dA.",
       "deferred": [
         "Final VOR procedural applicability, exact historical adapter and indexes, full PCR and acquisition. No public reads sampled."
       ],
       "oligo_scraper": "Ran the acquired bundle scraper. Its zero result establishes no absence.",
       "verification": "6 tests, private HTML build, zero duplex lint and four branch handoff assertions."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4320",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Source-qualified analytical sequencing lineage in disabled preview",
+      "locations": "Associated manuscript PMC4842015 m1A-seq Methods line 160",
+      "findings": "Carry the cluster-prepared library into the independent single-read acquisition",
+      "deferred": [
+        "Historical kit/primer geometry and final Methods applicability"
+      ],
+      "verification": "6 checks, build and pairing, visible-sequence gate passes, publication gate remains blocked"
     }
   ],
   "checkpoint_3500": {

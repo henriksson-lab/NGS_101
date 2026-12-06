@@ -1,4 +1,5 @@
 """Source-owned MARS-seq native reactions; polymer populations/fates explicit."""
+from copy import deepcopy
 from pathlib import Path
 import sys
 HERE=Path(__file__).resolve().parent
@@ -209,9 +210,33 @@ def protocol_graph():
           (mixed_ligase,InputRole.CATALYST),(mixed_atp,InputRole.STRUCTURAL),
           (mixed_conditions,InputRole.CONDITION)),ligated_state(),geometry=geom)
  if IS_MARS2: arna=clean("ligation_cleanup","1.5×SPRI ligation-product recovery",arna)
- rt2=inp("rt2","source-written second RT primer",MaterialKind.OLIGO,RT2)
- rt2mix=inp("affinityscript","AffinityScript42°C2min/45°C50min/85°C5min" if IS_MARS2 else "AffinityScript42°C2min/50°C45min/85°C5min")
- copied=op("second_reverse_transcription",RT2_LABEL,StepKind.REVERSE_TRANSCRIPTION,((arna,InputRole.TEMPLATE),(rt2,InputRole.STRUCTURAL),(rt2mix,InputRole.CATALYST)),tuple(rt2_state().rows()),chemical_state=RT2_COPY)
+ rt2_source = "Published MARS-seq2.0 protocol, steps 62–66 and Table 2"
+ rt2_primer = Segment("Source RT2 primer", RT2, "r1")
+ rt2 = inp("rt2", "Source-written second RT primer", MaterialKind.OLIGO,
+           Construct([rt2_primer], name="RT2"))
+ rt2_heat = inp("rt2_heat", "72 °C for 3 minutes, then immediate cooling before adding RT mix",
+                MaterialKind.CONDITION)
+ primed_view = deepcopy(arna.state)
+ primed_view.anneal("RT2", [rt2_primer], to="tagged RNA",
+                    pair=(rt2_primer.name, "ligation/RT2 handle"),
+                    label="RT2 paired to the representative plate-adapter handle")
+ primed = out("rt2_primed", "Prepared plate-adapter-ligated RNA and RT2 mixture", primed_view)
+ retained_rt2 = out("rt2_carried", "RT2 already added before heat and cooling",
+                    rt2.state, MaterialKind.OLIGO)
+ g.react("rt2_prepare", "Add RT2 and heat and cool the recovered ligation product",
+         StepKind.THERMAL_TREATMENT,
+         ((arna,InputRole.TEMPLATE),(rt2,InputRole.STRUCTURAL),(rt2_heat,InputRole.CONDITION)),
+         (primed, retained_rt2), changes_molecule=False, source=rt2_source)
+ rt2mix = inp("affinityscript", "AffinityScript reverse transcriptase")
+ rt2_nt = inp("rt2_dntps", "Deoxynucleotide contribution from the RT master mix",
+              MaterialKind.MOLECULAR)
+ rt2_buf = inp("rt2_buffer", "AffinityScript buffer and DTT from the same RT master mix",
+               MaterialKind.CONDITION)
+ copied=op("second_reverse_transcription", RT2_LABEL, StepKind.REVERSE_TRANSCRIPTION,
+           ((primed,InputRole.TEMPLATE),(retained_rt2,InputRole.STRUCTURAL),
+            (rt2mix,InputRole.CATALYST),(rt2_nt,InputRole.STRUCTURAL),(rt2_buf,InputRole.CONDITION)),
+           tuple(rt2_state().rows()), chemical_state=RT2_COPY)
+ g.declare_reviewed_scope(("rt2_heat", "rt2_prepare", "rt2_dntps", "rt2_buffer"), rt2_source)
  copied=clean("rt2_cleanup","1.5×SPRI RT2cDNA recovery",copied)
  f=inp("pcr_forward","source P5/Read 1 enrichment oligo",MaterialKind.OLIGO,P5_PRIMER)
  r=inp("pcr_reverse","source P7/Read 2 enrichment oligo",MaterialKind.OLIGO,P7_PRIMER)

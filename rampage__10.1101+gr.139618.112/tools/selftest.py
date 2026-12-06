@@ -25,4 +25,11 @@ if have(check, thesis):
     printed = re.findall(M.TSO_HANDLE + r"([ACGT]{6})rGrGrG", thesis.path.read_text())
     check("thesis reproduction of Table 25B.11.1 prints the same 40 barcodes as a set",
           sorted(set(printed)), sorted(M.TSO_BARCODES))
+check.section("First-copy reaction lineage")
+graph = M.protocol_graph()
+check("Template switching uses the TSO carried from the priming mix",
+      graph.steps["template_switch"].inputs[1].material, "carried_tso")
+retained = graph.materials["captured"].state.strands["cDNA"].segs
+released = graph.materials["released"].state.strands["native_cdna"].segs
+check("Cap trapping and elution carry the same representative cDNA", retained, released)
 check.report()

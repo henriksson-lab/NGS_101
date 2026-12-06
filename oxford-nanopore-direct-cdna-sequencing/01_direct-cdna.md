@@ -24,3 +24,5 @@ The historical Oxford Nanopore kit converts poly(A) RNA into strand-switched, PC
 🟡 The vendor Rev L manual names VNP, SSP and PR2. Begik et al. print the 5′-phosphorylated VNP as {{= direct_cdna.vnp_sequence() }} in their DCS109-derived annealing method. The schematic uses that sequence as an inferred assignment to the Rev L VNP to show the oligo(dT):poly(A) duplex and the VNP-derived first-strand region. The complete input RNA and the VN-anchor pairing positions remain variable.
 
 The kit-specific SSP, PR2 and motor-adapter bases remain unassigned. The successor SQK-LSK114 V14 direct cDNA protocol lists its own user-supplied oligos. The R10 branch in GEO GSM8641324 also explicitly identifies its oligos for that distinct chemistry. Neither provides an independent assignment to packaged SQK-DCS109 Rev L reagents.
+
+The second-strand reaction shows denaturation and annealing before PR2 extension. The recovered first cDNA, PR2 and LongAmp mix remain in the same reaction. The native PR2 footprint is unassigned.

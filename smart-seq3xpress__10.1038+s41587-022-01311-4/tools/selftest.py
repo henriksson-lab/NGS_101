@@ -45,7 +45,10 @@ check('first forward copy adds the 25 unpaired s5/ME bases',
       (first_copy.anneal_nt, len(first_copy.primer) - first_copy.anneal_nt), (19, 25))
 check('forward first-copy product preserves the full amplified strand',
       first_copy.product().top().upper(), model.switched_cdna(amplified=True).top().upper())
-check('initial forward binding retains the 25-base tail', graph.steps['preamp'].geometry.forward_hit.free5, 25)
+check('later PCR has a paired full-length forward site', graph.steps['preamp'].geometry.forward_hit.free5, 0)
+check('reverse primer copies from the new forward strand',
+      graph.steps['preamp_reverse_extension'].inputs[0].material,
+      graph.steps['preamp_first_extension'].outputs[0])
 annotation = Source(data / "sources" / model.HERE.parent.name /
                     "Smartseq3xpress_SeqAmp_TSOs_RTtest_v6.barcode_annotation.txt",
                     "Original E-MTAB-11467 source annotation, named in its SDRF and BioStudies file index")

@@ -70,3 +70,6 @@ The private page shows the two PCR contacts in order for the reference
 strand. The study index, actual primer occupancy, completed products,
 and exact run primer geometry are still unresolved.
 [Published companion protocol, Key Resources and steps 11–14](https://pmc.ncbi.nlm.nih.gov/articles/PMC9092995/pdf/#page=8)
+
+
+The first-strand DNA is shown beside the remaining RNA after RT and carried through hydrolysis and cleanup into the DNA-adapter preparation. Each retained library proceeds separately to the paired 50-base acquisition reported in the associated manuscript. Exact upper-level kit choices and final-version evidence remain unresolved.

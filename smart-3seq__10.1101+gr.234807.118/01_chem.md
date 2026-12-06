@@ -15,3 +15,5 @@ and PhiX FC-110-3002 for the selected reference-RNA run.
 ## Source follow-up
 
 Published main Methods name the Agilent 2200 TapeStation with High Sensitivity D1000 for profiling the study libraries’ fragment sizes. Supplemental File 2 recommends a Bioanalyzer or equivalent for the general protocol. The graph follows the study instrument for the reference RNA preparation and distinguishes sizing from the qPCR used to normalize the library pool.
+
+The first cDNA now appears before the switched duplex. The representative terminal dC tract follows Supplemental File 1, which describes extension and template switching within a single RT incubation. The 2S oligo and SMARTScribe are carried into the switch from that mixture.

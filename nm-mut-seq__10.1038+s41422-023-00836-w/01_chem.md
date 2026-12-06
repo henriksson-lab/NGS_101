@@ -61,3 +61,6 @@ Table S11. Extension by the SR forward primer can create the complementary
 site. The private page shows only this local conditional match. The
 study's selected kit, index, physical occupancy and exact PCR copy ends
 remain open.
+
+
+The private preview now follows both libraries past the analytical Qubit allocation to the separate NextSeq 550 submissions described in the Extended protocol. The single-end read length is 75 bases. Primer coordinates and the purpose of both N5 windows remain unassigned.

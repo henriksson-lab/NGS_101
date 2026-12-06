@@ -5,7 +5,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene, Segment, revcomp, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,Terminal,Disposition
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan
 SOURCE = ('Li et al. (2016), doi:10.1038/nchembio.2040, published Supplementary Figures 4–5 '
           'and author-deposited WT-IP and demethylated sample metadata.')
 PAGE_FILE = 'm1a-id-seq.html'
@@ -62,9 +62,9 @@ def render_page():
              'library assembly remain unassigned.'),
         info(SOURCE),
         '<h2>Native m1A sample</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'native_hybrid')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'native_sequencing_library')),
         '<h2>Demethylated comparison</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'hybrid')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'demethylated_sequencing_library')),
         '<p><a href="01_m1a_id_seq.html">Research notes and remaining source review</a></p></main>',
     ))
 
@@ -111,11 +111,24 @@ def protocol_graph():
             S.REVERSE_TRANSCRIPTION, ((treated, R.TEMPLATE), *reagents), (hybrid,))
     g.react('native_rt', 'INFERRED — selected AMV stop before native m1A1322',
             S.REVERSE_TRANSCRIPTION, ((native, R.TEMPLATE), *reagents), (native_hybrid,))
-    for product in (hybrid, native_hybrid):
-        g.mark_terminal(Terminal(
-            product.id, Disposition.UNRESOLVED,
-            'NEB library modules are named in GEO; exact module identity, downstream assembly '
-            'and full acquisition layout require the original Methods.'))
+    for name, precursor, accession in (
+        ('demethylated', hybrid, 'GSM1906565'),
+        ('native', native_hybrid, 'GSM1906563'),
+    ):
+        source = 'Author-deposited RNA library preparation and run metadata, ' + accession
+        modules = g.input(name + '_library_modules', 'NEB library modules with unresolved exact kit',
+                          K.CONDITION, source=source)
+        library = g.product(name + '_sequencing_library', 'Reported ' + name + ' sequencing library',
+                            K.LIBRARY)
+        g.react(name + '_assemble_library', 'Prepare the independent ' + name + ' library',
+                S.MAGIC, ((precursor,R.TEMPLATE), (modules,R.CONDITION)), (library,),
+                reason='Sample metadata names NEB library preparation modules. The exact kit, '
+                       'intermediate structure and downstream library assembly are unresolved.',
+                source=source)
+        g.sequence(library, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
+            limitation='Sample metadata describes paired reads on HiSeq 2500. '
+                       'Native read-cycle allocation and occupied primer sites remain unknown.'))
+        g.declare_reviewed_scope((modules.id, name + '_assemble_library', library.id), source)
     g.declare_reviewed_scope(
         ('ip_rna', 'native_ip_rna', 'demethylase', 'demethylate', 'rt_primer', 'amv', 'dntp',
          'magnesium', 'rt', 'native_rt'), SOURCE)

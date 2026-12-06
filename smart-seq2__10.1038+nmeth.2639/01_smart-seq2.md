@@ -262,3 +262,6 @@ Protocols procedure describes a distinct preparation and does not determine
 these allocations for the 2013 experiment.
 
 The 2013 procedure heat-inactivates SuperScript II after reverse transcription and template switching. The same cDNA-containing mixture then receives the preamplification reagents without an intermediate cleanup. [Picelli et al., Online Methods](https://doi.org/10.1038/nmeth.2639).
+
+
+Picelli et al., Online Methods (Reverse transcription and PCR preamplification). The template-switched cDNA enters PCR as a single strand. The representative ISPCR extension copies the TSO-side handle before the graph places both inward primer sites on its duplex product.

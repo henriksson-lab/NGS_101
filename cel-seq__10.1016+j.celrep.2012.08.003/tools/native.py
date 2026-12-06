@@ -172,7 +172,12 @@ def protocol_graph():
  rtp=inp("rtp","TruSeq RNA RT primer RTP; full native sequence unassigned",MaterialKind.OLIGO)
  rt_heat = inp("rtp_anneal_conditions", "70 °C incubation followed by immediate chilling",
                MaterialKind.CONDITION)
- primed = out("anneal_rtp_out", "Adapter-ligated RNA after RTP annealing", rt_aliquot.state)
+ primed_view = ligated_state()
+ primed_view.strand("RTP", [role("RTP with unassigned sequence")],
+                    label="Primer added to the RA3-bearing preparation")
+ primed_view.note("RTP", "The source directs annealing before SuperScript II addition. "
+                         "The exact occupied RA3 interval remains unassigned.")
+ primed = out("anneal_rtp_out", "Adapter-ligated RNA after RTP annealing", primed_view)
  carried_rtp = out("carried_rtp", "RTP already added to the adapter-ligated RNA",
                    rtp.state, MaterialKind.OLIGO)
  g.react("anneal_rtp", "Anneal the supplied RTP primer to adapter-ligated RNA",

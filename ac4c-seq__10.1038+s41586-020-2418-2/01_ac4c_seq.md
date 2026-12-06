@@ -142,3 +142,6 @@ adapter and the indexed primer arm on the reciprocal copy of the RT and
 first-adapter region. The physical ddC lies outside the first footprint.
 The 2020 cDNA termini and occupied sites remain open.
 [Later detailed protocol, Table 1 and steps 45–50](https://pmc.ncbi.nlm.nih.gov/articles/PMC9103714/)
+
+
+The analytical preview now shows the amplified cDNA entering the paired Illumina acquisition described in the associated manuscript. Individual read lengths and exact primer landing remain unresolved, as does applicability of the later-protocol library reference to the original study.

@@ -53,3 +53,6 @@ before m1A1322. The demethylated comparison pairs DNA T with RNA A
 at position 1322 and extends across the upstream reference window.
 Both drawings leave the actual RT primer, fragment ends and frequency
 of each copying outcome open. No study reads were sampled.
+
+
+The two 28S reverse-transcription views now lead into separate recorded NEB library preparations and paired HiSeq 2500 acquisition, following the authors’ GSM1906563 and GSM1906565 metadata. The graph leaves assembly unresolved until the defining full Methods and exact module can be checked.

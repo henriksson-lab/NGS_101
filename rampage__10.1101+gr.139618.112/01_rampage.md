@@ -79,3 +79,11 @@ The detailed RAMPAGE protocol steps 38–39 track two distinct AMPure separation
 ## Source follow-up
 
 The detailed protocol (PMC4372803, steps 3–4) describes TEX digestion followed by cleanup with RNAClean XP. The graph now retains digestion products in the same reaction until bead separation. The recovered eluate proceeds to reverse transcription, and its exact digestion product carryover remains open.
+
+The selected capped RNA now stays beside its first cDNA through
+template switching, oxidation, biotinylation and cap trapping.
+The random primer and TSO enter the same RNA priming mixture before
+reverse transcriptase is added. The representative view distinguishes
+the unpaired RNA tail from the copied interval and the copied TSO
+arm. RNase I removes the exposed tail in that representative class.
+The actual transcript sequence and fraction recovered remain open.

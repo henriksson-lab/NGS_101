@@ -143,6 +143,19 @@
       ],
       "scope": "Source-supported 28S RT comparison only. No library endpoint or missing-information confirmation.",
       "verification": "Mandatory bundle scraper, five local tests, private build, sequence gate, pairing lint and source schema checked."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4320",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Source-qualified analytical sequencing lineage in disabled preview",
+      "locations": "Published Supplementary Figures 4–5 and authors’ GEO GSE73941 including GSM1906563/GSM1906565",
+      "findings": "Separate metadata-supported library assembly and paired acquisition for native and demethylated comparisons",
+      "deferred": [
+        "Full publisher Methods and native kit architecture"
+      ],
+      "verification": "5 checks, build and pairing, visible-sequence gate passes, publication gate remains blocked"
     }
   ]
 }

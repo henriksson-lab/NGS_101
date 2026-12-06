@@ -106,9 +106,9 @@ def protocol_graph():
     pair={a:g.product(a+'_input','Source30ugtotalRNAfor'+a+'chemicalcondition',K.MOLECULAR)for a in ('plus','minus')};rem=g.product('rna_remainder','UntransferredstartingRNAstockifany;amountunassigned',K.MOLECULAR);g.react('allocate_pair','SourceR+/R−chemistryallocations',S.SPLIT,((stock,R.TEMPLATE),),(*pair.values(),rem));g.mark_terminal(Terminal(rem.id,Disposition.UNRESOLVED,'Actualstockallocationbeyondselectedconditionpairunassembled'))
     for arm,x in pair.items():
         def key(k):return arm+'_'+k
-        def op(k,label,kind,stocklabel,product,cat=False,extra=(),reason=None,structural=False):
+        def op(k,label,kind,stocklabel,product,cat=False,extra=(),reason=None,structural=False,state=None):
             nonlocal x
-            c=g.input(key(k+'_stock'),stocklabel,K.CATALYST if cat else K.MOLECULAR if structural else K.CONDITION);y=g.product(key(k+'_product'),product,K.MOLECULAR);kw={}
+            c=g.input(key(k+'_stock'),stocklabel,K.CATALYST if cat else K.MOLECULAR if structural else K.CONDITION);y=g.product(key(k+'_product'),product,K.MOLECULAR,state=state);kw={}
             if kind==S.MAGIC:kw['reason']=reason or'Sourceoperationpositive;fullstock/productgeometryunassembled.'
             if kind==S.GENERIC:kw['changes_molecule']=False
             if structural:
@@ -146,22 +146,44 @@ def protocol_graph():
         p=g.input(key('rt_primer'),'Source10pmolDNAprimer;wholeorderingunassembled,notanalytical32Pprimer',K.OLIGO);b=g.input(key('rt_heat'),'Source70C2min',K.CONDITION);templ=g.product(key('rt_template'),'SourceRNAtemplatecomponentafterprimeraddition/heat',K.MOLECULAR);pret=g.product(key('retained_rt_primer'),'Same-tubeDNAprimercomponent;notnewfreeprimeraddition',K.OLIGO);g.react(key('rt_prepare'),'SourceRTprimeradditionanddenaturation',S.THERMAL_TREATMENT,((x,R.TEMPLATE),(p,R.STRUCTURAL),(b,R.CONDITION)),(templ,pret))
         rt=g.input(key('ssiii'),'SuperScript III for the library RT',K.CATALYST)
         nts=g.input(key('rt_dntps'),'Source RT dNTPs; per-base versus total concentration unassigned',K.MOLECULAR)
-        cdna=g.product(key('cdna'),'Source RNA and cDNA after reverse transcription',K.MOLECULAR)
+        first_copy = Scene()
+        first_copy.strand('cDNA', [
+            Segment('Copied RNA interval', '[first-strand cDNA]', placeholder=True)
+        ], label='First-strand cDNA with unassigned sequence', mod3='OH')
+        rt_product = ligated_window('rna')
+        rt_product.strand('cDNA', list(first_copy.strands['cDNA'].segs),
+                          label='cDNA copy shown separately', mod3='OH')
+        cdna=g.product(key('cdna'),'Source RNA and cDNA after reverse transcription',K.MOLECULAR,state=rt_product)
         excess=g.product(key('excess_rt_primer'),'Unincorporated DNA primer from the RT mixture',K.OLIGO)
         g.react(key('rt'),'Reverse-transcribe the adapter-ligated RNA',S.REVERSE_TRANSCRIPTION,
                 ((templ,R.TEMPLATE),(pret,R.STRUCTURAL),(nts,R.STRUCTURAL),(rt,R.CATALYST)),
                 (cdna,excess))
         exosap=g.input(key('exosap_stock'),'ExoSAP-IT; inactivate after primer digestion',K.CATALYST)
         x=g.product(key('exosap_product'),'cDNA, RNA and primer digestion products in the same mixture',
-                    K.MOLECULAR)
+                    K.MOLECULAR,state=rt_product)
         g.react(key('exosap'),'Digest excess RT primer with ExoSAP-IT',S.DIGESTION,
                 ((cdna,R.TEMPLATE),(excess,R.TEMPLATE),(exosap,R.CATALYST)),(x,))
-        op('hydrolyze_rna','SourceNaOH100mM70C10min',S.CHEMICAL_CONVERSION,'SourceNaOH','SourceRNAhydrolyzed/cDNAmixture');op('neutralize2','Sourceaceticacidneutralization',S.QUENCHING,'Sourceaceticacid','SourceneutralizedcDNAmixture');clean('silane6','SourceMyOneSILANE/RLTafterRT/primer-removal/RNAhydrolysisgroup;exactintermediatesubstepgroupingunassembled')
-        a=g.input(key('dna_adapter'),'Source40pmolDNAadapter',K.ADAPTER,state=adapter('dna'),chemical_state={'polymer':'DNA','five_prime':'P','three_prime':'ddC'});b=g.input(key('dna_heat'),'Source75C2min',K.CONDITION);templ=g.product(key('dna_template'),'cDNAcomponentofheatedmixture',K.MOLECULAR);aret=g.product(key('retained_dna_adapter'),'Co-retained40pmolDNAadaptercomponent;notnewaddition',K.ADAPTER,state=adapter('dna'));g.react(key('dna_prepare'),'SourceDNAadapteradditionanddenaturation',S.THERMAL_TREATMENT,((x,R.TEMPLATE),(a,R.STRUCTURAL),(b,R.CONDITION)),(templ,aret))
+        op('hydrolyze_rna','SourceNaOH100mM70C10min',S.CHEMICAL_CONVERSION,'SourceNaOH','SourceRNAhydrolyzed/cDNAmixture',state=first_copy);op('neutralize2','Sourceaceticacidneutralization',S.QUENCHING,'Sourceaceticacid','SourceneutralizedcDNAmixture',state=first_copy);clean('silane6','SourceMyOneSILANE/RLTafterRT/primer-removal/RNAhydrolysisgroup;exactintermediatesubstepgroupingunassembled',state=first_copy)
+        a=g.input(key('dna_adapter'),'Source40pmolDNAadapter',K.ADAPTER,state=adapter('dna'),chemical_state={'polymer':'DNA','five_prime':'P','three_prime':'ddC'});b=g.input(key('dna_heat'),'Source75C2min',K.CONDITION);templ=g.product(key('dna_template'),'cDNAcomponentofheatedmixture',K.MOLECULAR,state=x.state);aret=g.product(key('retained_dna_adapter'),'Co-retained40pmolDNAadaptercomponent;notnewaddition',K.ADAPTER,state=adapter('dna'));g.react(key('dna_prepare'),'SourceDNAadapteradditionanddenaturation',S.THERMAL_TREATMENT,((x,R.TEMPLATE),(a,R.STRUCTURAL),(b,R.CONDITION)),(templ,aret))
         lig=g.input(key('dna_ligase'),'SourceT4RNAligase48U/Ligase1buffer/4percentDMSO/1mMATP/23.75percentPEG8000',K.CATALYST);y=g.product(key('dna_adapted'),'Source3adapter-ligatedandunligatedcDNAclasses;wholejunctionunassembled',K.MOLECULAR,state=ligated_window('dna'),inferred=True);g.react(key('dna_ligate'),'Source25CovernightDNA3endligation',S.LIGATION,((templ,R.TEMPLATE),(aret,R.STRUCTURAL),(lig,R.CATALYST)),(y,),geometry=AdapterLigationGeometry.known('single-strand',ends('dna'),statement='AssociatedMS288DNA3endligationandkey8865P/terminalddCadapter;fullcDNAsealedproductunassembled.'));x=y;clean('silane7','SourceMyOneSILANE/RLTbetweenlibraryoperations',state=y.state)
         mix=g.input(key('pcr_mix'),'Source50ulPCRmixwith25ulNEBNextHiFi2xM0541/1uMbarcodedanduniversalprimers',K.MOLECULAR);e=g.product(key('pcr_e'),'CatalystcomponentofsamePCRbulkaddition',K.CATALYST);f=g.product(key('pcr_f'),'BarcodedPCRprimercomponent;exactordering/indexunassembled',K.OLIGO,state=indexed_primer(arm));r=g.product(key('pcr_r'),'UniversalPCRprimercomponent;wholeorderingunassembled',K.OLIGO);b=g.product(key('pcr_b'),'Buffercomponentofsamebulkaddition',K.CONDITION);nt=g.product(key('pcr_nt'),'Molecular dNTP substrate component of same PCR bulk addition; concentration convention unassigned',K.MOLECULAR);g.react(key('pcr_components'),'RepresentoneactualPCRbulkaddition',S.GENERIC,((mix,R.TEMPLATE),),(e,f,r,b,nt),changes_molecule=False)
         y=g.product(key('pcr_product'),'Sourcebarcodedamplicons/primerandothercompanions;wholeproductunassembled',K.MOLECULAR);g.react(key('pcr'),'Source98C30s/5cycles98C10s67C30s72C30s/13cycles98C10s72C30s/final72C60s',S.PCR,((x,R.TEMPLATE),(e,R.CATALYST),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(nt,R.STRUCTURAL),(b,R.CONDITION)),(y,),geometry=PCRGeometry.unavailable(x.state,reason='The companion orders support both contacts on a reference preparation. The actual study index, occupied precursor and final amplicon remain unresolved.'));x=y;clean('size1','Source1.2xAMPure');clean('size2','Source1.1xAMPure')
-        q=g.product(key('dna_qc'),'SourceQubit/DNAmicrochipanalyticalallocations;volumesunassigned',K.QC);prod=g.product(key('production'),'SourceproductionlibraryafterDNAQC',K.MOLECULAR);g.react(key('dna_qc_split'),'ActualDNAanalyticalallocation',S.SPLIT,((x,R.TEMPLATE),),(prod,q));g.mark_terminal(Terminal(q.id,Disposition.QC,'Analyticalmaterialnotreturned'));lib=g.product(key('library'),'Source'+arm+'Rholibrary;wholeends/readlandingunassembled',K.LIBRARY);g.react(key('identity'),'Physicallibraryidentity',S.GENERIC,((prod,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation='AssociatedMS288HiSeq2500orNovaSeqS1/paired2x50nt;indexmasksunassigned. EndogenousRNApreparationcomponentonly:3ngsyntheticspikesequence/additiontimingunassembled. WT/Δ4controlcomparisonsrequiredforD-specificcalling;RNA/Riboprofilingcompanionlibrariesnotmerged.'))
+        qc = g.product(key('dna_qc'), 'Qubit and DNA microchip aliquots', K.QC)
+        prod = g.product(key('production'), 'Production library after analytical allocation',
+                         K.MOLECULAR, state=x.state)
+        g.react(key('dna_qc_split'), 'Reserve analytical material from this library',
+                S.SPLIT, ((x,R.TEMPLATE),), (prod,qc))
+        g.mark_terminal(Terminal(qc.id, Disposition.QC, 'Analytical material is not returned.'))
+        library = g.product(key('library'), 'Independent ' + arm + ' Rho-seq sequencing library',
+                            K.LIBRARY, state=prod.state)
+        g.react(key('identity'), 'Submit this library for paired-end Illumina sequencing',
+                S.GENERIC, ((prod,R.TEMPLATE),), (library,), changes_molecule=False,
+                source='Associated manuscript PMC8792297 sequencing Methods, JATS 288')
+        g.sequence(library, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
+            read_lengths={'Read 1': 50, 'Read 2': 50},
+            limitation='Associated manuscript reports HiSeq 2500 or NovaSeq S1. '
+                       'The selected platform, index mask and occupied primers remain unassigned. '
+                       'Companion RNA and ribosome profiling libraries are outside this graph.'))
     for arm in pair:
         contact = companion_pcr(arm)
         g.annotate(DetailView(arm+'_pcr', 'INFERRED — companion Rho-seq indexed PCR contact',

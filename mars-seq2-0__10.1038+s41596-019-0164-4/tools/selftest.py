@@ -22,4 +22,8 @@ s=Source(root/"scg_41596_2019_164_MOESM5_ESM.xlsx.txt","originalSupplementTable2
 if have(c,s,label="2019source blockedadapter"):
  text=re.sub(r"\s+","",s.path.read_text())
  c("source physical5P/N5/C3blocked ix1 donor", "/5Phos/"+"".join(p.top for p in P.adapter_parts())+"/3SpC3/" in text,True)
+graph = P.protocol_graph()
+c("Second RT uses RNA and the RT2 primer carried from the heat treatment",
+  tuple(port.material for port in graph.steps["second_reverse_transcription"].inputs[:2]),
+  ("rt2_primed", "rt2_carried"))
 c.report()

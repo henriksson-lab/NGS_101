@@ -85,3 +85,6 @@ in the mixture. The aRNA and those templates enter the ExoSAP-IT step
 together, along with carried free primers.
 
 🟢 Additional file 4 offers optional RNA Pico Bioanalyzer QC after fragmented aRNA recovery. The depicted QC route takes 1 µL of eluate for the assay and retains the library RT stock, with 70 °C heating applied only to the assay aliquot. For very small inputs, the authors allow skipping this assay and resuspending the beads in 5.5 µL instead of 7 µL.
+
+
+CEL-Seq2 Additional file 4, reverse transcription and second-strand reaction. The copied RNA interval pairs with the first cDNA in the intermediate view. The primer-derived T7 end remains unpaired there and gains its complement in the following DNA synthesis.

@@ -59,6 +59,19 @@
       ],
       "oligo_scraper": "Available bundle scanned, validated named production oligos at the S11 sheet and checked adapter order against Extended protocol.",
       "verification": "11 self-tests, private HTML build, sequence step verifier and pairing lint passed."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4320",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Source-qualified analytical sequencing lineage in disabled preview",
+      "locations": "Published Supplementary Information Extended library protocol line 4254",
+      "findings": "Separate Qubit aliquot and retained stock from reported NextSeq single-end submission",
+      "deferred": [
+        "Native library primer landing and N5 window function"
+      ],
+      "verification": "11 checks, build and pairing, visible-sequence gate passes, publication gate remains blocked"
     }
   ],
   "linked_information": {

@@ -136,7 +136,32 @@ def protocol_graph():
                   product='Selected tail-bearing RNA paired with the co-present 1S primer')
     tso=g.input('second_primer','Source.5ul20uM2SwholebiotinRNA-endedoligo',K.OLIGO,state=second_scene(),chemical_state={'source_ordering':SOURCE_ORDERINGS['second'],'terminal_sugar':'three riboguanosines','five_prime':'biotin'})
     template = cDNA_template()
-    b.op('rt_ts','INFERRED — template-switched cDNA after 42 °C RT',kind=S.REVERSE_TRANSCRIPTION,state=template,inputs=((primed,R.SELF_PRIMER),(tso,R.STRUCTURAL),b.cat('smartscribe','Source1ul100UulSMARTScribe addedonce'),b.cat('rt_inhib','Source.5ul20xRNaseinhibitor'),b.cond('tsrt_buffer','Source2ul5MTMG/1ul20mMDTT; prior1S/dNTP retainedfromfragmentmixture')),product='SourcefragmentedRNA/cDNA/template-switch populations, terminalbiotin/UMI-bearing classes; whole junctions and copying products unassembled')
+    rt_source = 'Supplemental File 1, Detailed explanation of the Smart-3SEQ method'
+    first_copy = Scene()
+    first_copy.strand('first cDNA',
+                     [*anchored_first_primer().strands['1S'].segs,
+                      role('Copied transcript sequence'),
+                      Segment('Representative nontemplated dC bases', 'CCC', inferred=True)],
+                     mod5='biotin')
+    enzyme, enzyme_role = b.cat('smartscribe', '1 µL of 100 U/µL SMARTScribe added to the single RT mixture')
+    inhibitor = b.cat('rt_inhib', '0.5 µL of 20× RNase inhibitor')
+    rt_buffer = b.cond('tsrt_buffer', '2 µL of 5 M TMG and 1 µL of 20 mM DTT; carried 1S and dNTPs')
+    nascent = g.product('rt_first_copy_product', 'Representative first cDNA before switching',
+                        K.MOLECULAR, state=first_copy, inferred=True)
+    carried_enzyme = g.product('carried_smartscribe', 'SMARTScribe remaining in the same incubation',
+                               K.CATALYST)
+    carried_tso = g.product('carried_2s', 'Previously supplied 2S oligo', K.OLIGO,
+                            state=tso.state)
+    g.react('rt_first_copy', 'INFERRED — extend 1S and represent terminal dC before switching',
+            S.REVERSE_TRANSCRIPTION,
+            ((primed, R.TEMPLATE), (primed, R.SELF_PRIMER), (enzyme, enzyme_role),
+             (tso, R.STRUCTURAL), inhibitor, rt_buffer),
+            (nascent, carried_enzyme, carried_tso), source=rt_source)
+    b.x = nascent
+    b.op('rt_ts', 'INFERRED — form the switched cDNA duplex in the same incubation',
+         kind=S.TEMPLATE_SWITCHING, state=template, source=rt_source,
+         inputs=((carried_tso, R.STRUCTURAL), (carried_enzyme, R.CATALYST)),
+         reason='The source describes sequential copying events inside one RT mixture.')
     b.op('rt_heat', 'Heat the RT mixture and cool it before PCR', S.THERMAL_TREATMENT,
          (b.cond('rt_heat_condition', '70 °C for 10 min, then 4 °C hold'),),
          product='Same RNA and template-switched cDNA mixture after heating',
@@ -219,7 +244,7 @@ def protocol_graph():
     g.cover_source_item(SourceCoverage('source_scope', 'modelled', 'first_primer'))
     g.declare_reviewed_scope((
         'source','first_primer','fragment_nt','frag_buffer','fragment','second_primer',
-        'anneal_first','smartscribe','rt_inhib','tsrt_buffer','rt_ts','rt_heat_condition','rt_heat','pcr_stock','pcr_components','pcr',
+        'anneal_first','smartscribe','rt_inhib','tsrt_buffer','rt_first_copy','rt_ts','rt_heat_condition','rt_heat','pcr_stock','pcr_components','pcr',
         'other_indexed_pcr','pool','spri1_condition','spri1','respri_condition','respri','spri_elute_condition','spri_elute',
         'tapestation','qpcr','qpcr_probe','qpcr_forward','qpcr_reverse','qpcr_polymerase','measure_qpcr','other_quantified_library_stocks','mix_quantified_libraries','loading','phix','loading_buffer','spike','library_load','library',
     ), AUTHORITY)
@@ -231,7 +256,7 @@ def selftest():
     c=Check();g=protocol_graph()
     c('1S annealing uses the fragmentation mixture', g.steps['anneal_first'].inputs[0].material,
       'fragment_product')
-    c('RT uses the primed mixture', g.steps['rt_ts'].inputs[0].material, 'anneal_first_product')
+    c('RT uses the primed mixture', g.steps['rt_first_copy'].inputs[0].material, 'anneal_first_product')
     c('OnlyoneSMARTScribeaddition',sum(any(p.material=='smartscribe'for p in step.inputs)for step in g.steps.values()),1)
     c('ActualPCRpool beforeSPRI',g.steps['spri1'].inputs[0].material,'pre_spri_pool')
     c('OtherindexedPCR contributespool',len(g.steps['pool'].inputs),2)

@@ -97,8 +97,14 @@ def protocol_graph():
     reverse_primer = g.input('preamp_reverse', 'Phosphorothioate-protected Rev PCR primer', M.OLIGO,
                              state=REVERSE_PRIMER)
     pol = g.input('preamp_polymerase', 'KAPA HiFi HotStart polymerase', M.CATALYST)
+    first_pair = Scene()
+    first_pair.strand('forward copy', list(FORWARD_COPY), label=FORWARD_COPY.name)
+    first_pair.anneal('retained switched cDNA', list(SWITCHED), to='forward copy',
+                      pair=(SWITCHED.segments[0].name, FORWARD_COPY.segments[-1].name),
+                      mod5='/5Biosg/',
+                      unpaired=tuple(part.name for part in SWITCHED if part.placeholder))
     copied = g.product('preamp_forward_copy', FORWARD_COPY.name, M.MOLECULAR,
-                       state=single(FORWARD_COPY.name, tuple(FORWARD_COPY)),
+                       state=first_pair.rows(),
                        chemical_state=FORWARD_COPY)
     g.react('preamp_copy_tso', 'Extend Fwd PCR from the copied TSO handle',
             K.EXTENSION, ((switched, I.TEMPLATE), (primers, I.STRUCTURAL), (pol, I.CATALYST)),
