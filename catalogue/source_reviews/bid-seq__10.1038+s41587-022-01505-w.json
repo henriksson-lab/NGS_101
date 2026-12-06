@@ -248,10 +248,14 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/bid-seq__10.1038+s41587-022-01505-w/s41587-022-01505-w_supp_41587_2022_1505_MOESM7_ESM.xlsx",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10017504.1/41587_2022_1505_MOESM7_ESM.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Deferred at capped breadth-first pass; contents and applicability not fully inspected.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-source-review-5480",
+        "date": "2026-12-06",
+        "locations": "Published Supplementary Figure 2 source workbook, first panel; defining Methods, sequencing data processing",
+        "finding": "The workbook records deletion observations against calibration contexts. The Methods distinguish treated-library deletion calls from ordinary gene-abundance analysis of the corresponding input library. The workbook supplies no sequencing adapter assignments."
+      },
       "pass_2": null
     },
     {
@@ -340,6 +344,20 @@
       ],
       "verification": "15 local checks, source guard, public build/duplex lint, direct two-branch contact/state/publication checks, source review validator and diff check",
       "oligo_scraper": "Scanned cached defining bundle and checked assembly oligos in the published Methods, plus the workbook headers that identify the validation context."
+    },
+    {
+      "round": "post-5480",
+      "reviewer": "bounded-source-review-5480",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of downstream native nonpathogen RNA readout.",
+      "locations": "Published Supplementary Figure 2 source workbook, first panel; defining Methods, sequencing data processing",
+      "findings": "The workbook records deletion observations against calibration contexts. The Methods distinguish treated-library deletion calls from ordinary gene-abundance analysis of the corresponding input library. The workbook supplies no sequencing adapter assignments.",
+      "deferred": [
+        "Exact primer landing, index acquisition and study index members."
+      ],
+      "verification": "all 15 checks passed; visible sequence gate passes; publication marker present",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
     }
   ],
   "unlinked_page_implementation": {

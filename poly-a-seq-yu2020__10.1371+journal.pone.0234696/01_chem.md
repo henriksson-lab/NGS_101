@@ -53,8 +53,9 @@ remain unresolved.
 
 ## Private workflow and read acquisition
 
-The private schematic shows the NextSeq, HiSeq X Ten and NovaSeq preparations
-separately. A ten-base window represents the end of one poly(A) tract and its
+The private schematic shows the original NextSeq preparation and separate
+acquisition views for the later library set sequenced on HiSeq X Ten and again
+on NovaSeq. A ten-base window represents the end of one poly(A) tract and its
 copied poly(T) counterpart without choosing a full tail length. Figure 6M
 also measures a ten-base terminal window and its adjacent adapter readout in
 the spike-in experiments. Those readout bases leave the full ordered adapter
@@ -163,5 +164,6 @@ study precursor remain open.
 
 Table S4-A names HeLa_1 and HeLa_2 within both the HiSeq X Ten and
 NovaSeq 6000 result groups. The workbook establishes the sample labels
-for each group and leaves the physical relationship between the
-submitted libraries open. [Published Table S4](https://pmc-oa-opendata.s3.amazonaws.com/PMC7297374.1/pone.0234696.s004.xlsx)
+for each group. The Results identify the NovaSeq material as the same set of
+libraries previously sequenced on HiSeq X Ten. The withdrawal amount and lane
+assignment remain open. [Published Table S4](https://pmc-oa-opendata.s3.amazonaws.com/PMC7297374.1/pone.0234696.s004.xlsx)

@@ -135,11 +135,16 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/nad-captureseq__10.1038+nature14020/nature14020_41586_2015_BFnature14020_MOESM25_ESM.xlsx",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature14020/MediaObjects/41586_2015_BFnature14020_MOESM25_ESM.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
       "source_version": "Manifest identity; contents not inspected",
-      "reason": "Springer supplementary file",
-      "pass_1": null,
+      "reason": "Original report of sample design and strand-specific analysis, with no transfer of unresolved library geometry.",
+      "pass_1": {
+        "reviewer": "checkpoint 5480 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Published JM109 dataset 1 original workbook content tab and sample/strand headings.",
+        "finding": "The native nonpathogenic JM109 and K-12 workbooks explicitly separate condition labels and report strand-specific counts or averages. Dataset 2 further distinguishes sequenced subsets. Averages are computational outputs and cannot establish the exact physical library setup. Caption and file identities support the dataset distinction."
+      },
       "pass_2": null
     },
     {
@@ -147,11 +152,16 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/nad-captureseq__10.1038+nature14020/nature14020_41586_2015_BFnature14020_MOESM26_ESM.xlsx",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature14020/MediaObjects/41586_2015_BFnature14020_MOESM26_ESM.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
       "source_version": "Manifest identity; contents not inspected",
-      "reason": "Springer supplementary file",
-      "pass_1": null,
+      "reason": "Original report of sample design and strand-specific analysis, with no transfer of unresolved library geometry.",
+      "pass_1": {
+        "reviewer": "checkpoint 5480 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Published K-12 dataset 2 original workbook content tab and sample/strand headings.",
+        "finding": "The native nonpathogenic JM109 and K-12 workbooks explicitly separate condition labels and report strand-specific counts or averages. Dataset 2 further distinguishes sequenced subsets. Averages are computational outputs and cannot establish the exact physical library setup. Caption and file identities support the dataset distinction."
+      },
       "pass_2": null
     },
     {
@@ -331,6 +341,20 @@
       ],
       "verification": "all 5 checks passed; visible sequence passes; publication graph unverified or blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "2026-12-06-source-curation-5480",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Published Nature Extended Data Fig. 2 caption. Actual published MOESM25 Data 1 and MOESM26 Data 2, content sheets and strand headings.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical RNA library and analytical acquisition handoffs.",
+      "findings": "The native nonpathogenic JM109 and K-12 workbooks explicitly separate condition labels and report strand-specific counts or averages. Dataset 2 further distinguishes sequenced subsets. Averages are computational outputs and cannot establish the exact physical library setup. Caption and file identities support the dataset distinction.",
+      "deferred": [
+        "Actual defining 2015 full Methods, acquisition design, exact terminal oligos and independent source scope. No raw read sampling."
+      ],
+      "verification": "Source review schema validated."
     }
   ],
   "independent_component_recheck": {

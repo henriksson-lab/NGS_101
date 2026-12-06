@@ -228,10 +228,14 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/m6a-sac-seq__10.1038+s41587-022-01243-z/s41587-022-01243-z_41587_2022_1243_MOESM3_ESM.xlsx",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41587-022-01243-z/MediaObjects/41587_2022_1243_MOESM3_ESM.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Cached original; chemistry/content not systematically inspected within this cap. Filename/extraction is not a source conclusion.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-source-review-5480",
+        "date": "2026-12-06",
+        "locations": "Published supplementary workbook MOESM3, HeLa polyA sheet; defining Methods, data preprocessing",
+        "finding": "The HeLa workbook provides mapped coordinates, strand and nucleotide contexts. The Methods describe retaining R1 for downstream analysis after barcode trimming even though the library was acquired paired-end. The workbook cannot assign an index or establish physical primer occupancy."
+      },
       "pass_2": null
     },
     {
@@ -397,6 +401,20 @@
         "Primer occupancy through later heat, whole copied products, historical PCR contacts and final read geometry"
       ],
       "verification": "23 protocol checks; public build; zero duplex issues; each of the three routes renders the contact and passes the visible sequence check; source registry and diff validation."
+    },
+    {
+      "round": "post-5480",
+      "reviewer": "bounded-source-review-5480",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of downstream native nonpathogen RNA readout.",
+      "locations": "Published supplementary workbook MOESM3, HeLa polyA sheet; defining Methods, data preprocessing",
+      "findings": "The HeLa workbook provides mapped coordinates, strand and nucleotide contexts. The Methods describe retaining R1 for downstream analysis after barcode trimming even though the library was acquired paired-end. The workbook cannot assign an index or establish physical primer occupancy.",
+      "deferred": [
+        "Resolve the exact adapter/register across R1 and R2, index cycles and whole library geometry."
+      ],
+      "verification": "all 23 checks passed; visible sequence gate passes; publication marker present",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
     }
   ],
   "local_validation": {

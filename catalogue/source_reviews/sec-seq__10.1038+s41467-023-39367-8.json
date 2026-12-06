@@ -176,12 +176,12 @@
     {
       "id": "author_code",
       "role": "linked_material",
-      "locator": "https://github.com/Rene2718/SEC-seq_plasma-cell_nanovial",
-      "availability": "available",
+      "locator": "https://zenodo.org/records/7964141; https://github.com/Rene2718/SEC-seq_plasma-cell_nanovial/blob/v1.0.0/scanpy_100-106-SecSEQ_nextseq.ipynb",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Original JATS line 326 links author analysis code; not reviewed for barcode references.",
       "discovered_from": "cheng2023",
-      "inspection_scope": "The linked GitHub repository now opens. README and root inventory identify analysis notebooks; individual notebooks and publication revision remain unread."
+      "source_version": "v1.0.0, cited archival release DOI 10.5281/zenodo.7964141",
+      "inspection_scope": "Read the tagged Scanpy notebook source cells 2, 10 and 11 (zero-based). The notebook imports experiment feature matrices with both modalities enabled and splits Gene Expression and Antibody Capture by the stored feature_types field. This establishes downstream computational separation. The inspected cells do not specify physical oligo orders or a read-cycle register."
     },
     {
       "id": "tenx_feature_rev_e",

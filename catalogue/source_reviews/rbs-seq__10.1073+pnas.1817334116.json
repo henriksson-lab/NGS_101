@@ -31,7 +31,12 @@
         "locations": "Published non-manuscript JATS provenance57; Fig1 rationale63–89; Methods107–131",
         "finding": "Main/SI-qualified RNA chemical classes and conditional copying, source-known downstream library through PE101; actual correction contents unread so applicability remains provisional."
       },
-      "pass_2": null,
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5480",
+        "date": "2026-12-06",
+        "locations": "Published PMC6452723 Methods lines 113–115, Library preparation and sequencing",
+        "finding": "The transcriptome-wide library names TruSeq Small RNA with paired-end acquisition. The SI separately names a v1.5 adapter and barcoded RT primer without assigning their full orders."
+      },
       "source_version": "Published original; selected sections only"
     },
     {
@@ -247,6 +252,20 @@
       "inspection_scope": "Published RBS-seq SI pp. 5–6; Illumina Small RNA v1.5 Rev. E pp. 3, 13–19 and guide-linked vendor oligo table document 1000000002694 v22. Identify the relevant historical guide and independently confirm the vendor-listed v1.5 3′ adapter order. The guide uses the standard SRA RT primer, GX1/GX2 and single-read acquisition. RBS-seq describes barcoded RT, separate PCR and HiSeq PE101, so the reference primer models remain conditional.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "truseq_small_rna_15004197_revc",
+      "role": "vendor",
+      "locator": "https://www.bu.edu/iscf/files/2011/05/TruSeq_SmallRNA_SamplePrep_Guide_15004197_C.pdf",
+      "relevance": "relevant",
+      "reason": "Period vendor original listed in the mNET-seq source manifest, checked as a comparator for the RBS-seq paper-named kit family.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5480",
+        "date": "2026-12-06",
+        "locations": "Illumina original 15004197 Rev C, kit inventory and Ligate 3′ and 5′ Adapters, text lines 390–400 and 778–804",
+        "finding": "Manufacturer manual identifies RA3/RA5 as specific kit stocks and sequential ligation. It cannot settle the version or usage conflict between the main/appendix study descriptions."
+      },
+      "availability": "read"
     }
   ],
   "linked_information": {
@@ -361,5 +380,6 @@
     "source": "Published PNAS SI p. 6, High-throughput sequencing, text twin lines 265–272.",
     "finding": "NaOH denaturation is now an explicit duplex-to-strand transition. Both strand outcomes enter the same adjustment stock and PE101 plan. Preserved literal 15 pmol with volume unresolved; no concentration-unit correction inferred. Prior correction review only adds funding.",
     "scope": "Private human analytical library acquisition handoff. No public sequencing reads sampled."
-  }
+  },
+  "checkpoint_5480_scope": "Native-RNA analytical readout only. Kept historical kit applicability and particular oligos and contacts open."
 }

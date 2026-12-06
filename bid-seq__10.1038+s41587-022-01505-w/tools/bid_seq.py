@@ -237,7 +237,7 @@ def protocol_graph():
         c.clean('gel','Actual 3.5% low-melting agarose library purification',(c.material('gel_material','Actual sourcegelpurificationmaterials',K.SELECTION),))
         load=g.product(prefix+'loading','Actual selected NovaSeq6000library loading contribution; amountunassigned',K.LIBRARY);libstock=g.product(prefix+'library_stock','Untransferredprepared library stock; amount/fate unassigned',K.LIBRARY)
         g.react(prefix+'loading_allocate','Allocate actual source sequencing contribution',S.SPLIT,((c.x,R.TEMPLATE),),(load,libstock));g.mark_terminal(Terminal(libstock.id,Disposition.UNRESOLVED,'Sourcepreparedlibrary remainder'))
-        g.sequence(load,SequencingPlan(acquired_roles=('Read 1',),read_lengths={'Read 1':100},limitation='The source acquired NovaSeq 6000 SE100 and trimmed five-base random barcodes from read ends before alignment. Whole primer landing, index acquisition and study index members remain unresolved.'))
+        g.sequence(load,SequencingPlan(acquired_roles=('Read 1',),read_lengths={'Read 1':100},limitation='The source acquired NovaSeq 6000 SE100 and trimmed five-base random barcodes from read ends before alignment. The treated readout uses deletion calls, while the input supports ordinary gene-abundance analysis. Whole primer landing, index acquisition and study index members remain unresolved.'))
     g.declare_reviewed_scope(COMMON_SCOPE,SOURCE)
     for prefix in ('input_','treated_'):g.declare_reviewed_scope(tuple(prefix+k for k in BRANCH_SCOPE),SOURCE)
     g.declare_reviewed_scope(tuple('treated_'+k for k in TREATED_SCOPE),SOURCE);g.declare_reviewed_scope(('input_dilute','input_dilute_product','input_dilution_water'),SOURCE)

@@ -106,9 +106,14 @@
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/proximity-clip__10.1038+s41592-018-0220-y/s41592-018-0220-y_PMC6289640.pdf.txt",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6289640.1/PMC6289640.1.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5480",
+        "date": "2026-12-06",
+        "locations": "Associated PMC6289640 manuscript PDF, RNA-seq library prep and sRNA library prep pp. 22 onward, text from line 784",
+        "finding": "Native recovered RNA follows distinct intact and footprint readouts. Intact RNA names E7530 and limits depletion to total RNA, while footprints cite independent short RNA library procedures."
+      },
       "pass_2": null,
       "reason": "Actual cached original not inspected in capped pass; no absence/irrelevance conclusion. Large data/associated supplements skipped by default scanner remain unreviewed."
     },
@@ -325,5 +330,6 @@
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "15 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
     }
-  ]
+  ],
+  "checkpoint_5480_scope": "Downstream native recovered RNA analytical scope. Associated manuscript PDF checked. Historical kit revision, published applicability and sample-specific adapter geometry still block publication."
 }

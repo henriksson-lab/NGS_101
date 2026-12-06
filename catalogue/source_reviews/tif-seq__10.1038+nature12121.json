@@ -429,6 +429,20 @@
         "finding": "Verified the official asset for the exact April 2012 guide already scoped by the selected yeast library graph. It confirms separate loading and collection wells for the stated 2% gel. The guide does not establish the trial’s individual library input or exact recovery."
       },
       "pass_2": null
+    },
+    {
+      "id": "tif_seq_2014_detailed_successor",
+      "role": "detailed_protocol",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://doi.org/10.1038/nprot.2014.121",
+      "reason": "Authors' separately dated procedure. Later final library pooling and read instructions apply to that source's route.",
+      "pass_1": {
+        "reviewer": "checkpoint 5480 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "2013 publisher supplement DOI 10.1038/nature12121, extracted native circularization and library instructions lines 23574–23602; versioned 2014 detailed author PMC4111111 Fig. 1 and steps 108–109; Illumina TIF-Seq sequencing methods explorer.",
+        "finding": "The final 2013 supplement puts NotI before pooling and defines a paired-end study run. The later author protocol distinguishes final pooling of finished sample libraries and its own acquisition recommendations. The manufacturer summary compresses earlier preparation order and is not a substitute for the defining supplement."
+      }
     }
   ],
   "linked_information": {
@@ -436,7 +450,7 @@
     "pass_1": {
       "reviewer": "round20_RNA_source_reader",
       "date": "2026-10-29",
-      "locations": "Selected overview23518\u201323599 and TableS2 originalp39; sourcefirstorientationonly; laterpublisherselectedtable/overviewchecked.; Methods217\u2013290 selected preparation/acquisition; no final-main-version equivalence.; Overview23446\u201323545 and Table2 originalp38 rendered; exactDNA/RNAcapping/internalbiotin/primertranscriptions. Othersectionsnotreviewed.",
+      "locations": "Selected overview23518–23599 and TableS2 originalp39; sourcefirstorientationonly; laterpublisherselectedtable/overviewchecked.; Methods217–290 selected preparation/acquisition; no final-main-version equivalence.; Overview23446–23545 and Table2 originalp38 rendered; exactDNA/RNAcapping/internalbiotin/primertranscriptions. Othersectionsnotreviewed.",
       "finding": "Selected chemistry-positive reading; actual deferred links and versions remain explicit, no accepted absence."
     },
     "pass_2": null
@@ -510,6 +524,20 @@
       ],
       "verification": "all 10 checks passed; visible sequence passes; publication graph unverified or blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "2026-12-06-source-curation-5480",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "2013 publisher supplement DOI 10.1038/nature12121, extracted native circularization and library instructions lines 23574–23602; versioned 2014 detailed author PMC4111111 Fig. 1 and steps 108–109; Illumina TIF-Seq sequencing methods explorer.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical RNA library and analytical acquisition handoffs.",
+      "findings": "The final 2013 supplement puts NotI before pooling and defines a paired-end study run. The later author protocol distinguishes final pooling of finished sample libraries and its own acquisition recommendations. The manufacturer summary compresses earlier preparation order and is not a substitute for the defining supplement.",
+      "deferred": [
+        "Independent scope review of 2014 author procedure and actual 2013 run-specific primer/junction identities."
+      ],
+      "verification": "Source review schema validated."
     }
   ],
   "implementation_review": {

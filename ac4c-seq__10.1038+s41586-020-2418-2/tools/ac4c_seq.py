@@ -271,7 +271,7 @@ def graph_for_control(control='reduced', *, spike_reference=False):
                    'Read 2': 'Map the pair in strand-specific mode for transcript assignment'},
         limitation=archive + comparisons + 'Manuscript Methods report paired reads of 25–55 bases per end on NextSeq 500 '
                    'or NovaSeq 6000. The associated manuscript quantifies expression using '
-                   'paired, strand-specific alignments. Exact library and read geometry remain open.'))
+                   'paired, strand-specific alignments. The published archaeal site workbook is a separate comparison. Exact human library and read geometry remain open.'))
     scope += ['cdna_adapter', 'cdna_ligase', 'cdna_ligation',
               'pcr_forward', 'pcr_reverse', 'pcr_enzyme', 'library_pcr']
     g.declare_reviewed_scope(scope,SOURCE)

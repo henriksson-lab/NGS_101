@@ -15,7 +15,12 @@
         "locations": "Recovered VOR PAL-seq Methods and Figure 1a, converted text lines 1495–1532",
         "finding": "Confirms cBot, Klenow tail extension and 36 cycles of sequencing. Defines three subsequent fluorophore-cleavage cycles and separate fluorescent streptavidin imaging of the same flow cell."
       },
-      "pass_2": null,
+      "pass_2": {
+        "reviewer": "checkpoint 5480 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Exact typeset VOR author mirror, Methods lines 1429–1463, flow-cell preparation, sequencing and fluorescence detection.",
+        "finding": "Independently confirmed 36-cycle insert sequencing is followed by dye clearance and separate fluorescence imaging of the same flow cell. Genome-mapped read identity and calibration of fluorescence are analytical outputs, not additional sequence cycles. Updated outdated catalogue statement about VOR access."
+      },
       "source_version": "Nature 508, 66–71 (2014), publisher typeset PDF mirrored by the authors",
       "reason": "The standard fetcher recovered and validated the complete author-mirrored VOR using the verified public TLS certificate intermediate."
     },
@@ -315,6 +320,20 @@
       ],
       "verification": "all 11 checks passed; visible sequence passes; publication graph unverified or blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "2026-12-06-source-curation-5480",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Author-mirrored typeset Nature 2014 VOR Methods lines 1429–1463 (indexed PDF); actual extended-data PDF standard measurement figure and caption.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical RNA library and analytical acquisition handoffs.",
+      "findings": "Independently confirmed 36-cycle insert sequencing is followed by dye clearance and separate fluorescence imaging of the same flow cell. Genome-mapped read identity and calibration of fluorescence are analytical outputs, not additional sequence cycles. Updated outdated catalogue statement about VOR access.",
+      "deferred": [
+        "Exact occupied flow-cell sequencing primer and complete physical readout geometry remain open."
+      ],
+      "verification": "Source review schema validated."
     }
   ],
   "implementation_review": {

@@ -258,7 +258,7 @@ def graph_for_control(control):
     g.react("send_for_sequencing", "Transfer the prepared library for sequencing", StepKind.GENERIC,
             ((loading, InputRole.TEMPLATE),), (received,), changes_molecule=False, source=transfer_source)
     g.declare_reviewed_scope(("send_for_sequencing", received.id), transfer_source)
-    g.sequence(received,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':150,'Read 2':150},limitation='Source HiSeq X Ten PE150. Whole library, acquired index cycles, study index choices and read-primer landing unassembled. Modified RNA is not directly sequenced.'))
+    g.sequence(received,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':150,'Read 2':150},limitation='Source HiSeq X Ten PE150. The published analysis retains R1 after adapter and barcode processing for its downstream calls. Whole library, acquired index cycles, study index choices and read-primer landing remain open.'))
     g.declare_reviewed_scope(REVIEWED_COMMON,SOURCE)
     g.declare_reviewed_scope(
         ('qpcr_supplies', 'qpcr_supplies_inventory', 'qpcr_supplies_enzyme',

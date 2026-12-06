@@ -3294,3 +3294,12 @@ publication gate. For each such case, record which operation the
 original supports and whether it applies to the preparation shown.
 When the exact source remains inaccessible, carry forward its locator
 and access result so later passes can target that dependency.
+
+### Checkpoint 5500 source priorities
+
+Prioritize source gaps whose resolution could enable an actual repair.
+A processed-site table or analysis notebook can clarify computational
+read handling. For unresolved library geometry, target papers, original
+supplementary oligo tables, and historical kit instructions that assign
+physical stocks and contacts. Check visible sequence and graph eligibility
+independently when a disabled entry has a private preview.

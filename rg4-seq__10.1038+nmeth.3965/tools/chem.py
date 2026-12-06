@@ -368,7 +368,7 @@ def graph_for_condition(condition='K+'):
     g.sequence(submitted,SequencingPlan(library=final_library(),acquired_roles=("Read 1",),read_lengths={"Read 1":150},
                read_uses={"Read 1": "Map inserts and compare RT stop signals between folding conditions"},
                limitation="NextSeq 500, single-end 150 bases. The published negative-strand "
-                          "RTS scoring script compares KPDS and Li signals from aligned inputs. "
+                          "and positive-strand RTS scoring scripts compare KPDS and Li signals from aligned inputs. "
                           "Those labels do not establish the index assignments or the acquired index layout."))
     g.declare_reviewed_scope((
        "cells", "extract_reagent", "extract", "enrich_reagent", "enrich", "fragmentation_buffer",

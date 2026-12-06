@@ -135,10 +135,14 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/m6ace-seq__10.1038+s41467-019-13561-z/s41467-019-13561-z_supp_41467_2019_13561_MOESM2_ESM.pdf",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6904561.1/41467_2019_13561_MOESM2_ESM.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Deferred at capped breadth-first pass; contents and applicability not fully inspected.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-source-review-5480",
+        "date": "2026-12-06",
+        "locations": "Published Reporting Summary, Software and code and Data analysis",
+        "finding": "The reporting summary agrees with the R1 eight-base UMI and conditional R2 cleanup. It confirms duplicate filtering uses both mapped coordinates and UMI. This describes read processing, with primer and index geometry still open."
+      },
       "pass_2": null
     },
     {
@@ -280,6 +284,20 @@
       ],
       "oligo_scraper": "Cached defining protocol bundle rescanned. Selected RNA5 geometry reuses the already audited Supplementary Data 1 oligo. Neither predecessor supplies a new oligo used by this model.",
       "verification": "17 focused checks, build, 9 visible sequence-bearing reaction labels, pairing lint and source review checks passed."
+    },
+    {
+      "round": "post-5480",
+      "reviewer": "bounded-source-review-5480",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source review of downstream native nonpathogen RNA readout.",
+      "locations": "Published Reporting Summary, Software and code and Data analysis",
+      "findings": "The reporting summary agrees with the R1 eight-base UMI and conditional R2 cleanup. It confirms duplicate filtering uses both mapped coordinates and UMI. This describes read processing, with primer and index geometry still open.",
+      "deferred": [
+        "Historical primer/register, actual sample indexes, physical sequencing-primer landings."
+      ],
+      "verification": "all 17 checks passed; visible sequence gate passes; publication marker present",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
     }
   ],
   "unlinked_page_implementation": {

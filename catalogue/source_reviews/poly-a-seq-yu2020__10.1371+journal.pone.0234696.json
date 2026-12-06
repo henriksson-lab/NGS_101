@@ -457,6 +457,20 @@
       ],
       "verification": "all 8 checks passed; visible sequence passes; publication graph unverified or blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "2026-12-06-source-curation-5480",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Defining PMC7297374 platform comparison text lines 297–316, selected S4-A workbook names HeLa_1/HeLa_2 in both instrument groups.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical RNA library and analytical acquisition handoffs.",
+      "findings": "Corrected schematic, notes and catalogue to identify the NextSeq preparation separately from the later library set. The Results explicitly report reusing the HiSeq X Ten libraries on NovaSeq. The prepared material is source-reused, but load quantities and lane assignments remain unassigned.",
+      "deferred": [
+        "Historical GnomeGen and SMARTer details, exact surviving aliquot/loading and index geometry. Protocol targeted test and build."
+      ],
+      "verification": "Source review schema validated."
     }
   ],
   "implementation_review": {

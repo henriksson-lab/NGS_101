@@ -99,7 +99,12 @@
         "locations": "Proximity ligation, Reverse crosslinking and Adapter ligation, PDF text lines 1717–1733",
         "finding": "The heat stop precedes removal of precipitate and ethanol RNA recovery. The recovered decrosslinked RNA is heated and cooled before adapter addition."
       },
-      "pass_2": null,
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5480",
+        "date": "2026-12-06",
+        "locations": "Published PMC8854666 PDF, cDNA circularization and library generation, text lines 1749–1763",
+        "finding": "Purified first cDNA proceeds into circularization and the product goes directly to library PCR. The exact PCR procedure is cited to Byeon et al. ref. 3. PAGE-selected DNA is recovered afterward."
+      },
       "source_version": "Published Nature Communications PDF",
       "reason": "Selected source review of transitions before library adapter ligation."
     },
@@ -620,5 +625,6 @@
       "graph input/step 'trim_recover_condition' has no source-inventory item"
     ],
     "verification": "SHAPE12PASS/SHARC18PASS; guard1exact0failed6externalunknown0exceptions; chemistry19+28unresolved0contradictory. No PAGE_FILE or existing builder/renderers, so no new failing private/public builder fabricated."
-  }
+  },
+  "checkpoint_5480_scope": "Native sample analytical readout only. Exact inherited oligo role/sequence and sample read geometry remain open. The selected predecessor Nature and PMC browser routes did not expose the relevant full methods."
 }

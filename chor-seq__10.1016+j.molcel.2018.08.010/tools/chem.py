@@ -303,7 +303,9 @@ def render_page():
         WorkflowSection("EdU-based qChOR preparation"),
         '<h2>Sequencing</h2>',
         '<p>The authors report 50-base single-end reads on HiSeq 4000 or 75-base '
-        'single-end reads on NextSeq 500. Drosophila reads provide the normalization reference.</p>',
+        'single-end reads on NextSeq 500. Drosophila reads provide the normalization reference. '
+        'After alignment, PCR duplicates are removed computationally and uniquely mapped '
+        'H3K4me3 reads are extended to 250 bp in the analysis.</p>',
         PlanLimitationSection('library'),
         '<p><a href="01_chor-seq.html">Research notes and source scope</a></p></main>',
     ])

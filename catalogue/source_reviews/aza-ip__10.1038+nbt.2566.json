@@ -143,10 +143,14 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/aza-ip__10.1038+nbt.2566/nbt.2566_supp_NIHMS463348-supplement-2.xls",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3791587.1/NIHMS463348-supplement-2.xls",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Actual original acquired but not inspected in this capped pass; no absence/irrelevance judgment.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-source-review-5480",
+        "date": "2026-12-06",
+        "locations": "Associated original supplementary workbook 2, Table Legends & Header Info and sheet titles",
+        "finding": "The native NSUN2 comparison worksheet uses C in the forward reference orientation and G in the reverse orientation. Thus a reference-strand column represents sequence orientation in the processed call, not a confirmed physical base assignment in RNA or the library."
+      },
       "pass_2": null
     },
     {
@@ -320,6 +324,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
       "verification": "5 focused checks, build and pairing pass; visible-sequence gate passes; graph remains blocked"
+    },
+    {
+      "round": "post-5480",
+      "reviewer": "bounded-source-review-5480",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source review of downstream native nonpathogen RNA readout.",
+      "locations": "Associated original supplementary workbook 2, Table Legends & Header Info and sheet titles",
+      "findings": "The native NSUN2 comparison worksheet uses C in the forward reference orientation and G in the reverse orientation. Thus a reference-strand column represents sequence orientation in the processed call, not a confirmed physical base assignment in RNA or the library.",
+      "deferred": [
+        "Exact KAPA or Illumina stock revision and occupied PCR/index/sequence geometry."
+      ],
+      "verification": "all 5 checks passed; visible sequence gate passes; publication marker absent",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
     }
   ],
   "five_adapter_handoff_review": {

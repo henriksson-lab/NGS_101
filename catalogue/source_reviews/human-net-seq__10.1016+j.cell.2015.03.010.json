@@ -48,6 +48,14 @@
           "locations": "Actual PMC5326677 JATS article-id DOI10.1038/nprot.2016.047; extracted Figure3 legend1488 and troubleshooting1592",
           "finding": "Independently verified successor identity and exact scope of the85–160nt cDNA selection and approximately120nt empty-circle PCR product. These are positive2016 claims, not assigned numerical thresholds or exact byproduct structures for the2015 experiment. Figure describes representative eight-cycle optimization, not a universal cycle count."
         }
+      ],
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5480",
+          "date": "2026-12-06",
+          "locations": "Mayer and Churchman DOI 10.1038/nprot.2016.047, PMC5326677 steps 102–106, text lines 989–1012",
+          "finding": "The later protocol creates a separate diluted QC sample for Qubit and Bioanalyzer and uses stock for sequencing with oLSC006. Neither a specific dilution nor an arbitrary vendor index is inherited by the 2015 branch."
+        }
       ]
     },
     {
@@ -108,7 +116,15 @@
         "date": "2026-10-16",
         "locations": "Library223–295; Table lines 376–424; RT462–510; cDNA selection582–611; circle/PCR612–703; PCR mix881–906",
         "finding": "Fresh full scraper then actual223–295,376–424,462–510,598–665,881–906 read: confirms inherited enzymes, post-RT RNA removal, gel stages, published primer alternatives and no selected 2015 member. oLSC003 predecessor sequence differs from 2015 oLSC007; control28nt is not universal biological insert."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5480",
+          "date": "2026-12-06",
+          "locations": "Author-hosted yeast NET-seq original, historical oligo list notes around lines 418–425 and endpoint around 694–697",
+          "finding": "Named optional barcodes travel within the read in the yeast reference. Their assignment and the yeast run setup are outside the selected 2015 human workflow."
+        }
+      ]
     },
     {
       "id": "ingolia2012_depletion",
@@ -428,5 +444,6 @@
       ],
       "verification": "Source review schema validated."
     }
-  ]
+  ],
+  "checkpoint_5480_scope": "Native human isolated RNA library readout. 2015 Table S1 retrieval still fails and exact sample-selected forward primer remains open."
 }

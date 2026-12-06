@@ -228,12 +228,17 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/aharibo__10.7554+eLife.59303/eLife.59303_elife-59303-fig3-data1-v2.txt",
       "original": "https://cdn.elifesciences.org/articles/59303/elife-59303-fig3-data1-v2.txt",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint 5480 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Published Fig. 3 source data 1 original tabular heading and columns.",
+        "finding": "Differential expression result table."
+      },
       "pass_2": null,
       "source_version": "Publishedoriginaloractualuninspectedmanifesttarget",
-      "reason": "eLife supplementary file fig3sdata1: A table with differentially expressed genes (DEGs) from RNA-seq data comprising "
+      "reason": "Differential expression results from the native RNA-seq experiment; no new preparation, stock or run instructions."
     },
     {
       "id": "source_20",
@@ -359,6 +364,20 @@
       "inspection_scope": "STAR Methods p. e4, Purification of active polysomes and ribosomes with RiboLace. The footprint library is Ingolia-derived and has a study-specific Table S2. AHARIBO names commercial module 2 instead.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "ribolace_mod1_product_register",
+      "role": "vendor",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://fnkprddata.blob.core.windows.net/domestic/data/datasheet/IBT/RL001_mod1.pdf#page=6",
+      "reason": "Manufacturer Mod.1 guide positively identifies named Mod.2 stock in related-products table; Mod.2 handbook itself remains unavailable.",
+      "pass_1": {
+        "reviewer": "checkpoint 5480 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Published eLife v2 native RNA-seq and RIBO-seq Methods lines 405–433 and 459–471; manufacturer RiboLace Mod.1 PDF p. 6 Related products; actual Fig. 3 data 1 header.",
+        "finding": "Confirmed RL001_mod2 as a separate named downstream footprint library kit. The Mod.1 document identifies it by catalog number only. Native RNA-seq uses the separately named Takara kit. Figure 3 data 1 reports differential expression and does not provide the library handoff."
+      }
     }
   ],
   "linked_information": {
@@ -450,6 +469,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
       "verification": "15 focused checks, build and pairing pass; visible-sequence gate passes; graph remains blocked"
+    },
+    {
+      "round": "2026-12-06-source-curation-5480",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Published eLife v2 native RNA-seq and RIBO-seq Methods lines 405–433 and 459–471; manufacturer RiboLace Mod.1 PDF p. 6 Related products; actual Fig. 3 data 1 header.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical RNA library and analytical acquisition handoffs.",
+      "findings": "Confirmed RL001_mod2 as a separate named downstream footprint library kit. The Mod.1 document identifies it by catalog number only. Native RNA-seq uses the separately named Takara kit. Figure 3 data 1 reports differential expression and does not provide the library handoff.",
+      "deferred": [
+        "Exact RL001_mod2 period procedure and oligo composition, independent check of the downstream technical opening."
+      ],
+      "verification": "Source review schema validated."
     }
   ],
   "unlinked_page_adjudication": {

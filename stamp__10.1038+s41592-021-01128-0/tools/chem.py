@@ -250,7 +250,15 @@ def graph_for_branch(branch='bulk_kapa'):
                                K.MOLECULAR,state=x.state)
             g.react('allocate_polya_qc','Sample poly(A)-selected RNA for TapeStation',S.SPLIT,
                     ((x,R.TEMPLATE),),(qc,retained),changes_molecule=False)
-            g.mark_terminal(Terminal(qc.id,Disposition.QC,'Assess poly(A) selection and RNA quality'))
+            qc_source = 'Published Brannan et al. RNA isolation and poly(A) selection, author-hosted version of record lines 3046–3051'
+            instrument = g.input('polya_tapestation', 'Agilent High Sensitivity RNA ScreenTape',
+                                 K.CONDITION, source=qc_source)
+            measured = g.product('polya_tapestation_result', 'Analytical RNA quality profile', K.QC)
+            g.react('measure_polya_qc', 'Assess the sampled RNA for poly(A) selection and quality',
+                    S.GENERIC, ((qc, R.TEMPLATE), (instrument, R.CONDITION)), (measured,),
+                    changes_molecule=False, source=qc_source)
+            g.mark_terminal(Terminal(measured.id, Disposition.QC, 'TapeStation analytical sample.'))
+            g.declare_reviewed_scope(('allocate_polya_qc', instrument.id, 'measure_polya_qc'), qc_source)
             selected=g.product('polya_cdna_input','100 ng poly(A)-selected RNA for SQK-DCS109',
                                K.MOLECULAR,state=x.state)
             stock=g.product('polya_remaining','Any remaining poly(A)-selected RNA stock',

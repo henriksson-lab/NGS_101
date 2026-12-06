@@ -70,3 +70,10 @@ accumulation, two-antibody staining and the SYTOX Green live-nanovial sort, and
 names TotalSeq-B0911 anti-PE. At the time, the deferred sources were the BioLegend 408113 barcode sheet,
 the author analysis repository, the 5′ v2 guide for the validation branch, and
 the 80:20 pool (described in prose, not drawn as a graph pool).
+
+The cited SEC-seq v1.0.0 analysis release loads the feature matrices
+with both modalities enabled. Its Scanpy notebook then selects records
+labelled Gene Expression or Antibody Capture using the matrix feature-type
+field. This separation happens after sequencing. The physical library
+preparation and acquisition settings come from the published Methods and
+the cited 10x guide. [Archived analysis release](https://zenodo.org/records/7964141)

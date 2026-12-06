@@ -170,11 +170,15 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/rg4-seq__10.1038+nmeth.3965/nmeth.3965_41592_2016_BFnmeth3965_MOESM361_ESM_script_RTSscoring_plus_4reps_inds_seq.txt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3965/MediaObjects/41592_2016_BFnmeth3965_MOESM361_ESM.zip#Supplementary_Software/script_RTSscoring_plus_4reps_inds_seq.txt",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
-      "pass_2": null,
-      "reason": "Actual cached original/analysis file not inspected in capped pass; no absence/irrelevance conclusion. Main/SI file variants are not assumed identical by filename."
+      "pass_1": {
+        "reviewer": "bounded-source-review-5480",
+        "date": "2026-12-06",
+        "locations": "Published Supplementary Software, positive- and negative-strand RTSscoring scripts; aligned input and strand-index sections",
+        "finding": "The paired strand-specific scripts compare RT-stop features from aligned coverage across named conditions. They apply strand-oriented coordinate calculations and use coverage and exon-edge filters. Those conditions do not identify the physical indexed sequencing libraries."
+      },
+      "pass_2": null
     },
     {
       "id": "source_15",
@@ -404,6 +408,20 @@
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "10 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "post-5480",
+      "reviewer": "bounded-source-review-5480",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of downstream native nonpathogen RNA readout.",
+      "locations": "Published Supplementary Software, positive- and negative-strand RTSscoring scripts; aligned input and strand-index sections",
+      "findings": "The paired strand-specific scripts compare RT-stop features from aligned coverage across named conditions. They apply strand-oriented coordinate calculations and use coverage and exon-edge filters. Those conditions do not identify the physical indexed sequencing libraries.",
+      "deferred": [
+        "Exact study stock and full index layout, including occupied PCR and sequencing primer sites."
+      ],
+      "verification": "all 10 checks passed; visible sequence gate passes; publication marker absent",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
     }
   ],
   "unlinked_page_adjudication": {

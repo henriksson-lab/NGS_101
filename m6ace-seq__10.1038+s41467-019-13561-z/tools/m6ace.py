@@ -277,7 +277,7 @@ def protocol_graph():
         c.clean('ampure','Actual AMPure primer/adaptor-dimer removal',(c.material('ampure_beads','Actual source AMPurepurificationbeads',K.SELECTION),))
         load=g.product(prefix+'loading','Actual NextSeq PE75 loading contribution; amountunassigned',K.LIBRARY);rest=g.product(prefix+'library_stock','Untransferred prepared library stock; amount/fate unassigned',K.LIBRARY)
         g.react(prefix+'loading_allocate','Allocateactualsequencingcontribution',S.SPLIT,((c.x,R.TEMPLATE),),(load,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Source prepared library stock; noinventedQCaliquot'))
-        g.sequence(load,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':75,'Read 2':75},limitation='NextSeq PE75. Register then trim the first eight bases of Read 1 as the N7B UMI. Trim a complementary UMI in Read 2 when present. Full primer landing, index cycles and whole molecules remain unresolved.'))
+        g.sequence(load,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':75,'Read 2':75},limitation='NextSeq PE75. Register then trim the first eight bases of Read 1 as the N7B UMI. Trim a complementary UMI in Read 2 when present. The published reporting summary describes filtering PCR duplicates using both aligned coordinates and UMI. Full primer landing, index cycles and whole molecules remain unresolved.'))
     g.declare_reviewed_scope(COMMON_SCOPE,SOURCE)
     for prefix in ('input_','enriched_'):g.declare_reviewed_scope(tuple(prefix+k for k in BRANCH_SCOPE),SOURCE)
     g.declare_reviewed_scope(tuple('enriched_'+k for k in ENRICHED_SCOPE),SOURCE)

@@ -58,8 +58,8 @@
       "locator": "https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Hyper-Prep-Kit-1.pdf",
       "availability": "available",
       "relevance": "relevant",
-      "source_version": "Manufacturer technical data sheet, effective June 2016",
-      "inspection_scope": "Previously scoped against the study’s Pentabase exception. Original remains deferred for this checkpoint."
+      "source_version": "KAPA KR0961 v5.16, effective June 2016",
+      "inspection_scope": "Original manufacturer sheet pp. 1 and 6 inspected. The kit offers an amplification-ready formulation with a primer mix for P5/P7-flanked libraries and separate PCR-free formulations. The guide permits user-supplied primers for incomplete or custom adapters. The defining study identifies indexed Pentabase adapters. These sections support an amplification-stock reference without establishing the exact Pentabase orders, study stock identifier or occupied first-cycle primer sites."
     }
   ],
   "bounded_checks": [

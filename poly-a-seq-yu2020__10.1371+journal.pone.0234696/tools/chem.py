@@ -340,11 +340,13 @@ def protocol_graph_for(mode='nextseq'):
         if mode == 'nextseq' else
         ' The associated GSE84287 HiSeq X Ten runs SRR10058827 and SRR10058828 are paired '
         'and average 300 deposited bases per spot for these spike-in libraries. '
-        'Published Table S4-A identifies HeLa_1 and HeLa_2 in this platform group.'
+        'Published Table S4-A identifies HeLa_1 and HeLa_2 in this platform group. '
+        'The Results report subsequent sequencing of these libraries on NovaSeq 6000.'
         if mode == 'hiseq' else
         ' GSE84287 RunInfo establishes the NextSeq and HiSeq X Ten deposits. '
         'Published Table S4-A separately reports NovaSeq results for HeLa_1 and HeLa_2. '
-        'Shared sample labels leave the physical relationship between the libraries unassigned.'
+        'The Results identify these as the same libraries previously sequenced on HiSeq X Ten. '
+        'The withdrawn amount and lane assignment are unreported.'
     )
     g.sequence(lib, SequencingPlan(
         acquired_roles=tuple(lengths), read_lengths=lengths,
@@ -374,7 +376,9 @@ def render_page():
              '<p><a href="01_chem.html">Research notes</a></p>',
              info('Private schematic from the published Methods. The inferred ten-base poly(A) and '
                   'poly(T) windows show part of a representative molecule. Kit oligo orders and '
-                  'the exact primer contacts remain open.')]
+                  'the exact primer contacts remain open.'),
+             info('The later HiSeq X Ten and NovaSeq panels show two acquisitions of the same '
+                  'prepared library set. The Results describe sequencing that set again on NovaSeq.')]
     for mode, (instrument, lengths) in ACQUISITIONS.items():
         graph = protocol_graph_for(mode)
         reads = ' + '.join(f'{name} {length} nt' for name, length in lengths.items())

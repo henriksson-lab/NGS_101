@@ -443,10 +443,24 @@
       "pass_1": {
         "reviewer": "checkpoint_3780_source_reader",
         "date": "2026-12-06",
-        "locations": "Workflow p. 6 and detailed steps 2\u20135, pp. 11\u201312",
+        "locations": "Workflow p. 6 and detailed steps 2–5, pp. 11–12",
         "finding": "The named KAPA RiboErase HMR comparator hybridizes DNA probes, digests RNA using RNase H, cleans up, elutes into a DNase mixture, digests DNA probes in transferred liquid, and recovers the RNA on fresh beads. The study kit revision and oligos are not assigned."
       },
       "pass_2": null
+    },
+    {
+      "id": "author_mirrored_vor",
+      "role": "defining",
+      "locator": "https://yeolab.github.io/papers/2021/brannan_2021.pdf",
+      "relevance": "relevant",
+      "reason": "Manifest-validated version of record differs in source authority from the associated manuscript.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5480",
+        "date": "2026-12-06",
+        "locations": "Published Nature Methods version of record, author-hosted text lines 3046–3055, RNA isolation and poly(A) selection and direct cDNA nanopore sequencing",
+        "finding": "The isolated poly(A)-selected RNA undergoes a TapeStation analytical check. A selected aliquot of the retained RNA enters SQK-DCS109, with PromethION acquisition from the cDNA preparation."
+      },
+      "availability": "read"
     }
   ],
   "linked_information": {
@@ -549,5 +563,6 @@
       "graph input/step 'rna_qa_allocation' has no source-inventory item"
     ],
     "verification": "STAMP 11 focused PASS; source guard 0 checked/0 failed/0 unknown default-graph oligos. Chemistry STAMP5/TRIBE3 unresolved claims,0contradictory. No PAGE_FILE exists; no new failing builder/private HTML introduced."
-  }
+  },
+  "checkpoint_5480_scope": "Downstream RNA library measurement only. Made analytical TapeStation explicit and kept it separate from production RNA allocation. Historical kit chemistry and landings remain open."
 }

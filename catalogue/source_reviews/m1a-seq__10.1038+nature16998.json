@@ -193,11 +193,16 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/m1a-seq__10.1038+nature16998/nature16998_41586_2016_BFnature16998_MOESM125_ESM.xlsx.txt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature16998/MediaObjects/41586_2016_BFnature16998_MOESM125_ESM.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint 5480 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Defining PMC4842015 native m1A-seq Methods line 160, publisher MOESM125 Supplementary Table 6, and study depositor GSM1782891 sample metadata.",
+        "finding": "The newly inspected workbook compares immunodepleted supernatant with pre-depletion input. It measures a different output pair from the selected enriched library. The matching study submission identifies NEB E7530 for library preparation, while the parent m6A approach supplies enrichment lineage rather than this exact instrument/index stock."
+      },
       "pass_2": null,
-      "reason": "Actual cached original/analysis file not inspected in capped pass; no absence/irrelevance conclusion. Main/SI file variants are not assumed identical by filename."
+      "reason": "Published workbook identifies actual input and immunodepleted output labels. This concerns the control/stoichiometry route."
     },
     {
       "id": "source_16",
@@ -397,6 +402,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
       "verification": "6 focused checks and private build pass; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "2026-12-06-source-curation-5480",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Defining PMC4842015 native m1A-seq Methods line 160, publisher MOESM125 Supplementary Table 6, and study depositor GSM1782891 sample metadata.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical RNA library and analytical acquisition handoffs.",
+      "findings": "The newly inspected workbook compares immunodepleted supernatant with pre-depletion input. It measures a different output pair from the selected enriched library. The matching study submission identifies NEB E7530 for library preparation, while the parent m6A approach supplies enrichment lineage rather than this exact instrument/index stock.",
+      "deferred": [
+        "Historical E7530 workflow selection and complete ordered oligos/index assignments for all study samples."
+      ],
+      "verification": "Source review schema validated."
     }
   ],
   "checkpoint_3500": {
