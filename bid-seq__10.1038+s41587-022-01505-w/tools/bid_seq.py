@@ -248,11 +248,30 @@ def protocol_graph():
         selected=g.product(prefix+'pcr_template','Actual 4 µl of20µlcDNAstock for one representative sourcePCR allocation',K.MOLECULAR,state=reference);rest=g.product(prefix+'cdna_stock','Nominal16µluntransferred cDNA stock; actual further PCR count unassigned',K.MOLECULAR)
         g.react(prefix+'pcr_allocate','Actual 4 µl perPCR allocation from20µlstock; no invented replicate count',S.SPLIT,((c.x,R.TEMPLATE),),(selected,rest));g.mark_terminal(Terminal(rest.id,Disposition.STORED,'Source cDNA stock is stored at −80 °C; further PCR allocations remain unassigned.'));c.x=selected
         forward=g.input(prefix+'pcr_forward','Actual sourceSR Primerfor Illumina functionalclass; whole historical orderunassembled',K.OLIGO);reverse=g.input(prefix+'pcr_reverse','Actual sourceNEBNextindexedprimer functional class; whole body/member unassembled',K.OLIGO,chemical_state={'sample_index':'Sourceindexedprimerclass, exactvalue/width/coordinate unassigned'})
-        c.op('pcr','Actual 15-cycle production PCR',S.PCR,pcr_supplies(c)+((forward,R.STRUCTURAL),(reverse,R.STRUCTURAL)),geometry=PCRGeometry.unavailable(selected.state,reason='The selected cDNA aliquot has a '
-             'checked local vendor SR contact in the molecular reference. Exact occupied first-cycle '
-             'products and the indexed primer member remain open.'))
-        c.clean('gel','Actual 3.5% low-melting agarose library purification',(c.material('gel_material','Actual sourcegelpurificationmaterials',K.SELECTION),))
-        load=g.product(prefix+'loading','Actual selected NovaSeq6000library loading contribution; amountunassigned',K.LIBRARY);libstock=g.product(prefix+'library_stock','Untransferredprepared library stock; amount/fate unassigned',K.LIBRARY)
+        copied_parts = [
+            Segment('Copied native interval; length unassigned', 'XXXX', placeholder=True)
+            if part.top.startswith('[') else part
+            for part in selected.state.strands['cdna'].segs
+        ]
+        amplified_state = Scene.duplex(
+            (Segment('Unassigned outer PCR arm', 'XXXX', placeholder=True),
+             *copied_parts,
+             Segment('Unassigned opposite PCR arm', 'XXXX', placeholder=True)),
+            label='INFERRED — regional duplex from a complete copy of the selected cDNA')
+        amplified_state.note('top', 'The copied region includes the source-ended cDNA. '
+                             'Historical PCR primer bodies and occupancy remain open.')
+        c.op('pcr','Actual 15-cycle production PCR',S.PCR,
+             pcr_supplies(c)+((forward,R.STRUCTURAL),(reverse,R.STRUCTURAL)),
+             geometry=PCRGeometry.unavailable(selected.state,reason='The selected single-strand '
+                 'cDNA has a checked vendor SR reference contact. The opposite contact would '
+                 'be on a reciprocal copy; original index member and full products remain open.'),
+             state=amplified_state)
+        c.clean('gel','Actual 3.5% low-melting agarose library purification',
+                (c.material('gel_material','Actual sourcegelpurificationmaterials',K.SELECTION),))
+        load=g.product(prefix+'loading','Actual selected NovaSeq6000library loading contribution; amount unassigned',
+                       K.LIBRARY,state=c.x.state)
+        libstock=g.product(prefix+'library_stock','Untransferred prepared library stock; amount/fate unassigned',
+                           K.LIBRARY,state=c.x.state)
         g.react(prefix+'loading_allocate','Allocate actual source sequencing contribution',S.SPLIT,((c.x,R.TEMPLATE),),(load,libstock));g.mark_terminal(Terminal(libstock.id,Disposition.UNRESOLVED,'Sourcepreparedlibrary remainder'))
         g.sequence(load,SequencingPlan(acquired_roles=('Read 1',),read_lengths={'Read 1':100},
             read_uses={'Read 1':'include'}, limitation=READOUT_DESCRIPTION))

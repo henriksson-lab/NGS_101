@@ -86,8 +86,22 @@ def qc(g,key,x,label):
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(keep,test));g.mark_terminal(Terminal(test.id,Disposition.QC,'Analyticalmaterialdoesnotbecomethepreparativesequencingtemplate.'));return keep
 
 def unknown_pcr(g,key,x,label,reagent):
-    f=g.input(key+'_f','Source forward PCR primer; identity and indexing unreviewed',K.OLIGO);r=g.input(key+'_r','Source reverse PCR primer; identity and indexing unreviewed',K.OLIGO);cat=g.input(key+'_enzyme',reagent,K.CATALYST);y=g.product(key+'_product','SourcePCRcopiesplusoriginaltemplates/unextendedprimersandreactionremnants; exactbackbonesunassembled',K.MOLECULAR)
-    g.react(key,label,S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=PCRGeometry.unavailable(x.state,reason='KnownPCRoperationdoesnotestablishcompletefirstcopyorfinalstrandgeometry.'));return y
+    f = g.input(key + '_f', 'Source forward PCR primer; exact order unresolved', K.OLIGO)
+    r = g.input(key + '_r', 'Source reverse PCR primer; exact order unresolved', K.OLIGO)
+    cat = g.input(key + '_enzyme', reagent, K.CATALYST)
+    amplified = Scene.duplex([
+        Segment('Amplified P1/P2 library interval with unassigned sequence',
+                'XXXXXXXX', placeholder=True),
+    ], label='Selected PCR duplex among residual reaction material')
+    y = g.product(key + '_product', 'Amplified DNA and unresolved reaction companions',
+                  K.MOLECULAR, state=amplified)
+    g.react(key, label, S.PCR,
+            ((x, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL), (cat, R.CATALYST)),
+            (y,), geometry=PCRGeometry.unavailable(
+                x.state, reason='The production PCR receives P1-ligated DNA. The earlier '
+                'P2-primed copy precedes P1 ligation and cannot establish the productive '
+                'PCR contact or the order of the library primers.'))
+    return y
 
 from chemdraw import revcomp
 SOURCE=('Rhee and Pugh 2011, DOI10.1016/j.cell.2011.11.013, published Cell pp. 1409 and 1417 '

@@ -2,9 +2,11 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene,Segment,revcomp,feature
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
+from illumina import P5, P7
+import nextera as nx
 PAGE_FILE = 'spatial-hi-c-rna.html'
 
 class B:
@@ -129,6 +131,30 @@ def oligo_view(stock, name):
     return scene
 
 
+def indexed_primer_scene(family, library_branch):
+    """The common parts of the Table S7 indexed families."""
+    if family == "N50X":
+        flowcell, role = P5, "i5"
+        contacts = (Segment("N50X adapter-facing sequence", nx.ADAPTOR_S5),)
+    elif family == "N70X":
+        flowcell, role = P7, "i7"
+        contacts = (
+            Segment("Read 2 region and mosaic end", nx.S7 + nx.ME),
+            Segment("Source i7 handle primer sequence", SPATIAL_BARCODE_ORDERS["b"][0]),
+        )
+    else:
+        raise ValueError(f"Unknown indexed family {family!r}")
+    scene = Scene()
+    scene.strand(family, (
+        Segment(f"{role} flow-cell handle", flowcell),
+        Segment(f"{role} sample index", "N" * 8, placeholder=True,
+                feature=feature(f"spatial_hic_rna.{library_branch}.{role}", "sample_index",
+                                "whitelist", whitelist=f"Table S7 {family} family")),
+        *contacts,
+    ), label=f"Table S7 {family}; individual member unassigned")
+    return scene
+
+
 def protocol_graph():
     b=B('Spatial Hi-C-RNA wholeROIandphysicalDNA/RNApartition',AUTHORITY,'Actual10umfrozentissue; adjacentH&Esectiondifferent/outsideproduction');g=b.g
     b.op('fa','Thaw37C1min/1percentFA+inhibitor5min',S.CROSS_LINKING,(b.cond('fa_condition','ActualsourceFA/inhibitor'),))
@@ -241,13 +267,16 @@ def protocol_graph():
         ('buffer', K.CONDITION, R.CONDITION, 'Buffer from the same PCR master mix and added water'),
         ('n70x', K.OLIGO, R.STRUCTURAL, 'N70X primer contribution to the Hi-C PCR mixture'),
         ('n50x', K.OLIGO, R.STRUCTURAL, 'N50X primer contribution to the Hi-C PCR mixture'),
-    ])
+    ], states={
+        "n50x": indexed_primer_scene("N50X", "hic"),
+        "n70x": indexed_primer_scene("N70X", "hic"),
+    })
     b.op('gdna_pcr', 'Amplify the Hi-C ligation reaction with N70X and N50X (10–18 cycles)',
          S.PCR, gdna_pcr,
          geometry=PCRGeometry.unavailable(
              unknown_scene(),
-             reason='The primer names and PCR material are reported. Actual primer sequences '
-                    'and landing sites on the P5-adapted genomic DNA remain open.',
+             reason='Table S7 establishes both primer families. The assigned members and occupied '
+                    'contacts on the P5-adapted genomic DNA remain open.',
          ),
          product='Amplified Hi-C library reaction before SPRI purification')
     b.clean('hic_library_clean', '0.7× SPRI, elute the Hi-C library')
@@ -313,12 +342,15 @@ def protocol_graph():
         ('buffer', K.CONDITION, R.CONDITION, 'Buffer carried in the same PCR master mix and added water'),
         ('n50x', K.OLIGO, R.STRUCTURAL, 'N50X primer contribution to the prepared PCR mixture'),
         ('n70x', K.OLIGO, R.STRUCTURAL, 'N70X primer contribution to the prepared PCR mixture'),
-    ])
+    ], states={
+        "n50x": indexed_primer_scene("N50X", "rna"),
+        "n70x": indexed_primer_scene("N70X", "rna"),
+    })
     b.op('xt_pcr', 'Amplify the stopped Nextera XT cDNA tagmentation reaction', S.PCR, xt_primers,
          geometry=PCRGeometry.unavailable(
              Scene(),
-             reason='The study names both primer contributions. The Table S7 bodies and '
-                    'contacts on the actual tagmented cDNA remain unverified.',
+             reason='Table S7 establishes both primer families. The assigned members and occupied '
+                    'contacts on the actual tagmented cDNA remain open.',
          ),
          product='Amplified RNA-library reaction mixture before SPRI purification')
     b.clean('rna_library_clean', '0.7× SPRI final RNA library')
@@ -353,6 +385,15 @@ def protocol_graph():
             limitation='The manuscript reports paired-end 150-base acquisition. '
                        'Exact primer sites, index reads and replicate pooling remain unassigned.',
         ))
+    for step, prefix in (("gdna_pcr", "gdna_pcr_mix"), ("xt_pcr", "xt_pcr_mix")):
+        for family in ("N50X", "N70X"):
+            stock = g.materials[f"{prefix}_{family.lower()}"]
+            g.annotate(DetailView(
+                step, f"{family} primer family in the prepared mixture",
+                "Table S7 provides the ordered family members. The sample assignment "
+                "and occupied template site remain open.",
+                state=stock.state,
+            ))
     g.add_source_item(SourceItem('mixture_limits','RNA-TSOdescribed200ulbutcomponents220ul; barcodeprepared5.5ulversusloaded4.5ul retainedasstock/aliquot; RTandP5recipeNT/volumeclosureunassembled.','No silentunit/volumeclosure or publicationerrorclaim; Table S7 verifies the P5 splint stock. Its N10 interval has no assigned function here.'));return g
 
 def render_page():
@@ -404,6 +445,16 @@ def selftest():
           "/5AmMC12/" + P5_MEA_HANDLE + "N" * 10 + "/3AmMO/")
         c("Table S7 SL_P5_rc modified order", orders["SL_P5_rc"],
           "/5Phos/" + P5_SL + "/3AmMO/")
+        for family, side, members in (
+                ("N50X", 5, range(501, 505)), ("N70X", 7, range(701, 707))):
+            lane = indexed_primer_scene(family, "hic").strands[family]
+            for member in members:
+                key = f"P{side} (N{member}) (index i{side})"
+                ordered = orders[key]
+                start = len(lane.segs[0].top)
+                index = ordered[start:start + len(lane.segs[1].top)]
+                c(f"Table S7 N{member} shared regions", ordered,
+                  lane.segs[0].top + index + "".join(segment.top for segment in lane.segs[2:]))
         for axis, linker_number in (("a", 1), ("b", 2)):
             member = f"Barcode {axis.upper()}-1"
             barcode = spatial_barcode_stock(axis).strands[member]

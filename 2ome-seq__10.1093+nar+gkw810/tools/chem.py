@@ -7,7 +7,7 @@ from protocol_model import role
 from illumina import P5, P7, TRUSEQ_SMALL_RNA_PCR_ARM, TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA5
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceCoverage,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_graph import AnnotationSlot, DetailView
 TITLE='2OMe-seq Method1 without fragmentation'
 SOURCE='PublishedPMC5388417 Methods70/Fig1;publishedSI File006 Method2 lines215–277 inspectedonlyasseparatealternative. Twooriginals; nofullsource/absenceaudit.'
@@ -128,10 +128,8 @@ def protocol_graph():
         adapter=g.input(key('adapter'),'Source5P/3C3reverseRA5DNAadapter',K.ADAPTER,state=inventory('adapter'),chemical_state={'five_prime':'P','three_prime':'C3 spacer','polymer':'DNA'})
         circ=g.input(key('circligase'),'Source200UCircLigaseII65C6h;othercofactoramountsunassembled',K.CATALYST);y=g.product(key('adapted'),'Adapter-ligated and unligated cDNA classes; selected sealed strand shown',K.MOLECULAR,state=cdna_class(adapted=True));g.react(key('ligate'),'Sourceintermolecularadapter5PtocDNA3OHligation',S.LIGATION,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(circ,R.CATALYST)),(y,),geometry=AdapterLigationGeometry.known('single-strand',known_ends(),statement='Published Methods 70 gives the full 5′-phosphorylated, 3′-blocked donor and the cDNA 3′ hydroxyl. Native cDNA varies with the RT stop.'));x=y
         first_reference, second_reference = primer_copy_reference(x.state)
-        for label, contact in (('RP1 original strand', first_reference),
-                               ('RPI conditional daughter', second_reference)):
-            g.annotate(DetailView(x.id, f'INFERRED — {arm}-dNTP {label}', contact.statement,
-                                  state=contact.rows()))
+        g.annotate(DetailView(x.id, f'INFERRED — {arm}-dNTP RPI conditional daughter',
+                              second_reference.statement, state=second_reference.rows()))
         reference_daughter = Scene()
         reference_daughter.strand(
             'RPI daughter', second_reference.product('Representative indexed daughter'),
@@ -143,8 +141,30 @@ def protocol_graph():
             'The selected index member and full occupied production duplex remain unresolved.',
             state=reference_daughter,
         ))
-        mix=g.input(key('pcr_mix'),'Aggregate actual source PCR supplies with standardTruSeq primerpair; packaging/stockcount/wholeorders/enzyme identity unassigned',K.MOLECULAR);f=g.product(key('pcr_f'),'Forward primer component of aggregate PCR supplies; packaging/ordering unassigned',K.OLIGO);r=g.product(key('pcr_r'),'Reverse primer component of aggregate PCR supplies; packaging/ordering unassigned',K.OLIGO);e=g.product(key('pcr_e'),'Catalyst component of aggregate PCR supplies; identity/packaging unassigned',K.CATALYST);b=g.product(key('pcr_b'),'Buffer component of aggregate PCR supplies; packaging unassigned',K.CONDITION);pn=g.product(key('pcr_n'),'Required nucleotide contribution from aggregate PCR supplies; formulation/packaging unassigned',K.MOLECULAR);g.react(key('pcr_components'),'Expose aggregate actual PCR supplies; packaging and stockcount unassigned, not an asserted bulk premix',S.GENERIC,((mix,R.TEMPLATE),),(f,r,e,b,pn),changes_molecule=False)
-        y=g.product(key('pcr_product'),'Source15cycleindexedampliconmixture;fullprimer/strandgeometryunassembled',K.MOLECULAR);g.react(key('pcr'),'SourceMethod1exact15cycles,notMethod2eighteen',S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(e,R.CATALYST),(b,R.CONDITION),(pn,R.STRUCTURAL)),(y,),geometry=PCRGeometry.unavailable(x.state,reason='The separate RP1 and RPI reference checks both contacts on representative copy products. The study-selected indexed member and complete occupied products remain unresolved.'));x=y;clean('pcr_clean','SourceAMPureXPexcessprimerremoval')
+        mix = g.input(key('pcr_mix'), 'Aggregate source PCR supplies with standard TruSeq primers',
+                      K.MOLECULAR)
+        f = g.product(key('pcr_f'), 'Forward contribution with the standard RP1 footprint',
+                      K.OLIGO, state=first_reference.primer, inferred=True)
+        r = g.product(key('pcr_r'), 'Reverse primer contribution with unassigned index member',
+                      K.OLIGO)
+        e = g.product(key('pcr_e'), 'Catalyst contribution', K.CATALYST)
+        b = g.product(key('pcr_b'), 'Buffer contribution', K.CONDITION)
+        pn = g.product(key('pcr_n'), 'Nucleotide contribution', K.MOLECULAR)
+        g.react(key('pcr_components'), 'Represent PCR contributions with stock packaging unassigned',
+                S.GENERIC, ((mix, R.TEMPLATE),), (f, r, e, b, pn), changes_molecule=False)
+        geometry = StrandPCRGeometry(
+            x.state, (PCRStrandContact('cdna', f.id, first_reference.primer,
+                                      first_reference.anneal_nt),),
+            'The standard RP1 reference matches the retained reverse-RA5 adapter. '
+            'The RPI contact is on a conditional daughter. The selected index and '
+            'complete occupied products remain unresolved.',
+        )
+        y = g.product(key('pcr_product'), 'Source 15-cycle indexed amplification mixture', K.MOLECULAR)
+        g.react(key('pcr'), 'Amplify the Method 1 preparation for 15 cycles', S.PCR,
+                ((x, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL), (e, R.CATALYST),
+                 (b, R.CONDITION), (pn, R.STRUCTURAL)), (y,), geometry=geometry)
+        x = y
+        clean('pcr_clean', 'Source AMPure XP excess primer removal')
         selected=g.product(key('pool_aliquot'),'Sourcecontributionnormalizedforequimolarpool;volumeunassigned',K.MOLECULAR);remaining=g.product(key('pool_remainder'),'UntransferredpurifiedPCRstockifany;volume/lateruseunassigned',K.MOLECULAR);g.react(key('pool_allocate'),'Sourceequimolarpoolstockallocation',S.SPLIT,((x,R.TEMPLATE),),(selected,remaining));g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'Normalizationvolumeanduntransferredstockfateunassembled'));arms[arm]=selected
     pool = g.product('equimolar_pool', 'Equimolar high- and low-dNTP library pool', K.MOLECULAR)
     g.react('pool', 'Combine separately prepared libraries',

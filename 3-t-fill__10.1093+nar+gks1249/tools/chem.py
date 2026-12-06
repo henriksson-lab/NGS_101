@@ -3,10 +3,10 @@ from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 import illumina as il
-from chemdraw import Scene, Segment, complement_segments, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import (AnnotationSlot, DetailView, ProtocolGraph, MaterialKind as K, InputRole as R,
                             StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition)
-from pcr import PCRGeometry
+from pcr import PCRStrandContact, StrandPCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 from protocol_views import render_annotations
 from seqprimers import read_spec, read_spec_table
@@ -60,17 +60,6 @@ def p7_ligation(substrate, adapter):
                   "the opposite native seal remains unresolved.",
     )
     return geometry, sealed
-
-
-def pe2_contact(sealed_end):
-    """Local annealing register on one denatured, covalently joined strand."""
-    scene = Scene()
-    scene.strand('joined', list(sealed_end.strands['joined'].segs),
-                 label='Selected cDNA–P7 joined strand after denaturation')
-    primer = Segment('PE PCR Primer 2.0', il.PE_PCR_PRIMER_2)
-    scene.anneal('pe2', [primer], to='joined', pair=(primer.name, 'opposite P7 PE arm'))
-    return scene
-
 
 
 def pe1_contact(rt_primer):
@@ -291,11 +280,6 @@ def protocol_graph():
     g.mark_terminal(Terminal(left.id, Disposition.UNRESOLVED,
                              'Bead resuspension outside the source PCR aliquot.'))
     g.annotate(DetailView(
-        prod.id, 'PE Primer 2.0 contact on the selected P7-ligated strand',
-        'The full primer pairs to the P7-derived region on the selected strand after denaturation. '
-        'This local view does not assign both occupied contacts or the complete PCR product.',
-        state=pe2_contact(prod.state)))
-    g.annotate(DetailView(
         prod.id, 'INFERRED — PE Primer 1.0 on a copied P5 arm',
         'The full primer pairs with the complement of the printed RT-primer arm '
         'if second-strand copying reached that arm. Native occupancy remains open.',
@@ -306,9 +290,8 @@ def protocol_graph():
         ('pe1', 'PE PCR Primer 1.0', il.TRUSEQ_P5_FULL),
         ('pe2', 'PE PCR Primer 2.0', il.PE_PCR_PRIMER_2),
     ):
-        state = Scene()
-        state.strand(name, [Segment(name, sequence)])
-        primers.append(g.input(key, name, K.OLIGO, state=state))
+        order = Construct([Segment(name, sequence)], name=name)
+        primers.append(g.input(key, name, K.OLIGO, state=order))
     phusion = g.input('pcr_reagent', 'Phusion Master Mix', K.CATALYST)
     amplified = Scene.duplex(
         [Segment('Amplified cDNA interval with unassigned sequence and ends',
@@ -320,8 +303,13 @@ def protocol_graph():
     g.react('pcr', '18 cycles with Phusion and PE PCR Primers 1.0 and 2.0', S.PCR,
             ((prod, R.TEMPLATE), (phusion, R.CATALYST),
              (primers[0], R.STRUCTURAL), (primers[1], R.STRUCTURAL)), (x,),
-            geometry=PCRGeometry.unavailable(
-                prod.state, reason='The PE2 contact and conditional PE1 contact are checked separately. '
+            geometry=StrandPCRGeometry(
+                prod.state,
+                (PCRStrandContact('joined', primers[1].id,
+                                  primers[1].state,
+                                  len(il.PE_PCR_PRIMER_2)),),
+                'PE2 can bind the retained P7-derived region after denaturation. '
+                'The PE1 contact remains conditional on second-strand copying. '
                 'The complete native bead-bound duplex and PCR product remain unresolved.'),
             source=pcr_source)
     x = clean(g, 'pcr_clean', x, 'Recover the amplified library with 1.8× AMPure',

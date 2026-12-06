@@ -241,9 +241,10 @@ def protocol_graph():
          product='PCR suspension containing copied DNA and original bead-associated templates',
          geometry=PCRGeometry.unavailable(
              b.x.state,
-             reason='The washed beads supply the captured indexed DNA. The KAPA primer mix '
-                    'targets P5/P7 regions, while the actual SKU 310 binding sites and PCR '
-                    'primer sequences remain unverified. ' + PCR_SOURCE),
+             reason='The washed beads supply captured DNA with study-indexed adapter regions. '
+                    'The inferred P5/P7 outer intervals belong to the copied product view. '
+                    'Native SKU 310 end structure and occupied contacts for the KAPA '
+                    'primers on the bead-bound precursor remain open. ' + PCR_SOURCE),
          state=pcr_suspension)
     sup = g.product('pcr_supernatant', 'PCR supernatant retained after magnetic separation',
                     K.MOLECULAR, state=copies)

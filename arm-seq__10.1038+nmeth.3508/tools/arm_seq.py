@@ -198,7 +198,8 @@ def protocol_graph():
                 ((heated, InputRole.TEMPLATE), (fwd, InputRole.STRUCTURAL), (idx, InputRole.STRUCTURAL),
                  (pol, InputRole.CATALYST)), (dna,), geometry=PCRGeometry.unavailable(
                     heated.state, reason="The retained input contains the RT-derived DNA strand and "
-                    "co-present RNA. The historical SR primer orders and first DNA-site boundaries remain open."),
+                    "co-present RNA. A reciprocal DNA copy would supply the opposite primer site. "
+                    "The historical SR primer orders and actual occupied sites remain open."),
                 source=KIT_AUTHORITY)
         template = dna
         gel_source = SOURCE + "; Life Technologies E-Gel SizeSelect, MAN0006812 (2012), Run Conditions"

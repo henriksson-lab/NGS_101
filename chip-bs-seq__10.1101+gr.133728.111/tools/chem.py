@@ -196,6 +196,10 @@ def protocol_graph():
         enzyme = g.input(branch + '_polymerase', 'Source1.25UPfuTurboCx Hotstart per25ul preparative reaction; cycle count chosen from analytical gels, not universally22', K.CATALYST)
         pcr_source = 'Published PMC3371717 Methods, ChIP-BS post-bisulfite amplification, line 150'
         pcr_products = []
+        amplified_region = Scene.duplex([
+            Segment('Copied converted insert and unassigned primer-derived ends',
+                    'XXXXXXXX', placeholder=True),
+        ], label='Selected amplified duplex in a preparation with residual material')
         extra_inputs = ((f, R.STRUCTURAL), (r, R.STRUCTURAL), (enzyme, R.CATALYST),
                         (nts, R.STRUCTURAL), (buffer, R.CONDITION), (cycles, R.CONDITION))
         for suffix, template, label in (
@@ -203,7 +207,7 @@ def protocol_graph():
             ('_peers', peer_templates, 'Amplify the seven remaining aliquots separately'),
         ):
             output = g.product(branch + '_amplified' + suffix, label + '; copies and residual material',
-                               K.MOLECULAR)
+                               K.MOLECULAR, state=amplified_region)
             pcr_products.append(output)
             g.react(branch + '_amplify' + suffix, label, S.PCR,
                     ((template, R.TEMPLATE), *extra_inputs), (output,),
@@ -212,7 +216,7 @@ def protocol_graph():
                                                'ordered bases and occupied sites on the converted methyl-adapter strands '
                                                'remain unresolved. The diagnostic gel supplies cycle selection.'))
         product = g.product(branch + '_pcr', 'Eight preparations entering the MinElute workup',
-                            K.MOLECULAR)
+                            K.MOLECULAR, state=amplified_region)
         g.react(branch + '_collect_pcrs', 'Track the completed preparations for purification',
                 S.GENERIC, tuple((result, R.TEMPLATE) for result in pcr_products), (product,),
                 changes_molecule=False, source=pcr_source)

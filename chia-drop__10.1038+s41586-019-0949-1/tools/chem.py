@@ -144,8 +144,10 @@ def _finish_pcr(graph, template, spec, prefix, reviewed, label):
                  (nucleotides, InputRole.STRUCTURAL), (buffer, InputRole.CONDITION)),
                 (library,), geometry=PCRGeometry.unavailable(
                     template.state,
-                    reason="The guide defines the separate forward and i7 stocks. "
-                           "Study-selected primer bases, occupied sites and actual junctions remain open."),
+                    reason="The input is the recovered post-ligation eluate. CG00043 Rev A "
+                           "identifies separate forward and i7 stocks for this stage. The "
+                           "final dual-arm depiction follows indexing PCR and does not assign "
+                           "the occupied sites on incoming eluate molecules."),
                 source=guide)
     reviewed.extend((forward.id, reverse.id, mix.id, prefix + "_mix_inventory", prefix + "_pcr",
                      library.id))

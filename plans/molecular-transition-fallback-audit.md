@@ -4824,3 +4824,14 @@ unassigned sample or channel. In parallel, prioritize other disabled
 routes with a named supplemental workbook and a verified publisher
 article identifier. Record access and compare attachment contents
 before using a candidate asset.
+
+### Checkpoint 8340 primer contacts on retained library inputs
+
+Use the verified scGR-seq reporter repair as a comparison when auditing
+active PCR fallbacks with a source-known primer. Check which strand
+carries the site before amplification and which contacts arise on an
+extension product. For Spatial Hi-C-RNA, separate the named handle
+primers from the indexed members in Table S7 and match each to the
+specific retained preparation in STAR Methods. Record unidentified
+sample assignments and actual library endpoints before considering
+public reads or changing catalogue status.

@@ -231,8 +231,10 @@ def protocol_graph():
         b.stock('pcr_i7', 'Aliquot-specific i7 primer', K.OLIGO, R.STRUCTURAL),
     ), geometry=PCRGeometry.unavailable(
         b.x.state, reason='The isolated DNA contains distinct genomic and antibody-ID classes. '
-        'The source assigns an i5-binding region within the antibody-ID oligo. Exact '
-        'primer contacts, full primer orders and occupied tag sequences remain open.'),
+        'The tagged antibody-ID input retains the published i5-binding region and spacer. '
+        'The genomic class has separate terminal architecture. The Supplementary Methods '
+        'place completion of the full Illumina arms in this PCR. Actual i5/i7 orders, occupied '
+        'sites and the first daughter strands remain open.'),
         product='Mixed indexed genomic DNA and antibody-ID amplicons', state=tagged_dna(indexed=True))
     b.clean('library_clean', 'Purify PCR products by 1.2× SPRI', state=b.x.state)
     cassette = g.input('library_gel_cassette', 'Invitrogen E-Gel EX 2% agarose, G401002',

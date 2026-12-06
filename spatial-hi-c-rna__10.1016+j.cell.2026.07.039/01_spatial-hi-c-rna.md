@@ -90,6 +90,11 @@ The same selected stock appears in its own ligation reaction. Its
 placement on the incoming DNA or cDNA and the products of ligation
 remain unresolved.
 
+Table S7 lists four N50X and six N70X orders. The Hi-C PCR and
+post-tagmentation RNA PCR both name these families. Their reagent
+views show the common regions and variable index segment. The actual
+member and occupied primer site in each preparation remain open.
+
 
 ## Genomic DNA library ligation and amplification
 

@@ -198,7 +198,7 @@ def graph_for_control(control='reduced', *, spike_reference=False):
             ((recovered, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
              (polymerase, R.CATALYST)), (library,),
             geometry=PCRGeometry.unavailable(
-                precursor, reason='The manuscript gives the actual ss-cDNA precursor and PCR range; '
+                recovered.state, reason='The manuscript gives the retained ss-cDNA precursor and PCR range; '
                 'primer identities and landing sites remain open.'))
     rap_rt = PrimerExtension(
         Construct([Segment('RiL-19 body, DNA-letter rendering', 'AGATCGGAAGAGCGTCGTG')],
