@@ -38,7 +38,7 @@ def protocol_graph():
         c=g.input(key+'_condition',label,K.CONDITION);a=g.product(key+'_kept','Physicallyretainedsourcefraction;recovery/carryoverunassigned',K.MOLECULAR);w=g.product(key+'_waste','Sourcephysicallyremovedworkupfraction',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(a,w));g.discard(w,'Sourcephysicalworkup,noperfectmolecularselectivity.');x=a
     def aliquot(key,label,rest):
         nonlocal x
-        a=g.product(key+'_used',label,K.MOLECULAR);b=g.product(key+'_rest',rest,K.MOLECULAR);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(a,b));g.mark_terminal(Terminal(b.id,Disposition.UNRESOLVED,rest));x=a
+        a=g.product(key+'_used',label,K.MOLECULAR,state=x.state);b=g.product(key+'_rest',rest,K.MOLECULAR);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(a,b));g.mark_terminal(Terminal(b.id,Disposition.UNRESOLVED,rest));x=a
     def qc(key,label):
         nonlocal x
         a=g.product(key+'_kept','ProductionpreparationafterseparateQCaliquot',K.MOLECULAR);q=g.product(key+'_sample',label,K.QC);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(a,q));g.mark_terminal(Terminal(q.id,Disposition.QC,label));x=a
@@ -92,9 +92,18 @@ def protocol_graph():
         'does not identify the ordered adapter, so this is a guide condition.'))
     prep=g.input('kit_pcr_preparation','SourceONEhistoricalkitPCRpreparation;internalstocks/quantitiesunassembled',K.MOLECULAR);poly=g.product('kit_polymerase','PolymerasecomponentofsamepreparedPCRmixture',K.CATALYST);nts=g.product('kit_nucleotides','MolecularnucleotidecomponentofsamepreparedPCRmixture;exactpoolunassigned',K.MOLECULAR);f=g.product('kit_forward','ForwardprimercomponentofsamePCRpreparation;sourceorderingunassembled',K.OLIGO);r=g.product('kit_reverse','ReverseprimercomponentofsamePCRpreparation;sourceorderingunassembled',K.OLIGO)
     g.react('pcr_components','RepresentcopresentcomponentsofONEsourcePCRpreparation,nophysicalfractionation/extrastockaddition',S.GENERIC,((prep,R.TEMPLATE),),(poly,nts,f,r),changes_molecule=False)
-    op('pcr','SourceSEVENPCRcycles;sourcehistoricalprogrammeunassembled',S.PCR,((poly,R.CATALYST),(nts,R.STRUCTURAL),(f,R.STRUCTURAL),(r,R.STRUCTURAL)),geometry=PCRGeometry.unavailable(x.state, reason='The inferred adapter-bearing interval represents the named E7645 workflow. Exact historical adapter and primer choices remain open.'))
-    op('kit_complete','Completehistoricalkitpost-PCRprocessing;internalworkupandfractionsunassembled',S.MAGIC,(cond('kit_postprocessing','Sourcehistoricalkitcompletion'),))
-    retained = g.product('final_qc_kept', 'Production library retained for molar normalization', K.MOLECULAR)
+    amplified = Scene()
+    amplified.strand('library DNA', [
+        Segment('unknown library arm', '[adapter arm]', placeholder=True, inferred=True),
+        Segment('copied selected DPC fraction DNA', 'N' * 24, placeholder=True),
+        Segment('opposite library arm', '[adapter arm]', placeholder=True, inferred=True),
+    ], label='INFERRED — regional amplified DPC-fraction library class')
+    amplified.anneal('insert complement', [
+        Segment('copied insert duplex region', 'n' * 24, placeholder=True),
+    ], to='library DNA', pair=('copied insert duplex region', 'copied selected DPC fraction DNA'))
+    op('pcr','SourceSEVENPCRcycles;sourcehistoricalprogrammeunassembled',S.PCR,((poly,R.CATALYST),(nts,R.STRUCTURAL),(f,R.STRUCTURAL),(r,R.STRUCTURAL)),state=amplified,geometry=PCRGeometry.unavailable(x.state, reason='The inferred adapter-bearing interval represents the named E7645 workflow. Exact historical adapter and primer choices remain open.'))
+    op('kit_complete','Completehistoricalkitpost-PCRprocessing;internalworkupandfractionsunassembled',S.MAGIC,(cond('kit_postprocessing','Sourcehistoricalkitcompletion'),), state=x.state)
+    retained = g.product('final_qc_kept', 'Production library retained for molar normalization', K.MOLECULAR, state=x.state)
     qubit_sample = g.product('final_qubit_sample', 'Library aliquot for Qubit', K.QC)
     tape_sample = g.product('final_tapestation_sample', 'Library aliquot for TapeStation', K.QC)
     g.react('final_qc', 'Withdraw separate analytical samples from the library',
@@ -114,7 +123,7 @@ def protocol_graph():
     x = retained
     aliquot('normalized_aliquot','Sourcenormalizedaliquotforequimolarlibrarypool;volumeunassigned','Untransferredownlibrarypreparation;amount/laterfateunassigned')
     other=g.input('other_library_stocks','Otherindependentlysource-preparedlibrariesforequimolarsequencingpool;preparation/provenanceoutsidecurrenttechnical-replicategraph',K.LIBRARY);oa=g.product('other_normalized_aliquots','Sourceothernormalizedlibraryaliquots',K.LIBRARY);ore=g.product('other_library_remainder','Untransferredotherlibrarystocks',K.LIBRARY);g.react('other_library_aliquots','Sourceactualother-libraryaliquotselectionforpool',S.SPLIT,((other,R.TEMPLATE),),(oa,ore));g.mark_terminal(Terminal(ore.id,Disposition.UNRESOLVED,'Otherlibrarystockremainder,notsilentlyconsumed.'))
-    lib=g.product('library','SourceequimolarpooledNovaSeqsequencinglibrary',K.LIBRARY);g.react('pool','Actualequimolarpoolofselectedownandothersourcealiquots',S.POOL,((x,R.TEMPLATE),(oa,R.TEMPLATE),*measurements),(lib,))
+    lib=g.product('library','SourceequimolarpooledNovaSeqsequencinglibrary',K.LIBRARY,state=x.state);g.react('pool','Actualequimolarpoolofselectedownandothersourcealiquots',S.POOL,((x,R.TEMPLATE),(oa,R.TEMPLATE),*measurements),(lib,))
     g.sequence(lib,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 50, 'Read 2': 50}, limitation='Published Illumina NovaSeq paired-end run. Biologicalreplicateincludespooledtechnicaltriplicates;pooltiming/technicalreplicatesindividualcontributionsunassigned,nofabricatedearlypool. Wholeadapter/index/readlandingunassembled. Coverage/DPCratio/readfiltersarecomputational,notphysicalDNAremoval.'))
     g.add_source_item(SourceItem('pending','CitedProtocolExchangev1accessactuallyCloudflareblocked;historicalkitoligos/endsandtechnicalreplicatepooltimingunassembled. Table6CRISPRi/otherassayoligosnotimposedonDPCkit.','Selectedsource-positiveprivatepreparation;noabsence/fullsourceaudit.'));return g
 PAGE_FILE = 'dpc-seq-endogenous-crosslinks.html'

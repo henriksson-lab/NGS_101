@@ -13,17 +13,17 @@ class B:
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,kind,primary=True)
     def stock(self,key,label,kind=K.CATALYST,role=R.CATALYST,**kw):return(self.g.input(key,label,kind,**kw),role)
     def cond(self,key,label):return self.stock(key,label,K.CONDITION,R.CONDITION)
-    def op(self,key,label,kind,inputs=(),geometry=None,product='Source mixture including incomplete/unreacted/off-target classes; occupancy/recovery unassigned',reason=None):
-        y=self.g.product(key+'_product',product,K.MOLECULAR);kw={}
+    def op(self,key,label,kind,inputs=(),geometry=None,product='Source mixture including incomplete/unreacted/off-target classes; occupancy/recovery unassigned',reason=None,state=None):
+        y=self.g.product(key+'_product',product,K.MOLECULAR,state=state);kw={}
         if kind==S.MAGIC:kw['reason']=reason or 'Positive source operation; complete occupied molecular inputs/products and historical formulation unassembled, not a missing-information conclusion.'
         if kind==S.GENERIC:kw['changes_molecule']=False
         if geometry is not None:kw['geometry']=geometry
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
     def clean(self,key,label,extra=()):
-        y=self.g.product(key+'_kept','Actual source retained physical fraction; yield/carryover unassigned',K.MOLECULAR);w=self.g.product(key+'_waste','Actual separated source workup fraction',K.WASTE)
+        y=self.g.product(key+'_kept','Actual source retained physical fraction; yield/carryover unassigned',K.MOLECULAR,state=self.x.state);w=self.g.product(key+'_waste','Actual separated source workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label))+tuple(extra),(y,w));self.g.discard(w,'Actual workup fraction excluded; no perfect specificity or molecular yield claim.');self.x=y
     def split(self,key,label,selected,remainder):
-        y=self.g.product(key+'_selected',selected,K.MOLECULAR);r=self.g.product(key+'_remainder',remainder,K.MOLECULAR)
+        y=self.g.product(key+'_selected',selected,K.MOLECULAR,state=self.x.state);r=self.g.product(key+'_remainder',remainder,K.MOLECULAR,state=self.x.state)
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r));self.g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,remainder));self.x=y;return y
 
 AUTHORITY='Published2023 Chem-map PMC10497411 Methods131–159/actualFig1PDFp2; explicitly delegated ref24 publishedPMC8654944 Methods87 +actualSI1p6–7 lines143–151 for loadedpA-Tn5 component ONLY. Publishedref40Nature2015Table1MOESM36 verifiesindexedprimerfamilies in a boundedfollowup. No G4/scATACcellularrecipe inherited; actualindexmembers/occupiedgenomicproductsunassembled.'
@@ -70,6 +70,21 @@ def indexing_geometry():
     )
 
 
+def indexed_library_scene():
+    """Representative successful product of the two published primer classes."""
+    left = indexed_primer_scene('1').strands['v2Ad1'].segs
+    right = indexed_primer_scene('2').strands['v2Ad2'].segs
+    a_inner = Segment('A mosaic-end remainder', ME['A'][len(PRIMER_FOOT['1']):])
+    b_inner = Segment('B mosaic-end remainder', ME['B'][len(PRIMER_FOOT['2']):])
+    parts = (*left, a_inner, Segment('Unassigned genomic interior', 'XXXX', placeholder=True),
+             *complement_segments((*right, b_inner)))
+    view = Scene.duplex([replace(part, inferred=True) for part in parts],
+                        label='INFERRED — representative amplicon carrying both index windows')
+    view.note('top', 'The ordered indexes retain their physical positions in this product class. '
+              'Individual index members, acquisition cycles and occupied founder sites remain open.')
+    return view
+
+
 def adapter(name):
     sc=Scene();sc.strand(name,[Segment(name,ME[name])],mod5='phosphate'if name=='rev'else'');return sc
 
@@ -83,7 +98,7 @@ def components(g,key,label,classes):
     st=g.input(key+'_stock',label,K.MOLECULAR);xs=[g.product(key+'_'+name,caption,kind)for name,caption,kind,role in classes];g.react(key+'_parts','Copresent components of SAME actual physical stock; no extra fresh doses',S.GENERIC,((st,R.TEMPLATE),),tuple(xs),changes_molecule=False);return tuple((x,row[3])for x,row in zip(xs,classes))
 
 def qc(b,key):
-    g=b.g;q=g.product(key+'_qc','Actual TapeStation HSD1000 analytical allocation; amountunassigned',K.QC);r=g.product(key+'_stock','Stock remaining after actual QC allocation',K.MOLECULAR);g.react(key,'Actual library size/concentration QC allocation',S.SPLIT,((b.x,R.TEMPLATE),),(q,r));g.mark_terminal(Terminal(q.id,Disposition.QC,'Analytical QC allocation'));b.x=r
+    g=b.g;q=g.product(key+'_qc','Actual TapeStation HSD1000 analytical allocation; amountunassigned',K.QC,state=b.x.state);r=g.product(key+'_stock','Stock remaining after actual QC allocation',K.MOLECULAR,state=b.x.state);g.react(key,'Actual library size/concentration QC allocation',S.SPLIT,((b.x,R.TEMPLATE),),(q,r));g.mark_terminal(Terminal(q.id,Disposition.QC,'Analytical QC allocation'));b.x=r
 
 def prepare_loaded(b):
     g=b.g;dups=[]
@@ -190,21 +205,27 @@ def protocol_graph():
         b.clean(k+'_pellet','Centrifuge at 21,130g, 4 °C for 30 min. Retain the DNA pellet and discard the supernatant')
         b.clean(k+'_pellet_rinse','Rinse in 1 ml cold 100% ethanol and centrifuge at 21,130g, 4 °C for 2 min. Remove the wash and air dry')
         rn=components(g,k+'_resuspension','Actual25ul ElutionBuffer1 allocation:Tris8/1mMEDTA/1:400RNaseA',(('rnase','RNaseA component ofsame25ulbuffer',K.CATALYST,R.CATALYST),('buffer','Same25ulTris/EDTA/water inventory',K.MOLECULAR,R.STRUCTURAL)))
-        b.op(k+'_rnase','25ulresuspension,37C10min800rpm',S.DIGESTION,rn)
+        precursor = Scene()
+        precursor.strand('source DNA', [role('Recovered tagmented genomic DNA; occupied ends unassigned')])
+        b.op(k+'_rnase','25ulresuspension,37C10min800rpm',S.DIGESTION,rn,state=precursor)
         b.split(k+'_pcr_template','Actual21ulof25ulextractedDNA','Actual21ulPCRtemplate','Untransferred4ulextractedDNA')
         q5=components(g,k+'_q5','Actual25ul NEBNextUltraIIQ5 2xmastermixM0544',(('pol','Q5DNApolymerase ofsame25ulmastermix',K.CATALYST,R.CATALYST),('nt','Nucleotide components ofsame25ulmastermix',K.MOLECULAR,R.STRUCTURAL),('buffer','Buffercomponents ofsame25ulmastermix',K.CONDITION,R.CONDITION)))
         ps=[]
         for end in ('1','2'):
             sc=indexed_primer_scene(end);ps.append(b.stock(k+'_ad'+end,'Actual2ul10uMv2Ad'+end+'.x source-defined family; selected8ntmember unassigned',K.OLIGO,R.STRUCTURAL,state=sc))
-        b.op(k+'_pcr','50ulPCR:72C5min/98C30s;10x98C10s/63C10s;72C1min',S.PCR,q5+tuple(ps),geometry=indexing_geometry())
+        b.op(k+'_pcr','INFERRED — representative product of the v2 Ad1/Ad2 library PCR',
+             S.PCR,q5+tuple(ps), state=indexed_library_scene(),
+             geometry=PCRGeometry.unavailable(
+                 b.x.state, reason='The actual PCR receives an extracted tagmented DNA aliquot. '
+                                   'The A/B filled duplex in the comparison is conditional.'))
         b.clean(k+'_pcr_clean','65ul1.3xAMPure10min/two80%EtOH/elute25ul10mMTris5min')
         qc(b,k+'_qc');b.split(k+'_pool_select','Balanced selectedlibrary contribution','Actual balancedpool contribution','Untransferred QCedlibrary stock');shares.append(b.x)
-    pool=g.product('balanced_pool','Actual balancedfive-library samplepool',K.MOLECULAR);g.react('balanced_pool_step','Pool actualfive selectedsamplelibrary contributions',S.POOL,tuple((x,R.TEMPLATE)for x in shares),(pool,));b.x=pool
+    pool=g.product('balanced_pool','Actual balancedfive-library samplepool',K.MOLECULAR,state=shares[0].state);g.react('balanced_pool_step','Pool actualfive selectedsamplelibrary contributions',S.POOL,tuple((x,R.TEMPLATE)for x in shares),(pool,));b.x=pool
     # Explicit first supernatant and second bead-bound physical fates.
-    y=g.product('first_supernatant','Actual RETAINED0.4xsupernatant',K.MOLECULAR);w=g.product('first_beads','Actual excludedfirstbead-boundfraction',K.WASTE);g.react('first_size','0.4xAMPure15minRT; RETAINsupernatant',S.CLEANUP,((b.x,R.TEMPLATE),b.stock('first_ampure','Actual0.4xAMPure allocation',K.SELECTION,R.SELECTION)),(y,w));g.discard(w,'Actualfirstbeadboundfraction excluded');b.x=y
+    y=g.product('first_supernatant','Actual RETAINED0.4xsupernatant',K.MOLECULAR,state=b.x.state);w=g.product('first_beads','Actual excludedfirstbead-boundfraction',K.WASTE);g.react('first_size','0.4xAMPure15minRT; RETAINsupernatant',S.CLEANUP,((b.x,R.TEMPLATE),b.stock('first_ampure','Actual0.4xAMPure allocation',K.SELECTION,R.SELECTION)),(y,w));g.discard(w,'Actualfirstbeadboundfraction excluded');b.x=y
     b.clean('second_size','Add1.3xAMPuretosupernatant15min,RETAINbeads/two80%EtOH/elute40ul10mMTris; ratio-referencevolumeconvention unassigned')
     b.split('pool_load','Selected pooledlibrary loading allocation','Actual finalpooledloadingaliquot','Untransferred40ul pooledlibrarystock afterselectedloadingallocation')
-    lib = g.product('library', 'Selected JQ1 Chem-map pooled loading aliquot', K.LIBRARY)
+    lib = g.product('library', 'Selected JQ1 Chem-map pooled loading aliquot', K.LIBRARY, state=b.x.state)
     g.react('load', 'Load the NextSeq 500 High Output paired-end run',
             S.GENERIC, ((b.x, R.TEMPLATE),), (lib,), changes_molecule=False)
     g.sequence(lib, SequencingPlan(
@@ -312,14 +333,7 @@ PAGE_FILE = 'chem-map.html'
 def molecular_class(kind):
     sc=Scene()
     if kind=='library':
-        first=[replace(x,inferred=True)for x in indexed_primer_scene('1').strands['v2Ad1'].segs]
-        second=[replace(x,inferred=True)for x in complement_segments(indexed_primer_scene('2').strands['v2Ad2'].segs)]
-        a_inner=Segment('remaining A mosaic-end sequence',ME['A'][len(PRIMER_FOOT['1']):],inferred=True)
-        b_inner=Segment('remaining B mosaic-end sequence',ME['B'][len(PRIMER_FOOT['2']):],inferred=True)
-        parts=first+[a_inner,role('genomic interior unassembled',inferred=True),*complement_segments([b_inner])]+second
-        sc.strand('reference',parts,label='INFERRED A/B PCR reference')
-        sc.note('reference','Conditional intended primer-derived boundaries only. Complete occupied tagmentation/repair products, selected index members and read landing remain unassembled; this is not every reaction product or a source-validated whole genomic library.')
-        return sc.rows()
+        return indexed_library_scene().rows()
     body=role('source genomic DNA interval',inferred=True)
     parts=[body]
     if kind=='tagged':parts=[role('transferred adapter end; A/B choice and geometry unassembled',inferred=True),body,role('other transferred end; unresolved',inferred=True)]

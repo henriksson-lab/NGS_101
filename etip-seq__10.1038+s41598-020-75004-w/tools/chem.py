@@ -220,7 +220,8 @@ def preparation_graph(branch='b'):
                 ('forward',K.OLIGO,R.STRUCTURAL,'Actualcocktailforwardprimerclass, exactwholebodyunassembled'),('reverse',K.OLIGO,R.STRUCTURAL,'Actualcocktailreverseprimerclass, exactwholebody/indexunassembled')])
             b.op(prefix+'_pcr', f'Amplify the adapter-bearing eTIPb fragments for {cycles} cycles',
                  ports=master+primers, kind=S.PCR, source=AUTHORITY,
-                 product='Amplified library containing selected DNA junctions; exact copied ends remain open',
+                 product='Amplified copies of the retained joining-adaptor interval; parent biotin is not copied. '
+                         'Exact copied ends remain open.',
                  state=adapter_bearing_fragment('INFERRED — regional amplified eTIPb duplex', insert),
                  geometry=PCRGeometry.unavailable(
                      b.x.state, reason='The source describes paired-end adapter ligation before PCR. '
@@ -229,7 +230,8 @@ def preparation_graph(branch='b'):
                       state=b.x.state)
         b.allocate(prefix+'_bioanalyzer','ActualBioAnalyzerQCaliquot; amountunassigned','ActualanalyticalQCcontribution','SourcepostQCproductionstock',qc=True)
         b.allocate(prefix+'_loading','Actuallibraryallocationforsequencing; amountunassigned','Actualsequencingallocation','Untransferredlibrary stock/fateunassigned')
-        lib=g.product(prefix+'_library','ActualsourceHiSeq2000PE100libraryclass; wholeduplex/index/readlandingunassembled',K.LIBRARY)
+        lib=g.product(prefix+'_library','ActualsourceHiSeq2000PE100libraryclass; wholeduplex/index/readlandingunassembled',
+                      K.LIBRARY, state=b.x.state)
         g.react(prefix+'_load','SourceHiSeq2000pairedend100bpeach',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False)
         g.sequence(lib,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1':100,'Read 2':100},limitation='SourceHiSeq2000PE100; historicaladapter/index/wholeprimers/readlandingunassembled; UMI meaning not assigned in selected model. Mappingfilters computationalonly.'))
     if branch=='a':

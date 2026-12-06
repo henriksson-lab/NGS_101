@@ -23,7 +23,7 @@ class B:
         y=self.g.product(key+'_kept','Actual source retained physical fraction; yield/carryover unassigned',K.MOLECULAR,state=self.x.state);w=self.g.product(key+'_waste','Actual separated source workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label))+tuple(extra),(y,w));self.g.discard(w,'Actual workup fraction excluded; no perfect specificity or molecular yield claim.');self.x=y
     def split(self,key,label,selected,remainder):
-        y=self.g.product(key+'_selected',selected,K.MOLECULAR);r=self.g.product(key+'_remainder',remainder,K.MOLECULAR)
+        y=self.g.product(key+'_selected',selected,K.MOLECULAR,state=self.x.state);r=self.g.product(key+'_remainder',remainder,K.MOLECULAR,state=self.x.state)
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r));self.g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,remainder));self.x=y;return y
 
 def unknown_scene():
@@ -230,6 +230,12 @@ def protocol_graph():
                   state=Construct([pe1]), source=TABLE_S2)
     rev = b.stock('library_pe2', 'Published PE2_MPX primer family', K.OLIGO, R.STRUCTURAL,
                   state=pe2, source=TABLE_S2)
+    barcode_product = Scene.duplex(
+        [Segment('Source-derived flank', 'XXXXXX', placeholder=True),
+         complement_segments((copied_umi,))[0],
+         Segment('Transcript-derived interval and unresolved flank', 'XXXXXX', placeholder=True)],
+        label='INFERRED — representative amplified library carrying the reported random barcode',
+    )
     b.op('library_pcr', 'Amplify the washed bead preparation (15–18 cycles)', S.PCR,
          (fwd, rev, b.stock('library_phusion', 'Phusion High-Fidelity PCR Master Mix with HF buffer')),
          geometry=StrandPCRGeometry(
@@ -237,7 +243,8 @@ def protocol_graph():
              (PCRStrandContact('reverse side', rev[0].id, pe2, len(TRUSEQ_READ2)),),
              'The PE2_MPX 3′ arm contacts the complementary P7MPX body and the '
              'insert-side dA on the displayed sealed strand. PE1.0 occupancy '
-             'and the selected index remain open.'))
+             'and the selected index remain open.'),
+         state=barcode_product, inferred=True)
     p5_copy = Segment('Complementary copy of the biotin-primer P5 arm',
                       revcomp(SECOND_STRAND_PRIMER[-len(pe1.top):]), inferred=True)
     pe1_reference = Scene()

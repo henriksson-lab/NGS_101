@@ -1,7 +1,8 @@
+from dataclasses import replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp,feature
+from chemdraw import Scene,Segment,revcomp,feature,complement_segments
 from protocol_graph import DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
@@ -14,19 +15,19 @@ class B:
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,kind,primary=True)
     def stock(self,key,label,kind=K.CATALYST,role=R.CATALYST,**kw):return(self.g.input(key,label,kind,**kw),role)
     def cond(self,key,label):return self.stock(key,label,K.CONDITION,R.CONDITION)
-    def op(self,key,label,kind,inputs=(),geometry=None,product='Source mixture including incomplete/unreacted/off-target classes; occupancy/recovery unassigned',reason=None):
-        y=self.g.product(key+'_product',product,K.MOLECULAR);kw={}
+    def op(self,key,label,kind,inputs=(),geometry=None,product='Source mixture including incomplete/unreacted/off-target classes; occupancy/recovery unassigned',reason=None,state=None):
+        y=self.g.product(key+'_product',product,K.MOLECULAR,state=state,inferred=state is not None);kw={}
         if kind==S.MAGIC:kw['reason']=reason or 'Positive source operation; complete occupied molecular inputs/products and historical formulation unassembled, not a missing-information conclusion.'
         if kind==S.GENERIC:kw['changes_molecule']=False
         if geometry is not None:kw['geometry']=geometry
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
     def clean(self,key,label,extra=()):
-        y=self.g.product(key+'_kept','Actual source retained physical fraction; yield/carryover unassigned',K.MOLECULAR);w=self.g.product(key+'_waste','Actual separated source workup fraction',K.WASTE)
+        y=self.g.product(key+'_kept','Actual source retained physical fraction; yield/carryover unassigned',K.MOLECULAR,state=self.x.state,inferred=self.x.inferred);w=self.g.product(key+'_waste','Actual separated source workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label))+tuple(extra),(y,w));self.g.discard(w,'Actual workup fraction excluded; no perfect specificity or molecular yield claim.');self.x=y
     def split(self, key, label, selected, remainder, disposition=Disposition.UNRESOLVED):
-        kept = self.g.product(key + '_selected', selected, K.MOLECULAR)
+        kept = self.g.product(key + '_selected', selected, K.MOLECULAR, state=self.x.state, inferred=self.x.inferred)
         remainder_kind = K.QC if disposition is Disposition.QC else K.MOLECULAR
-        rest = self.g.product(key + '_remainder', remainder, remainder_kind)
+        rest = self.g.product(key + '_remainder', remainder, remainder_kind, state=self.x.state, inferred=self.x.inferred)
         self.g.react(key, label, S.SPLIT, ((self.x, R.TEMPLATE),), (kept, rest))
         self.g.mark_terminal(Terminal(rest.id, disposition, remainder))
         self.x = kept
@@ -155,6 +156,24 @@ def indexed_primer_scene(family, library_branch):
     return scene
 
 
+def primer_bounded_product(forward_stock, reverse_stock):
+    """Selected duplex bounded by the two actual primer families."""
+    forward = forward_stock.strands["N50X"].segs
+    reverse = reverse_stock.strands["N70X"].segs
+    bounded = (
+        *forward,
+        Segment("Unassigned interior", "X" * 24, placeholder=True),
+        *complement_segments(reverse, suffix=" (rc)"),
+    )
+    scene = Scene.duplex(
+        [replace(part, inferred=True) for part in bounded],
+        label="INFERRED — selected product of both reported primer families",
+    )
+    scene.note("top", "Primer-derived ends on a selected product. The native insert, "
+               "junctions and occupied precursor sites remain open.")
+    return scene
+
+
 def protocol_graph():
     b=B('Spatial Hi-C-RNA wholeROIandphysicalDNA/RNApartition',AUTHORITY,'Actual10umfrozentissue; adjacentH&Esectiondifferent/outsideproduction');g=b.g
     b.op('fa','Thaw37C1min/1percentFA+inhibitor5min',S.CROSS_LINKING,(b.cond('fa_condition','ActualsourceFA/inhibitor'),))
@@ -240,7 +259,7 @@ def protocol_graph():
          (b.cond('roi_overnight_condition', '60 °C overnight'),),
          product='Incubated lysate for column purification')
     b.clean('lysate_purify', 'Purify incubated lysate on the Zymo column')
-    cdna=g.product('bound_cdna','ActualC1-boundcDNA, exactbiotinlocation/yieldunassembled',K.MOLECULAR);gdna=g.product('gdna_supernatant','ActualgDNAsupernatant forHiC, NOTdiscardedwaste',K.MOLECULAR)
+    cdna=g.product('bound_cdna','C1-retained cDNA bearing primer-derived biotin; recovery unassigned',K.MOLECULAR);gdna=g.product('gdna_supernatant','ActualgDNAsupernatant forHiC, NOTdiscardedwaste',K.MOLECULAR)
     g.react('partition','40ulC1in100ul2xB&W+100ulDNA RT1h/magnet',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),b.stock('c1','Actual40ulC1',K.SELECTION,R.SELECTION),b.cond('c1_buffer','Source2xB&W/inhibitor')),(cdna,gdna))
     b.x=gdna;b.clean('gdna_purify','ActualsupernatantZymopurify/elute20ul');b.op('gdna_denature','96C5min/ice2min',S.THERMAL_TREATMENT,(b.cond('dna_denature_condition','Actualheatprogramme'),))
     stock_scene = p5_splint_stock()
@@ -278,7 +297,9 @@ def protocol_graph():
              reason='Table S7 establishes both primer families. The assigned members and occupied '
                     'contacts on the P5-adapted genomic DNA remain open.',
          ),
-         product='Amplified Hi-C library reaction before SPRI purification')
+         product='Amplified Hi-C library reaction before SPRI purification',
+         state=primer_bounded_product(g.materials['gdna_pcr_mix_n50x'].state,
+                                      g.materials['gdna_pcr_mix_n70x'].state))
     b.clean('hic_library_clean', '0.7× SPRI, elute the Hi-C library')
     hic = b.x
     b.x=cdna;b.clean('cdna_wash','2x400ulB&W/Tween/inhibitor;Tris/Tween/inhibitor;water')
@@ -352,7 +373,9 @@ def protocol_graph():
              reason='Table S7 establishes both primer families. The assigned members and occupied '
                     'contacts on the actual tagmented cDNA remain open.',
          ),
-         product='Amplified RNA-library reaction mixture before SPRI purification')
+         product='Amplified RNA-library reaction mixture before SPRI purification',
+         state=primer_bounded_product(g.materials['xt_pcr_mix_n50x'].state,
+                                      g.materials['xt_pcr_mix_n70x'].state))
     b.clean('rna_library_clean', '0.7× SPRI final RNA library')
     rna = b.x
     qc_source = 'Published spatial Hi-C/RNA Methods, Sequencing, PMC13509204'
@@ -361,9 +384,9 @@ def protocol_graph():
     g.declare_reviewed_scope((d5000.id,), qc_source)
     for name, start in (('hic', hic), ('rna', rna)):
         kept = g.product(name + '_qc_selected', 'Production stock after analytical allocation',
-                         K.MOLECULAR, state=start.state)
+                         K.MOLECULAR, state=start.state, inferred=start.inferred)
         aliquot = g.product(name + '_qc_remainder', 'Separate aliquot for D5000 analysis',
-                            K.QC, state=start.state)
+                            K.QC, state=start.state, inferred=start.inferred)
         g.react(name + '_qc', 'Allocate a separate library aliquot for sizing and quantification',
                 S.SPLIT, ((start, R.TEMPLATE),), (kept, aliquot),
                 changes_molecule=False, source=qc_source)
@@ -376,7 +399,8 @@ def protocol_graph():
         g.declare_reviewed_scope((name + '_qc', name + '_qc_measure'), qc_source)
         b.x = kept
         b.split(name+'_loading','ActualNGSloadingallocation, amount/poolingunassembled','ActualNGScontribution','Actualuntransferredlibrary stock')
-        lib = g.product(name + '_library', 'Separate ' + name + ' sequencing library', K.LIBRARY)
+        lib = g.product(name + '_library', 'Separate ' + name + ' sequencing library', K.LIBRARY,
+                        state=b.x.state, inferred=b.x.inferred)
         g.react(name + '_load', 'Allocate selected library to NovaSeq X Plus acquisition',
                 S.GENERIC, ((b.x, R.TEMPLATE),), (lib,), changes_molecule=False)
         read_2_use = {

@@ -161,6 +161,8 @@ def graph_for_control(control='reduced', *, spike_reference=False):
         Segment('copied cDNA', '[cDNA]', placeholder=True),
         Segment('second adapter', '[3′ adapter]', placeholder=True),
     ])
+    precursor.junction('single-stranded cDNA product', 'copied cDNA', 'second adapter',
+                       'Second adapter attached at the cDNA 3′ end')
     ligated = g.product('ligated_cdna', 'Single-stranded ligated cDNA PCR precursor',
                         K.MOLECULAR, state=precursor, chemical_state=copied)
     g.react('cdna_ligation', 'Ligate the second adapter at the cDNA 3′ end', S.LIGATION,

@@ -338,7 +338,7 @@ def protocol_graph():
     peers = g.input('peer_replicate_libraries', 'Independent hnRNP C libraries from replicates 2 and 3',
                     K.LIBRARY, source=lane_source)
     pooled = g.product('replicate_lane_pool', 'Three hnRNP C replicate contributions to one GA2 lane',
-                       K.LIBRARY, state=library.state)
+                       K.LIBRARY, state=selected.state)
     g.react('combine_replicate_libraries', 'Pool the three hnRNP C libraries for one GA2 lane',
             S.POOL, ((selected, R.TEMPLATE), (peers, R.TEMPLATE)), (pooled,),
             changes_molecule=False, source=lane_source)
@@ -348,7 +348,8 @@ def protocol_graph():
         read_lengths={'Read 1': 54}, acquired_roles=('Read 1',),
         read_uses={'Read 1': 'Separate hnRNP C replicates by the inline experiment barcode; retain the random barcode for molecule handling'},
         limitation='The published GA2 lane contains the three hnRNP C replicates. The report '
-                   'describes a 54-nt run and observed 2-nt experiment barcodes TG, TC and CA. '
+                   'describes a 54-nt run and observed 2-nt experiment barcodes TG, TC and CA. The '
+                   'representative duplex shows only the selected replicate’s insert and identifier. '
                    'The study experiment ERX006813 has three single-end archived runs, '
                    'all with uniform 54-base reads. Exact loaded primer and index mask remain unresolved.'))
     g.declare_reviewed_scope(SOURCE_INVENTORY,SOURCE)

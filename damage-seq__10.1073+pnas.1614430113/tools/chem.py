@@ -130,6 +130,8 @@ class DamageState:
   if self.stage=='library':
    sc.strand('stalled_library',[role('Adapter-2/index-PCR library from stalled extension')],label='Source-sequenced stalled class')
    sc.strand('unblocked_library',[role('Adapter-2/index-PCR library from unblocked extension')],label='Source-sequenced background class; filter reads after sequencing')
+   sc.footer('Indexed PCR introduces a sample identifier. Its member, width and position remain open.',
+             'stalled_library')
   return sc
  def rows(self):
   return self.scene().rows()
@@ -360,9 +362,11 @@ def protocol_graph():
  g.react('pcr_supply_components', 'View functional components of the same PCR supply; formulation unresolved', S.GENERIC,
          ((mix,R.TEMPLATE),), (polymerase,nts,conditions), changes_molecule=False)
  library_state = DamageState('library')
+ index_metadata = {'unplaced_segments': (next(part for part in FINAL_LIBRARY.segments
+                                               if part.feature == INDEX),)}
  recovered = g.product('recovered_indexed_dna', 'Indexed DNA after final bead cleanup',
-                       K.MOLECULAR, state=library_state)
- amplicons=g.product('library_amplicons','Indexed DNA before the final bead cleanup',K.MOLECULAR,state=library_state)
+                       K.MOLECULAR, state=library_state, chemical_state=index_metadata)
+ amplicons=g.product('library_amplicons','Indexed DNA before the final bead cleanup',K.MOLECULAR,state=library_state, chemical_state=index_metadata)
  g.react('pcr','Source 11–13 cycle indexed PCR; both molecular classes proceed to sequencing',S.PCR,((cleaned,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(polymerase,R.CATALYST),(nts,R.STRUCTURAL),(conditions,R.CONDITION)),(amplicons,),geometry=PCRGeometry.unavailable(cleaned.state,reason='Both adapter-2-ligated classes remain in the PCR input. Exact primer orders and binding sites await the SI Appendix.'))
  after_waste=g.product('after_pcr_waste','Unretained cleanup material; composition unassigned',K.WASTE)
  g.react('clean_after_pcr','Recover indexed DNA with HighPrep PCR beads',S.CLEANUP,
@@ -371,7 +375,7 @@ def protocol_graph():
  g.discard(after_waste, 'The recovered bead-cleaned DNA is carried forward.')
  aliquot = g.product('picogreen_aliquot', 'Library portion for PicoGreen quantification', K.QC)
  library = g.product('library', 'Indexed library retained for paired-end sequencing',
-                     K.LIBRARY, state=recovered.state)
+                     K.LIBRARY, state=recovered.state, chemical_state=recovered.chemical_state)
  g.react('allocate_picogreen', 'Allocate purified library for PicoGreen quantification',
          S.SPLIT, ((recovered,R.TEMPLATE),), (library, aliquot),
          changes_molecule=False, source=GEO_METHOD)
@@ -387,7 +391,7 @@ def protocol_graph():
  run_source = 'Author-deposited native human Damage-seq GSM2186611, SRR3623538 archive metadata'
  sequencer = g.input('hiseq_2500', 'Illumina HiSeq 2500', K.CONDITION, source=run_source)
  loaded = g.product('sequencing_input', 'Retained Damage-seq library submitted for acquisition',
-                    K.LIBRARY, state=library.state, source=run_source)
+                    K.LIBRARY, state=library.state, chemical_state=library.chemical_state, source=run_source)
  g.react('submit_library', 'Submit both surviving library classes for paired sequencing', S.GENERIC,
          ((library,R.TEMPLATE),(sequencer,R.CONDITION)), (loaded,),
          changes_molecule=False, source=run_source)

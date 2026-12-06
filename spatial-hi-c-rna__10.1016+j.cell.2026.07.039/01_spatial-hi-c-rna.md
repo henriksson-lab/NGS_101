@@ -30,10 +30,15 @@ Deferred:
 
 - The PMC Table S7 route remains gated. The equivalent publisher table was recovered. SI1PDF chemistry relevance remains open.
 - The cited Hi-C 3.0 contact steps were checked below. The Diagenode loading original remains unread.
-- Detailedwholeprimer/biotin/ligation/end geometry and per-tube pool/loading schedule unassembled, not absent.
+- Exact occupied ligation and primer sites, complete native library
+  geometry and the per-tube pooling and loading schedule remain open.
 
 
-🟡 One-stock inventory refinement exposes16known-but-unassembled oligo components: RT/TSO/threePCRprimerpairs/P5splintpair/loadedB-onlyTn5pair/channelbarcode-linkerpairs. They remain components of actual same stocks, not fresh free additions or channel pooling. BSA is a molecular component of the actual1%washbuffer; carryover unassigned. The default external-input source guard does not audit these derived oligos; no whole bodies guessed.
+The RT, TSO, PCR, P5 splint, transposome and barcode/linker components
+belong to their respective physical stocks. The model preserves these
+stock identities and represents BSA as a component of the pre-tagmentation
+wash. BSA carryover remains open.
+
 
 ## Cited contact-method review
 
@@ -46,31 +51,30 @@ DNA polymerase I and a dNTP mix for blunting. Its fill mix does not name
 a biotinylated base. The graph now identifies blunt repair as the reaction
 and leaves the inherited biotin chemistry unassigned. The study's later
 streptavidin separation retains cDNA on beads and routes the genomic DNA
-supernatant to the Hi-C library. Table S7 is still needed for the downstream
-oligos. The PMC download route returned a preparing-download HTML page
-instead of the workbook.
+supernatant to the Hi-C library. The PMC download route returned a
+preparing-download page. The publisher copy of Table S7 supplies the
+downstream orders described below.
 
 
 The associated manuscript's overview of Fig. 1A identifies the initial
 RT reagent as a biotinylated poly(T) primer carrying a UMI and a universal
 ligation linker. The RT graph now records those components and follows
-the primer-derived biotin through to the cDNA capture. The primer length,
-full ordering, UMI width, linker sequence, and exact biotin attachment
-remain open pending Table S7.
+the primer-derived biotin through to the cDNA capture. Table S7 gives the
+complete order, including the ten-base UMI, linker and internal biotin-dT.
 
 The study's [RNA preprocessing Snakefile](https://github.com/PengfeiGuo0123/Spatial-Hi-C-RNA/blob/3c03f58ffa2cef5dc370a1e213ce2c2ab463cb47/Data%20preprocessing/RNA_preprocess/Snakefile#L64)
 specifies three forward-orientation motifs for Read 2 filtering, labeled
 primer, linker 1 and linker 2. It skips Read 1 for those filters and permits
 mismatches. These are search patterns in the sequenced read, so the model
-leaves full oligo order, physical junctions, and exact cycle spans unassigned.
+uses Table S7 for the oligo orders and leaves physical junctions and exact
+cycle spans open.
 
 For the endogenous adult mouse-brain RNA preparation, the [accepted manuscript
 STAR Methods, RNA library generation](https://pmc.ncbi.nlm.nih.gov/articles/PMC13509204/)
 names N50X and N70X as separate components of the same prepared Nextera XT PCR
 mixture. The graph follows the stopped tagmented cDNA into that amplification
-and its product into the final SPRI cleanup. Primer bodies and contacts on the
-actual cDNA remain open pending Table S7 and verification against the final
-published supplement.
+and its product into the final SPRI cleanup. Table S7 defines the primer
+families. The actual members and occupied sites remain open.
 
 ## Published Table S7 and the P5 splint stock
 
@@ -93,7 +97,11 @@ remain unresolved.
 Table S7 lists four N50X and six N70X orders. The Hi-C PCR and
 post-tagmentation RNA PCR both name these families. Their reagent
 views show the common regions and variable index segment. The actual
-member and occupied primer site in each preparation remain open.
+member and occupied primer site in each preparation remain open. Each PCR shows a
+selected duplex bounded by the reported primer families, with the
+intervening sequence left unassigned. The same regional state is
+carried into its own library cleanup, analytical split and loading.
+
 
 
 ## Genomic DNA library ligation and amplification
@@ -103,8 +111,8 @@ the custom P5 splint ligation on the denatured genomic DNA recovered
 from the supernatant. That reaction feeds the separate N70X/N50X PCR
 mixture and then SPRI purification. The model now records these as
 ligation and amplification, with both primer contributions in the
-single Hi-C PCR stock. Table S7, the complete splint and primer bodies,
-and their contacts on the genomic DNA remain unverified.
+single Hi-C PCR stock. Table S7 defines the splint and primer-family
+orders. Their occupied contacts on the genomic DNA remain open.
 [Accepted manuscript STAR Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC13509204/)
 
 The accepted manuscript reports D5000 library QC and paired 150-base
@@ -115,7 +123,7 @@ index run mask remains open. [Accepted manuscript, STAR Methods](https://pmc.ncb
 
 ### Checkpoint 3900 source follow-up
 
-The RNA library-generation Methods report a second amplification after bead separation and addition of SYBR Green. The graph now identifies the primers, polymerase and nucleotides carried by the recovered first-PCR material and represents the monitored reaction as physical PCR. Its product proceeds to SPRI and Nextera XT. The Table S7 orders and occupied contacts remain open. [Accepted STAR Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC13509204/)
+The RNA library-generation Methods report a second amplification after bead separation and addition of SYBR Green. The graph now identifies the primers, polymerase and nucleotides carried by the recovered first-PCR material and represents the monitored reaction as physical PCR. Its product proceeds to SPRI and Nextera XT. The monitored PCR’s primer 1 and primer 2 assignments and their occupied contacts remain open. [Accepted STAR Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC13509204/)
 
 
 ## Read 2 in the separate Hi-C and RNA libraries

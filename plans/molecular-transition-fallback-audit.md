@@ -4897,3 +4897,13 @@ Derive a span only from a supported layout and known molecule geometry.
 Keep file-level read roles separate from instrument cycles and
 computational trimming. Prioritize a specific open requirement where a
 cached original or verified archive descriptor can support the repair.
+
+### Checkpoint 8480 library features before settling read positions
+
+Use the readout reviews to find a physical feature or junction that
+the defining source establishes but the selected library still omits.
+Trace it into the relevant reaction and through the retained product.
+Keep conditional comparisons and visible reaction states explicit.
+For disabled entries, check whether the recovered evidence resolves
+the existing publication hold and verify the full route before any
+catalogue change.

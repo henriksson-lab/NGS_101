@@ -150,7 +150,7 @@ def protocol_graph():
     adapter=g.input('library_adapter','Subsequent sequencing adaptor for the duplex continuation',K.ADAPTER)
     joining=g.input('library_ligase','Catalyst for the subsequent adaptor ligation',K.CATALYST)
     lib=g.product('library','Source strand-specific ssDNA-derived sequencing library',K.LIBRARY,
-                  state=pop('source adaptor-bearing library with unassembled whole-strand and primer geometry'))
+                  state=duplex.state, inferred=True)
     g.react('library_prep','Ligate the sequencing adaptor after duplex formation',S.LIGATION,
             ((duplex,R.TEMPLATE),(adapter,R.STRUCTURAL),(joining,R.CATALYST)),(lib,),
             geometry=end_boundary('Duplex formation precedes the second attachment. Exact eSPAN ligation-ready ends remain open'))

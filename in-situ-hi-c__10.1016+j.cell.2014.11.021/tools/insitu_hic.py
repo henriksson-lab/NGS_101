@@ -1,5 +1,6 @@
 """Molecular model for the MboI implementation of Rao et al. in situ Hi-C."""
 from __future__ import annotations
+from dataclasses import replace
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
@@ -26,7 +27,7 @@ WORKFLOW = ContactWorkflow("in situ Hi-C", MBOI, "bulk nuclei", "biotin-fill",
                            "PCR", capture=True)
 TITLE = "in situ Hi-C — MboI proximity ligation in intact nuclei"
 CITATION = 'Defining source: <a href="https://doi.org/10.1016/j.cell.2014.11.021">Rao et al., <i>Cell</i> (2014)</a>.'
-LIBRARY_CAVEAT = "Rao et al. specify ligation of an indexed Illumina adapter to an on-bead dA-tailed insert. The compatible 3′ dT donor end is inferred; the exact indexed oligos and kit generation remain unresolved."
+LIBRARY_CAVEAT = "Rao et al. specify ligation of an indexed Illumina adapter to an on-bead dA-tailed insert. The bead-bound junction retains the biotin label, and the amplified copies retain the junction sequence. The compatible 3′ dT donor end is inferred; the exact indexed oligos and kit generation remain unresolved."
 SEQUENCING_UNAVAILABLE = "The source does not print or identify the sequencing-primer set."
 REQUIRED_ROLES = ("Read 1", "Read 2")
 
@@ -151,7 +152,15 @@ def ligated_insert_scene() -> Scene:
 
 def final_library() -> Construct:
     """Indexed Illumina library; the protocol does not disclose adapter bases."""
-    return unresolved_illumina_library(sheared_insert(),
+    # The bead-bound parents carry biotin-dA. PCR daughters carry the same
+    # junction bases, but the parent modifications are not copied.
+    insert = Construct([
+        replace(part, name="copied junction " + part.name.split(" biotin")[0],
+                tag="me")
+        if "biotin" in part.name else part
+        for part in sheared_insert()
+    ], name="copied Hi-C insert")
+    return unresolved_illumina_library(insert,
         "in situ Hi-C sequencing library", indexed=True)
 
 

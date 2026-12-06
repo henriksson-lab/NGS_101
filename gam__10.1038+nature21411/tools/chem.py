@@ -262,7 +262,7 @@ def protocol_graph():
  g.discard(offsize, "Outside the selected Pippin output fraction.")
  stock, measured = measure_concentration("indexed", selected_library, "Qubit")
  contribution = g.product("indexed_pool_contribution", "Selected contribution from the indexed profile",
-                          MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
+                          MaterialKind.MOLECULAR, state=stock.state)
  reserve = g.product("indexed_pool_reserve", "Indexed profile DNA outside the selected pool input, if any",
                      MaterialKind.MOLECULAR)
  g.react("allocate_pool", "Allocate the measured profile library to the batch",
@@ -272,7 +272,7 @@ def protocol_graph():
  others = g.input("other_indexed_profiles", "Other indexed libraries selected for the same 96-library batch",
                   MaterialKind.MOLECULAR)
  library = g.product("library", "Pooled indexed libraries with representative profile shown",
-                     MaterialKind.LIBRARY, state=FINAL_LIBRARY)
+                     MaterialKind.LIBRARY, state=contribution.state)
  g.react("pool_libraries", "Pool the indexed libraries in a batch of 96",
          StepKind.POOL, ((contribution, InputRole.TEMPLATE), (others, InputRole.TEMPLATE)), (library,), changes_molecule=False)
  lane_source = "Beagrie et al., published Methods, Library preparation and sequencing"
@@ -295,7 +295,7 @@ def protocol_graph():
           ((lane, InputRole.TEMPLATE), (platform, InputRole.CONDITION)), (submitted,),
           changes_molecule=False, source=lane_source)
   g.declare_reviewed_scope((step, submitted.id), lane_source)
-  g.sequence(submitted, SequencingPlan(library=FINAL_LIBRARY, acquired_roles=("Read 1",),
+  g.sequence(submitted, SequencingPlan(library=submitted.state, acquired_roles=("Read 1",),
                                       limitation=SEQUENCING_INTRO))
  g.declare_reviewed_scope(("nucleus","cryosection","section","capture_cap","microdissect","wga4_lysis","lyse","wga4_reagent","prepare","wga_amplification_mix","wga_mix_components","wga_polymerase","wga","wga_cleanup","purify_wga","select_ht_input","ht_fragmentation_conditions","ht_fragment","ht_end_prep","ht_repair","ht_tailing_mix","ht_tail","ht_kit","ht_indexes","ht_ligate","ht_cleanup_beads","ht_cleanup","ht_primer_cocktail","ht_primer_components","ht_enrichment_mix","ht_library","pippin","select_library","allocate_pool","other_indexed_profiles","pool_libraries","library"),SOURCE)
  return g.require_publishable()

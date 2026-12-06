@@ -266,7 +266,16 @@ def protocol_graph():
     lib=g.product("amplified_library","nativefurtherPCR librarymixture; endpointreference separate",M.LIBRARY,state=native_pcr_state("further"))
     g.react("further_pcr","FurtherPCR; cycles/primerstageidentity unassigned",K.PCR,((x,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(pol,I.CATALYST)),(lib,),geometry=PCRGeometry.unavailable(x.state,reason="ActualrecoveredfirstPCRmixture enterssourcefurtherPCR. Nativeassemblyphase remainsbounded; sourceFigS8finishedNEBNextcomponentreference isnot actualinputgeometry."))
     x=clean("final_cleanup","Sourcefurtherbeadpurification;11µl0.1×TE",lib)
-    g.sequence(x,SequencingPlan(acquired_roles=("Read 1","Read 2"),read_lengths={"Read 1":50,"Read 2":25},read_uses={"Read 1":"include","Read 2":"extract"},limitation="Published NextSeq 550 High Output v2.5 with Read 1 at 50 bases and Read 2 at 25 bases; cartridge capacity and index acquisition remain open. R2sourcehairpin8ntUMI+6ntwellbarcode+11ntclosingarm; native6ntNEBindexfamily separatefromunassignedindexacquisition. Physicalcarrier/spike/originalRNA do not disappear by nonamplification or computationalQC."))
+    acquisition_source = "Published LAST-seq Methods, PMC10413806, sequencing paragraph"
+    instrument = g.input("nextseq_550", "Illumina NextSeq 550 with High Output v2.5",
+                         M.CONDITION, source=acquisition_source)
+    submitted = g.product("submitted_library", "Retained LAST-seq library for sequencing",
+                          M.LIBRARY, state=x.state)
+    g.react("submit_library", "Present the cleaned library for paired-end sequencing",
+            K.GENERIC, ((x, I.TEMPLATE), (instrument, I.CONDITION)), (submitted,),
+            changes_molecule=False, source=acquisition_source)
+    g.declare_reviewed_scope((instrument.id, "submit_library", submitted.id), acquisition_source)
+    g.sequence(submitted,SequencingPlan(acquired_roles=("Read 1","Read 2"),read_lengths={"Read 1":50,"Read 2":25},read_uses={"Read 1":"include","Read 2":"extract"},limitation="Published NextSeq 550 High Output v2.5 with Read 1 at 50 bases and Read 2 at 25 bases; cartridge capacity and index acquisition remain open. R2sourcehairpin8ntUMI+6ntwellbarcode+11ntclosingarm; native6ntNEBindexfamily separatefromunassignedindexacquisition. Physicalcarrier/spike/originalRNA do not disappear by nonamplification or computationalQC."))
     g.declare_reviewed_scope(REVIEWED,SOURCE)
     return g.require_publishable()
 REVIEWED=("hairpin","ru_dt","ecoli_ligase","assemble","primer_page_selection","primer_page","cell","carrier","spike","lysis","lyse","evaporation","dry","rnase_h","klenow","install_promoter","other_wells","pool","pool_cleanup_selection","pool_cleanup","t7","ivt_mix","ivt","arna_cleanup_selection","arna_cleanup","random_rt","ssiv","rt","methods_p5","methods_p7","q5","first_pcr_step","pcr1_cleanup_selection","pcr1_cleanup","further_forward","further_reverse","further_pcr","final_cleanup_selection","final_cleanup","final_cleanup_out")

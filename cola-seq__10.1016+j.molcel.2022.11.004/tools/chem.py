@@ -160,6 +160,8 @@ def library_duplex():
                 pair=(opposite[-1].name, forward.name))
     view.note('library strand', 'Primer-derived arms are shown for a successful V2 amplicon. '
               'The selected sample index, amplicon interior and occupied sites on the original circle remain open.')
+    view.footer('The source-derived six-base UMI is retained. Its position within this duplex remains open.',
+                'library strand')
     return view
 
 
@@ -175,8 +177,8 @@ class Prep:
         return self.g.input(key, label, kind, **kw), role
     def condition(self, key, label):
         return self.supply(key, label, K.CONDITION, R.CONDITION)
-    def op(self, key, label, inputs=(), *, kind=S.MAGIC, geometry=None, state=None):
-        y = self.g.product(key+'_product', label+'; whole occupied molecules/recovery unassembled', K.MOLECULAR, state=state)
+    def op(self, key, label, inputs=(), *, kind=S.MAGIC, geometry=None, state=None, chemical_state=None):
+        y = self.g.product(key+'_product', label+'; whole occupied molecules/recovery unassembled', K.MOLECULAR, state=state, chemical_state=chemical_state)
         kw = {'reason': 'Positive accepted-source operation; complete molecular input/output classes, historical formulations and yields unassembled.'} if kind==S.MAGIC else {}
         if kind==S.GENERIC: kw['changes_molecule']=False
         if geometry is not None: kw['geometry']=geometry
@@ -189,12 +191,15 @@ class Prep:
         self.g.mark_terminal(Terminal(sample.id,D.QC,'Analytical fraction excluded from production.'))
         self.x=rest
     def select(self,key,label,remainder,*,state=None):
-        sample=self.g.product(key+'_selected',label,K.MOLECULAR,state=state)
-        rest=self.g.product(key+'_rest',remainder,K.MOLECULAR)
+        sample=self.g.product(key+'_selected',label,K.MOLECULAR,state=state,
+                              chemical_state=self.x.chemical_state if state is self.x.state else None)
+        rest=self.g.product(key+'_rest',remainder,K.MOLECULAR,state=self.x.state,
+                            chemical_state=self.x.chemical_state)
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(sample,rest))
         self.g.mark_terminal(Terminal(rest.id,D.UNRESOLVED,remainder));self.x=sample
     def workup(self,key,label,inputs=(),*,removed=None,state=None):
-        kept=self.g.product(key+'_kept',label+': actual retained fraction; no perfect specificity claim',K.MOLECULAR,state=state)
+        kept=self.g.product(key+'_kept',label+': actual retained fraction; no perfect specificity claim',K.MOLECULAR,state=state,
+                            chemical_state=self.x.chemical_state if state is self.x.state else None)
         other=self.g.product(key+'_other',removed or 'Actual removed workup fractions',K.MOLECULAR if removed else K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.condition(key+'_conditions',label))+tuple(inputs),(kept,other))
         if removed:
@@ -347,6 +352,9 @@ def protocol_graph():
     pcr_buffer=g.product('pcr_buffer','Buffer component from actualPCR supplies; conditions unassembled',K.CONDITION)
     g.react('pcr_inventory','Copresent PCR supply classes; no invented premix or duplicate additions',S.GENERIC,((pcr_inventory,R.TEMPLATE),),(pol,pcr_nt,pcr_buffer),changes_molecule=False)
     duplex = library_duplex()
+    retained_umi = next(segment for segment in cdna.segments
+                        if segment.feature and segment.feature.id == 'cola.umi')
+    library_metadata = {'unplaced_segments': (retained_umi,)}
     p.op('pcr','SourcePhusionPCR15–18cycles; reverse primers introduce sample indices',
          ((fw,R.STRUCTURAL),(rv,R.STRUCTURAL),(pol,R.CATALYST),(pcr_nt,R.STRUCTURAL),(pcr_buffer,R.CONDITION)),
          kind=S.PCR, geometry=StrandPCRGeometry(
@@ -354,12 +362,12 @@ def protocol_graph():
              "Table S5's V2 forward primer contacts the retained V3 RT upstream DNA arm. "
              "The reverse occupancy, extension past iSp18, and the role of the separately "
              "listed PCR1 pair remain unresolved."),
-         state=duplex)
+         state=duplex, chemical_state=library_metadata)
     p.select('gel_load','Actual selectedPCR gel-loading fraction, amount unassigned','Unloaded PCR stock',
              state=duplex)
     gel_matrix = g.input('gel_matrix', '6% TBE gel', K.SELECTION)
     gel_fraction = g.product('gel_selected_fraction', 'Gel fraction containing 175–750 bp DNA',
-                             K.MOLECULAR, state=duplex)
+                             K.MOLECULAR, state=duplex, chemical_state=library_metadata)
     outside = g.product('gel_excluded_fraction', 'Gel fractions outside the selected interval', K.WASTE)
     g.react('gel_select', 'Select the 175–750 bp region on the 6% TBE gel', S.SELECTION,
             ((p.x, R.TEMPLATE), (gel_matrix, R.SELECTION)), (gel_fraction, outside),
@@ -369,7 +377,7 @@ def protocol_graph():
     p.workup('gel', 'Recover library DNA from the selected gel fraction', state=duplex)
     p.select('load','Actual3nM library loading allocation; volume unassigned','Untransferred final library stock',
              state=duplex)
-    lib=g.product('library','SourceCoLa-seq library; whole occupied molecules and full primer landing unassembled',K.LIBRARY,state=duplex)
+    lib=g.product('library','SourceCoLa-seq library; whole occupied molecules and full primer landing unassembled',K.LIBRARY,state=duplex,chemical_state=p.x.chemical_state)
     g.react('sequence','AcceptedsourceHiSeq4000 paired-end100',S.GENERIC,((p.x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib, SequencingPlan(
         acquired_roles=("Read 1", "Read 2"),
