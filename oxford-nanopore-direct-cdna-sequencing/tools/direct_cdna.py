@@ -150,6 +150,17 @@ def protocol_graph():
     clean_duplex = _cleanup(g, "clean_duplex", duplex, "40 µL", "two 70% ethanol washes",
                             "21 µL water", source=VENDOR_PROTOCOL)
 
+    qc_source = VENDOR_PROTOCOL + " Strand-switched DNA recovery and End-prep, p. 4."
+    cdna_sample = g.product("cdna_qc_sample", "1 µL strand-switched cDNA for analytical QC",
+                            MaterialKind.QC, state=clean_duplex.state)
+    prep_cdna = g.product("cdna_for_end_prep", "20 µL retained duplex cDNA for end preparation",
+                          MaterialKind.MOLECULAR, state=clean_duplex.state)
+    g.react("sample_duplex_cdna", "Separate the size, quantity and quality assay sample",
+            StepKind.SPLIT, ((clean_duplex, InputRole.TEMPLATE),), (cdna_sample, prep_cdna),
+            changes_molecule=False, source=qc_source)
+    g.mark_terminal(Terminal(cdna_sample.id, Disposition.QC,
+                             "Source analytical aliquot outside end preparation."))
+
     end_mix = g.input("end_prep_mix", "NEBNext Ultra II End Prep enzyme mix and buffer",
                       MaterialKind.CATALYST)
     tailed = g.product("tailed", "end-repaired dA-tailed duplex cDNA", MaterialKind.MOLECULAR,
@@ -159,7 +170,7 @@ def protocol_graph():
     g.react("end_prep",
             "INFERRED — show VNP region after end repair and dA tailing (20 °C, 5 min; 65 °C, 5 min)",
             StepKind.END_REPAIR,
-            ((clean_duplex, InputRole.TEMPLATE), (end_mix, InputRole.CATALYST)),
+            ((prep_cdna, InputRole.TEMPLATE), (end_mix, InputRole.CATALYST)),
             (tailed,), source=VENDOR_PROTOCOL)
     clean_tailed = _cleanup(g, "clean_end", tailed, "60 µL", "two 70% ethanol washes",
                             "30 µL water", source=VENDOR_PROTOCOL)
@@ -179,13 +190,12 @@ def protocol_graph():
     load_source = VENDOR_PROTOCOL + " PromethION priming and loading, p. 6."
     aliquot = g.product("promethion_aliquot", "24 µL of cleaned cDNA for loading",
                         MaterialKind.MOLECULAR,state=clean_library.state)
-    rest = g.product("remaining_cdna", "Residual eluate outside the loading allocation",
-                     MaterialKind.MOLECULAR,state=clean_library.state)
-    g.react("select_cdna_for_load", "Select 24 µL from the 25 µL nominal eluate", StepKind.SPLIT,
-            ((clean_library,InputRole.TEMPLATE),), (aliquot,rest),
-            changes_molecule=False,source=load_source)
-    g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,
-                             "Untransferred eluate. Later use is unassigned."))
+    quant = g.product("library_quant_sample", "1 µL final library for Qubit quantification",
+                      MaterialKind.QC, state=clean_library.state)
+    g.react("select_cdna_for_load", "Separate Qubit sample and retained loading stock",
+            StepKind.SPLIT, ((clean_library,InputRole.TEMPLATE),), (aliquot,quant),
+            changes_molecule=False,source=VENDOR_PROTOCOL + " Final library recovery and loading, pp. 5–6.")
+    g.mark_terminal(Terminal(quant.id,Disposition.QC, "Independent analytical aliquot."))
     sqb = g.input("sequencing_buffer", "75 µL Sequencing Buffer", MaterialKind.CONDITION,
                   source=load_source)
     lb = g.input("loading_beads", "51 µL Loading Beads", MaterialKind.CONDITION, source=load_source)

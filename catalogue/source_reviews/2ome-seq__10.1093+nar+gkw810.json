@@ -12,7 +12,7 @@
       "pass_1": {
         "reviewer": "independent-native-source-check-4880",
         "date": "2026-12-06",
-        "locations": "Published PMC5388417 JATS, 2OMe-seq library preparation #1 and reference 25, lines 68\u201372 and 354\u2013359.",
+        "locations": "Published PMC5388417 JATS, 2OMe-seq library preparation #1 and reference 25, lines 68–72 and 354–359.",
         "finding": "Method 1 explicitly assigns CIRS-seq ancestry and a local reverse-transcription primer that carries one adapter-derived region. The named predecessor is relevant to scope but its chemistry is subject to local replacements."
       }
     },
@@ -22,11 +22,11 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC5388417.1/gkw810_supplementary_data.zip#nar-01760-r-2016-File006.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "PublishedsupplementFile006 Method2lines215\u2013277,inspectedonlytodistinguishfragmentedalternative;notmixedintoMethod1.",
+      "inspection_scope": "PublishedsupplementFile006 Method2lines215–277,inspectedonlytodistinguishfragmentedalternative;notmixedintoMethod1.",
       "pass_1": {
         "reviewer": "independent-native-source-check-4880",
         "date": "2026-12-06",
-        "locations": "Published supplementary PDF File006, 2OMe-seq library preparation #2 and NAI sections, text lines 178\u2013274.",
+        "locations": "Published supplementary PDF File006, 2OMe-seq library preparation #2 and NAI sections, text lines 178–274.",
         "finding": "NAI and fragmented-RNA workflows are separately specified alternatives with their own ordering. They do not determine the non-fragmented Method 1 ligation or native read mask."
       }
     },
@@ -41,7 +41,7 @@
         "reviewer": "checkpoint_3800_source_reader",
         "date": "2026-12-06",
         "locations": "GSE73065 GSM1881613/14 sample titles; GSM1881614 extraction/data processing; PRJNA295991 RunInfo",
-        "finding": "The selected HeLa Method 1 high/low pair has four single-end NextSeq 500 deposits averaging 75 bases per spot. The submitted processing first trims five 5\u2032 bases and clips the Method 1 adapter."
+        "finding": "The selected HeLa Method 1 high/low pair has four single-end NextSeq 500 deposits averaging 75 bases per spot. The submitted processing first trims five 5′ bases and clips the Method 1 adapter."
       },
       "pass_2": null
     },
@@ -55,8 +55,23 @@
       "pass_1": {
         "reviewer": "independent-native-source-check-4880",
         "date": "2026-12-06",
-        "locations": "Original CIRS-seq publisher Additional file 1, PDF pp. 3\u20134, CIRS-seq library preparation.",
+        "locations": "Original CIRS-seq publisher Additional file 1, PDF pp. 3–4, CIRS-seq library preparation.",
         "finding": "CIRS-seq separately ligates its second adapter after end treatment and size selection. 2OMe-seq Method 1 introduces the corresponding adapter-derived region in its RT primer and supplies its own RNA removal and size-selection conditions. No transfer of predecessor operating conditions is needed."
+      }
+    },
+    {
+      "id": "legacy_rsf_article",
+      "locator": "https://academic.oup.com/bioinformatics/article/32/3/459/1743396",
+      "discovered_from": "source1",
+      "source_version": "Bioinformatics 32(3):459–461, doi:10.1093/bioinformatics/btv571",
+      "role": "linked_material",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "molecular-transition audit",
+        "date": "2026-12-06",
+        "locations": "Implementation and Fig. 1, publisher text lines 103–129.",
+        "finding": "RSF delegates clipping and mapping to separate tools and accounts for 5′ trimming when assigning stop coordinates. The paper does not disclose the selected 2OMe-seq study run settings or library stocks."
       }
     }
   ],
@@ -66,8 +81,8 @@
       "reviewer": "bounded-source-model-pass",
       "date": "2026-10-30",
       "documents": 2,
-      "scope": "PublishedPMC5388417 Methods70/Fig1/RTprinciple,selectedMethod1withoutfragmentation.; PublishedsupplementFile006 Method2lines215\u2013277,inspectedonlytodistinguishfragmentedalternative;notmixedintoMethod1.",
-      "locations": "PublishedPMC5388417 Methods70/Fig1/RTprinciple,selectedMethod1withoutfragmentation.; PublishedsupplementFile006 Method2lines215\u2013277,inspectedonlytodistinguishfragmentedalternative;notmixedintoMethod1.",
+      "scope": "PublishedPMC5388417 Methods70/Fig1/RTprinciple,selectedMethod1withoutfragmentation.; PublishedsupplementFile006 Method2lines215–277,inspectedonlytodistinguishfragmentedalternative;notmixedintoMethod1.",
+      "locations": "PublishedPMC5388417 Methods70/Fig1/RTprinciple,selectedMethod1withoutfragmentation.; PublishedsupplementFile006 Method2lines215–277,inspectedonlytodistinguishfragmentedalternative;notmixedintoMethod1.",
       "findings": "Published random-primed AMV high/low-dNTP libraries recover RT-termination cDNA and ligate a source-known 5prime-phosphorylated, 3prime-C3-blocked DNA adapter using CircLigaseII; Method1 remains separate from the fragmented Method2.",
       "deferred": [
         "Wholeend/read/productgeometryanddirectlylinkedhistoricalvendor/precursorsremainunreviewed."
@@ -81,13 +96,27 @@
       "date": "2026-11-17",
       "documents": 2,
       "scope": "Selected published unfragmented Method1 high/low presentation pass; no absence certification.",
-      "locations": "PMC5388417Method1text70/Results102/Fig1; publishedFile006text205\u2013237Method1/Method2boundary; mandatory scraper.",
+      "locations": "PMC5388417Method1text70/Results102/Fig1; publishedFile006text205–237Method1/Method2boundary; mandatory scraper.",
       "findings": "Two separate eight-step molecular workflows; source primer-derived and adapter-ligated cDNA cores, RNase cleanup versus molecular digestion, blocked donor end and intermolecular CircLigase reaction. Population enrichment kept distinct from deterministic stopping; no full PCR/index/run footprints invented.",
       "deferred": [
         "Occupied biological RT stop/ligation products",
         "Source-qualified whole PCR/index primer endpoints and acquired run geometry"
       ],
       "verification": "15 focused checks pass; page builds; source guard no failures; pairing0."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-5140",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Incarnato et al. PMC5388417 JATS, Sequencing data pre-processing line 74 and Method 1 scope; reference 26 Incarnato et al. btv571, Fig. 1 and Implementation lines 103–129.",
+      "scope": "Method 1 adapter clipping and RT stop assignment",
+      "oligo_scraper": "Ran the study bundle scanner before checking the relevant original source sections.",
+      "findings": "Show the reported Method 1 adapter clip and five-base preprocessing trim separately from the NextSeq deposit read length. The cited RSF original accounts for 5′ trimming when calculating mapped stop positions. Different Method 2 clipping settings do not supply a Method 1 oligo.",
+      "deferred": [
+        "RSF v1.1.0 package and supplementary manual, study indexing and exact primer contacts."
+      ],
+      "verification": "15 focused checks, public build and zero chemistry contradictions."
     }
   ],
   "linked_information": {
@@ -108,8 +137,8 @@
     "date": "2026-10-30",
     "scope": "Selected published positive-source preparation; no broad required source item removed, renamed or excluded.",
     "source_originals": 2,
-    "locations": "/husky/henriksson/NGS101_papers/sources/2ome-seq__10.1093+nar+gkw810/nar_gkw810_PMC5388417.xml: PublishedPMC5388417 mainMethods70 selected unfragmentedMethod1 fullpositive libraryfinish and exactRT/adapterorders.; /husky/henriksson/NGS101_papers/sources/2ome-seq__10.1093+nar+gkw810/nar_gkw810_supp_gkw810_supplementary_data_nar-01760-r-2016-File006.pdf: PublishedSI File006Method2 lines215\u2013277 only as distinctfragmentedalternative; not merged intoMethod1.",
-    "finding": "The public page now records the source-positive Method1 high/low pair with optional source spike-in: actual RT, RNase workup,70\u2013300nt cDNA recovery, known5P/3C3 adapter ligation,15-cycle PCR, cleanup/equimolar pooling and selected loading contribution. The original selected SourceItem is unchanged; it describes positive scoped source evidence, not an unread full-recipe obligation. Literal curator target suffixes expand the two source arms without inspecting graph nodes. An inferred-required nucleotide class comes from the same aggregate PCR supplies with unknown formulation. Full RT-stop/occupied molecules, PCR primer/index ordering and read masks remain visibly unassembled. Unknown index facets are not filled from a standard kit name. Fragmented18-cycle Method2 is kept separate. This is a source-qualified public preparation, not complete molecular validation or an accepted missing-information claim. No additional originals were acquired.",
+    "locations": "/husky/henriksson/NGS101_papers/sources/2ome-seq__10.1093+nar+gkw810/nar_gkw810_PMC5388417.xml: PublishedPMC5388417 mainMethods70 selected unfragmentedMethod1 fullpositive libraryfinish and exactRT/adapterorders.; /husky/henriksson/NGS101_papers/sources/2ome-seq__10.1093+nar+gkw810/nar_gkw810_supp_gkw810_supplementary_data_nar-01760-r-2016-File006.pdf: PublishedSI File006Method2 lines215–277 only as distinctfragmentedalternative; not merged intoMethod1.",
+    "finding": "The public page now records the source-positive Method1 high/low pair with optional source spike-in: actual RT, RNase workup,70–300nt cDNA recovery, known5P/3C3 adapter ligation,15-cycle PCR, cleanup/equimolar pooling and selected loading contribution. The original selected SourceItem is unchanged; it describes positive scoped source evidence, not an unread full-recipe obligation. Literal curator target suffixes expand the two source arms without inspecting graph nodes. An inferred-required nucleotide class comes from the same aggregate PCR supplies with unknown formulation. Full RT-stop/occupied molecules, PCR primer/index ordering and read masks remain visibly unassembled. Unknown index facets are not filled from a standard kit name. Fragmented18-cycle Method2 is kept separate. This is a source-qualified public preparation, not complete molecular validation or an accepted missing-information claim. No additional originals were acquired.",
     "verification": "14focusedPASS;normalgate0;actualpagebuild/pairingpass. Wholeproducts remain unresolved.",
     "independent_implementation_recheck": {
       "date": "2026-10-30",
@@ -118,9 +147,9 @@
       "result": "pass",
       "blockers": [],
       "findings": [
-        "PublishedmainMethods70 independently supports separate2ughigh/lowAMV reactions, optional source100ngspikes, RNaseH/cocktail,70\u2013300ntPAGE/passivediffusion/ethanol, actual5P/3C3adapter\u2192cDNA3OHligation and15cyclePCR/equimolarpool/NextSeq500.",
-        "Same selectedSIFile006Method2 is a separate fragmented/end-repaired/50\u2013150nt/18cycle alternative, not merged into displayedMethod1. Wholeprimer/adapter fixtures and local known end scope are sourceconsistent.",
-        "Requested RNAstockremainderSTORED\u2192UNRESOLVED and PCRsupplies wording\u2192aggregatepackaging/stockcountunassigned were applied. Actual two independent source preparations/normalizedpool/loadingstock remain; no new reagent recipe or complete occupied product invented."
+        "PublishedmainMethods70 independently supports separate2ughigh/lowAMV reactions, optional source100ngspikes, RNaseH/cocktail,70–300ntPAGE/passivediffusion/ethanol, actual5P/3C3adapter→cDNA3OHligation and15cyclePCR/equimolarpool/NextSeq500.",
+        "Same selectedSIFile006Method2 is a separate fragmented/end-repaired/50–150nt/18cycle alternative, not merged into displayedMethod1. Wholeprimer/adapter fixtures and local known end scope are sourceconsistent.",
+        "Requested RNAstockremainderSTORED→UNRESOLVED and PCRsupplies wording→aggregatepackaging/stockcountunassigned were applied. Actual two independent source preparations/normalizedpool/loadingstock remain; no new reagent recipe or complete occupied product invented."
       ],
       "source_scopes": [
         {
@@ -131,7 +160,7 @@
         {
           "path": "/husky/henriksson/NGS101_papers/sources/2ome-seq__10.1093+nar+gkw810/nar_gkw810_supp_gkw810_supplementary_data_nar-01760-r-2016-File006.pdf.txt",
           "identity": "PublishedSIFile006",
-          "sections": "SelectedMethod2alternative222\u2013232/250\u2013277,18cycletext273\u2013277; no inheritance intoMethod1."
+          "sections": "SelectedMethod2alternative222–232/250–277,18cycletext273–277; no inheritance intoMethod1."
         }
       ],
       "originals": 2,
@@ -152,5 +181,17 @@
       }
     }
   },
-  "checkpoint_4880_scope": "The exact delegated supplementary original is recorded. Later vendor and run-mask sources and independent second passes remain open."
+  "checkpoint_4880_scope": "The exact delegated supplementary original is recorded. Later vendor and run-mask sources and independent second passes remain open.",
+  "pending_linked_targets": [
+    {
+      "source": "legacy_rsf_article",
+      "locator": "http://rsf.hugef-research.org",
+      "question": "Exact RSF v1.1.0 rt-count distribution. The cited legacy host did not open."
+    },
+    {
+      "source": "legacy_rsf_article",
+      "locator": "https://academic.oup.com/bioinformatics/article/32/3/459/1743396",
+      "question": "Publisher Supplementary data link names bioinformatics_32_3_459_s1.zip; it did not open. Examine parameter scope independently when available."
+    }
+  ]
 }

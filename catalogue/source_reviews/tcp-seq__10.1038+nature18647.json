@@ -8,9 +8,15 @@
       "locator": "https://www.nature.com/articles/nature18647",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Published defining Nature HTML abstract593/ExtendedData captions/source index1365–1380; subscription preview only, full Methods unavailable in this response.",
-      "pass_1": null,
-      "pass_2": null
+      "inspection_scope": "Published defining Nature HTML abstract593/ExtendedData captions/source index1365–1380; subscription preview only, full Methods unavailable in this response. Checkpoint 5160 separately recovered the defining Methods through a mirror of the publisher article.",
+      "pass_1": {
+        "reviewer": "checkpoint 5160 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Defining 2016 Nature publisher layout exposed by indexed original mirror, Author Information at lines 71–72 and Methods at lines 86–117.",
+        "finding": "Recovered previously unread native Methods. They print split-adaptor RT and indexed PCR design and explicitly describe single-end HiSeq 2500 150 nt acquisition. Quenched PDD workup passes extracted, gel-filtered cDNA into library amplification. Trimming and filtering precede computational footprint analysis. SRP074093 is described as the poly(A)-tract read collection, distinct from mapped Figshare outputs."
+      },
+      "pass_2": null,
+      "mirror": "https://www.academia.edu/84030129/Dynamics_of_ribosome_scanning_and_recycling_revealed_by_translation_complex_profiling"
     },
     {
       "id": "discussion",
@@ -94,16 +100,30 @@
       ],
       "oligo_scraper": "Ran the defining source bundle scraper.",
       "verification": "60 module checks, public publication gate, visible sequence, normal HTML build and zero duplex lint."
+    },
+    {
+      "round": "2026-12-06-source-curation-5160",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Defining 2016 Nature publisher layout exposed by indexed original mirror, Author Information at lines 71–72 and Methods at lines 86–117.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and directly linked originals for the native analytical readout.",
+      "findings": "Recovered previously unread native Methods. They print split-adaptor RT and indexed PCR design and explicitly describe single-end HiSeq 2500 150 nt acquisition. Quenched PDD workup passes extracted, gel-filtered cDNA into library amplification. Trimming and filtering precede computational footprint analysis. SRP074093 is described as the poly(A)-tract read collection, distinct from mapped Figshare outputs.",
+      "deferred": [
+        "Independently verify the original Methods including two-column sequence layout and assemble exact native primer/cDNA geometry. Review cited finishing and PDD originals within scope before sampling reads."
+      ],
+      "verification": "Source review schema and targeted protocol test/build passed."
     }
   ],
   "linked_information": {
     "result": "enumerated",
     "pass_1": null,
     "pass_2": null,
-    "notes": "The full 2016 Methods remain open. The 2017 TCP-seq detailed protocol was inspected for the post-PDD handoff; see shirokikh_2017. Exact native cDNA and PCR chemistry and original read layout are unresolved. No scope or absence determination on the uninspected supplements."
+    "notes": "2016 defining Methods recovered for the native selected footprint route. A second original reading, full occupied primer geometry, and the remaining linked-source evidence are open."
   },
   "missing_claims": [],
-  "conclusion": "Source-positive selected partial preparation; complete molecular/source/absence audit incomplete.",
+  "conclusion": "The original 2016 Methods establish the selected library's acquisition and cleanup handoff. The source and molecule audit remains in progress.",
   "independent_implementation_recheck": {
     "reviewer": "multi_peer_round42",
     "date": "2026-10-30",

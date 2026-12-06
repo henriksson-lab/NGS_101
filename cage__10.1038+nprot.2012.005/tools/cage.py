@@ -566,7 +566,9 @@ def protocol_graph():
         acquired_roles=("Read 1",), read_lengths={"Read 1": 50},
         limitation="This plan selects the Step 61 HiSeq 2000 single-read run. "
                    "The GAIIx alternative uses 36 cycles. Both use the Table 1 custom primer. "
-                   "The duplex reference locates its binding site before strand separation.",
+                   "The duplex reference locates its binding site before strand separation. "
+                   "Steps 62–68 process raw reads after acquisition; TagDust filters linker-derived "
+                   "artifacts before mapping and tag-start counting.",
     ))
     graph.declare_reviewed_scope((
         "capped_rna","rt_primer","reverse_transcriptase","reverse_transcribe",

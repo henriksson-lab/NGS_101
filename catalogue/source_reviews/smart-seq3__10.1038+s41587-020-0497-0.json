@@ -264,6 +264,20 @@
         "Assay aliquot amounts and observed run-specific metrics remain open."
       ],
       "verification": "Original comparison and scraper; no reads sampled."
+    },
+    {
+      "round": "2026-12-06-source-curation-5160",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Defining Nature version-of-record indexed landing and Supplementary information. Author-linked sandberg-lab/Smart-seq3 README overview and RNA-reconstruction requirement.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and directly linked originals for the native analytical readout.",
+      "findings": "The author pipeline describes paired-end data as required for RNA reconstruction. That is a processing requirement and does not determine the physical index sequence or acquisition for every 2020 library. The retrieved publisher landing still does not expose the full version-of-record Methods.",
+      "deferred": [
+        "Accessible exact 2020 publisher Methods, and sample-scoped acquisition/index assignment."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }

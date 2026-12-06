@@ -129,7 +129,8 @@ FINAL_CAPTION = ("Paired-end RAMPAGE library (embryo and larva/pupa HiSeq runs, 
                  "in the random-primed 15 nt.")
 SEQUENCING_INTRO = ("Read 1 (custom rampage_r1) identifies the library barcode and the "
                     "transcription start boundary; Read 2 (standard SBS8) supplies the "
-                    "RT-primer 15-mer and downstream transcript connectivity.")
+                    "RT-primer 15-mer and downstream transcript connectivity. The raw read lengths include these "
+                    "technical intervals before trimming for alignment.")
 
 
 def oligos():
@@ -411,6 +412,7 @@ def protocol_graph():
     graph.sequence(loaded, SequencingPlan(library=FINAL_LIBRARY,
                                            primers=tuple(SEQ_PRIMERS),
                                            read_lengths=READ_LENGTHS,
+                                           read_uses={"Read 1": "extract_then_include", "Read 2": "extract_then_include"},
                                            limitation="The defining study uses 2 × 101 on HiSeq for immature stages "
                                                       "and 2 × 76 on GAIIx for the adult library."))
     graph.declare_reviewed_scope((

@@ -244,7 +244,8 @@ def index_pcr(graph, released, polymerase):
                        acquisition="unspecified",
                        limitation="Published Methods report NextSeq 500 or MGI acquisition. "
                                   "This graph ends at the Illumina-compatible library before any conversion. "
-                                  "Experiment-specific read cycles remain unassigned."))
+                                  "Experiment-specific read cycles remain unassigned. The published analysis "
+                                  "recognizes 5′ UMI reads by the TSO-derived tag and also analyzes internal reads."))
 
 
 def render_page():
@@ -255,8 +256,11 @@ def render_page():
         con = final_library(five_prime=five_prime)
         heading = "5-prime fragments" if five_prime else "Internal fragments"
         finals.extend(["<h3>" + heading + "</h3>", panel(Scene.duplex(con.segments).rows(), cls="long")])
+        read_description = ("The published analysis uses the TSO-derived tag to identify UMI reads."
+                            if five_prime else "Internal reads contribute transcript sequence without the TSO-derived UMI tag.")
         sequencing.append(sp.section(con, SEQ_PRIMERS, heading="Sequencing: " + heading,
-                                     show_read_content=True, acquisition_unspecified=True))
+                                     intro=read_description, show_read_content=True,
+                                     acquisition_unspecified=True))
     return assemble_page(graph, [head("SMART-seq3xpress library chemistry"),
         '<div class="wrap" data-protocol-complete="true"><h1>SMART-seq3xpress — full-length single-cell mRNA</h1>',
         info('Defining source: <a href="https://doi.org/10.1038/s41587-022-01311-4">Hagemann-Jensen et al.2022</a>; original <a href="https://doi.org/10.17504/protocols.io.yxmvmk1yng3p/v1">author protocol v1</a>.'),

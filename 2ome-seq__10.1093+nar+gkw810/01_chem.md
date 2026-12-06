@@ -92,3 +92,13 @@ already carries the opposite handle from its RT primer.
 ### Checkpoint 3800 source follow-up
 
 The GSE73065 study record identifies GSM1881613 and GSM1881614 as the HeLa Method 1 high- and low-dNTP libraries. Their four linked runs report single-end NextSeq 500 sequencing with 75 mean deposited bases per spot. GEO describes trimming five bases from the 5′ end before clipping the Method 1 adapter. The graph declares the deposited R1 role. Exact instrument cycles, index settings and primer contacts remain open. [Official RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=PRJNA295991) [GEO sample processing](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1881614)
+
+### Method 1 processing and coordinates
+
+The published Method 1 analysis uses RSF v1.1.0 to clip the matching
+adapter and remove five 5′ bases before mapping. The cited RSF article
+describes accounting for the 5′ trim when estimating stop positions.
+The later RNA Framework documentation covers a successor implementation.
+The exact legacy program remains an open source target, as do the
+study-specific physical primer contacts and index mask.
+[Original RNA Structure Framework](https://academic.oup.com/bioinformatics/article/32/3/459/1743396)

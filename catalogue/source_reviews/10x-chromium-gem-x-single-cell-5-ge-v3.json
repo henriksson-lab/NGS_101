@@ -26,6 +26,12 @@
           "date": "2026-12-06",
           "locations": "Original CG000733 Rev A §§2.4, 5.1 and 5.5, physical index well and recommended cycles.",
           "finding": "The GEX workflow uses 25% of purified cDNA and the corresponding carry-forward yield to choose the index-PCR range. The guide specifies one PN-3000431 TT Set A well, not separately pipetted forward and reverse stocks."
+        },
+        {
+          "reviewer": "bounded-precursor-source-check-5160",
+          "date": "2026-12-06",
+          "locations": "Exact CG000733 Rev A pp. 85–87, Sample Indices, Library Sequencing Depth & Run Parameters",
+          "finding": "The dual-index 28/10/10/90 plan is the recommended Gene Expression run. The barcode/UMI read and expression mate have different purposes. The plate-well name is required when pools are demultiplexed."
         }
       ]
     },
@@ -348,5 +354,6 @@
       "oligo_scraper": "Ran the cached bundle scraper with a 12-hit display limit. The pass concerns stock allocation and makes no sequence edits."
     }
   ],
-  "checkpoint_4920_scope": "CG000733 Rev A §2.4 p. 52 points to §3.5; for GEX, local §5.5 p. 81 gives the actual cycle table and points back to §2.4. The measured yield informs cycle selection and the production PCR draws both primer contributions from one selected TT well. Existing open physical primer and precursor limits remain."
+  "checkpoint_4920_scope": "CG000733 Rev A §2.4 p. 52 points to §3.5; for GEX, local §5.5 p. 81 gives the actual cycle table and points back to §2.4. The measured yield informs cycle selection and the production PCR draws both primer contributions from one selected TT well. Existing open physical primer and precursor limits remain.",
+  "checkpoint_5160_scope": "Recorded read roles and recommendation scope for the modeled vendor-library acquisition. No actual user sample or observed run assigned."
 }

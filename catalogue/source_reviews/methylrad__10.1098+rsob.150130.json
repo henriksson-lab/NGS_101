@@ -68,6 +68,12 @@
         "date": "2026-12-05",
         "locations": "Published author-lab PDF, Figure 1A caption, and MethylRAD defining JATS lines 60 and 70–74.",
         "finding": "The original supplies the restriction-tag, cohesive-adapter and indexing design precedent. Its BsaXI/three-base adapter implementation is separate from the MethylRAD FspEI/four-base workflow."
+      },
+      "pass_2": {
+        "reviewer": "checkpoint 5160 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Defining PMC4680569 Results lines 60–74 and reference 13 (535–543). Wang et al. 2012 publisher-layout author-lab PDF, Fig. 1 / BsaXI preparation (original extracted lines 43–57 and Figure 1).",
+        "finding": "Second independent original check confirms the 2b-RAD lineage and the restriction-tag/cohesive adapter and indexing precedent, with different enzymes and cohesive windows from native MethylRAD. Updated the current record to stop treating the now-read 2012 original as unread."
       }
     },
     {
@@ -186,15 +192,28 @@
         "Native occupied terminal classes and selected index acquisition remain open."
       ],
       "verification": "Original comparison and scraper; no reads sampled."
+    },
+    {
+      "round": "2026-12-06-source-curation-5160",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Defining PMC4680569 Results lines 60–74 and reference 13 (535–543). Wang et al. 2012 publisher-layout author-lab PDF, Fig. 1 / BsaXI preparation (original extracted lines 43–57 and Figure 1).",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and directly linked originals for the native analytical readout.",
+      "findings": "Second independent original check confirms the 2b-RAD lineage and the restriction-tag/cohesive adapter and indexing precedent, with different enzymes and cohesive windows from native MethylRAD. Updated the current record to stop treating the now-read 2012 original as unread.",
+      "deferred": [
+        "Exact reagent formulations and actual MethylRAD index/acquisition assignments, together with the declared unassembled products."
+      ],
+      "verification": "Source review schema validated."
     }
   ],
   "linked_information": {
     "result": "enumerated",
     "pass_1": null,
     "pass_2": null,
-    "notes": "Exactidentifiedoriginalslisted; ordinaryunreadpredecessor/vendorfollowupsnotabsenceevidence.",
+    "notes": "The direct 2b-RAD predecessor has two original scope readings. Other identified sources remain open.",
     "deferred_targets": [
-      "Directlycited2bRAD predecessor10.1038/nmeth.2023 ordinaryunread; no inheritedrecipe orabsenceclaim.",
       "HistoricalFspEI/ligase/Phusion/QIAquick formulations andreactiveendphosphorylationunassembled; noidentifiedmissingdisclosuredocumentinvented.",
       "ActualsampleindexX6assignment/acquisitioncycles/orientation, genomiccuts/occupancy/productenddistributions andwholePCRproduct/primerlandingunassembled.",
       "SelectiveRTRandalternativeMrrenzymes notmerged intochosenstandardbranch; resultsworkbooks ordinaryunread."

@@ -19,7 +19,15 @@
         "date": "2026-10-15",
         "locations": "PMC9546772 JATS opening and Methods lines 30-48, 74-88",
         "finding": "Original article frames miniaturized Smart-seq3xpress and points to author protocol for ordering details."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5160",
+          "date": "2026-12-06",
+          "locations": "Published PMC9546772 JATS lines 98–106 and 246, Sequencing and Expression analysis",
+          "finding": "The paper reports instrument-specific variants and uses zUMIs to distinguish TSO-tagged 5′ UMI reads from other expressed fragments. It does not assign an exact run mask to the selected geometry-only endpoint."
+        }
+      ]
     },
     {
       "id": "author_protocol",
@@ -960,6 +968,15 @@
         }
       ],
       "reason": "A genuinely named optional-branch manual, not an invented component specification. The page stops before MGI conversion; this source is not accepted absent or claimed read/excluded by title."
+    },
+    {
+      "id": "zumis_software",
+      "role": "linked_material",
+      "locator": "https://github.com/sdparekh/zUMIs",
+      "availability": "unread",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "reason": "Study-named pipeline for extracting and mapping distinct read classes. Exact historical release/default settings not independently checked."
     }
   ],
   "linked_information": {
@@ -1134,5 +1151,6 @@
       ],
       "verification": "Original comparison and scraper; no reads sampled."
     }
-  ]
+  ],
+  "checkpoint_5160_scope": "Clarified the two distinct analytical read classes and kept instrument selection open for the molecular reference."
 }

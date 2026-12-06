@@ -49,7 +49,7 @@ class B:
         y=self.g.product(key,label,K.LIBRARY,state=self.x.state);self.g.react(key+'_load',label,S.GENERIC,((self.x,R.TEMPLATE),),(y,),changes_molecule=False);self.g.sequence(y,SequencingPlan(
             limitation=plan, read_lengths={'Read 1': 86, 'Index 1 (i7)': 6},
             acquired_roles=('Read 1', 'Index 1 (i7)'),
-            read_uses={'Read 1': 'include', 'Index 1 (i7)': 'demultiplex'},
+            read_uses={'Read 1': 'extract_then_include', 'Index 1 (i7)': 'extract'},
         ));return y
 
 def oligo(seq,name='whole source oligo',mod5='',mod3=''):
@@ -138,7 +138,7 @@ def render_page():
         info('Reference-RNA route from <a href="https://doi.org/10.1101/gr.234807.118">Foley et al.</a> and Supplemental File 2 (January 2019).'),
         info('INFERRED — the switched duplex shows a representative local product with checked PCR sites. Transcript and sample index sequences vary.'),
         WorkflowSection('Reaction workflow'), AnnotationSlot.AFTER_WORKFLOW,
-        '<h2>Reference-RNA run</h2><p>NextSeq 500 with High Output v2 (FC-404-2005), Read 1 at 86 bases and i7 at 6 bases. Read 1 begins with the five-base UMI and three G bases at the switch junction, followed by transcript-derived sequence. Index member and complete sequencing-primer landing are unassigned.</p>',
+        '<h2>Reference-RNA run</h2><p>NextSeq 500 with High Output v2 (FC-404-2005), Read 1 at 86 bases and i7 at 6 bases. Read 1 begins with the five-base UMI and three G bases at the switch junction, followed by transcript-derived sequence. The released parser moves bases 1–5 into the read name as the UMI, drops bases 6–8, and retains the remaining sequence for alignment. Index member and complete sequencing-primer landing are unassigned.</p>',
         '<p><a href="01_smart-3seq.html">Research notes</a></p></main>',
     ))
 

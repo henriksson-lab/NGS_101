@@ -224,7 +224,10 @@ def protocol_graph():
                                   "quantify_library", "prepare_acquisition", library.id), qc_source)
     graph.sequence(library, SequencingPlan(library=final, primers=SEQ_PRIMERS,
                    acquired_roles=tuple(p.role for p in SEQ_PRIMERS),
-                   read_lengths={"Read 1":28,"Index 1 (i7)":10,"Index 2 (i5)":10,"Read 2":90}))
+                   read_lengths={"Read 1":28,"Index 1 (i7)":10,"Index 2 (i5)":10,"Read 2":90},
+                   read_uses={"Read 1": "extract", "Index 1 (i7)": "demultiplex",
+                              "Index 2 (i5)": "demultiplex", "Read 2": "include"},
+                   limitation="CG000733 Rev A p. 86 recommends this 5′ Gene Expression run configuration."))
     graph.declare_reviewed_scope(["cells", "gems", "partition", "rt_primer", "rt", "reverse_transcribe",
         "tso", "template_switch", "gem_recovery", "recover", "dynabeads_cleanup", "dynabeads_cleanup_beads", "preamp_forward", "preamp_reverse",
         "preamp_polymerase", "preamp", "cdna_cleanup", "cdna_cleanup_beads", "fragmentase", "fragment", "end_prep",

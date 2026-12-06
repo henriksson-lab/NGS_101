@@ -43,6 +43,20 @@
         "finding": "The named polymerase fills recessed 3′ ends or removes 3′ overhangs to blunt DNA. This supports a selected class and does not specify study end occupancy."
       },
       "pass_2": null
+    },
+    {
+      "id": "vazyme_td202_v51",
+      "role": "vendor",
+      "locator": "https://cellagentech.com/content/product_files/Vazyme/TD202_TruePrep_Index_Kit_V2.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Manufacturer insert version 5.1 for the explicitly named TD202 stock and the model's representative N501 interval.",
+      "pass_1": {
+        "reviewer": "checkpoint 5160 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Defining PMC11925928 reagent entry 181 and Methods 415–437 and 477–485. Vazyme TD202 V5.1 manufacturer insert, Contents of Kit.",
+        "finding": "Registered the exact versioned original already used for the schematic's representative N501 substring. The guide separates N5XX/i5 and N7XX/i7 components, with no TF-chRDP sample association. This is a shared PCR-stock family across separate DNA and RNA-derived libraries and provides no evidence of an actual pooled precursor."
+      }
     }
   ],
   "bounded_checks": [
@@ -102,6 +116,20 @@
         "Actual cDNA end distributions, crosslink occupancy, exact Tn5/primers and acquisition footprints. No public sequence reads sampled."
       ],
       "verification": "49 checks, public build and direct both-branch state verification, zero duplex lint issues, notes build, and source review validation."
+    },
+    {
+      "round": "2026-12-06-source-curation-5160",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Defining PMC11925928 reagent entry 181 and Methods 415–437 and 477–485. Vazyme TD202 V5.1 manufacturer insert, Contents of Kit.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and directly linked originals for the native analytical readout.",
+      "findings": "Registered the exact versioned original already used for the schematic's representative N501 substring. The guide separates N5XX/i5 and N7XX/i7 components, with no TF-chRDP sample association. This is a shared PCR-stock family across separate DNA and RNA-derived libraries and provides no evidence of an actual pooled precursor.",
+      "deferred": [
+        "Exact lot, occupied primer footprints and per-library index pairs. Independently confirm the manufacturer's insert and audit remaining linked sources."
+      ],
+      "verification": "Source review schema validated."
     }
   ],
   "linked_information": {

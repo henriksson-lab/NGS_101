@@ -73,6 +73,22 @@
       "relevance": "relevant",
       "inspection_scope": "Main PCR section and Figure 4 only. Supplementary Protocol 2 is pending.",
       "discovered_from": "published_browser"
+    },
+    {
+      "id": "quail_original_supplement",
+      "role": "supplement",
+      "locator": "https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/sanger_improvements_suppl.pdf",
+      "source_version": "Quail original published supplement printing DOI 10.1038/nmeth.1270, UC Davis mirror",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "quail",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5160",
+        "date": "2026-12-06",
+        "locations": "Jelinek et al. published DREAM Methods p. 1376, and Quail et al. © 2008 published Supplementary Protocols 2–4 and 10–11 in the UC Davis mirror.",
+        "finding": "Followed the named Quail supplement to the original. Protocols 2–4 give adapter family compatibility, gel recovery and A-tailed ligation, while the named sequences in 10–11 are for direct short-amplicon and analytical qPCR roles. Model the two Jelinek gel preparations separately before their reported iProof amplifications."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -115,6 +131,20 @@
       "scope": "Bounded conventional human epigenomic workflow through adapter-ready end geometry.",
       "verification": "4 focused checks, private build and pairing passed",
       "oligo_scraper": "Local bundle returned zero hits in zero files. No oligo absence claim or new oligo declarations."
+    },
+    {
+      "round": "post-5160",
+      "reviewer": "bounded-source-review-5160",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Jelinek et al. published DREAM Methods p. 1376, and Quail et al. © 2008 published Supplementary Protocols 2–4 and 10–11 in the UC Davis mirror.",
+      "findings": "Followed the named Quail supplement to the original. Protocols 2–4 give adapter family compatibility, gel recovery and A-tailed ligation, while the named sequences in 10–11 are for direct short-amplicon and analytical qPCR roles. Model the two Jelinek gel preparations separately before their reported iProof amplifications.",
+      "deferred": [
+        "Complete Quail paired-end production orders, alternative TruSeq stock, physical PCR contacts, and run assignment."
+      ],
+      "verification": "all 4 checks passed; private build passes; visible sequence passes; publication graph blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ]
 }

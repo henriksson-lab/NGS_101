@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "Original PMC6166824 JATS Methods lines 147-173, including splint generation, Gibson circularization, exonuclease cleanup, Phi29 rolling-circle amplification and ONT kit use",
         "finding": "The paper defines a 200-bp Lambda-derived splint with ends matching cDNA, circularization by NEBuilder, removal of linear DNA, Phi29 RCA, T7 endonuclease and ONT sequencing. SIRV and B-cell indexing are separate use cases."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5160",
+          "date": "2026-12-06",
+          "locations": "Published PMC6166824 JATS lines 143–171, single-cell source and ONT sequencing",
+          "finding": "Native B-cell cDNA enters RCA upstream of RAD4 library preparation. Synthetic SIRV uses the distinct 1D finish."
+        }
+      ]
     },
     {
       "id": "preprint_oligos",
@@ -62,12 +70,17 @@
     {
       "id": "tn5prime",
       "role": "predecessor",
-      "locator": "Tn5Prime single-cell cDNA method cited by Volden",
-      "availability": "unavailable",
+      "locator": "https://doi.org/10.1093/nar/gky182",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5160",
+        "date": "2026-12-06",
+        "locations": "Published Cole et al. PMC6007450 original PDF, Materials and Methods pp. 2–3 and formation of Tn5Prime libraries p. 4",
+        "finding": "B-cell full-length amplified cDNA is the inherited material before Tn5 fragmentation. The completed Illumina library in the predecessor is a separate endpoint."
+      },
       "pass_2": null,
-      "reason": "cDNA construction and indexing inherit Tn5Prime; original predecessor source not independently read.",
+      "reason": "Exact published precursor methods inspected; earlier post-tagmentation product not transferred.",
       "discovered_from": "paper"
     },
     {
@@ -80,6 +93,21 @@
       "pass_2": null,
       "reason": "Original lines 169-171 uses different historical kits; motor-adapter strands and loading chemistry not independently obtained.",
       "discovered_from": "paper"
+    },
+    {
+      "id": "rad004_rev_k_comparator",
+      "role": "vendor",
+      "locator": "https://dbsloan.github.io/todos_santos_ngs2019/protocols/rapid-sequencing-sqk-rad004-RSE_9046_v1_revK_14Aug2019-minion.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "reason": "Later same-family original for independent rapid prep stock comparison.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5160",
+        "date": "2026-12-06",
+        "locations": "Original 2019 SQK-RAD004 RSE_9046_v1_revK_14Aug2019, printed p. 5 reagent inventory and pp. 7–8 assembly",
+        "finding": "Later original confirms motor-bearing RAP and separate FRA in its genomic workflow. It does not identify the original R2C2 study revision or exact native product structures."
+      }
     }
   ],
   "linked_information": {
@@ -133,5 +161,6 @@
       "scope": "Regional circle product in the actual SIRV route. No read analysis or absence claim.",
       "verification": "Normal build, three checks, pairing lint and sequence gate."
     }
-  ]
+  ],
+  "checkpoint_5160_scope": "Read the original upstream method and distinguished the historical RAD4 stock comparator from the inherited cDNA stock."
 }

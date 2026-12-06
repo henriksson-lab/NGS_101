@@ -26,6 +26,12 @@
           "date": "2026-12-06",
           "locations": "Original Batut et al. Genome Research PMC3530677 JATS, Library preparation and sequencing lines 141–143; compared with detailed 2013 Methods Sequencing section.",
           "finding": "Defining immature-stage libraries used paired-end 101 bases on HiSeq; adult libraries used paired-end 76 on GAIIx. Later general paired-end specification does not impose a universal cycle count."
+        },
+        {
+          "reviewer": "bounded-precursor-source-check-5160",
+          "date": "2026-12-06",
+          "locations": "Original Genome Research PMC3530677 JATS lines 139–147, RNA extraction, library preparation and alignment",
+          "finding": "The early native fly stages use RNAdvance Tissue A32649 with DNase I. Adult samples use distinct TRIzol isolation. HiSeq 2×101 and adult GAIIx 2×76 are raw run layouts. Library barcode and reverse-transcription primer bases are removed before alignment."
         }
       ]
     },
@@ -121,6 +127,21 @@
       },
       "reason": "Fetched 2026-10-17 via the catalogue/extra_sources.tsv row. Appendix 1 reproduces the typeset Current Protocols Suppl. 104 article; Table 25B.11.1 on PDF p. 124 prints rampage_TS_01-40. Author reproduction, not the publisher Supplementary File 1.",
       "discovered_from": "detailed"
+    },
+    {
+      "id": "rnadvance_a32649",
+      "role": "vendor",
+      "locator": "https://n-genetics.com/files/co/Documents/manual/beckman_13364.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "reason": "Same tissue extraction kit catalogue number; no equivalence claim across manual editions.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5160",
+        "date": "2026-12-06",
+        "locations": "Beckman/Agencourt original Protocol 000473v003 archived PDF, title and pp. 5–8, A32649 column and tissue workflow",
+        "finding": "The vendor original identifies the named stock and distinguishes RNA recovery and DNase options. The defining article specifies use of the DNase treatment. Exact study-era manual issue not assigned."
+      }
     }
   ],
   "linked_information": {
@@ -200,5 +221,6 @@
       "verification": "Six checks, build and pairing"
     }
   ],
-  "conclusion_update": "2026-10-17 (agent-K-second-reader): the author thesis copy of Table 25B.11.1 is now retrieved and read by two readers; the 40-member barcode family is resolved from that reproduction. Per-sample assignments, the author-manuscript Supplementary File 1 and the Genome Research supplement remain open. The conclusion above is the earlier state and is kept unchanged."
+  "conclusion_update": "2026-10-17 (agent-K-second-reader): the author thesis copy of Table 25B.11.1 is now retrieved and read by two readers; the 40-member barcode family is resolved from that reproduction. Per-sample assignments, the author-manuscript Supplementary File 1 and the Genome Research supplement remain open. The conclusion above is the earlier state and is kept unchanged.",
+  "checkpoint_5160_scope": "Registered the named extraction original and made both technical read-slice roles explicit before alignment."
 }

@@ -8,7 +8,7 @@
       "locator": "https://www.nature.com/articles/s41587-020-0712-z",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Published main preview identity/abstract680 and actual ExtendedData4 caption1457\u20131458 only; full Methods gated.",
+      "inspection_scope": "Published main preview identity/abstract680 and actual ExtendedData4 caption1457–1458 only; full Methods gated.",
       "pass_1": null,
       "pass_2": null
     },
@@ -52,6 +52,22 @@
       "pass_1": null,
       "pass_2": null,
       "discovered_from": "source_0"
+    },
+    {
+      "id": "aw_author_processing_readme",
+      "role": "linked_material",
+      "locator": "https://github.com/awjga/PORE-cupine",
+      "source_version": "Author repository README for first PORE-cupine analysis",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source_0",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5160",
+        "date": "2026-12-06",
+        "locations": "Aw et al. published main indexed Fig. 1k caption for native hESC transcriptome and author PORE-cupine README lines 183–225, basecall and event alignment sections.",
+        "finding": "The native hESC transcriptome is a separately described sample scope. The author README identifies an RNA001/Min106 basecaller example. It cannot assign the historical hESC library-prep protocol revision, loaded motor or adapter order. The existing Tetrahymena adapter reference therefore cannot transfer to this sample."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -61,7 +77,7 @@
       "date": "2026-10-30",
       "documents": 3,
       "scope": "Three published originals only; limited IVT TetrahymenaRNA chemical-probing/directRNA-sequenced example, not full main Methods or native-cell route.",
-      "locations": "Published main preview identity/abstract680 and actual ExtendedData4 caption1457\u20131458 only; full Methods gated.; Actual AuthorCorrection body707: affiliation and acknowledgment.; Actual PublisherCorrection body713: ReportingSummary replacement.",
+      "locations": "Published main preview identity/abstract680 and actual ExtendedData4 caption1457–1458 only; full Methods gated.; Actual AuthorCorrection body707: affiliation and acknowledgment.; Actual PublisherCorrection body713: ReportingSummary replacement.",
       "findings": "Main ExtendedData4 explicitly ties100mM5min NAI-N3-modified full-length IVT RNA to Bioanalyzer/directRNA read results. Actual correction bodies read: affiliation/acknowledgment and wrong ReportingSummary replacement; neither states chemistry change, no complete version equivalence inferred. Computational read-length/coverage filters not physical size selection.",
       "deferred": [
         "Actual full published main Methods via https://www.nature.com/articles/s41587-020-0712-z; fetched page is subscription preview with accessible captions, not full preparation.",
@@ -71,6 +87,20 @@
       ],
       "oligo_scraper": "Mandatory whole-bundle scan9hits/1representation; one28MBworkbook excluded by standard10MBscan limit. No unselected SI/data original opened or oligo ordering adopted.",
       "verification": "7 focused checks PASS; source guard0exact0failed0exceptions0unassembled external oligo inputs; chemistry5unresolved0contradictory. Independent selected implementation review pending."
+    },
+    {
+      "round": "post-5160",
+      "reviewer": "bounded-source-review-5160",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Aw et al. published main indexed Fig. 1k caption for native hESC transcriptome and author PORE-cupine README lines 183–225, basecall and event alignment sections.",
+      "findings": "The native hESC transcriptome is a separately described sample scope. The author README identifies an RNA001/Min106 basecaller example. It cannot assign the historical hESC library-prep protocol revision, loaded motor or adapter order. The existing Tetrahymena adapter reference therefore cannot transfer to this sample.",
+      "deferred": [
+        "Sample-specific hESC Methods and associated original RNA001 kit/guide edition and contacts."
+      ],
+      "verification": "all 12 checks passed; private build passes; visible sequence passes; publication graph blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "linked_information": {

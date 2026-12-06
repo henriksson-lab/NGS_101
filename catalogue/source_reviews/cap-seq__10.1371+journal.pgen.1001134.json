@@ -49,7 +49,7 @@
       "pass_1": {
         "reviewer": "curation",
         "date": "2026-12-03",
-        "locations": "Publisher supplement text lines 149\u2013174, MAP DNA and Illumina library preparation",
+        "locations": "Publisher supplement text lines 149–174, MAP DNA and Illumina library preparation",
         "finding": "Supplies end preparation, A-tailing, Illumina PE adapter stock, and PCR and gel selection after affinity recovery. Exact historical adapter and primer assignments remain open."
       },
       "discovered_from": "predecessor"
@@ -57,7 +57,7 @@
     {
       "id": "supplements",
       "role": "supplement",
-      "locator": "PMC2944787 pgen.1001134.s001\u2013s010 original supplements",
+      "locator": "PMC2944787 pgen.1001134.s001–s010 original supplements",
       "availability": "read",
       "relevance": "relevant",
       "pass_1": {
@@ -69,7 +69,7 @@
       "pass_2": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "Original PMC2944787 supplementary s001\u2013s010 extracted text: s001/s002 CGI datasets, s003\u2013s009 figure files, s010 sample/analysis table; searched all for Solexa, adapter, primer, oligo, ligation and library preparation; source-bundle oligo scraper rerun",
+        "locations": "Original PMC2944787 supplementary s001–s010 extracted text: s001/s002 CGI datasets, s003–s009 figure files, s010 sample/analysis table; searched all for Solexa, adapter, primer, oligo, ligation and library preparation; source-bundle oligo scraper rerun",
         "finding": "The defining supplement package is data tables and figures; no original Solexa adapter or primer recipe appears in the extracted text. The only scraper sequence hit is from an unrelated newer CAP-seq preprint cached in the same bundle and is not evidence for this 2010 method. The cited predecessor Supplemental Data remains needed."
       }
     },
@@ -83,13 +83,13 @@
       "pass_1": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "Cached preprint title and authors extracted lines 1\u201330; catalogue row for CAP-seq (long-read microbiome), DOI 10.1101/2024.09.10.612220",
+        "locations": "Cached preprint title and authors extracted lines 1–30; catalogue row for CAP-seq (long-read microbiome), DOI 10.1101/2024.09.10.612220",
         "finding": "The cached preprint is a distinct long-read microbiome protocol sharing only the CAP-seq short name; excluded from 2010 CXXC protocol evidence."
       },
       "pass_2": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
-        "locations": "Original cached bioRxiv v3 PDF text lines 1\u20137 and 51\u201368 (title, authors, keywords and abstract); 2010 defining PMC2944787 JATS lines 1\u201320 (title/authors); scraper run on CAP-seq source bundle",
+        "locations": "Original cached bioRxiv v3 PDF text lines 1–7 and 51–68 (title, authors, keywords and abstract); 2010 defining PMC2944787 JATS lines 1–20 (title/authors); scraper run on CAP-seq source bundle",
         "finding": "Independently confirmed the 2025 v3 Li et al. preprint DOI 10.1101/2024.09.10.612220 describes hydrogel-encapsulated single-microbe long-read genomics and microbiome profiling. Illingworth et al. 2010 DOI 10.1371/journal.pgen.1001134 concerns CXXC affinity CAP-seq for CpG islands/promoters. The shared short name does not make the Li preprint chemistry evidence for the Illingworth protocol."
       }
     },
@@ -103,8 +103,8 @@
       "pass_1": {
         "reviewer": "bounded-source-model-review",
         "date": "2026-12-05",
-        "locations": "Page 1, product and master-mix description; Skene supplement lines 167\u2013174",
-        "finding": "The polymerase, nucleotides and buffer are supplied in one 2\u00d7 premix. Skene names the family but does not identify a formulation."
+        "locations": "Page 1, product and master-mix description; Skene supplement lines 167–174",
+        "finding": "The polymerase, nucleotides and buffer are supplied in one 2× premix. Skene names the family but does not identify a formulation."
       },
       "pass_2": null
     },
@@ -114,7 +114,23 @@
       "locator": "https://www.ncbi.nlm.nih.gov/sra/SRX019589",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Official experiment XML for human CXXC preparation GSM535953. Each of SRR040502\u2013SRR040506 reports one Read index, a fixed length (72/36/36/37/54 bases), zero stdev, and Read count equal to spots. Loaded primer and run mask remain open. No raw reads downloaded."
+      "inspection_scope": "Official experiment XML for human CXXC preparation GSM535953. Each of SRR040502–SRR040506 reports one Read index, a fixed length (72/36/36/37/54 bases), zero stdev, and Read count equal to spots. Loaded primer and run mask remain open. No raw reads downloaded."
+    },
+    {
+      "id": "gsm535967_map_comparator",
+      "role": "linked_material",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM535967",
+      "source_version": "GSE21442 MBD MAP-seq sample metadata comparator; not a CAP sample",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5160",
+        "date": "2026-12-06",
+        "locations": "Illingworth et al. PLOS Genetics published Methods 351–359 and accession paragraph 379, and GSE21442 individual sample GSM535967, Extraction protocol and Data processing.",
+        "finding": "GSM535967 is an MBD MAP-seq comparator in the same multi-method series. Its single-end alignment statement cannot be used to assign an Illingworth CXXC capture sample’s settings. The existing native CXXC evidence pertains separately to GSM535953/SRX019589. The exact captured-lane adapter and cycle settings remain open."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -147,8 +163,8 @@
       "date": "2026-12-03",
       "documents": 1,
       "scope": "Bounded repair of the delegated library preparation.",
-      "locations": "Skene et al. 2010 publisher Supplemental Information, lines 149\u2013174.",
-      "findings": "Shows end preparation and opposed 3\u2032 dA tails before adapter ligation, and PCR and gel selection after affinity recovery.",
+      "locations": "Skene et al. 2010 publisher Supplemental Information, lines 149–174.",
+      "findings": "Shows end preparation and opposed 3′ dA tails before adapter ligation, and PCR and gel selection after affinity recovery.",
       "deferred": [
         "Applicable historical Illumina PE stock instructions and exact adapter and primer assignments."
       ],
@@ -176,14 +192,14 @@
       "reviewer": "rna_chemical_migration",
       "date": "2026-10-18",
       "documents": 2,
-      "locations": "Published definingPMC2944787 JATS MethodsDNAchromatography218 andSolexa226; directlycited Skene2010 author-manuscriptPMC4338610 Methods109\u2013121 referring toSupplementalData (detailsnotinspected).",
+      "locations": "Published definingPMC2944787 JATS MethodsDNAchromatography218 andSolexa226; directlycited Skene2010 author-manuscriptPMC4338610 Methods109–121 referring toSupplementalData (detailsnotinspected).",
       "oligo_scraper": "35hits2files; originalpointers reviewed, no upstreamfacts assigned.",
       "findings": "Protocol-ownedCXXC/DNaseIreagentprep/immobilization/CAP nativeDNA populations replace rare_cell_and_affinity andgenericrole_library. DNaseI treatment belongs toCXXCreagent, notsampleDNA; adapterligation precedesCXXC0.1Mbind/selectedhuman600mMwash/1Melution/pooling/concentrationprecipitation. Native methylation persists, affinitynotconversion; possibleotherDNA/polymerrecoveries unresolved. GenuineSkeneSupplementalDataboundaries beforeinputDNA andafterCAP recoveries keepunknownSolexaadapter/PCR/rungeometry withoutdefaults.",
       "deferred": [
         "DirectlycitedSkene2010SupplementalData preparation/library chemistry remainsnotinspected; exactoriginalavailability/identitymustbechecked beforeabsenceclaims",
         "NativeSolexaadapter/primer/end/acquisition andclassspecificretention remainopen; mouse560mMroute isseparate"
       ],
-      "scope": "Capped sourcepass\u22643originals/10min, investigation frozenbeforeimplementation. Protocol-ownednativegraphmigration, notcompleteprotocolreview, acceptedabsence, independentsecondoriginalreading orhistoricalstatusupgrade. Existingstatuses/passes preserved.",
+      "scope": "Capped sourcepass≤3originals/10min, investigation frozenbeforeimplementation. Protocol-ownednativegraphmigration, notcompleteprotocolreview, acceptedabsence, independentsecondoriginalreading orhistoricalstatusupgrade. Existingstatuses/passes preserved.",
       "verification": "2 sourcechecks;9steps;0established9unresolved0contradictory. Fourpagesbuild;sourceguard12checked0failed0skipped5inputswithout exactstates; scopedchemistry15established72unresolved0contradictory. Pairing/schema/staticOUT/whitespace verifiedafterrecordwrite."
     },
     {
@@ -213,6 +229,20 @@
         "CAP-selected adapter and primer stock and independent physical run settings. The existing conditional vendor view cannot close the native visible-sequence/coverage gate."
       ],
       "verification": "Compared current graph with the listed originals. Full review schema validated."
+    },
+    {
+      "round": "post-5160",
+      "reviewer": "bounded-source-review-5160",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Illingworth et al. PLOS Genetics published Methods 351–359 and accession paragraph 379, and GSE21442 individual sample GSM535967, Extraction protocol and Data processing.",
+      "findings": "GSM535967 is an MBD MAP-seq comparator in the same multi-method series. Its single-end alignment statement cannot be used to assign an Illingworth CXXC capture sample’s settings. The existing native CXXC evidence pertains separately to GSM535953/SRX019589. The exact captured-lane adapter and cycle settings remain open.",
+      "deferred": [
+        "Exact CAP-selected adapter/primer order and physical mask for the actual CXXC specimen."
+      ],
+      "verification": "all 3 checks passed; private build passes; visible sequence passes; publication graph blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "checkpoint_3520": {

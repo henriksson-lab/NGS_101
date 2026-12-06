@@ -1,6 +1,6 @@
 # TCP-seq — applied footprint frontend and PDD probes
 
-[Translation complex profile sequencing](https://doi.org/10.1038/nature18647), Nature2016. This capped pass inspected three published originals: the defining article's subscription preview/abstract and supplement index; Supplementary Discussion2a; and original SupplementaryTable3 DNA probes. Full defining Methods were not available through the selected article response. The later detailed2017 protocol10.1038/nprot.2016.189 and cited PDD predecessors remain ordinary unread material. No complete recipe/version equivalence is asserted.
+[Translation complex profile sequencing](https://doi.org/10.1038/nature18647), Nature 2016. The published Methods were recovered in a [mirror of the publisher article](https://www.academia.edu/84030129/Dynamics_of_ribosome_scanning_and_recycling_revealed_by_translation_complex_profiling). The source review also records the 2016 Supplementary Discussion and Table 3, and the scoped use of the authors’ 2017 detailed protocol.
 
 ## Actual preparation boundary
 
@@ -12,7 +12,7 @@
 
 ## Regional probe binding
 
-The visible depletion workflow shows the source Table 3 probe 18S-1 annealed to an inferred complementary cDNA interval. The cited 2014 PDD original (Figure 1C and Methods) places probe annealing before duplex-directed digestion. Exact occupied TCP-seq substrates, cleavage positions and the executed nuclease formulation remain unresolved. The cited 2015 detailed PDD protocol and full TCP-seq Methods remain open.
+The visible depletion workflow shows the source Table 3 probe 18S-1 annealed to an inferred complementary cDNA interval. The cited 2014 PDD original (Figure 1C and Methods) places probe annealing before duplex-directed digestion. The defining Methods identify Evrogen duplex-specific nuclease. Exact occupied TCP-seq substrates and cleavage positions remain unresolved. Review of the cited 2015 detailed PDD protocol remains open.
 
 ## Source DNA probes
 
@@ -75,9 +75,9 @@ The final row is named **5S-1** but its source target column says **5.8S rRNA**,
 
 ## Model limits and remaining sources
 
-The private graph includes every listed source probe as an actual PDD contributor, with whole single-stranded Scene states. An opaque cDNA-library boundary precedes PDD; it does not substitute an unverified standard ribosome-profiling library recipe. Physical first-sedimentation and SSU/ribosome fractions, loading allocation and untransferred stock remain explicit. PDD reaction product fragments/yield, whole cDNA/end geometry, adapter/RT/PCR sequences, platform and run lengths remain unassembled.
+The private graph includes every listed source probe as an actual PDD contributor, with whole single-stranded Scene states. An opaque cDNA-library boundary precedes PDD; it does not substitute an unverified standard ribosome-profiling library recipe. Physical first-sedimentation and SSU/ribosome fractions, loading allocation and untransferred stock remain explicit. PDD reaction product fragments/yield, whole cDNA/end geometry, occupied adapter/RT/PCR geometry remains unassembled.
 
-The defining full Methods response is the actual remaining access need. Published Table1/2 datasets and ExtendedData originals are ordinary unread under the cap; the2017 detailed protocol and two cited PDD methods require version/component checks before use. An uninspected or unavailable source does not establish absence. The source-review record preserves a late recording of the initial SI identity-header read; total unique originals stayed within three. This capped pass is not a full source or missing-information audit.
+At the initial capped pass, the defining Methods were inaccessible. The review now includes the indexed mirror. Some source-linked datasets and Extended Data originals remain unread. An uninspected or unavailable source does not establish absence. The source-review record preserves a late recording of the initial SI identity-header read; total unique originals stayed within three. This capped pass is not a full source or missing-information audit.
 
 ## Source-qualified preparation page
 
@@ -101,12 +101,19 @@ and physical recovery of its products unassigned.
 
 ### Recovery after probe-directed degradation
 
-The authors' 2017 detailed protocol links its live-yeast approach to the
-2016 study. Steps 116–121 place nuclease quenching before organic extraction,
-aqueous-phase transfer and gel filtration. The workflow shows those operations
-as the inferred handoff from PDD to library finishing. Exact execution in the
-2016 libraries, including reagent formulations, PCR oligos and cycling, remains
-open. [Detailed TCP-seq protocol](https://doi.org/10.1038/nprot.2016.189)
+The 2016 Methods describe EDTA quenching after duplex-specific nuclease treatment,
+then phenol–chloroform extraction and Micro Bio-Spin P-6 gel filtration. The
+recovered cDNA is the template for indexed PCR. The original specifies a broad
+post-PCR gel selection of 10–250 nt for the insert. The occupied historical
+primer contacts remain unassembled. [Defining Methods](https://www.academia.edu/84030129/Dynamics_of_ribosome_scanning_and_recycling_revealed_by_translation_complex_profiling)
+
+## Acquisition and processing
+
+The authors report 150 nt single-end reads on HiSeq 2500. Quality trimming and
+adapter trimming precede insert filtering and mapping. The article labels
+SRP074093 as the read collection with poly(A) tracts and separately links the
+mapped dataset. Exact index acquisition and whole-library primer landing are
+still unresolved. [Defining Methods and data availability](https://www.academia.edu/84030129/Dynamics_of_ribosome_scanning_and_recycling_revealed_by_translation_complex_profiling)
 
 ### Footprint RNA preparation before cDNA
 
@@ -127,8 +134,9 @@ The authors' 2017 detailed protocol uses the oligo(dT) portion of a
 split-adaptor primer to anneal to added poly(A). SuperScript III extends
 that primer into the footprint. The schematic shows a representative
 pairing window and keeps the PCR arm and internal spacer outside it.
-The 2016 experiment's exact RT oligo, unoccupied primer workup and
-cDNA closure remain open.
+The 2016 Methods print a split-adaptor primer and describe removal of excess
+primer and cDNA circularization. The full ordered strand and historical closure
+geometry have yet to be verified in the model.
 [Detailed protocol, steps 87–94](https://openresearch-repository.anu.edu.au/server/api/core/bitstreams/553b8c83-68c0-4fa5-8fa2-f767092174bc/content)
 
 The cDNA-based depletion step and its quench now show both the

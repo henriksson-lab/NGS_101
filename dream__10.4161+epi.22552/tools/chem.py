@@ -91,8 +91,21 @@ def protocol_graph():
                 StepKind.LIGATION,
                 ((ready, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST)), (adapted,), geometry=geometry, source=guide)
-    graph.mark_terminal(Terminal(adapted.id, Disposition.UNRESOLVED,
-                                 "Input to the reported gel selection and amplification."))
+    gel = graph.input("size_selection_gel", "Agarose gel with a 100-bp DNA ladder", MaterialKind.SELECTION)
+    short = graph.product("short_gel_eluate", "DNA recovered from the 250–350 bp slice",
+                          MaterialKind.MOLECULAR)
+    long = graph.product("long_gel_eluate", "DNA recovered from the 350–500 bp slice",
+                         MaterialKind.MOLECULAR)
+    remainder = graph.product("gel_remainder", "Material outside the two recovered slices",
+                              MaterialKind.MOLECULAR)
+    graph.react("select_gel_slices", "Recover two apparent library-size fractions",
+                StepKind.SELECTION, ((adapted, InputRole.TEMPLATE), (gel, InputRole.SELECTION)),
+                (short, long, remainder), source=SOURCE)
+    for fraction in (short, long):
+        graph.mark_terminal(Terminal(fraction.id, Disposition.UNRESOLVED,
+                                     "Separate input to the reported iProof amplification."))
+    graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                                 "Fate and composition outside the recovered gel slices are unassigned."))
     graph.add_source_item(SourceItem(
         "library", "Adapter, ligation and PCR geometry after the dA-tailed intermediate",
         "The source allows paired-end or barcoded TruSeq adapters. The cited paired-end protocol supports the dT end class. Verify the study-specific stock and its complete oligos before assembling the library.",
@@ -105,8 +118,8 @@ def render_page():
     return "".join((
         head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
         info(SOURCE), '<p><a href="01_dream.html">Research notes</a></p>',
-        info("Private preview through the inferred paired-end adapter ligation. Study-specific adaptor and acquisition geometry remains open."),
-        workflow_panel(workflow_from_protocol_graph(graph, "adapted_dna")), "</main>",
+        info("Private preview through the recovered gel fractions. Study-specific adaptor, amplification and acquisition geometry remain open."),
+        workflow_panel(workflow_from_protocol_graph(graph, "short_gel_eluate")), "</main>",
     ))
 
 

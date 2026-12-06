@@ -56,6 +56,21 @@
         "locations": "Original Nature Methods supplement to 10.1038/nmeth.1270, PDF Supplementary Protocol 11.",
         "finding": "The original prints two primers and the 6-FAM/TAMRA probe. The representative Smart-3SEQ library has the comparator P5 anchor; the P7 primer reaches one base into its unassigned sample index. Exact study stock transfer and complete qPCR geometry remain conditional."
       }
+    },
+    {
+      "id": "author_extract_umi",
+      "locator": "https://raw.githubusercontent.com/jwfoley/3SEQtools/f10b68a6036d0f7eb3548ff99626e34cbafba04e/extract_umi.py",
+      "discovered_from": "selected_0",
+      "source_version": "f10b68a6036d0f7eb3548ff99626e34cbafba04e",
+      "role": "linked_material",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "molecular-transition audit",
+        "date": "2026-12-06",
+        "locations": "Argument defaults and records handling, lines 48–58 and 68–87.",
+        "finding": "The pinned original corroborates extraction of the five-base UMI, removal of the adjacent three-base overhang, and alignment sequence export."
+      }
     }
   ],
   "bounded_checks": [
@@ -98,6 +113,20 @@
       ],
       "verification": "Native tests and schematic builds passed; pairing clean; zero chemistry contradictions.",
       "oligo_scraper": "Ran the cached bundle scraper with a 12-hit display limit. The pass makes no sequence edits."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-5140",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Foley et al. published PMC6836736 JATS lines 142–146 and 184; cited author extract_umi.py revision f10b68a lines 48–58 and 68–87.",
+      "scope": "Physical read and UMI/G-overhang preprocessing",
+      "oligo_scraper": "Ran the study bundle scanner before checking the relevant original source sections.",
+      "findings": "Declare Read 1 as extract then include. The released parser moves bases 1–5 to the read name as a UMI, excludes bases 6–8 of the G overhang, and retains the remaining sequence. Read 1 acquisition stays 86 bases for the reference-RNA experiment.",
+      "deferred": [
+        "Actual selected index member, whole sequencing-primer landing and exact study qPCR stock."
+      ],
+      "verification": "12 focused checks, public build and zero chemistry contradictions."
     }
   ],
   "linked_information": {

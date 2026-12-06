@@ -3144,3 +3144,13 @@ and show any disagreement with published prose. In parallel, prioritize
 disabled protocols with an exact historical manual or predecessor that
 can resolve a specific source gate. Retain the source identity and
 version even when only a limited operation transfers to the local route.
+
+### Checkpoint 5180 source priorities
+
+Prioritize multi-branch native analytical protocols whose library and
+identity workflows use overlapping kit names. Verify the exact reagent
+version, selected branch, and origin of each identifier before sharing a
+molecular reference. Follow a demonstrated transfer into the next
+operation, and track its analytical withdrawals or branch-specific
+cleanup. Continue to work through disabled entries with a concrete
+original or geometry question that can change their publication status.

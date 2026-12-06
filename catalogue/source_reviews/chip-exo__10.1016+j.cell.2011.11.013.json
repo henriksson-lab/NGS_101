@@ -58,6 +58,22 @@
       "inspection_scope": "Venters and Pugh 2009 yeast ChIP delegation; Zanton and Pugh 2004 Materials and Methods, ChIP-Chip and Microarray Expression Assays",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "rhee_pugh_2012_detailed_native_comparator",
+      "role": "detailed_protocol",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3813302/",
+      "source_version": "DOI 10.1002/0471142727.mb2124s100; 2012 author successor, native yeast reference only",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published_main",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5160",
+        "date": "2026-12-06",
+        "locations": "Cell PDF p. 1417 Experimental Procedures and Rhee–Pugh 2012 PMC3813302 Basic Protocol 1, SOLiD adapter inventory and post-elution library construction.",
+        "finding": "The 2011 Cell description gives resin-stage P2 attachment, post-elution P2 extension and subsequent P1 attachment, and defers the exact implementation to Extended Experimental Procedures. The authors’ 2012 detailed protocol supplies explicit platform variant references and is now inventoried. Its 2.0 and 5500 stock alternatives do not assign an exact 2011 stock or cycle mask."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -127,6 +143,20 @@
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "8 focused checks pass; publication graph blocked; no local renderer"
+    },
+    {
+      "round": "post-5160",
+      "reviewer": "bounded-source-review-5160",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Cell PDF p. 1417 Experimental Procedures and Rhee–Pugh 2012 PMC3813302 Basic Protocol 1, SOLiD adapter inventory and post-elution library construction.",
+      "findings": "The 2011 Cell description gives resin-stage P2 attachment, post-elution P2 extension and subsequent P1 attachment, and defers the exact implementation to Extended Experimental Procedures. The authors’ 2012 detailed protocol supplies explicit platform variant references and is now inventoried. Its 2.0 and 5500 stock alternatives do not assign an exact 2011 stock or cycle mask.",
+      "deferred": [
+        "Exact 2011 Extended Experimental Procedures still gated. Validate the original historical SOLiD product and assay settings."
+      ],
+      "verification": "all 8 checks passed; publication graph blocked; no local renderer",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "independent_implementation_review": {

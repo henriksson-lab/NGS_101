@@ -23,3 +23,10 @@ The representative indexed library now stays visible through pre-SPRI
 pooling, cleanup, the separate qPCR aliquot and sequencing loading. This
 view follows one library through the mixture. The other indexed samples,
 PhiX stock and exact analytical qPCR contacts remain separate.
+
+### Acquired and processed Read 1
+
+The reference-RNA run acquires 86 bases in Read 1. The released parser
+moves bases 1–5 to the read name as the UMI, drops bases 6–8 of the
+template-switch G overhang and writes the remaining sequence for alignment.
+[Author Read 1 preprocessor](https://github.com/jwfoley/3SEQtools/blob/f10b68a6036d0f7eb3548ff99626e34cbafba04e/extract_umi.py#L48-L87)

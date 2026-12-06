@@ -33,7 +33,12 @@
         "locations": "Printed pp. 1–6: identity, direct cDNA inputs, RT, RNase, second strand, end prep, ligation and loading",
         "finding": "Rev L specifies VNP, SSP, LongAmp Taq plus PR2, Ultra II End Prep and Blunt/TA ligation of Adapter Mix. It also names Maxima H Minus, RNase cocktail and the four cleanups. The checked passages identify primers by name."
       },
-      "pass_2": null,
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5160",
+        "date": "2026-12-06",
+        "locations": "Printed ONT DCS_9090_v109_revL_14Aug2019, last update 22 December 2020, pp. 4–6",
+        "finding": "Original PromethION path samples one microlitre of strand-switched cDNA for assessment before the remaining duplex proceeds to end preparation. One microlitre of final library is separately sampled for Qubit before retained material is committed to sequencing."
+      },
       "discovered_from": "chem_doc"
     },
     {
@@ -161,5 +166,6 @@
       "status": "unassigned",
       "reason": "No component-specific source has been established for all packaged oligos and the motor adapter."
     }
-  ]
+  ],
+  "checkpoint_5160_scope": "Modeled both actual independent QC allocations, including the formerly unassigned remainder of the loading split. Native chemistry remains PCR-free and motor-based."
 }

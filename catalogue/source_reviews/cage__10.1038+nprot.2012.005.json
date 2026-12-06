@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "Original Takahashi 2012 JATS conceptual Methods lines 73–93, Table 1 lines 1328–1420",
         "finding": "Cap-trapper CAGE uses random/anchored 5′ SOL linkers, second strand, EcoP15I tag cleavage, 3′ linker and PCR. Table 1 prints modified N6/GN5 SOL family and RT-N15-EcoP; available source has many exact oligos."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5160",
+          "date": "2026-12-06",
+          "locations": "Published protocol PMC4094379 JATS lines 888–925 and 923–942, Steps 60–68",
+          "finding": "Separates cluster generation, raw single-read acquisition, linker/artifact exclusion and genomic tag-start counting. GAIIx and HiSeq modes are separate."
+        }
+      ]
     },
     {
       "id": "springer_script",
@@ -66,6 +74,21 @@
       "pass_2": null,
       "reason": "Defining paper reference 22 is the earlier companion method; the 2012 Nature Protocols route remains authoritative.",
       "discovered_from": "protocol"
+    },
+    {
+      "id": "tagdust_original",
+      "role": "linked_material",
+      "locator": "https://doi.org/10.1093/bioinformatics/btp527",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "protocol",
+      "reason": "Step 63 directly calls TagDust for computational exclusion of technical artifacts.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5160",
+        "date": "2026-12-06",
+        "locations": "Lassmann et al. original Bioinformatics 25:2839–2840, Introduction and Methods, DOI 10.1093/bioinformatics/btp527",
+        "finding": "TagDust identifies artifact reads using supplied technical sequences and computational criteria. It does not purify the source library or change the physical acquired intervals."
+      }
     }
   ],
   "linked_information": {
@@ -131,5 +154,6 @@
   "post_phosphatase_cleanup_review": {
     "locator": "Original PMC4094379 Procedure steps 37–40, especially steps 38–39, AMPure XP cDNA purification",
     "finding": "Separate the completed Antarctic-phosphatase reaction from post-treatment AMPure recovery. The recovered 30 µl product retains the cDNA duplex model and enters EcoP15I digestion. No quantitative cleanup yield is assigned."
-  }
+  },
+  "checkpoint_5160_scope": "Registered a delegated post-acquisition processing reference and clarified the diagram’s physical-to-computational boundary."
 }

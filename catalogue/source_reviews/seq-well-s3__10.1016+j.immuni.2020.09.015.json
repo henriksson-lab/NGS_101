@@ -465,6 +465,20 @@
         "Actual Qubit assay aliquot and leftover quantities remain open."
       ],
       "verification": "Four checks, page build, pairing lint and diff check; no reads sampled."
+    },
+    {
+      "round": "2026-12-06-source-curation-5160",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Defining PMC7562821 Methods lines 510–515 and 533–537. Defining-linked GSE150672 SOFT series and relation rows 478–479.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and directly linked originals for the native analytical readout.",
+      "findings": "The PBMC optimization and skin datasets use distinct run/platform and pipeline descriptions. Both identify Read 1 as the carrier of the cell barcode and UMI. PBMC explicitly assigns aligned Read 2 to expression counting. Series accession links both GEO and SRA provenance and cannot by itself assign index stock or an exact per-run cycle mask.",
+      "deferred": [
+        "Actual sample-to-index and raw run layout mapping, and independent full linked-source inventory."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }

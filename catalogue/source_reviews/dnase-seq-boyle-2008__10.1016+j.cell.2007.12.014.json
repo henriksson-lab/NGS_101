@@ -61,6 +61,22 @@
         "finding": "Reviewed as a predecessor to assay development. The cloned products and their readout do not specify the MmeI-linked Boyle Solexa library. The Boyle original supplement itself remains inaccessible, and the official PMC Cloud listing returns no objects."
       },
       "pass_2": null
+    },
+    {
+      "id": "geo_gse8486_platform_scope",
+      "role": "linked_material",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE8486",
+      "source_version": "Boyle et al. GEO series roster; sample and platform metadata only",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "vor",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5160",
+        "date": "2026-12-06",
+        "locations": "Boyle et al. published Cell pp. 311–312 Figure 1, p. 320 Experimental Procedures; GEO GSE8486 deposit roster separate Solexa GSM252783 and 454 GSM252271 entries.",
+        "finding": "The study deposit independently distinguishes the human CD4 Solexa and 454 preparations that share the same study roster. The 454/array records cannot resolve the native Solexa primer placement or turn the reported aligned tag width into acquired cycles. The identified original PMC supplementary file remains unread after the direct access attempt failed."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -133,6 +149,20 @@
         "NIHMS106456 supplemental PDF body and run geometry unresolved"
       ],
       "verification": "9 checks, private build and pairing"
+    },
+    {
+      "round": "post-5160",
+      "reviewer": "bounded-source-review-5160",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Boyle et al. published Cell pp. 311–312 Figure 1, p. 320 Experimental Procedures; GEO GSE8486 deposit roster separate Solexa GSM252783 and 454 GSM252271 entries.",
+      "findings": "The study deposit independently distinguishes the human CD4 Solexa and 454 preparations that share the same study roster. The 454/array records cannot resolve the native Solexa primer placement or turn the reported aligned tag width into acquired cycles. The identified original PMC supplementary file remains unread after the direct access attempt failed.",
+      "deferred": [
+        "NIHMS106456-supplement-supplemental.pdf contents and independently confirmed native Solexa cycle count."
+      ],
+      "verification": "all 9 checks passed; private build passes; visible sequence passes; publication graph blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "checkpoint_3420": {
