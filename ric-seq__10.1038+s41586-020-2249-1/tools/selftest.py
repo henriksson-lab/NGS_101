@@ -13,4 +13,11 @@ if have(c,src,label='published2020 primer family'):
  c('PE1 source transcription',chem.PE1 in text,True)
  for i,index in enumerate(chem.INDEXES,1):c('index primer'+str(i)+' source transcription',chem.reverse_primer(index).top() in text,True)
 c('PCR template retains actual postUSER ss population',g.steps['library_pcr'].geometry.template is g.materials['user_surviving'].state,True)
+second_strand = g.steps['library_second_strand_synthesis']
+c('Second-strand extension copies cDNA and carries fragments separately',
+  ([(port.material, port.role) for port in second_strand.inputs[:2]],
+   second_strand.outputs),
+  ([('library_second_strand_template', chem.InputRole.TEMPLATE),
+    ('retained_rna_fragments', chem.InputRole.STRUCTURAL)],
+   ('library_ds_cdna', 'rt_rna_debris')))
 c.report()

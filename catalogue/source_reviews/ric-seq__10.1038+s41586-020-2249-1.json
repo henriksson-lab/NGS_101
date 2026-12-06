@@ -437,5 +437,11 @@
       ],
       "verification": "Source review schema validated."
     }
-  ]
+  ],
+  "checkpoint_6900_copy_templates": {
+    "scope": "Cai et al. 2020 published Methods, PDF text lines 2162–2171, and GSM3629915 extract protocol; source oligo scan",
+    "finding": "Separate RNA processing from the DNA extension transition. Carry RNA fragments beside the retained first-strand DNA and use that DNA as the only copy template.",
+    "open": "Exact RNA primer contacts and physical recovery of RNA fragments remain open.",
+    "verification": "Fifteen focused tests, build, pairing lint and chemistry."
+  }
 }

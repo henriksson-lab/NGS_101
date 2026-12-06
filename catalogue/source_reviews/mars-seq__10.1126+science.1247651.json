@@ -107,6 +107,20 @@
   "conclusion": "The original article, primer tables, full author-posted Methods and selected figure labels have located readings. The exact 2014 RT2 binding and separate NIHMS figure attachment identity remain open.",
   "bounded_checks": [
     {
+      "round": "post-6900",
+      "reviewer": "checkpoint_6900_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native first-strand synthesis with independent spike-in template",
+      "locations": "Associated PMC4412462 Results and Fig. 1A–B processed read context; coauthor copy of published Supplementary Methods RT1 section",
+      "findings": "Represent ERCC-derived cDNA as an independent population through first- and second-strand stages. Both existing RNA template input ports remain valid.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact spike-in copy members, structures and abundance remain open."
+      ],
+      "verification": "6 cached and 1 empty-source checks, preview built."
+    },
+    {
       "round": "2026-10-17-breadth-first-12",
       "reviewer": "root",
       "date": "2026-10-17",

@@ -224,8 +224,9 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
         (polonies, released))
     graph.discard(released, "is washed away (formamide/elution buffer) before stamping")
 
-    copy_gel = graph.input("copy_gel", "primer-functionalized copy gel",
-                           MaterialKind.MOLECULAR, primary=True)
+    stamp_source = "Published Pixel-seq Methods, Gel stamping and Figure S1A"
+    copy_gel = graph.input("copy_gel", "Independent primer-grafted receiving gel",
+                           MaterialKind.MOLECULAR, primary=True, source=stamp_source)
     transfer_polymerase = graph.input("transfer_polymerase",
                                      "Taq stamp mix (95 °C contact 1 min, 60 °C 1 min, formamide 95 °C release)",
                                      MaterialKind.CATALYST)
@@ -239,8 +240,9 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
     graph.react(
         "stamp_transfer", "Press stamp and copy gels together and extend across the interface",
         StepKind.EXTENSION,
-        ((polonies, InputRole.TEMPLATE), (copy_gel, InputRole.TEMPLATE),
-         (transfer_polymerase, InputRole.CATALYST)), (copied, recovered_stamp))
+        ((polonies, InputRole.TEMPLATE), (copy_gel, InputRole.STRUCTURAL),
+         (transfer_polymerase, InputRole.CATALYST)), (copied, recovered_stamp),
+        source=stamp_source)
     graph.mark_terminal(Terminal(
         recovered_stamp.id, Disposition.STORED,
         "the nonconsumptive stamp can generate additional sibling copy gels"))

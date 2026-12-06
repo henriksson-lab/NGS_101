@@ -32,11 +32,17 @@ def rna_parts():
          role("antisense RNA insert; physical U")]
 def first_state(exo=False):
  sc=Scene();sc.strand("first cDNA",first_parts(),label="actual primer-extended single-stranded cDNA")
- sc.strand("original RNA",[role("independent original cellular/ERCC RNA; possible RNA:cDNA hybrid association")],label="original RNA retained; native fold not reconstructed")
+ sc.strand("ERCC cDNA", [role("independent ERCC-derived first-strand DNA bearing the well RT primer")],
+           label="Spike-in cDNA is a separate copied population")
+ sc.strand("original RNA",
+           [role("Independent cellular and ERCC RNA templates; hybrid occupancy unassigned")],
+           label="Original RNA templates retained")
  sc.strand("primer products",[role("ExoI hydrolysed free-primer DNA; possible unreacted primers" if exo else "possible unincorporated RT primers")],label="independent primer population; hydrolysis is not physical removal")
  return sc
 def duplex_state():
  sc=Scene();add_duplex(sc,"T7 DNA template",first_parts(),"actual double-stranded cDNA including paired T7 promoter")
+ sc.strand("ERCC duplexes", [role("Independent spike-in-derived promoter-bearing duplexes")],
+           label="ERCC-derived DNA remains a separate population")
  sc.strand("RNA remnants",[role("original RNA/ERCC or RNA fragments; second-strand kit processing/recovery not fully assigned")],label="independent possible RNA lineage")
  sc.strand("primer remnants",[role("possible unincorporated primers/DNA hydrolysate; recovery unassigned")],label="independent possible remnants")
  return sc

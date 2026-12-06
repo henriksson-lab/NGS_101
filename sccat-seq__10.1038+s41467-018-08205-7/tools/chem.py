@@ -78,13 +78,18 @@ def protocol_graph():
                      state=Construct((Segment("anchored oligo(dT)",ss2.OLIGO_DT,
                                               placeholder=True),)))
     rt=g.input("reverse_transcriptase","template-switching reverse transcriptase",MaterialKind.CATALYST)
-    first_strand=g.product("first_strand","oligo(dT)-primed cytoplasmic first-strand cDNA",MaterialKind.MOLECULAR)
+    duplex_reference = ss2.preamp_template(linker_inferred=False)
+    first_strand_reference = Construct(complement_segments(tuple(duplex_reference)[3:]),
+                                       name="Representative first-strand cDNA before switching")
+    first_view = Scene()
+    first_view.strand("first-strand cDNA", first_strand_reference, label=first_strand_reference.name)
+    first_strand = g.product("first_strand", "Oligo(dT)-primed cytoplasmic first-strand cDNA",
+                             MaterialKind.MOLECULAR, state=first_view, inferred=True)
     g.react("reverse_transcribe","Reverse-transcribe cytoplasmic poly(A) RNA",StepKind.REVERSE_TRANSCRIPTION,((cytoplasm,InputRole.TEMPLATE),(oligo_dt,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(first_strand,))
     tso=g.input("tso","published Smart-seq2 template-switch oligo",MaterialKind.OLIGO,
                 state=Construct((Segment("scCAT template-switch oligo",
                                          ss2.ISPCR+ss2.TSO_LINKER+"GGG",
                                          placeholder=True),)))
-    duplex_reference = ss2.preamp_template(linker_inferred=False)
     switched_reference = Construct(complement_segments(tuple(duplex_reference)),
                                   name="Representative switched first-strand cDNA")
     switched_view = Scene()

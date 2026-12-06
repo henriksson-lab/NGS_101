@@ -2,6 +2,7 @@
 import illumina as il
 import nextera as nx
 import seqprimers as sp
+from copy import deepcopy
 from batch_ngs import seg
 from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, feature)
 from tagmentation import loaded_tn5_adapter
@@ -138,9 +139,9 @@ def _linear_product_reference():
     ], name=f"{TARGET} captured linear extension product")
 
 
-def _linear_product_scene(reference=None) -> Scene:
+def _linear_product_scene(reference=None, *, template_state=None) -> Scene:
     reference = _linear_product_reference() if reference is None else reference
-    sc = Scene()
+    sc = Scene() if template_state is None else deepcopy(template_state)
     sc.strand("linear product", list(reference), label=reference.name, mod5="biotin")
     sc.arrow("linear product", "extension from locus to a MEDS-A insertion")
     sc.labels("linear product")
@@ -227,8 +228,9 @@ def protocol_graph() -> ProtocolGraph:
                 ((eluate, InputRole.TEMPLATE), (linear_primer, InputRole.STRUCTURAL),
                  (polymerase, InputRole.CATALYST)), (filled,))
     native_linear = _linear_product_reference()
-    initial_linear = graph.product("initial_linear_products", "first-round locus-to-MEDS-A products",
-                                   MaterialKind.MOLECULAR, state=_linear_product_scene(native_linear),
+    initial_linear = graph.product("initial_linear_products", "Linear PCR reaction with retained DNA templates and first-round products",
+                                   MaterialKind.MOLECULAR,
+                                   state=_linear_product_scene(native_linear, template_state=filled.state),
                                    chemical_state=native_linear)
     graph.react("linear_extension", f"Run the first 50 cycles with the biotinylated {TARGET} primer",
                 StepKind.EXTENSION,
@@ -236,19 +238,19 @@ def protocol_graph() -> ProtocolGraph:
                  (polymerase, InputRole.CATALYST)), (initial_linear,))
     kapa_spike = graph.input("kapa_spike", "Non-HotStart KAPA added to the existing reaction",
                              MaterialKind.CATALYST, source=linear_source)
-    linear = graph.product("linear_products", "biotinylated locus-to-MEDS-A extension products",
+    linear = graph.product("linear_products", "Completed linear PCR mixture containing biotinylated products",
                            MaterialKind.MOLECULAR, state=initial_linear.state,
                            chemical_state=initial_linear.chemical_state)
     graph.react("continue_linear_extension", "Continue linear PCR for 50 cycles after the KAPA addition",
                 StepKind.EXTENSION,
-                ((filled, InputRole.TEMPLATE), (initial_linear, InputRole.TEMPLATE),
+                ((initial_linear, InputRole.TEMPLATE),
                  (linear_primer, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
                  (kapa_spike, InputRole.CATALYST)), (linear,))
     beads=graph.input("streptavidin_beads","streptavidin capture beads",MaterialKind.SELECTION)
     captured=graph.product("captured_products","captured locus-to-MEDS-A products",
-                           MaterialKind.MOLECULAR,state=linear.state,
+                           MaterialKind.MOLECULAR, state=_linear_product_scene(linear.chemical_state),
                            chemical_state=linear.chemical_state)
-    uncaptured=graph.product("uncaptured_products","unrelated MEDS-A fragments",MaterialKind.WASTE)
+    uncaptured=graph.product("uncaptured_products","Supernatant, including unretained original MEDS-A fragments", MaterialKind.WASTE)
     graph.react("capture","Capture biotinylated targeted extension products",StepKind.AFFINITY_CAPTURE,
                 ((linear,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),(captured,uncaptured))
     graph.discard(uncaptured,"Supernatant removed after magnetic capture")

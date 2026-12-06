@@ -105,6 +105,20 @@
   "conclusion": "Reaction order source-located; linked vendor and image supplements leave missing sequence claims blocked.",
   "bounded_checks": [
     {
+      "round": "post-6900",
+      "reviewer": "checkpoint_6900_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native V1 and S1 selected RNA in co-present ligation mixtures",
+      "locations": "Published Nature Supplementary Methods MOESM294 p.3 lines 105–129",
+      "findings": "Keep the post-ligation RNA classes in one physical preparation. The selected adapted RNA is the represented copied template and the remaining class has a separate uncertain fate.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Unknown complete SOLiD native adapter and primer assignments and copy extent remain open."
+      ],
+      "verification": "4 cached and 3 empty-source checks, preview built."
+    },
+    {
       "round": "2026-10-16-breadth-first-04",
       "reviewer": "root",
       "date": "2026-10-16",

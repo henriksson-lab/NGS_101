@@ -102,13 +102,17 @@ def protocol_graph():
     buffer = g.input('rt_switch_buffer', '10 µL of 5× SSIV buffer in the combined 50 µL reaction, light protected at 42 °C overnight',
                      K.CONDITION)
     companions = g.input('rt_switch_companions', '1 µL RNAsin, 5 µL 5 M betaine, 0.5 µL ETSSB and 2.5 µL 100 mM DTT', K.MOLECULAR)
-    cdna = g.product('rt_first_copy', 'Copied cDNA and RNA in the tissue section', K.MOLECULAR)
-    g.react('rt_copy', 'Reverse-transcribe from BL621', S.REVERSE_TRANSCRIPTION,
-            ((x, R.TEMPLATE), (prepared_primer, R.STRUCTURAL), (enzyme, R.CATALYST),
-             (nts, R.STRUCTURAL), (buffer, R.CONDITION), (companions, R.STRUCTURAL)), (cdna,))
+    cdna = g.product('rt_first_copy', 'Copied cDNA and RNA in the tissue section',
+                     K.MOLECULAR, state=population_scene(switched=False), inferred=True)
+    carried_tso = g.product('carried_bl617', 'BL617 already present in the combined RT reaction',
+                            K.OLIGO, state=tso.state, chemical_state=tso.chemical_state)
+    g.react('rt_copy', 'Reverse-transcribe from BL621 with BL617 present', S.REVERSE_TRANSCRIPTION,
+            ((x, R.TEMPLATE), (prepared_primer, R.STRUCTURAL), (tso, R.STRUCTURAL),
+             (enzyme, R.CATALYST), (nts, R.STRUCTURAL), (buffer, R.CONDITION),
+             (companions, R.STRUCTURAL)), (cdna, carried_tso))
     switched = g.product('rt_switch_product', 'Template-switched cDNA and other reaction material', K.MOLECULAR, state=population_scene())
     g.react('rt_switch', 'Copy BL617 by template switching in the same incubation', S.TEMPLATE_SWITCHING,
-            ((cdna, R.TEMPLATE), (tso, R.STRUCTURAL), (enzyme, R.CATALYST),
+            ((cdna, R.TEMPLATE), (carried_tso, R.STRUCTURAL), (enzyme, R.CATALYST),
              (nts, R.STRUCTURAL), (buffer, R.CONDITION), (companions, R.STRUCTURAL)), (switched,))
     x = switched
     wash('rt_wash','PBSonce/2xSSCtwice5min');op('stain','Draq5 1:1000in2xSSC10min',S.GENERIC,'SourceDraq5','Sourceimagedsection; histologyguidesROIselection');wash('stain_wash','Two2xSSC5minwashes')
@@ -252,7 +256,7 @@ def pcr_input_scene(index_primer=None):
            unpaired=('P7', 'sampleindex', 'remaining Read 2 arm'), label=index_primer)
     return sc
 
-def population_scene(svz='caged',cortex='caged',*,amplified=False,annotate=False):
+def population_scene(svz='caged',cortex='caged',*,amplified=False,annotate=False,switched=True):
     sc=Scene()
     for region,stage,top,bottom in [('SVZ',svz,'BL599','BL623'),('Cortex',cortex,'BL601','BL624')]:
         if amplified:
@@ -266,6 +270,9 @@ def population_scene(svz='caged',cortex='caged',*,amplified=False,annotate=False
         else:
             parts=ligated_prefix(top,bottom) if stage=='ligated' else root_prefix(caged=stage=='caged')
             parts=parts+[role('cDNA continuation; unassigned',inferred=True)]
+            if switched:
+                tso_handle = inventory('BL617').strands['BL617'].segs[0].top
+                parts.append(Segment('copied TSO DNA', revcomp(tso_handle), inferred=True))
             sc.strand(region,parts,label='INFERRED — '+region+' '+stage,
                       mod5='deSBioTEG' if stage=='ligated' else '5Phos' if stage=='uncaged' else '')
             if stage=='ligated':sc.junction(region,'rightflank','ligation root','Conditional index 3′OH–root 5′P join')

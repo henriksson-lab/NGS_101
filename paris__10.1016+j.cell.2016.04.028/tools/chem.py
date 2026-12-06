@@ -1,7 +1,7 @@
 """PARIS2016 adapter route with explicit physical RT primer, ss circle and source boundaries."""
 from types import SimpleNamespace
-from chemdraw import Construct,Scene,Segment,feature,oligo,revcomp
-from protocol_model import molecule,role
+from chemdraw import Construct,Row,Scene,Segment,feature,oligo,revcomp
+from protocol_model import Drawing,molecule,role
 from adapter_ligation import AdapterLigationGeometry
 from circular import circularize_ssdna,CircularizationGeometry
 from pcr import PCRGeometry
@@ -160,16 +160,20 @@ def protocol_graph():
     graph.react("rna_size_select","Gel-purify adapter-ligatedRNA",StepKind.SELECTION,((tagged,InputRole.TEMPLATE),(rna_gel,InputRole.SELECTION)),(sized,free));graph.discard(free,"Outside physically excised source gel band.")
     primer=graph.input("library_rt_primer","Flynn2016 RT-primer family;AACC example not assigned",MaterialKind.OLIGO,state=Construct(rt_parts(),name="inherited source RT-primer family"))
     rt=graph.input("library_rt_enzyme","SuperScriptIII;25°C3min,42°C5min,52°C30min;FlynnStep42",MaterialKind.CATALYST)
-    cdna=graph.product("library_cdna","actual source first-strand cDNA target",MaterialKind.MOLECULAR,state=cdna_scene())
-    residual=graph.product("rt_template_rna","adapter-tagged RNA after copying",MaterialKind.MOLECULAR,state=tagged.state)
-    graph.react("library_rt","Reverse-transcribe adapted RNA using inherited primer",StepKind.REVERSE_TRANSCRIPTION,((sized,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(cdna,residual))
+    rt_products = Drawing((*cdna_scene().rows(), Row(), *sized.state.rows()))
+    cdna = graph.product("library_cdna", "First-strand cDNA and adapter-tagged RNA in the RT reaction",
+                         MaterialKind.MOLECULAR, state=rt_products)
+    graph.react("library_rt", "Reverse-transcribe adapted RNA using the inherited primer",
+                StepKind.REVERSE_TRANSCRIPTION,
+                ((sized,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),
+                (cdna,))
     handling=graph.input("post_rt_handling","inheritedFlynn43–50 variant-specificcapture/RNAelution;PARISbranchunassigned",MaterialKind.CONDITION)
-    recovered=graph.product("recovered_cdna","cDNA target entering source denaturingPAGE",MaterialKind.MOLECULAR,state=cdna.state)
+    recovered=graph.product("recovered_cdna","cDNA target entering source denaturingPAGE",MaterialKind.MOLECULAR,state=cdna_scene())
     rna_fate=graph.product("unresolved_post_rt_rna","RNA templates/products after variant-dependent handling",MaterialKind.MOLECULAR)
-    graph.react("post_rt_recovery","PostRT recovery boundary before source cDNA gel",StepKind.MAGIC,((cdna,InputRole.TEMPLATE),(residual,InputRole.TEMPLATE),(handling,InputRole.CONDITION)),(recovered,rna_fate),reason="FlynnSteps43–50 capture/biotin/RNase elution depends on linker variant; PARIS inherits this range but does not assign3′linker variant. No universal capture, RNA digestion or physical discard is invented.")
+    graph.react("post_rt_recovery","PostRT recovery boundary before source cDNA gel",StepKind.MAGIC,((cdna,InputRole.TEMPLATE),(handling,InputRole.CONDITION)),(recovered,rna_fate),reason="FlynnSteps43–50 capture/biotin/RNase elution depends on linker variant; PARIS inherits this range but does not assign3′linker variant. No universal capture, RNA digestion or physical discard is invented.")
     graph.mark_terminal(Terminal(rna_fate.id,Disposition.UNRESOLVED,"RNA templates or hydrolysis products remain molecular; exact variant-specific treatment/recovery not reconstructed."))
     gel=graph.input("cdna_gel","FlynnSteps52–57 denaturingPAGE;above unextendedprimer;PARIS>40ntinserts",MaterialKind.SELECTION)
-    selected=graph.product("sized_cdna","gel-purified ssDNA target",MaterialKind.MOLECULAR,state=cdna.state)
+    selected=graph.product("sized_cdna","gel-purified ssDNA target",MaterialKind.MOLECULAR,state=recovered.state)
     primer_waste=graph.product("free_rt_primer","unextended RT primer/excluded gel products",MaterialKind.WASTE)
     page_source = 'Flynn et al. 2016, cited library preparation, steps 52–53'
     loading_buffer = graph.input("cdna_page_buffer", "Gel loading buffer II",

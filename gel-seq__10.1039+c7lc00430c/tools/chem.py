@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from dataclasses import dataclass
-from chemdraw import Construct, Scene, Segment, panel, revcomp, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, panel, revcomp, workflow_from_protocol_graph, workflow_panel, complement_segments
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
 from protocol_model import role
 from pcr import PCRGeometry, PCRPrimer
@@ -162,6 +162,12 @@ def protocol_graph():
                                   Segment('Unknown copied transcript', 'N', placeholder=True,
                                           inferred=True)],
                     label='INFERRED — cDNA from the random-primed subpopulation')
+    genomic_pair = Segment('Independent genomic DNA interval', 'N' * 12, placeholder=True)
+    genomic_partner, = complement_segments((genomic_pair,))
+    rt_scene.strand('genomic DNA', (genomic_pair,), label='Genomic DNA retained in the same lysate')
+    rt_scene.anneal('genomic DNA partner', (genomic_partner,), to='genomic DNA',
+                    pair=(genomic_partner.name, genomic_pair.name))
+    rt_scene.note('genomic DNA', 'The genomic duplex accompanies the RNA-derived products until gel separation.')
     tso=g.input('tso','Source SMART-Seqv4 oligos; polymers unassembled',K.OLIGO)
     enzyme=g.input('reverse_transcriptase','SMARTScribe; first-strand synthesis at 42 °C for 90 min',
                    K.CATALYST)

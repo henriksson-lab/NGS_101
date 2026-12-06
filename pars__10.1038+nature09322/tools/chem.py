@@ -139,9 +139,12 @@ def protocol_graph():
   g.react(prefix+'_dephosphorylate','Remove terminal phosphate after selective5′ligation',StepKind.DEPHOSPHORYLATION,((first,InputRole.TEMPLATE),(other,InputRole.TEMPLATE),(phosph,InputRole.CATALYST)),(dephos,other_dephos))
   more=g.input(prefix+'_second_mixa','re-added source AdapterMixA plusligation system;16°C6h',
                MaterialKind.ADAPTER,state=mix_a_adapter(rna_five_prime=False),inferred=True)
-  dual=g.product(prefix+'_adapted',label+'dual-adapter RNA targets',MaterialKind.MOLECULAR,state=rna_scene(label+' cleavage-defined RNA',five=True,three=True))
-  second_mix=g.product(prefix+'_second_mix',label+' RNA outside the tracked dual-adapter class',MaterialKind.MOLECULAR)
-  g.react(prefix+'_ligate3','Re-add MixA for second3′adapter ligation',StepKind.LIGATION,((dephos,InputRole.TEMPLATE),(other_dephos,InputRole.TEMPLATE),(more,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(dual,second_mix),geometry=AdapterLigationGeometry.known(
+  adapted_state = rna_scene(label + ' cleavage-defined RNA', five=True, three=True)
+  adapted_state.strand('other RNA classes', [role('RNA outside the selected dual-adapter class')],
+                       label='Other RNA carried in the same ligation mixture')
+  dual = g.product(prefix + '_adapted', label + ' mixed RNA preparation with dual-adapter targets',
+                   MaterialKind.MOLECULAR, state=adapted_state)
+  g.react(prefix+'_ligate3','Re-add MixA for second3′adapter ligation',StepKind.LIGATION,((dephos,InputRole.TEMPLATE),(other_dephos,InputRole.TEMPLATE),(more,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(dual,),geometry=AdapterLigationGeometry.known(
               "single-strand", dephos.state, more.state,
               statement="The phosphatase product supplies the RNA 3′ hydroxyl. The adapter-side "
                         "5′ phosphate is inferred; Mix A bases and annealing register remain open."))
@@ -149,9 +152,13 @@ def protocol_graph():
   rt=g.input(prefix+'_array_script','ArrayScript reverse transcriptase',MaterialKind.CATALYST)
   ss=molecule(label+' actual ss first-strand cDNA',(role('kit RT primer'),role('adapter-derived copy beyond RT site; extent unassigned'),role(label+' cleavage-defined cDNA'),role('copied5′adapter')))
   cdna=g.product(prefix+'_cdna',label+'first-strand cDNA target',MaterialKind.MOLECULAR,state=ss)
-  rnas=g.product(prefix+'_rt_rna',label+'retained adapted RNA templates',MaterialKind.MOLECULAR,state=dual.state)
+  rnas=g.product(prefix+'_rt_rna',label+' retained selected RNA templates',MaterialKind.MOLECULAR,
+                 state=rna_scene(label+' cleavage-defined RNA',five=True,three=True))
   rt_other=g.product(prefix+'_rt_other',label+' co-present nucleic acids outside the tracked RT target',MaterialKind.MOLECULAR)
-  g.react(prefix+'_rt','Reverse-transcribe '+label+' adaptedRNA',StepKind.REVERSE_TRANSCRIPTION,((dual,InputRole.TEMPLATE),(second_mix,InputRole.TEMPLATE),(rtprimer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(cdna,rnas,rt_other))
+  g.react(prefix + '_rt', 'Reverse-transcribe the selected adapted RNA in the ' + label + ' mixture',
+          StepKind.REVERSE_TRANSCRIPTION,
+          ((dual, InputRole.TEMPLATE), (rtprimer, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)),
+          (cdna, rnas, rt_other))
   rnase=g.input(prefix+'_rnaseh','RNaseH; original supplementary method RNAremoval',MaterialKind.CATALYST)
   target=g.product(prefix+'_pcr_input',label+'ss cDNA target after RNaseH',MaterialKind.MOLECULAR,state=ss)
   debris=g.product(prefix+'_rna_debris','Remaining nucleic acids and RNA hydrolysis products in the RNase H-treated mixture',MaterialKind.MOLECULAR)

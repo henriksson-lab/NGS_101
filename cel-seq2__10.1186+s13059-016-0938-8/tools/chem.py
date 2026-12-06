@@ -210,14 +210,18 @@ def protocol_graph() -> ProtocolGraph:
                                                placeholder=True)], to="barcoded cDNA",
                       pair=("symbolic RNA template interval", transcript.name),
                       label="RNA template shown over the copied interval")
-    first = graph.product("first_strand", "well-barcoded first-strand cDNA:RNA hybrid",
+    first_view.strand("ERCC copies", [
+        Segment("Independent ERCC-derived first-strand cDNA", "[ERCC cDNA and RNA template]",
+                placeholder=True),
+    ], label="Separate spike-in cDNA population")
+    first = graph.product("first_strand", "Well-barcoded cellular and independent ERCC first-strand products",
                           MaterialKind.MOLECULAR, state=first_view, chemical_state=first_copy)
     free_primers = graph.product("free_rt_primers", "unincorporated RT primers",
                                  MaterialKind.MOLECULAR)
     graph.react("reverse_transcription",
                 "Reverse-transcribe with the well-barcoded anchored oligo(dT) primer",
                 StepKind.REVERSE_TRANSCRIPTION,
-                ((primary, InputRole.TEMPLATE), (ercc, InputRole.SPIKE_IN),
+                ((primary, InputRole.TEMPLATE), (ercc, InputRole.TEMPLATE),
                  (rt_primer, InputRole.STRUCTURAL), (rt_enzyme, InputRole.CATALYST)),
                 (first, free_primers))
     note("mrna", "rt_primer", "ercc_spike_in", "reverse_transcriptase",
@@ -237,9 +241,13 @@ def protocol_graph() -> ProtocolGraph:
         "second_strand_enzymes",
         "E. coli DNA polymerase I, E. coli DNA ligase and RNase H (16 °C, 2 h)",
         MaterialKind.CATALYST)
-    duplex = graph.product("duplex", "double-stranded barcoded T7 template",
-                           MaterialKind.MOLECULAR,
-                           state=first_copy)
+    duplex_view = Scene.duplex(list(first_copy), label="Selected well-barcoded T7 DNA template")
+    duplex_view.strand("ERCC duplexes", [
+        Segment("Independent ERCC-derived promoter-bearing duplexes", "[ERCC duplex population]",
+                placeholder=True),
+    ], label="Separate spike-in DNA population")
+    duplex = graph.product("duplex", "Double-stranded barcoded cellular and ERCC templates",
+                           MaterialKind.MOLECULAR, state=duplex_view, chemical_state=first_copy)
     graph.react("second_strand", "Synthesize the second cDNA strand",
                 StepKind.EXTENSION,
                 ((inactivated, InputRole.TEMPLATE), (second_mix, InputRole.CATALYST)),
@@ -250,7 +258,8 @@ def protocol_graph() -> ProtocolGraph:
     peers = graph.input("peer_wells", "Independently barcoded duplex cDNA from other wells assigned to this IVT",
                         MaterialKind.MOLECULAR, source=pool_scope)
     pooled = graph.product("pooled", "Pooled well-barcoded duplex cDNA (one represented well)",
-                           MaterialKind.MOLECULAR, state=duplex.state)
+                           MaterialKind.MOLECULAR, state=duplex.state,
+                           chemical_state=duplex.chemical_state)
     graph.react("pool", "Pool the separately barcoded wells assigned to one IVT", StepKind.POOL,
                 ((duplex, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)),
                 (pooled,), changes_molecule=False, source=pool_scope)
@@ -261,7 +270,7 @@ def protocol_graph() -> ProtocolGraph:
                          MaterialKind.SELECTION)
     clean_duplex = graph.product("clean_duplex", "Pooled duplex cDNA resuspended with the cleanup beads",
                                  MaterialKind.MOLECULAR,
-                                 state=pooled.state)
+                                 state=pooled.state, chemical_state=pooled.chemical_state)
     cdna_sup = graph.product("cdna_cleanup_supernatant",
                              "bead supernatant and 80% ethanol washes",
                              MaterialKind.WASTE)
@@ -285,7 +294,7 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.GENERIC, ((ivt_mix, InputRole.TEMPLATE),), (t7, ntps, buffer),
                 changes_molecule=False, source=ivt_scope)
     arna = graph.product("arna", "Linearly amplified antisense RNA with the carried cleanup beads",
-                         MaterialKind.MOLECULAR, state=released_arna(clean_duplex.state))
+                         MaterialKind.MOLECULAR, state=released_arna(clean_duplex.chemical_state))
     copied_templates = graph.product("ivt_retained_templates", "Co-present pooled duplex cDNA templates",
                                      MaterialKind.MOLECULAR, state=clean_duplex.state)
     graph.react("ivt", "Linearly amplify pooled barcoded cDNA by T7 IVT",
@@ -309,7 +318,7 @@ def protocol_graph() -> ProtocolGraph:
     stop = graph.input("fragmentation_stop", "0.5 M EDTA stop buffer",
                        MaterialKind.CONDITION)
     fragmented = graph.product("fragmented_arna", "Fragmented amplified RNA with the carried beads",
-                               MaterialKind.MOLECULAR, state=released_arna(clean_duplex.state, fragmented=True))
+                               MaterialKind.MOLECULAR, state=released_arna(clean_duplex.chemical_state, fragmented=True))
     graph.react("fragment_arna", "Heat-fragment amplified RNA",
                 StepKind.FRAGMENTATION,
                 ((treated, InputRole.TEMPLATE), (shear, InputRole.CONDITION)), (fragmented,))

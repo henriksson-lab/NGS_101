@@ -348,6 +348,20 @@
   "conclusion": "Two independent readers inspected the defining article, publisher supplements, original DASH article/guide table, Zhou ref. 52 original, and Click-Code-Seq supporting information. Zhou supports 3′ spacer C3 as a nonextendable terminator but tested 3′ phosphate in its own experiments; the Click-Code-Seq supplement describes a related click/triazole method with its own oligos. Miller–Kool and the Click-Code-Seq main articles remain inaccessible. No missing-information claim is accepted; scGRO review remains in progress and blocked on relevant originals.",
   "bounded_checks": [
     {
+      "round": "post-6900",
+      "reviewer": "checkpoint_6900_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native library RT products from conjugated RNA and separate unclicked DNA",
+      "locations": "Published PMC11222150 Methods lines 229–237, RT and PAGE",
+      "findings": "Keep independent product ancestry for the RNA copy and the empty cDNA. Carry unreacted barcode DNA to the actual gel workup and record original conjugate recovery as unassigned.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Individual extent of copying, recovery and library junction occupancy remain open."
+      ],
+      "verification": "4 cached and 1 empty-source checks, preview built."
+    },
+    {
       "round": "2026-10-17-breadth-first-16",
       "reviewer": "root",
       "date": "2026-10-17",

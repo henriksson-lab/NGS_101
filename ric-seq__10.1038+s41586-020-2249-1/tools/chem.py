@@ -206,16 +206,36 @@ def protocol_graph():
     graph.react("library_rt", "Reverse-transcribe the enriched RNA", StepKind.REVERSE_TRANSCRIPTION,
                 ((enriched, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL),
                  (rt, InputRole.CATALYST)), (cdna,rt_rna))
-    second = graph.input("library_second_strand", "RNase H, E. coli DNA polymerase I and dNTPs with "
-                         "80% of dTTP replaced by dUTP, 16 °C 2 h (GEO extract protocol)",
-                         MaterialKind.CATALYST)
+    second_source = "Cai et al. 2020, Methods, second-strand synthesis, and GEO GSM3629915"
+    rnase_h = graph.input("library_rnase_h", "RNase H in the second-strand reaction",
+                           MaterialKind.CATALYST, source=second_source)
+    second = graph.input("library_second_strand", "E. coli DNA polymerase I",
+                         MaterialKind.CATALYST, source=second_source)
+    nucleotides = graph.input("library_second_strand_nucleotides",
+                              "Second-strand nucleotide mix with 80% of dTTP replaced by dUTP",
+                              MaterialKind.MOLECULAR, source=second_source)
+    copy_template = graph.product("library_second_strand_template", "First-strand cDNA retained during RNase H processing",
+                                   MaterialKind.MOLECULAR, state=cdna.state)
+    priming_rna = graph.product("retained_rna_fragments", "Co-present RNA fragments that can prime DNA polymerase I",
+                                MaterialKind.MOLECULAR)
+    graph.react("library_rnase_h_processing", "Hydrolyse RNA in the RNA–cDNA hybrids during second-strand synthesis",
+                StepKind.DIGESTION, ((rt_rna, InputRole.TEMPLATE), (cdna, InputRole.TEMPLATE),
+                                     (rnase_h, InputRole.CATALYST)), (copy_template, priming_rna),
+                source=second_source)
     ds = graph.product("library_ds_cdna", "double-stranded cDNA with dUTP-marked second strand",
-                       MaterialKind.MOLECULAR,
-                       state=dna_scene(duplex=True))
-    rna_debris=graph.product("rt_rna_debris","RNaseH RNA hydrolysis products",MaterialKind.MOLECULAR)
-    graph.react("library_second_strand_synthesis", "Synthesize the dUTP-marked second strand",
-                StepKind.EXTENSION, ((cdna, InputRole.TEMPLATE),(rt_rna,InputRole.TEMPLATE), (second, InputRole.CATALYST)), (ds,rna_debris))
-    graph.mark_terminal(Terminal(rna_debris.id,Disposition.UNRESOLVED,"RNaseH produces fragments; precise recovery through subsequent bead cleanups is unassigned."))
+                       MaterialKind.MOLECULAR, state=dna_scene(duplex=True))
+    rna_debris = graph.product("rt_rna_debris", "Remaining RNA and RNA hydrolysis products",
+                               MaterialKind.MOLECULAR)
+    graph.react("library_second_strand_synthesis", "Copy the retained cDNA in the same dUTP second-strand reaction",
+                StepKind.EXTENSION, ((copy_template, InputRole.TEMPLATE), (priming_rna, InputRole.STRUCTURAL),
+                                     (nucleotides, InputRole.STRUCTURAL), (second, InputRole.CATALYST)),
+                (ds, rna_debris), source=second_source,
+                reason="The original specifies RNase H and DNA polymerase I in one reaction. "
+                       "RNA priming sites and final hydrolysate distribution remain open.")
+    graph.mark_terminal(Terminal(rna_debris.id, Disposition.UNRESOLVED,
+                                 "Precise RNA recovery through subsequent bead cleanups is unassigned."))
+    graph.declare_reviewed_scope(("library_rnase_h", "library_rnase_h_processing",
+                                  "library_second_strand_nucleotides"), second_source)
     ds_clean_rule=graph.input("ds_clean_rule","1.8×AMPure recovery after second-strand synthesis",MaterialKind.SELECTION)
     ds_clean=graph.product("ds_clean","1.8×AMPure recovery after second-strand synthesis targetDNA",MaterialKind.MOLECULAR,state=ds.state)
     ds_clean_waste=graph.product("ds_clean_waste","source bead supernatant/wash fractions",MaterialKind.WASTE)

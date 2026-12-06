@@ -293,10 +293,14 @@ def protocol_graph():
     conditions = g.product('rt_conditions', 'Actual13ulwater/8ul5xMaximabuffer from same25ulmaster', K.CONDITION)
     g.react('rt_components', 'Component inventory of one actual prepared RTmaster; no fresh duplicate additions', S.GENERIC,
             ((master, R.TEMPLATE),), (enzyme, nts, conditions), changes_molecule=False)
-    op('protective_rt', 'INFERRED productive copy — add entire25ulmaster DIRECTLY to15ulRTAreaction;60C1h/85C5min/4C',
+    op('protective_rt', 'INFERRED productive copy — add the RT master directly to the RTA ligation reaction',
        ((enzyme, R.CATALYST), (nts, R.STRUCTURAL), (conditions, R.CONDITION)),
        product='Native RNA with protective cDNA/RT-truncated/uncopied/off-product classes',
        kind=S.REVERSE_TRANSCRIPTION, state=native_rta_contact(copied=True))
+    op('rt_inactivation', 'Inactivate the RT and cool the native RNA and protective cDNA together',
+       (inp('rt_stop_program', 'Reported 85 °C hold followed by cooling to 4 °C'),),
+       product='Native tRNA and protective cDNA after RT inactivation and cooling; hybrid occupancy unassigned',
+       kind=S.THERMAL_TREATMENT, state=native_rta_contact(copied=True))
     clean('rt_cleanup', 'Source2xRNACleanXP as prior ligation cleanup; elution unassigned',
           recovered_state=x.state)
     rmx = g.input('rmx', 'Actual6ul historicalRNA002 RMX motor-adapter oligo class; whole strands/mods unassembled', K.ADAPTER, state=rmx_stock_scene())
@@ -378,7 +382,7 @@ SOURCE_TARGETS=(
  ('Publishedmain206/Fig1b and actualTableS25B4/B6: source5RNA/3RNA-DNApadding, anneal/allocation/Rnl2/cleanup/Qubit/200nginput. Whole occupied tRNA products unassembled.',
   ('rna5','rna3','padding_anneal_rnasin','padding_ligation_rnasin','padding_conditions','padding_anneal','padding_allocation','rnl2','rnl2_conditions','padding_ligate','padding_cleanup_conditions','padding_cleanup','padded_qc','padded_qubit_assay','measure_padded_concentration','padded_concentration','padded_input')),
  ('Samepublishedmain206/TableS25B7:B8: actualRTAoligos/stock/allocation,15ulRTAreaction thenONE25ulRTmaster addedwithoutcleanup, subsequentRNAClean. Exact source oligos provide an inferred nick-adjacent poly(A)/T register and RTA B priming path.',
-  ('rta_a','rta_b','rta_ligation_rnasin','rta_conditions','rta_anneal','rta_allocation','rta_ligase','rta_buffer','rta_ligate','rt_master','rt_components','protective_rt','rt_cleanup_conditions','rt_cleanup')),
+  ('rta_a','rta_b','rta_ligation_rnasin','rta_conditions','rta_anneal','rta_allocation','rta_ligase','rta_buffer','rta_ligate','rt_master','rt_components','protective_rt','rt_stop_program','rt_inactivation','rt_cleanup_conditions','rt_cleanup')),
  ('Samepublishedmain206: historicalRNA002 RMX/actual fresh3ulligase/cleanup20ulELB/water+RRB/loading. RMXwholebody/mods and readlanding unassembled; not a newer kitrecipe.',
   ('rmx','rmx_ligase','rmx_buffer','rmx_ligate','rmx_cleanup_conditions','rmx_cleanup','loading_supplies','loading_mix','flow_cell','check_flow_cell')),
  ('ONT SQK-RNA002 DRS_9080_v2_revR (14 Aug 2019), Priming and loading the SpotON flow cell. '

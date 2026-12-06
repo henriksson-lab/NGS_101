@@ -48,3 +48,8 @@ added in a second PCR from 1 µl of that product.
 ## Nested PCR handoff
 
 The defining ATAC assay Methods and Supplementary Table 2 identify the common Tn5A primer and the target's biotinylated linear and nested forward sequencing primers. The workflow now computes first copying from the terminal MEDS-A region of the captured single strand. Its resulting paired intermediate supports the opposing nested primer sites and determines the tailed PCR product. The biotin remains on the original strand. Genomic intervals and individual insertion sites remain symbolic, and the later MiSeq barcoding primer assignments remain unverified.
+
+The published linear-PCR workup adds the second polymerase to the
+existing reaction. The schematic preserves the original gap-filled
+DNA and the earlier biotinylated copies as separate populations in
+that mixture. The capture panel follows the biotinylated product.

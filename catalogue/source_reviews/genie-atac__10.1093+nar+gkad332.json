@@ -127,5 +127,11 @@
       "oligo_scraper": "Cached bundle scanned and relevant source oligos checked directly.",
       "verification": "Protocol suite, standard page and notes builds, primer and handoff assertions, pairing lint, source audit and diff."
     }
-  ]
+  ],
+  "checkpoint_6900_copy_templates": {
+    "scope": "Published ATAC assay, linear PCR and nested PCR Methods, original NAR JATS lines 89–127; source oligo scan",
+    "finding": "Keep original gap-filled DNA and the initial biotinylated copies as independent populations in one recovered linear-PCR stock, and use that stock for the continued reaction. Retain the biotinylated product through capture.",
+    "open": "The schematic does not assign copy yield or unbound product composition.",
+    "verification": "Eight focused tests, build, pairing lint and chemistry."
+  }
 }

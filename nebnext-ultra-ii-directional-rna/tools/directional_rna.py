@@ -139,10 +139,20 @@ def protocol_graph():
  rt=g.input('rt','FirstStrandSynthesisEnzymeMix;25C10min/42C15min/70C15min',M.CATALYST)
  first=g.product('first','RNA plus actual first-strand cDNA',M.MOLECULAR,state=reaction_state('first'))
  g.react('rt_copy','Synthesize first-strand cDNA §4.2',K.REVERSE_TRANSCRIPTION,((fragments,I.TEMPLATE),(primer,I.STRUCTURAL),(ssr,I.CONDITION),(rt,I.CATALYST)),(first,))
- dutp=g.input('dutp_buffer','SecondStrandSynthesisReactionBuffer with dUTPMix; no primer formulation assignment',M.CONDITION)
+ second_source = 'NEB E7760/E7765 manual v7.0_4/25, §4.3'
+ dutp=g.input('dutp_buffer','Second Strand Synthesis Reaction Buffer with dUTP Mix',
+             M.MOLECULAR,source=second_source)
+ second_nt=g.product('second_strand_nucleotide_component','Nucleotides including dUTP from the supplied buffer',
+                     M.MOLECULAR)
+ second_buf=g.product('second_strand_buffer_component','Reaction buffer from the same supplied stock',
+                      M.CONDITION)
+ g.react('inventory_second_strand_stock','Identify the dUTP and buffer contributions in the same stock',
+         K.GENERIC,((dutp,I.TEMPLATE),),(second_nt,second_buf),changes_molecule=False,source=second_source)
+ g.declare_reviewed_scope(('inventory_second_strand_stock',), second_source)
  enzyme=g.input('second_enzyme','SecondStrandSynthesisEnzymeMix;16C60min',M.CATALYST)
  second=g.product('second','normal firstDNA and physical dU-bearing secondDNA',M.MOLECULAR,state=reaction_state('second'))
- g.react('second_copy','Synthesize second-strand DNA using source dUTPMix §4.3',K.EXTENSION,((first,I.TEMPLATE),(dutp,I.CONDITION),(enzyme,I.CATALYST)),(second,))
+ g.react('second_copy','Synthesize second-strand DNA using source dUTPMix §4.3',K.EXTENSION,((first,I.TEMPLATE),(second_nt,I.STRUCTURAL),(second_buf,I.CONDITION),
+           (enzyme,I.CATALYST)),(second,),source=second_source)
  clean1=recover(g,'ds_cleanup',second,'§4.4 1.8X144µl beads; twoEtOH washes; recover50µl')
  er=g.input('endprep','UltraII EndPrepEnzymeMix/buffer;20C30min then65C30min',M.CATALYST)
  repaired=g.product('repaired','INFERRED — blunt directional duplex during End Prep',

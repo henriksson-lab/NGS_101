@@ -186,6 +186,20 @@
   "conclusion": "The original 2012 article has two independent reads and establishes reaction order, but its linked detailed supplement remains unavailable. Exact original oligo and sequencing-primer absence cannot be accepted.",
   "bounded_checks": [
     {
+      "round": "post-6900",
+      "reviewer": "checkpoint_6900_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native first- and second-strand synthesis from cellular and ERCC RNA",
+      "locations": "Original Cell Reports supplement mmc4 CEL-Seq Protocol, ERCC Spike-in, primer mix and second-strand instructions",
+      "findings": "Represent cellular and ERCC copies as separate first-strand and duplex populations in the same well. Preserve the existing IVT registration.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Study spike-in molecule abundance and full native copied sequences remain open."
+      ],
+      "verification": "2 cached and 1 empty-source checks, preview built."
+    },
+    {
       "round": "2026-10-17-breadth-first-07",
       "reviewer": "root",
       "date": "2026-10-17",

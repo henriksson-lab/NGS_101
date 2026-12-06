@@ -140,12 +140,20 @@ def protocol_graph():
     x=op(g,'pk',x,'Sourcecrosslinkreversal/proteinaseK65C',S.DEPROTEINIZATION,reagent='SourcePK/65C;detailedconditionsunreviewed',catalyst=True,product='DNAincludingselectedresectionproductsplusprotein/peptideremnantsandreagentsuntilprecipitation')
     x=cleanup(g,'ethanol',x,'SourceethanolprecipitationafterPK')
     heat = g.input('denature_stock', 'Source 95 °C denaturation', K.CONDITION)
-    retained = g.product('denature_p2', 'Selected P2-bearing single-stranded template',
-                         K.MOLECULAR, state=denatured_p2_precursor())
-    companion = g.product('denature_companions', 'Co-present separated DNA strands',
-                           K.MOLECULAR)
+    denatured = denatured_p2_precursor()
+    denatured.strand('companion', [Segment('Co-present DNA strands', '[unassigned]', placeholder=True)],
+                     label='Other separated strands in the same denatured material')
+    selected_strand = g.product('denature_p2_strand', 'Selected P2-bearing strand',
+                                K.MOLECULAR, state=denatured_p2_precursor())
+    companion = g.product('denature_companions', 'Co-present separated strands', K.MOLECULAR)
     g.react('denature', 'Denature the recovered DNA at 95 °C', S.STRAND_SEPARATION,
-            ((x, R.TEMPLATE), (heat, R.CONDITION)), (retained, companion))
+            ((x, R.TEMPLATE), (heat, R.CONDITION)), (selected_strand, companion))
+    retained = g.product('denature_p2', 'Denatured DNA mixture containing the selected P2-bearing strand',
+                         K.MOLECULAR, state=denatured)
+    g.react('view_denatured_p2_stock', 'Identify the denatured strands present in the same reaction',
+            S.GENERIC, ((selected_strand, R.TEMPLATE), (companion, R.TEMPLATE)), (retained,),
+            changes_molecule=False, source=g.authority)
+    g.declare_reviewed_scope(('view_denatured_p2_stock',), g.authority)
     primer=g.input('p2_primer','SourceoriginalSOLiDP2primer;exactbody/endunreviewed',K.OLIGO);enzyme=g.input('extension_enzyme','2012 SOLiD 2.0 reference phi29 DNA polymerase',
                         K.CATALYST,inferred=True,source='Rhee and Pugh 2012, Basic Protocol 1, step 51');y=g.product('extended','SelectednewcomplementaryP2-primedcopiesplusoriginalresectedDNA,unextendedprimerandcompanions;fullprimer/productgeometryunassembled',K.MOLECULAR,state=p2_copy_scene())
     source_extension = 'Rhee and Pugh 2012, Basic Protocol 1, steps 50–51 and Table 9; reference route'
@@ -154,7 +162,7 @@ def protocol_graph():
     conditions = g.input('p2_extension_buffer', 'Reference phi29 buffer and BSA',
                          K.CONDITION, inferred=True, source=source_extension)
     g.react('p2_extend','INFERRED reference supplies — extend the P2 primer on denatured DNA',
-            S.EXTENSION, ((retained,R.TEMPLATE), (companion,R.TEMPLATE), (primer,R.STRUCTURAL),
+            S.EXTENSION, ((retained,R.TEMPLATE), (primer,R.STRUCTURAL),
                           (enzyme,R.CATALYST), (nt,R.STRUCTURAL), (conditions,R.CONDITION)),
             (y,), source=source_extension)
     g.declare_reviewed_scope((enzyme.id, nt.id, conditions.id, 'p2_extend'), source_extension)
@@ -227,7 +235,14 @@ def selftest():
     except ValueError:bad=True
     c('stopbeyondretainedDNArejected',bad,True)
     g=protocol_graph();c('digestiondebrisreachessourceelution',g.steps['elute'].inputs[0].material,'lambda_product')
-    c('primerextensionfollowsphysical95Cstrandseparation',tuple(p.material for p in g.steps['p2_extend'].inputs[:2]),g.steps['denature'].outputs)
+    c('The P2 extension uses the denatured stock as one template input',
+      tuple(port.material for port in g.steps['p2_extend'].inputs if port.role is R.TEMPLATE),
+      ('denature_p2',))
+    c('Both strand populations stay in the same stock',
+      tuple(port.material for port in g.steps['view_denatured_p2_stock'].inputs),
+      g.steps['denature'].outputs)
+    c('Co-present strands remain in the denatured stock',
+      set(g.materials['denature_p2'].state.strands), {'retained', 'companion'})
     c('P1ligationfollowsP2copying',g.steps['p1_ligate'].inputs[0].material,'extended')
     c('sourceSI/geometryboundariespreventpromotion',bool(g.publication_problems()),True);c.report()
 if __name__=='__main__':selftest()

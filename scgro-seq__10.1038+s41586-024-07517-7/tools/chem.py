@@ -163,12 +163,27 @@ def protocol_graph():
     tso = graph.input('template_switch_oligo', '1 µM template-switching oligo', MaterialKind.OLIGO, inferred=True, source=source + ' (native orderingsequence unassigned in inspectedscope)')
     cdna = graph.product('cdna', 'barcoded nascent-RNA cDNA', MaterialKind.MOLECULAR, state=native_state('SS'))
     empty_cdna = graph.product('empty_cdna', 'empty cDNA from unclicked 5′-AzScBc DNA, non-templated CCC and TSO', MaterialKind.MOLECULAR, state=native_state('emptySS'))
-    graph.react('reverse_transcription', 'Reverse-transcribe through the triazole link with template switching', StepKind.REVERSE_TRANSCRIPTION, ((fragments, InputRole.TEMPLATE), (carried_azide, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL), (tso, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)), (cdna, empty_cdna))
+    residual_barcode = graph.product('rt_uncopied_barcode', 'Uncopied barcode DNA carried to PAGE',
+                                     MaterialKind.MOLECULAR, state=carried_azide.state)
+    residual_rna = graph.product('rt_template_rna', 'Original RNA–DNA conjugates after copying',
+                                 MaterialKind.MOLECULAR, state=fragments.state)
+    graph.react('reverse_transcription',
+                'Copy the RNA–DNA conjugate and generate independent empty copies from unclicked barcode DNA',
+                StepKind.REVERSE_TRANSCRIPTION,
+                ((fragments, InputRole.TEMPLATE), (carried_azide, InputRole.TEMPLATE),
+                 (rt_primer, InputRole.STRUCTURAL), (tso, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)),
+                (cdna, empty_cdna, residual_barcode, residual_rna))
+    graph.mark_terminal(Terminal(
+        residual_rna.id, Disposition.UNRESOLVED,
+        'The reported RNase H− copying does not remove original templates. Their recovery is unassigned.',
+    ))
     gel = graph.input('denaturing_page', '10% denaturing PAGE size selection', MaterialKind.SELECTION)
     selected = graph.product('selected_cdna', 'gel-purified barcoded cDNA', MaterialKind.MOLECULAR, state=native_state('SS'))
     residual_empty = graph.product('residual_empty_cdna', 'empty cDNA co-migrating with the selected size range', MaterialKind.MOLECULAR, state=native_state('emptySS'))
     excised = graph.product('excised_short_species', 'unclicked 5′-AzScBc DNA and empty cDNA left in the gel', MaterialKind.WASTE)
-    graph.react('size_select', 'Size-select the cDNA away from unclicked adaptor and empty cDNA', StepKind.SELECTION, ((cdna, InputRole.TEMPLATE), (empty_cdna, InputRole.TEMPLATE), (gel, InputRole.SELECTION)), (selected, residual_empty, excised), changes_molecule=False)
+    graph.react('size_select', 'Size-select the cDNA away from unclicked adaptor and empty cDNA', StepKind.SELECTION, ((cdna, InputRole.TEMPLATE), (empty_cdna, InputRole.TEMPLATE),
+                (residual_barcode, InputRole.TEMPLATE), (gel, InputRole.SELECTION)),
+                (selected, residual_empty, excised), changes_molecule=False)
     graph.discard(excised, 'species outside the excised gel band are physically removed')
     q5 = graph.input('q5_master_mix', 'NEBNext Ultra II Q5 High-Fidelity 2× master mix (NEB M0544)', MaterialKind.CATALYST)
     fwd_primer = graph.input('index_pcr_forward', '0.5 µM P5-side indexed PCR primer (unique dual index)', MaterialKind.OLIGO, inferred=True, source=source + ' (native orderingsequence unassigned in inspectedscope)')

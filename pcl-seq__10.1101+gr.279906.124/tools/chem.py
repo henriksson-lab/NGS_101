@@ -95,7 +95,7 @@ def cdna_class(*,uncaged=False,adapter=False,switched=False):
     return sc
 
 
-def primer_reference(stage='wta'):
+def primer_reference(stage='wta', *, switched=None):
     """Check source PCR footprints on explicit conditional end references.
 
     These references are conditional states in the preparation graph. The
@@ -103,8 +103,10 @@ def primer_reference(stage='wta'):
     """
     prefix=list(cdna_class(adapter=True).strands['cdna'].segs)[:-1]
     if stage=='wta':
-        template=Construct([*prefix,role('RNA-derived cDNA / switch',inferred=True),
-                            Segment('copied TSO DNA',revcomp(SMART_HANDLE+'GAAT'),inferred=True)])
+        template = switched if switched is not None else Construct([
+            *prefix, role('RNA-derived cDNA / switch', inferred=True),
+            Segment('copied TSO DNA', revcomp(SMART_HANDLE+'GAAT'), inferred=True),
+        ])
         geom=PCRGeometry.symmetric(template,PCRPrimer('ISPCR',SMART_HANDLE,len(SMART_HANDLE)),
             statement='Conditional two-ended cDNA reference only; one source primer species, two inward footprints. Complete switched junction and actual occupied cDNA unassembled.')
         result=template
@@ -208,7 +210,7 @@ def protocol_graph():
             ins.append((primer,R.STRUCTURAL))
         kw={}
         if key=='wta':
-            state,geometry=primer_reference('wta')
+            state,geometry=primer_reference('wta', switched=x.chemical_state)
             first=PrimerExtension(
                 geometry.template,primers[0].chemical_state,len(SMART_HANDLE),
                 'Conditional ISPCR extension on the switched, adapter-bearing source strand.')

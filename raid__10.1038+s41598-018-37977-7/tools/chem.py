@@ -258,8 +258,18 @@ def protocol_graph():
     enzyme = g.input('library_maxima', 'Maxima reverse transcriptase', K.CATALYST)
     dntp = g.input('library_dntp', 'Library RT dNTPs', K.MOLECULAR)
     rt_condition = g.input('library_rt_condition', 'First Strand Buffer and RNasin', K.CONDITION)
-    copied = g.product('library_first_strand', 'Library RT mixture with cDNA and RNA companions',
-                       K.MOLECULAR)
+    rt_view = Scene()
+    rt_view.strand('mRNA cDNA', [*random.state.segments,
+                                Segment('Copied mRNA interval', '[mRNA copy]', placeholder=True)],
+                   label='Representative random-octamer-primed mRNA copy')
+    rt_view.strand('reporter cDNA', [*compensation.state.segments,
+                                    Segment('Copied reporter interval', '[reporter copy]', placeholder=True)],
+                   label='Representative compensation-primer reporter copy')
+    rt_view.strand('retained RNA', [
+        Segment('Original RNA template populations', '[mRNA and reporter RNA]', placeholder=True),
+    ], label='Original RNA remains in the first-strand mixture')
+    copied = g.product('library_first_strand', 'Library RT mixture with distinct cDNAs and RNA companions',
+                       K.MOLECULAR, state=rt_view)
     g.react('library_rt', 'Copy amplified RNA with the mixed primer stock',
             S.REVERSE_TRANSCRIPTION, ((selected, R.TEMPLATE), (compensation, R.STRUCTURAL),
                                       (random, R.STRUCTURAL), (dntp, R.STRUCTURAL),
@@ -288,7 +298,7 @@ def protocol_graph():
              (polymerase, R.CATALYST), (preamp_nt,R.STRUCTURAL), (preamp_buffer,R.CONDITION)),
             (products,), source=preamp_source,
             geometry=PCRGeometry.unavailable(
-                unknown('Library RT mixture'),
+                copied.state,
                 reason='The primer orders are reported, but the complete occupied precursor '
                        'and products for the mixed library RT are unresolved.'))
     finish_library(g, products, forward.state.top(), reverse.state.top(), insert)

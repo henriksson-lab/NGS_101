@@ -4085,3 +4085,14 @@ Use the cited original to identify the copied template, priming
 substrate and output in each view. Require joining geometry where two
 contributors form one continuous product and preserve distinct materials
 where the reaction processes independent molecules.
+
+### Checkpoint 6920 source priorities
+
+Prioritize PCR declarations whose geometry refers to the same state
+object as the reaction's output and lacks that object among its inputs.
+This runtime signal identifies possible precursor attribution problems.
+Check the original and the incoming molecule before changing a graph.
+Start with native STRT-C1 and mcSCRB-seq cDNA preamplification. Where a
+documented first copy supplies the missing contact, trace it before
+amplification. Keep the final reference product separate from the
+actual precursor when the first copy remains unresolved.

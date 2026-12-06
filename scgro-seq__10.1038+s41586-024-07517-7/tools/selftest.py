@@ -18,4 +18,9 @@ if have(c,article,label='Original trim motif orientation'):
  match=re.search(r'read\s+1 sequence ([ACGT]+) and the read\s+2 sequence ([ACGT]+)',article.path.read_text())
  c('First-strand TSO junction agrees with reported R1 trim prefix',P.revcomp(P.TSO_FOOTPRINT+'GGG').startswith(match[1]))
  c('Sense adaptor arm agrees with reported R2 trim prefix',P.ARM.startswith(match[2]))
-c.report()
+graph = P.protocol_graph()
+c("Independent unclicked DNA survives RT and enters the PAGE workup",
+  (graph.producer_of("rt_uncopied_barcode").id,
+   graph.steps["size_select"].inputs[2].material),
+  ("reverse_transcription", "rt_uncopied_barcode"))
+c.report(exit_on_fail=True)

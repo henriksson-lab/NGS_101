@@ -102,13 +102,11 @@ def pre_pcr_library():
     return Construct(_known_library_parts(), "Butt-seq second-strand PCR template")
 
 
-def pre_fill_scene():
-    """Represent the supplemental protocol's unfilled meR1R-side extension."""
-    parts = _known_library_parts()
-    insert = next(i for i, part in enumerate(parts) if part.name == "nascent-RNA insert")
-    parts[insert] = Segment("nascent-RNA insert (length unspecified)", "N", placeholder=True)
-    shared_start = next(i for i, part in enumerate(parts)
-                        if part.name == "second-starter 3′ overhang")
+def pre_fill_scene(first_copy):
+    """Continue the retained first copy with the supplemental meR1R-side extension."""
+    second_starter_parts = _known_library_parts()[:3]
+    parts = [*second_starter_parts, *complement_segments(first_copy)]
+    shared_start = len(second_starter_parts) - 1
     return Scene.duplex(parts, on=parts[shared_start].name,
                         bottom=complement_segments(parts[shared_start:]),
                         label="INFERRED — pre-fill cDNA with a single-stranded meR1R region")
@@ -171,8 +169,10 @@ def protocol_graph() -> ProtocolGraph:
     first = graph.product(
         "first_strand", "first-strand reaction mixture with nascent-RNA cDNA",
         MaterialKind.MOLECULAR,
-        state=molecule("first-strand cDNA", (
-            UMI, role("nascent RNA 3-prime-end cDNA"))))
+        state=molecule("first-strand cDNA", complement_segments((
+            Segment("nascent RNA insert (length unspecified)", "N", placeholder=True),
+            *_known_library_parts()[4:],
+        ))))
     graph.react("template_switch", "Template-switch TGIRT onto the native RNA 3-prime end",
                 StepKind.TEMPLATE_SWITCHING,
                 ((rna, InputRole.TEMPLATE), (starter, InputRole.STRUCTURAL),
@@ -232,7 +232,7 @@ def protocol_graph() -> ProtocolGraph:
     double = graph.product(
         "double_stranded", "partially duplex Butt-seq cDNA",
         MaterialKind.MOLECULAR,
-        state=pre_fill_scene(), inferred=True, source=SOURCE)
+        state=pre_fill_scene(next(iter(cdna_clean.state.strands.values())).segs), inferred=True, source=SOURCE)
     graph.react("second_strand", "Second TGIRT template switch and strand synthesis",
                 StepKind.TEMPLATE_SWITCHING,
                 ((cdna_clean, InputRole.TEMPLATE), (second_primer, InputRole.STRUCTURAL),

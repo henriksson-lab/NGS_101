@@ -65,15 +65,26 @@ def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE)
     rna=g.input('rna','native50ngRNA; selected source baseline',MaterialKind.BIOLOGICAL,state=molecule('nativeRNA',(role('RNA with native3′end; tail status variable'),)),primary=True)
     starter=g.input('rt_starter','preannealed3′C3-blocked R_RNA and5′P D_DNA;94°C1min→25°C',MaterialKind.OLIGO,state=starter_scene(),source='Published Methods243/SuppProtocol oligo table')
-    rt=g.input('reverse_transcriptase','TGIRT1µL;RT30min beforedNTP,60°C60min,75°C15min',MaterialKind.CATALYST)
+    rt=g.input('reverse_transcriptase','TGIRT; reverse transcription after the source preincubation',MaterialKind.CATALYST)
     cdna=g.product('full_cdna','single-strand template-switched cDNA target',MaterialKind.MOLECULAR,state=cdna_scene())
     templates=Scene();templates.strand('nativeRNA',[role('nativeRNA templates')],label='independent nativeRNA');templates.strand('starterRNA',[Segment('R_RNA starter',R_RNA)],label='independent starterRNA',mod3='3SpC3')
-    residual=g.product('rt_template_rna','native/starter RNA after RT',MaterialKind.MOLECULAR,state=templates)
+    residual=g.product('rt_product_rna','Native and starter RNAs retained after copying',MaterialKind.MOLECULAR,state=templates)
     g.react('template_switch_rt','TGIRT switches from starter duplex to nativeRNA3′end',StepKind.TEMPLATE_SWITCHING,((rna,InputRole.TEMPLATE),(starter,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(cdna,residual))
+    stop_source = 'Published Nano3P-seq Methods, Nano3P-Seq library preparation, line 243'
+    program = g.input('tgirt_stop_program', '75 °C hold followed by ice', MaterialKind.CONDITION,
+                      source=stop_source)
+    stopped_cdna = g.product('stopped_cdna', 'Standalone cDNA target retained after the RT stop',
+                             MaterialKind.MOLECULAR, state=cdna.state)
+    stopped_rna = g.product('rt_template_rna', 'Independent native and starter RNAs after the RT stop',
+                            MaterialKind.MOLECULAR, state=residual.state)
+    g.react('stop_rt', 'Heat-inactivate TGIRT before the RNA treatment', StepKind.THERMAL_TREATMENT,
+            ((cdna, InputRole.TEMPLATE), (residual, InputRole.TEMPLATE), (program, InputRole.CONDITION)),
+            (stopped_cdna, stopped_rna), changes_molecule=False, source=stop_source)
+    g.declare_reviewed_scope((program.id, 'stop_rt'), stop_source)
     rnase=g.input('rnase_cocktail','RNaseCocktail AM2286;37°C10min',MaterialKind.CATALYST)
     digested=g.product('digested_cdna','cDNA target after RNase',MaterialKind.MOLECULAR,state=cdna.state)
     fragments=g.product('rna_fragments','hydrolysed native/starter RNA products',MaterialKind.MOLECULAR)
-    g.react('digest_rna','Digest native and starterRNA',StepKind.DIGESTION,((cdna,InputRole.TEMPLATE),(residual,InputRole.TEMPLATE),(rnase,InputRole.CATALYST)),(digested,fragments))
+    g.react('digest_rna','Digest native and starterRNA',StepKind.DIGESTION,((stopped_cdna,InputRole.TEMPLATE),(stopped_rna,InputRole.TEMPLATE),(rnase,InputRole.CATALYST)),(digested,fragments))
     beads=g.input('first_cleanup','0.8×AMPureXP;physical supernatant/70%ethanol removal;16µLwater elution',MaterialKind.SELECTION)
     purified=g.product('purified_cdna','purified cDNA target component',MaterialKind.MOLECULAR,state=digested.state)
     wash=g.product('first_cleanup_wash','excluded small molecules/adapters and ethanol washes',MaterialKind.WASTE)

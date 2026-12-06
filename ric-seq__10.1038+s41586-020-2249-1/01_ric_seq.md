@@ -86,3 +86,9 @@ The 2020 route now shows the inferred compatible dT donor and local ligation
 points on the source dA-tailed targets. The representative first strand
 retains these joins after USER. Exact 2020 adapter orders and PCR geometry
 remain unresolved.
+
+The original second-strand reaction contains RNase H, DNA polymerase I
+and the dUTP-containing nucleotide supply together. The schematic
+shows RNA processing and DNA extension within that reaction. The
+first-strand cDNA is the template for the DNA copy. RNA fragments
+can supply priming ends, whose occupied sites remain unassigned.
