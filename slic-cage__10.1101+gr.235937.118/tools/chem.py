@@ -295,7 +295,20 @@ def graph_for_cleanup(short_fragments=None):
             ((pool,R.TEMPLATE),(platform,R.CONDITION)),(loaded,),
             changes_molecule=False,source=acquisition_source)
     g.declare_reviewed_scope(('miseq','load_pool','loaded_pool'),acquisition_source)
-    g.sequence(loaded,SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1':50}, limitation='The selected yeast pool uses MiSeq single-end 50 bp. Mouse libraries use a separate HiSeq 2500 route. Exact source linker/index/read-primer geometry and actual batch QC outcomes unassembled. Carrier qPCR measures a separate physical aliquot. After sequencing, CAGEr handles extra 5′ G bases and the analysis retains uniquely mapped reads. The two carrier digestions are physical library-preparation steps.'))
+    g.sequence(loaded, SequencingPlan(
+        acquired_roles=('Read 1',),
+        read_lengths={'Read 1': 50},
+        limitation=(
+            'The selected yeast pool uses MiSeq single-end 50 bp in the published Methods. '
+            'E-MTAB-6519 matches ERX2372893 and ERX2372895 to 10 ng yeast SLIC-CAGE samples '
+            'and MiSeq acquisition. These records leave deposited read lengths and the selected '
+            'pool membership open. Mouse libraries use a separate HiSeq 2500 route. '
+            'The linker, index and read-primer geometry and batch QC results remain open. '
+            'Carrier qPCR uses a separate physical aliquot. CAGEr handles extra 5′ G bases and '
+            'the analysis retains uniquely mapped reads. The carrier digestions are physical '
+            'library-preparation steps.'
+        ),
+    ))
     g.add_source_item(SourceItem('pending','Remaining Murata 2014 preparation sections and full carrier, cap, RT and library geometry','Publishedchild explicitly inherits named2014component with local pooling/drying exceptions; no whole recipe imported. Additional source records/code/results remain uninspected, not declared irrelevant or chemically absent.'))
     return g
 def protocol_graph():return graph_for_cleanup()

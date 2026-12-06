@@ -279,11 +279,20 @@ def protocol_graph():
                 ((cleaned, InputRole.TEMPLATE), (sizer, InputRole.SELECTION)), (final, off_size),
                 source=PROTEX)
     graph.discard(off_size, "excluded by the selected BluePippin branch")
-    graph.sequence(final, SequencingPlan(library=FINAL_LIBRARY,primers=tuple(SEQ_PRIMERS),
+    run_source = "Published DSBCapture High-throughput sequencing, PMC5045719 Methods"
+    instrument = graph.input("nextseq_500", "Illumina NextSeq 500",
+                             MaterialKind.CONDITION, source=run_source)
+    loaded = graph.product("loaded_library", "Size-selected library supplied to the NextSeq",
+                           MaterialKind.LIBRARY, state=final.state)
+    graph.react("load_library", "Submit the recovered 75-base paired-end branch for sequencing",
+                StepKind.GENERIC, ((final, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
+                (loaded,), changes_molecule=False, source=run_source)
+    graph.declare_reviewed_scope((instrument.id, "load_library", loaded.id), run_source)
+    graph.sequence(loaded, SequencingPlan(library=FINAL_LIBRARY,primers=tuple(SEQ_PRIMERS),
         acquired_roles=("Read 1","Read 2"),read_lengths={"Read 1":75,"Read 2":75},
-        read_uses={"Read 1":"include","Read 2":"not_used"},
+        read_uses={"Read 1":"include","Read 2":"include"},
         unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),
-        limitation="Representative2×75 NextSeq500 branch. The2×50 MiSeq EcoRV pilot is a separate run variant; six-base index content does not establish acquired index cycles."))
+        limitation="Both reads enter alignment and duplicate identification. Only break-proximal Read 1 is retained for downstream break analysis. Representative 2×75 NextSeq 500 branch. The2×50 MiSeq EcoRV pilot is a separate run variant; six-base index content does not establish acquired index cycles."))
     reviewed = ["nuclei", "repair_enzyme", "repair", "tailing_enzyme", "tail",
                 "modified_p5", "p5_ligase", "ligate_p5", "lambda_exonuclease",
                 "remove_free_adapter", "extraction", "lyse_labelled_nuclei", "extraction_precipitant", "extract", "sonication_condition",

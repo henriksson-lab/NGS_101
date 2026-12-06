@@ -27,7 +27,9 @@ FINAL_CAPTION = 'Role-level PCR product; linker-1 is source-published; selected 
 SEQ_PRIMERS = ()
 READ_LENGTHS = None
 SEQUENCING_INTRO = ''
-SEQUENCING_ENDING = 'The defining experiment sequenced RT-termination libraries on an Illumina HiSeq 2000.'
+SEQUENCING_ENDING = (
+    "The defining experiment sequenced RT-termination libraries on an Illumina HiSeq 2000."
+)
 SEQUENCING_UNAVAILABLE = 'PCR and sequencing-primer geometry is not assigned in this role-level model.'
 
 def oligos():
@@ -208,7 +210,10 @@ def protocol_graph() -> ProtocolGraph:
                     reason="The study-specific RT and PCR primer sequences and landing sites remain unassigned "
                            "on the depicted DMS-seq circle."))
     graph.sequence(library, SequencingPlan(acquisition="unspecified", limitation=SEQUENCING_ENDING +
-                    " Read length, read type and index acquisition remain unassigned in this declaration."))
+                    " GEO GSM1115749/SRX261045 identifies a corresponding native yeast "
+                    "in vivo sample. The processed strand-specific wiggle tracks are alignment "
+                    "outputs. Instrument read roles, index cycles and physical primer contacts "
+                    "remain unassigned."))
     graph.declare_reviewed_scope(("input", "probe_condition", "probe", "rna_recovery", "recover_rna", "fragment_condition", "fragment",
         "fragment_stop_solution", "stop_fragmentation", "rna_size_gel", "rna_size",
         "rna_size_elution_buffer", "rna_size_elute", "rna_size_precipitation_reagents", "rna_size_precipitate",

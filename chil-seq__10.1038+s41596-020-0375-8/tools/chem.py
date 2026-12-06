@@ -404,7 +404,16 @@ def _local_graph(d, final, primers):
                 (sequencing_pool,), changes_molecule=False, source=quant_scope)
     graph.declare_reviewed_scope(("allocate_final_qc", "sequencing_phix", "add_sequencing_phix",
                                   "sequencing_pool"), quant_scope)
-    graph.sequence(sequencing_pool, SequencingPlan(
+    run_source = "Ohkawa et al. published ChIL-seq protocol, Procedure Step 84"
+    instrument = graph.input("standard_chil_instrument", "Illumina sequencer (for example, HiSeq 1500)",
+                             MaterialKind.CONDITION, source=run_source)
+    submitted = graph.product("standard_chil_loaded", "Retained ChIL pool submitted for sequencing",
+                              MaterialKind.LIBRARY, state=sequencing_pool.state)
+    graph.react("submit_standard_chil", "Submit the standard ChIL pool with its PhiX control",
+                StepKind.GENERIC, ((sequencing_pool, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
+                (submitted,), changes_molecule=False, source=run_source)
+    graph.declare_reviewed_scope((instrument.id, "submit_standard_chil", submitted.id), run_source)
+    graph.sequence(submitted, SequencingPlan(
         library=final, primers=tuple(primers),
         acquired_roles=("Read 1",),
         unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),

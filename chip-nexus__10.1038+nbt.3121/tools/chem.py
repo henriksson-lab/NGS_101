@@ -301,8 +301,12 @@ def protocol_graph():
     g.mark_terminal(Terminal(result.id, Disposition.QC, 'Published analysis before HiSeq acquisition.'))
     x = retained
     lib = g.product('library', 'Gel-selected ChIP-nexus library', K.LIBRARY, state=x.state)
-    g.react('library_identity', 'Retain the production library for sequencing', S.GENERIC,
-            ((x, R.TEMPLATE),), (lib,), changes_molecule=False)
+    run_source = 'He et al. published Supplementary Protocol 1, HiSeq single-end sequencing'
+    instrument = g.input('hiseq', 'Illumina HiSeq', K.CONDITION, source=run_source)
+    g.react('library_identity', 'Submit the retained library for single-end acquisition', S.GENERIC,
+            ((x, R.TEMPLATE), (instrument, R.CONDITION)), (lib,),
+            changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope((instrument.id,), run_source)
     g.sequence(lib, SequencingPlan(
         library=x.state, primers=READ_PRIMERS, acquired_roles=("Read 1",), read_lengths=READ_LENGTHS,
         read_uses={"Read 1": "extract_then_include"},

@@ -39,7 +39,8 @@ def render_page():
         parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
     for label, terminal in PREVIEWS:
         parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
-    parts.extend([info(READOUT), info(g.sequencing['input_library'].limitation), '</main>'])
+    parts.extend([info(READOUT), info(g.sequencing['input_library'].limitation),
+                  info(g.sequencing['library'].limitation), '</main>'])
     return '\n'.join(parts)
 
 def selftest():
@@ -201,8 +202,11 @@ def protocol_graph():
         else:
             g.sequence(library, SequencingPlan(
                 acquisition='unspecified',
-                limitation='The published Methods report HiSeq 2000 for sequencing overall. The two independent IP biological replicates remain distinct. Physical IP library ends, '
-                           'read layout and primer placement remain open.',
+                limitation='The published Methods report HiSeq 2000 for sequencing overall. '
+                           'PRJEB12207 also contains ERR1195480/ERX1268793, whose archive metadata '
+                           'names Genome Analyzer IIx and a single-end layout; the visible record '
+                           'does not identify the IP replicate. The IP-A/IP-B assignment, '
+                           'physical library ends and occupied primers remain open.',
             ))
     # Literal independently reviewed source inventory. The two branch labels are
     # the actual matched input/IP source scopes, not graph-discovered targets.

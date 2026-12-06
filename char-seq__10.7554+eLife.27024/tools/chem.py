@@ -500,11 +500,21 @@ def protocol_graph() -> ProtocolGraph:
                 (quantity,),changes_molecule=False,source=final_assay_source)
     graph.mark_terminal(Terminal(quantity.id,Disposition.QC,"Library quantification observation."))
     graph.declare_reviewed_scope((size_assay.id,phix_assay.id,'measure_final_size','measure_final_quantity'),final_assay_source)
-    graph.sequence(library, SequencingPlan(
+    acquisition_source = "Bell et al. published ChAR-seq library preparation, PMC5962340 JATS line 911"
+    platform = graph.input("sequencing_platform", "Illumina MiSeq or NextSeq",
+                           MaterialKind.CONDITION, source=acquisition_source)
+    submitted = graph.product("submitted_library", "Retained ChAR-seq library submitted for sequencing",
+                              MaterialKind.LIBRARY, state=library.state)
+    graph.react("submit_library", "Submit the retained fly library for the reported single-end acquisition",
+                StepKind.GENERIC, ((library, InputRole.TEMPLATE), (platform, InputRole.CONDITION)),
+                (submitted,), changes_molecule=False, source=acquisition_source)
+    graph.declare_reviewed_scope((platform.id, "submit_library", submitted.id), acquisition_source)
+    graph.sequence(submitted, SequencingPlan(
         library=FINAL_LIBRARY, primers=SEQ_PRIMERS, acquired_roles=("Read 1",),
         read_lengths=READ_LENGTHS, read_uses={"Read 1": "include"},
         unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),
-        limitation=SEQUENCING_UNAVAILABLE))
+        limitation=SEQUENCING_UNAVAILABLE + " The original reports MiSeq and NextSeq. "
+                   "GSE97131 also includes control libraries, so no individual run is assigned to this graph."))
     graph.declare_reviewed_scope((
         "contact", "rna_fragmentation", "fragment_rna", "bridge", "rna_ligase",
         "rna_ligation", "bst", "reverse_transcription", "dpnii", "dpnii_digest", "detached_bridge_piece",

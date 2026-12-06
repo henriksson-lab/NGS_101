@@ -12,7 +12,7 @@
       "pass_1": {
         "reviewer": "coordinator_round20",
         "date": "2026-10-29",
-        "locations": "PublishedVORMethods169\u2013201:carrier preparation/nominalcapmix,nAnT2014sourceboundary,local exceptions/two digestions/separateQC/18ulPCR/conditionalcleanup/SE50.",
+        "locations": "PublishedVORMethods169–201:carrier preparation/nominalcapmix,nAnT2014sourceboundary,local exceptions/two digestions/separateQC/18ulPCR/conditionalcleanup/SE50.",
         "finding": "Positive selectedpreparativescope only; completeinheritednAnT/fullmoleculargeometry andadditionaloriginals remainunreviewed,notacceptedabsence."
       },
       "pass_2": null
@@ -42,8 +42,8 @@
       "pass_1": {
         "reviewer": "slic_source_reader",
         "date": "2026-12-05",
-        "locations": "Figure 1, \u00a7\u00a72.3 and 3.15\u20133.23, selected linker and second-strand sections, pp. 73 and 79\u201381.",
-        "finding": "The printed 5\u2032 linker downstream strand and second-strand primer give a local 17-base terminal contact. The chapter treats the linker-ligated molecules with SAP and USER before AMPure recovery and second-strand synthesis."
+        "locations": "Figure 1, §§2.3 and 3.15–3.23, selected linker and second-strand sections, pp. 73 and 79–81.",
+        "finding": "The printed 5′ linker downstream strand and second-strand primer give a local 17-base terminal contact. The chapter treats the linker-ligated molecules with SAP and USER before AMPure recovery and second-strand synthesis."
       },
       "pass_2": null
     },
@@ -67,6 +67,54 @@
         "locations": "Defining PMC6280763 Methods lines 185–199. Original KAPA KR0389 v10.16, pp. 1–2, Product Description and kit codes.",
         "finding": "Verified the carrier-depletion study's use of the KAPA SYBR FAST family for two analytical targets and KAPA HiFi HS for the distinct production amplification. The qPCR master-mix insert excludes primers and DNA template; the named study primer sets and cycle gate therefore come from SLIC-CAGE, with exact SYBR formulation unassigned."
       }
+    },
+    {
+      "id": "slic_arrayexpress_sample_table",
+      "role": "linked_material",
+      "discovered_from": "source0",
+      "locator": "https://www.ebi.ac.uk/biostudies/files/E-MTAB-6519/E-MTAB-6519.sdrf.txt",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Rows sc_slic_10ng_t1_r1 and sc_slic_10ng_t2_r1",
+      "pass_1": {
+        "reviewer": "molecular-audit-8440",
+        "date": "2026-12-06",
+        "locations": "Rows sc_slic_10ng_t1_r1 and sc_slic_10ng_t2_r1",
+        "finding": "The selected source route has matched 10 ng yeast SLIC-CAGE examples. The table maps the two examples to ERX2372893 and ERX2372895."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "slic_yeast_ena_t1",
+      "role": "linked_material",
+      "discovered_from": "slic_arrayexpress_sample_table",
+      "locator": "https://www.ebi.ac.uk/ena/browser/api/xml/ERX2372893",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Experiment identity and platform",
+      "pass_1": {
+        "reviewer": "molecular-audit-8440",
+        "date": "2026-12-06",
+        "locations": "Experiment identity and platform",
+        "finding": "ENA identifies Illumina MiSeq. The record does not declare a fixed deposited-length boundary."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "slic_yeast_ena_t2",
+      "role": "linked_material",
+      "discovered_from": "slic_arrayexpress_sample_table",
+      "locator": "https://www.ebi.ac.uk/ena/browser/api/xml/ERX2372895",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Experiment identity and platform",
+      "pass_1": {
+        "reviewer": "molecular-audit-8440",
+        "date": "2026-12-06",
+        "locations": "Experiment identity and platform",
+        "finding": "ENA identifies Illumina MiSeq. This is a separate 10 ng source preparation, with no explicit pooled membership or fixed deposited length."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -74,7 +122,7 @@
     "pass_1": {
       "reviewer": "coordinator_round20",
       "date": "2026-10-29",
-      "locations": "MainMethods185/referenceMurata2014 at615\u2013630; actualSupplementalMaterial andprocessingcode identified bymanifest",
+      "locations": "MainMethods185/referenceMurata2014 at615–630; actualSupplementalMaterial andprocessingcode identified bymanifest",
       "finding": "DirectMurata2014chapter identified/notfollowedwithinboundedpass;processingcode/resultsuninspected. No fullsource/linked absenceaudit."
     },
     "pass_2": null,
@@ -83,7 +131,7 @@
         "locator": "https://doi.org/10.1007/978-1-4939-0805-9_7",
         "role": "predecessor",
         "availability": "read",
-        "sections_inspected": "\u00a72.3 and selected \u00a7\u00a73.15\u20133.23 and Fig. 1",
+        "sections_inspected": "§2.3 and selected §§3.15–3.23 and Fig. 1",
         "disposition": "Selected inherited linker-treatment and second-strand workup implemented. Full upstream preparation and precise junction occupancy remain open."
       }
     ]
@@ -167,7 +215,7 @@
       "date": "2026-10-29",
       "documents": 2,
       "scope": "Definingpublishedmain+selectedpublishedchemistrySI;noexternalpredecessorfollowup.",
-      "locations": "PublishedVORMethods169\u2013201:carrier preparation/nominalcapmix,nAnT2014sourceboundary,local exceptions/two digestions/separateQC/18ulPCR/conditionalcleanup/SE50.; PublishedSI TablesS1/2/5/6/primerp8rendered andFigS20p52rendered; sequence/recognition-site inventory,template-bpvsRNA-length distinction andworkflow/QC/PicoGreen.",
+      "locations": "PublishedVORMethods169–201:carrier preparation/nominalcapmix,nAnT2014sourceboundary,local exceptions/two digestions/separateQC/18ulPCR/conditionalcleanup/SE50.; PublishedSI TablesS1/2/5/6/primerp8rendered andFigS20p52rendered; sequence/recognition-site inventory,template-bpvsRNA-length distinction andworkflow/QC/PicoGreen.",
       "findings": "CarrierstockRNAseparatefromtarget,nominalmassmixnotmoleculefractions,PCR-templatebpnottranscriptlength,latepooling/nodrying;twoactualcarrierDNA-digestionsandseparateqPCR/PCR/QCfates/conditional0.8cleanup preserved.",
       "deferred": [
         "DirectMurata2014nAnToriginal/fullRT/captrapping/librarygeometry",
@@ -183,8 +231,8 @@
       "date": "2026-12-05",
       "documents": 2,
       "scope": "Yeast SLIC-CAGE inherited second-strand synthesis and final nAnT-iCAGE workup.",
-      "locations": "Published SLIC-CAGE PDF Methods lines 843\u2013866 and 903\u2013913. Murata et al. 2014 original chapter \u00a7\u00a72.3 and 3.21\u20133.23 pp. 73 and 81, rendered mirror lines 3297\u20133299, 3668\u20133702.",
-      "findings": "The inherited second-strand primer is retained in the representative product, followed by Exonuclease I treatment and AMPure recovery. The child keeps samples separate and adjusts to 15 \u00b5L without complete drying.",
+      "locations": "Published SLIC-CAGE PDF Methods lines 843–866 and 903–913. Murata et al. 2014 original chapter §§2.3 and 3.21–3.23 pp. 73 and 81, rendered mirror lines 3297–3299, 3668–3702.",
+      "findings": "The inherited second-strand primer is retained in the representative product, followed by Exonuclease I treatment and AMPure recovery. The child keeps samples separate and adjusts to 15 µL without complete drying.",
       "deferred": [
         "Full inherited upstream cap/RT/linker assembly and carrier preparation, complete diagnostic and study PCR primer geometry. No public reads sampled."
       ],
@@ -197,7 +245,7 @@
       "date": "2026-12-05",
       "documents": 2,
       "scope": "Yeast SLIC-CAGE inherited linker treatment and local second-strand contact.",
-      "locations": "Published SLIC-CAGE PDF library Methods, lines 843\u2013866. Murata et al. 2014 chapter \u00a7\u00a72.3 and 3.15\u20133.23, printed pp. 73, 79\u201381.",
+      "locations": "Published SLIC-CAGE PDF library Methods, lines 843–866. Murata et al. 2014 chapter §§2.3 and 3.15–3.23, printed pp. 73, 79–81.",
       "findings": "The inherited order now explicitly separates phosphatase, USER, bead recovery and primer contact. The selected 17-base contact is checked by the molecule renderer.",
       "deferred": [
         "Full cap trapping and ligation output occupancy, barcode member and full library and run geometry. No public reads sampled."
@@ -211,8 +259,8 @@
       "date": "2026-12-06",
       "documents": 1,
       "scope": "Verify the full inherited second-strand oligo that the local source guard flags.",
-      "locations": "Murata et al. 2014, DOI 10.1007/978-1-4939-0805-9_7, printed p. 73 \u00a72.3, publisher-formatted chapter mirror lines 3297\u20133299 at https://www.scribd.com/document/696354784/Transcription-Factor-Regulatory-Network-LIBRO-2014.",
-      "findings": "The rendered chapter\u2019s entire second-strand order matches the modeled sequence. The two declared fetcher routes, the Springer chapter PDF and the rendered-volume mirror, both returned Client Challenge responses.",
+      "locations": "Murata et al. 2014, DOI 10.1007/978-1-4939-0805-9_7, printed p. 73 §2.3, publisher-formatted chapter mirror lines 3297–3299 at https://www.scribd.com/document/696354784/Transcription-Factor-Regulatory-Network-LIBRO-2014.",
+      "findings": "The rendered chapter’s entire second-strand order matches the modeled sequence. The two declared fetcher routes, the Springer chapter PDF and the rendered-volume mirror, both returned Client Challenge responses.",
       "deferred": [
         "Obtain an ordinary validated chapter copy for the local source bundle. No source-guard exception added; protocol remains disabled."
       ],
@@ -278,8 +326,8 @@
   "independent_implementation_recheck": {
     "reviewer": "independent_multi_reader_round20",
     "date": "2026-10-29",
-    "scope": "PublishedMethods169\u2013201,actualTableS6p8all3wholeprimerrows andFigS20p52;implementation/selectedsourceonly,notfullsourceorabsenceaudit",
-    "finding": "15checks pass;nominal15\u21921/14,20\u2192separatediagnosticand18PCRallocation,noreplicatescalinginvented;carrier/template/capidentities,Q2conditionalcleanup,physicalremnantsandlatepool/sourcefrontgapconsistent. SelectedcutreferenceconservesallDNAandpredictsnoenzyme/yield."
+    "scope": "PublishedMethods169–201,actualTableS6p8all3wholeprimerrows andFigS20p52;implementation/selectedsourceonly,notfullsourceorabsenceaudit",
+    "finding": "15checks pass;nominal15→1/14,20→separatediagnosticand18PCRallocation,noreplicatescalinginvented;carrier/template/capidentities,Q2conditionalcleanup,physicalremnantsandlatepool/sourcefrontgapconsistent. SelectedcutreferenceconservesallDNAandpredictsnoenzyme/yield."
   },
   "checkpoint_5580_scope": "Published PMC6280763 Methods lines 199–220 separate the physical final carrier qPCR aliquot from sequencing and CAGEr processing. The private preview now distinguishes their roles. The selected yeast acquisition is MiSeq single-end 50 bp. Exact occupied sequencing-primer geometry remains unresolved."
 }

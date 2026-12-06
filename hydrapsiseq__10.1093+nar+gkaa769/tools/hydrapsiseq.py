@@ -264,7 +264,13 @@ def protocol_graph():
             StepKind.REVERSE_TRANSCRIPTION,
             ((adapted, InputRole.TEMPLATE), (carried_primer, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)),
             (cdna,), source=finishing_guide)
-    library = g.product('library', 'Amplified kit-derived DNA library preparation', MaterialKind.LIBRARY)
+    library_duplex = Scene.duplex(
+        [Segment('Unassigned amplified interval', 'XXXX', placeholder=True, inferred=True)],
+        label='INFERRED — representative amplified library duplex',
+    )
+    library_duplex.note('top', 'The insert sequence, native library arms and sample index remain open.')
+    library = g.product('library', 'Amplified kit-derived DNA library preparation',
+                        MaterialKind.LIBRARY, state=library_duplex, inferred=True)
     g.react('kit_pcr', 'INFERRED — amplify the first-strand preparation',
             StepKind.PCR, ((cdna, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                            (reverse, InputRole.STRUCTURAL), (pcr_mix, InputRole.CATALYST)),
@@ -296,16 +302,16 @@ def protocol_graph():
     for result in (sized,quantified):
         g.mark_terminal(Terminal(result.id,Disposition.QC,'Separate analytical material.'))
     g.declare_reviewed_scope((bioanalyzer.id,qubit.id,'assess_size','assess_quantity',quantified.id),qc_source)
-    contribution=g.product('pool_contribution','Selected librarycontribution for source multiplexing; amountunassigned',MaterialKind.LIBRARY)
-    stock_rest=g.product('library_remainder','Untransferred library stock; amountunassigned',MaterialKind.LIBRARY)
+    contribution=g.product('pool_contribution','Selected librarycontribution for source multiplexing; amountunassigned',MaterialKind.LIBRARY,state=retained.state)
+    stock_rest=g.product('library_remainder','Untransferred library stock; amountunassigned',MaterialKind.LIBRARY,state=retained.state)
     g.react('select_contribution','Select source library contribution for multiplexing',StepKind.SPLIT,((retained,InputRole.TEMPLATE),),(contribution,stock_rest),changes_molecule=False)
     g.mark_terminal(Terminal(stock_rest.id,Disposition.UNRESOLVED,'No whole-library consumption assumed.'))
     other=g.input('other_libraries','Other source libraries for actualmultiplexedrun; identities,indexmembers,countsunassigned',MaterialKind.LIBRARY)
-    pool=g.product('multiplex_pool','Actualsource multiplexed librarypool; compositionunassigned',MaterialKind.LIBRARY)
+    pool=g.product('multiplex_pool','Actualsource multiplexed librarypool; compositionunassigned',MaterialKind.LIBRARY,state=contribution.state)
     g.react('multiplex','Combine distinct source library contributions',StepKind.POOL,((contribution,InputRole.TEMPLATE),(other,InputRole.TEMPLATE)),(pool,),changes_molecule=False)
     aliquot = g.product('sequencing_input', 'Selected multiplexed library aliquot before flow-cell loading',
-                        MaterialKind.LIBRARY)
-    pool_rest=g.product('pool_remainder','Untransferred multiplexpool stock; amountunassigned',MaterialKind.LIBRARY)
+                        MaterialKind.LIBRARY,state=pool.state)
+    pool_rest=g.product('pool_remainder','Untransferred multiplexpool stock; amountunassigned',MaterialKind.LIBRARY,state=pool.state)
     g.react('select_loading','Select actualsource pool loadingaliquot',StepKind.SPLIT,((pool,InputRole.TEMPLATE),),(aliquot,pool_rest),changes_molecule=False)
     g.mark_terminal(Terminal(pool_rest.id,Disposition.UNRESOLVED,'Sourceflowcell loading doesnot imply consumption of the entire multiplexpool.'))
     loading_condition = g.input('loading_concentration', 'Published final flow-cell load of 10–12 pM',
@@ -313,7 +319,7 @@ def protocol_graph():
     hiseq = g.input('hiseq_1000', 'Illumina HiSeq 1000',
                     MaterialKind.CONDITION, source=SOURCE)
     loaded = g.product('loaded_at_run_concentration', 'Sequencing contribution at the reported concentration',
-                       MaterialKind.LIBRARY)
+                       MaterialKind.LIBRARY,state=aliquot.state)
     g.react('load_at_run_concentration', 'Load the selected multiplexed aliquot at 10–12 pM',
             StepKind.GENERIC, ((aliquot, InputRole.TEMPLATE), (loading_condition, InputRole.CONDITION),
                                (hiseq, InputRole.CONDITION)),

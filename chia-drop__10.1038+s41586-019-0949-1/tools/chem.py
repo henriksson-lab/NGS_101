@@ -370,7 +370,16 @@ def _chia_graph(spec):
                 ((amplified, InputRole.TEMPLATE), (size_condition, InputRole.SELECTION)),
                 (selected, excluded), changes_molecule=False)
     graph.discard(excluded, "Excluded by the stated post-PCR size selection around 600 bp; precise cutoffs and composition remain unresolved.")
-    graph.sequence(selected, SequencingPlan(library=spec.FINAL_LIBRARY,
+    acquisition_source = "Published ChIA-Drop Supplementary Note 1, ChIA-DropBox overview, lines 921–928"
+    instrument = graph.input("chia_drop_sequencer", "Illumina MiSeq, NextSeq or HiSeq",
+                             MaterialKind.CONDITION, source=acquisition_source)
+    loaded = graph.product("loaded_library", "Size-selected ChIA-Drop library supplied to sequencing",
+                           MaterialKind.LIBRARY, state=selected.state)
+    graph.react("load_library", "Submit the retained size-selected ChIA-Drop library",
+                StepKind.GENERIC, ((selected, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
+                (loaded,), changes_molecule=False, source=acquisition_source)
+    graph.declare_reviewed_scope((instrument.id, "load_library", loaded.id), acquisition_source)
+    graph.sequence(loaded, SequencingPlan(library=spec.FINAL_LIBRARY,
                                             primers=tuple(spec.SEQ_PRIMERS),
                                             acquired_roles=("Read 1", "Read 2"),
                                             unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),

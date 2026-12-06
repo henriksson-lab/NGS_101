@@ -116,7 +116,12 @@ PAGE_FILE='hydro_trnaseq.html'
 NOTE_FILE='01_hydro_trnaseq.html'
 PAGE_TITLE='hydro-tRNAseq'
 LIBRARY_SOURCE=PREDECESSOR+'; common-core barcoded smallRNA ligation/RT/PCR inheritance explicitly cited2017Methods124; individual-study choices unresolved'
-READ_LIMIT='Source2017 reports IlluminaHiSeq2500; acquired cycles, read-end count and exact sequencing primer landing remain unassigned. Do not import the2012 guide run setup as a2017 measurement.'
+READ_LIMIT = (
+    "The 2017 study reports Illumina HiSeq 2500. GEO GSE95683 identifies GSM2521595 "
+    "as replicate 1, the selected single-lane preparation. The detailed GSM2521598/SRX2612122 "
+    "record instead describes multiplexed replicate 4 and its inline sample prefix. "
+    "The selected library’s exact cycle allocation, read roles and occupied primers remain open."
+)
 PAGE_SOURCE='<a href="https://doi.org/10.1016/j.celrep.2017.07.029">Gogakos et al.2017</a>, associatedAMPMC5564215, and explicitly cited Hafner2012 library method, associatedAMPMC3508525.'
 PAGE_SUMMARY='Size-enrich60–100nt HEK293 RNA, partially hydrolyze it, treat ends with CIP and ATP/PNK, then produce the source-reported barcoded small-RNA cDNA library. The default graph is source replicate1(10min); replicates2–4 use60min.'
 PAGE_LIMITS='The50µlCIP→20µlPNK preparation interface is unassembled, not a new invented cleanup. CIP is not proof that every cyclic/2′/3′phosphate has become ligation-compatible. The19–35nt fragment class does not locate a distinct preligationPAGE step: cited-guide adapter-bearing-product size selection is retained at a qualified recovery boundary. Calibrator/PmeI use and exact pooling remain unassigned. Gated defining supplements and finalVOR comparison remain open; no source-absence claim.'

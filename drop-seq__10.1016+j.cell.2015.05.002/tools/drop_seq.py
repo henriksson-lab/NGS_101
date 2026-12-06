@@ -421,7 +421,9 @@ def protocol_graph() -> ProtocolGraph:
         read_lengths=READ_LENGTHS, unassigned_roles=UNASSIGNED_INDEX_ROLES,
         read_uses={"Read 1": "extract", "Read 2": "include"},
         limitation="Human–mouse comparison with SeqA and Read1CustomSeqA. The original "
-                   "supplement specifies paired 20/50-base reads; index cycles are unassigned."))
+                   "supplement specifies paired 20/50-base reads. GEO GSE66693 identifies "
+                   "GSM1629192 as a corresponding human–mouse Drop-seq library on NextSeq 500. "
+                   "The deposit identity does not specify instrument index cycles."))
     graph.declare_reviewed_scope(("allocate_final_qc", "measure_final_library", "ht1",
                                   "dilute_for_loading", "nextseq_input"), acquisition_source)
     graph.declare_reviewed_scope((

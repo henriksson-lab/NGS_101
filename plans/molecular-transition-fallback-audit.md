@@ -4876,3 +4876,14 @@ Separate reported instrument cycles, sample-index roles and deposited
 read lengths. Assign physical primer contacts only when the loaded
 library geometry supports them. Prioritize a specific resolvable
 publication hold where the existing source record identifies one.
+
+### Checkpoint 8440 match individual archive records to selected preparations
+
+Continue unresolved readout reviews where the paper links a specimen
+or experiment that matches the actual graph branch. Check primary
+methods and archived application-read descriptors, then retain
+sample-specific platform differences on the corresponding page.
+Record fixed deposited spans only where the descriptor supplies the
+boundary. Leave instrument cycles and index roles open when the
+records do not establish them. Continue source-qualified repairs to
+the loaded library in parallel.

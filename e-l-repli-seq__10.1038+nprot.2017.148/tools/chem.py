@@ -6,7 +6,7 @@ from chemdraw import Construct, Scene, Segment, feature, revcomp
 from adapter_ligation import AdapterLigationGeometry
 from dumbbell import Dumbbell, OpenedDumbbell
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
-from protocol_graph import InputRole, MaterialKind, MolecularRelation, ProtocolGraph, SequencingPlan, StepKind
+from protocol_graph import Disposition, Terminal, InputRole, MaterialKind, MolecularRelation, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import molecule, role
 from endprep import repair_and_dA_tail, dA_tailed_scene
 from hairpin import Hairpin
@@ -329,7 +329,6 @@ def _replication_graph(key: str, definition, final: Construct,
                     ((amplified, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (library, bead_waste),
                     source=ARTICLE, changes_molecule=False)
         graph.discard(bead_waste, "supernatant removed from magnetically held beads")
-        graph.sequence(library, plan)
         reviewed.extend((
             prefix + "_lysis", prefix + "_dna_extraction", prefix + "_extract",
             prefix + "_sonication", prefix + "_fragment", prefix + "_end_prep",
@@ -372,6 +371,73 @@ def _replication_graph(key: str, definition, final: Construct,
                      "pulse_label", "facs_gates", "sort_fractions"))
     finish_fraction("early", early, "early-S")
     finish_fraction("late", late, "late-S")
+    lane_source = ARTICLE + ", Steps 77–81"
+    diluent = graph.input("normalization_buffer", "Tris–Tween buffer for individual 10 nM allocations",
+                          MaterialKind.CONDITION, source=lane_source)
+    contributions = []
+    for prefix in ("early", "late"):
+        contribution = graph.product(prefix + "_lane_contribution", prefix + "-S normalized library contribution",
+                                     MaterialKind.LIBRARY, state=final)
+        normalize = prefix + "_normalize_for_pool"
+        graph.react(normalize, "Prepare a 10 nM library contribution", StepKind.GENERIC,
+                    ((graph.materials[prefix + "_library"], InputRole.TEMPLATE),
+                     (diluent, InputRole.CONDITION)), (contribution,),
+                    changes_molecule=False, source=lane_source)
+        contributions.append((contribution, InputRole.TEMPLATE))
+        graph.declare_reviewed_scope((normalize, contribution.id), lane_source)
+    other = graph.input("other_lane_contributions", "Further separately prepared lane contributions; membership unassigned",
+                        MaterialKind.LIBRARY, source=lane_source)
+    pool = graph.product("representative_lane_pool", "Representative lane pool carrying early- and late-S libraries",
+                         MaterialKind.LIBRARY, state=final)
+    graph.react("pool_libraries", "Mix equal volumes of the normalized library contributions",
+                StepKind.POOL, (*contributions, (other, InputRole.TEMPLATE)), (pool,),
+                changes_molecule=False, source=lane_source,
+                reason="One illustrative lane according to the protocol. Actual archive sample lane membership is unassigned.")
+    qubit_sample = graph.product("pool_qubit_aliquot", "One microliter for pool quantification",
+                                 MaterialKind.QC, state=pool.state)
+    sequencing_stock = graph.product("retained_lane_pool", "Pool retained for concentration adjustment",
+                                     MaterialKind.LIBRARY, state=pool.state)
+    graph.react("reserve_pool_quantification", "Reserve a Qubit sample",
+                StepKind.SPLIT, ((pool, InputRole.TEMPLATE),), (qubit_sample, sequencing_stock),
+                changes_molecule=False, source=lane_source)
+    qubit = graph.input("pool_qubit", "Qubit measurement", MaterialKind.CONDITION, source=lane_source)
+    assay = graph.product("pool_quantification_spent", "Used quantification aliquot", MaterialKind.QC)
+    concentration = graph.product("pool_concentration", "Measured pool concentration", MaterialKind.CONDITION)
+    graph.react("measure_pool", "Measure concentration on the separate aliquot", StepKind.GENERIC,
+                ((qubit_sample, InputRole.TEMPLATE), (qubit, InputRole.CONDITION)),
+                (assay, concentration), changes_molecule=False, source=lane_source)
+    graph.mark_terminal(Terminal(assay.id, Disposition.QC, "Outside the retained library."))
+    adjusted = graph.product("adjusted_lane_pool", "Retained pool adjusted to 0.5 ng/µL",
+                             MaterialKind.LIBRARY, state=pool.state)
+    graph.react("adjust_pool", "Adjust retained pool to 0.5 ng/µL for final QA",
+                StepKind.GENERIC, ((sequencing_stock, InputRole.TEMPLATE),
+                                   (concentration, InputRole.CONDITION)), (adjusted,),
+                changes_molecule=False, source=lane_source)
+    sizing = graph.product("pool_size_sample", "One microliter for Bioanalyzer sizing",
+                           MaterialKind.QC, state=pool.state)
+    ready = graph.product("library_to_load", "Retained representative pool", MaterialKind.LIBRARY,
+                          state=pool.state)
+    graph.react("reserve_pool_sizing", "Withdraw a final sizing aliquot",
+                StepKind.SPLIT, ((adjusted, InputRole.TEMPLATE),), (sizing, ready),
+                changes_molecule=False, source=lane_source)
+    analyzer = graph.input("pool_bioanalyzer", "Bioanalyzer High Sensitivity DNA chip",
+                           MaterialKind.CONDITION, source=lane_source)
+    sized = graph.product("sized_pool_aliquot", "Assayed pool sizing aliquot", MaterialKind.QC)
+    graph.react("size_pool_aliquot", "Assess fragment sizes on the separate aliquot", StepKind.GENERIC,
+                ((sizing, InputRole.TEMPLATE), (analyzer, InputRole.CONDITION)), (sized,),
+                changes_molecule=False, source=lane_source)
+    graph.mark_terminal(Terminal(sized.id, Disposition.QC, "Outside the retained library."))
+    hiseq = graph.input("hiseq", "Illumina HiSeq", MaterialKind.CONDITION, source=lane_source)
+    loaded = graph.product("loaded_lane_pool", "Representative lane loaded for sequencing",
+                           MaterialKind.LIBRARY, state=pool.state)
+    graph.react("load_pool", "Submit the retained pool for acquisition", StepKind.GENERIC,
+                ((ready, InputRole.TEMPLATE), (hiseq, InputRole.CONDITION)), (loaded,),
+                changes_molecule=False, source=lane_source)
+    graph.declare_reviewed_scope((diluent.id, other.id, pool.id, "pool_libraries",
+                                  "reserve_pool_quantification", qubit.id, "measure_pool",
+                                  "adjust_pool", "reserve_pool_sizing", analyzer.id,
+                                  "size_pool_aliquot", hiseq.id, "load_pool", loaded.id), lane_source)
+    graph.sequence(loaded, plan)
     graph.declare_reviewed_scope(reviewed, source)
     return graph.require_publishable()
 

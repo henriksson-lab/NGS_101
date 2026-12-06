@@ -51,3 +51,16 @@ the second-strand primer. The regional diagram checks this contact
 and leaves the sample barcode and linker-to-cDNA junction open.
 [Murata et al. 2014, §§2.3 and 3.19–3.21](https://doi.org/10.1007/978-1-4939-0805-9_7),
 [SLIC-CAGE Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6280763/)
+
+
+## Archive match for the 10 ng yeast library
+
+The ArrayExpress sample table maps 10 ng yeast SLIC-CAGE preparations
+to ENA experiments ERX2372893 and ERX2372895 among the reported runs.
+Both records identify MiSeq. The main Methods supply the 50-base
+single-end setting. These records do not establish which prepared
+contributions were combined in the modeled pool or a fixed deposited
+span.
+[Original ArrayExpress sample table](https://www.ebi.ac.uk/biostudies/files/E-MTAB-6519/E-MTAB-6519.sdrf.txt)
+[ENA ERX2372893](https://www.ebi.ac.uk/ena/browser/view/ERX2372893)
+[ENA ERX2372895](https://www.ebi.ac.uk/ena/browser/view/ERX2372895)

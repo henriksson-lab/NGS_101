@@ -287,7 +287,17 @@ def protocol_graph():
                 ((amplified, InputRole.TEMPLATE), (beads, InputRole.CONDITION)),
                 (final, pcr_waste), source=SI_PCR)
     graph.discard(pcr_waste, "AMPure supernatant removed")
-    graph.sequence(final, SequencingPlan(
+    acquisition_source = ('Hoang et al. published BotSeqS Supplementary Information, sequenced '
+                          'BotSeqS library and Figure S1; EGA study EGAS00001001838')
+    instrument = graph.input("botseqs_hiseq_2500", "Illumina HiSeq 2500 rapid mode",
+                             MaterialKind.CONDITION, source=acquisition_source)
+    submitted = graph.product("botseqs_submitted", "Cleaned BotSeqS library submitted for paired acquisition",
+                              MaterialKind.LIBRARY, state=final.state)
+    graph.react("submit_botseqs", "Submit the retained BotSeqS library for paired-end sequencing",
+                StepKind.GENERIC, ((final, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
+                (submitted,), changes_molecule=False, source=acquisition_source)
+    graph.declare_reviewed_scope((instrument.id, "submit_botseqs", submitted.id), acquisition_source)
+    graph.sequence(submitted, SequencingPlan(
         library, tuple(primers), ("Read 1", "Read 2"),
         {"Read 1": BOTSEQS_READ_BP, "Read 2": BOTSEQS_READ_BP},
         read_uses={"Read 1": "include", "Read 2": "include"},
@@ -295,6 +305,8 @@ def protocol_graph():
         limitation="HiSeq 2500 rapid mode acquired 100 bases per mate. The 88-base span applies "
                    "to the downstream prevalence calculation after excluding seven leading and five trailing bases. "
                    "Template-molecule identifiers come from the aligned paired endpoints. "
+                   "The study-level EGA archive lists both HiSeq 2000 and 2500. That aggregate inventory "
+                   "does not assign a different instrument or fixed deposited read layout to this library. "
                    "Sample-index acquisition is unassigned."))
     graph.declare_reviewed_scope((
         "genomic_dna", "shearing_condition", "shear", "end_repair_mix", "end_repair",
