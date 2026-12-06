@@ -207,6 +207,13 @@ def protocol_graph():
                 ((particles, InputRole.TEMPLATE), (enrichment, InputRole.SELECTION)),
                 (selected_particles, excluded_particles), source=particle_guide)
     graph.discard(excluded_particles, "Outside the manufacturer-reference enriched fraction.")
+    graph.declare_reviewed_scope(
+        ("one_touch", "ion_reaction_oil", "emulsify_ion_templates",
+         "ion_amplification_mix", "prepare_ion_templates", "ion_recovery_solution",
+         "recover_ion_particles", "ion_particle_enrichment", "enrich_ion_particles"),
+        "Ion PGM Template OT2 200 User Guide MAN0007220 Rev. B.0, chapters 3–4. "
+        "Manufacturer reference only; study-specific occupied strand remains unresolved.",
+    )
     chip = graph.input("ion_318_chip", "Ion 318 chip", MaterialKind.MOLECULAR)
     loaded = graph.product("loaded", "Template-bearing Ion Sphere particles on the Ion 318 chip",
                            MaterialKind.LIBRARY, state=selected_particles.state)

@@ -414,6 +414,18 @@
         "Native 2015 defining Methods and actual index/terminal assignments. Remaining 2017 scope outside this pass."
       ],
       "verification": "5 local checks passed; source review schema validated."
+    },
+    {
+      "round": "7340",
+      "reviewer": "audit_7340_source_gate",
+      "date": "2026-12-06",
+      "scope": "Native analytical downstream library and source-limited publication gate",
+      "documents": 2,
+      "locations": "10.1038/nature14020 Extended Data Fig. 2b; 10.1038/nprot.2016.163 library scope",
+      "findings": "Recorded the native B1 size-selection evidence and separate 2017 comparator. The publisher PDF route did not provide the historical Methods. Native actual B1 amplification participants and sequencing endpoint remain unresolved. Keep disabled.",
+      "deferred": [
+        "Native actual B1 amplification participants and sequencing endpoint remain unresolved. Keep disabled."
+      ]
     }
   ],
   "independent_component_recheck": {

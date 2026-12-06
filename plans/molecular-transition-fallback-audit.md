@@ -4299,3 +4299,12 @@ unresolved molecular relation. PAT-seq showed why this distinction
 matters when choosing a next action. Use the reviewed source where
 it supports the exact step and stock. Keep the remaining molecular
 and visible-sequence checks on the publication path.
+
+### Checkpoint 7360 source priorities
+
+Return to rendered protocols with repeated unavailable PCR or
+ligation geometry and generic unresolved operations. Rank by the
+calls reached on the actual published route. Give preference to a
+specific fallback that an identified original or a verified local
+contact can resolve. Retain the disabled repair queue for subsequent
+batches with new source evidence.

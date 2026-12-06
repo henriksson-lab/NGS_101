@@ -463,7 +463,7 @@ def protocol_graph():
     g.add_source_item(SourceItem('chemistry_limits', 'Physical retained RNA adduct and byproducts', AUTHORITY))
     g.cover_source_item(SourceCoverage('chemistry_limits', 'modelled', 'dtt_release2'))
     g.add_source_item(SourceItem('preparative_primers', 'Study-specific preparative PCR oligos and indexing',
-        'Published ESI 10f names NEB universal/index primers but leaves the applicable primer set and index choice open.'))
+        'Published ESI §10f identifies M0544L as the Q5 master mix. The NEB universal and index primers are separate entries without catalogue numbers; their applicable set, occupied contacts and selected index remain open.'))
     return g
 
 def render_page():

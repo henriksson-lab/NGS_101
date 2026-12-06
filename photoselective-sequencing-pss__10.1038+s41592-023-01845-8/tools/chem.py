@@ -84,8 +84,33 @@ def protocol_graph():
     duplex = partial_amplicon()
     precursor = Scene()
     precursor.strand('ligated population', [role('Adapter-ligated DNA; paired ends unresolved')])
-    eluate = graph.input('ligation_eluate', 'Recovered ligation products from selected mouse-brain chromatin',
-                         MaterialKind.MOLECULAR, state=precursor, primary=True)
+    ligation_source = 'Mangiameli et al. published Adapter ligation Methods, text lines 1720–1724'
+    ligated = graph.input('ligation_products', 'Selected mouse-brain chromatin ligation mixture',
+                          MaterialKind.MOLECULAR, state=precursor, primary=True, source=ligation_source)
+    beads = graph.input('ligation_cleanup_beads', 'AMPure XP for post-ligation recovery',
+                        MaterialKind.SELECTION, source=ligation_source)
+    tris = graph.input('ligation_elution_tris', '10 mM Tris used for post-ligation elution',
+                       MaterialKind.CONDITION, source=ligation_source)
+    recovered = graph.product('recovered_ligation_products', 'Post-ligation AMPure eluate',
+                              MaterialKind.MOLECULAR, state=ligated.state)
+    wash = graph.product('ligation_cleanup_waste', 'Material outside the retained eluate',
+                         MaterialKind.WASTE)
+    graph.react('recover_ligated_dna', 'Recover ligated DNA by AMPure cleanup and Tris elution',
+                StepKind.CLEANUP, ((ligated, InputRole.TEMPLATE), (beads, InputRole.SELECTION),
+                                   (tris, InputRole.CONDITION)),
+                (recovered, wash), changes_molecule=False, source=ligation_source)
+    graph.discard(wash, 'Bead and wash fractions outside the recovered eluate.')
+    eluate = graph.product('ligation_eluate', 'Transferred 20 µL eluate for the initial PCR',
+                           MaterialKind.MOLECULAR, state=recovered.state)
+    remainder = graph.product('ligation_eluate_remainder', 'Eluate outside the 20 µL transfer',
+                              MaterialKind.MOLECULAR, state=recovered.state)
+    graph.react('transfer_ligation_eluate', 'Transfer 20 µL to a fresh PCR tube',
+                StepKind.SPLIT, ((recovered, InputRole.TEMPLATE),), (eluate, remainder),
+                changes_molecule=False, source=ligation_source)
+    graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                                 'The study describes only the transferred volume.'))
+    graph.declare_reviewed_scope((ligated.id, beads.id, tris.id, 'recover_ligated_dna',
+                                  'transfer_ligation_eluate'), ligation_source)
     forward = graph.input('forward', 'PSS8 production primer', MaterialKind.OLIGO, state=inventory('PSS8'))
     reverse = graph.input('reverse', 'PSS9 production primer', MaterialKind.OLIGO, state=inventory('PSS9'))
     mix = graph.input('mix', 'NEBNext High-Fidelity 2× PCR Master Mix', MaterialKind.CATALYST)
@@ -99,7 +124,7 @@ def protocol_graph():
     filled = graph.product('gap_filled', 'Products of the gap-fill hold in the initial PCR mixture',
                            MaterialKind.MOLECULAR, state=filled_view, inferred=True)
     graph.react('gap_fill', 'Gap-fill ligation products during the initial hold', StepKind.EXTENSION,
-                ((eluate, InputRole.TEMPLATE), (mix, InputRole.CATALYST)), (filled,),
+                ((eluate, InputRole.TEMPLATE), *production_reagents), (filled,),
                 source=SOURCE)
     partial = graph.product('partial', 'Partially amplified ATAC library after five initial cycles',
                             MaterialKind.MOLECULAR, state=duplex)

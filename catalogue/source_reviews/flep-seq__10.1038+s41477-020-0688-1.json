@@ -282,6 +282,20 @@
         "Exact PacBio Version 05 original and SMARTer occupied switch/PCR geometry. Retain the disabled gate."
       ],
       "verification": "Private suite and preview, direct graph gates, pairing lint and source review validator"
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-7320",
+      "reviewer": "root",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Published Nature Plants DOI 10.1038/s41477-020-0688-1, institutional facsimile text lines 1257–1285.",
+      "oligo_scraper": "Ran bundle scraper; verified the substituted first-strand primer in the defining Methods.",
+      "findings": "The split into cycle optimization and remaining production cDNA explicitly preserves the molecular state. Confirmed the source assigns the PacBio checklist to pilot cycle optimization.",
+      "deferred": [
+        "Exact PacBio PN 101-070-200 Version 05 original and full occupied SMARTer primer and switch geometry remain open."
+      ],
+      "scope": "Bounded native analytical route and visible sequence check.",
+      "verification": "Cached and empty-source focused suites passed. Private render passes visible reaction sequence and pairing."
     }
   ],
   "integration_verification": {

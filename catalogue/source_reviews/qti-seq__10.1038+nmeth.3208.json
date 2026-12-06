@@ -188,13 +188,25 @@
       "date": "2026-12-06",
       "documents": 1,
       "scope": "Capped review of the native nonpathogen analytical library route and publication gate.",
-      "locations": "Gao et al. author manuscript pp. 9\u201310, cDNA library construction of mammalian ribosome-protected mRNA fragments",
+      "locations": "Gao et al. author manuscript pp. 9–10, cDNA library construction of mammalian ribosome-protected mRNA fragments",
       "findings": "The manuscript describes a 28 nt RNA band and a separate approximately 100 nt first-strand extension product, plus four barcoded RT oligos. Those observed gel selections are already distinguished in the model. The step delegates the exact SuperScript III reaction instructions and does not resolve study acquisition from the stated size selections.",
       "deferred": [
         "Exact SuperScript III revision where needed, resolved actual index acquisition and complete graph evidence inventory."
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "18 focused checks; private build and pairing lint; source evidence inventory unresolved"
+    },
+    {
+      "round": "7340",
+      "reviewer": "audit_7340_source_gate",
+      "date": "2026-12-06",
+      "scope": "Native analytical downstream library and source-limited publication gate",
+      "documents": 1,
+      "locations": "PMC4344187 Deep sequencing Methods",
+      "findings": "Verified 120-bp gel selection, separate Bioanalyzer sampling, and equal measured library amounts pooled. The existing native graph already separates these stocks and propagates the amount estimate. Existing incompleteness outside the inspected run scope and unresolved occupied PCR geometry block promotion. Keep disabled.",
+      "deferred": [
+        "Existing incompleteness outside the inspected run scope and unresolved occupied PCR geometry block promotion. Keep disabled."
+      ]
     }
   ],
   "linked_information": {

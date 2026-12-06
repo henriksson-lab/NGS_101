@@ -420,8 +420,13 @@ def graph_for_sample(fraction='polyA',bs=True):
     water = g.input('pcr_water', 'Source nuclease-free water', K.CONDITION)
     library_interval = Segment('Library duplex interval; bases unassigned', 'XXXXXXXX', placeholder=True)
     duplex = Scene.duplex([library_interval], label='Indexed library duplex')
+    pcr_mixture = Scene.duplex([library_interval], label='New indexed library duplex')
+    pcr_mixture.strand('possible carryover', [
+        Segment('Other PCR material', '[Original template and reaction remnants; recovery unassigned]',
+                placeholder=True),
+    ])
     amplified=g.product('amplified','Source amplified cDNA plus original/carryover molecular material',
-                        K.MOLECULAR,state=duplex)
+                        K.MOLECULAR,state=pcr_mixture)
     g.react('pcr', 'Preparative PCR; exact template and primer geometry unassembled', S.PCR,
             ((pcr_template, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL),
              (poly, R.CATALYST), (nucleotides, R.STRUCTURAL), (buffer, R.CONDITION),
@@ -431,8 +436,9 @@ def graph_for_sample(fraction='polyA',bs=True):
     scope += ['allocate_pcr_input', 'pcr_input', 'pcr_forward', 'pcr_reverse',
               'phusion', 'pcr_nucleotides', 'pcr_buffer', 'pcr_water', 'pcr']
     purified=clean('ampure',amplified,'Source AMPure-recovered library','Source AMPureXP cleanup',
-                   K.LIBRARY,state=amplified.state)
-    qa = g.product('library_qc', 'Bioanalyzer DNA-chip analytical sample', K.QC, state=purified.state)
+                   K.LIBRARY,state=duplex)
+    qa = g.product('library_qc', 'Library DNA aliquot for the Bioanalyzer DNA chip',
+                   K.MOLECULAR, state=purified.state)
     stock = g.product('library_stock', 'Library stock for lane loading following quality control',
                       K.LIBRARY, state=purified.state)
     g.react('library_qc_allocate', 'Allocate Bioanalyzer quality-control and sequencing material',

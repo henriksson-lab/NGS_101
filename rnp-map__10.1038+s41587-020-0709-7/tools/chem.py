@@ -111,7 +111,11 @@ def protocol_graph():
     graph.react("initial_extension", "Initial 72 °C hold in the assembled Nextera PCR mixture",
                 StepKind.EXTENSION, ((neutralized, InputRole.TEMPLATE), *index_reagents),
                 (extended,), source=SOURCE)
-    amplified = graph.product("indexed_dna", "Indexed DNA and PCR companions", MaterialKind.MOLECULAR)
+    indexed_duplex = Scene.duplex([
+        Segment("Indexed native cDNA duplex; end sequences unresolved", "XXXXXXXX", placeholder=True)
+    ])
+    amplified = graph.product("indexed_dna", "Indexed DNA and PCR companions",
+                              MaterialKind.MOLECULAR, state=indexed_duplex)
     graph.react("pcr", "Continue thermal cycling in the same PCR mixture",
                 StepKind.PCR, ((extended, InputRole.TEMPLATE), *index_reagents),
                 (amplified,), geometry=PCRGeometry.unavailable(
@@ -119,15 +123,17 @@ def protocol_graph():
                     reason="The Methods identify the primer classes and cycle schedule. "
                            "Actual index members and occupied sites remain open."))
     final_beads = graph.input("final_beads", "SPRI cleanup", MaterialKind.CONDITION)
-    clean_library = graph.product("library", "Recovered indexed cytoplasmic library", MaterialKind.LIBRARY)
+    clean_library = graph.product("library", "Recovered indexed cytoplasmic library",
+                                  MaterialKind.LIBRARY, state=amplified.state)
     excluded = graph.product("excluded", "Excluded SPRI material", MaterialKind.WASTE)
     graph.react("library_cleanup", "Recover amplified indexed DNA",
                 StepKind.CLEANUP, ((amplified, InputRole.TEMPLATE),
                                    (final_beads, InputRole.CONDITION)), (clean_library, excluded))
     graph.discard(excluded, "Excluded by the study cleanup.")
-    qc = graph.product('sizing_aliquot', 'Analytical indexed DNA allocation', MaterialKind.QC)
+    qc = graph.product('sizing_aliquot', 'Analytical indexed DNA allocation',
+                       MaterialKind.QC, state=clean_library.state)
     production = graph.product('sequencing_library', 'Indexed cytoplasmic library retained for MiSeq',
-                               MaterialKind.LIBRARY)
+                               MaterialKind.LIBRARY, state=clean_library.state)
     graph.react('allocate_sizing', 'Allocate separately for Bioanalyzer sizing and sequencing',
                 StepKind.SPLIT, ((clean_library, InputRole.TEMPLATE),), (qc, production),
                 changes_molecule=False, source=SOURCE)

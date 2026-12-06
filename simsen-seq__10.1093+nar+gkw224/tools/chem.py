@@ -52,9 +52,10 @@ class Operations:
 
 def finish(g,x,readout):
     g.sequence(x,SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1': 150},
-                               read_uses={'Read 1': 'Identify valid reads from the orientation of the '
-                                          'target primer and hairpin relative to the 12-base barcode'},
-                               limitation=readout))
+                               read_uses={'Read 1': 'extract_then_include'},
+                               limitation=readout + ' The published analysis checks the orientation '
+                               'of the target-primer sequence and hairpin relative to the 12-base '
+                               'barcode before compiling target consensus sequences.'))
     g.declare_reviewed_scope(REVIEWED_TARGETS,SOURCE)
     g.add_source_item(SourceItem('unassembled','Unassembled source inputs, molecular geometry and directly linked targets',LIMIT));return g
 

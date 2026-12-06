@@ -129,6 +129,18 @@
         "Exact selected historical template/sequencing kit parts and occupied late library/read geometry."
       ],
       "verification": "5 local checks passed; source review schema validated."
+    },
+    {
+      "round": "7340",
+      "reviewer": "audit_7340_source_gate",
+      "date": "2026-12-06",
+      "scope": "Native analytical downstream library and source-limited publication gate",
+      "documents": 3,
+      "locations": "PMC4645595 Library Preparation; MAN0007220 Rev. B.0 chapters 3–4; MAN0007273 rev. 3 chip and run scope",
+      "findings": "Assigned exact guide coverage to the graph’s existing inferred OneTouch particle reference branch. The version-2 chip guide is compatibility evidence only. Occupied P1 and actual sequencing primer remain unverified. Keep disabled.",
+      "deferred": [
+        "Occupied P1 and actual sequencing primer remain unverified. Keep disabled."
+      ]
     }
   ],
   "linked_information": {

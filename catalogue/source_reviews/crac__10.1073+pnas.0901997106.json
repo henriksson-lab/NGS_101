@@ -82,6 +82,20 @@
   "conclusion": "Private process preview repaired. PNAS and current PMC supplementary attachment routes identified but the SI body and Table S5 remain unread. Solexa oligos and preparation still block publication.",
   "bounded_checks": [
     {
+      "round": "post-7340",
+      "reviewer": "checkpoint_7340_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Budding-yeast analytical Solexa library scope only",
+      "locations": "Granneman et al. published PMC2688437 Fig. 1 caption and Solexa library Results text 1171–1179; exact PMC and PNAS 0901997106_0901997106SI.pdf links",
+      "findings": "Defining paper distinguishes the Solexa generation and modified adapters from Sanger production. The exact SI routes did not yield an inspectable Solexa Table S5 or detailed methods.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact SI/Text and Table S5 assignments and molecular geometry specific to archived native analytical library."
+      ],
+      "verification": "Cached and empty-source focused tests and builds; visible-reaction and publication graph guards."
+    },
+    {
       "round": "post-6160",
       "reviewer": "checkpoint_6160_source_reader",
       "date": "2026-12-06",

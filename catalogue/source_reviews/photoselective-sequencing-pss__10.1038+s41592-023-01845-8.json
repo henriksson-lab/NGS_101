@@ -59,6 +59,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-7340",
+      "reviewer": "checkpoint_7340_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native mouse-brain analytical ligation recovery and PCR handoff",
+      "locations": "Mangiameli et al. published author-mirrored VOR PSS.pdf Methods, Adapter ligation and Library amplification, text 1707–1733",
+      "findings": "Add the producer-side post-ligation AMPure cleanup, Tris eluate and actual 20 µL transfer into full primer/master-mix PCR stock. Gap-fill hold now co-carries both production primers.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Earlier uncaging and native ligated strand occupancy, exact library index assignment."
+      ],
+      "verification": "Cached and empty-source focused tests and builds; visible-reaction and publication graph guards."
+    },
+    {
       "round": "2026-10-30-ngs-expansion-27",
       "reviewer": "bounded-source-model-pass",
       "date": "2026-10-30",

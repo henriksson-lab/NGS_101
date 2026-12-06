@@ -50,6 +50,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-7340",
+      "reviewer": "checkpoint_7340_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native genomic downstream library multiplex-oligo applicability",
+      "locations": "Jiang et al. published ACS Supporting Information 10.1021/jacs.1c11269.s001, Endogenous DNA Library Preparation pp. S10–S11 and Table S1",
+      "findings": "Verify that the explicitly titled multiplex oligo stock applies to the production remainder. The published generic stock title does not assign individual oligo members or occupied adapter ends.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Complete defining article route, exact study primer format and occupied final span."
+      ],
+      "verification": "Cached and empty-source focused tests and builds; visible-reaction and publication graph guards."
+    },
+    {
       "round": "2026-10-30-ngs-expansion-33",
       "reviewer": "coordinator_round33",
       "date": "2026-10-30",

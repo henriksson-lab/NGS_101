@@ -169,6 +169,20 @@
   "conclusion": "Private preview includes a contemporaneous TRIzol reference workup with study settings open. Historical Ribo-Zero cleanup, the exact TruSeq workflow and read geometry remain open. No missing-information claim accepted.",
   "bounded_checks": [
     {
+      "round": "post-7340",
+      "reviewer": "checkpoint_7340_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native human untreated RNA producer and unspecified historical kit editions",
+      "locations": "Yang et al. published PMC6226477 Methods, G4RP sequencing and analysis lines 146–148",
+      "findings": "The prose explicitly places fragmentation before Ribo-Zero and TruSeq library prep after depletion. Existing case retains distinct sample and input and documented 2×75 recipe. No reagent-level equivalence follows from family labels.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact Ribo-Zero variant, TruSeq kit edition, occupied adapter/primer and actual index."
+      ],
+      "verification": "Cached and empty-source focused tests and builds; visible-reaction and publication graph guards."
+    },
+    {
       "round": "2026-10-29-ngs-expansion-09",
       "reviewer": "rna_round09_reader",
       "date": "2026-10-29",

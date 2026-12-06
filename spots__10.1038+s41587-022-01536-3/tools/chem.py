@@ -507,7 +507,8 @@ def protocol_graph():
     library = g.product("adt_sequencing_library", "Recovered ADT library for sequencing",
                         K.LIBRARY, state=adt.state, inferred=True)
     g.react("allocate_adt_qc", "Allocate ADT library material for quantification and sequencing",
-            S.SPLIT, ((adt, R.TEMPLATE),), (qc, library), changes_molecule=False)
+            S.SPLIT, ((adt, R.TEMPLATE),), (qc, library), changes_molecule=False,
+            source=adt_workup_source)
     method = g.input('adt_quantification_method',
                      'Published options: Qubit, Bioanalyzer or qPCR; method for selected aliquot unassigned',
                      K.CONDITION, source=adt_workup_source)

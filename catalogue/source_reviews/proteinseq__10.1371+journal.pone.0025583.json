@@ -87,6 +87,18 @@
         "Analytical post-gel qPCR formulation and exact primer orders, and complete NGS-specific universal PCR precursor."
       ],
       "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
+    },
+    {
+      "round": "7340",
+      "reviewer": "audit_7340_source_gate",
+      "date": "2026-12-06",
+      "scope": "Native analytical downstream library and source-limited publication gate",
+      "documents": 3,
+      "locations": "PMC3183061 JATS sequencing methods; original supplemental Tables S7 and S8",
+      "findings": "Verified the original downstream oligo listings and indexed output classes. The original does not justify replacing the graph’s conditional analytical primer views with exact occupied contacts for the selected stock. Selected assay route assembly remains unresolved. Keep disabled.",
+      "deferred": [
+        "Selected assay route assembly remains unresolved. Keep disabled."
+      ]
     }
   ],
   "linked_information": {

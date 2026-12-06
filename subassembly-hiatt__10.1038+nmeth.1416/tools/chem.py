@@ -230,7 +230,13 @@ def protocol_graph():
                 S.GENERIC, ((y,R.TEMPLATE),(tag_primer,R.STRUCTURAL),(breakpoint_primer,R.STRUCTURAL)),
                 (loaded,), changes_molecule=False, source=acquisition_source)
         g.declare_reviewed_scope((tag_primer.id,breakpoint_primer.id,handoff,loaded.id),acquisition_source)
-        g.sequence(loaded,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':20,'Read 2':76},limitation='Published SI16:20bp native tagRead1/76bp breakpointRead2;Ad1_seq orAd2_seq plusIllum_seq_r. Full final run geometry unassembled.'))
+        g.sequence(loaded, SequencingPlan(
+            acquired_roles=('Read 1', 'Read 2'),
+            read_lengths={'Read 1': 20, 'Read 2': 76},
+            read_uses={'Read 1': 'extract', 'Read 2': 'include'},
+            limitation='Published Supplementary Protocol 1, Steps 16–17. Read 1 supplies the '
+                       'native tag for computational grouping. Read 2 supplies the breakpoint '
+                       'sequence assembled within those groups. Final primer geometry remains open.'))
     g.declare_reviewed_scope(REVIEWED_TARGETS, SOURCE)
     g.add_source_item(SourceItem('unassembled_source','Full molecular/read geometry and remaining original scope',LIMIT));return g
 

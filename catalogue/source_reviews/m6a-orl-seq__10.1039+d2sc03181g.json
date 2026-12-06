@@ -86,6 +86,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-7340",
+      "reviewer": "checkpoint_7340_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native downstream preparative PCR stock and separate primer supplier boundary",
+      "locations": "Published Chemical Science ESI d2sc03181g pp. S20–S22, §§10e–g text lines 707–760",
+      "findings": "The assigned M0544L is the master mix. Preserve separate universal/index primer additions and tighten the hold to identify their unspecified catalogue and occupied contact.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Applicable NEB primer set and index choice, native exact occupied binding sites."
+      ],
+      "verification": "Cached and empty-source focused tests and builds; visible-reaction and publication graph guards."
+    },
+    {
       "round": "post-6820",
       "reviewer": "checkpoint_6820_source_reader",
       "date": "2026-12-06",

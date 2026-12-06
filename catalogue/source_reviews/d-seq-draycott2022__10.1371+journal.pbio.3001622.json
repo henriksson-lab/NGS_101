@@ -115,6 +115,18 @@
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "10 focused checks pass; publication graph blocked; no local renderer"
+    },
+    {
+      "round": "7340",
+      "reviewer": "audit_7340_source_gate",
+      "date": "2026-12-06",
+      "scope": "Native analytical downstream library and source-limited publication gate",
+      "documents": 2,
+      "locations": "PMC9129914 published Methods, native D-seq library preparation; published S7 supporting PDF",
+      "findings": "Checked the distinct RNA and cDNA size windows and native analytical library handling. Selection does not establish exact stock-specific PCR or acquisition contact. Native PCR and sequencing primer registers remain unresolved. Keep disabled.",
+      "deferred": [
+        "Native PCR and sequencing primer registers remain unresolved. Keep disabled."
+      ]
     }
   ],
   "linked_information": {

@@ -453,6 +453,20 @@
       ],
       "verification": "Scoped suite and private render pass; publication remains blocked.",
       "oligo_scraper": "Defining source bundle scraper rerun; claims use original provenance."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-7320",
+      "reviewer": "root",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Published SI Appendix pp. 5–6, source first-strand cDNA synthesis and PCR through Bioanalyzer and HiSeq.",
+      "oligo_scraper": "Ran bundle scraper; checked native library RT and PCR scope directly in the SI. The vendor names do not identify their exact orders.",
+      "findings": "Showed the native preparative PCR mixture before AMPure recovery, and preserved the recovered library duplex in both the Bioanalyzer aliquot and retained stock.",
+      "deferred": [
+        "Historical barcoded RT/PCR oligo orders, exact contacts and source-matched adapter junctions remain open."
+      ],
+      "scope": "Bounded native analytical route and visible sequence check.",
+      "verification": "Cached and empty-source focused suites passed. Private render passes visible reaction sequence and pairing."
     }
   ],
   "unlinked_page_adjudication": {

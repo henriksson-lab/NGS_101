@@ -111,6 +111,18 @@
       ],
       "oligo_scraper": "Ran the defining cache scraper. Unavailable cache text remains a retrieval limitation, not evidence of absence.",
       "verification": "4 focused checks pass; private build passes; visible sequence blocked; publication graph blocked"
+    },
+    {
+      "round": "7340",
+      "reviewer": "audit_7340_source_gate",
+      "date": "2026-12-06",
+      "scope": "Native analytical downstream library and source-limited publication gate",
+      "documents": 2,
+      "locations": "10.1038/s41587-020-0709-7 published Methods, second strand synthesis through MiSeq; Nextera XT reference Rev. C October 2012",
+      "findings": "Preserved a regional indexed duplex from study PCR through bead cleanup, sizing aliquot and retained sequencing stock. Kept study-specific changes separate from the reference. Exact applicable historical NEBNext stock and Nextera XT primer registers remain open. Keep disabled.",
+      "deferred": [
+        "Exact applicable historical NEBNext stock and Nextera XT primer registers remain open. Keep disabled."
+      ]
     }
   ]
 }

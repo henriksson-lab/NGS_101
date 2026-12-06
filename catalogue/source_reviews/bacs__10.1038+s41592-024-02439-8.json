@@ -113,6 +113,20 @@
   "conclusion": "The private graph covers the untreated human cDNA adapter junction and recovered PCR precursor. Publication obligations remain open.",
   "bounded_checks": [
     {
+      "round": "post-7340",
+      "reviewer": "checkpoint_7340_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native human RNA library index-stock family vs exact selected pair",
+      "locations": "Xu et al. published PMC11541003 Methods line 258; NEB product-family protocols FAQ dated Nov 29 2023 https://www.neb.com/en/protocols/2023/11/29/where-can-i-find-protocols-for-using-nebnext-multiplex-oligos-for-illumina-96-unique-dual-index-primer-pairs",
+      "findings": "Manufacturer offers multiple relevant 96-pair sets. Current graph correctly uses one paired stock with independent selected members across native treated and control preparations as unassigned.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Physically selected kit SKU and pair, actual index use and occupied primer sites."
+      ],
+      "verification": "Cached and empty-source focused tests and builds; visible-reaction and publication graph guards."
+    },
+    {
       "round": "post-6680",
       "reviewer": "checkpoint_6680_source_reader",
       "date": "2026-12-06",

@@ -181,7 +181,7 @@ def protocol_graph():
                                 chemical_state=switched_cdna.chemical_state, inferred=True)
     graph.react("allocate_cdna", "Separate cycle-optimization cDNA from the remaining stock",
                 StepKind.SPLIT, ((switched_cdna, InputRole.TEMPLATE),), (pilot, production),
-                source=AMPLIFICATION_SOURCE)
+                changes_molecule=False, source=AMPLIFICATION_SOURCE)
 
     reference_primer = Construct(
         [Segment("PCR Primer II A reference body", SMART_HANDLE, inferred=True)],
