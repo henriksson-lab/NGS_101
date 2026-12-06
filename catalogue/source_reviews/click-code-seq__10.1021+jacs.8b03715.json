@@ -43,9 +43,10 @@
       "id": "study_geo",
       "role": "other",
       "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE112212",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Defining-study GEO family metadata identifies PMID 29944356 and sample GSM3061025 as Saccharomyces cerevisiae BY4741."
+      "reason": "GSE112212 original family SOFT, selected yeast sample GSM3061026, extraction protocol and data processing fields. Names the ThermoPol buffer in Vent exo− indexing and computational trim of eight 5′ bases. No reads inspected.",
+      "inspection_scope": "GSE112212 original family SOFT, selected yeast sample GSM3061026, extraction protocol and data processing fields. Names the ThermoPol buffer in Vent exo− indexing and computational trim of eight 5′ bases. No reads inspected."
     }
   ],
   "linked_information": {

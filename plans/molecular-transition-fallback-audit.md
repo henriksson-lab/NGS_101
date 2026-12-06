@@ -2424,3 +2424,12 @@ the verified order and the local retrieval outcome separately. Carry
 unverified physical junctions and study-specific index assignments forward
 as explicit blockers. Choose a new source target when the prior route has
 already been checked.
+
+### Checkpoint 3720 source priorities
+
+Prioritize protocols whose graph verifier names one remaining obligation
+and whose source review identifies a retrieval route that can address it.
+Use directly named historical kit documentation to check that the study's
+substrate, selected reagents and product are compatible. Record any checked
+contact at its reaction and rerun the standard graph and visible-sequence
+gates together. Preserve uncertainty when only a comparator is available.

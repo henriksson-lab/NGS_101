@@ -222,6 +222,21 @@
         "finding": "The predecessor supplies the strategy of hot urea/SDS denaturation and subsequent Tween-buffer dilution before IP. The hiCLIP manuscript gives its own substrate, buffer, transfer, magnetic clearing and FLAG-specific recapture."
       },
       "pass_2": null
+    },
+    {
+      "id": "arrayexpress_sdrf",
+      "role": "other",
+      "locator": "https://www.ebi.ac.uk/biostudies/files/E-MTAB-2937/E-MTAB-2937.sdrf.txt",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "BioStudies E-MTAB-2937 submitted sample-and-data relationship file",
+      "pass_1": {
+        "reviewer": "checkpoint_3700_source_reader",
+        "date": "2026-12-06",
+        "locations": "Header and hiCLIP_STAU1_LUs27 and iCLIP_STAU1_LUs14 records",
+        "finding": "The HEK293 hiCLIP row is single layout, ERX562029/ERR605257. The iCLIP row is distinct. The file does not establish exact instrument or cycle mask."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {

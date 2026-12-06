@@ -335,6 +335,21 @@
         "finding": "Use diluted kit buffer for between-marker collection, then use Dephosphorylation Reagent and supplemental T4 PNK. RTPM is the named low-input RT primer. The split holds one half as frozen backup and replaces that volume with water before PCR. This version does not identify the study kit revision or exact oligo orders."
       },
       "pass_2": null
+    },
+    {
+      "id": "dplex_sds_2021",
+      "role": "vendor",
+      "locator": "https://www.diagenode.com/files/SDS/D-Plex/SDS-C05030001-D-Plex_Small_RNA-seq_Kit_for_Illumina-GB-en-1_1.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Diagenode C05030001 SDS cover dated 2021-08-31 with distinct reagent sheets",
+      "pass_1": {
+        "reviewer": "checkpoint_3700_source_reader",
+        "date": "2026-12-06",
+        "locations": "Cover component list (RTPM, RTB, RTR, and STSO) and PCRMM sheet title",
+        "finding": "Supports separate RT primer and template-switching reagent stocks and identifies the UDI labels in this kit document; does not establish study-specific module or primer orders."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {

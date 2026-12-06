@@ -195,3 +195,5 @@ version-of-record Methods applicability remains open. No reads were sampled.
 [E-MTAB-2937 indexed submitter description](https://www.omicsdi.org/dataset/biostudies-arrayexpress/E-MTAB-2937)
 
 The accepted manuscript distinguishes separately added water from the named AccuPrime SuperMix 1. The graph exposes the catalytic and supporting components as views of that single SuperMix. Published Supplementary Tables 1 and 2 contain mapping statistics and target-duplex annotations, respectively. Neither supplies the original reagent formulation or acquired read mask.
+
+The submitted ArrayExpress sample table pairs the HEK293 hiCLIP library LUs27 with ERX562029 and ERR605257 and records a single-read layout. The distinct iCLIP library maps to ERR605258. The selected run’s instrument cycles and the apparent instrument discrepancy with the manuscript remain open. [ArrayExpress sample table](https://www.ebi.ac.uk/biostudies/files/E-MTAB-2937/E-MTAB-2937.sdrf.txt)

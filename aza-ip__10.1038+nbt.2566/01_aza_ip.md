@@ -160,3 +160,7 @@ The full Methods and applicability to the original library remain open.
 ## Source follow-up
 
 Published MOESM19 is a downstream human DNMT2/DsRed signature and enrichment workbook. It does not assign adapter or sequencing primer geometry to the selected NSUN2 IP library. The historical directional mRNA library procedure and exact study polymer assignment remain open.
+
+### Directional library amplification mixture
+
+Illumina's directional mRNA-Seq Rev. A guide p. 23 prepares one amplification mixture containing GX1, GX2, Phusion, buffer and dNTPs. The schematic now follows those co-present contributions into PCR. This is a comparator for the kit family named by the authors. The exact study revision and occupied primer geometry remain open. [Illumina Directional mRNA-Seq Rev. A](https://www.bu.edu/iscf/files/2010/08/Directional_mRNA-Seq_SamplePrep_Guide_15018460_A.pdf#page=23).

@@ -158,3 +158,7 @@ The remaining cleared lysate proceeds to phenol extraction. The later
 ## Source follow-up
 
 The publisher DOI resolves to PII S1046202309000504. The preview exposes the abstract. The linked one-page cultured-cell bench protocol remains inaccessible from the checked publisher preview and PMC article. The associated manuscript Methods identifies this attachment, so it remains a publication obligation. [Publisher preview](https://www.sciencedirect.com/science/article/abs/pii/S1046202309000504).
+
+## Source follow-up
+
+The associated manuscript’s DNA Precipitation section describes an optional agarose check on purified FAIRE DNA after the RNase/workup. The selected route follows the option to omit this check, which differs from the earlier cleared-lysate sizing QC and the later preparative selection of adapter-ligated DNA. The one-page cultured-cell bench attachment remains unrecovered. [Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC2710428/).

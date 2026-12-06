@@ -206,17 +206,25 @@ def protocol_graph():
             ((annealed, R.TEMPLATE), (carried_primer, R.STRUCTURAL), (rt, R.CATALYST)),
             (cdna,), source=rt_source)
 
-    forward = g.input('pcr_forward', 'Reference GX1 primer; sequence unassigned', K.OLIGO,
-                      inferred=True, source=rt_source)
-    reverse = g.input('pcr_reverse', 'Reference GX2 primer; sequence unassigned', K.OLIGO,
-                      inferred=True, source=rt_source)
-    pcr_mix = g.input('pcr_mix', 'Reference Phusion DNA polymerase', K.CATALYST,
-                      inferred=True, source=rt_source)
+    pcr_stock_source = 'Illumina Directional mRNA-Seq guide 15018460 Rev. A, p. 23, PCR master mix'
+    pcr_stock = g.input('directional_pcr_stock', 'Premixed GX1, GX2, Phusion, buffer and dNTPs',
+                        K.MOLECULAR, inferred=True, source=pcr_stock_source)
+    forward = g.product('pcr_forward', 'Reference GX1 primer in the same mix', K.OLIGO, inferred=True)
+    reverse = g.product('pcr_reverse', 'Reference GX2 primer in the same mix', K.OLIGO, inferred=True)
+    pcr_mix = g.product('pcr_mix', 'Reference Phusion polymerase in the same mix', K.CATALYST, inferred=True)
+    pcr_nts = g.product('directional_pcr_nts', 'Reference nucleotide contribution in the same mix',
+                       K.MOLECULAR, inferred=True)
+    pcr_buffer = g.product('directional_pcr_buffer', 'Reference buffer and water in the same mix',
+                          K.CONDITION, inferred=True)
+    g.react('directional_pcr_inventory', 'INFERRED — identify the components of one prepared PCR mixture',
+            S.GENERIC, ((pcr_stock, R.TEMPLATE),), (forward, reverse, pcr_mix, pcr_nts, pcr_buffer),
+            changes_molecule=False, source=pcr_stock_source)
+    g.declare_reviewed_scope(('directional_pcr_stock', 'directional_pcr_inventory'), pcr_stock_source)
     amplified = g.product('amplified_cdna', 'Amplified directional library and possible original templates',
                           K.MOLECULAR)
     g.react('library_pcr', 'Amplify the cDNA library', S.PCR,
             ((cdna, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
-             (pcr_mix, R.CATALYST)), (amplified,),
+             (pcr_mix, R.CATALYST), (pcr_nts, R.STRUCTURAL), (pcr_buffer, R.CONDITION)), (amplified,),
             geometry=PCRGeometry.unavailable(cdna.state,
                 reason='Native cDNA ends and actual forward and reverse primer contacts remain unresolved.'))
     cleanup_source = 'Illumina Directional mRNA-Seq guide 15018460 Rev. A, pp. 24–26; study revision unassigned.'
@@ -256,12 +264,13 @@ def protocol_graph():
     g.declare_reviewed_scope(['bound_rnp','fragmentation_reagent','fragment','stop_solution','stop','supernatant_collection','collect','precipitation_carrier','split_for_precipitation','precipitation_reagents',
                               'precipitate_1','precipitate_2','precipitate_3','pool_redissolved_rna','trizol','extract'],SOURCE)
     g.declare_reviewed_scope(
-        ('three_adapter', 'three_ligase', 'three_ligation', 'five_adapter', 'five_ligase', 'five_ligation'),
+        ('three_adapter', 'three_ligase', 'three_ligation', 'five_adapter', 'five_adapter_heat',
+         'heat_five_adapter', 'five_ligation_atp', 'five_ligase', 'five_ligation'),
         guide)
     g.declare_reviewed_scope(
         ('allocate_rt', 'rt_aliquot', 'rt_remainder', 'rt_primer', 'rt_anneal_conditions',
          'anneal_rt_primer', 'rt_annealed', 'annealed_rt_primer', 'rt_enzyme', 'first_strand',
-         'pcr_forward', 'pcr_reverse', 'pcr_mix'), rt_source)
+         ), rt_source)
     g.declare_reviewed_scope(
         ('library_pcr', 'loaded_library'),
         SOURCE + ' Library preparation and high-throughput sequencing.')

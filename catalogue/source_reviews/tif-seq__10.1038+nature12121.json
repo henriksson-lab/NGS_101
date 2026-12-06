@@ -219,24 +219,34 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/tif-seq__10.1038+nature12121/nature12121_41586_2013_BFnature12121_MOESM99_ESM_Supplementary_Data_5.txt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature12121/MediaObjects/41586_2013_BFnature12121_MOESM99_ESM.zip#nature12121-s2/Supplementary Data 5.txt",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_3700_source_reader",
+        "date": "2026-12-06",
+        "locations": "TSV header and first records",
+        "finding": "Yeast ORF and upstream-ORF coordinates and coverage flags derived from the study analysis."
+      },
       "pass_2": null,
-      "source_version": "Actualmanifesttarget; identity/version not chemically inspected",
-      "reason": "Conservatively retained unreviewed original; no irrelevance or absence determination. Springer supplementary file (from the zip)"
+      "source_version": "Published Supplementary Data 5",
+      "reason": "Yeast ORF and upstream-ORF coordinates and coverage flags derived from the study analysis."
     },
     {
       "id": "source_18",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/tif-seq__10.1038+nature12121/nature12121_41586_2013_BFnature12121_MOESM99_ESM_Supplementary_Data_6.txt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature12121/MediaObjects/41586_2013_BFnature12121_MOESM99_ESM.zip#nature12121-s2/Supplementary Data 6.txt",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_3700_source_reader",
+        "date": "2026-12-06",
+        "locations": "TSV header and first records",
+        "finding": "Yeast downstream-ORF mapping and transcript relationships, a study analysis output."
+      },
       "pass_2": null,
-      "source_version": "Actualmanifesttarget; identity/version not chemically inspected",
-      "reason": "Conservatively retained unreviewed original; no irrelevance or absence determination. Springer supplementary file (from the zip)"
+      "source_version": "Published Supplementary Data 6",
+      "reason": "Yeast downstream-ORF mapping and transcript relationships, a study analysis output."
     },
     {
       "id": "source_19",
@@ -367,6 +377,23 @@
       "pass_2": null,
       "source_version": "Actualmanifesttarget; identity/version not chemically inspected",
       "reason": "Conservatively retained unreviewed original; no irrelevance or absence determination. supplementary file (PMC Cloud) (from the zip)"
+    },
+    {
+      "id": "vor_institutional_pdf",
+      "role": "defining",
+      "locator": "https://rnajc.ucsf.edu/sites/rnajc.ucsf.edu/files/PelechanoTranscriptHeterogeneityNature2013.pdf",
+      "original": "https://rnajc.ucsf.edu/sites/rnajc.ucsf.edu/files/PelechanoTranscriptHeterogeneityNature2013.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Version of record published Nature 497 (2013), institutional PDF mirror",
+      "reason": "The web PDF index exposes the full applicable Methods. Selected preparation is corroborated by the associated manuscript; the published supplement controls the explicitly diagrammed A/B pooling order. Direct curl from this session returned HTTP 403.",
+      "pass_1": {
+        "reviewer": "checkpoint_3700_source_reader",
+        "date": "2026-12-06",
+        "locations": "Publisher-formatted p. 6, Biological samples and TIF-Seq method paragraphs, including capture, enrichment PCR and readout.",
+        "finding": "The web PDF index exposes the full applicable Methods. Selected preparation is corroborated by the associated manuscript; the published supplement controls the explicitly diagrammed A/B pooling order. Direct curl from this session returned HTTP 403."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {

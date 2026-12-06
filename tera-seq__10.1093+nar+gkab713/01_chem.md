@@ -171,3 +171,5 @@ The 5TERA paths use Thermo Fisher Dynabeads Oligo(dT)25 (61002), identified in t
 Supplementary Table 2 and official PRJNA673166 RunInfo match 5TERA3 replicate 1 to HeLa SRX9413821/SRR12961083 on MinION. The reported raw-read count equals the 1,721,453 deposited spots, and its layout is single-read direct RNA. The historical adapter geometry, motor interface and programmed run details remain open. No reads were sampled.
 
 [NCBI RunInfo SRX9413821](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX9413821)
+
+The duplicate PMC Cloud PDF and JATS entries resolve to the already cached defining VOR. Its library-preparation section identifies the RNA001 and RNA002 families. The apparent additional sources were duplicate serializations. The exact study kit-to-library assignment and occupied motor junction remain open.

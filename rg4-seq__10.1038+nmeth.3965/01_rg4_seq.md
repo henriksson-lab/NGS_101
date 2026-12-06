@@ -86,3 +86,5 @@ graph follows the aliquot for its own condition.
 The published Online Methods name the KAPA Universal Quant Kit. The diagram distinguishes the kit’s amplification activity on the analytical aliquot from the library carried into the pool. The assigned primer roles leave their original orders and study-template contacts unresolved.
 
 The concentration estimate from KAPA qPCR informs pooling while the assayed aliquot remains on its analytical path. Published supplementary workbook MOESM360 reports genomic reverse-transcription-stop results, which do not establish native primer assignments.
+
+The historical KAPA technical data sheet lists an Illumina Universal configuration with separate primer premix and SYBR FAST mix. The schematic uses that stock structure conditionally on the analytical branch. Study configuration, native primer orders and occupied contacts remain open. [KAPA technical data sheet](https://gannet.fish.washington.edu/seashell/bu-owl-halfshell/bu-git-repos/LabDocs/protocols/Commercial_Protocols/KAPA_Biosystems_KAPA_Library_Quantification_Illumina_TDS.pdf)

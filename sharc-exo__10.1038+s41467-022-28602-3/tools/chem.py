@@ -170,11 +170,17 @@ def graph_for_branch(branch='vivo',trim=True):
     dead_buffer=g.input('adapter_digest_buffer','Actual3ul10xRecJf buffer contribution',K.CONDITION)
     dead_inhibitor=g.input('adapter_digest_inhibitor','Actual1ulSuperaseIn contribution',K.MOLECULAR)
     x=op(g,'free_adapter_digest',y,'Digest free adapter with RecJf and 5′ Deadenylase',S.DIGESTION,catalyst=True,reagent='Actual2ulRecJf and1ul5primeDeadenylase catalyst contributions; not a documented premix',additional=((dead_buffer,R.CONDITION),(dead_inhibitor,R.STRUCTURAL)),product='RNAplusadapterdigestionproducts/reagents; noidealperfectligationoradapterclearance',state=ligated)
-    x=clean(g,'adapter_clean',x,'SourceZymoRNAcleanConcentrator5',state=ligated)
+    water = g.input('adapter_cleanup_water', 'Water added after the free-adapter digest',
+                    K.CONDITION)
+    diluted = g.product('adapter_cleanup_input', 'Diluted digestion mixture before column binding',
+                        K.MOLECULAR, state=x.state)
+    g.react('adjust_adapter_cleanup_input', 'Bring the digested adapter mixture to 50 µL before purification',
+            S.GENERIC, ((x, R.TEMPLATE), (water, R.CONDITION)), (diluted,), changes_molecule=False)
+    x=clean(g,'adapter_clean',diluted,'Source Zymo RNA Clean & Concentrator-5 recovery',state=diluted.state)
     g.declare_reviewed_scope(
         ('ddc_adapter','adapter_rnl1','adapter_supplies','adapter_buffer','adapter_ligate',
          'adapter_digest_buffer','adapter_digest_inhibitor','free_adapter_digest_reagent',
-         'free_adapter_digest','adapter_clean_condition','adapter_clean'),
+         'free_adapter_digest','adapter_cleanup_water','adjust_adapter_cleanup_input','adapter_clean_condition','adapter_clean'),
         'Published SHARC-exo Methods, 3′ adapter ligation (PMC8854666 JATS line 209).')
     p=g.input('barcoded_rt','SourcebarcodedRTprimer; originalsequence/identifiergeometryunassembled',K.OLIGO);rt=g.input('ssiv','Actual1ul sourceSSIV catalyst; source temperature program stated in step',K.CATALYST);y=g.product('rt_mix','SourcecDNAproductswithoriginalRNAtemplates/unextendedprimer/enzymeremnants; exactprimerbackboneunassembled',K.MOLECULAR)
     nts=g.input('rt_nt','Actual1ul10mMdNTP contribution supplied before primer annealing',K.MOLECULAR)

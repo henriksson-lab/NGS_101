@@ -98,3 +98,7 @@ primer occupancy remain open.
 [Published PAL-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4086860/)
 
 The preparation starts with two tail-length standard mixes and a distinct ³²P trace marker RNA added to the sample. Extended Data Fig. 1b distinguishes the length distributions of the standards from the nominal tail labels. Supplementary Table 1 reports alignment outcomes across libraries and does not specify their molecular preparation.
+
+The associated manuscript’s PAL-seq Methods and the period cBot guide identify cluster amplification, linearization, 3′ end blocking, and sequencing-primer annealing before transfer to the Cluster Station. The graph now shows those operations separately. The guide provides reference reagent roles while the study-specific cleavage geometry, formulation and occupied stock primer remain open.
+
+[Illumina cBot 15006165 Rev C, pp. 38 and 43](https://manualzz.com/doc/30599964/illumina-cbot-user-guide)

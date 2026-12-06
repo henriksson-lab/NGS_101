@@ -72,22 +72,34 @@
       "role": "defining",
       "locator": "https://www.nature.com/articles/nmeth.3651",
       "original": "https://www.nature.com/articles/nmeth.3651",
-      "availability": "available",
+      "availability": "unavailable",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint_3700_source_reader",
+        "date": "2026-12-06",
+        "locations": "Nature Biology content access gate, article identity and supplementary navigation",
+        "finding": "The publisher landing page exposes the article identity, publication information, figure material and supplementary navigation, but the original Methods remain behind institutional access."
+      },
       "pass_2": null,
-      "reason": "Defining published main full Methods and its source-version applicability; direct web open redirected to inaccessible Nature identity service, not an absence finding"
+      "reason": "The publisher landing page exposes the article identity, publication information, figure material and supplementary navigation, but the original Methods remain behind institutional access.",
+      "source_version": "Published Nature landing page; Methods inaccessible"
     },
     {
       "id": "source_6",
       "role": "defining",
       "locator": "https://doi.org/10.1038/nmeth.3651",
       "original": "https://doi.org/10.1038/nmeth.3651",
-      "availability": "available",
+      "availability": "unavailable",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint_3700_source_reader",
+        "date": "2026-12-06",
+        "locations": "DOI resolver and canonical publisher article identity",
+        "finding": "This is a second locator for the publisher page. Its inaccessible Methods are the same outstanding obligation."
+      },
       "pass_2": null,
-      "reason": "Remaining actual published supplementary originals not completed in interrupted retrieval; no substituted whole-version equivalence"
+      "reason": "This is a second locator for the publisher page. Its inaccessible Methods are the same outstanding obligation.",
+      "source_version": "Crossref DOI alias for published Nature landing page"
     },
     {
       "id": "archive_puf3_pup2",

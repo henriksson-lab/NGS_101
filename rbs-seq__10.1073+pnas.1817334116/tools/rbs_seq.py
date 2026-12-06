@@ -230,7 +230,20 @@ def graph_for_sample(fraction='polyA',bs=True):
     pnk=g.input('pnk','Source PNK37°C60min',K.CATALYST);atp=g.input('atp','Source ATP phosphate donor',K.MOLECULAR)
     phosphorylated=g.product('phosphorylated','Source end-repaired RNA with reagent/carryover material retained',K.MOLECULAR)
     g.react('repair5','Source PNK+ATP treatment',S.PHOSPHORYLATION,((repaired,R.TEMPLATE),(pnk,R.CATALYST),(atp,R.STRUCTURAL)),(phosphorylated,));scope+=['pnk','atp','repair5']
-    prior=clean('rna_cleanup',phosphorylated,'Source RNeasyMinElute recovered RNA','Historical RNeasyMinElute protocol')
+    minelute_source = ('Published SI Appendix p. 5 and QIAGEN RNeasy MinElute Cleanup '
+                       'handbook 01/2020, RNA cleanup; kit-revision applicability unresolved')
+    membrane = g.input('rna_cleanup_membrane', 'Guide-reference MinElute membrane binding supplies',
+                       K.SELECTION, inferred=True)
+    retained_rna = g.product('rna_membrane_fraction', 'RNA retained on the MinElute membrane',
+                             K.MOLECULAR, inferred=True)
+    flowthrough = g.product('rna_cleanup_flowthrough', 'Excluded binding flowthrough', K.WASTE)
+    g.react('rna_cleanup_bind', 'INFERRED — load end-repaired RNA onto the MinElute membrane',
+            S.CLEANUP, ((phosphorylated, R.TEMPLATE), (membrane, R.SELECTION)),
+            (retained_rna, flowthrough), source=minelute_source)
+    g.discard(flowthrough, 'Separate from the guide-reference RNA fraction.')
+    prior=clean('rna_cleanup',retained_rna,'Recover end-repaired RNA in the reported 14 µL water eluate',
+                'MinElute membrane wash and RNase-free water elution')
+    scope += ['rna_cleanup_membrane', 'rna_cleanup_bind']
     a3 = g.input('adapter3', 'Illumina v1.5 small RNA 3′ adapter', K.ADAPTER)
     a3_heat = g.input('adapter3_heat', '70 °C for two minutes, then ice', K.CONDITION)
     a3_mix = g.product('adapter3_prepared', 'RNA carried forward from joint heating', K.MOLECULAR)

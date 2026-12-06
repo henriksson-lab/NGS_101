@@ -155,12 +155,17 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/stamp__10.1038+s41592-021-01128-0/s41592-021-01128-0_41592_2021_1128_MOESM3_ESM.xlsx",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-021-01128-0/MediaObjects/41592_2021_1128_MOESM3_ESM.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_3700_source_reader",
+        "date": "2026-12-06",
+        "locations": "xl/workbook.xml sheet names and xl/sharedStrings.xml header fields",
+        "finding": "C-to-T editing call tables and associated confidence/coverage for protein-specific arms, downstream of library sequencing."
+      },
       "pass_2": null,
-      "source_version": "Manifest identity only; original not inspected",
-      "reason": "Uninspected original or manifest access barrier; no irrelevance or missing-information conclusion. Published supersession of any preprint pending identity check, never active chemistry authority."
+      "source_version": "Published MOESM3 workbook",
+      "reason": "C-to-T editing call tables and associated confidence/coverage for protein-specific arms, downstream of library sequencing."
     },
     {
       "id": "source_14",
@@ -234,24 +239,34 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/stamp__10.1038+s41592-021-01128-0/s41592-021-01128-0_supp_NIHMS1688158-supplement-Supplementary_Software_Zip_File_python2essential.txt",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8148648.1/NIHMS1688158-supplement-Supplementary_Software_Zip_File.zip#Yeo_STAMP_Nature_Methods/environments/python2essential.txt",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_3700_source_reader",
+        "date": "2026-12-06",
+        "locations": "python2essential.txt package/version header",
+        "finding": "Python package pins for the downstream analysis software environment."
+      },
       "pass_2": null,
-      "source_version": "Manifest identity only; original not inspected",
-      "reason": "Uninspected original or manifest access barrier; no irrelevance or missing-information conclusion. Published supersession of any preprint pending identity check, never active chemistry authority."
+      "source_version": "Associated supplementary software environment",
+      "reason": "Python package pins for the downstream analysis software environment."
     },
     {
       "id": "source_19",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/stamp__10.1038+s41592-021-01128-0/s41592-021-01128-0_supp_NIHMS1688158-supplement-Supplementary_Software_Zip_File_python3essential.txt",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8148648.1/NIHMS1688158-supplement-Supplementary_Software_Zip_File.zip#Yeo_STAMP_Nature_Methods/environments/python3essential.txt",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_3700_source_reader",
+        "date": "2026-12-06",
+        "locations": "python3essential.txt package/version header",
+        "finding": "Python package pins for the downstream analysis software environment."
+      },
       "pass_2": null,
-      "source_version": "Manifest identity only; original not inspected",
-      "reason": "Uninspected original or manifest access barrier; no irrelevance or missing-information conclusion. Published supersession of any preprint pending identity check, never active chemistry authority."
+      "source_version": "Associated supplementary software environment",
+      "reason": "Python package pins for the downstream analysis software environment."
     },
     {
       "id": "source_20",

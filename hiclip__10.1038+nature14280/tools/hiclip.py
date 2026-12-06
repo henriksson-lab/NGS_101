@@ -411,10 +411,13 @@ def protocol_graph():
                        'The two checked contacts apply to successive conditional copies. '
                        'The native template and product populations remain unresolved.'))
     deposit = 'E-MTAB-2937 study metadata, HEK293 STAU1 hiCLIP'
-    g.sequence(library, SequencingPlan(acquisition='unspecified',
-        limitation='The manuscript reports MiSeq Reagent Kit v2 and 196 cycles. '
-                   'E-MTAB-2937 study-level metadata lists HiSeq 2500. The sample-level '
-                   'platform assignment, read mask and index layout remain open.'))
+    g.sequence(library, SequencingPlan(
+        acquired_roles=('Read 1',),
+        limitation='The ArrayExpress sample table links the deposited HEK293 hiCLIP library '
+                   'hiCLIP_STAU1_LUs27 to ERX562029/ERR605257 and records a single-read layout. '
+                   'The manuscript reports MiSeq Reagent Kit v2 and 196 cycles; the study-level '
+                   'metadata lists HiSeq 2500. Exact instrument assignment, read mask, and '
+                   'index layout remain open.'))
     g.declare_reviewed_scope(('p5_solexa', 'p3_solexa'), deposit + ' corroborates both complete PCR primer orders')
     g.declare_reviewed_scope((
         'bound_duplex', 'adapter_a', 'adapter_b', 'truncated_ligase', 'first_ligation',
@@ -466,8 +469,9 @@ def render_page():
              'The study product population and exact read mask remain open.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         info('The manuscript reports 196 cycles on MiSeq. The E-MTAB-2937 study metadata '
-             'lists HiSeq 2500 and repeats both PCR primer orders. A matched sample-level '
-             'run is needed to resolve the platform and read mask.'),
+             'lists HiSeq 2500 and repeats both PCR primer orders. The submitted sample table '
+             'identifies ERR605257 as the single-read hiCLIP deposit. The instrument '
+             'discrepancy and read mask remain open.'),
         panel(first.rows(), caption='INFERRED — P5Solexa contact on the reopened cDNA'),
         panel(second.rows(), caption='INFERRED — P3Solexa contact on the first copy'),
         sp.diagram(reference, (read1,), caption='INFERRED — standard Illumina Read 1 compatibility'),

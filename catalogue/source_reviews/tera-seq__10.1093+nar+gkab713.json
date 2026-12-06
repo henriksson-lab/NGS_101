@@ -5,25 +5,35 @@
     {
       "id": "source_0",
       "role": "defining",
-      "locator": "/husky/henriksson/NGS101_papers/sources/tera-seq__10.1093+nar+gkab713/(duplicate) PMC8599856_PMC8599856.pdf",
+      "locator": "/husky/henriksson/NGS101_papers/sources/tera-seq__10.1093+nar+gkab713/nar_gkab713_PMC8599856.pdf",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8599856.1/PMC8599856.1.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "source_version": "Manifest original; version and chemistry not inspected",
-      "reason": "Unreviewed original, not judged irrelevant; article PDF (PMC Cloud); same source URL already saved as nar_gkab713_PMC8599856.pdf",
-      "pass_1": null,
+      "source_version": "Published NAR PDF, PMC8599856",
+      "reason": "Read the canonical cached PDF with the identical PMC Cloud original URL. The study names RNA001/002 but does not map a particular release to each native library.",
+      "pass_1": {
+        "reviewer": "checkpoint_3700_source_reader",
+        "date": "2026-12-06",
+        "locations": "Manifest original-URL crosswalk; canonical PDF title and Library preparation and sequencing Methods",
+        "finding": "Read the canonical cached PDF with the identical PMC Cloud original URL. The study names RNA001/002 but does not map a particular release to each native library."
+      },
       "pass_2": null
     },
     {
       "id": "source_1",
       "role": "defining",
-      "locator": "/husky/henriksson/NGS101_papers/sources/tera-seq__10.1093+nar+gkab713/(duplicate) PMC8599856_PMC8599856.xml",
+      "locator": "/husky/henriksson/NGS101_papers/sources/tera-seq__10.1093+nar+gkab713/nar_gkab713_PMC8599856.xml",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8599856.1/PMC8599856.1.xml",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "source_version": "Manifest original; version and chemistry not inspected",
-      "reason": "Unreviewed original, not judged irrelevant; full-text JATS XML (PMC Cloud); same source URL already saved as nar_gkab713_PMC8599856.xml",
-      "pass_1": null,
+      "source_version": "Published NAR JATS, PMC8599856",
+      "reason": "Read the canonical cached JATS from the identical PMC Cloud URL. This is another serialization of the defining study.",
+      "pass_1": {
+        "reviewer": "checkpoint_3700_source_reader",
+        "date": "2026-12-06",
+        "locations": "Manifest original-URL crosswalk; canonical JATS front matter and Methods",
+        "finding": "Read the canonical cached JATS from the identical PMC Cloud URL. This is another serialization of the defining study."
+      },
       "pass_2": null
     },
     {

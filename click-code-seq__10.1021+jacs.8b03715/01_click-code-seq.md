@@ -126,3 +126,7 @@ cycle mask remain open.
 [Published Supporting Information](https://doi.org/10.1021/jacs.8b03715.s001)
 
 🟡 The source Table S1 provides both short Q5 primers for the second PCR. The graph checks both contacts directly on the same conditional indexed duplex recovered from the preceding SPRIselect cleanup. Its scope is the represented copied family; native product distribution remains open.
+
+## Source follow-up
+
+The selected yeast replicate GSM3061026 names 1× ThermoPol buffer in the Vent exo− indexing reaction. The graph records it as a condition of the first PCR, before the distinct Q5 amplification. The sample deposit supports this component independently of the precise physical read-primer geometry. [GEO series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE112212).

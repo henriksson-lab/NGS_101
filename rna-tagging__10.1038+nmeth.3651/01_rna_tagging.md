@@ -96,3 +96,7 @@ The associated manuscript specifies pooled PCR followed by two RNA Clean XP sele
 The associated high-throughput sequencing Methods name SRP063022 and HiSeq 2500 paired-end 50 bp. Official RunInfo identifies the budding yeast PUF3-PUP2 experiment SRX1175942 and paired runs SRR2225549 and SRR2225550, both averaging 102 bases per spot. The archive mean leaves the original cycle mask and index configuration open. No reads were sampled.
 
 [NCBI RunInfo SRX1175942](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX1175942)
+
+The authors’ later RNA Tagging protocol, §3.6 steps 22–25, corroborates recovery of the selected second-strand DNA by carrying the beads into the final water elution, then transferring the cleared eluate. The earlier associated manuscript supplies the 50 µL volume and approximately nine PCR reactions. The later chapter uses eight, so its amplification setup remains a separate comparator. The publisher page exposes the article identity and figures while the full original Methods remain under institutional access.
+
+[Authors’ later procedural chapter](https://wickenslab.biochem.wisc.edu/wp-content/uploads/sites/1534/2020/12/2017_Lapointe_Wickens.pdf)

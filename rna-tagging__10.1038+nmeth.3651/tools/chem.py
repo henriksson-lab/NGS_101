@@ -187,7 +187,21 @@ def graph_for_reaction_count(reaction_count=9):
     second=g.product('second_dna','Source random-primed secondDNA products, original firstDNA and reaction remnants; priming boundaries unassigned',K.MOLECULAR,state=paired,inferred=True)
     g.react('second_strand','Source Klenow second-strand synthesis',S.EXTENSION,((cdna,R.TEMPLATE),(random,R.STRUCTURAL),(klenow,R.CATALYST),(nts,R.STRUCTURAL)),(second,))
     second=clean(g,'second_cleanup_first',second,'First 1:1 RNA Clean XP purification of second-strand products',drawing=second.state)
-    second=clean(g,'second_cleanup',second,'Second 1:1 RNA Clean XP purification and final 50 µL water elution',drawing=second.state)
+    second = clean(g, 'second_cleanup_bind', second,
+                   'Bind second-strand DNA in the second 1:1 RNA Clean XP purification',
+                   drawing=second.state)
+    comparator = 'Lapointe and Wickens, RNA Tagging protocol, §3.6 steps 22–25; later procedural comparator'
+    eluent = g.input('second_cleanup_eluent', 'Source 50 µL nuclease-free water', K.CONDITION)
+    retained = g.product('second_cleanup_kept', 'Recovered second-strand DNA eluate for PCR',
+                         K.MOLECULAR, state=second.state)
+    used = g.product('second_cleanup_beads', 'Bead fraction after DNA elution', K.WASTE)
+    g.react('second_cleanup', 'Collect the cleared second-strand eluate without transferring the beads',
+            S.CLEANUP, ((second, R.TEMPLATE), (eluent, R.CONDITION)), (retained, used),
+            changes_molecule=False, source=SOURCE+'; '+comparator)
+    g.discard(used, 'Bead fraction remains outside the eluted DNA stock.')
+    g.declare_reviewed_scope(('second_cleanup_bind_condition', 'second_cleanup_bind',
+                              'second_cleanup_eluent'), SOURCE+'; '+comparator)
+    second = retained
     aliquots=[g.product('pcr_'+str(i)+'_template','Illustrative reaction '+str(i)+': actual5uL source-template allocation',K.MOLECULAR,state=second.state)for i in range(1,reaction_count+1)]
     rest=[]
     if reaction_count*5<50:
@@ -237,7 +251,7 @@ def graph_for_reaction_count(reaction_count=9):
         g.declare_reviewed_scope(tuple(key+suffix for suffix in ('_forward','_reverse','_mix','_water','_components','')),SOURCE+'; actual per-reaction recipe with explicitly illustrative array count.')
     g.declare_reviewed_scope((
         'cdna_cleanup_condition', 'cdna_cleanup', 'second_cleanup_first_condition',
-        'second_cleanup_condition', 'size_kept',
+        'size_kept',
     ), 'Associated manuscript PMC4707952, transcriptome-wide library preparations, '
        'Selective reverse transcription and RNase H digestion through Polymerase chain reactions')
     g.add_source_item(SourceItem('pending','Main final-VOR and historical kit/predecessor/source-version reconciliation','Published main and named Methods119–181 vendor procedures; no claimed absence.'))

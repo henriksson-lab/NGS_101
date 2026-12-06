@@ -293,7 +293,36 @@ def protocol_graph():
             ((x, R.TEMPLATE), (loading, R.CONDITION)), (loaded,), changes_molecule=False,
             source=SOURCE)
     x = loaded
-    x=op(g,'cluster',x,'SourcecBotclustergeneration/linearization/3endblocking/primerhybridization',reagent='HistoricalcBotflowcell/reagents/primer; fullmolecularclustergeometryunassembled',product='PhysicalflowcellDNAclusterspluswash/reagentcompanionswithfatesunassembled')
+    cbot = 'Illumina cBot guide 15006165 Rev C, reagent plate p. 38 and Select a Protocol p. 43'
+    amplification = g.input('cluster_catalyst', 'Reference cBot amplification reagents', K.CATALYST,
+                            inferred=True, source=cbot)
+    clusters = g.product('clustered_cbot', 'Amplified cBot clusters on the flow cell',
+                         K.MOLECULAR, inferred=True)
+    g.react('cluster', 'INFERRED — amplify surface-associated DNA in cBot clusters', S.EXTENSION,
+            ((x, R.TEMPLATE), (amplification, R.CATALYST)), (clusters,), source=cbot)
+    linearization = g.input('cluster_linearization', 'Reference cBot linearization solution',
+                           K.CONDITION, inferred=True, source=cbot)
+    linearized = g.product('linearized_cbot', 'Linearized surface-associated sequencing templates',
+                           K.MOLECULAR, inferred=True)
+    g.react('linearize_clusters', 'INFERRED — linearize the cluster templates',
+            S.CHEMICAL_CONVERSION, ((clusters, R.TEMPLATE), (linearization, R.CONDITION)),
+            (linearized,), source=cbot)
+    blocker = g.input('cluster_blocker', 'Reference cBot Blocking Mix', K.CONDITION,
+                      inferred=True, source=cbot)
+    blocked = g.product('blocked_cbot', 'Surface template preparation after 3′ end blocking',
+                        K.MOLECULAR, inferred=True)
+    g.react('block_clusters', 'INFERRED — block exposed 3′ ends before sequencing-primer annealing',
+            S.CHEMICAL_CONVERSION, ((linearized, R.TEMPLATE), (blocker, R.CONDITION)), (blocked,),
+            source=cbot)
+    primer = g.input('cluster_sequencing_primer', 'Source cBot sequencing-primer contribution',
+                     K.OLIGO, inferred=True)
+    x = g.product('cluster_product', 'Primer-hybridized clustered PAL-seq flow cell',
+                  K.MOLECULAR, state=conditional_flowcell_contact(), inferred=True)
+    g.react('anneal_cluster_primer', 'INFERRED — anneal sequencing primer on the prepared flow cell',
+            S.HYBRIDIZATION, ((blocked, R.TEMPLATE), (primer, R.STRUCTURAL)), (x,), source=cbot)
+    g.declare_reviewed_scope(('cluster_catalyst', 'cluster', 'cluster_linearization',
+                              'linearize_clusters', 'cluster_blocker', 'block_clusters',
+                              'cluster_sequencing_primer', 'anneal_cluster_primer'), cbot)
     run_source = SOURCE
     transferred = g.product('cluster_station_flowcell', 'Clustered flow cell on the Genome Analyzer Cluster Station',
                             K.MOLECULAR, state=conditional_flowcell_contact(), inferred=True)

@@ -81,15 +81,20 @@
     },
     {
       "id": "source_8",
-      "role": "supplement",
+      "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/pal-seq__10.1038+nature13007/nature13007_PMC4086860.pdf",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4086860.1/PMC4086860.1.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint_3700_source_reader",
+        "date": "2026-12-06",
+        "locations": "Page 9: cBot and Cluster Station setup, polymerase extension, Genome Analyzer transfer and fluorescence workflow",
+        "finding": "The associated manuscript confirms the four standard cBot operations and their separation from the subsequent PAL extension."
+      },
       "pass_2": null,
-      "source_version": "Actualmanifesttarget; identity/version not chemically inspected",
-      "reason": "Conservatively retained unreviewed original; no irrelevance or absence determination. article PDF (PMC Cloud)"
+      "source_version": "Associated PAL-seq manuscript PDF, PMC4086860",
+      "reason": "The associated manuscript confirms the four standard cBot operations and their separation from the subsequent PAL extension."
     },
     {
       "id": "source_9",
@@ -156,6 +161,24 @@
         "finding": "The printed Genomic DNA and PE Read 1 oligos are compatible with the sequenced strand derived from the printed PAL-seq RT and capture sequences. The table does not assign the historical study stock."
       },
       "pass_2": null
+    },
+    {
+      "id": "cbot_rev_c",
+      "role": "linked_material",
+      "locator": "https://manualzz.com/doc/30599964/illumina-cbot-user-guide",
+      "original": "https://manualzz.com/doc/30599964/illumina-cbot-user-guide",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Illumina cBot User Guide 15006165 Rev C, May 2010",
+      "reason": "Period instrument reference distinguishes amplification, linearization, blocking and primer hybridization. Exact study cluster kit/mix remains unassigned.",
+      "pass_1": {
+        "reviewer": "checkpoint_3700_source_reader",
+        "date": "2026-12-06",
+        "locations": "Reagent Plate contents p. 38 and Select a Protocol p. 43.",
+        "finding": "Period instrument reference distinguishes amplification, linearization, blocking and primer hybridization. Exact study cluster kit/mix remains unassigned."
+      },
+      "pass_2": null,
+      "discovered_from": "source_8"
     }
   ],
   "linked_information": {

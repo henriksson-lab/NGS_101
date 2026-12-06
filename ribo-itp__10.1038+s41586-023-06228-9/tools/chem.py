@@ -181,11 +181,13 @@ def graph_for_mode(mode='single_cell_mnase'):
                  K.MOLECULAR, state=umi_inventory())
     rt_cat = g.product('rt_catalyst', 'Reverse transcriptase contribution', K.CATALYST)
     rt_nts = g.product('rt_nts', 'RT nucleotide substrates; exact doses unassigned', K.MOLECULAR)
-    rt_primer = g.product('rt_primer', 'RTPM, low-input RT primer named in the online protocol; sequence unassigned', K.OLIGO)
-    tso = g.product('tso_stock', 'Template-switching oligo contribution; exact order unassigned', K.OLIGO)
+    rt_primer = g.input('rt_primer', 'Separate RTPM stock specified for low-input RT; sequence unassigned',
+                        K.OLIGO, source=library_source)
+    tso = g.input('tso_stock', 'Separate template-switching oligo stock; exact order unassigned',
+                  K.OLIGO, source=library_source)
     rt_buffer = g.product('rt_buffer', 'RT buffer components; historical composition unresolved', K.CONDITION)
     g.react('rt_inventory', 'Identify the RT supply classes', S.GENERIC,
-            ((rt, R.TEMPLATE),), (rt_cat, rt_nts, rt_primer, tso, rt_buffer),
+            ((rt, R.TEMPLATE),), (rt_cat, rt_nts, rt_buffer),
             changes_molecule=False)
     water = g.input('tso_water', 'Nuclease-free water for the 1:2 TSO dilution', K.CONDITION)
     diluted_tso = g.product('tso_diluted', 'Template-switching oligo after 1:2 dilution',
@@ -193,6 +195,8 @@ def graph_for_mode(mode='single_cell_mnase'):
     g.react('dilute_tso', 'Dilute the template-switching oligo 1:2 before RT', S.GENERIC,
             ((tso, R.TEMPLATE), (water, R.CONDITION)), (diluted_tso,), changes_molecule=False)
     cdna=g.product('cdna_mix','SourcecDNApopulationwithUMIadapter plusoriginalRNA/markerDNA/unextendedprimers/remnants; fullTSO/primer/endgeometryunassembled',K.MOLECULAR,state=converted_footprint(),inferred=True)
+    g.declare_reviewed_scope(('rt_primer', 'tso_stock', 'dilute_tso'),
+                             library_source + '; Diagenode C05030001 SDS cover and kit guide.')
     g.react('rt','INFERRED — reverse-transcribe and template-switch the tailed RNA',S.REVERSE_TRANSCRIPTION,((x,R.TEMPLATE),(rt_cat,R.CATALYST),(rt_nts,R.STRUCTURAL),(rt_primer,R.STRUCTURAL),(diluted_tso,R.STRUCTURAL),(rt_buffer,R.CONDITION)),(cdna,),source='Ribo-ITP Methods; D-Plex C05030001 v2 steps 2–3 as a later guide for the named kit')
     amplified_half = g.product('cdna_half', 'Selected half of the cDNA reaction',
                                K.MOLECULAR, state=cdna.state)

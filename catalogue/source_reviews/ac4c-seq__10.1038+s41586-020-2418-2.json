@@ -283,11 +283,12 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/ac4c-seq__10.1038+s41586-020-2418-2/s41586-020-2418-2_41586_2020_2418_MOESM9_ESM.docx",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41586-020-2418-2/MediaObjects/41586_2020_2418_MOESM9_ESM.docx",
-      "availability": "available",
-      "relevance": "relevant",
-      "reason": "Actual original acquired but not inspected in this capped pass; no absence/irrelevance judgment.",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Publisher MOESM9, Supplementary Table 6, cryo-EM acquisition, particle processing and refinement table. Checked column groups and specimen identities. Analytical structure measurement, outside HeLa library preparation.",
       "pass_1": null,
-      "pass_2": null
+      "pass_2": null,
+      "inspection_scope": "Publisher MOESM9, Supplementary Table 6, cryo-EM acquisition, particle processing and refinement table. Checked column groups and specimen identities. Analytical structure measurement, outside HeLa library preparation."
     },
     {
       "id": "fastap_terminal_specificity",

@@ -133,3 +133,5 @@ The submitter's HeLa mRNA IP and input replicate B GEO records explicitly name t
 ## Conditional library enrichment and recovery
 
 The E7530 kit-family comparator now continues from opened adapters through bead purification, enrichment PCR and final recovery. The compatible multiplex-oligo manual prints the universal primer, including its terminal phosphorothioate bond. Its bases are visible on the selected conditional PCR descendant. The study's historical oligo set, native primer contacts, exact opposite end and acquisition layout remain open. [E7530 manual](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7530.pdf#page=17). [NEB multiplex oligo table](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7335_e7500_-e7710_e7730.pdf#page=5).
+
+Published workbooks MOESM119 and MOESM120 provide human and mouse methylation-peak results. Their coordinate and cell fields were checked as downstream outcomes. The publisher page still did not provide the detailed final library Methods on the attempted route. [Version of record](https://www.nature.com/articles/nature16998)

@@ -188,11 +188,12 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/halo-seq__10.1093+nar+gkab1185/nar_gkab1185_supp_gkab1185_supplemental_files_TableS4.txt",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8887463.1/gkab1185_supplemental_files.zip#TableS4.txt",
-      "availability": "available",
-      "relevance": "relevant",
+      "availability": "read",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Original cached but uninspected in capped pass; no absence/irrelevance conclusion. Large APEX-RIP data workbooks skipped by default scraper remain explicitly unreviewed."
+      "reason": "Published supplement Table S4, header and Supplementary Data Legends Table S4. Derived treated/untreated transcript enrichment and adjusted p-values, outside library chemistry.",
+      "inspection_scope": "Published supplement Table S4, header and Supplementary Data Legends Table S4. Derived treated/untreated transcript enrichment and adjusted p-values, outside library chemistry."
     },
     {
       "id": "kapa_kr1351_v421",

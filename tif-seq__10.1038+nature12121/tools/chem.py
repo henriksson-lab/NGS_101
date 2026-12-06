@@ -84,7 +84,8 @@ def finish(g, x, label, limitation):
     g.add_source_item(SourceItem('pending', 'Historical exact kit, substrate and sequencing geometry; fixed A/B inline-control feature spans unassembled', 'Private partial graph; no full source audit or accepted absence.'))
     return g
 
-SOURCE = 'Associated AM PMC3705217 Methods217–290; published SI MOESM98 overview23446–23545/Table2 p39; AM SI selected comparison only. Main final-version applicability unreviewed.'
+SOURCE = ('Pelechano et al. Nature 497 (2013), published Methods in UCSF-hosted PDF p. 6; '
+          'published SI MOESM98 overview and Table 2; associated manuscript checked for the selected route.')
 CAP_DNA = 'CACTCT'
 CAP_RNA = 'GAGCAAUACC'
 RT_A = 'TATAGCGGCCGCCTGGAGTTTTTTTTTTTTTTTTVN'
@@ -365,7 +366,7 @@ def protocol_graph():
                               'adapted_bead_cleanup', 'library_egel', 'select_library_band',
                               'size_condition', 'size'), SOURCE)
     return finish(g, x, 'Physical TIF-seq junction-fragment library',
-                  'The associated Methods and published supplement state HiSeq 2000 paired-end '
+                  'The published Methods and supplement state HiSeq 2000 paired-end '
                   '105-base reads. Three runs from the YPD examples GSM956493 and GSM956499 '
                   'each report 210 bases per paired spot on average. Exact primer and index '
                   'geometry remain open. Chimera filtering occurs after acquisition.')

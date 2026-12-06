@@ -127,3 +127,5 @@ GEO GSM2522818 identifies HeLa_PolyA_seq_1 as a NextSeq 500 library and links SR
 [GEO GSM2522818](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2522818) · [NCBI RunInfo SRX2614223](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX2614223)
 
 The preparation graph records the assay result independently of the material used for each measurement. The published S3 workbook reports read counts by sample after sequencing and provides no preparation geometry.
+
+The published analysis and the HeLa GEO sample record distinguish two uses of the same NextSeq read. The poly(A) call supplies a tail-length estimate and the upstream sequence supplies genomic alignment after trimming. The layout and sample assignment come from metadata only. [HeLa sample metadata](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2522818)

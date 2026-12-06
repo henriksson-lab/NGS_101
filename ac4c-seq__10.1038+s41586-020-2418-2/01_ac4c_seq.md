@@ -121,3 +121,7 @@ carryover, exact adapters and occupied primer contacts remain unassigned.
 ## Source follow-up
 
 The published Reporting Summary identifies the NextSeq and NovaSeq platform families. Supplementary Table 9 records LC–MS measurements across organisms, separate from the HeLa library workflow. These sources leave the TGIRT primer contact, cDNA ligation adapter and occupied read sites open.
+
+## Source follow-up
+
+Published Supplementary Table 6 (MOESM9) reports cryo-EM acquisition, processing and refinement for its structural specimens. It does not govern the selected HeLa sequencing workflow. The original methods and cited protocols remain the relevant evidence for the RT and adapter contacts.

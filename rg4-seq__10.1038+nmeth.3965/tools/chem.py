@@ -261,15 +261,32 @@ def graph_for_condition(condition='K+'):
     g.react("sample_qpcr","Take a separate sample for library quantification",S.SPLIT,
             ((library,R.TEMPLATE),),(assay,stock))
     kit = g.input('qpcr_kit', 'KAPA Universal Quant Kit', K.MOLECULAR)
-    primers = tuple(g.product('qpcr_'+end, 'Primer role in supplied KAPA kit; site and order unassigned',
-                              K.OLIGO) for end in ('forward', 'reverse'))
-    qpcr_polymerase = g.product('qpcr_polymerase', 'Polymerase activity in supplied KAPA kit', K.CATALYST)
-    g.react('qpcr_inventory', 'Identify co-present contributions of the named quantification kit',
-            S.GENERIC, ((kit, R.TEMPLATE),), (*primers, qpcr_polymerase), changes_molecule=False)
+    kit_reference = ('KAPA Library Quantification Kits technical data sheet, '
+                     'Illumina Universal configuration, KK4824 comparator')
+    primer_stock = g.product('qpcr_primer_stock', 'Primer premix in the reference kit', K.MOLECULAR,
+                             inferred=True)
+    master_mix = g.product('qpcr_master_mix', 'SYBR FAST reaction mix in the reference kit',
+                           K.MOLECULAR, inferred=True)
+    g.react('qpcr_inventory', 'INFERRED — identify primer premix and SYBR FAST mix',
+            S.GENERIC, ((kit, R.TEMPLATE),), (primer_stock, master_mix),
+            changes_molecule=False, source=kit_reference)
+    primers = tuple(g.product('qpcr_' + end, 'Primer role in the reference premix; order unassigned',
+                              K.OLIGO, inferred=True) for end in ('forward', 'reverse'))
+    g.react('qpcr_primer_inventory', 'INFERRED — identify the two primer roles in the premix',
+            S.GENERIC, ((primer_stock, R.TEMPLATE),), primers, changes_molecule=False,
+            source=kit_reference)
+    qpcr_polymerase = g.product('qpcr_polymerase', 'Polymerase activity in the reference mix',
+                                K.CATALYST, inferred=True)
+    dye = g.product('qpcr_dye', 'SYBR signal contribution in the reference mix',
+                    K.MOLECULAR, inferred=True)
+    g.react('qpcr_mix_inventory', 'INFERRED — identify polymerase and dye from one mix',
+            S.GENERIC, ((master_mix, R.TEMPLATE),), (qpcr_polymerase, dye),
+            changes_molecule=False, source=kit_reference)
+    g.declare_reviewed_scope(('qpcr_primer_inventory', 'qpcr_mix_inventory'), kit_reference)
     measured = g.product('quantified_aliquot', 'Assayed library aliquot', K.QC)
     g.react('quantify_library', 'Quantify the analytical aliquot by KAPA qPCR', S.PCR,
             ((assay, R.TEMPLATE), *((primer, R.STRUCTURAL) for primer in primers),
-             (qpcr_polymerase, R.CATALYST)), (measured,),
+             (qpcr_polymerase, R.CATALYST), (dye, R.STRUCTURAL)), (measured,),
             geometry=PCRGeometry.unavailable(assay.state, reason='The study-era kit formulation '
                                                   'and occupied study primer sites remain open.'))
     assayed = g.product('qpcr_reaction', 'Analyzed qPCR material outside the sequencing stock', K.QC)

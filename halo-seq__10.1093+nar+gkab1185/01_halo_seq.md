@@ -104,3 +104,7 @@ Both candidate KAPA guides support paired dA/dT ligation junctions and a supplie
 The defining Methods' RNA dot blot section describes separate pre-pulldown and post-pulldown RNA samples spotted on Hybond-N+. Methylene blue reports total RNA and streptavidin–HRP detects biotin. The model routes those analytical portions to the blot and keeps both library stocks separate. The exact archived kit revisions and occupied adapter and primer contacts remain open. [Defining Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8887463/).
 
 Supplementary Tables S1–S3 report transcript enrichment and adjusted p-values, including the Fibrillarin result cited with Figure 3C. They are downstream datasets for this source review. Exact vendor revisions and native library contacts remain open.
+
+## Source follow-up
+
+The NovaSeq 2 × 150 acquisition in the published Methods is distinct from the kit-family post-PCR cleanup reference. The graph now tracks the selected sequencing contribution separately from any untransferred library material. Supplementary Table S4 reports LMB treatment enrichment estimates and does not specify the library stocks.

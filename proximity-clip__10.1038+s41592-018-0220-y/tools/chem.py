@@ -8,7 +8,7 @@ from illumina import P5, P7, TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA5
 from page import head,info
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_views import render_annotations
 
@@ -104,6 +104,21 @@ def forward_primer_contact():
                  above=True)
     return scene
 
+
+
+def conditional_footprint_amplicon():
+    first = Construct([
+        *rpi_segments(),
+        Segment('Footprint-derived DNA', 'X' * 24, placeholder=True, inferred=True),
+        Segment('Complete copied 5′ adapter', revcomp(TRUSEQ_SMALL_RNA_RA5), inferred=True),
+    ])
+    f = Construct([Segment('Forward primer', P5 + FORWARD_PRIMER_ARM, inferred=True)])
+    f_copy = PrimerExtension(first, f, len(FORWARD_PRIMER_ARM),
+                             'Select the first strand that copies through the 5′ adapter.')
+    reverse = Construct(rpi_segments())
+    r_copy = PrimerExtension(f_copy.product(), reverse, len(RPI_SHARED_3P),
+                             'Select a reciprocal copy that exposes the shared reverse contact.')
+    return Scene.duplex(list(r_copy.product()), label='INFERRED — conditional footprint amplicon')
 
 
 def render_page():
@@ -344,6 +359,7 @@ def protocol_graph():
     diagnostic=g.product('diagnostic_cdna','Separate source diagnostic cDNA aliquot',K.MOLECULAR,state=diluted.state)
     prep=g.product('preparative_cdna','Separate source preparative cDNA aliquot; not amplified diagnostic material',K.MOLECULAR,state=diluted.state)
     g.react('pcr_allocation','Source diagnostic versus preparativePCR aliquots',S.SPLIT,((diluted,R.TEMPLATE),),(diagnostic,prep))
+    footprint_amplicon = conditional_footprint_amplicon()
     def pcr_array(key,template,count,total,cycles,*,decision=None):
         supplies=g.input(key+'_supplies','AggregateactualPCRsupplies includingtwo primerclasses/PlatinumTaq/dNTP/buffer; stockcountandpackagingunassigned, notassumedpremix',K.MOLECULAR)
         prepared=g.product(key+'_prepared',str(total)+'ulactualsourcecompletePCRpreparation includingtemplate andaddedprimers',K.MOLECULAR,state=template.state)
@@ -363,7 +379,8 @@ def protocol_graph():
             nts=g.product(key+'_nt_'+str(i),'CopresentdNTPs fromsameactualpreparedreaction',K.MOLECULAR)
             target=g.product(key+'_template_'+str(i),'First-strand cDNA contribution of the same reaction tube',K.MOLECULAR,state=tube.state)
             g.react(key+'_components_'+str(i),'Reactioncomponent bookkeeping, nofreshreagentaddition',S.GENERIC,((tube,R.TEMPLATE),),(target,f,r,enzyme,nts),changes_molecule=False)
-            product=g.product(key+'_amp_'+str(i),'SourcePCRDNAproducts plusoriginaltemplates/reagents',K.MOLECULAR)
+            product=g.product(key+'_amp_'+str(i),'SourcePCRDNAproducts plusoriginaltemplates/reagents',K.MOLECULAR,
+                              state=footprint_amplicon, inferred=True)
             g.react(key+'_pcr_'+str(i),'SourcePlatinumTaqPCR '+str(cycles[i])+'cycles' if key=='diagnostic' else 'SourcePlatinumTaqPCR atdiagnosticallyselectedcyclecount',S.PCR,((target,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(enzyme,R.CATALYST),(nts,R.STRUCTURAL)),(product,),geometry=PCRGeometry.unavailable(target.state,reason='The companion view verifies the forward contact on a complete adapter copy. Actual first-strand boundaries, reverse-primer occupancy and PCR products remain unresolved.'))
             g.declare_reviewed_scope((key+'_components_'+str(i), key+'_pcr_'+str(i)),
                                      'Published Supplementary Protocol, steps 103–107')
@@ -391,20 +408,20 @@ def protocol_graph():
     prep_products = pcr_array('preparative', prep, 3, 300, (None,)*3, decision=decision)
     zymo = g.input('zymo_supplies', 'Zymo DNA Clean & Concentrator kit (D4014)', K.SELECTION)
     recovered = g.product('zymo_kept', 'Recovered preparative PCR library, concentrated to 70 µL',
-                          K.LIBRARY)
+                          K.LIBRARY, state=footprint_amplicon, inferred=True)
     rejects = g.product('zymo_rejects', 'Physically removed column workup fractions', K.WASTE)
     g.react('zymo', 'Purify and concentrate the preparative PCR products',
             S.CLEANUP, tuple((p, R.TEMPLATE) for p in prep_products)+((zymo, R.SELECTION),),
             (recovered, rejects), source='Published Supplementary Protocol, steps 107–108',
             reason='Aggregate workup. The order of tube combination and column cleanup remains open.')
     g.discard(rejects, 'Separated column workup fractions.')
-    take=g.product('pippin_input','Source30ul of70ulrecoveredlibrary forPippin',K.LIBRARY);remain=g.product('library_remainder','Untransferredlibrary after30of70ulselection; nominal40ul, recoveryunassigned',K.LIBRARY)
+    take=g.product('pippin_input','Source30ul of70ulrecoveredlibrary forPippin',K.LIBRARY,state=recovered.state,inferred=True);remain=g.product('library_remainder','Untransferredlibrary after30of70ulselection; nominal40ul, recoveryunassigned',K.LIBRARY,state=recovered.state,inferred=True)
     g.react('pippin_allocate','AllocateactualPippinlibrarycontribution',S.SPLIT,((recovered,R.TEMPLATE),),(take,remain));g.mark_terminal(Terminal(remain.id,Disposition.UNRESOLVED,'Untransferredsourcepreparation'))
     x = clean(g, 'pippin', take,
               'Pippin Prep removes residual primers and linker dimers. Expected DNA sizes: '
               '126 bp for linker-linker, 146–166 bp for the shorter footprint class, and '
               '166–196 bp for the longer footprint class.',
-              kind=K.LIBRARY)
+              kind=K.LIBRARY, state=recovered.state)
     g.sequence(x, SequencingPlan(acquired_roles=('Read 1',),
         limitation='The matched APEX2-NES footprint sample GSM2989391 has two single-end '
                    'HiSeq 3000 runs averaging 26 and 40 deposited bases per spot. The '

@@ -77,3 +77,7 @@ The associated Methods distinguish AMPure XP recovery of the fragmented circles 
 The published supplement places RNA integrity assessment after the cap oligo has been ligated. The graph follows the analytical aliquot to the Bioanalyzer and the retained capped-RNA preparation to the A and B splits. The source leaves the assay threshold and aliquot amount open.
 
 The published MOESM99 container includes intra-study result attachments. Supplementary Data 3 summarizes yeast transcript endpoints, and Supplementary Data 10 lists tandem gene pairs covered by bicistronic mTIFs. These three source rows are downstream results or packaging; they leave the historical library kit stock and final oligo placement open.
+
+The institutional copy of the publisher PDF exposes the final Methods on p. 6 and corroborates the selected capped yeast route from RNA input to paired-end 105-base acquisition. The published supplement remains the source for the A/B pooling order. Supplementary Data 5 and 6 report yeast ORF coverage and downstream ORF relationships. The historical standard Illumina library protocol, exact kit orders and native read contacts remain open.
+
+[Published Methods, institutional PDF](https://rnajc.ucsf.edu/sites/rnajc.ucsf.edu/files/PelechanoTranscriptHeterogeneityNature2013.pdf#page=6)

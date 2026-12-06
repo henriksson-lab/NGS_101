@@ -275,7 +275,21 @@ def add_library(g, current, *, prefix, stock_description):
             source=cleanup_source)
     g.discard(excluded, 'Reference cleanup removes these fractions before acquisition.')
     g.declare_reviewed_scope((beads.id, prefix + 'post_pcr_cleanup'), cleanup_source)
-    g.sequence(eluate,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':150,'Read 2':150},limitation='SourceNovaSeqPE150; exactfullRNA-derivedlibrary/runprimer/indexgeometryunassembled.'))
+    acquisition_source = 'Published Halo-seq Methods, Library preparation and high-throughput sequencing'
+    contribution = g.product(prefix + 'loaded_library', 'Selected library contribution to NovaSeq',
+                             K.LIBRARY, state=eluate.state, inferred=True)
+    remainder = g.product(prefix + 'library_remainder', 'Any untransferred library material',
+                          K.MOLECULAR, state=eluate.state, inferred=True)
+    g.react(prefix + 'loading_allocation', 'Allocate recovered library material to sequencing',
+            S.SPLIT, ((eluate, R.TEMPLATE),), (contribution, remainder),
+            changes_molecule=False, source=acquisition_source)
+    g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                             'Any untransferred stock volume and fate remain open.'))
+    g.declare_reviewed_scope((prefix + 'loading_allocation', contribution.id), acquisition_source)
+    g.sequence(contribution, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
+        read_lengths={'Read 1': 150, 'Read 2': 150},
+        limitation='Published NovaSeq paired-end acquisition. Exact loading conditions and library, '
+                   'run-primer and index geometry remain open.'))
 
 def render_page():
     from page import head, info
@@ -290,9 +304,9 @@ def render_page():
         info('The inferred Direct-zol column stages follow the MiniPrep family guide. The study '
              'reports a 10 µL water elution, and its exact kit revision and DNase use remain open.'),
         '<h2>Pulldown library</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'loaded_library')),
         '<h2>Pre-enrichment input library</h2>',
-        workflow_panel(workflow_from_protocol_graph(graph, 'input_library')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'input_loaded_library')),
         '<h2>RNA dot blot</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, 'rna_blot')),
         '</main>',
@@ -319,7 +333,7 @@ def selftest():
        g.steps['capture'].inputs[0].material), ('input_rna', 'capture_rna'))
     c('Input and pulldown produce separate sequencing libraries',
       {key for key, terminal in g.terminals.items() if terminal.disposition == Disposition.SEQUENCING},
-      {'input_library', 'library'})
+      {'input_loaded_library', 'loaded_library'})
     c('Untransferred RNA stock has explicit unresolved fate',g.terminals['rna_untransferred'].disposition,Disposition.UNRESOLVED)
     c('historicalkit/readboundariespreventpublication',bool(protocol_graph().publication_problems()),True);c.report()
 if __name__=='__main__':selftest()

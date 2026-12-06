@@ -256,12 +256,12 @@ def stranded_library(g, rna):
             (switched,), source=guide)
     polymerase = g.input('stranded_seqamp', 'SeqAmp DNA polymerase', K.CATALYST, source=guide)
 
-    def amplify(key, template, label, primers, state, output_id):
+    def amplify(key, template, label, primers, state, output_id, *, enzyme=polymerase, extras=()):
         f, r = primers
         product = g.product(output_id, label, K.MOLECULAR, state=state)
         g.react(key, label, S.PCR,
                 ((template,R.TEMPLATE), (f,R.STRUCTURAL), (r,R.STRUCTURAL),
-                 (polymerase,R.CATALYST)), (product,),
+                 (enzyme,R.CATALYST), *extras), (product,),
                 geometry=PCRGeometry.unavailable(template.state,
                     reason='Kit guide gives primer roles and reaction order. Study primer bodies and exact sites remain open.'),
                 source=guide)
@@ -316,17 +316,20 @@ def stranded_library(g, rna):
             (heated,), changes_molecule=False, source=guide)
     g.declare_reviewed_scope(('stranded_zapr_heat', 'stranded_zapr_inactivation'),
                              'Takara SMART-Seq Stranded Kit 634443, User Manual (022819), §V.D step 17')
-    pcr2_stock = g.input('stranded_pcr2_stock', 'Takara PCR2 Primers supplied pair',
+    pcr2_stock = g.input('stranded_pcr2_stock', 'Takara PCR2 master mix with one universal primer pair',
                          K.MOLECULAR, source=guide)
     pcr2_f = g.product('stranded_pcr2_forward', 'First universal primer from the PCR2 stock', K.OLIGO)
     pcr2_r = g.product('stranded_pcr2_reverse', 'Second universal primer from the PCR2 stock', K.OLIGO)
-    g.react('stranded_pcr2_components', 'Identify the two co-present universal PCR2 primers',
-            S.GENERIC, ((pcr2_stock,R.STRUCTURAL),), (pcr2_f,pcr2_r), changes_molecule=False,
-            source=guide)
+    pcr2_enzyme = g.product('stranded_pcr2_enzyme', 'SeqAmp polymerase from the PCR2 stock', K.CATALYST)
+    pcr2_buffer = g.product('stranded_pcr2_buffer', 'SeqAmp CB buffer and water in the PCR2 stock', K.CONDITION)
+    g.react('stranded_pcr2_components', 'Identify the primer, catalyst and buffer roles in one PCR2 master mix',
+            S.GENERIC, ((pcr2_stock,R.STRUCTURAL),), (pcr2_f, pcr2_r, pcr2_enzyme, pcr2_buffer),
+            changes_molecule=False, source=guide)
     g.declare_reviewed_scope(('stranded_pcr2_stock', 'stranded_pcr2_components'),
-                             'Takara SMART-Seq Stranded Kit 634443, User Manual (022819), §V.E')
+                             'Takara SMART-Seq Stranded Kit 634443, User Manual (022819), §V.E steps 2–3')
     amplified = amplify('stranded_pcr2', heated, 'PCR2 amplifies surviving library molecules',
-                        (pcr2_f, pcr2_r), indexed.state, 'library_product')
+                        (pcr2_f, pcr2_r), indexed.state, 'library_product', enzyme=pcr2_enzyme,
+                        extras=((pcr2_buffer, R.CONDITION),))
     recovered = clean(g, 'stranded_final_cleanup', amplified, 'Purify amplified library with AMPure beads',
                       state=amplified.state)
     g.declare_reviewed_scope((

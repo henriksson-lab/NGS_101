@@ -93,3 +93,7 @@ primer orders and occupied contacts remain unresolved.
 ### Intact-RNA comparator adapter opening
 
 The published intact-RNA procedure delegates to E7530 with stated local modifications. The later E7530 manual opens its ligated reference adapter with USER before post-ligation bead recovery. This conditional operation now connects adapter ligation to cleanup on the intact-RNA route. The study's exact adapter stock, USER applicability and native contact are still open. [NEB E7530 reference manual](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7530.pdf#page=15).
+
+### Conditional footprint amplicon through DNA recovery
+
+The published Supplementary Table 1 RPI components and forward primer support a conditional product reached by copying the full 5′ adapter and then the reciprocal shared RPI tract. The selected duplex now follows that PCR product class through column recovery and Pippin selection. The drawing leaves the actual RPI index, insert and footprint-specific 3′ adapter variant open. [Published Supplementary Table 1 and protocol](https://www.nature.com/articles/s41592-018-0220-y).

@@ -90,11 +90,12 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/cap-seq-rna-proximity__10.1038+s41589-019-0368-5/s41589-019-0368-5_41589_2019_368_MOESM20_ESM.xlsx.txt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41589-019-0368-5/MediaObjects/41589_2019_368_MOESM20_ESM.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
+      "availability": "read",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Actual cached original not inspected in capped pass; no absence/irrelevance conclusion. Large data/associated supplements skipped by default scanner remain unreviewed."
+      "reason": "MOESM20, A-OMM basal RNA enrichment workbook, checked tab list and column definitions. Enrichment, pseudogene, overlap, and FPKM data are analytical outputs with no library construction role.",
+      "inspection_scope": "MOESM20, A-OMM basal RNA enrichment workbook, checked tab list and column definitions. Enrichment, pseudogene, overlap, and FPKM data are analytical outputs with no library construction role."
     },
     {
       "id": "source_8",
@@ -112,11 +113,12 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/cap-seq-rna-proximity__10.1038+s41589-019-0368-5/s41589-019-0368-5_41589_2019_368_MOESM22_ESM.xlsx.txt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41589-019-0368-5/MediaObjects/41589_2019_368_MOESM22_ESM.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
+      "availability": "read",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Actual cached original not inspected in capped pass; no absence/irrelevance conclusion. Large data/associated supplements skipped by default scanner remain unreviewed."
+      "reason": "MOESM22, FCCP unfiltered/downregulated RNA and drug sensitivity workbook, checked tab list and column definitions. Analytical results with no library construction role.",
+      "inspection_scope": "MOESM22, FCCP unfiltered/downregulated RNA and drug sensitivity workbook, checked tab list and column definitions. Analytical results with no library construction role."
     }
   ],
   "linked_information": {

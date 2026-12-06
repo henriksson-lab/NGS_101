@@ -123,3 +123,7 @@ transcriptome-wide RT and PCR primer orders remain open.
 ### Candidate Illumina v1.5 ligation product
 
 The vendor legacy table gives the preadenylated and ddC-blocked v1.5 3′ adapter named in the RBS-seq supporting Methods. The private page now shows the resulting candidate covalent junction to a selected RNA 3′ hydroxyl, with the terminal block retained and the activating group gone. The source's different trimming motif still prevents assigning this reference product as the native library. [Illumina legacy oligo table](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsSmallRNA.htm).
+
+### Membrane recovery before 3′ adapter ligation
+
+The published SI Appendix names RNeasy MinElute cleanup and a 14 µL water eluate after RNA end repair. The QIAGEN handbook supports the conditional membrane-bound intermediate and separated flowthrough. The recovered RNA enters the joint heating step with the 3′ adapter. The handbook revision remains a comparator and does not settle the native adapter identity. [RNeasy MinElute handbook, January 2020](https://www.qiagen.com/en-US/resources/download/KitHandbook/hb-0486-004-hb-rny-minelutecleanup-0120-ww).

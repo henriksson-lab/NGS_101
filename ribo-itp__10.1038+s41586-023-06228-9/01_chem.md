@@ -103,3 +103,5 @@ revision and physical oligo and sequencing geometry remain open.
 [Online Ribo-ITP protocol](https://ceniklab.github.io/ribo_itp/)
 
 The selected 100-cell MNase Read 1 supplies extracted UMI bases followed by sequence used for analysis, after the reported removal of four RT-derived positions. Supplementary Gel Source Data describes assay controls and marker comparisons. Those controls are separate from the sequenced production branch, and the deposited mean spot length does not resolve instrument cycles.
+
+The 2021 D-Plex safety document lists RT primer M and the template-switching oligo separately from reverse-transcription reagent and buffer. The schematic assigns physically separate stocks for the two oligo roles. The SDS listings are UDI-labelled; the study’s actual selected module and native oligo orders remain open. [Diagenode D-Plex SDS](https://www.diagenode.com/files/SDS/D-Plex/SDS-C05030001-D-Plex_Small_RNA-seq_Kit_for_Illumina-GB-en-1_1.pdf)

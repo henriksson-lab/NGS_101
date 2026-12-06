@@ -237,6 +237,21 @@
         "finding": "Independently accessible accepted-manuscript Methods confirm the selected final Methods trajectory; no distinct manuscript-specific claims imported."
       },
       "pass_2": null
+    },
+    {
+      "id": "kapa_universal_technical_data",
+      "role": "vendor",
+      "locator": "https://gannet.fish.washington.edu/seashell/bu-owl-halfshell/bu-git-repos/LabDocs/protocols/Commercial_Protocols/KAPA_Biosystems_KAPA_Library_Quantification_Illumina_TDS.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "KAPA Library Quantification Kits technical data sheet, institutional mirror",
+      "pass_1": {
+        "reviewer": "checkpoint_3700_source_reader",
+        "date": "2026-12-06",
+        "locations": "Product description and Illumina KK4824 component table",
+        "finding": "The Universal reference kit supplies the primer premix and SYBR FAST mix separately. This establishes comparator stock structure; study formulation and primer orders remain open."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {

@@ -74,3 +74,7 @@ Run metadata was checked without sampling reads.
 ## Gel-selected library recovery
 
 The published cDNA circularization and library generation Methods use native 6% TBE gel, cut the region from 175 bp upward, and recover DNA by crushing the selected gel. The schematic now separates the excised slice from the recovered stock entering readout. The recovery formulation, actual occupied primer sites and run-specific geometry remain open. [Defining Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8854666/).
+
+### Free-adapter digest to column handoff
+
+The defining Adapter ligation Methods add water after free-adapter digestion to bring the sample to 50 µL before RNA Clean & Concentrator-5 recovery. The graph now carries the ligated RNA and digest products into that distinct dilution before separating the retained RNA. Exact RT primer stock and occupancy remain open. [Defining Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8854666/).

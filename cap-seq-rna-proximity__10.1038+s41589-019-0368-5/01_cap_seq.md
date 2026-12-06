@@ -74,3 +74,7 @@ Supplementary Figure 16 establishes a duplex-library endpoint after reverse tran
 ## Source follow-up
 
 The publisher’s A-Mito and A-ERM workbooks (MOESM18 and MOESM19) report RNA enrichment and supporting expression data. They do not establish adapter stocks or reaction order for the selected workflow. The defining publisher’s abstract is reachable, and its Methods remain open. [Published article](https://www.nature.com/articles/s41589-019-0368-5).
+
+## Source follow-up
+
+The original A-OMM basal and FCCP workbooks (MOESM20 and MOESM22) contain RNA enrichment, expression and drug sensitivity results. The defining article Methods remain unavailable through the attempted publisher and public author-copy routes, and the workbooks do not settle the kit identity or sequenced-library geometry.
