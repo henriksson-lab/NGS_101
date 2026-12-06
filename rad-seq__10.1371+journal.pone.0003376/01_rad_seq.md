@@ -130,3 +130,8 @@ duplex displayed at amplification and retained through gel recovery.
 The period reference primer starts at positions 1–4 of the selected
 inline sample barcode, followed by the SbfI remnant. The source's
 barcode-plus-26-base trimming remains an analysis boundary.
+
+
+### Checkpoint 4360
+
+The gel-recovered representative library precedes dilution and separate submission to the Genome Analyzer. The loaded historical primer and run cycles remain unresolved.

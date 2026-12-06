@@ -84,3 +84,10 @@ observation. No reads were sampled.
 
 
 The selected cDNA-adapter route carries the MinElute-recovered library into paired-end HiSeq sequencing (PMC4887338, eCLIP-seq library preparation, JATS line 123). The source lists HiSeq 2500 and 4000 as alternatives. The run assignment and cluster preparation for the representative library remain open.
+
+The selected X1A library path now shows D701 copying the recovered
+adapter-ligated cDNA, followed by D501 binding to that new strand.
+Both extensions and duplex amplification are illustrated within the
+same production PCR. The original truncated and read-through classes
+remain distinct, with representative widths and native occupancy
+unassigned.

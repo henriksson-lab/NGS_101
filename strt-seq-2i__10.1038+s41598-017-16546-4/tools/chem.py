@@ -33,17 +33,26 @@ def protocol_graph() -> ProtocolGraph:
     source = "https://doi.org/10.1038/s41598-017-16546-4"
     graph = ProtocolGraph("STRT-seq-2i", authority=source)
     switched, reviewed = _front(graph, S.TWO_I)
+    indexed_primer = Construct([seg("P5 arm", il.P5, "p5"),
+                                S.variable("well index", S.WELL_INDEX_LEN, "N", "cbc"),
+                                seg("P1B annealing arm", S.P1B[:-1], "r1")])
+    indexed_view = Scene()
+    indexed_view.strand("DI-P1A-index-P1B", list(indexed_primer), mod5="biotin")
     indexed = graph.input("indexed_p1b_primer", "DI-P1A-index-P1B primer",
-                          MaterialKind.OLIGO,
-                          state=Construct([seg("DI-P1A-index-P1B",
-                                               S.TWO_I_WELL_PRIMER,
-                                               placeholder=True)]),
-                          chemical_state={"5prime": "biotin"})
+                          MaterialKind.OLIGO, state=indexed_view, chemical_state=indexed_primer)
     polymerase = graph.input("indexed_pcr_polymerase", "KAPA HiFi ReadyMix for indexed PCR",
                              MaterialKind.CATALYST)
-    indexed_state = S.two_i_preamp_product()
-    grafted = graph.product("well_indexed_cdna", "well-index-grafted cDNA",
-                            MaterialKind.MOLECULAR, state=indexed_state)
+    template = Construct(switched.state.strands["switched cDNA"].segs)
+    founding = PrimerExtension(template, indexed_primer, len(S.P1B) - 1,
+                               "The indexed oligo first pairs to the copied P1B tract.")
+    indexed_state = founding.product("Representative well-index graft")
+    paired_view = Scene()
+    paired_view.strand("indexed copy", list(indexed_state), mod5="biotin")
+    paired_view.anneal("original cDNA", list(template), to="indexed copy",
+                       pair=(template.segments[0].name, indexed_state.segments[-1].name),
+                       unpaired=(template.segments[-1].name,), mod5="biotin")
+    grafted = graph.product("well_indexed_cdna", "Well-indexed first copy with its source strand",
+                            MaterialKind.MOLECULAR, state=paired_view, chemical_state=indexed_state)
     p1a_primer = PCRPrimer("DI-PCR-P1A", il.P5[:20])
     p1a = graph.input("p1a_primer", "DI-PCR-P1A", MaterialKind.OLIGO,
                       state=Construct([seg("DI-PCR-P1A", il.P5[:20])]),
@@ -55,14 +64,15 @@ def protocol_graph() -> ProtocolGraph:
         (polymerase, InputRole.CATALYST), (dntp, InputRole.STRUCTURAL),
     )
     graph.react("graft_well_index", "Graft P5 and the well index at the TSO end",
-                StepKind.EXTENSION, ((switched, InputRole.TEMPLATE), *reagents), (grafted,))
+                StepKind.EXTENSION, ((switched, InputRole.TEMPLATE), *reagents), (grafted,),
+                geometry=founding)
     amplified = graph.product("amplified_cdna", "well-indexed amplified cDNA",
                               MaterialKind.MOLECULAR, state=indexed_state)
     graph.react("indexed_pcr", "Amplify with P1A in the well-indexed primer mixture",
                 StepKind.PCR,
                 ((grafted, InputRole.TEMPLATE), *reagents), (amplified,),
                 geometry=PCRGeometry.unavailable(
-                    indexed_state, reason="P1A contacts are checked on the well-index-grafted "
+                    grafted.state, reason="P1A contacts are checked on the well-index-grafted "
                                           "reference. Occupancy in the two-primer reaction remains open."))
     graph.annotate(DetailView("indexed_pcr", "INFERRED — P1A contacts after well-index grafting",
                               "P1A can pair at both ends of this grafted cDNA reference. The "

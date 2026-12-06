@@ -356,3 +356,7 @@ on the NextSeq 500. The eight molecular index bases do not establish an
 acquired cycle count. SeqB and the 60-base retina Read 2 remain separate
 references.
 [Cell Supplemental Information, pp. 3–4 and bead-primer note](https://ars.els-cdn.com/content/image/1-s2.0-S0092867415005498-mmc1.pdf)
+
+The selected WTA drawing now follows the bead-derived first strand through
+the founding TSO_PCR copy within the same cycling reaction. The opposite
+SMART contact is checked on the duplex represented by that copy.

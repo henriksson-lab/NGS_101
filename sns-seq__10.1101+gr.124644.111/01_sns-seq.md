@@ -54,3 +54,8 @@ and the defining study’s adaptations.
 The publisher’s supplement index was inaccessible. The Supplemental
 Methods and historical DNA Prime/GAII library chemistry remain open. No sequencing reads were examined.
 [Publisher supplement index](https://genome.cshlp.org/content/suppl/2011/08/02/gr.124644.111)
+
+
+### Checkpoint 4360
+
+The publisher lists the supplement at https://genome.cshlp.org/content/suppl/2011/08/02/gr.124644.111. The link could not be opened to inspect its contents. The main Methods identify a one-microgram duplex contribution and GA II sequencing. The model keeps unknown library preparation and submission separate.

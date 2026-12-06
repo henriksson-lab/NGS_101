@@ -241,7 +241,12 @@ def protocol_graph():
                     K.LIBRARY, state=dna.state, inferred=True)
     g.react('dilute', 'Dilute recovered library before Solexa acquisition', S.GENERIC,
             ((dna, R.TEMPLATE), (dilution, R.CONDITION)), (lib,), changes_molecule=False)
-    g.sequence(lib,SequencingPlan(
+    submitted = g.product('solexa_submitted', 'Diluted RAD preparation submitted for Solexa acquisition',
+                          K.LIBRARY, state=lib.state, inferred=True)
+    g.react('submit_solexa', 'Submit the diluted RAD library for acquisition',
+            S.GENERIC, ((lib,R.TEMPLATE),), (submitted,), changes_molecule=False)
+    g.declare_reviewed_scope(('submit_solexa', submitted.id), SOURCE)
+    g.sequence(submitted,SequencingPlan(
         library=daughter, acquired_roles=('Read 1',),
         limitation='Source Illumina Genome Analyzer/Solexa protocols. The genomic primer '
                    'reference is compatible with the selected library. Exact acquired cycles '
@@ -273,7 +278,7 @@ def render_page():
         panel(p1_scene().rows(), caption='Source SbfI P1 adapter component'),
         panel(p2_ordering().rows(), caption='Separate P2 ordering strands'),
         panel(p2_binding_reference().rows(), caption='INFERRED — P2 Y adapter from both printed strands'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'solexa_submitted')),
         panel(first.rows(), caption='INFERRED — P1-forward primer creates the first RAD library strand'),
         panel(second.rows(), caption='INFERRED — P2-reverse primer contacts the copied P2 arm'),
         sp.diagram(daughter, (GENOMIC_PRIMER_REFERENCE,),

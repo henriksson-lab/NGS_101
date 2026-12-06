@@ -276,6 +276,20 @@
       ],
       "scope": "Ordinary gene expression library chemistry only; prior missing-information status unchanged. No public sequencing reads sampled.",
       "verification": "Protocol self-test, page build, pairing lint, source oligo guard and audit schema, notes build and git diff --check."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4340",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Conditional cDNA amplification daughter and shared v1 primer stock",
+      "locations": "Zheng PMC5241818 Results line 32 and Fig. 1e; CG00026 Rev B Step 3 cDNA Amplification Reaction",
+      "findings": "Represent the two roles in one v1 cDNA Primer Mix, with a conditional complementary copy before accumulation. The switch-side role follows the selected native first-strand orientation.",
+      "deferred": [
+        "Ordered v1 primers and native first-cycle footprint",
+        "Native additional primer tails"
+      ],
+      "verification": "Focused test, source-oligo guard, public build and pairing"
     }
   ]
 }

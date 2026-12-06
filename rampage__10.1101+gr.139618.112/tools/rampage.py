@@ -16,8 +16,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 import illumina as il
 import seqprimers as sp
 from batch_ngs import seg
-from chemdraw import Construct, Scene, Segment, complement_segments, feature, panel, revcomp
-from pcr import PCRGeometry, PrimerExtension
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind, Terminal, Disposition)
 
@@ -104,14 +104,6 @@ _SECOND_COPY = PrimerExtension(
     Construct([seg("rampage_R", RAMPAGE_R)], name="rampage_R"),
     RT_R_OVERLAP, "rampage_R binds the copied RT handle with its terminal overlap.",
 )
-TOPOLOGY_PANELS = (
-    ("Initial rampage_F extension", panel(_FIRST_COPY.rows(),
-                                           caption="rampage_F pairs on the copied TSO handle.")),
-    ("Initial rampage_R extension", panel(_SECOND_COPY.rows(),
-                                           caption="rampage_R pairs on the copied RT handle and supplies the full SBS8 site.")),
-)
-
-
 FINAL_LIBRARY = Construct([
     seg("P5", il.P5, "p5"), seg("custom Read 1 site", R1_PRIMER, "r1"),
     seg("inline library barcode", "B"*6, "cbc", placeholder=True, feature=BARCODE),
@@ -318,7 +310,7 @@ def protocol_graph():
     released_state = Scene()
     released_state.strand("native_cdna", list(NATIVE_CDNA), label=NATIVE_CDNA.name)
     released = graph.product("released", "eluted 5′-complete cDNA", MaterialKind.MOLECULAR,
-                             state=released_state)
+                             state=released_state, chemical_state=NATIVE_CDNA)
     beads = graph.product("spent_beads", "streptavidin beads", MaterialKind.WASTE)
     graph.react("release_cdna", "Alkaline elution of cDNA from the beads", StepKind.EXTRACTION,
                 ((captured, InputRole.TEMPLATE), (naoh, InputRole.CONDITION)), (released, beads))
@@ -331,16 +323,38 @@ def protocol_graph():
                           state=Construct([seg("P7", il.P7, "p7"), seg("SBS8 site", SBS8, "r2")],
                                           name="rampage_R"))
     polymerase = graph.input("pcr_polymerase", "Ex Taq HS, 16 cycles", MaterialKind.CATALYST)
+    pcr_source = "Batut and Gingeras, RAMPAGE detailed protocol, PCR amplification"
+    first_copy_view = Scene()
+    first_copy_view.strand("rampage_F copy", list(_SECOND_COPY.template),
+                           label="Representative first rampage_F copy")
+    copied = graph.product("first_pcr_copy", "Representative rampage_F founding copy",
+                           MaterialKind.MOLECULAR, state=first_copy_view,
+                           chemical_state=_SECOND_COPY.template, inferred=True)
+    graph.react("copy_rampage_f", "INFERRED — extend rampage_F in the source PCR",
+                StepKind.EXTENSION, ((released,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
+                                     (polymerase,InputRole.CATALYST)),
+                (copied,), geometry=_FIRST_COPY, source=pcr_source)
+    indexed_strand = _SECOND_COPY.product()
+    if not PrimerExtension.matches_reference(indexed_strand, Construct(complement_segments(list(FINAL_LIBRARY)))):
+        raise ValueError("The founding copies must preserve the indexed RAMPAGE library")
+    paired = graph.product("paired_pcr_copy", "Representative duplex with both copied primer arms",
+                           MaterialKind.MOLECULAR, state=FINAL_LIBRARY,
+                           chemical_state=indexed_strand, inferred=True)
+    graph.react("copy_rampage_r", "INFERRED — extend rampage_R on the first DNA copy",
+                StepKind.EXTENSION, ((copied,InputRole.TEMPLATE),(reverse,InputRole.STRUCTURAL),
+                                     (polymerase,InputRole.CATALYST)),
+                (paired,), geometry=_SECOND_COPY, source=pcr_source)
+    graph.declare_reviewed_scope(("copy_rampage_f", "copy_rampage_r"), pcr_source)
     amplified = graph.product("amplified", "amplified RAMPAGE library before size selection",
                               MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
     graph.react("library_pcr", "PCR adds P5/P7; rampage_R completes the SBS8 Read 2 site",
                 StepKind.PCR,
-                ((released, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                ((paired, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
-                (amplified,), geometry=PCRGeometry.unavailable(
-                    released_state,
-                    reason="The companion views check the successive rampage_F and rampage_R "
-                           "bindings on one selected strand; other native classes remain unresolved."))
+                (amplified,), geometry=PCRGeometry.exact(
+                    paired.state, PCRPrimer("rampage_F", RAMPAGE_F),
+                    PCRPrimer("rampage_R", RAMPAGE_R),
+                    statement="Both sites are present on the representative duplex after the founding copies."))
     size_source = "Batut and Gingeras, RAMPAGE detailed protocol, steps 38–39"
     upper = graph.input("size_selection", "First AMPure XP addition at 0.52×",
                         MaterialKind.SELECTION, source=size_source)

@@ -31,7 +31,7 @@ import nextera as nx
 import rt
 import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, feature, revcomp
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, Terminal,
                             StepKind)
 
@@ -243,19 +243,31 @@ def protocol_graph() -> ProtocolGraph:
                 (washed_beads, exo_waste), changes_molecule=False)
     graph.discard(exo_waste, "Removed by washing the beads")
     smart=graph.input("smart_primer","TSO_PCR primer (0.8 uM)",MaterialKind.OLIGO,
-                      state=tuple(tso_pcr()),source=source)
+                      state=Construct(tso_pcr(), name="TSO_PCR"),source=source)
     preamp_pol=graph.input("preamp_polymerase","Kapa HiFi HotStart ReadyMix",
                            MaterialKind.CATALYST)
+    copied_strand = Construct(washed_beads.state.segments, name="Recovered switched cDNA")
+    founding_copy = PrimerExtension(
+        copied_strand, Construct(tso_pcr(), name="TSO_PCR"), len(rt.SMART_HANDLE),
+        "The selected copy starts at the distal copied SMART handle.",
+    )
+    daughter = founding_copy.product("TSO_PCR founding daughter")
+    founded = graph.product("wta_founded", "Representative paired daughter in WTA",
+                            MaterialKind.MOLECULAR, state=daughter, inferred=True)
+    graph.react("wta_found", "INFERRED — make the first copy within WTA",
+                StepKind.EXTENSION, ((washed_beads,InputRole.TEMPLATE),(smart,InputRole.STRUCTURAL),
+                (preamp_pol,InputRole.CATALYST)),(founded,),geometry=founding_copy, source=SI+" PCR")
+    graph.declare_reviewed_scope(("wta_found",), SI+" PCR")
     amplified=graph.product("amplified_cdna","amplified full-length barcoded cDNA",
                             MaterialKind.MOLECULAR,state=wta_product(variant),inferred=True,
                             source=TS_INFERENCE)
     graph.react("preamp","INFERRED — Amplify template-switched cDNA from 1,000-bead aliquots (TSO junction CCC by mechanism)",StepKind.PCR,
-                ((washed_beads,InputRole.TEMPLATE),(smart,InputRole.STRUCTURAL),
+                ((founded,InputRole.TEMPLATE),(smart,InputRole.STRUCTURAL),
                  (preamp_pol,InputRole.CATALYST)),(amplified,),
                 source=SI+" PCR: 4 cycles at 65 C annealing then X cycles at 67 C "
                        "(X = 8 human-mouse, 9 retina); 0.6x AMPure",
                 geometry=PCRGeometry.symmetric(
-                    wta_product(variant),PCRPrimer("TSO_PCR",rt.SMART_HANDLE),
+                    founded.state,PCRPrimer("TSO_PCR",rt.SMART_HANDLE),
                     statement="The molecule carries the same SMART handle at both amplification boundaries, so one primer amplifies it."))
     def clean_pair(ident, first, second, *, state):
         combined = graph.product(ident + "_combined", "Pooled products from two PCR aliquots",

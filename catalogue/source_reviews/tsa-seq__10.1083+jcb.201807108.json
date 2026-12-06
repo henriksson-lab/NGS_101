@@ -11,13 +11,13 @@
       "pass_1": {
         "reviewer": "second_pass_d_e",
         "date": "2026-10-16",
-        "locations": "Methods TSA labeling and library construction lines 246\u2013264",
+        "locations": "Methods TSA labeling and library construction lines 246–264",
         "finding": "HRP tyramide-biotin labels DNA by proximity; after pulldown, KAPA HyperPrep end repair/dA/adapter ligation/PCR yields six-base indexed libraries."
       },
       "pass_2": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
-        "locations": "Original PMC6219710 JATS library Methods lines 252\u2013260; scraper",
+        "locations": "Original PMC6219710 JATS library Methods lines 252–260; scraper",
         "finding": "Biotinylated DNA pulldown is followed by KAPA Hyper Prep blunt end repair, A-tailing, indexed-adapter ligation and six-base indexing."
       }
     },
@@ -30,13 +30,13 @@
       "pass_1": {
         "reviewer": "second_pass_d_e",
         "date": "2026-10-16",
-        "locations": "Supplemental material opening Figures S1\u2013S3",
+        "locations": "Supplemental material opening Figures S1–S3",
         "finding": "Supplement describes microscopy and TSA-seq performance, without adapter-ordering identity in inspected captions."
       },
       "pass_2": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
-        "locations": "Original JCB supplemental PDF, Figures S1\u2013S5 captions lines 4\u201396; Table S1 experiment conditions lines 97\u2013583; Table S2 BAC FISH probes lines 584\u2013784; closing Table S3/S4 descriptions lines 785\u2013786; scraper on full TSA source bundle",
+        "locations": "Original JCB supplemental PDF, Figures S1–S5 captions lines 4–96; Table S1 experiment conditions lines 97–583; Table S2 BAC FISH probes lines 584–784; closing Table S3/S4 descriptions lines 785–786; scraper on full TSA source bundle",
         "finding": "The full supplement records microscopy/genome-map validation, TSA experiment conditions including PCR-cycle counts, BAC FISH probes, and result-table descriptions. It gives no ordered sequencing adapter, six-base index choice, or adapter supplier."
       }
     },
@@ -95,7 +95,7 @@
       "pass_2": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
-        "locations": "Official KAPA Hyper Prep technical sheet lines 102, 147\u2013154 and adapter section; scraper",
+        "locations": "Official KAPA Hyper Prep technical sheet lines 102, 147–154 and adapter section; scraper",
         "finding": "Kit supplies end repair/A tail/ligation chemistry but requires externally supplied adapters; it cannot determine which six-base indexed adapter TSA-seq authors chose."
       }
     },
@@ -115,8 +115,8 @@
       "pass_2": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
-        "locations": "Original bioRxiv v1 PDF Methods \u201cLibrary preparation and high-throughput DNA sequencing\u201d lines 752\u2013772; distinct DamID adaptor paragraph lines 779\u2013782; comparison with published JATS Methods lines 252\u2013260; scraper on full bundle",
-        "finding": "TSA-seq libraries use KAPA Hyper Prep, blunt-end repair, 3\u2032 dA tail, indexed adaptors with 6-nt barcodes, 8\u201316 PCR cycles and HiSeq reads. This author version does not name or sequence the ordered TSA adapter or select a six-base index. The nearby DamID adaptor passage describes a separate assay, not TSA-seq."
+        "locations": "Original bioRxiv v1 PDF Methods “Library preparation and high-throughput DNA sequencing” lines 752–772; distinct DamID adaptor paragraph lines 779–782; comparison with published JATS Methods lines 252–260; scraper on full bundle",
+        "finding": "TSA-seq libraries use KAPA Hyper Prep, blunt-end repair, 3′ dA tail, indexed adaptors with 6-nt barcodes, 8–16 PCR cycles and HiSeq reads. This author version does not name or sequence the ordered TSA adapter or select a six-base index. The nearby DamID adaptor passage describes a separate assay, not TSA-seq."
       }
     },
     {
@@ -150,13 +150,13 @@
       "pass_1": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "Complete bioRxiv supplement text twin, both sheets lines 1\u201342; full TSA source bundle scraper run before inspection",
+        "locations": "Complete bioRxiv supplement text twin, both sheets lines 1–42; full TSA source bundle scraper run before inspection",
         "finding": "The first sheet inventories external ChIP-seq, DNase-seq, Repli-seq, RNA-seq, GRO-seq, DamID and Hi-C data; the second lists reference genome and annotation files. Neither provides TSA-seq adapter or index sequences."
       },
       "pass_2": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
-        "locations": "Original bioRxiv supplement XLSX text twin, complete \u201ccell line data\u201d sheet lines 1\u201336 and \u201cgeneric annotation data\u201d sheet lines 37\u201342; scraper on full bundle",
+        "locations": "Original bioRxiv supplement XLSX text twin, complete “cell line data” sheet lines 1–36 and “generic annotation data” sheet lines 37–42; scraper on full bundle",
         "finding": "The two sheets inventory ENCODE and other public ChIP-seq, DNase-seq, Repli-seq, RNA-seq, GRO-seq, DamID and Hi-C datasets plus reference annotations; no TSA adapter or index source."
       }
     },
@@ -164,14 +164,14 @@
       "id": "geo_son_condition1",
       "role": "linked_material",
       "discovered_from": "article",
-      "locator": "GSE66019 \u2192 GSE81553 \u2192 https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2157131",
+      "locator": "GSE66019 → GSE81553 → https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2157131",
       "availability": "read",
       "relevance": "relevant",
       "pass_1": {
         "reviewer": "visible-sequence-curation",
         "date": "2026-12-03",
         "locations": "Original NCBI GEO GSM2157131 Title, Extraction protocol, Instrument model and Data processing fields",
-        "finding": "SON condition 1 K562 library. Extraction protocol reports KAPA Hyper Prep, blunt repair, 3\u2032 dA tailing, 6-nt indexed adapters and KAPA HiFi PCR; no adapters, PCR primers or selected index bases are identified in the checked fields."
+        "finding": "SON condition 1 K562 library. Extraction protocol reports KAPA Hyper Prep, blunt repair, 3′ dA tailing, 6-nt indexed adapters and KAPA HiFi PCR; no adapters, PCR primers or selected index bases are identified in the checked fields."
       },
       "pass_2": null
     },
@@ -196,13 +196,13 @@
     "pass_1": {
       "reviewer": "second_pass_d_e",
       "date": "2026-10-16",
-      "locations": "Original library Methods around lines 246\u2013264; published supplement S3/S4 headers; KAPA technical sheet",
+      "locations": "Original library Methods around lines 246–264; published supplement S3/S4 headers; KAPA technical sheet",
       "finding": "Six-base index length is reported but adapter supplier/sequence is not established; preprint and second pass still require review."
     },
     "pass_2": {
       "reviewer": "audit_s_z",
       "date": "2026-10-16",
-      "locations": "Published article JATS Methods lines 252\u2013260; full JCB supplemental PDF Figures S1\u2013S5 and Tables S1\u2013S4; bioRxiv v1 Methods lines 752\u2013772 and original supplement sheets lines 1\u201342; KAPA Hyper Prep technical sheet adapter section",
+      "locations": "Published article JATS Methods lines 252–260; full JCB supplemental PDF Figures S1–S5 and Tables S1–S4; bioRxiv v1 Methods lines 752–772 and original supplement sheets lines 1–42; KAPA Hyper Prep technical sheet adapter section",
       "finding": "Followed the published supplement, author preprint and its spreadsheet, and named KAPA kit manual. The KAPA kit supplies reaction chemistry but requires an external adapter; neither article version nor these supplements identifies its supplier, oligo bases, or selected six-base barcode. The preprint spreadsheet has now received two independent exclusion checks."
     }
   },
@@ -220,13 +220,13 @@
       "reviewer": "root",
       "date": "2026-10-17",
       "documents": 3,
-      "locations": "Published JCB PMC6219710 JATS text twin Results 86\u2013102 and Materials and methods 226\u2013262 (TSA cell labeling, DNA isolation, fragmentation, dot blot 250, affinity purification 254\u2013256, library preparation and sequencing 260); KAPA Hyper Prep KR0961 v2.15 sheet lines 1\u201312, 136\u2013165, Table 2 ER & AT (505\u2013540); JCB supplement Table S1 lines 97\u2013583 (purification and PCR rounds)",
+      "locations": "Published JCB PMC6219710 JATS text twin Results 86–102 and Materials and methods 226–262 (TSA cell labeling, DNA isolation, fragmentation, dot blot 250, affinity purification 254–256, library preparation and sequencing 260); KAPA Hyper Prep KR0961 v2.15 sheet lines 1–12, 136–165, Table 2 ER & AT (505–540); JCB supplement Table S1 lines 97–583 (purification and PCR rounds)",
       "oligo_scraper": "Full-bundle scraper run; only 3 false hits (gene-symbol strings in Table S3); no library oligos in inspected sources.",
-      "findings": "Added source steps/conditions to graph and note: 1.5% H2O2 1 h endogenous-peroxidase quench step before immunostaining; antibody 20\u201324 h 4C incubations; tyramide-biotin 1:5,000 with 0.003% H2O2 10 min; SDS/proteinase K 55C, 0.2 M NaCl 65C reversal, phenol\u2013chloroform/RNase A/precipitation; M-270 washes and proteinase K + free-biotin release. Unbound waste relabelled as predominantly unlabelled (paper estimate 0.002\u20130.15% fragments biotinylated). Separate end-repair and A-tailing steps merged into one KAPA ER & AT reaction per kit sheet; PCR labelled KAPA HiFi 8\u201316 cycles. Single-end and 6-cycle index acquisition now marked as inferred (paper states 101 cycles, 100-nt reads, 6-nt barcodes only). No published discrepancy found.",
+      "findings": "Added source steps/conditions to graph and note: 1.5% H2O2 1 h endogenous-peroxidase quench step before immunostaining; antibody 20–24 h 4C incubations; tyramide-biotin 1:5,000 with 0.003% H2O2 10 min; SDS/proteinase K 55C, 0.2 M NaCl 65C reversal, phenol–chloroform/RNase A/precipitation; M-270 washes and proteinase K + free-biotin release. Unbound waste relabelled as predominantly unlabelled (paper estimate 0.002–0.15% fragments biotinylated). Separate end-repair and A-tailing steps merged into one KAPA ER & AT reaction per kit sheet; PCR labelled KAPA HiFi 8–16 cycles. Single-end and 6-cycle index acquisition now marked as inferred (paper states 101 cycles, 100-nt reads, 6-nt barcodes only). No published discrepancy found.",
       "deferred": [
         "Adaptor supplier/sequences, amplification primers and post-ligation cleanups (UIUC core; not identified)",
         "Actual read mode and index-read cycles",
-        "No-primary control and staining conditions 1\u20133 branches not drawn",
+        "No-primary control and staining conditions 1–3 branches not drawn",
         "Table S1 per-experiment purification rounds (one 2-round row) and PCR cycles not modelled",
         "Hopman 1998 tyramide-biotin synthesis predecessor and bioRxiv v1 (superseded preprint) not read"
       ],
@@ -238,7 +238,7 @@
       "reviewer": "multimodal_migration",
       "date": "2026-10-18",
       "documents": 1,
-      "locations": "Published PMC6219710 Methods222\u2013260: TSA labelling conditions, isolation, fragmentation, affinity-purification original/modified procedures, library preparation and sequencing. Mandatory bundle scraper reviewed; large source-data workbook skipped by scraper, not interpreted as absence.",
+      "locations": "Published PMC6219710 Methods222–260: TSA labelling conditions, isolation, fragmentation, affinity-purification original/modified procedures, library preparation and sequencing. Mandatory bundle scraper reviewed; large source-data workbook skipped by scraper, not interpreted as absence.",
       "findings": "Local graph replaces shared endprep/endpoint defaults. Source condition1 and later modified all-at-once capture are procedural references with actual sample pairing unassigned. DNA/protein/carrier populations are independent. Physical extraction/washes,10%input split, binding/release, ER/dA/ligation and actual adapted PCR inputs are explicit. DNA-biotin and original/carrier fates remain unresolved; unstained cells are not discarded. Six-base physical sample-index feature is separate from unassigned index acquisition;101cycles/100nt does not establish single-end mode. BufferB concentrations precede equal-volume A mixing.",
       "deferred": [
         "Native study-lot adapters, ligation geometry, amplification primers and exact acquisition mask",
@@ -266,15 +266,28 @@
       "reviewer": "visible-sequence-curation",
       "date": "2026-12-03",
       "documents": 3,
-      "locations": "Published Chen et al. JATS PMC6219710 library Methods line 260 and data availability line 386; KAPA Hyper Prep technical sheet KR0961 v2.15 lines 136\u2013165, Adapter Design and Concentration lines 463\u2013474 and Library Amplification lines 748\u2013761; NCBI GEO GSM2157131 (SON condition 1) Extraction protocol, Instrument model and Data processing fields.",
+      "locations": "Published Chen et al. JATS PMC6219710 library Methods line 260 and data availability line 386; KAPA Hyper Prep technical sheet KR0961 v2.15 lines 136–165, Adapter Design and Concentration lines 463–474 and Library Amplification lines 748–761; NCBI GEO GSM2157131 (SON condition 1) Extraction protocol, Instrument model and Data processing fields.",
       "oligo_scraper": "Ran the source bundle scraper with --include-large. The only hits were gene symbols from supplementary Table S3, consistent with the previously inspected result workbook.",
-      "findings": "The original SON condition 1 metadata confirms KAPA Hyper Prep, six-base indexed adapters and HiSeq 2000 but does not identify the oligos. The kit sheet supports 3\u2032 dA/3\u2032 dTMP ligation and P5/P7-compatible amplification with its included mix. The sheet excludes adapters and permits custom primers; the original sample metadata does not establish that the standard primer mix was used. The full sequence remains unresolved and the visible-sequence gate still fails.",
+      "findings": "The original SON condition 1 metadata confirms KAPA Hyper Prep, six-base indexed adapters and HiSeq 2000 but does not identify the oligos. The kit sheet supports 3′ dA/3′ dTMP ligation and P5/P7-compatible amplification with its included mix. The sheet excludes adapters and permits custom primers; the original sample metadata does not establish that the standard primer mix was used. The full sequence remains unresolved and the visible-sequence gate still fails.",
       "deferred": [
         "Contemporaneous sequencing-core adapter/primer order or library worksheet tied to the 2018 study.",
         "Other sample-specific run metadata and read structure."
       ],
       "scope": "Bounded sequence-gate audit, not a confirmed source-wide absence claim.",
       "verification": "Native graph build, pairing lint and source-review schema run; no qualifying sequence-bearing reaction."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4340",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Library preparation and acquisition boundary",
+      "locations": "Published PMC6219710 Methods JATS 260, final pooled preparation",
+      "findings": "Carry the independent input and pulldown contributions into the pooled HiSeq submission. The original library Methods put separate size and concentration measurements before equimolar pooling and HiSeq submission. The model carries the same pool into that handoff. The source does not identify a study-specific ordered primer or adapter sequence in the inspected sections.",
+      "deferred": [
+        "Study-specific adapter and primer orders remain unidentified"
+      ],
+      "verification": "6 checks, build and pairing; visible-sequence gate still fails"
     }
   ]
 }

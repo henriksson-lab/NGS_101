@@ -198,14 +198,29 @@ def protocol_graph():
  g.react("gap_fill","Gap-fill at 72°C 5 min (Fig. 3—S1b)",StepKind.EXTENSION,((gems,InputRole.TEMPLATE),(q5,InputRole.CATALYST)),(filled,))
  atac_reference = atac_precursor()
  adt_reference = adt_precursor()
+ first_atac_state = Scene()
+ first_atac_state.strand("selected ATAC copy", list(atac_reference),
+                        label="INFERRED bead-primed ATAC strand before linear copying")
+ first_atac_state.strand("other in-GEM material", [
+     role("Original genomic fragments, ADTs and other reaction components remain")])
+ first_atac = g.product("first_atac_copy", "Representative first bead-primed ATAC copy in the GEM",
+                        MaterialKind.MOLECULAR, state=first_atac_state, inferred=True)
+ carried_bead = g.product("carried_bead_oligo", "Oligo already present in the GEM",
+                           MaterialKind.OLIGO, state=bead.state, inferred=True)
+ g.react("copy_atac_from_bead", "INFERRED — show the bead-primed ATAC copy in the same GEM reaction",
+         StepKind.EXTENSION, ((filled, InputRole.TEMPLATE), (bead, InputRole.STRUCTURAL),
+                              (q5, InputRole.CATALYST)),
+         (first_atac, carried_bead), source=FIG_S1,
+         reason="The figure places bead-primed extension after gap filling. Exact native occupancy is unassigned.")
+ g.declare_reviewed_scope(("copy_atac_from_bead",), FIG_S1)
  barcoded = g.product("barcoded", "Separate ATAC and ADT molecular lineages in the same GEM preparation",
      MaterialKind.MOLECULAR,
      state=tuple(row for ref in (atac_reference, adt_reference)
                  for row in Scene.duplex(list(ref), label=ref.name).rows()),
      inferred=True)
  g.react("barcode_pcr","Denature, anneal bead oligo, extend; 12 cycles 98/42/65°C",StepKind.PCR,
-     ((filled,InputRole.TEMPLATE),(bead,InputRole.STRUCTURAL),(fbc,InputRole.STRUCTURAL),(revamp,InputRole.STRUCTURAL),(q5,InputRole.CATALYST)),(barcoded,),
-     geometry=PCRGeometry.unavailable(filled.state,reason="One in-GEM reaction: F BC Primer copies ATAC linearly while F BC Primer + ADT-Rev-AMP amplify ADTs exponentially (Fig. 3—S1c); the vendor bead oligo is inferred."))
+     ((first_atac,InputRole.TEMPLATE),(carried_bead,InputRole.STRUCTURAL),(fbc,InputRole.STRUCTURAL),(revamp,InputRole.STRUCTURAL),(q5,InputRole.CATALYST)),(barcoded,),
+     geometry=PCRGeometry.unavailable(first_atac.state,reason="One in-GEM reaction: F BC Primer copies ATAC linearly while F BC Primer + ADT-Rev-AMP amplify ADTs exponentially (Fig. 3—S1c); the vendor bead oligo is inferred."))
  reviewed+=["gems","bead_oligo","f_bc","adt_rev_amp","q5","partition","gem_contents","unresolved_gems","gap_fill","gap_filled","barcode_pcr","barcoded"]
  rec,ids=_cleanup(g,"recover","Break GEMs with Recovery Agent; Dynabeads MyOne SILANE cleanup",barcoded,"Recovery Agent and SILANE beads","oil phase and barcoding reagents removed","recovered barcoded products");reviewed+=ids
  sized,ids=_cleanup(g,"size_select","Dual-sided 0.6×/2.0× SPRIselect",rec,"0.6×/2.0× SPRIselect","large DNA fragments and unused primers removed","size-selected barcoded products");reviewed+=ids

@@ -146,12 +146,12 @@ def protocol_graph():
  graph.react('primer_allocation','Account for primer contributions within the source PCR',
              K.SPLIT,((pp,I.TEMPLATE),),(initial,later))
  paired=graph.product('paired_pcr_input','Representative paired cDNA within amplification',
-                      M.MOLECULAR,state=native_state('amplified'),chemical_state=INSERT)
+                      M.MOLECULAR,state=native_state('amplified'),chemical_state=INSERT,inferred=True)
  graph.react('first_pcr_copy','Copy the switched strand within the source PCR',
              K.EXTENSION,((switched,I.TEMPLATE),(initial,I.STRUCTURAL),(pol,I.CATALYST)),
              (paired,),geometry=FIRST_COPY)
  amp=prod('amplified','Tail-inclusive PCR daughters plus residual templates','amplified')
- geometry=PCRGeometry.symmetric(PCR_REFERENCE,
+ geometry=PCRGeometry.symmetric(paired.chemical_state,
     PCRPrimer('Published PCR primer',PCR_PRIMER,anneal_nt=len(PCR_PRIMER)),
     statement='The same printed PCR primer binds opposite sites after the first copy. '
               'The RT and TSO linker tracts, unresolved switch junction and source '

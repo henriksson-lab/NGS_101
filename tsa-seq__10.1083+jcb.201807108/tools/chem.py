@@ -211,7 +211,13 @@ def protocol_graph():
  g.react('library_pool', 'Contribute quantified input and pulldown libraries to study sequencing pools',
          StepKind.POOL, tuple((stock, InputRole.TEMPLATE) for stock in retained_libraries),
          (pooled,), changes_molecule=False)
- g.sequence(pooled, SequencingPlan(library=FINAL_LIBRARY, acquired_roles=('Read 1',),
+ submitted = g.product('hiseq_library', 'TSA-seq pool submitted for HiSeq acquisition',
+                       MaterialKind.LIBRARY, state=pooled.state)
+ g.react('submit_hiseq', 'Submit the quantified and pooled library for HiSeq SBS',
+         StepKind.GENERIC, ((pooled, InputRole.TEMPLATE),), (submitted,), changes_molecule=False,
+         source='Published TSA-seq Methods, PMC6219710 JATS 260')
+ g.declare_reviewed_scope(('submit_hiseq', submitted.id), 'Published TSA-seq Methods, PMC6219710 JATS 260')
+ g.sequence(submitted, SequencingPlan(library=FINAL_LIBRARY, acquired_roles=('Read 1',),
                                     read_lengths={'Read 1': REPORTED_READ_NT},
                                     limitation=SEQUENCING_UNAVAILABLE))
  qc_scope = (

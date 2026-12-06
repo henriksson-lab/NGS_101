@@ -160,8 +160,16 @@ def protocol_graph():
             S.SPLIT,((x,R.TEMPLATE),),(used,balance),changes_molecule=False)
     g.mark_terminal(Terminal(balance.id,Disposition.UNRESOLVED,'Amount and fate of any balance unresolved.'))
     kit=g.input('ga_library','Source historicalGAII library continuation; exact reagents/oligos/workup unreviewed',K.CONDITION)
-    lib=g.product('library','source double-strandednascentDNA sequencinghandoff,1µg reported',K.LIBRARY,state=x.state)
-    g.react('library_prep','Source GAII library handoff afterduplexconversion',S.MAGIC,((used,R.TEMPLATE),(kit,R.CONDITION)),(lib,),reason='Acquisition stated but historical libraryassembly remains unreviewed; not a modernkitrecipe.')
+    prepared = g.product('ga_prepared_library', 'Sequencing preparation from the allocated duplex DNA',
+                         K.MOLECULAR)
+    g.react('library_prep', 'Prepare the selected duplex DNA for GA II sequencing',
+            S.MAGIC, ((used,R.TEMPLATE),(kit,R.CONDITION)), (prepared,),
+            reason='Historical library construction and final adapter architecture remain unreviewed.')
+    lib = g.product('library', 'Nascent-strand library submitted to the Solexa Genome Analyzer II',
+                    K.LIBRARY)
+    g.react('submit_library', 'Submit the prepared nascent-strand library for acquisition',
+            S.GENERIC, ((prepared,R.TEMPLATE),), (lib,), changes_molecule=False,
+            source='Published Genome Research Methods, Nascent strand abundance assay')
     native(g,lib,'Original IlluminaGAII/Solexa acquisition; cycles/priminglayout unreviewed, no paired-end orstrand-specific run guessed.')
     g.add_source_item(SourceItem('supplement','Actual citedSupplementalMethods/Table1/DataAnalysis, publisherlinkedoriginalidentityunresolved','MainMethods/footnote1411links publisherarticleDOI; actualfile not recovered bystandardfetcher inthispass.'))
     g.add_source_item(SourceItem('linked_isolation','Exact isolation adaptations and original DNA Prime/GAII documents','Wang describes denaturation and cites a further extraction procedure. Exact extraction adaptations and full library assembly remain open.'))

@@ -8,7 +8,7 @@ import seqprimers as sp
 from adapter_ligation import reported_adapter_end
 from batch_ngs import seg
 from chemdraw import Construct, Scene, complement_segments, feature, panel, revcomp
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind, Terminal)
 
@@ -40,21 +40,31 @@ _COPIED_RNA_ADAPTER = revcomp(X1A_TAIL)
 _X1A_CDNA_ARM = _COPIED_RNA_ADAPTER[_COPIED_RNA_ADAPTER.index(AR17):]
 NATIVE_CDNA = Construct([
     seg("AR17 plus copied RNA adapter", _X1A_CDNA_ARM),
-    seg("Copied RNA adapter randomer", "N" * 5, placeholder=True, feature=RANDOMER_5),
+    seg("Copied RNA adapter randomer", "U" * 5, placeholder=True, feature=RANDOMER_5),
     seg("Copied X1A barcode", revcomp(RNA_X1A_BARCODE), feature=INLINE_FEATURE),
     seg("Unknown RNA-derived cDNA", "X" * 34, placeholder=True),
-    seg("rand103Tr3 randomer", "N" * 10, placeholder=True, feature=RANDOMER_10),
+    seg("rand103Tr3 randomer", "V" * 10, placeholder=True, feature=RANDOMER_10),
     seg("rand103Tr3 fixed arm", RAND103TR3_FIXED),
 ], name="Representative ligated X1A cDNA")
+D501_PRIMER = Construct([
+    seg("P5", il.P5, "p5"),
+    seg("D501 i5", D501_I5, "cbc", feature=I5_FEATURE),
+    seg("Read 1 arm", il.TRUSEQ_READ1, "r1"),
+], name="D501 PCR primer")
+D701_PRIMER = Construct([
+    seg("P7", il.P7, "p7"),
+    seg("D701 i7", D701_I7_OLIGO, "cbc", feature=I7_FEATURE),
+    seg("D701 binding arm", PCR_R_D701[len(il.P7) + len(D701_I7_OLIGO):], "r2"),
+], name="D701 PCR primer")
 _D701_COPY = PrimerExtension(
-    NATIVE_CDNA, Construct([seg("D701", PCR_R_D701)], name="D701 PCR primer"),
+    NATIVE_CDNA, D701_PRIMER,
     len(RAND103TR3_FIXED) - 1, "D701 pairs to 21 bases of the fixed rand103Tr3 arm.",
     template_mod3="SpC3",
 )
 _D501_COPY = PrimerExtension(
     _D701_COPY.product("First D701 extension"),
-    Construct([seg("D501", PCR_F_D501)], name="D501 PCR primer"),
-    len(_X1A_CDNA_ARM), "D501 pairs after copying the AR17-derived arm.",
+    D501_PRIMER, len(_X1A_CDNA_ARM),
+    "D501 pairs after copying the AR17-derived arm.",
 )
 TOPOLOGY_PANELS = (
     ("Initial D701 extension", panel(_D701_COPY.rows(),
@@ -153,23 +163,13 @@ def reverse_transcription_rows():
 
 def cdna_adapter_ligation_rows():
     """rand103Tr3's 5'-phosphate joins the cDNA 3' end; its 3' end is SpC3-blocked."""
-    def product(name, cdna_name):
-        parts = [
-            seg("AR17-primed RNA-adapter complement", "X" * 18, "r1", placeholder=True),
-            seg(cdna_name, "X" * 28, placeholder=True),
-            seg("rand103Tr3 ten-base randomer", "N" * 10, "umi", placeholder=True,
-                feature=RANDOMER_10),
-            seg("rand103Tr3 fixed region", RAND103TR3_FIXED, "r2"),
-        ]
-        sc = Scene()
-        sc.strand(name, parts, mod3="SpC3")
-        sc.junction(name, cdna_name, "rand103Tr3 ten-base randomer", "cDNA 3' ligation")
-        return sc.rows()
-
-    return [
-        *product("crosslink-truncated product", "cDNA ending at crosslink"),
-        *product("read-through product", "cDNA to RNA 5' end"),
-    ]
+    sc = Scene()
+    for name, length in (("Crosslink-truncated product", 34), ("Read-through product", 48)):
+        parts = list(NATIVE_CDNA)
+        parts[3] = seg("Unknown RNA-derived cDNA", "X" * length, placeholder=True)
+        sc.strand(name, parts, mod3="SpC3", label=name + " — representative X1A arrangement")
+        sc.junction(name, "Unknown RNA-derived cDNA", "rand103Tr3 randomer", "cDNA 3′ ligation")
+    return sc.rows()
 
 
 def sections():
@@ -301,7 +301,7 @@ def protocol_graph():
     cdna_ligase=graph.input("cdna_ligase","T4 RNA ligase 1 high concentration, PEG 8000, DMSO, overnight",
                             MaterialKind.CATALYST)
     dual=graph.product("dual_adapter","dual-adapter eCLIP cDNA",MaterialKind.MOLECULAR,
-                       state=tuple(cdna_adapter_ligation_rows()))
+                       state=tuple(cdna_adapter_ligation_rows()), chemical_state=NATIVE_CDNA)
     cdna_geometry=reported_adapter_end(
         "rand103Tr3",kind="single-strand",polarity="5-prime",
         terminal_sequence="N"*10+RAND103TR3_FIXED,
@@ -314,16 +314,16 @@ def protocol_graph():
     ligand_cleanup = graph.input("ligated_cdna_silane", "Fresh MyONE Silane beads for linker-ligated cDNA",
                                  MaterialKind.SELECTION)
     recovered = graph.product("ligated_cdna_eluate", "Recovered adapter-ligated cDNA eluate",
-                              MaterialKind.MOLECULAR, state=dual.state)
+                              MaterialKind.MOLECULAR, state=dual.state, chemical_state=dual.chemical_state)
     rejects = graph.product("ligated_cdna_rejects", "Separated Silane binding and wash fractions",
                             MaterialKind.WASTE)
     graph.react("cleanup_ligated_cdna", "Purify adapter-ligated cDNA with fresh Silane beads",
                 StepKind.CLEANUP, ((dual, InputRole.TEMPLATE), (ligand_cleanup, InputRole.SELECTION)),
                 (recovered, rejects), source=day4_source)
     graph.discard(rejects, "Only the transferred Tris eluate proceeds to qPCR sampling and production PCR.")
-    assay = graph.product("qpcr_aliquot", "cDNA aliquot for 1:10 dilution in water", MaterialKind.QC)
+    assay = graph.product("qpcr_aliquot", "cDNA aliquot for 1:10 dilution in water", MaterialKind.QC, state=recovered.state)
     stock = graph.product("pcr_cdna_stock", "Retained production cDNA stock",
-                          MaterialKind.MOLECULAR, state=recovered.state)
+                          MaterialKind.MOLECULAR, state=recovered.state, chemical_state=recovered.chemical_state)
     graph.react("allocate_qpcr", "Reserve a separate sample for qPCR before library amplification",
                 StepKind.SPLIT, ((recovered, InputRole.TEMPLATE),), (assay, stock), source=day4_source)
     qpcr_mix = graph.input("qpcr_mix", "qPCR-grade D5x/D7x primer mix", MaterialKind.MOLECULAR)
@@ -341,25 +341,44 @@ def protocol_graph():
                                (qpcr_d7, InputRole.STRUCTURAL), (power_sybr, InputRole.CATALYST)),
                 (measured, cycle_plan), source=day4_source,
                 geometry=PCRGeometry.unavailable(
-                    recovered.state, reason="Occupied assay primer geometry remains open."))
+                    assay.state, reason="Occupied assay primer geometry remains open."))
     graph.mark_terminal(Terminal(measured.id, Disposition.QC, "Separate analytical reaction."))
     graph.declare_reviewed_scope((
         "ligated_cdna_silane", "cleanup_ligated_cdna", "allocate_qpcr", "qpcr_mix",
         "qpcr_mix_components", "power_sybr", "measure_qpcr",
     ), day4_source)
-    d5=graph.input("d5_primer","D501 indexed PCR primer",MaterialKind.OLIGO,state=PCR_F_D501)
-    d7=graph.input("d7_primer","D701 indexed PCR primer",MaterialKind.OLIGO,state=PCR_R_D701)
-    polymerase=graph.input("pcr_polymerase","Q5 PCR master mix (cycles from qPCR Ct)",MaterialKind.CATALYST)
-    amplified=graph.product("amplified","amplified eCLIP library",MaterialKind.MOLECULAR)
-    native_pcr_state = Scene()
-    native_pcr_state.strand("native_cdna", list(NATIVE_CDNA),
-                            label=NATIVE_CDNA.name, mod3="SpC3")
-    graph.react("library_pcr","Amplify and add D5/D7 indexes",StepKind.PCR,
-                ((stock,InputRole.TEMPLATE),(d5,InputRole.STRUCTURAL),
-                 (d7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST),
-                 (cycle_plan,InputRole.CONDITION)),
-                (amplified,),geometry=PCRGeometry.unavailable(
-                    native_pcr_state, reason="The companion views verify the successive attachments on the X1A strand; other native product classes remain outside this view."))
+    d5 = graph.input("d5_primer", "D501 indexed PCR primer", MaterialKind.OLIGO,
+                     state=D501_PRIMER)
+    d7 = graph.input("d7_primer", "D701 indexed PCR primer", MaterialKind.OLIGO,
+                     state=D701_PRIMER)
+    polymerase = graph.input("pcr_polymerase", "Q5 PCR master mix", MaterialKind.CATALYST)
+    d701_copy = _D701_COPY.product("Representative D701 first copy")
+    copy_view = Scene()
+    copy_view.strand("D701 copy", list(d701_copy), label=d701_copy.name)
+    copied = graph.product("d701_copied", "Representative D701 daughter and retained native cDNA",
+                           MaterialKind.MOLECULAR, state=(*stock.state, *copy_view.rows()),
+                           chemical_state=d701_copy, inferred=True)
+    graph.react("copy_d701", "INFERRED — D701 copies the selected cDNA within index PCR",
+                StepKind.EXTENSION, ((stock,InputRole.TEMPLATE),(d7,InputRole.STRUCTURAL),
+                                     (polymerase,InputRole.CATALYST),(cycle_plan,InputRole.CONDITION)),
+                (copied,), geometry=_D701_COPY, source=day4_source)
+    duplex = graph.product("indexed_duplex", "Representative duplex after both founding copies",
+                           MaterialKind.MOLECULAR, state=FINAL_LIBRARY, inferred=True)
+    graph.react("copy_d501", "INFERRED — D501 copies the new D701 strand within index PCR",
+                StepKind.EXTENSION, ((copied,InputRole.TEMPLATE),(d5,InputRole.STRUCTURAL),
+                                     (polymerase,InputRole.CATALYST),(cycle_plan,InputRole.CONDITION)),
+                (duplex,), geometry=_D501_COPY, source=day4_source)
+    amplified = graph.product("amplified", "Amplified eCLIP library", MaterialKind.MOLECULAR,
+                              state=duplex.state, inferred=True)
+    graph.react("library_pcr", "Accumulate indexed duplexes in the same PCR",
+                StepKind.PCR, ((duplex,InputRole.TEMPLATE),(d5,InputRole.STRUCTURAL),
+                               (d7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST),
+                               (cycle_plan,InputRole.CONDITION)), (amplified,),
+                geometry=PCRGeometry.exact(
+                    duplex.state, PCRPrimer("D501",PCR_F_D501), PCRPrimer("D701",PCR_R_D701),
+                    statement="Both full sites exist after the two representative founding copies."),
+                source=day4_source)
+    graph.declare_reviewed_scope(("copy_d701", "copy_d501"), day4_source)
     gel_source = 'Supplementary Protocol 1, agarose library size selection and gel extraction, lines 1236–1277'
     gel=graph.input("agarose_gel","3% low-melting agarose for the 175–350 bp interval",MaterialKind.SELECTION)
     gel_slice = graph.product("library_gel_slice", "Excised 175–350 bp library fraction",

@@ -17,7 +17,7 @@ from endprep import dA_tailed_scene, repair_and_dA_tail
 import illumina as il
 import nextera as nx
 from page import head, info, table
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (Disposition, Terminal, AnnotationSlot, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind)
 from protocol_views import assemble_page
@@ -113,7 +113,7 @@ def rt_scenes(protocol: str) -> tuple[Scene, Scene, Scene]:
     first = [*primer, *complement_segments([body]), seg("CCC", "CCC", "tso")]
     p = Scene(); p.strand("mRNA", mrna); p.anneal("oligo-dT", primer, to="mRNA", pair=("dT", "poly(A)"), mod5="biotin"); p.arrow("oligo-dT", "reverse transcriptase")
     sw = Scene(); sw.strand("mRNA", mrna); sw.anneal("first-strand cDNA", first, to="mRNA", pair=("dT", "poly(A)"), mod5="biotin"); sw.anneal("TSO", tso, to="first-strand cDNA", pair=("GGG", "CCC"), above=True); sw.arrow("first-strand cDNA", "template switch")
-    if protocol != S.STRT:
+    if protocol == S.C1:
         return p, p, sw
     first_copy = Scene()
     first_copy.strand("mRNA", mrna)
@@ -197,7 +197,9 @@ def _front(graph: ProtocolGraph, protocol: str):
     tso = graph.input("tso", "template-switching oligo", MaterialKind.OLIGO,
                       state=tso_state)
     switched = graph.product("template_switched_cdna", "template-switched cDNA",
-                             MaterialKind.MOLECULAR, state=switched_state)
+                             MaterialKind.MOLECULAR, state=switched_state,
+                             chemical_state=Construct(switched_state.strands["switched cDNA"].segs)
+                             if protocol != S.C1 else None)
     graph.react("template_switch", "Copy the TSO at the transcript 5′ end",
                 StepKind.TEMPLATE_SWITCHING,
                 ((first, InputRole.TEMPLATE), (tso, InputRole.STRUCTURAL),
@@ -268,7 +270,8 @@ def graph_for(protocol: str) -> ProtocolGraph:
     wash_elute = graph.input("pooled_bead_workup", "Two 70% ethanol washes and 37 µL EBT elution",
                              MaterialKind.CONDITION)
     clean = graph.product("clean_cdna", "Pooled cDNA recovered in EBT",
-                          MaterialKind.MOLECULAR, state=pooled.state)
+                          MaterialKind.MOLECULAR, state=pooled.state,
+                          chemical_state=Construct(pooled.state.strands["switched cDNA"].segs))
     clean_waste = graph.product("cleanup_waste", "Excluded ethanol washes and residual beads",
                                 MaterialKind.WASTE)
     graph.react("pool_cleanup", "Wash and dry the pooled beads before eluting cDNA",
@@ -282,17 +285,32 @@ def graph_for(protocol: str) -> ProtocolGraph:
                                 state=Construct([seg("STRT-PCR", S.H)]))
     polymerase = graph.input("preamp_polymerase", "Advantage2 polymerase",
                              MaterialKind.CATALYST)
-    preamp_state = S.strt_preamp_product()
+    template = Construct(clean.state.strands["switched cDNA"].segs,
+                         name="Recovered switched cDNA")
+    founding = PrimerExtension(template, preamp_primer.state, len(S.H),
+                               "The single STRT-PCR primer first copies the switched cDNA.")
+    preamp_state = founding.product("Representative STRT-PCR founding strand")
+    paired_view = Scene()
+    paired_view.strand("first PCR copy", list(preamp_state), mod5="biotin")
+    paired_view.anneal("original cDNA", list(template), to="first PCR copy",
+                       pair=(template.segments[-1].name, preamp_state.segments[0].name),
+                       mod5="biotin")
+    founder = graph.product("founding_cdna", "First STRT-PCR copy with its template",
+                            MaterialKind.MOLECULAR, state=paired_view, chemical_state=preamp_state)
+    graph.react("copy_strt_primer", "Extend STRT-PCR on the switched template within preamplification",
+                StepKind.EXTENSION, ((clean, InputRole.TEMPLATE),
+                                     (preamp_primer, InputRole.STRUCTURAL),
+                                     (polymerase, InputRole.CATALYST)), (founder,), geometry=founding)
+    graph.declare_reviewed_scope(("copy_strt_primer",), source + "; first-strand synthesis and PCR")
     amplified = graph.product("amplified_cdna", "biotinylated amplified cDNA",
                               MaterialKind.MOLECULAR, state=preamp_state)
     graph.react("preamp", "Amplify pooled cDNA: 20 cycles with the single STRT-PCR primer",
                 StepKind.PCR,
-                ((clean, InputRole.TEMPLATE),
+                ((founder, InputRole.TEMPLATE),
                  (preamp_primer, InputRole.STRUCTURAL),
                  (polymerase, InputRole.CATALYST)), (amplified,),
-                geometry=PCRGeometry.unavailable(
-                    clean.state, symmetric_species=True,
-                    reason="The recovered template is first-strand cDNA. Both ends of the later duplex use the same SMART handle."))
+                geometry=PCRGeometry.symmetric(
+                    preamp_state, primer, statement="The first copy makes the opposite SMART contact."))
     qc_template = graph.product("preamp_qc_aliquot", "5 µL cDNA aliquot for the sizing check",
                                 MaterialKind.MOLECULAR,state=preamp_state)
     retained_preamp = graph.product("preamp_production_stock", "Remaining 45 µL of amplified cDNA",

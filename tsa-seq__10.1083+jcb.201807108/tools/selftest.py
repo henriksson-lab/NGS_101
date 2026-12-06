@@ -17,7 +17,8 @@ if have(c,s,label='TSA published library methods'):
  m=re.search(r'million (\d+)-nt reads',text)
  c('reported output-read length',int(m.group(1)) if m else None,M.REPORTED_READ_NT)
 graph = M.protocol_graph()
-c('Sequencing consumes the pooled retained material', tuple(graph.sequencing), ('pooled_library',))
+c('Sequencing consumes the pooled retained material', tuple(graph.sequencing), ('hiseq_library',))
+c('HiSeq submission uses the pooled library', graph.steps['submit_hiseq'].inputs[0].material, 'pooled_library')
 c('Library pool receives both retained stocks', tuple(port.material for port in graph.steps['library_pool'].inputs),
   ('input_for_pool', 'pulldown_for_pool'))
 c.report()

@@ -6,7 +6,7 @@ import rt
 import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, feature, revcomp
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_graph import Disposition, InputRole, MaterialKind, SequencingPlan, StepKind, Terminal
 from protocol_model import molecule, role
@@ -154,7 +154,8 @@ def _cleanup(g, reviewed, ident, label, material, reagent, wastes, *, state=None
     """A CG00052 Rev D bead cleanup: the kept fraction and each removed fraction."""
     beads=g.input(ident+"_beads", reagent, MaterialKind.SELECTION, source=USER_GUIDE)
     kept=g.product(kept_id or ident+"_kept", kept_label or label+" (retained DNA)", kind,
-                   state=material.state if state is None else state, source=USER_GUIDE)
+                   state=material.state if state is None else state,
+                   chemical_state=material.chemical_state if state is None else None, source=USER_GUIDE)
     removed=[g.product(ident+"_waste%d" % i, text, MaterialKind.WASTE, source=USER_GUIDE)
              for i, (text, _) in enumerate(wastes, 1)]
     g.react(ident, label, StepKind.CLEANUP,
@@ -175,24 +176,33 @@ SMALL=("supernatant after 0.8X SPRIselect (below the lower size cut-off)",
 
 
 def _source_pcr(g, reviewed, prefix, label, template, product_state, primers, *, library=False,
-                site_template=None):
-    """The source prints both primers; locate their sites rather than claiming absence.
-
-    ``site_template`` is the duplex on which both primer sites are drawn when the input
-    material is single-stranded (the switched first strand gains its complement in cycle 1).
-    """
+                founding_copy=False):
+    """Locate both printed sites once their paired substrate exists."""
     forward, reverse=primers
     f=g.input(prefix+"_forward", forward.name, MaterialKind.OLIGO,
               state=Construct([Segment(forward.name, forward.sequence)]))
     r=g.input(prefix+"_reverse", reverse.name, MaterialKind.OLIGO,
               state=Construct([Segment(reverse.name, reverse.sequence)]))
     polymerase=g.input(prefix+"_polymerase", label+" polymerase", MaterialKind.CATALYST)
+    if founding_copy:
+        first_strand = Construct(template.state.strands["switched"].segs)
+        copy = PrimerExtension(first_strand, r.state, len(reverse.sequence),
+                               "The reverse primer contacts the copied TSO on the recovered first strand.")
+        paired = g.product("preamp_paired", "Representative duplex during cDNA amplification",
+                           MaterialKind.MOLECULAR, state=copy.product("First v2 reverse-primer copy"))
+        g.react("preamp_first_copy", "INFERRED — make the first copy within cDNA PCR",
+                StepKind.EXTENSION,
+                ((template,InputRole.TEMPLATE),(r,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
+                (paired,),geometry=copy)
+        template = paired
+        reviewed.append("preamp_first_copy")
     product=g.product("index_pcr_product" if library else "amplified", label+" product",
                       MaterialKind.MOLECULAR, state=product_state)
+    forward_site, reverse_site = (reverse, forward) if founding_copy else (forward, reverse)
     g.react(prefix, label, StepKind.PCR,
             ((template,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),
              (r,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)), (product,),
-            geometry=PCRGeometry.exact(site_template or template.state,forward,reverse,
+            geometry=PCRGeometry.exact(template.state,forward_site,reverse_site,
                 statement="Both primer architectures are printed in CG000108 Rev A Fig. 4."))
     reviewed.extend((f.id,r.id,polymerase.id,prefix,product.id))
     return product
@@ -244,13 +254,13 @@ def protocol_graph():
     switch_oligo = graph.input("tso", "template-switch oligo", MaterialKind.OLIGO,
                               state=Construct(tso(), name="template-switch oligo"))
     switched = graph.product("switched", "template-switched cell-barcoded cDNA", MaterialKind.MOLECULAR,
-                             state=switched_cdna())
+                             state=switched_cdna(), chemical_state=amplified_cdna())
     graph.react("template_switch", "Install the opposite cDNA amplification handle", StepKind.TEMPLATE_SWITCHING,
                 ((first, InputRole.TEMPLATE), (switch_oligo, InputRole.STRUCTURAL),
                  (enzyme, InputRole.CATALYST)), (switched,))
     recovery = graph.input("gem_recovery", "GEM break and cDNA recovery condition", MaterialKind.CONDITION)
     recovered = graph.product("recovered", "recovered cell-barcoded cDNA", MaterialKind.MOLECULAR,
-                              state=switched.state)
+                              state=switched.state, chemical_state=switched.chemical_state)
     graph.react("recover", "Break GEMs and recover pooled cDNA", StepKind.EXTRACTION,
                 ((switched, InputRole.TEMPLATE), (recovery, InputRole.CONDITION)),
                 (recovered,), changes_molecule=False)
@@ -260,7 +270,7 @@ def protocol_graph():
           "removed from the magnet-held Silane beads"),))
     amplified = _source_pcr(graph, reviewed, "preamp", "Amplify recovered full-length cDNA",
                             recovered, amplified_cdna(), cdna_primers(),
-                            site_template=amplified_cdna())
+                            founding_copy=True)
     amplified = _cleanup(graph, reviewed, "cdna_spri", "Post cDNA amplification SPRIselect cleanup (0.6X)",
                          amplified, "SPRIselect reagent, 0.6X", (SUPERNATANT,))
     fragmentase = graph.input("fragmentase", "CG00052 Rev D Step 3.1 Fragmentation Enzyme Blend", MaterialKind.CATALYST)

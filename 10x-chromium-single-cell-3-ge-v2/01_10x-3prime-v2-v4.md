@@ -492,3 +492,7 @@ Remaining work: Exact transcript-dependent fragmentation/end-preparation product
 Draw the representative barcode-bearing end-repaired duplex with opposing 3′ dA overhangs and retain it through size selection into adapter ligation. Actual fragment boundaries, 5′ phosphorylation and complete ligated mixture remain unresolved.
 
 The selected barcode-bearing duplex body from fragmentation is carried forward into end preparation. The fragment view leaves the initial cleaved termini unresolved, while the subsequent state shows the source-described dA overhangs.
+
+The recovered switched cDNA is shown as single-stranded at cDNA-PCR entry.
+The reverse primer contacts the copied TSO before the diagram shows the
+forward and reverse sites on the representative paired product.

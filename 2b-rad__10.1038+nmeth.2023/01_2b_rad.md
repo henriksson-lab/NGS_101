@@ -57,3 +57,8 @@ and supplies no subsequent bases for extension. The productive
 PCR precursor still requires the source-supported sealed or copied
 template, including the genomic insert and opposite primer contact.
 [Published supplement, detailed protocol and oligo appendix](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.2023/MediaObjects/41592_2012_BFnmeth2023_MOESM591_ESM.pdf)
+
+
+### Checkpoint 4360
+
+The supplemental procedure declares the transferred eluate ready for sequencing. The preview carries it into the documented Ler-1 SOLiD handoff while leaving the exact adapter and read geometry unresolved.

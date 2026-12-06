@@ -131,3 +131,8 @@ insert recovery for every molecule.
 The published Methods use a stained 50 bp marker lane to mark the migration windows in the otherwise unstained preparative gel. The guide lane and positional decision now enter separate paths before the low and high slices are excised. The historical LPX primer orders and methylated ATDBio adapter geometry remain open. [Published ChIP-BS-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3371717/)
 
 The final ChIP-BS library QC branches now carry separate aliquots through the TBE Criterion precast analytical gel and Quant-iT dsDNA HS measurements. Low and high production libraries bypass both aliquots. The original methods still delegate chromatin harvest and ChIP to Denissov et al. The attempted full-text retrieval of that source did not return procedure text. [Brinkman et al., Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3371717/) · [Denissov et al. 2007](https://doi.org/10.1038/sj.emboj.7601550)
+
+
+### Checkpoint 4360
+
+Smith et al. 2009 (PMC2864123) names the same LPX 1.1 and 2.1 Illumina primers, but the inspected text does not establish their exact orders. The low and high size fractions remain separate through submission, and the Methods combine the resulting reads in analysis.

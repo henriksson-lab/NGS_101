@@ -84,6 +84,19 @@
       "scope": "Bounded molecular and routing review of the conventional nascent-DNA copying handoff.",
       "verification": "12 protocol checks, private build and pairing passed",
       "oligo_scraper": "Bundle scrape yielded zero hits; no new oligo declarations or accepted absence claim."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4340",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Library preparation and acquisition boundary",
+      "locations": "Published Genome Research Nascent strand abundance assay, text lines 1370–1374",
+      "findings": "Separate the historical library boundary from GA II submission without copying unsupported native ends to the finished library. The publisher lists the supplement at https://genome.cshlp.org/content/suppl/2011/08/02/gr.124644.111. The link could not be opened to inspect its contents. The main Methods identify a one-microgram duplex contribution and GA II sequencing. The model keeps unknown library preparation and submission separate.",
+      "deferred": [
+        "Linked supplemental PDF, historical library stocks and exact priming"
+      ],
+      "verification": "14 checks, build and pairing; visible-sequence gate still fails"
     }
   ],
   "implementation_review": {

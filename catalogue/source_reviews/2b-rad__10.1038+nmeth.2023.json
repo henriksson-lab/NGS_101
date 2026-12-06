@@ -76,6 +76,19 @@
       ],
       "oligo_scraper": "Mandatory87candidates/1SIfile;actualTable10p11renderedmodifications/strandorientationverified.",
       "verification": "16focusedlocalcheckspass;sourceguard5checked0failed1approvedp4familyexemption,2capinputswithoutcanonicalfullstrandstates,1graph. Chemistry13unresolved0contradictory. Source-review schema/note/ref rendering checked. No fullsource/absenceaudit."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4340",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Library preparation and acquisition boundary",
+      "locations": "Published MOESM591 final elution lines 1016–1027 and verified SRX098731 metadata",
+      "findings": "Carry the recovered Ler-1 AlfI library eluate to the SOLiD handoff. The supplemental procedure declares the transferred eluate ready for sequencing. The preview carries it into the documented Ler-1 SOLiD handoff while leaving the exact adapter and read geometry unresolved.",
+      "deferred": [
+        "Native cap geometry, priming, and acquired tag width unresolved"
+      ],
+      "verification": "16 checks, build and pairing; visible-sequence gate passes"
     }
   ],
   "source_transcription_review": {

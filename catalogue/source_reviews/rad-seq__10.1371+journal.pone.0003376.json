@@ -118,11 +118,24 @@
       "documents": 1,
       "scope": "Original P2 distal ligation region.",
       "locations": "Published Baird PMC2557064 Fig. 1 caption and Methods line 141 P2 oligos, A-tailing, ligation and PCR allocation. Bundle oligo scraper run.",
-      "findings": "The source P2 strands are paired through 24 bases to expose the terminal 3\u2032 T. The inferred selected genomic dA end has two marked ligation bonds, now carried into PCR after the cleanup.",
+      "findings": "The source P2 strands are paired through 24 bases to expose the terminal 3′ T. The inferred selected genomic dA end has two marked ligation bonds, now carried into PCR after the cleanup.",
       "deferred": [
         "P1 native genomic join, complete selective PCR geometry, historical model/readout and separately cited prior Y-adapter design."
       ],
       "verification": "Thirteen checks, private page build, pairing lint and diff check passed."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4340",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Library preparation and acquisition boundary",
+      "locations": "Published PMC2557064 Methods JATS 141, source Genome Analyzer/Solexa preparation",
+      "findings": "Separate acquisition submission from dilution and preserve the selected duplex reference. The gel-recovered representative library precedes dilution and separate submission to the Genome Analyzer. The loaded historical primer and run cycles remain unresolved.",
+      "deferred": [
+        "Historical run layout and loaded primer, full precursor/adapter occupancy"
+      ],
+      "verification": "13 checks, build and pairing; visible-sequence gate passes"
     }
   ],
   "implementation_review": {

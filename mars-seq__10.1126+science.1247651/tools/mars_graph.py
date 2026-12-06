@@ -6,9 +6,9 @@ sys.path[:0]=[str(HERE),str(HERE.parents[1]/"lib")]
 from chemdraw import Construct,Scene,Segment,complement_segments,revcomp,feature,oligo
 from dataclasses import replace
 from protocol_model import role
-from protocol_graph import ProtocolGraph,MaterialKind,InputRole,StepKind,SequencingPlan,Terminal,Disposition
+from protocol_graph import DetailView, ProtocolGraph,MaterialKind,InputRole,StepKind,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 import seqprimers as sp
 
 def rc_parts(parts):
@@ -200,7 +200,16 @@ def protocol_graph():
  f=inp("pcr_forward","source P5/Read1 enrichment oligo",MaterialKind.OLIGO,P5_PCR);r=inp("pcr_reverse","source P7/Read2 enrichment oligo",MaterialKind.OLIGO,P7_PCR)
  pol=inp("pcr_mix","KAPAHiFi;example14cycles2at57°C+12at65°C;calibrate11–17" if IS_MARS2 else "KAPA PCR ready mix; source calls nested PCR, exact cycle count unassigned")
  library=out("library","native amplified "+PROTOCOL+" library",amplified_state(),MaterialKind.LIBRARY)
+ # The RT2-order ambiguity limits the other end, but does not erase the
+ # copied RT1 handle in this representative incoming strand.
+ p7_reference = PrimerExtension(
+     Construct(copied.state.strands["second RT cDNA"].segs),
+     Construct([Segment("P7/Read2 enrichment oligo", P7_PCR)]), len(HANDLE),
+     "The P7 primer can copy from the retained RT1-derived interval. Its daughter still carries the unresolved RT2 boundary.")
  g.react("library_pcr","Amplify actual recovered RT2ssDNA; full first-cycle geometry bounded",StepKind.PCR,((copied,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(library,),geometry=PCRGeometry.unavailable(copied.state,reason="Actual single-stranded RT2copy provided. Full sequential first-cycle geometry is not reconstructed;2014 printed RT2 orientation remains unresolved." if not IS_MARS2 else "Actual RT2single-stranded cDNA supplied; separate full-duplex PCR site view would not represent this input's first-cycle state."))
+ g.annotate(DetailView("library_pcr", "INFERRED — first copying from the RT1 side",
+                       p7_reference.statement, state=p7_reference.rows()))
+
  library=clean("final_cleanup","0.7×SPRI library recovery",library)
  qc_source = SOURCE + " Supplementary Methods §5.4"
  qubit = out("library_qubit", "Qubit concentration sample", None, MaterialKind.QC)

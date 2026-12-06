@@ -164,21 +164,38 @@ def protocol_graph():
     recovered = _cleanup(graph, silane, "post_rt_spri", "SPRIselect 0.6x cleanup",
                          "recovered", "recovered cell-barcoded cDNA",
                          "unbound short species in the 0.6x supernatant")
-    paper_primers = "paper: primers complementary to the switch oligos and sequencing adapters"
-    pre_tso = graph.input("preamp_forward", "cDNA Primer Mix: switch-oligo-side primer (not printed)",
-                          MaterialKind.OLIGO, inferred=True, source=paper_primers)
-    pre_adapter = graph.input("preamp_reverse",
-                              "cDNA Primer Mix: sequencing-adapter-side primer (not printed)",
-                              MaterialKind.OLIGO, inferred=True, source=paper_primers)
+    paper_primers = ("Zheng et al. PMC5241818 Results, Fig. 1e; CG00026 Rev B Step 3, "
+                     "cDNA Amplification Reaction")
+    primer_stock = graph.input("preamp_primer_mix", "One Chromium v1 cDNA Primer Mix",
+                               MaterialKind.MOLECULAR, source=paper_primers)
+    pre_tso = graph.product("preamp_forward", "Switch-oligo-side primer role from this mix",
+                            MaterialKind.OLIGO, inferred=True, source=paper_primers)
+    pre_adapter = graph.product("preamp_reverse", "Sequencing-adapter-side primer role from this mix",
+                                MaterialKind.OLIGO, inferred=True, source=paper_primers)
+    graph.react("preamp_primer_components", "Identify the two primer roles in the same source mix",
+                StepKind.GENERIC, ((primer_stock, InputRole.TEMPLATE),),
+                (pre_tso, pre_adapter), changes_molecule=False, source=paper_primers)
     pre_pol = graph.input("preamp_polymerase", "Amplification Master Mix", MaterialKind.CATALYST)
+    copied = graph.product("complementary_copy", "Representative cDNA after copying from the switch end",
+                           MaterialKind.MOLECULAR, state=amplified_cdna(), inferred=True,
+                           source=inferred_src)
+    graph.react("copy_from_switch", "INFERRED — make a complementary copy within the cDNA PCR",
+                StepKind.EXTENSION, ((recovered, InputRole.TEMPLATE), (pre_tso, InputRole.STRUCTURAL),
+                                     (pre_pol, InputRole.CATALYST)),
+                (copied,), source=paper_primers,
+                reason="The switch-side initiation follows the selected first-strand orientation. "
+                       "The ordered primer, occupied contact and any additional primer tail remain open.")
     amplified = graph.product("amplified", "amplified cell-barcoded cDNA", MaterialKind.MOLECULAR,
-                              state=amplified_cdna(), inferred=True, source=inferred_src)
+                              state=copied.state, inferred=True, source=inferred_src)
     graph.react("preamp", "Amplify cDNA: 98 °C 3 min; 10–14 × (98/67/72 °C) by targeted recovery",
-                StepKind.PCR, ((recovered, InputRole.TEMPLATE), (pre_tso, InputRole.STRUCTURAL),
+                StepKind.PCR, ((copied, InputRole.TEMPLATE), (pre_tso, InputRole.STRUCTURAL),
                                (pre_adapter, InputRole.STRUCTURAL),
                                (pre_pol, InputRole.CATALYST)), (amplified,),
-                geometry=PCRGeometry.unavailable(recovered.state,
-                    reason="cDNA Primer Mix sequences are not printed in the paper or CG00026 Rev B."))
+                geometry=PCRGeometry.unavailable(copied.state,
+                    reason="A copied adapter-side region is shown as a representative duplex. "
+                           "Both v1 primer orders and native occupancy remain unassigned."))
+    graph.declare_reviewed_scope(("preamp_primer_mix", "preamp_primer_components", "copy_from_switch"),
+                                 paper_primers)
     cleaned = _cleanup(graph, amplified, "cdna_spri", "SPRIselect 0.6x cDNA cleanup",
                        "cleaned_cdna", "purified amplified cDNA",
                        "short products and PCR reagents in the 0.6x supernatant")

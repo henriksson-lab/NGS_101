@@ -112,8 +112,9 @@ def _cleanup(graph, prefix, template, reagent):
     return kept
 
 
-def _pcr(graph, prefix, template, forward, reverse, enzyme, label, *, geometry, program, qc=False, state=None):
-    catalyst = graph.input(prefix + "_enzyme", enzyme, MaterialKind.CATALYST)
+def _pcr(graph, prefix, template, forward, reverse, enzyme, label, *, geometry, program, qc=False, state=None, catalyst=None):
+    if catalyst is None:
+        catalyst = graph.input(prefix + "_enzyme", enzyme, MaterialKind.CATALYST)
     cycling = graph.input(prefix + "_program", program, MaterialKind.CONDITION)
     out = graph.product(prefix + "_product", "pilot qPCR products" if qc else label,
                         MaterialKind.QC if qc else MaterialKind.MOLECULAR, state=state or template.state)
@@ -146,7 +147,7 @@ def protocol_graph():
     clean_first = _cleanup(graph, "rna_clean", switched, "Agencourt RNAClean XP")
     sampling = graph.input("first_sampling_rule", "source 30-µL first-strand pool: 1.2-µL pilot and 3-µL production aliquots", MaterialKind.CONDITION)
     pilot1 = graph.product("pilot1", "1.2-µL first-strand pilot aliquot", MaterialKind.MOLECULAR, state=clean_first.state)
-    production1 = graph.product("production1", "3-µL first-strand production aliquot", MaterialKind.MOLECULAR, state=clean_first.state)
+    production1 = graph.product("production1", "3-µL first-strand production aliquot", MaterialKind.MOLECULAR, state=tuple(clean_first.state.rows()), chemical_state=reference)
     remainder1 = graph.product("remainder1", f"remaining first-strand pool ({FIRST_REMAINDER_UL:g} µL in this declared split)", MaterialKind.MOLECULAR, state=clean_first.state)
     graph.react("sample_first", "Take first-strand pilot and production aliquots", StepKind.SAMPLING,
                 ((clean_first, InputRole.TEMPLATE), (sampling, InputRole.CONDITION)), (pilot1, production1, remainder1), changes_molecule=False)
@@ -173,17 +174,19 @@ def protocol_graph():
          "Pilot qPCR for semi-suppressive cycle selection",
          geometry=PCRGeometry.unavailable(pilot1.state, reason=initial_reason),
          program="40 cycles after initial denaturation, with 65 °C annealing", qc=True)
-    semi = _pcr(graph, "semi_pcr", production1, semi_f, semi_r, "TaKaRa Ex Taq HS",
+    polymerase = graph.input("semi_pcr_enzyme", "TaKaRa Ex Taq HS", MaterialKind.CATALYST)
+    founding = graph.product("semi_copy", "Representative first forward-created duplex",
+                             MaterialKind.MOLECULAR, state=second_strand, inferred=True)
+    graph.react("make_semi_copy", "INFERRED — founding copy in the same semi-suppressive PCR",
+                StepKind.EXTENSION,
+                ((production1, InputRole.TEMPLATE), (semi_f, InputRole.STRUCTURAL),
+                 (polymerase, InputRole.CATALYST)), (founding,), geometry=first_copy)
+    graph.declare_reviewed_scope(("make_semi_copy",), SOURCE)
+    semi = _pcr(graph, "semi_pcr", founding, semi_f, semi_r, "TaKaRa Ex Taq HS",
                 "Semi-suppressive second-strand synthesis/amplification",
-                geometry=PCRGeometry.unavailable(production1.state, reason=initial_reason),
-                state=semi_product,
+                geometry=semi_geometry,
+                state=semi_product, catalyst=polymerase,
                 program="Pilot-selected cycle count with 65 °C annealing, as specified for the production reaction")
-    graph.annotate(DetailView("semi_pcr", "First DNA copy",
-                              "INFERRED — the forward primer extends on selected single-stranded cDNA "
-                              "during the existing semi-suppressive PCR.", state=first_copy))
-    graph.annotate(DetailView("semi_pcr", "Both semi-suppressive primer sites",
-                              "INFERRED — later-cycle sites on the representative duplex.",
-                              state=semi_geometry))
     cleaned_ampure = _cleanup(graph, "ampure_first", semi, "Agencourt AMPure XP")
     gel_source = "Published CAGEscan supplementary method, CAGEscan cDNA amplification"
     gel1_rule = graph.input("semi_gel_rule", "1% SeaKem GTG agarose electrophoresis",

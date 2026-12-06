@@ -333,24 +333,40 @@ def protocol_graph() -> ProtocolGraph:
     paired_view.anneal("first daughter", daughter_parts, to="sense strand", pair=("PE2 RT primer handle'", "PE2 RT primer handle"),
        label="first daughter with P7 and sample index", unpaired=("free P7 and index tail",))
     paired = graph.product("paired_index_input", "representative paired cDNA within enrichment PCR",
-                           MaterialKind.MOLECULAR, state=paired_view, chemical_state=daughter, inferred=True)
+                           MaterialKind.MOLECULAR, state=tuple(paired_view.rows()), chemical_state=daughter, inferred=True)
     graph.react("first_index_copy", "INFERRED — first PE1-indexed copy within the source PCR",
                 StepKind.EXTENSION, ((converted, InputRole.TEMPLATE), (reverse, InputRole.STRUCTURAL),
                                      (forward, InputRole.STRUCTURAL),
                                      (pcr_pol, InputRole.CATALYST)), (paired,), geometry=copy, source=MAIN)
+    sense_for_indexing = Construct(paired_view.strands["sense strand"].segs)
     geometry = PCRGeometry.exact(
-        sense, PCRPrimer("PE2", PE2_PCR, anneal_nt=18),
+        sense_for_indexing, PCRPrimer("PE2", PE2_PCR, anneal_nt=18),
         PCRPrimer("PE1 index 1", PE1_INDEX1, anneal_nt=16),
         statement="PE2 and PE1 face inward over the paired tag-retaining cDNA.")
     amplicon = pcr_product(geometry, forward_oligo, reverse_oligo,
                            name="Representative inDrop v2 index 1 library", whole_placeholders=True)
+    next_copy = PrimerExtension(daughter, forward_oligo, 18,
+                               "PE2 binds the complementary site created by the first PE1 copy.")
+    if not PrimerExtension.matches_reference(next_copy.product(), amplicon):
+        raise ValueError("The PE2 extension must recover the same indexed representative library")
+    indexed_pair = graph.product("paired_library_input", "Representative fully indexed duplex",
+                                 MaterialKind.MOLECULAR, state=final,
+                                 chemical_state=amplicon, inferred=True)
+    graph.react("second_index_copy", "INFERRED — PE2 copy in the same enrichment PCR",
+                StepKind.EXTENSION, ((paired, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                                     (pcr_pol, InputRole.CATALYST)),
+                (indexed_pair,), geometry=next_copy, source=MAIN)
+    graph.declare_reviewed_scope(("second_index_copy",), MAIN)
     amplified = graph.product("indexed_product", "Indexed PCR product before purification",
                               MaterialKind.MOLECULAR, state=final, chemical_state=amplicon, source=MAIN)
     graph.react("library_pcr", "Add P5, P7 and sample index by enrichment PCR",
                 StepKind.PCR,
-                ((paired, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                ((indexed_pair, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (pcr_pol, InputRole.CATALYST)),
-                (amplified,), geometry=geometry, source=MAIN)
+                (amplified,), geometry=PCRGeometry.exact(
+                    indexed_pair.chemical_state, PCRPrimer("PE2", PE2_PCR),
+                    PCRPrimer("PE1 index 1", PE1_INDEX1),
+                    statement="Both full primers face inward after the founding copies."), source=MAIN)
     dilution = graph.input("final_elution_buffer", "25 µL DNA elution buffer added to PCR product",
                            MaterialKind.CONDITION, source=MAIN)
     diluted = graph.product("cleanup_input", "Indexed PCR product adjusted for bead cleanup",

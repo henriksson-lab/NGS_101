@@ -27,7 +27,7 @@
       "pass_1": {
         "reviewer": "round14_coordinator",
         "date": "2026-10-29",
-        "locations": "Published main identity;Results58\u201372/Fig1A;Methods140\u2013150;separate validation154",
+        "locations": "Published main identity;Results58–72/Fig1A;Methods140–150;separate validation154",
         "finding": "Positive preparative chemistry and separated low/high source branches;exact oligos/end/kit/read geometry remain unassembled. No absence claim."
       },
       "pass_2": null
@@ -46,7 +46,7 @@
     "pass_1": {
       "reviewer": "round14_coordinator",
       "date": "2026-10-29",
-      "locations": "Published main identity;Results58\u201372/Fig1A;Methods140\u2013150;separate validation154",
+      "locations": "Published main identity;Results58–72/Fig1A;Methods140–150;separate validation154",
       "finding": "Positive preparative chemistry and separated low/high source branches;exact oligos/end/kit/read geometry remain unassembled. No absence claim."
     },
     "pass_2": null
@@ -77,21 +77,34 @@
       "date": "2026-10-29",
       "documents": 1,
       "scope": "Bounded10minutes/three originals;no recursive reference chase",
-      "locations": "Published main identity;Results58\u201372/Fig1A;Methods140\u2013150;separate validation154",
+      "locations": "Published main identity;Results58–72/Fig1A;Methods140–150;separate validation154",
       "findings": "Positive preparative chemistry and separated low/high source branches;exact oligos/end/kit/read geometry remain unassembled. No absence claim.",
       "oligo_scraper": "Mandatory actual-bundle scan after completed standard fetch;0hits does not establish absence. Supplement ZIP inventory inspected,not a chemistry original.",
-      "verification": "8focused checks/build/sourceguard pass;0exact inputs/0failed/5unassembled;27unresolved scoped claims/0contradictory. Independent critical implementation review checked original Methods140\u2013154 and found no consequential defect;not absence audit.",
+      "verification": "8focused checks/build/sourceguard pass;0exact inputs/0failed/5unassembled;27unresolved scoped claims/0contradictory. Independent critical implementation review checked original Methods140–154 and found no consequential defect;not absence audit.",
       "deferred": [
         "Denissov2007 original cited by published main140",
         "Smith2009 and Gu2010/2011 originals cited by main150",
         "http://www.genome.org/cgi/doi/10.1101/gr.133728.111"
       ]
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4340",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Library preparation and acquisition boundary",
+      "locations": "Published PMC3371717 Methods JATS 146–150; cited Smith 2009 LPX family named",
+      "findings": "Carry each retained size fraction separately into the reported Illumina acquisition. Smith et al. 2009 (PMC2864123) names the same LPX 1.1 and 2.1 Illumina primers, but the inspected text does not establish their exact orders. The low and high size fractions remain separate through submission, and the Methods combine the resulting reads in analysis.",
+      "deferred": [
+        "The LPX orders, methylated adapter contacts, and remaining cited originals"
+      ],
+      "verification": "12 checks, build and pairing; visible-sequence gate still fails"
     }
   ],
   "implementation_review": {
     "date": "2026-10-29",
     "reviewer": "independent_dna_reader",
-    "scope": "Published Methods140\u2013154 versus local graph/note;low/high separation,carrier,diagnostic aliquots,storedbackup,templates versus PCRcopies,finalgel and computational read merging",
+    "scope": "Published Methods140–154 versus local graph/note;low/high separation,carrier,diagnostic aliquots,storedbackup,templates versus PCRcopies,finalgel and computational read merging",
     "finding": "No consequential defect;8checks rerun pass. No new source retrieval or absence pass."
   },
   "unlinked_page_adjudication": {
@@ -102,7 +115,7 @@
       {
         "locator": "/husky/henriksson/NGS101_papers/sources/chip-bs-seq__10.1101+gr.133728.111/gr.133728.111_PMC3371717.xml.txt",
         "version": "Published defining main, not author-manuscript",
-        "sections": "Identity1\u20134; Methods140\u2013150",
+        "sections": "Identity1–4; Methods140–150",
         "scope": "Actualsource100ngChIProute/repair/ATDBio5mCadapters/carrier/lowhigh/prepostanalyticalPCR/eightpreparativePCR/backup/finalQA/36basesequencing; MethylCap/RNAseqcomparators separate."
       }
     ],

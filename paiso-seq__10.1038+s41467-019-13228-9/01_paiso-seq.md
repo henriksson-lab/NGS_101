@@ -129,3 +129,7 @@ describe loading and washing the Zymo column before adding nuclease-free
 water for elution. The graph preserves a washed, column-bound intermediate
 and carries the resulting eluate into reverse transcription. The later
 historical SMRTbell kit geometry stays unresolved.
+
+The symmetric PCR geometry uses the paired product represented by
+the founding copy. The initial reaction still shows the single-stranded
+switched cDNA and confirms its first contact separately.

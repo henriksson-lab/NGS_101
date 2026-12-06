@@ -2,7 +2,7 @@
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from protocol_model import molecule, role
 from protocol_graph import DetailView, ProtocolGraph, MaterialKind as M, InputRole as I, StepKind as K, SequencingPlan, Terminal, Disposition
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 import seqprimers as sp
 import nextera as nx
 TITLE = 'SMART-seq — original Tn5 branch'
@@ -62,19 +62,24 @@ def protocol_graph():
     pol=g.input('preamp_polymerase','Native kit cDNA amplification polymerase',M.CATALYST)
     amp=g.product('amplified','amplified full-length double-stranded cDNA',M.MOLECULAR,state=duplex('amplified',AMPLIFIED))
     residual_rna=g.product('residual_rna','RNA-template-derived material after PCR thermal cycling',M.MOLECULAR,state=single('RNA-derived population',(role('native RNA and thermal breakdown products; proportions unassigned'),)))
-    initial_landing = single('Representative first PCR landing on switched cDNA', (
-        *DT, role('reverse-transcribed RNA'), COPIED_TSO[0],
-        Segment('copied TSO spacer', revcomp(TSO_HANDLE[-2:]), inferred=True),
-        Segment('copied IS primer site', revcomp(IS_PRIMER), inferred=True),
+    conditional_strand = Construct((
+        Segment("CDS handle", TSO_HANDLE),
+        Segment("Poly(T) and anchor", "T" * 30 + "VN", placeholder=True),
+        role("Reverse-transcribed RNA"),
+        COPIED_TSO[0],
+        Segment("Copied TSO spacer", revcomp(TSO_HANDLE[-2:]), inferred=True),
+        Segment("Copied IS site", revcomp(IS_PRIMER), inferred=True),
     ))
-    initial_landing.anneal('is_primer', list(PREAMP_PRIMERS),
-                           to=next(iter(initial_landing.strands)),
-                           pair=('IS PCR primer', 'copied IS primer site'))
-    g.react('preamp','PCR preamplification: 12 cycles for the selected 1 ng human reference RNA',K.PCR,((switched,I.TEMPLATE),(primers,I.STRUCTURAL),(pol,I.CATALYST)),(amp,residual_rna),geometry=PCRGeometry.unavailable(switched.state,reason='The actual switched cDNA enters PCR. Native primer occupancy and the geometry of subsequent copies remain unresolved.',symmetric_species=True))
-    g.annotate(DetailView('preamp', 'INFERRED — IS primer on a complete copied kit handle',
-                          'The follow-on guide supplies the primer and kit-handle reference. '
-                          'This match depends on retaining the copied interval in the switched strand.',
-                          state=initial_landing))
+    first_copy = PrimerExtension(conditional_strand, PREAMP_PRIMERS, len(IS_PRIMER),
+                                 "Conditional IS primer extension on the commercial handle reference.")
+    later_sites = PCRGeometry.symmetric(
+        first_copy.product("Representative paired handles"), PCRPrimer("IS primer", IS_PRIMER),
+        statement="The opposite IS site becomes available only after the founding copy.")
+    g.react('preamp','PCR preamplification: 12 cycles for the selected 1 ng human reference RNA',K.PCR,((switched,I.TEMPLATE),(primers,I.STRUCTURAL),(pol,I.CATALYST)),(amp,residual_rna),geometry=PCRGeometry.unavailable(switched.state,reason='The actual switched cDNA enters PCR. Native primer occupancy remains unresolved.',symmetric_species=True))
+    g.annotate(DetailView('preamp', 'INFERRED — IS primer extension on the commercial reference',
+                          first_copy.statement, state=first_copy.rows()))
+    g.annotate(DetailView('preamp', 'INFERRED — inward sites after the first copy',
+                          later_sites.statement, state=later_sites.rows()))
     g.mark_terminal(Terminal(residual_rna.id,Disposition.UNRESOLVED,'RNA is not converted into cDNA or physically discarded by PCR. Native thermal fate and carryover through subsequent bead cleanups remain unassigned.'))
     aliquot = g.product('tagmentation_input', 'Approximately 5 ng of amplified cDNA',
                         M.MOLECULAR, state=amp.state)

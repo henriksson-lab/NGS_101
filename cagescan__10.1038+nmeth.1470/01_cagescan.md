@@ -133,3 +133,8 @@ The printed Table 8 final forward primer has a compatible 15-base terminal regis
 
 
 The semi-suppressive pilot and production reactions start on recovered first-strand cDNA. The separately displayed two-primer register belongs to the modeled first forward copy. The final adapter PCR still checks a single reverse contact on its actual recovered semi-suppressive duplex.
+
+The production semi-suppressive PCR now includes the representative founding
+forward copy on the recovered first-strand pool. The later primer geometry
+uses the resulting duplex. The pilot qPCR remains a separate analytical
+aliquot with unresolved template occupancy.

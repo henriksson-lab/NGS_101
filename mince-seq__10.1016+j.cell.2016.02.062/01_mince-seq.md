@@ -129,3 +129,8 @@ show the repaired and dA-tailed eluates continuing from concentration.
 There is no inferred change to DNA sequence, final volume, or study-lot
 primer occupancy.
 [Henikoff et al. 2011, p. 18323](https://pmc.ncbi.nlm.nih.gov/articles/PMC3215028/)
+
+
+### Checkpoint 4360
+
+Henikoff et al. 2011 Experimental Procedures confirms the PE-930-1001 workflow and its local changes. The linked SI Experimental Procedures could not be opened. The MINCE-seq supplement separately identifies HiSeq 2500 cluster generation and paired acquisition.

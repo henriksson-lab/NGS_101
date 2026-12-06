@@ -87,3 +87,7 @@ reverse transcriptase is added. The representative view distinguishes
 the unpaired RNA tail from the copied interval and the copied TSO
 arm. RNase I removes the exposed tail in that representative class.
 The actual transcript sequence and fraction recovered remain open.
+
+The released cDNA enters PCR as a single strand. The graph now shows
+rampage_F creating the template for rampage_R within the same PCR.
+Both contacts are then checked on the representative paired library.

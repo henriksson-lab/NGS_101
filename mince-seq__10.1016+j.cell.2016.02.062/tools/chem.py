@@ -95,7 +95,7 @@ CAVEAT = ('Selected S2 EdU-pulse route. The inferred local adapter interval foll
 READOUT = ('The input and streptavidin-enriched libraries were sequenced independently. '
            'The published supplement reports 25 cycles per end on an Illumina HiSeq 2500. '
            'Index assignments and exact primer landing remain open.')
-PREVIEWS = (('Pulse pull-down library', 'library_output'), ('Pulse input library', 'library_input'))
+PREVIEWS = (('Pulse pull-down library', 'output_hiseq_clusters'), ('Pulse input library', 'input_hiseq_clusters'))
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE,representation='published_instance')
     x=g.input('cells','SourceS2 cellpreparation; no pooledcelltypes',K.BIOLOGICAL,state=pop('chromatinDNA/RNA/proteins and othercellmaterial'),primary=True)
@@ -243,7 +243,15 @@ def protocol_graph():
         reviewed.extend((adapter.id, ligase.id, ligation_id, fwd.id, rev.id, pol.id, pcr_id, finish, library.id))
         for workup in (clean,cleaned):
             reviewed.extend((workup.id+'_condition',workup.id+'_step'))
-        g.sequence(library, SequencingPlan(
+        sequencing_source = 'Published MINCE-seq Supplementary Information, Sequencing'
+        clustered = g.product(branch+'_hiseq_clusters', 'Recovered '+branch+' library submitted for HiSeq 2500 cluster generation',
+                              K.LIBRARY, state=library.state, inferred=True, source=sequencing_source)
+        g.react(branch+'_cluster', 'Submit the recovered '+branch+' library for cluster generation',
+                S.GENERIC, ((library,R.TEMPLATE),), (clustered,), changes_molecule=False,
+                source=sequencing_source,
+                reason='The source reports cluster generation. Individual cluster chemistry remains unassigned.')
+        g.declare_reviewed_scope((branch+'_cluster', clustered.id), sequencing_source)
+        g.sequence(clustered, SequencingPlan(
             acquired_roles=('Read 1','Read 2'), read_lengths={'Read 1':25,'Read 2':25},
             limitation='Published Supplement and GEO report HiSeq 2500 paired-end 25 cycles. '
                        'The matched pulse input and pull-down deposits each average 48 bases '
@@ -265,7 +273,7 @@ def selftest():
       [plan.read_lengths for plan in g.sequencing.values()],
       [{'Read 1':25,'Read 2':25}]*2)
     c('Sourceinputreservedbeforecapture',g.steps['capture'].inputs[0].material,'capture_input')
-    c('Inputandpulldownareseparatesequencinglibraries',set(g.sequencing),{'library_input','library_output'})
+    c('Inputandpulldownareseparatesequencinglibraries',set(g.sequencing),{'input_hiseq_clusters','output_hiseq_clusters'})
     c('RNAcleavageprecedessecondphysicalextraction',g.steps['organic_two_step'].inputs[0].material,'rnase_product')
     c('PKdoesnotitselfdisposeofcapturemixture',g.steps['release'].outputs,('release_product',))
     c('Predecessor library detail and study adapter geometry remain required',

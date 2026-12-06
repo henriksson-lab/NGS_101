@@ -69,3 +69,7 @@ example product uses the printed index 1. The randomer register remains
 symbolic.
 
 After PE2-N6 reverse transcription, the source dilutes the RT mixture and reserves half as a frozen pre-PCR backup. The other half undergoes 1.2× AMPure recovery. The retained eluate feeds the representative first indexed copy. [Zilionis et al., Steps 155–156](https://doi.org/10.1038/nprot.2016.154).
+
+The first PE1-indexed daughter now carries the template for the PE2
+extension in the same enrichment PCR. The graph checks both primer sites
+on the resulting indexed duplex.

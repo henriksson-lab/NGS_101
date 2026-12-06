@@ -236,7 +236,12 @@ def protocol_graph():
         g.declare_reviewed_scope(tuple(f'{branch}_{key}{suffix}'
                                        for key in ('gel_qc', 'quant_qc')
                                        for suffix in ('', '_assay')), gel_source)
-        g.sequence(lib, SequencingPlan(limitation='Source GenomeAnalyzerIIx or HiSeq2000 standard36-base protocol; exact acquired index/read-primer geometry unassembled. Low/high reads combined computationally only after sequencing.'))
+        submitted = g.product(branch+'_submitted', f'{branch.title()} size fraction submitted for sequencing',
+                              K.LIBRARY, state=lib.state, source='Published PMC3371717 Methods, JATS 150')
+        g.react(branch+'_submit', f'Submit the retained {branch} size fraction for acquisition',
+                S.GENERIC, ((lib,R.TEMPLATE),), (submitted,), changes_molecule=False)
+        g.declare_reviewed_scope((branch+'_submit', submitted.id), 'Published PMC3371717 Methods, JATS 150')
+        g.sequence(submitted, SequencingPlan(limitation='Source GenomeAnalyzerIIx or HiSeq2000 standard36-base protocol; exact acquired index/read-primer geometry unassembled. Low/high reads combined computationally only after sequencing.'))
     g.declare_reviewed_scope(('gel','gel_ladder','marker_stain','mark_size_windows','marker_windows','size_split','low_gel_extract_procedure','low_gel_extract_step',
                               'high_gel_extract_procedure','high_gel_extract_step'),
                              'Published PMC3371717 Methods, gel selection and analytical PCR, JATS lines 146–148')
@@ -253,13 +258,13 @@ def protocol_graph():
 
 def render_page():
     g = protocol_graph()
-    return '\n'.join([head('ChIP-BS-seq'), '<main class="wrap"><h1>ChIP-BS-seq</h1>', '<p><a href="01_chip_bs.html">Research notes</a></p>', info(SOURCE), info('Private incomplete operational model. Original cytosine modification, bisulfite-treated template and copied DNA are distinct. The local adapter dT contact and adjacent seals are inferred from the cited Smith method. The paired adapter window represents only the region next to one insert end. The terminal EpiTect workup follows the 09/2009 FFPE handbook by inference; the study does not identify its handbook edition. Historical primers and full substrate/end geometry remain unassembled; no source-absence or complete validation claim.'), workflow_panel(workflow_from_protocol_graph(g, 'low_library')), workflow_panel(workflow_from_protocol_graph(g, 'high_library')), '</main>'])
+    return '\n'.join([head('ChIP-BS-seq'), '<main class="wrap"><h1>ChIP-BS-seq</h1>', '<p><a href="01_chip_bs.html">Research notes</a></p>', info(SOURCE), info('Private incomplete operational model. Original cytosine modification, bisulfite-treated template and copied DNA are distinct. The local adapter dT contact and adjacent seals are inferred from the cited Smith method. The paired adapter window represents only the region next to one insert end. The terminal EpiTect workup follows the 09/2009 FFPE handbook by inference; the study does not identify its handbook edition. Historical primers and full substrate/end geometry remain unassembled; no source-absence or complete validation claim.'), workflow_panel(workflow_from_protocol_graph(g, 'low_submitted')), workflow_panel(workflow_from_protocol_graph(g, 'high_submitted')), '</main>'])
 
 
 def selftest():
     from checks import Check
     c = Check(); g = protocol_graph()
-    c('Low and high preparations have separate sequencing endpoints', set(g.sequencing), {'low_library', 'high_library'})
+    c('Low and high preparations have separate sequencing endpoints', set(g.sequencing), {'low_submitted', 'high_submitted'})
     c('Carrier is a spike-in, not an adapter or barcode', g.steps['add_carrier'].inputs[1].role, R.SPIKE_IN)
     c('Methylated adapter is installed before carrier and conversion', g.steps['ligation_cleanup_step'].inputs[0].material, 'ligated')
     c('Analytical pre-PCR is not preparative bisulfite template', g.steps['low_bisulfite'].inputs[0].material, 'low_pre_qc_retained')

@@ -2727,3 +2727,16 @@ Keep all first-copy steps within the same experimental PCR when the
 source describes one cycling reaction. Track stock contributions through
 source-described priming and heating steps. Keep the disabled-source
 lane focused on exact originals and record the precise remaining gate.
+
+### Checkpoint 4380 source priorities
+
+Prioritize source-supported corrections that connect a PCR geometry
+declaration to its incoming material and its derived product. Check
+that sample indexes and molecular identifiers survive the first copies.
+For disabled entries with repeated access blockers, choose directly
+named originals with a concrete new retrieval lead before repeating an
+access attempt. Give priority to evidence that could clear an actual
+publication gate.
+Run the normal builders and focused suites for any other protocol
+that imports a changed molecular-state helper. Preserve that caller’s
+source scope and input/output contract.

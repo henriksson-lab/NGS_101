@@ -205,7 +205,14 @@ def protocol_graph():
     x=op(g,'elute',x,'Sourcegelslice+40ulwater,spin2min,4Covernight',S.EXTRACTION,reagent='Sourcewaterelution;commercialgelextractionalternativeoutside selectedbranch',product='GelpluselutedDNAandcarryover;elutionnotyetphysicaltransfer')
     kept=g.product('eluate','Source~50ultransferredeluentreadyforsequencing;exactpurityandadaptergeometryunreviewed',K.LIBRARY);gel=g.product('residual_gel','Sourcephysicalgel/retainedmaterialaftereluenttransfer;laterfateunassigned',K.MOLECULAR)
     g.react('collect_eluent','Sourcenext-dayeluenttransferto newtube',S.CLEANUP,((x,R.TEMPLATE),),(kept,gel));g.mark_terminal(Terminal(gel.id,Disposition.UNRESOLVED,'Untransferredgel/retainedDNAarephysicallyseparate;laterfateunassigned.'))
-    g.sequence(kept, SequencingPlan(
+    submitted = g.product('solid_submitted', 'Recovered Ler-1 AlfI library submitted for SOLiD acquisition',
+                          K.LIBRARY, state=kept.state)
+    g.react('submit_solid', 'Submit the recovered eluate for SOLiD acquisition',
+            S.GENERIC, ((kept,R.TEMPLATE),), (submitted,), changes_molecule=False,
+            source='Published 2b-RAD Supplementary Methods, final elution; SRX098731 metadata')
+    g.declare_reviewed_scope(('submit_solid', submitted.id),
+                             'Published 2b-RAD Supplementary Methods, final elution; SRX098731 metadata')
+    g.sequence(submitted, SequencingPlan(
         acquired_roles=('Read 1',),
         limitation='The published Methods describe 35-base reads. SRP008452 RunInfo identifies '
                    'the Ler-1 AlfI SOLiD preparation as SRX098731 / SRR374361, single-end '
@@ -227,7 +234,7 @@ def render_page():
         info('Private SOLiD/AlfI preview. INFERRED — the displayed restriction tag uses the '
              'enzyme cleavage diagram to define its two opposing dinucleotide overhangs. '
              'Actual genomic sites and inverted cap geometry remain open.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'eluate')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'solid_submitted')),
         panel(sld3_short_adapter_contact().rows(),
               caption='INFERRED — sld-3 contact on the isolated adapter 1 short core. The primer reaches the core’s 5′ end.'),
         '</main></body></html>',

@@ -861,6 +861,20 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite pass (1 construction check); page builds; pairing 0 problems; chemistry 0 established/0 conditional/13 unresolved/0 contradictory; source guard 4 exact checked (AR17, rand103Tr3, PCR_F_D501, PCR_R_D701), 0 failed, 1 input without exact state (RNA adapter, rN notation); Markdown built; review schema (audit --check) pass"
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4340",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "First copies in the selected X1A/D501/D701 production PCR",
+      "locations": "Van Nostrand 2016 eCLIP Supplementary Protocol 1 Day 4 pp. 14–15 and ordered oligo table D501/D701",
+      "findings": "Carry the representative adapter-ligated X1A cDNA from the Silane eluate into the production aliquot. Compute the D701 founding copy followed by D501 extension and use the derived duplex for cycling. The original truncated and read-through classes remain distinct.",
+      "deferred": [
+        "Exact cellular truncation or read-through widths and native contacts outside the selected representative",
+        "Occupied analytical qPCR primer sites"
+      ],
+      "verification": "Focused suite, source-oligo guard, public build and pairing"
     }
   ]
 }
