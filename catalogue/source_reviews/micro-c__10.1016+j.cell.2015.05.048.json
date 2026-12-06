@@ -95,6 +95,20 @@
   "conclusion": "First source pass and oligo scraper completed; independent second pass and unavailable linked evidence pending.",
   "bounded_checks": [
     {
+      "round": "post-7560",
+      "reviewer": "checkpoint_7560_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native yeast contact DNA recovered for End-It",
+      "locations": "Hsieh et al. final PMC4509605 Methods lines 124–128",
+      "findings": "Separates the selected contact-DNA gel fraction from recovered DNA that actually enters End-It and dA-tailing.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact gel extraction recipe and selected native Illumina adapter arms remain unassigned."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-10-16-breadth-first",
       "reviewer": "root",
       "date": "2026-10-16",

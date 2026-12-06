@@ -156,6 +156,18 @@
       ],
       "verification": "Page builds with 6 visible sequence steps; 27 checks pass and pairing lint reports zero problematic duplexes.",
       "reviewer": "protocol-curation"
+    },
+    {
+      "round": "7560",
+      "reviewer": "audit_7560_retained_end_chemistry",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical end chemistry through recovery and next reaction",
+      "documents": 1,
+      "locations": "ONT SQK-NBD114.24 published native barcoding guide, barcode ligation and adapter ligation cleanup sections",
+      "findings": "Carried side-product classes to the actual EDTA quench and the final ligation cleanup. Both operations retain material in the physical reaction until the source separates fractions. Specific end-class recovery and the full motor/barcode hook register remain unresolved.",
+      "deferred": [
+        "Specific end-class recovery and the full motor/barcode hook register remain unresolved."
+      ]
     }
   ]
 }

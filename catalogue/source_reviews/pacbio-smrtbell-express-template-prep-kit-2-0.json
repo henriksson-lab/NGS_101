@@ -181,6 +181,18 @@
       ],
       "scope": "Jan 2019 unbarcoded gDNA route and compatible named primer. No claim of full hairpin equivalence, library-size-specific loading dose, or confirmed absence.",
       "verification": "Local suite 4/4 passed; page and Markdown build passed; pairing clean; 2 visible sequence-bearing reactions; source review schema passes."
+    },
+    {
+      "round": "7560",
+      "reviewer": "audit_7560_retained_end_chemistry",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical end chemistry through recovery and next reaction",
+      "documents": 1,
+      "locations": "PacBio PN 101-742-500 Version 01, training slide 7 and A/T ligation slide 9",
+      "findings": "Confirmed the known overhang chemistry and independent recovered library route already in the graph. The selected gDNA procedure precise revision could not be re-opened. Hairpin body, exact native phosphorylation and primer site remain bounded.",
+      "deferred": [
+        "Hairpin body, exact native phosphorylation and primer site remain bounded."
+      ]
     }
   ]
 }

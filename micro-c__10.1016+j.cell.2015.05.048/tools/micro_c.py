@@ -191,6 +191,18 @@ def protocol_graph():
     graph.react("size_select","Select 250–350-bp contact products",StepKind.SELECTION,
                 ((treated,InputRole.TEMPLATE),(gel,InputRole.SELECTION)),(selected,offsize))
     graph.discard(offsize,"molecules outside the reported gel interval are excluded")
+    gel_source = "Hsieh et al., published Micro-C Methods, PMC4509605 lines 124–128"
+    gel_recovery = graph.input("contact_gel_recovery","Gel recovery supplies, exact recipe unassigned",
+                               MaterialKind.CONDITION,source=gel_source)
+    recovered = graph.product("recovered_selected_contacts","Purified 250–350-bp contact DNA for End-It",
+                              MaterialKind.MOLECULAR,state=selected.state)
+    residual_gel = graph.product("residual_contact_gel","Residual material outside the recovered DNA",
+                                 MaterialKind.WASTE)
+    graph.react("recover_selected_contacts","Recover the selected DNA from the gel",
+                StepKind.CLEANUP,((selected,InputRole.TEMPLATE),(gel_recovery,InputRole.CONDITION)),
+                (recovered,residual_gel),changes_molecule=False,source=gel_source)
+    graph.discard(residual_gel,"Only recovered DNA is treated with End-It.")
+    graph.declare_reviewed_scope((gel_recovery.id,"recover_selected_contacts"),gel_source)
     endprep = graph.input("library_endprep", "End-It end-repair reagents",
                           MaterialKind.CATALYST)
     repaired = graph.product("library_repaired", "End-It repaired contact duplex",
@@ -198,7 +210,7 @@ def protocol_graph():
                              state=blunt_duplex_scene(selected.state, label="Representative blunt contact duplex"))
     graph.react("library_endprep_step", "End-repair the selected contacts with End-It",
                 StepKind.END_REPAIR,
-                ((selected, InputRole.TEMPLATE), (endprep, InputRole.CATALYST)), (repaired,))
+                ((recovered, InputRole.TEMPLATE), (endprep, InputRole.CATALYST)), (repaired,))
     klenow = graph.input("library_tail_enzyme", "Exonuclease-minus Klenow",
                          MaterialKind.CATALYST)
     tailed = graph.product("tailed_contacts", "dA-tailed contact inserts", MaterialKind.MOLECULAR,

@@ -111,22 +111,20 @@ def protocol_graph():
     g.discard(lig_sup, "discarded supernatant of the 1X SMRTbell bead cleanup")
     nuclease = g.input("nuclease", "Nuclease buffer and Nuclease mix",
                        MaterialKind.CATALYST)
-    treated = g.product("treated", "nuclease-resistant closed SMRTbells",
+    treated = g.product("treated", "Nuclease-treated mixture with retained closed SMRTbells",
                         MaterialKind.MOLECULAR, state=FINAL_LIBRARY, inferred=True,
                         source=authority + " (hairpin bases proprietary)")
-    linear = g.product("linear", "unligated DNA fragments and leftover SMRTbell adapter",
-                       MaterialKind.WASTE)
-    g.react("remove_linear", "Nuclease treatment, 37 °C 15 min", StepKind.DIGESTION,
+    g.react("remove_linear", "Digest susceptible DNA in the ligation mixture", StepKind.DIGESTION,
             ((ligated, InputRole.TEMPLATE), (nuclease, InputRole.CATALYST)),
-            (treated, linear), changes_molecule=False)
-    g.discard(linear, "digested by the nuclease treatment (procedure section 6)")
+            (treated,), source=authority + " Sections 6.7–6.8 and 7",
+            reason="The treatment changes susceptible species. Nuclease and digestion products are carried to cleanup.")
     ampure = g.input("ampure", "3.1X (155 µL) 35% v/v AMPure PB beads",
                      MaterialKind.CONDITION)
     library = g.product("library", "size-selected SMRTbell library",
                         MaterialKind.LIBRARY, state=FINAL_LIBRARY, inferred=True,
                         source=authority + " (hairpin bases proprietary)")
     short = g.product("short_fraction",
-                      "supernatant: nucleases, contaminants and depleted fragments <5 kb",
+                      "Supernatant and washes containing excluded species and residual nuclease",
                       MaterialKind.WASTE)
     g.react("size_select", "Diluted AMPure PB bead cleanup and size selection",
             StepKind.CLEANUP,

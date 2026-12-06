@@ -178,6 +178,18 @@
         "Exact current route conditions are owned by the revision-specific procedures. Earlier 102-396-000 Rev07, complete hairpin and sequencing primer order remain open."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "7560",
+      "reviewer": "audit_7560_retained_end_chemistry",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical end chemistry through recovery and next reaction",
+      "documents": 1,
+      "locations": "PacBio 102-359-000 Rev08, §§2–3, repair and A-tailing through SMRTbell adapter ligation",
+      "findings": "Linked the conditional terminal donor view directly to the distinct adapter material while preserving the separately recovered, dA-tailed cDNA substrate. The compatible dT is inferred and the full hairpin and ligated register remain unassigned.",
+      "deferred": [
+        "The compatible dT is inferred and the full hairpin and ligated register remain unassigned."
+      ]
     }
   ]
 }

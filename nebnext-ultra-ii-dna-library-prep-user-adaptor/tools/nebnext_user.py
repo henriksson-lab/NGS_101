@@ -153,12 +153,19 @@ def protocol_graph():
     blunt.note("top", "Schematic insert width; intermediate 5′ chemistry and exact timing unassigned.")
     repaired=graph.product("repaired_dna","INFERRED — polished DNA class in the same End Prep tube",
                            MaterialKind.MOLECULAR,state=blunt,inferred=True)
+    endprep_source = "NEB E7103/E7645 v7.0_9/22, §§1.2–1.3, one combined End Prep mixture"
+    carried_enzymes=graph.product("endprep_carried_enzymes","End Prep enzymes in the same tube",
+                                   MaterialKind.CATALYST)
+    carried_buffer=graph.product("endprep_carried_buffer","End Prep buffer in the same tube",
+                                  MaterialKind.CONDITION)
     graph.react("end_repair","INFERRED — end polishing within the combined End Prep reaction",StepKind.END_REPAIR,
-                ((dna,InputRole.TEMPLATE),(end_buffer,InputRole.CONDITION),(repair_mix,InputRole.CATALYST)),(repaired,))
+                ((dna,InputRole.TEMPLATE),(end_buffer,InputRole.CONDITION),(repair_mix,InputRole.CATALYST)),
+                (repaired,carried_enzymes,carried_buffer),source=endprep_source)
     tailed=graph.product("tailed_dna","dA-tailed DNA",MaterialKind.MOLECULAR,
                          state=end_prep_scene())
     graph.react("da_tail","INFERRED — opposed 3′ dA tails after the combined 20 °C and 65 °C program",StepKind.TAILING,
-                ((repaired,InputRole.TEMPLATE),(repair_mix,InputRole.CATALYST)),(tailed,))
+                ((repaired,InputRole.TEMPLATE),(carried_enzymes,InputRole.CATALYST),
+                 (carried_buffer,InputRole.CONDITION)),(tailed,),source=endprep_source)
     adaptor=graph.input("hairpin_adaptor","E7600 USER-cleavable hairpin adaptor",
                         MaterialKind.ADAPTER,state=hairpin_oligo())
     enhancer=graph.input("ligation_enhancer","NEBNext Ligation Enhancer",MaterialKind.CONDITION)
@@ -176,14 +183,12 @@ def protocol_graph():
                     statement="E7600 v6.0_6/24 p.3 prints the full hairpin oligo with a terminal phosphorothioate-protected 3-prime T; the source-known fold and dA-tailed substrate determine the cohesive junction."))
     user=graph.input("user_enzyme","USER Enzyme (UDG plus Endo VIII), 3 µl added to the ligation mixture",
                      MaterialKind.CATALYST)
-    opened=graph.product("opened_adaptor","USER-opened adaptor library molecules",
+    opened=graph.product("opened_adaptor","USER-opened adaptor library molecules in the cleavage mixture",
                          MaterialKind.MOLECULAR,state=OPENED_LIBRARY)
-    cleavage_waste=graph.product("user_waste","excised uracil-derived adaptor residues",
-                                 MaterialKind.WASTE)
     graph.react("user_open","Remove dU and cleave both hairpin loops (37 °C 15 min)",StepKind.DIGESTION,
-                ((closed,InputRole.TEMPLATE),(user,InputRole.CATALYST)),
-                (opened,cleavage_waste))
-    graph.discard(cleavage_waste,"uracil-derived cleavage products do not enter the library")
+                ((closed,InputRole.TEMPLATE),(user,InputRole.CATALYST)),(opened,),
+                source="NEB E7103/E7645 v7.0_9/22, §§2.5–2.6 and 3B",
+                reason="The opened molecules and cleavage products remain in one mixture until bead cleanup.")
     opened=_cleanup(graph,reviewed,"ligation_cleanup","Clean up the ligation without size selection (0.9X beads; input ≤ 50 ng, Section 3B)",
                     opened,"0.9X SPRIselect or NEBNext Sample Purification Beads",
                     "ligation supernatant (excess adaptor, reagents, small fragments)",

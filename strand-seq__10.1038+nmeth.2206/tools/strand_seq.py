@@ -7,7 +7,7 @@ import illumina as il
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature, panel, revcomp
-from endprep import EndPreparedDuplex, dA_tailed_scene
+from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from chromatin_epigenetics import strand_selection_rows
 from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
@@ -174,11 +174,26 @@ def protocol_graph():
                                MaterialKind.CATALYST)
     repaired=graph.product("repaired","end-repaired BrdU-labelled fragments",
                            MaterialKind.MOLECULAR,
-                           state=Scene.duplex(list(prepared_fragment()), label="Selected blunt repaired duplex"),
+                           state=blunt_duplex_scene(prepared_fragment(), label="Selected blunt repaired duplex"),
                            inferred=True)
     graph.react("end_repair","INFERRED — blunt ends after fragment repair",StepKind.END_REPAIR,
                 ((fragmented,InputRole.TEMPLATE),(repair_enzymes,InputRole.CATALYST)),
                 (repaired,))
+    prep_source = "Falconer et al., published Online Methods, Library construction (PMC3580294 line 122)"
+    def recover_library_dna(key, starting, label, *, known_method=None):
+        selection = graph.input(key + "_selection",
+                                known_method or "Reported purification alternatives: PCI/ethanol or SPRI beads",
+                                MaterialKind.SELECTION, source=prep_source)
+        retained = graph.product(key + "_retained", label, MaterialKind.MOLECULAR, state=starting.state)
+        excluded = graph.product(key + "_excluded", "Separated purification fractions", MaterialKind.WASTE)
+        graph.react(key, label, StepKind.CLEANUP,
+                    ((starting,InputRole.TEMPLATE),(selection,InputRole.SELECTION)),
+                    (retained,excluded), changes_molecule=False, source=prep_source)
+        graph.discard(excluded, "Outside the recovered DNA preparation.")
+        graph.declare_reviewed_scope((selection.id,key),prep_source)
+        return retained
+
+    repaired = recover_library_dna("recover_end_repair", repaired, "Recover end-repaired BrdU-labelled DNA")
     tailing_enzymes=graph.input("tailing_enzymes","DNA dA-tailing enzymes",
                                 MaterialKind.CATALYST)
     tailed=graph.product("tailed","3′-dA-tailed BrdU-labelled fragments",
@@ -186,16 +201,24 @@ def protocol_graph():
     graph.react("a_tail","A-tail fragment ends",StepKind.TAILING,
                 ((repaired,InputRole.TEMPLATE),(tailing_enzymes,InputRole.CATALYST)),
                 (tailed,))
+    tailed = recover_library_dna("recover_atailed", tailed, "Recover A-tailed DNA for adapter ligation")
     adapter=graph.input("pe_adapter","historical Illumina PE adapter",
                         MaterialKind.ADAPTER,state=tuple(adapter_scene().rows()))
     ligase=graph.input("adapter_ligase","PE adapter ligase",MaterialKind.CATALYST)
+    ligated_state = Scene()
+    ligated_state.strand("parental", list(PARENTAL_STRAND), label="Representative intact parental orientation")
+    ligated_state.strand("nascent", [Segment("Adapter-bearing nascent strand with BrdU",
+        "[nascent strand; BrdU positions unassigned]", placeholder=True)],
+        label="Companion nascent strand. Full pairing and nick geometry are unassigned.")
     adapted=graph.product("adapted","PE-adapter-ligated BrdU-labelled DNA",
-                          MaterialKind.MOLECULAR)
+                          MaterialKind.MOLECULAR, state=ligated_state)
     graph.react("ligate_adapter","Ligate the historical Illumina PE adapter",
                 StepKind.LIGATION,
                 ((tailed,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),
                  (ligase,InputRole.CATALYST)),(adapted,),
                 geometry=adapter_geometry(tailed.state))
+    adapted = recover_library_dna("recover_ligation", adapted, "Recover adapter-ligated DNA before strand nicking",
+                                 known_method="AMPure XP after ligation, followed by recovery in EB")
     damage=graph.input("hoechst_uv","Hoechst and UV strand-destruction condition",
                        MaterialKind.CONDITION)
     parental_state = Scene()

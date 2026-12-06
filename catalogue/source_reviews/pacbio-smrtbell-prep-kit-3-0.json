@@ -101,6 +101,20 @@
   "conclusion": "Original source bundle and oligo scraper checked in first pass; listed linked material and independent second pass remain pending. No missing-information claim is accepted.",
   "bounded_checks": [
     {
+      "round": "post-7560",
+      "reviewer": "checkpoint_7560_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native genomic closed product and post-nuclease workup",
+      "locations": "PacBio 102-166-600 Rev09 AUG2026 Sections 6.7–6.8 and 7 lines 1268–1323",
+      "findings": "Retained the closed SMRTbell preparation in the nuclease-treated mixture until the guide bead workup separates excluded species and nuclease.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Hairpin sequence and recovery fractions remain open; the selected native-genomic branch uses the long-library workup."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-10-17-breadth-first-14",
       "reviewer": "root",
       "date": "2026-10-17",

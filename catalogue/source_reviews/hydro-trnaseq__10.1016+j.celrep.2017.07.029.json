@@ -143,6 +143,20 @@
   "conclusion": "Source-qualified common-core DNA-library schematic ready under normal gate; individual-study ancestral reagent/reference applicability inferred and source/version/control/readout limits visible. No whole chemical completeness or missing-information acceptance.",
   "bounded_checks": [
     {
+      "round": "post-7560",
+      "reviewer": "checkpoint_7560_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native hydrolysis fragment ends carried to historical RNA 3′ ligation",
+      "locations": "Gogakos et al. published PMC5564215 Methods lines 122–124",
+      "findings": "Shows the eligible repaired RNA end class on actual PNK output and retains other possible classes in the mixture. The 3′ donor geometry remains ancestral evidence.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact fragment frequencies, 50-to-20 µL transfer and ancestor reagent lot remain unassigned."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-7380",
       "reviewer": "checkpoint_7380_source_reader",
       "date": "2026-12-06",

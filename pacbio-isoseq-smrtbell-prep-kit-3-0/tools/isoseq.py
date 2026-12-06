@@ -229,7 +229,7 @@ def protocol_graph():
             ((spk3_input, InputRole.TEMPLATE), (end_mix, InputRole.CATALYST)), (tailed,),
             source=SOURCE + " (" + SPK3 + ")")
     hairpins = g.input("hairpins", "SMRTbell adapter; inferred 3′ dT end",
-                       MaterialKind.ADAPTER, inferred=True,
+                       MaterialKind.ADAPTER, state=HAIRPIN_END.scenes[0], inferred=True,
                        source=SOURCE + " (adapter bases not printed in inspected sources)")
     ligase = g.input("ligase", "Ligation mix + Ligation enhancer", MaterialKind.CATALYST,
                      source=SOURCE + " (" + SPK3 + ")")

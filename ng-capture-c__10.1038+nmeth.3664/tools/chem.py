@@ -144,6 +144,23 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("end_repair", "End-repair sonicated 3C DNA", StepKind.END_REPAIR,
                 ((sonicated, InputRole.TEMPLATE),
                  (repair, InputRole.CATALYST)), (repaired,))
+    prep_source = ("Davies et al. Supplementary Methods, Addition of Sequencing Adaptors, p. 18; "
+                   "NEBNext E6000 manufacturer protocol §§1.2 and 1.4")
+    def recover_prepared_dna(key, substrate, label):
+        beads = graph.input(key + "_beads", "AMPure XP following source-stated cleanup ratio",
+                            MaterialKind.SELECTION, source=prep_source)
+        eluate = graph.product(key + "_eluate", label, MaterialKind.MOLECULAR, state=substrate.state,
+                               inferred=True)
+        removed = graph.product(key + "_removed", "Separated purification fractions", MaterialKind.WASTE)
+        graph.react(key, "INFERRED inherited cleanup — " + label, StepKind.CLEANUP,
+                    ((substrate,InputRole.TEMPLATE),(beads,InputRole.SELECTION)), (eluate,removed),
+                    changes_molecule=False, source=prep_source,
+                    reason="Cleanup placement follows the guide; the study gives the cleanup ratio collectively.")
+        graph.discard(removed, "Outside the recovered DNA eluate.")
+        graph.declare_reviewed_scope((beads.id,key),prep_source)
+        return eluate
+
+    repaired = recover_prepared_dna("recover_end_repair", repaired, "Recover the end-repaired duplex")
     tailing = graph.input("a_tailing_enzyme", "NEBNext dA-tailing reagents",
                           MaterialKind.CATALYST)
     tailed_state=dA_tailed_scene(EndPreparedDuplex(Construct(contact_parts(),name="end-repaired 3C fragment"),five_prime_phosphate=True,three_prime_overhang="A"),"dA-tailed source 3C fragment; terminal phosphate derived")
@@ -152,6 +169,7 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("da_tail", "Add one 3-prime dA to each end", StepKind.TAILING,
                 ((repaired, InputRole.TEMPLATE),
                  (tailing, InputRole.CATALYST)), (tailed,))
+    tailed = recover_prepared_dna("recover_datailed_dna", tailed, "Recover the dA-tailed duplex")
     adapter_stock = truseq_end()
     adapters = graph.input("illumina_adapters", "Illumina TruSeq sequencing adapters",
                            MaterialKind.ADAPTER, state=adapter_stock)

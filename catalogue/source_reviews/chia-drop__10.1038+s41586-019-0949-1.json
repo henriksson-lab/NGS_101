@@ -130,6 +130,20 @@
   "conclusion": "Original author methods read independently. The matching Genome v2 guide is now inspected and distinguishes adapter and i7 stocks. Exact commercial oligos, study-specific stock and index assignment remain unresolved. No absence conclusion. GEO confirms the HindIII preparation for GSM3347523. SRA runs SRR7722052 and SRR7722053, first 4,096 spots each, fastq-dump -N 1 -X 4096 --split-files. Both mates were 151 nt in every sampled spot. Exact full reverse-complement TruSeq Read 2 arm in mate 1: 59 and 40 reads; reverse-complement Read 1 arm in mate 2: 53 and 29. Neither full motif occurred in the opposite mate. This supports the modeled read-binding intervals. Index cycles were not sampled. Complete stock oligos and the physical ligation junction remain unresolved.",
   "bounded_checks": [
     {
+      "round": "post-7560",
+      "reviewer": "checkpoint_7560_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native purified barcoded DNA and Rev A downstream contact",
+      "locations": "Zheng et al. final Supplementary Methods lines 215–225; 10x CG00043 Rev A §4.3–4.4 ending at line 3610",
+      "findings": "Verified defining paper requires end repair, A-tailing, adapter ligation and indexing after GEM recovery. Current graph separates the kit-reference ligation eluate from the input to sample-index PCR.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Native junction identity, exact adapter stocks and study cleanup settings remain unassigned."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-10-16-breadth-first-05",
       "reviewer": "root",
       "date": "2026-10-17",

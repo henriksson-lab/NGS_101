@@ -289,6 +289,18 @@
       ],
       "verification": "3 source checks, built page and pairing lint",
       "oligo_scraper": "5 source hits in one cached file"
+    },
+    {
+      "round": "7560",
+      "reviewer": "audit_7560_retained_end_chemistry",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical end chemistry through recovery and next reaction",
+      "documents": 1,
+      "locations": "ONT GDE_9161_v114_revAC, §3 post-end-prep bead recovery and Qubit",
+      "findings": "Added the reported quantification on its own aliquot while the independent cleaned dA-ended stock remains the ligation precursor. Full motor association and complete native adapter occupancy remain unresolved.",
+      "deferred": [
+        "Full motor association and complete native adapter occupancy remain unresolved."
+      ]
     }
   ]
 }

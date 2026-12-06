@@ -199,14 +199,13 @@ def protocol_graph():
             StepKind.LIGATION,
             ((normalised, InputRole.TEMPLATE), (barcode, InputRole.STRUCTURAL),
              (ligase_1, InputRole.CATALYST)), (barcoded, barcode_residual), geometry=barcode_end)
-    g.mark_terminal(Terminal(barcode_residual.id, Disposition.UNRESOLVED,
-        "Barcode ligation is not quantitative adaptation; later pool/bead recovery of this class is unassigned."))
     edta = g.input("edta", "EDTA (4 µl per well)", MaterialKind.CONDITION)
     stopped = g.product("stopped", "EDTA-stopped barcode ligation",
                         MaterialKind.MOLECULAR, state=barcoded.state, inferred=True,
                         source=SOURCE + " (complete physical barcode adapter unassigned)")
     g.react("stop", "Stop each barcode ligation with EDTA", StepKind.QUENCHING,
-            ((barcoded, InputRole.TEMPLATE), (edta, InputRole.CONDITION)), (stopped,),
+            ((barcoded, InputRole.TEMPLATE), (barcode_residual, InputRole.TEMPLATE),
+             (edta, InputRole.CONDITION)), (stopped,),
             changes_molecule=False)
     others = g.input("other_barcoded", "other EDTA-stopped barcode ligations "
                      "(different NB barcodes, processed in parallel)", MaterialKind.MOLECULAR)
@@ -246,8 +245,6 @@ def protocol_graph():
                 statement="Only the Native Adapter end is sequence-resolved. The product guide "
                           "describes cohesive-hook ligation, while the receiving barcode hook "
                           "register and exact sealed junction remain unassigned."))
-    g.mark_terminal(Terminal(hook_residual.id, Disposition.UNRESOLVED,
-        "Cohesive-hook ligation is not physical purification; later bead partition of unadapted classes is unassigned."))
     beads_3 = g.input("library_beads", "20 µl AMPure XP Beads, 125 µl LFB or SFB washes "
                       "(not ethanol), Elution Buffer at 37 °C", MaterialKind.SELECTION)
     library_clean = g.product("library_clean", "bead-purified native-barcode library",
@@ -257,7 +254,8 @@ def protocol_graph():
                               "Adapter) and LFB/SFB washes", MaterialKind.WASTE)
     g.react("library_cleanup", "Clean up the adapted library; LFB enriches ≥3 kb, SFB keeps all sizes",
             StepKind.CLEANUP,
-            ((library, InputRole.TEMPLATE), (beads_3, InputRole.SELECTION)),
+            ((library, InputRole.TEMPLATE), (hook_residual, InputRole.TEMPLATE),
+             (beads_3, InputRole.SELECTION)),
             (library_clean, library_waste))
     g.discard(library_waste, "unbound material removed with the bead supernatant and washes")
     qc = g.product("quantification_aliquot", "1 µL of eluate for Qubit quantification",

@@ -145,6 +145,18 @@
         "Complete E7165AVIAL adaptor strands, chemistry and exact stem footprint",
         "Selected LV UDI index well and first-cycle PCR"
       ]
+    },
+    {
+      "round": "7560",
+      "reviewer": "audit_7560_retained_end_chemistry",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical end chemistry through recovery and next reaction",
+      "documents": 1,
+      "locations": "NEB E8015 printed manual §§1.2–1.3, End Prep and Adaptor Ligation",
+      "findings": "Kept the dA end and marked the phosphate state unassigned for the sample and both control duplexes. The guide does not establish exact phosphate occupancy, adapter strands or their native ligated registers.",
+      "deferred": [
+        "The guide does not establish exact phosphate occupancy, adapter strands or their native ligated registers."
+      ]
     }
   ],
   "checkpoint_5100_scope": "Added the vendor-specified analytical instrument and observation after the existing split. The earlier June 2025 version remains an unresolved historical comparator; no revision equivalence is asserted.",

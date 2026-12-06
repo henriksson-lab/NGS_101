@@ -135,6 +135,18 @@
       ],
       "oligo_scraper": "Ran the defining source bundle scraper. No additional primer order assignments.",
       "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
+    },
+    {
+      "round": "7560",
+      "reviewer": "audit_7560_retained_end_chemistry",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical end chemistry through recovery and next reaction",
+      "documents": 1,
+      "locations": "Published PMC4421983 Methods, downstream library prep of recovered native excision oligomers",
+      "findings": "Confirmed separate splinted 5′ and 3′ contacts and sealed strand already present in native readout. Source-modified adapter ends remain separate from unknown genomic sites. Native excision oligomer sequence and heterogeneous end occupancy remain unassigned.",
+      "deferred": [
+        "Native excision oligomer sequence and heterogeneous end occupancy remain unassigned."
+      ]
     }
   ],
   "checkpoint_6380_mapped_readout": {

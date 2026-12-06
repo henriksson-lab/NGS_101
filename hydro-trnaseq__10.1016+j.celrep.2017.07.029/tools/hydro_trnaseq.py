@@ -53,7 +53,16 @@ def graph_for_replicate(replicate):
     pnk_buffer=g.input('pnk_buffer','Source Tris–MgCl₂–DTT PNK buffer',MaterialKind.CONDITION)
     pnk_incubation=g.input('pnk_incubation','Source PNK incubation at 37 °C for 1 hour',MaterialKind.CONDITION)
     atp=g.input('atp','Source1mMATP molecular phosphate-donor supply; stockvolume unassigned',MaterialKind.MOLECULAR)
-    repaired=g.product('rephosphorylated','PNK-treated RNA-fragment mixture; no undeclared physical debris removal',MaterialKind.MOLECULAR)
+    repaired_state = Scene()
+    repaired_state.strand("eligible RNA", [role("hydrolyzed RNA fragment")],
+                          label="Eligible repaired 5′-phosphorylated, 3′-hydroxyl RNA",
+                          mod5="P",mod3="OH")
+    repaired_state.ligation_end("eligible RNA","hydrolyzed RNA fragment",
+                                kind="single-strand",polarity="3-prime",owner="substrate")
+    repaired_state.strand("other ends",[role("Ineligible or unrepaired ends remain possible")],
+                          label="Other source fragment classes")
+    repaired=g.product('rephosphorylated','PNK-treated RNA-fragment mixture; no undeclared physical debris removal',
+                       MaterialKind.MOLECULAR,state=repaired_state)
     g.react('rephosphorylate','Rephosphorylate with T4PNK and ATP',StepKind.PHOSPHORYLATION,
             ((prepared,InputRole.TEMPLATE),(pnk,InputRole.CATALYST),(atp,InputRole.STRUCTURAL),
              (pnk_buffer,InputRole.CONDITION),(pnk_incubation,InputRole.CONDITION)),(repaired,))
@@ -208,7 +217,7 @@ def inherited_library_trace(g,source_rna,replicate):
     ligase3=g.input('ligase3',('Source2012 Rnl2(1–249)K227Q reference; target-study exact enzyme/dose applicability unassigned' if BARCODED else 'Source2008 truncatedRnl2 orK227Q alternatives; target-study choice unassigned'),K.CATALYST)
     buffer3=g.input('ligase3_buffer','Source-guide ATP-free ligation buffer/DMSO; source-study stock volumes unassigned',K.CONDITION)
     a3=g.product('rna_three_adapter','Representative source3adapter-bearing eligible class; actual fragment/member unassigned',K.MOLECULAR,state=ligated_rna_scene(replicate),inferred=True)
-    g.react('ligate_three','INFERRED reagent reference — source-inherited RNA3adapter ligation',S.LIGATION,((source_rna,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase3,R.CATALYST),(buffer3,R.CONDITION)),(a3,),geometry=AdapterLigationGeometry.known('single-strand',library_end_scene(replicate=replicate),statement='Ancestral AppDNA5donor/blocked3end and eligible RNA3OH class; Native modifications and end distribution remain unresolved.'))
+    g.react('ligate_three','INFERRED reagent reference — source-inherited RNA3adapter ligation',S.LIGATION,((source_rna,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase3,R.CATALYST),(buffer3,R.CONDITION)),(a3,),geometry=AdapterLigationGeometry.known('single-strand',source_rna.state,library_end_scene(replicate=replicate),statement='Ancestral AppDNA5donor/blocked3end and eligible RNA3OH class; Native modifications and end distribution remain unresolved.'))
     a3=recover('recover_three',a3,'Source inherited adapter-product gel/ethanol recovery; actual barcode-pool composition and19–35nt selection placement unassigned')
     five=g.input('five_adapter','INFERRED ancestral RNA5adapter reference; no modern tail extension',K.ADAPTER,state=reagent_reference('RNA5 adapter',RA5),inferred=True)
     ligase5=g.input('ligase5','Source-guide T4RNA ligase1; target-study dose/variant applicability unassigned',K.CATALYST)

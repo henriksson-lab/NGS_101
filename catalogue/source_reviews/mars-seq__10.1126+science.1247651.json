@@ -107,6 +107,20 @@
   "conclusion": "The original article, primer tables, full author-posted Methods and selected figure labels have located readings. The exact 2014 RT2 binding and separate NIHMS figure attachment identity remain open.",
   "bounded_checks": [
     {
+      "round": "post-7560",
+      "reviewer": "checkpoint_7560_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native amplified RNA to fragment ligation",
+      "locations": "Jaitin et al. final PMC4412462 lines 50–52 and original Science Supplementary Table S7 pp. 1–2",
+      "findings": "Verified original source supplies the phosphorylated ligation adapter and preserves RNA-fragment dependence before RT2. The Table S7 precursor limits remain distinct from the MARS-seq2.0 ordering.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Physical RT2 opposing-site occupancy and unreported original adapter recovery remain open."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-6900",
       "reviewer": "checkpoint_6900_source_reader",
       "date": "2026-12-06",

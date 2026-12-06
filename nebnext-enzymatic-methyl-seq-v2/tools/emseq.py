@@ -101,7 +101,7 @@ def dA_scenes():
     return tuple(
         dA_tailed_scene(
             EndPreparedDuplex(Construct([role(name + " prepared insert")]),
-                              five_prime_phosphate=False, three_prime_overhang="A"),
+                              five_prime_phosphate=None, three_prime_overhang="A"),
             label=name + " substrate with opposed 3′ dA tails")
         for name in NAMES
     )

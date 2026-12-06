@@ -117,14 +117,21 @@ def protocol_graph():
             (tailed_clean, end_prep_waste))
     g.discard(end_prep_waste, "unbound end-prep reaction components removed with the supernatant")
     qc_rule = g.input("qc_rule", "1 µl from61 µl eluate", MaterialKind.CONDITION)
-    qc = g.product("qubit_aliquot", "1 µl for Qubit quantification", MaterialKind.MOLECULAR,
+    qc = g.product("qubit_aliquot", "1 µl for Qubit quantification", MaterialKind.QC,
                    state=tailed_clean.state)
     ligation_input = g.product("ligation_input", "60 µl end-prepped DNA for ligation",
                               MaterialKind.MOLECULAR, state=tailed_clean.state)
     g.react("sample_qc", "Take 1 µl of the61 µl eluate for Qubit", StepKind.SAMPLING,
             ((tailed_clean, InputRole.TEMPLATE), (qc_rule, InputRole.CONDITION)), (qc, ligation_input), changes_molecule=False)
-    g.mark_terminal(Terminal(qc.id, Disposition.UNRESOLVED,
-                            "Qubit measurement aliquot; subsequent physical fate unassigned."))
+    qc_source = "ONT GDE_9161_v114_revAC, DNA repair and end-prep, post-cleanup quantification"
+    qubit = g.input("end_prep_qubit", "Qubit fluorometer", MaterialKind.CONDITION)
+    measured = g.product("end_prep_qc_result", "Measured end-prepared DNA concentration",
+                         MaterialKind.QC)
+    g.react("measure_end_prep", "Measure concentration on the separate aliquot",
+            StepKind.GENERIC, ((qc,InputRole.TEMPLATE),(qubit,InputRole.CONDITION)),
+            (measured,),changes_molecule=False)
+    g.mark_terminal(Terminal(measured.id, Disposition.QC, "Independent analytical allocation."))
+    g.declare_reviewed_scope((qubit.id,"measure_end_prep"),qc_source)
     adapter = g.input("adapter", "motor-associated dT Ligation Adapter",
                       MaterialKind.ADAPTER, state=adapter_scene(), inferred=True,
                       source=SOURCE + " (disclosed DNA portion; full motor association unassigned)")

@@ -259,13 +259,33 @@ def protocol_graph() -> ProtocolGraph:
     g.react("end_repair", "Repair sheared ends and remove biotin from unligated ends on beads",
             StepKind.END_REPAIR,
             ((selected, InputRole.TEMPLATE), (repair, InputRole.CATALYST)), (repaired,))
-    exo_minus = g.input("klenow_exo_minus", "Klenow exo minus (NEB M0212) with dATP",
+
+    def wash_bound_fragments(key, substrate, buffer, source):
+        workup = g.input(key + "_buffer", "TWB washes and exchange into " + buffer,
+                         MaterialKind.SELECTION, source=source)
+        retained = g.product(key + "_retained", "Bead-bound DNA in " + buffer,
+                             MaterialKind.MOLECULAR, state=substrate.state)
+        waste = g.product(key + "_waste", "Removed reaction liquid and wash fractions", MaterialKind.WASTE)
+        g.react(key, "Wash bound DNA and exchange into " + buffer, StepKind.CLEANUP,
+                ((substrate, InputRole.TEMPLATE), (workup, InputRole.SELECTION)),
+                (retained, waste), changes_molecule=False, source=source)
+        g.discard(waste, "Removed after magnetic recovery.")
+        return retained
+
+    repaired_clean = wash_bound_fragments("post_end_repair_wash", repaired, "NEBuffer 2",
+                                           "Rao et al. Extended Experimental Procedures, steps 44–47")
+    exo_minus = g.input("klenow_exo_minus", "Klenow exo minus (NEB M0212)",
                         MaterialKind.CATALYST)
+    datp = g.input("da_tail_datp", "dATP for the attachment mix", MaterialKind.MOLECULAR)
     tailed = g.product("tailed", "bead-bound 3′-dA-tailed fragments",
                        MaterialKind.MOLECULAR, state=tailed_insert_scene())
     g.react("da_tail", "Add 3′ dA on beads", StepKind.TAILING,
-            ((repaired, InputRole.TEMPLATE), (exo_minus, InputRole.CATALYST)), (tailed,))
-    adapter_geometry = indexed_adapter_geometry(tailed.state)
+            ((repaired_clean, InputRole.TEMPLATE), (exo_minus, InputRole.CATALYST),
+             (datp, InputRole.STRUCTURAL)), (tailed,),
+            source="Rao et al. Extended Experimental Procedures, steps 48–49")
+    tailed_clean = wash_bound_fragments("post_da_tail_wash", tailed, "Quick ligation reaction buffer",
+                                        "Rao et al. Extended Experimental Procedures, steps 49–53")
+    adapter_geometry = indexed_adapter_geometry(tailed_clean.state)
     adapter = g.input("adapter", "source-unspecified indexed Illumina adapter",
                       MaterialKind.ADAPTER, state=adapter_geometry.scenes[0],
                       inferred=True, source=LIBRARY_CAVEAT)
@@ -274,7 +294,7 @@ def protocol_graph() -> ProtocolGraph:
                         MaterialKind.MOLECULAR, state=ligated_insert_scene(), inferred=True)
     g.react("adapter_ligation", "INFERRED — ligate an Illumina indexed adapter on beads",
             StepKind.LIGATION,
-            ((tailed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
+            ((tailed_clean, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
              (adapter_ligase, InputRole.CATALYST)), (ligated,),
             geometry=adapter_geometry)
     ligation_washes = g.input("ligation_washes", "TWB washes and Tris resuspension",

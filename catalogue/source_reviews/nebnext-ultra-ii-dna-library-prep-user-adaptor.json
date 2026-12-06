@@ -183,6 +183,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-7560",
+      "reviewer": "checkpoint_7560_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native DNA USER cleavage carried before physical cleanup",
+      "locations": "NEB E7103/E7645 v7.0_9/22 Sections 1.2–1.3, 2.5–2.6 and 3B extracted lines 109–125, 214–221, 394–424",
+      "findings": "Tracked combined End Prep reagent custody and the USER-opened material in its cleavage mixture until the guide's physical cleanup.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact intermediate enzyme activities, fragment population and cleavage-product partition remain open."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-10-17-breadth-first-13",
       "reviewer": "root",
       "date": "2026-10-17",

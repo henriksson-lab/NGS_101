@@ -6,6 +6,7 @@ import illumina as il
 import seqprimers as sp
 from adapter_ligation import reported_adapter_end
 from chemdraw import Construct, MolecularState, Row, Scene, Segment, Workflow, feature
+from endprep import blunt_duplex_scene
 from pcr import PCRGeometry
 from protocol_graph import (Disposition, Input, InputRole, Material, MaterialKind,
                             ProtocolGraph, SequencingPlan, Step, StepKind, Terminal)
@@ -153,7 +154,9 @@ def protocol_graph() -> ProtocolGraph:
     repaired = Material(
         "end_repaired_dna", "blunt 5-prime-phosphorylated genomic fragments",
         MaterialKind.MOLECULAR,
-        state=(Row(chunks=[("blunt 5′-phosphorylated genomic fragments", None, False)]),),
+        state=blunt_duplex_scene(
+            Construct([Segment("Genomic duplex", "X" * 36, placeholder=True)]),
+            label="Blunt genomic DNA", five_prime_phosphates=(True, True)),
         source=source)
     graph.add_step(Step(
         "end_repair", "End-repair fragmented DNA", StepKind.END_REPAIR,
@@ -161,15 +164,32 @@ def protocol_graph() -> ProtocolGraph:
          Input(repair_enzymes.id, InputRole.CATALYST)),
         (repaired.id,), source=source), (repaired,))
 
+    def recover_preligation(key, template, label, locator):
+        recovery_source = source + ", Procedure steps " + locator
+        beads = add_input(key + "_beads", "AMPure XP beads for " + label, MaterialKind.SELECTION)
+        eluate = graph.product(key + "_eluate", "Recovered DNA in Tris-Cl",
+                               MaterialKind.MOLECULAR, state=template.state)
+        waste = graph.product(key + "_waste", "Removed supernatant, washes and residual beads",
+                              MaterialKind.WASTE)
+        graph.react(key, "Recover DNA after " + label, StepKind.CLEANUP,
+                    ((template, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+                    (eluate, waste), changes_molecule=False, source=recovery_source)
+        graph.discard(waste, "Physical workup fractions.")
+        graph.declare_reviewed_scope((beads.id, key), recovery_source)
+        return eluate
+
+    repaired_clean = recover_preligation("end_repair_cleanup", repaired, "end repair", "18–20")
+
     tailing_enzyme = add_input("a_tailing_enzyme", "dA-tailing enzyme mix",
                                MaterialKind.CATALYST)
     tailed = Material("da_tailed_dna", "dA-tailed genomic fragments",
                       MaterialKind.MOLECULAR, state=da_tailed_scene(), source=source)
     graph.add_step(Step(
         "da_tail", "Add one 3-prime dA to each end", StepKind.TAILING,
-        (Input(repaired.id, InputRole.TEMPLATE),
+        (Input(repaired_clean.id, InputRole.TEMPLATE),
          Input(tailing_enzyme.id, InputRole.CATALYST)),
         (tailed.id,), source=source), (tailed,))
+    tailed_clean = recover_preligation("da_tail_cleanup", tailed, "dA-tailing", "23–25")
 
     adapters = add_input("nextflex_adapters", "protected NEXTflex Bisulfite-Seq adapters",
                          MaterialKind.ADAPTER)
@@ -179,7 +199,7 @@ def protocol_graph() -> ProtocolGraph:
     graph.add_step(Step(
         "adapter_ligation", "INFERRED — ligate protected NEXTflex adapters before conversion",
         StepKind.LIGATION,
-        (Input(tailed.id, InputRole.TEMPLATE),
+        (Input(tailed_clean.id, InputRole.TEMPLATE),
          Input(adapters.id, InputRole.STRUCTURAL),
          Input(ligase.id, InputRole.CATALYST)),
         (ligated.id,), geometry=nextflex_ligation_geometry(), source=source), (ligated,))

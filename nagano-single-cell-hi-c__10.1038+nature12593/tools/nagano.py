@@ -108,6 +108,10 @@ def native_ligated_scene():
  # The opposite strand is an independent molecule with the same source fork structure.
  opposite=[*parts[:4],*complement_segments(list(contact_product())),*parts[-4:]]
  sc.strand("opposite ligated strand",opposite,label="opposite native5′→3′ strand; full fork alignment not reconstructed")
+ for name, flank in (("ligated strand", "locus A; extent unassigned"),
+                     ("opposite ligated strand", "locus B; extent unassigned'")):
+  sc.junction(name, "left adapter dT", flank, "adapter 3′ end joined to insert")
+  sc.junction(name, "right insert dA", "right reverse tag", "insert 3′ end joined to adapter")
  return sc
 
 def amplified_scene():
@@ -218,7 +222,9 @@ def protocol_graph() -> ProtocolGraph:
             StepKind.LIGATION,
             ((tailed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
              (adapter_ligase, InputRole.CATALYST)), (ligated,),
-            geometry=LIBRARY_ADAPTER_GEOMETRY)
+            geometry=AdapterLigationGeometry.known(
+                "cohesive", tailed.state, adapter.state,
+                statement=LIBRARY_ADAPTER_GEOMETRY.statement))
     ligated=physical_wash(g,"adapter_wash",ligated,"Source washes after adapter ligation and into Pfx buffer")
     forward = g.input("pcr_forward", "source-printed library PCR forward primer", MaterialKind.OLIGO,
                       state=pcr_primer_scene("PCR forward", PCR_FORWARD))

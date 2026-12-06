@@ -188,12 +188,28 @@ def _local_graph(d, final, primers):
     graph.discard(nonjunction, "does not retain a biotinylated proximity-ligation junction")
     # Fang Data S1 delegates this branch to Rao 2014, Extended Experimental
     # Procedures I.a.1 steps 43–60, with its own bead volume and PCR cycle rule.
+    endprep_source = ("Fang et al. Data S1, Biotin pull-down and library construction; "
+                      "Rao et al. Extended Experimental Procedures I.a.1 steps 39–53")
+    def recover_beads(key, substrate, label):
+        buffers = graph.input(key + "_buffers", label, MaterialKind.CONDITION, source=endprep_source)
+        recovered = graph.product(key + "_retained", label + " — retained contact-bearing beads",
+                                  MaterialKind.MOLECULAR, state=substrate.state)
+        removed = graph.product(key + "_removed", "Separated bead-workup solutions", MaterialKind.WASTE)
+        graph.react(key, label, StepKind.CLEANUP,
+                    ((substrate, InputRole.TEMPLATE), (buffers, InputRole.CONDITION)),
+                    (recovered, removed), changes_molecule=False, source=endprep_source)
+        graph.discard(removed, "Separated from the retained bead-bound contact library.")
+        graph.declare_reviewed_scope((buffers.id, key), endprep_source)
+        return recovered
+
+    enriched = recover_beads("capture_workup", enriched, "Wash captured DNA beads into end-repair buffer")
     end_repair = graph.input("end_repair_enzymes", "T4 PNK, T4 DNA polymerase and Klenow",
                              MaterialKind.CATALYST)
     repaired = graph.product("end_repaired", "blunt, 5′-phosphorylated contact DNA on T1 beads",
                              MaterialKind.MOLECULAR, state=contact_scene(repaired=True))
     graph.react("end_repair", "Repair the sheared ends on beads", StepKind.END_REPAIR,
                 ((enriched, InputRole.TEMPLATE), (end_repair, InputRole.CATALYST)), (repaired,))
+    repaired = recover_beads("end_repair_workup", repaired, "Recover the blunt DNA beads into dA-tailing buffer")
     tail_polymerase = graph.input("tail_polymerase", "Klenow exo-minus", MaterialKind.CATALYST)
     datp = graph.input("datp", "dATP", MaterialKind.OLIGO)
     tailed_scene = dA_tailed_scene(repair_and_dA_tail(CONTACT), label=CONTACT.name)
@@ -205,6 +221,7 @@ def _local_graph(d, final, primers):
     graph.react("a_tail", "Add 3′ dA to repaired contact DNA", StepKind.TAILING,
                 ((repaired, InputRole.TEMPLATE), (datp, InputRole.STRUCTURAL),
                  (tail_polymerase, InputRole.CATALYST)), (tailed,))
+    tailed = recover_beads("tailing_workup", tailed, "Recover the dA-tailed beads into Quick Ligation buffer")
     adapter_geometry = reported_adapter_end(
         "Illumina indexed adapter", kind="cohesive", polarity="3-prime", terminal_sequence="T",
         substrate_scenes=(tailed.state,), inferred=True,

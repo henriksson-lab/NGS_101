@@ -133,6 +133,20 @@
         "Actual conversion kit choice and exact NEXTflex PCR contacts"
       ],
       "verification": "Three checks, standard public build, duplex lint, flow and visible sequence assertions, source registry and diff validation."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-7540",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Urich et al. published PMC4465251 steps 16–26, lines 220–294 and Fig. 1 overview line 750",
+      "oligo_scraper": "Protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded native analytical route and recovered end state review",
+      "findings": "Carries the two AMPure eluates into their respective following reactions and shows both 5′ phosphates on the blunt duplex.",
+      "deferred": [
+        "Exact NEXTflex stock arms and native PCR contacts remain open."
+      ],
+      "verification": "Empty-source focused suite and schematic build passed."
     }
   ],
   "checkpoint_6240_acquisition_check": {

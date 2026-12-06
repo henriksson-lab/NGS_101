@@ -5,7 +5,7 @@ from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind,InputRole,StepKind,SequencingPlan,Terminal,Disposition,SourceClaim,SourceDiscrepancy
 from adapter_ligation import reported_adapter_end
 from pcr import PCRGeometry
-from endprep import EndPreparedDuplex,dA_tailed_scene
+from endprep import EndPreparedDuplex,blunt_duplex_scene,dA_tailed_scene
 import seqprimers as sp
 TITLE='Tri-C — targeted multiway chromatin contacts'
 NOTES='01_tri_c.html'
@@ -55,8 +55,14 @@ def molecule(label,parts,**kw):
 def multiway_contact(enzyme,viewpoint,reporters):
  if enzyme!='NlaIII' or len(reporters)<2:raise ValueError('Local Tri-C example requires source NlaIII and at least two reporters')
  return SimpleNamespace(scene=lambda label:duplex(contact_parts(),label))
-def da_tailed(label,insert_name):
- return dA_tailed_scene(EndPreparedDuplex(Construct([ENDPOINT,*contact_parts()],name=insert_name),five_prime_phosphate=False,three_prime_overhang='A'),label=label+';5′phosphate assignment unassigned')
+def end_prep_insert():
+ parts = [Segment(part.name, "XXX...XXX", placeholder=True, feature=part.feature)
+          if part.is_role_token() else part for part in contact_parts()]
+ return Construct(parts, name="Viewpoint-contact fragment with unknown genomic flanks")
+
+def da_tailed(label):
+ return dA_tailed_scene(EndPreparedDuplex(end_prep_insert(), five_prime_phosphate=None),
+                        label=label+"; 5′ phosphorylation unassigned. Sheared endpoint is a coordinate.")
 def native_adapter_geometry(substrate):
     return reported_adapter_end(
         'NEBNext adaptor', kind='cohesive', polarity='3-prime', terminal_sequence='T',
@@ -217,18 +223,35 @@ def _tri_c_graph(definition, final: Construct,
                          "NEBNext End Repair buffer and enzyme mix, 20 °C 30 min",
                          MaterialKind.CATALYST, source=PROTEX)
     repaired = graph.product("end_repaired_dna", "end-repaired sonicated 3C DNA",
-                             MaterialKind.MOLECULAR, state=sonicated_state, source=PROTEX)
+                             MaterialKind.MOLECULAR, state=blunt_duplex_scene(end_prep_insert(),
+                                 label="Blunt end-repaired 3C duplex"), source=PROTEX)
     graph.react("end_repair", "End-repair sonicated 3C DNA", StepKind.END_REPAIR,
                 ((sized, InputRole.TEMPLATE), (repair, InputRole.CATALYST)),
                 (repaired,), source=PROTEX)
+    def recover_prep_eluate(key, substrate, label):
+        beads = graph.input(key + "_beads", "AMPure XP for the delegated end-prep cleanup",
+                            MaterialKind.SELECTION, source=PROTEX)
+        eluate = graph.product(key + "_eluate", label, MaterialKind.MOLECULAR,
+                               state=substrate.state)
+        removed = graph.product(key + "_removed", "Supernatant, washes and residual beads",
+                                 MaterialKind.WASTE)
+        graph.react(key, label, StepKind.CLEANUP,
+                    ((substrate,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),
+                    (eluate,removed), changes_molecule=False, source=PROTEX)
+        graph.discard(removed, "Outside the transferred eluate. End-specific recovery is unassigned.")
+        graph.declare_reviewed_scope((beads.id,key),PROTEX)
+        return eluate
+
+    repaired = recover_prep_eluate("recover_repaired_dna", repaired, "Recover repaired duplex DNA after AMPure")
     tailing = graph.input("a_tailing_enzyme", "NEBNext dA-tailing buffer and Klenow, 37 °C 30 min",
                           MaterialKind.CATALYST, source=PROTEX)
     tailed = graph.product("da_tailed_dna", "dA-tailed 3C DNA", MaterialKind.MOLECULAR,
-                           state=da_tailed("dA-tailed 3C fragment", "viewpoint-contact fragment"),
+                           state=da_tailed("dA-tailed 3C fragment"),
                            source=PROTEX)
     graph.react("da_tail", "Add one 3-prime dA to each end", StepKind.TAILING,
                 ((repaired, InputRole.TEMPLATE), (tailing, InputRole.CATALYST)),
                 (tailed,), source=PROTEX)
+    tailed = recover_prep_eluate("recover_tailed_dna", tailed, "Recover dA-tailed duplex DNA before adapter ligation")
     adapters = graph.input("illumina_adapters",
                            "Illumina TruSeq-compatible adaptor from the separately supplied oligo stock",
                            MaterialKind.ADAPTER, inferred=True, source=PROTEX)

@@ -66,6 +66,8 @@ def end_state(*,tailed=False,tagged=False):
  if tagged:parts.extend(adapter1_parts())
  sc.strand('captured strand',parts,label='native capture strand',mod3='OH' if not tagged else '')
  if tagged:sc.junction('captured strand','TdT-added1–4rA tail; exact count unassigned','UMI','RNA-ligase capture')
+ elif tailed:sc.ligation_end('captured strand',parts[-1].name,kind='single-strand',
+                            polarity='3-prime',owner='substrate',text='Terminal 3′ OH on variable rA tail')
  return sc
 
 def extended_state():
@@ -136,10 +138,22 @@ def protocol_graph():
  tdt=g.input('tdt','TdT plus ATP',MaterialKind.CATALYST)
  tailed=g.product('tailed','variable1–4rA-tailed3′ ends',MaterialKind.MOLECULAR,state=end_state(tailed=True))
  g.react('tail','TdT/ATP37°C2h in agarose plugs',StepKind.TAILING,((dna,InputRole.TEMPLATE),(tdt,InputRole.CATALYST)),(tailed,))
+ exchange_source = 'Kara et al., published Methods, Tailing and ligation (PMC8021198 line 217)'
+ exchange = g.input('rna_ligase_buffer_exchange', 'Tris rinse and ligase-buffer equilibration of the plug',
+                    MaterialKind.CONDITION, source=exchange_source)
+ ligation_ready = g.product('ligation_ready_plug', 'Buffer-equilibrated plug bearing native rA-tailed ends',
+                            MaterialKind.MOLECULAR,state=tailed.state)
+ rinse = g.product('tailing_plug_rinse', 'Liquids removed during the pre-ligation plug exchange',
+                   MaterialKind.WASTE)
+ g.react('exchange_tailing_buffer','Rinse the tailed plug and equilibrate it in the adapter-1 ligation buffer',
+         StepKind.CLEANUP,((tailed,InputRole.TEMPLATE),(exchange,InputRole.CONDITION)),
+         (ligation_ready,rinse),changes_molecule=False,source=exchange_source)
+ g.discard(rinse,'Physically removed rinse and equilibration liquids. Molecular composition is unassigned.')
+ g.declare_reviewed_scope((exchange.id,'exchange_tailing_buffer'),exchange_source)
  a1=g.input('adapter1','source5′adenylated internal-biotin hairpin1',MaterialKind.ADAPTER,state=adapter1_scene())
  rl=g.input('rna_ligase','T4 RNA ligase2 truncatedKQ/PEG',MaterialKind.CATALYST)
  tagged=g.product('tagged','adapter1-linked native capture strand',MaterialKind.MOLECULAR,state=end_state(tailed=True,tagged=True))
- g.react('ligate1','Ligate activated hairpin1 at25°C overnight',StepKind.LIGATION,((tailed,InputRole.TEMPLATE),(a1,InputRole.STRUCTURAL),(rl,InputRole.CATALYST)),(tagged,),geometry=AdapterLigationGeometry.known('single-strand',adapter1_scene(),statement='Source rA-tailed3′OH joins activated5′App hairpin1.'))
+ g.react('ligate1','Ligate activated hairpin1 at25°C overnight',StepKind.LIGATION,((ligation_ready,InputRole.TEMPLATE),(a1,InputRole.STRUCTURAL),(rl,InputRole.CATALYST)),(tagged,),geometry=AdapterLigationGeometry.known('single-strand',ligation_ready.state,a1.state,statement='Source rA-tailed3′OH joins activated5′App hairpin1.'))
  wash=g.input('plug_wash','three Tris washes plus overnight plug wash',MaterialKind.SELECTION)
  washed=g.product('washed','washed capture-tagged plug DNA',MaterialKind.MOLECULAR,state=tagged.state);waste=g.product('free_a1','unligated adapter1/plug-wash material',MaterialKind.WASTE)
  g.react('wash_plug','Wash plug extensively after capture ligation',StepKind.CLEANUP,((tagged,InputRole.TEMPLATE),(wash,InputRole.SELECTION)),(washed,waste));g.discard(waste,'Source plug-wash fraction; no complete depletion claim.')
@@ -167,7 +181,7 @@ def protocol_graph():
  g.react('endprep','On-bead EndPrep20°C30min/65°C30min; historical kit revision unassigned',StepKind.END_REPAIR,((captured,InputRole.TEMPLATE),(prep,InputRole.CATALYST),(carrier,InputRole.SPIKE_IN)),(prepared,))
  a2=g.input('adapter2','source5′P hairpin2 with dU4 and terminal*T',MaterialKind.ADAPTER,state=adapter2_scene());ligase=g.input('ligase2','UltraII ligation mix/enhancer',MaterialKind.CATALYST)
  dual=g.product('dual','bead-bound two-hairpin capture DNA plus ligation mixture',MaterialKind.MOLECULAR,state=dual_state())
- g.react('ligate2','INFERRED—TA-compatible adapter2 ligation20°C30min',StepKind.LIGATION,((prepared,InputRole.TEMPLATE),(a2,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(dual,),geometry=AdapterLigationGeometry.known('cohesive',endprep_state(),adapter2_scene(),statement='Source adapter2 has one3′T outside its31bp stem. Source-named kit EndPrep dA activity described by May2020 manual; exact historical kit revision remains unassigned.'))
+ g.react('ligate2','INFERRED—TA-compatible adapter2 ligation20°C30min',StepKind.LIGATION,((prepared,InputRole.TEMPLATE),(a2,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(dual,),geometry=AdapterLigationGeometry.known('cohesive',prepared.state,a2.state,statement='Source adapter2 has one3′T outside its31bp stem. Source-named kit EndPrep dA activity described by May2020 manual; exact historical kit revision remains unassigned.'))
  salt=g.input('bead_wash','source salt and0.1×TE bead washes',MaterialKind.SELECTION)
  clean=g.product('clean','washed bead-bound two-adapter material',MaterialKind.MOLECULAR,state=dual.state);dimers=g.product('ligation_waste','ligation supernatant/adapter2 homodimer-containing wash fraction',MaterialKind.WASTE)
  g.react('wash_beads','Discard ligation mix and wash beads',StepKind.CLEANUP,((dual,InputRole.TEMPLATE),(salt,InputRole.SELECTION)),(clean,dimers));g.discard(dimers,'Source ligation supernatant and bead washes; no total carrier depletion assumed.')

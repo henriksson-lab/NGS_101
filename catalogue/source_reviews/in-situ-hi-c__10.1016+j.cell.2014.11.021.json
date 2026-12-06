@@ -193,6 +193,20 @@
         "Historical Illumina 1003492 Rev. A original, plus study adapter/primer stocks and occupied contacts."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-7540",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Rao et al. extended published PDF steps 44–54, lines 6752–6782",
+      "oligo_scraper": "Protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded native analytical route and recovered end state review",
+      "findings": "Models post-end-repair bead recovery and both buffer exchanges while retaining the same bead-bound DNA. Declares the separate dATP supply.",
+      "deferred": [
+        "Exact historical kit stock and actual PCR contacts remain open."
+      ],
+      "verification": "Empty-source focused suite and schematic build passed."
     }
   ],
   "checkpoint_6300_renderer_check": {
