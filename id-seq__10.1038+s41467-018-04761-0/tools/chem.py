@@ -268,7 +268,8 @@ def protocol_graph():
     g.react('loading_allocate','Actual source sequencing allocation',S.SPLIT,((stock,R.TEMPLATE),),(loading,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Prepared library remainder'))
     g.sequence(loading, SequencingPlan(
         acquired_roles=('Read 1',),
-        read_uses={'Read 1': 'Parse the UMI, antibody barcode and well barcode'},
+        read_uses={'Read 1': 'Use the shared anchor to locate the UMI, antibody barcode and well barcode, '
+                               'then count distinct UMIs per antibody and well'},
         limitation='The published PKIS screen used NextSeq 500. For GSM2671839, all eight '
                    'runs in SRX2929085 list single-end data with a mean deposited length of '
                    '78 bases. The exact instrument cycle mask, index acquisition and native '

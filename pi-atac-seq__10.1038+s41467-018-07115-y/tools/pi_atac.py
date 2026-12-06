@@ -126,17 +126,36 @@ def protocol_graph():
  graph.react("select_gel","Excise the library interval above 150 bp",StepKind.SELECTION,
              ((pooled,InputRole.TEMPLATE),(gel,InputRole.SELECTION)),(selected,excluded))
  graph.discard(excluded,"Outside the excised interval.")
- recovery=graph.input("gel_recovery","Gel elution, supernatant recovery and Zymo D5205 cleanup",
-                      MaterialKind.SELECTION)
- cleaned=graph.product("purified_pool","Purified Pi-ATAC pool",MaterialKind.LIBRARY,
-                       state=library.state)
- residual=graph.product("gel_cleanup_waste","Nonretained gel and cleanup material",MaterialKind.WASTE)
- graph.react("recover_gel_library","Recover the gel eluate and purify the selected DNA",
-             StepKind.CLEANUP,((selected,InputRole.TEMPLATE),(recovery,InputRole.SELECTION)),
-             (cleaned,residual))
- graph.discard(residual,"Material outside the retained eluate and cleanup fraction.")
  quant_source = ("Chen et al., published Methods, Pi-ATAC library purification, "
                  "quantification, and sequencing (PMC6214962, line 226)")
+ mesh = graph.input("gel_mesh", "Punctured 0.5 mL tube in a collection tube",
+                    MaterialKind.SELECTION, source=quant_source)
+ transferred = graph.product("centrifuged_gel", "Excised gel after transfer spin",
+                             MaterialKind.MOLECULAR, state=selected.state)
+ graph.react("transfer_gel", "Spin the excised gel into the collection tube",
+             StepKind.EXTRACTION, ((selected, InputRole.TEMPLATE), (mesh, InputRole.SELECTION)),
+             (transferred,), source=quant_source)
+ buffer = graph.input("gel_elution_buffer", "300 µL NaCl, EDTA and SDS elution buffer",
+                      MaterialKind.CONDITION, source=quant_source)
+ eluate = graph.product("gel_supernatant", "Recovered DNA-containing gel supernatant",
+                        MaterialKind.MOLECULAR, state=selected.state)
+ spent_gel = graph.product("spent_gel", "Post-elution gel and retained material",
+                            MaterialKind.WASTE)
+ graph.react("elute_gel", "Incubate the gel overnight, spin and recover the supernatant",
+             StepKind.EXTRACTION, ((transferred, InputRole.TEMPLATE), (buffer, InputRole.CONDITION)),
+             (eluate, spent_gel), source=quant_source)
+ graph.discard(spent_gel, "Only the supernatant is recovered for DNA purification.")
+ recovery = graph.input("gel_recovery", "Zymo D5205 DNA cleanup of the recovered supernatant",
+                        MaterialKind.SELECTION, source=quant_source)
+ cleaned = graph.product("purified_pool", "Purified Pi-ATAC pool", MaterialKind.LIBRARY,
+                         state=eluate.state)
+ residual = graph.product("gel_cleanup_waste", "Nonretained Zymo cleanup fraction", MaterialKind.WASTE)
+ graph.react("recover_gel_library", "Purify DNA from the recovered supernatant",
+             StepKind.CLEANUP, ((eluate, InputRole.TEMPLATE), (recovery, InputRole.SELECTION)),
+             (cleaned, residual), source=quant_source)
+ graph.discard(residual, "Outside the purified sequencing stock.")
+ graph.declare_reviewed_scope(("gel_mesh", "transfer_gel", "gel_elution_buffer", "elute_gel"),
+                              quant_source)
  aliquot = graph.product("quantitation_aliquot", "Separate library quantitation sample",
                          MaterialKind.QC, state=cleaned.state)
  retained = graph.product("sequencing_pool", "Pi-ATAC pool retained for sequencing",

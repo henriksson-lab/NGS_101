@@ -40,11 +40,18 @@
     {
       "id": "study_era_protocol",
       "role": "detailed_protocol",
-      "locator": "https://doi.org/10.17504/protocols.io.bdthi6j6",
-      "availability": "unavailable",
+      "locator": "https://www.protocols.io/view/direct-nuclear-tagmentation-and-rna-sequencing-dnt-bdthi6j6.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Exact record could not be opened in the browser pass. Later v3 export has a separate DOI and date.",
-      "discovered_from": "author_repository"
+      "discovered_from": "author_repository",
+      "source_version": "Version 1, March 20 2020, DOI 10.17504/protocols.io.bdthi6j6 (printed in the PDF)",
+      "pass_1": {
+        "reviewer": "bounded_checkpoint_4540",
+        "date": "2026-12-06",
+        "locations": "Printed identity p. 1; steps 8–11 pp. 7–9, steps 17–20 pp. 11–13, steps 25–29 pp. 15–16.",
+        "finding": "Version 1 describes plate-wise DNA library cleanup and an example 37-base paired NextSeq run with two eight-base indexes. Its cDNA quantification uses Qubit HS dsDNA on sampled wells to estimate the concentration for dilution. The protocol does not assign individual Table S4 well and index orders in the depicted study libraries."
+      },
+      "pass_2": null
     },
     {
       "id": "detailed_2020_v2_comparator",
@@ -102,6 +109,6 @@
   "pending_sources": [
     "Published step-by-step supplement and Table S4 index families",
     "Local version-of-record cache and exact model/read-layout checks",
-    "Study-era author-linked protocol DOI 10.17504/protocols.io.bdthi6j6; verify actual returned revision and attachments"
+    "Attachments for the verified Version 1 record 10.17504/protocols.io.bdthi6j6 remain uninspected."
   ]
 }

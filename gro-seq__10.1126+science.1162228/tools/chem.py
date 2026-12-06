@@ -4,8 +4,8 @@ from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, revcomp
 from illumina import TRUSEQ_SMALL_RNA_RA5
 from pcr import PCRGeometry
-from protocol_graph import (AnnotationSlot, DetailView, Highlight, InputRole, MaterialKind,
-                            ProtocolGraph, SequencingPlan, StepKind)
+from protocol_graph import (AnnotationSlot, DetailView, Disposition, Highlight, InputRole, MaterialKind,
+                            ProtocolGraph, SequencingPlan, StepKind, Terminal)
 from protocol_model import molecule, role
 import seqprimers as sp
 
@@ -280,23 +280,49 @@ def protocol_graph():
         "the opposite PCR contact stay unassigned.", state=gx2_window,
     ))
     gel = graph.input("gel", "native 8% TBE PAGE; excise cDNA greater than 90 nt", MaterialKind.SELECTION)
-    library = graph.product("library", "GRO-seq 2008 sequencing library", MaterialKind.LIBRARY, state=FINAL_LIBRARY)
-    gel_removed = graph.product("gel_removed", "material outside selected gel fraction", MaterialKind.WASTE)
-    graph.react("size_select", "PAGE-select, elute, extract and precipitate library", StepKind.SELECTION,
-                ((amplified, InputRole.TEMPLATE), (gel, InputRole.SELECTION)), (library, gel_removed))
-    graph.discard(gel_removed, "is outside the source selected PAGE fraction")
+    band = graph.product("gel_band", "Excised cDNA band larger than 90 nucleotides",
+                         MaterialKind.MOLECULAR,state=amplified.state)
+    gel_removed = graph.product("gel_removed", "Material outside selected gel fraction", MaterialKind.WASTE)
+    graph.react("size_select", "Excise the library size range from native PAGE", StepKind.SELECTION,
+                ((amplified, InputRole.TEMPLATE), (gel, InputRole.SELECTION)), (band, gel_removed))
+    graph.discard(gel_removed, "Outside the source-selected gel fraction.")
+    recovery = graph.input("gel_recovery_condition",
+                           "Overnight rotating TE/300 mM NaCl elution, then extraction and precipitation",
+                           MaterialKind.CONDITION)
+    recovered = graph.product("recovered_library", "DNA recovered from the excised band",
+                              MaterialKind.MOLECULAR,state=band.state)
+    graph.react("recover_library","Elute, extract and precipitate the selected library",StepKind.EXTRACTION,
+                ((band,InputRole.TEMPLATE),(recovery,InputRole.CONDITION)),(recovered,))
+    qc_plan = graph.input("library_qc_condition",
+                          "Library complexity by re-amplification and separate conventional clone sequencing",
+                          MaterialKind.CONDITION)
+    assay = graph.product("library_qc_aliquot","Analytical contributions for complexity and clone checks",
+                          MaterialKind.QC,state=recovered.state)
+    retained = graph.product("library_for_submission","Production library retained after analytical allocation",
+                             MaterialKind.MOLECULAR,state=recovered.state)
+    graph.react("allocate_library_qc","Allocate separate analytical samples from the recovered stock",
+                StepKind.SAMPLING,((recovered,InputRole.TEMPLATE),(qc_plan,InputRole.CONDITION)),
+                (retained,assay),changes_molecule=False)
+    graph.mark_terminal(Terminal(assay.id,Disposition.QC,"Source analytical QC uses separate library contributions."))
+    submission = graph.input("sequencing_platform","Illumina 1G Genome Analyzer",MaterialKind.CONDITION)
+    library = graph.product("library", "GRO-seq 2008 sequencing library",MaterialKind.LIBRARY,state=retained.state)
+    graph.react("submit_library","Submit the retained production library for sequencing",
+                StepKind.GENERIC,((retained,InputRole.TEMPLATE),(submission,InputRole.CONDITION)),
+                (library,),changes_molecule=False)
     graph.sequence(library, SequencingPlan(library=FINAL_LIBRARY, acquired_roles=ACQUIRED_ROLES,
-                                          read_lengths=READ_LENGTHS, limitation=SEQUENCING_ENDING))
+                                          read_lengths=READ_LENGTHS,read_uses={"Read 1":"include"},
+                                          limitation=SEQUENCING_ENDING))
     graph.annotate(Highlight("ligate5", "Original 2008 adapter order",
                             "The original SOM overview and Figure S1 specify 5′ adapter first, then 3′ adapter, with immunopurification after each. No later poly(A)/circularization recipe is imported."))
     graph.annotate(Highlight("size_select", "Reported library length",
                             "Original SOM overview p.10: after amplification and PAGE purification the library averages "
                             "about 100 bases (~190-base product minus ~90 bases of adapter), with a pre-amplification "
                             "complexity of 1x10^9 molecules estimated by re-amplification of a known aliquot. Those "
-                            "quality-control measurements are not separate library-construction reactions here."))
+                            "The measurements use separate analytical contributions from the recovered stock."))
     graph.annotate(Highlight("library", "Physical library versus computational read filtering",
                             "Original reads were 33 bases. Iterative 3′ trimming to 29 and rRNA alignment removal occur after sequencing; they do not discard molecules during this preparation.", slot=AnnotationSlot.SEQUENCING))
-    targets = ["cells", "isolation", "isolate_nuclei", "run_on_ntps", "ctp_tracer", "polymerase", "run_condition", "run_on", "dnase_first", "digest_dna_first", "protein_removal", "remove_proteins", "hydrolysis", "hydrolyse", "neutralization_tris", "neutralize_hydrolysis", "p30", "p30_cleanup", "dnase_second", "edta", "digest_dna_second", "quench_second_dnase", "tap", "decap", "pnk_low", "repair3", "pnk_high", "repair5", "adapter5", "ligase5", "ligate5", "adapter3", "ligase3", "ligate3", "rt_primer", "rtase", "reverse_transcribe", "rnases", "digest_rna", "pcr_forward", "pcr_reverse", "phusion", "pcr", "gel", "size_select", "library"]
+    targets = ["cells", "isolation", "isolate_nuclei", "run_on_ntps", "ctp_tracer", "polymerase", "run_condition", "run_on", "dnase_first", "digest_dna_first", "protein_removal", "remove_proteins", "hydrolysis", "hydrolyse", "neutralization_tris", "neutralize_hydrolysis", "p30", "p30_cleanup", "dnase_second", "edta", "digest_dna_second", "quench_second_dnase", "tap", "decap", "pnk_low", "repair3", "pnk_high", "repair5", "adapter5", "ligase5", "ligate5", "adapter3", "ligase3", "ligate3", "rt_primer", "rtase", "reverse_transcribe", "rnases", "digest_rna", "pcr_forward", "pcr_reverse", "phusion", "pcr", "gel", "size_select", "gel_recovery_condition", "recover_library",
+               "library_qc_condition", "allocate_library_qc", "sequencing_platform", "submit_library", "library"]
     for prefix in ("recover_rna", "repair_extract"):
         targets.extend((prefix, prefix + "_condition"))
     for prefix in ("first", "second", "third"):

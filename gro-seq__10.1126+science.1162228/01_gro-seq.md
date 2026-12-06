@@ -151,3 +151,8 @@ P-30 recovery, then stops the second DNase I digestion with EDTA before
 BrU capture. The schematic now shows the two stops separately from the
 preceding molecular transformations. RNA end classes carry through
 both stops. Exact fragment and digestion-product distributions remain open.
+
+The source distinguishes PAGE excision, DNA elution and recovery,
+analytical allocation for complexity and clone checks, and submission
+of the retained production stock to the Illumina 1G Genome Analyzer.
+The recovered region remains visible through these transfers.

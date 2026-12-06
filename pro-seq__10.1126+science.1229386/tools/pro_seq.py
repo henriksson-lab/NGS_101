@@ -7,7 +7,7 @@ import illumina as il
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature, revcomp
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_model import role
 from protocol_graph import (DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind, Terminal)
@@ -153,8 +153,10 @@ def _pre_pcr_template():
                      name="PRO-seq first-strand cDNA")
 
 
-def _pre_pcr_scene():
-    sc = Scene(); sc.strand("cDNA", list(_pre_pcr_template()), label="PRO-seq first-strand cDNA"); return sc
+def _pre_pcr_scene(strand):
+    sc = Scene()
+    sc.strand("cDNA", tuple(strand), label=strand.name)
+    return sc
 
 
 def protocol_graph():
@@ -301,8 +303,9 @@ def protocol_graph():
     graph.discard(third_wash,'Original SOM explicitly repeats streptavidin binding/extraction after 5-prime ligation.')
     rp1=graph.input("rp1","RP1 reverse-transcription primer (25 pmol); excess RP1 is one PCR primer",MaterialKind.OLIGO, state=Construct([Segment("RP1", RP1)]))
     rt=graph.input("reverse_transcriptase","reverse transcriptase",MaterialKind.CATALYST)
+    rt_copy = _pre_pcr_template()
     cdna=graph.product("cdna","RP1-primed first-strand cDNA",MaterialKind.MOLECULAR,
-                       state=_pre_pcr_template())
+                       state=_pre_pcr_scene(rt_copy), chemical_state=rt_copy)
     excess_rp1 = graph.product("excess_rp1", "Unincorporated RP1 in the RT reaction",
                                MaterialKind.OLIGO, state=rp1.state)
     graph.react("reverse_transcribe","Reverse-transcribe from RP1 annealed to VRA3",
@@ -315,12 +318,12 @@ def protocol_graph():
     library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,
                           state=FINAL_LIBRARY)
     reference_geometry=PCRGeometry.exact(
-        cdna.state,PCRPrimer("RP1",RP1),PCRPrimer("RPI-n",RPI),
+        rt_copy,PCRPrimer("RP1",RP1),PCRPrimer("RPI-n",RPI),
         statement="Original 2013 SOM prints RP1; later 2016 Table 1 prints the RPI-n comparator family and their opposing sites.")
     trial = graph.product("trial_cdna", "Withdrawn trial-PCR cDNA", MaterialKind.MOLECULAR,
-                          state=cdna.state)
+                          state=cdna.state, chemical_state=cdna.chemical_state)
     production = graph.product("production_cdna", "Remaining library cDNA", MaterialKind.MOLECULAR,
-                               state=cdna.state)
+                               state=cdna.state, chemical_state=cdna.chemical_state)
     carried_rp1 = graph.product("production_rp1", "Excess RP1 carried into production PCR",
                                 MaterialKind.OLIGO, state=rp1.state)
     graph.react("split_trial", "Withdraw a portion of the RT product for trial amplification",
@@ -348,9 +351,20 @@ def protocol_graph():
                 StepKind.GENERIC, ((products, InputRole.TEMPLATE),), (assay, cycles),
                 changes_molecule=False)
     graph.mark_terminal(Terminal(assay.id, Disposition.QC, "Trial products stay separate."))
+    rpi_reference = Construct((
+        Segment("RPI-n P7 arm", il.P7),
+        Segment("RPI-n sample index", "N"*6, placeholder=True,
+                feature=FINAL_LIBRARY.segments[-2].feature),
+        Segment("RPI-n 3′ arm", RPI_BIND),
+    ),name="2016 RPI-n comparator")
+    first_copy = PrimerExtension(
+        production.chemical_state,rpi_reference,len(VRA5),
+        "The later RPI-n order can initiate a copy of the original VRA5-bearing cDNA reference.")
+    graph.annotate(DetailView(production.id, "INFERRED — first copy with the later RPI-n comparator",
+                              first_copy.statement,state=first_copy))
     graph.annotate(DetailView(production.id, "INFERRED — later RPI-n reference pairing",
                               reference_geometry.statement, state=reference_geometry.rows()))
-    graph.react("library_pcr", "Amplify the production cDNA with carried RP1 and an RPI-index primer",
+    graph.react("library_pcr", "Amplify the production cDNA with carried RP1 and an RPI-index primer for 12–18 cycles",
                 StepKind.PCR,
                 ((production, InputRole.TEMPLATE), (carried_rp1, InputRole.STRUCTURAL),
                  (rpi, InputRole.STRUCTURAL), (pcr_polymerase, InputRole.CATALYST),
@@ -363,7 +377,16 @@ def protocol_graph():
     graph.react('purify_library', 'PAGE-purify the amplified library', StepKind.CLEANUP,
                 ((library,InputRole.TEMPLATE),(page,InputRole.SELECTION)),(selected,excluded))
     graph.discard(excluded,'Original SOM PAGE-purifies amplified library; exact excluded species unassigned.')
-    graph.sequence(selected,SequencingPlan(library=FINAL_LIBRARY, limitation=SEQUENCING_UNAVAILABLE))
+    sequencing = graph.input("sequencing_platform",
+                             "Genome Analyzer 2 or HiSeq 2000, as reported in the 2013 SOM",
+                             MaterialKind.CONDITION)
+    loaded = graph.product("sequencing_library", "PAGE-purified PRO-seq library for sequencing",
+                           MaterialKind.LIBRARY,state=selected.state,inferred=True)
+    graph.react("submit_library","Submit the retained library for sequencing",
+                StepKind.GENERIC,((selected,InputRole.TEMPLATE),(sequencing,InputRole.CONDITION)),
+                (loaded,),changes_molecule=False)
+    graph.sequence(loaded,SequencingPlan(library=FINAL_LIBRARY,acquisition="unspecified",
+                                        limitation=SEQUENCING_ENDING+" "+SEQUENCING_UNAVAILABLE))
     graph.declare_reviewed_scope((
         "nascent_rna","biotin_ntp","engaged_polymerase","run_on","vra3",
         "ligase3","ligate_vra3","streptavidin","capture","tap","decap_five_prime","repair_ethanol","recover_tap","repair_kinase",
@@ -371,5 +394,6 @@ def protocol_graph():
         "reverse_transcriptase","reverse_transcribe","rpi","pcr_polymerase",
         "split_trial","trial_forward","trial_reverse","trial_mix","trial_pcr","assess_trial","cycle_decision",
         "library_pcr","library", "rna_extraction","extract_runon","hydrolysis_reagent","fragment_rna",
-        "neutralization_reagent","neutralize_rna","p30_column","desalt_rna","capture_first","first_capture", "capture_third","third_capture","page_selection","page_library","purify_library"),SOURCE)
+        "neutralization_reagent","neutralize_rna","p30_column","desalt_rna","capture_first","first_capture", "capture_third","third_capture","page_selection","page_library","purify_library",
+        "sequencing_platform","submit_library","sequencing_library"),SOURCE)
     return graph.require_publishable()

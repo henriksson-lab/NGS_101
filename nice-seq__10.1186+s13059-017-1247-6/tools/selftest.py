@@ -25,7 +25,8 @@ if have(check, article, label="Original NicE-seq library method"):
     check("source bead-bound PCR follows capture rather than a free-library substitution",
           "beads were resuspended" in recipe.lower() and
           pcr_input in graph.steps["sample_beads"].outputs and
-          any(i.material in graph.steps["capture"].outputs for i in graph.steps["sample_beads"].inputs))
+          graph.steps["sample_beads"].inputs[0].material in graph.steps["wash_capture"].outputs and
+          graph.steps["wash_capture"].inputs[0].material in graph.steps["capture"].outputs)
     resuspension, aliquot = re.search(r"resuspended in (\d+)\s*μL.*?and (\d+)\s*μL was used", recipe).groups()
     check("source aliquot volumes and unresolved remainder are preserved",
           (chem.BEAD_RESUSPENSION_UL, chem.PCR_ALIQUOT_UL, chem.BEAD_REMAINDER_UL,

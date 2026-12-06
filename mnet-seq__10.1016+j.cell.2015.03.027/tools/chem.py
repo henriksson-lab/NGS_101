@@ -211,7 +211,16 @@ def protocol_graph():
             (library,excluded),changes_molecule=False,source=gel_source)
     g.discard(excluded,"Source guide retains the excised cDNA fraction.")
     g.declare_reviewed_scope(("library_gel","recover_library"),gel_source)
-    g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,primers=(),acquired_roles=ACQUIRED_ROLES,
+    acquisition_source = "Nojima et al. 2015, RNA-Seq Methods, PMC4410947 JATS line 149"
+    platform = g.input("hiseq", "Illumina HiSeq 2000 or 2500; model assignment unresolved",
+                       MaterialKind.CONDITION, source=acquisition_source)
+    loaded = g.product("loaded_library", "Gel-purified mNET-seq library presented for acquisition",
+                       MaterialKind.LIBRARY, state=library.state)
+    g.react("load_library", "Present the recovered library for sequencing",
+            StepKind.GENERIC, ((library, InputRole.TEMPLATE), (platform, InputRole.CONDITION)),
+            (loaded,), changes_molecule=False, source=acquisition_source)
+    g.declare_reviewed_scope((platform.id, "load_library", loaded.id), acquisition_source)
+    g.sequence(loaded,SequencingPlan(library=FINAL_LIBRARY,primers=(),acquired_roles=ACQUIRED_ROLES,
                                      limitation=SEQUENCING_UNAVAILABLE))
     g.annotate(Highlight("phosphorylate","On-bead kinase preserves the informative end",
         "The 2015 source explicitly uses T4 PNK 3′ phosphatase minus plus ATP before RNA extraction. The Pol II-protected RNA 3′ hydroxyl is retained. "
@@ -307,6 +316,6 @@ def render_page():
         '<h2>Manufacturer-family references</h2><p>These source-positive family oligos are comparators, not assigned2015 experimental inputs.</p>',
         *['<p>'+x+'</p>' for x in oligos()],
         '<h2>Paired readout and version limits</h2>',AnnotationSlot.SEQUENCING,
-        '<p>'+SEQUENCING_ENDING+'</p>',PlanLimitationSection('library'),
+        '<p>'+SEQUENCING_ENDING+'</p>',PlanLimitationSection('loaded_library'),
         '<details><summary>Full source preparation graph and molecular limits</summary>',WorkflowSection('Selected2015 preparation'),'</details>',
         '<p><a href="01_mnet_seq.html">Source notes, manufacturer versions and discrepancies</a></p></div>'])

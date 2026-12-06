@@ -6,7 +6,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
-from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem
+from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SequencingPlan, SourceItem
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from pcr import PCRGeometry
 from page import head, info
@@ -72,7 +72,7 @@ NOTES='01_ssdna-seq.html'
 SOURCE='<a href="https://doi.org/10.1016/j.cell.2013.04.033">Defining article</a>; Associated accepted manuscript PMC3684982 Results104–110/Fig3 and Methods146–148; detailed originalSI gated'
 CAVEAT='Selected original2013 permanganate/mung-bean/TdT route. Oxidation, blocked original3′ends and new nuclease-associated/TdT-accepted ends are separate source classes; exact lesion constitution,5′geometry, quantities and workups require originalSI. Later2017S1/detailed library recipe is not silently substituted. Molecular digestion products remain until actual source separation. INFERRED — TdT-accepted3′OH is a selected end interpretation from source tailing; exact nuclease end geometry remains unreviewed.'
 READOUT='Source Illumina deep sequencing of biotin-selected fragments near200bp; exact adapter/library and acquired read/cycle/index geometry remain unassembled.'
-PREVIEWS=(("Source-qualified molecular operation route","library"),)
+PREVIEWS=(("Source-qualified molecular operation route","ssdna_acquisition"),)
 
 @dataclass(frozen=True)
 class EndHistory:
@@ -139,7 +139,20 @@ def protocol_graph():
     prep=g.input('illumina_prep','Actual source-delegated Illumina library molecular supplies; stock packaging, tail removal/end repair/adapters/PCR unreviewed',K.MOLECULAR)
     library=g.product('library','source Illumina end-associated genomic library roles',K.LIBRARY,state=EndHistory('library'))
     g.react('library_boundary','Original genomic Illumina library boundary; no2017S1/tail-removal/adapter recipe inherited',S.MAGIC,((selected,R.TEMPLATE),(prep,R.STRUCTURAL)),(library,),reason='Source main/Fig3 establishes Illumina endpoint; gated2013SI determines actual molecular construction and biotin-tail fate.')
-    g.mark_terminal(Terminal(library.id,Disposition.UNRESOLVED,'Source deep sequencing; full strand/end/run geometry remains unassembled.'))
+    acquisition_source = 'Associated PMC3684982 Results lines 104–106 and Figure 3A'
+    instrument = g.input('illumina_instrument', 'Illumina deep-sequencing platform; instrument model open',
+                         K.CONDITION, source=acquisition_source)
+    submitted = g.product('ssdna_acquisition', 'Selected ssDNA-seq library at acquisition',
+                          K.LIBRARY, state=library.state)
+    g.react('submit_ssdna_library', 'Send the selected genomic library for sequencing',
+            S.GENERIC, ((library, R.TEMPLATE), (instrument, R.CONDITION)), (submitted,),
+            changes_molecule=False, source=acquisition_source)
+    g.declare_reviewed_scope((instrument.id, 'submit_ssdna_library', submitted.id), acquisition_source)
+    g.sequence(submitted, SequencingPlan(
+        acquisition='unspecified',
+        limitation='The published study reports Illumina sequencing of the selected genomic fragments. '
+                   'The associated manuscript leaves the assay-specific GEO series as a placeholder. '
+                   'Acquired read layout, cycle allocation and occupied primer sites remain open.'))
     # Literal main-supported inputs/operations; unread workups and library
     # construction are deliberately outside this source inventory.
     g.declare_reviewed_scope(('cells','permanganate_reagent','permanganate_environment','permanganate','blocking_tdt','cordycepin','block_original_ends','mungbean_reagent','mungbean','tagging_tdt','biotin_nucleotides','biotin_tail','sonicate_reagent','sonicate','streptavidin','capture'),'Associated manuscript PMC3684982 Results104–106. Selected operational classes only; exact molecular ends, doses, recovery and Illumina producer remain unreviewed.')

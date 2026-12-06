@@ -25,7 +25,7 @@ from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry, PrimerExtension
 from protocol_model import molecule, role
-from protocol_graph import (DetailView, InputRole, MaterialKind, ProtocolGraph,
+from protocol_graph import (Disposition, Terminal, DetailView, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind)
 
 # Conventional-DamID oligos as published by Vogel et al. 2007. Kind et al.
@@ -231,13 +231,26 @@ def protocol_graph() -> ProtocolGraph:
         "The reference uses the 10-base adaptor strand printed in the protocol cited by Kind et al.",
         "Vogel's 10-base AdRb pairs with the 42-base AdRt, leaving the reported 32-base overhang.",
         "The original scDamID Figure S1E has yet to establish the strand used by Kind et al."))
+    gel_source = source + "; Single-Cell DamID Mapping Results and Figure S1F"
+    gel = graph.input("preamp_qc_gel", "Gel electrophoresis for a clear amplified-DNA smear",
+                      MaterialKind.SELECTION, source=gel_source)
+    gel_sample = graph.product("preamp_gel_sample", "DamID preamp test fraction on the gel",
+                               MaterialKind.QC, state=preamp.state)
+    sequencing_stock = graph.product("preamp_for_indexing", "Retained product from a successful well",
+                                     MaterialKind.MOLECULAR, state=preamp.state, inferred=True)
+    graph.react("select_successful_preamp", "Check amplification by gel before library preparation",
+                StepKind.SPLIT, ((preamp, InputRole.TEMPLATE), (gel, InputRole.SELECTION)),
+                (gel_sample, sequencing_stock), changes_molecule=False, source=gel_source)
+    graph.mark_terminal(Terminal(gel_sample.id, Disposition.QC,
+                                 "Analytical gel fraction; aliquot size and exact acceptance rule are unresolved."))
+    graph.declare_reviewed_scope((gel.id, "select_successful_preamp"), gel_source)
     end_repair = graph.input("end_repair_enzymes", "end-repair enzymes",
                              MaterialKind.CATALYST)
     repaired = graph.product("repaired_product", "end-repaired DamID amplicon",
                              MaterialKind.MOLECULAR, state=Scene.duplex(preamp.state.segments),
                              inferred=True, source=secondary_source)
     graph.react("end_repair", "INFERRED — end-repair the DamID amplicon", StepKind.END_REPAIR,
-                ((preamp, InputRole.TEMPLATE), (end_repair, InputRole.CATALYST)), (repaired,))
+                ((sequencing_stock, InputRole.TEMPLATE), (end_repair, InputRole.CATALYST)), (repaired,))
     tailing = graph.input("tailing_polymerase", "dA-tailing polymerase", MaterialKind.CATALYST)
     tailed = graph.product("da_tailed_product", "dA-tailed DamID amplicon",
                            MaterialKind.MOLECULAR, state=dA_tailed_scene(

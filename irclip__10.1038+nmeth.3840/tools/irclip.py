@@ -317,17 +317,31 @@ def protocol_graph():
     selected1=clean('pcr1_size1',product1,'Actual first size selection:4.5µlisopropanol+54µlAMPure;10µlwater')
     selected2=clean('pcr1_size2',selected1,'Actual second size selection:1.5µlisopropanol+18µlAMPure; elution step follows')
     pcr2stock=g.input('pcr2_elution_primers','Source10µl500nMP3solexa/P6solexa oligo mix used as size-selection eluent',K.MOLECULAR)
-    eluate2=g.product('pcr2_template','Source selected PCR1 template component in primer-containing eluent',K.MOLECULAR,state=product1.state)
+    eluate2=g.product('pcr2_template','Source selected PCR1 template component in primer-containing eluent',K.MOLECULAR,state=selected2.state,chemical_state=selected2.chemical_state)
     p3s=g.product('p3solexa','Source retained P3solexa component from actual eluent',K.OLIGO,state=Construct([Segment('P3solexa',P3SOLEXA)]))
     p6s=g.product('p6solexa','Source retained P6solexa component from actual eluent',K.OLIGO,state=Construct([Segment('P6solexa',P6SOLEXA)]))
     elution_conditions=g.input('pcr2_elution_conditions','Source bead elution in primer-containing mix; time/temperature unassigned',K.CONDITION)
     g.react('pcr2_elute','Elute selected product directly into source PCR2 primer mix; no later fresh primer addition',S.EXTRACTION,((selected2,R.TEMPLATE),(pcr2stock,R.STRUCTURAL),(elution_conditions,R.CONDITION)),(eluate2,p3s,p6s))
     enzyme2,nt2,buf2=mastermix('pcr2_mix','Source fresh10µl2xPhusionHFmastermix')
     product2=g.product('pcr2_product','Source three-cycle final PCR2 library class; whole occupied product unassembled',K.MOLECULAR,state=Construct([Segment('final library','[source final library class]',placeholder=True,inferred=True)]))
-    g.react('pcr2','Actual PCR2 three cycles; source known primer polymers retained',S.PCR,((eluate2,R.TEMPLATE),(p3s,R.STRUCTURAL),(p6s,R.STRUCTURAL),(nt2,R.STRUCTURAL),(enzyme2,R.CATALYST),(buf2,R.CONDITION)),(product2,),geometry=PCRGeometry.unavailable(product1.state,reason='Source known primers and actual3cycle amplification; whole occupied sourcePCR1 template/primer sites and full product remain unassembled.'))
+    g.react('pcr2','Actual PCR2 three cycles; source known primer polymers retained',S.PCR,((eluate2,R.TEMPLATE),(p3s,R.STRUCTURAL),(p6s,R.STRUCTURAL),(nt2,R.STRUCTURAL),(enzyme2,R.CATALYST),(buf2,R.CONDITION)),(product2,),geometry=PCRGeometry.unavailable(eluate2.state,reason='Source known primers and actual3cycle amplification; whole occupied sourcePCR1 template/primer sites and full product remain unassembled.'))
     library=clean('final_cleanup',product2,'Source36µlAMPure;2x70percentwash;20µlwater')
-    library=qc('library_qc',library,'Source1–2µlfinal library for HS-DNA bioanalysis')
-    loaded=select('loading',library,'Selected source sequencing library contribution; volume/run cycles/pooled sample allocation unassigned',kind=K.LIBRARY)
+    qc_source = 'Zarnegar et al. 2016, Online Methods, PMC5477425 JATS line 77'
+    qc_aliquot=g.product('library_qc_qc','Source 1–2 µl final library aliquot',K.QC,state=library.state)
+    retained=g.product('library_qc_remaining','Remaining final sequencing library',
+                       library.kind,state=library.state,chemical_state=library.chemical_state)
+    g.react('library_qc','Take a separate final library aliquot',S.SPLIT,
+            ((library,R.TEMPLATE),),(qc_aliquot,retained),changes_molecule=False,source=qc_source)
+    bioanalyzer=g.input('library_bioanalyzer','High Sensitivity DNA bioanalysis',
+                        K.CONDITION,source=qc_source)
+    measured=g.product('measured_library_qc','Measured final DNA library quantity',K.QC,
+                       state=qc_aliquot.state)
+    g.react('measure_library_qc','Quantify the analytical aliquot by DNA bioanalysis',S.GENERIC,
+            ((qc_aliquot,R.TEMPLATE),(bioanalyzer,R.CONDITION)),(measured,),
+            changes_molecule=False,source=qc_source)
+    g.mark_terminal(Terminal(measured.id,Disposition.QC,'The measured aliquot remains separate from the sequencing contribution.'))
+    g.declare_reviewed_scope(('library_bioanalyzer','measure_library_qc'),qc_source)
+    loaded=select('loading',retained,'Selected source sequencing library contribution; volume/run cycles/pooled sample allocation unassigned',kind=K.LIBRARY)
     g.sequence(loaded,SequencingPlan(limitation='Associated manuscript prints custom P6sequencing primer, but acquired read cycles, readend count, native final binding geometry and sample loading/pooling remain unassigned in this model.',acquisition='unspecified'))
     reference_template = Construct([
         Segment('Unknown PCR2 interval downstream of the read start', 'N' * 12,

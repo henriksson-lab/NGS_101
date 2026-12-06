@@ -2834,3 +2834,13 @@ PCR contacts can be established on a selected precursor, check the
 product relation there and retain its represented scope. In the disabled
 lane, check the publication graph and visible reaction sequence separately
 before proposing any status change.
+
+### Checkpoint 4560 source priorities
+
+Prioritize handoffs where the retained material changes physical form before
+PCR or sequencing. Check the cited method and revision for the incoming
+material, primer contacts, and run submission. When only a partial geometry
+is supported, preserve the known ends and identify the unresolved contact or
+junction. Record uninspected procedural references before considering public
+reads, and keep disabled protocols out of publication until their source and
+schematic requirements are met.

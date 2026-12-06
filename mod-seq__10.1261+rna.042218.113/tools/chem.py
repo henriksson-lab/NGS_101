@@ -308,12 +308,34 @@ def graph_for_control(control='dms'):
                                         'is conditional on a first copy reaching its site. Exact copy ends and '
                                         'the complete amplification product remain unresolved.'))
     purified=clean(g,'final_cleanup',amp,'Purify amplified library on MinElute',kind=K.LIBRARY)
-    x=g.product('sequencing_contribution','Purified library contribution to the source pool',K.LIBRARY)
-    qc=g.product('tapestation_qc','TapeStation analytical material',K.QC)
+    acquisition_source = 'Talkish et al. 2014, Methods, PMC3988572 JATS line 116'
+    x=g.product('sequencing_contribution','Purified library contribution to the source pool',
+                K.LIBRARY,state=purified.state)
+    qc=g.product('tapestation_qc','TapeStation analytical material',K.QC,state=purified.state)
     g.react('allocate_library_qc','Reserve library material for TapeStation',S.SPLIT,
-            ((purified,R.TEMPLATE),),(x,qc))
-    g.mark_terminal(Terminal(qc.id,Disposition.QC,'Outside the sequenced contribution.'))
-    g.sequence(x,SequencingPlan(acquisition='unspecified',limitation='Publishedmain116HiSeq2000; acquiredcycles/primergeometryunassembled. Computational5adapterreadfilter is separate from physicalsubtraction. '+CORRECTION))
+            ((purified,R.TEMPLATE),),(x,qc),changes_molecule=False,source=acquisition_source)
+    tapestation=g.input('tapestation','Agilent 2200 TapeStation',K.CONDITION,source=acquisition_source)
+    assessed=g.product('assessed_library_qc','Analytical library quality and quantity assessment',
+                       K.QC,state=qc.state)
+    g.react('assess_library_qc','Assess and quantify the analytical library material',S.GENERIC,
+            ((qc,R.TEMPLATE),(tapestation,R.CONDITION)),(assessed,),
+            changes_molecule=False,source=acquisition_source)
+    g.mark_terminal(Terminal(assessed.id,Disposition.QC,'Outside the sequenced contribution.'))
+    other_libraries=g.input('other_libraries','Other prepared library contributions; pool membership unresolved',
+                            K.MOLECULAR,source=acquisition_source)
+    pool=g.product('library_pool','Physical pool of prepared sequencing libraries',K.LIBRARY,state=x.state)
+    g.react('pool_libraries','Combine the retained production libraries',S.POOL,
+            ((x,R.TEMPLATE),(other_libraries,R.TEMPLATE)),(pool,),
+            changes_molecule=False,source=acquisition_source)
+    hiseq=g.input('hiseq','Illumina HiSeq 2000',K.CONDITION,source=acquisition_source)
+    loaded=g.product('loaded_library_pool','Production pool presented for acquisition',
+                     K.LIBRARY,state=pool.state)
+    g.react('load_pool','Present the production pool for sequencing',S.GENERIC,
+            ((pool,R.TEMPLATE),(hiseq,R.CONDITION)),(loaded,),
+            changes_molecule=False,source=acquisition_source)
+    g.declare_reviewed_scope(('allocate_library_qc','tapestation','assess_library_qc','other_libraries',
+                              'pool_libraries','hiseq','load_pool'),acquisition_source)
+    g.sequence(loaded,SequencingPlan(acquisition='unspecified',limitation='Published Methods identifies HiSeq 2000; acquired cycles and primer geometry remain open. The computational 5′ adapter filter is separate from physical subtraction. '+CORRECTION))
     g.declare_reviewed_scope(('end_rnase_inhibitor','dephosphorylate_reagent','dephosphorylate','end_atp','end_supplement','phosphorylate_reagent','phosphorylate','three_adapter','lig3_heat','lig3_coheat','rnl2','lig3','five_adapter','lig5_heat','lig5_linker_heat','rnl1','lig5','rna_capture_probe','rna_probe_conditions','rna_probe_anneal','capture_beads','rna_capture','hydrolyze_reagent','hydrolyze_conditions','hydrolyze'),'Published archived main PMC3988572 Methods106–112. Literal inspected end-preparation, heating and capture scope only; whole junctions and historical/predecessor obligations not fulfilled.')
     g.add_source_item(SourceItem('pending','ActualSupplementalFiles, historical vendors and the cited Lau original','MainSupplementalMaterial named; EuropePMCzipcontainsfigurealiasesonly. Correctionfile retrievalfailed; exactprimarypublishercorrectiontext inspectedonline. Noabsenceclaim.'))
     return g

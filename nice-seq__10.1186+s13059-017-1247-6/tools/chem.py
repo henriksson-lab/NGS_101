@@ -232,21 +232,32 @@ def protocol_graph() -> ProtocolGraph:
                               MaterialKind.SELECTION)
     bound = graph.product("bound_library", "bead-bound internally biotinylated molecules",
                           MaterialKind.MOLECULAR, state=native_fragment("streptavidin-bound internally biotin-labelled original DNA"))
-    unlabelled = graph.product("unlabelled_library", "unbound capture and wash fraction",
+    unlabelled = graph.product("unlabelled_library", "unbound liquid separated after streptavidin capture",
                                MaterialKind.WASTE)
     graph.react("capture", "Capture internally biotinylated molecules directly after ligation",
                 StepKind.AFFINITY_CAPTURE,
                 ((adapted, InputRole.TEMPLATE), (streptavidin, InputRole.SELECTION)),
                 (bound, unlabelled))
-    graph.discard(unlabelled, "is removed by stringent streptavidin-bead washes")
+    graph.discard(unlabelled, "Removed from the beads after affinity capture.")
+    wash_source = "PMC5488340 Methods, NicE-seq library construction"
+    wash = graph.input("capture_wash_buffers", "B&W with 0.05% Triton X-100, then TE with Triton X-100",
+                       MaterialKind.CONDITION, source=wash_source)
+    washed = graph.product("washed_bound_library", "Internally biotinylated library retained on washed beads",
+                           MaterialKind.MOLECULAR, state=bound.state)
+    wash_waste = graph.product("capture_wash_waste", "Physically removed washes", MaterialKind.WASTE)
+    graph.react("wash_capture", "Wash four times with B&W/Triton and once with TE/Triton",
+                StepKind.CLEANUP, ((bound, InputRole.TEMPLATE), (wash, InputRole.CONDITION)),
+                (washed, wash_waste), changes_molecule=False, source=wash_source)
+    graph.discard(wash_waste, "Wash liquids are excluded from the bead suspension used for PCR.")
+    graph.declare_reviewed_scope((wash.id, "wash_capture"), wash_source)
     aliquot_rule = graph.input("aliquot_rule", "standard 4-of-40-µL aliquot selection",
                                MaterialKind.CONDITION)
     aliquot = graph.product("pcr_aliquot", f"{PCR_ALIQUOT_UL}-µL bead-suspension PCR aliquot",
-                            MaterialKind.MOLECULAR, state=bound.state)
+                            MaterialKind.MOLECULAR, state=washed.state)
     remainder = graph.product("bead_remainder", f"{BEAD_REMAINDER_UL}-µL bead-suspension remainder",
-                              MaterialKind.MOLECULAR, state=bound.state)
+                              MaterialKind.MOLECULAR, state=washed.state)
     graph.react("sample_beads", f"Resuspend beads in {BEAD_RESUSPENSION_UL} µL; take {PCR_ALIQUOT_UL} µL for PCR",
-                StepKind.SAMPLING, ((bound, InputRole.TEMPLATE), (aliquot_rule, InputRole.CONDITION)),
+                StepKind.SAMPLING, ((washed, InputRole.TEMPLATE), (aliquot_rule, InputRole.CONDITION)),
                 (aliquot, remainder), changes_molecule=False)
     graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
                                  "The standard source says 4 µL of the 40-µL suspension was used; subsequent handling of the remainder is not assigned."))

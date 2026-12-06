@@ -63,3 +63,9 @@ operations. [Original supplementary methods](https://www.cecerelab.com/_files/ug
 
 
 Production amplification takes the retained first-strand cDNA and carried RP1. The calculated primer pairing for the later RPI-n comparator appears as a reference view. Early-cycle duplex occupancy and the original indexed oligo remain unresolved.
+
+The production aliquot now displays the RP1-primed physical single
+strand. The later RPI-n comparator can initiate a copy from its VRA5
+complement in the reference view. The reported 12–18-cycle production
+PCR and PAGE recovery feed the reported Illumina submission. The
+native indexed oligo and run-specific acquisition remain open.

@@ -11,6 +11,7 @@ import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature, oligo
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from protocol_handoff import declare_input_origin
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind, Terminal,
                             Disposition)
@@ -59,7 +60,7 @@ FINAL_LIBRARY = Construct([
 SEQ_PRIMERS = ()
 FINAL_CAPTION = 'INFERRED native outer ends — source SSO_H/barcode/H8/copy/ss1b components; no default index widths or completed canonical shell.'
 SEQUENCING_UNAVAILABLE = 'Native sequencing-primer sites and outer adapter/index architecture remain unassigned. Source PE150 and inline six-base Read1 barcode do not establish physical index widths or acquired index cycles.'
-SEQUENCING_ENDING = 'Published PE150 on HiSeqX or NovaSeq6000; Read1 begins with the six-base cell barcode. Native index acquisition and primer-site geometry remain unassigned.'
+SEQUENCING_ENDING = 'The graph follows K562 batch 1, sequenced on a NovaSeq 6000 lane shared with independently prepared snmC-seq2 libraries. Liver nuclei batch 1 used HiSeq X. Both used PE150. Read 1 begins with the six-base cell barcode. Native index acquisition and primer-site geometry remain unassigned.'
 SHOW_READ_CONTENT = False
 READ_SPECS = (sp.read_spec('Read 1',150,'six-base inline cell barcode followed by random-primer/copied-DNA sequence','extract_then_include'),sp.read_spec('Read 2',150,'opposite copied-DNA end','include'),sp.read_spec('Index 1 (i7)','unassigned','Native pool index; acquisition/cycles unassigned','undetermined'),sp.read_spec('Index 2 (i5)','unassigned','Native pool index; acquisition/cycles unassigned','undetermined'))
 
@@ -321,7 +322,24 @@ def protocol_graph():
     graph.declare_reviewed_scope(("quantify_indexed_pool",peers.id,"combine_indexed_pools",
                                   "quantify_sequencing_pool",sequencing_pool.id),
                                  src + "; final pool quantification and sequencing")
-    graph.sequence(sequencing_pool, SequencingPlan(
+    lane_source = src + "; Methods, sequencing of scSPLAT K562 batch 1"
+    companion = graph.input("snmc_seq2_lane_companion",
+                            "Independently prepared snmC-seq2 libraries for the K562 batch 1 lane",
+                            MaterialKind.LIBRARY, source=lane_source)
+    declare_input_origin(
+        graph, companion, protocol="snmc-seq2__10.1038+s41467-018-06355-2",
+        page="snmc-seq2.html", version="Luo et al. 2018",
+        stage="Finished snmC-seq2 sequencing libraries",
+        source=lane_source,
+        limitation="The source establishes shared lane allocation; library members, indexes and pool amounts are unassigned.")
+    lane = graph.product("k562_batch1_lane_stock",
+                         "NovaSeq lane stock with scSPLAT K562 batch 1 and snmC-seq2 libraries",
+                         MaterialKind.LIBRARY, state=sequencing_pool.state, inferred=True)
+    graph.react("pool_k562_batch1_lane", "Allocate the two prepared library sets to the same NovaSeq lane",
+                StepKind.POOL, ((sequencing_pool, InputRole.TEMPLATE), (companion, InputRole.TEMPLATE)),
+                (lane,), changes_molecule=False, source=lane_source)
+    graph.declare_reviewed_scope((companion.id, "pool_k562_batch1_lane", lane.id), lane_source)
+    graph.sequence(lane, SequencingPlan(
         library=FINAL_LIBRARY, primers=SEQ_PRIMERS, limitation=SEQUENCING_UNAVAILABLE, acquired_roles=("Read 1", "Read 2"),
         # PE150 is stated; index-read cycles are not. Pools carrying unique dual
         # indices were combined before sequencing, so the index reads demultiplex pools.

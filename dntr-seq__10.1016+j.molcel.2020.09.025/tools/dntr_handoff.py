@@ -20,6 +20,8 @@ from protocol_graph import (
 
 SOURCE = 'Zachariadis et al. Molecular Cell (2020), STAR Methods pp. e2–e3'
 PAPER = "https://www.researchgate.net/publication/346252820_A_Highly_Scalable_Method_for_Joint_Whole-Genome_Sequencing_and_Gene-Expression_Profiling_of_Single_Cells"
+DETAILED_V1 = "https://www.protocols.io/view/direct-nuclear-tagmentation-and-rna-sequencing-dnt-bdthi6j6.pdf"
+QUANT_SOURCE = "DNTR-seq Version 1, 2020-03-20, steps 18–20, DOI 10.17504/protocols.io.bdthi6j6"
 PAGE_FILE = 'dntr-seq.html'
 
 
@@ -206,13 +208,32 @@ def protocol_graph():
                     (recovered, removed), source=rna_source)
         graph.discard(removed, 'Physical cleanup rejects.')
         stock = recovered
-    graph.mark_terminal(Terminal(stock.id, Disposition.UNRESOLVED,
-                                 'Recovered cDNA enters a separate tagmentation and indexing route.'))
+    aliquot = graph.product('mrna_qc_aliquot', 'Analytical cDNA aliquot from an example sampled well',
+                            MaterialKind.QC, inferred=True)
+    retained = graph.product('mrna_retained_cdna', 'Cleaned cDNA retained for library construction',
+                             MaterialKind.MOLECULAR, inferred=True)
+    graph.react('mrna_qc_split', 'INFERRED — allocate cDNA from a sampled well for quantification',
+                StepKind.SPLIT, ((stock, InputRole.TEMPLATE),), (aliquot, retained),
+                changes_molecule=False, source=QUANT_SOURCE)
+    dye = graph.input('mrna_qc_dye', 'Qubit HS dsDNA reagent and plate reader',
+                      MaterialKind.CONDITION, source=QUANT_SOURCE)
+    measured = graph.product('mrna_qc_result', 'Fluorescence-derived measurement from a sampled well',
+                             MaterialKind.QC, inferred=True)
+    graph.react('mrna_measure_cdna', 'INFERRED — quantify the analytical cDNA aliquot',
+                StepKind.GENERIC, ((aliquot, InputRole.TEMPLATE), (dye, InputRole.CONDITION)),
+                (measured,), changes_molecule=False, source=QUANT_SOURCE)
+    graph.mark_terminal(Terminal(measured.id, Disposition.QC,
+                               'Version 1 samples selected wells for a plate-wide estimate.'))
+    graph.mark_terminal(Terminal(retained.id, Disposition.UNRESOLVED,
+                                 'The retained cDNA proceeds to normalization, tagmentation and indexing.'))
+    graph.declare_reviewed_scope(('mrna_qc_split', dye.id, 'mrna_measure_cdna'), QUANT_SOURCE)
     graph.mark_terminal(Terminal(quenched.id, Disposition.UNRESOLVED,
                                  'Table S4 orders and indexed nuclear-library assembly remain open.'))
     graph.add_source_item(SourceItem(
-        'pending_library_sources', 'Published Table S4, study-era detailed protocol and cited Smart-Seq2 procedure',
-        'The nuclear tagmentation is drawn through quenching. The study index orders and '
+        'pending_library_sources', 'Published Table S4 and native library finishing',
+        'The nuclear tagmentation is drawn through quenching. The exact Version 1 protocol '
+        'establishes a sampled-well quantification procedure and describes later operations. '
+        'The study index orders and '
         'the mRNA cDNA tagmentation and indexed library finishing remain open.',
     ))
     return graph
@@ -230,7 +251,10 @@ def render_page():
              'selected ME-A/ME-B product. The independently transferred cytosolic fraction '
              'is shown through cDNA preamplification and cleanup. The native genomic PCR geometry remains open.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'quenched_genomic_input')),
-        workflow_panel(workflow_from_protocol_graph(graph, 'mrna_preamp_clean_2')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'mrna_retained_cdna')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'mrna_qc_result')),
+        info(f'<a href="{DETAILED_V1}">Cited DNTR-seq Version 1</a> measures selected wells by '
+             'Qubit HS dsDNA before normalizing the cDNA for tagmentation.'),
         panel(graph.materials['loaded_adapters'].state.rows(),
               caption='Published ME-A and ME-B paired to the phosphorylated ME-Rev'),
         '</main>',

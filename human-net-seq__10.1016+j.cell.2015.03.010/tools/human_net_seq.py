@@ -257,20 +257,20 @@ def protocol_graph():
     graph.discard(wash, "The reference procedure retains the resuspended pellet.")
     graph.declare_reviewed_scope(("final_gel_buffer", "recover_library_eluate",
                                   "final_precipitation_conditions", "recover_library_stock"), gel_source)
-    qubit = graph.product("qubit_aliquot", "Final DNA aliquot reserved for Qubit", MaterialKind.QC)
+    qubit = graph.product("qubit_aliquot", "Final DNA aliquot reserved for Qubit", MaterialKind.QC, state=stock.state)
     bioanalyzer = graph.product("bioanalyzer_aliquot", "Final DNA aliquot reserved for Bioanalyzer",
-                                MaterialKind.QC)
+                                MaterialKind.QC, state=stock.state)
     graph.react("allocate_final_qc", "Reserve final library material for Qubit and Bioanalyzer",
                 StepKind.SPLIT, ((stock, InputRole.TEMPLATE),),
                 (library, qubit, bioanalyzer), changes_molecule=False)
-    qc_source = "Mayer and Churchman 2016, human NET-seq protocol, steps 103–104"
+    qc_source = "Mayer et al. 2015, Extended Experimental Procedures, NET-seq Library Preparation, lines 1098–1100"
     for key, aliquot, instrument, result in (
         ("qubit", qubit, "Qubit fluorometer and dsDNA HS assay", "Library DNA concentration"),
         ("bioanalyzer", bioanalyzer, "Agilent Bioanalyzer and high-sensitivity DNA kit", "Library size profile"),
     ):
-        assay = graph.input(key + "_assay", instrument + " in the later protocol", MaterialKind.CONDITION)
+        assay = graph.input(key + "_assay", instrument, MaterialKind.CONDITION)
         measured = graph.product(key + "_qc", result, MaterialKind.QC)
-        graph.react(key + "_measure", "INFERRED — measure " + result.lower(), StepKind.GENERIC,
+        graph.react(key + "_measure", "Measure " + result.lower(), StepKind.GENERIC,
                     ((aliquot, InputRole.TEMPLATE), (assay, InputRole.CONDITION)), (measured,),
                     changes_molecule=False, source=qc_source)
         graph.mark_terminal(Terminal(measured.id, Disposition.QC, "Analytical measurement."))
@@ -284,7 +284,15 @@ def protocol_graph():
         "The 2016 successor names only an Illumina Index forward primer. "
         "The inherited procedure warns about primer carryover in PCR; the 2016 successor explicitly describes empty-circle products near 120 nt. "
         "That successor size is not assigned to the 2015 branch. The retained ATC before the reverse-primer complement comes from the 2015 RT primer across circle closure."))
-    graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,
+    platform = graph.input("nextseq", "Illumina NextSeq 500, selected single-end 75-cycle branch",
+                           MaterialKind.CONDITION, source=qc_source)
+    loaded = graph.product("loaded_library", "Retained production library presented for sequencing",
+                           MaterialKind.LIBRARY, state=library.state)
+    graph.react("load_library", "Present the retained library for single-end acquisition",
+                StepKind.GENERIC, ((library, InputRole.TEMPLATE), (platform, InputRole.CONDITION)),
+                (loaded,), changes_molecule=False, source=qc_source)
+    graph.declare_reviewed_scope((platform.id, "load_library", loaded.id), qc_source)
+    graph.sequence(loaded,SequencingPlan(library=FINAL_LIBRARY,
                                           primers=tuple(SEQ_PRIMERS), acquired_roles=ACQUIRED_ROLES, read_lengths=READ_LENGTHS))
     graph.annotate(Highlight("library", "Source-selected run and computational filtering",
         "This view selects NextSeq 500 single-read 75 cycles; the same 2015 methods also report HiSeq 2000 single-read 50 cycles. "

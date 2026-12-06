@@ -300,10 +300,13 @@ def protocol_graph():
         K.OLIGO, state=SEQUENCING_PRIMER, source=acquisition_source)
     loaded = g.product('solexa_acquisition_library', 'Library in the reported Solexa sequencing context',
                        K.LIBRARY, state=library.state, inferred=True)
+    solexa = g.input('solexa_instrument', 'Illumina Solexa sequencing platform',
+                     K.CONDITION, source=acquisition_source)
     g.react('solexa_acquisition', 'Submit the recovered library for Solexa sequencing',
-            S.GENERIC, ((library, R.TEMPLATE), (sequencing_primer, R.STRUCTURAL)), (loaded,), changes_molecule=False,
+            S.GENERIC, ((library, R.TEMPLATE), (sequencing_primer, R.STRUCTURAL),
+                        (solexa, R.CONDITION)), (loaded,), changes_molecule=False,
             source=acquisition_source)
-    g.declare_reviewed_scope((sequencing_primer.id, 'solexa_acquisition', loaded.id), acquisition_source)
+    g.declare_reviewed_scope((sequencing_primer.id, solexa.id, 'solexa_acquisition', loaded.id), acquisition_source)
     g.sequence(loaded, SequencingPlan(
         library=FINAL_LIBRARY, primers=SEQ_PRIMERS,
         limitation='Study GEO GSE8486 identifies GSM252783 as the CD4+ Solexa sample. '

@@ -414,14 +414,19 @@ def protocol_graph():
     acquisition_source = 'Giresi and Lieb, PMC2710428, High-throughput sequencing'
     loaded = g.product('ga2_acquisition_library', 'Library in the reported Genome Analyzer II sequencing context',
                        K.LIBRARY, state=library.state, inferred=True)
+    instrument = g.input('ga2_instrument', 'Illumina Genome Analyzer II',
+                         K.CONDITION, source=acquisition_source)
     g.react('ga2_acquisition', 'Submit the recovered library for Genome Analyzer II sequencing',
-            S.GENERIC, ((library, R.TEMPLATE),), (loaded,), changes_molecule=False,
+            S.GENERIC, ((library, R.TEMPLATE), (instrument, R.CONDITION)),
+            (loaded,), changes_molecule=False,
             source=acquisition_source)
-    g.declare_reviewed_scope(('ga2_acquisition', loaded.id), acquisition_source)
+    g.declare_reviewed_scope((instrument.id, 'ga2_acquisition', loaded.id), acquisition_source)
     g.sequence(loaded, SequencingPlan(
         library=FINAL_LIBRARY, primers=SEQ_PRIMERS,
-        limitation=SEQUENCING_UNAVAILABLE, read_lengths={'Read 1': 36},
-        acquired_roles=('Read 1',),
+        limitation=SEQUENCING_UNAVAILABLE + ' The reported analysis extends each aligned 36-base '
+                                            'read computationally for the density track.',
+        read_lengths={'Read 1': 36}, acquired_roles=('Read 1',),
+        read_uses={'Read 1': 'include'},
     ))
     g.declare_reviewed_scope(('cells','formaldehyde','fixed','fix','glycine','quenched','quench','cell_wash_condition','cell_wash_dna','cell_wash_waste','cell_wash','lysed','lysis','sonication','sheared','shear','clear_condition','clear_dna','clear_waste','clear','precipitate_condition','precipitate_dna','precipitate_waste','precipitate','rnase','rnase_treated','rna_digest','dna_cleanup_condition','dna_cleanup_dna','dna_cleanup_waste','dna_cleanup','end_repair_reagent','blunt','end_repair','a_tail_reagent','tailed','a_tail','adapter','ligation_condition','ligated','ligate','gel_select_condition','gel_select_dna','gel_select_waste','gel_select','forward','reverse','pfu','library','pcr'), g.authority)
     g.add_source_item(SourceItem('unreviewed_original', 'Original cultured-cell supplemental protocol',

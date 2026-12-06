@@ -127,8 +127,11 @@ def add_reported_sequencing(graph, amplified, *, authority: str):
                 (submitted,), changes_molecule=False, source=supp)
     graph.declare_reviewed_scope(("ion_torrent", "submit_library", "submitted_library"), supp)
     graph.sequence(submitted, SequencingPlan(
-        limitation=("Ion Torrent reads used to show >95% human-assigned reads; read layout and length are not "
-                    "reported.")))
+        acquisition="unspecified",
+        limitation=("Supplementary Figure 2 uses uniquely human-assigned Ion Torrent reads to "
+                    "assess the origin of amplified purified DNA. The original does not "
+                    "assign its read layout or library construction. The main Methods’ "
+                    "Covaris, NEBNext and HiSeq workflow is a separate acquisition description.")))
     return submitted
 
 

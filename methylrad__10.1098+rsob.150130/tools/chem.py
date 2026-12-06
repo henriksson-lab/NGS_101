@@ -209,7 +209,8 @@ def protocol_graph():
     x = eluate
     split('sample_contribution', 'Actual selected indexed sample contribution to sequencing pool, quantity unassigned', 'Untransferred indexed sample library')
     other = g.input('other_indexed_samples', 'Other actual indexed sample contributions perFig1; amounts/bodies unassembled', K.MOLECULAR)
-    pool = g.product('sequencing_pool', 'Actual pooled indexed sample libraries', K.MOLECULAR)
+    pool = g.product('sequencing_pool', 'Actual pooled indexed sample libraries', K.MOLECULAR,
+                     state=x.state, inferred=True)
     g.react('pool', 'Figure1 physical pooling after sample indexing', S.POOL, ((x, R.TEMPLATE), (other, R.TEMPLATE)), (pool,))
     x = pool
     split('load_allocation', 'Actual pooled loading aliquot, quantity unassigned', 'Untransferred prepared sequencing pool')
