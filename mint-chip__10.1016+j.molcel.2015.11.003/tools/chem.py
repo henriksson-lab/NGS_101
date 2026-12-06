@@ -115,10 +115,10 @@ def pcr1_forward_contact():
     return sc
 
 
-def pcr1_reverse_contact():
+def pcr1_reverse_contact(retained_cdna):
     """Conditional reverse contact on the daughter copied from first-strand cDNA."""
     copied_adapter = pcr1_forward_contact().strands['reference'].segs
-    cdna = Construct((*first_strand_cdna().strands['cDNA'].segs, *copied_adapter))
+    cdna = Construct((*retained_cdna.strands['cDNA'].segs, *copied_adapter))
     forward = Construct((Segment('PCR1_for', TRUSEQ_READ1),))
     forward_copy = PrimerExtension(
         cdna, forward, len(copied_adapter[0]),
@@ -360,7 +360,7 @@ def protocol_graph():
             primer.strand(key,[Segment('PCR1_'+key,sequence)],label='Table S2 PCR1_'+key)
             pcr1_primers.append(b.stock(name+'_pcr1_'+key,'Source 0.2 µM PCR1_'+key,
                                       K.OLIGO,R.STRUCTURAL,state=primer))
-        reverse_contact = pcr1_reverse_contact()
+        reverse_contact = pcr1_reverse_contact(b.x.state)
         product_parts = tuple(
             Segment('Copied IVT RNA interval', 'N' * 12, placeholder=True, inferred=True)
             if part.top.startswith('[') else part

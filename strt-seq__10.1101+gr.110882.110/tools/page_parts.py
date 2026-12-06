@@ -424,7 +424,9 @@ def graph_for(protocol: str) -> ProtocolGraph:
                  (sali, InputRole.CATALYST)), (selected, released))
     ebt = graph.input("ebt_wash", "EBT wash", MaterialKind.SELECTION)
     washed = graph.product("washed_fragments", "Washed PCR-ready bead-bound TSO ends",
-                           MaterialKind.MOLECULAR, state=selected.state)
+                           MaterialKind.MOLECULAR, state=selected.state,
+                           chemical_state=Construct(selected.state.strands["top"].segs,
+                                                    name="Washed TSO-end cDNA with ligated P2"))
     wash_waste = graph.product("wash_waste", "Released fragments and ligation wash fractions",
                                MaterialKind.WASTE)
     graph.react("wash_ligated", "Wash away the released 3′ fragments before PCR",
@@ -449,8 +451,7 @@ def graph_for(protocol: str) -> ProtocolGraph:
                  (reverse, InputRole.STRUCTURAL),
                  (lib_polymerase, InputRole.CATALYST)), (unselected_library,),
                 geometry=PCRGeometry.exact(
-                    Construct(washed.state.strands["top"].segs,
-                              name="Washed TSO-end cDNA with ligated P2"),
+                    washed.chemical_state,
                     f_primer, r_primer,
                     statement="The printed primers bind the retained SMART and ligated P2 ends. "
                               "The P5 fragment is a primer tail on this template."))

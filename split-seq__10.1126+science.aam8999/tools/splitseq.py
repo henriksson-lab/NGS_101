@@ -274,12 +274,18 @@ def prepare_original_preamp(graph, substrate, forward, reverse, polymerase):
                     ((substrate, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL),
                      (polymerase, InputRole.CATALYST)), (result,), geometry=geometry)
         substrate = result
-    geometry = PCRGeometry.exact(top, PCRPrimer("BC_0062", BC_0062),
+    paired = graph.product("completed_preamp_duplex", top.name, MaterialKind.MOLECULAR,
+                           state=duplex, chemical_state=top, inferred=True)
+    view = "identify_completed_preamp_duplex"
+    graph.react(view, "Track the paired template after the founding copies",
+                StepKind.GENERIC, ((substrate, InputRole.TEMPLATE),), (paired,),
+                changes_molecule=False)
+    geometry = PCRGeometry.exact(paired.chemical_state, PCRPrimer("BC_0062", BC_0062),
                                  PCRPrimer("BC_0108", BC_0108),
                                  statement="The published Table S12 primers face inward "
                                            "after the representative founding copies.")
     reviewed = tuple(key for stage in stages for key in (stage[0], stage[0] + "_product"))
-    return substrate, duplex, geometry, reviewed
+    return paired, duplex, geometry, (*reviewed, view, paired.id)
 
 
 def graph_for(protocol: str):

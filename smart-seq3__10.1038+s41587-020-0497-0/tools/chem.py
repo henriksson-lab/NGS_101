@@ -54,8 +54,8 @@ SECOND_COPY = PrimerExtension(
     'The printed reverse primer pairs to the newly copied dT-primer handle.')
 REVERSE_COPY = SECOND_COPY.product('Reverse copy with the full forward-primer site')
 PREAMP_GEOMETRY = PCRGeometry.exact(
-    FORWARD_COPY, PCRPrimer(FORWARD_PRIMER.name, FWD, len(FWD)),
-    PCRPrimer(REVERSE_PRIMER.name, REV, len(REV)),
+    REVERSE_COPY, PCRPrimer(REVERSE_PRIMER.name, REV, len(REV)),
+    PCRPrimer(FORWARD_PRIMER.name, FWD, len(FWD)),
     statement='The derived duplex carries both complete inward primer sites and the copied transcript UMI.')
 I5_FEATURE = feature('sample_i5', 'sample_index', 'unknown')
 I7_FEATURE = feature('sample_i7', 'sample_index', 'unknown')

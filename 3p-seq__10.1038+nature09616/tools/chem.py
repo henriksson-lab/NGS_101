@@ -19,9 +19,9 @@ def clean(g,key,x,label,*,state=None,condition=None):
     waste=g.product(key+'_waste','Actually separated cleanup fractions with unquantified molecular carryover',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(condition,R.CONDITION)),(kept,waste));g.discard(waste,'Source physical separation, not perfect molecular classification.');return kept
 
-def op(g, key, x, label, kind, *, reagent, catalyst=False, product):
+def op(g, key, x, label, kind, *, reagent, catalyst=False, product, state=None):
     stock = g.input(key + '_reagent', reagent, K.CATALYST if catalyst else K.CONDITION)
-    output = g.product(key + '_product', product, K.MOLECULAR)
+    output = g.product(key + '_product', product, K.MOLECULAR, state=state)
     g.react(key, label, kind, ((x, R.TEMPLATE),
                              (stock, R.CATALYST if catalyst else R.CONDITION)), (output,))
     return output
@@ -356,10 +356,10 @@ def protocol_graph():
     x = output
     x = op(g, "finishing_hydrolysis", x, "INFERRED — hydrolyze the RNA template",
            S.CHEMICAL_CONVERSION, reagent="Cited alkaline hydrolysis",
-           product="cDNA and hydrolyzed RNA remnants")
+           product="cDNA and hydrolyzed RNA remnants", state=first_strand)
     neutralized = op(g, "finishing_neutralize", x, "Neutralize the hydrolyzed RT mixture",
                      S.QUENCHING, reagent="Source HEPES pH 7",
-                     product="Neutralized cDNA mixture with hydrolysis products")
+                     product="Neutralized cDNA mixture with hydrolysis products", state=x.state)
     for_desalting = g.product("finishing_desalt_input", "30 µL selected for G-25 desalting",
                               K.MOLECULAR, state=first_strand, inferred=True)
     frozen = g.product("finishing_rt_frozen", "Remainder of the neutralized RT mixture",
@@ -383,7 +383,7 @@ def protocol_graph():
                              inferred=True)
     remaining_adapter = five_prime.top[len(forward_arm.top):].replace("U", "T")
     complete_copy = Construct([
-        *short_copy,
+        *x.state.strands["First-strand cDNA"].segs,
         Segment("Copy of the remaining 5′ adapter bases", revcomp(remaining_adapter), inferred=True),
         copied_adapter,
     ], name="Conditional full first strand across both adapter junctions")

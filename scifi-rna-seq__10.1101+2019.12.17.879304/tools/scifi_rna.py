@@ -286,8 +286,15 @@ def protocol_graph() -> ProtocolGraph:
                            chemical_state=daughter, inferred=True)
     graph.react("first_enrichment_copy", "INFERRED — first complementary copy within bulk enrichment",
                 StepKind.EXTENSION, ((switched, InputRole.TEMPLATE), *enrichment_reagents), (paired,), geometry=initial_copy)
+    founder = graph.product("enrichment_founder", "paired cDNA presented from the original strand",
+                            MaterialKind.MOLECULAR, state=paired.state,
+                            chemical_state=switch_template, inferred=True)
+    graph.react("identify_enrichment_founder", "Track the paired enrichment template",
+                StepKind.GENERIC, ((paired, InputRole.TEMPLATE),), (founder,),
+                changes_molecule=False, source=oligos)
+    graph.declare_reviewed_scope(("identify_enrichment_founder", founder.id), oligos)
     enrichment_geometry = PCRGeometry.exact(
-        switch_template, PCRPrimer("Partial-P5", PARTIAL_P5, anneal_nt=len(PARTIAL_P5)),
+        founder.chemical_state, PCRPrimer("Partial-P5", PARTIAL_P5, anneal_nt=len(PARTIAL_P5)),
         PCRPrimer("TSO enrichment primer", rt.SMART_HANDLE, anneal_nt=len(rt.SMART_HANDLE)),
         statement="The Table 1 oligos face inward on the paired cDNA made by the first copy.")
     enrichment_product = pcr_product(enrichment_geometry, preamp_forward.state, preamp_reverse.state,
@@ -296,7 +303,7 @@ def protocol_graph() -> ProtocolGraph:
                             state=Scene.duplex(list(enrichment_product)),
                             chemical_state=enrichment_product, inferred=True)
     graph.react("preamp","Enrich full template-switched cDNA in bulk",StepKind.PCR,
-                ((paired, InputRole.TEMPLATE), *enrichment_reagents),
+                ((founder, InputRole.TEMPLATE), *enrichment_reagents),
                 (amplified,),geometry=enrichment_geometry)
     transposome=graph.input("i7_transposome","i7-only Tn5 transposome",MaterialKind.ADAPTER,
                             source=oligos,state=i7_transposome_adapter())

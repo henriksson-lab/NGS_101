@@ -89,6 +89,20 @@
   "conclusion": "Second pass found a linked contemporaneous kit manual; no missing claim accepted.",
   "bounded_checks": [
     {
+      "round": "post-6940",
+      "reviewer": "checkpoint_6940_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native commercial handle chronology",
+      "locations": "Ramsköld et al., PMC3467340 text 111–117",
+      "findings": "Verified the input is switched single-strand cDNA, with second-strand initiation distinguished from later inward PCR sites in conditional commercial-reference views.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Full native oligo orders and native occupancy remain unverified; representative vendor geometry is conditional."
+      ],
+      "verification": "Focused graph, cached and empty-source checks."
+    },
+    {
       "round": "2026-10-17-breadth-first-18",
       "reviewer": "root",
       "date": "2026-10-17",

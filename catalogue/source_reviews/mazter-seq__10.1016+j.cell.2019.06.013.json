@@ -91,6 +91,20 @@
   "conclusion": "The publisher supplement resolves the five library orders. Three checked extensions derive the selected duplex within the source PCR. Publication remains blocked on native sequencing geometry and remaining procedural sources.",
   "bounded_checks": [
     {
+      "round": "post-6940",
+      "reviewer": "checkpoint_6940_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native observational library PCR after reciprocal copies",
+      "locations": "Garcia-Campos et al., published STAR Methods Library preparation, p. e4 text 3368–3376",
+      "findings": "Verified the actual modeled seed is supplied by reciprocal extension in the single library-PCR program. The exact local geometry refers to that seed and the finishing cleanup consumes the amplified product.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Preserve unresolved source order/end chemistry and readout publication gates."
+      ],
+      "verification": "Focused graph, cached and empty-source checks."
+    },
+    {
       "round": "post-6400",
       "reviewer": "checkpoint_6400_source_reader",
       "date": "2026-12-06",

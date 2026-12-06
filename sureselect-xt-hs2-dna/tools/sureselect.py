@@ -246,17 +246,23 @@ def protocol_graph():
     graph.react("post_capture_primer_components", "Identify the two primer functions of the same supply",
                 StepKind.GENERIC, ((post_mix, InputRole.TEMPLATE),), (post_f, post_r),
                 changes_molecule=False, source=capture_source)
+    pcr_mixture = graph.product("postcapture_pcr_mixture",
+                                "Amplified library and streptavidin beads in the PCR tube",
+                                MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
     amplified=graph.product("amplified","post-capture PCR product in supernatant",
                             MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
     spent_beads=graph.product("spent_streptavidin_beads","streptavidin beads with bound probe",
                               MaterialKind.WASTE)
-    graph.react("postcapture_pcr","Amplify the captured library on the beads (98 °C 2 min; 10–16 cycles by probe size; 72 °C 5 min), then remove the beads on a magnet",StepKind.PCR,
+    graph.react("postcapture_pcr","Amplify the captured library on the beads (98 °C 2 min; 10–16 cycles by probe size; 72 °C 5 min)",StepKind.PCR,
                 ((captured,InputRole.TEMPLATE),(post_f,InputRole.STRUCTURAL),
                  (post_r,InputRole.STRUCTURAL),
                  (polymerase,InputRole.CATALYST)),
-                (amplified,spent_beads),geometry=PCRGeometry.unavailable(
+                (pcr_mixture,),geometry=PCRGeometry.unavailable(
                     captured.state, reason="The incoming selected DNA is bead-associated. "
                     "The manual identifies the primer mix without disclosing its oligo sequences."))
+    graph.react("remove_postcapture_beads", "Separate on a magnet and transfer the supernatant to a fresh tube",
+                StepKind.CLEANUP, ((pcr_mixture, InputRole.TEMPLATE),),
+                (amplified, spent_beads), changes_molecule=False, source=capture_source)
     graph.discard(spent_beads,"beads removed on the magnetic stand; the supernatant is kept")
     library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,
                           state=FINAL_LIBRARY)
@@ -278,6 +284,6 @@ def protocol_graph():
         "hs2_adapter","adapter_ligase","ligate_adapter","ampure_xp","ligation_cleanup",
         "ligation_cleanup_waste","i5_primer","i7_primer","pcr_polymerase","precapture_pcr",
         "other_indexed_libraries","pool","blocker_mix","rna_baits","hybridize","streptavidin",
-        "capture","post_capture_primer_mix","post_capture_primer_components","postcapture_pcr","spent_streptavidin_beads",
+        "capture","post_capture_primer_mix","post_capture_primer_components","postcapture_pcr","remove_postcapture_beads","spent_streptavidin_beads",
         "final_cleanup","final_cleanup_waste","library"),SOURCE)
     return graph.require_publishable()

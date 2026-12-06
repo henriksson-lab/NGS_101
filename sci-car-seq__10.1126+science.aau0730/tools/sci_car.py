@@ -301,7 +301,7 @@ def protocol_graph():
   g.annotate(DetailView(filled.id, f"{prefix.upper()} local transition before the initial hold",
       "INFERRED — standard Tn5 transfer geometry applied to the selected end classes. The local view leaves the nontransferred adapter strand and transposase occupancy open.",
       state=_mixed_end_drawing(_local_end_scenes(prefix, filled=False))))
-  geometry, primer_scene = _paired_index_geometry(prefix, f.state, reverse_primer.state)
+  _, primer_scene = _paired_index_geometry(prefix, f.state, reverse_primer.state)
   g.annotate(DetailView(filled.id, f"{prefix.upper()} paired PCR primer footprints",
       "INFERRED — the printed primers face inward on the same representative filled target. "
       "The 5′ primer tails carry the selected well indexes. The sample-specific insert and native mixture composition remain unassigned.",
@@ -310,7 +310,10 @@ def protocol_graph():
   residual=g.product(prefix+"_pcr_residual","co-carried other modality/RNA and off-target amplification products",MaterialKind.MOLECULAR,state=template.state)
   g.react(prefix+"_pcr",f"Copy the indexed tails and amplify the {prefix.upper()}-directed aliquot in the same PCR mix ({anneal} °C anneal)",
           StepKind.PCR,((filled,InputRole.TEMPLATE),*ports),(amp,residual),
-          geometry=geometry)
+          geometry=PCRGeometry.unavailable(
+              filled.state,
+              reason="The native input is the mixed aliquot after the first hold. The representative "
+                     "paired footprint view is conditional on the selected target class."))
   peer_wells=g.input(prefix+"_peer_wells",f"Other indexed {prefix.upper()} wells in the same pool",
                      MaterialKind.MOLECULAR,source=SM)
   pool=g.product(prefix+"_pcr_pool",f"Pooled {prefix.upper()} PCR mixtures",

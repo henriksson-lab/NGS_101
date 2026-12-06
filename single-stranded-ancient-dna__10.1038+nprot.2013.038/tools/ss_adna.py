@@ -288,6 +288,12 @@ def protocol_graph():
                         source="Supplementary Table 2; "+PROCEDURE+" Step 30")
     pcr_polymerase=graph.input("pcr_polymerase","AccuPrime Pfx DNA polymerase",
                                MaterialKind.CATALYST,source=PROCEDURE+" Step 30")
+    graph.annotate(DetailView(
+        production_stock.id, "Representative common arms on released copies",
+        "Common arms are shown separately from the retained stock. Individual index members "
+        "and complete founding products remain unassigned.",
+        state=released_copy(show_primers=True),
+    ))
     amplified=graph.product("amplified_library",FINAL_LIBRARY.name+" (unpurified PCR)",MaterialKind.MOLECULAR,
                             state=FINAL_LIBRARY)
     graph.react("index_pcr","Amplify and index: 95 °C 2 min, then qPCR-chosen cycles of 95 °C 15 s / 60 °C 30 s / 68 °C 1 min",
@@ -296,7 +302,7 @@ def protocol_graph():
                  (reverse,InputRole.STRUCTURAL),(pcr_polymerase,InputRole.CATALYST),
                  (cycle_choice,InputRole.CONDITION)),
                 (amplified,),geometry=PCRGeometry.unavailable(
-                    released_copy(show_primers=True),reason="The common P5 arm pairs to CL73, and the common P7 arm pairs to a copied CL9 interval. Individual index members and complete founding products remain unassigned."),
+                    production_stock.state,reason="The common P5 arm pairs to CL73, and the common P7 arm pairs to a copied CL9 interval. Individual index members and complete founding products remain unassigned."),
                 source=PROCEDURE+" Steps 30–31")
     purifier=graph.input("pcr_cleanup","MinElute PCR purification kit or AMPure XP beads (20 µl TE elution)",
                          MaterialKind.SELECTION,source=PROCEDURE+" Step 32")

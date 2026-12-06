@@ -157,3 +157,8 @@ Read 1 order and the study cartridge revision unresolved.
 [Illumina custom-primer guide](https://support.illumina.com/content/dam/illumina-support/documents/documentation/system_documentation/nextseq/nextseq-500-550-custom-primers-guide-15057456-03.pdf)
 
 The period Roche KR0405 v8.17 data sheet identifies the study’s KK4923 as the Universal qPCR master mix and Illumina primer premix package (07960441001). The DNA standards are supplied separately from that package. The paper does not identify the study’s actual standard stock.
+
+Both versions derive their conditional first PCR copy from the
+represented cDNA carried through UDG treatment. The RNA and
+abasic TSO remain in the reaction. The shown contacts apply to
+the selected full-length copy path.

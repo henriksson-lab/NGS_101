@@ -168,6 +168,20 @@
   },
   "bounded_checks": [
     {
+      "round": "post-6940",
+      "reviewer": "checkpoint_6940_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native indexed PCR after Nextera gap fill",
+      "locations": "Picelli et al., Online Methods, PCR preamplification and final amplification, publisher PDF text 646–689",
+      "findings": "Attach the existing selected gap-filled strand to the gap-fill product as its chemical state; exact index-PCR geometry now consumes that same state directly.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact cocktail component orders and alternative tagmented classes remain outside this repair."
+      ],
+      "verification": "Focused graph, cached and empty-source checks."
+    },
+    {
       "round": "post-6780",
       "reviewer": "checkpoint_6780_source_reader",
       "date": "2026-12-06",

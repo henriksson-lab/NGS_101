@@ -209,8 +209,13 @@ def protocol_graph():
     polymerase = g.input('pcr_polymerase', 'Advantage 2 Polymerase Mix', K.CATALYST, source=pcr_source)
     dntps = g.input('pcr_dntps', 'Separate dNTP mix', K.MOLECULAR, source=pcr_source)
     water = g.input('pcr_water', 'Water added to the study PCR mix', K.CONDITION, source=pcr_source)
+    retained_rt1 = x.state.strands['cdna'].segs[:-2]
+    copied = Scene.duplex(
+        [*retained_rt1, Segment('Unassigned copied cDNA interval', 'N' * 24, placeholder=True)],
+        label='INFERRED — copied RT1-side interval of the amplified library')
+    copied.note('top', 'The other end and exact occupied primer contacts remain unassigned.')
     amplified = g.product('pcr_product', 'Amplified dsDNA, original RNA and DNA, oligos and reagents',
-                          K.MOLECULAR)
+                          K.MOLECULAR, state=copied, inferred=True)
     g.react('pcr', 'Amplify cDNA using the Advantage 2 PCR enzyme system', S.PCR,
             ((x, R.TEMPLATE), (p, R.STRUCTURAL), (q, R.STRUCTURAL), (buffer, R.CONDITION),
              (polymerase, R.CATALYST), (dntps, R.STRUCTURAL),

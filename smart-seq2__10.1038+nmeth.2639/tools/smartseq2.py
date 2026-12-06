@@ -286,15 +286,17 @@ def protocol_graph() -> ProtocolGraph:
                       MaterialKind.OLIGO)
     index_mix = ((index_forward, InputRole.STRUCTURAL), (index_reverse, InputRole.STRUCTURAL),
                  (ppc, InputRole.STRUCTURAL), (index_polymerase, InputRole.CATALYST))
+    filled_view = gap_filled()
+    filled_strand = Construct(filled_view.strands["top"].segs, name="Gap-filled s5/s7 fragment")
     filled = graph.product("gap_filled", "gap-filled heterologous Nextera fragments",
-                           MaterialKind.MOLECULAR, state=gap_filled())
+                           MaterialKind.MOLECULAR, state=filled_view, chemical_state=filled_strand)
     graph.react("gap_fill", ("Fill both nine-base Tn5 gaps: 72 degrees C 3 min opening "
                              "the enrichment PCR program"),
                 StepKind.EXTENSION,
                 ((tagmented_clean, InputRole.TEMPLATE), *index_mix), (filled,))
 
     index_geometry = PCRGeometry.exact(
-        Construct(filled.state.strands["top"].segs, name="Gap-filled s5/s7 fragment"),
+        filled.chemical_state,
         index_f_primer, index_r_primer,
         statement=("N5xx and N7xx face inward on the gap-filled s5/s7 precursor. "
                    "The same PCR mix proceeds to 98 °C for 30 s, then five cycles "

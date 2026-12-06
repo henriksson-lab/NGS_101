@@ -180,6 +180,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6940",
+      "reviewer": "checkpoint_6940_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native preamplification after reciprocal copying",
+      "locations": "Hagemann-Jensen et al., published article Methods and linked 2020 Smart-seq3 protocol cDNA amplification, extracted text 615–645",
+      "findings": "Register exact inward preamplification sites on the reverse-copy strand that the preceding reciprocal extension supplies, using matching primer orientation.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "The sites describe a selected completed duplex class; incomplete products are not resolved."
+      ],
+      "verification": "Focused graph, cached and empty-source checks."
+    },
+    {
       "round": "post-6140",
       "reviewer": "checkpoint_6140_source_reader",
       "date": "2026-12-06",

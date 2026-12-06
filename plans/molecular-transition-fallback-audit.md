@@ -4100,9 +4100,18 @@ actual precursor when the first copy remains unresolved.
 ### Checkpoint 6940 source priorities
 
 Continue the PCR precursor audit with remaining native analytical
-routes. Check Pixel-seq and INSIGHT first. The runtime flag is a lead
+routes. Check Pixel-seq and SMART-seq-total first. The runtime flag is a lead
 for reviewing an individual reaction. A matching state may describe
 a genuinely unchanged copied region. Confirm how that region reaches
 the incoming template and whether the geometry is an actual contact
 or a reference product. Evaluate surfacing positive output-as-input
 matches in the verifier before considering a publication gate.
+
+### Checkpoint 6960 source priorities
+
+Follow PCR inputs back through cleanup, aliquoting and the initial
+copy reactions. Use the new diagnostic to prioritize definite references
+to an output state. Review adjacent cases where only one arm or one
+molecular lineage survives workup. Keep a contact conditional when the
+published source establishes an oligo order but leaves its occurrence
+in the recovered template unresolved.

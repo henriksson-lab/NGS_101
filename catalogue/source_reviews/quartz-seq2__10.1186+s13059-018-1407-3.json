@@ -134,6 +134,20 @@
   "conclusion": "First source pass only; independent second reading and unchecked linked material remain pending.",
   "bounded_checks": [
     {
+      "round": "post-6940",
+      "reviewer": "checkpoint_6940_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native v3.2 suppression and selected library PCR precursors",
+      "locations": "Sasagawa et al., PMC5845169 Methods text 234–252",
+      "findings": "Verified stock allocation connects actual second-strand stocks to suppression PCR and actual recovered ligated cDNA to selective PCR. Companion verified contacts remain representative of the selected RT-end class.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Native shearing endpoints and alternate fill products remain unresolved."
+      ],
+      "verification": "Focused graph, cached and empty-source checks."
+    },
+    {
       "round": "post-6780",
       "reviewer": "checkpoint_6780_source_reader",
       "date": "2026-12-06",

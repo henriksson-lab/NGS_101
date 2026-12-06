@@ -101,6 +101,20 @@
   "conclusion": "Two independent readings of G9957 B0 confirm index sequences and workflow. A related A2 guide is first-read, while the official index workbook and complete kit oligo identity remain unresolved; absence is not accepted.",
   "bounded_checks": [
     {
+      "round": "post-6940",
+      "reviewer": "checkpoint_6940_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Separate native post-capture amplification from magnetic recovery",
+      "locations": "Agilent G9957-90000 Version B0 Chapter 6, post-capture PCR steps 3–7, text 2952–2965",
+      "findings": "Keep the amplified sample and bead-bound material in the PCR mixture until the separately represented magnet separation; the transferred supernatant is the actual AMPure input.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact order and contact geometry of the proprietary post-capture primers remain open."
+      ],
+      "verification": "Focused graph, cached and empty-source checks."
+    },
+    {
       "round": "2026-10-17-breadth-first-20",
       "reviewer": "root",
       "date": "2026-10-17",

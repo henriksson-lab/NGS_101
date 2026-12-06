@@ -151,15 +151,21 @@ def staged_amplification(graph, key, template, universal, index, polymerase):
                     ((template, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL),
                      (polymerase, InputRole.CATALYST)), (output,), geometry=geometry)
         template = output
+    paired = graph.product(f"{key}_paired_template", mature_top.name, MaterialKind.MOLECULAR,
+                           state=duplex, chemical_state=mature_top, inferred=True)
+    view = f"{key}_identify_paired_template"
+    graph.react(view, "Track the paired template after the completed Index copy",
+                StepKind.GENERIC, ((template, InputRole.TEMPLATE),), (paired,),
+                changes_molecule=False)
     geometry = PCRGeometry.exact(
-        mature_top,
+        paired.chemical_state,
         PCRPrimer(universal.chemical_state.name, universal.chemical_state.top(),
                   anneal_nt=len(UNIVERSAL)),
         PCRPrimer(index.chemical_state.name, index.chemical_state.top(),
                   anneal_nt=len(INDEX_SUFFIX)),
         statement="Subsequent amplification of a representative completed duplex. "
                   "The physical index member and off-target species remain unassigned.")
-    return template, geometry
+    return paired, geometry
 
 
 def copying_state(product):
@@ -367,6 +373,7 @@ def protocol_graph():
                       for branch in ("pilot", "production")
                       for stage in ("index_first", "universal_copy", "index_complete")
                       for suffix in ("", "_product"))
-    graph.declare_reviewed_scope((*REVIEWED, *synthesis, 'purified_pcr', 'pcr_wash', 'minelute_pcr',
+    founder_views = tuple(f"{branch}_identify_paired_template" for branch in ("pilot", "production"))
+    graph.declare_reviewed_scope((*REVIEWED, *synthesis, *founder_views, 'purified_pcr', 'pcr_wash', 'minelute_pcr',
                                   'egel', 'gel_slice', 'gel_extraction_waste', 'minelute_gel'), source)
     return graph.require_publishable()

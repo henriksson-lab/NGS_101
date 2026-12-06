@@ -244,11 +244,19 @@ def protocol_graph():
     pn=g.product('pcr_nts','Nucleotide supply component; stock packaging/dose unassigned',K.MOLECULAR)
     pc=g.product('pcr_buffer','Condition supply component; stock packaging/composition unassigned',K.CONDITION)
     g.react('pcr_components','Represent copresent PCR supply components without asserting a premix or separate additions',S.GENERIC,((stock,R.TEMPLATE),),(pe,pn,pc),changes_molecule=False)
+    copied_parts = [
+        Segment(part.name, 'N' * 24, placeholder=True, inferred=True)
+        if part.top.startswith('[') else part
+        for part in x.state.strands['ligated cDNA'].segs
+    ]
+    copied_view = Scene.duplex(copied_parts, label='INFERRED — copied interval of the Table S1 reference')
+    copied_view.note('top', 'The illustrated duplex retains the adapter-associated regions and the unknown insert. '
+                     'Study-specific primer additions and complete termini remain unassigned.')
     op('pcr','SourceNEBprimerPCR, cycleschosenbyqPCR; conditionsunassigned',S.PCR,
        ((pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(pe,R.CATALYST),(pn,R.STRUCTURAL),
-        (pc,R.CONDITION),(cycles,R.CONDITION)),
+        (pc,R.CONDITION),(cycles,R.CONDITION)), state=copied_view,
        geometry=PCRGeometry.unavailable(x.state,reason='The representative Table S1 precursor has two known arm sequences on one strand. Exact NEB primer stocks, landing sites and full amplification products remain unassigned.'))
-    clean('library_clean','SelectedsourceNEBNextSamplePurificationBeads; lowmeltingagarosealternativeexcluded')
+    clean('library_clean','SelectedsourceNEBNextSamplePurificationBeads; lowmeltingagarosealternativeexcluded',state=x.state)
     loaded=g.product('loading_fraction','Actualsequencerloadingfraction; amountunassigned',K.MOLECULAR)
     rest=g.product('retained_stock','Untransferredlibrarystock; fateunassigned',K.MOLECULAR)
     g.react('loading_split','Actualloadingallocationfrompurifiedlibrarystock',S.SPLIT,((x,R.TEMPLATE),),(loaded,rest))

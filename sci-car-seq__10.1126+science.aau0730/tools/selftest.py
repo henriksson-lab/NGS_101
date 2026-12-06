@@ -35,10 +35,14 @@ for prefix, precursor, forward_nt in (("rna", "rna_quenched", 18), ("atac", "ata
     c(prefix+" initial hold follows the incoming mixed aliquot", hold.inputs[0].material, precursor)
     c(prefix+" cycling consumes the product of the hold", pcr.inputs[0].material, hold.outputs[0])
     c(prefix+" both phases use the same primer and polymerase additions", pcr.inputs[1:], hold.inputs[1:])
-    geometry = pcr.geometry
+    c(prefix+" PCR models the actual mixed precursor",
+      (pcr.geometry.availability, pcr.geometry.template is g.materials[hold.outputs[0]].state),
+      ("unavailable", True))
+    forward_stock, reverse_stock = [g.materials[port.material].state for port in pcr.inputs[1:3]]
+    geometry, _ = M._paired_index_geometry(prefix, forward_stock, reverse_stock)
     forward = geometry.forward_hit
     reverse = geometry.reverse_hit
-    c(prefix+" printed primer arms face inward on one filled template",
+    c(prefix+" conditional primer arms face inward on a representative target",
       (geometry.availability, forward.strand, forward.start, forward.end,
        reverse.strand, reverse.end - reverse.start, reverse.end),
       ("exact", "bottom", 0, forward_nt, "top", 15, len(geometry.template.top())))

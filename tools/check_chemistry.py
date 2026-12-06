@@ -17,7 +17,9 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "lib"), str(ROOT / "tools")]
 
-from chemistry_validation import Status, check_graph, warnings  # noqa: E402
+from chemistry_validation import Status, ValidationWarning, check_graph, warnings  # noqa: E402
+from pcr import PCRGeometry  # noqa: E402
+from protocol_graph import InputRole, StepKind  # noqa: E402
 from selftest_source_oligos import (clear_protocol_imports, graph_module_paths,
                                     load)  # noqa: E402
 
@@ -63,6 +65,22 @@ def audit(name: str):
         clear_protocol_imports()
 
 
+def pcr_precursor_warnings(graph):
+    """Report geometry attached to a PCR output but absent from its template inputs."""
+    for step in graph.steps.values():
+        if step.kind is not StepKind.PCR or not isinstance(step.geometry, PCRGeometry):
+            continue
+        template = step.geometry.template
+        inputs = (graph.materials[port.material] for port in step.inputs
+                  if port.role is InputRole.TEMPLATE)
+        if any(template is material.state or template is material.chemical_state for material in inputs):
+            continue
+        outputs = (graph.materials[material_id] for material_id in step.outputs)
+        if any(template is material.state or template is material.chemical_state for material in outputs):
+            yield ValidationWarning(
+                step.id, "PCR geometry references an output state absent from the declared template inputs.")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("dirs", nargs="*", help="protocol directories; default: ten pilots and five boundary examples")
@@ -80,7 +98,7 @@ def main() -> int:
         total.update(counts)
         summary = ", ".join(f"{status.value}={counts[status.value]}" for status in Status)
         print(f"{name}: {len(graph.steps)} steps; {summary}")
-        for warning in warnings(graph):
+        for warning in (*warnings(graph), *pcr_precursor_warnings(graph)):
             print(f"  WARNING {warning.target}: {warning.message}")
         for claim in claims:
             if args.details or claim.status is Status.CONTRADICTORY:

@@ -183,9 +183,15 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
         state=molecule("crosslinked polyacrylamide stamp gel", (
             role("covalently grafted plus primer"), role("covalently grafted minus primer"))),
         primary=True)
-    random_templates = graph.input("random_barcode_templates",
-                                   "370-bp seed templates (24 random bases), BA(±)-PCR 15 cycles, gel-purified, 8–12 pM",
-                                   MaterialKind.OLIGO)
+    seed_state = molecule("Representative denatured stamp seed", (
+        role("seed flank and primer-handle region"),
+        seg("24-base spatial barcode", "B" * 24, "cbc", placeholder=True, feature=SPATIAL),
+        role("opposite seed flank and primer-handle region"),
+    ))
+    random_templates = graph.input(
+        "random_barcode_templates",
+        "Denatured, gel-purified 370-bp seed amplicons with random 24-base barcodes",
+        MaterialKind.OLIGO, state=seed_state)
     plus_primer = graph.input("stamp_plus_primer", "gel-grafted PS-BA(+) (contains U)",
                               MaterialKind.OLIGO)
     minus_primer = graph.input("stamp_minus_primer", "gel-grafted PS-BA(−)",
@@ -208,12 +214,13 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
     graph.react(
         "seed_polonies", "Seed and bridge-amplify random barcode polonies",
         StepKind.PCR,
-        ((stamp, InputRole.TEMPLATE), (random_templates, InputRole.STRUCTURAL),
+        ((random_templates, InputRole.TEMPLATE), (stamp, InputRole.STRUCTURAL),
          (plus_primer, InputRole.STRUCTURAL), (minus_primer, InputRole.STRUCTURAL),
          (bridge_polymerase, InputRole.CATALYST)), (double_polonies,),
         geometry=PCRGeometry.unavailable(
-            double_polonies.state,
-            reason="A surface polony family is not one linear amplicon with one fixed random barcode."))
+            random_templates.state,
+            reason="Denatured seed strands are copied at the grafted primers. "
+                   "The exact occupied register during surface bridge cycling remains unassigned."))
     user = graph.input("user_enzyme", "USER enzyme in CutSmart (37 °C, 1 h)", MaterialKind.CATALYST)
     released = graph.product("user_released_strands", "USER-released PS-BA(+)-anchored strands",
                              MaterialKind.WASTE)

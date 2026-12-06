@@ -120,3 +120,8 @@ paired 15-base s7 site before indexing PCR.
 The diagram computes inward sites on this unindexed precursor. Its actual
 sample index and acquired read lengths remain unassigned. Other molecules
 may remain in the reaction even if they lack both primer sites.
+
+The bridge-PCR view uses the denatured barcode seed as the template.
+The grafted primers and stamp gel support amplification on the
+surface. The double-stranded polonies are a product of that step.
+[Cell STAR Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC9691594/)

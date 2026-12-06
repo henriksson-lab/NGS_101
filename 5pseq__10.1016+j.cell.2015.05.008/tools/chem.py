@@ -183,8 +183,11 @@ def protocol_graph():
          product='Selected A-tailed bead-bound duplex', state=tailed, inferred=True)
     adapter = b.stock('common_adapter', 'Annealed P7MPX_linker_for and P7MPX_linker_rev stock',
                       K.ADAPTER, R.STRUCTURAL)
+    adapted = Scene.duplex([insert], label='Selected duplex interval of the bead-associated library')
+    adapted.note('top', 'The recovered class includes the common adapter. Exact adapter termini and the junction remain open.')
     b.op('library_ligation', 'Ligate the common adapter on the beads', S.LIGATION,
          (adapter, b.stock('library_ligase', 'NEBNext adapter ligation reagents')),
+         state=adapted, inferred=True,
          geometry=AdapterLigationGeometry.unavailable(
              'The sample records on-bead ligation of the annealed common adapter. Its exact duplex '
              'end and the sealed junction remain open.', b.x.state))

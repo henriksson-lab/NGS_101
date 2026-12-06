@@ -102,13 +102,15 @@ def conditional_read1_reference():
 
 
 
-def conditional_indexed_product():
+def conditional_indexed_product(retained_cdna):
     """Compute one possible full-copy amplicon without assigning an index."""
     reference = conditional_read1_reference()
-    r1, mixed, insert = reference
+    r1, mixed, _ = reference
+    primer, variable = retained_cdna.strands['selected cDNA'].segs
+    insert = Segment(variable.name, 'N' * 24, placeholder=True, inferred=True)
     template = Construct([
-        Segment('Bio-EE first-strand primer', END_EXTEND),
-        Segment('Unassigned RNA-derived cDNA', insert.top, placeholder=True),
+        primer,
+        insert,
         Segment('DNA equivalent of the copied mixed-sugar tract', revcomp(mixed.top),
                 inferred=True),
         Segment('Copied Splint A DNA arm', revcomp(SPLINT_A_DNA), inferred=True),
@@ -345,7 +347,7 @@ def protocol_graph():
     dilution = g.input("pcr_dilution", "37 µL water added to the published 100 µL PCR mix", K.CONDITION)
     pcr_program = g.input("pcr_program", "Supplemental Methods Step 7 thermal programme",
                           K.CONDITION)
-    amplicon = conditional_indexed_product()
+    amplicon = conditional_indexed_product(production.state)
     x = g.product("pcr_product", "Indexed PCR products with reaction companions",
                   K.MOLECULAR, state=amplicon, inferred=True)
     g.react("pcr", "Amplify and index the size-selected cDNA (16 cycles)", S.PCR,
@@ -471,7 +473,7 @@ def render_page():
         workflow_panel(workflow_from_protocol_graph(
             graph, 'facility_quantification_sample', stop_steps={'quantify'})),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
-        panel(conditional_indexed_product().rows(), caption=(
+        panel(graph.materials['pcr_product'].state.rows(), caption=(
             'INFERRED — a representative fully copied amplicon with both primer-derived ends. '
             'The product is conditional on the two contacts shown above. The selected index '
             'and native product population remain unresolved.')),
@@ -486,7 +488,7 @@ def render_page():
             required_roles=('Read 1',), show_read_content=False,
         ),
         sp.section(
-            Construct(conditional_indexed_product().strands['top'].segs), (sp.TRUSEQ['I1'],),
+            Construct(graph.materials['pcr_product'].state.strands['top'].segs), (sp.TRUSEQ['I1'],),
             heading='INFERRED — ScriptSeq index-primer footprint',
             intro='Epicentre Lit. 312 §3.C identifies the Illumina Multiplexing Index Sequencing '
                   'Primer as compatible with ScriptSeq indexed libraries. On the conditional PAT-seq '

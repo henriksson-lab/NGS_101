@@ -199,7 +199,9 @@ def graph_for_version(version=2,collection=False):
                           source=v1_source)
         mix = g.input('v1_pcr_mix', 'KAPA HiFi PCR mix from the v1 cDNA amplification',
                       K.CATALYST, source=v1_source)
-        first = PrimerExtension(first_strand_reference(1, switched=True), forward.state,
+        retained_cdna = Construct(excised.state.strands['cDNA'].segs,
+                                  name='Retained v1 switched cDNA after UDG')
+        first = PrimerExtension(retained_cdna, forward.state,
                                 len(forward.state), 'Forward primer pairs to the copied v1 TSO.')
         second = PrimerExtension(first.product(), reverse.state, len(reverse.state),
                                  'Reverse primer pairs to the copied v1 oligo-dT handle.')
@@ -279,10 +281,9 @@ def selftest():
 
 # Publication wiring deferred until the original required source/model scope is assembled.
 
-def v2_preamplification_geometry(forward, reverse):
+def v2_preamplification_geometry(first_strand, forward, reverse):
     from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 
-    first_strand = first_strand_reference(2, switched=True)
     first = PrimerExtension(first_strand, forward, len(forward),
                             "Table S2 forward primer pairs to the copied TSO DNA.")
     daughter = first.product("Representative first PCR copy")
@@ -393,7 +394,9 @@ def full_v2_graph():
                                   'The IndexAmp daughter is an intermediate of the same PCR. '
                                   'The two well-index primer products remain unassembled.', state=copy_view))
             return indexed
-        first, second, geom = v2_preamplification_geometry(f.state, reverse.state)
+        retained_cdna = Construct(x.state.strands['cDNA'].segs,
+                                  name='Retained v2 switched cDNA after UDG')
+        first, second, geom = v2_preamplification_geometry(retained_cdna, f.state, reverse.state)
         out = g.product(k+'_product', 'Amplified cDNA collection; representative duplex shown',
                         K.MOLECULAR, state=geom.template, inferred=True, source=SOURCE)
         geometry = PCRGeometry.unavailable(
