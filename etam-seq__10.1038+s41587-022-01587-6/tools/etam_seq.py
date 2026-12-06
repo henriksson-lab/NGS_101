@@ -310,7 +310,10 @@ def graph_for_control(control):
                            (cycle_program, InputRole.CONDITION)),
             (amplified,),
             geometry=PCRGeometry.unavailable(
-                cleaned.state, reason='The exact historical primer strands and first-cycle footprints remain open.'))
+                cleaned.state, reason='The cleaned adapter-ligated molecules contain candidate retained arms. '
+                'The first reference uses the recovered strand; the other requires its daughter. '
+                'Historical E6440S primer orders and native occupancy remain open.'),
+            source='eTAM-seq PMC10625715, Methods, library preparation, line 211')
     first_contact, later_contact = references
     primer_limit = ' The historical E6440S primer orders and study well assignment remain open.'
     g.annotate(DetailView(cleaned.id, 'INFERRED — reference contact on the retained first strand',

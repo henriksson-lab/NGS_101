@@ -25,12 +25,12 @@ def recover(g,key,template,label,state=None,kind=M.MOLECULAR):
  g.discard(waste,'Physical non-retained fraction; complete species-specific depletion is not inferred.')
  return kept
 
-def pcr(g,key,template,state,label,forward,reverse,polymerase,*,geometry=None):
+def pcr(g,key,template,state,label,forward,reverse,polymerase,*,geometry):
  product=g.product(key+'_product',label+' product',M.MOLECULAR,state=state)
  residual=g.product(key+'_residual','original-template and other co-carried molecular classes; recovery unassigned',M.MOLECULAR,state=template.state)
  inputs=[(template,I.TEMPLATE),(forward,I.STRUCTURAL),(polymerase,I.CATALYST)]
  if reverse is not None:inputs.insert(2,(reverse,I.STRUCTURAL))
- g.react(key,label,K.PCR,inputs,(product,residual),geometry=geometry or PCRGeometry.unavailable(template.state,reason='Actual incoming native precursor is shown; first-cycle/end geometry remains unvalidated. Completed library is a separate output.'))
+ g.react(key,label,K.PCR,inputs,(product,residual),geometry=geometry)
  g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'PCR does not chemically erase original templates or physically purify co-carried polymers; later recovery is unassigned.'))
  return product
 
@@ -183,7 +183,14 @@ def protocol_graph():
  f=g.input('forward','native separately selected oligo-kit forward/universal primer',M.OLIGO)
  r=g.input('reverse','native separately selected indexed opposite primer; single/dual layout unassigned',M.OLIGO)
  pol=g.input('index_polymerase','UltraIIQ5; input-dependent PCR, typical8cycles',M.CATALYST)
- indexed=pcr(g,'index_pcr',clean3,FINAL_LIBRARY,'Amplify actual USER-processed native fragments §1.11',f,r,pol)
+ index_geometry = PCRGeometry.unavailable(
+     clean3.state,
+     reason='Section 1.11 consumes the recovered USER-processed adapter ligation. '
+            'The separately purchased oligos may supply one combined pair or separate primers. '
+            'The selected kit and founding contacts remain unassigned.',
+ )
+ indexed=pcr(g,'index_pcr',clean3,FINAL_LIBRARY,'Amplify actual USER-processed native fragments §1.11',f,r,pol,
+             geometry=index_geometry)
  clean4=recover(g,'pcr_cleanup',indexed,'§1.12 0.9X beads; physically discard supernatant/washes')
  library_qc_source = 'NEB E6420 manual v6.0_01/24, §1.13'
  qc = g.product('library_bioanalyzer_sample', 'Finished-library sample for Bioanalyzer',

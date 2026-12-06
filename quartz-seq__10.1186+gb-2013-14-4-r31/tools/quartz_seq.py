@@ -284,7 +284,12 @@ def protocol_graph():
     f=inp("tpc1","TPC1 with terminal phosphorothioate bond",M.OLIGO,Construct([seg("TPC1",TPC1,note="source terminal phosphorothioate bond")]))
     r=inp("tpc2","TPC2 with terminal phosphorothioate bond",M.OLIGO,Construct([seg("TPC2",TPC2,note="source terminal phosphorothioate bond")]))
     libpol=inp("library_polymerase","KAPA HiFi ready mix");library=prod("amplified_library","native primer-selected library daughters plus unresolved originals","library",M.LIBRARY)
-    g.react("library_pcr","TPC1/TPC2 PCR10–12cycles;98°C45s initial denaturation",K.PCR,((current,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(libpol,R.CATALYST)),(library,),geometry=PCRGeometry.unavailable(current.state,reason="Actual asymmetric native adapter-ligated strands enter PCR, not a completed amplified duplex. Exact first-cycle nick/gap/fill geometry across heterogeneous sheared endpoints remains unassigned."))
+    g.react("library_pcr","TPC1/TPC2 PCR10–12cycles;98°C45s initial denaturation",K.PCR,((current,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(libpol,R.CATALYST)),(library,),geometry=StrandPCRGeometry(
+        current.state,
+        (PCRStrandContact("native", r.id, r.state, len(TPC2)),),
+        "The printed TPC2 order binds the fixed TRSI-2 interval on the retained modeled strand. "
+        "TPC1 occupancy and native nick, gap and fill states across the recovered mixture remain unresolved.",
+    ))
     final=cleanup("library_cleanup","AMPureXP purification after library PCR",library)
     quant_source = "Sasagawa et al. 2013, original LIMprep Methods, PMC4054835 JATS line 262."
     aliquot = g.product("quantification_aliquot", "Library aliquot for concentration estimation",

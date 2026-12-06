@@ -168,8 +168,9 @@ def preparation_graph(route='in_vivo'):
             ((template, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
              (polymerase, R.CATALYST)), (amplified,), source=sample if matched else LIBRARY_SOURCE,
             geometry=PCRGeometry.unavailable(template.state,
-                reason="The original sample record and cited predecessor identify linker-mediated "
-                       "amplification. Exact stock orders and native primer landing remain open."))
+                reason=("The matched native chromatin sample identifies linker-mediated PCR on adaptor-ligated DNA. "
+                        if matched else "The cited preparation supports amplification after adaptor ligation. ")
+                       + "The exact orders and founding contacts remain open."))
     selection_source = sample if matched else "Marson et al. 2008, published Experimental Procedures, ChIP-seq, p. 530"
     window = "150–300 bp agarose band" if matched else "size-selected agarose band"
     gel = g.input("library_size_gel", f"Recover DNA from the {window}", K.SELECTION,

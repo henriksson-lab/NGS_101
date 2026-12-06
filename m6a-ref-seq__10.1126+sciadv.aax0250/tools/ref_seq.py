@@ -274,8 +274,9 @@ def add_library_boundary(graph, arm, recovered):
     graph.react(arm + '_library_prep', f'Amplify the library for {PCR_CYCLES} cycles', S.PCR,
                 ((cdna, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
                  (mix, R.CATALYST)), (library,), geometry=PCRGeometry.unavailable(
-                    cdna.state, reason='The selected cDNA is the PCR substrate. Exact study kit '
-                                      'primer orders and occupied contacts remain open.'), source=guide)
+                    cdna.state, reason='The library PCR starts from the selected template-switched cDNA preparation. '
+                                      'The reviewed guide identifies primer roles, but the study-selected '
+                                      'kit orders and founding contacts remain open.'), source=guide)
     graph.declare_reviewed_scope(
         [*inventory, rt.id, arm + '_rt', forward.id, reverse.id, mix.id, arm + '_library_prep'],
         guide)

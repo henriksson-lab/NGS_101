@@ -303,9 +303,18 @@ def protocol_graph():
     buffer = g.input('pcr_buffer', 'Buffer in the assembled PCR', K.CONDITION)
     supplies = ((forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(taq,R.CATALYST),
                 (nts,R.STRUCTURAL),(buffer,R.CONDITION))
-    denatured_pcr = step(g, 'pcr_initial_denaturation', 'Denature the assembled PCR at 94 °C for 3 min',
-                         S.THERMAL_TREATMENT, dna, 'Initial PCR heat program',
-                         K.CONDITION, R.CONDITION, dna.state, extra=supplies)
+    def carried_pcr(stage, ports):
+        roles = ('p5', 'p7', 'taq', 'nts', 'buffer')
+        return tuple((g.product(f'{stage}_{name}', stock.label + ' in the same PCR tube',
+                                stock.kind, state=stock.state), role)
+                     for name, (stock, role) in zip(roles, ports, strict=True))
+    denatured_pcr = g.product('pcr_initial_denaturation_product', 'Denatured PCR mixture',
+                              K.MOLECULAR, state=dna.state)
+    initial_heat = g.input('pcr_initial_denaturation_reagent','Initial PCR heat program',K.CONDITION)
+    denatured_ports = carried_pcr('denatured_pcr', supplies)
+    g.react('pcr_initial_denaturation','Denature the assembled PCR at 94 °C for 3 min',
+            S.THERMAL_TREATMENT, ((dna,R.TEMPLATE), *supplies, (initial_heat,R.CONDITION)),
+            (denatured_pcr, *(stock for stock, _ in denatured_ports)), source=pcr_source)
     first_program = g.input('first_copy_program', 'First source copying cycle',
                             K.CONDITION, source=pcr_source)
     first_view = Scene()
@@ -320,8 +329,10 @@ def protocol_graph():
                     'It does not establish that all first copies reach this interval.')
     first = g.product('first_pcr_copy_mix', 'PCR mixture after the first initiation cycle',
                       K.MOLECULAR, state=first_view)
+    first_ports = carried_pcr('after_first_pcr_copy', denatured_ports)
     g.react('first_pcr_copy', 'Run the first initiation cycle after initial denaturation',
-            S.EXTENSION, ((denatured_pcr,R.TEMPLATE), *supplies, (first_program,R.CONDITION)), (first,),
+            S.EXTENSION, ((denatured_pcr,R.TEMPLATE), *denatured_ports, (first_program,R.CONDITION)),
+            (first, *(stock for stock, _ in first_ports)),
             source=pcr_source)
     second_program = g.input('second_copy_program', 'Second source initiation cycle with slow ramp',
                              K.CONDITION, source=pcr_source)
@@ -338,14 +349,16 @@ def protocol_graph():
     second_view.strand('other retained material', [role('Other initiation products and reaction components')])
     second = g.product('second_pcr_copy_mix', 'Same PCR preparation after the second initiation cycle',
                        K.MOLECULAR, state=second_view)
+    second_ports = carried_pcr('after_second_pcr_copy', first_ports)
     g.react('second_pcr_copy', 'Run the second initiation cycle in the same PCR preparation',
-            S.EXTENSION, ((first,R.TEMPLATE), *supplies, (second_program,R.CONDITION)), (second,),
+            S.EXTENSION, ((first,R.TEMPLATE), *first_ports, (second_program,R.CONDITION)),
+            (second, *(stock for stock, _ in second_ports)),
             source=pcr_source)
     program=g.input('pcr_thermal_program','Thirty bulk amplification cycles',K.CONDITION)
     amplified=g.product('amplified','Source library PCR products plus unassigned residual classes',
                         K.MOLECULAR,state=EndHistory('library'))
     g.react('pcr','Continue bulk amplification after both initiation cycles', S.PCR,
-            ((second,R.TEMPLATE), *supplies, (program,R.CONDITION)), (amplified,),
+            ((second,R.TEMPLATE), *second_ports, (program,R.CONDITION)), (amplified,),
             geometry=PCRGeometry.unavailable(
                 second.state, reason='The stock follows both reported initiation cycles. Figure 1 '
                                      'supports local tail contacts, but native occupancy and complete '

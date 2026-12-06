@@ -247,8 +247,9 @@ def graph_for_mode(mode='single_cell_mnase'):
                     (reverse, R.STRUCTURAL), (polymerase, R.CATALYST),
                     (nucleotides, R.STRUCTURAL), (buffer, R.CONDITION), (cycles, R.CONDITION)), (x,),
             geometry=PCRGeometry.unavailable(
-                adjusted.state, reason='The study kit revision, primer members and full cDNA ends '
-                                       'remain open. The guide supports the depicted stock roles.'),
+                adjusted.state, reason='The study cycles the adjusted cDNA input. The D-Plex guide '
+                                       'supports stock roles, while the actual first-strand ends, selected '
+                                       'primer members and occupied contacts remain unresolved.'),
             source=pcr_source)
     qc_source = 'Published Ribo-ITP Methods, Library preparation, PMC10307641 JATS line 248'
     aliquot = g.product('qc_library_sample', 'Library aliquot for Bioanalyzer dilution',

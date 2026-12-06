@@ -252,6 +252,18 @@
       ],
       "verification": "Normal page build and duplex lint, focused two-branch graph checks, source guard, source review validator and diff check",
       "oligo_scraper": "Scanned cached defining bundle (zero hits); the rendered source table discloses a cocktail name, not component sequences."
+    },
+    {
+      "round": "checkpoint-9440",
+      "reviewer": "checkpoint-9440-root",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "PCR reagent preparation and retained reaction products",
+      "locations": "Booth et al. Nature Protocols 2013 PMC3919000 steps 32–34, per-reaction PCR recipe and recovery",
+      "findings": "Used the independently prepared reagent contributions for oxBS and BS. Kept possible control-derived DNA with the genomic PCR preparation through the same cleanup.",
+      "deferred": [
+        "Exact TruSeq primer orders, occupied sites, native index and control-specific PCR representation remain open."
+      ]
     }
   ],
   "checkpoint_6240_acquisition_check": {

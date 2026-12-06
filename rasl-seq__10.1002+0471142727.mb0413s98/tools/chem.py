@@ -2,11 +2,11 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import revcomp,Scene,Segment,feature
+from chemdraw import Construct,revcomp,Scene,Segment,feature
 from illumina import P5,P7
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRStrandContact, StrandPCRGeometry
 TITLE='RASL-seq: selected purified-RNA route'
 AUTHORITY='AssociatedauthorMS PMC3325489.1/NIHMS368182, sourceplanning45–47/materials63–85/basicprotocol95–197. Oneoriginal; source-qualified historicalprotocol, notfinalpublished-body equivalence orabsenceaudit.'
 INDEX_ARM='TAGCTGATGCTACGACCACAGG'
@@ -69,8 +69,24 @@ def protocol_graph():
     water=g.input('resuspend_water','Source30ulwaterresuspension',K.CONDITION);hot=g.product('released','Source65C5minreleaseofDNAprobesfromRNA;completeeluatecompositionunassigned',K.MOLECULAR,state=ligated_probe_reference());g.react('release','Sourcewaterresuspension/65C5min',S.THERMAL_TREATMENT,((x,R.TEMPLATE),(water,R.CONDITION)),(hot,))
     selected=g.product('five_ul','Source5ulsupernatanttransferredaftermagneticstand',K.MOLECULAR,state=hot.state);backup=g.product('backup_plate','Originalplatewithremainingmaterialincludingbeads;approximately25uluntransferredliquidif30ulretained',K.MOLECULAR);g.react('aliquot','Source5ulreleased-probeallocation',S.SPLIT,((hot,R.TEMPLATE),),(selected,backup));term(backup,'Sourceoriginalplatestoredminus20Casbackup');x=selected
     pcrmix=g.input('pcr_mix','Source10ulPCRcocktailAmpliTaqGold.45U/buffer/MgCl2/dNTP/P5.6uM/barcodedprimer.6uM;actualstock/finalconcentrationsnotreinterpreted',K.MOLECULAR)
-    p5=g.product('pcr_p5','P5componentofsamePCRcocktail',K.OLIGO,state=inventory('p5'));idx=g.product('pcr_barcode','BarcodeprimercomponentofsamePCRcocktail',K.OLIGO,state=inventory('barcode'));e=g.product('pcr_enzyme','AmpliTaqGoldcomponentofsamePCRcocktail',K.CATALYST);b=g.product('pcr_buffer','Buffer/dNTPcomponentofsamePCRcocktail',K.CONDITION);g.react('pcr_components','Representoneactual10ulPCRcocktailaddition',S.GENERIC,((pcrmix,R.TEMPLATE),),(p5,idx,e,b),changes_molecule=False)
-    y=g.product('pcr_product','SourceindexedDNAampliconsplusprimer/backgroundclasses;completeproductgeometryunassembled',K.MOLECULAR);g.react('pcr','Source94C10minthen20to25cycles94C30s58C30s72C30s',S.PCR,((x,R.TEMPLATE),(p5,R.STRUCTURAL),(idx,R.STRUCTURAL),(e,R.CATALYST),(b,R.CONDITION)),(y,),geometry=PCRGeometry.unavailable(x.state, reason='The incoming ligated probe is shown. Target-specific probe orders and full amplification geometry remain open.'));x=y
+    p5=g.product('pcr_p5','P5 component of the same PCR cocktail',K.OLIGO,state=inventory('p5'))
+    index_state = inventory('barcode')
+    index_primer = Construct(index_state.strands['barcode'].segs, name='Source barcoding primer')
+    idx=g.product('pcr_barcode','Barcode primer component of the same PCR cocktail',K.OLIGO,
+                  state=index_state, chemical_state=index_primer)
+    e=g.product('pcr_enzyme','AmpliTaq Gold component of the same PCR cocktail',K.CATALYST)
+    b=g.product('pcr_buffer','Buffer/dNTP components of the same PCR cocktail',K.CONDITION)
+    g.react('pcr_components','Represent one actual PCR cocktail addition',S.GENERIC,
+            ((pcrmix,R.TEMPLATE),),(p5,idx,e,b),changes_molecule=False)
+    y = g.product('pcr_product', 'Indexed DNA amplicons and other PCR classes', K.MOLECULAR)
+    g.react('pcr', 'Amplify the retained probe eluate with the source PCR cocktail', S.PCR,
+            ((x,R.TEMPLATE),(p5,R.STRUCTURAL),(idx,R.STRUCTURAL),(e,R.CATALYST),(b,R.CONDITION)),
+            (y,), geometry=StrandPCRGeometry(
+                x.state,
+                (PCRStrandContact('ligated probes', idx.id, index_primer, len(INDEX_ARM)),),
+                'The source invariant barcoding-primer 3′ arm can pair to the retained joined probe. '
+                'The selected barcode and target arms remain open, and the P5 primer first pairs on the daughter.'))
+    x = y
     g.annotate(DetailView(
         'pcr', 'INFERRED — regional common primer contacts',
         'The indexed primer can pair to the ligated probe. The P5 contact is on a representative first copy.',

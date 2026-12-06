@@ -330,7 +330,10 @@ def protocol_graph() -> ProtocolGraph:
             ((washed, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
              (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
             (amplified,), geometry=PCRGeometry.unavailable(
-                washed.state, reason="The representative ligated ends are shown. The study adapter stock and exact PCR primer footprints remain unresolved."))
+                washed.state, reason="PCR receives washed T1-bead-associated ligated DNA. "
+                "The local dA/dT junction does not establish ordered primer stocks or occupied "
+                "sites on the retained adapter-bearing strands."),
+            source="Published Rao et al. Extended Experimental Procedures, in situ Hi-C library preparation")
     recovery = g.input("pcr_supernatant_conditions", "Adjust library volume and separate on a magnet",
                        MaterialKind.CONDITION)
     supernatant = g.product("pcr_supernatant", "Transferred PCR supernatant",

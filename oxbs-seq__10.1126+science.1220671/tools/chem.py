@@ -198,26 +198,11 @@ def protocol_graph():
     eb = g.input('epitect_elution', 'EpiTect membrane wash and elution solutions',
                  MaterialKind.CONDITION, source=epitect)
     pcr_source = DETAIL + '; printed p. 1849, Steps 32–34'
-    cocktail = g.input('truseq_pcr_cocktail', 'TruSeq PCR primer cocktail, 1.5 µl per reaction',
-                       MaterialKind.MOLECULAR, source=pcr_source)
-    forward = g.product('truseq_pcr_forward', 'Forward contribution in the same TruSeq cocktail',
-                        MaterialKind.OLIGO, inferred=True)
-    reverse = g.product('truseq_pcr_reverse', 'Reverse contribution in the same TruSeq cocktail',
-                        MaterialKind.OLIGO, inferred=True)
-    g.react('pcr_cocktail_components', 'Identify the two primer contributions in the TruSeq cocktail',
-            StepKind.GENERIC, ((cocktail, InputRole.TEMPLATE),), (forward, reverse),
-            changes_molecule=False, source=pcr_source)
-    polymerase = g.input('pfuturbo_cx', 'Agilent PfuTurbo Cx DNA polymerase', MaterialKind.CATALYST)
-    dntps = g.input('pcr_dntps', '2 µl of 10 mM dNTP stock per reaction', MaterialKind.MOLECULAR,
-                     source=pcr_source)
-    mix = g.input('pcr_buffer_water', '5 µl of 10× Pfu buffer and 38.5 µl water per reaction',
-                  MaterialKind.CONDITION, source=pcr_source)
+    pcr_supplies = g.input('library_pcr_supplies', 'Source reagent inventory for separate library PCRs',
+                           MaterialKind.MOLECULAR, source=pcr_source)
     mass = g.input('pcr_template_volume', '2 µl converted DNA per 50 µl PCR',
                    MaterialKind.CONDITION, source=pcr_source)
     cycles = g.input('pcr_cycles', '12–15 cycles: 95°C 30 s / 60°C 20 s / 72°C 45 s', MaterialKind.CONDITION)
-    pcr_reagents = ((forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL),
-                    (polymerase, InputRole.CATALYST), (dntps, InputRole.STRUCTURAL),
-                    (mix, InputRole.CONDITION), (cycles, InputRole.CONDITION))
     cleanup = g.input('post_pcr_beads', '50 µl AMPure XP; 22.5 µl water eluate (Step 34)', MaterialKind.SELECTION)
     for branch, precursor, signal, final in (
             ('oxbs', recovered, 'original C→U; 5mC retained; original 5hmC→5fC→U', OX_LIBRARY),
@@ -265,16 +250,37 @@ def protocol_graph():
         g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
                                  'The per-PCR allocation does not establish total eluate use or its division into QC assays.'))
         g.declare_reviewed_scope((branch + '_allocate_pcr',), pcr_source)
-        amplified = g.product(branch + '_amplified', branch + ' amplified library', MaterialKind.MOLECULAR, state=final)
-        control_products = g.product(branch + '_control_products', branch + ' control-derived products: native identities unassigned',
-                                     MaterialKind.MOLECULAR,
-                                     state=_state('separate control-derived product population; exact amplification unassigned'))
+        forward = g.product(branch + '_pcr_forward', 'Forward contribution in this TruSeq cocktail',
+                            MaterialKind.OLIGO, inferred=True)
+        reverse = g.product(branch + '_pcr_reverse', 'Reverse contribution in this TruSeq cocktail',
+                            MaterialKind.OLIGO, inferred=True)
+        polymerase = g.product(branch + '_pfuturbo_cx', 'Agilent PfuTurbo Cx polymerase for this reaction',
+                              MaterialKind.CATALYST)
+        dntps = g.product(branch + '_pcr_dntps', '2 µl of 10 mM dNTP stock for this reaction',
+                         MaterialKind.MOLECULAR)
+        buffer = g.product(branch + '_pcr_buffer_water', '5 µl of 10× Pfu buffer and 38.5 µl water',
+                          MaterialKind.CONDITION)
+        components = (forward, reverse, polymerase, dntps, buffer)
+        prepare = branch + '_prepare_pcr_reagents'
+        g.react(prepare, 'Prepare this PCR with its own 1.5 µl TruSeq primer cocktail',
+                StepKind.GENERIC, ((pcr_supplies, InputRole.TEMPLATE),),
+                components, changes_molecule=False, source=pcr_source)
+        g.declare_reviewed_scope((prepare, *(stock.id for stock in components)), pcr_source)
+        amplified = g.product(branch + '_amplified',
+                              branch + ' PCR mixture with genomic library and possible control products',
+                              MaterialKind.MOLECULAR, state=final)
         g.react(branch + '_pcr', 'Amplify 2 µl converted DNA in 50 µl (Steps 32–33)', StepKind.PCR,
-                ((pcr_input, InputRole.TEMPLATE), *pcr_reagents), (amplified, control_products),
+                ((pcr_input, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                 (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
+                 (dntps, InputRole.STRUCTURAL), (buffer, InputRole.CONDITION),
+                 (cycles, InputRole.CONDITION)), (amplified,),
                 geometry=PCRGeometry.unavailable(pcr_input.state,
-                    reason='Actual converted strands are the PCR substrate. Native TruSeq primer/end/index identities remain unassigned.'))
-        g.mark_terminal(Terminal(control_products.id, Disposition.UNRESOLVED,
-            'Controls are not silently removed: their strand-specific amplification and Step 23–31 QC partition remain bounded. The final construct depicts the genomic library signal.'))
+                    reason='The retained converted DNA includes genomic and control classes. '
+                           'Selected primer orders, occupied DNA ends and index remain unassigned.'))
+        g.annotate(Highlight(branch + '_pcr', 'One recovered PCR preparation',
+                             'Genomic amplicons and possible control-derived DNA enter the same bead cleanup. '
+                             'The displayed construct is a representative genomic product. '
+                             'Control-specific conversion and amplification remain unassigned.'))
         library = g.product(branch + '_library', branch + ' purified reference library', MaterialKind.LIBRARY, state=final)
         w = g.product(branch + '_post_pcr_waste', branch + ' bead supernatant/washes', MaterialKind.WASTE)
         g.react(branch + '_cleanup', 'AMPure-purify PCR products (Step 34)', StepKind.CLEANUP,
@@ -316,9 +322,8 @@ def protocol_graph():
         'truseq_end_repair', 'truseq_a_tail_mix', 'truseq_tail', 'truseq_ligase',
         'native_library_prep', 'step9_beads',
         'step9_wash', 'step9_cleanup', 'reserve_bs_aliquot', 'digestion_control', 'spike_digestion_control', 'p6_column', 'exchange_buffer',
-        'naoh', 'denature', 'perruthenate', 'oxidize', 'recover_oxidized', 'bisulfite', 'truseq_pcr_cocktail', 'pcr_cocktail_components', 'truseq_pcr_forward', 'truseq_pcr_reverse',
-        'pcr_dntps', 'pcr_buffer_water', 'pcr_template_volume',
-        'pfuturbo_cx', 'pcr_cycles', 'post_pcr_beads', 'oxbs_bisulfite', 'bs_bisulfite',
+        'naoh', 'denature', 'perruthenate', 'oxidize', 'recover_oxidized', 'bisulfite', 'library_pcr_supplies', 'pcr_template_volume',
+        'pcr_cycles', 'post_pcr_beads', 'oxbs_bisulfite', 'bs_bisulfite',
         'oxbs_pcr', 'bs_pcr', 'oxbs_cleanup', 'bs_cleanup', 'oxbs_library', 'bs_library'), DETAIL + '; defining 2012 main article; 2013 Supplementary Fig. 1b')
     return g.require_publishable()
 

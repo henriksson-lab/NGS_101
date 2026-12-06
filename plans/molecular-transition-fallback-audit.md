@@ -5327,3 +5327,9 @@ Confirm which retained strands and reagent contributions enter each
 PCR. Check sequence footprints against that particular population.
 Keep primer-binding evidence distinct from amplification and preserve
 open companion populations where the source leaves their fate open.
+
+### Checkpoint 9440 verify the recovered precursor across transfers and cleanup
+
+Inspect PCR candidates where the input crosses a workup, transfer, or
+first-copy boundary. Retain the actual stock, trace any supported local
+contact, and record the evidence gap for an unassigned order or binding site.

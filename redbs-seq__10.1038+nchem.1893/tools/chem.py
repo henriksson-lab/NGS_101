@@ -247,13 +247,17 @@ def protocol_graph():
         react('primer_inventory', 'Identify the Illumina primer-mix contributions', S.GENERIC,
               ((primer_mix, R.TEMPLATE),), (forward, reverse), changes_molecule=False)
         water = stock('water', '10 µL PCR water')
-        amplicons = product('amplified', f'Amplified {arm} library', state=RedState(prefix + '_pcr'))
+        amplicons = product('amplified', f'{arm} library PCR preparation',
+                            state=RedState(prefix + '_pcr',
+                                           'Original converted DNA and unused reaction components may remain'))
         react('pcr', f'INFERRED local copies — amplify {arm} library with KAPA HiFi Uracil+, 12 cycles', S.PCR,
               ((template, R.TEMPLATE), (polymerase, R.CATALYST), (dntps, R.STRUCTURAL),
                (buffer, R.CONDITION), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
                (water, R.CONDITION)), (amplicons,),
               geometry=PCRGeometry.unavailable(template.state,
-                reason='The historical genomic TruSeq primer members and full binding geometry remain unassigned.'))
+                reason='The retained bisulfite eluate supplies the selected native strand classes. '
+                       'The Illumina cocktail does not identify the study’s primer members or the '
+                       'occupied sites on those converted strands.'))
         library = clean('final', amplicons, 'Purify library with AMPure XP',
                         state=amplicons.state, kind=K.LIBRARY)
         qubit = product('qubit', 'Qubit concentration-measurement aliquot', K.QC, state=library.state)

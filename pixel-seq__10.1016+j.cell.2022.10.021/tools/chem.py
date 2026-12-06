@@ -405,8 +405,9 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
          (universal_reverse, InputRole.STRUCTURAL),
          (universal_polymerase, InputRole.CATALYST)), (amplified,),
         geometry=PCRGeometry.unavailable(
-            amplified.state,
-            reason="The amplified pool contains variable tissue transcripts and random spatial/UMI sequences."))
+            exo_cleaned.state,
+            reason="The source amplifies the exonuclease-treated UMI-extension mixture in the same tube. "
+                   "The TSO and TruSeq orders are identified, while occupied sites on actual founding strands remain open."))
 
     transposome = graph.input("nextera_transposome", "Nextera XT (FC-131-1024) tagmentation mix",
                               MaterialKind.ADAPTER)

@@ -148,9 +148,10 @@ def protocol_graph() -> ProtocolGraph:
                  (pcr_pol,InputRole.CATALYST)),(amplified,),
                 geometry=PCRGeometry.unavailable(
                     opened.state, reason="The main article specifies the common primer. The "
-                    "reference checks the first contact on the opened full-amplicon class. "
-                    "The candidate handle bases and their occupancy on the original study templates remain unverified.",
-                    symmetric_species=True))
+                    "reference checks the 3′ contact on the opened full-amplicon class. "
+                    "Its same-species opposite contact would require a complementary daughter. "
+                    "Candidate handle bases and occupancy on the study templates remain unverified.",
+                    symmetric_species=True), source=source)
     graph.annotate(DetailView(
         "pcr", "INFERRED — first PCR copy from the opened common handle",
         first_copy.statement, state=first_copy.rows(),

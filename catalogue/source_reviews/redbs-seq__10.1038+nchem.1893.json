@@ -124,6 +124,18 @@
       ],
       "oligo_scraper": "Ran on full bundle and kept the synthetic control oligos separate from the genomic preparation.",
       "verification": "Independent DNA provenance regression, graph construction, page build, duplex lint, visible reaction sequence gate and source-review checker."
+    },
+    {
+      "round": "checkpoint-9440",
+      "reviewer": "checkpoint-9440-root",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "PCR reagent preparation and retained reaction products",
+      "locations": "Published Booth et al. Supplementary Methods, final genomic library PCR and recovery, pp. 4–5",
+      "findings": "Kept the physical bisulfite eluate at the PCR boundary and represented original converted DNA and reaction reagents as possible co-carried material with the amplified product.",
+      "deferred": [
+        "Exact Illumina cocktail orders and occupied contacts remain open."
+      ]
     }
   ],
   "publication_preparation_recheck": {

@@ -290,9 +290,18 @@ def protocol_graph():
  first_scene.strand("copy",list(daughter),label=daughter.name)
  first_copy = graph.product("first_p7_copy",daughter.name,MaterialKind.MOLECULAR,
                            state=first_scene,chemical_state=daughter)
+ def carry_pre_pcr(stage, stocks):
+  return tuple(graph.product(
+   stage + "_" + role, stock.label + " in the same pre-PCR reaction", stock.kind,
+   state=stock.state,
+  ) for role, stock in zip(("p5", "p7", "kapa"), stocks, strict=True))
+ def pre_pcr_ports(stocks):
+  return tuple(zip(stocks, (InputRole.STRUCTURAL, InputRole.STRUCTURAL, InputRole.CATALYST)))
+ initial_stocks = (p5t, p7t, kapa)
+ after_first = carry_pre_pcr("pre_pcr_first", initial_stocks)
  graph.react("pre_pcr_first_copy","Extend the P7 BS primer within pre-PCR",
-             StepKind.EXTENSION,((ss_copy,InputRole.TEMPLATE),(p7t,InputRole.STRUCTURAL),
-             (kapa,InputRole.CATALYST)),(first_copy,),geometry=extension)
+             StepKind.EXTENSION,((ss_copy,InputRole.TEMPLATE), *pre_pcr_ports(initial_stocks)),
+             (first_copy, *after_first), geometry=extension)
  second = PrimerExtension(daughter,p5t.state,len(P5_TRANSPOSON_PRIMER),
                           "The P5 transposon primer can copy the first P7 BS product.")
  second_daughter = second.product("First P5 transposon extension product")
@@ -310,14 +319,14 @@ def protocol_graph():
  paired_copy = graph.product("first_p5_copy", second_daughter.name,
                              MaterialKind.MOLECULAR,state=paired_product,
                              chemical_state=second_daughter)
+ after_second = carry_pre_pcr("pre_pcr_second", after_first)
  graph.react("pre_pcr_second_copy","Extend the P5 primer on the first P7 copy",
-             StepKind.EXTENSION,((first_copy,InputRole.TEMPLATE),(p5t,InputRole.STRUCTURAL),
-             (kapa,InputRole.CATALYST)),(paired_copy,),geometry=second,source=primer_source)
+             StepKind.EXTENSION,((first_copy,InputRole.TEMPLATE), *pre_pcr_ports(after_first)),
+             (paired_copy, *after_second), geometry=second,source=primer_source)
  pre=graph.product("pre_pcr_product","Pre-PCR product before cleanup",
                    MaterialKind.MOLECULAR,state=paired_copy.state,chemical_state=second_daughter)
  graph.react("pre_pcr","Complete the five-cycle pre-PCR program in the same mixture",StepKind.PCR,
-             ((paired_copy,InputRole.TEMPLATE),(p5t,InputRole.STRUCTURAL),(p7t,InputRole.STRUCTURAL),
-              (kapa,InputRole.CATALYST)),(pre,),
+             ((paired_copy,InputRole.TEMPLATE), *pre_pcr_ports(after_second)),(pre,),
              geometry=pre_pcr_geometry,source=primer_source,
              relations=(MolecularRelation.PCR_PRODUCT,))
  pre_beads = graph.input("pre_pcr_spri","Published 1× SPRIselect cleanup",MaterialKind.SELECTION)
@@ -336,7 +345,9 @@ def protocol_graph():
              ((pre_recovered,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),
               (i7,InputRole.STRUCTURAL),(kapa2,InputRole.CATALYST)),(amplified,),
              geometry=PCRGeometry.unavailable(
-                 pre_recovered.state,reason="Actual five-cycle pre-PCR product enters indexing; physical index members/widths and full native precursor geometry remain unassigned."))
+                 pre_recovered.state,reason="The recovered five-cycle duplex supplies the indexing template. "
+                 "The source names N5XX/Ad2.XX families, but full ordered primer members and their "
+                 "starting sites on the cleaned mixture remain unassigned."),source=primer_source)
  final_clean=graph.input("final_spri","0.85× SPRIselect",MaterialKind.SELECTION)
  library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY)
  small=graph.product("final_spri_loss","primers and short fragments not retained at 0.85×",MaterialKind.WASTE)

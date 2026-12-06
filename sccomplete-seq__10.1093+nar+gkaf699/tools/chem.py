@@ -159,8 +159,10 @@ def protocol_graph():
                           state=copied_tso_precursor(show_primer=True)))
     b.op('preamp','Source100ul12cyclepreamp98C15s63C20s72C1min;98C3mininitial/final72C1min',S.PCR,((f,R.STRUCTURAL),(r,R.STRUCTURAL),(h,R.STRUCTURAL),(e,R.CATALYST),(nt,R.STRUCTURAL),(buf,R.CONDITION)),product='Amplified RNA cDNA, ADT and HTO libraries carried together before the four-way allocation',
          geometry=PCRGeometry.unavailable(
-             b.x.state, reason='The local reverse-primer contact applies to an RNA-derived cDNA reference. '
-                               'Forward occupancy and the ADT and HTO product geometry remain open.'))
+             b.x.state, reason='The UDG-treated mixture retains RNA-derived cDNA and tag molecules. '
+                               'The checked reverse contact projects onto the copied TSO on the RNA '
+                               'class only; forward occupancy and ADT/HTO geometry remain open.'),
+         source=AUTHORITY)
     sm=g.product('small_aliquot','Actual25ulsmallcDNAbranch',K.MOLECULAR);lg=g.product('large_aliquot','Actual25ullargeRNA/ADT/HTObranch',K.MOLECULAR);st1=g.product('stored1','Actual25ulstoredaliquot1',K.MOLECULAR);st2=g.product('stored2','Actual25ulstoredaliquot2',K.MOLECULAR)
     g.react('four_aliquots','Source100ulamplifiedpreparation dividedintofourequal25ulaliquots',S.SPLIT,((b.x,R.TEMPLATE),),(sm,lg,st1,st2));g.mark_terminal(Terminal(st1.id,Disposition.STORED,'Source −20 °C long-term storage'));g.mark_terminal(Terminal(st2.id,Disposition.STORED,'Source −20 °C long-term storage'))
     b.x=lg
