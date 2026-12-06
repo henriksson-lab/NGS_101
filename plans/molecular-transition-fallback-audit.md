@@ -4605,3 +4605,16 @@ graph to the reaction that receives or yields them, including produced
 inputs that a linear view can omit. Distinguish such renderer gaps
 from partially assigned physical ends and unknown oligo orders.
 Retain existing publication holds when they extend beyond visibility.
+
+### Checkpoint 7920 source priorities
+
+Prioritize remaining disabled native analytical previews with
+a confirmed false result from the actual publication sequence check.
+The 7900 follow-up to the six-base screen found 69 failing preview
+files and 12 passing files in that 81-entry candidate snapshot.
+Rebuild chosen previews before assigning the current outcome.
+
+Inspect the sequence-bearing producer and consuming reaction
+together. Add a visible graph path where it recovers a real input
+branch. Where the source supplies only a control or comparator,
+retain the native library limitation.

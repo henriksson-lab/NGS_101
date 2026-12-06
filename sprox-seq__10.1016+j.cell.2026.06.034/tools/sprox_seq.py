@@ -4,7 +4,9 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
-from chemdraw import workflow_from_protocol_graph, workflow_panel
+from adapter_ligation import AdapterLigationGeometry
+from chemdraw import Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from pcr import PCRGeometry
 from page import head, info
 from protocol_graph import (
     Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
@@ -41,17 +43,7 @@ def protocol_graph():
     graph.mark_terminal(Terminal(
         proximity.id, Disposition.UNRESOLVED,
         "Transferred to the independent proximity-library preparation outside this view."))
-    visium = graph.input("visium_preparation", "Study-cited Visium library preparation",
-                         MaterialKind.CONDITION, source=source)
-    rna_library = graph.product("rna_library", "Prepared Visium RNA sequencing library",
-                                MaterialKind.LIBRARY)
-    graph.react("prepare_rna_library", "Prepare the retained cDNA for sequencing",
-                StepKind.MAGIC, ((cdna, InputRole.TEMPLATE), (visium, InputRole.CONDITION)),
-                (rna_library,), source=source,
-                reason="The article delegates finishing to Visium. CG000239 Rev F documents "
-                       "the named kit family’s fragmentation and end preparation, adapter "
-                       "ligation and sample-index PCR. The study guide revision and occupied "
-                       "primer sites remain open.")
+    rna_library = finish_visium_rna_library(graph, cdna, source)
     sequencing = f"{SOURCE}, Next generation sequencing"
     instrument = graph.input("nextseq", "Illumina NextSeq 2000, P3 200-cycle reagent kit",
                              MaterialKind.CONDITION, source=sequencing)
@@ -73,13 +65,74 @@ def protocol_graph():
     return graph
 
 
+
+def finish_visium_rna_library(graph, cdna, source):
+    guide = source + "; Visium CG000239 Rev F §4.1–4.6, kit-family reference"
+    duplex = Scene.duplex([Segment("Retained cDNA interval", "XXXXXX", placeholder=True)])
+    template = cdna
+
+    def stock(key, label, kind):
+        return graph.input(key, label, kind, inferred=True, source=guide)
+
+    def transfer(key, label, kind, inputs, *, geometry=None, final=False):
+        nonlocal template
+        material_kind = MaterialKind.LIBRARY if final else MaterialKind.MOLECULAR
+        product = graph.product(key + "_output", label, material_kind, inferred=True,
+                                source=guide, state=duplex)
+        outputs = (product,)
+        if kind is StepKind.CLEANUP:
+            remainder = graph.product(key + "_excluded", "Fraction excluded in this guide view",
+                                      MaterialKind.WASTE, inferred=True, source=guide)
+            outputs += (remainder,)
+        graph.react(key, "INFERRED — " + label, kind,
+                    ((template, InputRole.TEMPLATE), *inputs), outputs,
+                    source=guide, geometry=geometry)
+        if kind is StepKind.CLEANUP:
+            graph.discard(remainder, "Excluded by the guide's physical transfer.")
+        template = product
+
+    fragment_mix = stock("visium_fragment_mix", "Visium fragmentation and end-preparation mix",
+                         MaterialKind.CATALYST)
+    transfer("fragment_cdna", "Fragment and end-prepare retained Visium cDNA", StepKind.FRAGMENTATION,
+             ((fragment_mix, InputRole.CATALYST),))
+    beads = stock("visium_fragment_cleanup", "Post-fragmentation SPRIselect cleanup stock",
+                  MaterialKind.SELECTION)
+    transfer("select_prepared_cdna", "Recover the selected prepared-fragment fraction",
+             StepKind.CLEANUP, ((beads, InputRole.SELECTION),))
+
+    adapter = stock("visium_adapter", "Visium adaptor stock; ordered sequence unassigned",
+                    MaterialKind.ADAPTER)
+    ligase = stock("visium_ligase", "Visium ligation mix", MaterialKind.CATALYST)
+    transfer("ligate_visium_adapters", "Ligate adapters to selected fragments", StepKind.LIGATION,
+             ((adapter, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)),
+             geometry=AdapterLigationGeometry.unavailable(
+                 "The kit-family guide identifies ligation. Study-specific adapter ends remain open.", duplex))
+    beads = stock("visium_ligation_cleanup", "Post-ligation SPRIselect cleanup stock",
+                  MaterialKind.SELECTION)
+    transfer("remove_unligated_adapters", "Recover library DNA after adapter cleanup",
+             StepKind.CLEANUP, ((beads, InputRole.SELECTION),))
+
+    forward = stock("visium_forward_primer", "Sample-index PCR forward contribution", MaterialKind.OLIGO)
+    reverse = stock("visium_reverse_primer", "Sample-index PCR reverse contribution", MaterialKind.OLIGO)
+    mix = stock("visium_amplification_mix", "Visium amplification mix", MaterialKind.CATALYST)
+    transfer("index_visium_cdna", "Amplify and index the adapter-bearing library", StepKind.PCR,
+             ((forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL),
+              (mix, InputRole.CATALYST)),
+             geometry=PCRGeometry.unavailable(duplex, reason="Study primer identities and contacts remain open."))
+    beads = stock("visium_index_cleanup", "Post-index SPRIselect cleanup stock", MaterialKind.SELECTION)
+    transfer("select_indexed_library", "Recover the final size-selected RNA library",
+             StepKind.CLEANUP, ((beads, InputRole.SELECTION),), final=True)
+    return template
+
+
 def render_page():
     graph = protocol_graph()
     return "".join((
         head(TITLE), f'<main class="wrap"><h1>{TITLE}</h1>',
         '<p><a href="01_source_pending.html">Research notes</a></p>',
-        info("Private preview starting with the amplified material. The Visium finishing "
-             "chemistry and the separate proximity library need additional source review."),
+        info("Private preview starting with the amplified material. The Visium RNA steps follow the "
+             "CG000239 Rev F kit-family reference. The study guide revision, occupied contacts and "
+             "separate proximity library remain open."),
         workflow_panel(workflow_from_protocol_graph(graph, "loaded_rna")),
         info("The RNA sequencing run uses 28 cycles for Read 1, 10 for i7, 10 for i5, "
              "and 90 for Read 2."),
@@ -93,7 +146,7 @@ def selftest():
     graph = protocol_graph()
     checks = Check()
     checks("Visium finishing consumes the retained RNA fraction",
-           graph.steps["prepare_rna_library"].inputs[0].material, "rna_fraction")
+           graph.steps["fragment_cdna"].inputs[0].material, "rna_fraction")
     checks("The RNA sequencing plan preserves the published cycle assignment",
            tuple(graph.sequencing["loaded_rna"].read_lengths.values()), (28, 10, 10, 90))
     checks("Open source item blocks publication",

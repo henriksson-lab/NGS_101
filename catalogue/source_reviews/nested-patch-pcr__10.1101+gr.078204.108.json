@@ -46,7 +46,7 @@
       "pass_1": {
         "reviewer": "protocol_curator",
         "date": "2026-12-04",
-        "locations": "Figures 1\u20132 and Methods p. 1848, universal PCR/pooling and sequencing data analysis",
+        "locations": "Figures 1–2 and Methods p. 1848, universal PCR/pooling and sequencing data analysis",
         "finding": "Selected amplicons are separately amplified with tailed universal primers carrying inline six-base sample barcode and 454 A/B ends. Equal DNA quantities are pooled after purification."
       },
       "pass_2": null
@@ -73,13 +73,25 @@
       "date": "2026-12-04",
       "documents": 1,
       "scope": "Publisher issue PDF via USPTO exhibit, downstream analytical library for normal/tumor human DNA only.",
-      "locations": "Figures 1\u20132 and Methods p. 1848",
+      "locations": "Figures 1–2 and Methods p. 1848",
       "findings": "Final PCR converts selected, universal-handle amplicons into inline-barcoded 454 library prior to equal-quantity pooling. Barcode placement is first six bases.",
       "oligo_scraper": "Ran on external manifest-only bundle; no source files and no absence conclusion.",
       "deferred": [
         "Original supplementary oligo tables",
         "Study-applicable historical 454 loading protocol and exact oligo geometry",
         "2009 detailed same-method follow-up, version-qualified"
+      ]
+    },
+    {
+      "round": "7920",
+      "reviewer": "audit_7920_visible_native_sequence",
+      "date": "2026-12-06",
+      "scope": "Native disabled analytical previews and producer-path visibility",
+      "documents": 2,
+      "locations": "Published Genome Research pp. 1845 and 1849, Fig. 1C–D and Universal PCR and sequencing; related original US20120289414 Table C",
+      "findings": "Verified tumor and normal production paths already appear as distinct workflows. Patent primer orders stay in a conditional comparator because the original supplemental order table and occupied local patch contacts remain unresolved.",
+      "deferred": [
+        "Native patch or primer contact sequence could not be established for the represented samples. Preserved the sequence hold."
       ]
     }
   ],

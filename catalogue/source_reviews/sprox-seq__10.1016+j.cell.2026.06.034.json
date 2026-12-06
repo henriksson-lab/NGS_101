@@ -118,6 +118,18 @@
       ],
       "oligo_scraper": "Ran the external manifest-only bundle. No readable files, with no absence conclusion.",
       "verification": "Targeted notes built and git diff check passed."
+    },
+    {
+      "round": "7920",
+      "reviewer": "audit_7920_visible_native_sequence",
+      "date": "2026-12-06",
+      "scope": "Native disabled analytical previews and producer-path visibility",
+      "documents": 2,
+      "locations": "Cell publisher proof STAR Methods p. e3, Sprox-seq on 10x Visium platform, and CG000239 Rev F §4.1–4.6",
+      "findings": "Replaced the single Visium finishing fallback with source-qualified native RNA fragmentation/end preparation, selection, adapter ligation, cleanup, indexing and final recovery. All stages consume the actual retained mRNA-derived cDNA lineage.",
+      "deferred": [
+        "Exact study guide revision, supplied adapters and occupied primers remain unresolved and the visible sequence gate still fails."
+      ]
     }
   ],
   "linked_information": {

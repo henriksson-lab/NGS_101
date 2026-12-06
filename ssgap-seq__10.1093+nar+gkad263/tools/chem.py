@@ -18,7 +18,7 @@ class B:
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
     def split(self,key,label,branches):
         yy = tuple(self.g.product(key + '_' + name, txt,
-                                  K.QC if disp is Disposition.QC else K.MOLECULAR)
+                                  K.QC if disp is Disposition.QC else K.MOLECULAR, state=self.x.state)
                    for name, txt, disp in branches)
         self.g.react(key, label, S.SPLIT, ((self.x, R.TEMPLATE),), yy)
         for y,(_,txt,disp)in zip(yy,branches):
@@ -56,6 +56,33 @@ def adapted_precursor(stage='r1'):
                                   placeholder=True, inferred=True))
         s.strand('copy', copied, label='INFERRED complementary library strand')
     return s
+
+def amplified_library():
+    return Scene.duplex([
+        Segment('First library end', 'X' * 8, placeholder=True),
+        Segment('Copied converted insert', 'X' * 24, placeholder=True),
+        Segment('Opposite library end', 'X' * 8, placeholder=True),
+    ], label='Selected amplified duplex; library ends and insert length are unassigned')
+
+
+PAGE_FILE = 'ssgap-seq.html'
+
+
+def render_page():
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+
+    graph = protocol_graph()
+    return '\n'.join((
+        head('ssGap-seq'),
+        '<main class="wrap"><h1>ssGap-seq</h1>',
+        '<p><a href="01_ssgap-seq.html">Research notes</a></p>',
+        info('Private preview of the native MG1655 analytical preparation. '
+             'Exact historical kit oligos remain unresolved.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '</main>',
+    ))
+
 
 def protocol_graph():
     b=B('ssGap-seq selectedchickenantiRecAcomponent','PublishedPMC10287960Methods59–85; publishedSI FigS1. Main200–300bp/actualRNase dose selected; SI300–500bp/.2mgml differencesretained. No wholehistoricalkitconstructorinheritance.','Source40mlOD~.5MG1655Ecoli cellcomponent, non-UV selectedbranch; genotype/proteinvariantsnotextrapolated');g=b.g
@@ -137,11 +164,12 @@ def protocol_graph():
         xgen_source + '; conditional reagent-family reference only',
     )
     st=g.input('pcr_preparation','SourcehistoricalxGen16cyclepreparedPCRreaction',K.MOLECULAR);cat=g.product('pcr_catalyst','PCRcatalystcomponentofsamehistoricalreaction',K.CATALYST);nt=g.product('pcr_nt','PCRnucleotidesofsamepreparedreaction',K.MOLECULAR);f=g.product('pcr_f','SourcePCRforwardprimercomponent, wholeorderingunassembled',K.OLIGO);r=g.product('pcr_r','SourcePCRreverseprimercomponent, wholeorderingunassembled',K.OLIGO);g.react('pcr_components','RepresentonesourcepreparedPCRstock; no freshspecificenzyme/NTdoseinferred',S.GENERIC,((st,R.TEMPLATE),),(cat,nt,f,r),changes_molecule=False)
-    b.op('pcr','Source16PCRcycles; exactwholeprimer/runlandingunassembled',S.PCR,((cat,R.CATALYST),(nt,R.STRUCTURAL),(f,R.STRUCTURAL),(r,R.STRUCTURAL)),geometry=PCRGeometry.unavailable(b.x.state, reason='The compatible xGen adapter-bearing strand classes are shown. Historical oligo identities and exact primer contacts remain open.'))
+    b.op('pcr','Source16PCRcycles; exactwholeprimer/runlandingunassembled',S.PCR,((cat,R.CATALYST),(nt,R.STRUCTURAL),(f,R.STRUCTURAL),(r,R.STRUCTURAL)),geometry=PCRGeometry.unavailable(b.x.state, reason='The compatible xGen adapter-bearing strand classes are shown. Historical oligo identities and exact primer contacts remain open.'),
+         state=amplified_library())
     b.clean('spri1','SourcefirstSPRIpurificationround');b.clean('spri2','SourcesecondSPRIpurificationround')
     b.split('library_qc','ActualQubitandqPCRQCaliquotsfromqualifiedlibrary',[('production','Remainingproductionlibrary',None),('qubit','SourceQubitQCaliquot; quantityunassigned',Disposition.QC),('qpcr','SourceqPCRQCaliquot; quantityunassigned',Disposition.QC)])
     b.split('loading','Selectedsequencingaliquot/remainder; amountunassigned',[('selected','Sourceproductionloadingaliquot',None),('rest','Untransferredfinishedlibrarystock',Disposition.UNRESOLVED)])
-    lib=g.product('library','SelectedssGap-seqproductionlibraryaliquot',K.LIBRARY);g.react('load','SourceMiniSeqMidOutput300cyclePE150',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(
+    lib=g.product('library','SelectedssGap-seqproductionlibraryaliquot',K.LIBRARY,state=b.x.state);g.react('load','SourceMiniSeqMidOutput300cyclePE150',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 150, 'Read 2': 150},
         limitation='Published MiniSeq paired-end acquisition. The vendor xGen model places synthetic '

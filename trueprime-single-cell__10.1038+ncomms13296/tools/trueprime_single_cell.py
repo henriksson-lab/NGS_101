@@ -117,7 +117,9 @@ def add_reported_sequencing(graph, amplified, *, authority: str):
                             MaterialKind.CONDITION, source=seq_src)
     fragments = graph.product("fragments", "Covaris-fragmented TruePrime-amplified DNA",
                               MaterialKind.MOLECULAR,
-                              state=molecule("Covaris fragments", (role("Fragmented amplified genomic DNA"),)),
+                              state=Scene.duplex(
+                                  [Segment("Amplified genomic DNA interior", "X" * 24, placeholder=True)],
+                                  label="Representative duplex fragment; physical ends unresolved"),
                               source=seq_src)
     graph.react("fragment", "Fragment the amplified DNA (Covaris) at GATC Biotech",
                 StepKind.FRAGMENTATION,

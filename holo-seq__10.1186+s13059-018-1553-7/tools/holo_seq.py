@@ -262,7 +262,7 @@ def full_mrna_graph():
     buffer= g.product('fragment_buffer','Buffer/water component of same8ul supply',K.CONDITION)
     g.react('fragment_components','Expose actual selected fragment/primer supply',S.GENERIC,((priming,R.TEMPLATE),),(random,buffer),changes_molecule=False,reason='Two component views of one selected physical stock; no duplicate doses.')
     elution_mix = g.product('rna_elution_mix', 'Bead-bound mRNA with the elution and random-primer premix',
-                           K.MOLECULAR)
+                           K.MOLECULAR, state=poly.state, inferred=poly.inferred)
     g.react('add_rna_elution_mix', 'Add the elution and random-primer premix to bead-bound mRNA',
             S.GENERIC, ((poly, R.TEMPLATE), (random, R.STRUCTURAL), (buffer, R.CONDITION)),
             (elution_mix,), changes_molecule=False)

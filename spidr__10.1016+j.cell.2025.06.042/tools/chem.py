@@ -62,7 +62,12 @@ def protocol_graph():
     q5 = graph.input("cdna_q5", "2× Q5 Hot-Start Master Mix (NEB M0494)",
                      MaterialKind.CATALYST, source=SOURCE)
     amplified = graph.product("indexed_cdna", "PCR copies with indexed Illumina adapter arms",
-                              MaterialKind.MOLECULAR)
+                              MaterialKind.MOLECULAR,
+                              state=molecule("Indexed molecules", (
+                                  role("Illumina adapter and index arm"),
+                                  role("Barcoded cDNA insert"),
+                                  role("Opposite Illumina adapter arm"),
+                              )))
     graph.react("index_cdna", "Amplify the cleaned cDNA with indexed library primers",
                 StepKind.PCR,
                 ((purified, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
@@ -73,7 +78,7 @@ def protocol_graph():
 
     cleanup = graph.input("ampure", "AMPure XP SPRI cleanup", MaterialKind.SELECTION)
     cleaned = graph.product("cleaned_indexed_cdna", "SPRI-cleaned cDNA amplicons",
-                            MaterialKind.MOLECULAR)
+                            MaterialKind.MOLECULAR, state=amplified.state)
     cleanup_waste = graph.product("ampure_waste", "SPRI-separated material", MaterialKind.WASTE)
     graph.react("clean_amplified_cdna", "Clean the indexed cDNA amplicons",
                 StepKind.CLEANUP,
@@ -83,7 +88,7 @@ def protocol_graph():
 
     gel = graph.input("cdna_gel", "2% agarose gel and Zymoclean recovery", MaterialKind.SELECTION)
     recovered = graph.product("recovered_cdna", "Recovered 300–1000 nt cDNA library fraction",
-                              MaterialKind.LIBRARY)
+                              MaterialKind.LIBRARY, state=cleaned.state)
     gel_waste = graph.product("cdna_gel_waste", "Gel material outside the recovered cDNA fraction",
                               MaterialKind.WASTE)
     graph.react("recover_cdna", "Recover the 300–1000 nt cDNA gel fraction",

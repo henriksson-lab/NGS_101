@@ -4,7 +4,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
 
-from chemdraw import Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
 from page import head, info
 from pcr import PCRGeometry
 from protocol_graph import (InputRole as R, MaterialKind as K, ProtocolGraph,
@@ -55,8 +55,17 @@ def protocol_graph():
     graph.discard(removed, 'Material outside the retained first-PCR product.')
     left = graph.input('index_forward', 'Forward well-indexed Illumina adapter primer', K.OLIGO)
     right = graph.input('index_reverse', 'Reverse well-indexed Illumina adapter primer', K.OLIGO)
+    well_state = Scene.duplex([
+        Segment('Illumina adapter end', 'X' * 8, placeholder=True),
+        Segment('First 8-base well tag', 'N' * 8, placeholder=True,
+                feature=feature('pairseq.well.first', 'sample_index', 'unknown')),
+        Segment('Rearranged receptor insert', 'X' * 24, placeholder=True),
+        Segment('Opposite 8-base well tag', 'N' * 8, placeholder=True,
+                feature=feature('pairseq.well.opposite', 'sample_index', 'unknown')),
+        Segment('Opposite Illumina adapter end', 'X' * 8, placeholder=True),
+    ], label='Representative indexed duplex; code identities and occupied sites unassigned')
     indexed = graph.product('indexed_well', 'Adapter-bearing duplexes with an 8-base well tag at each end',
-                            K.LIBRARY)
+                            K.LIBRARY, state=well_state, inferred=True)
     graph.react('index_pcr', 'Add adapter and well-barcode sequences by second PCR', S.PCR,
                 ((cleaned, R.TEMPLATE), (left, R.STRUCTURAL), (right, R.STRUCTURAL)), (indexed,),
                 geometry=PCRGeometry.unavailable(cleaned.state, reason=INDEXES))

@@ -21,7 +21,7 @@
       "pass_1": {
         "reviewer": "protocol_curator",
         "date": "2026-12-04",
-        "locations": "Bridge Capture Library Preparation, Figure 1B steps 5\u20137, Results and interlaboratory sequencing",
+        "locations": "Bridge Capture Library Preparation, Figure 1B steps 5–7, Results and interlaboratory sequencing",
         "finding": "Study uses restriction-released monomers as input to adapter/index PCR and purifies the resulting library."
       },
       "pass_2": null
@@ -36,7 +36,7 @@
       "pass_1": {
         "reviewer": "protocol_curator",
         "date": "2026-12-04",
-        "locations": "Worked example, sections 5\u20137",
+        "locations": "Worked example, sections 5–7",
         "finding": "Example uses a restriction-site oligo for EcoRI digestion and describes cleanup/sequencing. Exact study enzyme/splint applicability is unresolved."
       },
       "pass_2": null
@@ -63,12 +63,24 @@
       "date": "2026-12-04",
       "documents": 2,
       "scope": "Publisher issue PDF and directly cited patent downstream section; conventional human colorectal library only.",
-      "locations": "Publisher Methods/Fig. 1B/Results; patent worked example sections 5\u20137",
+      "locations": "Publisher Methods/Fig. 1B/Results; patent worked example sections 5–7",
       "findings": "Restriction-released monomers enter dual-index PCR. Article workflow and patent example are version-qualified separately.",
       "oligo_scraper": "Ran on external manifest-only bundle; no source files and no absence conclusion.",
       "deferred": [
         "Published chemistry supplements and actual study kit oligos",
         "Confirmed study-specific cleavage geometry, exact PCR junctions and read sites"
+      ]
+    },
+    {
+      "round": "7920",
+      "reviewer": "audit_7920_visible_native_sequence",
+      "date": "2026-12-06",
+      "scope": "Native disabled analytical previews and producer-path visibility",
+      "documents": 2,
+      "locations": "Published JMD PDF pp. 978–980, Library construction and supplementary locators, and cited US11486003B2 worked example",
+      "findings": "Verified that the capture-circle and pooled-library workflow views already show the relevant producer path. The historical patent identifies an example restriction route without assigning the clinical probe set or occupied adapter ends.",
+      "deferred": [
+        "Supplemental Tables S1–S3 and native primer occupancy remain open. No qualifying source sequence can be carried into this actual reaction."
       ]
     }
   ],

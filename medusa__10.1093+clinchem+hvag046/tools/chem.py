@@ -21,6 +21,9 @@ def ends(*, tailed=False):
     scene.strand("top", [insert, tail] if tailed else [insert])
     scene.anneal("bottom", [opposite, tail] if tailed else [opposite], to="top",
                  pair=(opposite.name, insert.name), unpaired=(tail.name,) if tailed else ())
+    if tailed:
+        for strand in ("top", "bottom"):
+            scene.ligation_end(strand, tail.name, kind="cohesive", polarity="3-prime", owner="substrate")
     return scene
 
 

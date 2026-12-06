@@ -2,7 +2,8 @@
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from chemdraw import Construct, Scene, Segment, Workflow
+from chemdraw import (Construct, Scene, Segment, Workflow, workflow_from_protocol_graph,
+                      workflow_panel)
 from protocol_model import molecule, role
 from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from accuracy_protocols import _workflow
@@ -135,7 +136,7 @@ def add_reported_sequencing(graph, amplified, *, authority: str):
     return submitted
 
 
-def protocol_graph() -> ProtocolGraph:
+def purified_qc_graph() -> ProtocolGraph:
     authority = SOURCE
     graph = ProtocolGraph("TruePrime — primase-driven whole-genome amplification",
                           authority=authority)
@@ -181,23 +182,49 @@ def protocol_graph() -> ProtocolGraph:
     graph.mark_terminal(Terminal(retained.id, Disposition.UNRESOLVED,
                                  "Remaining physical fate is unassigned for this experiment."))
     graph.declare_reviewed_scope(("allocate_wga_qc", assay.id, "quantify_wga"), wga_source)
+    graph.declare_reviewed_scope([
+        "genomic_dna", "denaturation_condition", "denature", "neutralization_buffer", "neutralize",
+        "tth_primpol", "wga_dntps", "wga_water", "wga_buffer", "add_wga_mix", "prime",
+        "phi29", "amplify", "inactivation_condition", "inactivate"], wga_source)
+    return graph
+
+
+def protocol_graph() -> ProtocolGraph:
+    authority = SOURCE
+    graph = ProtocolGraph("TruePrime — purified-DNA Ion Torrent experiment", authority=authority)
     supp = authority + " Supplementary Fig. 2 legend"
     ion_input = graph.input(
         "ion_input_dna", "1 ng, 1 pg or 1 fg purified Promega genomic DNA",
         MaterialKind.BIOLOGICAL, source=supp,
         state=molecule("Supplementary Figure 2 input DNA", (role("purified human genomic DNA"),)),
         primary=True)
+    ion_mix = graph.input(
+        "ion_wga_mix", "Separate TruePrime reaction stock for the 6 h amplification",
+        MaterialKind.MOLECULAR, source=supp)
+    ion_enzymes = graph.product("ion_wga_enzymes", "Enzymes in the separate TruePrime mix",
+                                MaterialKind.CATALYST)
+    ion_nucleotides = graph.product("ion_wga_nucleotides", "Nucleotides in that same mix",
+                                    MaterialKind.MOLECULAR)
+    graph.react("ion_wga_stock", "Identify copied-DNA synthesis components in the TruePrime stock",
+                StepKind.GENERIC, ((ion_mix, InputRole.TEMPLATE),),
+                (ion_enzymes, ion_nucleotides), changes_molecule=False, source=supp)
     ion_wga = graph.product("ion_wga", "6 h TruePrime purified-DNA product",
-                            MaterialKind.MOLECULAR, state=amplified.state, source=supp)
+                            MaterialKind.MOLECULAR, source=supp,
+                            state=molecule("Amplified DNA in the 6 h experiment",
+                                           (role("genomic WGA products"),)))
     graph.react("ion_amplify", "Amplify purified genomic DNA with TruePrime for 6 h",
                 StepKind.EXTENSION,
-                ((ion_input, InputRole.TEMPLATE),
-                 (graph.materials["tth_primpol"], InputRole.CATALYST),
-                 (graph.materials["phi29"], InputRole.CATALYST)),
+                ((ion_input, InputRole.TEMPLATE), (ion_enzymes, InputRole.CATALYST),
+                 (ion_nucleotides, InputRole.STRUCTURAL)),
                 (ion_wga,), source=supp)
     add_reported_sequencing(graph, ion_wga, authority=authority)
     graph.declare_reviewed_scope([
-        "genomic_dna", "denaturation_condition", "denature", "neutralization_buffer", "neutralize", "tth_primpol", "wga_dntps", "wga_water", "wga_buffer", "add_wga_mix", "prime",
-        "phi29", "amplify", "inactivation_condition", "inactivate",
-        "ion_input_dna", "ion_amplify", "library_prep", "sequencing_library"], authority)
+        "ion_input_dna", "ion_wga_mix", "ion_wga_stock", "ion_amplify",
+        "library_prep", "sequencing_library"], supp)
     return graph.require_publishable()
+
+
+TOPOLOGY_PANELS = (
+    ("Separate 3 h amplification and quantification",
+     workflow_panel(workflow_from_protocol_graph(purified_qc_graph(), "wga_measured"))),
+)

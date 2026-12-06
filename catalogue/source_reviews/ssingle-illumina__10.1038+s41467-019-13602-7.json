@@ -48,6 +48,18 @@
   "conclusion": "Keep notes status. Source-supported DNA preparation and PE150 handoff are now explicit, with the original remaining source and architecture obligation still open.",
   "bounded_checks": [
     {
+      "round": "7920",
+      "reviewer": "bounded-read-check-7920",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Selected public K562 Illumina library archive, after review of defining library and read processing methods.",
+      "locations": "Published Library construction and Processing of raw SMS and Illumina reads; GSM4126144/SRR10298718 metadata; first 2,000 entries per mate in ENA FASTQs.",
+      "findings": "All sampled mate 1 entries were 140 bases and mate 2 entries were 138. Exact 10G at the start appeared in two sampled mate 1 records and exact 12T in seven mate 2 records. Independent mate counts do not identify how many corresponding pairs passed the published filters. The sample distinguishes archived lengths from the Methods PE150 strategy.",
+      "deferred": [
+        "Archive trimming stage, acquisition cycles, index read and physical primer occupancy."
+      ]
+    },
+    {
       "round": "post-6160",
       "reviewer": "checkpoint_6160_source_reader",
       "date": "2026-12-06",

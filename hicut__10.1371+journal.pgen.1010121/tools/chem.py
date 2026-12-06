@@ -185,6 +185,9 @@ def protocol_graph():
     prepared.strand('prepared DNA', [role('post-fill tagmented fragments and possible other DNA')],
                     label='DNA mixture after initial fill-in and extension')
     primers = ((f,R.STRUCTURAL),(i,R.STRUCTURAL))
+    for primer in (f, i):
+        prepared.strand(primer.id, primer.state.strands['primer'].segs,
+                        label=primer.label + '; co-present in the same PCR mixture')
     filled = g.product('pcr_fill_product', 'DNA after the initial fill-in and extension holds',
                        K.MOLECULAR, state=prepared)
     carried = []
@@ -263,6 +266,26 @@ def protocol_graph():
     g.add_source_item(SourceItem('release_edta','Main153ReleaseBufferlistsboth.2mMEDTAand22.5mMEDTA.','Bothretained; intendedconcentrationunassignedwithoutnormalization/publicationerrorclaim.'))
     g.add_source_item(SourceItem('universal_wrap','OriginalS4p1universali5Sequencecell55nt+GTGTATwrap=61nt; i7_11/12rowsrepeatidentically.','Samecellwrapnotbarcodecolumn/error.12uniquei7; canonicaldecompositiondoesnotestablishloadedvendoroligos.'))
     return g
+
+PAGE_FILE = 'hicut.html'
+
+
+def render_page():
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
+    from page import head, info
+
+    graph = protocol_graph()
+    return '\n'.join((
+        head('HiCuT'),
+        '<main class="wrap"><h1>HiCuT</h1>',
+        '<p><a href="01_hicut.html">Research notes</a></p>',
+        info('Private preview. The printed indexing primer stocks carry through fill-in and '
+             'cycling in the same mixture. Their occupied sites and the complete library '
+             'remain unresolved.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '</main>',
+    ))
+
 
 def selftest():
     from checks import Check,Source,have

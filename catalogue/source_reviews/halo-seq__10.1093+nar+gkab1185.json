@@ -368,6 +368,18 @@
       ],
       "verification": "Scoped suite and private render pass; publication remains blocked.",
       "oligo_scraper": "Defining source bundle scraper rerun; claims use original provenance."
+    },
+    {
+      "round": "7920",
+      "reviewer": "audit_7920_visible_native_sequence",
+      "date": "2026-12-06",
+      "scope": "Native disabled analytical previews and producer-path visibility",
+      "documents": 2,
+      "locations": "Published PMC8887463 Library preparation line 109 and published companion protocol PMC9097300 kit reference and library note",
+      "findings": "The already visible enrichment and pre-enrichment control library paths share no verified adapter bases. The companion gives a candidate kit as an example and cannot assign the actual deposited kit or oligos.",
+      "deferred": [
+        "Exact selected KAPA kit, adapter donor sequence and occupied primer sites remain open."
+      ]
     }
   ],
   "unlinked_page_adjudication": {

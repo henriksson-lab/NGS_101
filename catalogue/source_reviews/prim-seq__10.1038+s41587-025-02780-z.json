@@ -99,6 +99,18 @@
       ],
       "verification": "all 14 checks passed; visible sequence unverified or blocked; publication graph unverified or blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "7920",
+      "reviewer": "audit_7920_visible_native_sequence",
+      "date": "2026-12-06",
+      "scope": "Native disabled analytical previews and producer-path visibility",
+      "documents": 2,
+      "locations": "Published Supplementary Fig. 9e and HEK-1 GSM8332737 recorded library handoff",
+      "findings": "Exact sequence is present in the independent Figure 9 component graph. The HEK-1 library inputs begin with an unknown already adapter-ligated preparation. There is no source-qualified link allowing the early component to be counted as HEK-1 library chemistry.",
+      "deferred": [
+        "The producer linking the two preparations remains unresolved. No component was attached to a production reaction."
+      ]
     }
   ],
   "linked_information": {

@@ -35,7 +35,12 @@
         "locations": "Cover correction notice, Methods pp. 6\u20137, Amplification of cognate pairs",
         "finding": "Second PCR adds well identifiers and Illumina ends to bead-purified PCR1 products before aliquot pooling."
       },
-      "pass_2": null
+      "pass_2": {
+        "reviewer": "checkpoint_7920_sources",
+        "date": "2026-12-06",
+        "locations": "Corrected 14 October 2015 PDF, pp. 6–7, Amplification of cognate pairs; supplementary table index, p. 10",
+        "finding": "The second PCR incorporates a well-specific eight-base sequence at each end. Its 15-cycle barcode acquisition differs from the physical well-tag span. The supplement index lists Tables S1–S3; their oligo and barcode rows were not present in the PDF."
+      }
     },
     {
       "id": "publisher-erratum-followup",
