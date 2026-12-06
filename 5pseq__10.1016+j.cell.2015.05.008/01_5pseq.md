@@ -104,3 +104,8 @@ run SRR1646629. NCBI and ENA report a mean of 87 deposited bases per
 paired spot. The archive statistics leave the individual mate lengths,
 physical cycle counts and index acquisition open.
 [NCBI run metadata](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX756027)
+
+The PE2_MPX 3′ arm is now checked against the representative
+sealed adapter. The paired interval includes the complementary
+linker body and the insert-side dA. PE1.0 occupancy and the
+selected sample index remain open.

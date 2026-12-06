@@ -208,8 +208,9 @@ def protocol_graph():
             g.react(branch + '_amplify' + suffix, label, S.PCR,
                     ((template, R.TEMPLATE), *extra_inputs), (output,),
                     source=pcr_source, geometry=PCRGeometry.unavailable(
-                        template.state, reason='Published Methods name LPX1.1 and LPX2.1 in the productive amplification as well as analytical PCR. Their exact ordered bases, methylated adapter topology '
-                                               'and full product strands remain unreviewed.'))
+                        template.state, reason='LPX1.1 and LPX2.1 also amplify the retained preparative aliquots. Their original '
+                                               'ordered bases and occupied sites on the converted methyl-adapter strands '
+                                               'remain unresolved. The diagnostic gel supplies cycle selection.'))
         product = g.product(branch + '_pcr', 'Eight preparations entering the MinElute workup',
                             K.MOLECULAR)
         g.react(branch + '_collect_pcrs', 'Track the completed preparations for purification',

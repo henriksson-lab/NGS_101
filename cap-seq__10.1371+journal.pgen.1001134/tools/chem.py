@@ -1,5 +1,5 @@
 """Source-owned2010 CAP-seq affinity chemistry and bounded predecessor stages."""
-from chemdraw import Construct, Scene, Segment, revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, revcomp
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry, PrimerExtension
 from protocol_model import role
@@ -113,15 +113,23 @@ def legacy_pe_amplicon_reference(selected_insert=None):
     return second.product("INFERRED — legacy PE reference amplicon")
 
 
-def dna_state(adapted=False,enriched=False):
- sc=Scene()
- parts=[role('native genomicDNA; CpGmethylation retained; enrichment is not conversion')]
- if adapted:parts=[role('native Solexa adapterA; predecessorgeometry unassigned'),*parts,role('native Solexa adapterB; predecessorgeometry unassigned')]
- sc.strand('DNA',parts,label='CXXC-enriched population; not a pureunmethylated class' if enriched else 'original genomicDNA')
- sc.strand('opposite',[role('opposite original genomicDNA strand; native ends/adapterconnectivity unassigned')],label='independent opposite strand')
- sc.strand('residuals',[role('possible co-carried inputpolymers and off-affinity DNA; class-specific recovery unassigned')],label='independent residualpopulations')
- if enriched:sc.strand('reagent_residuals',[role('possible CXXC-preparation bacterialDNA/DNase-generatedfragments or residualDNaseI; physicalcarryover unassigned')],label='independent reagent-origin residuals')
- return sc
+def dna_state(adapted=False, enriched=False):
+    sc = Scene()
+    genomic = Segment('Paired genomic interval; CpG methylation retained', 'N' * 24,
+                      placeholder=True, inferred=True, note='Schematic span.')
+    opposite, = complement_segments((genomic,))
+    left = role('Native Solexa adapter A; exact junction unassigned')
+    right = role('Native Solexa adapter B; exact junction unassigned')
+    top = (left, genomic, right) if adapted else (genomic,)
+    opposite_ends = (role('Opposite end B; continuity open'), role('Opposite end A; continuity open'))
+    bottom = (opposite_ends[0], opposite, opposite_ends[1]) if adapted else (opposite,)
+    sc.strand('DNA', top, label='CXXC-enriched population' if enriched else 'Selected native DNA class')
+    sc.anneal('opposite', bottom, to='DNA', pair=(opposite.name, genomic.name),
+              unpaired=tuple(part.name for part in opposite_ends) if adapted else ())
+    sc.strand('residuals', [role('Possible co-carried input polymers and off-affinity DNA')])
+    if enriched:
+        sc.strand('reagent residuals', [role('Possible CXXC preparation DNA fragments and other reagent remnants')])
+    return sc
 
 def protocol_graph():
  source = ('https://doi.org/10.1371/journal.pgen.1001134, Methods 218/226; '
@@ -192,7 +200,7 @@ def protocol_graph():
  immobilized=g.product('immobilized_cxxc','DNaseI-treated CXXC on nickelSepharose; reagentDNAfragmentretentionunassigned',M.SELECTION,state=treated_state)
  g.react('immobilize','Immobilize recombinantCXXC on nickelSepharose',K.BINDING,((treated,I.TEMPLATE),(ni,I.SELECTION)),(immobilized,))
  buffer=g.input('binding_buffer','columnbuffer0.1MNaCl',M.CONDITION)
- bound=g.product('bound','CXXC-bound adapterDNA population',M.MOLECULAR,state=dna_state(True,True));flow=g.product('flowthrough','physically unbound columnfraction',M.WASTE)
+ bound=g.product('bound','CXXC-bound adapterDNA population',M.MOLECULAR,state=dna_state(adapted=True,enriched=True));flow=g.product('flowthrough','physically unbound columnfraction',M.WASTE)
  g.react('bind','Bind adapterDNA toCXXCmatrix in0.1MNaCl',K.AFFINITY_CAPTURE,((adapted,I.TEMPLATE),(immobilized,I.SELECTION),(buffer,I.CONDITION)),(bound,flow));g.discard(flow,'Columnflowthrough physically separated; no complete methylationclass specificity asserted.')
  wash=g.input('wash_buffer','selectedhuman600mMNaCl; mouse560mM is separate',M.CONDITION)
  washed=g.product('washed','salt-washed retainedDNA',M.MOLECULAR,state=bound.state);waste=g.product('wash_waste','physically removed washfractions',M.WASTE)

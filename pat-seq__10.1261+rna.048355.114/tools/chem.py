@@ -360,10 +360,10 @@ def protocol_graph():
              (f, R.STRUCTURAL), (index, R.STRUCTURAL), (pcr_program, R.CONDITION)), (x,),
             geometry=PCRGeometry.unavailable(
                 production.state,
-                reason="The recovered input is first-strand cDNA. The ScriptSeq primer 3′ suffix "
-                       "can bind a later complementary copy. The universal primer contact is "
-                       "conditional on RT reaching the Splint A DNA arm. Actual cDNA extent "
-                       "and the selected index remain unresolved."),
+                reason="The recovered 10 µL aliquot carries first-strand cDNA. The universal primer "
+                       "contact depends on RT reaching the Splint A DNA arm. The ScriptSeq primer "
+                       "can contact the complementary copy formed later. Initial cDNA extent and "
+                       "the selected index remain unresolved."),
             source=pcr_source)
     g.annotate(DetailView(
         'pcr', 'INFERRED — successive PAT-seq PCR contacts',

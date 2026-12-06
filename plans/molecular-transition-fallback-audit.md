@@ -4733,3 +4733,14 @@ whether the local DNA site can be represented with explicit residue
 identity and retain open polymerase or product behavior. Unknown sugar
 and RNA primers still require their own source-qualified geometry.
 Continue other retained-template audits in parallel.
+
+### Checkpoint 8160 disabled previews with newly checkable contacts
+
+Return to disabled previews where the current molecular input and known
+primer can now use a checked local contact. Prioritize 5PSeq, CAP-seq and
+the Boyle 2008 Solexa DNase library where prior reviews identified actual
+orders or retained intermediates. Reopen the precise condition that
+prevents a source-backed contact and fix it where the cached originals
+qualify. Keep conditional examples distinct from actual templates.
+Evaluate public eligibility only after checking the whole library and
+sequencing route, and continue the source-blocked inventory in parallel.

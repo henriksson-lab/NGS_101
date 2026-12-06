@@ -171,3 +171,8 @@ Sequencing.” This is a cited-method reference. The CAP study-specific
 cycle setting, occupied adapter and run geometry remain open.
 
 The flow-cell preparation now proceeds to a separate Genome Analyzer acquisition step for the selected blood library. The instrument and single-end layout come from the matched experiment. The common run length and loaded oligo remain open. [SRX019589 RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX019589)
+
+The recovered CAP DNA carries a paired genomic interior with
+unassigned bases. The opposing adapter ends remain unresolved.
+The legacy Illumina PE primer views are conditional comparisons
+pending the exact study stock and native junctions.

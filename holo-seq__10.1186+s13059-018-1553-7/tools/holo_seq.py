@@ -365,8 +365,10 @@ def full_mrna_graph():
     g.react('q5_components','Inventory views of one actual PCR Master Mix',S.GENERIC,((master,R.TEMPLATE),),(enz,nt,buf),changes_molecule=False,reason='One physical source stock, not independent enzyme/nucleotide additions.')
     fw=inp('pcr_i7','Actual1.25ul source Index/i7 primer; whole selected order unassembled',K.OLIGO);rv=inp('pcr_i5','Actual1.25ul Universal/i5 primer; whole selected order unassembled',K.OLIGO)
     pg = PCRGeometry.unavailable(
-        retained_pcr_reference, reason='The E7335 reference shows a compatible local contact. The native '
-                         'recovered substrate, oligo pack and occupied sites remain unresolved.')
+        retained_pcr_reference, reason='The recovered post-NotI fraction is the native PCR input. '
+        'The retained USER-opened cDNA in the companion view is a conditional end class. '
+        'A shared 3′ tract cannot distinguish the Universal and Index primer orders or establish '
+        'the two occupied first-copy contacts.')
     # The source specifies indexed amplification. Keep unresolved primer-derived ends
     # as symbolic regions around the selected ds-cDNA product.
     amplified_view = Scene.duplex((

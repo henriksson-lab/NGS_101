@@ -168,11 +168,17 @@ def swift_library(g, template):
     # Main Results line 36 reports telomere repeat reads in the experiment.
     # This is an observed library motif, with length and fragment ends left unspecified.
     sequenced_motif = Segment('observed telomere repeat unit', 'TTAGGG')
-    indexed_state = mixture(
-        ('Representative library molecule containing a reported telomere repeat',
-         (role('full 5′ kit end'), role('insert context'), sequenced_motif,
-          role('insert context beyond motif'), TAIL, role('full 3′ kit end'))),
-        ('Possible other products', (role('unquantified background or residual molecules'),)))
+    product_parts = (
+        role('full 5′ kit end'), role('insert context'), sequenced_motif,
+        role('insert context beyond motif'), TAIL, role('full 3′ kit end'),
+    )
+    indexed_state = Scene.duplex(
+        product_parts,
+        label='Representative PCR duplex containing an observed telomere repeat unit',
+        unpaired=tuple(part.name + "'" for part in product_parts if part.is_role_token()),
+    )
+    indexed_state.strand("other products", [role("Unquantified residual and background molecules")],
+                         label="Possible co-carried products before post-PCR purification")
     indexed = g.product('index_pcr_product', 'Indexed library representing the recovered genomic complement',
                         K.LIBRARY, state=indexed_state)
     g.react('index_pcr', 'Amplify and complete the library adapter ends', S.PCR,

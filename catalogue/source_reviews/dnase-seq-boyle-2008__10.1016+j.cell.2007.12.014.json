@@ -193,6 +193,20 @@
       "deferred": [
         "PMC and the DOI-linked publisher download routes did not yield an inspectable supplement body. Native MmeI end geometry and full delegated workup remain required."
       ]
+    },
+    {
+      "round": "post-8140",
+      "reviewer": "bounded-source-review-8160",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Local PCR binding on the retained linker-I tract",
+      "locations": "Boyle et al. published Cell Experimental Procedures p. 320 and Supplemental Figure S11.",
+      "findings": "Checks the printed forward primer on the graph conditional ligated strand. The later linker II contact remains a daughter reference.",
+      "oligo_scraper": "Ran the original source bundle scraper.",
+      "deferred": [
+        "Native ligation sealing and full PCR product geometry, raw Solexa read cycles."
+      ],
+      "verification": "Protocol suite, preview, scoped chemistry and duplex pairing checks passed."
     }
   ],
   "checkpoint_3420": {

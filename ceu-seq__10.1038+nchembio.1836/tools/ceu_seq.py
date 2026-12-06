@@ -6,7 +6,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role
 from restriction import RestrictionEnzyme
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 from circular import CircularizationGeometry, circularize_ssdna
 from illumina import TRUSEQ_P5_FULL, PE_PCR_PRIMER_2
@@ -304,13 +304,15 @@ def add_linearization(graph, prepared):
     graph.react('pcr', 'Amplify the opened cDNA preparation', S.PCR,
                 ((linear, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
                  (polymerase, R.CATALYST)), (amplified,),
-                geometry=PCRGeometry.unavailable(
-                    linear.state, reason='The published orders support successive primer contacts '
-                                         'on the selected reference. Native occupancy remains open.'))
-    for label, contact in (('P5 on the opened cDNA', first_copy),
-                           ('P7 on the full P5 copy', second_copy)):
-        graph.annotate(DetailView('pcr', 'INFERRED — ' + label, contact.statement,
-                                  state=contact))
+                geometry=StrandPCRGeometry(
+                    linear.state,
+                    (PCRStrandContact('cDNA', forward.id, first_copy.primer,
+                                      first_copy.anneal_nt),),
+                    'The published P5 primer has a local contact on the retained representative '
+                    'cDNA reopened at the designed BamHI site. Native occupancy and whole '
+                    'PCR products remain open.'))
+    graph.annotate(DetailView('pcr', 'INFERRED — P7 on the full P5 copy',
+                              second_copy.statement, state=second_copy))
     gel = graph.input('library_gel', '8% TBE gel for final PCR product purification', K.SELECTION)
     retained = graph.product('purified_cdna', 'Gel-purified CeU-seq PCR product',
                              K.LIBRARY, state=amplified.state, inferred=True)

@@ -267,6 +267,9 @@ def protocol_graph():
         [Segment('Amplified transcript-derived DNA; terminal sequence unassigned',
                  'XXXXXXXX', placeholder=True)],
         label='Representative amplified cDNA duplex')
+    amplified_view.strand("possible carried RNA and original cDNA", [
+        role("Original RNA/cDNA preparation; recovery and pairing after PCR not established"),
+    ], label="Independent possible original-template material in the amplified reaction")
     amplified=g.product('amplified_cdna','Amplified cDNA plus unassigned original RNA and reaction-material fractions',
                         K.MOLECULAR, state=amplified_view)
     monitor = g.input('qpcr_monitoring',
@@ -284,7 +287,7 @@ def protocol_graph():
         'The monitored reaction itself supplies the amplified cDNA taken to the AMPure cleanup.',
         state=amplified.state))
     reference = primer_iia_reference()
-    g.annotate(DetailView(tcon.id, 'INFERRED — Primer II A contacts on a copied SMART reference',
+    g.annotate(DetailView('cdna_pcr', 'INFERRED — Primer II A contacts on a copied SMART reference',
                           reference.statement, state=reference.rows()))
     clean=cleanup(g,'cdna_purified',amplified,'AMPure-recovered Gel-seq cDNA for Nextera XT; carryover unquantified',
                   'SMART-Seq v4 manual section V.C: AMPure XP retention, ethanol washes and elution; exact scaled allocations unassigned',

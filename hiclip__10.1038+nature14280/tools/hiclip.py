@@ -7,7 +7,7 @@ from chemdraw import Construct, Segment, Scene, feature, panel, revcomp, workflo
 from adapter_ligation import AdapterLigationGeometry,reported_adapter_end
 from protocol_graph import AnnotationSlot, Highlight, SourceClaim, SourceDiscrepancy, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
 from circular import CircularizationGeometry, circularize_ssdna
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from restriction import RestrictionEnzyme
 import illumina as il
 import seqprimers as sp
@@ -469,10 +469,14 @@ def protocol_graph():
             ((allocation, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
              (polymerase, R.CATALYST), (nucleotides, R.STRUCTURAL), (buffer, R.CONDITION),
              (water, R.CONDITION)), (library,),
-            geometry=PCRGeometry.unavailable(allocation.state,
-                reason='The incoming material contains a selected single-strand precursor. '
-                       'The two checked contacts apply to successive conditional copies. '
-                       'The native template and product populations remain unresolved.'))
+            geometry=StrandPCRGeometry(
+                allocation.state, (PCRStrandContact(
+                    'reopened cDNA', forward.id, forward.state, first.anneal_nt,
+                ),),
+                'P5Solexa pairs to the reordered Rt15clip region on the selected BamHI-reopened '
+                'strand from the retained PCR aliquot. The P3Solexa contact is on a conditional '
+                'daughter strand. The complete native populations remain unresolved.',
+            ))
     deposit = 'E-MTAB-2937 study metadata, HEK293 STAU1 hiCLIP'
     later = 'Sugimoto et al. 2017, nprot.2016.188 accepted version, steps 119 and 122–124'
     g.annotate(SourceDiscrepancy(
@@ -571,7 +575,7 @@ def render_page():
     from protocol_views import render_annotations
 
     graph = protocol_graph()
-    first, second = pcr_initial_copies(graph.materials['pcr_allocation'].state,
+    _, second = pcr_initial_copies(graph.materials['pcr_allocation'].state,
                                       graph.materials['p5_solexa'].state,
                                       graph.materials['p3_solexa'].state)
     reference = Construct(graph.materials['library'].state.strands['top'].segs,
@@ -587,7 +591,7 @@ def render_page():
              'adapter-bearing RNA population is followed through the high-RNase library. '
              'The inferred Cut_oligo panel shows the local binding region of a cDNA circle '
              'and the designed cut that reorders the retained Rt15clip sequence. '
-             'The two conditional PCR views check successive P5Solexa and P3Solexa contacts. '
+             'The PCR views distinguish the retained-strand P5Solexa site from the P3Solexa site on its conditional copy. '
              'The study product population and exact read mask remain open.'),
         render_annotations(graph, AnnotationSlot.INTRO),
         workflow_panel(workflow_from_protocol_graph(graph, 'reference_recovered_library')),
@@ -599,7 +603,6 @@ def render_page():
              'identifies ERR605257 as the single-read hiCLIP deposit. The associated Methods '
              'use inline positions 3–6 for the experimental barcode and positions 1–2 and '
              '7–9 for the random barcode. The instrument discrepancy and read mask remain open.'),
-        panel(first.rows(), caption='INFERRED — P5Solexa contact on the reopened cDNA'),
         panel(second.rows(), caption='INFERRED — P3Solexa contact on the first copy'),
         sp.diagram(reference, (read1,), caption='INFERRED — standard Illumina Read 1 compatibility'),
         info(f'The conditional 33-base contact reads {contact.reads.upper()} first. This gives a '

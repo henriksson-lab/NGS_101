@@ -7,7 +7,7 @@ from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SequencingPlan,Terminal,Disposition,DetailView,AnnotationSlot,SourceDiscrepancy,SourceClaim
 from protocol_views import render_annotations, sequencing_limitation
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRStrandContact, StrandPCRGeometry
 class B:
     def __init__(self,title,authority,start,kind=K.BIOLOGICAL):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',start,kind,primary=True)
@@ -232,9 +232,12 @@ def protocol_graph():
                   state=pe2, source=TABLE_S2)
     b.op('library_pcr', 'Amplify the washed bead preparation (15–18 cycles)', S.PCR,
          (fwd, rev, b.stock('library_phusion', 'Phusion High-Fidelity PCR Master Mix with HF buffer')),
-         geometry=PCRGeometry.unavailable(
-             b.x.state, reason='Table S2 establishes PE1.0 and the PE2_MPX primer family. '
-             'The selected index member and occupied sites on the bead-bound precursor remain open.'))
+         geometry=StrandPCRGeometry(
+             b.x.state,
+             (PCRStrandContact('reverse side', rev[0].id, pe2, len(TRUSEQ_READ2)),),
+             'The PE2_MPX 3′ arm contacts the complementary P7MPX body and the '
+             'insert-side dA on the displayed sealed strand. PE1.0 occupancy '
+             'and the selected index remain open.'))
     p5_copy = Segment('Complementary copy of the biotin-primer P5 arm',
                       revcomp(SECOND_STRAND_PRIMER[-len(pe1.top):]), inferred=True)
     pe1_reference = Scene()

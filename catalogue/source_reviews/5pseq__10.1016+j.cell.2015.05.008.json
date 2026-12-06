@@ -200,6 +200,20 @@
         "Exact Cell Extended Experimental Procedures attachment and study-specific orderings/read acquisition."
       ],
       "verification": "12 local checks passed; source review schema validated."
+    },
+    {
+      "round": "post-8140",
+      "reviewer": "bounded-source-review-8160",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Local PE2_MPX contact on the bead-bound post-ligation precursor",
+      "locations": "Pelechano et al. 2015 Cell Supplemental Experimental Procedures and Table S2.",
+      "findings": "The primer common arm is checked against the reverse orientation of the P7MPX body and the insert-side terminal dA on the representative ligation product.",
+      "oligo_scraper": "Ran the original source bundle scraper.",
+      "deferred": [
+        "Native PE1.0 occupancy, selected sample index, exact acquired mate lengths, and whole product."
+      ],
+      "verification": "Protocol suite, preview, scoped chemistry and duplex pairing checks passed."
     }
   ],
   "linked_information": {

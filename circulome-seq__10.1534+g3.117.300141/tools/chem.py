@@ -113,8 +113,9 @@ def graph_for_enrichment(enrichment='exo',attenuated=True):
             ((filled,R.TEMPLATE),(retained_f,R.STRUCTURAL),(retained_r,R.STRUCTURAL),
              (retained_pol,R.CATALYST),(retained_nt,R.STRUCTURAL),(cycle_choice,R.CONDITION)),
             (amplified,), geometry=PCRGeometry.unavailable(
-                filled.state, reason='The reaction uses the actual first-cycle material. The '
-                'selected primer members and site occupancy on that mixture remain open.'))
+                filled.state, reason='PCR continues on the selected native gap-filled fraction with primer components carried '
+                'from the preceding step. The XT-compatible reference supports possible footprints; '
+                'the selected ordered primer members and occupancy remain open.'))
     reference = PCRGeometry.exact(
         filled.state,
         PCRPrimer('Nextera XT-compatible S5 primer arm', nx.S5, len(nx.S5), inferred=True),

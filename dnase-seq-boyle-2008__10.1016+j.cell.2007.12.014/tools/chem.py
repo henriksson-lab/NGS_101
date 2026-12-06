@@ -8,7 +8,7 @@ from chemdraw import Construct, Scene, Segment, panel, oligo, revcomp
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SequencingPlan, SourceItem, Terminal, Disposition
 from protocol_model import role, molecule
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 import seqprimers as sp
 
 def mixture(*species):
@@ -305,22 +305,31 @@ def protocol_graph():
         statement='The printed linker II has a degenerate 3′ dinucleotide end compatible with the nominal '
                   'MmeI two-base 3′ stagger. The later DNase protocol corroborates this local end class. '
                   'Exact original tag bases and bonds sealed in this preparation remain open.'))
-    forward = g.input('forward', 'printed linker-specific forward PCR primer', K.OLIGO, state=molecule('PCR forward primer',(Segment('PCR forward',PCR_FORWARD),)))
-    reverse = g.input('reverse', 'printed linker-specific reverse PCR primer', K.OLIGO, state=molecule('PCR reverse primer',(Segment('PCR reverse',PCR_REVERSE),)))
-    pcr = g.input('pcr_condition', 'PCR conditions; exact program remains open', K.CONDITION)
-    polymerase = g.input('pcr_polymerase', 'PCR polymerase; exact source identity remains open',
-                         K.CATALYST)
     native_projection = Construct(adapted.state.strands['conditional ligated strand'].segs,
                                   name='Retained linker-bearing regional strand')
     first_contact, later_contact = pcr_reference_copies(native_projection)
-    for extension, title in ((first_contact, 'Linker I contact on the retained strand'),
-                             (later_contact, 'Linker II contact on the first daughter')):
-        g.annotate(DetailView(adapted.id, 'INFERRED — ' + title, extension.statement,
-                              state=extension.rows()))
+    forward = g.input('forward', 'printed linker-specific forward PCR primer',
+                      K.OLIGO, state=first_contact.primer)
+    reverse = g.input('reverse', 'printed linker-specific reverse PCR primer',
+                      K.OLIGO, state=later_contact.primer)
+    pcr = g.input('pcr_condition', 'PCR conditions; exact program remains open', K.CONDITION)
+    polymerase = g.input('pcr_polymerase', 'PCR polymerase; exact source identity remains open',
+                         K.CATALYST)
+    g.annotate(DetailView(adapted.id, 'INFERRED — linker II contact on the first daughter',
+                          later_contact.statement, state=later_contact.rows()))
     amplified = g.product('amplified', 'Linker-PCR products with a conditional amplicon view', K.MOLECULAR,
                           state=Scene.duplex(list(FINAL_LIBRARY), label=FINAL_LIBRARY.name),
                           chemical_state=FINAL_LIBRARY, inferred=True)
-    g.react('pcr', 'INFERRED — selected product of PCR with the printed linker-specific primers', S.PCR, ((adapted,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL), (polymerase,R.CATALYST), (pcr,R.CONDITION)), (amplified,), geometry=PCRGeometry.unavailable(adapted.state, reason='See the conditional ordered copy reference. Native template continuity through the original linker junctions remains unassigned.'))
+    g.react('pcr', 'INFERRED — selected product of PCR with the printed linker-specific primers',
+            S.PCR, ((adapted,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),
+                    (polymerase,R.CATALYST),(pcr,R.CONDITION)), (amplified,),
+            geometry=StrandPCRGeometry(
+                adapted.state,
+                (PCRStrandContact('conditional ligated strand', forward.id,
+                                  forward.state, first_contact.anneal_nt),),
+                'The printed forward primer contacts the linker I interval on the '
+                'conditional ligated strand. Native junction sealing and later '
+                'reverse-primer occupancy remain open.'))
     page_source = 'Boyle et al., published Cell p. 320, Experimental Procedures'
     gel = g.input('page_selection_gel', 'Source PAGE separation matrix', K.SELECTION,
                   source=page_source)

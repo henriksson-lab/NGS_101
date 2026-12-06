@@ -6,6 +6,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct,Scene,Segment,feature
 import nextera as nx
 import seqprimers as sp
+from pcr import PCRStrandContact, StrandPCRGeometry
 from protocol_graph import DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SourceDiscrepancy,SourceClaim,Highlight
 UDG_CATALYSIS='NEB M0280 official current product description,2026-10-29: monofunctional glycosylase hydrolyzes deoxyuridine N-glycosidic bond; current formulation/units not substituted for2021 reagent'
 CAP_AUTHORITY = ('NEB M2080 Product Information, '
@@ -188,7 +189,7 @@ def graph_for_version(version=2,collection=False):
              (udg_temperature, R.CONDITION)), (excised,))
     endpoint = excised
     if version == 1:
-        from pcr import PCRGeometry, PrimerExtension
+        from pcr import PrimerExtension
 
         v1_source = 'Published PMC8713755 Materials and Methods line 117 and Supplementary Table S2'
         forward = g.input('v1_pcr_forward', 'Printed v1 cDNA amplification forward primer',
@@ -211,13 +212,14 @@ def graph_for_version(version=2,collection=False):
         g.react('v1_preamplify', 'INFERRED — v1 cDNA preamplification immediately after UDG',
                 S.PCR, ((excised, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
                         (mix, R.CATALYST)), (endpoint,), source=v1_source,
-                geometry=PCRGeometry.unavailable(
-                    excised.state, reason='The two successive contacts are computed on a '
-                                          'representative complete switched cDNA. Native '
-                                          'occupancy across the source wells remains open.'))
-        for title, contact in (('First v1 PCR copy', first), ('Second v1 PCR copy', second)):
-            g.annotate(DetailView('v1_preamplify', 'INFERRED — ' + title,
-                                  contact.statement, contact.rows()))
+                geometry=StrandPCRGeometry(
+                    excised.state, (PCRStrandContact('cDNA', forward.id, forward.state, first.anneal_nt),),
+                    'The printed forward primer has a checked contact on the copied TSO on '
+                    'the retained v1 first strand. The reverse primer contacts its conditional '
+                    'daughter. Native well occupancy remains open.',
+                ))
+        g.annotate(DetailView('v1_preamplify', 'INFERRED — second v1 PCR copy',
+                              second.statement, second.rows()))
         g.declare_reviewed_scope((forward.id, reverse.id, mix.id, 'v1_preamplify'), v1_source)
     g.mark_terminal(Terminal(endpoint.id,Disposition.UNRESOLVED,'Remaining TSO/AP processing and source PCR/index/tagmentation branches, physical cleanup, DASH and acquired read plan unassembled. Whole-well 5′ end composition and occupancy remain unassigned.'))
     g.declare_reviewed_scope(['cell_rna','polya','atp','tail','oligo_dt','ssii','rt','tso','switch','rt_stop_heat','stop_rt','udg','udg_digestion_buffer','udg_temperature','udg_excision'],SOURCE)
@@ -401,12 +403,13 @@ def full_v2_graph():
         first, second, geom = v2_preamplification_geometry(retained_cdna, f.state, reverse.state)
         out = g.product(k+'_product', 'Amplified cDNA collection; representative duplex shown',
                         K.MOLECULAR, state=geom.template, inferred=True, source=SOURCE)
-        geometry = PCRGeometry.unavailable(
-            x.state or Scene(), reason='The actual incoming template geometry remains unresolved. '
-                                       'The cited primer contacts are checked on representative copies.')
+        geometry = StrandPCRGeometry(
+            x.state, (PCRStrandContact('cDNA', f.id, f.state, first.anneal_nt),),
+            'The printed v2 forward primer contacts the copied TSO on the retained first strand '
+            'after UDG. The reverse site is on a conditional daughter. Whole-well composition '
+            'and paired product occupancy remain open.',
+        )
         g.react(k, 'INFERRED — ' + programme, S.PCR, ((x,R.TEMPLATE), *inputs), (out,), geometry=geometry)
-        g.annotate(DetailView(out.id, 'INFERRED — first copy from the switched cDNA',
-                              first.statement, state=first.rows()))
         g.annotate(DetailView(out.id, 'INFERRED — reverse primer on the first PCR copy',
                               second.statement, state=second.rows()))
         g.annotate(DetailView(out.id, 'INFERRED — paired primer sites on the derived duplex',

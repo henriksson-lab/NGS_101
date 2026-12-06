@@ -280,10 +280,24 @@
       ],
       "verification": "all 3 checks passed; private build passes; visible sequence passes; publication graph blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "post-8140",
+      "reviewer": "bounded-source-review-8160",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Paired CAP DNA and source-qualified PCR limits",
+      "locations": "Illingworth et al. CAP Methods and Skene et al. Library Preparation and Illumina Solexa Sequencing.",
+      "findings": "Preserves a paired genomic interior through the actual selected CAP eluate and PCR input, with native adapter junctions unassigned.",
+      "oligo_scraper": "Ran the original source bundle scraper.",
+      "deferred": [
+        "Historical study primer and adapter orders, occupied sites and complete sequence-ready assembly."
+      ],
+      "verification": "Protocol suite, preview, scoped chemistry and duplex pairing checks passed."
     }
   ],
   "checkpoint_3520": {
-    "source": "Published CAP Methods PMC2944787 XML lines 224\u2013226; cited Skene et al. Supplemental Experimental Procedures, Library Preparation and Illumina Solexa Sequencing, text lines 168\u2013174.",
+    "source": "Published CAP Methods PMC2944787 XML lines 224–226; cited Skene et al. Supplemental Experimental Procedures, Library Preparation and Illumina Solexa Sequencing, text lines 168–174.",
     "finding": "Added the source-supported cluster-generation flow-cell transfer between extracted CAP library and single-end acquisition. Predecessor 37 bp setting not imported into mixed CAP runs.",
     "scope": "Private selected analytical workflow. No sequencing reads sampled."
   },

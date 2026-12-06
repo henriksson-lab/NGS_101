@@ -268,7 +268,6 @@ def graph_for_condition(condition='K+'):
             (linked5,),geometry=geometry)
     original = Construct(linked5_state.strands["strand"].segs, name="Gel-recovered adapter-ligated cDNA")
     ready=recover_cdna_slice(g, "second_cdna_gel", linked5, "75–500 nt", chemical_state=original)
-    forward=g.input("forward","Table 1 forward PCR primer",K.OLIGO,state=pcr_primer_scene("forward"))
     reverse=g.input("reverse","Table 1 reverse PCR primer, I2 example",K.OLIGO,state=pcr_primer_scene("reverse","I2"))
     polymerase=g.input("polymerase","KAPA HiFi ReadyMix; nine cycles after initial 95 °C hold",K.CATALYST)
     library=g.product("library","Amplified double-stranded library",K.LIBRARY,state=final_library())
@@ -280,19 +279,18 @@ def graph_for_condition(condition='K+'):
         original, forward_parts, FORWARD.anneal_nt,
         statement="The Table 1 forward primer pairs to the insert-proximal adapter tract "
                   "and extends toward the RT-primer-derived sequence.", template_mod3="C3 spacer")
-    forward_first = g.product("forward_first", "Forward primer contribution to the representative first copy",
-                              K.OLIGO, state=forward.state, chemical_state=forward_parts)
-    forward_remaining = g.product("forward_remaining", "Forward primer remaining in the same PCR",
-                                  K.OLIGO, state=forward.state)
-    g.react("forward_allocation", "Account for forward primer contributions within the source PCR",
-            S.SPLIT, ((forward,R.TEMPLATE),), (forward_first,forward_remaining))
+    forward = g.input("forward", "Table 1 forward PCR primer", K.OLIGO,
+                      state=pcr_primer_scene("forward"), chemical_state=forward_parts)
+    forward_remaining = g.product("forward_remaining", "Forward primer carried in the same PCR",
+                                  K.OLIGO, state=forward.state, chemical_state=forward_parts)
     copied = first.product("Representative completed forward-primer copy")
     duplex = g.product(
         "first_copy_duplex", "Original C3-blocked strand and its forward-primer copy",
         K.MOLECULAR, state=first_copy_scene(copied), chemical_state=copied, inferred=True)
     g.react("first_pcr_copy", "INFERRED — make the first copy from adapter-ligated cDNA",
-            S.EXTENSION, ((ready,R.TEMPLATE),(forward_first,R.STRUCTURAL),(polymerase,R.CATALYST)),
-            (duplex,), geometry=first)
+            S.EXTENSION, ((ready,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),
+                          (polymerase,R.CATALYST)),
+            (duplex, forward_remaining), geometry=first)
     paired_region = Construct(copied.segments[1:], name="Paired region of the first-copy duplex")
     geometry = PCRGeometry.exact(
         paired_region, FORWARD, REVERSE,
@@ -404,7 +402,7 @@ def graph_for_condition(condition='K+'):
        "hydrolyze_rna", "first_cdna_gel_reagent", "first_cdna_gel", "first_cdna_gel_extract_reagent",
        "first_cdna_gel_extract", "adapter5", "ligase5", "ligase5_buffer", "ligase5_temperature", "ligate5",
        "second_cdna_gel_reagent", "second_cdna_gel", "second_cdna_gel_extract_reagent",
-       "second_cdna_gel_extract", "forward", "reverse", "polymerase", "forward_allocation",
+       "second_cdna_gel_extract", "forward", "reverse", "polymerase",
        "first_pcr_copy", "pcr",
        "library_agarose", "select_library_band", "library_gel_reagent", "library_gel", "sample_qpcr", "qpcr_kit", "qpcr_inventory", "quantify_library",
        "read_qpcr", "other_libraries", "pool", "sequencing_pool",

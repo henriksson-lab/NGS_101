@@ -358,8 +358,9 @@ def protocol_graph():
                  (pcr, R.CONDITION), (selected_cycles, R.CONDITION), (pcr_enzyme, R.CATALYST),
                  (pcr_nt, R.STRUCTURAL), (pcr_buffer, R.CONDITION)),
                 (amplified,), geometry=PCRGeometry.unavailable(
-                    aliquot.state, reason='The historical kit-family primers are displayed. '
-                                          'The study adapter-bearing converted strands and full footprints remain open.'),
+                    aliquot.state, reason='Each preparative tube receives selected converted material from the production stock. '
+                                          'Historical kit-family primers provide a comparison. The actual protected adapter '
+                                          'configuration, occupied contacts and first product remain open.'),
                 source=prep_source)
         g.declare_reviewed_scope((reaction,), prep_source)
         amplified_tubes.append(amplified)

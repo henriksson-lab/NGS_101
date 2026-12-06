@@ -14,7 +14,7 @@ import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature, revcomp, complement, panel, workflow_from_protocol_graph, workflow_panel
 from page import head, info
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_model import role
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SequencingPlan, SourceItem
 
@@ -292,9 +292,11 @@ def protocol_graph():
         react(key('pcr'), 'Amplify source library with printed primers', S.PCR,
               ((initial, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
                (polymerase, R.CATALYST),(pcr_nt,R.STRUCTURAL),(pcr_buffer,R.CONDITION)),
-              (amplified,), geometry=PCRGeometry.unavailable(
-                  initial.state, reason='The forward primer lands on this founding copy. '
-                  'The full product population and cycling program remain unassigned.'))
+              (amplified,), geometry=StrandPCRGeometry(
+                  initial.state,
+                  (PCRStrandContact('cdna', forward.id, forward.state, len(RT_PRIMER)),),
+                  'The printed forward primer contacts the copied RT handle on the retained '
+                  'founding strand. Full product populations and cycling remain unresolved.'))
         gel = inp(key('library_gel'), 'Source 8% TBE gel', K.SELECTION)
         band = g.product(key('library_band'), 'Selected amplified DNA in the preparative gel',
                          K.MOLECULAR, state=duplex)

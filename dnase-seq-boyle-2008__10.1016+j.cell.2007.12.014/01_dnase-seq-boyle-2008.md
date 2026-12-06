@@ -224,3 +224,8 @@ immediately after the terminal MmeI site. This placement follows from
 the blunt faces. The native sealing state and the terminal phosphate
 states remain open.
 [Boyle published article, p. 320](https://boylelab.org/pubs/Cell_2008_Boyle.pdf#page=10)
+
+The PCR checks the printed forward primer on the linker-I tract
+of the retained conditional ligated strand. The reverse primer
+contact remains a reference on the later daughter. Native sealing
+and complete Solexa cycle counts remain open.
