@@ -168,36 +168,51 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/tif-seq__10.1038+nature12121/nature12121_41586_2013_BFnature12121_MOESM99_ESM.zip",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature12121/MediaObjects/41586_2013_BFnature12121_MOESM99_ESM.zip",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_3680_source_reader",
+        "date": "2026-12-06",
+        "locations": "ZIP member directory and supplemental data headings",
+        "finding": "Contains result attachments in text and embedded archives. Individual members retain their own procedural-scope obligations."
+      },
       "pass_2": null,
-      "source_version": "Actualmanifesttarget; identity/version not chemically inspected",
-      "reason": "Conservatively retained unreviewed original; no irrelevance or absence determination. Springer supplementary file"
+      "source_version": "Published MOESM99 Supplementary Data container",
+      "reason": "Contains result attachments in text and embedded archives. Individual members retain their own procedural-scope obligations."
     },
     {
       "id": "source_15",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/tif-seq__10.1038+nature12121/nature12121_41586_2013_BFnature12121_MOESM99_ESM_Supplementary_Data_10.txt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature12121/MediaObjects/41586_2013_BFnature12121_MOESM99_ESM.zip#nature12121-s2/Supplementary Data 10.txt",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_3680_source_reader",
+        "date": "2026-12-06",
+        "locations": "Title line, date and first columns",
+        "finding": "Coordinates and identities of tandem gene pairs covered by bicistronic mTIFs. This is a downstream result."
+      },
       "pass_2": null,
-      "source_version": "Actualmanifesttarget; identity/version not chemically inspected",
-      "reason": "Conservatively retained unreviewed original; no irrelevance or absence determination. Springer supplementary file (from the zip)"
+      "source_version": "Published Supplementary Data 10",
+      "reason": "Coordinates and identities of tandem gene pairs covered by bicistronic mTIFs. This is a downstream result."
     },
     {
       "id": "source_16",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/tif-seq__10.1038+nature12121/nature12121_41586_2013_BFnature12121_MOESM99_ESM_Supplementary_Data_3.txt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature12121/MediaObjects/41586_2013_BFnature12121_MOESM99_ESM.zip#nature12121-s2/Supplementary Data 3.txt",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_3680_source_reader",
+        "date": "2026-12-06",
+        "locations": "Column header and first records",
+        "finding": "Yeast gene/strand, transcript-isoform counts and endpoint coordinate summaries. This is a downstream result."
+      },
       "pass_2": null,
-      "source_version": "Actualmanifesttarget; identity/version not chemically inspected",
-      "reason": "Conservatively retained unreviewed original; no irrelevance or absence determination. Springer supplementary file (from the zip)"
+      "source_version": "Published Supplementary Data 3",
+      "reason": "Yeast gene/strand, transcript-isoform counts and endpoint coordinate summaries. This is a downstream result."
     },
     {
       "id": "source_17",

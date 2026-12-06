@@ -252,12 +252,17 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/sharc-exo__10.1038+s41467-022-28602-3/s41467-022-28602-3_supp_41467_2022_28602_MOESM3_ESM_SHARC_source_data.xlsx.txt",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8854666.1/41467_2022_28602_MOESM3_ESM.zip#Source Data/Source Data Main Text/SHARC_source_data.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-curator-2026-12-06",
+        "date": "2026-12-06",
+        "locations": "Published source-data archive, SHARC_source_data.xlsx worksheet headers",
+        "finding": "Figure-indexed results. The inspected headings do not assign the barcoded RT primer."
+      },
       "pass_2": null,
-      "source_version": "Manifest identity only; original not inspected",
-      "reason": "Original uninspected or actual manifest access barrier; figure/data inventories are not chemical-source review. No absence/irrelevance assertion."
+      "source_version": "Published original, selected sections",
+      "reason": "Scoped read of the original; no source-absence claim."
     },
     {
       "id": "source_21",

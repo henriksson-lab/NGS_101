@@ -125,6 +125,22 @@
         "finding": "Shares the specific Klenow-mediated end extension. Its parent assay RT/PCR and oligo choice do not establish the yeast PAT-seq library interface."
       },
       "pass_2": null
+    },
+    {
+      "id": "scriptseq_lit312_aug2012",
+      "role": "vendor",
+      "locator": "https://doczz.net/doc/8023920/protocol-for-scriptseq%E2%84%A2-index-pcr-primers",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Epicentre Lit. 312 August 2012, mirrored original",
+      "reason": "Section 3.B was readable through indexed web access. Direct local retrieval returned HTTP 403.",
+      "pass_1": {
+        "reviewer": "checkpoint_3680_source_reader",
+        "date": "2026-12-06",
+        "locations": "Cover and \u00a73.B, Index PCR Primer Sequences",
+        "finding": "The common order has two invariant arms and a six-base variable tract reverse complementary to the acquired index. No study-specific member is assigned."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {

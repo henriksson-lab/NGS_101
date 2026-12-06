@@ -92,3 +92,7 @@ The associated manuscript’s “Polymerase chain reactions” section designate
 ### Conditional product through final library recovery
 
 The associated manuscript specifies pooled PCR followed by two RNA Clean XP selections. The checked RP1 contact yields a representative copied strand that the diagram now carries through both workups. The source-version, selected index, opposite endpoint and entire native amplicon remain open. The publisher's final Methods route could not be inspected in this pass. [Associated manuscript, transcriptome-wide library preparation](https://pmc.ncbi.nlm.nih.gov/articles/PMC4707952/).
+
+The associated high-throughput sequencing Methods name SRP063022 and HiSeq 2500 paired-end 50 bp. Official RunInfo identifies the budding yeast PUF3-PUP2 experiment SRX1175942 and paired runs SRR2225549 and SRR2225550, both averaging 102 bases per spot. The archive mean leaves the original cycle mask and index configuration open. No reads were sampled.
+
+[NCBI RunInfo SRX1175942](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX1175942)

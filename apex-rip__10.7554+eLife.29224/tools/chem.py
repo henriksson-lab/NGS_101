@@ -217,9 +217,19 @@ def protocol_graph():
     current=clean(g,'rna_clean1',current,'Source RNACleanXP purification')
     current=op(g,'dnase',current,'RQ1RNase-freeDNaseI5U37°C30min',S.DIGESTION,reagent='source DNaseI',catalyst=True,product='RNApreparation with DNA-digestion fragments retained until cleanup')
     current=clean(g,'rna_clean2',current,'Source RNACleanXP cleanup after DNase')
-    qa=g.product('rna_qa','ActualsourceRNA Pico/NanoQA contribution; amountunassigned',K.QC)
-    stock=g.product('rna_qa_stock','RNAstockafteranalyticalallocation',K.MOLECULAR)
-    g.react('rna_qa_allocate','Source RNA concentration/integrity measurement beforeRiboZero',S.SPLIT,((current,R.TEMPLATE),),(qa,stock));g.mark_terminal(Terminal(qa.id,Disposition.QC,'SourceBioanalyzerRNAassay; noheat-coolbeforeloading, notreturnedtopreparation'))
+    sizing_source = 'Published eLife v1, Methods Part III, Ribo-Zero and RNA library preparation'
+    qa = g.product('rna_qa', 'Analytical RNA contribution; amount unassigned', K.QC)
+    stock = g.product('rna_qa_stock', 'RNA stock after analytical allocation', K.MOLECULAR)
+    g.react('rna_qa_allocate', 'Allocate RNA for concentration and integrity measurements',
+            S.SPLIT, ((current, R.TEMPLATE),), (qa, stock), source=sizing_source)
+    instrument = g.input('rna_qa_instrument', 'Agilent 2100 Bioanalyzer RNA Pico or, where appropriate, RNA Nano',
+                         K.CONDITION, source=sizing_source)
+    qc_result = g.product('rna_qa_result', 'Measured RNA concentration and integrity', K.QC)
+    g.react('rna_qa_measure', 'Measure analytical RNA before Ribo-Zero',
+            S.GENERIC, ((qa, R.TEMPLATE), (instrument, R.CONDITION)), (qc_result,),
+            changes_molecule=False, source=sizing_source)
+    g.mark_terminal(Terminal(qc_result.id, Disposition.QC, 'Reported analytical RNA assay.'))
+    g.declare_reviewed_scope((instrument.id, 'rna_qa_measure'), sizing_source)
     chosen=g.product('ribo_input','ActualsourceRiboZeroinputRNA, atmost17ul; selectedmass/volumeunassigned',K.MOLECULAR)
     remaining=g.product('rna_remainder','RNAstockoutsideselectedRiboZeroreaction; amount/presence/fateunassigned',K.MOLECULAR)
     g.react('ribo_input_allocate','Select actualRiboZerocontribution',S.SPLIT,((stock,R.TEMPLATE),),(chosen,remaining));g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'UntransferredRNAstock'));current=chosen

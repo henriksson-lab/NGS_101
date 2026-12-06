@@ -113,3 +113,7 @@ and the washed complexes supply RNA release by proteolysis.
 [Published Methods, Parts I–II](https://elifesciences.org/articles/29224)
 
 🟢 The published indexed library pool feeds two HiSeq 2500 flow-cell lanes in rapid mode. The representative indexed molecule remains visible through pooling and loading. Lane distribution, occupancy and exact index cycle count remain open.
+
+## Source follow-up
+
+Published Part III separates measuring RNA concentration and integrity on the Agilent 2100 Bioanalyzer before Ribo-Zero from final DNA High Sensitivity library QC. The graph shows the RNA measurement on the allocated analytical material while the production RNA continues independently. Supplementary File 1 contains expression and enrichment analysis, with its column definitions.

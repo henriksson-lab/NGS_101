@@ -66,14 +66,23 @@ def acquire(g,x,limitation):g.sequence(x,SequencingPlan(acquisition='unspecified
 
 def bulk_rna_allocation(g, rna):
     """AM136: analytical material and actual 500ng input; no assay dose inferred."""
-    qa = g.product('rna_qa', 'RNA material used for source Agilent TapeStation quantification; amount unassembled', K.MOLECULAR)
+    qa = g.product('rna_qa', 'RNA material used for source Agilent TapeStation quantification; amount unassembled', K.QC)
     remaining = g.product('rna_after_qa', 'RNA stock following analytical allocation; amount and assay recovery unassembled', K.MOLECULAR)
     g.react('rna_qa_allocation', 'Source TapeStation RNA analytical allocation; no volume inferred', S.SPLIT, ((rna, R.TEMPLATE),), (qa, remaining))
-    g.mark_terminal(Terminal(qa.id, Disposition.QC, 'Source AM136 Agilent TapeStation quantification; assay chemistry unassembled.'))
+    source = 'Associated manuscript PMC8148648, Methods: Bulk RNA-seq'
+    instrument = g.input('rna_qa_instrument', 'Agilent TapeStation', K.CONDITION, source=source)
+    measured = g.product('rna_qa_amount', 'RNA concentration measurement', K.CONDITION)
+    assayed = g.product('rna_qa_assayed', 'RNA material in the analytic assay', K.QC)
+    g.react('measure_rna', 'Quantify a separate RNA aliquot before library allocation', S.GENERIC,
+            ((qa, R.TEMPLATE), (instrument, R.CONDITION)), (measured, assayed),
+            changes_molecule=False, source=source)
+    g.mark_terminal(Terminal(assayed.id, Disposition.QC, 'Separate analytical RNA material.'))
     selected = g.product('rna_500ng', 'Actual 500ng RNA input for the selected source bulk library route', K.MOLECULAR)
     stock = g.product('rna_untransferred', 'Untransferred RNA stock; amount and subsequent use unassembled', K.MOLECULAR)
-    g.react('rna_library_allocation', 'Source 500ng RNA library allocation', S.SPLIT, ((remaining, R.TEMPLATE),), (selected, stock))
+    g.react('rna_library_allocation', 'Source 500ng RNA library allocation', S.SPLIT, ((remaining, R.TEMPLATE), (measured, R.CONDITION)), (selected, stock))
     g.mark_terminal(Terminal(stock.id, Disposition.UNRESOLVED, 'No source-supported amount or disposition assigned.'))
+    g.declare_reviewed_scope(('rna_qa_allocation', 'rna_qa_instrument', 'measure_rna',
+                              'rna_library_allocation'), source)
     return selected
 
 PACBIO_METHODS = ('Published Brannan et al. Direct cDNA PacBio sequencing, '
@@ -242,7 +251,7 @@ def selftest():
     c('all five source branches retain explicit publication limits',all(graph_for_branch(b).publication_problems() for b in ('bulk_kapa','bulk_truseq','nanopore_cdna','pacbio_cdna','single_cell')),True)
     bulk=graph_for_branch('bulk_kapa')
     c('bulk library receives selected 500ng RNA, not analytical material',bulk.steps['library'].inputs[0].material,'rna_500ng')
-    c('source analytical RNA and stock have distinct fates',(bulk.terminals['rna_qa'].disposition,bulk.terminals['rna_untransferred'].disposition),(Disposition.QC,Disposition.UNRESOLVED))
+    c('source analytical RNA and stock have distinct fates',(bulk.terminals['rna_qa_assayed'].disposition,bulk.terminals['rna_untransferred'].disposition),(Disposition.QC,Disposition.UNRESOLVED))
     c('known bulk DNA endpoint kind does not waive historical source gate',(bulk.materials['library_product'].kind,any("'pending'" in p for p in bulk.publication_problems())),(K.LIBRARY,True))
     g=graph_for_branch('single_cell');c('feature-library path consumes saved cleanup supernatant',g.steps['feature_amplify'].inputs[0].material,'saved_feature_supernatant')
     long_read=graph_for_branch('pacbio_cdna')

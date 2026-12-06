@@ -352,7 +352,15 @@ def protocol_graph():
     g.declare_reviewed_scope(('qpcr_primer_stock','qpcr_primer_roles','measure_qpcr'), qpcr_source)
     x=remaining
     amp_add=g.input('amplification_additive','Actual fresh source1uL0.2uM FB additive for cDNA amplification, distinct from second-strand dose',K.OLIGO,state=ADDITIVE.scene())
-    amp_mix = g.input('cdna_amp_mix', '51 µL Visium Amp Mix (2000047)', K.CATALYST)
+    amp_mix = g.input('cdna_amp_mix', '51 µL Visium Amp Mix (2000047)', K.MOLECULAR)
+    enzyme = g.product('cdna_amp_enzyme', 'Polymerase activity from the cDNA Amp Mix', K.CATALYST)
+    nucleotide_mix = g.product('cdna_amp_nucleotides', 'Nucleotide contribution from the cDNA Amp Mix',
+                               K.MOLECULAR)
+    buffer = g.product('cdna_amp_buffer', 'Conditions supplied by the cDNA Amp Mix', K.CONDITION)
+    g.react('cdna_amp_mix_inventory', 'Identify co-present contributions of the cDNA Amp Mix',
+            S.GENERIC, ((amp_mix, R.TEMPLATE),), (enzyme, nucleotide_mix, buffer),
+            changes_molecule=False, source=SOURCE)
+    g.declare_reviewed_scope(('cdna_amp_mix_inventory',), SOURCE)
     primer_stock = g.input('cdna_primer_stock', '15 µL Visium cDNA Primers (2000089)',
                            K.MOLECULAR)
     forward = g.product('cdna_forward', 'Forward role of the supplied cDNA primer stock', K.OLIGO)
@@ -363,7 +371,8 @@ def protocol_graph():
                           K.MOLECULAR)
     g.react('amplify', 'Amplify the retained cDNA with Visium primers and fresh FB additive',
             S.PCR, ((x, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
-                    (amp_add, R.STRUCTURAL), (amp_mix, R.CATALYST),
+                    (amp_add, R.STRUCTURAL), (enzyme, R.CATALYST),
+                    (nucleotide_mix, R.STRUCTURAL), (buffer, R.CONDITION),
                     (cycle_count, R.CONDITION)), (amplified,),
             geometry=PCRGeometry.unavailable(
                 x.state, reason='The defining supplement names the Visium primer stock and FB additive. '

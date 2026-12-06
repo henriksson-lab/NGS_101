@@ -379,10 +379,12 @@ def protocol_graph():
     instrument = g.input('nanodrop_instrument', 'NanoDrop-1000 spectrophotometer',
                          K.CONDITION, source=amplification_source)
     measured = g.product('nanodrop_measurement', 'Measured purified library concentration', K.QC)
+    analyzed = g.product('nanodrop_analyzed_sample', 'Analytical material measured outside the library', K.QC)
     g.react('measure_library_concentration', 'Quantify the purified library by NanoDrop',
-            S.GENERIC, ((aliquot, R.TEMPLATE), (instrument, R.CONDITION)), (measured,),
+            S.GENERIC, ((aliquot, R.TEMPLATE), (instrument, R.CONDITION)), (measured, analyzed),
             changes_molecule=False, source=amplification_source)
-    g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Separate analytical sample.'))
+    g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Recorded concentration.'))
+    g.mark_terminal(Terminal(analyzed.id, Disposition.QC, 'Separate analytical material.'))
     g.declare_reviewed_scope(('allocate_library_qc', 'nanodrop_instrument',
                               'measure_library_concentration'), amplification_source)
     g.sequence(sequenced, SequencingPlan(

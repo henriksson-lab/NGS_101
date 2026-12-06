@@ -156,3 +156,7 @@ The full Methods and applicability to the original library remain open.
 [2014 publisher record](https://www.nature.com/articles/nprot.2014.014)
 
 🟡 Illumina Directional mRNA-Seq Rev. A recommends a 1 µL Bioanalyzer validation aliquot after its final cleanup. The private Aza-IP schematic shows this guide step conditionally. The study does not establish that it used the same QC allocation or guide revision.
+
+## Source follow-up
+
+Published MOESM19 is a downstream human DNMT2/DsRed signature and enrichment workbook. It does not assign adapter or sequencing primer geometry to the selected NSUN2 IP library. The historical directional mRNA library procedure and exact study polymer assignment remain open.

@@ -176,11 +176,12 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/ac4c-seq__10.1038+s41586-020-2418-2/s41586-020-2418-2_41586_2020_2418_MOESM12_ESM.xlsx",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41586-020-2418-2/MediaObjects/41586_2020_2418_MOESM12_ESM.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "reason": "Actual original acquired but not inspected in this capped pass; no absence/irrelevance judgment.",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Publisher Supplementary Table 9, MOESM12, sole sheet “ac4c data organisms”, header and LC-MS measurement fields. This is separate LC-MS quantitation and does not specify the HeLa sequencing-library procedure.",
       "pass_1": null,
-      "pass_2": null
+      "pass_2": null,
+      "inspection_scope": "Publisher Supplementary Table 9, MOESM12, sole sheet “ac4c data organisms”, header and LC-MS measurement fields. This is separate LC-MS quantitation and does not specify the HeLa sequencing-library procedure."
     },
     {
       "id": "deferred_15",
@@ -204,11 +205,12 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/ac4c-seq__10.1038+s41586-020-2418-2/s41586-020-2418-2_41586_2020_2418_MOESM2_ESM.pdf",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41586-020-2418-2/MediaObjects/41586_2020_2418_MOESM2_ESM.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Actual original acquired but not inspected in this capped pass; no absence/irrelevance judgment.",
+      "reason": "Publisher Reporting Summary MOESM2, text lines 34–45, Software and code / Data collection. Corroborates NextSeq and NovaSeq platform families only; exact selected library reads and oligo contacts remain governed by Methods and matched study evidence.",
       "pass_1": null,
-      "pass_2": null
+      "pass_2": null,
+      "inspection_scope": "Publisher Reporting Summary MOESM2, text lines 34–45, Software and code / Data collection. Corroborates NextSeq and NovaSeq platform families only; exact selected library reads and oligo contacts remain governed by Methods and matched study evidence."
     },
     {
       "id": "deferred_17",

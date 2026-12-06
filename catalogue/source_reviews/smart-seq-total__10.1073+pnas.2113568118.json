@@ -123,11 +123,17 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/smart-seq-total__10.1073+pnas.2113568118/pnas.2113568118_supp_pnas.2113568118.sd04.csv",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8713755.1/pnas.2113568118.sd04.csv",
-      "availability": "available",
-      "relevance": "relevant",
-      "reason": "Available original left uninspected in this bounded pass; neither absence nor irrelevance inferred.",
-      "pass_1": null,
-      "pass_2": null
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Pairwise expression correlations are downstream results for the selected preparation.",
+      "pass_1": {
+        "reviewer": "checkpoint_3680_source_reader",
+        "date": "2026-12-06",
+        "locations": "CSV schema and first records, defining JATS Results line 95",
+        "finding": "The columns identify transcript pairs and correlations, and the Results link the dataset to expression analysis. It does not specify the library preparation."
+      },
+      "pass_2": null,
+      "source_version": "Published Dataset S4, PMC8713755.1"
     },
     {
       "id": "authors_v2_analysis_readme",

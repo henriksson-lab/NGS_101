@@ -9,6 +9,7 @@ from endprep import EndPreparedDuplex, dA_tailed_scene
 from page import head, info
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from pcr import PCRGeometry
+from illumina import NEBNEXT_UNIVERSAL_PRIMER
 
 def state(label):
     sc=Scene();sc.strand('population',[Segment(label,'['+label+']',placeholder=True)]);return sc
@@ -47,7 +48,7 @@ PROTEASE_SCOPE = ('proteinase_k', 'protease_buffer', 'protease_elution',
                   'protease_residual', 'trizol', 'trizol_extract',
                   'trizol_rna', 'trizol_residual', 'ethanol_recovery_reagent', 'ethanol_recovery')
 REARRANGEMENT_SCOPE=('alkali','dimroth','alkaline_cleanup_reagent','alkaline_cleanup')
-LIBRARY_SCOPE=('rt_primer','rt_enzyme','first_strand','kit','library_prep','library')
+LIBRARY_SCOPE=('rt_primer','rt_enzyme','first_strand','library')
 FIRST_STRAND_SOURCE = (
     'Associated manuscript Methods, m1A-seq; published Supplementary Note 2; '
     'NEB E7530 kit-family reference, manual v10.1_5/20, §3.'
@@ -205,14 +206,51 @@ def graph_for_branch(rearranged=True, *, elution_method='competitive'):
             source=adapter_source)
     g.declare_reviewed_scope(('cdna_adapter', 'cdna_ligase', 'ligate_cdna_adapter',
                               'cdna_user', 'open_cdna_adapter'), adapter_source)
-    kit=g.input('kit','Downstream library-preparation supplies; exact composition and historical oligos unassigned',K.MOLECULAR)
-    library=g.product('library','Source library population; full DNA polymers/read sites/indices unassembled',K.LIBRARY)
-    g.react('library_prep','Finish the sequencing library from the cDNA preparation',S.MAGIC,((opened,R.TEMPLATE),(kit,R.STRUCTURAL)),(library,),reason='The associated Methods name E7530-family first-strand synthesis. The downstream comparator is conditional. The study-specific end preparation, adapter assembly and amplification remain unassigned.')
+    finish_source = 'E7530 manual v10.1 §§3.6–3.8 and E7335/E7500 oligo table; later kit-family comparator'
+    pre_pcr_beads = g.input('enrichment_cleanup_beads', 'Comparator post-ligation AMPure cleanup',
+                           K.SELECTION, inferred=True)
+    precursor = g.product('enrichment_template', 'Representative recovered opened-adapter cDNA',
+                          K.MOLECULAR, state=duplex, inferred=True)
+    rejected = g.product('enrichment_cleanup_waste', 'Separated pre-PCR workup material', K.WASTE)
+    g.react('enrichment_cleanup', 'INFERRED — purify opened-adapter cDNA before enrichment',
+            S.CLEANUP, ((opened, R.TEMPLATE), (pre_pcr_beads, R.SELECTION)), (precursor, rejected),
+            source=finish_source)
+    g.discard(rejected, 'Excluded by the comparator bead cleanup.')
+    universal = Segment('NEBNext universal primer-derived arm', NEBNEXT_UNIVERSAL_PRIMER,
+                        inferred=True, note='Vendor primer order has a terminal phosphorothioate bond.')
+    forward = g.input('enrichment_forward', 'Comparator NEBNext universal PCR primer', K.OLIGO,
+                      state=Construct([universal]), inferred=True)
+    reverse = g.input('enrichment_reverse', 'Comparator indexed PCR primer, member unassigned', K.OLIGO,
+                      inferred=True)
+    enzyme = g.input('enrichment_mix', 'Comparator high-fidelity PCR mixture', K.CATALYST, inferred=True)
+    amplicon = Scene.duplex([universal, Segment('Unassigned amplified interval and opposing adapter',
+                                               'N' * 24, placeholder=True, inferred=True)],
+                            label='INFERRED — selected comparator PCR descendant')
+    amplified = g.product('enriched_cdna', 'Representative PCR product with the comparator universal arm',
+                          K.MOLECULAR, state=amplicon, inferred=True)
+    g.react('library_prep', 'INFERRED — enrich adapter-bearing cDNA with the comparator PCR primers',
+            S.PCR, ((precursor, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
+                    (enzyme, R.CATALYST)), (amplified,),
+            geometry=PCRGeometry.unavailable(precursor.state,
+                reason='The comparator supplies primer classes. Native occupied adapter and primer sites remain open.'),
+            source=finish_source)
+    post_pcr_beads = g.input('library_cleanup_beads', 'Comparator post-PCR AMPure cleanup',
+                            K.SELECTION, inferred=True)
+    library=g.product('library', 'Sequencing library with conditional comparator arm',
+                      K.LIBRARY, state=amplicon, inferred=True)
+    waste = g.product('library_cleanup_waste', 'Excluded final workup material', K.WASTE)
+    g.react('library_cleanup', 'INFERRED — recover the amplified library',
+            S.CLEANUP, ((amplified, R.TEMPLATE), (post_pcr_beads, R.SELECTION)), (library, waste),
+            source=finish_source)
+    g.discard(waste, 'Excluded by the comparator bead cleanup.')
+    g.declare_reviewed_scope(('enrichment_cleanup_beads', 'enrichment_cleanup', 'enrichment_forward',
+                             'enrichment_reverse', 'enrichment_mix', 'library_prep',
+                             'library_cleanup_beads', 'library_cleanup'), finish_source)
     loading_source = 'Associated accepted manuscript PMC4842015 m1A-seq Methods line 160'
     cluster_stock = g.input('cluster_loading', '10 pM per sample; Illumina TruSeq SR Cluster Kit v3',
                             K.CONDITION, source=loading_source)
     loaded = g.product('loaded_library', 'DNA library prepared for single-read cluster generation',
-                       K.LIBRARY)
+                       K.LIBRARY, state=library.state, inferred=True)
     g.react('allocate_for_clustering', 'Prepare 10 pM template per sample for cluster generation',
             S.GENERIC, ((library, R.TEMPLATE), (cluster_stock, R.CONDITION)),
             (loaded,), changes_molecule=False, source=loading_source)

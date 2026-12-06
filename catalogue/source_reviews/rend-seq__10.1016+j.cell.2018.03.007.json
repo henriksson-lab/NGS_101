@@ -5,13 +5,18 @@
     {
       "id": "source_0",
       "role": "defining",
-      "locator": "/husky/henriksson/NGS101_papers/sources/rend-seq__10.1016+j.cell.2018.03.007/(duplicate) PMC5978003_PMC5978003.xml",
+      "locator": "/husky/henriksson/NGS101_papers/sources/rend-seq__10.1016+j.cell.2018.03.007/j.cell.2018.03.007_PMC5978003.xml",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC5978003.1/PMC5978003.1.xml",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "source_version": "Manifest identity; contents not inspected",
-      "reason": "full-text JATS XML (PMC Cloud); same source URL already saved as j.cell.2018.03.007_PMC5978003.xml",
-      "pass_1": null,
+      "source_version": "PMC5978003 associated author manuscript JATS",
+      "reason": "This checklist alias has the identical original URL as the already cached accepted manuscript. Its identity does not establish version-of-record Table S4 or a host-cell Rend-seq route. The selected original is bacterial.",
+      "pass_1": {
+        "reviewer": "checkpoint_3680_source_reader",
+        "date": "2026-12-06",
+        "locations": "Manifest identity, canonical JATS front matter and taxonomy of mapped samples",
+        "finding": "This checklist alias has the identical original URL as the already cached accepted manuscript. Its identity does not establish version-of-record Table S4 or a host-cell Rend-seq route. The selected original is bacterial."
+      },
       "pass_2": null
     },
     {

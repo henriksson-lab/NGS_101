@@ -297,8 +297,13 @@ def protocol_graph():
     g.annotate(DetailView(x.id, "INFERRED — Solexa RT primer on the 3′ adapter",
                           "The 18-base primer tract pairs to the matching 3′ adapter interval.",
                           state=contact.rows()))
+    rt_nucleotides = g.input("finishing_rt_dntps", "Solexa RT dNTP mix", K.MOLECULAR,
+                             source=finishing_source)
+    rt_buffer = g.input("finishing_rt_buffer", "SuperScript RT buffer and DTT", K.CONDITION,
+                        source=finishing_source)
     g.react("finishing_rt", "Reverse-transcribe the adapter-flanked RNA", S.REVERSE_TRANSCRIPTION,
-            ((x, R.TEMPLATE), (primer, R.STRUCTURAL), (polymerase, R.CATALYST)), (output,),
+            ((x, R.TEMPLATE), (primer, R.STRUCTURAL), (polymerase, R.CATALYST),
+             (rt_nucleotides, R.STRUCTURAL), (rt_buffer, R.CONDITION)), (output,),
             source=finishing_source)
     x = output
     x = op(g, "finishing_hydrolysis", x, "INFERRED — hydrolyze the RNA template",

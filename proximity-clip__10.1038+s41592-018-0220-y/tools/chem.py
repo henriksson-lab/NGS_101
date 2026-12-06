@@ -257,9 +257,16 @@ def protocol_graph():
                 'structure and occupied junction remain unresolved.', da),
             source=e7530_reference)
 
-    finishing_reference = 'NEB E7530 manual v10.1 (May 2020), §§3.6–3.8; later kit-family reference'
-    ligation_cleanup = clean(g, 'intact_ligation_cleanup', adapted,
-                             'INFERRED — purify the adapter ligation with AMPure XP')
+    finishing_reference = 'NEB E7530 manual v10.1 (May 2020), §§3.5–3.8; later kit-family reference'
+    user = g.input('intact_user', 'USER supplied with the comparator adapter kit',
+                   K.CATALYST, inferred=True, source=finishing_reference)
+    opened = g.product('intact_opened_adapter', 'Representative opened comparator adapters on ligated cDNA',
+                       K.MOLECULAR, inferred=True)
+    g.react('intact_open_adapter', 'INFERRED — open the ligated reference adapters with USER',
+            S.DIGESTION, ((adapted, R.TEMPLATE), (user, R.CATALYST)), (opened,),
+            source=finishing_reference)
+    ligation_cleanup = clean(g, 'intact_ligation_cleanup', opened,
+                             'INFERRED — purify the opened adapter-bearing cDNA with AMPure XP')
     forward = g.input('intact_index_forward', 'Kit-family forward PCR primer, historical order unassigned',
                       K.OLIGO, inferred=True, source=finishing_reference)
     reverse = g.input('intact_index_reverse', 'Kit-family reverse PCR primer, historical order unassigned',
@@ -277,7 +284,7 @@ def protocol_graph():
     lib = clean(g, 'intact_library', amplified,
                 'INFERRED — recover the amplified library by AMPure XP cleanup', kind=K.LIBRARY)
     g.declare_reviewed_scope(
-        ('intact_ligation_cleanup_condition', 'intact_ligation_cleanup',
+        ('intact_user', 'intact_open_adapter', 'intact_ligation_cleanup_condition', 'intact_ligation_cleanup',
          'intact_index_forward', 'intact_index_reverse', 'intact_index_mix', 'intact_index_pcr',
          'intact_library_condition', 'intact_library'), finishing_reference)
     g.sequence(lib, SequencingPlan(acquired_roles=('Read 1',),
@@ -358,6 +365,8 @@ def protocol_graph():
             g.react(key+'_components_'+str(i),'Reactioncomponent bookkeeping, nofreshreagentaddition',S.GENERIC,((tube,R.TEMPLATE),),(target,f,r,enzyme,nts),changes_molecule=False)
             product=g.product(key+'_amp_'+str(i),'SourcePCRDNAproducts plusoriginaltemplates/reagents',K.MOLECULAR)
             g.react(key+'_pcr_'+str(i),'SourcePlatinumTaqPCR '+str(cycles[i])+'cycles' if key=='diagnostic' else 'SourcePlatinumTaqPCR atdiagnosticallyselectedcyclecount',S.PCR,((target,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(enzyme,R.CATALYST),(nts,R.STRUCTURAL)),(product,),geometry=PCRGeometry.unavailable(target.state,reason='The companion view verifies the forward contact on a complete adapter copy. Actual first-strand boundaries, reverse-primer occupancy and PCR products remain unresolved.'))
+            g.declare_reviewed_scope((key+'_components_'+str(i), key+'_pcr_'+str(i)),
+                                     'Published Supplementary Protocol, steps 103–107')
             outputs.append(product)
         return outputs
     diag_products=pcr_array('diagnostic',diagnostic,6,60,(9,11,13,15,17,19))
@@ -372,6 +381,8 @@ def protocol_graph():
                 changes_molecule=False, source='Published Supplementary Protocol, step 106')
         g.mark_terminal(Terminal(qa.id, Disposition.QC, 'Analyzed material stays on the diagnostic gel.'))
         results.append(result)
+    g.declare_reviewed_scope(('diagnostic_gel', *(f'diagnostic_gel_{i}' for i in range(len(diag_products)))),
+                             'Published Supplementary Protocol, step 106')
     decision = g.product('selected_cycle_count', 'Selected preparative PCR cycle count',
                          K.CONDITION)
     g.react('select_cycle_count', 'Select a cycle count from the diagnostic gel results',

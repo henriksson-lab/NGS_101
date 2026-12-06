@@ -102,3 +102,7 @@ that stock. Exact PCR2 binding footprints remain open.
 [Historical Takara 634443 manual](https://device.report/m/dd156030f43a289de86f387200da7add354e1992a65db165383fe366f9a06a98.pdf)
 
 🟢 The published RNA-seq branch passes the library retained after Bioanalyzer and Qubit checks to the University of Trento sequencing facility for HiSeq 2500. The associated footprints workflow has its own library method and separate SE50 acquisition.
+
+### Kit-reference Read 2 entry interval
+
+Figure 3 of Takara's 022819 guide places three bases derived from the SMART adapter before the cDNA insert in the Read 2 orientation. The intact indexed reference duplex now preserves that interval through cleavage, enrichment and recovery. The bases and the actual AHARIBO RNA-seq mate layout remain open. [Takara SMART-Seq Stranded manual, Figure 3](https://www.demlab.es/pub/media/wysiwyg/catalogos-pdf/NGSSC_SMART-Seq_Stranded_Kit_634442-634444.pdf#page=5).

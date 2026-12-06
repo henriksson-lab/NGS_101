@@ -115,3 +115,5 @@ unspecified.
 ### One mature T-bridge ligation strand
 
 The selected junction shows the Table 23 bottom-strand polymer sealed to the genomic 5′ end across the reported dA/dT contact. It leaves the genomic bases, the opposite sealing state, and the later in-gel proximity junction open. [Published Methods and Table 23 reference](https://noble.gs.washington.edu/papers/ma2014fine-scale.pdf).
+
+The NanoDrop measurement follows the library size fractionation. The graph records the analytical material and the measured concentration as separate outputs alongside the retained sequencing stock.

@@ -207,13 +207,16 @@ def stranded_indexed_duplex(*, with_cleavage_products=False):
         Segment('i5 sample index', 'N' * 8, placeholder=True, feature=i5),
         Segment('Read 1 priming region', 'N' * 12, placeholder=True),
         insert,
+        Segment('Three SMART adapter bases encountered by a candidate Read 2',
+                'N' * 3, placeholder=True, inferred=True),
         Segment('Read 2 priming region', 'N' * 12, placeholder=True),
         Segment('i7 sample index', 'N' * 8, placeholder=True, feature=i7),
         Segment('Canonical P7-complement flow-cell end', P7_RC, inferred=True),
     ]
     duplex = Scene.duplex(parts, label='INFERRED — intact kit-family cDNA')
     duplex.note('top', 'Adapter and insert widths are schematic. '
-                       'Study index members and exact primer contacts remain open.')
+                       'Figure 3 places three SMART-derived bases before the insert in the Read 2 orientation. '
+                       'Study index members, exact primer contacts and whether Read 2 was acquired remain open.')
     if with_cleavage_products:
         duplex.strand('ribosomal cDNA fragments', [
             Segment('Ribosomal cDNA cleavage products', '[cut cDNA fragments]', placeholder=True)
@@ -324,8 +327,15 @@ def stranded_library(g, rna):
                              'Takara SMART-Seq Stranded Kit 634443, User Manual (022819), §V.E')
     amplified = amplify('stranded_pcr2', heated, 'PCR2 amplifies surviving library molecules',
                         (pcr2_f, pcr2_r), indexed.state, 'library_product')
-    return clean(g, 'stranded_final_cleanup', amplified, 'Purify amplified library with AMPure beads',
-                 state=amplified.state)
+    recovered = clean(g, 'stranded_final_cleanup', amplified, 'Purify amplified library with AMPure beads',
+                      state=amplified.state)
+    g.declare_reviewed_scope((
+        'smart_scn6', 'smart_sctso', 'smartscribe', 'stranded_rt', 'stranded_switch',
+        'stranded_seqamp', 'stranded_pcr1_forward', 'stranded_pcr1_reverse', 'stranded_pcr1',
+        'stranded_scr_probes', 'stranded_sczapr', 'stranded_zapr_buffer', 'stranded_pcr2',
+        'stranded_final_cleanup_condition', 'stranded_final_cleanup',
+    ), guide)
+    return recovered
 
 
 

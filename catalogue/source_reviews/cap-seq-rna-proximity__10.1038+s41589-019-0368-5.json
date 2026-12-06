@@ -66,22 +66,24 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/cap-seq-rna-proximity__10.1038+s41589-019-0368-5/s41589-019-0368-5_41589_2019_368_MOESM18_ESM.xlsx.txt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41589-019-0368-5/MediaObjects/41589_2019_368_MOESM18_ESM.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
+      "availability": "read",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Actual cached original not inspected in capped pass; no absence/irrelevance conclusion. Large data/associated supplements skipped by default scanner remain unreviewed."
+      "reason": "Publisher MOESM18, workbook tabs A-Mito enriched RNAs, B-unfiltered data, C-FPKM data and D-Column definition. Reviewed tab headings and defined fields. They describe expression/enrichment outputs rather than library reagent or sequencing geometry.",
+      "inspection_scope": "Publisher MOESM18, workbook tabs A-Mito enriched RNAs, B-unfiltered data, C-FPKM data and D-Column definition. Reviewed tab headings and defined fields. They describe expression/enrichment outputs rather than library reagent or sequencing geometry."
     },
     {
       "id": "source_6",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/cap-seq-rna-proximity__10.1038+s41589-019-0368-5/s41589-019-0368-5_41589_2019_368_MOESM19_ESM.xlsx.txt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41589-019-0368-5/MediaObjects/41589_2019_368_MOESM19_ESM.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
+      "availability": "read",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Actual cached original not inspected in capped pass; no absence/irrelevance conclusion. Large data/associated supplements skipped by default scanner remain unreviewed."
+      "reason": "Publisher MOESM19, A-ERM enriched RNAs and following workbook tab headings/column types. RNA enrichment outputs and gene annotations. This is downstream analytical data, with no role in selecting a library recipe.",
+      "inspection_scope": "Publisher MOESM19, A-ERM enriched RNAs and following workbook tab headings/column types. RNA enrichment outputs and gene annotations. This is downstream analytical data, with no role in selecting a library recipe."
     },
     {
       "id": "source_7",

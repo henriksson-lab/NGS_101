@@ -29,11 +29,12 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/apex-rip__10.7554+eLife.29224/eLife.29224_elife-29224-supp1-v1.xlsx.txt",
       "original": "https://cdn.elifesciences.org/articles/29224/elife-29224-supp1-v1.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
+      "availability": "read",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Original cached but uninspected in capped pass; no absence/irrelevance conclusion. Large APEX-RIP data workbooks skipped by default scraper remain explicitly unreviewed."
+      "reason": "Published Supplementary File 1, all three worksheet headers and column definitions. FPKM and enrichment results, unfiltered counts and definitions are downstream analysis tables and do not supply a library procedure.",
+      "inspection_scope": "Published Supplementary File 1, all three worksheet headers and column definitions. FPKM and enrichment results, unfiltered counts and definitions are downstream analysis tables and do not supply a library procedure."
     },
     {
       "id": "source_4",
@@ -100,11 +101,12 @@
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/apex-rip__10.7554+eLife.29224/eLife.29224_v1.pdf.txt",
       "original": "https://cdn.elifesciences.org/articles/29224/elife-29224-v1.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Original cached but uninspected in capped pass; no absence/irrelevance conclusion. Large APEX-RIP data workbooks skipped by default scraper remain explicitly unreviewed."
+      "reason": "Published eLife v1 PDF, Part III, corresponding publisher JATS lines 536 and 540. Ribo-Zero-specific RNA concentration and integrity measurement and final DNA High Sensitivity library assay; support the selected analytical measurements and their separation from production stock.",
+      "inspection_scope": "Published eLife v1 PDF, Part III, corresponding publisher JATS lines 536 and 540. Ribo-Zero-specific RNA concentration and integrity measurement and final DNA High Sensitivity library assay; support the selected analytical measurements and their separation from production stock."
     },
     {
       "id": "source_10",

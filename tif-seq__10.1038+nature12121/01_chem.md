@@ -75,3 +75,5 @@ DNA termini and the sealed junction remain open.
 The associated Methods distinguish AMPure XP recovery of the fragmented circles and elution in 20 µL EB from the subsequent biotin capture. The private graph follows the AMPure-bound fraction into elution, then transfers only the recovered fragment solution to M-280 capture. Exact bead recovery and full fragment sequence remain open.
 
 The published supplement places RNA integrity assessment after the cap oligo has been ligated. The graph follows the analytical aliquot to the Bioanalyzer and the retained capped-RNA preparation to the A and B splits. The source leaves the assay threshold and aliquot amount open.
+
+The published MOESM99 container includes intra-study result attachments. Supplementary Data 3 summarizes yeast transcript endpoints, and Supplementary Data 10 lists tandem gene pairs covered by bicistronic mTIFs. These three source rows are downstream results or packaging; they leave the historical library kit stock and final oligo placement open.

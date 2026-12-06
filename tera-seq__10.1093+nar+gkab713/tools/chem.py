@@ -418,7 +418,13 @@ def protocol_graph_for(mode='both'):
                    'remaining stock and historical running-buffer preparation are unassigned.')
     g.mark_terminal(Terminal(reserve.id, Disposition.UNRESOLVED,
                              'Amount and fate of stock outside loading remain unassigned.'))
-    g.sequence(lib,SequencingPlan(limitation='PublishedMinION/R9.4FLO-MIN10648or72h;directRNA3prime-to5primereadout,notIllumina/PCR. AdapterdetectionandRNAselectioninsoftware occurafteracquisition.'))
+    acquisition = ('Published MinION R9.4 FLO-MIN106; 48- or 72-hour direct RNA runs from 3′ to 5′. '
+                   'Adapter detection and RNA selection are downstream analysis.')
+    if mode == 'both':
+        acquisition += (' RunInfo identifies HeLa 5TERA3 replicate 1 as SRX9413821/SRR12961083, '
+                        'a MinION single-read deposit. Its 1,721,453 spots match Supplementary Table 2. '
+                        'Exact occupied kit and motor interfaces remain open.')
+    g.sequence(lib, SequencingPlan(acquired_roles=('Read 1',), limitation=acquisition))
     g.declare_reviewed_scope(('total_rna','rna_integrity'),
                              'Published TERA-Seq RNA preparation (PMC8599856 JATS line 61). The graph starts after DNase-treated RNA recovery.')
     if mode=='both':

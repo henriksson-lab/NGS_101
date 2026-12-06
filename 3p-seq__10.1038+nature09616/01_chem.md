@@ -152,3 +152,5 @@ productive reverse-primer occupancy open. The lab PDF still failed
 ordinary HTTPS certificate validation during this pass.
 
 The Springer MOESM40 archive contains the original nature09616-s4.html member. Its JavaScript builds annotated small-RNA locus and alignment summaries. The prior plain-text extractor masked most of that content. Direct inspection permits classifying the archive and HTML member as downstream results, leaving the reverse PCR and sequencing contacts open.
+
+The linked November 2010 protocol lists the three existing Solexa primer orders and identifies the separate RT and PCR nucleotide additions. The indexed PDF remains readable and corroborates the orders. Direct HTTPS retrieval still fails server certificate validation, leaving the automated local source-text check without the PDF. [Bartel Lab oligonucleotide list](https://bartellab.wi.mit.edu/protocols/3PSeqProtocol.pdf#page=2)

@@ -157,3 +157,5 @@ occupied native precursor and mixed-ribose tract chemistry remain open.
 ### Nucleotide contribution to reverse transcription
 
 Published Supplemental Methods Step 5 includes dNTPs in the preparation added before temperature equilibration, with SuperScript III added on the block. The model tracks that nucleotide contribution from the single premix through reverse transcription. The supplementary figures compare full and censored tail measurements, and the differential-expression workbook reports analyzed peaks. Those sources do not resolve the actual ScriptSeq index member in the inspected sections. [Published supplementary materials](https://pmc.ncbi.nlm.nih.gov/articles/PMC4509939/).
+
+Epicentre Lit. 312 §3.B specifies that the six variable bases in the PCR oligo are the reverse complement of the acquired index. The schematic labels this orientation while retaining the unknown study member. The readable mirror is still inaccessible to the local download route. [Epicentre Lit. 312 mirror](https://doczz.net/doc/8023920/protocol-for-scriptseq%E2%84%A2-index-pcr-primers)

@@ -84,11 +84,16 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/tera-seq__10.1093+nar+gkab713/nar_gkab713_supp_gkab713_supplemental_files_Supplementary_Table_2_Updated_with_CTRL.xlsx",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8599856.1/gkab713_supplemental_files.zip#Supplementary_Table 2_Updated_with CTRL.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "source_version": "Manifest original; version and chemistry not inspected",
-      "reason": "Unreviewed original, not judged irrelevant; supplementary file (PMC Cloud) (from the zip)",
-      "pass_1": null,
+      "source_version": "Published Supplementary Table 2, updated with control",
+      "reason": "Run-level read and adapter summaries support matching the selected human paired-end-labeling experiment to its single direct-RNA sequencing run; the workbook supplies no native junction geometry.",
+      "pass_1": {
+        "reviewer": "checkpoint_3680_source_reader",
+        "date": "2026-12-06",
+        "locations": "Reads, Mappings and Transcripts sheets; Reads row 5TERA3 replicate 1",
+        "finding": "Run-level read and adapter summaries support matching the selected human paired-end-labeling experiment to its single direct-RNA sequencing run; the workbook supplies no native junction geometry."
+      },
       "pass_2": null
     },
     {
@@ -117,6 +122,24 @@
       "source_version": "Published Nature Protocols 14:1578\u20131602, preview only",
       "reason": "Publisher preview exposes the abstract and figures metadata but gates the full procedural body.",
       "pass_1": null,
+      "pass_2": null
+    },
+    {
+      "id": "archive_5tera3_rep1",
+      "role": "linked_material",
+      "locator": "https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX9413821",
+      "original": "https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX9413821",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Official NCBI SRA RunInfo metadata snapshot",
+      "discovered_from": "source_6",
+      "reason": "Match original sequencing preparations to accession-level acquisition records.",
+      "pass_1": {
+        "reviewer": "checkpoint_3680_source_reader",
+        "date": "2026-12-06",
+        "locations": "RunInfo SRR12961083 and Supplementary Table 2 Reads row 5TERA3 replicate 1",
+        "finding": "The official MinION run and workbook identify 5TERA3 replicate 1 through sample name and the matching 1,721,453 spots. No sequence reads were downloaded."
+      },
       "pass_2": null
     }
   ],

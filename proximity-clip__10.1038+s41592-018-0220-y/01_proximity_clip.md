@@ -89,3 +89,7 @@ The same later E7530 comparator, §§3.6–3.8, supports an inferred
 ligation cleanup, enrichment PCR and final cleanup on the intact branch.
 The study adapter stock, any adapter-specific USER treatment, historical
 primer orders and occupied contacts remain unresolved.
+
+### Intact-RNA comparator adapter opening
+
+The published intact-RNA procedure delegates to E7530 with stated local modifications. The later E7530 manual opens its ligated reference adapter with USER before post-ligation bead recovery. This conditional operation now connects adapter ligation to cleanup on the intact-RNA route. The study's exact adapter stock, USER applicability and native contact are still open. [NEB E7530 reference manual](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7530.pdf#page=15).

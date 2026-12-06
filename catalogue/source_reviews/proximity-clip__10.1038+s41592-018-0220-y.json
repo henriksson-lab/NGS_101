@@ -34,11 +34,17 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/proximity-clip__10.1038+s41592-018-0220-y/s41592-018-0220-y_41592_2018_220_MOESM4_ESM.xlsx.txt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-018-0220-y/MediaObjects/41592_2018_220_MOESM4_ESM.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-curator-2026-12-06",
+        "date": "2026-12-06",
+        "locations": "Supplementary Data 1, read_me worksheet",
+        "finding": "Mass spectrometry processing and quantification scope; does not identify a footprint oligo or RNA library kit stock."
+      },
       "pass_2": null,
-      "reason": "Actual cached original not inspected in capped pass; no absence/irrelevance conclusion. Large data/associated supplements skipped by default scanner remain unreviewed."
+      "reason": "Scoped read of the original; no source-absence claim.",
+      "source_version": "Published original, selected sections"
     },
     {
       "id": "source_4",

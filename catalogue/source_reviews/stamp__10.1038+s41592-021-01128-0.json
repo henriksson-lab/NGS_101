@@ -167,12 +167,17 @@
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/stamp__10.1038+s41592-021-01128-0/s41592-021-01128-0_PMC8148648.pdf.txt",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8148648.1/PMC8148648.1.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint_3680_source_reader",
+        "date": "2026-12-06",
+        "locations": "Methods, Bulk RNA-seq, published text line 789 and adjacent quantification sentence",
+        "finding": "Agilent TapeStation quantification precedes selection of the reported bulk-RNA input. The manuscript does not assign individual analytical volumes."
+      },
       "pass_2": null,
-      "source_version": "Manifest identity only; original not inspected",
-      "reason": "Uninspected original or manifest access barrier; no irrelevance or missing-information conclusion. Published supersession of any preprint pending identity check, never active chemistry authority."
+      "source_version": "Associated author manuscript PDF, PMC8148648",
+      "reason": "Agilent TapeStation quantification precedes selection of the reported bulk-RNA input. The manuscript does not assign individual analytical volumes."
     },
     {
       "id": "source_15",
@@ -195,24 +200,34 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/stamp__10.1038+s41592-021-01128-0/s41592-021-01128-0_supp_NIHMS1688158-supplement-Supplementary_Software_Zip_File.zip",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8148648.1/NIHMS1688158-supplement-Supplementary_Software_Zip_File.zip",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_3680_source_reader",
+        "date": "2026-12-06",
+        "locations": "ZIP member listing: environments, python_scripts, downstream figures",
+        "finding": "Archive contains analysis code and environment manifests outside the selected library preparation."
+      },
       "pass_2": null,
-      "source_version": "Manifest identity only; original not inspected",
-      "reason": "Uninspected original or manifest access barrier; no irrelevance or missing-information conclusion. Published supersession of any preprint pending identity check, never active chemistry authority."
+      "source_version": "Published supplementary software archive",
+      "reason": "Archive contains analysis code and environment manifests outside the selected library preparation."
     },
     {
       "id": "source_17",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/stamp__10.1038+s41592-021-01128-0/s41592-021-01128-0_supp_NIHMS1688158-supplement-Supplementary_Software_Zip_File_knownResultsNull.txt",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC8148648.1/NIHMS1688158-supplement-Supplementary_Software_Zip_File.zip#Yeo_STAMP_Nature_Methods/python_scripts/knownResultsNull.txt",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_3680_source_reader",
+        "date": "2026-12-06",
+        "locations": "Header and initial records showing motif and enrichment columns",
+        "finding": "Processed motif-enrichment null results outside the library workflow."
+      },
       "pass_2": null,
-      "source_version": "Manifest identity only; original not inspected",
-      "reason": "Uninspected original or manifest access barrier; no irrelevance or missing-information conclusion. Published supersession of any preprint pending identity check, never active chemistry authority."
+      "source_version": "Published supplementary software member knownResultsNull.txt",
+      "reason": "Processed motif-enrichment null results outside the library workflow."
     },
     {
       "id": "source_18",

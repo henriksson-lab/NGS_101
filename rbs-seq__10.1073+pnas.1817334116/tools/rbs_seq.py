@@ -250,7 +250,8 @@ def graph_for_sample(fraction='polyA',bs=True):
     legacy_3 = Scene()
     legacy_3.strand('Illumina v1.5 reference adapter', [
         Segment('Fixed v1.5 adapter DNA', 'ATCTCGTATGCCGTCTTCTGCTTG'),
-    ], mod5='rApp', mod3='ddC')
+        Segment('Terminal dideoxycytidine', 'C'),
+    ], mod5='rApp', mod3='no 3′ OH')
     legacy_3.ligation_end('Illumina v1.5 reference adapter', 'Fixed v1.5 adapter DNA',
                           kind='single-strand', polarity='5-prime', owner='adapter')
     g.annotate(DetailView(
@@ -258,6 +259,21 @@ def graph_for_sample(fraction='polyA',bs=True):
         'The vendor table shows a preadenylated adapter with a blocked 3′ end. '
         'The study names this kit version and reports a different trimming motif. '
         'The native ligated strand remains unresolved.', state=legacy_3))
+    candidate_rna = Segment('Selected 3′ hydroxyl RNA fragment', 'X' * 24, placeholder=True)
+    candidate_adapter = Segment('Copied vendor v1.5 adapter body',
+                                legacy_3.strands['Illumina v1.5 reference adapter'].segs[0].top,
+                                inferred=True)
+    candidate_seal = Scene()
+    terminal = Segment('Terminal dideoxycytidine', 'C', inferred=True)
+    candidate_seal.strand('candidate RNA and adapter', [candidate_rna, candidate_adapter, terminal],
+                          mod3='no 3′ OH', label='INFERRED — candidate covalent v1.5 junction')
+    candidate_seal.junction('candidate RNA and adapter', candidate_rna.name, candidate_adapter.name,
+                            'RNA 3′ end to adapter 5′ end')
+    g.annotate(DetailView(
+        'ligate3', 'INFERRED — selected product of the vendor v1.5 adapter ligation',
+        'This representative product retains the vendor ddC block after joining its activated '
+        '5′ end to a compatible RNA 3′ hydroxyl. The transcriptome-wide trimming motif differs.',
+        state=candidate_seal))
     adapter5_state = five_prime_adapter_scene()
     a5 = g.input('adapter5', 'Source Illumina 5′ adapter; candidate sequence inferred',
                  K.ADAPTER, state=adapter5_state)

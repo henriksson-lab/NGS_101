@@ -39,11 +39,12 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/aza-ip__10.1038+nbt.2566/nbt.2566_41587_2013_BFnbt2566_MOESM19_ESM.xls",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnbt.2566/MediaObjects/41587_2013_BFnbt2566_MOESM19_ESM.xls",
-      "availability": "available",
-      "relevance": "relevant",
-      "reason": "Actual original acquired but not inspected in this capped pass; no absence/irrelevance judgment.",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Publisher MOESM19, “Table Legends & Header Info” and corresponding worksheet headers. These report DNMT2/DsRed human tRNA enrichment and sequence signatures, plus mutation- and gene-level analysis. They do not define the selected NSUN2 IP sequencing-library preparation.",
       "pass_1": null,
-      "pass_2": null
+      "pass_2": null,
+      "inspection_scope": "Publisher MOESM19, “Table Legends & Header Info” and corresponding worksheet headers. These report DNMT2/DsRed human tRNA enrichment and sequence signatures, plus mutation- and gene-level analysis. They do not define the selected NSUN2 IP sequencing-library preparation."
     },
     {
       "id": "deferred_3",

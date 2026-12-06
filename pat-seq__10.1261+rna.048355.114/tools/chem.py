@@ -51,7 +51,8 @@ def scriptseq_index_primer():
     sc.strand('index primer', [
         Segment('P7 arm', P7),
         Segment('unassigned six-base index', 'N' * 6, placeholder=True,
-                feature=feature('pat.sample', 'sample_index', 'unknown')),
+                feature=feature('pat.sample', 'sample_index', 'unknown'),
+                note='The manufacturer defines this tract as the reverse complement of the acquired index.'),
         Segment('common ScriptSeq PCR arm', TRUSEQ_READ2),
     ])
     return sc

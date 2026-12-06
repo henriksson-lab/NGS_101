@@ -88,6 +88,24 @@
       "pass_1": null,
       "pass_2": null,
       "reason": "Remaining actual published supplementary originals not completed in interrupted retrieval; no substituted whole-version equivalence"
+    },
+    {
+      "id": "archive_puf3_pup2",
+      "role": "linked_material",
+      "locator": "https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX1175942",
+      "original": "https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX1175942",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Official NCBI SRA RunInfo metadata snapshot",
+      "discovered_from": "source_2",
+      "reason": "Match original sequencing preparations to accession-level acquisition records.",
+      "pass_1": {
+        "reviewer": "checkpoint_3680_source_reader",
+        "date": "2026-12-06",
+        "locations": "RunInfo rows SRR2225549 and SRR2225550, sample PUF3-PUP2",
+        "finding": "The yeast samples are paired HiSeq 2500 runs averaging 102 bases per spot. The archive fields do not assign an instrument mask or primer placement."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {

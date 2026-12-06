@@ -117,3 +117,7 @@ carryover, exact adapters and occupied primer contacts remain unassigned.
 [Shishkin et al., RNA sequencing library preparation](https://pmc.ncbi.nlm.nih.gov/articles/PMC4712044/)
 
 🟢 GSE135826 and GSM4034818/SRX6714147 identify a wild-type HeLa total-RNA reduction replicate on NextSeq 500. The depositor treatment field also contains other cell-line details. The private readout uses this record for the platform corroboration only; exact cycles and matching workup remain open.
+
+## Source follow-up
+
+The published Reporting Summary identifies the NextSeq and NovaSeq platform families. Supplementary Table 9 records LC–MS measurements across organisms, separate from the HeLa library workflow. These sources leave the TGIRT primer contact, cDNA ligation adapter and occupied read sites open.

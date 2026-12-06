@@ -212,8 +212,18 @@ def graph_for_branch(branch='vivo',trim=True):
     g.react('pcr_components','Expose actual functional PCR supplies; not a documented master stock',S.GENERIC,((supplies,R.STRUCTURAL),),(pf,pr,pe,pn,pb),changes_molecule=False)
     library=g.product('pcr_product','Actual source amplified DNA library and reaction companions; complete assembly unreviewed',K.LIBRARY)
     g.react('pcr_boundary','Source library PCR on circularized cDNA',S.PCR,((stopped,R.TEMPLATE),(pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(pe,R.CATALYST),(pn,R.STRUCTURAL),(pb,R.CONDITION)),(library,),geometry=PCRGeometry.unavailable(stopped.state, reason='PCR consumes the heat-stopped circularization mixture. The targeted PCR described at the cited reference does not resolve the circular-library primer geometry.'))
-    x=library
-    x=clean(g,'size',x,'Source6%nativeTBEgel175bpandaboveclass/crushextraction')
+    size_source = 'Published SHARC-exo Methods, cDNA circularization and library generation'
+    gel = g.input('library_native_gel', '6% native TBE gel', K.SELECTION)
+    selected_band = g.product('library_gel_band', 'Excised library gel region at 175 bp and above',
+                              K.LIBRARY)
+    excluded = g.product('library_gel_excluded', 'Material outside the retained gel interval', K.WASTE)
+    g.react('select_library_band', 'Excise the 175 bp-and-above amplified-DNA interval',
+            S.SELECTION, ((library, R.TEMPLATE), (gel, R.SELECTION)), (selected_band, excluded),
+            source=size_source)
+    g.discard(excluded, 'Gel outside the retained interval.')
+    x=clean(g,'size',selected_band,'Recover DNA from the crushed selected gel slice')
+    g.declare_reviewed_scope(('library_native_gel', 'select_library_band', 'size_condition', 'size', x.id),
+                             size_source)
     if branch == 'p4p6':
         run = 'SRR15987999' if trim else 'SRR15987997'
         mean = 55 if trim else 70
@@ -224,6 +234,11 @@ def graph_for_branch(branch='vivo',trim=True):
         g.sequence(x, SequencingPlan(acquisition='unspecified',
             limitation='GSE167812 identifies the deposited HeLa runs as single-end NovaSeq 6000. '
                        'The graph covers additional in vivo material with unassigned run geometry.'))
+    g.declare_reviewed_scope((
+        'barcoded_rt', 'ssiv', 'rt_nt', 'prime_condition', 'primer_anneal', 'rt_buffer', 'rt_dtt',
+        'rt_inhibitor', 'rt', 'rna_digest_reagent', 'rna_digest', 'dna_cleanup_condition', 'dna_cleanup',
+        'circligaseii', 'circle_mn', 'circle_buffer', 'circularize', 'circle_heat_stop', 'stop_circularization',
+    ), 'Published SHARC-exo Methods, Reverse transcription and cDNA circularization; exact primer order open')
     g.add_source_item(SourceItem('pending','Actualspecificextraction/ligation/librarypredecessors andbarcodedRTprimeroriginal','Published Methods lines 181 and 201 point to references 1 and 2, which resolve to broad '
                                  'reviews. These locators leave the specific delegated extraction and ligation '
                                  'procedures unidentified. The barcoded RT primer specification remains open; '

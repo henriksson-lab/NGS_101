@@ -167,3 +167,7 @@ remain open.
 [Published TERA-seq Methods and discussion](https://pmc.ncbi.nlm.nih.gov/articles/PMC8599856/)
 
 The 5TERA paths use Thermo Fisher Dynabeads Oligo(dT)25 (61002), identified in the defining Methods and reagent table. The capture panel shows a representative poly(A) register with the bead-bound dT25. The native tail length, occupied register and historical instruction revision remain open. [Thermo Fisher product instructions](https://documents.thermofisher.com/TFS-Assets/LSG/manuals/MAN0019067_DynabeadsOligo_dT25_PI.pdf)
+
+Supplementary Table 2 and official PRJNA673166 RunInfo match 5TERA3 replicate 1 to HeLa SRX9413821/SRR12961083 on MinION. The reported raw-read count equals the 1,721,453 deposited spots, and its layout is single-read direct RNA. The historical adapter geometry, motor interface and programmed run details remain open. No reads were sampled.
+
+[NCBI RunInfo SRX9413821](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX9413821)

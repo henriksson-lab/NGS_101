@@ -121,11 +121,17 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/rbs-seq__10.1073+pnas.1817334116/pnas.1817334116_supp_pnas.1817334116.sd07.xlsx.txt",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6452723.1/pnas.1817334116.sd07.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-curator-2026-12-06",
+        "date": "2026-12-06",
+        "locations": "Supplementary Dataset 7, Table Legends & Header Info",
+        "finding": "Candidate modification sites previously reported by CMC-based methods. No reagent order follows from these site data."
+      },
       "pass_2": null,
-      "reason": "Original available but uninspected in capped pass; no absence or irrelevance conclusion."
+      "reason": "Scoped read of the original; no source-absence claim.",
+      "source_version": "Published original, selected sections"
     },
     {
       "id": "source_11",

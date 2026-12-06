@@ -2415,3 +2415,12 @@ scope when they are part of the same capped review. Record the blocking
 reagent, sequence, or version explicitly when a source only establishes
 the reaction order. Recheck the public build only after the remaining
 source obligations and visible sequence are supported.
+
+### Checkpoint 3700 source priorities
+
+Prioritize accessible originals that can close an outstanding molecular or
+publication blocker. For a known primer visible in an indexed copy, record
+the verified order and the local retrieval outcome separately. Carry
+unverified physical junctions and study-specific index assignments forward
+as explicit blockers. Choose a new source target when the prior route has
+already been checked.

@@ -74,3 +74,5 @@ supply the rebalanced pool. The article reports five SMRT Cells
 across the sequencing and leaves the individual cell allocation,
 adapter member and complete hairpin geometry open.
 [Published Direct cDNA PacBio sequencing Methods](https://yeolab.github.io/papers/2021/brannan_2021.pdf#page=15)
+
+The supplementary software archive and its motif-null table are analysis outputs. The associated Bulk RNA-seq Methods instead specify TapeStation quantification before allocation of 500 ng RNA. The model now sends the measurement into that production allocation and terminates the assay material separately.

@@ -129,3 +129,7 @@ remain unassigned.
 ## Study-specific kit and instrument records
 
 The submitter's HeLa mRNA IP and input replicate B GEO records explicitly name the NEBNext Ultra RNA kit, catalogue 7530, and list HiSeq 2000. The associated manuscript's m1A-seq Methods instead state HiSeq 2500 for the reported method. The available evidence does not establish a single instrument for every study sample or identify the original kit revision, installed sequencing primer, or read cycles for these archive records. No reads were sampled. [HeLa IP record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1782890). [HeLa input record](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1782891). [Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC4842015/).
+
+## Conditional library enrichment and recovery
+
+The E7530 kit-family comparator now continues from opened adapters through bead purification, enrichment PCR and final recovery. The compatible multiplex-oligo manual prints the universal primer, including its terminal phosphorothioate bond. Its bases are visible on the selected conditional PCR descendant. The study's historical oligo set, native primer contacts, exact opposite end and acquisition layout remain open. [E7530 manual](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7530.pdf#page=17). [NEB multiplex oligo table](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7335_e7500_-e7710_e7730.pdf#page=5).

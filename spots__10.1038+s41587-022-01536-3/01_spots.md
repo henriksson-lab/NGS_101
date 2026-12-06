@@ -114,3 +114,5 @@ Supplementary Note 2, “FB Antibody Sequencing Library Amplification,” permit
 ## Source follow-up
 
 The associated manuscript Methods specifies NextSeq 500 for both library types in mouse spleen and NovaSeq 6000 for both in the mouse breast cancer samples. The graph now preserves the tissue-to-instrument assignment. Exact acquired cycles and study primer landing remain open.
+
+The cDNA amplification panel exposes the catalytic, nucleotide and condition roles from the single Visium Amp Mix listed in the published supplement. The study stock composition and primer occupancy remain unresolved.

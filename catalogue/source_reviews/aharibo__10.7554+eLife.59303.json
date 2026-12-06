@@ -276,12 +276,17 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/aharibo__10.7554+eLife.59303/eLife.59303_elife-59303-fig4-data3-v2.xlsx",
       "original": "https://cdn.elifesciences.org/articles/59303/elife-59303-fig4-data3-v2.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-curator-2026-12-06",
+        "date": "2026-12-06",
+        "locations": "Published v2 Figure 4 source data 3, Processing worksheet headers and example rows",
+        "finding": "Analyzed gene, transcript and peptide sequences for reported identifications. Rows do not identify the human RNA library primer stock."
+      },
       "pass_2": null,
-      "source_version": "Publishedoriginaloractualuninspectedmanifesttarget",
-      "reason": "eLife supplementary file fig4sdata3: A table with the list of matching peptides from AHA-mediated\u00a0RIBOsome isolation'"
+      "source_version": "Published original, selected sections",
+      "reason": "Scoped read of the original; no source-absence claim."
     },
     {
       "id": "source_24",

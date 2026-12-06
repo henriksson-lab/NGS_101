@@ -70,3 +70,7 @@ neither terminal length nor sequence, and the main Methods remain necessary
 to assign the adapters and the route into the duplex.
 
 Supplementary Figure 16 establishes a duplex-library endpoint after reverse transcription. The publisher page and ResearchGate record did not expose the defining library Methods. The Reporting Summary confirms index alternation across biological replicates and supplies no physical oligo or read-cycle assignments.
+
+## Source follow-up
+
+The publisher’s A-Mito and A-ERM workbooks (MOESM18 and MOESM19) report RNA enrichment and supporting expression data. They do not establish adapter stocks or reaction order for the selected workflow. The defining publisher’s abstract is reachable, and its Methods remain open. [Published article](https://www.nature.com/articles/s41589-019-0368-5).
