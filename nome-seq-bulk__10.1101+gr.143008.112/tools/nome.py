@@ -344,6 +344,10 @@ def protocol_graph():
 
 
 def render_page():
+    from protocol_graph import AnnotationSlot
+    from protocol_views import render_annotations
+
+    graph = protocol_graph()
     return ('<!doctype html><html lang="en">' + head('NOMe-seq — source-limited bulk model') +
             '<main class="wrap"><h1>NOMe-seq — bulk IMR90 branch</h1>' +
             '<p><a href="01_nome-seq.html">Research notes</a></p>' +
@@ -354,7 +358,8 @@ def render_page():
                  'The sequence drawing leaves the fragment length symbolic. '
                  'INFERRED — the Zymo reference shows in-column desulphonation before the recovered '
                  'DNA enters PCR. Study kit edition and historical library geometry remain open.') +
-            workflow_panel(workflow_from_protocol_graph(protocol_graph(), 'imr90_acquisition_library')) +
+            workflow_panel(workflow_from_protocol_graph(graph, 'imr90_acquisition_library')) +
+            render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW) +
             info('The 2011 Illumina genomic DNA oligo letter specifies a Read 1 primer body. '
                  'The local reference uses its complementary template footprint. The study '
                  'primer, matching stock and exact landing remain open.') +

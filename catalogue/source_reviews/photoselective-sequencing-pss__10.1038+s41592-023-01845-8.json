@@ -17,7 +17,7 @@
       "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-023-01845-8/MediaObjects/41592_2023_1845_MOESM1_ESM.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "PublishedSI p2 wholeoligoTable, ExtendedDataFig1Acaption and Methods156\u2013405 selectedpurification/photoselection/controlsections"
+      "inspection_scope": "PublishedSI p2 wholeoligoTable, ExtendedDataFig1Acaption and Methods156–405 selectedpurification/photoselection/controlsections"
     },
     {
       "id": "main_vor",
@@ -30,7 +30,7 @@
       "pass_1": {
         "reviewer": "bounded-source-model-review",
         "date": "2026-12-03",
-        "locations": "Methods Adapter ligation and Library amplification and quantification, converted PDF lines 1708\u20131752; Extended Data Fig. 1A.",
+        "locations": "Methods Adapter ligation and Library amplification and quantification, converted PDF lines 1708–1752; Extended Data Fig. 1A.",
         "finding": "Analytical qPCR aliquots leave the original partial library. That original library receives further cycles with PSS8/PSS9 and is recovered by final AMPure cleanup. The preceding ligation paragraph mixes PSS and ISS labels."
       }
     },
@@ -63,13 +63,13 @@
       "reviewer": "bounded-source-model-pass",
       "date": "2026-10-30",
       "documents": 2,
-      "scope": "Publishedmainidentity/abstract and sourceavailability: subscriptionpreview, actualcoreMethodsnotreceived; PublishedSI p2 wholeoligoTable, ExtendedDataFig1Acaption and Methods156\u2013405 selectedpurification/photoselection/controlsections",
+      "scope": "Publishedmainidentity/abstract and sourceavailability: subscriptionpreview, actualcoreMethodsnotreceived; PublishedSI p2 wholeoligoTable, ExtendedDataFig1Acaption and Methods156–405 selectedpurification/photoselection/controlsections",
       "findings": "Photocleavable genomic-library adapters gate spatial selection; published supplementary oligo inventory includes blocked short mosaic ends and splinted ligation handles. Core preparation Methods remain behind the received subscription preview, so only private source-component helpers are provided.",
       "deferred": [
         "Full linked-source review and molecular/read geometry; no absence conclusions."
       ],
       "oligo_scraper": "Mandatory source-bundle scraper executed; only selected original source pointers were evidence. All used modifications/orderings checked against selected originals.",
-      "locations": "Publishedmainidentity/abstract and sourceavailability: subscriptionpreview, actualcoreMethodsnotreceived; PublishedSI p2 wholeoligoTable, ExtendedDataFig1Acaption and Methods156\u2013405 selectedpurification/photoselection/controlsections",
+      "locations": "Publishedmainidentity/abstract and sourceavailability: subscriptionpreview, actualcoreMethodsnotreceived; PublishedSI p2 wholeoligoTable, ExtendedDataFig1Acaption and Methods156–405 selectedpurification/photoselection/controlsections",
       "verification": "44focusedchecks(PHOTON12/PSS16/PBA16);sourceguard9exact0failed0exceptions2unassembledover2graphs;scopedchemistry2established/57unresolved/0contradictory. PSS helper-only; complete products/read geometry unassembled."
     },
     {
@@ -78,7 +78,7 @@
       "date": "2026-12-03",
       "documents": 1,
       "scope": "Nonpathogenic mouse chromatin-accessibility amplification handoff.",
-      "locations": "Methods Adapter ligation and Library amplification and quantification, converted PDF lines 1708\u20131752; Extended Data Fig. 1A.",
+      "locations": "Methods Adapter ligation and Library amplification and quantification, converted PDF lines 1708–1752; Extended Data Fig. 1A.",
       "findings": "Analytical qPCR aliquots leave the original partial library. That original library receives further cycles with PSS8/PSS9 and is recovered by final AMPure cleanup. The preceding ligation paragraph mixes PSS and ISS labels.",
       "deferred": [
         "Exact role of ISS labels in preceding ligation Methods; original Supplementary Table 2 exact sample-assignments, upstream preparation and full read geometry."
@@ -128,5 +128,11 @@
     "date": "2026-10-30",
     "scope": "PublishedSIactualTable2p2renderonly; mainpreviewbarrierretained. Samealready-selectedSIoriginal,no neworiginal orcoreMethodsreading.",
     "finding": "All9wholemodifiedorderings/knownbarcodeBcaptionconsistent. ShortME15basepairingandP5/P7splintselectedcomplementarityhelpersderivefromsource; terminalddCretainedoutsidetestedarms, nofullfold/occupancyassertion. No fullcoregraphinvented; publishedmainstillneeded. Selectedcriticalscopeclosed,notabsenceaudit."
+  },
+  "checkpoint_6480_sequential_contacts": {
+    "source_scope": "Published defining article PDF lines 1729–1734 and Supplementary Table 2 PSS8/PSS9, native mouse chromatin analytical library.",
+    "assessment": "Explicit gap-fill output feeds the five initial PCR cycles in the same mixture. Exact primer geometry remains attached to the recovered partial amplicon.",
+    "open": "Occupied initial contacts and native gap lengths remain unresolved.",
+    "verification": "Focused selftest and private workflow rendering passed."
   }
 }

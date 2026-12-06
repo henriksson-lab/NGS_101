@@ -3847,3 +3847,15 @@ original MARS-seq against its own source after the MARS-seq2.0 correction.
 For staged primer contacts, keep the incoming template and newly made
 strands distinct and attach each checked contact to the corresponding
 material. Preserve unresolved sites and full-product boundaries.
+
+### Checkpoint 6500 source priorities
+
+Prioritize custom renderers that declare source-qualified molecular
+views without showing them in the generated page. Inspect the built
+page as well as the graph. Use the existing annotation slots where
+possible and keep conditional reference panels separate from physical
+reaction inputs. Confirm each recovered view appears once, with its
+evidence limits visible. Reuse the page assembly check on compatible
+renderers that should reject missing slots.
+For changed public pages, run the focused sequence-index export after
+model edits are complete to check the second graph consumer.

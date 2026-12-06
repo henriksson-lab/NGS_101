@@ -89,8 +89,18 @@ def protocol_graph():
     a_copy = PrimerExtension(
         completion, a_primer, len(a_primer.top()),
         "Primer A pairs to the copied T7-RT prefix if the second strand extends through it.")
+    copied_prefix = a_copy.product().top()
+    expected_prefix = T7_RT_PREFIX + TRUSEQ_READ1
+    if not copied_prefix.startswith(expected_prefix):
+        raise ValueError("Primer A extension must retain the complete T7 prefix and copied handle")
+    coding_region = [Segment("Reconstructed T7 region", T7_RT_PREFIX, inferred=True),
+                     Segment("Copied source handle", TRUSEQ_READ1, inferred=True),
+                     role("Mouse cDNA and distal copy region")]
+    selected_duplex = Scene.duplex(
+        coding_region, label="Selected promoter-complete pre-PCR duplex",
+        unpaired=("Mouse cDNA and distal copy region'",))
     amplified = graph.product("pre_pcr_product", "Pre-PCR products in the bead preparation",
-                              MaterialKind.MOLECULAR)
+                              MaterialKind.MOLECULAR, state=selected_duplex, inferred=True)
     graph.react("pre_pcr", "Amplify with the second-strand primer and Primer A", StepKind.PCR,
                 ((tailed, InputRole.TEMPLATE), (second, InputRole.STRUCTURAL),
                  (primer_a, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
@@ -100,7 +110,7 @@ def protocol_graph():
     graph.annotate(DetailView("pre_pcr", "INFERRED — Primer A on the copied T7 prefix",
                              a_copy.statement, state=a_copy.rows()))
     supernatant = graph.product("pre_pcr_supernatant", "Soluble pre-PCR products moved to a fresh tube",
-                                MaterialKind.MOLECULAR)
+                                MaterialKind.MOLECULAR, state=amplified.state, inferred=True)
     bead_residue = graph.product("pre_pcr_bead_residue", "Original streptavidin bead fraction",
                                  MaterialKind.MOLECULAR)
     graph.react("remove_streptavidin", "Recover the pre-PCR liquid above the immobilized streptavidin beads",
@@ -120,29 +130,38 @@ def protocol_graph():
 
     ivt_template = bead_cleanup("pre_ivt_cleanup", "Clean soluble pre-PCR DNA and recover the water eluate",
                                 supernatant, "AMPure XP, 1.8:1",
-                                "Pre-PCR DNA eluate for in vitro transcription")
+                                "Pre-PCR DNA eluate for in vitro transcription", supernatant.state)
     t7 = graph.input("t7_polymerase", "T7 RNA polymerase", MaterialKind.CATALYST)
     ntp = graph.input("ivt_ntp", "Source IVT NTP mix", MaterialKind.MOLECULAR)
+    template_region = Construct(ivt_template.state.strands["top"].segs)
+    handle = next(part for part in template_region if part.name == "Copied source handle")
+    transcript_region = [Segment("Copied source handle", handle.top.replace("T", "U"), inferred=True),
+                         role("Copy of mouse cDNA insert and downstream region")]
     transcript = Scene()
-    transcript.strand("rna", [role("T7 initiation window"),
-                             Segment("Copied source handle", TRUSEQ_READ1.replace("T", "U"), inferred=True),
-                             role("Copy of mouse cDNA insert and downstream region")],
-                      label="Conditional transcript from a promoter-complete pre-PCR product")
+    transcript.strand("rna", transcript_region, label="Selected RNA interval; endpoints unassigned")
+    ivt_scene = Scene()
+    ivt_scene.strand("rna", transcript_region, at=template_region.span(handle.name)[0],
+                     label="Released RNA interval aligned to the copied DNA")
+    ivt_scene.strand("coding", list(template_region), label="Retained DNA coding strand")
+    ivt_scene.anneal("template", complement_segments(list(template_region)), to="coding",
+                     pair=(handle.name + "'", handle.name),
+                     unpaired=("Mouse cDNA and distal copy region'",),
+                     label="Retained T7 template strand")
     ivt = graph.product("ivt_mixture", "T7 transcript products with residual DNA template",
-                        MaterialKind.MOLECULAR, state=transcript, inferred=True)
+                        MaterialKind.MOLECULAR, state=ivt_scene, inferred=True)
     graph.react("transcribe", "INFERRED — T7 copies a selected promoter-complete pre-PCR DNA product",
                 StepKind.TRANSCRIPTION, ((ivt_template, InputRole.TEMPLATE),
                                          (t7, InputRole.CATALYST), (ntp, InputRole.STRUCTURAL)), (ivt,))
     dnase = graph.input("turbo_dnase", "TURBO DNase I mix", MaterialKind.CATALYST)
     digest = graph.product("dnase_mixture", "Transcripts after digestion of DNA template",
-                           MaterialKind.MOLECULAR, state=ivt.state, inferred=True)
+                           MaterialKind.MOLECULAR, state=transcript, inferred=True)
     graph.react("digest_ivt_dna", "Degrade DNA template after transcription", StepKind.DIGESTION,
                 ((ivt, InputRole.TEMPLATE), (dnase, InputRole.CATALYST)), (digest,))
     cleaned = bead_cleanup("ivt_cleanup", "Clean IVT RNA and recover the water eluate", digest,
                            "Agencourt RNA Clean beads, 2.2:1",
-                           "Purified IVT RNA", ivt.state)
+                           "Purified IVT RNA", digest.state)
     rt_input = graph.product("rt_input", "Purified IVT RNA retained for final reverse transcription",
-                             MaterialKind.MOLECULAR, state=transcript, inferred=True)
+                             MaterialKind.MOLECULAR, state=cleaned.state, inferred=True)
     qc = graph.product("ivt_qubit", "1 µL RNA aliquot for Qubit RNA HS", MaterialKind.QC)
     graph.react("allocate_ivt_qc", "Withdraw 1 µL of IVT RNA before the next RT",
                 StepKind.SPLIT, ((cleaned, InputRole.TEMPLATE),), (rt_input, qc),
@@ -264,6 +283,14 @@ def selftest():
           Disposition.DISCARD)
     check("The tailing input remains on streptavidin beads",
           graph.steps["wash"].inputs[0].material, "captured_cdna")
+    ivt = graph.materials["ivt_mixture"].state
+    rna = ivt.strands["rna"]
+    coding = ivt.strands["coding"]
+    copied_handle = rna.segs[0].top
+    offset = rna.col - coding.col
+    coding_interval = coding.text()[offset:offset + len(copied_handle)]
+    check("Displayed RNA handle aligns to its copied DNA interval",
+          (copied_handle, rna.partner), (coding_interval.replace("T", "U"), None))
     check("Private preview has no publication marker", "data-protocol-complete=" in render_page(), False)
     source = Source(sources_root() / HERE.parent.name / "source_pdf_e38dad7d0011c07c4fd1.pdf.txt",
                     "https://doi.org/10.21203/rs.3.pex-1499/v1")

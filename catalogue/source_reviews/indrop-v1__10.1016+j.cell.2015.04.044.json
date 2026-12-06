@@ -117,6 +117,20 @@
   "conclusion": "Independent second source review recorded where originals were read; inaccessible originals or linked evidence remain blocked.",
   "bounded_checks": [
     {
+      "round": "post-6480",
+      "reviewer": "checkpoint_6480_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "T7 coding-strand alignment and released native aRNA",
+      "locations": "Published Cell Supplemental Information mmc1 Table S5 lines 462–485 and DNA-Library Preparation lines 721–733",
+      "findings": "Show the selected double-stranded promoter and register the released RNA against the copied interval with physical U. Preserve the aRNA row through SPRI recovery and production-side QC split.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "No claim that post-IVT SPRI completely excludes DNA. The exact native antisense insert and recovery remain open."
+      ],
+      "verification": "Local suite, graph, public rendering and source check"
+    },
+    {
       "round": "2026-10-17-breadth-first-11",
       "reviewer": "root",
       "date": "2026-10-17",

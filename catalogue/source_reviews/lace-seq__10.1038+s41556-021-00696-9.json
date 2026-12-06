@@ -212,5 +212,11 @@
       "scope": "Full definitive Methods, selected specimen applicability and remaining downstream molecular library plan."
     }
   ],
-  "checkpoint_5040_scope": "Extended the private native low-input RNA library from purified IVT RNA through reported single-end acquisition. Original complete molecular geometry and publication scope remain open."
+  "checkpoint_5040_scope": "Extended the private native low-input RNA library from purified IVT RNA through reported single-end acquisition. Original complete molecular geometry and publication scope remain open.",
+  "checkpoint_6480": {
+    "sources_checked": "Exact Protocol Exchange v1, DOI 10.21203/rs.3.pex-1499/v1, Oligos 2–5 and low-input steps 32–45; defining bundle scraper rerun.",
+    "corrections": "Derive the promoter-complete DNA region from the conditional Primer A extension. Carry its duplex through soluble recovery and show the released RNA handle aligned to its coding interval.",
+    "deferred": "Native VN landing, precise initiation and termination coordinates, and complete final library remain open.",
+    "verification": "Six local checks and private build passed; pairing lint found zero invalid duplexes."
+  }
 }

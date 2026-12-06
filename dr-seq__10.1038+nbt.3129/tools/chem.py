@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from adapter_ligation import AdapterLigationGeometry
+from dataclasses import replace
 from chemdraw import (Construct, MolecularState, Row, Scene, Segment, Workflow,
                       complement_segments, duplex_rows, feature)
 from illumina import P5, TRUSEQ_SMALL_RNA_RA3
@@ -125,11 +126,13 @@ P3_AMPLICON = p3_amplicon()
 
 def arna_product() -> Construct:
     return Construct([
-        seg("T7 initial G-rich end", "GGG", "t7",inferred=True), seg("RA5", RA5, "r1",inferred=True),
+        seg("T7 initial G-rich end", T7_PROMOTER[-3:], "t7",inferred=True),
+        seg("RA5", RA5.replace("T", "U"), "r1",inferred=True),
         seg("cell barcode", "B" * CELL_BARCODE_NT, "cbc", placeholder=True,
             feature=feature("cell_barcode", "cell_barcode", "fixed"),inferred=True),
         seg("poly(U) and antisense transcript", "UUU" + "X" * 38, placeholder=True),
-        *complement_segments(ad2_segments(), suffix=" complement"),
+        *(replace(part, top=part.top.replace("T", "U")) if not part.placeholder else part
+          for part in complement_segments(ad2_segments(), suffix=" complement")),
     ], name="cell-barcoded antisense RNA")
 
 
@@ -478,8 +481,14 @@ def protocol_graph():
         p1_copy.statement, state=p1_copy.rows()))
     t7_polymerase = g.input("t7_polymerase", "T7 RNA polymerase",
                             MaterialKind.CATALYST)
-    arna_state = molecule("single-stranded aRNA", tuple(ARNA))
-    arna_state.strands["molecule"].mod3 = "OH"
+    arna_state = Scene()
+    coding = p1_copy.product("Representative completed T7 coding strand").top()
+    start = coding.index(T7_PROMOTER) + len(T7_PROMOTER) - len(ARNA.segments[0].top)
+    copied_head = "".join(part.top for part in ARNA.segments[:2]).replace("U", "T")
+    if coding[start:start + len(copied_head)] != copied_head:
+        raise ValueError("The released RNA head must match the P1-completed template")
+    arna_state.strand("molecule", tuple(ARNA), at=start, mod3="OH",
+                      label="Released single-stranded aRNA in the transcribed register")
     arna_state.ligation_end("molecule", ARNA.segments[-1].name, kind="single-strand",
                             polarity="3-prime", owner="substrate", text="aRNA 3′ hydroxyl")
     arna = g.product("arna", "cell-barcoded antisense RNA copies",

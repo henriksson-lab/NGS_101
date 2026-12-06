@@ -429,6 +429,9 @@ def protocol_graph() -> ProtocolGraph:
 
 
 def render_page() -> str:
+    from protocol_graph import AnnotationSlot
+    from protocol_views import render_annotations
+
     g = protocol_graph()
     final = final_library()
     contact = contact_product()
@@ -481,6 +484,7 @@ def render_page() -> str:
         'not a recorded assignment. The first random N uses the source’s synthesis notation.</p>',
         '<h2>Proximity-ligation product</h2>',
         panel(contact_rows, cls="small", caption="DpnII filled contact junction; ** marks the ligation."),
+        render_annotations(g, AnnotationSlot.AFTER_WORKFLOW),
         '<h2>Final sequencing molecule</h2>',
         panel(duplex_rows(final, label="library"), cls="small",
               caption="INFERRED — P7-side Adaptase junction remains unresolved from the "

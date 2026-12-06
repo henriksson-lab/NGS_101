@@ -189,5 +189,11 @@
     "assessment": "Clarified that the article traces Illumina and 454 to the same DNase I sample. The selected graph shows the Solexa context, which does not establish a shared platform-ready molecule or 454 finishing interface.",
     "open": "unreviewed_original remains unaccounted for because the NIHMS Supplemental Data attachment remains inaccessible.",
     "verification": "Private testing and render passed with 16 sequence-bearing states; ordinary publication gate remains open."
+  },
+  "checkpoint_6480_sequential_contacts": {
+    "source_scope": "Boyle et al. 2008 published Cell Experimental Procedures and cited source DNase Sample Preparation primer orders, native human library.",
+    "assessment": "Computes the first projected contact on the retained linker-bearing strand and derives the later linker-II contact from that same first daughter.",
+    "open": "The native linker seals and continuous first-copy path remain conditional.",
+    "verification": "Focused selftest and private workflow rendering passed."
   }
 }

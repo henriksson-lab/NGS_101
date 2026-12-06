@@ -208,5 +208,11 @@
       ],
       "verification": "Source review schema validated."
     }
-  ]
+  ],
+  "checkpoint_6480": {
+    "sources_checked": "Original 2014 Science Supplementary Table S7, scg_jaitin-sm.pdf.txt lines 29–33. The source bundle primer scrape was rerun for the excerpt review.",
+    "corrections": "Align the released RNA with the copied coding-DNA interval and label both strands of the retained duplex according to their roles.",
+    "deferred": "The native insert and physical occupancy remain unassigned. The printed RT2 orientation discrepancy remains open.",
+    "verification": "Six checks and schematic preview passed."
+  }
 }

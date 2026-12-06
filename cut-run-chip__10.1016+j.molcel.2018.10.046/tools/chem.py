@@ -222,6 +222,8 @@ def protocol_graph():
 
 def render_page():
     from page import head, info
+    from protocol_graph import AnnotationSlot
+    from protocol_views import render_annotations
 
     graph = protocol_graph()
     return '\n'.join((
@@ -236,6 +238,7 @@ def render_page():
         workflow_panel(workflow_from_protocol_graph(graph, 'histone_library')),
         '<h2>Saved input preparation</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, 'input_library')),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</main>',
     ))
 

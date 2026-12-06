@@ -92,14 +92,19 @@ def protocol_graph():
     production_reagents = (
         (forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL), (mix, InputRole.CATALYST),
     )
+    filled = graph.product('gap_filled', 'Products of the gap-fill hold in the initial PCR mixture',
+                           MaterialKind.MOLECULAR)
+    graph.react('gap_fill', 'Gap-fill ligation products during the initial hold', StepKind.EXTENSION,
+                ((eluate, InputRole.TEMPLATE), (mix, InputRole.CATALYST)), (filled,),
+                source=SOURCE)
     partial = graph.product('partial', 'Partially amplified ATAC library after five initial cycles',
                             MaterialKind.MOLECULAR, state=duplex)
-    graph.react('initial_pcr', 'Gap-fill the recovered ligation products and perform five PCR cycles',
-                StepKind.PCR, ((eluate, InputRole.TEMPLATE), *production_reagents), (partial,),
+    graph.react('initial_pcr', 'Perform five PCR cycles in the same initial mixture',
+                StepKind.PCR, ((filled, InputRole.TEMPLATE), *production_reagents), (partial,),
                 geometry=PCRGeometry.unavailable(
-                    eluate.state, reason='The Methods distinguish this 20 µl ligation eluate from its '
-                    'amplified product. PSS8 and PSS9 are named. The occupied pre-fill-in '
-                    'strand ends and initial primer contacts remain open.'))
+                    precursor, reason='The named primers and master mix are present during the preceding hold. '
+                    'The first occupied contacts on individual gap-filled molecules remain open. '
+                    'Both sites are checked on the duplex recovered after these initial cycles.'))
 
     retained = graph.product('retained_preamp', 'Original partially amplified library retained for continuation',
                              MaterialKind.MOLECULAR, state=duplex)
@@ -214,7 +219,7 @@ def protocol_graph():
                    'NextSeq 500 reads. Sites are computed for the selected duplex; the '
                    'study sample-index member and insert are unassigned.'))
     graph.declare_reviewed_scope(
-        ('ligation_eluate','initial_pcr','sample_qpcr','forward','reverse','mix','qpcr_pss8','qpcr_pss9','qpcr_mix','qpcr_sybr','estimate_cycles','cycle_count','resume_pcr','beads','cleanup','library','allocate_final_qc','sequencing_stock'), SOURCE,
+        ('ligation_eluate','gap_fill','gap_filled','initial_pcr','sample_qpcr','forward','reverse','mix','qpcr_pss8','qpcr_pss9','qpcr_mix','qpcr_sybr','estimate_cycles','cycle_count','resume_pcr','beads','cleanup','library','allocate_final_qc','sequencing_stock'), SOURCE,
     )
     graph.add_source_item(SourceItem('earlier_steps', 'Earlier selected-library preparation and exact index assignment',
                                      'Defining Methods, Supplementary Table 2, and the local selected run'))

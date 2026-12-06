@@ -9,7 +9,7 @@
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6168144/",
       "availability": "read",
       "relevance": "relevant",
-      "source_version": "Published PLoSONE2018 PMC6168144 main Results70\u201399/Methods194\u2013226 and S2Fig caption284\u2013286. DNA Pro-Seq, not RNA run-on PRO-seq. S1/S2/S3workbook headers administratively inspected; four-original cap overrun recorded.",
+      "source_version": "Published PLoSONE2018 PMC6168144 main Results70–99/Methods194–226 and S2Fig caption284–286. DNA Pro-Seq, not RNA run-on PRO-seq. S1/S2/S3workbook headers administratively inspected; four-original cap overrun recorded.",
       "pass_1": null,
       "pass_2": null
     },
@@ -73,8 +73,8 @@
       "date": "2026-10-30",
       "documents": 4,
       "scope": "FOUR ORIGINALS: cap overrun from main plus three workbook headers; stopped further investigation. Not strict-capped completion.",
-      "locations": "Published PLoSONE2018 PMC6168144 main Results70\u201399/Methods194\u2013226 and S2Fig caption284\u2013286. DNA Pro-Seq, not RNA run-on PRO-seq. S1/S2/S3workbook headers administratively inspected; four-original cap overrun recorded.",
-      "findings": "Duplex Proximity Sequencing \u2014 targeted droplet route",
+      "locations": "Published PLoSONE2018 PMC6168144 main Results70–99/Methods194–226 and S2Fig caption284–286. DNA Pro-Seq, not RNA run-on PRO-seq. S1/S2/S3workbook headers administratively inspected; four-original cap overrun recorded.",
+      "findings": "Duplex Proximity Sequencing — targeted droplet route",
       "deferred": [
         "Published S2Fig original TIFF gated; actual gene-specific primer and custom read-primer identities/whole PEG complex geometry unassembled. No additional source acquisition after administrative four-original overrun."
       ],
@@ -114,6 +114,12 @@
     "reviewer": "independent_rna23_reader",
     "date": "2026-10-30",
     "scope": "Selected published main critical implementation review; not full linked-source or absence audit.",
-    "finding": "Publishedmain194\u2013226:non-denaturedDNA/dropletPCR/PEGtwoarm-senseuncertainty/T7+RecJcleanup/customMiSeqindex timing correct; source NaOH\u2192PhiX\u2192HCl/HT1 order corrected after independent review."
+    "finding": "Publishedmain194–226:non-denaturedDNA/dropletPCR/PEGtwoarm-senseuncertainty/T7+RecJcleanup/customMiSeqindex timing correct; source NaOH→PhiX→HCl/HT1 order corrected after independent review."
+  },
+  "checkpoint_6480_sequential_contacts": {
+    "source_scope": "Published PMC6168144 S2 caption lines 284–286 and Methods, native human target DNA library only.",
+    "assessment": "The private detail assigns the two linking-contact windows to already copied gene-specific amplicons, preserving the barrier to direct universal binding on input genomic DNA.",
+    "open": "The source establishes the order; exact gene-specific landing sites and both full product paths remain open.",
+    "verification": "Focused selftest and private workflow rendering passed."
   }
 }

@@ -5,7 +5,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Construct, Scene, Segment, panel, oligo, revcomp
-from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SequencingPlan, SourceItem
+from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SequencingPlan, SourceItem
 from protocol_model import role, molecule
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PrimerExtension
@@ -40,16 +40,8 @@ def render_page():
     parts.extend(['<h2>Source-qualified preparation</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
     for title, content in globals().get('TOPOLOGY_PANELS', ()):
         parts.extend(['<h2>' + html.escape(title) + '</h2>', content])
-    forward_copy, reverse_copy = pcr_reference_copies()
-    parts.append(info('INFERRED — this ordered copy example assumes a continuous '
-                      'linker II–tag–linker I template strand. The original junctions '
-                      'and first-cycle geometry remain unresolved.'))
-    parts.extend((
-        panel(forward_copy.rows(),
-              caption='INFERRED — forward primer copies the last linker I base and tag'),
-        panel(reverse_copy.rows(),
-              caption='INFERRED — reverse primer on the copied linker II arm'),
-    ))
+    from protocol_views import render_annotations
+    parts.append(render_annotations(g, AnnotationSlot.AFTER_WORKFLOW))
     parts.extend(['<h2>Sequencing boundary</h2>',
                   sp.diagram(FINAL_LIBRARY, SEQ_PRIMERS, caption=FINAL_CAPTION),
                   '<p>' + html.escape(SEQUENCING_UNAVAILABLE) + '</p>',
@@ -158,11 +150,11 @@ TOPOLOGY_PANELS = (
 )
 
 
-def pcr_reference_copies():
+def pcr_reference_copies(template=None):
     """Compute one possible copy route on a continuous, conditional precursor."""
     # The terminal degenerate linker II dinucleotide pairs with two tag bases.
     # It is included in the tag below, where the base identities are unknown.
-    template = Construct([
+    template = template or Construct([
         Segment('Linker II bottom core', LINKER_II_BOTTOM[:-2], inferred=True),
         Segment(TAG_REGION, 'X' * MMEI_TOP_OFFSET, placeholder=True),
         Segment('Linker I bottom', LINKER_I_BOTTOM, inferred=True),
@@ -280,6 +272,13 @@ def protocol_graph():
     pcr = g.input('pcr_condition', 'PCR conditions; exact program remains open', K.CONDITION)
     polymerase = g.input('pcr_polymerase', 'PCR polymerase; exact source identity remains open',
                          K.CATALYST)
+    native_projection = Construct(adapted.state.strands['conditional ligated strand'].segs,
+                                  name='Retained linker-bearing regional strand')
+    first_contact, later_contact = pcr_reference_copies(native_projection)
+    for extension, title in ((first_contact, 'Linker I contact on the retained strand'),
+                             (later_contact, 'Linker II contact on the first daughter')):
+        g.annotate(DetailView(adapted.id, 'INFERRED — ' + title, extension.statement,
+                              state=extension.rows()))
     amplified = g.product('amplified', 'Linker-PCR products with a conditional amplicon view', K.MOLECULAR,
                           state=Scene.duplex(list(FINAL_LIBRARY), label=FINAL_LIBRARY.name), inferred=True)
     g.react('pcr', 'INFERRED — selected product of PCR with the printed linker-specific primers', S.PCR, ((adapted,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL), (polymerase,R.CATALYST), (pcr,R.CONDITION)), (amplified,), geometry=PCRGeometry.unavailable(adapted.state, reason='See the conditional ordered copy reference. Native template continuity through the original linker junctions remains unassigned.'))

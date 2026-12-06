@@ -394,6 +394,9 @@ PAGE_FILE = 'flam-seq.html'
 
 
 def render_page():
+    from protocol_graph import AnnotationSlot
+    from protocol_views import render_annotations
+
     from chemdraw import workflow_from_protocol_graph, workflow_panel
     from page import head, info
 
@@ -404,5 +407,6 @@ def render_page():
         '<p><a href="01_chem.html">Research notes</a></p>',
         info('The RT primer and template-switch oligo come from the published supplement. The displayed extension represents a selected molecule. Exact SMRTbell and primer geometry remain open.'),
         workflow_panel(workflow),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</main>',
     ))

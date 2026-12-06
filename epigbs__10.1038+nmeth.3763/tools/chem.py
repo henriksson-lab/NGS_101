@@ -15,7 +15,7 @@ from protocol_graph import (DetailView, Disposition, ProtocolGraph, Terminal,
                             MaterialKind as K, InputRole as R,
                             StepKind as S, SequencingPlan, SourceItem)
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 
 SOURCE = 'Published DOI10.1038/nmeth.3763 SI MOESM158, original FigS1p1/p2, S3p4 and S9p11; main Methods unavailable.'
 LAB_PROTOCOL = 'Wagemaker et al., EpiGBS lab protocol (2016), DOI 10.1038/protex.2016.006'
@@ -144,19 +144,6 @@ def selected_pcr_template():
     ])
     return sc
 
-def first_pcr_contact():
-    """PE-PCR 2 lands on the B-side arm of the selected converted strand."""
-    sc = selected_pcr_template()
-    template = 'selected A-to-B converted strand'
-    site = sc.strands[template].segs[-1]
-    primer = il.PE_PCR_PRIMER_2
-    footprint = Segment('PE-PCR 2 paired 3′ arm', primer[-len(site.top):])
-    tail = Segment('PE-PCR 2 unpaired 5′ tail', primer[:-len(site.top)])
-    sc.anneal('PE-PCR 2', [tail, footprint], to=template,
-              pair=(footprint.name, site.name), unpaired=(tail.name,))
-    return sc
-
-
 def opaque(g,key,x,label,kind=S.MAGIC,*,state=None):
     catalytic = kind == S.DIGESTION
     stock=g.input(key+'_condition','Source-defined operation; exact conditions in unreviewed main Methods',K.CATALYST if catalytic else K.CONDITION)
@@ -245,36 +232,25 @@ def protocol_graph():
         g, 'pre_pcr_workup', desulfonated, 'INFERRED — wash and elute converted single-stranded DNA',
         'Post-desulfonation washes and elution', 'Recovered preparation with conditional A/B strand',
         state=selected_pcr_template(), source=kit_guide, inferred=True)
-    g.annotate(DetailView(
-        x.id, 'INFERRED — PE-PCR 2 contact on a selected converted strand',
-        'The B-side adapter body supplies the PE-PCR 2 site. The reciprocal primer needs a later copy.',
-        state=first_pcr_contact()))
     selected_strand = x.state.strands['selected A-to-B converted strand']
-    copied_parts = [
-        Segment('Copy of ' + part.name, 'XXXX' if part.placeholder else revcomp(part.top),
-                placeholder=part.placeholder, inferred=True, feature=part.feature)
-        for part in reversed(selected_strand.segs[:-1])
-    ]
-    copied_a = copied_parts[-1]
-    primer_a = il.NEBNEXT_UNIVERSAL_PRIMER
-    contact = Segment('PE-PCR 1 paired 3′ arm', primer_a[-len(copied_a.top):], inferred=True)
-    tail = Segment('PE-PCR 1 unpaired 5′ tail', primer_a[:-len(copied_a.top)], inferred=True)
-    copied_reference = Scene()
-    copied_strand = 'Conditional PE-PCR 2 copy'
-    initiating_primer = Segment('Incorporated PE-PCR 2 primer', il.PE_PCR_PRIMER_2, inferred=True)
-    copied_reference.strand(copied_strand, [initiating_primer, *copied_parts],
-                            label='Conditional full traversal of the selected A/B template')
-    copied_reference.junction(copied_strand, initiating_primer.name, copied_parts[0].name,
-                              'First copied region follows the PE-PCR 2 3′ end')
-    copied_reference.anneal('PE-PCR 1', [tail, contact], to=copied_strand,
-                            pair=(contact.name, copied_a.name), unpaired=(tail.name,))
-    g.annotate(DetailView(
-        x.id, 'INFERRED — PE-PCR 1 contact after copying the A arm',
-        'The conditional strand starts with the complete PE-PCR 2 primer and copies the '
-        'selected B barcode, unknown genomic interval and protected A arm in that order. '
-        'If extension reaches the full A arm, its copied complement receives PE-PCR 1. '
-        'This example leaves native completion, other products and run geometry open.',
-        state=copied_reference))
+    template = Construct(selected_strand.segs, name='Selected recovered A-to-B strand')
+    first = PrimerExtension(
+        template, Construct([Segment('PE-PCR 2', il.PE_PCR_PRIMER_2)]),
+        len(selected_strand.segs[-1]),
+        'The printed PE-PCR 2 primer lands on the B-side arm of the selected converted strand.',
+    )
+    second = PrimerExtension(
+        first.product('Conditional complete PE-PCR 2 daughter'),
+        Construct([Segment('PE-PCR 1', il.NEBNEXT_UNIVERSAL_PRIMER)]),
+        len(selected_strand.segs[0]),
+        'A complete copy of the selected A arm provides the 3′ contact for PE-PCR 1.',
+    )
+    for extension, title in (
+        (first, 'PE-PCR 2 on the recovered B arm'),
+        (second, 'PE-PCR 1 after copying the A arm'),
+    ):
+        g.annotate(DetailView(x.id, 'INFERRED — ' + title, extension.statement,
+                              state=extension.rows()))
     primers=[]
     for key,body in [('primer1',il.NEBNEXT_UNIVERSAL_PRIMER),('primer2',il.PE_PCR_PRIMER_2)]:
         primers.append(g.input(key,'FigS1b historical Illumina PE-PCR oligo; no modern index inferred',K.OLIGO,state=Construct([Segment('source PCR primer',body)])))

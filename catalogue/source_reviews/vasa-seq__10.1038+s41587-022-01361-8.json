@@ -210,6 +210,20 @@
   "conclusion": "VASA-plate GEO mapping recovered with 384 exact barcodes. Published drop indexes are in Table S12. Inherited 2012 plate adapters and 2018 v3 bead scheme need original source review.",
   "bounded_checks": [
     {
+      "round": "post-6480",
+      "reviewer": "checkpoint_6480_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "native plate/drop released RNA and unknown promoter-proximal interval",
+      "locations": "Published PMC9750877 JATS line 288 plate and lines 386–390 drop/finishing",
+      "findings": "Represent released RNA using uracil for the copied poly(T) tract on both VASA branches. Show an unresolved initiation segment before the copied capture-derived regions.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact plate/drop capture-primer inheritance and RNA start remain unassigned."
+      ],
+      "verification": "Local suite, graph, public rendering and source check"
+    },
+    {
       "round": "post-6300",
       "reviewer": "checkpoint_6300_source_reader",
       "date": "2026-12-06",

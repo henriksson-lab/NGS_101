@@ -252,5 +252,11 @@
     "assessment": "Added a private preview showing the printed library adapter sequence at the actual ligation and the selected nick-repair model from the original supplement.",
     "open": "Defining full Methods, native whole product, primer occupancy and library acquisition remain open.",
     "verification": "Private preview and focused tests passed; visible reaction sequence gate passes."
+  },
+  "checkpoint_6480_sequential_contacts": {
+    "source_scope": "Published Supplementary Fig. S1b, A/B adapter tables, and source laboratory workflow, native plant DNA library.",
+    "assessment": "Both conditional contacts now derive directly from one retained selected converted strand and its first product. Structured barcode and unknown regions follow the copy.",
+    "open": "Exact native completion, product population and primer stock revision remain open.",
+    "verification": "Focused selftest and private workflow rendering passed."
   }
 }

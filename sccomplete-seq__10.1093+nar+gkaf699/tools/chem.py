@@ -230,6 +230,9 @@ def protocol_graph():
     return g
 
 def render_page():
+    from protocol_graph import AnnotationSlot
+    from protocol_views import render_annotations
+
     from chemdraw import workflow_from_protocol_graph, workflow_panel
     from page import head, info
 
@@ -239,6 +242,7 @@ def render_page():
         info("Private schematic for the selected PBMC workflow. "
              "The published NovaSeq 6000 run acquired both 150 bp mates. For the long and short RNA libraries, Figure S1B assigns the cell barcode and UMI to Read 1 and the transcript to Read 2. Exact cycle boundaries and index acquisition remain open."),
         workflow_panel(workflow_from_protocol_graph(graph, "library")),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         "<h2>Large cDNA fraction</h2>",
         workflow_panel(workflow_from_protocol_graph(
             graph, "large_pool_input_selected", stop_steps={"large_select"})),

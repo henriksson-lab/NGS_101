@@ -14,4 +14,12 @@ if have(c,s,label="original2014MARS oligos"):
  c("source P5/Read1 primer assembled across role-label line",P.P5_PCR in text,True)
  c("source P7/Read2 primer assembled across role-label line",P.P7_PCR in text,True)
  c("physical5P/C3blocked ix1 donor", "/5Phos/"+"".join(p.top for p in P.adapter_parts())+"/3SpC3/" in text,True)
+scene = P.ivt_state()
+rna = scene.strands["aRNA"]
+coding = scene.strands["original promoter DNA"]
+copied = "".join(segment.top for segment in rna.segs if not segment.is_role_token())
+offset = rna.col - coding.col
+coding_interval = coding.text()[offset:offset + len(copied)]
+c("Released IVT RNA is displayed over the copied DNA interval",
+  (copied, rna.partner), (coding_interval.replace("T", "U"), None))
 c.report()

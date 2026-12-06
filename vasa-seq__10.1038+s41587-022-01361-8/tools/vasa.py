@@ -13,6 +13,7 @@ drawn page prints reconstructions of all of them; it is not used.
 from __future__ import annotations
 
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
@@ -301,8 +302,14 @@ def protocol_graph() -> ProtocolGraph:
                     StepKind.EXTENSION,
                     ((first, InputRole.TEMPLATE), (ds_polymerase, InputRole.CATALYST)),
                     (template,), source=unresolved)
-        arna_reference = Construct(ivt_template_state.segments[1:],
-                                  name=f"Representative VASA-{fmt} aRNA, DNA alphabet")
+        copied_parts = (
+            replace(part, name="copied poly(U)" if part.name == "oligo-dT" else part.name,
+                    top=part.top.replace("T", "U")) if not part.placeholder else part
+            for part in ivt_template_state.segments[1:]
+        )
+        arna_reference = Construct((
+            inferred("unresolved RNA initiation segment", "[IVT start]"), *copied_parts,
+        ), name=f"Released VASA-{fmt} antisense RNA")
         arna_view = Scene()
         arna_view.strand("aRNA", list(arna_reference), label=arna_reference.name)
         arna = graph.product(f"{fmt}_arna", f"VASA-{fmt} amplified RNA",

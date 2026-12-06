@@ -43,6 +43,23 @@ SOURCE_OLIGO_EXCEPTIONS = {
 }
 
 
+def released_arna(coding: Construct, *, fragmented=False) -> Scene:
+    coding_parts = list(coding)
+    promoter_index = next(i for i, part in enumerate(coding_parts) if part.name == "T7 promoter")
+    initial = coding_parts[promoter_index].top[-len(C.T7_TRANSCRIBED_G):]
+    if initial != C.T7_TRANSCRIBED_G:
+        raise ValueError("The CEL-Seq2 transcription start no longer matches the coding promoter")
+    parts = [Segment("Transcribed initial GGG", initial, "t7"), *(
+        replace(part, name="copied poly(U)" if part.name == "oligo-dT" else part.name,
+                top=part.top.replace("T", "U"))
+        for part in coding_parts[promoter_index + 1:]
+    )]
+    view = Scene()
+    label = "Representative tag-retaining aRNA fragment" if fragmented else "Released aRNA in the transcribed register"
+    view.strand("aRNA", parts, at=coding.span("T7 promoter")[1] - len(initial), label=label)
+    return view
+
+
 def library_pcr_template() -> Construct:
     """Representative plus-strand sequence after randomhexRT; insert stays unknown."""
     return Construct([
@@ -269,7 +286,7 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.GENERIC, ((ivt_mix, InputRole.TEMPLATE),), (t7, ntps, buffer),
                 changes_molecule=False, source=ivt_scope)
     arna = graph.product("arna", "Linearly amplified antisense RNA with the carried cleanup beads",
-                         MaterialKind.MOLECULAR, state=C.arna(protocol, design))
+                         MaterialKind.MOLECULAR, state=released_arna(clean_duplex.state))
     copied_templates = graph.product("ivt_retained_templates", "Co-present pooled duplex cDNA templates",
                                      MaterialKind.MOLECULAR, state=clean_duplex.state)
     graph.react("ivt", "Linearly amplify pooled barcoded cDNA by T7 IVT",
@@ -280,7 +297,7 @@ def protocol_graph() -> ProtocolGraph:
     graph.declare_reviewed_scope(("ivt_master_mix", "identify_ivt_components", "ivt"), ivt_scope)
     exosap = graph.input("exosap_it", "ExoSAP-IT (37 °C, 15 min)", MaterialKind.CATALYST)
     treated = graph.product("exosap_arna", "aRNA, cDNA templates, primer digestion products and prior beads in the same reaction",
-                            MaterialKind.MOLECULAR, state=C.arna(protocol, design))
+                            MaterialKind.MOLECULAR, state=arna.state)
     graph.react("exosap", "Digest carried-over primers with ExoSAP-IT",
                 StepKind.DIGESTION,
                 ((arna, InputRole.TEMPLATE), (copied_templates, InputRole.TEMPLATE),
@@ -293,7 +310,7 @@ def protocol_graph() -> ProtocolGraph:
     stop = graph.input("fragmentation_stop", "0.5 M EDTA stop buffer",
                        MaterialKind.CONDITION)
     fragmented = graph.product("fragmented_arna", "Fragmented amplified RNA with the carried beads",
-                               MaterialKind.MOLECULAR, state=C.arna(protocol, design))
+                               MaterialKind.MOLECULAR, state=released_arna(clean_duplex.state, fragmented=True))
     graph.react("fragment_arna", "Heat-fragment amplified RNA",
                 StepKind.FRAGMENTATION,
                 ((treated, InputRole.TEMPLATE), (shear, InputRole.CONDITION)), (fragmented,))
@@ -318,7 +335,7 @@ def protocol_graph() -> ProtocolGraph:
     rnaclean = graph.input("rnaclean_xp", "RNAClean XP beads, 1.8 volumes",
                            MaterialKind.SELECTION)
     clean_fragments = graph.product("clean_fragments", "bead-purified fragmented aRNA",
-                                    MaterialKind.MOLECULAR, state=C.arna(protocol, design))
+                                    MaterialKind.MOLECULAR, state=transferred.state)
     rna_sup = graph.product("arna_cleanup_supernatant",
                             "bead supernatant, unbound digestion products and 70% ethanol washes",
                             MaterialKind.WASTE)

@@ -6,11 +6,11 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
-from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
+from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from illumina import PE_PCR_PRIMER_2, STEM, TRUSEQ_P5_FULL, TRUSEQ_READ1
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from restriction import Digest, RestrictionEnzyme
 from page import head, info
 
@@ -42,7 +42,8 @@ def render_page():
         parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
     for label, terminal in PREVIEWS:
         parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
-    parts.extend([info(READOUT), '</main>'])
+    from protocol_views import render_annotations
+    parts.extend([render_annotations(g, AnnotationSlot.AFTER_WORKFLOW), info(READOUT), '</main>'])
     return '\n'.join(parts)
 
 def selftest():
@@ -195,6 +196,16 @@ def finish_library(g, captured, substrate):
     reverse = g.input('pe2', 'Illumina PE PCR Primer 2.0', K.OLIGO,
                       state=Construct([Segment('PE2.0', PE_PCR_PRIMER_2)]), source=PE_SOURCE)
     pol = g.input('phusion', 'Phusion High-Fidelity master mix', K.CATALYST)
+    selected = washed.state.strands['bottom'].segs
+    local_template = Construct(selected, name='Selected retained PE adapter end on beads')
+    first = PrimerExtension(
+        local_template, reverse.state, sum(len(part) for part in selected[1:]),
+        'In the period PE reference, PE2.0 pairs to the retained adapter arm and adjoining dA. '
+        'The local projection does not establish traversal to the opposite end or PE1.0 '
+        'availability on the first daughter.',
+    )
+    g.annotate(DetailView(washed.id, 'INFERRED — PE2.0 on the retained one-end reference',
+                          first.statement, state=first.rows()))
     unresolved = PCRGeometry.unavailable(
         washed.state,
         reason='The named primer orders are known. Actual occupied precursor contacts '

@@ -137,6 +137,20 @@
   "conclusion": "Core DR-Seq P1/P2/P3 are printed. CEL-Seq original and NEBNext Ultra guide are unavailable in the local checklist; the earlier source row mislabeled MALBAC as CEL-Seq and is corrected. RNA and DNA finishing claims remain blocked.",
   "bounded_checks": [
     {
+      "round": "post-6480",
+      "reviewer": "checkpoint_6480_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "P1 completion to native RNA transcription register",
+      "locations": "Associated published manuscript PMC4374170 Methods lines 37 and 74 and printed RNA branch description",
+      "findings": "Validate the first released RNA bases against the P1-completed coding strand and draw the released RNA in that register with uracil.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "No changes to the DNA branch. Exact transcript sequence and residual column partition remain unresolved."
+      ],
+      "verification": "Local suite, graph, public rendering and source check"
+    },
+    {
       "round": "2026-10-17-breadth-first-09",
       "reviewer": "root",
       "date": "2026-10-17",

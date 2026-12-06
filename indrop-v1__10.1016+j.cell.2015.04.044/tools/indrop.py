@@ -157,6 +157,26 @@ def rlo_ligation_scene() -> Scene:
     return sc
 
 
+def ivt_template_view(coding):
+    return Scene.duplex(list(coding), label="Double-stranded promoter-bearing cDNA")
+
+
+def released_arna_view(coding):
+    coding_parts = list(coding)
+    promoter_index = next(i for i, part in enumerate(coding_parts) if part.name == "T7 promoter")
+    initial = coding_parts[promoter_index].top[-3:]
+    if initial != "GGG":
+        raise ValueError("The selected inDrop transcription start must match its T7 promoter")
+    released = [seg("Initial transcribed GGG", initial, "tso"), *(
+        replace(part, top=part.top.replace("T", "U")) if not part.placeholder else part
+        for part in coding_parts[promoter_index + 1:]
+    )]
+    view = Scene()
+    view.strand("aRNA", released, at=coding.span("T7 promoter")[1] - len(initial),
+                label="Released aRNA in the transcribed register")
+    return view
+
+
 def v1_retained_arna():
     """DNA-normalized reference for the selected fragment carrying the PE1 end."""
     retained = bead_primer(V1_BC1_LEN).slice("PE1", "V")
@@ -365,8 +385,10 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
 
     second_pol = graph.input("second_strand_polymerase", "second-strand polymerase",
                              MaterialKind.CATALYST)
+    coding = Construct((*bead.state.segments, var("antisense cDNA", 19, "X", "r1")),
+                       name="Representative barcoded cDNA coding strand")
     ds = graph.product("t7_templates", "double-stranded T7-bearing cDNA templates",
-                       MaterialKind.MOLECULAR)
+                       MaterialKind.MOLECULAR, state=ivt_template_view(coding))
     graph.react("second_strand", "Make the bead-borne T7 promoter double-stranded",
                 StepKind.EXTENSION,
                 ((first, InputRole.TEMPLATE), (second_pol, InputRole.CATALYST)), (ds,))
@@ -377,7 +399,7 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
         "arna",
         "IVT mixture containing amplified antisense RNA and template DNA" if v1
         else "linearly amplified antisense RNA",
-        MaterialKind.MOLECULAR)
+        MaterialKind.MOLECULAR, state=released_arna_view(coding))
     graph.react("ivt", "Linearly amplify pooled cDNA by T7 transcription",
                 StepKind.TRANSCRIPTION,
                 ((ds, InputRole.TEMPLATE), (t7, InputRole.CATALYST)), (arna,))
@@ -385,7 +407,7 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
     if protocol == V1:
         arna = source_spri("ivt_spri", arna, "SPRI-purify the IVT mixture directly (no DNase treatment)")
         selected_arna = graph.product("arna_after_qc", "aRNA stock after the BioAnalyzer allocation",
-                                     MaterialKind.MOLECULAR)
+                                     MaterialKind.MOLECULAR, state=arna.state)
         qc = graph.product("arna_qc", "BioAnalyzer aRNA quality check", MaterialKind.QC)
         graph.react("allocate_arna_qc", "Allocate a separate BioAnalyzer aRNA sample",
                     StepKind.SPLIT, ((arna, InputRole.TEMPLATE),), (selected_arna, qc),

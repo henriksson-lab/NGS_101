@@ -116,5 +116,11 @@
       "verification": "all 8 checks passed; visible sequence passes; publication graph unverified or blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
-  ]
+  ],
+  "checkpoint_6480_sequential_contacts": {
+    "source_scope": "Lieberman-Aiden et al. 2009 published PMC2858594 and period PE oligos manual 1000000002694 v16 p. 72, native human library.",
+    "assessment": "Checks the PE2.0 3′ portion directly on the retained adapter-bearing strand used for both trial and production PCR.",
+    "open": "Period compatibility does not identify occupied study molecules or establish PE1.0 availability on a complete first copy.",
+    "verification": "Focused selftest and private workflow rendering passed."
+  }
 }

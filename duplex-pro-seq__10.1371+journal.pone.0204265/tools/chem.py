@@ -126,11 +126,12 @@ def protocol_graph():
             changes_molecule=False)
     op('pcr','Q5dropletPCR98C30s;38x98C10s/60C30s/72C30s;1C/s;4Chold',S.PCR,'Q5HotStart0.02Uul/dNTP0.2mM/Q5buffer/RDTstabilizer','PEG-linked two-primer complexes plus unlinked strands, unamplified background and reaction components; no guarantee each complex contains both original senses',('Gene-specific index1 forward primer 25 nM; sequence unassigned','Gene-specific index2 forward primer 25 nM; sequence unassigned','Gene-specificreverse50nM, exact sequence unassigned','Source universalreverse400nM, literal in note','Source200nM two-arm5primePEGSp9-linked universal primer; literal orientation in note'), state=linked_product_view())
     g.annotate(DetailView(
-        'pcr', 'INFERRED — candidate linking contacts for the two PEG arms',
+        'pcr', 'INFERRED — linking contacts after target-specific copying',
         'The S2 caption assigns different linking sequences to the two target-forward primers. '
-        'This reference takes the full distal tail of each published universal arm as a '
-        'candidate pairing window. Native footprints, target-specific bases and the complete '
-        'PEG-linked product remain unresolved.',
+        'The gene-specific primers first create the target amplicons that carry the linking '
+        'sequences. The PEG-linked universal arms then extend from candidate complementary '
+        'windows on those amplicons. Native footprints, target-specific bases and the '
+        'complete PEG-linked product remain unresolved.',
         state=linked_primer_reference_contacts()))
     op('break','Break the droplets with source destabilizer',S.EXTRACTION,'RainDance destabilizationreagents','Released linked complexes/unlinked DNA and emulsion remnants',state=x.state)
     clean('post_break','AMPure0.8:1/elute20ul0.1xTE')

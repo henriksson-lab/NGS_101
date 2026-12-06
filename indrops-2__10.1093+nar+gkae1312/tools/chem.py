@@ -278,14 +278,28 @@ def protocol_graph() -> ProtocolGraph:
     recovered_ivt = recover_droplet_cdna("ivt", ivt_first)
     sss = inp("ivt_second_strand_module", "NEBNext Ultra II non-directional second strand synthesis module",
               MaterialKind.CATALYST)
-    ivt_ds = prod("ivt_ds_cdna", "double-stranded T7-promoter cDNA",
-                  (role("T7 promoter"), role("PE1 Read 1 site"), *first_parts))
+    promoter = Segment("T7 promoter", "TAATACGACTCACTATAGGG")
+    handle = Segment("middle and PE1", "ATACCACCATGGCTCTTTCCCTACACGACGCTCTTCCGATCT")
+    coding = Construct((role("uncertain upstream stub"), promoter, handle, *first_parts),
+                       name="Selected v1 cDNA with source-invariant promoter and PE1 regions")
+    duplex = Scene.duplex(list(coding), label=coding.name,
+                          unpaired=tuple(part.name + "'" for part in coding if part.is_role_token()))
+    ivt_ds = graph.product("ivt_ds_cdna", "double-stranded T7-promoter cDNA",
+                           MaterialKind.MOLECULAR, state=duplex)
     step("ivt_second_strand", "Second-strand synthesis (2.5 h 16 °C, 20 min 65 °C)",
          StepKind.EXTENSION, ((recovered_ivt, InputRole.TEMPLATE), (sss, InputRole.CATALYST)),
          (ivt_ds,))
     t7 = inp("ivt_t7_polymerase", "HiScribe T7 High Yield RNA synthesis kit", MaterialKind.CATALYST)
-    arna = prod("ivt_rna", "amplified antisense RNA",
-                (role("PE1 Read 1 site"), CELL, UMI, role("oligo(dT)"), role("transcript RNA copy")))
+    start = promoter.top[-3:]
+    transcript = Scene()
+    transcript.strand("aRNA", (
+        Segment("Initial transcribed GGG", start),
+        Segment(handle.name, handle.top.replace("T", "U")),
+        CELL, UMI, role("copied poly(U)"), role("transcript RNA copy"),
+    ), at=coding.span(promoter.name)[1] - len(start),
+        label="Released antisense RNA in the transcribed register")
+    arna = graph.product("ivt_rna", "amplified antisense RNA",
+                         MaterialKind.MOLECULAR, state=transcript)
     step("ivt", "Linearly amplify by T7 in vitro transcription (15 h, 37 °C)",
          StepKind.TRANSCRIPTION, ((ivt_ds, InputRole.TEMPLATE), (t7, InputRole.CATALYST)),
          (arna,))
@@ -307,7 +321,7 @@ def protocol_graph() -> ProtocolGraph:
     frag = inp("ivt_rna_fragmentation", "Ambion RNA fragmentation reagent (70 °C, 2.5 min)",
                MaterialKind.CONDITION)
     arna_frag = prod("ivt_rna_fragments", "barcode-bearing amplified RNA fragments",
-                     (role("PE1 Read 1 site"), CELL, UMI, role("oligo(dT)"), role("3-prime transcript fragment")))
+                     (role("PE1 Read 1 site"), CELL, UMI, role("copied poly(U)"), role("3-prime transcript fragment")))
     other_frag = graph.product("ivt_internal_fragments", "internal RNA fragments lacking the barcode end",
                                MaterialKind.MOLECULAR,
                                state=molecule("internal RNA fragment", (role("transcript RNA fragment"),)))

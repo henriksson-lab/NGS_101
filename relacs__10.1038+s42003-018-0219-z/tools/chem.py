@@ -126,6 +126,8 @@ PAGE_FILE = 'relacs.html'
 
 def render_page():
     from page import head, info
+    from protocol_graph import AnnotationSlot
+    from protocol_views import render_annotations
 
     graph = protocol_graph()
     title = 'RELACS — private H3K27ac library schematic'
@@ -144,6 +146,7 @@ def render_page():
              'Actual molecular occupancy and PCR and '
              'sequencing contacts remain open.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</main>',
     ))
 

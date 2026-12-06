@@ -218,21 +218,25 @@ def protocol_graph() -> ProtocolGraph:
     second_pol = graph.input("second_strand_polymerase", "NEBNext mRNA Second Strand "
                              "Synthesis Module (16 °C 2.5 h, 65 °C 20 min; Steps 139-140)",
                              MaterialKind.CATALYST, source=MAIN)
+    coding = Construct((*bead.state.segments, I.var("antisense cDNA", 19, "X", "r1")),
+                       name="Representative v2 barcoded cDNA coding strand")
     ds = graph.product("t7_templates", "double-stranded T7-bearing cDNA",
-                       MaterialKind.MOLECULAR, source=MAIN)
+                       MaterialKind.MOLECULAR, source=MAIN, state=I.ivt_template_view(coding))
     graph.react("second_strand", "Second-strand synthesis makes the T7 promoter "
                 "double-stranded", StepKind.EXTENSION,
                 ((cleaned, InputRole.TEMPLATE), (second_pol, InputRole.CATALYST)), (ds,),
                 source=MAIN)
     t7 = graph.input("t7_polymerase", "HiScribe T7 High Yield kit (37 °C 13-15 h; "
                      "Steps 141-142)", MaterialKind.CATALYST, source=MAIN)
-    arna = graph.product("arna", "IVT mixture containing linearly amplified antisense RNA", MaterialKind.MOLECULAR, source=MAIN)
+    arna = graph.product("arna", "IVT mixture containing linearly amplified antisense RNA",
+                         MaterialKind.MOLECULAR, source=MAIN, state=I.released_arna_view(coding))
     graph.react("ivt", "Transcribe pooled cDNA from the T7 promoter",
                 StepKind.TRANSCRIPTION,
                 ((ds, InputRole.TEMPLATE), (t7, InputRole.CATALYST)), (arna,), source=MAIN)
     ivt_beads = graph.input("ivt_cleanup_beads", "AMPure beads for post-IVT recovery",
                             MaterialKind.SELECTION, source=MAIN)
-    ivt_eluate = graph.product("ivt_eluate", "Purified post-IVT RNA eluate", MaterialKind.MOLECULAR)
+    ivt_eluate = graph.product("ivt_eluate", "Purified post-IVT RNA eluate", MaterialKind.MOLECULAR,
+                               state=arna.state)
     ivt_waste = graph.product("ivt_cleanup_waste", "Removed post-IVT supernatant and washes",
                              MaterialKind.WASTE)
     graph.react("clean_ivt", "Bead-purify the IVT product and recover the RNA eluate",
@@ -241,7 +245,7 @@ def protocol_graph() -> ProtocolGraph:
     graph.discard(ivt_waste, "Removed while recovering the retained RNA.")
     backup = graph.product("ivt_backup", "Post-IVT backup aliquot", MaterialKind.MOLECULAR)
     processing = graph.product("ivt_processing_aliquot", "Purified RNA for fragmentation",
-                              MaterialKind.MOLECULAR)
+                              MaterialKind.MOLECULAR, state=ivt_eluate.state)
     graph.react("allocate_ivt_backup", "Separate the post-IVT backup from the processing aliquot",
                 StepKind.SPLIT, ((ivt_eluate, InputRole.TEMPLATE),), (backup, processing),
                 source=MAIN, changes_molecule=False)

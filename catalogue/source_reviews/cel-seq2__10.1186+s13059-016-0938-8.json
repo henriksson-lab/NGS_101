@@ -276,6 +276,20 @@
   },
   "bounded_checks": [
     {
+      "round": "post-6480",
+      "reviewer": "checkpoint_6480_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "released RNA at the recorded T7 register",
+      "locations": "Published PMC4848782 Methods lines 57 and CEL-Seq2 Additional file 4 IVT extracted lines 228–245",
+      "findings": "Derive the RNA row from the actual pooled coding-strand state, aligning its initial GGG at the end of the T7 segment. Use RNA uracil and label the fragmented tag-retaining representative separately.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Actual insert and native fragment boundary remain open. No changes to original CEL-Seq."
+      ],
+      "verification": "Local suite, graph, public rendering and source check"
+    },
+    {
       "round": "2026-10-17-breadth-first-07",
       "reviewer": "root",
       "date": "2026-10-17",

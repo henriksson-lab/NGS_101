@@ -169,6 +169,20 @@
   "conclusion": "Independent second source review recorded where originals were read; inaccessible originals or linked evidence remain blocked.",
   "bounded_checks": [
     {
+      "round": "post-6480",
+      "reviewer": "checkpoint_6480_source_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "source-invariant native IVT bead interval and RNA product",
+      "locations": "Published PMC11724362 JATS line 121 and corrected Table S1 extracted lines 19–20; Supplementary Protocol 1 sections 5–6",
+      "findings": "Display only the promoter and downstream middle/PE1 interval shared by the conflicting full-length bead orders. Register the released RNA at initiation and carry the poly(U) origin into the fragment diagram.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Conflicting primer stub, barcode/UMI lengths, and the complete native oligo remain unresolved."
+      ],
+      "verification": "Local suite, graph, public rendering and source check"
+    },
+    {
       "round": "post-6340",
       "reviewer": "checkpoint_6340_source_reader",
       "date": "2026-12-06",

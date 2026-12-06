@@ -129,16 +129,22 @@ def p5g10_contact():
 
 
 def p7t12_contact():
-    """Check only the deoxy interval if the first PCR copy reaches the dT block."""
+    """Show the copied deoxy block and its connection to the first-copy interval."""
     primer = Segment('P7T12 dT tract', P7T12[-14:-2])
     linear_primer = ChimericPrimerState()
     deoxy_block = linear_primer.backbone[:linear_primer.deoxy_count]
     copied_interval = Segment('Conditional copy of the dT block',
                               revcomp(deoxy_block[-len(primer.top):]), inferred=True)
     scene = Scene()
-    scene.strand('first copy', [copied_interval], label='Selected local polyA window')
+    scene.strand('first copy', [
+        Segment('P5G10-initiated copy through the unknown genomic interval',
+                '[first PCR copy]', placeholder=True, inferred=True),
+        copied_interval,
+    ], label='Selected P5G10-initiated daughter')
     scene.anneal('P7T12 contact', [primer], to='first copy',
                  pair=(primer.name, copied_interval.name), label='Paired dT tract of P7T12')
+    scene.note('first copy', 'The binding window appears only after traversal of the genomic '
+               'interval into the linear primer deoxy-T block.')
     return scene
 
 def oligos():
