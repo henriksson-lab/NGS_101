@@ -365,9 +365,22 @@ def protocol_graph():
     g.react("index_aliquots","Take aliquots for separate gene/protein library construction",StepKind.SAMPLING,
         ((cleaned,InputRole.TEMPLATE),(aliquot_rule,InputRole.CONDITION)),(rna_input,protein_input,remainder),changes_molecule=False)
     g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,"The model follows20µl for each source library branch; subsequent handling of the remaining reporter mixture is unassigned."))
-    # Gene-expression PCR selects the TS-compatible probe-derived reporters.
-    ge_f=g.input("flex_forward","Dual Index TS SetA i5 primer (physical sequence unassigned)",MaterialKind.OLIGO)
-    ge_r=g.input("flex_reverse","Dual Index TS SetA i7 primer (physical sequence unassigned)",MaterialKind.OLIGO)
+    def index_primer_roles(prefix, set_name, plate, section):
+        source = f"CG000674 Rev C §{section}, Sample Index PCR"
+        stock = g.input(f"{prefix}_index_mix", f"One Dual Index {set_name} Set A well, PN-{plate}",
+                        MaterialKind.MOLECULAR, source=source)
+        forward = g.product(f"{prefix}_forward", "i5 primer role in the selected well",
+                            MaterialKind.OLIGO)
+        reverse = g.product(f"{prefix}_reverse", "i7 primer role in the same well",
+                            MaterialKind.OLIGO)
+        step = f"{prefix}_index_components"
+        g.react(step, "Record both primer roles in the single transferred index stock",
+                StepKind.GENERIC, ((stock, InputRole.TEMPLATE),), (forward, reverse),
+                changes_molecule=False, source=source)
+        reviewed.extend((stock.id, step))
+        return forward, reverse
+
+    ge_f, ge_r = index_primer_roles("flex", "TS", "3000511", "4.1")
     ge_pol=g.input("flex_polymerase","Amp Mix PN-2000103/2000047",MaterialKind.CATALYST)
     kapa_source = "Roche KAPA Library Quantification KR0405 v8.17 (January 2017), pp. 1–2, Illumina kit family."
     premix = g.input("kapa_primer_premix", "Illumina Library Quantification Primer Premix",
@@ -446,8 +459,7 @@ def protocol_graph():
     g.sequence(ge_stock,SequencingPlan(library=LIB,primers=PRIMERS,
         acquired_roles=("Read 1", "Index 1 (i7)", "Index 2 (i5)", "Read 2"),read_lengths=READ_LENGTHS, read_length_basis="recommended", read_uses=READ_USES, limitation=pooling))
     # Protein PCR has its own TN primer identities and distinct Nextera Read2 arm.
-    pr_f=g.input("flex_protein_forward","Dual Index TN SetA i5 primer (physical sequence unassigned)",MaterialKind.OLIGO)
-    pr_r=g.input("flex_protein_reverse","Dual Index TN SetA i7 primer (physical sequence unassigned)",MaterialKind.OLIGO)
+    pr_f, pr_r = index_primer_roles("flex_protein", "TN", "3000510", "5.1")
     pr_pol=g.input("flex_protein_polymerase","Amp Mix PN-2000047/2000103",MaterialKind.CATALYST)
     pr_product=g.product("flex_protein_pcr_product","TN-indexed protein-expression PCR product",MaterialKind.MOLECULAR,state=PROTEIN_LIB)
     g.react("flex_protein_pcr","Sample Index PCR with Dual Index TN SetA (§5.1)",StepKind.PCR,
@@ -467,7 +479,7 @@ def protocol_graph():
         limitation=pooling + " Protein-expression Read 2 carries the antibody feature barcode."))
     reviewed.extend(("gem_recovery","recover_gems","preamp_primer_pool","describe_preamp_primer_pool",
         "preamp_forward_role","preamp_reverse_role","preamp_polymerase","preamp_pcr",
-        "preamp_cleanup","preamp_cleanup_step","aliquot_rule","index_aliquots","flex_forward","flex_reverse","flex_polymerase","flex_pcr","flex_spri","flex_cleanup","flex_library",
-        "flex_protein_forward","flex_protein_reverse","flex_protein_polymerase","flex_protein_pcr","flex_protein_spri","flex_protein_cleanup","flex_protein_library"))
+        "preamp_cleanup","preamp_cleanup_step","aliquot_rule","index_aliquots","flex_polymerase","flex_pcr","flex_spri","flex_cleanup","flex_library",
+        "flex_protein_polymerase","flex_protein_pcr","flex_protein_spri","flex_protein_cleanup","flex_protein_library"))
     g.declare_reviewed_scope(reviewed,SOURCE)
     return g.require_publishable()

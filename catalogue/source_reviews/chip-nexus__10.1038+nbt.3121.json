@@ -168,6 +168,20 @@
   "conclusion": "Source-qualified public schematic preserves the selected resection boundary. Complete source review and exact study product geometry remain open.",
   "bounded_checks": [
     {
+      "round": "post-7840",
+      "reviewer": "checkpoint_7840_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native on-bead source inheritance versus distinct Illumina sequencing library",
+      "locations": "Published Supplementary Protocol 1 Part C and Sequencing pp. 3–4, 12; attempted exact Rhee/Pugh 2012 linked original refresh",
+      "findings": "Confirmed the original ChIP-nexus protocol describes its own recovered and sequenced library. Linked older procedure remained behind browser challenge on this pass; prior scoped pass remains on record",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Full exact delegated source refresh and unresolved old carrier/technical index scope"
+      ],
+      "verification": "Cached and empty selftests, source schema"
+    },
+    {
       "round": "post-7740",
       "reviewer": "checkpoint_7740_source_reader",
       "date": "2026-12-06",

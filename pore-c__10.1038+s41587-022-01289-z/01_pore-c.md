@@ -35,14 +35,14 @@ Hi-C commonly shears a proximity-ligation product and reads two ends, reducing e
 
 ## SQK-LSK109 end audit
 
-The [ONT SQK-LSK109 gDNA guide](https://nanoporetech.com/document/gDNA-sqk-lsk109),
-GDE_9063_v109_revAQ_11Mar2026 §§4–5, uses FFPE repair and Ultra II end prep,
-then AMX with Quick T4 DNA Ligase in LNB. This is the kit named by the
-published Pore-C Methods. 🟡 The compatible 3′ dT end and sealed junctions
-follow from direct ligation to the dA-tailed concatemer.
-The newer guide establishes compatibility for this kit designation. Exact
-study revision, AMX oligos, motor assembly and number of occupied ends
-remain open.
+The period [ONT SQK-LSK109 genomic DNA guide](https://ostr.ccr.cancer.gov/wp-content/uploads/2023/06/gDNA-sqk-lsk109-GDE_9063_v109_revAJ_14Aug2019-minion.pdf.pdf),
+GDE_9063_v109_revAJ_14Aug2019 pp. 7–11, separates AMX, Quick T4 DNA Ligase
+and Ligation Buffer (LNB). It recovers the ligated library in an eluate after
+bead cleanup. The defining Pore-C article names this kit and describes its
+earlier size selection. 🟡 The compatible 3′ dT end and sealed junctions
+follow from direct ligation to the dA-tailed concatemer. The study guide
+revision, post-ligation wash-buffer choice, AMX oligos, motor assembly and
+number of occupied ends remain open.
 
 ## Reference example in the NlaIII digest
 

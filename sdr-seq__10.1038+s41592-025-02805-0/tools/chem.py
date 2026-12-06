@@ -129,7 +129,7 @@ def protocol_graph():
   uses = {'Read 1': 'extract_then_include' if name == 'dna' else 'extract',
           'Read 2': 'include', 'Index 1 (i7)': 'demultiplex', 'Index 2 (i5)': 'demultiplex'}
   g.sequence(lib, SequencingPlan(read_lengths=lens, acquired_roles=tuple(lens),
-                                 read_uses=uses, limitation=SEQUENCING_ENDING))
+                                 read_length_basis='recommended', read_uses=uses, limitation=SEQUENCING_ENDING))
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
 REVIEWED=('fixed_cells','rt_primer','rt_enzyme','rt_conditions','rt','other_rt_wells','pool_rt','rt_wash_selection','rt_wash','device','encapsulate','proteinase_k','lyse_digest','gdna_forward','rna_forward','gdna_reverse','rna_reverse','bead','droplet_polymerase','fusion_conditions','fuse','uv_condition','uv','droplet_pcr','breaker','break_emulsion','recover_amplicons_selection','recover_amplicons','split_rule','split_index_inputs','index_i5','dna_i7','rna_i7','library_polymerase','dna_index_pcr','rna_index_pcr','dna_cleanup_selection','dna_cleanup','rna_cleanup_selection','rna_cleanup','dna_retain','rna_retain','dna_library','rna_library')

@@ -55,3 +55,7 @@ paired sequencing guide places the T-series multiplex index at Index 2, on the P
 side in the paper. These sources identify the primer classes. The historical
 primer bodies and exact sites used for the paper remain unresolved. The model
 retains the study's eight human or 13–14 microbial cycles.
+
+## Cited predecessor scope
+
+The [stLFR paper](https://doi.org/10.1101/gr.245126.118) supplies linked-read context and a comparison for human structural variant calls. Its own branch-ligation library and BGISEQ acquisition do not establish the reagents or sequencing geometry of the human TELL-seq library.

@@ -80,6 +80,20 @@
   "conclusion": "First bounded source/model pass, not a completed independent review or accepted missing-information audit.",
   "bounded_checks": [
     {
+      "round": "post-7840",
+      "reviewer": "checkpoint_7840_source_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Native human excision library readout and cited enzyme reference scope",
+      "locations": "Defining PMC4421983 “XR-seq” methods paragraph around line 184; cited Selby and Sancar 2006 and 2012 publisher/archive titles and substrate context",
+      "findings": "Confirmed the linked originals concern enzyme activity and supply no selected library adapters, sample indices or occupied sequencing contacts; no production procedure adopted",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Defining wording does not resolve exact 6-4PP supplied enzyme provenance. Complete linked scope remains open"
+      ],
+      "verification": "Cached and empty selftests, source schema"
+    },
+    {
       "round": "2026-10-28-expansion-round03",
       "reviewer": "expansion_dna_round03",
       "date": "2026-10-28",

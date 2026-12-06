@@ -42,11 +42,17 @@
     {
       "id": "medip",
       "role": "predecessor",
-      "locator": "Weber et al. 2005 MeDIP protocol cited in profiling method",
-      "availability": "unavailable",
+      "locator": "https://www.academia.edu/50665225/Chromosome_wide_and_promoter_specific_analyses_identify_sites_of_differential_DNA_methylation_in_normal_and_transformed_human_cells",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Original predecessor method not yet acquired.",
-      "pass_2": null
+      "reason": "The MeDIP array endpoint supplies no DRIP sequencing-preparation adapter or terminal geometry.",
+      "pass_2": null,
+      "pass_1": {
+        "reviewer": "audit_7840_linked_originals",
+        "date": "2026-12-06",
+        "locations": "Weber et al. 2005 mirrored version of record pp. 859–860, MeDIP assay, and DRIP-seq PMC3319272 Methods",
+        "finding": "Reconciled the stale checklist with the original already mirrored in the note. The precedent covers antibody capture and recovery; DRIP explicitly changes antibody and omits denaturation."
+      }
     },
     {
       "id": "publisher_mmc1",
@@ -154,6 +160,18 @@
       "findings": "Confirmed the positive order of sonication, size selection and barcoded adapter ligation on the pulled-down sample. Existing graph keeps donor and acceptor stocks independent. Exact adapter body and reactive ends, DNA-end processing, and RNA fate remain open.",
       "deferred": [
         "Exact adapter body and reactive ends, DNA-end processing, and RNA fate remain open."
+      ]
+    },
+    {
+      "round": "7840",
+      "reviewer": "audit_7840_linked_originals",
+      "date": "2026-12-06",
+      "scope": "Native analytical directly cited predecessors and source applicability",
+      "documents": 2,
+      "locations": "Weber et al. 2005 mirrored version of record pp. 859–860, MeDIP assay, and DRIP-seq PMC3319272 Methods",
+      "findings": "Reconciled the stale checklist with the original already mirrored in the note. The precedent covers antibody capture and recovery; DRIP explicitly changes antibody and omits denaturation.",
+      "deferred": [
+        "The MeDIP array endpoint supplies no DRIP sequencing-preparation adapter or terminal geometry."
       ]
     }
   ]

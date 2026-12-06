@@ -79,12 +79,17 @@
     {
       "id": "stlfr",
       "role": "predecessor",
-      "locator": "stLFR bead/transposase predecessor cited in TELL-seq introduction",
-      "availability": "unavailable",
+      "locator": "https://doi.org/10.1101/gr.245126.118",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "audit_7840_linked_originals",
+        "date": "2026-12-06",
+        "locations": "Published TELL-seq PMC7370886 human study context lines 74–82 and 114–140; published stLFR PMC6499310 Results Fig. 1A",
+        "finding": "Replaced the vague author-preprint lead with the actual primary stLFR comparison. TELL-seq invokes stLFR in linked-read background and human genotype benchmarking. Added the scope to the note."
+      },
       "pass_2": null,
-      "reason": "Predecessor architecture cited at lines 110-117 but not independently read for chemistry transfer.",
+      "reason": "stLFR material, bead capture architecture and BGISEQ readout cannot resolve TELL-seq’s native selected stock and terminal junction.",
       "discovered_from": "author_preprint"
     },
     {
@@ -184,6 +189,18 @@
         "The exact pool membership, index orders, loading allocation and native landings remain unassigned."
       ],
       "verification": "Local suite/build, direct pooled endpoint and visible sequence checks"
+    },
+    {
+      "round": "7840",
+      "reviewer": "audit_7840_linked_originals",
+      "date": "2026-12-06",
+      "scope": "Native analytical directly cited predecessors and source applicability",
+      "documents": 2,
+      "locations": "Published TELL-seq PMC7370886 human study context lines 74–82 and 114–140; published stLFR PMC6499310 Results Fig. 1A",
+      "findings": "Replaced the vague author-preprint lead with the actual primary stLFR comparison. TELL-seq invokes stLFR in linked-read background and human genotype benchmarking. Added the scope to the note.",
+      "deferred": [
+        "stLFR material, bead capture architecture and BGISEQ readout cannot resolve TELL-seq’s native selected stock and terminal junction."
+      ]
     }
   ],
   "checkpoint_5720_scope": "Retained all four published acquisition rows and separated platform-specific primer requirements from the optional single-sample guide route.",

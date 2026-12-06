@@ -74,9 +74,11 @@ def rows(con,label=''):
     unknown=tuple(s.name+"'" for s in con if s.is_role_token())
     return [*Scene.duplex(list(con),label=label,unpaired=unknown).rows(),*annotation_rows(con)]
 
-LSK109_GUIDE = "https://nanoporetech.com/document/gDNA-sqk-lsk109"
-LSK109_SCOPE = ("ONT SQK-LSK109 gDNA guide GDE_9063_v109_revAQ_11Mar2026 §§4–5 "
-                "(same kit designation as the paper; exact study revision remains open)")
+LSK109_GUIDE = ("https://ostr.ccr.cancer.gov/wp-content/uploads/2023/06/"
+                "gDNA-sqk-lsk109-GDE_9063_v109_revAJ_14Aug2019-minion.pdf.pdf")
+LSK109_SCOPE = ("ONT SQK-LSK109 Genomic DNA by Ligation, GDE_9063_v109_revAJ_14Aug2019, "
+                "pp. 7–11, period comparator for the kit named in the paper. "
+                "The exact study revision remains open.")
 
 
 def final_scene():
@@ -181,14 +183,29 @@ def protocol_graph():
                 ((selected,InputRole.TEMPLATE),(endprep,InputRole.CATALYST)),(tailed,))
     adapter=graph.input("ont_adapter","SQK-LSK109 Adapter Mix (AMX)",MaterialKind.ADAPTER,
                         inferred=True,source=vendor)
-    adapter_ligase=graph.input("ont_quick_t4_ligase","Quick T4 DNA Ligase in LNB (LSK109 guide)",
-                               MaterialKind.CATALYST,inferred=True,source=vendor)
-    library = graph.product("library", FINAL_LIBRARY.name, MaterialKind.LIBRARY,
-                            state=final_scene(), inferred=True, source=vendor)
+    adapter_ligase = graph.input("ont_quick_t4_ligase", "Quick T4 DNA Ligase from the guide",
+                                 MaterialKind.CATALYST, inferred=True, source=vendor)
+    ligation_buffer = graph.input("ont_lnb", "Separate LSK109 Ligation Buffer (LNB)",
+                                   MaterialKind.CONDITION, inferred=True, source=vendor)
+    ligated = graph.product("amx_ligated", "AMX-ligated concatemers before cleanup",
+                            MaterialKind.MOLECULAR, state=final_scene(), inferred=True, source=vendor)
     graph.react("adapter_ligation", "INFERRED — seal SQK-LSK109 AMX junctions",
                 StepKind.LIGATION,
-                ((tailed,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),
-                 (adapter_ligase,InputRole.CATALYST)),(library,),geometry=lsk109_geometry())
+                ((tailed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
+                 (adapter_ligase, InputRole.CATALYST), (ligation_buffer, InputRole.CONDITION)),
+                (ligated,), geometry=lsk109_geometry(), source=vendor)
+    cleanup = graph.input("ont_postligation_cleanup", "Guide-reference bead cleanup and elution",
+                          MaterialKind.SELECTION, inferred=True, source=vendor)
+    library = graph.product("library", FINAL_LIBRARY.name, MaterialKind.LIBRARY,
+                            state=ligated.state, inferred=True, source=vendor)
+    rejected = graph.product("ont_postligation_rejected", "Material outside the recovered eluate",
+                             MaterialKind.WASTE, inferred=True, source=vendor)
+    graph.react("recover_amx_library", "INFERRED — recover the ligated library after bead cleanup",
+                StepKind.CLEANUP, ((ligated, InputRole.TEMPLATE), (cleanup, InputRole.SELECTION)),
+                (library, rejected), changes_molecule=False, source=vendor,
+                reason="The guide permits short- or long-fragment buffer. The study does not "
+                       "assign the wash buffer or its effect on the input size distribution.")
+    graph.discard(rejected, "Guide-reference workup fractions outside the library eluate.")
     graph.sequence(library,SequencingPlan(
         limitation="Nanopore sequencing is primer-free. The defining 2022 paper's Methods record SQK-LSK109; the same-kit ONT guide supports the inferred dA/dT attachment. The complete AMX structure and study revision remain open.",
         acquired_roles=("Nanopore strand",),
@@ -197,5 +214,6 @@ def protocol_graph():
         "chromatin","nlaiii","digest","t4_ligase","proximity_ligation","proteinase_k",
         "deproteinize","extraction_solvent","extract_concatemer","precipitation_ethanol",
         "precipitate_concatemer","long_fragment_selection","size_selection","end_repair_mix",
-        "end_prepare","ont_adapter","ont_quick_t4_ligase","adapter_ligation","library"),vendor)
+        "end_prepare", "ont_adapter", "ont_quick_t4_ligase", "ont_lnb", "adapter_ligation",
+        "ont_postligation_cleanup", "recover_amx_library", "library"), vendor)
     return graph.require_publishable()

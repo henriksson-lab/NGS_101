@@ -59,10 +59,16 @@
     {
       "id": "share_predecessor",
       "role": "predecessor",
-      "locator": "SHARE-seq predecessor explicitly named by easySHARE author",
-      "availability": "unavailable",
+      "locator": "https://doi.org/10.1016/j.cell.2020.09.056",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Predecessor design and changed barcode/read sites not independently reconciled."
+      "reason": "The earlier barcode construct and read layout cannot be transferred into the EasySHARE library.",
+      "pass_1": {
+        "reviewer": "audit_7840_linked_originals",
+        "date": "2026-12-06",
+        "locations": "SHARE-seq PMC7669735 original Cell Methods, split-pool barcoding, and easySHARE PMC13384510 Technical improvements and Figure 1",
+        "finding": "Confirmed that SHARE-seq uses three hybridization-barcode rounds. easySHARE-seq uses two shorter barcode segments plus a later PCR index. Added the predecessor boundary to the note."
+      }
     }
   ],
   "linked_information": {
@@ -136,6 +142,18 @@
         "Existing native geometry/source follow-ups and linked-source obligations remain unchanged."
       ],
       "scope": "Implementation-only independent review, not new source or absence acceptance."
+    },
+    {
+      "round": "7840",
+      "reviewer": "audit_7840_linked_originals",
+      "date": "2026-12-06",
+      "scope": "Native analytical directly cited predecessors and source applicability",
+      "documents": 2,
+      "locations": "SHARE-seq PMC7669735 original Cell Methods, split-pool barcoding, and easySHARE PMC13384510 Technical improvements and Figure 1",
+      "findings": "Confirmed that SHARE-seq uses three hybridization-barcode rounds. easySHARE-seq uses two shorter barcode segments plus a later PCR index. Added the predecessor boundary to the note.",
+      "deferred": [
+        "The earlier barcode construct and read layout cannot be transferred into the EasySHARE library."
+      ]
     }
   ]
 }

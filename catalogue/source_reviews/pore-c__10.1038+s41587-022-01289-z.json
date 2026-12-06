@@ -223,6 +223,12 @@
         "date": "2026-12-06",
         "locations": "Printed GDE_9063_v109_revAJ_14Aug2019, cover, DNA repair/end prep p. 6 and SpotON handoff p. 11",
         "finding": "NIH-hosted ONT MinION/SpotON export establishes a genomic same-kit comparator under printed Rev AJ identity. Deshpande et al. identify the kit after SPRI selection and cite several platforms, without naming an edition. The operation-level comparator does not establish the study version, exact reaction, loading quantities or adapter junction."
+      },
+      "pass_2": {
+        "reviewer": "checkpoint_7840_source_reader",
+        "date": "2026-12-06",
+        "locations": "NIH-hosted ONT Rev AJ, printed pp. 8–11 and Kit Contents, l. 210–219 and 454–597.",
+        "finding": "The version names separate Adapter Mix, Ligation Buffer and Quick T4 DNA Ligase stocks, then retains recovered eluate after bead cleanup. Its short and long wash options are distinct; study wash, lot and loading platform are not assigned from this comparator."
       }
     }
   ],
@@ -251,6 +257,20 @@
   ],
   "conclusion": "Published supplements and later ONT extraction, info-sheet, V14 kit and chemistry originals have two located independent readings. Later kit establishes an example dA/dT ligation, Salt-T4 ligase and published LA duplex, but original 2022 article and 2019 preprint are unavailable, leaving historical kit identity and adapter unresolved; no absence claim accepted.",
   "bounded_checks": [
+    {
+      "round": "post-7840",
+      "reviewer": "checkpoint_7840_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native contact concatemer library downstream of study size selection",
+      "locations": "ONT Genomic DNA by Ligation SQK-LSK109 Rev AJ dated 14 August 2019, printed pp. 8–11, NCI-hosted manufacturer PDF",
+      "findings": "Used period same-kit original to distinguish AMX, LNB and Quick T4 contributions and trace ligated stock through conditional post-ligation recovery into sequencing",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Actual study guide edition, wash choice, junction occupancy and exact native AMX assembly"
+      ],
+      "verification": "Cached and empty selftests, build and pairing lint"
+    },
     {
       "round": "2026-10-17-breadth-first-15",
       "reviewer": "root",

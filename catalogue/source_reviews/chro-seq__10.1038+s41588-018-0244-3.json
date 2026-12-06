@@ -207,7 +207,8 @@
       "availability": "unavailable",
       "relevance": "relevant",
       "reason": "The PMC full-text PDF remains behind a download gate. The publisher PDF and Europe PMC did not expose the body. The University of Geneva record unige:135760 identifies the published pages 7219–7225 and has a login-restricted PDF (https://archive-ouverte.unige.ch/unige:135760). The PMC abstract confirms only the chromatin pellet and released-RNA supernatant scope. The delegated fractionation procedure remains unread.",
-      "discovered_from": "wuarin1994"
+      "discovered_from": "wuarin1994",
+      "inspection_scope": "Wuarin and Schibler 1994 PMC359256 abstract and publisher full-PDF endpoint. Rechecked the named predecessor and the ASM full-PDF route. The abstract identifies the chromatin pellet and released-RNA supernatant as different fractions."
     },
     {
       "id": "kwak_2013_library",
@@ -449,6 +450,18 @@
       "findings": "Retained the source distinction between specified Q5 reagent and unspecified native RT/primer carryover. The older PRO-seq comparator cannot establish which reagent was reused for ChRO-seq. Historical kit revision, actual adapter and primer assignments, and index settings remain open.",
       "deferred": [
         "Historical kit revision, actual adapter and primer assignments, and index settings remain open."
+      ]
+    },
+    {
+      "round": "7840",
+      "reviewer": "audit_7840_linked_originals",
+      "date": "2026-12-06",
+      "scope": "Native analytical directly cited predecessors and source applicability",
+      "documents": 2,
+      "locations": "Wuarin and Schibler 1994 PMC359256 abstract and publisher full-PDF endpoint",
+      "findings": "Rechecked the named predecessor and the ASM full-PDF route. The abstract identifies the chromatin pellet and released-RNA supernatant as different fractions.",
+      "deferred": [
+        "Full predecessor fractionation procedure is still inaccessible and cannot validate the exact local fractionation or any library reaction."
       ]
     }
   ],

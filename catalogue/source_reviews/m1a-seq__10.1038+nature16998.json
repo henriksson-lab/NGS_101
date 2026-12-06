@@ -95,22 +95,32 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/m1a-seq__10.1038+nature16998/nature16998_41586_2016_BFnature16998_MOESM116_ESM.ppt.txt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature16998/MediaObjects/41586_2016_BFnature16998_MOESM116_ESM.ppt",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "bounded-source-review-7840",
+        "date": "2026-12-06",
+        "locations": "MOESM116 Fig. 5, panels a–d",
+        "finding": "Plots compare methylation under stress and across tissues and show normalized IP/input read coverage."
+      },
       "pass_2": null,
-      "reason": "Actual cached original/analysis file not inspected in capped pass; no absence/irrelevance conclusion. Main/SI file variants are not assumed identical by filename."
+      "reason": "Rendered the original publisher PowerPoint slide and inspected all panels. Figure scope is downstream results."
     },
     {
       "id": "source_7",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/m1a-seq__10.1038+nature16998/nature16998_41586_2016_BFnature16998_MOESM117_ESM.ppt.txt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature16998/MediaObjects/41586_2016_BFnature16998_MOESM117_ESM.ppt",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "bounded-source-review-7840",
+        "date": "2026-12-06",
+        "locations": "MOESM117 Fig. 6, panels a–f",
+        "finding": "Plots compare measured protein abundance against transcript expression percentile by start-region methylation assignment."
+      },
       "pass_2": null,
-      "reason": "Actual cached original/analysis file not inspected in capped pass; no absence/irrelevance conclusion. Main/SI file variants are not assumed identical by filename."
+      "reason": "Rendered the original publisher PowerPoint slide and inspected all panels. Figure scope is downstream results."
     },
     {
       "id": "source_8",

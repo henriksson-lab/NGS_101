@@ -83,7 +83,9 @@ def enriched(g,prefix,source,f,v,pol):
  x=recover(g,prefix+'_wb1',captured,'Source200µlWB1;RT15min;discardwashsupernatant')
  for n in range(1,4):x=recover(g,prefix+'_wb2_'+str(n),x,'SourceWB2wash'+str(n)+';65C10min each;replacefreshpreheatedWB2')
  water=g.input(prefix+'_resuspend_conditions','sourcewashremoved;resuspendbeads18µlwater',M.CONDITION)
- x=op(g,prefix+'_resuspend',x,'Resuspend actual capturedbeads forPCR',K.GENERIC,x.state,water,I.CONDITION)
+ x=op(g,prefix+'_resuspend',x,'Resuspend washed capture beads in water',K.GENERIC,x.state,water,I.CONDITION)
+ hold=g.input(prefix+'_hold_conditions','4 °C storage of the resuspended capture beads',M.CONDITION)
+ x=op(g,prefix+'_hold',x,'Hold the bead-bound cDNA before on-bead PCR',K.GENERIC,x.state,hold,I.CONDITION)
  x=pcr(g,prefix+'_capture_pcr',x,'On-bead12cycles98C20s/64C60s/72C3min after95C3min',
        cdna('amplified on capture beads',captured=True),f,v,pol)
  supernatant=g.product(prefix+'_supernatant','physical amplifiedDNA supernatant fromM270beads',M.MOLECULAR,state=cdna('amplified supernatant; exact carryover unassigned'))
@@ -166,5 +168,5 @@ def protocol_graph():
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
 # Reviewed operations are explicitly listed for both independent preparations.
-_REVIEW_ENRICH=('linear_amp','linear_spri_selection','linear_spri','exponential','exponential_spri_selection','exponential_spri','cap_allocation','allocate_capture','blockers','block_conditions','block','probes','hyb_conditions','hybridize','beads','capture','wb1_selection','wb1','wb2_1_selection','wb2_1','wb2_2_selection','wb2_2','wb2_3_selection','wb2_3','resuspend_conditions','resuspend','capture_pcr','supernatant_rule','release_supernatant','capture_spri_selection','capture_spri')
+_REVIEW_ENRICH=('linear_amp','linear_spri_selection','linear_spri','exponential','exponential_spri_selection','exponential_spri','cap_allocation','allocate_capture','blockers','block_conditions','block','probes','hyb_conditions','hybridize','beads','capture','wb1_selection','wb1','wb2_1_selection','wb2_1','wb2_2_selection','wb2_2','wb2_3_selection','wb2_3','resuspend_conditions','resuspend','hold_conditions','hold','capture_pcr','supernatant_rule','release_supernatant','capture_spri_selection','capture_spri')
 REVIEWED=('partial_r1','partial_tso','polymerase','pac_source','ont_source',*(p+'_'+k for p in('pb','ont') for k in _REVIEW_ENRICH),'pac_allocation','sample_pac','damage_mix','damage_repair','end_mix','end_prep','hairpins','pb_ligase','pb_ligate','pb_final_spri_selection','pb_final_spri','retain_pacbio','pacbio_library','ont_allocation','sample_ont','ont_kit','ont_boundary','ont_flow_cell','load_ont_flow_cell','ont_loaded_library')

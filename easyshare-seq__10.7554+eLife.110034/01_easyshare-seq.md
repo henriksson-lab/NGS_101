@@ -96,3 +96,7 @@ barcoded RT end from the amplified cDNA and gains a Tn5-A end. The selected ATAC
 target carries a Tn5-A end and the barcoded B2S end. The model checks both
 inward sites and the indexed product in each case. The gap-fill mechanism,
 native fragment distribution and insert lengths remain inferred or unassigned.
+
+## Cited predecessor scope
+
+The cited [SHARE-seq original](https://doi.org/10.1016/j.cell.2020.09.056) uses three split-pool hybridization barcode rounds. The easySHARE-seq original (Technical improvements and Figure 1) describes two shorter segments in its first index and another barcode added by PCR. Its barcode strands and sequencing layout are declared from the easySHARE-seq sources.

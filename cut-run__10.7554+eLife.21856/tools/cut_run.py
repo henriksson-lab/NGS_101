@@ -278,7 +278,7 @@ def protocol_graph() -> ProtocolGraph:
                 reason="The guide lists a post-ligation cleanup before amplification. Study-specific bead ratio and recovery remain unassigned.")
     graph.discard(ligation_reject,"Excluded in this reference workup.")
     graph.declare_reviewed_scope((post_ligation.id,"recover_ligation_precursor"),post_ligation_source)
-    primer_source = "KAPA Hyper Prep KR0961, Library Amplification; conditional kit workup"
+    primer_source = "KAPA Hyper Prep KR0961 v2.15, Library Amplification; conditional kit workup"
     primer_mix = graph.input("library_primer_mix", "KAPA Library Amplification Primer Mix reference",
                              MaterialKind.MOLECULAR, inferred=True, source=primer_source)
     forward = graph.product("library_forward_primer", "Forward PCR role in the reference mix",
@@ -289,7 +289,8 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.GENERIC, ((primer_mix, InputRole.STRUCTURAL),), (forward, reverse),
                 changes_molecule=False, source=primer_source)
     graph.declare_reviewed_scope((primer_mix.id, "library_primer_components"), primer_source)
-    polymerase=graph.input("library_polymerase","KAPA DNA polymerase library preparation kit",MaterialKind.CATALYST)
+    polymerase = graph.input("library_polymerase", "KAPA HiFi HotStart ReadyMix in the KR0961 comparator",
+                             MaterialKind.CATALYST, inferred=True, source=primer_source)
     library=graph.product("cut_run_library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY)
     graph.react("library_pcr",f"INFERRED Read 1 interval — amplify the soluble-branch library ({LIBRARY_MIN_PCR_CYCLES} or more cycles; no size-selection)",StepKind.PCR,
                 ((retained_precursor,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),(reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(library,),

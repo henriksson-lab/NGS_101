@@ -66,7 +66,7 @@ def protocol_graph():
         ins.extend(retained_inputs)
         for i,name in enumerate(oligos):ins.append((g.input(key+'_oligo_'+str(i),name,K.OLIGO,state=inventory(name),chemical_state=chemistry(name)),R.STRUCTURAL))
         kw={}
-        if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(pcr_input_scene('A0XX'), reason='The universal primer footprint is conditional on successful template switching. The second PCR primer binds a complementary copy of the indexed oligo arm.')
+        if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(x.state, reason='The recovered cDNA population is the incoming template. The separate conditional view locates the universal footprint after successful switching and the index footprint on its complementary copy.')
         if kind==S.LIGATION:kw['geometry']=adapter_geometry
         if kind==S.MAGIC:kw['reason']=magic_reason or 'Source-specificcombinedoperation;actualmoleculartransitionunassembled.'
         if kind==S.GENERIC:kw['changes_molecule']=False
@@ -129,7 +129,10 @@ def protocol_graph():
         wash(region+'_uncage_wash','2xSSCquick+5minwash then1xligasebuffer5min')
         op(region+'_ligate','50ul3uMannealedindex/T4ligase100Uul25C30min',S.LIGATION,'SourceT4ligase/50mMTrisHCl7.4/10mMMgCl2/10mMDTT/1mMATP; pairannealed45uM2xSSC95C5min→65C5min→4C ramps.1Csec','SourceROIindex/UMI/handle-bearingcDNAplusunreactedclasses',retained_inputs=((used,R.STRUCTURAL),),adapter_geometry=geometry,state=population_scene('ligated', 'ligated' if region=='cortex' else 'caged'))
         wash(region+'_lig_wash','2xSSC+Draq510min→2xSSC+10percentEC5min→2xSSC5min')
-    op('lysis','200ullysisbuffer60C~16h',S.MAGIC,'Sourceprinted.8Uml/RIPAbuffer; activecomponentidentity/typeunassignedinRNAparagraph','Sourcelysatecontainingbarcodedandunbarcodedmaterial;exactdissolutionchemistryunassembled',catalyst=False,magic_reason='PublishedRNAlysisparagraphgives.8Uml/RIPAwithoutenzymeidentity;sourceknownlysisboundaryopaque,noproteaseborrowedfromjointbranch.',state=pcr_input_scene())
+    lysate = population_scene('ligated', 'ligated')
+    lysate.strand('other_native_lysate', (role('Unbarcoded, partly processed, and other recovered species'),),
+                  label='Possible co-recovered templates and lysate material')
+    op('lysis','200ullysisbuffer60C~16h',S.MAGIC,'Sourceprinted.8Uml/RIPAbuffer; activecomponentidentity/typeunassignedinRNAparagraph','Sourcelysatecontainingbarcodedandunbarcodedmaterial;exactdissolutionchemistryunassembled',catalyst=False,magic_reason='PublishedRNAlysisparagraphgives.8Uml/RIPAwithoutenzymeidentity;sourceknownlysisboundaryopaque,noproteaseborrowedfromjointbranch.',state=lysate)
     column = g.input('minelute_buffer', 'QIAGEN MinElute Reaction Cleanup silica column and its binding/wash supplies',
                      K.SELECTION)
     eluate = g.product('minelute_kept', 'Recovered BALI cDNA preparation in 25 µL Buffer EB',
@@ -150,7 +153,7 @@ def protocol_graph():
              (qr, R.STRUCTURAL), (qe, R.CATALYST), (qn, R.STRUCTURAL),
              (qb, R.CONDITION), (qd, R.STRUCTURAL)), (qout,),
             geometry=PCRGeometry.unavailable(
-                pcr_input_scene('A012'), reason='A012 matches a copied spatial-index arm in the conditional reference.'))
+                g.materials['qpcr_input_allocated'].state, reason='A012 matches a copied spatial-index arm in the separate conditional reference.'))
     assay = g.product('qpcr_readout', 'Analytical qPCR measurement', K.QC)
     cycles = g.product('pcr_cycle_choice', 'Production cycle count selected from the qPCR curve', K.CONDITION)
     g.react('qpcr_cycle_choice', 'Use the measured signal to set production cycles',

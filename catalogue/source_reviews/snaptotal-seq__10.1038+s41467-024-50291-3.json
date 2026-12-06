@@ -51,10 +51,16 @@
     {
       "id": "predecessor",
       "role": "predecessor",
-      "locator": "VASA-seq and other total-RNA methods cited in defining article",
-      "availability": "unavailable",
+      "locator": "https://doi.org/10.1038/s41587-022-01361-8",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Inherited molecular choices not individually checked."
+      "reason": "No VASA operation or stock inheritance is assigned. Other cited methods remain separate source-review targets.",
+      "pass_1": {
+        "reviewer": "audit_7840_linked_originals",
+        "date": "2026-12-06",
+        "locations": "Published snapTotal-seq PMC11251146 Results lines 50 and 80–84 plus analysis lines 284–290; published VASA-seq PMC9750877 assay overview",
+        "finding": "Corrected the source classification: plate VASA-seq is a benchmark, and the snapTotal paper specifies its own multiple-annealing and template-switch route. Added the scope to the note."
+      }
     }
   ],
   "linked_information": {
@@ -150,6 +156,18 @@
       "findings": "Modeled the published ligation EDTA quench and separate bead recovery before the first PCR, which now consumes the recovered stock. Occupied native first-PCR contacts and selected other ends remain conditional.",
       "deferred": [
         "Occupied native first-PCR contacts and selected other ends remain conditional."
+      ]
+    },
+    {
+      "round": "7840",
+      "reviewer": "audit_7840_linked_originals",
+      "date": "2026-12-06",
+      "scope": "Native analytical directly cited predecessors and source applicability",
+      "documents": 2,
+      "locations": "Published snapTotal-seq PMC11251146 Results lines 50 and 80–84 plus analysis lines 284–290; published VASA-seq PMC9750877 assay overview",
+      "findings": "Corrected the source classification: plate VASA-seq is a benchmark, and the snapTotal paper specifies its own multiple-annealing and template-switch route. Added the scope to the note.",
+      "deferred": [
+        "No VASA operation or stock inheritance is assigned. Other cited methods remain separate source-review targets."
       ]
     }
   ]

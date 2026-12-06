@@ -4556,3 +4556,16 @@ procedural originals that may establish a molecular handoff or
 qualify the evidence shown on the schematic. Record the inspected
 sections and keep study-specific details open where the original
 does not establish them.
+
+### Checkpoint 7840 source priorities
+
+Prioritize active fallback steps whose cited originals could establish
+the incoming molecule, its physical handoff, or an applicable read
+assignment. For vendor-dependent steps, verify product and revision
+against the defining study before carrying any geometry into its graph.
+Keep period guides as contextual evidence when the exact kit or release
+remains unassigned.
+
+Finish the original-format review for the final TrAEL-seq workbook.
+Keep inaccessible documents identifiable by their actual delivery
+route and record the precise procedural section still needed.

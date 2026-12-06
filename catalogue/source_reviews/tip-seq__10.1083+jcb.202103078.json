@@ -84,10 +84,16 @@
       "id": "lake_ths",
       "role": "predecessor",
       "locator": "https://doi.org/10.1038/nbt.4038",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Article Table S1 says sciTIP oligos adapt Lake et al. THS-seq; original adaptation should be checked.",
-      "discovered_from": "oligo_table"
+      "reason": "No predecessor stock or native TIP-seq adapter contacts are inferred. Engineering and assembly details were outside this check.",
+      "discovered_from": "oligo_table",
+      "pass_1": {
+        "reviewer": "audit_7840_linked_originals",
+        "date": "2026-12-06",
+        "locations": "Lake et al. 2018 PMC5951394 native assay overview and TIP-seq PMC8600797 methods, cited sources for sciTIP barcodes",
+        "finding": "Verified the context of the cited chromatin accessibility assay and distinguished its barcode-design attribution from the selected TIP-seq downstream library."
+      }
     },
     {
       "id": "kaya_okur",
@@ -195,6 +201,18 @@
         "Other preparative-method originals outside this narrow PCR pass"
       ],
       "verification": "5 tests, page build, pairing, direct gap/template/primer checks, chemistry, source oligo guard, Markdown, schema and diff."
+    },
+    {
+      "round": "7840",
+      "reviewer": "audit_7840_linked_originals",
+      "date": "2026-12-06",
+      "scope": "Native analytical directly cited predecessors and source applicability",
+      "documents": 2,
+      "locations": "Lake et al. 2018 PMC5951394 native assay overview and TIP-seq PMC8600797 methods, cited sources for sciTIP barcodes",
+      "findings": "Verified the context of the cited chromatin accessibility assay and distinguished its barcode-design attribution from the selected TIP-seq downstream library.",
+      "deferred": [
+        "No predecessor stock or native TIP-seq adapter contacts are inferred. Engineering and assembly details were outside this check."
+      ]
     }
   ]
 }

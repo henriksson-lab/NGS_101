@@ -357,13 +357,13 @@
       "id": "source_17",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/trael-seq__10.1371+journal.pbio.3000886/journal.pbio.3000886_supp_pbio.3000886.s016.xlsb",
-      "availability": "unavailable",
-      "relevance": "relevant",
+      "availability": "read",
+      "relevance": "not_relevant",
       "pass_1": {
-        "reviewer": "trael_first_pass",
-        "date": "2026-10-16",
-        "locations": "Original final JATS supplementary-material S7 Data entry, lines 407–413; local pbio.3000886.s016.xlsb ZIP container inspected for workbook.bin and worksheet .bin members; attempted LibreOffice headless conversion of S1 Data",
-        "finding": "Original XLSB worksheet values could not be decoded. JATS labels the file underlying numerical data, but that label is not a substitute for original inspection; retain relevant/unavailable pending a working XLSB reader."
+        "reviewer": "bounded-source-review-7840",
+        "date": "2026-12-06",
+        "locations": "s016 JATS S7 Data caption and sheets 4A–4F, S4A, S4B, S4D, S4E (4C shares its sheet with S4C)",
+        "finding": "Genomic intervals, strain and growth-condition labels, read direction and density, polarity and binned outcomes support downstream figures."
       },
       "pass_2": {
         "reviewer": "fisseq_ribo_recovery",
@@ -371,7 +371,7 @@
         "locations": "Final original JATS S7 Data caption lines 407–413; local original XLSB ZIP member inventory (40 entries, 10 sheet binaries)",
         "finding": "Original workbook is a valid XLSB container, but worksheet cell contents could not be decoded with the available standard-library tools. Caption calls it underlying numerical data; content not inspected, so relevance and absence of oligos cannot be settled. Retain unavailable."
       },
-      "reason": "Original XLSB file is on disk, but its worksheet cells could not be inspected in this environment: standard-library doctext has no XLSB decoder, LibreOffice headless conversion failed, and no XLSB reader is installed. JATS labels it underlying numerical data; contents remain unverified."
+      "reason": "Inspected the original XLSB sheet names and headers via a temporary XLSX conversion. The workbook contains derived figure data."
     },
     {
       "id": "source_18",

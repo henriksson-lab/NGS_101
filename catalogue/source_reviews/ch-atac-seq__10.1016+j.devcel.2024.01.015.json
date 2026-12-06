@@ -3,6 +3,21 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "mgi_t7rs_dec2022_h020000579",
+      "role": "vendor",
+      "locator": "https://en.mgi-tech.com/Download/download_file_new/id/480",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Regular library input is single-stranded circular DNA. Named kit variants and reagent mixes differ. The guide corroborates the stage in the defining CH-ATAC method and cannot choose its DNB kit variant.",
+      "inspection_scope": "MGI Quick Operation Guide H-020-000579-00 v1.0 December 2022, pp. 1–3, Making DNBs",
+      "pass_1": {
+        "reviewer": "checkpoint_7840_source_reader",
+        "date": "2026-12-06",
+        "locations": "MGI Quick Operation Guide H-020-000579-00 v1.0 December 2022, pp. 1–3, Making DNBs",
+        "finding": "Regular library input is single-stranded circular DNA. Named kit variants and reagent mixes differ. The guide corroborates the stage in the defining CH-ATAC method and cannot choose its DNB kit variant."
+      }
+    },
+    {
       "id": "main",
       "role": "defining",
       "locator": "Zhang et al., Developmental Cell 59:793-811.e1-e8 (25 March 2024), doi:10.1016/j.devcel.2024.01.015, PII S1534580724000352; published article PDF with supplemental information j.devcel.2024.01.015_1-s2.0-S1534580724000352-mmc3.pdf (.txt twin), MANIFEST row 22 (ars.els-cdn.com, hand-fetched on institutional network)",
@@ -233,6 +248,20 @@
   ],
   "conclusion": "Two readers verified CH-ATAC published oligo table and CH-RNA predecessor. Main CH-ATAC Methods and its preprint are unavailable; reaction detail remains blocked.",
   "bounded_checks": [
+    {
+      "round": "post-7840",
+      "reviewer": "checkpoint_7840_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native study circle-to-DNB handoff versus platform vendor examples",
+      "locations": "Published STAR Methods extracted 1885–1887; MGI H-020-000579-00 v1.0 December 2022 Quick Operation Guide pp. 1–3",
+      "findings": "Changed generic G400RS reference to closer T7RS period platform comparator; preserved study-assigned circle and DNB operation without importing unverified reagent set or variant",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact DNB make kit SKU, revision and technical primer sequence for the selected study run"
+      ],
+      "verification": "Cached and empty selftests, build and pairing lint"
+    },
     {
       "round": "post-7160",
       "reviewer": "checkpoint_7160_source_reader",

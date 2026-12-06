@@ -3,6 +3,21 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "kapa_kr0961_v215_comparator",
+      "role": "vendor",
+      "locator": "Cached named KAPA KR0961 v2.15 original in TSA-seq source bundle, 03_KAPA_Hyper_Prep_Kit_KR0961-TDSv2.15_final_24_rxn_Reddy_GGR.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "The comparator distinguishes kit HiFi HotStart ReadyMix, optional amplification supplies and separately ordered adapters. Original study states no size selection and its adapter/index orders remain open. The cited Henikoff current excerpt supplies cleanup context only.",
+      "inspection_scope": "Original Product Description and Library Amplification; defining eLife v3 library paragraph; published Henikoff 2011 main Results and Experimental Procedures on cleanup",
+      "pass_1": {
+        "reviewer": "checkpoint_7840_source_reader",
+        "date": "2026-12-06",
+        "locations": "Original Product Description and Library Amplification; defining eLife v3 library paragraph; published Henikoff 2011 main Results and Experimental Procedures on cleanup",
+        "finding": "The comparator distinguishes kit HiFi HotStart ReadyMix, optional amplification supplies and separately ordered adapters. Original study states no size selection and its adapter/index orders remain open. The cited Henikoff current excerpt supplies cleanup context only."
+      }
+    },
+    {
       "id": "article",
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/cut-run__10.7554+eLife.21856/eLife.21856_v3.xml.txt",
@@ -351,6 +366,20 @@
     "Comparative GEO datasets GSE45672/GSE72816 and cited original assay-method source scope"
   ],
   "bounded_checks": [
+    {
+      "round": "post-7840",
+      "reviewer": "checkpoint_7840_source_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Native soluble fragment branch period KAPA amplification stock",
+      "locations": "Published eLife v3 Methods line 376; KAPA Hyper Prep KR0961 v2.15 original cached in TSA-seq, Components and Library Amplification; cited Henikoff 2011 PNAS Results and Experimental Procedures",
+      "findings": "Identified exact period comparator for polymerase/master-mix label, preserving study override omitting size selection and historical study adapter uncertainty",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Henikoff exact full Supplement and actual study lot, adapter and index contacts"
+      ],
+      "verification": "Cached and empty selftests, build and pairing lint"
+    },
     {
       "round": "post-7520",
       "reviewer": "checkpoint_7520_source_reader",

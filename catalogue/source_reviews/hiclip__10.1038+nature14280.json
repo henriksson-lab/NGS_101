@@ -90,10 +90,15 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/hiclip__10.1038+nature14280/nature14280_41586_2015_BFnature14280_MOESM46_ESM.ppt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature14280/MediaObjects/41586_2015_BFnature14280_MOESM46_ESM.ppt",
-      "availability": "available",
-      "relevance": "relevant",
-      "reason": "Available original left uninspected in this bounded pass; neither absence nor irrelevance inferred.",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Rendered the original publisher PowerPoint slide and inspected all panels. Figure scope is downstream results.",
+      "pass_1": {
+        "reviewer": "bounded-source-review-7840",
+        "date": "2026-12-06",
+        "locations": "MOESM46 Fig. 2, panels a–d",
+        "finding": "Reports duplex positions, loop length comparisons and transcript translation efficiency from downstream analysis."
+      },
       "pass_2": null
     },
     {
@@ -101,10 +106,15 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/hiclip__10.1038+nature14280/nature14280_41586_2015_BFnature14280_MOESM47_ESM.ppt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature14280/MediaObjects/41586_2015_BFnature14280_MOESM47_ESM.ppt",
-      "availability": "available",
-      "relevance": "relevant",
-      "reason": "Available original left uninspected in this bounded pass; neither absence nor irrelevance inferred.",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Rendered the original publisher PowerPoint slide and inspected all panels. Figure scope is downstream results.",
+      "pass_1": {
+        "reviewer": "bounded-source-review-7840",
+        "date": "2026-12-06",
+        "locations": "MOESM47 Fig. 3, panels a–c",
+        "finding": "Reports XBP1 duplex tracks, splicing measurements and a biological interpretation of STAU1 association."
+      },
       "pass_2": null
     },
     {

@@ -407,7 +407,8 @@ def protocol_graph() -> ProtocolGraph:
                     statement="The paper names the VAHTS kit and ssDNA circularization. The "
                               "same-named NM201 guide supports the splinted mechanism; "
                               "the selected CH-ATAC strand and joined sequence remain open."))
-    dnb_source = METHODS + "; MGI H-T-012 v5.0, §4.3.4, general DNB chemistry comparator for G400RS"
+    dnb_source = (METHODS + "; MGI DNBSEQ-T7RS Quick Operation Guide H-020-000579-00 "
+                  "v1.0, December 2022, pp. 1–3, period platform-family comparator")
     dnb_mix = graph.input("dnb_mix", "DNB synthesis enzyme mix; study reagent revision unassigned",
                           MaterialKind.CATALYST, source=dnb_source)
     dnb = graph.product("dnb_library", "CH-ATAC DNA nanoballs for DNBSEQ-T7",
