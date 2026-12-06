@@ -1,5 +1,6 @@
 """Source-owned bounded model; no inherited historical library recipe."""
 from dataclasses import dataclass
+from copy import deepcopy
 from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
@@ -171,7 +172,7 @@ def mspi_views():
     """Track a representative fragment bracketed by two MspI sites."""
     digest = Digest(MSPI, "N", "N")
     site = Segment("MspI recognition site", digest.enzyme.site)
-    unknown = Segment("Unknown mouse insert", "NNN", placeholder=True)
+    unknown = Segment("Unknown mouse insert", "XXX...XXX", placeholder=True)
     intact = Scene.duplex([site, unknown, Segment("Opposite MspI site", site.top)],
                           on=site.name, label="Representative genomic duplex with two MspI sites")
 
@@ -247,8 +248,15 @@ def protocol_graph():
     kit = g.input('ligation_kit', 'source Illumina DNA preparation kit and protocol', K.CONDITION)
     ligase=g.input('ligation_catalysts','Illumina DNA ligase supplied with kit-family procedure; exact study revision remains open',K.CATALYST)
     ligated = g.product('ligated', 'methylated adapter-bearing genomic DNA', K.MOLECULAR, state=BisulfiteState('input', adapters=True, debris=True))
+    contact = deepcopy(ready.state)
+    donor_end = adapter.state.strands['long'].segs[-1]
+    contact.anneal(
+        'conditional adapter tip', [donor_end], to='top',
+        pair=(donor_end.name, 'top 3-prime dA'),
+        label='INFERRED — conditional 3′ dT contact only')
+    contact.note('conditional adapter tip', 'The complete donor view is separate. This pair does not establish a covalent junction.')
     geometry = AdapterLigationGeometry.known(
-        "cohesive", ready.state, adapter.state,
+        "cohesive", ready.state, adapter.state, contact,
         statement="Historical Illumina Rev. A specifies 3′ dT overhangs. The paired DNA core "
                   "and terminal T match the historical genomic-DNA adapter family. "
                   "The actual 2008 reagent revision and completed junction are unassigned.")

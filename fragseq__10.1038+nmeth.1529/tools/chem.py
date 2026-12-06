@@ -65,7 +65,7 @@ def rna_ends(label, *, ready, selected=True):
     return sc
 
 
-def splinted_adapter_views():
+def splinted_adapter_views(sample_class):
     """Derive the two local nick arrangements from the ABI p. 6 workflow."""
     left = Segment("5′ adapter stem window", "XXXXX", placeholder=True)
     right = Segment("3′ adapter stem window", "XXXXX", placeholder=True)
@@ -78,7 +78,7 @@ def splinted_adapter_views():
 
     ready = Scene()
     ready.strand("RNA", (start, body, end), mod5="P", mod3="OH",
-                 label="Representative end-compatible RNA")
+                 label=f"{sample_class}: selected 5′P/3′OH end-compatible RNA")
     ready.anneal("5′ splint", (left_five, left_pair), to="RNA",
                  pair=(left_five.name, start.name))
     ready.anneal("3′ splint and primer", (right_pair, right_five), to="RNA",
@@ -176,14 +176,13 @@ def protocol_graph():
                           MaterialKind.ADAPTER, state=adapter_stock)
         hybridization = g.input(prefix + "_hybridization_solution", "ABI adapter Hybridization Solution",
                                 MaterialKind.CONDITION, source=KIT_MANUAL)
-        ready, assembly = splinted_adapter_views()
-        annealed = g.product(prefix + "_annealed_adapters", label + " RNA with adapter mix hybridized",
+        ready, assembly = splinted_adapter_views(label)
+        annealed = g.product(prefix + "_annealed_adapters", label + " RNA bearing hybridized adapters; selected compatible class shown",
                              MaterialKind.MOLECULAR, state=ready, source=KIT_MANUAL)
         g.react(prefix + "_hybridize_adapters", "Hybridize the SOLiD adapter mix before adding ligase",
                 StepKind.HYBRIDIZATION, ((selected, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
                                          (hybridization, InputRole.CONDITION)), (annealed,), source=KIT_MANUAL)
         ligase=g.input(prefix+'_ligase','small-RNA library ligation reagents; identities unassigned',MaterialKind.CATALYST)
-        rna_parts = (role("ABI 5′ adapter"), role("Compatible 5′P/3′OH RNA fragment"), role("ABI 3′ adapter"))
         ligated = g.product(prefix + "_ligated", label + " adapter-ligated RNA assembly",
                             MaterialKind.MOLECULAR, state=assembly)
         not_ligated = g.product(prefix + "_unligated", label + " molecules not entering adapter-positive library",
@@ -191,14 +190,17 @@ def protocol_graph():
         g.react(prefix + "_ligate", "Ligate adapters to end-compatible " + label + " RNA",
                 StepKind.LIGATION, ((annealed, InputRole.TEMPLATE), (annealed, InputRole.STRUCTURAL),
                                     (ligase, InputRole.CATALYST)), (ligated, not_ligated),
-                geometry=AdapterLigationGeometry.known("splinted", ready, statement=
+                geometry=AdapterLigationGeometry.known("splinted", annealed.state, statement=
                     "The ABI p. 6 workflow shows two splinted junctions and five degenerate "
                     "bases at each paired RNA footprint. The adapter allocation is carried from "
-                    "hybridization in the same tube. Actual strand orders and occupied bases remain open."))
+                    "hybridization in the same tube. The selected end-compatible class is shown; "
+                    "the original sample also includes unresolved nonproductive species. Actual "
+                    "strand orders and occupied bases remain open."))
         g.mark_terminal(Terminal(not_ligated.id, Disposition.UNRESOLVED,
                                  "End incompatibility or failed ligation precludes library entry. "
                                  "Physical recovery is open."))
         rt = g.input(prefix + "_rt_enzyme", "ABI kit ArrayScript reverse transcriptase", MaterialKind.CATALYST)
+        rna_parts = (role("ABI 5′ adapter"), role("Compatible 5′P/3′OH RNA fragment"), role("ABI 3′ adapter"))
         cdna_parts = (
             role("Adapter-mix priming strand"), role("RNA-fragment cDNA"), role("Copied distal adapter"),
         )

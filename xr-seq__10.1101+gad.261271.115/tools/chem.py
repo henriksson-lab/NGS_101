@@ -114,9 +114,20 @@ def protocol_graph():
  g.react('digest_rna','Digest contaminating RNA before physical recovery',S.DIGESTION,((current,R.TEMPLATE),(rnase,R.CATALYST)),(treated,))
  current=recover('rna_cleanup',treated,'PCI/G50filtration/ethanol recovery',state=molecule('purified excision products',(role('UV-damaged excised DNA,unassigned sequence'),)))
  adapters=g.input('adapters','preannealed5-end and3-end splinted DNA adapters',K.ADAPTER,state=adapter_pool())
+ annealing_condition=g.input('splint_hybridization','Source hybridization buffer and staged temperature',
+                             K.CONDITION)
+ matched=g.product('splinted_excision_oligomers','Excision DNA with end-specific splints paired before ligation',
+                   K.MOLECULAR,state=ligation_geometry().scenes)
+ g.react('anneal_adapters','Anneal both end-specific splinted adapters to the excised strands',
+         S.HYBRIDIZATION,((current,R.TEMPLATE),(adapters,R.STRUCTURAL),
+                          (annealing_condition,R.CONDITION)),(matched,))
  ligase=g.input('ligase','T4DNA ligaseHC,PEG8000,overnight16C',K.CATALYST)
  ligated=g.product('ligated','INFERRED — adapter-ligated damaged excision oligomers',K.MOLECULAR,state=single_strand(Construct((Segment('A5F',A5F),role('excised DNA containing CPD or6-4PP'),Segment('A3F',A3F)),name='INFERRED — ligated damaged strand'),mod3='SpacerC3'),inferred=True)
- g.react('ligate','INFERRED — ligate two end-specific splinted adapters',S.LIGATION,((current,R.TEMPLATE),(adapters,R.STRUCTURAL),(ligase,R.CATALYST)),(ligated,),geometry=ligation_geometry())
+ g.react('ligate','INFERRED — seal the annealed end-specific adapters',S.NICK_SEALING,((matched,R.TEMPLATE),(ligase,R.CATALYST)),(ligated,),
+         geometry=AdapterLigationGeometry.known(
+             'splinted', *matched.state,
+             statement='The two views show terminal contacts on one excised strand after source '
+                       'hybridization. The sealed strand is the separate ligation product.'))
  current=recover('ligation_cleanup',ligated,'PCI extraction and ethanol precipitation')
  cpd_ab=g.input('cpd_antibody','anti-CPD antibody; source-linked IP procedure',K.SELECTION)
  cpd=g.product('cpd_selected','purified CPD-selected adapter-ligated DNA',K.MOLECULAR,state=current.state)
@@ -212,7 +223,7 @@ def protocol_graph():
  g.sequence(loaded,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE,
                                read_lengths={'Read 1':50},acquired_roles=('Read 1',)))
  finishing_scope.extend(('cpd_nhf1_companion','pp_nhf1_companion','pool_nhf1','nhf1_lane_pool'))
- g.declare_reviewed_scope(('cells','lysis_condition','soluble','pellet','lysis','tfiih_capture','tf_bound','tf_unbound','tf_capture','tf_elution_condition','tf_elution_dna','tf_elution_waste','tf_elution','rnase','rnase_treated','digest_rna','rna_cleanup_condition','rna_cleanup_dna','rna_cleanup_waste','rna_cleanup','adapters','ligase','ligated','ligate','ligation_cleanup_condition','ligation_cleanup_dna','ligation_cleanup_waste','ligation_cleanup','cpd_antibody','cpd_selected','cpd_flowthrough','cpd_capture','pp_antibody','pp_selected','pp_flowthrough','pp_capture','rp1','rpin','kapa','cpd_photolyase','cpd_light','cpd_repaired','cpd_photorepair','cpd_qc_condition','cpd_qc','cpd_for_pcr','cpd_qc_split','cpd_repair_cleanup_condition','cpd_repair_cleanup_dna','cpd_repair_cleanup_waste','cpd_repair_cleanup','cpd_amplified','cpd_pcr_cycles','cpd_pcr','pp_photolyase','pp_light','pp_repaired','pp_photorepair','pp_qc_condition','pp_qc','pp_for_pcr','pp_qc_split','pp_repair_cleanup_condition','pp_repair_cleanup_dna','pp_repair_cleanup_waste','pp_repair_cleanup','pp_amplified','pp_pcr_cycles','pp_pcr',*finishing_scope),g.authority)
+ g.declare_reviewed_scope(('cells','lysis_condition','soluble','pellet','lysis','tfiih_capture','tf_bound','tf_unbound','tf_capture','tf_elution_condition','tf_elution_dna','tf_elution_waste','tf_elution','rnase','rnase_treated','digest_rna','rna_cleanup_condition','rna_cleanup_dna','rna_cleanup_waste','rna_cleanup','adapters','splint_hybridization','anneal_adapters','splinted_excision_oligomers','ligase','ligated','ligate','ligation_cleanup_condition','ligation_cleanup_dna','ligation_cleanup_waste','ligation_cleanup','cpd_antibody','cpd_selected','cpd_flowthrough','cpd_capture','pp_antibody','pp_selected','pp_flowthrough','pp_capture','rp1','rpin','kapa','cpd_photolyase','cpd_light','cpd_repaired','cpd_photorepair','cpd_qc_condition','cpd_qc','cpd_for_pcr','cpd_qc_split','cpd_repair_cleanup_condition','cpd_repair_cleanup_dna','cpd_repair_cleanup_waste','cpd_repair_cleanup','cpd_amplified','cpd_pcr_cycles','cpd_pcr','pp_photolyase','pp_light','pp_repaired','pp_photorepair','pp_qc_condition','pp_qc','pp_for_pcr','pp_qc_split','pp_repair_cleanup_condition','pp_repair_cleanup_dna','pp_repair_cleanup_waste','pp_repair_cleanup','pp_amplified','pp_pcr_cycles','pp_pcr',*finishing_scope),g.authority)
  return g.require_publishable()
 
 def render_page():

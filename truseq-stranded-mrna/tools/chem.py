@@ -1,4 +1,6 @@
 """TruSeq Stranded mRNA v00 owns its workflow and conditional CD endpoint."""
+from dataclasses import replace
+
 import illumina as il
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
@@ -57,7 +59,7 @@ FINAL_CAPTION = ("INFERRED — RNA CD reference assembled from the official v22 
                  "The selected historical adapter revision and individual indexes remain unassigned; no fixed biological insert length is implied.")
 
 
-def cd_ligated_precursor():
+def cd_ligated_precursor(insert):
     """Conditional CD fork geometry before selection against the dUTP strand."""
     stem_nt = 12
     i5_arm = il.TRUSEQ_READ1
@@ -79,9 +81,9 @@ def cd_ligated_precursor():
         ]
 
     scene = Scene()
-    scene.strand("antisense cDNA", joined_strand(Segment("antisense insert", "X" * 28, placeholder=True)),
+    scene.strand("antisense cDNA", joined_strand(replace(insert, name="antisense insert")),
                  label="INFERRED — ligated antisense-derived strand")
-    scene.anneal("marked cDNA", joined_strand(Segment("marked insert", "x" * 28, placeholder=True)),
+    scene.anneal("marked cDNA", joined_strand(replace(insert, name="marked insert", top=insert.top.lower())),
                  to="antisense cDNA", pair=("insert dA", "i5 stem and terminal T"), shift=stem_nt,
                  label="INFERRED — ligated dUTP-bearing strand",
                  unpaired=("P5 fork", "i5 member", "unpaired Read 1 arm",
@@ -103,8 +105,8 @@ def final_rows():
 def protocol_graph():
     g = ProtocolGraph(TITLE, authority=SOURCE)
     reviewed = []
-    def reagent(mid, label, kind):
-        m = g.input(mid, label, kind); reviewed.append(mid); return m
+    def reagent(mid, label, kind, *, drawing=None):
+        m = g.input(mid, label, kind, state=drawing); reviewed.append(mid); return m
     def product(mid, label, *, drawing=None, kind=MaterialKind.MOLECULAR):
         return g.product(mid, label, kind, state=drawing)
     def react(mid, label, kind, inputs, outputs, **kwargs):
@@ -187,12 +189,13 @@ def protocol_graph():
     adapter_scene = Scene()
     adapter_scene.strand("adapter", [role("indexed adapter duplex core"), Segment("3-prime T", "T")], label="source-known 3′-T adapter end")
     adapter_scene.overhang("adapter", "3-prime T", polarity="3-prime", owner="adapter")
-    adapter = reagent("adapter", "RNA CD indexed adapters; compatible reference family, historical revision/member unassigned", MaterialKind.ADAPTER)
+    adapter = reagent("adapter", "RNA CD indexed adapters; compatible reference family, historical revision/member unassigned",
+                      MaterialKind.ADAPTER, drawing=adapter_scene)
     ligase = reagent("ligase", "LIG Ligation Mix, 30 °C 10 min", MaterialKind.CATALYST)
-    adapted = product("adapted", "indexed-adapter-ligated marked cDNA", drawing=cd_ligated_precursor())
+    adapted = product("adapted", "indexed-adapter-ligated marked cDNA", drawing=cd_ligated_precursor(ends.insert.segments[0]))
     react("ligate", "INFERRED — ligate indexed CD reference adapters", StepKind.LIGATION,
           ((tailed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)), (adapted,),
-          geometry=AdapterLigationGeometry.known("cohesive", tailed.state, adapter_scene,
+          geometry=AdapterLigationGeometry.known("cohesive", tailed.state, adapter.state,
               statement="The v00 guide explicitly gives complementary single 3′-A substrate and 3′-T adapter ends. Exact historical adapter-core bases remain unassigned."))
     stop = reagent("stl", "STL Stop Ligation Buffer added after ligation", MaterialKind.CONDITION)
     stopped = product("stopped_ligation", "Quenched adapter-ligation mixture", drawing=adapted.state)

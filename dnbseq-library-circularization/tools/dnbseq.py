@@ -50,16 +50,23 @@ RCA_VIEW = Drawing((strand_row(Construct([
     for i in range(1, RCA.copies + 1)
 ]), prefix="INFERRED regional DNB repeat 5′-", suffix="-3′"),))
 
-def closure_components():
+def closure_components(library_strand, splint):
+    return Drawing(tuple(library_strand.rows() + splint.rows()))
+
+
+def linear_library_view():
     scene = Scene()
     scene.strand("library strand", list(LINEAR),
-                 label="Representative denatured dual-barcode library strand")
-    scene.strand("splint", [seg("kit splint", "[Dual Barcode Splint Buffer]",
-                                placeholder=True)],
-                 label="Splint reagent, sequence and register unassigned")
-    scene.note("library strand", "The selected strand's terminal adapter regions are joined into the circle.")
+                 label="INFERRED representative denatured dual-barcode strand")
     return scene
 
+
+def splint_view():
+    scene = Scene()
+    scene.strand("splint", [seg("kit splint", "[Dual Barcode Splint Buffer]",
+                                placeholder=True)],
+                 label="Splint reagent; sequence and paired register unassigned")
+    return scene
 
 
 def indexed_duplex_view():
@@ -73,7 +80,7 @@ def sections():
          indexed_duplex_view().rows(),
          "Upstream fragmentation, repair, adapter ligation and PCR produce the platform library; 1 pmol of that dual-barcode PCR product (minimum 0.5 pmol) is taken to 48 µL in TE and heat-denatured at 95 °C for 3 min, then chilled on ice."),
         ("Splint-ligate the strand into a closed circle",
-         closure_components().rows()+circle_rows(CIRCLE.linear, closure_label="INFERRED — terminal adapter regions joined"),
+         closure_components(linear_library_view(), splint_view()).rows()+circle_rows(CIRCLE.linear, closure_label="INFERRED — terminal adapter regions joined"),
          "12.1 µL of Dual Barcode Splint Buffer plus DNA Rapid Ligase is added and incubated at 37 °C for 30 min; a complementary splint aligns the two adapter ends so the closure joins the final adapter segment back to the first. A 4 µL Digestion Buffer/Digestion Enzyme reaction (37 °C, 30 min, stopped with 7.5 µL Digestion Stop Buffer) then removes molecules that did not close; the manual does not name the enzyme."),
         ("Copy the circle into a compact DNA nanoball",
          RCA.rows("rolling-circle product before compaction")+
@@ -97,7 +104,7 @@ def protocol_graph():
     denaturant = graph.input("denaturant", "95 °C, 3 min heat denaturation of 1 pmol PCR product in 48 µL TE, then ice",
                              MaterialKind.CONDITION)
     strand = graph.product("library_strand", LINEAR.name, MaterialKind.MOLECULAR,
-                           state=LINEAR, inferred=True,
+                           state=linear_library_view(), chemical_state=LINEAR, inferred=True,
                            source=SOURCE + " (input-kit-specific adapter structure unresolved)")
     opposite = graph.product("opposite_strand", "complementary library strand",
                              MaterialKind.MOLECULAR)
@@ -105,32 +112,30 @@ def protocol_graph():
                 StepKind.STRAND_SEPARATION,
                 ((ds_library, InputRole.TEMPLATE), (denaturant, InputRole.CONDITION)),
                 (strand, opposite))
-    graph.mark_terminal(Terminal(
-        opposite.id, Disposition.UNRESOLVED,
-        "The manual denatures the dual-barcode PCR product and adds a single splint mixture; it does not state which strand is circularized or what becomes of its complement."))
     splint = graph.input("circle_splint", "Dual Barcode Splint Buffer, 11.6 µL (splint oligo bases undisclosed)",
-                         MaterialKind.OLIGO, inferred=True,
+                         MaterialKind.OLIGO, state=splint_view(), inferred=True,
                          source=SOURCE + " (splint bases absent from checked manual)")
     ligase = graph.input("circle_ligase", "DNA Rapid Ligase, 0.5 µL; 37 °C for 30 min",
                          MaterialKind.CATALYST)
     circle = graph.product("ss_circle", "splint-ligated ssDNA library circle",
                            MaterialKind.MOLECULAR, state=CIRCLE, inferred=True,
                            source=SOURCE + " (input-kit-specific closure sequences unresolved)")
-    unclosed = graph.product("unclosed_library", "Residual linear library strands, if present",
-                             MaterialKind.MOLECULAR, state=LINEAR, inferred=True)
+    unclosed = graph.product("unclosed_library", "Residual linear and complementary strand classes; composition unresolved",
+                             MaterialKind.MOLECULAR, state=strand.state, inferred=True)
     graph.react("circularize", "INFERRED UDB view — splint-ligate the library strand",
                 StepKind.CIRCULARIZATION,
-                ((strand, InputRole.TEMPLATE), (splint, InputRole.STRUCTURAL),
+                ((strand, InputRole.TEMPLATE), (opposite, InputRole.TEMPLATE),
+                 (splint, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST)), (circle, unclosed),
                 geometry=CircularizationGeometry.known(
                     "splinted single-strand ligation",
                     statement="Manual 7.0 §3.1 combines a denatured dual-barcode PCR product, "
                               "Dual Barcode Splint Buffer and DNA Rapid Ligase to produce ssCir. "
-                              "The specific strand and paired register are unassigned."),
+                              "Both denatured strands enter in the same tube. The selected strand, splint register and exact closure bases remain unassigned."),
                 relations=(MolecularRelation.CIRCLE_CLOSURE,))
     graph.annotate(DetailView(strand.id, "Regional closure inputs",
                               "Kit-specific base pairing remains unassigned.",
-                              state=closure_components()))
+                              state=closure_components(strand.state, splint.state)))
     digestion_stock = graph.input("digestion_stock", "Prepared 4 µL digestion mix (Table 13)",
                                   MaterialKind.MOLECULAR)
     digestion = graph.product("digestion_enzyme", "Kit Digestion Enzyme contribution (2.6 µL)",

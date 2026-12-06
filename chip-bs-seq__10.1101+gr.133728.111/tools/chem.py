@@ -4,7 +4,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Construct, Scene, Segment, workflow_from_protocol_graph, workflow_panel
-from endprep import dA_tailed_scene, repair_and_dA_tail
+from endprep import blunt_duplex_scene, dA_tailed_scene, repair_and_dA_tail
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SequencingPlan, SourceItem, Terminal, Disposition
 from protocol_model import molecule, role
 from adapter_ligation import AdapterLigationGeometry
@@ -59,14 +59,16 @@ def protocol_graph():
         return ((buffer,R.CONDITION),(atp,R.STRUCTURAL))
     repair_nt=g.input('repair_nt','Actual0.125mMeach dATP,dCTP,dGTP,dTTP contribution; stock packaging unassigned',K.MOLECULAR)
     repair_buffer=atp_buffer('repair_buffer')
-    insert = Segment('ChIP DNA fragment', 'XXXX', placeholder=True)
-    repaired = Scene.duplex((insert,), mod5='p', label='Representative end-repaired ChIP DNA')
-    repaired.strands['top'].mod5 = 'p'
+    insert = Segment('ChIP DNA fragment', 'XXX...XXX', placeholder=True)
+    genomic_duplex = Construct((insert,))
+    repaired = blunt_duplex_scene(
+        genomic_duplex, five_prime_phosphates=(True, True),
+        label='Representative end-repaired ChIP DNA')
     dna = operation('repair', 'Source T4 DNA polymerase, Klenow and PNK end repair', S.END_REPAIR, dna, 'Actual6UT4DNApolymerase/2.5UKlenow/20UPNK catalyst contributions; stockcount unassigned',additional=((repair_nt,R.STRUCTURAL),)+repair_buffer, state=repaired)
     dna = recover('repair_cleanup', dna, 'Phenol:chloroform:isoamyl alcohol extraction and ethanol precipitation',molecular_reagent=True)
     tail_nt=g.input('tail_datp','Actual0.5mM dATP molecular contribution',K.MOLECULAR)
     tail_buffer=g.input('tail_buffer','Actual1xNEBBuffer2',K.CONDITION)
-    tailed = dA_tailed_scene(repair_and_dA_tail(Construct((insert,))),
+    tailed = dA_tailed_scene(repair_and_dA_tail(genomic_duplex),
                              label='Representative dA-tailed ChIP DNA')
     dna = operation('a_tail', 'Source exo-minus Klenow adenylation', S.TAILING, dna, 'Actual10UKlenowexo-minus catalyst',additional=((tail_nt,R.STRUCTURAL),(tail_buffer,R.CONDITION)), state=tailed)
     dna = recover('tail_cleanup', dna, 'Phenol extraction and ethanol precipitation',molecular_reagent=True)
@@ -80,14 +82,14 @@ def protocol_graph():
     adapter = g.input('methylated_adapter', 'Preannealed ATDBio Illumina genomic adapters: all source cytosines supplied as5mC; exact adapter orders unassigned', K.ADAPTER, state=adapter_view)
     ligation_buffer=atp_buffer('ligation_buffer')
     ligase = g.input('ligase', 'Actual2000UT4DNA ligase;16°C16–20h', K.CATALYST)
-    adapter_stem = Segment('Unknown paired adapter stem window', 'XXXX', placeholder=True)
-    paired_tail = Segment('Inferred genomic dA', 'A', inferred=True)
+    adapter_stem = Segment('Unknown paired adapter stem window', 'XXX...XXX', placeholder=True)
+    retained_insert, paired_tail = dna.state.strands['top'].segs
     local_seal = Scene.duplex(
-        (insert, paired_tail, adapter_stem),
+        (retained_insert, paired_tail, adapter_stem),
         label='INFERRED — one sealed dA/dT junction on a representative ligated fragment',
     )
     local_seal.junction('top', paired_tail.name, adapter_stem.name, 'Genomic 3′ dA to adapter 5′ end')
-    local_seal.junction('bottom', insert.name + "'", paired_tail.name + "'",
+    local_seal.junction('bottom', retained_insert.name + "'", paired_tail.name + "'",
                         'Adapter 3′ dT to genomic 5′ end')
     ligated = g.product(
         'ligated', 'Adapter-ligated DNA plus free methylated adapters, ligase and possible unligated DNA',

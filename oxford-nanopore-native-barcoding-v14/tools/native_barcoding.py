@@ -80,11 +80,6 @@ MOTOR_LIMITATION = ("Rev X describes basecalling genomic strand signals and demu
 END_PREP_PROGRAM = ((20,5),(65,5))
 BARCODE_LIGATION_MIN =20
 NATIVE_ADAPTER_LIGATION_MIN =20
-BARCODE_END = reported_adapter_end(
-    "Native Barcode adapter", kind="cohesive", polarity="3-prime", terminal_sequence="T",
-    substrate_scenes=(dA_tailed_scene(END_PREP),),
-    statement="The kit24 product guide specifies a dT-tailed barcode adapter for dA-tailed DNA; full barcode-adapter strands are not assigned here.")
-
 def native_adapter_scene():
     core = revcomp(NATIVE_ADAPTER_BOTTOM)
     if not LA_TOP.startswith(core):
@@ -148,7 +143,7 @@ def protocol_graph():
     beads_1 = g.input("end_prep_beads", "15 µl AMPure XP Beads, 80% ethanol washes, water elution",
                       MaterialKind.SELECTION)
     tailed_clean = g.product("tailed_clean", "bead-purified dA-tailed DNA",
-                             MaterialKind.MOLECULAR, state=prepared_population())
+                             MaterialKind.MOLECULAR, state=tailed.state)
     end_prep_waste = g.product("end_prep_waste", "end-prep supernatant and ethanol washes",
                                MaterialKind.WASTE)
     g.react("end_prep_cleanup", "Clean up each end-prep reaction on AMPure XP beads",
@@ -159,18 +154,23 @@ def protocol_graph():
     normalise = g.input("equimolar_rule", "Qubit quantification; equimolar mass per sample",
                         MaterialKind.CONDITION)
     normalised = g.product("normalised", "equimolar end-prepped DNA for barcode ligation",
-                           MaterialKind.MOLECULAR, state=prepared_population())
+                           MaterialKind.MOLECULAR, state=tailed_clean.state)
     leftover = g.product("leftover", "end-prepped DNA/control not taken into barcode ligation",
-                         MaterialKind.MOLECULAR, state=prepared_population())
+                         MaterialKind.MOLECULAR, state=tailed_clean.state)
     g.react("normalise", "Take an equimolar mass of each sample into barcode ligation",
             StepKind.SAMPLING,
             ((tailed_clean, InputRole.TEMPLATE), (normalise, InputRole.CONDITION)),
             (normalised, leftover), changes_molecule=False)
     g.mark_terminal(Terminal(leftover.id, Disposition.UNRESOLVED,
                              "Not sampled into barcode ligation; source does not prescribe disposal."))
+    barcode_end = reported_adapter_end(
+        "Native Barcode adapter", kind="cohesive", polarity="3-prime", terminal_sequence="T",
+        substrate_scenes=(normalised.state,),
+        statement="KIT24 specifies dT-tailed barcode adapters and the opposing dA fragment. "
+                  "Exact barcode adapter strands and the occupied sealed junction remain unassigned.")
     barcode = g.input("barcode_adapter", "dT-tailed Native Barcode adapter (NB01 as the displayed example)",
-                      MaterialKind.ADAPTER, inferred=True,
-                      source=SOURCE + " (barcode identities and analysis contexts published)")
+                      MaterialKind.ADAPTER, state=barcode_end.scenes[0], inferred=True,
+                      source=SOURCE + " (known dT end; complete barcode adapter strand unassigned)")
     ligase_1 = g.input("barcode_ligase", "NEB Blunt/TA Ligase Master Mix", MaterialKind.CATALYST)
     barcoded = g.product("barcoded", "native-barcoded DNA sample",
                          MaterialKind.MOLECULAR, state=barcoded_scene(), inferred=True,
@@ -180,7 +180,7 @@ def protocol_graph():
     g.react("barcode", "Ligate one Native Barcode adapter per sample (20 min, room temperature)",
             StepKind.LIGATION,
             ((normalised, InputRole.TEMPLATE), (barcode, InputRole.STRUCTURAL),
-             (ligase_1, InputRole.CATALYST)), (barcoded, barcode_residual), geometry=BARCODE_END)
+             (ligase_1, InputRole.CATALYST)), (barcoded, barcode_residual), geometry=barcode_end)
     g.mark_terminal(Terminal(barcode_residual.id, Disposition.UNRESOLVED,
         "Barcode ligation is not quantitative adaptation; later pool/bead recovery of this class is unassigned."))
     edta = g.input("edta", "EDTA (4 µl per well)", MaterialKind.CONDITION)
@@ -201,7 +201,7 @@ def protocol_graph():
     beads_2 = g.input("pool_beads", "0.4X AMPure XP Beads, 700 µl SFB washes, "
                       "water elution at 37 °C", MaterialKind.SELECTION)
     pooled_clean = g.product("pooled_clean", "bead-purified barcoded pool",
-                             MaterialKind.MOLECULAR, state=barcoded_scene(pooled=True), inferred=True,
+                             MaterialKind.MOLECULAR, state=pooled.state, inferred=True,
                              source=SOURCE + " (distinct sample populations)")
     pool_waste = g.product("pool_waste", "pool supernatant (unligated barcode adapters, "
                            "ligase, EDTA) and SFB washes", MaterialKind.WASTE)
@@ -225,10 +225,9 @@ def protocol_graph():
              (ligase_2, InputRole.CATALYST)), (library,hook_residual),
             geometry=AdapterLigationGeometry.known(
                 "cohesive", pooled_clean.state, native.state,
-                statement="The product guide specifies cohesive-hook ligation. Pairing the two "
-                          "published Native Adapter strands gives its 3′ overhang. The barcode "
-                          "adapter's physical strands, occupied hook register and sealed junction "
-                          "remain unassigned."))
+                statement="Only the Native Adapter end is sequence-resolved. The product guide "
+                          "describes cohesive-hook ligation, while the receiving barcode hook "
+                          "register and exact sealed junction remain unassigned."))
     g.mark_terminal(Terminal(hook_residual.id, Disposition.UNRESOLVED,
         "Cohesive-hook ligation is not physical purification; later bead partition of unadapted classes is unassigned."))
     beads_3 = g.input("library_beads", "20 µl AMPure XP Beads, 125 µl LFB or SFB washes "

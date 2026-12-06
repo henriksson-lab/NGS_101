@@ -45,19 +45,23 @@ def protocol_graph():
     decapped = recover(graph, "decap_recovery", "Phenol/chloroform workup after decapping", decapped)
 
     pnk = graph.input("pnk", "T4 polynucleotide kinase", MaterialKind.CATALYST)
+    prepared_rna = Scene()
+    prepared_rna.strand("fragment", [role("Converted RNA fragment; internal sequence unassigned")],
+                        label="Selected 5′-phosphorylated RNA class", mod5="p")
     phosphorylated = graph.product("phosphorylated", "RNA prepared for kit adapter ligation",
-                                    MaterialKind.MOLECULAR)
+                                    MaterialKind.MOLECULAR, state=prepared_rna)
     graph.react("phosphorylate", "Prepare 5′-phosphorylated RNA ends",
                 StepKind.PHOSPHORYLATION,
                 ((decapped, InputRole.TEMPLATE), (pnk, InputRole.CATALYST)), (phosphorylated,))
     ready = recover(graph, "ready", "Phenol/chloroform workup after kinase treatment", phosphorylated)
 
     adapters = graph.input("adapters", "SOLiD kit RNA adapter mix",
-                           MaterialKind.ADAPTER)
+                           MaterialKind.ADAPTER,
+                           state=molecule("Kit adapter end class unresolved", (role("Kit adapter stock"),)))
     hybrid = graph.product("hybrid", "Mixed adapter and RNA hybridization preparation",
-                           MaterialKind.MOLECULAR)
+                           MaterialKind.MOLECULAR, state=ready.state)
     retained_adapters = graph.product("retained_adapters", "Adapter component of the existing hybridization mix",
-                                      MaterialKind.ADAPTER)
+                                      MaterialKind.ADAPTER, state=adapters.state)
     graph.react("hybridize", "Hybridize the prepared RNA with kit adapters",
                 StepKind.HYBRIDIZATION,
                 ((ready, InputRole.TEMPLATE), (adapters, InputRole.STRUCTURAL)),
@@ -68,12 +72,10 @@ def protocol_graph():
     graph.react("ligate", "Ligate adapters to the already fragmented RNA", StepKind.LIGATION,
                 ((hybrid, InputRole.TEMPLATE), (retained_adapters, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST)), (ligated,),
-                geometry=AdapterLigationGeometry(
-                    "unavailable", "unavailable",
-                    (molecule("Adapter/RNA hybrid reference", (
-                        role("RNA fragment"), role("Kit adapter end"))),),
+                geometry=AdapterLigationGeometry.unavailable(
                     "The study omits fragmentation. Historical kit adapter class and "
-                    "study-specific ligation geometry remain unresolved."))
+                    "study-specific ligation geometry remain unresolved.",
+                    hybrid.state, retained_adapters.state))
 
     reverse_transcriptase = graph.input("rt_enzyme", "Reference ArrayScript reverse transcriptase",
                                         MaterialKind.CATALYST, inferred=True, source=KIT)

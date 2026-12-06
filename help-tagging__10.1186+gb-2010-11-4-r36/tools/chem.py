@@ -67,7 +67,28 @@ def adapter(g,name):
     names=('ae1','ae2') if name=='ae' else ('as1','as2');xs=[]
     for n in names:
         inv=source_oligo(n);xs.append(g.input(n,'PublishedTableS9 '+n+' actualDNA/end/modification inventory',K.OLIGO,state=inv.scene(n),chemical_state=inv))
-    a=g.product(name+'_adapter','Sourcecustom'+name.upper()+'two-oligoadapterinventory;annealingprogramme/fullmoleculargeometryunassembled',K.ADAPTER);cond=g.input(name+'_assembly','Sourceadapterduplexpreparation; exacttemperatureprogrammeunreviewed',K.CONDITION);g.react(name+'_assemble','Sourcecustomtwo-oligoadapterpreparation',S.HYBRIDIZATION,((xs[0],R.TEMPLATE),(xs[1],R.STRUCTURAL),(cond,R.CONDITION)),(a,));return a
+    view = None
+    if name == 'as':
+        view = Scene()
+        core = Segment('AS1 paired core', AS1[:-1])
+        tip = Segment('AS1 terminal dT', AS1[-1])
+        view.strand('as1', (core, tip), mod3='phosphorothioate bond preceding dT')
+        view.anneal('as2', (Segment('AS2 paired strand', AS2),), to='as1',
+                    pair=('AS2 paired strand', core.name), mod5='P')
+        view.ligation_end('as1', tip.name, kind='cohesive', polarity='3-prime', owner='adapter')
+    a=g.product(name+'_adapter','Sourcecustom'+name.upper()+'two-oligoadapterinventory;annealingprogramme/fullmoleculargeometryunassembled',K.ADAPTER,state=view);cond=g.input(name+'_assembly','Sourceadapterduplexpreparation; exacttemperatureprogrammeunreviewed',K.CONDITION);g.react(name+'_assemble','Sourcecustomtwo-oligoadapterpreparation',S.HYBRIDIZATION,((xs[0],R.TEMPLATE),(xs[1],R.STRUCTURAL),(cond,R.CONDITION)),(a,));return a
+
+def as_ligation_substrate():
+    view = Scene()
+    insert = Segment('Selected terminal interval of the AE-bearing tag', 'XXX...XXX',
+                     placeholder=True)
+    complement = Segment('Complementary tag interval', 'xxx...xxx', placeholder=True)
+    tail = Segment('Source 3′ dA tail', 'A')
+    view.strand('tag', (insert, tail), label='Selected insert end')
+    view.anneal('opposite', (complement,), to='tag', pair=(complement.name, insert.name))
+    view.ligation_end('tag', tail.name, kind='cohesive', polarity='3-prime', owner='substrate')
+    return view
+
 
 def first_cdna_reference(*, show_pe=False):
     """Regional cDNA expected from the transcribed AE–insert–AS class."""
@@ -120,8 +141,10 @@ def graph_for_channel(channel='hpaii'):
     x=cleanup(g,'ae_cleanup',y,'SourceAMPurecleanup')
     x=op(g,'ecop15i',x,'SourceEcoP15Idigestion',S.DIGESTION,reagent='SourceEcoP15I',catalyst=True,product='SelectedAE-bearingflankingtagDNAplusotherEcoP15Idaughters/uncutDNAandadapters/remnants;nosilentdistaldiscard')
     x=op(g,'repair',x,'Sourcefragmentend-repair,sourceantiadapterdimerizationpurpose',S.END_REPAIR,reagent='Sourceend-repaircatalyticcomponentidentity/geometryunreviewed',catalyst=True,product='SelectedrepairedDNAendsandallDNA/offproducts/remnants;exactrepairchemistryunassembled')
-    x=op(g,'a_tail',x,'Sourcesingle3dAtailing',S.TAILING,reagent='SourcedA-tailingcatalyticcomponentidentityunreviewed',catalyst=True,product='Selected3dA-endedDNAplusunprocessedDNA/remnants')
-    a=adapter(g,'as');cat=g.input('quick_as','SourceQuickLigase2.5ul/2xQuickbuffer',K.CATALYST);y=g.product('as_ligated','AE-insert-AS andAS-insert-AS/otherDNAclasseswithactualsourcePSterminalT/phosphatesplusfreeadapters/reagents',K.MOLECULAR);g.react('as_ligate','SourceASQuickligation50ul',S.LIGATION,((x,R.TEMPLATE),(a,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=uncertain_ligation())
+    x=op(g,'a_tail',x,'Sourcesingle3dAtailing',S.TAILING,reagent='SourcedA-tailingcatalyticcomponentidentityunreviewed',catalyst=True,product='Selected3dA-endedDNAplusunprocessedDNA/remnants',state=as_ligation_substrate())
+    a=adapter(g,'as');cat=g.input('quick_as','SourceQuickLigase2.5ul/2xQuickbuffer',K.CATALYST);y=g.product('as_ligated','AE-insert-AS andAS-insert-AS/otherDNAclasseswithactualsourcePSterminalT/phosphatesplusfreeadapters/reagents',K.MOLECULAR);g.react('as_ligate','SourceASQuickligation50ul',S.LIGATION,((x,R.TEMPLATE),(a,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=AdapterLigationGeometry.known(
+        'cohesive', x.state, a.state, statement='Published Methods and Table S9 support the compatible '
+        '3′ dA/dT end pair. The exact sealed junction and ensemble remain unresolved.'))
     x=cleanup(g,'minelute',y,'SourceMinElutePCRpurification')
     ivt_source = ('Published HELP-tagging Sample preparation; Ambion AM1354 protocol '
                   '1354M Rev. E §§I.B and III.B as kit-family reference')

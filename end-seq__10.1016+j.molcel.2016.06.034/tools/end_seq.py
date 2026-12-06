@@ -1,5 +1,4 @@
 """Canela et al. END-seq model."""
-from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
@@ -69,9 +68,11 @@ def retained_state(label, *names):
 
 def hairpin_state(adapter):
     scene = Scene()
-    scene.strand("hairpin", [Segment(adapter.name, adapter.sequence, "r1",
-                 note="U is deoxyuridine; biotin-dT and terminal phosphorothioate are source-written modifications")],
+    scene.strand("hairpin", [Segment(adapter.name, adapter.sequence[:-1], "r1",
+                 note="U is deoxyuridine; biotin-dT and terminal phosphorothioate are source-written modifications"),
+                 Segment("source 3′ dT", adapter.sequence[-1], "r1")],
                  label=adapter.name + " (one folded oligo)", mod5="P")
+    scene.overhang("hairpin", "source 3′ dT", polarity="3-prime", text="source 3′ dT")
     scene.note("hairpin", "Source terminal C*T phosphorothioate; " +
                ("two internal biotin-dT residues at source loop positions" if adapter.biotin_dt else "no biotin-dT assigned"))
     return scene
@@ -128,12 +129,8 @@ def prepared_end_state(label, region, *, tailed=False):
     return scene
 
 
-def hairpin_ligation_geometry(adapter, substrate_state):
-    scene = deepcopy(substrate_state)
-    scene.strand("hairpin", [Segment("USER hairpin body", adapter.sequence[:-1], "r1"),
-                             Segment("hairpin3primeT", adapter.sequence[-1], "r1")], label=adapter.name, mod5="P")
-    scene.overhang("hairpin", "hairpin3primeT", polarity="3-prime", owner="adapter", text="source3′T")
-    return AdapterLigationGeometry.known("cohesive", scene,
+def hairpin_ligation_geometry(substrate_state, adapter_state):
+    return AdapterLigationGeometry.known("cohesive", substrate_state, adapter_state,
         statement="The source-printed adapter3′T pairs with the actual source-described dA-prepared duplex end; the opposite end is outside this regional view.")
 
 
@@ -163,7 +160,7 @@ def protocol_graph():
     graph.react("ligate_a1","Ligate biotinylated P5 hairpin adaptor 1",
                 StepKind.LIGATION,
                 ((tailed1,InputRole.TEMPLATE),(a1,InputRole.STRUCTURAL),
-                 (ligase1,InputRole.CATALYST)),(tagged,),geometry=hairpin_ligation_geometry(A1,tailed1.state))
+                 (ligase1,InputRole.CATALYST)),(tagged,),geometry=hairpin_ligation_geometry(tailed1.state,a1.state))
     gelase=graph.input("gelase","GELase for agarose digestion",MaterialKind.CATALYST)
     melting=graph.input("agarose_melting","agarose melting condition",MaterialKind.CONDITION)
     recovered=graph.product("recovered","DNA recovered from the agarose plug",MaterialKind.MOLECULAR)
@@ -202,7 +199,7 @@ def protocol_graph():
                                  MaterialKind.MOLECULAR, state=retained_state("two un-opened hairpin caps", "adaptor1 hairpin", "processed-break-to-sonication DNA", "adaptor2 hairpin"))
     graph.react("ligate_a2","Ligate P7 hairpin adaptor 2",StepKind.LIGATION,
                 ((tailed2,InputRole.TEMPLATE),(a2,InputRole.STRUCTURAL),
-                 (ligase2,InputRole.CATALYST)),(double_hairpin,),geometry=hairpin_ligation_geometry(A2,tailed2.state))
+                 (ligase2,InputRole.CATALYST)),(double_hairpin,),geometry=hairpin_ligation_geometry(tailed2.state,a2.state))
     user=graph.input("user","USER enzyme",MaterialKind.CATALYST)
     opened=graph.product("opened","USER-opened PCR-addressable library precursor",
                          MaterialKind.MOLECULAR, state=opened_template())

@@ -89,8 +89,8 @@ def spike_in_view():
 def reference_end_view(base=None, *, both_ends=False):
     """Show only the geometry supplied by the historical guide."""
     scene = Scene()
-    top = Segment('Unassigned duplex body', 'NNNNNNNN', placeholder=True)
-    bottom = Segment('Opposite duplex strand', 'NNNNNNNN', placeholder=True)
+    top = Segment('Unassigned duplex body', 'XXX...XXX', placeholder=True)
+    bottom = Segment('Opposite duplex strand', 'xxx...xxx', placeholder=True)
     tail = [Segment('3′ d' + base, base, inferred=True)] if base else []
     scene.strand('top', [top, *tail], mod3='OH')
     scene.anneal('bottom', [bottom, *tail] if both_ends else [bottom],
@@ -98,6 +98,10 @@ def reference_end_view(base=None, *, both_ends=False):
     if base == 'T':
         scene.ligation_end('top', tail[0].name, kind='cohesive',
                            polarity='3-prime', owner='adapter')
+    elif base == 'A':
+        for strand in ('top', 'bottom'):
+            scene.ligation_end(strand, tail[0].name, kind='cohesive',
+                               polarity='3-prime', owner='substrate')
     return scene
 
 

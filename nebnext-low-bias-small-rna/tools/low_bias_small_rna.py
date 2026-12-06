@@ -58,6 +58,7 @@ SUMMARY='Selected post-PCR8A route: native randomized-splint adapter ligations, 
 MANUAL_TRIM={'Read 1':'AGATCGGAAGAGCACACGTCTGAACTCCAGTCA','Read 2':'AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGT'}
 INPUT=ss('eligible small RNA',(role('native smallRNA less than120nt'),))
 INPUT.strands['molecule'].mod5='p';INPUT.strands['molecule'].mod3='OH'
+INPUT.note('molecule','Native RNA supplies the known 3′ hydroxyl; the first adapter contact remains open.')
 LEFT=role('native LV UDI end A; i5 member/physicalwidth/placement unassigned',molecular_feature=I5)
 RIGHT=role('native LV UDI end B; i7 member/physicalwidth/placement unassigned',molecular_feature=I7)
 FINAL_LIBRARY = endpoint("Low-bias Small RNA 8A library, Read 1 strand orientation", (
@@ -75,7 +76,14 @@ def rna_state(adapters=0):
  if adapters>=2:parts.insert(0,role('native5-prime adapter; randomized-splint junction unassigned'))
  sc=ss('source RNA substrate',parts)
  if not adapters:sc.strands['molecule'].mod3='OH'
- if adapters<2:sc.strands['molecule'].mod5='p'
+ if adapters<2:
+  sc.strands['molecule'].mod5='p'
+ if adapters==1:
+  sc.ligation_end('molecule','native smallRNA insert',kind='splinted',
+                  polarity='5-prime',owner='substrate',text='RNA 5′ phosphate')
+  sc.note('molecule','Source 3′-adapter ligation is shown at class level; exact bond and activation unassigned.')
+ elif adapters==2:
+  sc.note('molecule','Both adapter linkages are source-positive; exact donor, acceptor and splint register unassigned.')
  return sc
 
 def cdna_state():

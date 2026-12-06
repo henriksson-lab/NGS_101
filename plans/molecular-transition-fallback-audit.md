@@ -3558,3 +3558,15 @@ stock and distinguish compatible annealing from a source-supported
 sealed junction. Use any cohesive-end warning to inspect the specific
 marked span, then resolve the source or representation issue that
 caused it.
+
+### Checkpoint 5920 source priorities
+
+Review cross-protocol prepared inputs and directly reused constructors.
+Start with the native analytical routes in Spatial VDJ, MAESTER, R2C2,
+and CapSeq. Check the original source for the material stage and source
+version that the consumer actually uses. Compare the exported graph
+state with the first consumer reaction and keep source-qualified
+limits on any inherited components. When changing a reused helper,
+find and test its other callers as well. The CITE-seq compatibility
+failure after checkpoint 5860 showed that a passing owner build alone
+could miss a broken consumer call.

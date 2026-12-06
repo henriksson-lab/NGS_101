@@ -4,7 +4,7 @@ from protocol_model import molecule, role
 from protocol_graph import DetailView, ProtocolGraph, MaterialKind as M, InputRole as I, StepKind as K, SequencingPlan, Disposition, Terminal, SourceDiscrepancy, SourceClaim, AnnotationSlot
 from pcr import PCRGeometry
 from adapter_ligation import reported_adapter_end
-from endprep import EndPreparedDuplex,dA_tailed_scene
+from endprep import EndPreparedDuplex,blunt_duplex_scene,dA_tailed_scene
 import seqprimers as sp
 SEQ_PRIMERS=()
 ACQUIRED_ROLES=()
@@ -43,8 +43,8 @@ def sequence(g,current,endpoint):
 TITLE='NEBNext Single Cell / Low Input RNA'
 NOTES='01_nebnext-single-cell-low-input-rna.html'
 SOURCE='<a href="https://www.neb.com/en/-/media/nebus/files/manuals/manuale6420.pdf">NEB E6420 manual v6.0_01/24</a>, selectedSection1 cells/NEBNextUSER-dependent adapter route.'
-OLIGO_GUIDE = "https://www.neb.com/en/-/media/nebus/files/manuals/manuale7335.pdf#page=3"
-SOURCE += f' <a href="{OLIGO_GUIDE}">NEB nonindexed oligo guide, p. 3</a>, for the USER-dependent hairpin architecture.'
+OLIGO_GUIDE = "https://www.neb.com/en/-/media/nebus/files/manuals/manuale7335_e7500_-e7710_e7730.pdf#page=3"
+SOURCE += f' <a href="{OLIGO_GUIDE}">NEB nonindexed oligo guide v8.0_6/24, pp. 3–4</a>, for the USER-dependent hairpin architecture.'
 CAVEAT += (" The 3′ dT end and sealed junctions are inferred from the source dA tail "
            "and the nonindexed NEBNext hairpin architecture. Exact oligo-kit and "
            "USER-generated termini remain unassigned.")
@@ -86,22 +86,22 @@ def native_fragments(stage):
  sc.strand('fragmentB',[role('opposite native '+stage+' cDNA fragment strand')],label='independent complementary DNA strand; actual pairing span unassigned')
  return sc
 
-def native_adapter_junction():
+def native_adapter_junction(insert):
     """Represent one end of the ligated duplex before USER opens the hairpin."""
     sc = Scene()
     sc.strand("top", [
-        Segment("fragment", "X" * 24, placeholder=True),
+        *insert.segments,
         Segment("insert 3′ dA", "A"),
         Segment("hairpin arm from 5′ end", "X" * 6, placeholder=True, inferred=True),
     ], label="cDNA linked to the USER-sensitive adapter")
     sc.anneal("bottom", [
         Segment("hairpin arm to 3′ end", "X" * 6, placeholder=True, inferred=True),
         Segment("inferred adapter 3′ dT", "T", inferred=True),
-        Segment("opposite fragment", "X" * 24, placeholder=True),
+        *complement_segments(insert.segments),
     ], to="top", pair=("inferred adapter 3′ dT", "insert 3′ dA"),
         label="opposite cDNA strand linked to the same adapter")
     sc.junction("top", "insert 3′ dA", "hairpin arm from 5′ end", "inferred seal")
-    sc.junction("bottom", "inferred adapter 3′ dT", "opposite fragment", "inferred seal")
+    sc.junction("bottom", "inferred adapter 3′ dT", insert.segments[0].name + "'", "inferred seal")
     sc.note("top", "The two arms connect through a U-containing loop beyond the displayed stem.")
     return sc
 
@@ -164,22 +164,26 @@ def protocol_graph():
  fs=g.input('fs','UltraIIFS enzymes/buffer:37C25min then65C30min',M.CATALYST)
  frag=g.product('fragmented','source FS-fragmented cDNA',M.MOLECULAR,state=native_fragments('fragmented'))
  g.react('fragment','Fragment amplified cDNA §1.8',K.FRAGMENTATION,((cdna_ready,I.TEMPLATE),(fs,I.CATALYST)),(frag,))
- repaired=g.product('repaired','source end-repaired cDNA',M.MOLECULAR,state=native_fragments('repaired'))
- g.react('repair','Repair ends in same FS reaction',K.END_REPAIR,((frag,I.TEMPLATE),(fs,I.CATALYST)),(repaired,))
- prep=EndPreparedDuplex(Construct((role('native FS prepared cDNA insert'),)),five_prime_phosphate=False,three_prime_overhang='A',overhang_inferred=False)
- tailed=g.product('tailed','source3-primeA-tailed cDNA',M.MOLECULAR,state=dA_tailed_scene(prep,label='source3-primeA;5-prime chemistry unassigned'))
- g.react('tail','Add3-prime dA in same reaction',K.TAILING,((repaired,I.TEMPLATE),(fs,I.CATALYST)),(tailed,))
+ insert=Construct((Segment('native cDNA interval','X'*24,placeholder=True),))
+ polished=blunt_duplex_scene(insert,label='INFERRED — blunt FS cDNA class')
+ polished.note('top','Schematic insert width; exact length and 5′ chemistry unassigned.')
+ repaired=g.product('repaired','INFERRED — end-polished cDNA in the same FS tube',
+                   M.MOLECULAR,state=polished,inferred=True)
+ g.react('repair','INFERRED — end polishing within the combined FS reaction',K.END_REPAIR,((frag,I.TEMPLATE),(fs,I.CATALYST)),(repaired,))
+ prep=EndPreparedDuplex(insert,five_prime_phosphate=None,overhang_inferred=True)
+ tailed=g.product('tailed','INFERRED — opposed 3′ dA cDNA ends',M.MOLECULAR,state=dA_tailed_scene(prep,label='INFERRED — 3′ dA; 5′ groups and insert length unassigned'),inferred=True)
+ g.react('tail','INFERRED — opposed 3′ dA ends after the same FS reaction',K.TAILING,((repaired,I.TEMPLATE),(fs,I.CATALYST)),(tailed,))
  adapter=g.input('adapter','selected native NEBNext USER-dependent adapter; separately chosen kit/body unassigned',M.ADAPTER)
  ligase=g.input('ligase','UltraII ligation mix/enhancer:20C15min',M.CATALYST)
  ligated = g.product(
      'ligated', 'native adapter-ligated cDNA before USER', M.MOLECULAR,
-     state=native_adapter_junction(), inferred=True)
+     state=native_adapter_junction(prep.insert), inferred=True)
  geometry = reported_adapter_end(
      'NEBNext nonindexed USER-sensitive hairpin', kind='cohesive', polarity='3-prime',
      terminal_sequence='T', inferred=True, substrate_scenes=(tailed.state,),
-     statement=('E6420 §§1.8–1.9 generates dA-tailed cDNA and selects the USER-dependent '
-                'adapter route. The NEB nonindexed oligo guide p. 3 describes the '
-                'U-containing hairpin used with dA-tailed DNA. The complementary '
+     statement=('E6420 §§1.8–1.9 names FS End Prep followed by the selected USER-dependent '
+                'adapter route. The NEB nonindexed oligo guide v8.0 pp. 3–4 describes the '
+                'U-containing hairpin and prints a terminal T for its named adapter, supporting the inferred substrate and complementary '
                 '3′ dT and sealed junctions are inferred; exact kit and strands are open.'))
  g.react('ligate', 'INFERRED — Seal the selected NEBNext cohesive hairpin §1.9', K.LIGATION,
          ((tailed, I.TEMPLATE), (adapter, I.STRUCTURAL), (ligase, I.CATALYST)),

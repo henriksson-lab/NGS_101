@@ -25,44 +25,41 @@ RT_TAIL = "T" * 15 + "VN"
 MPX_FEATURE = feature("three_t_fill_mpx", "sample_index", "fixed")
 
 
-def p7_ligation(index=MPX_01, member="01"):
+def p7_adapter(index=MPX_01, member="01"):
     backbone = Segment("P7 PE arm", il.PE_PCR_PRIMER_2)
     barcode = Segment(f"Mpx {member}", index, feature=MPX_FEATURE)
     tip = Segment("adapter dT", "T", note="Preceding phosphorothioate bond")
     barcode_rc = Segment(f"opposite Mpx {member}", revcomp(barcode.top), feature=MPX_FEATURE)
     backbone_rc = Segment("opposite P7 PE arm", revcomp(backbone.top))
-    adapter_bottom = [barcode_rc, backbone_rc]
-    insert = Segment("cDNA insert flank", "[cDNA]", placeholder=True)
-    tail = Segment("cDNA dA", "A", inferred=True)
-
-    def paired_adapter():
-        sc = Scene()
-        sc.strand("P7 top", [backbone, barcode, tip], label=f"P7_T1_for_Mpx_{member}")
-        sc.anneal("P7 bottom", adapter_bottom, to="P7 top",
+    scene = Scene()
+    scene.strand("P7 top", [backbone, barcode, tip], label=f"P7_T1_for_Mpx_{member}")
+    scene.anneal("P7 bottom", [barcode_rc, backbone_rc], to="P7 top",
                   pair=(backbone_rc.name, backbone.name),
                   label=f"P7_T1_rev_Mpx_{member}", mod5="5′ phosphate")
-        return sc
+    scene.ligation_end("P7 top", tip.name, kind="cohesive", polarity="3-prime", owner="adapter")
+    return scene
 
-    stock = paired_adapter()
-    ready = paired_adapter()
-    ready.anneal("cDNA", [insert, tail], to="P7 top", pair=(tail.name, tip.name),
-                 label="INFERRED representative dA-tailed cDNA end")
-    ready.ligation_end("P7 top", tip.name, kind="cohesive", polarity="3-prime")
-    ready.ligation_end("cDNA", tail.name, kind="cohesive", polarity="3-prime",
-                       owner="substrate")
 
+def p7_ligation(substrate, adapter):
+    # The retained upper 3′ dA pairs with the adapter's dT. The printed
+    # phosphate supplies the adapter-side 5′ end for this tracked strand.
+    insert, tail = substrate.strands["cDNA"].segs
+    adapter_top = adapter.strands["P7 top"].segs
+    adapter_bottom = adapter.strands["P7 bottom"].segs
     sealed = Scene()
     sealed.strand("joined", [insert, tail, *adapter_bottom],
                   label="INFERRED dA to adapter 5′-phosphate junction")
-    sealed.anneal("P7 top", [backbone, barcode, tip], to="joined",
-                  pair=(tip.name, tail.name), label="P7 adapter top strand")
-    sealed.junction("joined", tail.name, barcode_rc.name)
+    sealed.anneal("P7 top", adapter_top, to="joined",
+                  pair=(adapter_top[-1].name, tail.name), label="P7 adapter top strand")
+    sealed.junction("joined", tail.name, adapter_bottom[0].name)
     geometry = AdapterLigationGeometry.known(
-        "cohesive", ready,
+        "cohesive", substrate, adapter,
         statement="Published Main Methods and Supplementary Table 3 establish "
-                  f"the dA preparation and P7_T1_Mpx_{member} 3′ dT adapter end."
+                  "the dA preparation and P7_T1_Mpx 3′ dT adapter end. "
+                  "The tracked sealed strand uses the adapter 5′ phosphate; "
+                  "the opposite native seal remains unresolved.",
     )
-    return stock, geometry, sealed
+    return geometry, sealed
 
 
 def pe2_contact(sealed_end):
@@ -148,7 +145,7 @@ def retained_second_strand(first_strand):
 
 
 def prepared_cdna(tailed=False):
-    insert = Segment("cDNA insert", "X" * 16, placeholder=True, note="Sequence and length vary")
+    insert = Segment("cDNA insert", "XXXX...XXXX", placeholder=True, note="Sequence and length vary")
     top = [insert]
     bottom = complement_segments(top)
     if tailed:
@@ -158,6 +155,9 @@ def prepared_cdna(tailed=False):
     state.strand("cDNA", top, label="Selected cDNA duplex")
     state.anneal("opposite cDNA", bottom, to="cDNA",
                  pair=(bottom[0].name, insert.name))
+    if tailed:
+        state.overhang("cDNA", top[-1].name, polarity="3-prime", owner="substrate")
+        state.overhang("opposite cDNA", bottom[-1].name, polarity="3-prime", owner="substrate")
     return state
 
 
@@ -255,7 +255,8 @@ def protocol_graph():
            product='dA-tailed bead-associated cDNA', state=prepared_cdna(tailed=True))
     x = clean(g, 'tail_wash', x, 'Wash the dA-tailed cDNA and resuspend beads in EB',
               retain_state=True)
-    adapter_state, ligation_geometry, sealed_end = p7_ligation()
+    adapter_state = p7_adapter()
+    ligation_geometry, sealed_end = p7_ligation(x.state, adapter_state)
     adapter = g.input("p7_adapter", "P7_T1_Mpx stock, displayed Mpx_01",
                       K.ADAPTER, state=adapter_state)
     ligase = g.input("ligase", "T4 DNA ligase", K.CATALYST)
@@ -266,7 +267,8 @@ def protocol_graph():
             ((x, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST),
              (ligation_buffer, R.CONDITION)), (ligated,), geometry=ligation_geometry)
     x = ligated
-    x=clean(g,'ligation_wash',x,'FourB&Wwashes/EBwash;50ulresuspension')
+    x = clean(g, 'ligation_wash', x, 'Four B&W washes and an EB wash; resuspend in 50 µL',
+              retain_state=True)
     prod = g.product('pcr_beads', '24 µL of 50 µL bead resuspension; '
                      'representative retained P7 junction shown', K.MOLECULAR, state=sealed_end)
     left = g.product('bead_remainder', '26 µL beads; fate unassigned', K.MOLECULAR)
@@ -363,7 +365,7 @@ def protocol_graph():
     g.declare_reviewed_scope(
         ('fill_solution', 'fill_components', 'exchange_fill_buffer', 'fill_anneal', 't_fill'),
         fill_source + '; compatible legacy primer reference from Illumina document 1000000002694 v01 p. 33')
-    mpx03, _, _ = p7_ligation(MPX_03, "03")
+    mpx03 = p7_adapter(MPX_03, "03")
     g.annotate(DetailView('ligate', 'GSM985061 reverse-side barcode',
                           'The GEO sample reports GCCTAA(T), matching the Mpx 03 '
                           'adapter order in Supplementary Table 3. The displayed route uses '

@@ -7,6 +7,8 @@ sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
 from chemdraw import Construct, Scene, Segment, panel, workflow_from_protocol_graph, workflow_panel
 from assembly_geometry import dna_window
+from adapter_ligation import AdapterLigationGeometry
+from endprep import blunt_duplex_scene
 from page import head, info
 from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
@@ -45,12 +47,30 @@ def solid_reference_contacts():
 def protocol_graph():
     graph = ProtocolGraph("Methyl-MAPS mate-pair capture", authority=SOURCE,
                           representation="published_instance")
-    preparation = graph.input(
-        "linked_tags", "Human RE-compartment mate-pair preparation after EcoP15I digestion and P1/P2 linker ligation",
+    precursor = graph.input(
+        "repaired_tags", "Human RE-compartment mate pairs after EcoP15I digestion and Klenow repair",
         MaterialKind.MOLECULAR,
-        state=molecule("Mate-pair ligation mixture", (role("mate tags with biotinylated internal adaptor"),)),
+        state=blunt_duplex_scene(
+            Construct([Segment("Terminal genomic tag interval", "XXX...XXX", placeholder=True)]),
+            label="Local blunt repair view; biotinylated internal adaptor outside this window"),
         primary=True,
     )
+    linkers = graph.input(
+        "mate_pair_linkers", "Study P1ds and P2ds linkers", MaterialKind.ADAPTER)
+    ligase = graph.input("tag_ligase", "Study T4 DNA ligase", MaterialKind.CATALYST)
+    preparation = graph.product(
+        "linked_tags", "Human RE-compartment mate-pair preparation after P1/P2 linker ligation",
+        MaterialKind.MOLECULAR,
+        state=molecule("Mate-pair ligation mixture", (role("mate tags with biotinylated internal adaptor"),)),
+    )
+    graph.react(
+        "attach_mate_pair_linkers", "Ligate P1ds and P2ds linkers before streptavidin capture",
+        StepKind.LIGATION,
+        ((precursor, InputRole.TEMPLATE), (linkers, InputRole.STRUCTURAL),
+         (ligase, InputRole.CATALYST)), (preparation,), source=SOURCE,
+        geometry=AdapterLigationGeometry.unavailable(
+            "The original Methods identify the Klenow-repaired precursor and P1ds/P2ds linkers. "
+            "The study linker ends and sealed junctions remain unresolved.", precursor.state))
     beads = graph.input("m280", "Streptavidin M280 beads", MaterialKind.SELECTION)
     retained = graph.product("retained", "Bead-bound mate-pair DNA", MaterialKind.MOLECULAR,
                              state=molecule("Streptavidin bead fraction", (role("internal-adaptor-bound mate tags"),)))
@@ -283,7 +303,7 @@ def protocol_graph():
         limitation="The SOLiD acquisition reports 25-base R2 and F2 tags. "
                    "Exact sequencing primer contacts and platform read geometry remain open."))
     graph.declare_reviewed_scope(
-        ("linked_tags", "m280", "capture", "bbw_wash", "bw_wash", "neb_wash", "wash_1", "wash_2", "wash_3", "wash_4", "pol_i", "dntps", "nick_translation_condition", "pol_i_treatment",
+        ("repaired_tags", "mate_pair_linkers", "tag_ligase", "attach_mate_pair_linkers", "linked_tags", "m280", "capture", "bbw_wash", "bw_wash", "neb_wash", "wash_1", "wash_2", "wash_3", "wash_4", "pol_i", "dntps", "nick_translation_condition", "pol_i_treatment",
          "allocate_pcr", "test_p1", "test_p2", "test_mix", "test_mix_components", "test_pcr",
          "production_p1", "production_p2", "production_mix", "production_mix_components", "production_pcr",
          "page_selection", "select_band", "solid_emulsion", "emulsion_pcr", "library"),
@@ -299,7 +319,7 @@ def render_page():
     return "\n".join([
         head("Methyl-MAPS"), '<main class="wrap"><h1>Methyl-MAPS</h1>',
         '<p><a href="01_source_access.html">Research notes</a></p>', info(SOURCE),
-        info("Private preview of the human restriction-enzyme compartment after mate-pair linker ligation."),
+        info("Private preview of the human restriction-enzyme compartment from the repaired precursor used for mate-pair linker ligation."),
         workflow_panel(workflow_from_protocol_graph(graph, "solid_sequencing_slide")),
         panel(solid_reference_contacts().rows(),
               caption="INFERRED — P1/P2 PCR contacts on the 2009 SOLiD 3 Plus guide reference"),

@@ -322,6 +322,22 @@ def protocol_graph():
                   "typical yield 6–18 µg, 5 µg enters array formation.")
     reviewed.extend(("pool_eight", "pool_beads", "pool_cleanup", "pooled_clean"))
 
+    assembly_source = "PacBio 103-238-700 Rev09 step 5.1.1"
+    array_volume = graph.input("array_volume", "Elution buffer if dilution is needed",
+                               MaterialKind.CONDITION, source=assembly_source)
+    array_input = graph.product("array_input", "Selected 5 µg pooled cDNA in 39 µL",
+                                 MaterialKind.MOLECULAR, state=pooled_clean.state,
+                                 source=assembly_source)
+    remainder = graph.product("pool_remainder", "Any untransferred pooled cDNA",
+                               MaterialKind.MOLECULAR, state=pooled_clean.state,
+                               source=assembly_source)
+    graph.react("select_array_input", "Allocate the specified pooled cDNA for array ligation",
+                StepKind.SPLIT, ((pooled_clean, InputRole.TEMPLATE),
+                                 (array_volume, InputRole.CONDITION)),
+                (array_input, remainder), changes_molecule=False, source=assembly_source)
+    graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                                 "Untransferred pool quantity and disposition remain unassigned."))
+
     assembly_components = graph.input(
         "assembly_components", "Kinnex terminal adapter bc01–04 stock (one per library)",
         MaterialKind.ADAPTER, state=terminal_adapter_index_view(), inferred=True,
@@ -337,7 +353,7 @@ def protocol_graph():
         "assemble_array", "INFERRED — 'Kinnex primer digestion/ligation' (45 °C 60 min) exposes "
         "complementary overhangs, joins the ordered array and attaches terminal adapters",
         StepKind.LIGATION,
-        ((pooled_clean, InputRole.TEMPLATE), (assembly_components, InputRole.STRUCTURAL),
+        ((array_input, InputRole.TEMPLATE), (assembly_components, InputRole.STRUCTURAL),
          (assembly_enzyme, InputRole.CATALYST), (ligase, InputRole.CATALYST)), (closed,),
         source=SOURCE + " (step 5.1) " + ARRAY_SOURCE + " " + FULL_LENGTH_ARRAY_SOURCE,
         geometry=AdapterLigationGeometry.unavailable(
@@ -347,7 +363,7 @@ def protocol_graph():
             "carry the same barcode and join the A and Q array ends, respectively. Their barcode "
             "cores are shown for each alternative paired stock. The overhang sequences, lengths, "
             "strand polarity and exact sealed junctions remain unresolved.",
-            pooled_clean.state, assembly_components.state))
+            array_input.state, assembly_components.state))
     repair = graph.input("repair", "DNA repair mix", MaterialKind.CATALYST)
     repaired = graph.product("repaired", "repaired Kinnex arrays",
                              MaterialKind.MOLECULAR, state=tuple(dumbbell_rows(SMRTBELL)),
@@ -414,6 +430,7 @@ def protocol_graph():
     graph.sequence(cleaned, replace(
         plan, read_uses={"Polymerase read": "Yes — derive HiFi consensus, then segment cDNA reads"}))
     reviewed.extend((
+        "array_volume", "array_input", "pool_remainder", "select_array_input",
         "assembly_components", "assembly_enzyme", "array_ligase", "assemble_array",
         "repair", "repair_array", "array_beads", "array_cleanup", "repaired_clean",
         "nuclease", "remove_incomplete", "digested", "final_beads", "final_cleanup",

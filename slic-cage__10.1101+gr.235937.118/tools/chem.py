@@ -9,6 +9,7 @@ from chemdraw import Construct,Segment,Scene,panel,revcomp,workflow_from_protoco
 from protocol_graph import (ProtocolGraph,MaterialKind as K,InputRole as R,
     StepKind as S,SequencingPlan,SourceItem,Terminal,Disposition,DetailView)
 from pcr import PCRGeometry, PCRPrimer
+from adapter_ligation import AdapterLigationGeometry
 
 SOURCE='Published PMC6280763 Methods 169–201; Supplemental Material Tables S1/2/5/6 and Fig. S20; Murata 2014 §§2.3 and 3.21, Fig. 1.'
 FWD=il.P5[:20]
@@ -125,7 +126,28 @@ def graph_for_cleanup(short_fragments=None):
     carrier=g.input('carrier_rna','Source4990ng carrier mix for total5ug RNA; upstream PCR/T7/partialcapping/diagnostic preparation unassembled',K.MOLECULAR,chemical_state=CarrierInventory())
     x=g.product('mixed_rna','Physical target+manufactured carrier RNA, not a covalent assembly',K.MOLECULAR)
     g.react('mix','Source10ng+4990ng illustrative input recipe',S.POOL,((target,R.TEMPLATE),(carrier,R.TEMPLATE)),(x,))
-    x=opaque(g,'cage',x,'Murata 2014 nAnT-iCAGE reverse transcription, cap trapping and linker installation. SLIC-CAGE samples stay separate without complete centrifugal drying.')
+    x = opaque(g, 'cage', x, 'Murata nAnT-iCAGE reverse transcription and cap trapping. '
+               'SLIC-CAGE samples stay separate without complete centrifugal drying.')
+    linker_source = 'Murata et al. 2014 §§3.15–3.18 as delegated in SLIC-CAGE Methods'
+    for side, cleanup_label in (
+        ('5', 'Recover 5′-linker cDNA after two AMPure cleanups'),
+        ('3', 'Recover dual-linker cDNA after AMPure cleanup'),
+    ):
+        key = 'cage_linker_' + side
+        linker = g.input(key + '_stock', f'Murata {side}′ CAGE linker', K.ADAPTER,
+                         source=linker_source)
+        ligase = g.input(key + '_ligase', 'Source DNA ligase for this linker', K.CATALYST,
+                         source=linker_source)
+        ligated = g.product(key + '_product',
+                            f'cDNA bearing the {side}′ CAGE linker and residual reagents',
+                            K.MOLECULAR)
+        g.react(key, f'Ligate the {side}′ CAGE linker to the recovered cDNA', S.LIGATION,
+                ((x, R.TEMPLATE), (linker, R.STRUCTURAL), (ligase, R.CATALYST)), (ligated,),
+                geometry=AdapterLigationGeometry.unavailable(
+                    'The source establishes the ordered ligations and recoveries; '
+                    'the complete ligation-ready pairing and exact sealed junction remain open.'),
+                source=linker_source)
+        x = cleanup(g, key + '_cleanup', ligated, cleanup_label)
     inherited = 'Murata et al. 2014 §§2.3, 3.19–3.23 as delegated in SLIC-CAGE Methods'
     sap = g.input('cage_sap', 'Shrimp alkaline phosphatase', K.CATALYST, source=inherited)
     phosphate_treated = g.product('cage_sap_product', 'Linker-ligated cDNA following phosphatase treatment',
