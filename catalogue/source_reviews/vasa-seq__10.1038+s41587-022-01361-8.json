@@ -210,6 +210,20 @@
   "conclusion": "VASA-plate GEO mapping recovered with 384 exact barcodes. Published drop indexes are in Table S12. Inherited 2012 plate adapters and 2018 v3 bead scheme need original source review.",
   "bounded_checks": [
     {
+      "round": "post-6560",
+      "reviewer": "checkpoint_6560_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Qubit result sets retained aRNA depletion preparation",
+      "locations": "Published PMC9750877 Methods JATS line 390, plate and drop branches",
+      "findings": "Recover the IVT product after the reported branch-specific preparation, measure a separate sample and use that concentration to adjust the retained stock and allocate 6 µL for depletion.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Actual adjusted volume and measured concentrations are unassigned. Exact succeeding recovery geometry remains open."
+      ],
+      "verification": "Local suite, graph, rendered view and pairing checks"
+    },
+    {
       "round": "post-6480",
       "reviewer": "checkpoint_6480_source_reader",
       "date": "2026-12-06",

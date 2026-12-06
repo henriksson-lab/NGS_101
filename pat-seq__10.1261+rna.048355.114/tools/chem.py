@@ -455,6 +455,12 @@ def render_page():
              'from the printed oligos if the indicated copy reaches the contact. The actual '
              'first-strand endpoint, mixed rT chemistry and selected ScriptSeq index remain open.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '<h2>Agarose assessment for approximate pooling</h2>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'agarose_spent', stop_steps={'agarose'})),
+        '<h2>Separate facility quantification</h2>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'facility_quantification_sample', stop_steps={'quantify'})),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         panel(conditional_indexed_product().rows(), caption=(
             'INFERRED — a representative fully copied amplicon with both primer-derived ends. '

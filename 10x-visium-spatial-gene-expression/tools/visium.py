@@ -6,7 +6,7 @@ import illumina as il
 import seqprimers as sp
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_handoff import export_material
-from protocol_graph import DetailView, Disposition, InputRole, MaterialKind, MolecularRelation, ProtocolGraph, SequencingPlan, StepKind, Terminal
+from protocol_graph import DetailView, Disposition, Highlight, InputRole, MaterialKind, MolecularRelation, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import molecule, role
 TITLE = "10x Visium Spatial Gene Expression — array capture"
 NOTES = "01_visium.html"
@@ -342,8 +342,15 @@ def protocol_graph():
     g.react("final_library_qc", "Allocate indexed library material for sizing and quantification",
             StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (sizing, assay, retained),
             changes_molecule=False, source=qc_source)
-    g.mark_terminal(Terminal(sizing.id, Disposition.QC,
-        "Measure average fragment size with the Agilent Bioanalyzer High Sensitivity chip."))
+    fragment_assay = g.input("library_sizing_assay", "Agilent Bioanalyzer High Sensitivity DNA chip",
+                             MaterialKind.CONDITION, source=qc_source)
+    sized = g.product("final_sizing_measured", "Assayed size aliquot", MaterialKind.QC)
+    fragment_size = g.product("average_fragment_size", "Mean fragment size from the trace",
+                              MaterialKind.CONDITION)
+    g.react("measure_final_fragment_size", "Measure the average library fragment size",
+            StepKind.GENERIC, ((sizing, InputRole.TEMPLATE), (fragment_assay, InputRole.CONDITION)),
+            (sized, fragment_size), source=qc_source, changes_molecule=False)
+    g.mark_terminal(Terminal(sized.id, Disposition.QC, "Independent analytical aliquot."))
     amplified_qc = g.product("kapa_qpcr_product", "Amplified analytical aliquot",
                              MaterialKind.MOLECULAR, state=assay.state)
     g.react("library_quantification_pcr", "Amplify the separate library aliquot for quantification",
@@ -357,11 +364,16 @@ def protocol_graph():
             source=qc_source)
     measured = g.product("kapa_measured_qc", "Analyzed KAPA qPCR aliquot", MaterialKind.QC)
     g.react("measure_library_concentration", "Estimate concentration against the separate standard curve",
-            StepKind.GENERIC, ((amplified_qc, InputRole.TEMPLATE), (standard_curve, InputRole.CONDITION)),
+            StepKind.GENERIC, ((amplified_qc, InputRole.TEMPLATE), (standard_curve, InputRole.CONDITION),
+                               (fragment_size, InputRole.CONDITION)),
             (measured,), changes_molecule=False, source=qc_source)
     g.mark_terminal(Terminal(measured.id, Disposition.QC, "Independent analytical material."))
+    g.annotate(Highlight("measure_library_concentration", "Fragment size used for library quantification",
+                         "Rev F uses the mean fragment size from the Bioanalyzer trace as the insert size. "
+                         "The retained indexed library remains separate from the analyzed aliquots."))
     g.declare_reviewed_scope(("library_quantification_pcr", "measure_library_concentration",
-                              "final_library_qc", retained.id), qc_source)
+                              "final_library_qc", "measure_final_fragment_size", fragment_assay.id,
+                              retained.id), qc_source)
     g.sequence(retained, SequencingPlan(library=FINAL_LIBRARY, primers=SEQ_PRIMERS,
         acquired_roles=tuple(p.role for p in SEQ_PRIMERS), read_lengths=READ_LENGTHS,
         limitation="Rev F permits pools based on tissue-covered spots and required per-spot read depth. "

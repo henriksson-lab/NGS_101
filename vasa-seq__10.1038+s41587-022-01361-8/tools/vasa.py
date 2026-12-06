@@ -318,6 +318,61 @@ def protocol_graph() -> ProtocolGraph:
         graph.react(f"{fmt}_ivt", f"T7-amplify the VASA-{fmt} template",
                     StepKind.TRANSCRIPTION,
                     ((template, InputRole.TEMPLATE), (t7, InputRole.CATALYST)), (arna,))
+        ivt_stock = arna
+        qc_source = "Salmen et al. published VASA-seq Methods, post-IVT library preparation, JATS line 390"
+        if fmt == "plate":
+            exosap = graph.input("plate_post_ivt_exosap", "Source ExoSAP-IT stock",
+                                MaterialKind.CATALYST, source=qc_source)
+            ivt_stock = graph.product("plate_arna_exosap", "Plate IVT mixture after ExoSAP-IT",
+                                      MaterialKind.MOLECULAR, state=arna.state,
+                                      chemical_state=arna.chemical_state)
+            graph.react("plate_treat_ivt_exosap", "Treat the plate IVT mixture with ExoSAP-IT",
+                        StepKind.DIGESTION, ((arna, InputRole.TEMPLATE), (exosap, InputRole.CATALYST)),
+                        (ivt_stock,), source=qc_source)
+            reviewed.extend((exosap.id, "plate_treat_ivt_exosap"))
+        recovery = graph.input(f"{fmt}_ivt_cleanup_beads", "AMPure XP for post-IVT RNA recovery",
+                               MaterialKind.SELECTION, source=qc_source)
+        recovered = graph.product(f"{fmt}_ivt_recovered", "Post-IVT RNA recovered in 10 µL",
+                                 MaterialKind.MOLECULAR, state=arna.state,
+                                 chemical_state=arna.chemical_state)
+        waste = graph.product(f"{fmt}_ivt_cleanup_waste", "Nonretained cleanup material", MaterialKind.WASTE)
+        graph.react(f"{fmt}_recover_ivt", "Recover the amplified RNA on AMPure XP",
+                    StepKind.CLEANUP, ((ivt_stock, InputRole.TEMPLATE), (recovery, InputRole.SELECTION)),
+                    (recovered, waste), source=qc_source)
+        graph.discard(waste, "This fraction leaves the recovered RNA preparation.")
+        qubit_sample = graph.product(f"{fmt}_qubit_sample", "Analytical RNA aliquot for Qubit", MaterialKind.QC)
+        stock = graph.product(f"{fmt}_ivt_retained", "Amplified RNA retained for depletion",
+                             MaterialKind.MOLECULAR, state=arna.state, chemical_state=arna.chemical_state)
+        graph.react(f"{fmt}_allocate_qubit", "Separate the Qubit sample from the retained stock",
+                    StepKind.SPLIT, ((recovered, InputRole.TEMPLATE),), (qubit_sample, stock),
+                    changes_molecule=False, source=qc_source)
+        qubit = graph.input(f"{fmt}_qubit", "Qubit fluorometric RNA concentration assay",
+                            MaterialKind.CONDITION, source=qc_source)
+        assayed = graph.product(f"{fmt}_qubit_assayed", "Assayed amplified RNA aliquot", MaterialKind.QC)
+        concentration = graph.product(f"{fmt}_arna_concentration", "Measured amplified RNA concentration",
+                                      MaterialKind.CONDITION)
+        graph.react(f"{fmt}_measure_arna", "Measure concentration of recovered amplified RNA",
+                    StepKind.GENERIC, ((qubit_sample, InputRole.TEMPLATE), (qubit, InputRole.CONDITION)),
+                    (assayed, concentration), changes_molecule=False, source=qc_source)
+        graph.mark_terminal(Terminal(assayed.id, Disposition.QC, "This aliquot does not enter rRNA depletion."))
+        normalized = graph.product(f"{fmt}_normalized_arna", "Amplified RNA adjusted to at most 100 ng/µL",
+                                  MaterialKind.MOLECULAR, state=stock.state,
+                                  chemical_state=stock.chemical_state)
+        graph.react(f"{fmt}_adjust_arna", "Use the measured concentration to adjust the retained RNA",
+                    StepKind.GENERIC, ((stock, InputRole.TEMPLATE), (concentration, InputRole.CONDITION)),
+                    (normalized,), changes_molecule=False, source=qc_source)
+        selected = graph.product(f"{fmt}_depletion_input", "6 µL adjusted RNA for rRNA depletion",
+                                 MaterialKind.MOLECULAR, state=stock.state,
+                                 chemical_state=stock.chemical_state)
+        remainder = graph.product(f"{fmt}_depletion_reserve", "Remaining adjusted RNA",
+                                  MaterialKind.MOLECULAR)
+        graph.react(f"{fmt}_allocate_depletion", "Transfer the source aliquot for rRNA depletion",
+                    StepKind.SPLIT, ((normalized, InputRole.TEMPLATE),), (selected, remainder),
+                    changes_molecule=False, source=qc_source)
+        graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                                     "Untransferred volume and subsequent fate are unassigned."))
+        reviewed.extend((recovery.id, f"{fmt}_recover_ivt", f"{fmt}_allocate_qubit", qubit.id,
+                         f"{fmt}_measure_arna", f"{fmt}_adjust_arna", f"{fmt}_allocate_depletion"))
         depleted = graph.product(f"{fmt}_depleted", f"rRNA-depleted VASA-{fmt} aRNA",
                                  MaterialKind.MOLECULAR, state=arna.state,
                                  chemical_state=arna.chemical_state, inferred=True)
@@ -325,7 +380,7 @@ def protocol_graph() -> ProtocolGraph:
                              MaterialKind.MOLECULAR)
         graph.react(f"{fmt}_depletion", f"Digest rRNA from VASA-{fmt} aRNA with hybridized probes",
                     StepKind.DIGESTION,
-                    ((arna, InputRole.TEMPLATE), (rnase_h, InputRole.CATALYST)),
+                    ((selected, InputRole.TEMPLATE), (rnase_h, InputRole.CATALYST)),
                     (depleted, rrna))
         graph.mark_terminal(Terminal(rrna.id, Disposition.UNRESOLVED, "Digestion products pass through source-described DNase and AMPure cleanup, whose individual recovery states remain unrepresented."))
         ligated_reference = ligated_arna()

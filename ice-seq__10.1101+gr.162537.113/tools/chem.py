@@ -246,14 +246,17 @@ def protocol_graph():
                            MaterialKind.CONDITION)
     qc_checked = graph.product("bioanalyzer_checked", "Analyzed aliquot used to measure library size and quality",
                                MaterialKind.QC)
+    qc_report = graph.product("bioanalyzer_report", "Measured library size and quality",
+                              MaterialKind.CONDITION)
     graph.react("measure_bioanalyzer", "Measure size and quality of the library aliquot",
                 StepKind.GENERIC, ((qc_aliquot, InputRole.TEMPLATE), (dna_1000, InputRole.CONDITION)),
-                (qc_checked,), changes_molecule=False)
+                (qc_checked, qc_report), changes_molecule=False)
     graph.mark_terminal(Terminal(qc_checked.id, Disposition.QC, "Material allocated to library assessment."))
     sequenced = graph.product("acquisition_input", "Selected library for paired Genome Analyzer II sequencing",
                               MaterialKind.LIBRARY, state=sequencing_stock.state)
     graph.react("acquisition", "Submit the selected library for paired-end Genome Analyzer II sequencing",
-                StepKind.GENERIC, ((sequencing_stock, InputRole.TEMPLATE),), (sequenced,),
+                StepKind.GENERIC, ((sequencing_stock, InputRole.TEMPLATE),
+                                   (qc_report, InputRole.CONDITION)), (sequenced,),
                 changes_molecule=False)
     graph.sequence(sequenced, SequencingPlan(
         acquired_roles=("Read 1", "Read 2"),
@@ -281,6 +284,9 @@ def render_page():
         info("The study uses 20 amplification cycles. The cited Illumina v3.6 reference describes 15 cycles."),
         info("INFERRED — the displayed legacy PE amplicon is a reference. Both study reads were 75 nt."),
         workflow_panel(workflow_from_protocol_graph(graph, "acquisition_input")),
+        "<h2>Independent size and quality assessment</h2>",
+        workflow_panel(workflow_from_protocol_graph(
+            graph, "bioanalyzer_checked", stop_steps={"allocate_bioanalyzer"})),
         sp.diagram(graph.materials["pcr_product"].state, (
             sp.SeqPrimer("Read 1", "Legacy PE Read 1", TRUSEQ_READ1, "Illumina legacy PE oligo table"),
             sp.SeqPrimer("Read 2", "Legacy PE Read 2", PE_READ2_PRIMER, "Illumina legacy PE oligo table"),

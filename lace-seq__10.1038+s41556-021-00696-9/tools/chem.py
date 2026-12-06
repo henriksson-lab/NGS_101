@@ -267,6 +267,11 @@ def render_page():
         '<p><a href="01_lace_seq.html">Research notes</a></p>', info(SOURCE),
         info("Private preview of the low-input mouse RNA library. The inferred transcript selects a promoter-complete product. Its exact endpoints and the final library geometry remain open."),
         workflow_panel(workflow_from_protocol_graph(graph, "sequencing_stock")),
+        "<h2>Separate RNA and DNA concentration assays</h2>",
+        workflow_panel(workflow_from_protocol_graph(
+            graph, "ivt_rna_measured", stop_steps={"allocate_ivt_qc"})),
+        workflow_panel(workflow_from_protocol_graph(
+            graph, "library_dna_measured", stop_steps={"sample_final_qc"})),
         AnnotationSlot.AFTER_WORKFLOW,
         "</main>",
     ])

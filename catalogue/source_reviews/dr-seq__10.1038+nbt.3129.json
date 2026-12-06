@@ -137,6 +137,20 @@
   "conclusion": "Core DR-Seq P1/P2/P3 are printed. CEL-Seq original and NEBNext Ultra guide are unavailable in the local checklist; the earlier source row mislabeled MALBAC as CEL-Seq and is corrected. RNA and DNA finishing claims remain blocked.",
   "bounded_checks": [
     {
+      "round": "post-6560",
+      "reviewer": "checkpoint_6560_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Recovered aRNA and independent RNA Pico quality trace",
+      "locations": "Associated published PMC4374170 Methods JATS line 74",
+      "findings": "Separate IVT from the unfragmented aRNA column recovery, then type the RNA Pico assessment on a distinct analytical aliquot. The retained RNA feeds the CEL-Seq-derived preparation.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "No threshold or separate outcome is assigned. DNA branch remains outside scope."
+      ],
+      "verification": "Local suite, graph, rendered view and pairing checks"
+    },
+    {
       "round": "post-6480",
       "reviewer": "checkpoint_6480_source_reader",
       "date": "2026-12-06",

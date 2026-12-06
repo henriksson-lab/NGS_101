@@ -294,15 +294,43 @@ def protocol_graph() -> ProtocolGraph:
         graph.discard(rejected, "Excluded by the stated physical cleanup.")
         graph.declare_reviewed_scope((supply.id, key + "_cleanup", kept.id), cleanup_source)
         recovered = kept
-    qc = graph.product("final_qc", "Analytical library fraction for Qubit and TapeStation", MaterialKind.QC,
+    qc = graph.product("final_qc", "Qubit concentration aliquot", MaterialKind.QC,
                        state=recovered.state)
-    ready = graph.product("sequencing_stock", "Retained s3-ATAC library diluted for sequencing",
-                          MaterialKind.LIBRARY, state=recovered.state)
-    graph.react("allocate_qc", "Reserve analytical material and retain the sequencing library",
-                StepKind.SPLIT, ((recovered,InputRole.TEMPLATE),), (qc,ready),
+    reserve = graph.product("retained_library", "Sequencing library retained after Qubit sampling",
+                            MaterialKind.LIBRARY, state=recovered.state)
+    graph.react("allocate_qc", "Withdraw a Qubit sample and retain the sequencing library",
+                StepKind.SPLIT, ((recovered, InputRole.TEMPLATE),), (qc, reserve),
                 changes_molecule=False, source=cleanup_source)
-    graph.mark_terminal(Terminal(qc.id, Disposition.QC, "For concentration and sizing."))
-    graph.declare_reviewed_scope((peers.id, "pool_wells", "allocate_qc", ready.id), cleanup_source)
+    qubit = graph.input("qubit_assay", "Qubit dsDNA High Sensitivity assay", MaterialKind.CONDITION)
+    measured = graph.product("qubit_result", "Measured library DNA concentration", MaterialKind.CONDITION)
+    spent = graph.product("qubit_sample_measured", "Assayed Qubit fraction", MaterialKind.QC)
+    graph.react("measure_qubit", "Measure the DNA concentration in the separate aliquot",
+                StepKind.GENERIC, ((qc, InputRole.TEMPLATE), (qubit, InputRole.CONDITION)),
+                (spent, measured), changes_molecule=False, source=cleanup_source)
+    graph.mark_terminal(Terminal(spent.id, Disposition.QC, "Independent analytical fraction."))
+    sizing = graph.product("tapestation_sample", "Library aliquot for TapeStation sizing", MaterialKind.QC)
+    stock = graph.product("library_after_sizing_allocation", "Library retained for sequencing dilution",
+                          MaterialKind.LIBRARY, state=reserve.state)
+    graph.react("allocate_sizing", "Prepare a sizing aliquot at the reported 2 ng/µL",
+                StepKind.SPLIT, ((reserve, InputRole.TEMPLATE), (measured, InputRole.CONDITION)),
+                (stock, sizing), changes_molecule=False, source=cleanup_source)
+    tape = graph.input("tapestation_assay", "Agilent TapeStation 4150 D5000", MaterialKind.CONDITION)
+    sized = graph.product("tapestation_result", "Measured library size distribution", MaterialKind.QC)
+    in_window = graph.product("library_concentration_window", "Molar concentration in the 100–1,000 bp window",
+                              MaterialKind.CONDITION)
+    graph.react("measure_sizing", "Measure fragment sizes and the concentration in the source window",
+                StepKind.GENERIC, ((sizing, InputRole.TEMPLATE), (tape, InputRole.CONDITION)),
+                (sized, in_window), changes_molecule=False, source=cleanup_source)
+    graph.mark_terminal(Terminal(sized.id, Disposition.QC, "Independent analytical fraction."))
+    ready = graph.product("sequencing_stock", "Retained s3-ATAC library diluted to 1 nM for sequencing",
+                          MaterialKind.LIBRARY, state=stock.state)
+    graph.react("dilute_for_sequencing", "Dilute the retained sequencing stock using the size-window concentration",
+                StepKind.GENERIC, ((stock, InputRole.TEMPLATE), (in_window, InputRole.CONDITION)),
+                (ready,), changes_molecule=False, source=cleanup_source)
+    graph.declare_reviewed_scope((
+        peers.id, "pool_wells", "allocate_qc", qubit.id, "measure_qubit", "allocate_sizing",
+        tape.id, "measure_sizing", "dilute_for_sequencing", ready.id,
+    ), cleanup_source)
     lengths={"Read 1":85,"Index 1 (i7)":10,"Index 2 (i5)":10,"Read 2":85}
     graph.sequence(ready,SequencingPlan(
         library=final,primers=SEQ_PRIMERS,acquired_roles=tuple(lengths),read_lengths=lengths,

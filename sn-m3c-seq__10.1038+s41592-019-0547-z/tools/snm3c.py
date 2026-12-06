@@ -96,8 +96,22 @@ def protocol_graph():
  g.react('ligate_contacts','Contact ligation4h room temperature; no biotin pull-down',StepKind.PROXIMITY_LIGATION,((inactive,InputRole.TEMPLATE),(ligase,InputRole.CATALYST)),(contacts,))
  qc_amount=g.input('qc_amount','10% sample for conventional-library shallow MiSeq QC',MaterialKind.CONDITION)
  remainder=g.product('remaining_contacts','contact-bearing sample for nucleus sorting',MaterialKind.MOLECULAR,state=contacts.state)
- qc=g.product('qc_fraction','10% conventional-library QC branch',MaterialKind.QC)
- g.react('take_qc','Take source10% conventional-library QC aliquot',StepKind.SAMPLING,((contacts,InputRole.TEMPLATE),(qc_amount,InputRole.CONDITION)),(remainder,qc));g.mark_terminal(Terminal(qc.id,Disposition.QC,reason='Conventional shallow MiSeq library QC is outside the selected bisulfite branch.'))
+ qc=g.product('qc_fraction','10% sample withdrawn for conventional-library preparation',MaterialKind.MOLECULAR)
+ g.react('take_qc','Take source 10% conventional-library QC aliquot',StepKind.SAMPLING,
+         ((contacts,InputRole.TEMPLATE),(qc_amount,InputRole.CONDITION)),(remainder,qc))
+ qc_library=g.product('conventional_qc_library','Separate conventional library for shallow QC',
+                      MaterialKind.MOLECULAR)
+ g.react('prepare_conventional_qc','Prepare the separate conventional library',StepKind.MAGIC,
+         ((qc,InputRole.TEMPLATE),),(qc_library,),
+         reason='The defining Methods identify conventional preparation. The exact operations '
+                'and oligo geometry for this aliquot remain open.')
+ miseq=g.input('miseq_qc','MiSeq for the separate shallow QC run',MaterialKind.CONDITION)
+ acquired_qc=g.product('shallow_miseq_qc','Shallow MiSeq QC result',MaterialKind.QC)
+ g.react('acquire_shallow_qc','Sequence the conventional library for quality control',StepKind.GENERIC,
+         ((qc_library,InputRole.TEMPLATE),(miseq,InputRole.CONDITION)),(acquired_qc,),
+         changes_molecule=False)
+ g.mark_terminal(Terminal(acquired_qc.id,Disposition.QC,
+                         reason='Separate quality-control acquisition. Read lengths remain unassigned.'))
  gates=g.input('sorting','Hoechst/singlet/DNA-content FANS gates;384-well deposition',MaterialKind.CONDITION)
  nucleus=g.product('nucleus','single contact-bearing nucleus',MaterialKind.BIOLOGICAL,state=contacts.state)
  others=g.product('other_nuclei','nuclei outside selected single-nucleus lineage',MaterialKind.BIOLOGICAL)
@@ -230,6 +244,6 @@ def protocol_graph():
                 'acquisition remain unassigned. Analysis trims 25 bases from the 5′ end and '
                 'three from the 3′ end of each mate.',
  ))
- g.declare_reviewed_scope(('sample','dpnii','digest','cut','heat','inactivate','inactive','ligase','ligate_contacts','contacts','qc_amount','take_qc','remaining_contacts','sorting','sort_nucleus','nucleus','protease','release_dna','released','bisulfite','convert','converted','binding','recover_bs','recovered','random_primer','denature','denature_originals','annealed','klenow','random_prime','copied','exo','rsap','exo_rsap','treated','other_reactions','pool_eight','pooled','spri','clean_primed','clean','adapt_heat','denature_copies','ss_copies','adapter','adaptase','adaptase_tag','adapted','forward','reverse','kapa','copy_rp','pcr_copied_rp','library_pcr','amplified','paired_amp','cleanup1','clean1','paired_eluate','cleanup2','clean2','other_column_wells','pool_column','cleanup3',
+ g.declare_reviewed_scope(('sample','dpnii','digest','cut','heat','inactivate','inactive','ligase','ligate_contacts','contacts','qc_amount','take_qc','prepare_conventional_qc','miseq_qc','acquire_shallow_qc','remaining_contacts','sorting','sort_nucleus','nucleus','protease','release_dna','released','bisulfite','convert','converted','binding','recover_bs','recovered','random_primer','denature','denature_originals','annealed','klenow','random_prime','copied','exo','rsap','exo_rsap','treated','other_reactions','pool_eight','pooled','spri','clean_primed','clean','adapt_heat','denature_copies','ss_copies','adapter','adaptase','adaptase_tag','adapted','forward','reverse','kapa','copy_rp','pcr_copied_rp','library_pcr','amplified','paired_amp','cleanup1','clean1','paired_eluate','cleanup2','clean2','other_column_wells','pool_column','cleanup3',
                            'quantify_pool','other_measured_pools','pool_sequencing','library'),SOURCE)
  return g.require_publishable()

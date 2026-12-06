@@ -493,12 +493,38 @@ def protocol_graph():
                             polarity="3-prime", owner="substrate", text="aRNA 3′ hydroxyl")
     arna = g.product("arna", "cell-barcoded antisense RNA copies",
                      MaterialKind.MOLECULAR, state=arna_state)
-    ivt_residual=g.product("ivt_residual","DNA templates and nontranscribed carryover outside the recovered aRNA endpoint",MaterialKind.MOLECULAR)
-    g.react("ivt", "T7 IVT 37 °C 13 h (MessageAmp II), aRNA column clean-up without fragmentation",
+    ivt_residual=g.product("ivt_residual","Co-present DNA templates and other IVT carryover",MaterialKind.MOLECULAR)
+    g.react("ivt", "T7 transcription for 13 hours with MessageAmp II",
             StepKind.TRANSCRIPTION,
             ((t7_template, InputRole.TEMPLATE),
              (t7_polymerase, InputRole.CATALYST)), (arna,ivt_residual))
-    g.mark_terminal(Terminal(ivt_residual.id,Disposition.UNRESOLVED,"Lack of genomic-DNA transcription does not establish physical destruction or complete column exclusion. Component recovery through source aRNA purification remains unassigned."))
+    arna_column = g.input("arna_column", "MessageAmp II aRNA cleanup column",
+                          MaterialKind.SELECTION, source=rna_methods)
+    eluted = g.product("arna_eluate", "Recovered aRNA after unfragmented column cleanup",
+                       MaterialKind.MOLECULAR, state=arna.state)
+    residual = g.product("arna_column_removed", "Nonretained fraction after aRNA column cleanup",
+                         MaterialKind.WASTE)
+    g.react("recover_arna", "Recover unfragmented aRNA in two warm column elutions",
+            StepKind.CLEANUP, ((arna, InputRole.TEMPLATE), (ivt_residual, InputRole.TEMPLATE),
+                               (arna_column, InputRole.SELECTION)), (eluted, residual),
+            source=rna_methods)
+    g.discard(residual, "Nonretained physical fraction; quantitative DNA partition is unassigned.")
+    trace_input = g.product("arna_trace_input", "aRNA analytical aliquot for Bioanalyzer",
+                            MaterialKind.QC)
+    arna = g.product("arna_retained", "Recovered aRNA retained for native RNA library preparation",
+                    MaterialKind.MOLECULAR, state=eluted.state)
+    g.react("allocate_arna_trace", "Reserve a separate RNA Pico trace aliquot",
+            StepKind.SPLIT, ((eluted, InputRole.TEMPLATE),), (trace_input, arna),
+            changes_molecule=False, source=rna_methods)
+    pico = g.input("arna_rna_pico", "Bioanalyzer Eukaryote Total RNA Pico chip",
+                   MaterialKind.CONDITION, source=rna_methods)
+    trace = g.product("arna_measured_trace", "Assessed aRNA aliquot", MaterialKind.QC)
+    g.react("assess_arna_trace", "Assess the recovered aRNA quality",
+            StepKind.GENERIC, ((trace_input, InputRole.TEMPLATE), (pico, InputRole.CONDITION)),
+            (trace,), changes_molecule=False, source=rna_methods)
+    g.mark_terminal(Terminal(trace.id, Disposition.QC, "Independent analytical material; no trace acceptance threshold assigned."))
+    g.declare_reviewed_scope((arna_column.id, "recover_arna", "allocate_arna_trace",
+                              pico.id, "assess_arna_trace"), rna_methods)
     cel_ligation_source = ("Dey et al. Methods cite Hashimshony et al. 2012, "
                            "Detailed Protocol, ‘Ligate 3’ adapter’; Illumina TruSeq Small RNA oligo reference")
     ra3 = Segment("TruSeq RA3", TRUSEQ_SMALL_RNA_RA3, inferred=True)

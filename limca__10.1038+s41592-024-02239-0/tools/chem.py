@@ -169,7 +169,15 @@ def protocol_graph():
  g.react('rna_retain','Reserve a post-selection RNA-library aliquot for Qubit',K.SPLIT,
          ((rna,I.TEMPLATE),),(rna_qc,rf),changes_molecule=False,
          source='LiMCA cited Protocol Exchange v1, Part 1, step 3.8; 2024 paper selection retained.')
- g.mark_terminal(Terminal(rna_qc.id,Disposition.QC,'Post-selection cDNA-library quantification.'))
+ qc_source = 'LiMCA cited Protocol Exchange v1, Part 1, step 3.8'
+ quantifier = g.input('rna_library_qubit', 'Qubit fluorometer', M.CONDITION, source=qc_source)
+ measured = g.product('rna_library_qc_measured', 'Post-selection library concentration measurement',
+                      M.QC)
+ g.react('measure_rna_library', 'Quantify the separate purified RNA-library aliquot',
+         K.GENERIC, ((rna_qc,I.TEMPLATE),(quantifier,I.CONDITION)), (measured,),
+         changes_molecule=False, source=qc_source)
+ g.mark_terminal(Terminal(measured.id,Disposition.QC,'Post-selection cDNA-library quantification.'))
+ g.declare_reviewed_scope((quantifier.id,'measure_rna_library'),qc_source)
  # Nuclear3C then source-defined META20/META40/index operations.
  fix=inp('pfa','8 µL 2.5% paraformaldehyde; 10 min at room temperature')
  nuc=op('fix','Fix the nuclear fraction',K.CROSS_LINKING,nuc,((fix,I.CONDITION),),nuc.state)

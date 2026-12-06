@@ -80,9 +80,12 @@ def selftest():
     c('bisulfite is actual molecular reagent','bisulfite_reactive' in ports('conversion'),True)
     c('PCR structural nucleotide supply','pcr_nucleotides' in ports('pcr'),True)
     c('actual source final stain contributes','sybr_green' in ports('stain_final_gel'),True)
-    c('source stained gel is excised before recovery',
-      ('stained_library' in ports('excise_final_gel_slice'), 'final_gel_slice' in ports('final')),
-      (True, True))
+    c('the stained-gel observation determines the excised slice before recovery',
+      ('stained_library' in ports('locate_final_size_window'),
+       'final_observed_gel' in ports('excise_final_gel_slice'),
+       'final_band_location' in ports('excise_final_gel_slice'),
+       'final_gel_slice' in ports('final')),
+      (True, True, True, True))
     c('library loading remainder retained',g.terminals['loading_remaining'].disposition,Disposition.UNRESOLVED)
     c('unreviewed source not excluded','unreviewed_original' in g.source_coverage,False)
     source=Source(sources_root()/HERE.parent.name/'nature07107_PMC2896277.xml.txt','AssociatedAMMethodsSummary116')
@@ -386,13 +389,22 @@ def protocol_graph():
     dye=g.input('sybr_green','Actual source SYBR-green stain for final selected agarose gel; amount/carryover unassigned',K.MOLECULAR)
     stained=g.product('stained_library','Source PCR products in SYBR-green-stained gel; dye carryover unquantified',K.MOLECULAR,state=BisulfiteState('copied',adapters=True,debris=True))
     g.react('stain_final_gel','Source SYBR-green staining before band excision/recovery',S.BINDING,((resolved,R.TEMPLATE),(dye,R.STRUCTURAL)),(stained,),changes_molecule=False)
+    observed = g.product('final_observed_gel', 'SYBR-green-stained library gel with size windows located',
+                         K.MOLECULAR, state=stained.state)
+    band_location = g.product('final_band_location', 'Location of the selected size window on the stained gel',
+                              K.CONDITION)
+    g.react('locate_final_size_window', 'Locate the selected size interval in the stained gel',
+            S.GENERIC, ((stained, R.TEMPLATE),), (observed, band_location),
+            changes_molecule=False, source=fraction_source)
+    g.declare_reviewed_scope(('locate_final_size_window',), fraction_source)
     gel_slice = g.product('final_gel_slice', 'Excised slice from one reported size class',
                           K.MOLECULAR, state=stained.state)
     rest_of_gel = g.product('other_final_gel', 'Gel outside the selected slice', K.WASTE)
     bands = g.input('final_bands', 'One of the separately excised 130–210 bp or 210–310 bp windows',
                     K.SELECTION, source='Published Online Methods, MspI RRBS library construction')
     g.react('excise_final_gel_slice', 'Excise one size window and recover it separately', S.SELECTION,
-            ((stained, R.TEMPLATE), (bands, R.SELECTION)), (gel_slice, rest_of_gel),
+            ((observed, R.TEMPLATE), (bands, R.SELECTION), (band_location, R.CONDITION)),
+            (gel_slice, rest_of_gel),
             changes_molecule=False, source='Published Online Methods, MspI RRBS library construction')
     g.discard(rest_of_gel, 'Gel outside the represented lane and excision window. The other study size class has its own recovery.')
     g.annotate(DetailView(

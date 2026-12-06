@@ -76,6 +76,20 @@
   "conclusion": "The private human-brain graph now makes the two gel-recovered library inputs explicit. Exact library strand geometry remains open.",
   "bounded_checks": [
     {
+      "round": "post-6560",
+      "reviewer": "checkpoint_6560_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "DNA 1000 size and quality confirmation before paired-end run",
+      "locations": "Published-associated PMC3941116 Methods JATS line 162 and SI DOCX lines 16–19",
+      "findings": "Expose the Bioanalyzer measurement and record its size-and-quality confirmation on the retained acquisition path.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "No invented minimum trace or selection threshold. Native primer geometry remains open."
+      ],
+      "verification": "Local suite, graph, rendered view and pairing checks"
+    },
+    {
       "round": "2026-12-04-ice-gel-handoff",
       "reviewer": "bounded-source-model-review",
       "date": "2026-12-04",

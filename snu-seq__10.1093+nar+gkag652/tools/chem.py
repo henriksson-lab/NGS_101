@@ -160,17 +160,21 @@ def protocol_graph():
     react('recover_tailed','Recover polyadenylated RNA before kit preparation',StepKind.CLEANUP,
           ((tailed,InputRole.TEMPLATE),(precipitation,InputRole.CONDITION)),(pap_rna,pap_waste))
     g.discard(pap_waste,'The source resuspends the RNA pellet; the non-retained fraction is not assigned an exact species composition.')
-    sample_qc = inp('labelled_rna_qc', 'Labelled RNA quantity and quality instruments',
+    sample_qc = inp('labelled_rna_qc', 'Qubit RNA HS and either Bioanalyzer RNA Pico or TapeStation RNA HS',
                     MaterialKind.CONDITION)
     qc_aliquot = prod('labelled_rna_qc_aliquot', 'Labelled RNA analytical aliquot', kind=MaterialKind.QC)
     library_rna = prod('library_rna', 'Recovered labelled RNA retained for library preparation',
                        state=pap_rna.state)
     react('allocate_labelled_rna_qc', 'Reserve labelled RNA for quantity and quality assessment',
-          StepKind.SPLIT, ((pap_rna, InputRole.TEMPLATE), (sample_qc, InputRole.CONDITION)),
+          StepKind.SPLIT, ((pap_rna, InputRole.TEMPLATE),),
           (qc_aliquot, library_rna), changes_molecule=False)
-    g.mark_terminal(Terminal(qc_aliquot.id, Disposition.QC,
-                             'Qubit RNA HS and Bioanalyzer RNA Pico or TapeStation RNA HS. '
-                             'Analytical material stays separate from the library input.'))
+    assayed_rna = prod('labelled_rna_assayed', 'Measured labelled RNA analytical allocation',
+                       kind=MaterialKind.QC)
+    react('measure_labelled_rna', 'Measure quantity and quality of the labelled RNA',
+          StepKind.GENERIC, ((qc_aliquot, InputRole.TEMPLATE), (sample_qc, InputRole.CONDITION)),
+          (assayed_rna,), changes_molecule=False)
+    g.mark_terminal(Terminal(assayed_rna.id, Disposition.QC,
+                             'Analytical material remains separate from the prepared library.'))
     ion_rna=prod('ion_rna','RNA assigned to the Ion library branch',state=tailed.state)
     fwd_rna=prod('fwd_rna','RNA assigned to the Illumina FWD library branch',state=tailed.state)
     react('platform_variants','Represent separate source-reported platform variants',StepKind.MAGIC,
@@ -245,9 +249,14 @@ def protocol_graph():
                              inferred=False)
         retained = product('library', final.name, kind=MaterialKind.LIBRARY, state=final)
         react(prefix+'_allocate_library_qc', 'Reserve an aliquot for library quality assessment',
-              StepKind.SPLIT, ((library, InputRole.TEMPLATE), (analyzer, InputRole.CONDITION)),
+              StepKind.SPLIT, ((library, InputRole.TEMPLATE),),
               (analytical, retained), changes_molecule=False)
-        g.mark_terminal(Terminal(analytical.id, Disposition.QC,
+        assayed_library = product('library_assayed', 'Measured library quality aliquot',
+                                  kind=MaterialKind.QC)
+        react(prefix+'_measure_library_qc', 'Measure library quality with a source-listed sizing assay',
+              StepKind.GENERIC, ((analytical, InputRole.TEMPLATE), (analyzer, InputRole.CONDITION)),
+              (assayed_library,), changes_molecule=False)
+        g.mark_terminal(Terminal(assayed_library.id, Disposition.QC,
                                  'Source reports assessing library quality before sequencing.'))
         reviewed.append(retained.id)
         g.sequence(retained,SequencingPlan(library=final,primers=(),acquired_roles=('Read 1',),read_lengths={'Read 1':READ_CYCLES},
@@ -331,7 +340,7 @@ def walkthrough(graph):
 def render_page():
     from page import head,info
     from protocol_views import assemble_page,WorkflowSection,PlanLimitationSection
-    from chemdraw import panel
+    from chemdraw import panel, workflow_from_protocol_graph
     g=protocol_graph();parts=[head(TITLE),'<div class="wrap" data-protocol-complete="true"><h1>SNU-Seq</h1>',
         '<p>'+SUMMARY+'</p>',info(SOURCE),info(CAVEAT),AnnotationSlot.INTRO,AnnotationSlot.BEFORE_WORKFLOW,
         '<h2>Capture, tailing and a conditional FWD continuation</h2>',workflow_panel(walkthrough(g)),AnnotationSlot.AFTER_WORKFLOW]
@@ -339,6 +348,12 @@ def render_page():
     for title,con,caption in EXTRA_MOLECULAR_STATES:
         sc=Scene.duplex(list(con),unpaired=tuple(x.name+"'" for x in con if x.is_role_token()),label=con.name)
         parts.extend(['<h2>'+title+'</h2>',panel(sc.rows(),caption=caption)])
+    parts.extend(['<h2>Independent analytical checks</h2>',
+        workflow_panel(workflow_from_protocol_graph(
+            g, 'labelled_rna_assayed', stop_steps={'allocate_labelled_rna_qc'})),
+        *(f'<h3>{label} library quality</h3>' + workflow_panel(workflow_from_protocol_graph(
+            g, f'{prefix}_library_assayed', stop_steps={f'{prefix}_allocate_library_qc'}))
+          for prefix, label in (('ion', 'Ion Torrent'), ('fwd', 'Illumina FWD')))])
     parts.extend(['<h2>Source acquisition and limits</h2>',AnnotationSlot.SEQUENCING,'<p>'+SEQUENCING_ENDING+'</p>',
         PlanLimitationSection('ion_library'),PlanLimitationSection('fwd_library'),
         '<details><summary>Full source preparation and both conditional platform graphs</summary>',WorkflowSection('Source preparation and declared platform alternatives'),'</details>',

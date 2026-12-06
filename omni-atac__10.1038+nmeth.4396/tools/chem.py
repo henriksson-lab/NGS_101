@@ -233,8 +233,22 @@ def protocol_graph():
                     statement="The January 2017 KK4854 primer pair binds the terminal P5 and P7 ends. "
                               "The calibration standards are run separately."),
                 relations=(MolecularRelation.PCR_PRODUCT,))
-    graph.mark_terminal(Terminal(measured.id, Disposition.QC, "Independent analytical reactions."))
-    graph.declare_reviewed_scope(("allocate_final_qpcr", "measure_final_qpcr"), quant_source)
+    standards = graph.input("kapa_standards", "Independent KAPA calibration standards",
+                            MaterialKind.MOLECULAR, source=quant_source)
+    curve = graph.product("kapa_standard_curve", "Concentration calibration curve", MaterialKind.CONDITION)
+    reference_wells = graph.product("kapa_run_standards", "Assayed reference wells", MaterialKind.QC)
+    graph.react("calibrate_quantification", "Run independent standards to establish the calibration curve",
+                StepKind.GENERIC, ((standards, InputRole.TEMPLATE),), (reference_wells, curve),
+                source=quant_source, changes_molecule=False)
+    graph.mark_terminal(Terminal(reference_wells.id, Disposition.QC, "Independent standards."))
+    concentration = graph.product("final_concentration", "Library concentration estimated from the qPCR",
+                                  MaterialKind.QC)
+    graph.react("interpret_quantification", "Read the sample against the standard curve",
+                StepKind.GENERIC, ((measured, InputRole.TEMPLATE), (curve, InputRole.CONDITION)),
+                (concentration,), source=quant_source, changes_molecule=False)
+    graph.mark_terminal(Terminal(concentration.id, Disposition.QC, "Independent analytical reactions."))
+    graph.declare_reviewed_scope(("allocate_final_qpcr", "measure_final_qpcr", standards.id,
+                                  "calibrate_quantification", "interpret_quantification"), quant_source)
     graph.declare_reviewed_scope((premix.id, "inventory_kapa_primers", kapa_forward.id,
                                   kapa_reverse.id, quantification.id), kapa_source)
     sequencing_source = 'Published Omni-ATAC Online Methods, Sequencing, JATS lines 265–272.'

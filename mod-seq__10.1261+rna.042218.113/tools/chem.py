@@ -356,7 +356,10 @@ def render_page():
         info('Private schematic of the selected DMS preparation. The circular DNA retains both '
              'C18 spacers. The reverse-primer view is conditional on the inferred first copy. See the '
              '<a href="https://doi.org/10.1261/rna.072405.119">published primer correction</a>.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'sequencing_contribution')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'loaded_library_pool')),
+        '<h2>Library assessment before pooling</h2>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'assessed_library_qc', stop_steps={'allocate_library_qc'})),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</main>',
     ))

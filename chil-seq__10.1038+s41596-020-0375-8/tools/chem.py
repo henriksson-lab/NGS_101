@@ -375,8 +375,21 @@ def _local_graph(d, final, primers):
     graph.react("allocate_final_qc", "Sample the recovered library for size and concentration",
                 StepKind.SPLIT, ((selected, InputRole.TEMPLATE),), (size_assay, qpcr_assay, retained),
                 changes_molecule=False, source=quant_scope)
-    graph.mark_terminal(Terminal(size_assay.id, Disposition.QC, "Post-selection Bioanalyzer assay."))
-    graph.mark_terminal(Terminal(qpcr_assay.id, Disposition.QC, "Post-selection concentration qPCR."))
+    for key, aliquot, instrument, outcome in (
+        ("size", size_assay, "Bioanalyzer High Sensitivity DNA Kit or equivalent",
+         "Library size distribution"),
+        ("concentration", qpcr_assay, "Takara library quantification qPCR kit",
+         "Estimated library concentration"),
+    ):
+        assay = graph.input(f"final_{key}_instrument", instrument, MaterialKind.CONDITION,
+                            source=quant_scope)
+        measured = graph.product(f"final_{key}_measurement", outcome, MaterialKind.QC)
+        reaction_id = f"measure_final_{key}"
+        graph.react(reaction_id, f"Determine {outcome.lower()} using the analytical aliquot",
+                    StepKind.GENERIC, ((aliquot, InputRole.TEMPLATE), (assay, InputRole.CONDITION)),
+                    (measured,), changes_molecule=False, source=quant_scope)
+        graph.mark_terminal(Terminal(measured.id, Disposition.QC, "Post-selection measurement."))
+        graph.declare_reviewed_scope((assay.id, reaction_id), quant_scope)
     phix = graph.input("sequencing_phix", "Independent PhiX sequencing spike-in", MaterialKind.LIBRARY,
                        source=quant_scope)
     sequencing_pool = graph.product("sequencing_pool", "ChIL library with the usual PhiX control",

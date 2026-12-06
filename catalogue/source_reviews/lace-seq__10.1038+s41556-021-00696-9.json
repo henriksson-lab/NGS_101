@@ -114,6 +114,20 @@
   "conclusion": "The exact cited revision now supports a private first-strand cDNA capture handoff; complete defining Methods, tailing, amplification and read geometry remain open.",
   "bounded_checks": [
     {
+      "round": "post-6560",
+      "reviewer": "checkpoint_6560_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Separate RNA and DNA Qubit measurements",
+      "locations": "Detailed Protocol Exchange LACE-seq v1, low-input steps 45 and 54, extracted lines 253–254 and 271",
+      "findings": "Show the independent measured IVT RNA and gel-recovered library DNA aliquots in the private preview.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "DNA QC withdrawal amount and native read geometry remain open."
+      ],
+      "verification": "Local suite, graph, rendered view and pairing checks"
+    },
+    {
       "round": "2026-10-29-ngs-expansion-21",
       "reviewer": "coordinator_round21",
       "date": "2026-10-30",

@@ -295,7 +295,16 @@ def protocol_graph():
                 StepKind.POOL, ((library, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)),
                 (pool,), changes_molecule=False, source=source)
         g.declare_reviewed_scope((prefix + "_pool_peers", prefix + "_pool_samples", prefix + "_pool"), source)
-        g.sequence(pool, SequencingPlan(
+        acquisition = g.input(prefix + "_sequencer", "HiSeq 2500 fast mode or MiSeq",
+                              MaterialKind.CONDITION, source=allocation_scope)
+        loaded = g.product(prefix + "_submitted_pool", "Indexed pool presented for sequencing",
+                           MaterialKind.LIBRARY, state=pool.state)
+        handoff = prefix + "_sequencing_handoff"
+        g.react(handoff, "Present the multiplexed Nextera XT pool for the reported acquisition",
+                StepKind.GENERIC, ((pool, InputRole.TEMPLATE), (acquisition, InputRole.CONDITION)),
+                (loaded,), source=allocation_scope, changes_molecule=False)
+        g.declare_reviewed_scope((acquisition.id, handoff, loaded.id), allocation_scope)
+        g.sequence(loaded, SequencingPlan(
             library=final, acquisition="unspecified",
             limitation=SEQUENCING_UNAVAILABLE + " The source does not assign the branch libraries to specific pools."))
     g.annotate(Highlight(

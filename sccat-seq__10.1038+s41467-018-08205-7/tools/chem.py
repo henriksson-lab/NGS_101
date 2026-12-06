@@ -219,9 +219,11 @@ def protocol_graph():
                         MaterialKind.CONDITION, source=SOURCE_METHODS)
         quantity = g.product(prefix + "_qubit_result", "Measured library concentration",
                              MaterialKind.QC)
+        concentration = g.product(prefix + "_measured_concentration", "Concentration of the selected library",
+                                  MaterialKind.CONDITION)
         g.react(prefix + "_measure_qubit", "Measure the reserved linear-library aliquot",
                 StepKind.GENERIC,((qc,InputRole.TEMPLATE),(qubit,InputRole.CONDITION)),
-                (quantity,),changes_molecule=False,source=SOURCE_METHODS)
+                (quantity, concentration),changes_molecule=False,source=SOURCE_METHODS)
         g.mark_terminal(Terminal(quantity.id,Disposition.QC,"Published concentration observation."))
         reviewed.extend((qubit.id,prefix + "_measure_qubit"))
         other = g.input(prefix + "_pool_companions", "Other contributions to the reported pool; membership open",
@@ -229,7 +231,8 @@ def protocol_graph():
         pool = g.product(prefix + "_pool", "Pooled input containing the selected library",
                          MaterialKind.MOLECULAR, state=measured.state)
         g.react(prefix + "_pool_libraries", "Trace the selected library into the sequencing pool",
-                StepKind.POOL, ((measured, InputRole.TEMPLATE), (other, InputRole.TEMPLATE)),
+                StepKind.POOL, ((measured, InputRole.TEMPLATE), (other, InputRole.TEMPLATE),
+                                 (concentration, InputRole.CONDITION)),
                 (pool,), source=SOURCE_METHODS)
         aliquot = g.product(prefix + "_circle_aliquot", "2 pmol pooled input for circularization",
                             MaterialKind.MOLECULAR, state=pool.state)

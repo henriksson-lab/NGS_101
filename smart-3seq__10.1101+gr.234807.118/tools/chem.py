@@ -130,6 +130,7 @@ def indexed_product(template):
 
 def render_page():
     from page import head, info
+    from chemdraw import workflow_from_protocol_graph, workflow_panel
     from protocol_views import WorkflowSection, assemble_page
 
     graph = protocol_graph()
@@ -137,7 +138,11 @@ def render_page():
         head(TITLE), '<main class="wrap" data-protocol-complete="true"><h1>Smart-3SEQ</h1>',
         info('Reference-RNA route from <a href="https://doi.org/10.1101/gr.234807.118">Foley et al.</a> and Supplemental File 2 (January 2019).'),
         info('INFERRED — the switched duplex shows a representative local product with checked PCR sites. Transcript and sample index sequences vary.'),
-        WorkflowSection('Reaction workflow'), AnnotationSlot.AFTER_WORKFLOW,
+        WorkflowSection('Reaction workflow'),
+        '<h2>Library size measurement</h2>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'tapestation_selected', stop_steps={'tapestation'})),
+        AnnotationSlot.AFTER_WORKFLOW,
         '<h2>Reference-RNA run</h2><p>NextSeq 500 with High Output v2 (FC-404-2005), Read 1 at 86 bases and i7 at 6 bases. Read 1 begins with the five-base UMI and three G bases at the switch junction, followed by transcript-derived sequence. The released parser moves bases 1–5 into the read name as the UMI, drops bases 6–8, and retains the remaining sequence for alignment. Index member and complete sequencing-primer landing are unassigned.</p>',
         '<p><a href="01_smart-3seq.html">Research notes</a></p></main>',
     ))

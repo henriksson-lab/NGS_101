@@ -3901,3 +3901,14 @@ Where a source offers alternative assays or leaves allocation open,
 show the supported class without selecting an instrument or assigning
 an aliquot size. Use the same retained material in its page and in the
 sequence-index export.
+
+### Checkpoint 6580 source priorities
+
+Prioritize a publication blocker with a concrete next source or a
+known molecular transition already supported by the defining originals.
+Use the retained physical stock to check any reported acquisition and
+distinguish it from downstream read filtering. Where a primer or
+adapter body remains open, preserve source-supported end topology
+and mark only the unresolved interval. Review delegated procedures
+before considering public reads, and keep disabled protocols out of
+the published count until the complete route passes.

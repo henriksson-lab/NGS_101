@@ -240,12 +240,20 @@ def protocol_graph():
                     MaterialKind.QC, state=blocked.state, inferred=True)
  rna_retained = g.product("rna_pre_library_retained", "Single-cell cDNA retained for purification",
                           MaterialKind.MOLECULAR, state=blocked.state, inferred=True)
- g.react("allocate_rna_pre_library_qc", "Measure the two housekeeping loci before library construction",
+ g.react("allocate_rna_pre_library_qc", "Reserve a sample for housekeeping-gene qPCR",
          StepKind.SPLIT, ((blocked, InputRole.TEMPLATE),), (rna_qc, rna_retained),
          changes_molecule=False, source=rna_qc_source)
- g.mark_terminal(Terminal(rna_qc.id, Disposition.QC,
-                         "Quantitative analytical aliquot; RNA acceptance criteria and aliquot size are unassigned."))
- g.declare_reviewed_scope(("allocate_rna_pre_library_qc",), rna_qc_source)
+ genes = g.input("rna_housekeeping_assay", "GAPDH and ACTB qPCR",
+                 MaterialKind.CONDITION, source=rna_qc_source)
+ rna_measurement = g.product("rna_pre_library_measurement", "Housekeeping-gene qPCR measurement",
+                           MaterialKind.QC)
+ g.react("measure_rna_pre_library_qc", "Quantify the analytical cDNA sample by housekeeping-gene qPCR",
+         StepKind.GENERIC, ((rna_qc, InputRole.TEMPLATE), (genes, InputRole.CONDITION)),
+         (rna_measurement,), changes_molecule=False, source=rna_qc_source)
+ g.mark_terminal(Terminal(rna_measurement.id, Disposition.QC,
+                         "RNA acceptance threshold and aliquot size are unassigned."))
+ g.declare_reviewed_scope(("allocate_rna_pre_library_qc", genes.id, "measure_rna_pre_library_qc"),
+                          rna_qc_source)
  selected=cleanup(g,"cdna_column",rna_retained,"DNA Clean&Concentrator5 column")
  selected=cleanup(g,"cdna_gel",selected,"2%agarose500–3000bp selection;VisClean recovery; source removes amplification primers")
  shear=g.input("covaris","CovarisS2 fragmentation to150–250bp",MaterialKind.CONDITION)
@@ -404,11 +412,16 @@ def protocol_graph():
  g.react("assign_qc_primers", "Assign the two reported primer pairs to the analytical aliquot",
          StepKind.GENERIC, ((qc, InputRole.TEMPLATE), *primer_ports), (assay,),
          changes_molecule=False, source=qc_source)
+ measured = g.product("dna_two_locus_measurement", "Analytical two-locus qPCR measurement",
+                      MaterialKind.QC)
+ rule = g.product("dna_qc_rule", "Both genomic loci detected by qPCR", MaterialKind.SELECTION)
+ g.react("check_dna_qc_loci", "Check detection of both genomic loci",
+         StepKind.GENERIC, ((assay, InputRole.TEMPLATE),), (measured, rule),
+         changes_molecule=False, source=qc_source)
  g.mark_terminal(Terminal(
-     assay.id, Disposition.QC,
+     measured.id, Disposition.QC,
      "The original checks both loci. The assay layout and exact amplified templates remain open."))
- g.declare_reviewed_scope((*qc_scope, "assign_qc_primers"), qc_source)
- rule=g.input("dna_qc_rule","Both genomic loci detected by qPCR",MaterialKind.SELECTION)
+ g.declare_reviewed_scope((*qc_scope, "assign_qc_primers", "check_dna_qc_loci"), qc_source)
  passed=g.product("dna_sequencing_library","DNA library meeting the two-locus QC criterion",
                   MaterialKind.LIBRARY,state=DNA)
  failed=g.product("dna_failed_qc","DNA library stock outside the sequencing criterion",MaterialKind.LIBRARY)

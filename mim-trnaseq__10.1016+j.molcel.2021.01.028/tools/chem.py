@@ -201,6 +201,13 @@ def protocol_graph():
             (measurement,), changes_molecule=False, source=qc_source)
     g.mark_terminal(Terminal(measurement.id, Disposition.QC, 'Source quantification before NextSeq.'))
     g.declare_reviewed_scope(('sample_library_qc', retained.id, assay.id, 'measure_library_qc'), qc_source)
-    g.sequence(retained,SequencingPlan(library=FINAL_LIBRARY,acquisition='unspecified',limitation=SEQUENCING_INTRO+' '+SEQUENCING_UNAVAILABLE))
+    instrument = g.input('nextseq', 'Illumina NextSeq', MaterialKind.CONDITION, source=qc_source)
+    loaded = g.product('loaded_library', 'Purified source library submitted to NextSeq',
+                       MaterialKind.LIBRARY, state=retained.state)
+    g.react('load_library', 'Submit the reserved library to NextSeq',
+            StepKind.GENERIC, ((retained, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
+            (loaded,), changes_molecule=False, source=qc_source)
+    g.declare_reviewed_scope((instrument.id, 'load_library', loaded.id), qc_source)
+    g.sequence(loaded,SequencingPlan(library=FINAL_LIBRARY,acquisition='unspecified',limitation=SEQUENCING_INTRO+' '+SEQUENCING_UNAVAILABLE))
     g.declare_reviewed_scope(('native_trna','adapter_precursor','mth','preadenylate','adapter_ligase','adapter_ligation','ligation_gel','ligation_cleanup','rt_oligo','tgirt','reverse_transcription','rna_hydrolysis','hydrolyse_rna','cdna_size_selection','select_cdna','circligase','circularize','circle_aliquot_rule','sample_circles','library_forward','library_reverse','library_polymerase','first_library_extension','indexed_reverse_extension','library_pcr','library_cleanup','library_purify','library_library'),SOURCE)
     return g.require_publishable()
