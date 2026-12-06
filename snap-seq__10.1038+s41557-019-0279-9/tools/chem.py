@@ -43,8 +43,10 @@ def render_page():
         parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
     parts.extend(['<h2>Analytical library quantification</h2>',
                   workflow_panel(workflow_from_protocol_graph(
-                      g, 'qa_amplified_material', stop_steps={'qa_allocate'},
+                      g, 'qa_result', stop_steps={'qa_allocate'},
                   )),
+                  '<h3>Separate reference wells</h3>',
+                  workflow_panel(workflow_from_protocol_graph(g, 'qa_standard_curve')),
                   render_annotations(g, AnnotationSlot.AFTER_WORKFLOW),
                   info(READOUT), '</main>'])
     return '\n'.join(parts)

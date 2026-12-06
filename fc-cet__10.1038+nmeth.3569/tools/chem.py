@@ -38,7 +38,10 @@ def render_page():
     if callable(globals().get('oligos')):
         parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
     for label, terminal in PREVIEWS:
-        parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
+        # The input branches start at the corresponding aliquot once its split is visible above.
+        stops = {'preai_split', 'ai_input_allocation'} if terminal != 'library_output' else set()
+        parts.extend(['<h2>' + html.escape(label) + '</h2>',
+                      workflow_panel(workflow_from_protocol_graph(g, terminal, stop_steps=stops))])
     parts.append(panel(
         telp_anchor_contact().rows(),
         caption='Conditional TELP anchor contact',
@@ -71,7 +74,11 @@ NOTES='01_fc-cet.html'
 SOURCE='AssociatedmanuscriptNIHMS714853 mainMethods93–131/Fig1e; publishedNature21September2015updateonlyauthoraffiliations; DOI10.1038/nmeth.3569.'
 CAVEAT='Physicalcyclized5fC-AI/tagremnant isdistinctfromPCRderivedTcall. MainprintsDBCO400mM; exactfinalVORunitapplicabilityunreviewed, notsilentlychangedtoµM. The TELP predecessor supplies the poly(C) attachment and anchor-primer footprint. The exact order of the modified MightyAmp extension and adapter ligation remains unassigned. Sourceupdatecorrectsaffiliations, notchemistry.'
 READOUT='SourceHiSeq2500, suggested single-end100bporlonger; suggestionnotfixedsourceacquiredcycleclaim. SourcepreAIinput,AIinput,pulldownoutput separatelysequencedwithsamerecipe; exactAIinputclicksamplingpointunassembled. ValidationMiSeq150amplicons/fCAB/MABseparatefromgenome-wideTELProute.'
-PREVIEWS=(('Originalgenome-wideAIcaptureandlibrary','library_output'),)
+PREVIEWS=(
+    ('Genome-wide AI capture library', 'library_output'),
+    ('Pre-AI input library', 'library_preai'),
+    ('AI-treated input library', 'library_ai'),
+)
 @dataclass(frozen=True)
 class CyclizedDNA:
     reference:str

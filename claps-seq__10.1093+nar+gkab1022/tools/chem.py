@@ -332,6 +332,9 @@ def render_page():
              'a labelled lesion. Stalling extent, read-through and exact library PCR/read '
              'geometry remain open.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'acquired_library')),
+        '<h2>Analytical ligation-quality check</h2>',
+        workflow_panel(workflow_from_protocol_graph(
+            graph, 'ligation_qc_assayed', stop_steps={'qc_split'})),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         read_spec_table(GENOMIC_READS, plan.limitation),
         '</main>',

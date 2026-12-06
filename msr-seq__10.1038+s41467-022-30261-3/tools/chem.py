@@ -259,9 +259,15 @@ def protocol_graph():
             source='Published MSR-seq Methods, Read processing and mapping, JATS line 301')
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
-        limitation='The source uses the barcode-bearing mate for analysis and adjusts its '
-                   'configuration across samples. The exact baseline mate assignment, cycle '
-                   'count and primer landing remain open.'))
+        read_uses={
+            'Read 1': 'Acquired; aligned when this is the barcode-leading mate for the selected sample',
+            'Read 2': 'Acquired; aligned when this is the barcode-leading mate for the selected sample',
+        },
+        limitation='The baseline study acquired paired-end reads. After demultiplexing, the authors '
+                   'aligned one mate per pair, the barcode-leading read, usually Read 2. '
+                   'The distinct human rRNA modification analysis reports 100-base paired reads '
+                   'and processing of both mates. Exact baseline cycles, sample-specific mate '
+                   'assignment and primer landing remain open.'))
     return g
 
 def render_page():
@@ -280,6 +286,8 @@ def render_page():
              'The model follows those experiments and reserves the requirement for '
              'a ribose 2′,3′ diol for the oxidation step.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '<h2>Reported acquisition and processing</h2>',
+        info(graph.sequencing['library'].limitation),
         panel(initial_multiplex_contact().rows(),
               caption='INFERRED — multiplex PCR primer on L2, including its terminal ddC'),
         panel(conditional_indexed_contact().rows(),

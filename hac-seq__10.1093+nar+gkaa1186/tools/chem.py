@@ -30,10 +30,14 @@ def pcr(g,key,x,label,primers):
  ps=[g.input(key+'_p'+str(i),lab,K.OLIGO,state=state) for i,(lab,state) in enumerate(primers)];e=g.input(key+'_enzyme',label+' source catalyst',K.CATALYST);y=g.product(key+'_product','New DNA copies plus original DNA/free primers/reagents',K.MOLECULAR);geom=PCRGeometry.unavailable(x.state or unknown('Whole operational PCR geometry not assembled'),reason='Historical E7300 v5.0 stock orders are shown conditionally. The study kit revision, index and actual PCR binding sites remain unassigned.',symmetric_species=len(ps)==1);g.react(key,label,S.PCR,((x,R.TEMPLATE),*((p,R.STRUCTURAL) for p in ps),(e,R.CATALYST)),(y,),geometry=geom);return y
 
 def finish(g, x, limitation):
-    lib = g.product('library', 'Source recovered sequencing preparation; complete molecular state unassembled',
-                    K.LIBRARY)
-    g.react('library_identity', 'Source recovered sequencing library', S.GENERIC,
-            ((x, R.TEMPLATE),), (lib,), changes_molecule=False)
+    acquisition_source = "Published HAC-seq PMC7969016 Methods line 85"
+    instrument = g.input('nextseq_500', 'Illumina NextSeq 500', K.CONDITION, source=acquisition_source)
+    lib = g.product('library', 'Recovered HAC-seq library submitted for acquisition',
+                    K.LIBRARY, state=x.state)
+    g.react('library_identity', 'Submit the recovered library to the NextSeq 500', S.GENERIC,
+            ((x, R.TEMPLATE), (instrument, R.CONDITION)), (lib,), changes_molecule=False,
+            source=acquisition_source)
+    g.declare_reviewed_scope((instrument.id, 'library_identity'), acquisition_source)
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1',),
         read_uses={'Read 1': 'Trim adapters and filter low-quality sequence before mature tRNA alignment'},
@@ -405,5 +409,7 @@ def render_page():
         info('Selected HAC library branch. The named NEBNext Small RNA kit establishes the preparation family. The displayed oligo contacts are conditional vendor references. The study kit revision and native template contacts remain open.'),
         workflow_panel(workflow),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '<h2>Reported acquisition and processing</h2>',
+        info(graph.sequencing['library'].limitation),
         '</main>',
     ))

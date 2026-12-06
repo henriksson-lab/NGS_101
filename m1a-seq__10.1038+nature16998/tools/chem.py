@@ -301,7 +301,10 @@ def graph_for_branch(rearranged=True, *, elution_method='competitive'):
     g.react('submit_for_sequencing', 'Transfer the cluster-prepared library into acquisition',
             S.GENERIC, ((loaded,R.TEMPLATE), (sbs,R.CONDITION), (sequencing_primers,R.STRUCTURAL)),
             (run_input,), changes_molecule=False, source=loading_source)
-    g.sequence(run_input, SequencingPlan(acquired_roles=('Read 1',), limitation=run_limit))
+    g.sequence(run_input, SequencingPlan(
+        acquired_roles=('Read 1',),
+        read_uses={'Read 1': 'Trim adapter and low-quality bases, then align for peak calling'},
+        limitation=run_limit + ' The reported cutadapt filtering and peak calling follow acquisition.'))
     g.declare_reviewed_scope(('cluster_loading', 'allocate_for_clustering', loaded.id, sbs.id, sequencing_primers.id,
                               'submit_for_sequencing', run_input.id), loading_source)
     g.declare_reviewed_scope(COMMON_SCOPE+LIBRARY_SCOPE+(REARRANGEMENT_SCOPE if rearranged else ()),SOURCE)
@@ -323,6 +326,8 @@ def render_page():
              'cDNA cleanup, end preparation and adapter workup. Final Methods applicability, study-specific '
              'adapter and amplification geometry remain open.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'run_input')),
+        '<h2>Reported acquisition and processing</h2>',
+        info(graph.sequencing['run_input'].limitation),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</main>',
     ))

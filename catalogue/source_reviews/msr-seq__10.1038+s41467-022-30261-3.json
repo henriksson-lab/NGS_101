@@ -59,6 +59,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6580",
+      "reviewer": "checkpoint_6580_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Baseline human MSR-seq paired acquisition and mapping",
+      "locations": "Published Nature Communications PMC9072684 Methods lines 301 and 315",
+      "findings": "Model both mates acquired and mark selection of the barcode-leading mate for mapping, with sample-specific role. Distinguish the fixed paired 100-base lengths of the separate rRNA-modification workflow.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Baseline sample-specific mapped mate, baseline cycles and unresolved geometry remain open."
+      ],
+      "verification": "Targeted suite and private page built."
+    },
+    {
       "round": "post-6220",
       "reviewer": "checkpoint_6220_source_reader",
       "date": "2026-12-06",

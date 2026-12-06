@@ -53,9 +53,9 @@ def library_class():
     return sc
 
 
-def primer_copy_reference():
+def primer_copy_reference(template_state):
     """Compute both contacts for a representative TruSeq Small RNA primer pair."""
-    template = Construct(cdna_class(adapted=True).strands['cdna'].segs,
+    template = Construct(template_state.strands['cdna'].segs,
                          name='Selected single-stranded adapter-ligated cDNA')
     footprint = TRUSEQ_SMALL_RNA_RA5[:21]
     rp1 = Construct((Segment('RP1 P5 tail', P5, inferred=True),
@@ -171,7 +171,8 @@ def render_page():
     from chemdraw import panel
     from protocol_views import assemble_page,WorkflowSection,PlanLimitationSection
     g=protocol_graph()
-    first_copy, second_copy = primer_copy_reference()
+    pcr_template = g.steps['high_pcr'].inputs[0].material
+    first_copy, second_copy = primer_copy_reference(g.materials[pcr_template].state)
     return assemble_page(g,[head('2OMe-seq'),'<main class="wrap" data-protocol-complete="true"><h1>2OMe-seq</h1><p>Compare reverse-transcription stops at high and low nucleotide concentrations to map candidate RNA 2′-O-methylation sites.</p><p><a href="https://doi.org/10.1093/nar/gkw810">Defining published article</a> · <a href="01_chem.html">Research note</a></p>',
       caveat('Selected published Method1, without fragmentation: two separate 2-µg RNA preparations, shown with the optional source spike-in mixture. Native RNA/cDNA populations, exact RT stops, complete ligation/PCR products, index assignments and sequencing-primer landing remain unassembled. Low-dNTP stopping is not a claim of perfect site specificity or quantitative conversion.'),
       '<h2>Preparation</h2>',table(('Stage','Source operation'),(('Reverse transcribe','High 1 mM or low 0.004 mM dNTP as stated; AMV at42°C for30min. The concentration convention is unassigned.'),('Recover cDNA','Heat stop, RNaseH/cocktail digestion, AMPure,70–300nt PAGE and passive diffusion/ethanol recovery.'),('Ligate','CircLigaseII joins the source 5′-phosphorylated,3′-C3-blocked DNA adapter to cDNA3′OH. The marked junction represents the selected sealed strand, with a symbolic cDNA interval.'),('Amplify and load','15PCRcycles, AMPure, normalized contributions pooled equimolarly; select a loading contribution for NextSeq500.'))),

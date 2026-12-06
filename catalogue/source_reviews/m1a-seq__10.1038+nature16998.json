@@ -315,6 +315,20 @@
   "conclusion": "Notes-only capped first source/implementation pass. No full chemical/readout/source completion, finished schematic or accepted missing-information claim.",
   "bounded_checks": [
     {
+      "round": "post-6580",
+      "reviewer": "checkpoint_6580_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native single-end m1A analysis acquisition limits",
+      "locations": "Nature-associated PMC4842015 Methods lines 160 and 170–172",
+      "findings": "Expose study/run scope for instrument and cycles and label trimming and alignment for peak calling as downstream handling.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Archive-specific lengths and instrument records do not specify every study run. Unresolved geometry remains open."
+      ],
+      "verification": "Targeted suite and private page built."
+    },
+    {
       "round": "2026-10-29-ngs-expansion-09",
       "reviewer": "rna_round09_reader",
       "date": "2026-10-29",

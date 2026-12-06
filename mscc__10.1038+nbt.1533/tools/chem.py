@@ -158,7 +158,16 @@ def graph_for_channel(channel='hpaii'):
         x=op(g,'hpa_initial',x,'SourceHpaII37C2h/65C20min',S.DIGESTION,reagent='Source20UHpaII/NEBuffer1',catalyst=True,product='SelectedHpaIIcutsplusuncut/methylatedDNA,enzymesandotherfragments;nospecificity/yieldprediction')
         x=op(g,'mask',x,'SourceAntarcticphosphatase37C1h/65C15min',S.DEPHOSPHORYLATION,reagent='Source10UAntarcticphosphatase/buffer',catalyst=True,product='SelectedHpaII-generated5OHendsplus5P/unprocessedDNA/phosphateandenzymes;notalltemplatesassertedblocked')
         x=cleanup(g,'mask_cleanup',x,'Sourcephenol/chloroformfollowedbyethanolprecipitation')
-    x=op(g,'primary_digest',x,'Source'+('HpaII20U/NEBuffer1' if channel=='hpaii' else 'MspI40U/NEBuffer2')+'37C2h/65C20min',S.DIGESTION,reagent='Sourceend-specificrestrictionenzyme;nativeCsequenceisnotbisulfiteconverted',catalyst=True,product='SourcecutgenomicDNAanduncutDNAplusenzymes/remnants;inversechannel5OHmaskedpriorendsremainphysical')
+    cut = Scene()
+    overhang = Segment('Selected 5′ CG restriction end', 'CG', inferred=True)
+    genomic = Segment('Selected genomic duplex interval', 'N' * 12, placeholder=True)
+    partner = Segment('Complementary genomic interval', 'n' * 12, placeholder=True)
+    cut.strand('cut strand', [overhang, genomic], label='Selected newly cut fragment')
+    cut.anneal('opposite strand', [partner], to='cut strand', pair=(partner.name, genomic.name))
+    cut.ligation_end('cut strand', overhang.name, kind='cohesive', polarity='5-prime', owner='substrate')
+    cut.note('cut strand', 'This selected new cut leaves a 5′ CG end. Other sites and '
+                         'previously dephosphorylated ends in the inverse channel are outside this view.')
+    x=op(g,'primary_digest',x,'Source'+('HpaII20U/NEBuffer1' if channel=='hpaii' else 'MspI40U/NEBuffer2')+'37C2h/65C20min',S.DIGESTION,reagent='Sourceend-specificrestrictionenzyme;nativeCsequenceisnotbisulfiteconverted',catalyst=True,product='SourcecutgenomicDNAanduncutDNAplusenzymes/remnants;inversechannel5OHmaskedpriorendsremainphysical',state=cut)
     joined_a = Scene()
     prefix = Segment('Adapter A core beyond the known contact', '[adapter A core]', placeholder=True)
     paired_end = Segment('Selected paired CG restriction-end interval', 'CG', inferred=True)
@@ -173,7 +182,11 @@ def graph_for_channel(channel='hpaii'):
     joined_a.note('Selected adapter-bearing fragment', 'The restriction-end bases are paired in the '
                   'selected product class. Full adapter sequence and actual backbone seals are unassigned.')
     for which,key,label in [('a','ligate_a','SourceadapterA/T4ligation16C4h/65C15min')]:
-        geom=source_adapter(which);adapter=g.input('adapter_'+which,'SourcecustomadapterAwith5CGendandMmeIrecognitionsite;fullbody/modificationsunreviewed',K.OLIGO,state=geom.scenes[0]);cat=g.input(key+'_ligase','SourceT4ligase/ATP',K.CATALYST);y=g.product(key+'_product','AdapterA-genomicDNAclassesplusfreeAadapter/otherDNA/remnants;fullligationjunctionunassembled',K.MOLECULAR,state=joined_a,inferred=True)
+        adapter_reference=source_adapter(which);adapter=g.input('adapter_'+which,'SourcecustomadapterAwith5CGendandMmeIrecognitionsite;fullbody/modificationsunreviewed',K.OLIGO,state=adapter_reference.scenes[0]);cat=g.input(key+'_ligase','SourceT4ligase/ATP',K.CATALYST);y=g.product(key+'_product','AdapterA-genomicDNAclassesplusfreeAadapter/otherDNA/remnants;fullligationjunctionunassembled',K.MOLECULAR,state=joined_a,inferred=True)
+        geom = AdapterLigationGeometry.known(
+            'cohesive', x.state, adapter.state,
+            statement='The selected HpaII or MspI and Adapter A ends have complementary 5′ CG overhangs. '
+                      'The ordered adapter body and covalent seals remain open.')
         g.react(key,label,S.LIGATION,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=geom);x=y
     x=cleanup(g,'ethanol_a',x,'SourceethanolprecipitationafteradapterAligation')
     x=op(g,'bst',x,'SourceBstfragment/dNTP50C20min/85C20min',S.EXTENSION,reagent='Source8UBstfragment/Thermopol/dNTP;exactboundpriminggeometryunreviewed',catalyst=True,product='Selectedadapter/genomiccopiesplusoriginalnativeDNA/marks,unextendedadaptersandreagents;copyingnotnativeDNAconversion')

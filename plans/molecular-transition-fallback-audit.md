@@ -3912,3 +3912,13 @@ adapter body remains open, preserve source-supported end topology
 and mark only the unresolved interval. Review delegated procedures
 before considering public reads, and keep disabled protocols out of
 the published count until the complete route passes.
+
+### Checkpoint 6600 source priorities
+
+Prioritize a disabled route where the defining original and its
+delegated preparation support the next missing molecular state.
+Check that a later primer, ligation or sequencing view uses the
+actual retained precursor. Where only a local contact is supported,
+derive it from that precursor and preserve unknown distal geometry.
+Recheck the publication gate after repairing the route and record
+the specific remaining source or model dependency if it stays disabled.

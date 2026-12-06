@@ -7,7 +7,7 @@ from chemdraw import Scene,Segment,revcomp, workflow_from_protocol_graph, workfl
 from adapter_ligation import AdapterLigationGeometry
 from protocol_model import molecule, role
 from restriction import RestrictionEnzyme
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
+from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
 AUTHORITY='PublishedPMC10497529 main231–245/113–121/Fig3PDFp5; SI1actualFigS4p7; Data4MOESM7 originalXLSX A72/B75–B104. Closed3originals.'
 LINKER='TTAGA'
 SBFI='CCTGCAGG'
@@ -93,6 +93,7 @@ PAGE_FILE = 'nano-c.html'
 
 def render_page():
     from page import head, info
+    from protocol_views import render_annotations
 
     graph = protocol_graph()
     title = 'Nano-C — private direct RNA library schematic'
@@ -105,6 +106,7 @@ def render_page():
              'The checked RNA002 revR guide gives 16 µL; the study’s exact guide revision remains open. '
              'The diagram follows the study’s 24 µL allocation.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'native_rna_library')),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</main>',
     ))
 
@@ -254,7 +256,8 @@ def protocol_graph():
     motor = Scene()
     motor.strand('RNA', rta_parts, label='RMX-associated native RNA region')
     motor.strand('cDNA', [role('Stabilizing cDNA; copied span unassigned')], rev=True)
-    motor.note('RNA','RNA002 RMX attaches during this step. Receiving strand and exact junction remain open.')
+    motor.note('RNA','RNA002 RMX attaches during this step. The receiving strand and exact junction remain open.')
+    motor.note('cDNA', 'This retained product is a local hybrid class. Recovery of each companion form is unassigned.')
     op('kit_second_ligation','Ligate the RNA002 sequencing adapter for 15 minutes',second_supplies,
        kind=S.LIGATION, geometry=AdapterLigationGeometry.unavailable(
            'The RNA002 guide applies RMX to the recovered RNA–cDNA preparation. '
@@ -268,7 +271,13 @@ def protocol_graph():
         ('kit_bead_retain_conditions', 'kit_bead_retain', 'kit_bead_wash_conditions',
          'kit_bead_wash', 'kit_cleanup_conditions', 'kit_cleanup'), cleanup_source,
     )
+    retained_rna002 = x
     allocate('loading','ActualMinIONloadingallocation; volumeunassigned','Untransferredfinallibrarystock; volume/fateunassigned')
+    g.annotate(DetailView(
+        'loading', 'INFERRED — regional RNA002 hybrid retained for acquisition',
+        'This view follows the RMX-associated RNA through bead cleanup and the loading allocation. '
+        'The copied cDNA span, actual adapter receiving strand and sealed bond remain open.',
+        state=retained_rna002.state))
     lib=g.product('native_rna_library','Nano-C library made from RNA transcribed from the captured DNA; whole geometry unresolved',K.LIBRARY,state=x.state)
     flowcell_source = 'Published Nano-C Methods, Direct-RNA sequencing, PMC10497529 line 245'
     flowcell = g.input('minion_flowcell','FLO-MIN106 flow cell with R9 chemistry',K.CONDITION,

@@ -181,13 +181,14 @@ def protocol_graph():
     y = g.product('ligated', 'Adapter ligation products and reaction companions',
                   K.MOLECULAR, state=joined, inferred=True)
     geometry = AdapterLigationGeometry.known(
-        'cohesive', tailed, index_pe_adapter(),
+        'cohesive', x.state, adapter.state,
         statement='The selected dA end and historical Index PE dT end form a complementary '
                   'local contact. Exact occupied products and study stock remain open.')
     g.react('ligate', 'INFERRED — ligate Index PE adapters to dA-tailed DNA', S.LIGATION,
             ((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)),(y,),geometry=geometry)
     beta=g.input('beta_me_reductant','Actual sourceNGS2mercaptoethanol10mM contribution; not microarray32or100mM',K.MOLECULAR)
-    x=op(g,'beta_me',y,'SourceNGS10mM2mercaptoethanolRT10min BEFOREPCR',S.CHEMICAL_CONVERSION,reagent='SourceNGSroomtemperature10minbeforePCR programme',product='Source reducinglibrarymixture; originalmodifiedDNA/adapters/reagentsretained',extra_inputs=((beta,R.STRUCTURAL),))
+    x=op(g,'beta_me',y,'SourceNGS10mM2mercaptoethanolRT10min BEFOREPCR',S.CHEMICAL_CONVERSION,reagent='SourceNGSroomtemperature10minbeforePCR programme',product='Source reducing library mixture with adapter-bearing DNA classes retained',
+         state=y.state,extra_inputs=((beta,R.STRUCTURAL),))
     initial, indexed = multiplex_pcr_geometry()
     f=g.input('forward','PE-400-1001 universal PCR Primer InPE 1.0',K.OLIGO,
               state=pcr_primer_scene('InPE 1.0',[Segment('InPE 1.0',TRUSEQ_P5_FULL)]))

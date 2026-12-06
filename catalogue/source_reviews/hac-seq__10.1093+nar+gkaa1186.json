@@ -81,6 +81,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6580",
+      "reviewer": "checkpoint_6580_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native RNA acquisition handoff",
+      "locations": "Published Nucleic Acids Research PMC7969016 Methods line 85",
+      "findings": "Track retained library submission to the NextSeq 500 and expose run-specific layout limits beside the private sequencing schematic.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Unspecified study-wide acquisition and precursor geometry remain open."
+      ],
+      "verification": "Targeted suite and private page built."
+    },
+    {
       "round": "post-6460",
       "reviewer": "checkpoint_6460_source_reader",
       "date": "2026-12-06",

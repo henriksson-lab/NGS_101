@@ -231,7 +231,16 @@ def protocol_graph():
                 ((library_qc, InputRole.TEMPLATE), (dna_assay, InputRole.CONDITION)), (measured_dna,),
                 changes_molecule=False)
     graph.mark_terminal(Terminal(measured_dna.id, Disposition.QC, "Analytical material outside sequencing stock."))
-    graph.sequence(loading, SequencingPlan(
+    acquisition_source = "Protocol Exchange LACE-seq v1, low-input step 55"
+    platform = graph.input("sequencing_platform", "Illumina HiSeq 2500 or NextSeq 500",
+                           MaterialKind.CONDITION, source=acquisition_source)
+    acquired = graph.product("library_on_instrument", "Retained low-input library at single-end acquisition",
+                             MaterialKind.LIBRARY, state=loading.state)
+    graph.react("submit_library", "Submit the retained library for single-end acquisition",
+                StepKind.GENERIC, ((loading, InputRole.TEMPLATE), (platform, InputRole.CONDITION)),
+                (acquired,), changes_molecule=False, source=acquisition_source)
+    graph.declare_reviewed_scope((platform.id, "submit_library"), acquisition_source)
+    graph.sequence(acquired, SequencingPlan(
         acquired_roles=("Read 1",),
         limitation="Protocol Exchange v1 specifies single-end HiSeq 2500 or NextSeq 500. "
                    "Published Supplementary Table 10 labels qPCR, reporter and SELEX oligos by use. "
@@ -266,7 +275,8 @@ def render_page():
         head("LACE-seq"), '<main class="wrap"><h1>LACE-seq</h1>',
         '<p><a href="01_lace_seq.html">Research notes</a></p>', info(SOURCE),
         info("Private preview of the low-input mouse RNA library. The inferred transcript selects a promoter-complete product. Its exact endpoints and the final library geometry remain open."),
-        workflow_panel(workflow_from_protocol_graph(graph, "sequencing_stock")),
+        workflow_panel(workflow_from_protocol_graph(graph, "library_on_instrument")),
+        info(graph.sequencing["library_on_instrument"].limitation),
         "<h2>Separate RNA and DNA concentration assays</h2>",
         workflow_panel(workflow_from_protocol_graph(
             graph, "ivt_rna_measured", stop_steps={"allocate_ivt_qc"})),

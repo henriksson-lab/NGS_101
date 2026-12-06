@@ -114,6 +114,20 @@
   "conclusion": "The exact cited revision now supports a private first-strand cDNA capture handoff; complete defining Methods, tailing, amplification and read geometry remain open.",
   "bounded_checks": [
     {
+      "round": "post-6580",
+      "reviewer": "checkpoint_6580_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native low-input mouse RNA library acquisition handoff",
+      "locations": "Nature Protocol Exchange v1 low-input LACE-seq protocol step 55, source_pdf_e38dad7d0011c07c4fd1.pdf.txt line 272",
+      "findings": "Track retained library on acquisition instrument and qualify the two reported single-end instrument choices.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Selected instrument, cycles, raw indexing and unresolved precursor geometry remain open."
+      ],
+      "verification": "Targeted suite and private page built."
+    },
+    {
       "round": "post-6560",
       "reviewer": "checkpoint_6560_source_reader",
       "date": "2026-12-06",

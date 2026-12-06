@@ -40,6 +40,9 @@ def render_page():
     for label, terminal in PREVIEWS:
         parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
     parts.extend([
+        '<h2>Final library concentration check</h2>',
+        workflow_panel(workflow_from_protocol_graph(
+            g, 'library_qa', stop_steps={'library_qa_allocate'})),
         '<h2>Local linear-extension primer contact</h2>',
         panel(linear_primer_contact().rows(),
               caption='INFERRED — the terminal ribothymidines can pair in a local polyA window. '
@@ -332,8 +335,8 @@ def protocol_graph():
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 150, 'Read 2': 150},
         read_uses={
-            'Read 1': 'Require a 10 G prefix, quality above 20 at every base, and a uniquely mapped pair',
-            'Read 2': 'Require a 12 T prefix and filter T-rich upstream alignments before calling the break at the first base after the prefix',
+            'Read 1': 'Require a 10 G prefix and Phred >20 at every base. Keep only uniquely aligned pairs of appropriate spacing and orientation.',
+            'Read 2': 'Require a 12 T prefix and Phred >20 at every base. Exclude alignments with more than 40% T in the upstream 20 bases, then call the break at the first base after the prefix.',
         },
         limitation='The raw-read filters define read-relative landmarks for selected pairs. '
                    'The published method specifies PE150 at Novogene. Loading allocation is unassigned. '

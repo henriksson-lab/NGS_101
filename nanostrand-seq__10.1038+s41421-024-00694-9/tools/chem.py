@@ -25,6 +25,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView
 from chemdraw import Construct,Scene,Segment,feature,revcomp
 from adapter_ligation import AdapterLigationGeometry
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry,PCRPrimer,PrimerExtension
 
 def scene(label):
@@ -204,8 +205,12 @@ def protocol_graph():
                          inferred=True, source=ont_guide)
     end_mix = g.input('ont_end_prep_mix', 'Reference NEBNext Ultra II End Repair/dA-Tailing Module',
                       K.CATALYST, inferred=True, source=ont_guide)
+    guide_insert = Construct([Segment('Selected duplex amplicon interval', 'N' * 24,
+                                      placeholder=True, note='Length and bases are unassigned')])
+    prepared_reference = dA_tailed_scene(EndPreparedDuplex(
+        guide_insert, five_prime_phosphates=(None, None), overhang_inferred=True))
     end_prepared = g.product('ont_end_prepped', 'Reference repaired and end-prepared amplicon mixture',
-                             K.MOLECULAR, inferred=True, source=ont_guide)
+                             K.MOLECULAR, state=prepared_reference, inferred=True, source=ont_guide)
     g.react('ont_end_prep', 'INFERRED — perform same-tube repair and end preparation', S.END_REPAIR,
             ((x, R.TEMPLATE), (repair_mix, R.CATALYST), (end_mix, R.CATALYST)),
             (end_prepared,), source=ont_guide,
@@ -223,8 +228,9 @@ def protocol_graph():
             S.LIGATION, ((end_prepared, R.TEMPLATE), (adapter, R.STRUCTURAL),
                          (ligase, R.CATALYST), (buffer, R.CONDITION)), (ligated,),
             source=ont_guide,
-            geometry=AdapterLigationGeometry('unavailable', 'unavailable', (unknown_scene(),),
-                'Adapter junctions, occupied ends and the optional preligation cleanup remain unresolved.'))
+            geometry=AdapterLigationGeometry.unavailable(
+                'The dated end-prep comparator supplies dA-tailed duplex ends. The historical adapter geometry, '
+                'occupied study ends and optional preligation cleanup remain unresolved.', end_prepared.state))
     beads = g.input('ont_recovery_beads', 'Reference AMPure XP for post-ligation recovery',
                     K.SELECTION, inferred=True, source=ont_guide)
     wash = g.input('ont_wash', 'Guide lists LFB or SFB; study choice unassigned',

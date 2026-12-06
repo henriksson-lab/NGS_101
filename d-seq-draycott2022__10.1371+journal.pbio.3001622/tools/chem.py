@@ -121,7 +121,23 @@ def protocol_graph():
  p1=g.input('pcr_forward','SourcePCRforwardprimerwholeorderingunassembled',K.OLIGO);p2=g.input('pcr_reverse','SourcePCRreverseprimerwholeorderingunassembled',K.OLIGO);pol=g.input('phusion','SourcePhusionDNApolymerase',K.CATALYST);y=g.product('pcr_product','Sourceampliconandoriginaltemplate/freeprimer/backgroundmixture;wholeproductunassembled',K.MOLECULAR);g.react('pcr','SourcePhusionPCRfrombothlinkers;cycles/unassignedsampleindexesnotinvented',S.PCR,((x,R.TEMPLATE),(p1,R.STRUCTURAL),(p2,R.STRUCTURAL),(pol,R.CATALYST)),(y,),geometry=PCRGeometry.unavailable(x.state, reason='Figure 1D places the added linker at the RT-stop end. The oligo orders and exact primer docking remain open.'));x=y
  size_select('pcr_gel','SourcePCRproductgelpurification;exactproductionwindowunassigned');clean('pcr_precip','SourceprecipitationafterPCRgelpurification')
  other=g.input('other_libraries','ActualotherPCRproductsinthestudypool;number/compositionunassembled',K.MOLECULAR);pool=g.product('pool','Sourcepooledsequencingpreparation',K.MOLECULAR);g.react('pooling','SourcephysicalPCRlibrarypool',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pool,))
- lib=g.product('library','SourceD-seqHiSeq2500librarypool;wholeindex/primer/readgeometryunassembled',K.LIBRARY);g.react('loading','Physicallibraryidentity',S.GENERIC,((pool,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(limitation='SourceIlluminaHiSeq2500;runlength/indexcycles/wholeprimersunassigned. RTstops1nt3primeofDareobservedconditionalreadout,notallRNAcleavedatD. '+NOTICE));g.add_source_item(SourceItem('pending','Wholeadapter/RT/PCRends,junctions,purificationandreadlayout','Selectedpublishedmainonly;remainingSI/linkedoriginalsunreviewed,noconfirmedabsence.'));return g
+ acquisition_source = 'Published PLOS Biology D-seq Methods PMC9129914 lines 160 and 168'
+ sequencer = g.input('hiseq_2500', 'Illumina HiSeq 2500', K.CONDITION, source=acquisition_source)
+ lib = g.product('library', 'The retained wild-type D-seq library pool on the instrument', K.LIBRARY,
+                 state=pool.state)
+ g.react('loading', 'Submit the gel-purified PCR library pool for acquisition', S.GENERIC,
+         ((pool, R.TEMPLATE), (sequencer, R.CONDITION)), (lib,), changes_molecule=False,
+         source=acquisition_source)
+ g.declare_reviewed_scope((sequencer.id, 'loading'), acquisition_source)
+ g.sequence(lib, SequencingPlan(
+     limitation='The published library preparation names Illumina HiSeq 2500. Mate layout, cycles, '
+                'index acquisition and exact loaded primers remain open. After acquisition, '
+                'demultiplexed reads are adapter-trimmed, deduplicated with the UMI, and UMI-trimmed '
+                'before mapping. The strand-specific read end is called on uniquely mapped reads. '
+                'The reported RT stops 1 nt downstream of D are the measured readout. ' + NOTICE))
+ g.add_source_item(SourceItem('pending', 'Whole adapter/RT/PCR ends, junctions, purification and read layout',
+                              'Selected published main Methods; remaining procedural sources are open.'))
+ return g
 
 def selftest():
  from checks import Check,Source,have

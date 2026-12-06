@@ -31,6 +31,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6580",
+      "reviewer": "checkpoint_6580_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Unperturbed yeast D-seq acquisition handoff",
+      "locations": "Published PLOS Biology PMC9129914 Methods lines 160 and 168",
+      "findings": "Carry the gel-purified and pooled PCR library into the HiSeq 2500 stock handoff. Preserve strand-specific alignment end as a downstream computational result.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Raw mates, cycles, index implementation and unresolved primer geometry remain open."
+      ],
+      "verification": "Direct suite and graph."
+    },
+    {
       "round": "post-6440",
       "reviewer": "checkpoint_6440_source_reader",
       "date": "2026-12-06",

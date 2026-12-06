@@ -479,6 +479,20 @@
   "conclusion": "Source-positive private selected AM-qualified main preparation plus published SI exact oligos; final-main applicability/full end/primer/barcode-feature geometry unassembled. Capped scope unfinished, not an actual failed final-original retrieval; status in_progress.",
   "bounded_checks": [
     {
+      "round": "post-6580",
+      "reviewer": "checkpoint_6580_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Yeast TIF-seq acquired pair versus analysis",
+      "locations": "Nature-associated PMC3705217 Methods lines 286–290 and 324–335",
+      "findings": "Keep published 105-base paired acquisition and record both end observations and separate internal chimera-control handling. Display the distinction on the private page.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Scope applies to the reported yeast route. Unresolved precursor geometry remains open."
+      ],
+      "verification": "Targeted suite and private page built."
+    },
+    {
       "round": "post-6220",
       "reviewer": "checkpoint_6220_source_reader",
       "date": "2026-12-06",

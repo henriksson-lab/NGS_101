@@ -14,7 +14,9 @@ from protocol_model import molecule, role
 TITLE='Methyl-CODEC selected hydroxy-dCTP route'
 AUTHORITY='Published2025 PMC12135180 main75–99/111/141;publishedSI Methodsfirstpage andoriginalTableS1p9 inspected; originalp8FigS7 viewed while locating table, no chemistry adopted;2originals. No genericCODEC constructor inherited.'
 INITIAL='SourceNA12878genomicDNA;20ngfragmentedDNAusedforlibrary; selected5hydroxymethyl-dCTP-copy route, otheranalogues/HCT116controls independent'
-READOUT='SelectedNA12878sourceNovaSeqS4PE169,noindexcycles; HCT116NovaSeqXPE161/eightindexcycles is a separate source cohort. U in chemical DNA is reported as T afterPCR. Pairedcopy/genetic/methylation inference doesnotguarantee two-product recovery orperfectconversion.'
+READOUT = ('The selected NA12878 NovaSeq S4 run used no index cycles. The HCT116 '
+           'NovaSeq X run used a separate 161-base mate length and eight index cycles. '
+           'The analysis classifies mates after trimming. Native primer placement remains open.')
 DEFERRED='Full12TableS1 oligo chemical orderings andquadruplex/USER/endgeometry unassembled although originaltablevisuallyread; source16ulpostconversioneluate vs20ulPCRinput unresolved; The cited CODEC analysis supports demultiplexing and trimming. Exact historical Methyl-CODEC kit formulations and any remaining procedural dependencies remain open.'
 
 PAGE_FILE = "methyl-codec.html"
@@ -41,10 +43,12 @@ def local_ligation(substrate):
 
 def render_page():
     from model_completeness import markup
+    from seqprimers import unresolved_read_content_table
     from protocol_graph import AnnotationSlot
     from protocol_views import render_annotations
 
     graph = protocol_graph()
+    plan = graph.sequencing['library']
     return "\n".join((
         head(TITLE), '<main class="wrap">', f"<h1>{TITLE}</h1>",
         '<p><a href="01_methyl-codec.html">Research notes</a></p>',
@@ -56,6 +60,10 @@ def render_page():
              'The reaction formulation that supplied the reported volume remains unresolved. '
              'The separately named KAPA KK2623 primer mix targets P5 and P7.'),
         markup(graph), workflow_panel(workflow_from_protocol_graph(graph, "library")),
+        '<h2>Selected NA12878 sequencing and read classification</h2>',
+        unresolved_read_content_table(plan.library, plan.limitation, plan.read_lengths,
+                                      plan.acquired_roles, declared_only=True,
+                                      read_uses=plan.read_uses),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW), "</main>",
     ))
 
@@ -278,7 +286,15 @@ def protocol_graph():
     qc('agilent','SourceAgilentHighSensitivityDNAQC')
     library=g.product('library','Source sequencing preparation; exact full-library geometry remains unassembled',K.LIBRARY,state=x.state)
     g.react('loading','Physical source loading preparation',S.GENERIC,((x,R.TEMPLATE),),(library,),changes_molecule=False)
-    g.sequence(library,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 169, 'Read 2': 169}, limitation=READOUT))
+    g.sequence(library, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'),
+        read_lengths={'Read 1': 169, 'Read 2': 169},
+        read_uses={
+            'Read 1': 'Classify the mate as protected for product 1 or converted for product 2.',
+            'Read 2': 'Classify the mate as converted for product 1 or protected for product 2.',
+        },
+        limitation=READOUT,
+    ))
     g.add_source_item(SourceItem('pending',DEFERRED,'Selected original sections read; linked-source/whole molecular geometry review incomplete. No accepted absence claim.'))
     return g
 

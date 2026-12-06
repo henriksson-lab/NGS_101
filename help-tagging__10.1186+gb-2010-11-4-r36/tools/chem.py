@@ -28,6 +28,7 @@ def cleanup(g,key,x,label):
 
 
 from chemdraw import Construct, revcomp
+from endprep import blunt_duplex_scene
 from illumina import P5,TRUSEQ_READ1
 SOURCE='Published2010GenomeBiologyPMC2884539 Methods103–111/Results37–51/Fig1;publishedAdditionalfile1TableS9 originalp218rendered/source107474–107501. Historicalkit/fullgenomicjunction/RTgeometryunassembled.'
 T7='cagtaatacgactcactatagggagaaggct'
@@ -177,7 +178,11 @@ def graph_for_channel(channel='hpaii'):
                   'and AE adapter ends. The seal and whole product ensemble remain unresolved.'))
     x=cleanup(g,'ae_cleanup',y,'SourceAMPurecleanup')
     x=op(g,'ecop15i',x,'SourceEcoP15Idigestion',S.DIGESTION,reagent='SourceEcoP15I',catalyst=True,product='SelectedAE-bearingflankingtagDNAplusotherEcoP15Idaughters/uncutDNAandadapters/remnants;nosilentdistaldiscard')
-    x=op(g,'repair',x,'Sourcefragmentend-repair,sourceantiadapterdimerizationpurpose',S.END_REPAIR,reagent='Sourceend-repaircatalyticcomponentidentity/geometryunreviewed',catalyst=True,product='SelectedrepairedDNAendsandallDNA/offproducts/remnants;exactrepairchemistryunassembled')
+    selected_tag_end = Construct([Segment(
+        'Symbolic interval of the repaired tag end', 'N' * 12, placeholder=True)])
+    repaired_end = blunt_duplex_scene(selected_tag_end,
+        label='INFERRED — flush local end before terminal dA addition')
+    x=op(g,'repair',x,'Sourcefragmentend-repair,sourceantiadapterdimerizationpurpose',S.END_REPAIR,reagent='Sourceend-repaircatalyticcomponentidentity/geometryunreviewed',catalyst=True,product='SelectedrepairedDNAendsandallDNA/offproducts/remnants;exactrepairchemistryunassembled',state=repaired_end)
     x=op(g,'a_tail',x,'Sourcesingle3dAtailing',S.TAILING,reagent='SourcedA-tailingcatalyticcomponentidentityunreviewed',catalyst=True,product='Selected3dA-endedDNAplusunprocessedDNA/remnants',state=as_ligation_substrate())
     a=adapter(g,'as')
     as_joined = Scene()

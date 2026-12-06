@@ -88,30 +88,40 @@ def pe1_contact(rt_primer):
                  label='PE1 on the complementary copy')
     return scene
 
-def conditional_fill_contact(*, filled=False):
+def conditional_fill_contact(rt_primer):
     """Show the compatible historical oligo on a representative copied P5 end."""
+    arm, poly_t, anchor = rt_primer.strands["BioP5_dT16VN"].segs
     primer = Segment('Legacy Genomic DNA sequencing primer reference', il.TRUSEQ_READ1,
                      inferred=True)
-    if not il.TRUSEQ_P5_FULL.endswith(primer.top):
+    if not arm.top.endswith(primer.top):
         raise ValueError('The compatible sequencing primer must match the end of the printed P5 arm')
-    target = Segment('Copied P5-side primer site',
-                     revcomp(il.TRUSEQ_P5_FULL[-len(primer.top):]), inferred=True)
-    added_tail = Segment('Representative copied poly(A) tract', 'A' * len(RT_TAIL[:-2]),
-                         inferred=True)
+    target = Segment('Copied P5-side primer site', revcomp(arm.top[-len(primer.top):]), inferred=True)
+    added_tail = Segment('Representative copied poly(A) tract', revcomp(poly_t.top), inferred=True)
     downstream = Segment('Second anchor base and poly(A)-proximal cDNA', 'X' * 16,
                          placeholder=True)
-    stop = Segment('Complement of the V anchor', revcomp(RT_TAIL[-2]), bottom=RT_TAIL[-2],
+    v_anchor = anchor.top[0]
+    stop = Segment('Complement of the V anchor', revcomp(v_anchor), bottom=v_anchor,
                    placeholder=True, inferred=True,
                    note='This complement excludes A, so the dT-only extension has no next complementary substrate.')
     view = Scene()
     view.strand('cluster template', [downstream, stop, added_tail, target],
                 label='INFERRED — representative strand on the flow cell')
-    extension = [Segment('Unlabeled dT fill', revcomp(added_tail.top), inferred=True)] if filled else []
-    view.anneal('priming strand', [primer, *extension], to='cluster template',
-                pair=(primer.name, target.name),
-                label='INFERRED — compatible legacy primer after fill' if filled
-                else 'INFERRED — compatible legacy primer before fill')
+    view.anneal('priming strand', [primer], to='cluster template', pair=(primer.name, target.name),
+                label='INFERRED — compatible legacy primer before fill')
     return view
+
+
+def extend_fill_contact(primed):
+    template = primed.strands['cluster template']
+    tail, target = template.segs[-2:]
+    primer, = primed.strands['priming strand'].segs
+    extension = Segment('Unlabeled dT fill', revcomp(tail.top), inferred=True)
+    result = Scene()
+    result.strand('cluster template', template.segs, label=template.label)
+    result.anneal('priming strand', [primer, extension], to='cluster template',
+                  pair=(primer.name, target.name),
+                  label='INFERRED — compatible legacy primer after fill')
+    return result
 
 
 def anchored_rt_contact(rt_primer, *, copied=False):
@@ -338,7 +348,7 @@ def protocol_graph():
     g.discard(replaced_buffer, 'The study replaces this buffer before primer alignment.')
     primed = g.product('fill_primed', 'Cluster preparation with sequencing primer aligned '
                        'upstream of the poly(A) tract', K.MOLECULAR,
-                       state=conditional_fill_contact(), inferred=True)
+                       state=conditional_fill_contact(rt_state), inferred=True)
     priming_conditions = g.input('fill_priming_incubation',
                                  'Single cBot priming and dT-fill incubation at 60 °C for 5 min',
                                  K.CONDITION, source=fill_source)
@@ -347,7 +357,7 @@ def protocol_graph():
                               (fill_buffer, R.CONDITION), (priming_conditions, R.CONDITION)),
             (primed,), source=fill_source)
     filled = g.product('filled_clusters', 'Surface-bound clusters after local poly(A)-directed dT fill-in',
-                    K.MOLECULAR, state=conditional_fill_contact(filled=True), inferred=True)
+                    K.MOLECULAR, state=extend_fill_contact(primed.state), inferred=True)
     g.react('t_fill', 'INFERRED — show unlabeled extension through the poly(A) tract',
             S.EXTENSION, ((primed, R.TEMPLATE), (dttp, R.STRUCTURAL),
                           (phusion_fill, R.CATALYST), (taq_fill, R.CATALYST),

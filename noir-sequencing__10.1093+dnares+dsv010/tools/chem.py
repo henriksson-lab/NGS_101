@@ -133,10 +133,14 @@ def protocol_graph():
         p=g.input(k+'_region_primer','Sourceregion-specificlinearprimerpool;exacttargetallocationandPSlinkagesunassembled',K.OLIGO)
         x=o.join(k+'_linear_mix',(x,p),'DissolvesourcepurifiedDNAin20µLQ5linear-amplificationmixture;originalDNA/unusedadaptersremain')
         x=o.clean(k+'_bead_remove',x,'SourceexplicitremovalofAMPurebeadsbeforethermalcycling;retainsolution,notnewselectiveDNAcleanup')
-        x=o.op(k+'_linear',x,'Q5HotStart10linearcycles98°C10s/68°C10s/72°C30s,newtaggedDNAcopiesretainligatedmolecularidentity','Q5HotStart')
-        x=o.clean(k+'_linear_clean',x,'Source1.2xAMPurepurificationoflinearproducts')
         if platform == "Illumina":
             first, indexed = tk102u_copying_reference()
+            linear_state = first.template
+        else:
+            linear_state = None
+        x=o.op(k+'_linear',x,'Q5HotStart10linearcycles98°C10s/68°C10s/72°C30s,newtaggedDNAcopiesretainligatedmolecularidentity','Q5HotStart',state=linear_state)
+        x=o.clean(k+'_linear_clean',x,'Source1.2xAMPurepurificationoflinearproducts',state=x.state)
+        if platform == "Illumina":
             f = g.input(k + "_pcr_f", "Source universal ILMPCR1 primer", K.OLIGO, state=first.primer)
             r = g.input(k + "_pcr_r", "Source index 1 oligo example; assignment open",
                         K.OLIGO, state=indexed.primer)
@@ -154,15 +158,13 @@ def protocol_graph():
         nts_label = 'Source 0.2 mM dNTP supply' if platform == 'Ion' else 'Source dNTP supply'
         nts = g.input(k+'_pcr_nts', nts_label, K.MOLECULAR, source=pcr_source)
         reaction = g.product(k+'_pcr_mix_out', 'Complete PCR mixture with residual purification beads',
-                             K.MOLECULAR)
+                             K.MOLECULAR, state=x.state)
         g.react(k+'_pcr_mix', 'Resuspend the post-linear cleanup material in the PCR reaction mix',
                 S.GENERIC, ((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),
                             (platinum,R.CATALYST),(buffer,R.CONDITION),(nts,R.STRUCTURAL)),
                 (reaction,), changes_molecule=False, source=pcr_source)
         if platform == "Illumina":
-            template_dna = Construct(
-                [replace(part, inferred=True) for part in first.template.segments],
-                name=first.template.name)
+            template_dna = reaction.state
             template_label = 'INFERRED — TK102U linear copy through the printed Illumina adapter'
         else:
             template_dna = Scene()

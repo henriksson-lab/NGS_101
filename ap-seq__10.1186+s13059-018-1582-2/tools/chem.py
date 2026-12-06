@@ -60,7 +60,13 @@ NOTES='01_ap-seq.html'
 SOURCE='<a href="https://doi.org/10.1186/s13059-018-1582-2">Poetsch et al. (2018)</a>; published PMC6284305 Methods171–183; publisherFigureS1 and synthetic-controlTableS1.'
 CAVEAT='DirectAP and OGG1-AP are separate source preparations. ARP labels both intact AP aldehydes and AP beta-elimination intermediates; no single exact lesion/end structure or quantitative conversion is assumed. Tagging precedes fragmentation and the matched input is taken after tagging. PreCR-treated soluble DNA is purified and recombined with bead-associated material; neither fraction is silently discarded. INFERRED — the KK8504 guide supports representative compatible substrate and adapter ends. PreCR products and the downstream library and index assembly remain unresolved. Synthetic qPCR oligos are not genomic library primers.'
 READOUT='Source KAPA KK8504 preparation and HiSeq2000 paired-end125bp rapid/high-output runs. Regional enrichment is relative to matched input, not a single-base lesion-encoded sequencing letter. OGG1-AP includes nativeAP signal and is not modeled as perfect subtraction or complete8-oxoG conversion.'
-PREVIEWS=(('DirectAP enriched preparation','direct_library'),('DirectAP matched tagged input','direct_input_library'),('OGG1-AP enriched preparation','ogg_library'),('OGG1-AP matched tagged input','ogg_input_library'),('Prepare affinity reagent','washed_beads'))
+PREVIEWS=(
+    ('DirectAP enriched preparation','direct_submitted'),
+    ('DirectAP matched tagged input','direct_input_submitted'),
+    ('OGG1-AP enriched preparation','ogg_submitted'),
+    ('OGG1-AP matched tagged input','ogg_input_submitted'),
+    ('Prepare affinity reagent','washed_beads'),
+)
 @dataclass(frozen=True)
 class DamageHistory:
     stage:str
@@ -258,13 +264,23 @@ def protocol_graph():
                     reason='KK8504 includes the optional amplification module. The supplied primer mix '
                            'requires full-length P5 and P7 ends. The study does not identify its adapter '
                            'stock or state whether this PCR branch was used; both remain open.')
-            g.sequence(library, SequencingPlan(
+            acquisition_source = 'Poetsch et al., Library preparation and sequencing, PMC6284305 line 183'
+            instrument = g.input(branch + '_hiseq', 'Illumina HiSeq 2000', K.CONDITION,
+                                 source=acquisition_source)
+            submitted = g.product(branch + '_submitted', library.label + ' submitted for acquisition',
+                                  K.LIBRARY, state=library.state)
+            submit_id = branch + '_submit'
+            g.react(submit_id, 'Submit the prepared library for paired-end acquisition',
+                    S.GENERIC, ((library, R.TEMPLATE), (instrument, R.CONDITION)),
+                    (submitted,), changes_molecule=False, source=acquisition_source)
+            g.declare_reviewed_scope((instrument.id, submit_id, submitted.id), acquisition_source)
+            g.sequence(submitted, SequencingPlan(
                 acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 125, 'Read 2': 125},
                 read_uses={
                     'Read 1': 'Map paired mates, excluding pairs separated by more than 1 kb in the analysis.',
                     'Read 2': 'Map paired mates, excluding pairs separated by more than 1 kb in the analysis.',
                 },
-                limitation='Published Methods state paired 125-base sequencing on HiSeq 2000, first in rapid mode and then in high-output mode. The paper does not map individual library branches to those runs. Exact KAPA library assembly, '
+                limitation='Published Methods state paired 125-base sequencing on HiSeq 2000, first in rapid mode and then in high-output mode. The study combined the resulting data. Library-to-run assignments remain open. Exact KAPA library assembly, '
                            'sequencing primer contacts and physical index acquisition remain open.'))
         reviewed.extend(prefix+suffix for suffix in ('_dna','_tag','_tag_clean_condition','_tag_clean_step','_covaris','_shear','_allocation','_split','_capture_condition','_capture','_precr','_repair','_separate_repair','_soluble_clean_condition','_soluble_clean_step','_recombine','_repair_input','_input_clean_condition','_input_clean_step','_kit','_input_kit'))
     g.declare_reviewed_scope(('bead_binding_buffer', 'resuspend_capture_beads', 'capture_recovery_te'),

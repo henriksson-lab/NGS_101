@@ -83,10 +83,12 @@ def finish(g, x, label, limitation):
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 105, 'Read 2': 105},
         read_uses={
-            'Read 1': 'include',
-            'Read 2': 'include',
+            'Read 1': 'Contribute one transcript end after demultiplexing and trimming',
+            'Read 2': 'Contribute the other transcript end after demultiplexing and trimming',
         },
-        limitation=limitation))
+        limitation=limitation + ' Internal chimera-control '
+                   'barcodes are assessed computationally. Both trimmed ends must map for the '
+                   'paired-transcript analysis.'))
     g.add_source_item(SourceItem('pending', 'Historical exact kit, substrate and sequencing geometry; exact A/B inline-control acquisition spans unassembled', 'Private partial graph; no full source audit or accepted absence.'))
     return g
 
@@ -154,6 +156,8 @@ def render_page():
              "INFERRED — the tube-specific examples show the Table 2 amplicon and its selected NotI-cut class. Downstream historical kit and full library geometry remain unresolved."),
         render_annotations(graph, AnnotationSlot.INTRO),
         workflow_panel(workflow_from_protocol_graph(graph, "library")),
+        "<h2>Reported acquisition and processing</h2>",
+        info(graph.sequencing["library"].limitation),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         "</main>",
     ))
