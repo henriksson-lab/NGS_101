@@ -276,6 +276,19 @@ def _miracl_graph(spec):
                 StepKind.LIGATION, ((selected, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
                                     (ligase, InputRole.CATALYST)),
                 (ligated,), geometry=ligation, source=V2_GUIDE)
+    cleanup_source = "10x CG00052 Rev D, Step 3.4, Post Ligation Cleanup — SPRIselect"
+    post_ligation_beads = graph.input("post_ligation_beads", "post-ligation SPRIselect",
+                                      MaterialKind.SELECTION, source=cleanup_source)
+    recovered = graph.product("recovered_ligated_cdna", "post-ligation SPRIselect eluate",
+                              MaterialKind.MOLECULAR, state=ligated.state, inferred=True)
+    cleanup_waste = graph.product("post_ligation_cleanup_waste", "discarded supernatant and washes",
+                                  MaterialKind.WASTE)
+    graph.react("recover_ligated_cdna", "INFERRED — recover post-ligation SPRIselect eluate",
+                StepKind.CLEANUP, ((ligated, InputRole.TEMPLATE),
+                                   (post_ligation_beads, InputRole.SELECTION)),
+                (recovered, cleanup_waste), changes_molecule=False, source=cleanup_source)
+    graph.discard(cleanup_waste, "The guide recovers the bead eluate for sample-index PCR.")
+    graph.declare_reviewed_scope(("post_ligation_beads", "recover_ligated_cdna"), cleanup_source)
     forward = graph.input("library_forward", "P5 – partial Read 1 sample-index PCR primer (vendor kit)",
                           MaterialKind.OLIGO)
     reverse = graph.input("library_reverse", "P7 – sample index – partial Read 2 primer (study member unassigned)",
@@ -285,10 +298,10 @@ def _miracl_graph(spec):
     library = graph.product("library_library", "MIRACL-seq GemCode-v2 sequencing library",
                             MaterialKind.LIBRARY, state=spec.FINAL_LIBRARY)
     graph.react("library_pcr", "Sample-index PCR adds P5, P7 and the i7 sample index", StepKind.PCR,
-                ((ligated, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                ((recovered, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
                 (library,), geometry=PCRGeometry.unavailable(
-                    ready, reason="The representative post-ligation strand is shown. Exact initial paired "
+                    recovered.state, reason="The representative post-ligation strand is shown. Exact initial paired "
                     "index landings and the study member remain unassigned."))
     graph.sequence(library, SequencingPlan(library=spec.FINAL_LIBRARY, primers=tuple(spec.SEQ_PRIMERS)))
     reviewed = ["raisin_particles", "overload_condition", "partition", "bead_primer",

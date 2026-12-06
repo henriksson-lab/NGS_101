@@ -119,7 +119,7 @@ def protocol_graph():
     ligation_geometry = reported_adapter_end(
         "Illumina ChIP adapter", kind="cohesive", polarity="3-prime", terminal_sequence="T",
         substrate_scenes=(x.state,), inferred=True,
-        statement="Rev. A specifies 3′ dA and complementary 3′ dT. Complete adapter strands "
+        statement="Guide 11257047 Rev. A specifies 3′ dA and complementary 3′ dT for the adapter mix (1000521). Study lot, complete adapter strands "
                   "and the sealed study product remain open.",
     )
     adapter = g.input("library_adapter", "Illumina ChIP DNA adapter mix", K.ADAPTER,
@@ -130,6 +130,14 @@ def protocol_graph():
     product_view = Scene()
     product_view.strand("ligated", [insert_end, junction_base, adapter_arm],
                         label="INFERRED — selected genomic DNA-to-adapter strand")
+    partner = x.state.strands["bottom"].segs
+    product_view.anneal("retained genomic partner", partner, to="ligated",
+                        pair=(partner[0].name, insert_end.name),
+                        unpaired=(partner[-1].name,),
+                        label="INFERRED — opposite genomic strand at the local junction")
+    product_view.overhang("retained genomic partner", partner[-1].name,
+                          polarity="3-prime", owner="substrate",
+                          text="Opposite genomic 3′ dA in this one-junction view")
     product_view.junction("ligated", junction_base.name, adapter_arm.name,
                           "Conditional genomic DNA-to-adapter junction")
     ligated = g.product("ligated_library", "Adapter-ligated genomic fragments", K.MOLECULAR,

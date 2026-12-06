@@ -121,3 +121,13 @@ The PE2_MPX 3′ arm is now checked against the representative
 sealed adapter. The paired interval includes the complementary
 linker body and the insert-side dA. PE1.0 occupancy and the
 selected sample index remain open.
+
+
+The 5PSeq supplement delegates the post-second-strand workup to
+Wilkening et al. and describes successive washes of the DNA-bound
+beads. The graph carries the retained duplex through the wash after
+repair and the wash after dA tailing into adapter ligation. The
+predecessor supplies the wash order. The selected 5PSeq route uses
+its own published common adapter and indexed primer family.
+
+[Delegated 3′T-fill Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3597643/)

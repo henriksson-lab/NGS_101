@@ -19,9 +19,16 @@ class B:
         if kind==S.GENERIC:kw['changes_molecule']=False
         if geometry is not None:kw['geometry']=geometry
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
-    def clean(self,key,label,extra=()):
-        y=self.g.product(key+'_kept','Actual source retained physical fraction; yield/carryover unassigned',K.MOLECULAR,state=self.x.state);w=self.g.product(key+'_waste','Actual separated source workup fraction',K.WASTE)
-        self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label))+tuple(extra),(y,w));self.g.discard(w,'Actual workup fraction excluded; no perfect specificity or molecular yield claim.');self.x=y
+    def clean(self, key, label, extra=(), *, source=None):
+        kept = self.g.product(key + '_kept', 'Retained physical fraction', K.MOLECULAR,
+                              state=self.x.state, inferred=self.x.inferred)
+        waste = self.g.product(key + '_waste', 'Separated workup fraction', K.WASTE)
+        condition = self.stock(key + '_condition', label, K.CONDITION, R.CONDITION, source=source)
+        self.g.react(key, label, S.CLEANUP, ((self.x, R.TEMPLATE), condition, *extra),
+                     (kept, waste), changes_molecule=False, source=source)
+        self.g.discard(waste, 'The workup removes this fraction; its composition is unassigned.')
+        self.x = kept
+
     def split(self,key,label,selected,remainder):
         y=self.g.product(key+'_selected',selected,K.MOLECULAR,state=self.x.state);r=self.g.product(key+'_remainder',remainder,K.MOLECULAR,state=self.x.state)
         self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r));self.g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,remainder));self.x=y;return y
@@ -195,12 +202,22 @@ def protocol_graph():
     b.op('end_repair', 'INFERRED — blunt ends after repair of bead-bound library DNA', S.END_REPAIR,
          (b.stock('end_repair_mix', 'NEBNext DNA Library Prep Master Mix end-repair reagents'),),
          product='Selected end-repaired bead-bound duplex', state=blunt, inferred=True)
+    bead_workup_source = ('5PSeq published Supplemental Experimental Procedures, Library Construction; '
+                          'delegated Wilkening et al. 2013, Materials and Methods, 3′T-fill, pp. 2–3')
+    b.clean('post_end_repair_wash', 'Wash the retained cDNA beads after end repair',
+            source=bead_workup_source)
     tailed = dA_tailed_scene(EndPreparedDuplex(marked_insert, five_prime_phosphates=(None, None),
                                              overhang_inferred=True),
                              label='Representative dA-tailed cDNA')
     b.op('add_a', 'INFERRED — opposing 3′ dA overhangs after A addition', S.TAILING,
          (b.stock('tailing_mix', 'NEBNext A-addition reagents'),),
          product='Selected A-tailed bead-bound duplex', state=tailed, inferred=True)
+    b.clean('post_da_wash', 'Wash the retained dA-tailed cDNA beads before ligation',
+            source=bead_workup_source)
+    g.declare_reviewed_scope(
+        ('post_end_repair_wash', 'post_end_repair_wash_condition',
+         'post_da_wash', 'post_da_wash_condition'), bead_workup_source,
+    )
     paired_body = Segment('P7MPX forward paired body', TRUSEQ_READ2[:-1])
     terminal_t = Segment('P7MPX terminal dT', TRUSEQ_READ2[-1:],
                          note='Phosphorothioate bond to the preceding base')
@@ -225,7 +242,7 @@ def protocol_graph():
          (adapter, b.stock('library_ligase', 'NEBNext adapter ligation reagents')),
          state=adapted, inferred=True,
          geometry=AdapterLigationGeometry.known(
-             'cohesive', tailed, adapter_view,
+             'cohesive', b.x.state, adapter_view,
              statement='The published forward and reverse oligos pair and expose a 3′ dT. '
                        'The illustrated junction uses one complementary dA end; native occupancy is unassigned.'))
     b.clean('post_ligation', 'Wash beads after common adapter ligation')
@@ -377,6 +394,10 @@ def selftest():
     from checks import Check
     c=Check();g=protocol_graph()
     c('NativeinputretainsactualtotalRNAmixture',g.steps['native_ligation'].inputs[0].material,'source');c('Productionhasnocapenzymes',all('control'not in x.material for x in g.steps['native_ligation'].inputs),True);c('PolyAafterdirectnativeendligation',g.steps['poly_a_enrich'].inputs[0].material,'native_ligation_product');c('RNAfragmentationafterenrichment',g.steps['fragment'].inputs[0].material,'polya_enriched');c('RandomRTusesactualfragmentedRNA',g.steps['random_rt'].inputs[0].material,'fragment_product');c('Capture uses recovered second-strand cDNA',g.steps['streptavidin_capture'].inputs[0].material,'second_strand_cleanup_kept');c('Libraryusesretainedcapturefraction',g.steps['bound_cdna_wash'].inputs[0].material,'streptavidin_bound');c('CapcontrolTAPfollowsCIP',control_graph(cap_only=True).steps['cap_control_tap'].inputs[0].material,'cap_control_cip_product');c('CompositeTAPbypassesCIP',control_graph(cap_only=False).steps['composite_control_tap'].inputs[0].material,'composite_control_rna');c('Sequencingusesselectedloadingaliquot',g.steps['library_load'].inputs[0].material,'loading_selected');c('Onlynativebranchsequencinginstantiated',set(g.sequencing),{'native_library'});c('Native graph has complete source inventory and connectivity',g.publication_problems(),[])
+    for step_id, retained in (('add_a', 'post_end_repair_wash_kept'),
+                              ('library_ligation', 'post_da_wash_kept')):
+        c(f'{step_id} receives the washed bead-bound preparation',
+          g.steps[step_id].inputs[0].material, retained)
     for step_id in ('end_repair', 'add_a', 'library_ligation', 'library_pcr', 'library_load'):
         scene = g.materials[g.steps[step_id].outputs[0]].state
         feature_ids = {segment.feature.id for strand in scene.strands.values()

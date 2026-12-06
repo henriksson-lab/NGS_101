@@ -376,6 +376,19 @@
         "Exact fragment endpoint and source-selected native RA3 sequence and distal chemistry."
       ],
       "verification": "Original source review, scoped suite, page build and duplex pairing lint."
+    },
+    {
+      "round": "8700",
+      "reviewer": "checkpoint_8700_source_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Historical kit role and conditional RA3/RTP contact",
+      "locations": "Published CEL-Seq protocol mmc4 library preparation; Illumina TruSeq Small RNA guide 15004197 Rev C pp. 11–14; current Illumina TruSeq Small RNA Adapter Sequences, RA3 and RTP",
+      "findings": "Rev C identifies RA3 stock 15013207 and RTP stock 15013981 for the named kit family. The current vendor orders pair across the 20-base RA3 with one free 5′ G on RTP. The native graph displays this regional comparator alongside the study-reported annealing step.",
+      "deferred": [
+        "Exact study kit edition and occupied native RA3/RTP orders, RA3 activation and 3′ modification, and selected RPIX member."
+      ],
+      "verification": "Original source review, checked local product–precursor relations, fresh page build and pairing lint. No raw reads sampled."
     }
   ],
   "conclusion_update": "2026-10-17 (agent-K-second-reader): the detailed 9-page supplement (mmc4) is now retrieved from the publisher CDN and read by two readers. Review status changed from blocked to in_progress: the supplement barrier is resolved and the remaining action is ordinary retrieval and reading of the 2012 TruSeq Small RNA kit guide. The conclusion above is kept as the earlier state.",

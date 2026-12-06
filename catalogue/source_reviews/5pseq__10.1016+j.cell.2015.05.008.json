@@ -248,6 +248,19 @@
         "Opposite adapter occupancy, full primer-side geometry, and actual PE2_MPX index member."
       ],
       "verification": "Original source review, scoped suite, page build and duplex pairing lint."
+    },
+    {
+      "round": "8700",
+      "reviewer": "checkpoint_8700_source_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Delegated on-bead recovery between end preparation and ligation",
+      "locations": "Published Cell supplement Library Construction; Wilkening et al. 2013 3′T-fill Materials and Methods pp. 2–3; NEB E6040 protocol §§1.1–1.4 via manufacturer page",
+      "findings": "The defining 5PSeq supplement delegates later library preparation, reports successive bead washes, and supplies its own adapter and PCR oligos. The delegated workflow specifies a bead wash between repair and tailing and another before adapter ligation. The graph preserves the same captured duplex through those wash fractions. The modern E6040 guide independently corroborates separate repair and tailing and does not establish a native reagent assignment.",
+      "deferred": [
+        "Study kit lot and exact wash formulation and volumes; whole selected primer sites and actual index member. The local E6040 HTML fetch returned HTTP 403 while the manufacturer page was readable using web access."
+      ],
+      "verification": "Original source review, checked local product–precursor relations, fresh page build and pairing lint. No raw reads sampled."
     }
   ],
   "linked_information": {

@@ -7,8 +7,9 @@ from chemdraw import Construct,Scene,Segment,complement_segments,iupac_complemen
 from dataclasses import replace
 from copy import deepcopy
 from protocol_model import role
-from protocol_graph import ProtocolGraph,MaterialKind,InputRole,StepKind,SequencingPlan,Terminal,Disposition
+from protocol_graph import DetailView,ProtocolGraph,MaterialKind,InputRole,StepKind,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
+from illumina import TRUSEQ_SMALL_RNA_RA3
 from pcr import PCRGeometry
 import seqprimers as sp
 
@@ -109,6 +110,17 @@ def ra3_state():
  sc.ligation_end("RA3",parts[0].name,kind="single-strand",polarity="5-prime",
                  text="RA3 5′ joining end; activation unassigned")
  return sc
+
+def vendor_rt_contact():
+ ra3=Segment("Vendor RA3",TRUSEQ_SMALL_RNA_RA3,inferred=True)
+ rtp=Segment("Vendor RTP contact","CCTTGGCACCCGAGAATTCCA",inferred=True)
+ overhang=Segment("Vendor RTP 5′ G","G",inferred=True)
+ scene=Scene()
+ scene.strand("vendor RA3",(ra3,),label="RA3 adapter sequence in the Illumina reference")
+ scene.anneal("vendor RTP",(overhang,rtp),to="vendor RA3",
+              pair=(rtp.name,ra3.name),label="RTP primer with an unpaired 5′ G",
+              unpaired=(overhang.name,))
+ return scene
 
 def ligated_state(prepared):
  transcript=prepared.strands["aRNA"].segs
@@ -258,6 +270,13 @@ def protocol_graph():
          StepKind.HYBRIDIZATION,
          ((rt_aliquot, InputRole.TEMPLATE), (rtp, InputRole.STRUCTURAL),
           (rt_heat, InputRole.CONDITION)), (primed, carried_rtp))
+ g.annotate(DetailView(
+  "anneal_rtp","INFERRED — contact between the Illumina reference RA3 and RTP",
+  "The contemporaneous Rev C guide identifies the RA3 and RTP stock roles. "
+  "Illumina's sequence reference supports a full RA3 contact and one unpaired 5′ G "
+  "on RTP. The original CEL-Seq kit revision and native adapter modifications remain open.",
+  state=vendor_rt_contact(),
+ ))
  rt2 = inp("ssii", "SuperScript II for second reverse transcription")
  rt_dntp = inp("rt2_dntp", "Diluted TruSeq dNTP stock", MaterialKind.MOLECULAR)
  rt_buffer = inp("rt2_buffer", "First-strand buffer, DTT and RNase inhibitor",

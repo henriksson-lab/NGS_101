@@ -51,4 +51,9 @@ c("the displayed final duplex keeps V and its B complement",
   (anchor(final.strands["expected PCR daughter"], "source V anchor"),
    anchor(final.strands["expected PCR daughter complement"], "source V anchor'")),
   ("V", "B"))
+vendor_contact = P.vendor_rt_contact()
+c("the vendor RTP reference has one free 5′ base and pairs across RA3",
+  (vendor_contact.strands["vendor RTP"].partner,
+   vendor_contact.strands["vendor RTP"].unpaired),
+  ("vendor RA3", ("Vendor RTP 5′ G",)))
 c.report(exit_on_fail=True)

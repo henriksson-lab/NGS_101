@@ -228,9 +228,9 @@ def protocol_graph():
             StepKind.END_REPAIR,
             ((spk3_input, InputRole.TEMPLATE), (end_mix, InputRole.CATALYST)), (tailed,),
             source=SOURCE + " (" + SPK3 + ")")
-    hairpins = g.input("hairpins", "SMRTbell adapter; inferred 3′ dT end",
+    hairpins = g.input("hairpins", "Rev08 orange-tube SMRTbell adapter; inferred 3′ dT end",
                        MaterialKind.ADAPTER, state=HAIRPIN_END.scenes[0], inferred=True,
-                       source=SOURCE + " (adapter bases not printed in inspected sources)")
+                       source=SOURCE + " (" + SPK3 + " §3.1; adapter bases unverified)")
     ligase = g.input("ligase", "Ligation mix + Ligation enhancer", MaterialKind.CATALYST,
                      source=SOURCE + " (" + SPK3 + ")")
     closed = g.product("closed", "ligation mixture; a closed SMRTbell candidate is shown",

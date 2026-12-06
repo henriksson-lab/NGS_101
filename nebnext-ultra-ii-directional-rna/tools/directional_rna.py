@@ -157,7 +157,7 @@ def protocol_graph():
  er=g.input('endprep','UltraII EndPrepEnzymeMix/buffer;20C30min then65C30min',M.CATALYST)
  repaired=g.product('repaired','INFERRED — blunt directional duplex during End Prep',
                     M.MOLECULAR,state=directional_end_state(),inferred=True)
- g.react('end_repair','INFERRED — end polishing within the combined End Prep reaction §4.5',K.END_REPAIR,((clean1,I.TEMPLATE),(er,I.CATALYST)),(repaired,))
+ g.react('end_repair','INFERRED — end polish the recovered second-strand synthesis product in the combined End Prep reaction §4.5',K.END_REPAIR,((clean1,I.TEMPLATE),(er,I.CATALYST)),(repaired,))
  tailed=g.product('tailed','INFERRED — opposed 3′ dA cDNA ends from the selected adapter chemistry',M.MOLECULAR,state=directional_end_state(tailed=True),inferred=True)
  g.react('tail','INFERRED — opposed 3′ dA tails after the same End Prep reaction',K.TAILING,((repaired,I.TEMPLATE),(er,I.CATALYST)),(tailed,))
  adapter=g.input('adapter','E7335 non-indexed dU hairpin E7337',M.ADAPTER,

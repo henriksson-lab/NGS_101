@@ -61,11 +61,12 @@ def oligos():
 
 
 
-def kit_rt_contact():
+def kit_rt_contact(substrate=None):
     scene = Scene()
     contact = Segment('RTP complementary arm', revcomp(RA3.top), inferred=True)
     leading = Segment('Vendor RTP 5′ G', 'G', inferred=True)
-    scene.strand('adapter-ligated RNA', list(LIGATED), label='Conditional kit-family substrate')
+    template = list(LIGATED) if substrate is None else substrate.strands['molecule'].segs
+    scene.strand('adapter-ligated RNA', template, label='Conditional kit-family substrate')
     scene.anneal('RTP', [leading, contact], to='adapter-ligated RNA',
                  pair=(contact.name, RA3.name), unpaired=(leading.name,),
                  label='Kit-family RNA RT Primer')
@@ -187,11 +188,13 @@ def protocol_graph():
     g.react("ligate5","Ligate the kit-family 5′ RNA adapter",StepKind.LIGATION,
             ((linked3,InputRole.TEMPLATE),(adapter5,InputRole.STRUCTURAL),(ligase5,InputRole.CATALYST)),(linked5,),
             geometry=ra5_ligation_ready(linked3.state, adapter5.state))
-    rtprimer=g.input("rt_primer","kit RNA RT primer; selected ordered strand unassigned",MaterialKind.OLIGO)
+    kit_contact = kit_rt_contact(linked5.state)
+    rtprimer = g.input("rt_primer", "kit RNA RT primer; selected ordered strand unassigned",
+                       MaterialKind.OLIGO)
     rt=g.input("rt_enzyme","kit reverse transcriptase; actual 2015 identity unassigned",MaterialKind.CATALYST)
     rt_source = "Illumina TruSeq Small RNA guide 15004197 Rev. C, Perform Reverse Transcription pp. 23–24"
     primed = g.product("primed_two_adapter_rna", "Two-adapter RNA in the primer annealing preparation",
-                       MaterialKind.MOLECULAR, state=linked5.state, inferred=True)
+                       MaterialKind.MOLECULAR, state=kit_contact, inferred=True)
     carried = g.product("carried_rt_primer", "RTP already added to the same tube; ordered strand unassigned",
                         MaterialKind.OLIGO, inferred=True)
     g.react("anneal_rtp", "Anneal the supplied RTP before adding the RT mixture",
@@ -320,7 +323,7 @@ def walkthrough(graph):
         graph.materials['linked5'].state.rows(), name='INFERRED — retain RA3 as the opposite 5′ adapter is added',
         note='The 2011 kit guide describes ligation of the 5′ adapter after RA3. '
              'The exact ordered 5′ adapter sequence and end modifications remain open.')
-    add('8 · Anneal the kit-family RT primer',kit_rt_contact(),
+    add('8 · Anneal the kit-family RT primer',graph.materials['primed_two_adapter_rna'].state,
         'INFERRED — conditional RNA RT Primer contact on RA3',
         'The TruSeq manual combines RTP with the dual-adapter RNA. The manufacturer '
         'sequence table gives an RTP with a 21-base complementary arm against RA3. '

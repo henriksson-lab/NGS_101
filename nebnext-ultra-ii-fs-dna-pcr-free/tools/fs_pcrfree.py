@@ -106,7 +106,7 @@ def protocol_graph():
  enzyme=g.input('fs','sourceFS enzymes/buffer/DTT; selected37C10min then65C30min',M.CATALYST)
  fragmented=g.product('fragmented','source FS-fragmented DNA',M.MOLECULAR,state=Scene.duplex((Segment('fragment','X'*36,placeholder=True),)))
  g.react('fragment','Fragment DNA in source coupled FS reaction',K.FRAGMENTATION,((dna,I.TEMPLATE),(enzyme,I.CATALYST)),(fragmented,))
- insert=Construct((Segment('native fragment interval','X'*36,placeholder=True),))
+ insert=Construct(fragmented.state.strands['top'].segs)
  polished=blunt_duplex_scene(insert,label='INFERRED — blunt end-polished fragment class')
  polished.note('top','Schematic insert width; exact insert length and 5′ chemistry unassigned.')
  repaired=g.product('repaired','INFERRED — blunt class in the same FS reaction',

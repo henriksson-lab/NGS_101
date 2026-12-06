@@ -85,8 +85,10 @@ def protocol_graph():
  g=ProtocolGraph(TITLE,authority=SOURCE)
  dna=g.input('dna','1ng standard genomicDNA; no amplicon-route bead substitution',M.BIOLOGICAL,state=Scene.duplex((Segment('genomicDNA','X'*36,placeholder=True),)),primary=True)
  atm=g.input('atm','ATM tagmentation reagents plus TD;55C5min then10C',M.CATALYST)
- loaded=g.input('loaded_adapters','native ATM-loaded partial adapters; strand composition, ends and geometry unassigned',M.ADAPTER)
- tagged=g.product('tagged','Tagmented reaction with partial-adapter DNA and companion species',
+ loaded=g.input('loaded_adapters','native ATM-loaded partial adapters',M.ADAPTER)
+ # The XT troubleshooting note's first figure identifies the product's universal
+ # overhang. It does not specify the preloaded adapter inventory or gap geometry.
+ tagged=g.product('tagged','Tagmented DNA with universal overhangs and companion species',
                   M.MOLECULAR,state=partial_state())
  g.react('tagment','Source solution tagmentation',K.TAGMENTATION,
          ((dna,I.TEMPLATE),(loaded,I.STRUCTURAL),(atm,I.CATALYST)),(tagged,))

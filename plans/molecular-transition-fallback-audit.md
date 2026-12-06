@@ -5013,3 +5013,12 @@ actual named helper strand through the appropriate reaction view.
 Keep the sealed junction and primer-derived regions on the recovered
 molecule. Revisit documented antibody-readout examples and a fresh
 set of cases with an actionable local contact.
+
+### Checkpoint 8700 exact procedural originals for commercial end steps
+
+Use the SCITO-seq source-check recovery to target library steps that
+depend on an exact manual, supplement or delegated original. Prefer
+cases where reviewing that document could establish a selected oligo
+order, reagent assignment or local contact. Keep edition identity and
+study applicability explicit. Record the actual access failure or
+remaining assignment where the candidate original leaves it open.

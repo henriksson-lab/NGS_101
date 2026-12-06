@@ -2,7 +2,7 @@
 import illumina as il
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
-from endprep import EndPreparedDuplex, dA_tailed_scene
+from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from protocol_graph import Disposition, InputRole as R, MaterialKind as M, ProtocolGraph, SequencingPlan, StepKind as K, Terminal
 
 TITLE = 'TruSeq DNA PCR-Free'
@@ -95,7 +95,12 @@ def protocol_graph():
         return out
     frag = change('shear', 'Covaris-sheared DNA', K.FRAGMENTATION, dna, insert_scene('sheared DNA'),
                   [('covaris', 'Covaris shearing; 350/550-bp workflow choices', M.CONDITION, R.CONDITION)])
-    blunt = change('repair', 'ERP2/ERP3 blunt end repair', K.END_REPAIR, frag, insert_scene('blunt repaired DNA'),
+    # Workflow guide v00, Table 8 assigns 5′ phosphorylation to ERP2/ERP3.
+    repaired_state = blunt_duplex_scene(Construct(frag.state.strands['top'].segs),
+                                        label='blunt repaired DNA',
+                                        five_prime_phosphates=(True, True))
+    blunt = change('repair', 'ERP2/ERP3 blunt end repair and 5′ phosphorylation',
+                   K.END_REPAIR, frag, repaired_state,
                    [('erp', 'End Repair Mix 2 or 3', M.CATALYST, R.CATALYST)])
     def recover(identifier, label, before, state, beadlabel, waste_label):
         bead = g.input(identifier+'_beads', beadlabel, M.SELECTION)
@@ -109,7 +114,7 @@ def protocol_graph():
     selected = recover('lower_cutoff', 'Retain DNA bound to undiluted SPB; wash and elute', smaller, smaller.state,
                         'undiluted SPB', 'small fragments in discarded supernatant and wash fractions')
     prep = EndPreparedDuplex(Construct(selected.state.strands['top'].segs),
-                             five_prime_phosphate=None, three_prime_overhang='A')
+                             five_prime_phosphate=True, three_prime_overhang='A')
     tailed = change('tail', 'Add complementary 3′ dA ends', K.TAILING, selected, dA_tailed_scene(prep, label='v00 opposed 3′ dA; exact insert length unassigned'),
                     [('atl', 'ATL/ATL2 with CTA', M.CATALYST, R.CATALYST)])
     adapter = g.input('adapter', 'v22 CD reference adapter; sample well unassigned', M.ADAPTER, state=adapter_scene())

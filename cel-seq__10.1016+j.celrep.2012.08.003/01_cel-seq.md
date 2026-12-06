@@ -470,3 +470,14 @@ storing the remainder at −80 °C. [Original protocol, pp. 9–10](https://ars.
 Both original post-PCR AMPure cleanups carry the magnet-retained beads through two ethanol washes and transfer the library eluate after resuspension. The first transfer feeds the second bead cleanup. The second transfer supplies the final QC aliquots and retained sequencing library. [Original CEL-Seq supplemental protocol, Bead Cleanup of PCR Products](https://doi.org/10.1016/j.celrep.2012.08.003).
 
 The library RT shows the RTP reagent present with the retained RA3-bearing RNA before SuperScript II enters, following the original protocol’s annealing step. The occupied register and historic oligo orders remain open.
+
+
+The contemporaneous Rev C guide identifies the RA3 adapter and RTP
+primer stocks for the named Illumina kit. In the vendor sequence
+reference, RTP pairs across the entire RA3 sequence and has a free
+5′ G. The annealing step shows this contact as a reference. The
+study's kit revision, RA3 chemical modifications and selected RPIX
+member remain open.
+
+[Illumina Rev C kit guide](https://www.bu.edu/iscf/files/2011/05/TruSeq_SmallRNA_SamplePrep_Guide_15004197_C.pdf)
+· [Illumina RA3 and RTP orders](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm)

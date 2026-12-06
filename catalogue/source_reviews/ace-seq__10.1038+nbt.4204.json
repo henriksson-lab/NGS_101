@@ -58,11 +58,18 @@
     {
       "id": "swift_guide",
       "role": "linked_material",
-      "locator": "Swift Biosciences Accel-NGS Methyl-Seq kit 30024 and indexing kit 36024 original guides",
-      "availability": "unavailable",
+      "locator": "https://www.genetargetsolutions.com.au/wp-content/uploads/2019/07/Accel-NGS-Methyl-Seq-DNA-Library-Kit-Manual.pdf",
+      "original": "https://www.genetargetsolutions.com.au/wp-content/uploads/2019/07/Accel-NGS-Methyl-Seq-DNA-Library-Kit-Manual.pdf",
+      "source_version": "Swift Accel-NGS Methyl-Seq DNA Library Kit v2.0, catalogues 30024 and 36024",
+      "availability": "read",
       "relevance": "relevant",
       "discovered_from": "supplement_1",
-      "reason": "Named in supplement; original vendor guides unavailable locally."
+      "pass_1": {
+        "reviewer": "bounded checkpoint 8700 vendor review",
+        "date": "2026-12-06",
+        "locations": "Printed cover version and kit codes, p. 2 workflow diagram and accompanying text.",
+        "finding": "The kit-matched edition describes the truncated Adapter 1 attachment to tailed 3′ ends, primer extension and subsequent attachment of Adapter 2 to the copied strand. Exact reagent orders, native occupied contacts and study-era guide revision are unassigned."
+      }
     }
   ],
   "linked_information": {

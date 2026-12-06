@@ -90,8 +90,8 @@ SEQUENCING_INTRO = "The manual specifies standard Illumina paired-end and dual-i
 
 SHEARED_INSERT = Construct([seg("sheared genomic insert", "X" * 40, placeholder=True)])
 TAILED = dA_tailed_scene(
-    EndPreparedDuplex(SHEARED_INSERT, five_prime_phosphate=False, three_prime_overhang="A"),
-    label="genomic DNA with opposed 3′ dA overhangs")
+    EndPreparedDuplex(SHEARED_INSERT, five_prime_phosphate=None, three_prime_overhang="A"),
+    label="genomic DNA with opposed 3′ dA overhangs; 5′ phosphorylation unassigned")
 LIGATION_GEOMETRY = reported_adapter_end(
     "XT HS2 MBC-tagged adaptor", kind="cohesive", polarity="3-prime", terminal_sequence="T",
     inferred=True,

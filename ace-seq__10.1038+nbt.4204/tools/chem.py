@@ -115,8 +115,17 @@ def _conversion_graph(definition, final: Construct, primers: tuple) -> ProtocolG
                 ((treated, InputRole.TEMPLATE), (cleanup, InputRole.SELECTION)), (recovered,), changes_molecule=False)
     adaptase = graph.input('adaptase', 'Adaptase reagent and truncated adapter 1',
                            MaterialKind.CONDITION, source=SWIFT_MANUAL)
-    adapted = graph.product('adapted_dna', 'Single-stranded DNA with a tailed 3′ handle',
-                            MaterialKind.MOLECULAR)
+    insert = Segment('ACE-treated insert', 'XXXX', placeholder=True,
+                     note='Representative internal duplex region; sequence, length and ends unassigned')
+    adaptase_tail = role("Adaptase 3′ tail; sequence and span unassigned")
+    adapter_one = role("Ligated truncated Adapter 1; order unassigned")
+    adapted_view = Scene()
+    adapted_view.strand("original ACE-treated strand", (insert, adaptase_tail, adapter_one),
+                        label="INFERRED — Swift v2.0 Adaptase product")
+    adapted_view.junction("original ACE-treated strand", adaptase_tail.name, adapter_one.name,
+                          "Reported tail-to-adapter attachment")
+    adapted = graph.product('adapted', 'Guide-reference DNA carrying a tail and truncated Adapter 1',
+                            MaterialKind.MOLECULAR, state=adapted_view, inferred=True)
     graph.react('adaptase_attach', 'Attach a 3′ tail and truncated adapter 1',
                 StepKind.CHEMICAL_CONVERSION,
                 ((recovered, InputRole.TEMPLATE), (adaptase, InputRole.CONDITION)),
@@ -126,13 +135,13 @@ def _conversion_graph(definition, final: Construct, primers: tuple) -> ProtocolG
                                   state=Construct([role('Truncated Adapter 1 primer region')]))
     extension_enzyme = graph.input('extension_enzyme', 'Swift extension enzyme',
                                   MaterialKind.CATALYST, source=SWIFT_MANUAL)
-    insert = Segment('ACE-treated insert', 'XXXX', placeholder=True,
-                     note='Representative internal duplex region; sequence, length and ends unassigned')
     copied_insert = complement_segments([insert])[0]
     primer_region = role("Truncated Adapter 1 primer-derived 5′ region; occupied span unassigned")
     def extension_duplex():
         view = Scene()
-        view.strand('original ACE-treated strand', (insert,))
+        view.strand('original ACE-treated strand', (insert, adaptase_tail, adapter_one))
+        view.junction('original ACE-treated strand', adaptase_tail.name, adapter_one.name,
+                      'Retained tail-to-adapter attachment')
         view.anneal('new Adapter 1 extension strand', (primer_region, copied_insert,),
                     to='original ACE-treated strand', pair=(copied_insert.name, insert.name),
                     unpaired=(primer_region.name,))

@@ -127,6 +127,27 @@ def protocol_graph():
     graph.discard(rejected_rna,"RNA outside the 35-to-100-nt interval is excised away")
     rt_primer=graph.input("rt_primer","published NET-seq reverse-transcription primer oLSC007 (1.9 uM final, lowered from 10.9 uM)",
                           MaterialKind.OLIGO, state=rt_state())
+    linker_common = selected_rna.state.segments[-1]
+    primer_tracts = rt_primer.state.strands["RT primer"].segs
+    tract = primer_tracts[-1].top
+    paired_length = len(linker_common.top)
+    primer_tail = Segment("oLSC007 nonpairing 5′ portion of final tract", tract[:-paired_length])
+    primer_contact = Segment("oLSC007 3′ linker contact", tract[-paired_length:])
+    primer_parts = [*primer_tracts[:-1], primer_tail, primer_contact]
+    contact = Scene()
+    contact.strand("retained linker-bearing RNA", selected_rna.state.segments)
+    contact.anneal("oLSC007", primer_parts, to="retained linker-bearing RNA",
+                   pair=(primer_contact.name, linker_common.name),
+                   unpaired=tuple(part.name for part in primer_parts[:-1]), mod5="Phos")
+    primed = graph.product("primed_linker_rna", "linker-bearing RNA primed with oLSC007",
+                           MaterialKind.MOLECULAR, state=contact)
+    carried_primer = graph.product("carried_rt_primer", "oLSC007 in the annealed preparation",
+                                   MaterialKind.OLIGO, state=rt_primer.state)
+    graph.react("bind_rt_primer", "Pair oLSC007 with the linker common region",
+                StepKind.HYBRIDIZATION,
+                ((selected_rna, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL)),
+                (primed, carried_primer), source="2015 Extended Experimental Procedures, NET-seq library preparation; "
+                                  "local contact derived from printed linker and oLSC007")
     rt=graph.input("reverse_transcriptase","SuperScript III (inherited 2012 method)",MaterialKind.CATALYST)
     rt_mixture = Scene()
     rt_mixture.strand("cDNA", tuple(CIRCLE.linear), label="Linker-primed first strand")
@@ -135,8 +156,7 @@ def protocol_graph():
     cdna=graph.product("cdna","RT preparation containing cDNA and RNA",MaterialKind.MOLECULAR,
                        state=rt_mixture)
     graph.react("reverse_transcribe","Copy linker-ligated nascent RNA",StepKind.REVERSE_TRANSCRIPTION,
-                ((selected_rna,InputRole.TEMPLATE),(rt_primer,InputRole.STRUCTURAL),
-                 (rt,InputRole.CATALYST)),(cdna,))
+                ((primed,InputRole.TEMPLATE),(carried_primer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(cdna,))
     rna_removal=graph.input("rna_removal", "NaOH hydrolysis after RT", MaterialKind.CONDITION)
     hydrolyzed = Scene()
     hydrolyzed.strand("cDNA", tuple(CIRCLE.linear), label="First strand after RNA hydrolysis")
@@ -300,7 +320,7 @@ def protocol_graph():
     graph.declare_reviewed_scope((
         "nascent_rna","linker","linker_ligase","ligate_linker",
         "alkaline_hydrolysis","fragment_rna","rna_size_rule","select_rna","rt_primer",
-        "reverse_transcriptase","reverse_transcribe","rna_removal","remove_rna","cdna_neutralizer",
+        "bind_rt_primer","reverse_transcriptase","reverse_transcribe","rna_removal","remove_rna","cdna_neutralizer",
         "neutralize_cdna","size_rule","size_select",
         "circligase","circularize","allocate_depletion","depletion_oligos","depletion_hybridization",
         "hybridize_depletion","streptavidin_beads","deplete","depletion_isopropanol","recover_depleted","index_forward",
