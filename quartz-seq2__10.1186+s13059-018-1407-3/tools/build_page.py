@@ -44,22 +44,22 @@ def oligos() -> str:
 
 
 
-def sequencing() -> str:
-    lib = Q.final_library()
+def sequencing(graph) -> str:
+    plan = graph.sequencing['library_after_qc']
+    lib = plan.library
     rows = []
     for primer, hit in Q.primer_landings():
         rows.append((html.escape(primer.role), html.escape(primer.name),
                      html.escape(", ".join(hit.covers)),
                      f"<code>{html.escape(hit.reads)}</code>&hellip;"))
     return f'''<h2>Sequencing</h2>
-{info('Quartz-Seq2 v3.2 uses Read 1: 23 cycles, Index 1: 6, and Read 2: 63. Read 1 reports the 15-base cell barcode followed by the 8-base UMI; Read 2 reports cDNA.')}
-{sp.diagram(lib, Q.SEQ_PRIMERS)}
+{info('This panel shows Quartz-Seq2 v3.2. The separate v3.1 recipe specifies 22 bases for Read 1, 6 for Index 1 and 64–118 for Read 2.')}
+{sp.diagram(lib, plan.primers)}
 {table(("Read", "Primer", "Primer site", "First bases"), rows)}
 <h3>Read 1 barcode layout</h3>
 {table(("Cycles", "Content"), Q.read1_layout(), scroll=False)}
-{sp.read_content_table(lib, Q.SEQ_PRIMERS,
-    {"Read 1":23,"Index 1 (i7)":6,"Read 2":63},
-    acquired_roles=tuple(p.role for p in Q.SEQ_PRIMERS))}
+{sp.read_content_table(lib, plan.primers, plan.read_lengths,
+    read_uses=plan.read_uses, acquired_roles=plan.acquired_roles)}
 '''
 
 
@@ -83,7 +83,7 @@ def main() -> None:
              'also specifies 15 nt for v3.2. This model uses 15 nt. The conflicting '
              '“14 mer” line appears to be a table heading error; no correction notice '
              'was found in the inspected sources.'),
-        info('RNase H and TdT act in the same source tailing mixture. Native second-strand and adapter-ligated precursors enter the two PCR stages; residual original polymers remain explicitly bounded.'), oligos(), construction, sequencing(), '</div>'])
+        info('RNase H and TdT act in the same source tailing mixture. Native second-strand and adapter-ligated precursors enter the two PCR stages; residual original polymers remain explicitly bounded.'), oligos(), construction, sequencing(graph), '</div>'])
     OUT.write_text(page, encoding="utf-8")
     print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")
 

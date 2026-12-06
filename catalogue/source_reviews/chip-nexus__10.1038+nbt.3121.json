@@ -220,7 +220,7 @@
       "date": "2026-12-06",
       "documents": 1,
       "scope": "Capped native analytical readout review, separating source acquisition from modeled primer footprints.",
-      "locations": "He et al. published Supplementary Protocol 1, MOESM434 lines 867\u2013868.",
+      "locations": "He et al. published Supplementary Protocol 1, MOESM434 lines 867–868.",
       "findings": "The source explicitly directs single-end HiSeq sequencing with 50 template cycles. Declare Read 1 from this source, independently of the modeled R1 footprint; the representative physical index does not establish an acquired index read.",
       "deferred": [
         "Executed index mask and physical loaded oligo if relevant."
@@ -236,5 +236,11 @@
     "finding": "No remainingconsequentialdefectfoundinselectedscopeafterpublishedSINexus70%captionfix;27localchecks pass. Notfullsource/missing-informationaudit."
   },
   "checkpoint_4900_scope": "Bioanalyzer analysis is modeled as an observation of a separate sample. The delegated ChIP-exo original and additional independent source passes remain open.",
-  "checkpoint_5140_scope": "Registered the upstream ChIP precursor evidence and preserved the selected Part C through sequencing scope."
+  "checkpoint_5140_scope": "Registered the upstream ChIP precursor evidence and preserved the selected Part C through sequencing scope.",
+  "checkpoint_6320_renderer_check": {
+    "source_scope": "He et al. 2015 PMC4390430, published Supplementary Protocol 1 MOESM434 lines 867–869, December 2014 Parts C–E.",
+    "assessment": "Custom sequencing section consumes plan roles, length, use and uncertainty. Read 1 remains 50 cycles and extracts UMI; R2 is absent and index acquisition is unassigned.",
+    "open": "Representative B01 does not establish a run index schedule.",
+    "verification": "Focused selftest, protocol build and rendered readout inspection passed."
+  }
 }

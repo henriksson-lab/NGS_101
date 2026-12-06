@@ -31,20 +31,21 @@ def construction(graph)->str:
         + protocol_graph_panels(graph,cls="long"))
 
 
-def sequencing()->str:
-    lib=S.final_library()
+def sequencing(graph)->str:
+    plan = graph.sequencing["novaseq_library"]
     return (sp.section(
-        lib,S.SEQ_PRIMERS,heading="Sequencing",
+        plan.library,plan.primers,heading="Sequencing",
         intro=("Read 1 contains the ligation barcode, UMI and RT barcode; Read 2 "
                "contains transcript sequence. The two index reads identify the PCR well. The cycle counts describe raw acquisition. Read 2 is adapter-trimmed before alignment."),
-        read_lengths=S.READ_LENGTHS,read_uses=S.READ_USES,show_read_content=True)
+        required_roles=plan.acquired_roles, read_lengths=plan.read_lengths,
+        read_uses=plan.read_uses,show_read_content=True)
         +info('The published adaptor set mixes 9- and 10-base ligation barcodes; a 9-base member shifts the following fields one cycle earlier.')
         +info('The <a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE119945">GEO cell annotation</a> records each observed PCR-group label together with its ligation and RT barcodes. The exact P5/P7 primer pair represented by each numeric PCR-group label is still unverified.'))
 
 
 def main()->None:
     graph = S.protocol_graph()
-    page="\n".join([head("sci-RNA-seq3 library chemistry"),'<div class="wrap" data-protocol-complete="true">','<h1>sci-RNA-seq3 &mdash; three-level combinatorial indexing of nuclei</h1>',info('Defining source: <a href="https://doi.org/10.1038/s41586-019-0969-x">Cao et al., <i>Nature</i> (2019)</a>. The paper\'s Supplementary Table S11 and the <a href="https://github.com/JunyueC/sci-RNA-seq3_pipeline">author primer plate workbook</a> list the RT, ligation and PCR oligos; the author repository also maps RT barcodes to embryos. INFERRED — the selected N7 end uses canonical Tn5 transfer geometry. Exact distal TDE1 assembly and second-strand extent near the hairpin remain unassigned.'),render_annotations(graph,AnnotationSlot.INTRO),oligos(),construction(graph),render_annotations(graph,AnnotationSlot.AFTER_WORKFLOW),sequencing(),'</div>'])
+    page="\n".join([head("sci-RNA-seq3 library chemistry"),'<div class="wrap" data-protocol-complete="true">','<h1>sci-RNA-seq3 &mdash; three-level combinatorial indexing of nuclei</h1>',info('Defining source: <a href="https://doi.org/10.1038/s41586-019-0969-x">Cao et al., <i>Nature</i> (2019)</a>. The paper\'s Supplementary Table S11 and the <a href="https://github.com/JunyueC/sci-RNA-seq3_pipeline">author primer plate workbook</a> list the RT, ligation and PCR oligos; the author repository also maps RT barcodes to embryos. INFERRED — the selected N7 end uses canonical Tn5 transfer geometry. Exact distal TDE1 assembly and second-strand extent near the hairpin remain unassigned.'),render_annotations(graph,AnnotationSlot.INTRO),oligos(),construction(graph),render_annotations(graph,AnnotationSlot.AFTER_WORKFLOW),sequencing(graph),'</div>'])
     OUT.write_text(page,encoding="utf-8"); print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")
 
 

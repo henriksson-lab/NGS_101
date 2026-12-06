@@ -178,6 +178,20 @@
         "Full journal Methods, remaining linked chemistry and exact composition of alternative tagmentation products."
       ],
       "verification": "Graph construction, page build, pairing lint, source guard, review schema and diff whitespace."
+    },
+    {
+      "round": "6320",
+      "reviewer": "checkpoint_6320_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped native chromatin review of a custom sequencing table against its production graph endpoint and published run scope.",
+      "locations": "Authors\u2019 cited Protocol Exchange v1, DOI 10.21203/rs.2.11366/v1, steps 28\u201329 and 35 (PDF pp. 9\u201310); published reporting summary MOESM2, sequencing.",
+      "findings": "Render the selected lane-stock graph with 69/43/37/69 visibly qualified as the custom Nextera recipe. Keep the paired-end 150 bp TruSeq configuration separate.",
+      "deferred": [
+        "Actual instrument log and exact run allocation across the two routes."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "Public build, graph self-test and rendered table comparison"
     }
   ],
   "checkpoint_5020_scope": "Audited evidence for existing custom single-cell itChIP route. Preserve the actual publication supplement and versioned workflow evidence; current source bundle does not supply a newly checked copy of the bench PDF."

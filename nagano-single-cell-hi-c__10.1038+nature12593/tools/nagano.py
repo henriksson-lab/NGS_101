@@ -281,18 +281,18 @@ def protocol_graph() -> ProtocolGraph:
             (selected, offsize))
     g.discard(offsize, "outside the recovered 300–700 bp gel interval")
     g.sequence(selected, SequencingPlan(library=final, primers=SEQ_PRIMERS,
-                                       acquired_roles=REQUIRED_ROLES, read_lengths=READ_LENGTHS))
+                                       acquired_roles=REQUIRED_ROLES, read_lengths=READ_LENGTHS,
+                                       read_uses={role: "extract_then_include" for role in REQUIRED_ROLES},
+                                       unassigned_roles=("Index 1 (i7)", "Index 2 (i5)")))
     g.declare_reviewed_scope(('sample', 'isolation', 'isolate', 'bgl2', 'digest', 'biotin_datp', 'fill_polymerase', 'fill', 'contact_ligase', 'contact_ligation', 'post_ligation_wash', 'post_ligation_wash_selection', 'reversal', 'reverse_crosslinks', 'streptavidin', 'capture', 'capture_wash', 'capture_wash_selection', 'alui', 'alui_digest', 'alui_wash', 'alui_wash_selection', 'datp', 'klenow_exo', 'da_tail', 'tail_wash', 'tail_wash_selection', 'adapter', 'adapter_ligase', 'adapter_ligation', 'adapter_wash', 'adapter_wash_selection', 'pcr_forward', 'pcr_reverse', 'allocate_pcr_reverse', 'pcr_polymerase', 'library_initial_copy', 'library_pcr', 'streptavidin_removal', 'remove_capture_beads', 'ampure', 'post_pcr_cleanup', 'size_gel', 'size_selection', 'library'), CITATION)
     return g.require_publishable()
 
 SOURCE=CITATION
-CAVEAT="Source-owned adapter-ligation route. The CAA member is a source example;3nt inline cell identification tags are not an assigned index-read cycle mask. Original biotin/methylation and adapter backbone modifications are not copied into daughter DNA; physically incorporated PCR primers retain their own source terminal phosphorothioate bonds. Native Y forks and first-cycle PCR alignment remain bounded despite exact source component strands. Read4 includes the adapter dT/A junction before genomic sequence."
+CAVEAT="Source-owned adapter-ligation route. The CAA member is a source example;3nt inline cell identification tags are not an assigned index-read cycle mask. Original biotin/methylation and adapter backbone modifications are not copied into daughter DNA; physically incorporated PCR primers retain their own source terminal phosphorothioate bonds. Native Y forks and first-cycle PCR alignment remain bounded despite exact source component strands. Cycle 4 includes the adapter dT/A junction before genomic sequence."
 FINAL_LIBRARY=final_library()
 FINAL_CAPTION=LIBRARY_CAPTION
 SEQUENCING_INTRO=READOUT
 SEQUENCING_ENDING=READOUT
-SHOW_READ_CONTENT=False
-READ_SPECS=(sp.read_spec('Read 1',READ_LENGTHS['Read 1'],'first3nt inline identification tag, dT junction, genomic contact arm','extract_then_include'),sp.read_spec('Read 2',READ_LENGTHS['Read 2'],'first3nt inline identification tag, dT junction, opposite contact arm','extract_then_include'),sp.read_spec('Index 1 (i7)','unassigned','Inline tags do not assign separate index acquisition','undetermined'),sp.read_spec('Index 2 (i5)','unassigned','Index acquisition unassigned in selected historical route','undetermined'))
 
 def oligos():
  return ["CAA adapter F — 5′-"+il.TRUSEQ_READ1+"CAA*T-3′", "CAA adapter R — 5′-pTTGAGATCGGAAGAGCGGTTCAGCAGGAATGCCGAG-3′", "PCR forward — 5′-"+PCR_FORWARD[:-1]+"*"+PCR_FORWARD[-1]+"-3′", "PCR reverse — 5′-"+PCR_REVERSE[:-1]+"*"+PCR_REVERSE[-1]+"-3′"]

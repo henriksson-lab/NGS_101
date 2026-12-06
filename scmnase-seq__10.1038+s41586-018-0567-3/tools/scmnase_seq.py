@@ -192,7 +192,8 @@ def protocol_graph():
         ((amplified,InputRole.TEMPLATE),(selector,InputRole.SELECTION)),(library,rejected))
     g.discard(rejected,"off-size E-gel fractions are not recovered")
     g.sequence(library,SequencingPlan(library=final_library(),acquired_roles=("Read 1","Read 2"),
-        limitation="Supplementary Methods specify paired-end HiSeq2500. Run lengths/index acquisition and study adapters remain unassigned; exact reference sites do not establish an experimental run mask."))
+        read_uses={"Read 1":"include","Read 2":"include"},
+        limitation="Supplementary Methods specify paired-end HiSeq 2500. Run lengths/index acquisition and study adapters remain unassigned; exact reference sites do not establish an experimental run mask."))
     g.declare_reviewed_scope(("cell","nuclease","digest","proteinase_k","stop_buffer","stop_digest","dna_extraction","extract_dna","dna_precipitant","recover_dna",
         "end_repair_mix","end_prepare","adapters","ligase","adapter_ligation","p5_primer","indexed_p7_primer","pcr_polymerase","indexed_pcr","size_selection","size_select","library"),source)
     return g.require_publishable()

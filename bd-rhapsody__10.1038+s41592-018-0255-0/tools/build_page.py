@@ -14,6 +14,12 @@ OUT=HERE.parent/"bd-rhapsody.html"
 def render():
     final=R.final_library()
     graph=R.protocol_graph()
+    plan = graph.sequencing["library"]
+    contents = {
+        "Read 1": "cell label, UMI, then poly(T)",
+        "Index 1 (i7)": "library index",
+        "Read 2": "cDNA from the random-primed end",
+    }
     r1=Construct([R._s("cell label","[CELL LABEL]","cbc",inferred=True,placeholder=True),
                   R._s("UMI","[UMI]","umi",inferred=True,placeholder=True),
                   R._s("poly(T)","TTT",placeholder=True)])
@@ -32,10 +38,9 @@ def render():
       panel([strand_row(r1,prefix="Read 1  ",suffix=""),strand_row(r2,prefix="Read 2  ",suffix="")],cls="small",caption="INFERRED — read-to-feature assignment follows the bead cartoon order and the Randomer TruSeq Read 2 handle; no checked source assigns reads to features. The platform paper used 101 × 2 sequencing (HiSeq 2500). Exact primer-binding bases remain unverified."),
       table(("Read","Reports"),[("Read 1","cell label, UMI, then poly(T)"),("Index 1","library index"),("Read 2","cDNA from the random-primed end")]),
       sp.read_spec_table([
-          sp.read_spec("Read 1",101,"cell label, UMI, then poly(T)","extract"),
-          sp.read_spec("Index 1 (i7)",None,"library index","demultiplex"),
-          sp.read_spec("Read 2",101,"cDNA from the random-primed end","include")],
-          "The run layout is source-declared because the checked sources do not establish the exact primer-binding bases."),'</div>'])
+          sp.read_spec(role, plan.read_lengths.get(role), contents[role], plan.read_uses[role])
+          for role in plan.acquired_roles],
+      "The 101-base mates come from the BD Rhapsody application study. The WTA alpha guide gives platform loading recommendations, with no cycle counts for the displayed chemistry."),'</div>'])
 
 if __name__=="__main__":
     OUT.write_text(render(),encoding="utf-8");print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")

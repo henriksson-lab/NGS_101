@@ -174,11 +174,11 @@ def protocol_graph():
  graph.declare_reviewed_scope(("allocate_quantitation", "high_sensitivity_chip", "quantify_pool"),
                               quant_source)
  graph.sequence(retained,SequencingPlan(
-     library=final,primers=SEQ_PRIMERS,acquired_roles=tuple(p.role for p in SEQ_PRIMERS),
-     read_lengths={"Read 1":75,"Index 1 (i7)":8,"Index 2 (i5)":8,"Read 2":75},
-     read_uses={"Read 1":"include","Index 1 (i7)":"demultiplex",
-                "Index 2 (i5)":"demultiplex","Read 2":"include"},
-     limitation="Pi-ATAC well-to-primer assignments are not specified; the cited predecessor prints related Ad1/Ad2 primer families."))
+     library=final,primers=SEQ_PRIMERS,acquired_roles=("Read 1","Read 2"),
+     unassigned_roles=("Index 1 (i7)","Index 2 (i5)"),
+     read_lengths={"Read 1":75,"Read 2":75},
+     read_uses={"Read 1":"include","Read 2":"include"},
+     limitation="The Pi-ATAC Methods report paired-end 75-base genomic reads. The index acquisition roles, cycle counts and well-to-primer assignments remain unassigned."))
  graph.declare_reviewed_scope((
      "cells","antibodies","antibody_stain","transposome","tn5","tagment",
      "index_sort","sort","proteinase_k","reverse_crosslinks","gap_fill_polymerase",

@@ -134,6 +134,20 @@
         "The exact yield threshold, well-specific allocation and unused stock fate remain unassigned."
       ],
       "verification": "Suite and preview, direct graph and visible sequence checks"
+    },
+    {
+      "round": "6320",
+      "reviewer": "checkpoint_6320_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native chromatin review of a custom sequencing table against its production graph endpoint and published run scope.",
+      "locations": "Defining Lake et al. PMC5951394, Methods scTHS-seq validation and data processing, JATS lines 173\u2013179.",
+      "findings": "Show the selected HiSeq 50/8/32 plan, whose index reads jointly drive identifier extraction and demultiplexing. Preserve the MiSeq 50/32/32 validation acquisition as a distinct run.",
+      "deferred": [
+        "Read-through beyond the nominal barcode in the MiSeq validation Index 1 remains unresolved."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "Public build, graph self-test and rendered table comparison"
     }
   ]
 }

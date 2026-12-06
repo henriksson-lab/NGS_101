@@ -27,29 +27,30 @@ def oligos()->str:
     return "<h2>Key oligos</h2>\n<seq>\n"+"\n".join(rows)+"\n</seq>\n"+note
 
 
-def construction()->str:
-    graph = S.protocol_graph()
+def construction(graph)->str:
     return ('<h2>Library construction</h2>\n' + protocol_graph_panels(graph, cls="long")
             + render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW))
 
 
-def sequencing()->str:
-    lib=S.final_library()
+def sequencing(graph)->str:
+    plan = graph.sequencing["nextseq_library"]
+    lib = plan.library
     rows=[]
     for p,h in S.primer_landings(): rows.append((html.escape(p.role),html.escape(p.name),html.escape(", ".join(h.covers)),f"<code>{html.escape(h.reads)}</code>&hellip;"))
     return f'''<h2>Sequencing</h2>
-{info('Read 1: 20 cycles with the custom primer; Index 1: 8; Read 2: 50. Read 1 reports cell barcode + UMI, and Read 2 reports transcript sequence.')}
-{sp.diagram(lib,S.SEQ_PRIMERS)}
+{info('The Master Protocol gives this layout for multiplexed MiSeq or NextSeq sequencing. Read 1 uses the custom primer. Its length can vary with the bead lot.')}
+{sp.diagram(lib,plan.primers)}
 {table(("Read","Primer","Primer site","First bases"),rows)}
 <h3>Read 1 layout</h3>{table(("Cycles","Content"),S.read1_layout(),scroll=False)}
-{sp.read_content_table(lib,S.SEQ_PRIMERS,
-    {"Read 1":20,"Index 1 (i7)":8,"Read 2":50},
-    acquired_roles=tuple(p.role for p in S.SEQ_PRIMERS))}
+{sp.read_content_table(lib, plan.primers, plan.read_lengths,
+    read_uses=plan.read_uses, acquired_roles=plan.acquired_roles,
+    read_length_basis=plan.read_length_basis)}
 '''
 
 
 def main()->None:
-    page="\n".join([head("Seq-Well library chemistry"),'<div class="wrap" data-protocol-complete="true">','<h1>Seq-Well &mdash; barcoded-bead RNA capture in sealed microwells</h1>',info('Defining source: <a href="https://doi.org/10.1038/nmeth.4179">Gierahn et al., <i>Nature Methods</i> (2017)</a>. The inferred panels show one productive template switch and how the SMART primers copy its bead-bound product. The exact untemplated C count and efficiency remain open.'),oligos(),construction(),sequencing(),'</div>'])
+    graph = S.protocol_graph()
+    page="\n".join([head("Seq-Well library chemistry"),'<div class="wrap" data-protocol-complete="true">','<h1>Seq-Well &mdash; barcoded-bead RNA capture in sealed microwells</h1>',info('Defining source: <a href="https://doi.org/10.1038/nmeth.4179">Gierahn et al., <i>Nature Methods</i> (2017)</a>. The inferred panels show one productive template switch and how the SMART primers copy its bead-bound product. The exact untemplated C count and efficiency remain open.'),oligos(),construction(graph),sequencing(graph),'</div>'])
     OUT.write_text(page,encoding="utf-8"); print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")
 
 

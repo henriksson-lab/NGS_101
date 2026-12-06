@@ -54,20 +54,21 @@ def construction() -> str:
        caption="INFERRED — barcode/linker bases remain dotted. Published P5-SMART and named N70x primers determine the outer library structure.")}'''
 
 
-def sequencing() -> str:
-    lib = P.final_library()
+def sequencing(graph) -> str:
+    plan = graph.sequencing['loaded_pool']
+    lib = plan.library
     rows = []
-    for primer in P.SEQ_PRIMERS:
+    for primer in plan.primers:
         hit = sp.locate(lib, primer)
         rows.append((html.escape(primer.role), html.escape(primer.name),
                      html.escape(", ".join(hit.covers)),
                      f"<code>{html.escape(hit.reads)}</code>&hellip;"))
     return f'''<h2>Sequencing</h2>
 {info('Read 1 reports the bead barcode cassette and 12-nt UMI; Index 1 reports the sample index; Read 2 reports cDNA. Exact barcode-cycle parsing is intentionally left to the research note while the prototype blocks remain unassigned.')}
-{sp.diagram(lib, P.SEQ_PRIMERS)}
+{sp.diagram(lib, plan.primers)}
 {table(("Read", "Primer", "Primer site", "First bases"), rows)}
-{sp.read_content_table(lib,P.SEQ_PRIMERS,
-    acquired_roles=tuple(p.role for p in P.SEQ_PRIMERS))}'''
+{sp.read_content_table(lib, plan.primers, plan.read_lengths,
+    read_uses=plan.read_uses, acquired_roles=plan.acquired_roles)}'''
 
 
 def main() -> None:
@@ -77,7 +78,7 @@ def main() -> None:
         info('Defining source: <a href="https://doi.org/10.1038/s41587-023-01685-z">Clark et al., <i>Nature Biotechnology</i> (2023)</a>.'),
         '<div class="caveat"><b>Barcode boundary.</b> The prototype split-pool barcode and splint sequences are unassigned, so the barcode region is shown with placeholders. The PCR detail uses a conditional copied fragment and the vendor N701 example.</div>',
         oligos(), '<h2>Reaction workflow</h2>', protocol_graph_panels(graph, cls="long", annotations=True),
-        sequencing(), '</div>'])
+        sequencing(graph), '</div>'])
     OUT.write_text(page, encoding="utf-8")
     print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")
 

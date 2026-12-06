@@ -11,7 +11,7 @@ from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, Ste
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from pcr import PCRGeometry, PCRPrimer
 from page import head, info
-from protocol_views import WorkflowSection, assemble_page
+from protocol_views import PlanLimitationSection, WorkflowSection, assemble_page
 import seqprimers as sp
 
 def mixture(*species):
@@ -35,15 +35,22 @@ def render_page():
         'Read 1', 'Ion Proton standard-primer reference', PRIMER_A,
         'Life Technologies US20190048335A1, Example 1, SEQ ID 7',
     )
-    contact = sp.locate(LIBRARY, ion_reference, min_anneal=len(PRIMER_A))
+    plan = g.sequencing["loaded_library"]
+    contact = sp.locate(plan.library, ion_reference, min_anneal=len(PRIMER_A))
     if contact is None:
         raise ValueError('The Ion Proton reference primer must fully pair with the selected library')
     return assemble_page(g, (
         head(TITLE), '<main class="wrap" data-protocol-complete="true"><h1>' + html.escape(TITLE) + '</h1>',
         '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE), info(CAVEAT),
         '<h2>Source ordering oligos</h2>', *oligos(),
-        WorkflowSection('Selected A1 library preparation'), info(READOUT),
-        sp.diagram(LIBRARY, (ion_reference,), caption='INFERRED — Ion Proton primer compatibility'),
+        WorkflowSection('Selected A1 library preparation'),
+        '<h2>Sequencing</h2>', PlanLimitationSection('loaded_library'),
+        sp.read_spec_table([
+            sp.read_spec(role, plan.read_lengths.get(role), 'Inline sample identifier and genomic DNA',
+                         plan.read_uses[role]) for role in plan.acquired_roles
+        ]),
+        '<h3>Conditional Ion Proton primer reference</h3>',
+        sp.diagram(plan.library, (ion_reference,), caption='INFERRED — Ion Proton primer compatibility'),
         info('The Life Technologies standard-primer example pairs at the A end and reads toward '
              'the A1 sample code. This reference leaves the original loading and trimming unassigned.'),
         '</main>'))
@@ -53,7 +60,7 @@ TITLE = 'CPD-seq — lesion-derived 3-prime ends with nonbiotin strand release'
 NOTES = '01_cpd-seq.html'
 SOURCE = '<a href="https://doi.org/10.1073/pnas.1606667113">Mao et al. (2016)</a>; published PMC4987812 main and inline SI Methods/Figures1,S1.'
 CAVEAT = 'A1 reagent branch represented; the source also uses A2/A3 sample codes. Source oligos are independent local declarations. The source sequencing primer and exact Ion run configuration are unassigned. The A1 sample-code interval and amplicon are derived from the printed oligos; the genomic insert and intermediate endoV chemistry remain symbolic. Background unblocked ends and APE1-related off-target/offset signals are not assumed absent. Lesion-bearing/template strands and debris remain until source-described separation; alkali releases the nonbiotin strand.'
-READOUT = 'IonProton source readout; exact read length, run primer and barcode cycles unassigned. Infer CPD dinucleotide adjacent to mapped read5-prime end on the opposite strand. Demultiplexing and nondipyrimidine/pUC19 filtering are computational, not physical DNA loss.'
+READOUT = 'The source reports Ion Proton reads with inline sample barcodes. Exact read length, run primer, barcode cycles and separate index acquisition remain unassigned. Infer CPD dinucleotide adjacent to mapped read5-prime end on the opposite strand. Demultiplexing and nondipyrimidine/pUC19 filtering are computational, not physical DNA loss.'
 TRP1_TOP = 'CCTCTCTATGGGCAGTCGGTGATT'
 TRP1_BOTTOM = 'ATCACCGACTGCCCATAGAGAGGC'
 A1_TOP = 'ATCCTCTTCTGAGTCGGAGACACGCAGGGATGAGATGGC'
@@ -256,7 +263,9 @@ def protocol_graph():
             changes_molecule=False,source=source)
     g.declare_reviewed_scope(('allocate_verification',verify_reagents.id,'verify_copy',
                               'a2_library','a3_library','pool_libraries',platform.id,'load_library',loaded.id),source)
-    g.sequence(loaded, SequencingPlan(library=LIBRARY, acquisition='unspecified', limitation=READOUT))
+    g.sequence(loaded, SequencingPlan(
+        library=LIBRARY, acquired_roles=('Read 1',),
+        read_uses={'Read 1': 'extract_then_include'}, limitation=READOUT))
     g.declare_reviewed_scope(('dna','sonication','shear','fragment_clean_condition','fragment_clean_step','end_modules','end_processing','trp1_top','trp1_bottom','lig1','ligate_trp1','trp1_clean_condition','trp1_clean_step','tdt','ddatp','block_old_ends','block_clean_condition','block_clean_step','endov','endov_digest','endov_clean_condition','endov_clean_step','ape1','make_3oh','ape_clean_condition','ape_clean_step','sap','dephosphorylate','sap_heat','stop_sap','sap_clean_condition','sap_clean_step','denaturation','denature','a1_top','a1_bottom','lig2','ligate_a1','beads','capture','naoh','release','primer_a','copy_polymerase','copy','copy_clean_condition','copy_clean_step','primer_trp1','pcr_condition','pcr','library_condition','library_step','library'),g.authority)
     g.add_source_item(SourceItem(
         'companion_protocol', 'EndoSeq adapter architecture and strand capture',

@@ -418,7 +418,10 @@ def protocol_graph() -> ProtocolGraph:
                              "The single-cell supplement also allows fluorometry for cleaned eluate. "
                              "Aliquot volumes and assay assignments are unspecified."))
     g.sequence(retained, SequencingPlan(
-        acquired_roles=("Read 1", "Index 1 (i7)", "Index 2 (i5)", "Read 2"),
+        library=final_library(), primers=(sp.TRUSEQ["R1"],), acquired_roles=("Read 1",),
+        read_uses={"Read 1": "include"},
+        unplaced_reads=(sp.read_spec("Read 2", None, "Opposite genomic contact arm", "include"),),
+        unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),
         limitation="The 2019 Adaptase junction and selected PCR index members are unresolved; only Read 1 has a source-derived exact site in this representative shell."))
     g.declare_reviewed_scope(
         (target for target in (*g.steps, *g.materials) if target not in four_plex_scope), SOURCE)
@@ -444,9 +447,12 @@ def render_page() -> str:
               ("P7L_D701 indexing PCR", P7_D701)]
     oligo_html = "".join(f'<li><strong>{html.escape(name)}</strong> <code>{html.escape(seq)}</code></li>'
                          for name, seq in oligos)
-    r1 = sp.section(final, (sp.TRUSEQ["R1"],), heading="Computed Read 1 site",
+    plan, = g.sequencing.values()
+    r1 = sp.section(plan.library, plan.primers, heading="Computed Read 1 site",
                     intro="The P5L primer plus random-primer handle form this exact entry site in the representative molecule.",
-                    required_roles=("Read 1",))
+                    required_roles=plan.required_roles, read_lengths=plan.read_lengths,
+                    read_uses=plan.read_uses, unplaced_reads=plan.unplaced_reads,
+                    unassigned_roles=plan.unassigned_roles)
     return "\n".join((
         head(TITLE), '<div class="wrap" data-protocol-complete="true">',
         f'<h1>{html.escape(TITLE)}</h1>',
@@ -480,9 +486,9 @@ def render_page() -> str:
               caption="INFERRED — P7-side Adaptase junction remains unresolved from the "
                       "reviewed 2019 sources; D501, D701 and AD002 are published illustrative members."),
         r1,
-        '<p>Index 1, Index 2 and Read 2 are acquired, but an exact placement diagram for '
-        'all four reads depends on the Adaptase junction unresolved from the checked 2019 '
-        'article and supplement, and on the selected index members.</p>',
+        '<p>The paper reports paired-end sequencing. The original methods and supplement leave '
+        'the executed index reads and cycle counts unassigned. The dual-index PCR stock and the '
+        'inline four-plex tag are separate components of the library design.</p>',
         '<p>Source boundary: two independent readers checked the article, every listed supplement, '
         'the 2021 Swift-to-IDT product mapping and the 2022 IDT Adaptase successor guide. '
         'The version-matched 2019 Swift manual remains unavailable; the successor guide describes '

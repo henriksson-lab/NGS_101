@@ -126,6 +126,20 @@
       ],
       "oligo_scraper": "/tmp/scmnase-checkpoint-oligos.txt, 24 candidates in one file. No whole study adapter orders substituted.",
       "verification": "Two targeted tests, page build, pairing lint and source schema passed. Previously documented publication status retained."
+    },
+    {
+      "round": "6320",
+      "reviewer": "checkpoint_6320_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped native chromatin review of a custom sequencing table against its production graph endpoint and published run scope.",
+      "locations": "Published Lai et al. PMC8353605 and Supplemental Methods MOESM1, scMNase-seq library construction and paired-end analysis, PDF lines 37\u201344 and 65\u201369.",
+      "findings": "Generate the source read table from the paired-end production plan, retain unknown cycle lengths and group conditional TruSeq sites separately from the reported HiSeq reads.",
+      "deferred": [
+        "Study adapter and run index acquisition remain unassigned."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "2 focused checks, public build and rendered table comparison"
     }
   ]
 }

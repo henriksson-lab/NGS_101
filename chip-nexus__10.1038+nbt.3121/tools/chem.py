@@ -302,6 +302,8 @@ def protocol_graph():
             ((x, R.TEMPLATE),), (lib,), changes_molecule=False)
     g.sequence(lib, SequencingPlan(
         library=x.state, primers=READ_PRIMERS, acquired_roles=("Read 1",), read_lengths=READ_LENGTHS,
+        read_uses={"Read 1": "extract_then_include"},
+        unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),
         limitation='Published Supplementary Protocol 1 specifies HiSeq single-end 50 cycles. '
                    'TruSeq Read 1 pairing is derived from the printed PCR primer. B01 is a '
                    'representative index component. Index acquisition is outside this view.',
@@ -332,7 +334,7 @@ def protocol_graph():
 def render_page():
     graph = protocol_graph()
     geometry = graph.steps['pcr'].geometry
-    library = graph.materials['library'].state
+    plan = graph.sequencing["library"]
     return '\n'.join((
         head(TITLE), '<main class="wrap" data-protocol-complete="true">', '<h1>ChIP-nexus</h1>',
         '<p><a href="https://doi.org/10.1038/nbt.3121">He et al. (2015)</a> · '
@@ -348,7 +350,9 @@ def render_page():
         panel(geometry.rows(), caption='INFERRED — representative first-copy-derived duplex'),
         '<p>On the selected construct, Read 1 traverses the five-base UMI and four-base '
         'fixed barcode before reaching the inferred Lambda stop base at cycle 10.</p>',
-        sp.section(library, READ_PRIMERS, required_roles=("Read 1",), read_lengths=READ_LENGTHS),
+        sp.section(plan.library, plan.primers, required_roles=plan.required_roles,
+                   read_lengths=plan.read_lengths, read_uses=plan.read_uses,
+                   unassigned_roles=plan.unassigned_roles),
         '</main>',
     ))
 

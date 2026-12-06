@@ -298,6 +298,20 @@
   "conclusion": "The original Seq-Well oligos and period Nextera XT Rev. E guide have located readings. The exact 2015 NextSeq custom-primer guide and native sample N70X member remain open. No missing-information claim is accepted.",
   "bounded_checks": [
     {
+      "round": "post-6320",
+      "reviewer": "checkpoint_6320_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "author protocol multiplexed run recipe",
+      "locations": "Published Gierahn et al. experiment and author Master Protocol extracted lines 1074–1088",
+      "findings": "Drive the selected multiplexed MiSeq/NextSeq readout from the graph and qualify the 20/8/50 values as recommended. The guide scopes an optional second index to NovaSeq and describes lot-sensitive Read 1 length.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Actual observed run-level cycle mask is unassigned."
+      ],
+      "verification": "9 suite checks, public preview and direct readout-row comparison"
+    },
+    {
       "round": "2026-10-17-breadth-first-18",
       "reviewer": "root",
       "date": "2026-10-17",

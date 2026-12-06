@@ -139,6 +139,20 @@
   },
   "bounded_checks": [
     {
+      "round": "post-6320",
+      "reviewer": "checkpoint_6320_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "selected Table 1 configuration versus actual reported example",
+      "locations": "Published protocol PDF Table 1 lines 2430–2492, Step 166 lines 2500–2502 and data example around lines 3106–3125",
+      "findings": "Render the graph's selected multiplexed NextSeq Table 1 configuration (37/6/51). Keep the other Table 1 configurations and distinguish the separate 35/6/51 execution reported for mouse immune-cell data.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Custom primer sequence/site checks do not assign a per-sample execution."
+      ],
+      "verification": "1 suite check, public preview and direct readout-row comparison"
+    },
+    {
       "round": "2026-10-17-breadth-first-11",
       "reviewer": "root",
       "date": "2026-10-17",

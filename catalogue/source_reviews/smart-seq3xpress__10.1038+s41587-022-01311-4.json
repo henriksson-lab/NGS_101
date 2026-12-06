@@ -1167,5 +1167,11 @@
       "verification": "Original comparison and scraper; no reads sampled."
     }
   ],
-  "checkpoint_5160_scope": "Clarified the two distinct analytical read classes and kept instrument selection open for the molecular reference."
+  "checkpoint_5160_scope": "Clarified the two distinct analytical read classes and kept instrument selection open for the molecular reference.",
+  "checkpoint_6320": {
+    "sources_checked": "PMC9546772 published Methods, sequencing line 98; defining bundle oligo scraper rerun.",
+    "corrections": "Render the tagged and internal library readouts from their graph terminal plans. Both preserve reference primer roles with executed acquisition unassigned.",
+    "deferred": "The article reports different Illumina and MGI routes. No executed settings are assigned to the selected preconversion library.",
+    "verification": "12 tests and public build passed."
+  }
 }

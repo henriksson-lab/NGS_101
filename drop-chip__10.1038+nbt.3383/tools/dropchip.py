@@ -341,8 +341,7 @@ def protocol_graph() -> ProtocolGraph:
                    "The source does not assign dark cycles separately to the mates. Barcode coordinates refer to the reported reads. Exact Illumina reagent sequences and "
                    "sample-index cycles remain open.",
         acquired_roles=("Read 1", "Read 2"), read_lengths={"Read 1":60,"Read 2":60},
-        read_uses={"Read 1": "extract_then_include", "Read 2": "extract_then_include",
-                   "Index 1 (i7)": "demultiplex"}))
+        read_uses={"Read 1": "extract_then_include", "Read 2": "extract_then_include"}))
     graph.declare_reviewed_scope((
         "proteinase_k", "deproteinize", "phosphatase", "dephosphorylate", "paci_ampure", "cleanup_before_repeat_paci", "repeat_paci",
         "cleanup_after_repeat_paci", "nucleosomal_dna", "repair_enzymes", "end_repair", "barcode_adapter",

@@ -2,7 +2,6 @@
 """Build the diagram-centric scDNase-seq chemistry page."""
 from __future__ import annotations
 
-import html
 import sys
 from pathlib import Path
 
@@ -10,29 +9,20 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 
 import scdnase_seq as S
-import seqprimers as sp
 from chemdraw import Scene, oligo, panel, annotation_rows, protocol_graph_panels
-from page import head, info, table
+from page import head, info
+from protocol_views import PrimerBindingSection
 
 OUT = HERE.parent / "scdnase-seq.html"
 
 
-def sequencing() -> str:
-    lib = S.final_library()
-    rows = []
-    for primer, hit in S.primer_landings():
-        if hit is None:
-            raise ValueError(f"{primer.name} has no site")
-        rows.append((html.escape(primer.role), html.escape(primer.name),
-                     html.escape(", ".join(hit.covers)),
-                     f"<code>{html.escape(hit.reads)}</code>&hellip;"))
-    return "".join([
-        '<h2>Sequencing</h2>',
-        info("Historical Multiplexing-kit sites are shown as a reference. The inspected Methods name HiSeq2500, but actual read and index acquisition remains unassigned."),
-        sp.diagram(lib, S.SEQ_PRIMERS),
-        table(("Read", "Primer", "Primer site", "First bases"), rows),
-        sp.read_spec_table((sp.read_spec("Sequencing output", None, "HiSeq2500; read/index mask unassigned", "include"),)),
-    ])
+def sequencing(graph) -> str:
+    return PrimerBindingSection(
+        terminal="library",
+        title="Sequencing",
+        heading="Reference Multiplexing-kit primer sites",
+        show_read_content=False,
+    ).render(graph)
 
 
 def render() -> str:
@@ -65,7 +55,7 @@ def render() -> str:
         '<h3>(4) Index-amplify, size-select, then amplify with P5 and P7</h3>',
         panel([*Scene.duplex(list(lib), label="library").rows(), *annotation_rows(lib)],
               cls="small", caption="PCR-completed scDNase-seq library, P5 to P7'. The six-base i7 sample index identifies the cell."),
-        sequencing(),
+        sequencing(graph),
         '</div>',
     ])
 

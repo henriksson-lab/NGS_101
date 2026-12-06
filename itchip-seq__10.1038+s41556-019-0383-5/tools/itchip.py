@@ -231,6 +231,7 @@ def protocol_graph() -> ProtocolGraph:
     graph.sequence(loaded, SequencingPlan(
         library=final, primers=tuple(SEQ_PRIMERS),
         acquired_roles=tuple(p.role for p in SEQ_PRIMERS), read_lengths=READ_LENGTHS,
+        read_length_basis="recommended",
         limitation="Protocol Exchange step 29 gives this custom HiSeq 2500 recipe for the "
                    "single-cell Nextera route.",
         read_uses={"Read 1": "include", "Index 1 (i7)": "extract",

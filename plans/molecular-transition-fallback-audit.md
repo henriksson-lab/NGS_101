@@ -3779,3 +3779,12 @@ terminal. Keep additional source-documented experiments separate
 with their own roles and cycle evidence. Verify the table cells
 in the rendered page, including identifier extraction,
 demultiplexing and unassigned acquisition.
+
+### Checkpoint 6340 source priorities
+
+Prioritize public pages with several sequencing endpoints or
+commercial and study-specific variants. Compare each caption and
+table with the selected graph terminal and the cited source.
+Correct contradictory index widths, role names and run plans.
+Keep the independently sourced variants visible with their own
+scope and verify all affected rendered readouts.

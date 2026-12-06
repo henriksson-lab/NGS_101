@@ -92,18 +92,20 @@ def final_panel(protocol: str) -> str:
                  caption=f"INFERRED — final paired-end library. Dotted bases represent {reason}.")
 
 
-def sequencing(protocol: str) -> str:
-    lib = N.library(protocol)
-    if any(sp.locate(lib, p) is None for p in N.SEQ_PRIMERS):
+def sequencing(protocol: str, graph) -> str:
+    plan, = graph.sequencing.values()
+    lib = plan.library
+    if any(sp.locate(lib, p) is None for p in plan.primers):
         raise ValueError("sequencing primer missing")
     if protocol == N.SCNOME:
         return (sp.section(
-            lib, N.SEQ_PRIMERS, heading="Read layout",
+            lib, plan.primers, heading="Read layout",
             intro=("Read 1 and Read 2 report the bisulfite-converted insert; the first "
                    "six bases of each read are clipped; GM12878 reads are clipped at both ends. "
-                   "These are computational removals after acquisition. Index 1 identifies the well."),
-            required_roles=tuple(p.role for p in N.SEQ_PRIMERS),
-            read_lengths=N.SCNOME_READ_LENGTHS, read_uses=N.SCNOME_READ_USES,
+                   "These are computational removals after acquisition. The six-base well index "
+                   "identifies the well. The instrument index-cycle count is unassigned."),
+            required_roles=plan.required_roles,
+            read_lengths=plan.read_lengths, read_uses=plan.read_uses,
             show_read_content=True)
             + info('The two acquired mates are aligned individually to hg38 with '
                    'Bismark in non-directional mode after quality trimming. The analysis retains '
@@ -135,7 +137,7 @@ def render_page(protocol: str, out: Path, *, graph_factory=None) -> None:
                        protocol_graph_panels(graph, cls="long"),
                        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
                        '<h2>Molecular details</h2>', mark_and_convert(), lib_steps,
-                       render_annotations(graph, AnnotationSlot.SEQUENCING), sequencing(protocol)])
+                       render_annotations(graph, AnnotationSlot.SEQUENCING), sequencing(protocol, graph)])
     html = html.replace('<div class="wrap">',
                         '<div class="wrap" data-protocol-complete="true">', 1)
     out.write_text(html, encoding="utf-8")

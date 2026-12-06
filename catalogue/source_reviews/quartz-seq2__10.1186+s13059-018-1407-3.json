@@ -134,6 +134,20 @@
   "conclusion": "First source pass only; independent second reading and unchecked linked material remain pending.",
   "bounded_checks": [
     {
+      "round": "post-6320",
+      "reviewer": "checkpoint_6320_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "v3.2 selected reads versus v3.1 alternate",
+      "locations": "Published Sasagawa et al. JATS Methods line 256",
+      "findings": "The custom cycle and use table now follows the retained v3.2 terminal graph plan (23/6/63). Separate v3.1 22/6/64–118 stays in prose.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Instrument assignment to representative v3.2 library remains unassigned."
+      ],
+      "verification": "10 suite checks, public preview and direct readout-row comparison"
+    },
+    {
       "round": "2026-10-16-breadth-first-02",
       "reviewer": "root",
       "date": "2026-10-16",

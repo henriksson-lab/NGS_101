@@ -935,6 +935,20 @@
       ],
       "verification": "Focused suite exits 0; visible sequence passes; publication graph passes",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "6320",
+      "reviewer": "checkpoint_6320_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped native chromatin review of a custom sequencing table against its production graph endpoint and published run scope.",
+      "locations": "Published Chen et al. PMC6214962, index sorting and library preparation, PDF lines 1667\u20131679; authors\u2019 23 October 2018 Pi-ATAC protocol steps 34\u201340.",
+      "findings": "The graph-driven primer view preserves both reported 75-base genomic acquisitions. Keep index primer footprints conditional and mark both index acquisition roles and lengths unassigned.",
+      "deferred": [
+        "Exact run index cycles and per-well priming stock."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "Public build, self-test and rendered table comparison"
     }
   ],
   "checkpoint_5380_scope": "Verify exact named kit and independent assay; only the capped column identity is derived from the historical manufacturer comparison."

@@ -19,7 +19,7 @@ from page import head, info, table
 from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (InputRole, MaterialKind, MolecularRelation, ProtocolGraph, SequencingPlan,
                             StepKind, AnnotationSlot, Disposition, Terminal)
-from protocol_views import assemble_page
+from protocol_views import PrimerBindingSection, assemble_page
 import seqprimers as sp
 
 PAPERS = {
@@ -269,7 +269,13 @@ def protocol_graph(protocol: str, *, doi: str | None = None,
                                   else S.TWO_LEVEL_PRIMERS)
         graph.sequence(library, SequencingPlan(
             library=final, primers=run_primers,
-            acquired_roles=tuple(p.role for p in run_primers)))
+            acquired_roles=tuple(p.role for p in run_primers),
+            read_lengths={"Read 1": 51, "Read 2": 51} if protocol == S.SCI15 else {},
+            read_uses=({"Read 1": "include", "Index 1 (i7)": "extract_and_demultiplex",
+                        "Index 2 (i5)": "extract_and_demultiplex", "Read 2": "include"}
+                       if protocol == S.SCI15 else {}),
+            limitation=("The reported index reads cover both Tn5 and PCR barcodes. Their total "
+                        "cycle counts are unassigned." if protocol == S.SCI15 else "")))
         reviewed.extend([
             "indexed_transposomes", "tn5", "tagment", *pool_reviewed,
             "second_sort", "redistribute", "lysis", "lyse", "gap_polymerase", "gap_fill", "p5_index_primer", "p7_index_primer",
@@ -323,12 +329,16 @@ def render_page(protocol: str, out: Path | None = None, *,
         raise ValueError("sci-ATAC-seq3 supplies its Table S7 oligo list")
     olig = (oligo_html if oligo_html is not None
             else two_oligos(protocol, pcr_n=pcr_n, inferred=inferred))
+    if protocol == S.SCI15:
+        readout = PrimerBindingSection(
+            "sequencing_library", "Sequencing", "MiSeq v2 custom readout", after_html="</div>")
+    else:
+        readout = sequencing(protocol, final_library=final_library, read_rows=read_rows, primers=primers)
     rendered = assemble_page(graph, [
         head(f"{protocol} library chemistry"),
         preamble(protocol, complete=True, source=source, caveat=caveat), AnnotationSlot.INTRO,
         olig, body, AnnotationSlot.AFTER_WORKFLOW,
-        sequencing(protocol, final_library=final_library,
-                   read_rows=read_rows, primers=primers)])
+        readout])
     if out is not None:
         out.write_text(rendered, encoding="utf-8")
         print(f"wrote {out}  ({out.stat().st_size:,} bytes)")

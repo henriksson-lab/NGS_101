@@ -101,6 +101,20 @@
       ],
       "oligo_scraper": "Ran the defining source bundle scraper. No additional primer order assignments.",
       "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
+    },
+    {
+      "round": "6320",
+      "reviewer": "checkpoint_6320_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native chromatin review of a custom sequencing table against its production graph endpoint and published run scope.",
+      "locations": "Defining Mao et al. PMC4987812 + inline SI Methods, lines 1295\u20131298, CPD sequencing and data analysis.",
+      "findings": "Declare the native Ion Proton genomic read with inline sample identifier extraction. Display the acquisition table independently of the conditional standard-primer reference, whose correspondence to the historical sequencer loading is unresolved.",
+      "deferred": [
+        "Exact run primer, read length, index acquisition and barcode-cycle positions."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "9 focused checks, public build and rendered table comparison"
     }
   ],
   "integration_verification": {

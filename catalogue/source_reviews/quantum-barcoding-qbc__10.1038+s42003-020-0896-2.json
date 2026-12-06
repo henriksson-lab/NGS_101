@@ -117,5 +117,11 @@
       "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
     }
   ],
-  "checkpoint_5520_scope": "The native targeted-RNA PCR uses the E7600S dual-index families. For the separate protein-only E7335 PCR, original NEB Set 1 instruction manual v3.1 (April 2016), pp. 7–9, confirms the universal primer and the six-base single-index family (https://manualzz.com/doc/23807359/new-england-biolabs-nebnext-multiplex-oligos-for-illumina...). The study-selected members and index acquisition remain open."
+  "checkpoint_5520_scope": "The native targeted-RNA PCR uses the E7600S dual-index families. For the separate protein-only E7335 PCR, original NEB Set 1 instruction manual v3.1 (April 2016), pp. 7–9, confirms the universal primer and the six-base single-index family (https://manualzz.com/doc/23807359/new-england-biolabs-nebnext-multiplex-oligos-for-illumina...). The study-selected members and index acquisition remain open.",
+  "checkpoint_6320": {
+    "sources_checked": "PMC7205613 Methods, sequencing lines 292–296 and named PCR kit families; published period E7335 guide scope recorded at checkpoint 5520; bundle scraper rerun.",
+    "corrections": "Render each protocol readout from the graph plan and correct the page caption to distinguish RNA E7600S dual 8-base indexes from protein E7335 single 6-base index.",
+    "deferred": "Selected index members and actual acquisition cycles remain open.",
+    "verification": "5 tests and public build passed."
+  }
 }

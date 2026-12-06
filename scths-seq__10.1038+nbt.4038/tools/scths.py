@@ -281,8 +281,8 @@ def protocol_graph() -> ProtocolGraph:
     graph.sequence(retained, SequencingPlan(
         library=final, primers=SEQ_PRIMERS, acquired_roles=RUN_ROLES,
         read_lengths={"Read 1": 50, "Index 1 (i7)": 8, "Index 2 (i5)": 32},
-        read_uses={"Read 1": "include", "Index 1 (i7)": "extract",
-                   "Index 2 (i5)": "extract"}))
+        read_uses={"Read 1": "include", "Index 1 (i7)": "extract_and_demultiplex",
+                   "Index 2 (i5)": "extract_and_demultiplex"}))
     graph.declare_reviewed_scope(("rnase_h", "digest_hybrid_rna",
         "nuclei", "r5_transposome", "tn5", "first_tagmentation",
         "single_nucleus_sort", "sort", "polymerase", "gap_fill", "t7_polymerase",

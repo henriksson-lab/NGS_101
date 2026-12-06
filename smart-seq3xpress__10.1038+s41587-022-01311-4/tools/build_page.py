@@ -264,15 +264,18 @@ def render_page():
     graph = protocol_graph()
     ordered = ordered_oligos() + info("Terminal phosphorothioate linkages are marked *. Both A1 index oligos come from the author-linked workbook; their pairing is illustrative and does not assign a barcode to a published cell.")
     finals, sequencing = [], []
-    for five_prime in (True, False):
-        con = final_library(five_prime=five_prime)
-        heading = "5-prime fragments" if five_prime else "Internal fragments"
-        finals.extend(["<h3>" + heading + "</h3>", panel(Scene.duplex(con.segments).rows(), cls="long")])
-        read_description = ("The published analysis uses the TSO-derived tag to identify UMI reads."
-                            if five_prime else "Internal reads contribute transcript sequence without the TSO-derived UMI tag.")
-        sequencing.append(sp.section(con, SEQ_PRIMERS, heading="Sequencing: " + heading,
-                                     intro=read_description, show_read_content=True,
-                                     acquisition_unspecified=True))
+    for terminal, heading, read_description in (
+        ("library", "5-prime fragments", "The published analysis uses the TSO-derived tag to identify UMI reads."),
+        ("internal_library", "Internal fragments", "Internal reads contribute transcript sequence without the TSO-derived UMI tag."),
+    ):
+        plan = graph.sequencing[terminal]
+        finals.extend(["<h3>" + heading + "</h3>", panel(Scene.duplex(plan.library.segments).rows(), cls="long")])
+        sequencing.append(sp.section(
+            plan.library, plan.primers, heading="Sequencing: " + heading, intro=read_description,
+            required_roles=plan.required_roles, read_lengths=plan.read_lengths, read_uses=plan.read_uses,
+            unplaced_reads=plan.unplaced_reads, acquisition_unspecified=plan.acquisition_unspecified,
+            unassigned_roles=plan.unassigned_roles, read_length_basis=plan.read_length_basis,
+        ))
     return assemble_page(graph, [head("SMART-seq3xpress library chemistry"),
         '<div class="wrap" data-protocol-complete="true"><h1>SMART-seq3xpress — full-length single-cell mRNA</h1>',
         info('Defining source: <a href="https://doi.org/10.1038/s41587-022-01311-4">Hagemann-Jensen et al.2022</a>; original <a href="https://doi.org/10.17504/protocols.io.yxmvmk1yng3p/v1">author protocol v1</a>.'),

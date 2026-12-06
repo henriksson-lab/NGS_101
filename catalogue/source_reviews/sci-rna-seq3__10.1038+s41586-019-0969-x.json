@@ -318,6 +318,20 @@
   "conclusion": "Two readers checked the defining 2019 article, supplements and linked author sources. The author CSV resolves embryo-to-RT-group identity; GEO cell annotation also records observed PCR-group, ligation and RT barcode combinations, with an independent GEO and pipeline second check completed. The 2020 protocol has distinct RT incubation, ligation and Read 2 length, so the page keeps the 2019 run. Exact PCR-group-to-P5/P7 primer selection remains unverified, and inherited-only claims remain blocked by the unavailable 2017 predecessor supplement.",
   "bounded_checks": [
     {
+      "round": "post-6320",
+      "reviewer": "checkpoint_6320_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "typed four-role NovaSeq rendering",
+      "locations": "Published PMC6434952 JATS Methods line 190 and following read processing",
+      "findings": "The custom public view now uses the selected graph's four acquisition roles and the two index demultiplexing assignments. Removed the redundant one-role rendering dictionary.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact observed PCR primer pair remains unassigned for individual group labels."
+      ],
+      "verification": "6 suite checks, public preview and direct readout-row comparison"
+    },
+    {
       "round": "2026-10-17-breadth-first-17",
       "reviewer": "root",
       "date": "2026-10-17",

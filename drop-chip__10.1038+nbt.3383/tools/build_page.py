@@ -76,12 +76,13 @@ def bcivi_and_boundary() -> str:
                "arms show that source limit.")}"""
 
 
-def reads() -> str:
+def reads(graph) -> str:
+    plan, = graph.sequencing.values()
     final = D.inferred_final_library()
     rows = [
         ("Read 1", "8-nt cell barcode at bases 1–8, then TTAA and genomic DNA"),
         ("Read 2", "11-nt constant, 8-nt cell barcode at bases 12–19, then TTAA and genomic DNA"),
-        ("Index", "sample index distinguishes the pooled library; selected sequence unresolved from checked article and supplements"),
+        ("Sample-index component", "Pooled-library identity. Selected sequence and index acquisition are unassigned."),
     ]
     r1 = Construct([seg("cell barcode", "N" * 8, "cbc", placeholder=True),
                     seg("PacI half", "TTAA"),
@@ -100,8 +101,8 @@ def reads() -> str:
                             "11 initial dark cycles but does not specify their per-read run setup.")}
 {table(("Read", "Published layout"), rows)}
 {sp.read_spec_table([
-    sp.read_spec("Read 1", 60, "8-nt cell barcode at cycles 1–8, TTAA, then genomic DNA", "extract_then_include"),
-    sp.read_spec("Read 2", 60, "11-nt constant, 8-nt cell barcode at cycles 12–19, TTAA, then genomic DNA", "extract_then_include"),
+    sp.read_spec(role, plan.read_lengths.get(role), content, plan.read_uses[role])
+    for role, content in rows if role in plan.acquired_roles
 ], "Original Sequencing Methods specify 2 × 60 bp and 11 initial dark cycles; their per-read setup and exact outer primer assignments remain unverified. No index-read acquisition is assigned in this pass.")}"""
 
 
@@ -132,7 +133,7 @@ def render() -> str:
         'and computes its complement. The intended lower figure motifs remain uncertain. '
         'Fig. 2B labels the outer ends only “Illumina adapter”, leaving those bases unresolved.</div>',
         oligos(), '<h2>Reaction workflow</h2>', protocol_graph_panels(graph, cls="long"),
-        reads(), '</div>',
+        reads(graph), '</div>',
     ])
 
 

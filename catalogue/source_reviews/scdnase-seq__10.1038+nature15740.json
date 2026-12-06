@@ -150,5 +150,11 @@
         "Exact historical oligo kit selection and actual sequencing mask"
       ]
     }
-  ]
+  ],
+  "checkpoint_6320_renderer_check": {
+    "source_scope": "Jin et al. 2015 PMC4697938 single-cell Methods and distinct FFPE paired-read filtering, plus the bundled Illumina adapter reference.",
+    "assessment": "Selected terminal now supplies historical primer geometry explicitly as reference-only. The late FFPE paired-read description does not supply the selected single-cell recipe.",
+    "open": "Actual acquired roles and cycle counts remain unassigned.",
+    "verification": "Focused selftest, protocol build and rendered readout inspection passed."
+  }
 }

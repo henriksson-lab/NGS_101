@@ -12,12 +12,14 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 import scmnase_seq as S
 import seqprimers as sp
 from chemdraw import Scene, annotation_rows, oligo, panel, protocol_graph_panels
+from protocol_views import sequencing_limitation
 from page import head, info, table
 
 OUT = HERE.parent / "scmnase-seq.html"
 
 
-def sequencing(lib) -> str:
+def sequencing(plan) -> str:
+    lib = plan.library
     rows = []
     for primer in S.SEQ_PRIMERS:
         hit = sp.locate(lib, primer)
@@ -28,10 +30,12 @@ def sequencing(lib) -> str:
                      f"<code>{html.escape(hit.reads)}</code>&hellip;"))
     return "".join([
         '<h2>Sequencing</h2>',
-        info("The source specifies paired-end HiSeq 2500 sequencing. The sites below illustrate a conditional TruSeq reference; they do not establish the study adapter or index acquisition."),
+        sequencing_limitation(plan),
+        '<h3>Conditional TruSeq primer reference</h3>',
         sp.diagram(lib, S.SEQ_PRIMERS),
         table(("Read", "Primer", "Primer site", "First bases"), rows),
-        sp.read_spec_table(tuple(sp.read_spec(r, None, "MNase-protected genomic fragment", "include") for r in ("Read 1", "Read 2"))),
+        sp.read_spec_table(tuple(sp.read_spec(role, plan.read_lengths.get(role), "MNase-protected genomic fragment",
+                                                  plan.read_uses[role]) for role in plan.acquired_roles)),
     ])
 
 
@@ -64,7 +68,7 @@ def render() -> str:
         '<h3>(4) Amplify with indexed primers and size-select</h3>',
         panel([*Scene.duplex(list(lib), label="library",unpaired=("i7 reverse complement'",)).rows(), *annotation_rows(lib)],
               cls="small", caption="INFERRED — PCR-completed scMNase-seq library, P5 to P7'. The i7 sample index identifies the cell."),
-        sequencing(lib),
+        sequencing(graph.sequencing["library"]),
         '</div>',
     ])
 

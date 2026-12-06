@@ -439,6 +439,7 @@ def protocol_graph() -> ProtocolGraph:
                                   "prepare_denatured_library", "nextseq_library"), loading_source)
     graph.sequence(loaded, SequencingPlan(
         library=final, primers=SEQ_PRIMERS, acquired_roles=tuple(lengths), read_lengths=lengths,
+        read_length_basis="recommended",
         read_uses={"Read 1": "extract", "Index 1 (i7)": "demultiplex", "Read 2": "include"},
         limitation="The original HEK293 population experiment names a NextSeq 500. The Master "
                    "Protocol specifies the custom Read 1 primer and an eight-cycle index read "

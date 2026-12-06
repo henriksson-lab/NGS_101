@@ -307,7 +307,7 @@
       "date": "2026-12-06",
       "documents": 2,
       "scope": "Capped review of native material retention, pooling, and analytical allocations.",
-      "locations": "Published Single cell Methyl-HiC and Sequencing of DNA libraries; linked single-cell protocol steps 16\u201317.",
+      "locations": "Published Single cell Methyl-HiC and Sequencing of DNA libraries; linked single-cell protocol steps 16–17.",
       "findings": "Reviewed post-index physical pooling and size selection. Add a separate measurement step to the reserved QC aliquot, citing qPCR/TapeStation in the article. The single-cell details allow fluorometry on a cleaned eluate. No size thresholds transferred from the separate bulk procedure.",
       "deferred": [
         "Single-cell pooled selection bounds and actual assay aliquot and modality per pool."
@@ -315,5 +315,11 @@
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "5 focused checks and build; pairing lint and source schema"
     }
-  ]
+  ],
+  "checkpoint_6320_renderer_check": {
+    "source_scope": "Li et al. 2019 PMC6765429 Methods 85–113 and MOESM1 oligo table/indexing protocol; selected single-nucleus branch.",
+    "assessment": "Selected terminal supplies a verified R1 placement, acquired R2 with unresolved landing, and explicitly unassigned acquisition for both indexes.",
+    "open": "Adaptase junction and instrument cycle counts remain open. Printed index-primer members do not determine exact run acquisition.",
+    "verification": "Focused selftest, protocol build and rendered readout inspection passed."
+  }
 }

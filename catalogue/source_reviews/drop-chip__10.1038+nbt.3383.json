@@ -271,5 +271,11 @@
       "verification": "verified published paired 60-base read roles; visible sequence passes; publication graph passes",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
-  ]
+  ],
+  "checkpoint_6320_renderer_check": {
+    "source_scope": "Rotem et al. 2015 PMC4636926 Sequencing PDF lines 762–764 and published Supplementary Fig. 2B.",
+    "assessment": "Custom completed-read table uses the selected plan. Indexing is shown as a library feature without assigning an acquisition role or downstream read use to it.",
+    "open": "Actual index acquisition and per-read dark-cycle recipe remain open.",
+    "verification": "Focused selftest, protocol build and rendered readout inspection passed."
+  }
 }

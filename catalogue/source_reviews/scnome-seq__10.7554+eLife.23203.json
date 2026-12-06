@@ -93,7 +93,9 @@
       "scope": "Bounded repair of visible indexing PCR for the published GM12878 GM_3 well.",
       "locations": "Defining eLife Supplementary file 1 Tables 1–2 and Zymo D5455/D5456 Pico Methyl-Seq manual v1.2.0 sections 2–5 and appendix.",
       "findings": "Shows the published well-specific primer pair and uses the purified LibraryAmp precursor at indexing PCR. The kit sources support separate PrepAmp and LibraryAmp stages.",
-      "deferred": ["Exact first-cycle primer landing, historical conversion-kit revision, and upstream Kelly and Miranda sources."],
+      "deferred": [
+        "Exact first-cycle primer landing, historical conversion-kit revision, and upstream Kelly and Miranda sources."
+      ],
       "verification": "Both scNOMe-seq and scCOOL-seq built and passed local checks. scNOMe-seq also passed the visible-sequence gate and pairing lint."
     },
     {
@@ -132,5 +134,11 @@
     "locations": "eLife PMC5487215 defining Methods, text-twin line 444 (bundle scraped); primary Zymo D5455/D5456 v1.2.0 manual pp. 4–6 (sections 2–4), p. 8 (Appendix).",
     "finding": "Section 2 distinguishes first PrepAmp mix and intervening fresh polymerase addition before the second extension cycle. Sections 3 and 4 specify separate DCC recoveries before and after LibraryAmp. The study-selected 1:2 primer dilution and ten-cycle amplifier remain explicit.",
     "limits": "Guide workflow is conditional because exact study revision, internal oligo identities and landing sites remain open."
+  },
+  "checkpoint_6320_renderer_check": {
+    "source_scope": "Pott 2017 PMC5487215 Read processing and alignment line 448 and published Supplementary file 1 Table 1; pooled wells, 100 bp paired-end data and computational 6 bp clipping.",
+    "assessment": "Graph supplies the visible three acquired rows. The i7 well identifier is used for demultiplexing; six-base feature width no longer acts as a run-cycle count.",
+    "open": "Instrument i7 cycles and internal commercial-kit junctions remain unassigned.",
+    "verification": "Focused selftest, protocol build and rendered readout inspection passed."
   }
 }
