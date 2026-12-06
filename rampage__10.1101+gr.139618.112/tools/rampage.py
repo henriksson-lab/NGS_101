@@ -432,8 +432,11 @@ def protocol_graph():
                                            acquired_roles=("Read 1", "Read 2"),
                                            read_lengths=READ_LENGTHS,
                                            read_uses={"Read 1": "extract_then_include", "Read 2": "extract_then_include"},
-                                           limitation="The defining study uses 2 × 101 on HiSeq for immature stages "
-                                                      "and 2 × 76 on GAIIx for the adult library."))
+                                           limitation="The selected immature-stage HiSeq run acquired paired 101-base reads. "
+                                                      "The adult GAIIx run acquired paired 76-base reads. "
+                                                      "Read 1 maps the transcript start after inline barcode removal. "
+                                                      "Read 2 contributes a primer-derived duplicate key and downstream "
+                                                      "coverage for local background correction."))
     graph.declare_reviewed_scope((
         "rna", "tex", "tex_digest_step", "rt_primer", "tso", "reverse_transcriptase",
         "reverse_transcribe", "template_switch", "periodate", "oxidize",

@@ -251,5 +251,11 @@
     }
   ],
   "conclusion_update": "2026-10-17 (agent-K-second-reader): the author thesis copy of Table 25B.11.1 is now retrieved and read by two readers; the 40-member barcode family is resolved from that reproduction. Per-sample assignments, the author-manuscript Supplementary File 1 and the Genome Research supplement remain open. The conclusion above is the earlier state and is kept unchanged.",
-  "checkpoint_5160_scope": "Registered the named extraction original and made both technical read-slice roles explicit before alignment."
+  "checkpoint_5160_scope": "Registered the named extraction original and made both technical read-slice roles explicit before alignment.",
+  "checkpoint_6360": {
+    "sources_checked": "PMC3530677 Methods, Library preparation and sequencing, Sequencing reads alignment and Data analysis pipeline lines 141–153; defining bundle scraper rerun.",
+    "corrections": "Clarify the graph plan’s separate analysis roles for each mate. Read 1 supplies the transcript start, while Read 2 carries a primer-derived duplicate key and provides downstream coverage for background correction.",
+    "deferred": "Selected HiSeq 2 × 101 retains its own scope, separate from adult GAIIx 2 × 76. No specific index acquisition is assigned.",
+    "verification": "6 focused checks and public build passed."
+  }
 }

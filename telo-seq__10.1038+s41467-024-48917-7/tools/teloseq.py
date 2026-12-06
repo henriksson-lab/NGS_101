@@ -12,7 +12,7 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
 from chemdraw import Scene, Segment, complement_segments, oligo, revcomp
 from adapter_ligation import AdapterLigationGeometry
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from protocol_graph import (AnnotationSlot, Highlight, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
 from protocol_model import molecule, role
 from telomere import PhasedTelomereAdapter, TelomereEnd
@@ -221,6 +221,13 @@ def protocol_graph() -> ProtocolGraph:
         read_uses={"Nanopore strand": "Basecall with the Bonito telomere model and identify telomeric reads with NCRF"},
         limitation="GridION, R9.4.1 flow cells, one flow cell per library. "
                    "Read length varies by molecule. Motor entry is platform-driven; no sequencing primer binds the library."))
+    g.annotate(Highlight(
+        loaded.id, "Telomere length is a downstream measurement",
+        "Bonito basecalling yields strand reads. NCRF and the terminal-repeat and adjacent-subtelomere "
+        "filters select reads for length measurement. The length analysis can combine repeat segments "
+        "from the same read across allowed gaps into one reported measurement.",
+        AnnotationSlot.SEQUENCING,
+    ))
     g.declare_reviewed_scope(tuple(list(g.materials)+list(g.steps)),METHODS)
     return g.require_publishable()
 

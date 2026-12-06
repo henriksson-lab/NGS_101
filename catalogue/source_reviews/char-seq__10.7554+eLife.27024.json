@@ -260,6 +260,20 @@
       ],
       "verification": "all 4 checks passed; visible sequence passes; publication graph passes",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "6360",
+      "reviewer": "checkpoint_6360_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native readout review tracing processing and reporting back to source instrument acquisitions.",
+      "locations": "Defining Bell et al. eLife.27024 v2, Methods DNA sequencing and informatics, JATS lines 906\u2013910.",
+      "findings": "Retain the acquired 152-base single read, explicitly unassign both index roles, and state that bridge polarity and the original read ID connect the downstream RNA and DNA fragments after a single complete bridge passes filtering.",
+      "deferred": [
+        "The historical NEB index-kit identity, selected member and acquired cycles."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "4 focused checks, public build and rendered readout comparison"
     }
   ],
   "checkpoint_4960_scope": "Source-backed final Bioanalyzer and PhiX qPCR are explicit in the graph. Exact 2018 kit generation and all native PCR contacts remain open. PhiX qPCR is an assay condition. The 2018 text does not assign physical calibration-stock allocation."

@@ -176,5 +176,11 @@
     "assessment": "Acquisition now names the nanopore strand. Bonito basecalling and NCRF selection are downstream read use; molecule-dependent read length stays unassigned.",
     "open": "Exact motor entry chemistry and individual molecule lengths remain limited by the source.",
     "verification": "Focused script and schematic build passed."
+  },
+  "checkpoint_6360_analysis_readouts": {
+    "source_scope": "Schmidt et al. 2024 PMC11189484 Methods lines 177–190, Telomere identification and length determination for human library reads.",
+    "assessment": "Sequencing annotation separates Bonito strand basecalls, terminal-repeat filtering and merging eligible repeat segments within one read for a reported length.",
+    "open": "No additional molecular concatemer, fixed acquired length or primer assignment is inferred.",
+    "verification": "Focused selftest, protocol build and rendered readout inspection passed."
   }
 }

@@ -120,7 +120,7 @@ FINAL_LIBRARY = Construct([*PCR_TEMPLATE.segments,
                           name="Corrected-original Duplex Sequencing amplified library")
 FINAL_CAPTION = "Each tag is followed in its sequencing read by the derived five-base CAGTA spacer, then genomic DNA. The right top-strand junction TACTG is the reverse complement of CAGTA. α/β identify the complementary tag pair; the six-position sample index is a separate feature."
 SEQ_PRIMERS = (sp.TRUSEQ["R1"], sp.TRUSEQ["I1"], sp.TRUSEQ["R2"])
-SEQUENCING_INTRO = "Corrected SI describes HiSeq 2000 sequencing without supplying a cycle count here. Both genomic reads begin with a 12-base tag followed by five fixed bases at cycles 13–17. Processing removes these and the next four genomic bases; that filtering is separate from physical library preparation."
+SEQUENCING_INTRO = "Corrected SI describes HiSeq 2000 sequencing without supplying a cycle count here. Both genomic reads begin with a 12-base tag followed by five fixed bases at cycles 13–17. Processing removes these and the next four genomic bases. Equal ordered tag pairs group paired observations from one original strand into a single-strand consensus. The reverse-order tag pair identifies the complementary strand family. The duplex consensus retains concordant bases from the two strand consensuses. These are outputs of analysis on the paired reads."
 SHOW_READ_CONTENT = True
 
 
@@ -239,6 +239,7 @@ def protocol_graph():
         unassigned_roles=("Index 1 (i7)",),
         read_uses={"Read 1": "extract_then_include", "Read 2": "extract_then_include"},
         limitation="The original HiSeq 2000 methods describe paired genomic reads and tag extraction. "
+                   "Single-strand and duplex consensuses are derived records. "
                    "The sample-index footprint is represented, but its acquisition and exact cycle counts are unassigned."))
     g.declare_reviewed_scope(("dna", *cleanup_ids, "size_waste_small", "end_repair_kit", "end_repair", "size_beads", "size_select",
         "klenow", "dttp", "tail_insert", "adapter_primer", "adapter_template", "anneal_adapter",

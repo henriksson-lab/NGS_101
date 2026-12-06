@@ -30,6 +30,14 @@ RNA_P=DNA_P=()
 FINAL_LIBRARIES=(("Transcriptome library",RNA,RNA_P,"2015 bead-captured RT/WTA and NexteraXT library; no later kit/index oligos substituted.","Historical NexteraXT physical read/index geometry remains unassigned."),
  ("Genome library",DNA,DNA_P,"Selected 2015 GenomiPhi V2 MDA branch followed by Nextera XT library construction. PicoPLEX is a separate reported alternative.","Historical NexteraXT physical read/index geometry remains unassigned."))
 READ_SPECS={name:(sp.read_spec("Sequencing output",None,"amplified "+label+" insert; native priming and exact run layout unassigned","undetermined"),) for name,label in (("Transcriptome library","transcript"),("Genome library","genomic"))}
+READ_SPECS_NOTE = {
+    "Transcriptome library": "The RNA analysis trims adapter sequence before alignment. "
+                             "The selected transcriptome read cycles remain unassigned.",
+    "Genome library": "In the Nextera genomic alignment, the authors clipped 23 bases "
+                      "from the 5′ end before mapping. Separately prepared TruSeq genomic "
+                      "reads were clipped by 6 bases in SNV analysis. These are analysis "
+                      "settings; no target or deep-WGA acquisition is assigned to this endpoint.",
+}
 SEQUENCING_UNAVAILABLE="2015 Methods use NexteraXT/HiSeq2500 fast mode or MiSeq; selected physical index members/lengths, acquired reads and cycle counts are unassigned. Deep-WGA and targeted SureSelect runs are separate source branches."
 
 

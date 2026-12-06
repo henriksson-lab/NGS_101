@@ -205,7 +205,12 @@ FINAL_CAPTION = ("mRNA library: Nextera XT Amplicon Tagment Mix cuts the amplifi
 SEQUENCING_INTRO = ("Geometry-only 2021 TableS2 reference: Read1 can enter the Tn5-cut transcript end, and Read2 can cross the B handle into UMI/B/A identifiers. No acquired reads or cycle spans are assigned to this later implementation. The defining 2020 Cell article separately reports HiSeq4000 paired100/100; that historical run is not transferred to this reference.")
 READ_LENGTHS={}
 READ_USES={"Read 1":"include","Read 2":"extract"}
-SEQUENCING_ENDING="2021 physical index values and compatible primer sites do not establish acquisition, run length or physical sequencing reagent identity. The source2020 run is a separate historical reference."
+SEQUENCING_INTRO += (
+    " In the 2020 experiment, transcript analysis used Read 1 for alignment and extracted "
+    "the UMI and spatial coordinates from Read 2. The separate protein analysis extracted "
+    "antibody and spatial barcodes from Read 2. The 2021 Table S2 geometry remains a "
+    "separate reference with unassigned run and sequencing-primer settings.")
+SEQUENCING_ENDING = "The later compatible-primer reference does not establish an acquired run."
 
 
 def workflow() -> Workflow:

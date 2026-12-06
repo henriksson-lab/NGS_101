@@ -42,7 +42,13 @@ FINAL_LIBRARY = Construct([
 # Derived binding sites are not evidence of physically loaded sequencing oligos.
 SEQ_PRIMERS = ()
 FINAL_CAPTION = 'INFERRED — original 2013 RP1/TruSeq adapter option with later 2016 RPI-n sequence comparator; selected historical index/loaded run primers unassigned. Read 1 starts at the reverse-complement nascent RNA 3-prime boundary.'
-SEQUENCING_ENDING = 'Original 2013 SOM reports GenomeAnalyzer 2 or HiSeq 2000 sequencing; read sequences are reverse-complemented to recover nascent RNA sense orientation. Exact acquired cycles/loaded run primers are unassigned here.'
+SEQUENCING_ENDING = (
+    "The 2013 supplement reports Genome Analyzer 2 or HiSeq 2000. Processing clips adapters, "
+    "describes a 26-base trimming step and discards reads shorter than 16 bases. "
+    "Reads are reverse-complemented before alignment in nascent-RNA sense orientation. "
+    "The mapped 3′ ends report polymerase active-site positions. "
+    "Acquired cycles and loaded run primers remain unassigned."
+)
 SEQUENCING_UNAVAILABLE = 'No complete source-specific loaded run-primer set is declared; later comparator PCR-site architecture does not establish the actual2013 loaded oligos.'
 READ_SPECS = (
     sp.read_spec('Read 1', 'unassigned', 'reverse complement of nascent RNA, starting from its informative 3-prime end', 'include'),

@@ -320,6 +320,20 @@
       "deferred": [
         "Historical kit and run assignments, exact index members, independent Picelli reading"
       ]
+    },
+    {
+      "round": "6360",
+      "reviewer": "checkpoint_6360_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native readout review tracing processing and reporting back to source instrument acquisitions.",
+      "locations": "Defining Macaulay et al. nmeth.3370 deposited original PDF, Online Methods Library preparation and sequencing, Genomic read alignments and Transcriptome read alignment.",
+      "findings": "Show the 23-base Nextera genomic clipping step and separate 6-base TruSeq SNV preprocessing without assigning their cycle widths or borrowing deep-WGA and targeted run acquisitions. Keep RNA adapter trimming independently scoped.",
+      "deferred": [
+        "Exact run assignment and acquired widths for the selected RNA and DNA library stock."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "3 focused checks, public build and rendered readout comparison"
     }
   ],
   "checkpoint_5500_scope": "Native G&T-seq MDA readout only. Confirmed historic named GenomiPhi V2 comparator while exact study stock and the separate PicoPlex documentation remain unresolved."

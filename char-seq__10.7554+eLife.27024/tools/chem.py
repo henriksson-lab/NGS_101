@@ -76,10 +76,16 @@ FINAL_CAPTION = ("INFERRED — The source-defined bridge separates the RNA-deriv
 READ_LENGTHS = {"Read 1": 152}
 SHOW_READ_CONTENT = False
 READ_SPECS = (
-    sp.read_spec('Read 1', 152, 'RNA-derived cDNA, bridge junction and nearby genomic DNA when reached', 'include'),
-    sp.read_spec('Index 1 (i7)', 'unassigned', 'Selected index and acquisition/cycles unassigned', 'undetermined'),
+    sp.read_spec('Read 1', READ_LENGTHS['Read 1'],
+                 'RNA-derived cDNA, bridge junction and nearby genomic DNA when reached', 'include'),
+    sp.read_spec('Index 1 (i7)', 'unassigned', 'Index acquisition and cycles unassigned', 'undetermined'),
+    sp.read_spec('Index 2 (i5)', 'unassigned', 'Index acquisition and cycles unassigned', 'undetermined'),
 )
-READ_SPECS_NOTE = 'The defining experiment reports single-end152; the conditional outer shell does not establish actual index acquisition.'
+READ_SPECS_NOTE = (
+    "The analysis selects reads with a single complete bridge and sequence on both sides. "
+    "It assigns RNA and DNA by bridge polarity and keeps the original Read 1 identifier "
+    "on the two resulting fragments. The conditional shell leaves index acquisition unassigned."
+)
 SEQUENCING_INTRO = ("The source names a NEBNext USER-opened TruSeq-compatible library. "
                     "Its exact kit revision and index member are unverified; the paper reports "
                     "single-end 152-base sequencing. One read crosses the bridge, and analysis separates its RNA and DNA portions. Actual index acquisition and its cycle count remain unassigned.")
@@ -488,6 +494,7 @@ def protocol_graph() -> ProtocolGraph:
     graph.sequence(library, SequencingPlan(
         library=FINAL_LIBRARY, primers=SEQ_PRIMERS, acquired_roles=("Read 1",),
         read_lengths=READ_LENGTHS, read_uses={"Read 1": "include"},
+        unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),
         limitation=SEQUENCING_UNAVAILABLE))
     graph.declare_reviewed_scope((
         "contact", "rna_fragmentation", "fragment_rna", "bridge", "rna_ligase",

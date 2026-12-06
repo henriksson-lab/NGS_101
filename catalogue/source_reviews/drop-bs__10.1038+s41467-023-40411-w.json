@@ -197,6 +197,20 @@
       ],
       "verification": "Native tests and schematic builds passed; pairing clean; zero chemistry contradictions. Exact printed reagent orders matched the cached manufacturer document.",
       "oligo_scraper": "Ran the nominal owning bundle scraper, then checked both whole oligo orders in the original kit data sheet."
+    },
+    {
+      "round": "6360",
+      "reviewer": "checkpoint_6360_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native readout review tracing processing and reporting back to source instrument acquisitions.",
+      "locations": "Defining Zhang et al. PMC10400590, Methods Library quantification and sequencing and single-cell data processing, JATS lines 223, 229.",
+      "findings": "Use the graph-derived 150/150 table, retain R2 cell barcode at raw cycles 25\u201339, and separately report the subsequent 15/40-base clipping settings and R1 PBAT versus R2 default Bismark mapping.",
+      "deferred": [
+        "Exact index acquisitions and final raw trim coordinate after barcode extraction."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "4 focused checks, public build and rendered readout comparison"
     }
   ],
   "bisulfite_column_handoff_review": {

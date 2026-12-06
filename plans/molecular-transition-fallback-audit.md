@@ -3797,3 +3797,12 @@ Trace each published analysis input to its original acquisition role.
 Use author-linked analysis code to resolve ambiguous naming when
 its applicability is established, and retain read evidence limits
 for other branches.
+
+### Checkpoint 6380 source priorities
+
+Prioritize protocols whose analysis reads have a different strand
+orientation, end, or length from the acquired molecules. Trace the
+read through clipping, reverse-complementing and mate merging to
+the reported mapped interval. Fix consequential read labels and
+keep the acquired lengths, processed windows and physical library
+coordinates distinct.

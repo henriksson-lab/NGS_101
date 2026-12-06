@@ -192,5 +192,11 @@
     "source": "Published Chen et al., PMC7370886 TELL-seq library construction and sequencing, line 180.",
     "finding": "The Qubit dsDNA BR assay now consumes the analytical aliquot separately from the retained human library. The source states quantification and pooling but specifies no quantitative dependency or transfer rule.",
     "remaining": "Target concentration, pool proportions and final physical primer stocks remain unassigned."
+  },
+  "checkpoint_6360_analysis_readouts": {
+    "source_scope": "Chen et al. 2020 PMC7370886 human sequencing analysis lines 184–186 and 218; original Tell-Read supplement pp. 6–7.",
+    "assessment": "Describes sample demultiplexing by Index 2, the separate barcode Index 1 stream, and 16-base remapping plus seven Ns in computationally rewritten human Read 1.",
+    "open": "The rewritten FASTQ prefix establishes no additional acquisition or primer geometry.",
+    "verification": "Focused selftest, protocol build and rendered readout inspection passed."
   }
 }

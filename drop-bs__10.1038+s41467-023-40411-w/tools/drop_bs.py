@@ -84,21 +84,20 @@ FINAL_LIBRARY=Construct([
 SEQ_PRIMERS=tuple(sp.NEXTERA[k] for k in ("R1","R2"))
 if sp.verify(FINAL_LIBRARY,SEQ_PRIMERS,required_roles=("Read 1","Read 2")):
  raise ValueError("Source Drop-BS primer-derived ends do not support the declared compatible references")
-SHOW_READ_CONTENT=False
-READ_SPECS=(sp.read_spec("Read 1",150,"N9 random-primer coordinate and bisulfite-derived DNA; source clips15nt","include"),
- sp.read_spec("Read 2",150,"converted bead PCR site (24nt), cell barcode (15nt), converted ligation arm, genomic sequence","extract_then_include"),
- sp.read_spec("Index 1 (i7)",None,"index acquisition and width/member unassigned","undetermined"),
- sp.read_spec("Index 2 (i5)",None,"index acquisition and width/member unassigned","undetermined"))
+READ_LENGTHS = {"Read 1": 150, "Read 2": 150}
+READ_USES = {"Read 1": "include", "Read 2": "extract_then_include"}
 CAVEAT="The source-primer-derived endpoint retains unknown index widths and variable genomic extent. The first P7 BS extension is checked on the actual random-primed single strand; later duplex and index assignments remain unresolved. Failed fusion is not a physical discard. FigS1 supplies a blunt duplex ligation tail, not a bridging splint."
 TITLE="Drop-BS — droplet barcoding before bisulfite conversion"
 NOTES="01_drop-bs.html"
 SOURCE='<a href="https://doi.org/10.1038/s41467-023-40411-w">Zhang et al., <i>Nature Communications</i> (2023)</a>.'
 SUMMARY="MNase-fragmented DNA and a photocleavable barcode bead meet in one droplet. Ligation attaches cell identity before a second droplet conversion, and random priming plus indexed PCR completes the library."
 FINAL_CAPTION="Nextera-ended Drop-BS library carrying the bead-derived 15-nt cell barcode on the converted genomic molecule."
-SEQUENCING_INTRO=("NovaSeq 6000 S4, 150 bp paired-end (Methods). Read 2 starts in the converted bead PCR-site complement, "
-                  "then the 15-nt cell barcode and the converted ligation arm before genomic sequence; i5/i7 come from the N5XX/Ad2.XX indexing PCR, "
-                  "whose selected index members and index lengths are not printed, so the index windows carry no length.")
-READ_LENGTHS={"Read 1":150,"Read 2":150}
+SEQUENCING_INTRO = (
+    "NovaSeq 6000 S4 acquires 150 bases in each mate. Read 2 carries the cell barcode at raw "
+    "cycles 25–39. After barcode extraction, the article reports 15-base R1 and 40-base R2 "
+    "clipping settings. It aligns the processed R1 reads separately in PBAT mode and uses "
+    "default Bismark orientation for R2. The index acquisition and exact index lengths remain unassigned."
+)
 
 def bead_ligation_geometry():
  sc=Scene();sc.strand("released bead oligo",[seg("bead PCR arm",BEAD_PCR_SITE,"p7"),seg("bead cell barcode","D"*CELL_LEN,"cbc",placeholder=True,feature=CELL_BARCODE),seg("ligation-end arm",BEAD_LIGATION_END[:-len(BLOCKED_SPLINT)],"me"),seg("splint-paired terminus",BEAD_LIGATION_END[-len(BLOCKED_SPLINT):],"me")],label="photocleaved bead oligo")
@@ -390,8 +389,8 @@ def protocol_graph():
      library=FINAL_LIBRARY,primers=SEQ_PRIMERS,
      acquired_roles=("Read 1", "Read 2"), read_lengths=READ_LENGTHS,
      unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),
-     limitation="Index acquisition cycles remain unassigned; source150bp paired biological reads and source-primer-derived compatible sites are declared.",
-     read_uses={"Read 1": "include", "Read 2": "extract_then_include"}))
+     limitation="The paired-end sequencing positions come from compatible source-primer-derived sites. Exact index acquisition and cycles remain unassigned.",
+     read_uses=READ_USES))
  graph.declare_reviewed_scope((
      "nucleus","mnase","mnase_fragmentation","barcode_bead","blocked_complement","ligation_ready_bead",
      "anneal_complement","fusion_condition","droplet_fusion","paired_droplet","fusion_loss",

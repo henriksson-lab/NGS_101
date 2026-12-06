@@ -74,12 +74,19 @@ FINAL = Construct([
 FINAL_LIBRARY = FINAL
 SEQ_PRIMERS = ()
 FINAL_CAPTION = "Figure 1B order: P5, 8-base sample index (Index 2), Read 1 region, 100–400 bp insert, Read 2 region, 18-base molecular barcode (Index 1), P7. Read-region sequences remain represented by their roles."
+FORMATTED_READS = (
+    "Index 2 demultiplexing leaves one Index 1 barcode stream and two genomic streams per sample. "
+    "For the human Long Ranger analysis, the pipeline maps each corrected 18-base barcode "
+    "to a 16-base compatible identifier, then prefixes that identifier and seven Ns to the "
+    "genomic Read 1 sequence. The prefixed Read 1 is a processed FASTQ record."
+)
 SEQUENCING_ENDING = (
     "The paper reports 2 × 146 paired-end reads, an 18-cycle Index 1 read and an "
     "8-cycle Index 2 read. The vendor Rev B guide specifies custom primers for "
     "Read 1, Read 2 and Index 1. Its custom Index 2 primer is platform-dependent: "
     "NextSeq requires it for the multiplex index read. MiSeq and NovaSeq use flow-cell P5. "
-    "The guide also allows omitting Index 2 for a single-sample run. The published run shown here acquired it.")
+    "The guide also allows omitting Index 2 for a single-sample run. The published run shown here acquired it. "
+    + FORMATTED_READS)
 
 SEQUENCING_UNAVAILABLE = (
     "The exact sequencing-primer footprints and the TELL-specific Read 1/Read 2 "

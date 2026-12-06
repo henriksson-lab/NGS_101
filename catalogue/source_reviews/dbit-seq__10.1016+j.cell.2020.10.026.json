@@ -223,6 +223,20 @@
   "conclusion": "Independent second pass confirmed 2020 workflow and 2021 author oligos, with splint pairing checked. Exact 2020-vs-2021 table identity and vendor kit internals remain blocked by unavailable originals.",
   "bounded_checks": [
     {
+      "round": "post-6360",
+      "reviewer": "checkpoint_6360_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "historical 2020 biological read processing versus later reference",
+      "locations": "Published Cell PMC7736559 JATS lines 250–254",
+      "findings": "The historical readout now identifies processed transcript Read 1 and raw Read 2 identifier extraction. The separate historical antibody analysis extracts the antibody identifier and spatial coordinates from Read 2.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "No historical raw run or processing roles transferred into the 2021 Table S2 reference geometry."
+      ],
+      "verification": "Suite (7), public preview, runtime and visible checks"
+    },
+    {
       "round": "2026-10-17-breadth-first-08",
       "reviewer": "root",
       "date": "2026-10-17",

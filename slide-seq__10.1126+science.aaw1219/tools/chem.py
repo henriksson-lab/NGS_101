@@ -101,7 +101,7 @@ def library_forward_region():
 
 FINAL_LIBRARY=Construct([role("Truseq5-derived native Read1 end"),*tag_parts()[1:],role("native transcript fragment"),role("N700indexed opposite end; native extent unassigned",molecular_feature=INDEX)],name="Slide-seq source-limited native endpoint")
 SEQ_PRIMERS=();FINAL_CAPTION="Sequence2physicalJ8/linker18/J7/UMI8/T30; native outer/index ends unassigned."
-SEQUENCING_ENDING="Published supplement NovaSeqS2:R1=42,I1=8,R2=50. Barcodephysical15vs opticaldecoded14 stay separate; index member/strand extent/primer entry unassigned."
+SEQUENCING_ENDING="Published supplement NovaSeqS2:R1=42,I1=8,R2=50. The sequencing bead barcode has 15 positions; optical decoding supplies a separate 14-position bead record for matching. Raw Read 1 supplies the bead barcode and UMI, and Read 2 supplies transcript sequence; index member/strand extent/primer entry unassigned."
 READ_SPECS=(sp.read_spec("Read 1",42,"Sequence2beadbarcode blocks/linker and UMI; physical41bases before firstT","extract"),sp.read_spec("Index 1 (i7)",8,"N700sample index; native member/extent unassigned","demultiplex"),sp.read_spec("Read 2",50,"transcript","include"),sp.read_spec("Index 2 (i5)",None,"not assigned in inspected run recipe","undetermined"))
 def oligos():
  yield oligo("Sequence2native bead DNA",bead_parts(),mods="native5′linker")
@@ -173,7 +173,9 @@ def protocol_graph():
  loaded=out("normalized_library","Library normalized to 4 nM for sequencing",library.state,MaterialKind.LIBRARY)
  g.react("normalize_library","Dilute the measured library to 4 nM",StepKind.GENERIC,
          ((measured,InputRole.TEMPLATE),(diluent,InputRole.CONDITION)),(loaded,),changes_molecule=False)
- g.sequence(loaded,SequencingPlan(acquired_roles=("Read 1","Index 1 (i7)","Read 2"),read_lengths={"Read 1":42,"Index 1 (i7)":8,"Read 2":50},limitation=SEQUENCING_ENDING))
+ g.sequence(loaded,SequencingPlan(acquired_roles=("Read 1","Index 1 (i7)","Read 2"),read_lengths={"Read 1":42,"Index 1 (i7)":8,"Read 2":50},
+                                  read_uses={"Read 1":"extract","Index 1 (i7)":"demultiplex","Read 2":"include"},
+                                  limitation=SEQUENCING_ENDING))
  g.declare_reviewed_scope(("bead","decoder","decoder_hybridize","solid_probes","decoding_ligase","decode_ligate","cleave_buffers","decode_cleave","decode_strip_selection","decode_strip","tissue_rna","capture_rna","bead_primer","rt","tso","rt_switch","proteinase","digest_tissue","recover_beads_selection","recover_beads","pre_forward","pre_reverse","pre_pol","pre_pcr","pre_cleanup_selection","pre_cleanup","allocate_preamp_qc","allocate_tagmentation","transposome","tn5","tagment","kit_conditions","native_handoff","library_forward","library_reverse","library_pol","initial_extension","library_pcr","final_cleanup_selection","final_cleanup","final_cleanup_out","allocate_library_qc","normalization_diluent","normalize_library","normalized_library"),SOURCE)
  graph.annotate(SourceDiscrepancy("tso", "Template-switch oligo versus SMART PCR primer",
      (SourceClaim("Published supplement Table S1 (PMC NIHMS1036108 supplement-1.docx, text line 316)",

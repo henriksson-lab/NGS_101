@@ -223,6 +223,20 @@
         "Full premethylated RRBS adapter order and actual historical RNA index kit/member, since the current manual supplies possible stock types."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "6360",
+      "reviewer": "checkpoint_6360_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native readout review tracing processing and reporting back to source instrument acquisitions.",
+      "locations": "Defining Hou et al. PMC4783472, library QC and acquisition JATS line 158; preprocessing and copy-number analysis, lines 172\u2013182.",
+      "findings": "Tie both PE100 tables to their plans, show RNA and RRBS filtering separately, and identify simulated paired-end RRBS reads as coverage-analysis input while methylation and CNV observations share the physical RRBS ensemble.",
+      "deferred": [
+        "Native index cycles, selected index members and exact primer landing."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "3 focused checks, public build and rendered readout comparison"
     }
   ]
 }

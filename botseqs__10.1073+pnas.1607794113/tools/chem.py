@@ -122,7 +122,12 @@ CAVEAT = ('INFERRED — the canonical single-index adapter arrangement is a comp
           'TruSeq DNA PCR-Free guide; the 2016 kit revision used was not inspected.')
 READ_LENGTHS = {'Read 1': 100, 'Read 2': 100}
 FINAL_CAPTION = 'INFERRED — canonical TruSeq single-index compatibility model; error correction comes from the post-ligation bottleneck and shared genomic endpoints, not an added barcode.'
-SEQUENCING_INTRO = 'Paired reads establish both endpoints and P5/P7 orientation for Watson- and Crick-family consensus.'
+SEQUENCING_INTRO = (
+    "Read 1 and Read 2 identify both mapped fragment endpoints. Their coordinate pair is the "
+    "endogenous family identifier. Opposite read-to-end assignments separate Watson and Crick "
+    "subfamilies from the same coordinates. The downstream change and template-molecule tables "
+    "summarize these families after alignment."
+)
 def oligos():
     return [f"TS-PCR Oligo1 (SI Appendix): 5′-{TS_PCR_OLIGO1_WRITTEN}-3′",
             f"TS-PCR Oligo2 (SI Appendix): 5′-{TS_PCR_OLIGO2_WRITTEN}-3′"]
@@ -289,6 +294,7 @@ def protocol_graph():
         unassigned_roles=("Index 1 (i7)",),
         limitation="HiSeq 2500 rapid mode acquired 100 bases per mate. The 88-base span applies "
                    "to the downstream prevalence calculation after excluding seven leading and five trailing bases. "
+                   "Template-molecule identifiers come from the aligned paired endpoints. "
                    "Sample-index acquisition is unassigned."))
     graph.declare_reviewed_scope((
         "genomic_dna", "shearing_condition", "shear", "end_repair_mix", "end_repair",

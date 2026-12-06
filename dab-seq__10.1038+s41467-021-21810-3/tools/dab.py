@@ -153,8 +153,12 @@ def protocol_graph():
         ('enzyme','Polymerase component of actual LibraryMix',K.CATALYST),('nt','Nucleotide component of same LibraryMix',K.MOLECULAR),('buffer','Buffer component of same LibraryMix',K.CONDITION)))
     library_program=g.input('library_program','Source95C3min;10DNAor20Abcycles98C20s/62C20s/72C45s;72C2min;4Chold',K.CONDITION)
     phix=g.input('phix','ActualsourcePhiXcontrolDNA, source20percent sequencing spike-in; fraction convention/allocations unassigned',K.LIBRARY)
-    dna_plan=SequencingPlan(acquired_roles=('Read 1','Read 2','Index 1 (i7)','Index 2 (i5)'),read_lengths={'Read 1':150,'Read 2':150},limitation='Patient DNA: NovaSeq6000SP2x150, dualindex/customRead1. Terminal streams are library contributions, not a claim of four independent runs; run-grouping, indexmask and fullstrand/landing geometry unassembled.')
-    ab_plan=SequencingPlan(acquired_roles=('Read 1','Read 2','Index 1 (i7)','Index 2 (i5)'),read_lengths={'Read 1':38,'Read 2':39},limitation='Patient antibody: NextSeq550Read1=38/Read2=39, dualindex/customRead1; CBCinRead1, Ab8/splitUMI10inRead2. Contributions remain distinct from DNAassay; run-grouping/fullprimer/cyclespans unassembled.')
+    dna_plan=SequencingPlan(acquired_roles=('Read 1','Read 2','Index 1 (i7)','Index 2 (i5)'),read_lengths={'Read 1':150,'Read 2':150},
+        read_uses={'Read 1': 'extract_then_include', 'Read 2': 'include',
+                   'Index 1 (i7)': 'demultiplex', 'Index 2 (i5)': 'demultiplex'}, limitation='Patient DNA: NovaSeq6000SP2x150, dualindex/customRead1. Terminal streams are library contributions, not a claim of four independent runs; run-grouping, indexmask and fullstrand/landing geometry unassembled.')
+    ab_plan=SequencingPlan(acquired_roles=('Read 1','Read 2','Index 1 (i7)','Index 2 (i5)'),read_lengths={'Read 1':38,'Read 2':39},
+        read_uses={'Read 1': 'extract', 'Read 2': 'extract',
+                   'Index 1 (i7)': 'demultiplex', 'Index 2 (i5)': 'demultiplex'}, limitation='Patient antibody: NextSeq550Read1=38/Read2=39, dualindex/customRead1; CBCinRead1, Ab8/splitUMI10inRead2. Contributions remain distinct from DNAassay; run-grouping/fullprimer/cyclespans unassembled.')
     for pair in ('p1','p2','p3','p4'):
         joined=g.product(pair+'_paired','Sourcepairedtechnicaltube material '+pair,K.MOLECULAR)
         g.react(pair+'_pool','Pool two technical PCRtubes as one source recoverypair',S.POOL,((amplified[pair+'a'],R.TEMPLATE),(amplified[pair+'b'],R.TEMPLATE)),(joined,),changes_molecule=False,
@@ -282,7 +286,25 @@ def protocol_graph():
 
 def render_page():
     from protocol_views import assemble_page,WorkflowSection,OligoSection,OligoEntry
-    return assemble_page(protocol_graph(),(head('DAb-seq — patient DNA and antibody tags'),'<div class="wrap" data-protocol-complete="true"><h1>DAb-seq</h1>',
+    from seqprimers import read_spec, read_spec_table
+
+    graph = protocol_graph()
+    dna_plan = graph.sequencing['p1_dna_loading']
+    antibody_plan = graph.sequencing['p1_antibody_loading']
+    content = {'Read 1': 'First mate and cell barcode', 'Read 2': 'Second genomic mate',
+               'Index 1 (i7)': 'Sample indexing', 'Index 2 (i5)': 'Sample indexing'}
+    antibody_content = {**content, 'Read 1': 'Cell barcode',
+                        'Read 2': 'Antibody barcode and two blocks of one UMI'}
+    readouts = ''.join(
+        read_spec_table(
+            [read_spec(role, plan.read_lengths.get(role), roles[role], plan.read_uses[role])
+             for role in plan.acquired_roles],
+            label + '. Exact primer and index-cycle assignments remain unresolved.',
+        )
+        for plan, roles, label in ((dna_plan, content, 'Patient DNA libraries'),
+                                   (antibody_plan, antibody_content, 'Patient antibody libraries'))
+    )
+    return assemble_page(graph,(head('DAb-seq — patient DNA and antibody tags'),'<div class="wrap" data-protocol-complete="true"><h1>DAb-seq</h1>',
         '<p class="research-notes"><a href="01_dab_seq.html">Research notes</a></p>',info('<a href="https://doi.org/10.1038/s41467-021-21810-3">Published DAb-seq patient preparation and SupplementaryTables1/2/6</a>'),
         '<h2>Two encapsulations link genotype and protein measurements</h2>',
         '<p>Stained patient cells first enter lysis droplets. After protease treatment and inactivation, lysed-cell droplets enter a second barcoding module with loaded beads, the modified reverseprimer pool and PCRsupplies. UV releases primers before joint DNA/tag amplification.</p>',
@@ -303,7 +325,14 @@ def render_page():
             OligoEntry('CustomRead1',(Segment('CustomRead1',READ1),))),
             note_html='These printed Index1 examples are not assigned to any patient or technical pool. Actual selected family members and whole genomic/bead primer designs remain unassigned. The tag contains one split 5+5 UMI around an8 bp antibody barcode.'),
         '<h2>Separate patient sequencing runs and explicit controls</h2>',
-        '<p>DNA libraries use NovaSeq6000SP2x150; antibody libraries use NextSeq550Read1=38/Read2=39. Both use dualindex/custom Read1 and source20%PhiX. Cell barcode is parsed fromRead1; antibody8 bp and splitUMI10bp fromRead2. Exact index mask/primer coordinates and grouping of technical/patient libraries into runs remain unassigned. The eight terminal streams represent library contributions, not eight independent flowcells; DNA and antibody assays are never combined.</p>',
+        readouts,
+        '<p>DNA libraries use NovaSeq 6000 SP. Antibody libraries use NextSeq 550. Both use dual indexing, '
+        'custom Read 1 and 20% PhiX. The eight terminal streams represent library contributions; the source '
+        'leaves their flow-cell grouping unassigned. The DNA and antibody assays are sequenced separately.</p>',
+        '<p>DNA analysis sorts the trimmed paired reads into per-cell FASTQs after barcode correction '
+        'and aligns those genomic mates. Antibody analysis extracts the antibody identifier and the '
+        'two parts of one UMI from Read 2, groups the identifiers by cell and antibody, and exports '
+        'UMI counts. Per-cell FASTQs and antibody-count rows are derived records.</p>',
         '<p>Final BioAnalyzer/Qubit material, librarycontributions and final loading aliquots leave explicit stock remainders. Sequencing and drawn local pairing do not establish genotype fidelity, capture efficiency, purity or exact final molecules.</p>',
         '<details open><summary>Full source preparation and reaction diagrams</summary>',WorkflowSection('All eight tubes, four recoveries and library contributions'),'</details></div>'))
 

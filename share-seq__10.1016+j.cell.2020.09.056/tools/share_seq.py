@@ -144,7 +144,7 @@ _READ_NOTE = (" Published run: NextSeq 150-cycle High-Output (Read 1 30, Index 1
               " does not name the sequencing primers; the standard Nextera primers matching"
               " these adapters are assumed.")
 FINAL_LIBRARIES=(
-    ("Final RNA library",RNA,RNA_P,"Ad1/P7 PCR after Read 1-only Tn5 tagmentation of amplified cDNA. Read 2 starts with the 10-nt UMI followed by the dT tract (the pipeline requires TTTTTT at Read 2 bases 11-16)."+_READ_NOTE,"The RNA library's declared primer sites are computed on the completed duplex."),
+    ("Final RNA library",RNA,RNA_P,"Ad1/P7 PCR after Read 1-only Tn5 tagmentation of amplified cDNA. Read 2 starts with the 10-nt UMI followed by the dT tract. The study filters for the dT tract at raw Read 2 bases 11–16. In the released v1 workflow, the UMI moves into the mate header and STAR aligns the processed Read 1 sequence."+_READ_NOTE,"The RNA library's declared primer sites are computed on the completed duplex."),
     ("Final ATAC library",ATAC,ATAC_P,"Ad1/P7 PCR of the streptavidin supernatant; the same three hybridization barcodes identify the cell of origin of each accessible-DNA fragment."+_READ_NOTE,"The ATAC library's declared primer sites are computed on the completed duplex."),)
 
 def oligos():
@@ -563,7 +563,10 @@ def protocol_graph():
   g.declare_reviewed_scope((assay.id, step, measured.id), quant_source)
   g.mark_terminal(Terminal(measured.id, Disposition.QC,
                            "Assay aliquot volume and instrument variant remain unassigned."))
-  g.sequence(lib,SequencingPlan(library=endpoint,primers=tuple(primers),acquired_roles=tuple(READ_LENGTHS_NEXTSEQ),read_lengths=READ_LENGTHS_NEXTSEQ,limitation="Compatible Nextera sequencing primers inferred from source arms; acquired NextSeq30/99/8/30 source-positive, NovaSeq50/99/8/50 separate. The article reports library pooling after KAPA QC; pool membership and proportions are unassigned."))
+  roles = {"Read 1": "include", "Index 1 (i7)": "extract",
+           "Index 2 (i5)": "demultiplex",
+           "Read 2": "extract" if name == "rna" else "include"}
+  g.sequence(lib,SequencingPlan(library=endpoint,primers=tuple(primers),acquired_roles=tuple(READ_LENGTHS_NEXTSEQ),read_lengths=READ_LENGTHS_NEXTSEQ,read_uses=roles,limitation="Compatible Nextera sequencing primers inferred from source arms; acquired NextSeq30/99/8/30 source-positive, NovaSeq50/99/8/50 separate. The article reports library pooling after KAPA QC; pool membership and proportions are unassigned."))
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
 

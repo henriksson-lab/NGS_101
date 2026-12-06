@@ -350,6 +350,20 @@
       ],
       "verification": "all 8 checks passed; visible sequence passes; publication graph passes",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "6360",
+      "reviewer": "checkpoint_6360_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native readout review tracing processing and reporting back to source instrument acquisitions.",
+      "locations": "Defining Wu et al. PMC6386723, library read configuration and mapping, JATS lines 207 and 213.",
+      "findings": "Use shared read roles and cycle values for PE100 graph and table. Distinguish the two-base RNA Read 1 clipping step from the CT-prefix filter on DNA Read 2.",
+      "deferred": [
+        "Exact index mask and occupied sequencing-primer landing sites."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "8 focused checks, public build and rendered readout comparison"
     }
   ]
 }

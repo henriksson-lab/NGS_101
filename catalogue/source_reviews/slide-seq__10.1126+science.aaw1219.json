@@ -134,6 +134,20 @@
   "conclusion": "The supplementary Materials and Methods prints them; publication versus preprint and inherited bead chemistry need second-pass review.",
   "bounded_checks": [
     {
+      "round": "post-6360",
+      "reviewer": "checkpoint_6360_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "sequencing barcode versus optical lookup/documented read roles",
+      "locations": "Published Supplementary Materials sequencing line 129 and puck image processing line 54",
+      "findings": "Declare graph read uses matching the page, with sequencing Read 1 providing bead identity and UMI independently of optical 14-position bead tracking. Read 2 supplies transcript sequence.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact edit or alignment implementation used to match each optical lookup to acquired barcode not asserted."
+      ],
+      "verification": "Suite (1), public preview and direct readout checks"
+    },
+    {
       "round": "2026-10-17-breadth-first-18",
       "reviewer": "root",
       "date": "2026-10-17",

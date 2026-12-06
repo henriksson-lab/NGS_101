@@ -19,11 +19,22 @@ INDEX_SUFFIX='GTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT'
 SAMPLE=feature('imargi.sample','sample_index','unknown',note='source six-base index family; selected member and acquired cycles unassigned')
 SEQ_PRIMERS=()
 SHOW_READ_CONTENT=False
-READ_SPECS=tuple(sp.read_spec(r,100 if r.startswith('Read') else 'unassigned','RNA-derived end' if r=='Read 1' else 'GenomicDNA end; sourceAluI CT prefix' if r=='Read 2' else 'Index acquisition unassigned; physicali7 family6nt', 'include' if r.startswith('Read') else 'undetermined') for r in ('Read 1','Read 2','Index 1 (i7)','Index 2 (i5)'))
+READ_LENGTHS = {"Read 1": 100, "Read 2": 100}
+READ_USES = dict.fromkeys(READ_LENGTHS, "include")
+READ_CONTENT = {
+    "Read 1": "RNA-derived end with two leading random linker bases, removed before alignment",
+    "Read 2": "Genomic DNA end; the expected CT is checked before alignment",
+}
+READ_SPECS = (
+    *(sp.read_spec(role, length, READ_CONTENT[role], READ_USES[role])
+      for role, length in READ_LENGTHS.items()),
+    sp.read_spec("Index 1 (i7)", "unassigned", "Physical six-base index family; acquisition unassigned", "undetermined"),
+    sp.read_spec("Index 2 (i5)", "unassigned", "Acquisition unassigned", "undetermined"),
+)
 SEQUENCING_ENDING = (
-    'PNAS PE100 HiSeq 4000. Analysis removes the first two random linker bases from '
-    'RNA-derived Read 1 and checks genomic Read 2 for the expected CT prefix. '
-    'The index acquisition remains unassigned.'
+    "The source reports paired-end 100-base reads on HiSeq 4000. Analysis removes the first "
+    "two random linker bases from RNA-derived Read 1 and rejects paired reads lacking the "
+    "expected CT at the start of genomic Read 2. Index acquisition remains unassigned."
 )
 def primer(name,seq):
  sc=Scene();sc.strand(name,[Segment(name,seq[:-1]),Segment('terminalT',seq[-1])],label='sourcePCR DNA oligo');sc.junction(name,name,'terminalT',text='source terminalC–T phosphorothioate bond');return sc
@@ -351,7 +362,7 @@ def protocol_graph():
     graph.react('minelute_gel', 'Recover size-selected DNA with MinElute Gel Extraction',
                 StepKind.CLEANUP, ((gel_slice, InputRole.TEMPLATE),), (library, gel_waste))
     graph.discard(gel_waste, 'Nonretained gel extraction fractions.')
-    graph.sequence(library, SequencingPlan(library=FINAL_LIBRARY, primers=(), read_lengths={'Read 1': 100, 'Read 2': 100}, acquired_roles=('Read 1', 'Read 2'), read_uses={'Read 1': 'include', 'Read 2': 'include'},limitation=SEQUENCING_ENDING + ' The occupied library ends and sequencing-primer sites remain open.'))
+    graph.sequence(library, SequencingPlan(library=FINAL_LIBRARY, primers=(), read_lengths=READ_LENGTHS, acquired_roles=tuple(READ_LENGTHS), read_uses=READ_USES,limitation="Exact instrument index acquisition and the historical sequencing-primer landing sites remain open."))
     synthesis = tuple(f"{branch}_{stage}{suffix}"
                       for branch in ("pilot", "production")
                       for stage in ("index_first", "universal_copy", "index_complete")

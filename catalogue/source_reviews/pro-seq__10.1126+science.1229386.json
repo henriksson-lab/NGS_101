@@ -236,5 +236,11 @@
       ],
       "verification": "Original comparison and bundle scraper; no reads sampled."
     }
-  ]
+  ],
+  "checkpoint_6360": {
+    "sources_checked": "Original Science Supplementary Online Material, local PDF lines 167–174; defining bundle scraper rerun.",
+    "corrections": "Show adapter clipping, the documented 26-base trimming step, minimum retained length and reverse-complementing as analysis steps. Leave acquired cycles unassigned.",
+    "deferred": "Exact trimming command options, loaded sequencing primers and acquired cycle program remain open.",
+    "verification": "4 focused checks and public build passed."
+  }
 }

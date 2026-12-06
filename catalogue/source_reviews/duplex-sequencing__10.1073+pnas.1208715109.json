@@ -250,5 +250,11 @@
     "assessment": "Typed the paired genomic reads and tag extraction. Preserved the compatible six-position Index 1 footprint with acquisition unassigned.",
     "open": "Actual index acquisition and the exact cycle counts remain open.",
     "verification": "Focused selftests and schematic build passed."
+  },
+  "checkpoint_6360_analysis_readouts": {
+    "source_scope": "Schmitt et al. 2012 PMC3437896 Results and Fig. 1 caption lines 1167–1170, human mitochondrial DNA application; corrected Methods used by existing model.",
+    "assessment": "Clarifies paired observations are grouped by their ordered tags, then reciprocal complementary strand families are compared for duplex consensus. Neither consensus constitutes an additional acquired read.",
+    "open": "Index acquisition and instrument cycle counts remain open.",
+    "verification": "Focused selftest, protocol build and rendered readout inspection passed."
   }
 }

@@ -177,5 +177,11 @@
     "assessment": "Preserved 100 acquired bases for each mate, separated the 88-base analytical span, and explicitly left the compatible sample-index read unassigned.",
     "open": "Actual index acquisition and index-cycle count remain open.",
     "verification": "Focused selftests and schematic build passed."
+  },
+  "checkpoint_6360_analysis_readouts": {
+    "source_scope": "Hoang et al. 2016 defining PNAS full text and SI pnas.1607794113.sapp.pdf.txt lines 161–175, generation of change and molecule tables for human libraries.",
+    "assessment": "Explicitly identifies mapped coordinate-pair families, Watson and Crick orientation subdivisions, and their change and molecule table outputs.",
+    "open": "100-base acquisition and 88-base downstream prevalence span remain distinct; index acquisition stays unassigned.",
+    "verification": "Focused selftest, protocol build and rendered readout inspection passed."
   }
 }

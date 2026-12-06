@@ -511,5 +511,11 @@
       ],
       "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
     }
-  ]
+  ],
+  "checkpoint_6360_analysis_readouts": {
+    "source_scope": "Zhao et al. 2022 published Supplementary Methods §1.5 and author release slide_dna_seq_analysis-v1.0.zip commit 41142f7, alignment template and add_umis_from_R2.py/move_umis_to_UM_tag.py.",
+    "assessment": "Documents the R1/R2/R3 analysis inputs, the acquired spatial barcode stream, R3 genomic sequence relabeled processed R2, and barcode copying into both mate headers and then a BAM UM tag.",
+    "open": "Study-specific sample-index members and inferred native geometry remain as scoped.",
+    "verification": "Focused selftest, protocol build and rendered readout inspection passed."
+  }
 }

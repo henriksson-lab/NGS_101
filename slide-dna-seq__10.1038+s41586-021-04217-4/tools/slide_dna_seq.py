@@ -79,9 +79,11 @@ SPATIAL_BARCODE_CYCLES = ", ".join(
     if span.read == "Index 2 (i5)" and span.feature.role == "spatial_barcode"
 )
 SPATIAL_PROCESSING = (
-    "The publication-era analysis archive treats its middle FASTQ, R2, as the barcode stream. "
-    "It extracts two seven-base blocks relative to the ACGCTGAAGA motif and appends the combined "
-    "spatial barcode to the R1 and R3 genomic-read headers before alignment."
+    "The publication-era analysis archive names its demultiplexed inputs R1 (first genomic mate), "
+    "R2 (spatial barcode), and R3 (second genomic mate). It extracts two seven-base barcode blocks "
+    "relative to the ACGCTGAAGA motif. The paired outputs are named R1 and R2 again, with the original "
+    "R3 sequence now in the processed R2 and the barcode in both genomic-read headers. "
+    "The spatial barcode is copied into a BAM UM tag after alignment."
 )
 SEQUENCING_INTRO = (
     "All four custom sequencing primers are printed in Supplementary Table 1. Read 1 and Read 2 "

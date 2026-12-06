@@ -27,7 +27,27 @@ RP=DP=()
 READ_LENGTHS={"Read 1":100,"Read 2":100}
 FINAL_LIBRARIES=(("Transcriptome library",RNA,(),"NativeE7370 endpoint roles; Tang/SOLiD sequencing ends not inherited.","Published HiSeq2000/2500 PE100."),("Genome and methylome library",DNA,(),"One physical scRRBS library supplies CNV and methylation observations.","Published HiSeq2000/2500 PE100; index acquisition unassigned."))
 SHOW_READ_CONTENT=False
-READ_SPECS={name:(sp.read_spec("Read 1",100,"RNA-derived cDNA" if name=="Transcriptome library" else "nuclear DNA methylation/CNV insert","include"),sp.read_spec("Read 2",100,"opposite insert end","include"),sp.read_spec("Index 1 (i7)","unassigned","native index acquisition/width unassigned","undetermined"),sp.read_spec("Index 2 (i5)","unassigned","native index acquisition/width unassigned","undetermined")) for name,*_ in FINAL_LIBRARIES}
+READ_USES = dict.fromkeys(READ_LENGTHS, "include")
+READ_SPECS = {
+    name: (
+        *(sp.read_spec(role, length, content, READ_USES[role])
+          for role, length in READ_LENGTHS.items()),
+        sp.read_spec("Index 1 (i7)", "unassigned", "Native acquisition and width unassigned", "undetermined"),
+        sp.read_spec("Index 2 (i5)", "unassigned", "Native acquisition and width unassigned", "undetermined"),
+    )
+    for name, content in (
+        ("Transcriptome library", "RNA-derived cDNA"),
+        ("Genome and methylome library", "Matched mate from the single nuclear DNA library"),
+    )
+}
+READ_SPECS_NOTE = {
+    "Transcriptome library": "RNA processing removes low-quality ends, adapters and "
+                             "amplification primers before alignment.",
+    "Genome and methylome library": "RRBS processing removes low-quality ends and adapters "
+                                    "before alignment. The same library provides methylation "
+                                    "calls and copy-number coverage. Simulated paired RRBS "
+                                    "reads serve the coverage analysis only.",
+}
 
 def _rna_e7370_reference():
     """Trace founding copies for the E7335 oligo option in the E7370 v4.0 manual."""
@@ -395,7 +415,7 @@ def protocol_graph():
  g.react("select_dna_for_sequencing","Select DNA libraries with both loci detected",StepKind.SELECTION,
          ((retained,InputRole.TEMPLATE),(rule,InputRole.SELECTION)),(passed,failed),changes_molecule=False)
  g.mark_terminal(Terminal(failed.id,Disposition.UNRESOLVED,"Excluded from sequencing; physical fate unspecified."))
- for lib,endpoint in ((rna,RNA),(passed,DNA)):g.sequence(lib,SequencingPlan(library=endpoint,acquired_roles=("Read 1","Read 2"),read_lengths=READ_LENGTHS,limitation="PublishedPE100; native read-primer/index acquisition unassigned."))
+ for lib,endpoint in ((rna,RNA),(passed,DNA)):g.sequence(lib,SequencingPlan(library=endpoint,acquired_roles=tuple(READ_LENGTHS),read_lengths=READ_LENGTHS,read_uses=READ_USES,limitation="PublishedPE100; native read-primer/index acquisition unassigned."))
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
 

@@ -63,7 +63,12 @@ def adapter_scene():
 
 SEQ_PRIMERS=()
 READ_LENGTHS=None
-SEQUENCING_ENDING='Original PARIS2016 supplement specifies multiplexed IlluminaNextSeq; read lengths, acquired index cycles and exact custom read-entry geometry remain unassigned.'
+SEQUENCING_ENDING = (
+    "The 2016 PARIS supplement reports multiplexed NextSeq. Preprocessing trims "
+    "the 3′ adapter, collapses duplicate records while retaining their tag sequence, "
+    "splits libraries by barcode and trims the 5′ adapter before alignment. "
+    "Gapped and chimeric alignments are analysis outputs. Physical read lengths, "
+    "acquired index cycles and exact custom priming remain unassigned.")
 SEQUENCING_INTRO=SEQUENCING_ENDING
 SEQUENCING_UNAVAILABLE='Circular-template first-copy/amplicon proof is deferred model work, not a claim that publication data are absent.'
 READ_SPECS=tuple(sp.read_spec(x,None,'Read/index acquisition unassigned for selected2016 route; no2018 or2015 run mask substituted','undetermined') for x in ('Read 1','Read 2','Index 1 (i7)','Index 2 (i5)'))
@@ -191,7 +196,7 @@ def protocol_graph():
     pol=graph.input("library_polymerase","PhusionHF/SYBRGreen;source qPCR-monitoredcycles",MaterialKind.CATALYST)
     library=graph.product("library_library","source-limited expected2016 PCR library",MaterialKind.LIBRARY,state=FINAL_LIBRARY)
     graph.react("library_pcr","Amplify actual ss-circle target with inherited primer pair",StepKind.PCR,((clean,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(library,),geometry=PCRGeometry.unavailable(clean.state,reason="Actual spacer-containing ss-circle is the template. Native first-copy/recopy/primer-bounded arc remains unconstructed model work; source primers do not justify a completed duplex input or copying through non-nucleotide spacers."))
-    graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_ENDING+' '+SEQUENCING_UNAVAILABLE))
+    graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,acquisition="unspecified",limitation=SEQUENCING_ENDING+' '+SEQUENCING_UNAVAILABLE))
     graph.declare_reviewed_scope(('rna','crosslinker','crosslink','s1_nuclease','s1_extract','extraction_proteinase_k','digest_proteins','trizol','trizol_extract','fragmentation_condition','fragment','selector','select_duplexes','proximity_ligase','proximity_ligation','photoreversal','photoreverse','rna_adapter','adapter_ligase','ligate_adapter','rna_gel','rna_size_select','library_rt_primer','library_rt_enzyme','library_rt','post_rt_handling','post_rt_recovery','cdna_gel','cdna_size_select','circle_ligase','circularize_cdna','circle_column','purify_circle','library_forward','library_reverse','library_polymerase','library_pcr','library_library'),SOURCE)
     return graph.require_publishable()
 

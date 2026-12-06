@@ -78,7 +78,7 @@ if problems := sp.verify(FINAL_LIBRARY, SEQ_PRIMERS, required_roles=("Read 1",))
 READ_LENGTHS = {"Read 1": 100}
 SHOW_READ_CONTENT = True
 FINAL_CAPTION = "The 100-nt read crosses an ~20-nt RNA tag, the orientation-defining bivalent linker and an ~20-nt genomic-DNA tag. The Y adapter is ligated to both MmeI ends, so either tag can lie next to Read 1; one orientation is drawn. PCR Primer #1 places a five-base multiplex barcode between P5 and the Read 1 site; the P7 end is the printed Primer #2 tail, not the canonical TruSeq P7 string. With 20-nt tags the modelled molecule is " + str(len(FINAL_LIBRARY)) + " bp; the 2019 protocol gives 20–21-nt tags, so the published 194-bp PCR band lies within the modelled range."
-SEQUENCING_INTRO = "The published HiSeq 2500 run prints the Read 1 primer. The linker orientation identifies which flanking MmeI tag came from RNA and which from DNA."
+SEQUENCING_INTRO = "The HiSeq 2500 acquires one 100-base Read 1. The linker’s random barcode supports duplicate filtering. After multiplex barcode and adapter removal, the authors reported mostly 84–87-base reads. They clipped the linker at the MmeI motifs, assigned RNA and DNA by linker orientation, and deposited the resulting 18–23-base tag pairs with a common read ID."
 SEQUENCING_UNAVAILABLE = "The paper prints the five-base barcode inside PCR Primer #1 but does not state the index-read recipe or a separate index sequencing primer; its binding geometry is therefore not asserted."
 
 _initial = Scene()
@@ -437,6 +437,7 @@ def protocol_graph():
                                            primers=tuple(SEQ_PRIMERS),
                                            acquired_roles=("Read 1",),
                                            read_lengths=READ_LENGTHS,
+                                           unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),
                                            read_uses={"Read 1": "extract_then_include"}))
     graph.declare_reviewed_scope(tuple(graph.materials) + tuple(graph.steps), SOURCE)
     return graph.require_publishable()

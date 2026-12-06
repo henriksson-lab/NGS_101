@@ -159,6 +159,20 @@
   "conclusion": "The published paper, publisher Table S1 workbook and author preprint each have independent located second reads. Preprint Methods disagree with final article about the round-1 linker label and incoming overhang polarity; the public page records the final article/table values and remaining interpretive limit. The preprint supplemental PDF only names Table S1 without its oligo body, and ten PMC attachments remain gated, so completeness/version claims remain blocked.",
   "bounded_checks": [
     {
+      "round": "post-6360",
+      "reviewer": "checkpoint_6360_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "RNA mate-header UMI versus paired ATAC alignment",
+      "locations": "Published PMC7669735 JATS lines 253–261; original author SHARE-seq-alignment v1 Split_seq_example.sh lines 276–297, 322–332",
+      "findings": "The graph now distinguishes RNA Read 2 UMI extraction from ATAC Read 2 inclusion. The released RNA workflow adds the UMI to the mate header and maps only processed Read 1. Both use cell barcode extraction from Index 1 and aliquot demultiplexing from Index 2.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Actual commit used per dataset and loaded sequencing oligo identities remain open."
+      ],
+      "verification": "Local suite, public preview and direct readout checks"
+    },
+    {
       "round": "2026-10-17-breadth-first-18",
       "reviewer": "root",
       "date": "2026-10-17",
