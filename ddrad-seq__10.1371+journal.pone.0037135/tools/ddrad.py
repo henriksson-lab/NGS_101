@@ -7,9 +7,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 import illumina as il
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Row, Scene, Segment, complement_segments, feature, panel, revcomp
+from chemdraw import Construct, Row, Scene, Segment, complement_segments, feature, revcomp
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
-from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
+from protocol_graph import (DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind, Terminal)
 from restriction import ECORI, MSPI
 
@@ -51,8 +51,8 @@ def pcr_p1_contact(paired_end):
     )
 
 
-def pcr_first_copies():
-    native = Construct([
+def native_p2_to_p1():
+    return Construct([
         Segment("P2.1 strand", P2_TOP),
         Segment("MspI junction remnant", MSPI.overhang),
         Segment("Unknown restriction fragment", "X" * 34, placeholder=True),
@@ -60,7 +60,11 @@ def pcr_first_copies():
         Segment("Complementary P1 barcode", revcomp(INLINE), feature=INLINE_FEATURE),
         Segment("P1.2 primer site", il.INDEX2_PRIMER_RC),
     ], name="Representative ligated P2.1-to-P1.2 strand")
-    first = PrimerExtension(native, Construct([Segment("PCR1", PCR1)]), 21,
+
+
+
+def pcr_first_copies(template):
+    first = PrimerExtension(template, Construct([Segment("PCR1", PCR1)]), 21,
                             "PCR1 occupies the P1.2 arm.")
     index_start = len(il.P7)
     index_end = index_start + len(I7)
@@ -99,14 +103,7 @@ def ligated_precursor(native):
     return scene
 
 
-_FIRST_COPY, _SECOND_COPY = pcr_first_copies()
-TOPOLOGY_PANELS = (
-    ("Initial PCR1 extension", panel(_FIRST_COPY.rows(),
-                                     caption="PCR1 binds on the P1.2 arm of the ligated strand.")),
-    ("Indexed PCR2 extension", panel(_SECOND_COPY.rows(),
-                                      caption="PCR2 binds on the copied P2 arm and brings the i7 index.")),
-)
-
+_FIRST_COPY, _SECOND_COPY = pcr_first_copies(native_p2_to_p1())
 # A source transcription is accepted only through the enzyme-derived end model.
 P1_END = ECORI.adapter_end(P1_BOTTOM[:len(ECORI.overhang)])
 P2_END = MSPI.adapter_end(P2_BOTTOM[:len(MSPI.overhang)])
@@ -259,6 +256,13 @@ def protocol_graph():
                 ((selected,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
                  (reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
                 (library,),geometry=pcr_p1_contact(selected.chemical_state))
+    native_strand = Construct(selected.state.strands["P2-to-P1"].segs,
+                              name="Retained representative P2.1-to-P1.2 strand")
+    first_copy, second_copy = pcr_first_copies(native_strand)
+    graph.annotate(DetailView("library_pcr", "INFERRED — PCR1 extension on the recovered P1.2 strand",
+                              first_copy.statement, state=first_copy))
+    graph.annotate(DetailView("library_pcr", "INFERRED — PCR2 extension on the subsequent PCR1 daughter",
+                              second_copy.statement, state=second_copy))
     finish_source = 'Peterson et al., Analysis S1, PCR Amplification, steps 3–4'
     cleanup_beads = graph.input("post_pcr_beads", "AMPure XP, 1.5× beads to sample",
                                MaterialKind.SELECTION, source=finish_source)

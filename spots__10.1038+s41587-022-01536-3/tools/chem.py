@@ -484,6 +484,12 @@ def protocol_graph():
                   K.CATALYST, source=adt_workup_source)
     program = g.input('adt_pcr_program', 'Published approximately 6–10-cycle ADT indexing program',
                       K.CONDITION, source=adt_workup_source)
+    contact = adt_reverse_contact()
+    g.annotate(DetailView(
+        adt.id, "INFERRED — RPI_B1 contact on a recovered ADT reference",
+        contact.statement + " This reference is conditional on the selected CD4-derived product. "
+        "It does not assign that product to the study eluate.", state=contact,
+    ))
     g.react("adt_pcr", "INFERRED — ADT indexing with the conditional CD4 product shown",
             S.PCR, ((adt, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL),
                     (mix, R.CATALYST), (program, R.CONDITION)), (y,), source=adt_workup_source,
@@ -555,5 +561,4 @@ def render_page():
             + info(g.sequencing['adt_sequencing_library'].limitation)
             + render_annotations(g, AnnotationSlot.AFTER_WORKFLOW)
             + panel(blocker_contact().rows(), caption='INFERRED — blocker pairing on a TotalSeq-A reference')
-            + panel(adt_reverse_contact().rows(), caption='INFERRED — RPI_B1 on the copied CD4 tag handle')
             + '</main>')

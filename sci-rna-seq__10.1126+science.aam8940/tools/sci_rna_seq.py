@@ -209,15 +209,19 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("stop_tagmentation","Stop tagmentation with Zymo DNA binding buffer",
                 StepKind.QUENCHING,((tagged,InputRole.TEMPLATE),(other,InputRole.TEMPLATE),(binding,InputRole.CONDITION)),(stopped,))
     beads=graph.input("cleanup_beads","AMPure XP beads",MaterialKind.SELECTION)
+    recovery_source = "Cao et al. bioRxiv 104844 v1, Methods, lines 916–934"
+    eluent=graph.input("tagmentation_eb","16 µL Qiagen Buffer EB",MaterialKind.CONDITION,
+                       source=recovery_source)
     cleaned=graph.product("cleaned_tagmented","purified tagmented DNA, selected cDNA end shown",
                            MaterialKind.MOLECULAR,state=tagged.state,inferred=True)
     waste=graph.product("cleanup_waste","material not recovered by bead purification",MaterialKind.WASTE)
     graph.react("tagmentation_cleanup","Purify stopped tagmentation products with AMPure XP and recover in buffer EB",
                 StepKind.CLEANUP,
-                ((stopped,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),
-                (cleaned,waste),changes_molecule=False)
+                ((stopped,InputRole.TEMPLATE),(beads,InputRole.SELECTION),(eluent,InputRole.CONDITION)),
+                (cleaned,waste),changes_molecule=False,source=recovery_source)
     graph.discard(waste,"Material not recovered by the published bead cleanup; its molecular composition is unassigned.")
-    pcr_plate_input = graph.product("transferred_tagmented", "Purified cDNA in the fresh PCR plate",
+    graph.declare_reviewed_scope((eluent.id,), recovery_source)
+    pcr_plate_input = graph.product("transferred_tagmented", "Recovered DNA in Buffer EB in the fresh PCR plate",
                                     MaterialKind.MOLECULAR, state=cleaned.state, inferred=True)
     graph.react("transfer_tagmented", "Transfer purified tagmented material to a fresh multiwell plate",
                 StepKind.GENERIC, ((cleaned, InputRole.TEMPLATE),), (pcr_plate_input,),
@@ -239,7 +243,10 @@ def protocol_graph() -> ProtocolGraph:
         filled.state,
         PCRPrimer("indexed P5 PCR primer",P5_TEMPLATE,anneal_nt=len(HANDLE)),
         PCRPrimer("indexed P7 PCR primer",P7_TEMPLATE,anneal_nt=len(nx.S7)),
-        statement="The original 2017 preprint prints both PCR-primer templates. The selected gap-filled strand is reconstructed from the RT handle and s7 pairing sites; the canonical Nextera mosaic end is inferred.")
+        statement="The original 2017 preprint prints both primer templates. The recovered selected "
+                  "cDNA supplies the RT handle and the initial hold fills the s7-side gap. "
+                  "The drawn Nextera mosaic end is inferred. This contact does not assign primer "
+                  "sites or complete removal for co-carried tagmented genomic carrier DNA.")
     graph.react("library_pcr","PCR amplifies the RT-handle/s7 fragment and adds PCR-well indexes",
                 StepKind.PCR,
                 ((filled,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),

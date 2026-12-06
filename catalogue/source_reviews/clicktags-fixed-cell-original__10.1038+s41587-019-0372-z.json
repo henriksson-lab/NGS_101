@@ -60,6 +60,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-7040",
+      "reviewer": "checkpoint_7040_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native observational short-tag post-cleanup template retention only",
+      "locations": "Published Supporting Information Fig. 19 and Supplementary Data primer table MOESM4 row 47",
+      "findings": "Attach the conditional P7+A1.2 contact to the actual retained QC sibling and point the unavailable native PCR geometry to the same material.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "The selected study primer member and Chromium-side site remain unresolved; the supporting table does not establish occupied native PCR geometry."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-10-29-ngs-expansion-07",
       "reviewer": "bounded-source-model-pass",
       "date": "2026-10-29",

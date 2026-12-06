@@ -136,6 +136,20 @@
   "conclusion": "Two readers checked published barcoded Tn5, sample index and blocker oligos; historical 10x Rev D guide remains unavailable for vendor-specific claims.",
   "bounded_checks": [
     {
+      "round": "post-7040",
+      "reviewer": "checkpoint_7040_source_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Native GEM-barcoded class through cleanup into sampled index library",
+      "locations": "Published PMC10958877 Chromium workflow line 211; author protocols.io c3urynv6 Step 51.1 and linked oligo workbook P7.S701 row",
+      "findings": "Carry the GEM-barcoded chemical state into the bead-cleanup output instead of assigning it for the first time at cleanup. The late checked P7 contact continues to use the recovered precursor.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Cited CG000209 Rev D and the occupied SI-PCR Primer B contact remain open."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-10-17-breadth-first-21",
       "reviewer": "root",
       "date": "2026-10-17",

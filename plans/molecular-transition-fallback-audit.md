@@ -4155,3 +4155,14 @@ establish the opposite site. Where a reference view supplies the only
 footprint, keep that view conditional. Compare the reaction panel with
 the graph so another displayed population cannot be mistaken for the
 template. Preserve publication holds when the native route is open.
+
+### Checkpoint 7060 source priorities
+
+Follow up on the CEL-Seq and MARS-seq transcription panels across
+analytical library preparations. Trace the transcribed sequence to the
+recovered DNA, check the coding and template strand labels, and align
+the released RNA to the copied interval in the rendered diagram.
+Distinguish retained DNA, newly copied control RNA, and original RNA
+or cleavage remnants where the source establishes those populations.
+Record uncertain carryover through cleanup without assigning physical
+recovery from a diagram alone.

@@ -190,20 +190,31 @@ def protocol_graph():
          K.PCR,((founding_pair,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(pol,I.CATALYST)),(pre,),
          geometry=paired_geometry,relations=(MolecularRelation.PCR_PRODUCT,))
  pre=clean('preamp_cleanup','1.8×AMPurepreampcleanup',pre)
+ index_source = 'Published Prox-seq Supplementary Methods, plate-based library preparation, p. 19'
+ index_input = g.product('index_input', '2 µL recovered reporter DNA transferred into indexing PCR',
+                         M.MOLECULAR, state=pre.state, chemical_state=pre.chemical_state)
+ index_reserve = g.product('index_reserve', 'Remaining recovered reporter DNA, if any',
+                           M.MOLECULAR, state=pre.state, chemical_state=pre.chemical_state)
+ g.react('allocate_index_input', 'Withdraw the indexing-PCR template from the recovered stock',
+         K.SPLIT, ((pre, I.TEMPLATE),), (index_input, index_reserve),
+         changes_molecule=False, source=index_source)
+ g.mark_terminal(Terminal(index_reserve.id, Disposition.UNRESOLVED,
+                          'The source does not assign a downstream use.'))
+ g.declare_reviewed_scope(('allocate_index_input', index_input.id, index_reserve.id), index_source)
  p5_site = PCRGeometry.single_contact(
-     pre.chemical_state,PCRPrimer('SmartPLA_P5_S5XX 3′ arm',P5_ARM,20),strand='bottom',
+     index_input.chemical_state,PCRPrimer('SmartPLA_P5_S5XX 3′ arm',P5_ARM,20),strand='bottom',
      statement='Table 8 P5 arm shares this contact with the U_fwd-initiated strand. '
                'The native i5 member and its physical width remain unassigned.')
  p7_site = PCRGeometry.single_contact(
-     pre.chemical_state,PCRPrimer('SmartPLA_P7_N701',P7_PREFIX+P7_INDEX+P7_ARM,23),strand='top',
+     index_input.chemical_state,PCRPrimer('SmartPLA_P7_N701',P7_PREFIX+P7_INDEX+P7_ARM,23),strand='top',
      statement='The Table 9 N701 example has a compatible 3′ contact at the copied Oligo_dTGT handle.')
  for geometry in (p5_site,p7_site):
-  g.annotate(DetailView(pre.id,'INFERRED — index-primer contact on a retained reporter class',
+  g.annotate(DetailView(index_input.id,'INFERRED — index-primer contact on a retained reporter class',
                         geometry.statement,state=geometry))
  i5=inp('index_i5','SmartPLA_P5_S5XX;Table8nativei5family;member/physicalwidthunassigned',M.OLIGO,oligo_state('i5',index_parts(True)))
  i7=inp('index_i7','SmartPLA_P7_N7XX;Table9N701example',M.OLIGO,oligo_state('i7',index_parts(False)))
  indexed=g.product('indexed','newduallyindexedPLAcopies pluspossibleoriginals',M.MOLECULAR,state=mix('indexed'))
- g.react('index_pcr','2µlpreampinput;12cycles67°C indexedPCR',K.PCR,((pre,I.TEMPLATE),(i5,I.STRUCTURAL),(i7,I.STRUCTURAL),(pol,I.CATALYST)),(indexed,),geometry=PCRGeometry.unavailable(pre.state,reason='Actualrecoveredpreamp molecules; no finalendpointtemplate shortcut.'))
+ g.react('index_pcr','2µlpreampinput;12cycles67°C indexedPCR',K.PCR,((index_input,I.TEMPLATE),(i5,I.STRUCTURAL),(i7,I.STRUCTURAL),(pol,I.CATALYST)),(indexed,),geometry=PCRGeometry.unavailable(index_input.state,reason='Actualrecoveredpreamp molecules; no finalendpointtemplate shortcut.'))
  indexed=clean('indexed_cleanup','1.8×AMPureindexedcleanup',indexed)
  pool=inp('other_indexed_wells','independentotherwellsnormalizedequimolar',M.MOLECULAR,mix('indexed'))
  library=g.product('library','physicalequimolarpooledplatePLAlibrary',M.LIBRARY,state=mix('pooled'))

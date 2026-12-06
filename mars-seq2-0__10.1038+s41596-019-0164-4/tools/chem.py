@@ -22,29 +22,36 @@ def rna_start(population="endogenous cellular RNA"):
  sc=Scene();sc.strand("original RNA",[role(population+"; polyadenylated physical RNA U")],label=population+" population")
  return sc
 def first_parts(): return [*rt_parts(),role("first-strand antisense transcript cDNA")]
-def rna_parts():
- parts=rt_parts(); t7=next(i for i,p in enumerate(parts) if p.name=="T7 promoter")
- return [Segment("transcribed initial GGG","GGG","t7"),*[replace(p,top=p.top.replace("T","U")) for p in parts[t7+1:]],role("antisense RNA insert; physical U")]
+def rna_parts(coding_parts=None):
+ parts = first_parts() if coding_parts is None else coding_parts
+ t7=next(i for i,p in enumerate(parts) if p.name=="T7 promoter")
+ return [Segment("transcribed initial GGG","GGG","t7"),*[replace(p,top=p.top.replace("T","U")) for p in parts[t7+1:] if not p.is_role_token()],
+         role("antisense RNA insert; physical U")]
 def first_state(exo=False):
  sc=Scene();sc.strand("first cDNA",first_parts(),label="actual primer-extended single-stranded cDNA")
+ sc.strand("ERCC cDNA", [role("Independent ERCC-derived first-strand DNA bearing the well RT primer")],
+           label="Spike-in cDNA is a separate copied population")
  sc.strand("original RNA",[role("independent original cellular/ERCC RNA; possible RNA:cDNA hybrid association")],label="original RNA retained; native fold not reconstructed")
  sc.strand("primer products",[role("ExoI hydrolysed free-primer DNA; possible unreacted primers" if exo else "possible unincorporated RT primers")],label="independent primer population; hydrolysis is not physical removal")
  return sc
 def duplex_state():
  sc=Scene();add_duplex(sc,"T7 DNA template",first_parts(),"actual double-stranded cDNA including paired T7 promoter")
+ sc.strand("ERCC duplexes", [role("Independent spike-in-derived promoter-bearing duplexes")],
+           label="ERCC-derived DNA remains a separate population")
  sc.strand("RNA remnants",[role("original RNA/ERCC or RNA fragments; second-strand kit processing/recovery not fully assigned")],label="independent possible RNA lineage")
  sc.strand("primer remnants",[role("possible unincorporated primers/DNA hydrolysate; recovery unassigned")],label="independent possible remnants")
  return sc
-def ivt_state(stage="intact",dnase=False):
+def ivt_state(stage="intact",dnase=False,*,template_state=None):
  sc = Scene()
- transcript = rna_parts()
+ template_state = duplex_state() if template_state is None else template_state
+ template = template_state.strands["T7 DNA template"].segs
+ transcript = rna_parts(template)
  rna_label = ("Released T7 antisense RNA" if stage == "intact"
               else "Representative tag-retaining aRNA fragment")
  if dnase:
   sc.strand("aRNA", transcript, label=rna_label)
   sc.strand("DNA products",[role("DNaseI-hydrolysed promoter-bearing DNA; possible undigested template")],label="independent DNA products; digestion is not physical discard")
  else:
-  template = first_parts()
   promoter = Construct(template).span("T7 promoter")
   initial = transcript[0].top
   start = promoter[1] - len(initial)
@@ -53,7 +60,12 @@ def ivt_state(stage="intact",dnase=False):
   sc.strand("aRNA", transcript, at=start, label=rna_label+" aligned to the copied DNA interval")
   add_duplex(sc, "original promoter DNA", template, "Retained DNA duplex, coding strand",
              complement_label="Retained DNA duplex, T7 template strand")
- sc.strand("prior RNA",[role("possible original RNA/ERCC and prior primer/RNA fragments; integrity/partition unassigned")],label="independent prior populations")
+  ercc = template_state.strands["ERCC duplexes"]
+  sc.strand("ERCC template population", ercc.segs, label=ercc.label)
+ sc.strand("ERCC aRNA", [role("Separate ERCC-derived antisense RNA population")],
+           label="ERCC-derived T7 transcripts" if stage == "intact" else "ERCC-derived aRNA fragments")
+ sc.strand("prior RNA", [role("Possible original cellular and ERCC RNA or processing remnants")],
+           label="Prior populations; carryover unassigned")
  if stage!="intact":
   sc.strand("other RNA fragments",[role("other aRNA fragments without the RT1 tag; not expected to enrich with both PCR handles")],label="nonamplification does not physically remove these fragments")
  return sc
@@ -189,7 +201,7 @@ def protocol_graph():
  ds=op("second_strand","Convert actual first cDNA to dsDNA including paired T7 promoter",StepKind.EXTENSION,((first,InputRole.TEMPLATE),(second,InputRole.CATALYST)),duplex_state())
  ds=clean("ds_cleanup","1.4×SPRI recovery8µl; IVT on retained beads",ds)
  t7=inp("t7_mix","T7HighYield polymerase+A/C/G/U rNTPs;37°Covernight")
- arna=op("ivt","T7 transcription makes new initialGGG/GC-bearing RNA; DNA retained",StepKind.TRANSCRIPTION,((ds,InputRole.TEMPLATE),(t7,InputRole.CATALYST)),ivt_state())
+ arna=op("ivt","T7 transcription makes new initialGGG/GC-bearing RNA; DNA retained",StepKind.TRANSCRIPTION,((ds,InputRole.TEMPLATE),(t7,InputRole.CATALYST)),ivt_state(template_state=ds.state))
  dnase=inp("turbo_dnase_i","TurboDNaseI37°C15min")
  arna=op("digest_dna","Hydrolyse promoter DNA template; no physical discard at digestion",StepKind.DIGESTION,((arna,InputRole.TEMPLATE),(dnase,InputRole.CATALYST)),ivt_state(dnase=True))
  arna=clean("rna_cleanup","1.2×SPRI aRNA recovery",arna)

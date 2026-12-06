@@ -177,13 +177,13 @@ def add_clicktag_recovery(graph, supernatant, authority):
                           source=authority, inferred=True)
     enzyme = graph.input('tag_pcr_enzyme', 'Source KAPA HiFi PCR enzyme', K.CATALYST)
     reference = PCRGeometry.single_contact(
-        template, PCRPrimer('Staggered P7+A1.2', TAG_REVERSE_PRIMER, anneal_nt=11),
+        retained.state, PCRPrimer('Staggered P7+A1.2', TAG_REVERSE_PRIMER, anneal_nt=11),
         strand='top', statement='The selected supplementary primer pairs to the copied ClickTag '
                                 'handle. Its actual use and the Chromium-side primer site remain open.')
-    graph.annotate(DetailView(recovered.id, 'INFERRED — P7+A1.2 contact on the BC41 reference',
+    graph.annotate(DetailView(retained.id, 'INFERRED — P7+A1.2 contact on the BC41 reference',
                               reference.statement, state=reference.rows()))
     geometry = PCRGeometry.unavailable(
-        recovered.state, reason='The actual recovered precursor and occupied tag-PCR sites remain unresolved.')
+        retained.state, reason='The actual retained precursor and occupied tag-PCR sites remain unresolved.')
     products = graph.product('amplified_clicktag', 'ClickTag amplification reaction',
                              K.MOLECULAR)
     graph.react('tag_pcr', 'Separate amplification of recovered ClickTag products',

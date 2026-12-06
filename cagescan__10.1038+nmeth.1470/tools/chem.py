@@ -217,14 +217,15 @@ def protocol_graph():
                 ((cleaned_semi, InputRole.TEMPLATE), (sampling2, InputRole.CONDITION)), (pilot2, production2), changes_molecule=False)
     forward = graph.input("forward", "Table 8 CAGEscan final forward PCR primer", MaterialKind.OLIGO, state=oligo_state("final forward", FINAL_FORWARD))
     reverse = graph.input("reverse", "Table 8 CAGEscan final reverse PCR primer", MaterialKind.OLIGO, state=oligo_state("final reverse", FINAL_REVERSE))
-    final_geometry = PCRGeometry.single_contact(
-        production2.state,
-        PCRPrimer("Table 8 final reverse primer", FINAL_REVERSE, 18),
-        strand="top",
-        statement="The published reverse primer has one 18-base 3′ contact across the "
-                  "RT-side boundary of the representative semi-suppressive amplicon. "
-                  "A separately shown forward register competes with an opposite-strand site. The complete PCR product remains unresolved.",
-    )
+    def final_reverse_contact(template):
+        return PCRGeometry.single_contact(
+            template, PCRPrimer("Table 8 final reverse primer", FINAL_REVERSE, 18),
+            strand="top",
+            statement="The published reverse primer has one 18-base 3′ contact across the "
+                      "RT-side boundary of the representative semi-suppressive amplicon. "
+                      "The forward register competes with an opposite-strand site. "
+                      "The complete PCR product remains unresolved.",
+        )
     forward_reference = PCRGeometry.single_contact(
         production2.state, PCRPrimer("Table 8 final forward primer, 3′ footprint only", FINAL_FORWARD[-15:], 15),
         strand="bottom", statement="One exact 15-base terminal register on the TSO-side of "
@@ -232,12 +233,12 @@ def protocol_graph():
         "16-base match on the opposite strand, so occupancy remains unresolved.",
     )
     adapter_assay = _pcr(graph, "pilot_final", pilot2, forward, reverse, "SYBR Premix Ex Taq",
-         "Pilot qPCR for adapter-replacement amplification", geometry=final_geometry,
+         "Pilot qPCR for adapter-replacement amplification", geometry=final_reverse_contact(pilot2.state),
          program="One 55 °C annealing cycle followed by 20 amplification cycles with 65 °C annealing", qc=True)
     graph.mark_terminal(Terminal(adapter_assay.id, Disposition.QC, "The publication gives the same program for production."))
     adapted = _pcr(graph, "adapter_pcr", production2, forward, reverse, "TaKaRa Ex Taq HS",
                    "Replace semi-suppressive ends by paired-end library PCR",
-                   geometry=final_geometry, state=FINAL_LIBRARY,
+                   geometry=final_reverse_contact(production2.state), state=FINAL_LIBRARY,
                    program="Use the same program as the adapter-replacement pilot, as printed in the Methods")
     graph.annotate(DetailView("adapter_pcr", "INFERRED — candidate forward-primer register",
                               forward_reference.statement, state=forward_reference))

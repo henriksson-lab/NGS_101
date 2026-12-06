@@ -169,7 +169,8 @@ def protocol_graph() -> ProtocolGraph:
     remainder = graph.product("production_remainder", "Remaining 45 µl production reaction",
                               MaterialKind.MOLECULAR, state=preamp.state)
     graph.react("split_qpcr", "Withdraw the aliquot for a separate qPCR", StepKind.SPLIT,
-                ((preamp, InputRole.TEMPLATE),), (aliquot, remainder), source=source)
+                ((preamp, InputRole.TEMPLATE),), (aliquot, remainder),
+                changes_molecule=False, source=source)
 
     assay_ad1 = graph.input("qpcr_ad1", "Ad1 in the analytical PCR cocktail", MaterialKind.OLIGO,
                             state=graph.materials["ad1_nomx"].state, inferred=True)

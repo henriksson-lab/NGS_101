@@ -363,7 +363,7 @@ def protocol_graph() -> ProtocolGraph:
              (native, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL), (p7, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
             (library,), geometry=PCRGeometry.single_contact(
                 first_p5.chemical_state,
-                PCRPrimer("P7L reference", index_primer("P7").top(), len(P7_PCR_TAIL)),
+                PCRPrimer("Supplied P7L reference member", p7.state.top(), len(P7_PCR_TAIL)),
                 strand="top", statement="The P5L copy now includes the reverse complement of the "
                                         "supplied P7L tail. This subsequent contact on a modeled "
                                         "daughter does not establish the first P7L contact on Adaptase DNA."))
@@ -373,7 +373,7 @@ def protocol_graph() -> ProtocolGraph:
         beads = g.input(prefix + "_beads", f"Fresh SPRI beads for round {pass_number}",
                         MaterialKind.SELECTION, source=SUPPLEMENT)
         eluate = g.product(prefix + "_eluate", f"Indexed DNA recovered in round {pass_number}",
-                           MaterialKind.MOLECULAR, state=library.state, inferred=True)
+                           MaterialKind.MOLECULAR, state=selected.state, inferred=selected.inferred)
         excluded = g.product(prefix + "_excluded", "Fractions not recovered in the SPRI eluate",
                              MaterialKind.WASTE)
         g.react(prefix, f"Recover indexed DNA in SPRI round {pass_number}", StepKind.CLEANUP,

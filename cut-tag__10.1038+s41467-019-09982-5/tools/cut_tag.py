@@ -204,16 +204,23 @@ def protocol_graph():
                      source='Buenrostro2015 MOESM36 indexed Ad2 family; author v1PCR footnote permits this family')
     filled = graph.product('gap_filled', 'INFERRED — gap-filled A/B template', MaterialKind.MOLECULAR,
                             state=PREAMP_TEMPLATE, inferred=True, source='Derived A/B fragment assembly; original bulk protocol reports gap filling before denaturation')
+    pcr_source = 'Published PMC6488672, CUT&Tag for bench-top application, Methods line 136'
+    reagents = ((mix, InputRole.CATALYST), (i5, InputRole.STRUCTURAL), (i7, InputRole.STRUCTURAL))
+    carried = tuple(
+        (graph.product(material.id + '_after_fill', material.label, material.kind,
+                       state=material.state, source=pcr_source), role_)
+        for material, role_ in reagents
+    )
     graph.react('gap_fill', 'INFERRED — fill the staggered gaps at 72 °C for 5 min with the PCR mix already present',
-                StepKind.EXTENSION, ((recovered, InputRole.TEMPLATE), (mix, InputRole.CATALYST),
-                                     (i5, InputRole.STRUCTURAL), (i7, InputRole.STRUCTURAL)), (filled,))
+                StepKind.EXTENSION, ((recovered, InputRole.TEMPLATE), *reagents),
+                (filled, *(material for material, _ in carried)), source=pcr_source)
     amplified = graph.product('amplified_library', 'INFERRED — PCR product before bead cleanup', MaterialKind.MOLECULAR, state=FINAL_LIBRARY,
                               inferred=True, source='Conditional endpoint; source-allowed i7 family with universal-i5 architecture unassigned')
     graph.react('pcr', 'INFERRED — amplify the represented A/B branch in the same tube (article: 98 °C 30 s; 14 cycles 98 °C 10 s / 63 °C 30 s; 72 °C 1 min)', StepKind.PCR,
-                ((filled, InputRole.TEMPLATE), (i5, InputRole.STRUCTURAL), (i7, InputRole.STRUCTURAL), (mix, InputRole.CATALYST)), (amplified,),
+                ((filled, InputRole.TEMPLATE), *carried), (amplified,),
                 geometry=PCRGeometry.single_contact(
                     filled.state,
-                    PCRPrimer("Source-allowed Buenrostro i7 family", P7_POOL.top(),
+                    PCRPrimer("Source-allowed Buenrostro i7 family", i7.state.top(),
                               len(nx.S7 + nx.ME[:7]), inferred=True),
                     strand="top",
                     statement="The source-allowed Buenrostro i7 family pairs to the B arm "

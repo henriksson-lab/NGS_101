@@ -32,7 +32,7 @@ if have(check, source, label='cited original custom-primer workbook'):
 graph = cut_tag.protocol_graph()
 check('Extraction carries the same gapped fragment class into gap filling',
       graph.materials['recovered_dna'].state, graph.materials['gapped_ab'].state)
-check('PCR reuses the mix and both primer stocks already present during gap filling',
-      {p.material for p in graph.steps['pcr'].inputs[1:]},
-      {p.material for p in graph.steps['gap_fill'].inputs[1:]})
+check('PCR receives the same mix and primers carried through gap filling',
+      tuple(p.material for p in graph.steps['pcr'].inputs[1:]),
+      graph.steps['gap_fill'].outputs[1:])
 check.report()

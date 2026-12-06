@@ -367,6 +367,20 @@
   "conclusion": "Published Drop-seq, 10x cDNA, 10x PLA and plate readout branches have distinct source-printed primer/cycle recipes, now stated on the page; there is no universal sequencing geometry. The original PMC author-manuscript links four supplementary files whose identity against the publisher bundle remains unverified, and one publisher result CSV was newly inventoried. Those unresolved links keep the missing-information audit blocked.",
   "bounded_checks": [
     {
+      "round": "post-7040",
+      "reviewer": "checkpoint_7040_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native fixed-cell plate readout, actual recovered indexing-PCR aliquot",
+      "locations": "Vistain et al. published Supplementary Methods plate-based library preparation p. 19, text 360–376 and published Supplementary Tables 8–9",
+      "findings": "Represent the explicit indexing transfer from AMPure recovery and point both conditional local contacts and the index reaction at the allocated input. The remainder is unresolved.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Actual index members and complete occupied primer geometry remain open."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-10-17-breadth-first-15",
       "reviewer": "root",
       "date": "2026-10-17",

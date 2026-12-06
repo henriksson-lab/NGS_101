@@ -180,19 +180,21 @@ def protocol_graph():
              product='Amplified library for this branch',source=KAPA_SOURCE)
         # The study names TruSeq adapters without resolving the exact flavor.
         # Test one family contact separately from the native PCR relation.
-        _, d_t, insert, d_a, distal = retained.state.strands['product strand'].segs
+        _, *retained_parts = retained.state.strands['product strand'].segs
         contact_template = Construct([
             Segment('Conditional common TruSeq adapter region', TRUSEQ_READ1[:-1], inferred=True),
-            d_t, insert, d_a, distal,
-        ], name='One conditional TruSeq reference on the retained duplex')
+            *retained_parts,
+        ], name='TruSeq reference replacing only the unassigned upstream arm')
         contact = PCRGeometry.single_contact(
             contact_template, PCRPrimer('TruSeq reference primer', TRUSEQ_READ1),
             strand='bottom',
             statement='A TruSeq-compatible common arm supports this one conditional contact. '
                       'The study does not identify the ordered adapter arm or exact amplification primer.',
         )
-        g.annotate(DetailView(name + '_library_pcr', 'INFERRED — one TruSeq-family reference contact',
-                              contact.statement, contact.rows()))
+        g.annotate(DetailView(retained.id, 'INFERRED — one TruSeq-family reference contact',
+                              contact.statement + ' The example preserves the local bonds and paired '
+                              'fragment carried through the post-ligation bead cleanup.',
+                              contact.rows()))
         library = g.product(name + '_library', name + ' sequencing library', K.LIBRARY)
         g.react(name + '_load', 'Load the HiSeq 2500 library', S.GENERIC,
                 ((b.x, R.TEMPLATE),), (library,), changes_molecule=False)

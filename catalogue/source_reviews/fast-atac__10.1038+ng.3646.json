@@ -380,6 +380,20 @@
   "conclusion": "Corrected prior repository transcription: Fast-ATAC used dual-index NextSeq 76×8×8×76 and the cited 2015 v2 Ad1/Ad2 primer families, not the previously drawn single-index 50-bp HiSeq construct. The exact sample-to-index assignments remain unresolved; no absence claim is accepted.",
   "bounded_checks": [
     {
+      "round": "post-7040",
+      "reviewer": "checkpoint_7040_source_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Native Fast-ATAC primer-family and recovery scope",
+      "locations": "Corces et al. PMC5042844 line 196; delegated Buenrostro Current Protocols PMC4374986 lines 120–167; Buenrostro 2015 Nature MOESM36 rows 6 and 99",
+      "findings": "Verified original references support the representative primer-family contacts on the respective withdrawn aliquot and remaining production stock. The final MinElute eluate is already distinct from the retained column.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact sample-specific primer members remain unassigned."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-10-17-breadth-first-10",
       "reviewer": "root",
       "date": "2026-10-17",

@@ -12,7 +12,7 @@ import illumina as il
 import nextera as nx
 import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from adapter_ligation import AdapterLigationGeometry
 from endprep import dA_tailed_scene, repair_and_dA_tail
 from protocol_graph import (DetailView, Disposition, Terminal, InputRole, MaterialKind, MolecularRelation, ProtocolGraph, SequencingPlan,
@@ -325,16 +325,19 @@ def protocol_graph():
             ((recovered, InputRole.TEMPLATE), (preamp_primers, InputRole.STRUCTURAL), (additive, InputRole.STRUCTURAL),
              (preamp_pol, InputRole.CATALYST)), (preamplified,),
             geometry=PCRGeometry.unavailable(recovered.state, reason="Commercial pre-amplification primers are not printed; the pool has several precursor types."))
-    additive_contact = PCRGeometry.single_contact(
-        adt_precursor(), PCRPrimer("ADT additive", additive.state.top(), len(additive.state)),
-        strand="top", statement="The Methods print the ADT additive. This contact uses the "
-        "copied TotalSeq-A handle in the representative preamplification substrate.")
+    tag_strand = Construct(adt_precursor().segments,
+                           name="Representative captured TotalSeq-A cDNA strand before preamplification")
+    additive_contact = PrimerExtension(
+        tag_strand, additive.state, len(additive.state),
+        statement="The printed ADT additive can prime from the copied TotalSeq-A terminal handle "
+                  "on a representative recovered strand. Complementary-strand occupancy and the "
+                  "commercial primer sites remain open.")
     g.annotate(DetailView(recovered.id, "INFERRED — ADT additive contact before preamplification",
                           additive_contact.statement, state=additive_contact.rows()))
     cleanup = g.input("preamp_cleanup_supplies", "SPRIselect cleanup supplies, CG000338 Rev A §4.3",
                       MaterialKind.SELECTION)
     eluate = g.product("preamp_eluate", "Recovered mixed preamplification preparation in EB",
-                       MaterialKind.MOLECULAR, state=pool)
+                       MaterialKind.MOLECULAR, state=preamplified.state)
     waste = g.product("preamp_cleanup_waste", "Excluded supernatant, ethanol washes and residual beads",
                       MaterialKind.WASTE)
     g.react("purify_preamp", "Capture product on beads, wash, and elute with the study’s 100 µL EB",

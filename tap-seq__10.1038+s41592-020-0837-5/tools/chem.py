@@ -6,7 +6,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import (Construct, Scene, Segment, complement_segments, feature, revcomp,
                       workflow_from_protocol_graph, workflow_panel)
 from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SequencingPlan, Terminal, Disposition, SourceItem, DetailView, AnnotationSlot
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_handoff import declare_input_origin
 from protocol_views import handoff_section, render_annotations
 from protocol_model import role
@@ -104,6 +104,14 @@ def pcr(g,key,template,forward,reverse,label,conditions):
         regional_product = targeted_product_view(key)
     else:
         regional_product = targeted_product_view(key)
+        copied_bead_end = Construct(complement_segments(template.state.segments),
+                                   name="Conditional opposite strand copied from the retained PCR1 input")
+        first_handle = PrimerExtension(
+            copied_bead_end, r.state, len(PARTIAL_READ1),
+            "PartialRead1 can extend once a target-directed copy has made its complementary "
+            "bead-derived site. The initial target-primer landing on recovered cDNA remains unresolved.")
+        g.annotate(DetailView(template.id, 'INFERRED — PCR1 PartialRead1 contact after copying',
+                              first_handle.statement, state=first_handle.rows()))
     geometry = PCRGeometry.unavailable(
         template.state, reason='The actual bead-derived and target template is unresolved. '
                                'Local matches on the inferred products are shown separately.')

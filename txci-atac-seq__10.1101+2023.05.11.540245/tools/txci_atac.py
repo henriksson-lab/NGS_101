@@ -271,7 +271,8 @@ def protocol_graph() -> ProtocolGraph:
     gem_reference = filled_ab_reference(gem_barcoded=True)
     gem_view = Scene.duplex(list(gem_reference),label="INFERRED — GEM-barcoded class before sample-index PCR")
     barcoded=graph.product("gem_barcoded","GEM-barcoded A/B tagmentation products",
-                           MaterialKind.MOLECULAR,state=gem_view,inferred=True,source=kit_source)
+                           MaterialKind.MOLECULAR,state=gem_view,chemical_state=gem_reference,
+                           inferred=True,source=kit_source)
     graph.react("gem_pcr","Copy the GEM barcode and amplify A/B fragments in droplets "
                 "(after the opening hold; 98 °C 30 s; 8 × 98 °C 10 s / 59 °C 30 s / 72 °C 1 min)",
                 StepKind.PCR,
@@ -284,11 +285,13 @@ def protocol_graph() -> ProtocolGraph:
                                            "GEM PCR geometry remains open."),
                 source=bench)
     cleaned=graph.product("gem_cleaned","recovered GEM-barcoded products",MaterialKind.MOLECULAR,
-                          state=gem_view,chemical_state=gem_reference,inferred=True,source=kit_source)
+                          state=barcoded.state,chemical_state=barcoded.chemical_state,
+                          inferred=True,source=kit_source)
     gem_waste=graph.product("gem_cleanup_waste","emulsion reagents and unrecovered material",
                             MaterialKind.WASTE)
     graph.react("gem_cleanup","Post GEM Incubation Cleanup (CG000209 Rev D step 3)",StepKind.CLEANUP,
-                ((barcoded,InputRole.TEMPLATE),),(cleaned,gem_waste))
+                ((barcoded,InputRole.TEMPLATE),),(cleaned,gem_waste),
+                changes_molecule=False,source=kit_source)
     graph.discard(gem_waste,"removed by the kit's post-GEM cleanup")
     primer_b = graph.input("sample_index_primer_b", "SI-PCR Primer B in the 10x sample-index PCR",
                            MaterialKind.OLIGO, inferred=True,

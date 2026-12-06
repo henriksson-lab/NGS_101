@@ -69,6 +69,11 @@ def index_pcr(g,key,x,label,reagent):
     forward = PCRPrimer('Figure S2 primer 1', f.state.strands['primer'].segs[0].top,
                         len(left_arm))
     reverse = PCRPrimer('Figure S2 primer 2 annealing arm', primer2_tail, len(primer2_tail))
+    geometry = PCRGeometry.unavailable(
+        x.state, reason='The actual incoming junction and first-copy strand arrangement remain unresolved.')
+    g.react(key,label,S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),
+                           (cat,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION)),
+            (y,),geometry=geometry)
     # Neither local contact establishes a sealed copy path across both ends.
     for strand, primer, label in (
         ('bottom', forward, 'primer 1 / adapter 1'),
@@ -79,13 +84,9 @@ def index_pcr(g,key,x,label,reagent):
             statement='Figure S2 gives this local primer–adapter pairing. The native '
                       'sealed template path and first-copy traversal remain unresolved.',
         )
-        g.annotate(DetailView(x.id, 'INFERRED — Figure S2 ' + label + ' contact',
-                              local.statement, state=local.rows()))
-    geometry = PCRGeometry.unavailable(
-        x.state, reason='The actual incoming junction and first-copy strand arrangement remain unresolved.')
-    g.react(key,label,S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),
-                           (cat,R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION)),
-            (y,),geometry=geometry)
+        g.annotate(DetailView(key, 'INFERRED — Figure S2 ' + label + ' contact',
+                              local.statement + ' This is an independent local contact on the '
+                              'reference carried by this PCR input.', state=local.rows()))
     return y
 
 SOURCE='Published DLOHiC2018 DOI10.1038/s41588-018-0111-2;MOESM1 FigS1–5/Table1–2(originalp3,p11rendered). Mainpublisherpageispreview,notMethods.'

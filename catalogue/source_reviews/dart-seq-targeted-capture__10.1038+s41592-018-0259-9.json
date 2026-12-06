@@ -39,6 +39,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-7040",
+      "reviewer": "checkpoint_7040_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native human poly(A) analytical branch and conditional indexed precursor",
+      "locations": "Published DART PMC6378878 Single cell library preparation line 85 and published Supplementary Protocol section 5, extracted lines 248–258",
+      "findings": "Verified the source only establishes custom P5 selective amplification and the named Nextera XT kit. The retained bead-derived arm is a qualifying local reference, while the actual upstream fragment population still governs PCR.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Opposite kit-side order and placement and proof of occupancy in the whole native substrate remain open. No non-native branch reviewed."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-10-28-ngs-expansion-05",
       "reviewer": "bounded-source-model-pass",
       "date": "2026-10-28",

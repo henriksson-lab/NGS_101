@@ -386,9 +386,11 @@ def full_v2_graph():
                 "The index itself and occupied site on the final library remain open.",
                 state=index2_contact.rows(),
             ))
-            geometry = PCRGeometry.unavailable(
-                x.state, reason='The conditional IndexAmp extension preserves the UMI. '
-                                'The occupied i5 and i7 sites and full indexed products remain unassigned.')
+            geometry = PCRGeometry.single_contact(
+                x.state, PCRPrimer('Source IndexAmp', f.state.top(), extension.anneal_nt),
+                strand='top', statement='The IndexAmp 3′ tract pairs on the selected retained '
+                                        'cDNA duplex. The i5 and i7 indexing sites and complete '
+                                        'indexed products remain unassigned.')
             indexed = op(k, programme, x, inputs, S.PCR, geometry=geometry, state=copy_view)
             g.annotate(DetailView(k, 'INFERRED — Post-extension reference for the indexing reaction',
                                   'The IndexAmp daughter is an intermediate of the same PCR. '

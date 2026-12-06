@@ -7,7 +7,7 @@ import nextera as nx
 import seqprimers as sp
 from chemdraw import Construct, Row, Scene, Segment, complement_segments, feature, oligo, revcomp
 from endprep import dA_tailed_scene, repair_and_dA_tail
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from adapter_ligation import AdapterLigationGeometry
 from protocol_graph import DetailView, Disposition, InputRole, MaterialKind, MolecularRelation, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import molecule, role
@@ -300,22 +300,26 @@ def protocol_graph():
  g.discard(spent,"does not enter the retained preamplification mixture")
  preamp=g.input("preamp_primers","Pre-Amp Primers PN-2000271",MaterialKind.OLIGO,inferred=True,
      source=SOURCE+" (named reagent; exact primer states undeclared in this model)")
- adt_amp=g.input("adt_rev_amp","ADT-Rev-AMP",MaterialKind.OLIGO,
-     state=Construct([Segment("ADT-Rev-AMP",ADT_CAPTURE[:-1])]))
+ adt_source = SOURCE + " Methods, preamplification and cDNA amplification; Supplementary file 5"
+ adt_amp=g.input("adt_rev_amp","ADT-Rev-AMP premix aliquot, 0.2 µM",MaterialKind.OLIGO,
+     state=Construct([Segment("ADT-Rev-AMP",ADT_CAPTURE[:-1])]),source=adt_source)
  preamp_pol=g.input("preamp_polymerase","Pre-Amp Mix PN-2000270",MaterialKind.CATALYST)
  amplified=g.product("preamp_products","preamplified ATAC, GEX and ADT mixture before cleanup",MaterialKind.MOLECULAR,state=pool_state)
  g.react("preamp","Preamplify the shared molecules with added ADT-Rev-AMP (7 cycles)",StepKind.PCR,
      ((recovered,InputRole.TEMPLATE),(preamp,InputRole.STRUCTURAL),(adt_amp,InputRole.STRUCTURAL),
       (preamp_pol,InputRole.CATALYST)),(amplified,),
      geometry=PCRGeometry.unavailable(pool_state,reason="The source describes shared ATAC/cDNA preamplification; the commercial primer mixture and multiple precursor duplexes are not assembled in this model."))
- # The source assigns ADT-Rev-AMP to both mixtures. Its local contact
- # follows from the modeled copied tag handle; other components are unresolved.
+ tag_strand = Construct(adt_precursor().segments,
+                        name="Representative recovered ADT cDNA strand before preamplification")
+ first_contact = PrimerExtension(tag_strand, adt_amp.state, len(adt_amp.state),
+     "The printed ADT-Rev-AMP can extend on the copied handle of a recovered tag strand. "
+     "This local reference leaves other precursor classes and companion primer sites unresolved.")
+ g.annotate(DetailView(recovered.id, "INFERRED — first ADT-Rev-AMP contact on recovered tag cDNA",
+                       first_contact.statement, state=first_contact.rows()))
  adt_contact = PCRGeometry.single_contact(
      adt_precursor(), PCRPrimer("ADT-Rev-AMP", adt_amp.state.top(), len(adt_amp.state)),
      strand="top", statement="Supplementary file 5 and TEA-seq Methods name this primer. "
      "This reference shows its contact on the copied ADT handle within the mixed preparation.")
- g.annotate(DetailView(recovered.id, "INFERRED — ADT-Rev-AMP contact before preamplification",
-                       adt_contact.statement, state=adt_contact.rows()))
  preamp_spri=g.input("preamp_spri","2.0× SPRIselect cleanup",MaterialKind.SELECTION)
  preamplified=g.product("preamplified_pool","purified preamplified ATAC, GEX and ADT mixture",MaterialKind.MOLECULAR,state=pool_state)
  preamp_waste=g.product("preamp_spri_waste","unbound primers and reagents",MaterialKind.WASTE)
@@ -329,12 +333,15 @@ def protocol_graph():
  cdna_primers=g.input("cdna_primers","cDNA Primers PN-2000089",MaterialKind.OLIGO,inferred=True,
      source=SOURCE+" (exact primer pair undeclared in this model)")
  cdna_pol=g.input("cdna_polymerase","cDNA amplification mix",MaterialKind.CATALYST)
+ cdna_adt_amp=g.input("cdna_adt_rev_amp","Separate ADT-Rev-AMP addition, 2 µM",MaterialKind.OLIGO,
+                     state=adt_amp.state,source=adt_source)
+ g.declare_reviewed_scope((cdna_adt_amp.id,),adt_source)
  expanded=g.product("expanded_cdna_pool","amplified transcript and ADT cDNA",MaterialKind.MOLECULAR,
      state=molecule("amplified cDNA mixture",(role("transcript cDNA"),role("ADT cDNA"))))
  g.react("amplify_cdna","Amplify cDNA and ADTs with added ADT-Rev-AMP",StepKind.PCR,
      ((cdna_aliquot,InputRole.TEMPLATE),(cdna_primers,InputRole.STRUCTURAL),
-      (adt_amp,InputRole.STRUCTURAL),(cdna_pol,InputRole.CATALYST)),(expanded,),
-     geometry=PCRGeometry.unavailable(pool_state,reason="The source names the cDNA primer mixture and ADT-Rev-AMP; commercial primer-pair binding geometry is not assembled in this model."))
+      (cdna_adt_amp,InputRole.STRUCTURAL),(cdna_pol,InputRole.CATALYST)),(expanded,),
+     geometry=PCRGeometry.unavailable(cdna_aliquot.state,reason="The source names the cDNA primer mixture and ADT-Rev-AMP; commercial primer-pair binding geometry is not assembled in this model."))
  g.annotate(DetailView(cdna_aliquot.id, "INFERRED — ADT-Rev-AMP contact in the cDNA aliquot",
                        adt_contact.statement, state=adt_contact.rows()))
  selection=g.input("cdna_size_selection","0.6x followed by 2.0x SPRI size separation",MaterialKind.SELECTION)
