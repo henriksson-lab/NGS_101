@@ -36,4 +36,13 @@ c('copied cDNA retains the same eight-base transcript UMI on both strands',
    for strand in (p.FORWARD_COPY, p.REVERSE_COPY)],
   [[(p.UMI, 8)], [(p.UMI, 8)]])
 
+sizing_split = g.steps['allocate_library_qc']
+cleaned = g.steps['library_cleanup']
+c('Final quality control samples one common recovered eluate',
+  tuple(port.material for port in sizing_split.inputs),
+  (cleaned.outputs[0],))
+c('Both declared molecular classes belong to the same retained library stock',
+  g.steps['represent_sequencing_classes'].inputs[0].material,
+  sizing_split.outputs[-1])
+
 c.report()

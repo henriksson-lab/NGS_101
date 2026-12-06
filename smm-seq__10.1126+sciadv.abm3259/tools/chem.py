@@ -105,7 +105,7 @@ def protocol_graph():
         y=g.product(key+'_used',label,K.MOLECULAR,state=x.state);r=g.product(key+'_rest','Physicalsource remainder; mass/fateunassigned',K.MOLECULAR,state=x.state);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,r));g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,'Not implicitly discarded or counted as sequenced.'));x=y
     def qc(key,label):
         nonlocal x
-        y=g.product(key+'_retained','Production preparation retained after independent analytical allocation',K.MOLECULAR,state=x.state);q=g.product(key+'_assay',label,K.QC);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,q));g.mark_terminal(Terminal(q.id,Disposition.QC,'Analytical aliquot; not returned to production.'));x=y
+        y=g.product(key+'_retained','Production preparation retained after independent analytical allocation',K.MOLECULAR,state=x.state);q=g.product(key+'_assay',label,K.QC,state=x.state);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,q));g.mark_terminal(Terminal(q.id,Disposition.QC,'Analytical aliquot; not returned to production.'));x=y
     qc('input_quant','SourceQubit extractedDNAQC')
     op('digest','AluI/MluCIdouble digest37Covernight',S.DIGESTION,'SourceAluI/MluCI','Source restriction fragments and unprocessed DNA; genomic cleavage coordinates unassembled')
     clean('digest_clean','Source1.5xAMPure')
@@ -188,7 +188,18 @@ def protocol_graph():
         'the complete sealed junctions open.', state=rca_contact()))
     op('pulse_rca','Source92C2min(step1),92C30s(step2),60C30s(step3),65C150s(step4),goto3ninetimes;4Chold',S.EXTENSION,'BIORONstranddisplacementpolymeraseHS25U/2ulbuffer/1ul10mMdNTP/0.6ul100mMMgCl2','Source pulse-RCAproduct mixture containing concatemerizedrepresentations ofbothoriginalstrands;fullcopycounts/ends/fidelityunassembled',('P5-RCA1ul concentrationunassigned',), state=concatemer_scene())
     clean('rca_clean','Source1.5xAMPure/elute23ulTE')
-    op('pcr','Whole23ulRCAproduct;98C30s,[98C10s65C75s]goto2eighttimes;65C5min',S.PCR,'NEBNextUltraIIQ5MasterMix25ul;listed50ultotal','SourcePCR libraryofindividualRCAcopies plusoriginaltemplates/primers/remnants; no USER imposed',('P5 dual-index oligo; 1 µL inferred from the stated PCR total','P7 dual-index oligo; 1 µL inferred from the stated PCR total'))
+    amplified = Scene.duplex([
+        Segment('Individual amplified RCA interval and unassigned index ends',
+                'XXXXXXXX', placeholder=True),
+    ], label='Selected amplified duplex; full structure remains unresolved')
+    op('pcr', 'Amplify the recovered RCA preparation: 98 °C for 30 s, then cycles of '
+       '98 °C for 10 s and 65 °C for 75 s (eight returns to the denaturation step), '
+       'with a final 65 °C hold for 5 min',
+       S.PCR, '25 µL NEBNext Ultra II Q5 Master Mix in the reported 50 µL total',
+       'Individual amplified RCA copies with residual reaction components',
+       ('P5 dual-index oligo; 1 µL inferred from the stated PCR total',
+        'P7 dual-index oligo; 1 µL inferred from the stated PCR total'), state=amplified)
+
     g.add_source_item(SourceItem(
         'pcr_oligo_allocation', 'Published Methods, pulse-RCA product indexing PCR',
         'The paper gives a 50 µL total and lists 23 µL RCA product, 25 µL master mix and '
@@ -200,7 +211,7 @@ def protocol_graph():
     others = g.input('other_libraries', 'Other independently prepared sample libraries',
                      K.LIBRARY, primary=True)
     pool = g.product('pool', 'Pooled sample libraries after quantification', K.LIBRARY,
-                     source=run_source)
+                     state=x.state, source=run_source)
     g.react('pool_samples', 'Pool the quantified sample libraries', S.POOL,
             ((x, R.TEMPLATE), (others, R.TEMPLATE)), (pool,), source=run_source)
     novaseq = g.input('novaseq', 'Illumina NovaSeq', K.CONDITION, source=run_source)

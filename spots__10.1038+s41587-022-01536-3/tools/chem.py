@@ -208,8 +208,12 @@ def gex_library(g, gene_beads, clean):
             S.GENERIC, ((primers, R.TEMPLATE),), (forward, reverse), changes_molecule=False)
     amp = g.input('gex_index_mix', 'Visium amplification mix from the reference procedure',
                   K.CATALYST, inferred=True, source=guide)
+    amplified_region = Scene.duplex([
+        Segment('GEX PCR copy with unassigned native junctions and index arms',
+                'XXXXXXXX', placeholder=True),
+    ], label='Selected duplex within the indexed GEX preparation')
     amplified = g.product('gex_index_product', 'Amplified GEX library and reaction companions',
-                          K.MOLECULAR, inferred=True)
+                          K.MOLECULAR, state=amplified_region, inferred=True)
     g.react('gex_index_pcr', 'INFERRED — amplify and index the recovered GEX products', S.PCR,
             ((eluate, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
              (amp, R.CATALYST)), (amplified,),
@@ -223,8 +227,9 @@ def gex_library(g, gene_beads, clean):
     purified = clean('gex_library_small', small_library,
                      'INFERRED — recover the selected library from the second bead fraction', source=guide)
     library_qc = g.product('gex_library_qc', 'GEX library quality assessment aliquot', K.QC,
-                           inferred=True)
-    library = g.product('gene_library_product', 'Recovered GEX library for sequencing', K.LIBRARY)
+                           state=purified.state, inferred=True)
+    library = g.product('gene_library_product', 'Recovered GEX library for sequencing',
+                        K.LIBRARY, state=purified.state, inferred=True)
     g.react('gex_library_allocate', 'INFERRED — allocate GEX library for QC and sequencing',
             S.SPLIT, ((purified, R.TEMPLATE),), (library_qc, library), source=guide)
     g.mark_terminal(Terminal(library_qc.id, Disposition.QC,

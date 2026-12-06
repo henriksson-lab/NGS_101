@@ -181,7 +181,23 @@ def protocol_graph():
  g.react("normalize_library","Dilute the measured library to 4 nM",StepKind.GENERIC,
          ((measured,InputRole.TEMPLATE),(diluent,InputRole.CONDITION),
           (concentration,InputRole.CONDITION)),(loaded,),changes_molecule=False)
- g.sequence(loaded,SequencingPlan(acquired_roles=("Read 1","Index 1 (i7)","Read 2"),read_lengths={"Read 1":42,"Index 1 (i7)":8,"Read 2":50},
+ run_source = "Published Slide-seq supplementary methods, final library sequencing, line 129"
+ lane_peers = inp("lane_library_companions", "Five other libraries sharing the selected lane",
+                  MaterialKind.LIBRARY)
+ lane_pool = out("sequencing_lane_pool", "Six-library lane pool; this library represented",
+                 loaded.state, MaterialKind.LIBRARY)
+ g.react("pool_sequencing_lane", "Combine the normalized library with the other lane contributions",
+         StepKind.POOL, ((loaded,InputRole.TEMPLATE),(lane_peers,InputRole.TEMPLATE)),
+         (lane_pool,), changes_molecule=False, source=run_source)
+ instrument = inp("novaseq_s2", "Illumina NovaSeq S2 flow cell", MaterialKind.CONDITION)
+ flowcell = out("loaded_lane_pool", "Library pool loaded on the NovaSeq S2 lane",
+                lane_pool.state, MaterialKind.LIBRARY)
+ g.react("load_sequencing_lane", "Load the library pool for acquisition", StepKind.GENERIC,
+         ((lane_pool,InputRole.TEMPLATE),(instrument,InputRole.CONDITION)), (flowcell,),
+         changes_molecule=False, source=run_source)
+ g.declare_reviewed_scope(("lane_library_companions", "pool_sequencing_lane", lane_pool.id,
+                           instrument.id, "load_sequencing_lane", flowcell.id), run_source)
+ g.sequence(flowcell,SequencingPlan(acquired_roles=("Read 1","Index 1 (i7)","Read 2"),read_lengths={"Read 1":42,"Index 1 (i7)":8,"Read 2":50},
                                   read_uses={"Read 1":"extract","Index 1 (i7)":"demultiplex","Read 2":"include"},
                                   limitation=SEQUENCING_ENDING))
  g.declare_reviewed_scope(("bead","decoder","decoder_hybridize","solid_probes","decoding_ligase","decode_ligate","cleave_buffers","decode_cleave","decode_strip_selection","decode_strip","tissue_rna","capture_rna","bead_primer","rt","tso","rt_switch","proteinase","digest_tissue","recover_beads_selection","recover_beads","pre_forward","pre_reverse","pre_pol","pre_pcr","pre_cleanup_selection","pre_cleanup","allocate_preamp_qc","allocate_tagmentation","transposome","tn5","tagment","kit_conditions","native_handoff","library_forward","library_reverse","library_pol","initial_extension","library_pcr","final_cleanup_selection","final_cleanup","final_cleanup_out","allocate_library_qc","final_bioanalyzer","quantify_library","normalization_diluent","normalize_library","normalized_library"),SOURCE)

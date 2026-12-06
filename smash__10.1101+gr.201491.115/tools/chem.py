@@ -141,7 +141,18 @@ def protocol_graph():
     stock=g.input('phusion_stock','Actual1xPhusionHighFidelityPCRMasterMixwithHFbuffer allocation; volumeunassigned',K.MOLECULAR);pol=g.product('phusion_enzyme','PolymerasecomponentofsameactualPhusionmastermix',K.CATALYST);nt=g.product('phusion_nt','Nucleotidecomponentsofsameactualmastermix',K.MOLECULAR);buf=g.product('phusion_buffer','HFbuffercomponentofsameactualmastermix',K.CONDITION);g.react('phusion_parts','Copresentcomponentsofoneactualmastermixallocation; no freshindependentadditions',S.GENERIC,((stock,R.TEMPLATE),),(pol,nt,buf),changes_molecule=False)
     primers=g.input('pcr_primers','ActualPCRprimer supplies aggregateinventory; exactbodies/speciescount/packaging/stocknumbersunassigned',K.MOLECULAR)
     f=g.product('pcr_forward','ActualfunctionalforwardPCRprimerclass; wholeorders/speciescountunassembled',K.OLIGO,state=unknown_scene());r=g.product('pcr_reverse','ActualfunctionalreversePCRprimerclass; wholeorders/speciescountunassembled',K.OLIGO,state=unknown_scene());g.react('pcr_primer_parts','Exposefunctionalcomponents ofactualaggregatePCRprimerinventory; not claimedcopackagingoradditionalfreshdoses',S.GENERIC,((primers,R.TEMPLATE),),(f,r),changes_molecule=False)
-    b.op('pcr','Sourceeight-cyclePCR',S.PCR,((pol,R.CATALYST),(nt,R.STRUCTURAL),(buf,R.CONDITION),(f,R.STRUCTURAL),(r,R.STRUCTURAL)),geometry=PCRGeometry.unavailable(b.x.state,reason='Sourceactual8PCRcycles; fullprimers/amplicons/occupiedsitesandthermocyclingunassembled. Functionalforward/reverseclasses doNOTassignspeciescounts/packagingorcanonicalsequence.'))
+    amplified = Scene.duplex([
+        Segment('Amplified joined DNA and unassigned primer-derived ends',
+                'XXXXXXXX', placeholder=True),
+    ], label='Selected duplex within the PCR mixture')
+    b.op('pcr', 'Amplify the selected material for eight cycles', S.PCR,
+         ((pol, R.CATALYST), (nt, R.STRUCTURAL), (buf, R.CONDITION),
+          (f, R.STRUCTURAL), (r, R.STRUCTURAL)),
+         geometry=PCRGeometry.unavailable(
+             b.x.state, reason='The source specifies eight PCR cycles. Study primer orders, '
+             'species counts and native active contacts remain open.'),
+         state=amplified)
+
     qc_source = 'Published SMASH Methods, Sequencing, PMC4889966'
     analytical = g.product('library_qc_analytical', 'Separate analytical library aliquot',
                            K.QC, state=b.x.state)
@@ -163,12 +174,12 @@ def protocol_graph():
     g.declare_reviewed_scope(('library_qc', device.id, 'library_qc_measure', 'normalize'), qc_source)
     b.split('sample_pool_select','Actualsampleallocationforindexedsequencingpool; amountunassigned','Selectedsampleshare','Untransferrednormalizedsamplestock')
     other = g.input('other_samples', 'Other normalized indexed library aliquots', K.MOLECULAR)
-    pool = g.product('pool_product', 'Physical pool of sample-indexed libraries', K.MOLECULAR)
+    pool = g.product('pool_product', 'Physical pool of sample-indexed libraries', K.MOLECULAR, state=b.x.state)
     g.react('pool', 'Pool indexed libraries for multiplexed sequencing', S.POOL,
             ((b.x, R.TEMPLATE), (other, R.TEMPLATE)), (pool,))
     b.x = pool
     b.split('loading','Actualloadingaliquotfrompreparedpool; amountunassigned','Selectedpooledloadingaliquot','Untransferredpreparedsequencingpool')
-    library = g.product('library', 'SSC initial SMASH sequencing library', K.LIBRARY)
+    library = g.product('library', 'SSC initial SMASH sequencing library', K.LIBRARY, state=b.x.state)
     sequencing_source = 'Published SMASH Methods, PMC4889966 line 120, SSC families'
     instrument = g.input('ssc_hiseq', 'Illumina HiSeq 2000 for SSC-family libraries',
                          K.CONDITION, source=sequencing_source)

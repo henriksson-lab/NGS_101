@@ -271,7 +271,8 @@ def protocol_graph():
  g.discard(w3,'Physical cleanup fraction.')
  measured=g.product('measured_pool','Column pool retained for sequencing',MaterialKind.LIBRARY,
                     state=POST_PCR_STATE)
- qc=g.product('qubit_qc','Qubit dsDNA BR concentration assay sample',MaterialKind.QC)
+ qc=g.product('qubit_qc','Qubit dsDNA BR concentration assay sample',MaterialKind.QC,
+              state=clean3.state)
  g.react('quantify_pool','Sample the column pool for Qubit quantification',StepKind.SPLIT,
          ((clean3,InputRole.TEMPLATE),),(measured,qc),changes_molecule=False)
  qc_source = 'Luo et al. (2022), Bisulfite conversion and library preparation; cited snmC-seq2 Supplementary Methods Step 26'
@@ -286,7 +287,7 @@ def protocol_graph():
  g.mark_terminal(Terminal(assayed.id, Disposition.QC, 'Analytical material outside the sequencing pool.'))
  g.declare_reviewed_scope((assay.id, 'measure_column_pool'), qc_source)
  siblings=g.input('other_measured_pools','Other column pools after Qubit measurement',MaterialKind.MOLECULAR)
- library=g.product('library',FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=POST_PCR_STATE)
+ library=g.product('library',FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=measured.state)
  g.react('pool_sequencing','Normalize the column pools and combine for sequencing',StepKind.POOL,
          ((measured, InputRole.TEMPLATE), (siblings, InputRole.TEMPLATE),
           (concentration, InputRole.CONDITION)), (library,))

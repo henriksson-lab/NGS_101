@@ -157,20 +157,48 @@ def protocol_graph():
     g.react('pool_libraries','Combine the selected indexed library contributions',StepKind.POOL,
             ((contribution,InputRole.TEMPLATE),(other_libraries,InputRole.TEMPLATE)),(pooled,),
             changes_molecule=False,source=qc_source)
-    size_sample = g.product('pooled_size_aliquot','Pooled Bioanalyzer sizing aliquot',MaterialKind.QC)
-    quant_sample = g.product('pooled_quant_aliquot','Pooled KAPA quantification aliquot',MaterialKind.QC)
-    retained_pool = g.product('sequencing_pool','Pool retained for NextSeq sequencing',
-                              MaterialKind.LIBRARY,state=library.state)
-    g.react('allocate_pool_qc','Reserve pooled Bioanalyzer and KAPA assay aliquots',StepKind.SPLIT,
-            ((pooled,InputRole.TEMPLATE),),(size_sample,quant_sample,retained_pool),source=qc_source)
-    g.mark_terminal(Terminal(size_sample.id,Disposition.QC,'Bioanalyzer High-Sensitivity DNA assay.'))
-    g.mark_terminal(Terminal(quant_sample.id,Disposition.QC,'KAPA library quantification assay.'))
+    size_sample = g.product('pooled_size_aliquot', 'Pooled Bioanalyzer sizing aliquot',
+                            MaterialKind.QC, state=pooled.state)
+    quant_sample = g.product('pooled_quant_aliquot', 'Pooled KAPA quantification aliquot',
+                             MaterialKind.QC, state=pooled.state)
+    retained_pool = g.product('sequencing_pool', 'Pooled library retained after QC allocation',
+                              MaterialKind.LIBRARY, state=pooled.state)
+    g.react('allocate_pool_qc', 'Reserve pooled Bioanalyzer and KAPA assay aliquots', StepKind.SPLIT,
+            ((pooled, InputRole.TEMPLATE),), (size_sample, quant_sample, retained_pool),
+            changes_molecule=False, source=qc_source)
+    sizing_kit = g.input('pooled_size_kit', 'Agilent High-Sensitivity DNA Kit', MaterialKind.CONDITION,
+                         source=qc_source)
+    sized = g.product('pooled_size_measured', 'Analyzed pooled-library sizing aliquot', MaterialKind.QC)
+    g.react('measure_pooled_size', 'Measure average library length in the reported 150–3000 bp range',
+            StepKind.GENERIC, ((size_sample, InputRole.TEMPLATE), (sizing_kit, InputRole.CONDITION)),
+            (sized,), changes_molecule=False, source=qc_source)
+    g.mark_terminal(Terminal(sized.id, Disposition.QC, 'Sizing sample remains outside the sequencing stock.'))
+    quant_kit = g.input('pooled_quant_kit', 'KAPA Library Quantification Kit, study formulation unassigned',
+                        MaterialKind.CONDITION, source=qc_source)
+    quantified = g.product('pooled_quant_measured', 'Analyzed pooled-library quantification aliquot',
+                           MaterialKind.QC)
+    concentration = g.product('pooled_concentration', 'Measured concentration of the common pool',
+                              MaterialKind.CONDITION)
+    g.react('measure_pooled_concentration', 'Measure the concentration of the separate pooled-library aliquot',
+            StepKind.GENERIC, ((quant_sample, InputRole.TEMPLATE), (quant_kit, InputRole.CONDITION)),
+            (quantified, concentration), changes_molecule=False, source=qc_source)
+    g.mark_terminal(Terminal(quantified.id, Disposition.QC, 'Quantification sample remains outside sequencing.'))
+    nextseq = g.input('nextseq_loading', 'Illumina NextSeq 500; pooled library at 1.5 pM',
+                      MaterialKind.CONDITION, source=qc_source)
+    submitted = g.product('loaded_library', 'Retained pooled library submitted for sequencing',
+                          MaterialKind.LIBRARY, state=retained_pool.state)
+    g.react('submit_pool', 'Submit the retained pool at the reported 1.5 pM', StepKind.GENERIC,
+            ((retained_pool, InputRole.TEMPLATE), (concentration, InputRole.CONDITION),
+             (nextseq, InputRole.CONDITION)), (submitted,), changes_molecule=False, source=qc_source)
     g.declare_reviewed_scope((
-        'allocate_multina','multina_kit','measure_multina','allocate_pool_contribution',
-        'other_indexed_libraries','pool_libraries','allocate_pool_qc','sequencing_pool',
-    ),qc_source)
-    g.sequence(retained_pool,SequencingPlan(library=FINAL_LIBRARY,acquired_roles=('Read 1',),read_lengths={'Read 1': 76},
-                                        read_uses={'Read 1': 'include'}, limitation=SEQUENCING_ENDING))
+        'allocate_multina', 'multina_kit', 'measure_multina', 'allocate_pool_contribution',
+        'other_indexed_libraries', 'pool_libraries', 'allocate_pool_qc', retained_pool.id,
+        sizing_kit.id, 'measure_pooled_size', quant_kit.id, 'measure_pooled_concentration',
+        nextseq.id, 'submit_pool', submitted.id,
+    ), qc_source)
+    g.sequence(submitted, SequencingPlan(library=FINAL_LIBRARY, acquired_roles=('Read 1',),
+                                        read_lengths={'Read 1': 76}, read_uses={'Read 1': 'include'},
+                                        limitation=SEQUENCING_ENDING))
     g.annotate(Highlight('rt_ramda','One coupled amplification reaction','Supplementary Note1 describes RT, DNaseI nicking and gp32-assisted strand displacement within the same reaction; graph ordering does not invent separate nicking/RT reagent additions. NativeRNA and nuclease products are not physically discarded by catalysis.'))
     g.annotate(Highlight('index_pcr','Other source variants remain separate','Advanced plate uses14PCRcycles, altered gp32/incubation and second-strand conditions; C1 is a separate IFC method. Neither is merged into this standard13cycle recipe. The printed C1 gDNA-digestion130°C wording is outside this selected variant and remains a deferred original-PDF check.'))
     g.declare_reviewed_scope(('sample','initial_heat','denature','dnase','ercc','digest_gdna','first_nsr','oligo_dt','rt','gp32','rt_program','rt_ramda','second_nsr','klenow','second_strand','pre_tagment_selection','pre_tagment','xt_transposome','xt_tn5','tagment','xt_neutralization_buffer','neutralize_tagmentation','xt_forward','xt_reverse','xt_pcr','index_pcr','post_pcr_selection','post_pcr','post_pcr_retained'),SOURCE)

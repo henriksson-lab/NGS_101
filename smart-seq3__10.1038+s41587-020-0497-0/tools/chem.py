@@ -246,19 +246,21 @@ def protocol_graph():
     g.react('pool_indexed_wells', 'Pool indexed material from all wells before cleanup', K.POOL,
             ((lib,I.TEMPLATE), (internal,I.TEMPLATE), (other_wells,I.TEMPLATE)),
             (pooled,), changes_molecule=False)
-    final=g.product('library_cleanup_recovered','pooled and purified retained-TSO class',M.LIBRARY,state=FINAL_LIBRARY)
-    final_internal=g.product('library_cleanup_internal','pooled and purified internal class',M.LIBRARY,state=INTERNAL_LIBRARY)
+    final = g.product('library_cleanup_recovered', 'One purified eluate containing both fragment classes',
+                      M.LIBRARY, state=pooled.state)
     beads=g.input('library_cleanup_selection','0.6:1 PEG/Sera-Mag beads',M.SELECTION)
     waste=g.product('library_cleanup_waste','removed supernatant and washes',M.WASTE)
-    g.react('library_cleanup','Purify the common pool with 0.6:1 PEG/Sera-Mag beads and elute in water',K.CLEANUP,((pooled,I.TEMPLATE),(beads,I.SELECTION)),(final,final_internal,waste),changes_molecule=False)
+    g.react('library_cleanup', 'Purify the common pool with 0.6:1 PEG/Sera-Mag beads and elute in water',
+            K.CLEANUP, ((pooled, I.TEMPLATE), (beads, I.SELECTION)),
+            (final, waste), changes_molecule=False)
     g.discard(waste,'Physically removed bead supernatant and ethanol washes')
     qc_source = SOURCE + ' Author protocol step 15, after bead cleanup on the route without the optional gel cut.'
-    sizing = g.product('final_library_sizing', 'Bioanalyzer library sizing aliquot', M.QC)
-    quant = g.product('final_library_quantification', 'Qubit or equivalent quantification aliquot', M.QC)
+    sizing = g.product('final_library_sizing', 'Bioanalyzer library sizing aliquot', M.QC, state=final.state)
+    quant = g.product('final_library_quantification', 'Qubit or equivalent quantification aliquot', M.QC, state=final.state)
     measured_pool = g.product('sequencing_stock', 'Common SMART-seq3 library stock retained for loading',
-                              M.LIBRARY, state=(FINAL_LIBRARY, INTERNAL_LIBRARY))
+                              M.LIBRARY, state=final.state)
     g.react('allocate_library_qc','Reserve sizing and concentration samples from the common pool',K.SPLIT,
-            ((final,I.TEMPLATE),(final_internal,I.TEMPLATE)),
+            ((final,I.TEMPLATE),),
             (sizing,quant,measured_pool),changes_molecule=False,source=qc_source)
     for key, aliquot, assay_label, measurement in (
         ('sizing', sizing, 'Agilent Bioanalyzer High Sensitivity DNA', 'Library fragment distribution'),
@@ -286,4 +288,4 @@ def protocol_graph():
     return g.require_publishable()
 
 REVIEWED=('rna', 'dt', 'rt', 'first', 'reverse_transcription', 'tso', 'switched', 'retained_rna', 'template_switch', 'preamp_copy_tso', 'preamp_forward_copy', 'preamp_copy_dt', 'preamp_duplex', 'preamp_primers', 'preamp_reverse', 'preamp_polymerase', 'amplified', 'residual_rna', 'preamp', 'transposome', 'tn_enzyme', 'tagged', 'other_tagged', 'tagment', 'index_primers', 'index_reverse', 'index_polymerase', 'indexed', 'index_pcr', 'cdna_cleanup', 'cdna_cleanup_recovered', 'cdna_cleanup_waste', 'cdna_cleanup_selection', 'allocate_normalization', 'normalization_water',
-          'normalize_cdna', 'allocate_tagmentation', 'sds', 'released', 'strip', 'filled', 'gap_fill', 'other_indexed_wells', 'pool_indexed_wells', 'library_cleanup', 'library_cleanup_recovered', 'library_cleanup_waste', 'library_cleanup_selection', 'indexed_internal', 'library_cleanup_internal')
+          'normalize_cdna', 'allocate_tagmentation', 'sds', 'released', 'strip', 'filled', 'gap_fill', 'other_indexed_wells', 'pool_indexed_wells', 'library_cleanup', 'library_cleanup_recovered', 'library_cleanup_waste', 'library_cleanup_selection', 'indexed_internal')

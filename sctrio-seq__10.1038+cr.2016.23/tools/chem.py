@@ -451,7 +451,21 @@ def protocol_graph():
  g.react("select_dna_for_sequencing","Select DNA libraries with both loci detected",StepKind.SELECTION,
          ((retained,InputRole.TEMPLATE),(rule,InputRole.SELECTION)),(passed,failed),changes_molecule=False)
  g.mark_terminal(Terminal(failed.id,Disposition.UNRESOLVED,"Excluded from sequencing; physical fate unspecified."))
- for lib,endpoint in ((rna,RNA),(passed,DNA)):g.sequence(lib,SequencingPlan(library=endpoint,acquired_roles=tuple(READ_LENGTHS),read_lengths=READ_LENGTHS,read_uses=READ_USES,limitation="PublishedPE100; native read-primer/index acquisition unassigned."))
+ sequencer = g.input("library_sequencer", "Illumina HiSeq 2000 or HiSeq 2500",
+                     MaterialKind.CONDITION, source=qc_source)
+ g.declare_reviewed_scope((sequencer.id,), qc_source)
+ for prefix, lib, endpoint in (("rna", rna, RNA), ("dna", passed, DNA)):
+  loaded = g.product(prefix + "_loaded_library", "Library supplied to the Illumina sequencer",
+                     MaterialKind.LIBRARY, state=lib.state)
+  key = prefix + "_load_library"
+  g.react(key, "Submit the retained library for paired-end sequencing", StepKind.GENERIC,
+          ((lib, InputRole.TEMPLATE), (sequencer, InputRole.CONDITION)), (loaded,),
+          source=qc_source, changes_molecule=False)
+  g.declare_reviewed_scope((key, loaded.id), qc_source)
+  g.sequence(loaded, SequencingPlan(library=endpoint, acquired_roles=tuple(READ_LENGTHS),
+             read_lengths=READ_LENGTHS, read_uses=READ_USES,
+             limitation="Published PE100; native read-primer and index acquisition unassigned."))
+
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
 

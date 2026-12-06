@@ -46,7 +46,14 @@ class B:
         self.g.react(key+'_components','Copresent components of ONE source PCR stock, not extra additions',S.GENERIC,((stock,R.TEMPLATE),),tuple(out),changes_molecule=False)
         return self.op(key,label,S.PCR,ins,geometry=geometry,**kw)
     def finish(self,key,label,plan):
-        y=self.g.product(key,label,K.LIBRARY,state=self.x.state);self.g.react(key+'_load',label,S.GENERIC,((self.x,R.TEMPLATE),),(y,),changes_molecule=False);self.g.sequence(y,SequencingPlan(
+        run_source = 'Published Smart-3SEQ Library characterization and sequencing, PMC6836736 line 142'
+        instrument = self.g.input('nextseq_500', 'NextSeq 500 with High Output v2 reagent kit',
+                                  K.CONDITION, source=run_source)
+        y=self.g.product(key,label,K.LIBRARY,state=self.x.state)
+        self.g.react(key+'_load',label,S.GENERIC,((self.x,R.TEMPLATE),(instrument,R.CONDITION)),
+                     (y,),changes_molecule=False,source=run_source)
+        self.g.declare_reviewed_scope((instrument.id,), run_source)
+        self.g.sequence(y,SequencingPlan(
             limitation=plan, read_lengths={'Read 1': 86, 'Index 1 (i7)': 6},
             acquired_roles=('Read 1', 'Index 1 (i7)'),
             read_uses={'Read 1': 'extract_then_include', 'Index 1 (i7)': 'extract'},

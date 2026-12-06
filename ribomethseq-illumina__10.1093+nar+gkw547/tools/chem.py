@@ -287,14 +287,23 @@ def protocol_graph() -> ProtocolGraph:
     ):
         peers = graph.input(prefix+"_other_libraries", "Other libraries multiplexed for this source run",
                             MaterialKind.LIBRARY, source=M16)
-        pooled = graph.product("library_"+prefix, instrument+" multiplexed library at 8 pM per lane",
-                               MaterialKind.LIBRARY,state=preparation.state)
+        pooled = graph.product(prefix + "_pooled", instrument + " multiplexed library",
+                               MaterialKind.LIBRARY, state=preparation.state)
         graph.react(prefix+"_pool_for_run", "Pool source libraries for the "+instrument+" run",
                     StepKind.POOL, ((preparation, InputRole.TEMPLATE),(peers, InputRole.TEMPLATE)),
                     (pooled,),changes_molecule=False,source=M16)
-        graph.sequence(pooled, SequencingPlan(acquired_roles=tuple(lengths),read_lengths=lengths,
-                                             read_uses=dict.fromkeys(lengths,"include"),limitation=limitation))
-        graph.declare_reviewed_scope((peers.id,prefix+"_pool_for_run",pooled.id),M16)
+        loading = graph.input(prefix + "_loading", instrument + " loading at 8 pM per lane",
+                              MaterialKind.CONDITION, source=M16)
+        submitted = graph.product("library_" + prefix, instrument + " library submitted for sequencing",
+                                  MaterialKind.LIBRARY, state=pooled.state)
+        graph.react(prefix + "_load", "Submit the run-specific pool at 8 pM per lane",
+                    StepKind.GENERIC, ((pooled, InputRole.TEMPLATE), (loading, InputRole.CONDITION)),
+                    (submitted,), changes_molecule=False, source=M16)
+        graph.sequence(submitted, SequencingPlan(acquired_roles=tuple(lengths), read_lengths=lengths,
+                                                 read_uses=dict.fromkeys(lengths, "include"),
+                                                 limitation=limitation))
+        graph.declare_reviewed_scope((peers.id, prefix + "_pool_for_run", loading.id,
+                                      prefix + "_load", submitted.id), M16)
     graph.declare_reviewed_scope(("input", "hydrolyse_condition", "hydrolyse", "hydrolysis_precip_condition", "hydrolysis_precip",
         "dephosphorylate_enzyme", "dephosphorylate", "phosphatase_inactivation_condition", "inactivate_phosphatase",
         "phosphorylate_enzyme", "phosphorylate", "minelute_condition", "minelute",

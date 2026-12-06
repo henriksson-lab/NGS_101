@@ -240,8 +240,10 @@ def index_pcr(graph, released, polymerase):
                                     MaterialKind.LIBRARY, state=internal)
     remaining_stock = graph.product("retained_library_stock", "One pooled library retained after QC sampling",
                                     MaterialKind.MOLECULAR, state=eluate.state)
-    sizing = graph.product("final_sizing", "Aliquot for Bioanalyzer fragment sizing", MaterialKind.QC)
-    quantification = graph.product("final_quantification", "Aliquot for Qubit quantification", MaterialKind.QC)
+    sizing = graph.product("final_sizing", "Aliquot for Bioanalyzer fragment sizing", MaterialKind.QC,
+                           state=eluate.state)
+    quantification = graph.product("final_quantification", "Aliquot for Qubit quantification", MaterialKind.QC,
+                                   state=eluate.state)
     graph.react("allocate_final_qc", "Reserve sizing and concentration samples from the pooled library",
                 StepKind.SPLIT, ((eluate, InputRole.TEMPLATE),),
                 (remaining_stock, sizing, quantification), changes_molecule=False, source=qc_source)

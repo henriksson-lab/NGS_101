@@ -4855,3 +4855,14 @@ Carry the known molecular state only along the preparation that retains
 it. Verify primer contacts independently on the incoming material and
 any first copy. Use pairing checks to catch presentation that obscures
 independent molecular populations.
+
+### Checkpoint 8400 sequencing input after library QC
+
+Follow the production stock beyond analytical PCR, concentration
+measurement and size checks. Verify that a graph consumes the
+matching retained library at pooling and loading, and that analytical
+readouts affect only the decisions reported by the source. Where the
+stock keeps a sequence-qualified duplex or an established internal
+junction, preserve it across the documented physical handoffs. Give
+priority to disabled routes whose remaining gaps can be resolved
+from the originals already in the archive.

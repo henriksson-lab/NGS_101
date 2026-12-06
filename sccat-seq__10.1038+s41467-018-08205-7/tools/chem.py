@@ -273,7 +273,15 @@ def protocol_graph():
         g.react(prefix + "_dnb", "Generate DNA nanoballs by rolling-circle replication",
                 StepKind.EXTENSION, ((circular, InputRole.TEMPLATE), (polymerase, InputRole.CATALYST)),
                 (library,), source=reference)
-        g.sequence(library, SequencingPlan(acquired_roles=("Read 1", "Read 2"),
+        patterned = g.input(prefix + "_patterned_array", "Patterned array on the BGISEQ-500",
+                            MaterialKind.CONDITION, source=SOURCE_METHODS)
+        loaded = g.product(prefix + "_loaded_library", label + " DNA nanoballs on the patterned array",
+                           MaterialKind.LIBRARY, state=library.state)
+        g.react(prefix + "_load_library", "Load the library nanoballs onto the patterned array",
+                StepKind.GENERIC, ((library, InputRole.TEMPLATE), (patterned, InputRole.CONDITION)),
+                (loaded,), changes_molecule=False, source=SOURCE_METHODS)
+        g.declare_reviewed_scope((patterned.id, prefix + "_load_library", loaded.id), SOURCE_METHODS)
+        g.sequence(loaded, SequencingPlan(acquired_roles=("Read 1", "Read 2"),
             read_lengths={"Read 1": 50, "Read 2": 50}, limitation=ENDPOINT_LIMITATION))
         g.declare_reviewed_scope(tuple(prefix + suffix for suffix in (
             "_allocate_qubit", "_pool_companions", "_pool", "_pool_libraries", "_allocate_circle_input", "_circle_ligase", "_circle",

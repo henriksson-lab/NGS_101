@@ -306,7 +306,16 @@ def protocol_graph():
                                standards.id, "calibrate_kapa_qpcr"), kapa_source)
  graph.declare_reviewed_scope(("measure_kapa_qpcr", "estimate_library_concentration"), assay_source)
  graph.declare_reviewed_scope((beads.id,"final_bead_cleanup","allocate_final_qc",retained.id),finishing_source)
- graph.sequence(retained,SequencingPlan(
+ run_source = "Published Slide-DNA-seq Supplementary Notes §1.5, lines 114–117"
+ sequencer = graph.input("spatial_dna_sequencer", "Illumina NextSeq or NovaSeq",
+                         MaterialKind.CONDITION, source=run_source)
+ loaded = graph.product("loaded_spatial_dna_library", "Retained spatial DNA stock supplied to sequencing",
+                        MaterialKind.LIBRARY,state=retained.state)
+ graph.react("load_spatial_dna_library", "Load retained library for spatial DNA sequencing",
+             StepKind.GENERIC, ((retained,InputRole.TEMPLATE),(sequencer,InputRole.CONDITION)),
+             (loaded,), changes_molecule=False, source=run_source)
+ graph.declare_reviewed_scope((sequencer.id, "load_spatial_dna_library", loaded.id), run_source)
+ graph.sequence(loaded,SequencingPlan(
      library=FINAL_LIBRARY,primers=SEQ_PRIMERS,
      acquired_roles=("Read 1","Index 1 (i7)","Index 2 (i5)","Read 2"),
      limitation="Published Supplementary Table 2 and the study portal identify the spatial DNA sample "
