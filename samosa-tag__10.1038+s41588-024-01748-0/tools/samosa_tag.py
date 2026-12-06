@@ -116,13 +116,45 @@ def protocol_graph():
  assay=g.product('before_exoiii_qc','1 µL pre-ExoIII Qubit repair assessment',M.QC)
  g.react('allocate_repair_qc','Separate the pre-ExoIII Qubit aliquot',K.SPLIT,
          ((x,I.TEMPLATE),),(retained,assay),changes_molecule=False)
- g.mark_terminal(Terminal(assay.id,Disposition.QC,'Source repair-efficiency assay aliquot.'))
+ qc_source = "Published Methods, DNA quality control and PacBio sequencing, PMC11176058 JATS line 249"
+ qubit=g.input('qubit_reagent','Qubit 1× High Sensitivity DNA Assay Q33230',
+               M.CONDITION,source=qc_source)
+ pre_quantity=g.product('pre_exoiii_measurement','DNA amount before exonuclease treatment',
+                        M.CONDITION)
+ g.react('measure_before_exoiii','Measure the pre-ExoIII analytical sample',
+         K.GENERIC,((assay,I.TEMPLATE),(qubit,I.CONDITION)),(pre_quantity,),
+         changes_molecule=False,source=qc_source)
  x=retained
  exo=g.input('exo','ExoIII100Uper160ng/NEBuffer2;37C1h',M.CATALYST)
  x=op(g,'exo_digest',x,'Digest susceptible openDNA; hydrolysates remain molecular',K.DIGESTION,native('EcoGII marked',True,True,True),exo)
  x=recover(g,'final_spri',x,'Separate final2XSPRI afterExoIII;12µlEB')
- lib=g.product('library','nativeclosed SAMOSA-Tag library withunassigned residualpartition',M.LIBRARY,state=x.state)
- g.react('retain_library','Retain recovered native circular-template population',K.GENERIC,((x,I.TEMPLATE),),(lib,),changes_molecule=False)
+ after=g.product('after_exoiii_qc','Analytical material for post-ExoIII quantification and final QC',M.QC)
+ production=g.product('production_library','Recovered native circular-template population retained for acquisition',
+                      M.LIBRARY,state=x.state)
+ g.react('allocate_final_qc','Reserve analytical material after ExoIII and retain the library',
+         K.SPLIT,((x,I.TEMPLATE),),(after,production),
+         changes_molecule=False,source=qc_source)
+ after_quantity=g.product('post_exoiii_measurement','DNA amount after exonuclease treatment',M.CONDITION)
+ chip=g.input('bioanalyzer','Agilent 2100 Bioanalyzer High Sensitivity DNA assay',
+              M.CONDITION,source=qc_source)
+ profile=g.product('final_qc_result','Final library concentration and size measurements',M.QC)
+ g.react('measure_final_qc','Measure post-ExoIII DNA and assess final library size',
+         K.GENERIC,((after,I.TEMPLATE),(qubit,I.CONDITION),(chip,I.CONDITION)),
+         (after_quantity,profile),changes_molecule=False,source=qc_source,
+         reason='The source does not identify whether the final concentration measurement reused the post-ExoIII draw.')
+ g.mark_terminal(Terminal(profile.id,Disposition.QC,'Analytical measurement outside the retained production material.'))
+ comparison=g.product('repair_assessment','Analytical comparison of the two repair measurements',M.QC)
+ g.react('compare_repair_measurements','Compare the measurements before and after ExoIII',
+         K.GENERIC,((pre_quantity,I.CONDITION),(after_quantity,I.CONDITION)),(comparison,),
+         changes_molecule=False,source=qc_source)
+ g.mark_terminal(Terminal(comparison.id,Disposition.QC,'Repair assessment from paired analytical measurements.'))
+ instrument=g.input('sequel','PacBio Sequel II with 8 M SMRT Cell',M.CONDITION,source=qc_source)
+ lib=g.product('library','Native closed SAMOSA-Tag library submitted for sequencing',M.LIBRARY,state=production.state)
+ g.react('retain_library','Submit the retained library to the reported Sequel II run',
+         K.GENERIC,((production,I.TEMPLATE),(instrument,I.CONDITION)),(lib,),
+         changes_molecule=False,source=qc_source)
+ g.declare_reviewed_scope((qubit.id,'measure_before_exoiii','allocate_final_qc',
+                            'compare_repair_measurements',chip.id,'measure_final_qc',instrument.id),qc_source)
  g.sequence(lib,SequencingPlan(limitation=LIMIT))
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()

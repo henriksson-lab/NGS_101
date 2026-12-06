@@ -46,6 +46,12 @@
           "date": "2026-12-06",
           "locations": "HiRES Bio-protocol 4886 official PDF, Materials item 42 and procedure H9–H14, text lines 633–671.",
           "finding": "RNA-P7 and i5 are supplied in the enrichment reaction. i7 is added in the same well later. This does not assign a per-well physical index member."
+        },
+        {
+          "reviewer": "bounded-precursor-source-check-5420",
+          "date": "2026-12-06",
+          "locations": "Author Bio-protocol 4886 materials items 37–42 and §H Library preparation steps 1–14, text lines 613–676",
+          "finding": "Pre-amplified nucleus product takes TruePrep TD501 tagmentation reagents. Amplification is local KAPA HiFi with RNA-P7 and staged addition of separate Illumina UD indexes."
         }
       ]
     },
@@ -94,6 +100,12 @@
           "date": "2026-12-06",
           "locations": "Original TruePrep TD501/TD502/TD503 manual, Principles diagrams and Reagents sections around text lines 145–177 and indexing table.",
           "finding": "Vendor stock shows the TTBL/TTE and N5/N7 product system. The generic vendor index and PCR recipes do not establish which molecules in the local modified RNA-P7 reaction carry the available contact."
+        },
+        {
+          "reviewer": "bounded-precursor-source-check-5420",
+          "date": "2026-12-06",
+          "locations": "Vazyme TruePrep DNA Library Prep V2 manual, Introduction and kit contents, text lines 9–25 and 112–118",
+          "finding": "TD501 is the named configuration and the kit includes its own PCR reagents; that inventory does not make the kit PCR part of the HiRES study workflow."
         }
       ]
     },
@@ -230,5 +242,6 @@
       "verification": "Five focused source checks, graph/page build, pairing lint and source-review schema passed."
     }
   ],
-  "checkpoint_4960_scope": "Source evidence supports the local RNA-P7 reference and same-well staged indexing. The publisher Science supplementary PDF still could not be inspected. Exact primary identity and native paired-PCR sites remain open."
+  "checkpoint_4960_scope": "Source evidence supports the local RNA-P7 reference and same-well staged indexing. The publisher Science supplementary PDF still could not be inspected. Exact primary identity and native paired-PCR sites remain open.",
+  "checkpoint_5420_scope": "Native mammalian analytical workflow. Retained the paper-linked boundary between TD501 tagmentation and local KAPA/Illumina indexing; no primer member allocation inferred."
 }

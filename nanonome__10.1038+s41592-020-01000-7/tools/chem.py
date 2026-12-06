@@ -88,7 +88,8 @@ ACQUISITION = (
     "with runs up to 72 hours and data collected by MinKNOW 1.14. "
     "The combined GM12878 dataset spans 12 MinION and 3 PromethION flow cells. "
     "Its 14 kb read N50 describes that dataset. The selected approximately 10 kb "
-    "shearing target is a preparation setting and native read lengths vary."
+    "shearing target is a preparation setting and native read lengths vary. GM12878 "
+    "samples 8 and 9 used a separate 20 kb preparation with short-fragment removal."
 )
 READOUT = (
     "Unamplified nanopore molecules retain methylated cytosines. Nanopolish "

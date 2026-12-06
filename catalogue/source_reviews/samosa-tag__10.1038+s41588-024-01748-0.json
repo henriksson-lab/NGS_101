@@ -114,6 +114,21 @@
   "conclusion": "Independent second source review recorded for inspected originals; unresolved originals or linked guides remain blocked.",
   "bounded_checks": [
     {
+      "round": "2026-12-06-molecular-transition-post-5400",
+      "reviewer": "central_curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Shipony et al., published PMC11176058 JATS, DNA quality control and PacBio sequencing line 249.",
+      "oligo_scraper": "Ran cached study bundle scraper. No new oligo assignment.",
+      "scope": "Bounded review of physical library and analytical sample handoffs. No public reads sampled.",
+      "findings": "Follow the pre- and post-ExoIII analytical concentration measurements into repair assessment, preserve final size QC, and submit the retained library to the reported Sequel II run.",
+      "deferred": [
+        "Whether the final concentration measurement reused the post-ExoIII sample remains open.",
+        "The exact study-specific selected polymerase and occupied sequencing site remain open."
+      ],
+      "verification": "1 focused check, build and duplex lint pass"
+    },
+    {
       "round": "2026-10-17-breadth-first-16",
       "reviewer": "root",
       "date": "2026-10-17",

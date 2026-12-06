@@ -410,6 +410,20 @@
         "Actual historical study part number and sealed junction remain open model questions. Existing principal source-review scope remains reviewed."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-06-source-curation-5420",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Defining PMC6876564 Sequencing data processing lines 158–164 and pinned author GV_oocyte_PAIsoSeqAnalysis README Steps 2–4 lines 20–52.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical long-read and poly(A) analytical acquisition boundaries.",
+      "findings": "The publication separates initial CCS generation from the stricter downstream pass filter and terminal-tail calling. The author README distinguishes a historical no-polish invocation from a subsequently suggested command. The new suggestion changes the computational recipe only and has no implication for physical 2019 SMRTbell identity.",
+      "deferred": [
+        "Exact 2019 kit and junction remain unassigned. No material handoff inferred from software flags."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }

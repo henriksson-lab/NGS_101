@@ -50,6 +50,21 @@
         "locations": "GSM1242324 lines 15-16 (Sample_extract_protocol_ch1), 19 and 22 (Sample_data_processing), 38 (instrument); GSM1242325 same fields",
         "finding": "Author deposit gives order Ribo-Zero, 3' adapter ligation, partial RNase T1, streptavidin pull-down (11206D), PNK, 500-1000 nt gel, 5' adapter ligation, RT (18080085), Phusion PCR, gel; read 2 = 15 degenerate 3'-adapter bases then delimiter GTCAG (read-2 direction, cycles 14-16); read 1 51 nt; HiSeq 2500. No adapter/primer bases printed."
       }
+    },
+    {
+      "id": "hiseq2500_15035786_v03_comparator",
+      "role": "vendor",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://www.illumina.com/content/dam/illumina-support/documents/documentation/system_documentation/hiseq2500/hiseq-2500-system-guide-15035786-03.pdf",
+      "source_version": "15035786 v03, HiSeq Rapid v2 comparison",
+      "reason": "Instrument capability comparator. Exact chemistry in the defining March 2014 report remains unassigned.",
+      "pass_1": {
+        "reviewer": "checkpoint 5420 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Defining published mmc1 lines 1116–1118 and 1243–1264; official HiSeq 2500 System Guide 15035786 v03 printed p. 46, Table 6; Illumina Rapid v2 launch 2014 shipping statement.",
+        "finding": "The original separates the 51×251 raw read arrangement and RTA signal extraction from computational delimiter clipping and tail-length modeling. A later Rapid v2 guide supports the possible 251-cycle capability but Illumina announced regular v2 shipments after the article. The guide cannot assign a historical study kit or justify identifying raw cycles from trimmed coordinates."
+      }
     }
   ],
   "linked_information": {
@@ -150,6 +165,20 @@
       "findings": "Corrected the stale statement that the supplemental procedures were unavailable. The original methods and order list support selection of native RNA 3′ ends with the biotinylated adapter, before 5′ adapter addition. The run controls are separately named additions to the completed library pool.",
       "deferred": [
         "Exact HiSeq 2500 sequencing-primer stock and reagent revision remain open. No absence claim accepted."
+      ],
+      "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-06-source-curation-5420",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Defining published mmc1 lines 1116–1118 and 1243–1264; official HiSeq 2500 System Guide 15035786 v03 printed p. 46, Table 6; Illumina Rapid v2 launch 2014 shipping statement.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical long-read and poly(A) analytical acquisition boundaries.",
+      "findings": "The original separates the 51×251 raw read arrangement and RTA signal extraction from computational delimiter clipping and tail-length modeling. A later Rapid v2 guide supports the possible 251-cycle capability but Illumina announced regular v2 shipments after the article. The guide cannot assign a historical study kit or justify identifying raw cycles from trimmed coordinates.",
+      "deferred": [
+        "Actual historical HiSeq chemistry, custom run recipe and loaded primer stocks remain open."
       ],
       "verification": "Source review schema validated."
     }

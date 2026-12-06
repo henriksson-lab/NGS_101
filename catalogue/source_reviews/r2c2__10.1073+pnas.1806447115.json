@@ -108,6 +108,21 @@
         "locations": "Original 2019 SQK-RAD004 RSE_9046_v1_revK_14Aug2019, printed p. 5 reagent inventory and pp. 7–8 assembly",
         "finding": "Later original confirms motor-bearing RAP and separate FRA in its genomic workflow. It does not identify the original R2C2 study revision or exact native product structures."
       }
+    },
+    {
+      "id": "c3poa_author_repository",
+      "role": "linked_material",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://github.com/rvolden/C3POa",
+      "discovered_from": "paper",
+      "reason": "Exact linked author repository inspected for data processing boundary. Current README is not a pinned historical configuration.",
+      "pass_1": {
+        "reviewer": "checkpoint 5420 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Volden published PMC6166824 ONT sequencing and C3POa data processing lines 169–191. Exact study-linked C3POa author repository README, main program output and postprocessing lines 262–313.",
+        "finding": "The native human single B-cell amplified cDNA uses RAD4; the ONT 1D non-shearing exception describes the separate comparison material. Repeat detection, splitting, consensus, trimming and reorientation are data transformations after acquisition. Author README documents that separation without establishing the 2018 setting for all flags."
+      }
     }
   ],
   "linked_information": {
@@ -160,6 +175,20 @@
       ],
       "scope": "Regional circle product in the actual SIRV route. No read analysis or absence claim.",
       "verification": "Normal build, three checks, pairing lint and sequence gate."
+    },
+    {
+      "round": "2026-12-06-source-curation-5420",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Volden published PMC6166824 ONT sequencing and C3POa data processing lines 169–191. Exact study-linked C3POa author repository README, main program output and postprocessing lines 262–313.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical long-read and poly(A) analytical acquisition boundaries.",
+      "findings": "The native human single B-cell amplified cDNA uses RAD4; the ONT 1D non-shearing exception describes the separate comparison material. Repeat detection, splitting, consensus, trimming and reorientation are data transformations after acquisition. Author README documents that separation without establishing the 2018 setting for all flags.",
+      "deferred": [
+        "The exact period RAD4 original and historical C3POa commit/settings remain unassigned."
+      ],
+      "verification": "Source review schema validated."
     }
   ],
   "checkpoint_5160_scope": "Read the original upstream method and distinguished the historical RAD4 stock comparator from the inherited cDNA stock."

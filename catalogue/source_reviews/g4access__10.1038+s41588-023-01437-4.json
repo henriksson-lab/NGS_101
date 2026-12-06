@@ -51,6 +51,22 @@
         "finding": "The alternate author-copy identity and explicit Methods agree with the documented E7645S kit and selected fragment handoff. The separately stocked oligo families in v7.0 confirm why the cited E7645S number alone cannot select an adapter set or members. The actual author paper PDF route and complete substrate/contact scope remain open."
       },
       "pass_2": null
+    },
+    {
+      "id": "raji_datasets_and_peak_workbook",
+      "role": "supplement",
+      "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41588-023-01437-4/MediaObjects/41588_2023_1437_MOESM3_ESM.xlsx",
+      "source_version": "Published workbook 41588_2023_1437_MOESM3_ESM",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published_main_preview",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5420",
+        "date": "2026-12-06",
+        "locations": "Published Supplementary workbook, Table_S3 Random G4access peaks and Table_S4 Genomic data sets used",
+        "finding": "The primer fields in Table S3 are reference coordinates and strand for peak targets. The untreated Raji G4access data in Table S4 are identified as GSE187007. These fields do not assign a physical library adapter or index set to the Raji aliquot."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -94,6 +110,20 @@
         "Dataset-to-oligo set assignment and an independently source-traced native PCR/register."
       ],
       "verification": "all 4 checks passed; publication graph blocked; no local renderer",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "post-5420",
+      "reviewer": "bounded-source-review-5420",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Published Supplementary workbook, Table_S3 Random G4access peaks and Table_S4 Genomic data sets used",
+      "findings": "The primer fields in Table S3 are reference coordinates and strand for peak targets. The untreated Raji G4access data in Table S4 are identified as GSE187007. These fields do not assign a physical library adapter or index set to the Raji aliquot.",
+      "deferred": [
+        "Trace the native Raji ligation/PCR oligo set and actual index and register from a study-specific original."
+      ],
+      "verification": "all 4 checks passed; no private renderer; publication graph blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],

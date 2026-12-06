@@ -323,6 +323,11 @@ def variant_graph(variant):
         limitation += (' For the genomic sample, the read-processing Methods describe trimming, '
                        'merging overlapping mates, sorting the reads by molecule barcode and '
                        'assembling each barcode group independently.')
+    if variant.startswith('rna'):
+        limitation = (LIMIT + ' For native human HCT 116 and C3A transcripts, the modified '
+                      'Smart-seq2 preparation enters the downstream workflow at library '
+                      'quantification. The paper does not assign that arm a specific platform '
+                      'or read cycle count in its mRNA preparation section.')
     g.sequence(main, SequencingPlan(acquisition='unspecified', limitation=limitation))
     g.declare_reviewed_scope(COMMON_TARGETS, SOURCE)
     g.declare_reviewed_scope(RNA_TARGETS if variant.startswith('rna') else DNA_TARGETS, SOURCE)

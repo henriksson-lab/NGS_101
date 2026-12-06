@@ -70,7 +70,8 @@
         "locations": "Official Rev08 PDF web lines 0–34, 112–125, 152–169 and 217–243",
         "finding": "This is a kit3 guide for pre-indexed amplicons, not Iso-Seq cDNA. It confirms generic repair/A-tailing then SMRTbell adapter ligation and nuclease cleanup, but inspected sections do not print ligating overhang or hairpin bases."
       },
-      "discovered_from": "current_guide"
+      "discovered_from": "current_guide",
+      "checkpoint_5420_applicability": "Current monomer route: defining Rev10 explicitly delegates to this procedure title on printed pp. 1 and 13. Scope remains platform library preparation downstream of cDNA, not historical Rev07 or a full adapter disclosure."
     },
     {
       "id": "smrtbell3_training",
@@ -115,7 +116,7 @@
       "disposition": "blocked"
     }
   ],
-  "conclusion": "Two independent reads verify accessible cDNA and primer sources; official kit3 training has one located pass. Kit-specific original procedure remains inaccessible and ligation-end/undisclosed oligo claims are blocked.",
+  "conclusion": "The cDNA, primer and official training references each have two located source reads. Rev10 explicitly delegates monomer preparation to the identified 102-359-000 amplicon procedure. The kit insert supports the adapter class. The earlier 102-396-000 Rev07 is inaccessible; full hairpin and sequencing-primer orders remain unresolved.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-14",
@@ -163,6 +164,20 @@
         "Complete adapter sequence, native stem footprint and sequencing primer",
         "Earlier Rev07 monomer method remains unavailable"
       ]
+    },
+    {
+      "round": "2026-12-06-source-curation-5420",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "PacBio 102-393-400 v01 April 2022 training printed pp. 23–24 and 28–29, plus current 102-396-000 Rev10 pp. 1/13 and referenced 102-359-000 Rev08 cover/workflow.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical long-read and poly(A) analytical acquisition boundaries.",
+      "findings": "The official historical training distinguishes pooling already barcoded cDNA before end prep from pooling adapter-barcoded prepared libraries after nuclease treatment. CCS generation and HiFi output are acquisition/software choices downstream of loading. Corrected stale training-pass status and named the inaccessible Rev07 precisely.",
+      "deferred": [
+        "Exact current route conditions are owned by the revision-specific procedures. Earlier 102-396-000 Rev07, complete hairpin and sequencing primer order remain open."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }

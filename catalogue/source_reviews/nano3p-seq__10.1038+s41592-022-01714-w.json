@@ -32,6 +32,12 @@
           "date": "2026-12-06",
           "locations": "Publisher PMC9834059 JATS, library preparation Methods and Extended Data Figure 1 caption around lines 395–397.",
           "finding": "TapeStation profiles describe the specified zebrafish RNA inputs and RT products. The separate mouse rRNA qPCR comparison is also an experiment-specific measurement. The general native RNA library preparation does not establish a measurement-derived loading condition from either analysis."
+        },
+        {
+          "reviewer": "bounded-precursor-source-check-5420",
+          "date": "2026-12-06",
+          "locations": "Published PMC9834059 Methods, Nano3P-seq library preparation lines 241–247",
+          "finding": "Study-specific TGIRT and CompA modify the cited direct-cDNA protocol prior to AMX ligation. Cleaned cDNA in elution buffer enters primed R9.4.1 with sequencing buffer and loading beads. MinION and Flongle are named platform alternatives."
         }
       ]
     },
@@ -209,5 +215,6 @@
       "oligo_scraper": "/tmp/nano3p-checkpoint-oligos.txt found 65 candidate sequences in seven files, five large data workbooks excluded by default. Published custom oligos checked; no proprietary order assigned.",
       "verification": "Six focused checks, build, pairing lint and source schema passed."
     }
-  ]
+  ],
+  "checkpoint_5420_scope": "Selected native cDNA analytical route. Exact explicitly cited DCB_9091_v109_revC_04Feb2019 has not been recovered; later revision or commercial kit identity alone does not close it."
 }

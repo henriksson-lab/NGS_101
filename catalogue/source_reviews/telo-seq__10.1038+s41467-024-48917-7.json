@@ -21,7 +21,15 @@
         "finding": "Original Methods describe six 5-prime-phosphorylated telorette phases, S1 splint and ONT adapter ligation after telomere enrichment."
       },
       "previous_locator": "Schmidt et al., Nat Commun 2024, doi:10.1038/s41467-024-48917-7",
-      "legacy_path_note": "Historical pass locations cite the legacy hand-made /husky/henriksson/NGS101_papers/sources/doi_10.1038+s41467-024-48917-7/fulltext.xml(.txt); that file corresponds to /husky/henriksson/NGS101_papers/sources/telo-seq__10.1038+s41467-024-48917-7/s41467-024-48917-7_PMC11189484.xml(.txt) (whitespace-normalised text twins are identical (the XML differs only by a processing instruction), so pass line numbers still apply)."
+      "legacy_path_note": "Historical pass locations cite the legacy hand-made /husky/henriksson/NGS101_papers/sources/doi_10.1038+s41467-024-48917-7/fulltext.xml(.txt); that file corresponds to /husky/henriksson/NGS101_papers/sources/telo-seq__10.1038+s41467-024-48917-7/s41467-024-48917-7_PMC11189484.xml(.txt) (whitespace-normalised text twins are identical (the XML differs only by a processing instruction), so pass line numbers still apply).",
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5420",
+          "date": "2026-12-06",
+          "locations": "Published PMC11189484 Methods, Telo-seq library preparation, lines 167–169",
+          "finding": "The named SQK-NBD111 instructions are entered at AMII ligation, after the study-specific S1 splint and cleanup. Each library has its own R9.4.1 GridION flow cell."
+        }
+      ]
     },
     {
       "id": "supp_pdf",
@@ -161,5 +169,6 @@
       "scope": "Visible S1 annealing reaction and directly cited ligation predecessor. Source-review closure remains blocked by the historical kit dependency.",
       "verification": "Native suite 101 checks passed; 2 visible sequence steps; pairing lint 0 problems; source guard 7 exact sequences checked, 0 failed."
     }
-  ]
+  ],
+  "checkpoint_5420_scope": "Native human telomere library. Added the assigned flow-cell loading handoff. Exact historical AMII ligation kit guide remains unavailable and related chemistry stays open."
 }

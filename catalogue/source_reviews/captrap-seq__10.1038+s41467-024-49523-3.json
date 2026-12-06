@@ -84,6 +84,21 @@
         "finding": "The same-kit amplicon comparator supports the existing terminal library-class representation. Its own multiplex PCR is separate from the study handoff."
       },
       "source_version": "101-791-800 v02 April 2020"
+    },
+    {
+      "id": "captrap_benchmark_code",
+      "role": "linked_material",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://github.com/TamaraPerteghella/CapTrap-seq_benchmark_analysis",
+      "discovered_from": "published_article",
+      "reason": "Linked study repository, README and figure inventory only. Supports analysis scope; exact kit source is separate.",
+      "pass_1": {
+        "reviewer": "checkpoint 5420 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Defining PMC11211341 lines 252–258, 314 and 318. Linked Perteghella CapTrap benchmark repository README and figure directory listing lines 159–196.",
+        "finding": "The author repository is identified by the defining publication as the read-processing and benchmark resource. The wet-lab methods instead assign individual cDNA aliquots to the separate ONT and PacBio roles. Public benchmark summaries do not assign an ONT kit to an individual historical library."
+      }
     }
   ],
   "linked_information": {
@@ -139,6 +154,20 @@
       "findings": "Registered the exact PacBio comparator already used by the graph. The defining study separates the cDNA aliquots for each platform. The PacBio guide supports the generic post-amplification terminal library workflow for the named kit; barcoded PCR belongs to its example. The current LSK109 gDNA revision does not disambiguate the study's historical cDNA kit assignment.",
       "deferred": [
         "Original routable ONT SQK-LSK108 and SQK-LSK109 cDNA revision and stock assignment; independent scope check on the PacBio comparator."
+      ],
+      "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-06-source-curation-5420",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Defining PMC11211341 lines 252–258, 314 and 318. Linked Perteghella CapTrap benchmark repository README and figure directory listing lines 159–196.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical long-read and poly(A) analytical acquisition boundaries.",
+      "findings": "The author repository is identified by the defining publication as the read-processing and benchmark resource. The wet-lab methods instead assign individual cDNA aliquots to the separate ONT and PacBio roles. Public benchmark summaries do not assign an ONT kit to an individual historical library.",
+      "deferred": [
+        "Versioned historical SQK-LSK108 and SQK-LSK109 kit operations and exact sample-specific kit assignment. Relevant figure scripts remain for computational scope."
       ],
       "verification": "Source review schema validated."
     }

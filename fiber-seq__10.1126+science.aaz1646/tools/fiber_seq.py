@@ -71,13 +71,20 @@ def protocol_graph():
  x=recover(g,'chloroform',x,'Separatechloroform/isoamyl extraction;upperaqueous transfer removesresidualphenol')
  x=recover(g,'precip2',x,'SecondNaOAc/2.5volEtOH−20C1h;pellet/70%EtOHwash;resuspend100µlwater')
  x=recover(g,'ampure',x,'SourceAMPure repurification; exact ratio/species partition unassigned')
+ qc_source = "Stergachis et al., published supplement, library preparation, lines 212–214"
  qc=g.product('fragment_analyzer_sample','Analytical DNA sample for the Fragment Analyzer',M.QC)
  production=g.product('dna_for_shearing','Recovered DNA retained for shearing',M.MOLECULAR,state=x.state)
  g.react('allocate_fragment_analyzer','Sample the purified DNA for Fragment Analyzer quantification',
-         K.SPLIT,((x,I.TEMPLATE),),(qc,production),changes_molecule=False)
- g.mark_terminal(Terminal(qc.id,Disposition.QC,'Fragment Analyzer quantification before mechanical shearing'))
+         K.SPLIT,((x,I.TEMPLATE),),(qc,production),changes_molecule=False,source=qc_source)
+ instrument=g.input('fragment_analyzer','Agilent Fragment Analyzer',
+                    M.CONDITION,source=qc_source)
+ measured=g.product('fragment_analyzer_result','Pre-shearing DNA quantity measured on the Fragment Analyzer',M.QC)
+ g.react('measure_fragment_analyzer','Quantify the separate purified DNA sample',
+         K.GENERIC,((qc,I.TEMPLATE),(instrument,I.CONDITION)),(measured,),
+         changes_molecule=False,source=qc_source)
+ g.mark_terminal(Terminal(measured.id,Disposition.QC,'Analytical result from before mechanical shearing.'))
  x=production
- g.declare_reviewed_scope(('allocate_fragment_analyzer',),SOURCE)
+ g.declare_reviewed_scope(('allocate_fragment_analyzer',instrument.id,'measure_fragment_analyzer'),qc_source)
  shear=g.input('shear_conditions','Megaruptor, 10–15 kb target',M.CONDITION)
  x=op(g,'shear',x,'Mechanically shear original markedDNA to source10–15kb target',K.FRAGMENTATION,fiber(True),shear,I.CONDITION)
  kit=g.input('native_kit','original2020 PacBio preparation referenced withoutkitname',M.CONDITION)

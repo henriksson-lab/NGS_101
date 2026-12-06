@@ -113,6 +113,20 @@
       ],
       "verification": "all 19 checks passed; publication graph blocked; no local renderer",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "post-5420",
+      "reviewer": "bounded-source-review-5420",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Published Methods, Demultiplex of long reads of Nanopore sequencing platform; Supplementary Figure S2a–b",
+      "findings": "The first and second barcode identities switch ends and orientation in the acquired template and non-template reads. The reported normalization reverse-complements non-template reads and removes barcodes. This supports a read interpretation without resolving the table-to-cell assignment or sequencing adapter.",
+      "deferred": [
+        "Resolve the guide issue, occupied adapter and per-cell index assignment against the original Table S1 and study run labels."
+      ],
+      "verification": "all 19 checks passed; no private renderer; publication graph blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "pending_linked_targets": [

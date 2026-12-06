@@ -66,7 +66,7 @@
       "pass_1": {
         "reviewer": "checkpoint_3980_source_reader",
         "date": "2026-12-06",
-        "locations": "Materials and NEBNext End Prep steps 1\u20133, printed pp. 2\u20133, vendor-author PDF mirror",
+        "locations": "Materials and NEBNext End Prep steps 1–3, printed pp. 2–3, vendor-author PDF mirror",
         "finding": "The separate E7646 enzyme and E7647 reaction buffer are combined in one end-preparation mixture. The exact lot in the nanoNOMe study and application of the manual volumes remain unassigned."
       },
       "pass_2": null
@@ -162,6 +162,20 @@
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "12 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "post-5420",
+      "reviewer": "bounded-source-review-5420",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Associated original author manuscript, Nanopore sequencing and Data preprocessing",
+      "findings": "The selected approximate 10 kb library route excludes GM12878 samples 8 and 9 with the separate 20 kb target and short-fragment removal. MinKNOW signal collection and Guppy basecalling are separate from physical library acquisition.",
+      "deferred": [
+        "Exact study LSK108 revision, full adapter/leader geometry, and final-version applicability."
+      ],
+      "verification": "all 12 checks passed; visible sequence passes; publication graph unverified or blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "work_status_reason": "Next action is ordinary reading/retrieval of identified historical kit/source scopes or independent review. The selected capped pass did not establish a specific access barrier; model geometry remains unresolved. No absence conclusion."

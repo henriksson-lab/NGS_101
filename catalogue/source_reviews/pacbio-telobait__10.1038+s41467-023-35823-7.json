@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "/husky/henriksson/NGS101_papers/sources/doi_10.1038+s41467-023-35823-7/fulltext.xml.txt lines 218-228",
         "finding": "Defining Methods say six reverse telomeric offsets and 3-prime biotin/5-prime phosphate forward telobaits are synthesized from Supplementary Data 2; PacBio HiFi after capture."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5420",
+          "date": "2026-12-06",
+          "locations": "Published PMC9845338 Methods, Telomere enrichment using telobaits, line 224",
+          "finding": "Native human enriched fragment is released by EcoRI and cleaned with AMPure PB before the SMRTbell Express Template Prep 2.0 handoff. The article does not pin the manufacturer checklist revision."
+        }
+      ]
     },
     {
       "id": "supp_data_2",
@@ -68,7 +76,12 @@
       "relevance": "relevant",
       "reason": "Same named kit and sequencing mode; Methods does not identify guide revision, so used as the reference workflow only.",
       "discovered_from": "article",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5420",
+        "date": "2026-12-06",
+        "locations": "PN 101-853-100 v05 (August 2021), pp. 2–4 and 8–10, Kit workflow and Adapter Ligation",
+        "finding": "The v05 checklist identifies the overhang adapter and distinguishes its library preparation from downstream cleanup and primer/binding reagents. The front matter explicitly notes different primer/cleanup versions in the preceding checklist. No study-specific primer SKU is inferred."
+      },
       "pass_2": null
     }
   ],
@@ -127,5 +140,6 @@
       "scope": "Capped conditional reference handoff for ordinary mammalian telomere libraries. No public reads sampled and no absent-information claim accepted.",
       "verification": "Local self-test and page build, pairing lint, source oligo guard, Markdown build and review schema."
     }
-  ]
+  ],
+  "checkpoint_5420_scope": "Native human telomere library. Kept the named kit family distinct from an unverified checklist revision and primer SKU."
 }

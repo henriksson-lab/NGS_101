@@ -209,7 +209,14 @@ def protocol_graph() -> ProtocolGraph:
     g.react("ligate_motor","INFERRED contact bases — ligate AMII via the S1 splint",StepKind.LIGATION,
             ((clean2,InputRole.TEMPLATE),(motor,InputRole.STRUCTURAL),(kit_ligase,InputRole.CATALYST)),(library,),
             geometry=motor_geometry, source=METHODS + " Figure 1A and Supplementary Table 7.")
-    g.sequence(library,SequencingPlan(acquired_roles=("Sequencing output",),
+    flow_cell = g.input("gridion_flow_cell", "R9.4.1 flow cell on the GridION", MaterialKind.CONDITION,
+                        source=METHODS)
+    loaded = g.product("loaded_library", "Telo-seq library on its assigned flow cell",
+                       MaterialKind.LIBRARY, state=library.state)
+    g.react("load_library", "Load the library on its dedicated flow cell", StepKind.GENERIC,
+            ((library, InputRole.TEMPLATE), (flow_cell, InputRole.CONDITION)), (loaded,),
+            changes_molecule=False, source=METHODS)
+    g.sequence(loaded,SequencingPlan(acquired_roles=("Sequencing output",),
         limitation="GridION, R9.4.1 flow cells, one flow cell per library; bases called with a customized Bonito telomere model. Motor entry is platform-driven; no sequencing primer binds the library."))
     g.declare_reviewed_scope(tuple(list(g.materials)+list(g.steps)),METHODS)
     return g.require_publishable()

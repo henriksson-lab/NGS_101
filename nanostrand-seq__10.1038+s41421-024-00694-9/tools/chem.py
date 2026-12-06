@@ -210,7 +210,12 @@ def protocol_graph():
                               'ont_recovery_beads', 'ont_wash', 'ont_recover'), ont_guide)
     library=g.product('library','Source sequencing preparation; full source-specific library geometry unassembled',K.LIBRARY)
     g.react('loading','Physical source loading preparation',S.GENERIC,((recovered,R.TEMPLATE),),(library,),changes_molecule=False)
-    g.sequence(library,SequencingPlan(limitation=READOUT))
+    g.sequence(library, SequencingPlan(limitation=READOUT + (
+        ' Published Methods and Supplementary Figure S2 place the forward second barcode '
+        'and reverse first barcode at the head and tail of template reads. Non-template '
+        'reads start with the forward first barcode and end with the reverse second '
+        'barcode. Demultiplexing removes the barcodes and reorients non-template reads.'
+    )))
     g.add_source_item(SourceItem('pending',DEFERRED,'Selected source scope only; incomplete linked-source/whole molecular review, no accepted absence claim.'))
     return g
 

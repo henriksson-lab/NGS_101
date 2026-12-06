@@ -228,7 +228,9 @@ def inferred_library(g, rna):
         acquired_roles=('Read 1',),
         read_lengths={'Read 1': 75},
         limitation='The dataset-linked protocol specifies single-end 75 bp on NextSeq 500. '
-                   'The actual study index and sequencing primer contact remain open.'))
+                   'Alignment to mature mouse tRNA references locates cleavage-associated '
+                   'read starts downstream of candidate m7G sites. The study index and '
+                   'sequencing primer contact remain open.'))
     g.declare_reviewed_scope((
         'ligate_3_adapter', 'ligate_3_enzyme', 'ligate_3', 'sr_rt_primer', 'anneal_rt_primer',
         'ligate_5_adapter', 'ligate_5_enzyme', 'ligate_5', 'rt_enzyme', 'reverse_transcribe',

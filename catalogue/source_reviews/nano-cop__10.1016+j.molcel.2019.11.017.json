@@ -16,7 +16,12 @@
         "locations": "JATS44–68,160,176,180,192,269,688,764; referenceR27",
         "finding": "Native RNA plus artificial A/I tails and supportive cDNA retained as typed states. CustomC10 sequences and per-sample RNA001/002 assignments remain blocked by real source supplements."
       },
-      "pass_2": null
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5420",
+        "date": "2026-12-06",
+        "locations": "Published PMC7060811 STAR Methods, Direct RNA nanopore sequencing library preparation and basecalling, lines 174–181",
+        "finding": "The human chromatin-associated native RNA route uses either SQK-RNA001 or RNA002 per Table S1. Distinct from the commercial T10 adapter, the selected poly(I)-tailed route uses the Table S4 C10 splint. The cDNA is supportive, while the pore acquires RNA."
+      }
     },
     {
       "id": "blocked_original_0",
@@ -158,5 +163,6 @@
       "locations": "AM160/176; selected_graph sourcephysicalRNACleanXP/motoradapter/secondcleanup/EB-runningbuffer/FLOMIN10648h",
       "findings": "No criticalsource/scope defect. Source explicitly says cDNAisnotsequenced; same-stockmotorinventory views/nativeRNAendpoint retainfullC10orderings, ends, kit001/002 andsampleassignmentunassembled. No oldbroadSourceItemremoved. Not fullchemical/sourcecompleteness review."
     }
-  ]
+  ],
+  "checkpoint_5420_scope": "Native human transcription measurement. No cross-kit structural transfer. Exact kit assignment and relevant original supplement remain open."
 }

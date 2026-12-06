@@ -175,6 +175,20 @@
       ],
       "scope": "Code-only independent implementation review of existing owner sourcepass; no originals opened or source breadth expanded. Historical status and absence gates unchanged.",
       "verification": "Re-read corrected code; all3chemistry audits65steps/71unresolved/0contradictory; renderedpages pairing0. Owner reports source suites3/1/3, builds, sourceguard7exact/0failed/3unassigned and schema pass."
+    },
+    {
+      "round": "2026-12-06-source-curation-5420",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Defining PMC11156538 library preparation lines 222–228; ONT public SQK-LSK110 Amplicons by Ligation current export, run preparation and version identity.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical long-read and poly(A) analytical acquisition boundaries.",
+      "findings": "The defining native PacBio and ONT assays take separately specified LAP-CAP yields. The paper's Guppy quality setting is base-call processing after acquisition. The accessible manufacturer export is later than the explicitly cited ACDE_9110_v110_revC_10Nov2020 and cannot replace it.",
+      "deferred": [
+        "Exact 2020 Rev C document body and experiment-specific motor/adapter assembly; independent relevant PacBio scope."
+      ],
+      "verification": "Source review schema validated."
     }
   ],
   "checkpoint_5180_scope": "Trace branch identity and check the manufacturer component inventory only. Keep the publication-era native cDNA procedure and the exact ONT guide open."

@@ -3261,3 +3261,12 @@ Trace material independently through each actual lane or assay.
 Where a reported cycle count describes a minimum, a dark-cycle recipe,
 or a computational trim, keep the exact acquisition mask open until
 a source provides it.
+
+### Checkpoint 5440 source priorities
+
+Prioritize spatial library and barcode workflows with a source-backed
+choice of precursor, indexing input or sequencing branch. Trace
+multiple preparations independently until the study explicitly joins
+or pools them. When a registered cited original is inaccessible, keep
+its scope visible and check related figures or supplements for the
+specific supported molecular relations.

@@ -112,6 +112,20 @@
   "conclusion": "Defining 2020 article recovered and first-read from authorized coauthor PDF. Independent second read and original supplementary methods remain required before historical kit identity or absent sequences can be accepted.",
   "bounded_checks": [
     {
+      "round": "2026-12-06-molecular-transition-post-5400",
+      "reviewer": "central_curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Stergachis et al. published supplementary Methods, library preparation, extracted lines 212–214.",
+      "oligo_scraper": "Ran cached study bundle scraper. No new oligo assignment.",
+      "scope": "Bounded review of physical library and analytical sample handoffs. No public reads sampled.",
+      "findings": "Separate the Fragment Analyzer result from the production DNA, which proceeds to mechanical shearing.",
+      "deferred": [
+        "The Fragment Analyzer sample volume and the specific PacBio preparation kit remain open."
+      ],
+      "verification": "3 focused checks, build and duplex lint pass"
+    },
+    {
       "round": "2026-12-03-publication-gate",
       "reviewer": "curation",
       "date": "2026-12-03",

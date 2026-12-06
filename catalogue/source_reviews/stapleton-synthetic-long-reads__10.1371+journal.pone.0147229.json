@@ -119,6 +119,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
       "verification": "24 focused checks, build and pairing pass; visible-sequence gate passes; graph remains blocked"
+    },
+    {
+      "round": "post-5420",
+      "reviewer": "bounded-source-review-5420",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Published Methods pp. 11–13, preparation from mRNA samples and Human mRNA splicing analysis",
+      "findings": "The HCT 116 and C3A application starts from full-length reverse transcripts, uses study oligos 12/13 in a modified cited Smart-seq2 preparation, and invokes the downstream workflow at library quantification. The genomic acquisition example does not identify a human genomic read layout.",
+      "deferred": [
+        "Cited Smart-seq2 version and exact study-adapter occupancy, matched human sample run, and cycles."
+      ],
+      "verification": "all 24 checks passed; visible sequence passes; publication graph unverified or blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "linked_information": {
