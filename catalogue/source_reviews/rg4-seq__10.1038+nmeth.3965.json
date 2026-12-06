@@ -87,11 +87,15 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/rg4-seq__10.1038+nmeth.3965/nmeth.3965_41592_2016_BFnmeth3965_MOESM357_ESM.xlsx.txt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3965/MediaObjects/41592_2016_BFnmeth3965_MOESM357_ESM.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
-      "pass_2": null,
-      "reason": "Actual cached original/analysis file not inspected in capped pass; no absence/irrelevance conclusion. Main/SI file variants are not assumed identical by filename."
+      "pass_1": {
+        "reviewer": "bounded-source-review-5560",
+        "date": "2026-12-06",
+        "locations": "Published Supplementary Data workbook MOESM357, K_hits_all_info.mod.bed sheet",
+        "finding": "The workbook contains strand-specific mapped K-condition stop sites and transcript context. These data identify an analysis class and cannot assign the physical K library index or sequencing lane."
+      },
+      "pass_2": null
     },
     {
       "id": "source_8",
@@ -421,6 +425,20 @@
         "Exact study stock and full index layout, including occupied PCR and sequencing primer sites."
       ],
       "verification": "all 10 checks passed; visible sequence gate passes; publication marker absent",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+    },
+    {
+      "round": "post-5560",
+      "reviewer": "bounded-source-review-5560",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source review of downstream native nonpathogen RNA readout.",
+      "locations": "Published Supplementary Data workbook MOESM357, K_hits_all_info.mod.bed sheet",
+      "findings": "The workbook contains strand-specific mapped K-condition stop sites and transcript context. These data identify an analysis class and cannot assign the physical K library index or sequencing lane.",
+      "deferred": [
+        "Exact commercial stock and assay-specific oligo and run assignment including full occupied PCR and sequencing footprints."
+      ],
+      "verification": "all 10 checks passed; visible sequence gate passes; publication graph blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
     }
   ],

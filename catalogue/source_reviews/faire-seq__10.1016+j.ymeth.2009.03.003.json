@@ -13,6 +13,12 @@
         "date": "2026-10-28",
         "locations": "Methods 41–71; branch distinction 87–91; High-throughput sequencing 99–103",
         "finding": "Accepted author manuscript: phase-based FAIRE enrichment; RNase followed by cleanup; source-positive A/T-overhang GAII branch and 36bp reads."
+      },
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5560",
+        "date": "2026-12-06",
+        "locations": "Associated original PMC2710428 High-throughput sequencing, online lines 161–165",
+        "finding": "Native FAIRE DNA enters the GAII workflow with the explicitly named Illumina adapter and two primer stock numbers, a study-specific ligation-product size selection, and PfuUltra II. The computational extension of reads does not increase acquired length."
       }
     },
     {
@@ -53,6 +59,20 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "November 2007 UMass NEMO protocol, p. 2 A Tailing of the Fragments. Independently demonstrates the same KL06041K Klenow stock with separate dATP and buffer. Reference roles only; exact FAIRE implementation and one-page original remain open."
+    },
+    {
+      "id": "illumina_genomic_1003806_reva",
+      "role": "vendor",
+      "locator": "https://ptacts.uspto.gov/ptacts/public-informations/petitions/1544165/download-documents?artifactId=xAxzG-Eq3GfNs340ETBkt_4JG-fmPAv0ufu-eqEPYKMLyX3uI1gIBjM",
+      "relevance": "relevant",
+      "reason": "Historic manufacturer original mirrored in a public filing, identified by printed PN and revision.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5560",
+        "date": "2026-12-06",
+        "locations": "Illumina Preparing Samples for Sequencing Genomic DNA, PN 1003806 Rev A, component checklist and library endpoints pp. 5, 11–16",
+        "finding": "Historical vendor original matches the three numbered adaptor and primer stocks. It supplies a kit workflow comparison, with different size windows and PCR enzyme from the study. It does not disclose the missing separate cultured-cell attachment."
+      },
+      "availability": "read"
     }
   ],
   "linked_information": {
@@ -150,5 +170,6 @@
     "source": "Associated PMC2710428 Methods, Sonication, JATS line 61.",
     "finding": "Added physical 300 µL lysate allocation before chromatin sonication. Original cultured-cell supplement remains unresolved.",
     "scope": "Private selected analytical workflow. No sequencing reads sampled."
-  }
+  },
+  "checkpoint_5560_scope": "Native GAII readout only. Registered exact historic manufacturer comparator without replacing the study conditions. Publisher workflow attachment remains unavailable."
 }

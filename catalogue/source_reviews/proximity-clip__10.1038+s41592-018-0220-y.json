@@ -51,11 +51,15 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/proximity-clip__10.1038+s41592-018-0220-y/s41592-018-0220-y_41592_2018_220_MOESM5_ESM.xlsx.txt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-018-0220-y/MediaObjects/41592_2018_220_MOESM5_ESM.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
-      "pass_2": null,
-      "reason": "Actual cached original not inspected in capped pass; no absence/irrelevance conclusion. Large data/associated supplements skipped by default scanner remain unreviewed."
+      "pass_1": {
+        "reviewer": "bounded-source-review-5560",
+        "date": "2026-12-06",
+        "locations": "Published Supplementary Data 2, read_me, RNAseq_Fractions&ProximityCLIP and nuclearIntronic&ExonicReads",
+        "finding": "The original workbook documents comparison of fractionated and captured RNA libraries using processed counts. The fractionation columns represent a separate experiment and do not assign an E7530 oligo stock to either the intact or footprint library."
+      },
+      "pass_2": null
     },
     {
       "id": "source_5",
@@ -329,6 +333,20 @@
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "15 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "post-5560",
+      "reviewer": "bounded-source-review-5560",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source review of downstream native nonpathogen RNA readout.",
+      "locations": "Published Supplementary Data 2, read_me, RNAseq_Fractions&ProximityCLIP and nuclearIntronic&ExonicReads",
+      "findings": "The original workbook documents comparison of fractionated and captured RNA libraries using processed counts. The fractionation columns represent a separate experiment and do not assign an E7530 oligo stock to either the intact or footprint library.",
+      "deferred": [
+        "Contemporaneous E7530 manual and actual study index/adapter and sequencing contacts for the two library branches."
+      ],
+      "verification": "all 15 checks passed; visible sequence gate passes; publication graph blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
     }
   ],
   "checkpoint_5480_scope": "Downstream native recovered RNA analytical scope. Associated manuscript PDF checked. Historical kit revision, published applicability and sample-specific adapter geometry still block publication."

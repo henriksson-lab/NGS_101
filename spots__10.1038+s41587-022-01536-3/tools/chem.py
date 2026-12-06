@@ -451,7 +451,7 @@ def protocol_graph():
                    'tube and sends the retained beads to the delegated Visium cleanup.')
     g.declare_reviewed_scope(('bind_spots_cdna',magnet.id),separation_source)
     gene = gex_library(g, gene, clean)
-    end(g, gene, 'Published tissue-specific assignment: NextSeq 500 for mouse spleen; '
+    end(g, gene, 'Associated-manuscript tissue-specific assignment: NextSeq 500 for mouse spleen; '
         'NovaSeq 6000 for mouse breast cancer. The Rev B comparator '
         'describes spatial barcode and UMI in Read 1 and transcript-derived Read 2. '
         'PRJNA814678 identifies paired GEX runs for GSM5945505/07 (mean 118 bases per spot) '
@@ -502,7 +502,7 @@ def protocol_graph():
             changes_molecule=False, source=adt_workup_source)
     g.mark_terminal(Terminal(result.id, Disposition.QC, 'Analytical material stays separate from library loading.'))
     g.declare_reviewed_scope((method.id, 'measure_adt_library'), adt_workup_source)
-    end(g, library, 'Published tissue-specific assignment: NextSeq 500 for mouse spleen; '
+    end(g, library, 'Associated-manuscript tissue-specific assignment: NextSeq 500 for mouse spleen; '
         'NovaSeq 6000 for mouse breast cancer. The spatial address, UMI and antibody barcode '
         'are distinct. PRJNA814678 identifies paired ADT runs for GSM5945506/08 '
         '(mean 118 bases per spot) and GSM5945510 (mean 148). The tumor ADT analysis maps to '

@@ -206,7 +206,7 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC359256/pdf/molcellb00011-0193.pdf",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "ActualoriginalPDFanchor retrieved by registeredvendor/Folder paths53873 and67040; both terminal0 record PMCPreparingToDownload gate, no PDFbody read. Earlier HTMLabstract scope is separate, not fullMethods.",
+      "reason": "The PMC full-text PDF remains behind a download gate. The publisher PDF and Europe PMC did not expose the body. The University of Geneva record unige:135760 identifies the published pages 7219–7225 and has a login-restricted PDF (https://archive-ouverte.unige.ch/unige:135760). The PMC abstract confirms only the chromatin pellet and released-RNA supernatant scope. The delegated fractionation procedure remains unread.",
       "discovered_from": "wuarin1994"
     },
     {

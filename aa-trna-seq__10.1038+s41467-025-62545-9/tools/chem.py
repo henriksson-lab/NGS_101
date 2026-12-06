@@ -147,10 +147,10 @@ def protocol_graph():
         nonlocal x
         y=g.product(key+'_kept','Actual retained source fraction; imperfect recovery/carryover',K.MOLECULAR,state=x.state);w=g.product(key+'_waste','Actual excluded workup fractions',K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),reagent(key+'_conditions',label))+tuple(extra),(y,w));g.discard(w,'Physical source workup; not ideal molecular specificity');x=y
-    def aliquot(key,label,qc=False):
+    def aliquot(key,label,qc=False,conditions=()):
         nonlocal x
         y=g.product(key+'_selected',label,K.MOLECULAR,state=x.state);r=g.product(key+'_remainder','Untransferred stock; amount/fate unassigned',K.MOLECULAR,state=x.state)
-        g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,r))
+        g.react(key,label,S.SPLIT,((x,R.TEMPLATE),*conditions),(y,r))
         if qc:g.mark_terminal(Terminal(y.id,Disposition.QC,label+'; assay internals unassembled'));x=r
         else:g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,'Untransferred stock, not implicit waste'));x=y
     # Parallel manufacture starts with source synthesized oligos; no synthetic-tRNA factory.
@@ -220,6 +220,7 @@ def protocol_graph():
        inputs=((rta,R.STRUCTURAL),reagent('rta_ligase','ActualT4DNAligase catalyst',K.CATALYST,R.CATALYST),reagent('rta_conditions','Actual4ulT4buffer/.5ulRNaseinhibitor')))
     clean('rta_beads','Source1.35xtRNAbeads RT cleanup/elute26ul')
     assay_source = 'Published aa-tRNA-seq Library construction, PMC12368100 JATS line 242'
+    quantity = g.product('rta_quantity', 'Measured quantity of the RTA-ligated stock', K.CONDITION)
     for key, kit, result in (
         ('qubit', 'Quant-iT Qubit dsDNA HS kit', 'Measured sample quantity'),
         ('tapestation', 'Agilent TapeStation HS DNA 1000', 'Confirmed library size distribution'),
@@ -231,12 +232,14 @@ def protocol_graph():
                 ((x,R.TEMPLATE),), (portion,remainder), source=assay_source)
         assay = g.input(key + '_kit', kit, K.CONDITION, source=assay_source)
         measured = g.product(key + '_measured', result, K.QC)
+        outputs = (measured,quantity) if key == 'qubit' else (measured,)
         g.react(key + '_measure', result, S.GENERIC,
-                ((portion,R.TEMPLATE),(assay,R.CONDITION)), (measured,),
+                ((portion,R.TEMPLATE),(assay,R.CONDITION)), outputs,
                 source=assay_source, changes_molecule=False)
         g.mark_terminal(Terminal(measured.id,Disposition.QC,'Separate analytical material.'))
         x = remainder
-    aliquot('rla_input','Actual50–400fmol in23ul fromRTAproduct stock')
+    aliquot('rla_input','Select the reported RLA input from the quantified RTA-ligated stock',
+            conditions=((quantity,R.CONDITION),))
     rla_view = molecule('RNA004 RLA stock', (role('RLA strands and ends unassigned'),))
     rla=g.input('rla','Actual6ulONT RNA004 RLA; wholeadapter/geometryunassembled',K.ADAPTER,state=rla_view)
     motor_product = deepcopy(x.state)

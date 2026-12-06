@@ -86,7 +86,12 @@
         "locations": "Provenance49; Methods83–115; Results159–165;7mincomparison145 distinct from5minRNAseq",
         "finding": "Source HaloDBF/greenlight/PA RNAalkynylation then extractedRNA clickbiotin and streptavidin/trizol release; rRNA-depletedKAPA library and14PCR/PE150. Adduct/site structure and historical kit internals unassembled."
       },
-      "pass_2": null,
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5560",
+        "date": "2026-12-06",
+        "locations": "Published PMC8887463 Library preparation and high-throughput sequencing, lines 107–111",
+        "finding": "After isolation, separate input and pulldown RNA libraries take the named KAPA RNA HyperPrep family and paired NovaSeq readout. The study does not select a kit revision or library stock order."
+      },
       "source_version": "Published non-manuscript original"
     },
     {
@@ -254,7 +259,12 @@
         "locations": "Published NAR Methods, RNA sequencing; authors’ 2022 Current Protocols, Basic Protocols 6–7",
         "finding": "The study describes rRNA-depleted libraries using RNA HyperPrep. The follow-up gives KK8541 as an example and treats depletion or poly(A) enrichment as selectable. Its trimming examples describe expected read ends and do not assign study stock or full physical primer orders."
       },
-      "pass_2": null
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5560",
+        "date": "2026-12-06",
+        "locations": "Later author Current Protocols original PMC9097300, kit choice text line 655",
+        "finding": "KK8541 is presented as an example. This does not identify the original study library kit, adapters or sample index stocks."
+      }
     }
   ],
   "linked_information": {
@@ -414,5 +424,6 @@
       "graph input/step 'trizol2_condition' has no source-inventory item"
     ],
     "verification": "Halo11PASS/SMRF14PASS; sourceguard0checked0failed4unknownprimerinputs0exceptions; chemistry18+15unresolved0contradictory. SMRF privatebuild/HTML no completionmarker; Halo noPAGE_FILE/newbuilder."
-  }
+  },
+  "checkpoint_5560_scope": "Isolated native RNA readout only. Later protocol variability and exact original study stocks keep source status open."
 }

@@ -240,6 +240,20 @@
       ],
       "verification": "all 14 checks passed; no private renderer; publication graph blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "2026-12-06-source-curation-5560",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Legnini published supplementary protocol MOESM3, SMRTbell preparation step 9 text 157–159; pex-398/v1 exact revision access checked.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded native nonpathogen analytical output, exact publication gate and physical handoff.",
+      "findings": "Added the optional Bioanalyzer withdrawal from the recovered post-end-repair native cDNA, preserving a separate adapter-ligation input. The published PDF identifies the withdrawal; the external Protocol Exchange original remains open.",
+      "deferred": [
+        "Exact pex-398/v1 body, defining published main Methods, and SMRTbell oligo/priming scope."
+      ],
+      "verification": "14 local tests and source review schema passed."
     }
   ],
   "implementation_review": {

@@ -133,6 +133,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
       "verification": "14 focused checks and private build pass; visible sequence blocked; publication graph blocked"
+    },
+    {
+      "round": "2026-12-06-source-curation-5560",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Defining associated manuscript PMC4789492, Analysis of Polymerase usage lines 117–119; follow-on DOI 10.1038/nprot.2015.116 publisher access and PubMed abstract.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded native nonpathogen analytical output, exact publication gate and physical handoff.",
+      "findings": "Rechecked the computational use of aligned R1 starts to identify a DNA end. Bibliographic metadata and abstract identify the actual follow-on procedure, but do not disclose the relevant production library or sequencing handoff.",
+      "deferred": [
+        "Exact 2015 detailed original body, controlling published route and actual library molecule ends."
+      ],
+      "verification": "Source review schema validated."
     }
   ],
   "unlinked_page_adjudication": {

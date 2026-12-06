@@ -191,10 +191,14 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/aza-ip__10.1038+nbt.2566/nbt.2566_supp_NIHMS463348-supplement-6.xls",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3791587.1/NIHMS463348-supplement-6.xls",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Actual original acquired but not inspected in this capped pass; no absence/irrelevance judgment.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-source-review-5560",
+        "date": "2026-12-06",
+        "locations": "Associated original supplementary workbook 6, Table Legends & Header Info and NSUN2/IgG sheet headings",
+        "finding": "The workbook combines two NSUN2 replicates for comparison against IgG and enumerates mapped enrichment results. Combining counts is an analytical action. The spreadsheet does not identify a physical pool, kit or adapter."
+      },
       "pass_2": null
     },
     {
@@ -337,6 +341,20 @@
         "Exact KAPA or Illumina stock revision and occupied PCR/index/sequence geometry."
       ],
       "verification": "all 5 checks passed; visible sequence gate passes; publication marker absent",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+    },
+    {
+      "round": "post-5560",
+      "reviewer": "bounded-source-review-5560",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source review of downstream native nonpathogen RNA readout.",
+      "locations": "Associated original supplementary workbook 6, Table Legends & Header Info and NSUN2/IgG sheet headings",
+      "findings": "The workbook combines two NSUN2 replicates for comparison against IgG and enumerates mapped enrichment results. Combining counts is an analytical action. The spreadsheet does not identify a physical pool, kit or adapter.",
+      "deferred": [
+        "Exact historical native adapter/primer order and physical UMI, PCR and index contacts."
+      ],
+      "verification": "all 5 checks passed; visible sequence gate passes; publication graph blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
     }
   ],

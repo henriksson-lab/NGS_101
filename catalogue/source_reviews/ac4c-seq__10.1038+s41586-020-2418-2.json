@@ -254,10 +254,14 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/ac4c-seq__10.1038+s41586-020-2418-2/s41586-020-2418-2_41586_2020_2418_MOESM6_ESM.xlsx",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41586-020-2418-2/MediaObjects/41586_2020_2418_MOESM6_ESM.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Actual original acquired but not inspected in this capped pass; no absence/irrelevance judgment.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-source-review-5560",
+        "date": "2026-12-06",
+        "locations": "Publisher DOI/PDF route and published Supplementary Table 3a, MOESM6 workbook headings",
+        "finding": "The publisher PDF route resolved to the article landing page. The available MOESM6 workbook describes LC–MS assignments for archaeal ribosomes and does not provide the native human downstream library orders. The indexed OSTI PDF is the associated manuscript, not a complete typeset replacement."
+      },
       "pass_2": null
     },
     {
@@ -441,6 +445,20 @@
         "Defining final human Methods, exact cited Engreitz input and native primer and read landings."
       ],
       "verification": "all 7 checks passed; visible sequence gate passes; publication marker absent",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+    },
+    {
+      "round": "post-5560",
+      "reviewer": "bounded-source-review-5560",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source review of downstream native nonpathogen RNA readout.",
+      "locations": "Publisher DOI/PDF route and published Supplementary Table 3a, MOESM6 workbook headings",
+      "findings": "The publisher PDF route resolved to the article landing page. The available MOESM6 workbook describes LC–MS assignments for archaeal ribosomes and does not provide the native human downstream library orders. The indexed OSTI PDF is the associated manuscript, not a complete typeset replacement.",
+      "deferred": [
+        "Final Nature Methods beyond the publisher preview and study-specific human adapter/primer stocks and sequencing register."
+      ],
+      "verification": "all 7 checks passed; visible sequence gate passes; publication graph blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
     }
   ],

@@ -327,7 +327,7 @@ def protocol_graph():
          'intact_index_forward', 'intact_index_reverse', 'intact_index_mix', 'intact_index_pcr',
          'intact_library_condition', 'intact_library'), finishing_reference)
     g.sequence(lib, SequencingPlan(acquired_roles=('Read 1',),
-        limitation='The matched bound APEX2-NES RNA sample GSM2989387 has two single-end '
+        limitation='Supplementary Data 2 uses separate fractionation and capture datasets. The matched bound APEX2-NES RNA sample GSM2989387 has two single-end '
                    'HiSeq 3000 runs, both averaging 50 deposited bases per spot. The archive '
                    'is demultiplexed. Physical cycles, index read and primers remain open.'))
     footprint_source = 'Published Supplementary Protocol MOESM3, steps 80–83'

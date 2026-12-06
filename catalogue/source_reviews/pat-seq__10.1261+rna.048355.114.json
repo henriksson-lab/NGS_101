@@ -166,7 +166,7 @@
       "reason": "The exact legacy publisher route linked by Supplementary Methods Step 6 did not return the original protocol.",
       "relevance": "relevant",
       "source_version": "Original Protocol Exchange protocol 1889, exact link printed in PAT-seq Supplementary Methods Step 6",
-      "inspection_scope": "Defined Supplementary Methods Step 6 Urea-PAGE, printed reagent link, and direct archived protocol URL attempt. Scope the printed 1889 referral to the urea-PAGE reagent workup. The checked legacy route did not serve the original. The defining supplement provides positive support for the local gel procedure, without establishing shared stock or product assumptions from its delegated recipe.",
+      "inspection_scope": "The exact supplementary Step 6 links the #/reagents anchor as additional guidance to the supplement's self-contained urea-PAGE separation. It does not delegate the earlier RT or downstream amplification to this source.",
       "pass_1": null,
       "pass_2": null
     },
@@ -303,6 +303,20 @@
       ],
       "verification": "all 11 checks passed; visible sequence passes; publication graph unverified or blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "2026-12-06-source-curation-5560",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Published PAT-seq PMC4509939 Methods 130–135; published Supplementary Methods Step 6 lines 123–140; exact Protocol Exchange 1889 route checked.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded native nonpathogen analytical output, exact publication gate and physical handoff.",
+      "findings": "The source specifies the gel and material handoff within the PAT-seq supplement and links Protocol Exchange 1889 as additional reagent guidance specifically at the urea-PAGE stage. Its content must still be inspected before closing the checklist.",
+      "deferred": [
+        "Retired Protocol Exchange 1889 exact original, unresolved end and index assignments."
+      ],
+      "verification": "11 local tests and source review schema passed."
     }
   ],
   "implementation_review": {

@@ -3332,3 +3332,12 @@ keep that relationship visible while leaving complete primer orders and
 native substrate geometry open wherever they remain unassigned. For
 documented entries, verify that sequence-derived or fluorescence-derived
 measurements are attached to the correct library and physical aliquot.
+
+### Checkpoint 5580 source priorities
+
+Prioritize disabled entries with a named data supplement or directly
+delegated preparation that is reachable through a verified original
+route. Review the relevant section before broadening a search. Record
+publisher and institutional retrieval results against the same source
+identity. Apply a supported repair only where the source establishes the
+molecular starting material, reagent scope, or terminal handoff.

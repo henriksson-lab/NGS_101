@@ -157,6 +157,20 @@
       ],
       "verification": "all 9 checks passed; no private renderer; publication graph blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "2026-12-06-source-curation-5560",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Published Porter and Khavari PMC7946914 Methods line 230 and reference 70 PEX DOI 10.21203/rs.3.pex-1333/v1, JATS line 555; exact revision PDF access checked.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded native nonpathogen analytical output, exact publication gate and physical handoff.",
+      "findings": "The defining text points independently to Supplementary Data 1 for the experimental procedure and to the named Protocol Exchange revision. Neither identity nor author match supports treating one document as the other.",
+      "deferred": [
+        "Exact pex-1333/v1 body and native pooling and indexing geometry."
+      ],
+      "verification": "9 local tests and source review schema passed."
     }
   ],
   "independent_implementation_recheck": {

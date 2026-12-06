@@ -159,7 +159,12 @@
         "locations": "Overview23446–23545 and Table2 originalp38 rendered; exactDNA/RNAcapping/internalbiotin/primertranscriptions. Othersectionsnotreviewed. Final Fig1caption originalp1/source180–183 intermolecular wording checked separately from detailedintramolecular path; ordinary AM/final pool-orderdifference explicit.",
         "finding": "Source-positive private selected AM-qualified main preparation plus published SI exact oligos; final-main applicability/full end/primer/barcode-feature geometry unassembled."
       },
-      "pass_2": null,
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5560",
+        "date": "2026-12-06",
+        "locations": "Original published Nature MOESM98 Supplementary Methods pp. 27–28, text lines 23500–23531",
+        "finding": "Separately derived A/B control-barcode cDNA enters restriction and later pools for intramolecular circularization. Recovered junction fragments enter forked adapter multiplexing and study-specific size selection."
+      },
       "source_version": "Published publisher supplementary information",
       "reason": "Selected positive reading only; no full disclosure/absence audit."
     },
@@ -411,7 +416,12 @@
       "relevance": "relevant",
       "source_version": "Lefrançois et al. BMC Genomics 10:37 (2009), 10.1186/1471-2164-10-37",
       "inspection_scope": "Published TIF-seq Supplementary Information p. 28 and refs. 37–38; Lefrançois et al. Figure 1 and barcoded library design. Correct the multiplexing citation in the prior action item to Supplementary Information ref. 37. The cited yeast ChIP study put an inline four-base library identifier at the start of the read. The TIF-seq supplement cites this design while describing its own barcoded forked adapters, so the exact ChIP barcode orders and read layout remain outside the TIF route.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5560",
+        "date": "2026-12-06",
+        "locations": "Published cited PMC2656530 Results and Table 1, online lines 149–169",
+        "finding": "The precedent supplies inline multiplexed fork adapter architecture. Its study-selected labels and acquisition spans do not transfer to TIF-seq without positive TIF evidence."
+      },
       "pass_2": null
     },
     {
@@ -543,7 +553,8 @@
   "implementation_review": {
     "reviewer": "independent DNA implementation reader",
     "date": "2026-10-29",
-    "scope": "Selected cached originals only; no additional acquisition or full source/absence audit. TIF associatedmain217\u2013290/publishedSIoverview/Table2; FLAMpublishedprotocol allpreparative/setupsections/originalp2; PALassociatedAM425\u2013482/originalp8.",
+    "scope": "Selected cached originals only; no additional acquisition or full source/absence audit. TIF associatedmain217–290/publishedSIoverview/Table2; FLAMpublishedprotocol allpreparative/setupsections/originalp2; PALassociatedAM425–482/originalp8.",
     "finding": "31localchecks10+11+10pass. Corrected FLAM primer conditioning/addition temperatures and independentinternalcontrol physicalloadingpool; TIF SAP operation typeddephosphorylation. FixedTSO ACATtranscription and independentlyapproved iso_tso-only macro-normalizationtextmatchexemption; actualnoncanonicalbasesandterminalRNAretained. TIF fixedA/Binlinecontrolfeaturecoordinatesexplicitlyunassembled, actualwholeoligoskept. No consequential remaining defect in selected scope; no accepted absence. Final TIFpublishedSI NotI-beforepool order adopted; AMpool-beforeNotIdifference retained as versionqualification, exactintermediateconditions/workupunassembled."
-  }
+  },
+  "checkpoint_5560_scope": "Native yeast cDNA readout. Recorded exact cited adapter precedent. Complete physical library, internal A/B coordinates and run-specific index geometry remain open."
 }

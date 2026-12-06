@@ -105,6 +105,20 @@
       ],
       "oligo_scraper": "Cached defining bundle scraped; no new oligo transcription.",
       "verification": "17 protocol checks, explicit paired-read contacts, private visible reaction sequence/no completion marker, duplex lint, review validation and diff check."
+    },
+    {
+      "round": "2026-12-06-source-curation-5560",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Li associated manuscript PMC5722686 native library STAR Methods 179–180; linked Methods S1 identity lines 324–334; direct supplement access checked.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded native nonpathogen analytical output, exact publication gate and physical handoff.",
+      "findings": "The exact attachment is the detailed library procedure. Its title and identifier can be verified in the publisher-associated record, but the available capture does not expose its PDF contents. Locus-specific assays do not substitute for the native library method.",
+      "deferred": [
+        "NIHMS915125-supplement-2.pdf exact Methods S1, and remaining native RNA/cDNA and PCR boundaries."
+      ],
+      "verification": "Source review schema validated."
     }
   ],
   "conclusion": "Selected 3′ adapter ligation and PCR product geometry are derived from published manuscript oligos. Methods S1, prior IP protocol and exact acquisition remain open.",

@@ -9,7 +9,12 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Published main identity/Methods chargedtRNAaminoacylbridge selectivechemicaladaptercoupling and directRNAreadout, actualSIroles",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5560",
+        "date": "2026-12-06",
+        "locations": "Published PMC12368100 Methods, Nanopore library generation for budding yeast tRNAs lines 236–246",
+        "finding": "Qubit quantity and TapeStation size QC precede selection of cleaned RTA product for the final RLA reaction. The native RNA library reaches direct acquisition through the source-named RNA004 adapter path."
+      },
       "pass_2": null
     },
     {
@@ -90,5 +95,6 @@
     "scope": "Same two already-selected published originals only: PMC12368100 main Methods220–246/activation182 and original PDF p11; published SI1 original TableS2 p2 and chemical-bridge/S3 contexts. No new originals, Benchling revision or retrieval.",
     "findings": "Independently checked all three whole biological modified adapter orderings against original TableS2, preserving the mixed sugar blocks, terminal universal rN, distinct RNA capture arms and DNA A10 tails. The qualitative relation retains the aminoacyl ester and adds the amino-N–adapter-P phosphoramidate without treating amino acid as a nucleotide; rejected unactivated/deacylated inputs do not establish yield or full product identity. Verified actual activated-adapter/universal stock allocations, fresh 9pmol enzymatic splint, extraction and .4x AMPure retained supernatants, GlycoBlue contribution, subsequent RTA/RLA allocations and loading remainder. Printed 40C and DNA-named QC assays retained without repair; no synthetic-validation branch or assumed ONT reverse transcription imported.",
     "verification": "Independently reran all 21 focused checks PASS; source guard 0 exact/0 failed/2 narrow wrapped-table exceptions with whole modified-ordering fixtures/3 inputs without exact states; chemistry 34 unresolved/0 contradictory. Selected implementation closure only, not complete molecular validation or source-absence audit."
-  }
+  },
+  "checkpoint_5560_scope": "Native budding yeast analytical readout only. Connected the measured stock quantity to RLA input selection, without assigning proprietary contact geometry. The exact linked Benchling entry still redirects to sign-in."
 }

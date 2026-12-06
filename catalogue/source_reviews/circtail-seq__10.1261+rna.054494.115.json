@@ -118,6 +118,15 @@
       "inspection_scope": "Published circTAIL-seq Introduction and Methods; cited cRT-PCR chapter Figure 13.1 and Steps 3–4. Read the cited targeted cRT-PCR original. It confirms the architecture of gene-specific RT after RNA circularization followed by junction-directed PCR. The Gazestani paper supplies its own production amplification and gel recovery, leaving ordinary targeted chapter reagents and acquisition outside that production assignment.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "perrin_2004a",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1093/nar/gkh852",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "source_version": "Perrin et al., Nucleic Acids Research 32 (17), pp. 5174–5182, PMC521665",
+      "reason": "Defining circTAIL Introduction cites this original as a parallel for circular RT-PCR. The PMC article request returned browser verification. The publisher indexed the original identity but did not serve the methods body. PMC Cloud returned no XML for the checked object path and the Europe PMC full-text XML request timed out. Role within the cited conventional method and transferability remain unverified."
     }
   ],
   "linked_information": {
@@ -128,7 +137,7 @@
   "missing_claims": [],
   "pending_linked_targets": [
     {
-      "locator": "Source-cited conventional circularRT-PCR predecessor originals, including Slomovic/Schuster; no original read within cap.",
+      "locator": "Remaining conventional circular RT-PCR predecessors cited in the Introduction. The 2013 Slomovic and Schuster chapter is already logged as read.",
       "scope": "Actual cited/deferred component or open assignment; no claimed missing disclosure document."
     },
     {
@@ -148,7 +157,7 @@
       "findings": "Positive method-specific preparation boundaries and source-qualified oligos recorded in note; no unreviewed-source absence inferred.",
       "deferred": [
         "Riley2014 original recovery method, directly cited by main Methods152; modified400ulelution/twocolumns locally established, full component not inherited.",
-        "Source-cited conventional circularRT-PCR predecessor originals, including Slomovic/Schuster; no original read within cap.",
+        "Remaining conventional circular RT-PCR predecessors cited in the Introduction. The 2013 Slomovic and Schuster chapter is already logged as read.",
         "Exact diagnostic optimization/production sample allocation, remaining run members and full transcript/junction geometries remain open questions."
       ],
       "oligo_scraper": "Mandatory whole-bundle scrape completed. Used sequences verified in originals; circTableS1p2rendered,TERAXLSXunderlining directly inspected. Scraper hits never source facts by themselves.",

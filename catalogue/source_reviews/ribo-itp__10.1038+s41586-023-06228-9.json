@@ -236,12 +236,16 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/ribo-itp__10.1038+s41586-023-06228-9/s41586-023-06228-9_supp_41586_2023_6228_MOESM3_ESM.xlsx",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10307641.1/41586_2023_6228_MOESM3_ESM.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-source-review-5560",
+        "date": "2026-12-06",
+        "locations": "Published supplemental workbook MOESM3, RibosomeProfiling and RNA worksheet headers and processing rows",
+        "finding": "The workbook distinguishes clipped reads, alignment and post-UMI counts. Its 100-cell result columns have no study index member or run-mask field. The independent RNA worksheet cannot supply the physical D-Plex settings for the footprint library."
+      },
       "pass_2": null,
-      "source_version": "Publishedoriginalidentity oruninspectedmanifesttarget",
-      "reason": "supplementary file (PMC Cloud)"
+      "source_version": "Publishedoriginalidentity oruninspectedmanifesttarget"
     },
     {
       "id": "source_19",
@@ -492,6 +496,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
       "verification": "18 focused checks pass; publication graph blocked; no local renderer"
+    },
+    {
+      "round": "post-5560",
+      "reviewer": "bounded-source-review-5560",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source review of downstream native nonpathogen RNA readout.",
+      "locations": "Published supplemental workbook MOESM3, RibosomeProfiling and RNA worksheet headers and processing rows",
+      "findings": "The workbook distinguishes clipped reads, alignment and post-UMI counts. Its 100-cell result columns have no study index member or run-mask field. The independent RNA worksheet cannot supply the physical D-Plex settings for the footprint library.",
+      "deferred": [
+        "Historical D-Plex core revision, assignment of study UDI/SI stock, complete occupied library contacts and true acquisition mask."
+      ],
+      "verification": "all 18 checks passed; graph-only, no private renderer; publication blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
     }
   ],
   "unlinked_page_adjudication": {

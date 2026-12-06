@@ -259,6 +259,9 @@ def protocol_graph():
     x=op(g,'end_repair',x,'End-repair the source cDNA for blunt ligation',S.END_REPAIR,
          reagent='Historical SMRTbell End Repair Mix',state=blunt_reference())
     x=clean(g,'repair_clean',x,'Source0.6xAMPure/80percentEtOHtwice/EBsupernatant')
+    x = qc(g, 'repair_size_qc', x,
+           'Optional branch shown: withdraw a 1 µL Bioanalyzer aliquot after end-repair cleanup')
+    g.declare_reviewed_scope(('repair_size_qc',), 'Published Supplementary Protocol, SMRTbell preparation step 9')
     adapter_scene = blunt_reference(adapter=True)
     adapter = g.input('smrtbell_ligation_adapter','Annealed Blunt Adapter, kit 1.0-SPv3',
                       K.ADAPTER,state=adapter_scene)

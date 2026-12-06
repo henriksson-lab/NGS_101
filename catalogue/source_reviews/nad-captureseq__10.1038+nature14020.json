@@ -128,7 +128,12 @@
         "locations": "Rendered MOESM24 p. 1 capture oligonucleotide rows",
         "finding": "Verifies the AdaptorA activating group, distal C3 spacer and full RTprimerA order."
       },
-      "pass_2": null
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5560",
+        "date": "2026-12-06",
+        "locations": "Published Nature MOESM24 Supplementary Table 1, Capture protocol oligonucleotides, text lines 5–22",
+        "finding": "Contains separate preactivated RNA adapter, matching RT and cDNA anchor pairs. It does not establish full native historical second-strand kit or acquisition structure."
+      }
     },
     {
       "id": "source_10",
@@ -360,7 +365,8 @@
   "independent_component_recheck": {
     "reviewer": "coordinator_round23",
     "date": "2026-10-30",
-    "scope": "Published2017SI/MOESM470 Fig1and3 text1\u201339 andoriginalPDFp1/p3rendered;sourcecomponentonly,notNADcore/full2015or2017recipe orabsenceaudit.",
+    "scope": "Published2017SI/MOESM470 Fig1and3 text1–39 andoriginalPDFp1/p3rendered;sourcecomponentonly,notNADcore/full2015or2017recipe orabsenceaudit.",
     "finding": "ActualFastAP/RNL1/RNL2trP-adapter+App-adapter/C3benchmark andTdT/riboCTP/GTP/cDNAanchor2or3baseoverhang experiments verified. No dCTP substitution, syntheticNADcoreprocedure orfullNGSgraph. Supportslimitedsource-readcomponentnote entry,notcompleteprotocolchemistry."
-  }
+  },
+  "checkpoint_5560_scope": "Isolated benign laboratory RNA readout only. The publisher detailed-method landing page exposes abstract and figure previews but remains subscription-gated for the full methods; no second pass claimed on the full procedure from the preview."
 }
