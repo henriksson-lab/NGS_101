@@ -203,3 +203,9 @@ this selected handoff.
 
 
 Final Smart-seq3xpress Methods, Low-volume Smart-seq3 and Smart-seq3xpress library preparation. The graph shows the representative biotinylated first cDNA before switching. The reverse primer copies the initial forward daughter, supplying a paired site for the full-length forward primer in subsequent cycles.
+
+
+The ordered A1 primers and both representative indexed products use the
+same structured sample-index features. The right arm displays the reverse
+complement of the ordered i7 member. The exact native tagmentation contacts
+remain unassigned.

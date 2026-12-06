@@ -15,7 +15,7 @@ from endprep import EndPreparedDuplex, dA_tailed_scene
 from page import head, info
 from pcr import PCRGeometry
 from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R,
-                            StepKind as S, Disposition, SequencingPlan, SourceItem, Terminal)
+                            StepKind as S, Disposition, SequencingPlan, SourceCoverage, SourceItem, Terminal)
 
 PAGE_FILE = 'nome-seq.html'
 SOURCE = ('Kelly et al.2012 DOI10.1101/gr.143008.112; published PMC3514679 '
@@ -216,11 +216,18 @@ def protocol_graph():
         LISTER_TAIL_REFERENCE)
     adapters = g.input('adapters', 'Illumina ME-100-0010 methylated adapters named in GSM1001125; oligo orders unassembled', K.ADAPTER)
     ligase = g.input('ligation_reagents', 'Source ligation formulation; historical linked-original details unreviewed', K.CONDITION)
-    ligated = g.product('ligated', 'Methylated adapter-bearing genomic DNA; possible other molecular classes unquantified', K.MOLECULAR, state=reference_scene('marked', adapted=True))
+    ligated = g.product('ligated', 'Methylated adapter-bearing genomic DNA; possible other molecular classes unquantified',
+                        K.MOLECULAR, state=reference_scene('marked', adapted=True))
+    ligation_source = SOURCE + '; Library construction and sequencing, lines 121–123'
     g.react('ligate', 'Ligate methylated adapters BEFORE bisulfite conversion', S.LIGATION,
             ((tailed, R.TEMPLATE), (adapters, R.STRUCTURAL), (ligase, R.CONDITION)), (ligated,),
-            geometry=unknown_ligation(tailed.state))
-    bisulfite = g.input('bisulfite', 'Zymo EZ DNA Methylation conversion reagent', K.CONDITION)
+            geometry=unknown_ligation(tailed.state), source=ligation_source)
+    bisulfite = g.input('bisulfite', 'Zymo EZ DNA Methylation conversion reagent named for NOMe-seq',
+                       K.CONDITION, source=ligation_source)
+    g.add_source_item(SourceItem(
+        'conversion_version_reference', 'Published Methods and cited Lister et al. 2009',
+        'The cited single-end MethylC-seq guide uses a different conversion kit. The NOMe-seq '
+        'Zymo conversion therefore retains its own source boundary and cannot inherit the guide recipe.'))
     treated = g.product('sulphonated', 'Selected DNA bearing uracil sulphonate before workup',
                         K.MOLECULAR, state=reference_scene('sulphonated', adapted=True), inferred=True)
     g.react('convert', 'INFERRED — sulphonate and deaminate unmodified cytosine',
@@ -229,6 +236,7 @@ def protocol_graph():
             source=SOURCE + '; ' + ZYMO_CHEMISTRY)
     column = g.input('kit_column', 'EZ DNA Methylation reference binding and wash supplies',
                      K.SELECTION, source=ZYMO_WORKUP, inferred=True)
+    g.cover_source_item(SourceCoverage('conversion_version_reference', 'modelled', 'convert'))
     bound = g.product('kit_bound', 'Column-retained bisulfite-treated DNA',
                       K.MOLECULAR, state=treated.state, inferred=True)
     flowthrough = g.product('kit_flowthrough', 'Reference binding and first-wash fractions', K.WASTE)

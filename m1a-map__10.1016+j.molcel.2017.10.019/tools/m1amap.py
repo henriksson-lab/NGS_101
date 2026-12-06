@@ -282,7 +282,8 @@ def protocol_graph():
                           'Recover library DNA from the selected gel fraction', kind=K.LIBRARY,
                           state=band.state)
         g.sequence(library, SequencingPlan(acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1':READ_LENGTH, 'Read 2':READ_LENGTH},
-                                         read_uses={'Read 1':'include', 'Read 2':'extract_then_include'},
+                                         read_uses={'Read 1': 'Acquired but omitted from m1A-MAP analysis',
+                                                    'Read 2': 'Extract the first ten bases as the molecular barcode, then align'},
                                          limitation='Associated manuscript reports HiSeqX10 PE150. Methods268–272 computationally trim the first10bases of Read2 as the random barcode. The standard Read 2 contact on the conditional duplex agrees with this barcode start. Actual run primer stocks and index acquisition remain unassembled.'))
     g.declare_reviewed_scope(COMMON_TARGETS,SOURCE)
     for prefix in ('input_','minus_','plus_'):g.declare_reviewed_scope(tuple(prefix+k for k in LIBRARY_TARGETS),SOURCE)
@@ -307,7 +308,8 @@ def render_page():
             sp.diagram(reference_library, read_reference(reference_library),
                        caption='INFERRED — standard paired-read contacts on the selected PCR duplex.') +
             info('The Read 2 primer crosses the copied adapter base next to the PCR-derived '
-                 'sequence. Read 2 starts with the ten-base molecular barcode.') +
+                 'sequence. The study uses only Read 2 for m1A-MAP analysis and removes its first ten '
+                 'bases as the molecular barcode.') +
             ''.join('<h2>' + name + '</h2>' + workflow_panel(workflow_from_protocol_graph(g, name + '_library'))
                     for name in ('input', 'minus', 'plus')) + '</main></html>')
 

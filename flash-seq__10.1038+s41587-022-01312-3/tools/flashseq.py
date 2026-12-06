@@ -35,6 +35,8 @@ INDEX_FORWARD = il.P5 + I5_S502 + nx.S5
 INDEX_REVERSE = il.P7 + I7_N714 + nx.S7
 SEQ_PRIMERS = tuple(sp.NEXTERA[k] for k in ("R1", "I1", "I2"))
 READ_LENGTHS = {"Read 1": 75, "Index 1 (i7)": 8, "Index 2 (i5)": 8}
+I5_FEATURE = feature("sample_index_i5", "sample_index", "fixed")
+I7_FEATURE = feature("sample_index_i7", "sample_index", "fixed")
 
 
 def rt_primer():
@@ -65,13 +67,13 @@ def final_library():
     library = Construct([
         Segment("P5", il.P5, "p5"),
         Segment("illustrative S502 i5", I5_S502, "cbc",
-                feature=feature("sample_index_i5", "sample_index", "fixed")),
+                feature=I5_FEATURE),
         Segment("s5", nx.S5, "s5"), _commercial_me("canonical ME", nx.ME),
         Segment("cDNA insert", "X" * 32, placeholder=True),
         _commercial_me("canonical ME reverse complement", nx.ME_RC),
         Segment("s7 reverse complement", nx.S7_RC, "s7"),
         Segment("illustrative N714 i7 reverse complement", revcomp(I7_N714), "cbc",
-                feature=feature("sample_index_i7", "sample_index", "fixed")),
+                feature=I7_FEATURE),
         Segment("P7 reverse complement", il.P7_RC, "p7")],
         "FS commercial-XT endpoint; illustrative S502/N714, inferred ME assignment")
     problems = sp.verify(library, SEQ_PRIMERS, required_roles=tuple(p.role for p in SEQ_PRIMERS))
@@ -141,9 +143,17 @@ def protocol_graph():
                 ((tagged, InputRole.TEMPLATE), (nt, InputRole.CONDITION)), (neutralized,))
     npm = graph.input("npm", "Nextera PCR Master mix (NPM)", MaterialKind.CATALYST)
     forward = graph.input("s502", "Biotinylated S502 primer with terminal phosphorothioate", MaterialKind.OLIGO,
-                          state=Construct([Segment("S502", INDEX_FORWARD)]))
+                          state=Construct([
+                              Segment("P5", il.P5, "p5"),
+                              Segment("S502 i5", I5_S502, "cbc", feature=I5_FEATURE),
+                              Segment("s5", nx.S5, "s5"),
+                          ], name="S502"))
     reverse = graph.input("n714", "Biotinylated N714 primer with terminal phosphorothioate", MaterialKind.OLIGO,
-                          state=Construct([Segment("N714", INDEX_REVERSE)]))
+                          state=Construct([
+                              Segment("P7", il.P7, "p7"),
+                              Segment("N714 i7", I7_N714, "cbc", feature=I7_FEATURE),
+                              Segment("s7", nx.S7, "s7"),
+                          ], name="N714"))
     filled = graph.product("filled", "INFERRED selected initial-extension intermediate",
                            MaterialKind.MOLECULAR, state=indexing_template())
     graph.react("gap_fill", "Initial extension in the NPM/index-primer mixture", StepKind.EXTENSION,
@@ -154,7 +164,7 @@ def protocol_graph():
     graph.react("index_pcr", "INFERRED — primer-derived endpoint with canonical commercial ME assignment", StepKind.PCR,
                 ((filled, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (npm, InputRole.CATALYST)), (library,), geometry=index_geometry(filled.state))
-    pooled = graph.product("pooled_library", "Pooled and bead-purified FS sequencing library", MaterialKind.LIBRARY, state=final)
+    pooled = graph.product("pooled_library", "Pooled and bead-purified FS sequencing library", MaterialKind.LIBRARY, state=library.state)
     final_waste = graph.product("final_waste", "Material removed in pooled-library cleanup", MaterialKind.WASTE)
     graph.react("pool_cleanup", "Pool cells and clean the indexed library (0.8:1 SeraMag beads)", StepKind.CLEANUP,
                 ((library, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (pooled, final_waste))

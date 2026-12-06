@@ -16,7 +16,9 @@ from protocol_families.tenx_graph import partition_material
 
 CELL_BARCODE = feature("cell_barcode", "cell_barcode", "whitelist",
                        whitelist="10x-chromium-atac-v1")
-SAMPLE_INDEX = feature("sample_index_i7", "sample_index", "fixed")
+SAMPLE_INDEX = feature("sample_index_i7", "sample_index", "whitelist",
+                       whitelist="Chromium Sample Index Plate N, Set A",
+                       note="Each plate well supplies a mixture of four distinct sample index words.")
 FEATURES = {"10x cell barcode": CELL_BARCODE, "i7 sample index read": SAMPLE_INDEX}
 
 
@@ -196,8 +198,10 @@ def protocol_graph():
     lib_state=final_library()
     primer_b=g.input("index_pcr_forward","SI-PCR Primer B PN-2000128 (partial P5)",
                      MaterialKind.OLIGO,state=Construct([seg("partial P5",SI_PCR_PRIMER_B,"p5")]))
-    i7_primer=g.input("index_pcr_reverse","i7 Sample Index Plate N, Set A PN-3000262 primer",
-                      MaterialKind.OLIGO,state=Construct(i7_primer_segments()))
+    i7_primer=g.input("index_pcr_reverse",
+                      "One well of i7 Sample Index Plate N, Set A PN-3000262",
+                      MaterialKind.OLIGO,
+                      state=Construct(i7_primer_segments(), name="Representative member of the four-word well mix"))
     amp=g.input("index_pcr_polymerase","Amp Mix",MaterialKind.CATALYST)
     library=g.product("index_pcr_product","Sample Index PCR product",MaterialKind.MOLECULAR,
                       state=lib_state)

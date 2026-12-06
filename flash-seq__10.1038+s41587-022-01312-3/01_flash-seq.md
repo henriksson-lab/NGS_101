@@ -106,4 +106,4 @@ shows the discrepancy rather than silently repairing a component.
 
 The source review remains in progress. No missing-information claim is accepted.
 
-The source S502 and N714 families bind through their terminal S5 and S7 arms on a representative inferred gap-filled commercial fragment. The P5/P7 and index tails are shown only on the amplified library. The displayed S502/N714 pair is illustrative.
+The source S502 and N714 families bind through their terminal S5 and S7 arms on a representative inferred gap-filled commercial fragment. The P5/P7 and index tails sit outside those terminal contacts. The graph tracks the same index features from their ordered primers into the amplified and recovered representative library. The displayed S502/N714 pair is illustrative.

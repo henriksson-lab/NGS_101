@@ -417,3 +417,10 @@ follows the cDNA retained on streptavidin beads through those three
 recoveries into P2 ligation. The removed liquids stay separate.
 
 Figure 1A distinguishes terminal cytosines on the first cDNA from the barcode and handle added by template switching. The graph displays these states in order and carries the switched first strand into initial amplification. The shared SMART handle supports the later symmetric PCR geometry.
+
+
+The original STRT graph follows the same well-barcode feature from the
+STRT-V2 template-switch oligo through copying, bead recovery and library
+construction. The selected TSO-end fragment retains the barcode through
+fragmentation, end repair and A-tailing. Its precise DNase cut position and
+the carryover of other material remain unassigned.

@@ -14,7 +14,7 @@ from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, oligo, revcomp
 from dataclasses import replace
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
+from protocol_graph import (Disposition, InputRole, MaterialKind, MolecularRelation, ProtocolGraph,
                             SequencingPlan, StepKind, Terminal)
 
 
@@ -23,6 +23,15 @@ def seg(name: str, top: str, tag: str | None = None, **kw) -> Segment:
 
 
 PROTOCOLS_IO = "https://dx.doi.org/10.17504/protocols.io.be8mjhu6"
+
+
+def final_library() -> Construct:
+    library = S.sci3_library()
+    return Construct([
+        replace(part, top="N" * len(part)) if part.feature and
+        part.feature.part in ("PCR i5", "PCR i7") else part
+        for part in library
+    ], name=library.name)
 
 
 def index_pcr_template(final: Construct) -> Construct:
@@ -89,27 +98,38 @@ def key_oligos() -> str:
     return "<h2>Key oligos</h2><seq>" + "".join(rows) + "</seq>"
 
 
-def ligation_scene(which: str) -> Scene:
+def ligation_oligo(which: str, final: Construct) -> list[Segment]:
     if which == "N5":
-        joined = [seg("head", S.N5_HEAD, "r2"), seg("barcode", "A" * 10, "cbc", placeholder=True), seg("tail", S.N5_TAIL, "r2"), seg("s5 first 8", nx.S5[:8], "s5"), seg("s5 rest", nx.S5[8:], "s5"), seg("ME", nx.ME, "me")]
-        s_first = "s5 first 8"
+        head, tail, tag = S.N5_HEAD, S.N5_TAIL, "r2"
     else:
-        joined = [seg("head", S.N7_HEAD, "r3"), seg("barcode", "B" * 10, "cbc", placeholder=True), seg("tail", S.N7_TAIL, "r3"), seg("s7 first 8", nx.S7[:8], "s7"), seg("s7 rest", nx.S7[8:], "s7"), seg("ME", nx.ME, "me")]
-        s_first = "s7 first 8"
-    sc = Scene(); sc.strand("joined strand", joined)
+        head, tail, tag = S.N7_HEAD, S.N7_TAIL, "r3"
+    barcode = next(part for part in final if part.feature and
+                   part.feature.part == f"ligation {which}")
+    return [
+        seg(f"{which} head", head, tag),
+        seg(f"{which} barcode", "N" * len(barcode), "cbc",
+            placeholder=True, feature=barcode.feature),
+        seg(f"{which} tail", tail, tag),
+    ]
+
+
+def ligation_scene(which: str, final: Construct) -> Scene:
+    site, tag = (nx.S5, "s5") if which == "N5" else (nx.S7, "s7")
+    tail = f"{which} tail"
+    entry = f"{tag} first 8"
+    joined = [*ligation_oligo(which, final), seg(entry, site[:8], tag),
+              seg(f"{tag} rest", site[8:], tag), seg("ME", nx.ME, "me")]
+    sc = Scene()
+    sc.strand("joined strand", joined)
     sc.anneal("splint", splint_segments(which), to="joined strand",
-              pair=("splint tail arm", "tail"), mod3="ddC",
+              pair=("splint tail arm", tail), mod3="ddC",
               label=f"3LV2_{which}_Splint")
-    sc.mark("joined strand", "tail", "ligation nick", through=s_first)
+    sc.mark("joined strand", tail, "ligation nick", through=entry)
     return sc
 
 
-def ligation_reagent_scene(which: str) -> Scene:
-    head, tail = ((S.N5_HEAD, S.N5_TAIL) if which == "N5"
-                  else (S.N7_HEAD, S.N7_TAIL))
-    adapter = [seg(f"{which} head", head),
-               seg(f"{which} barcode", "N" * 10, "cbc", placeholder=True),
-               seg(f"{which} tail", tail)]
+def ligation_reagent_scene(which: str, final: Construct) -> Scene:
+    adapter = ligation_oligo(which, final)
     sc = Scene(); sc.strand("adapter", adapter, label=f"{which} ligation oligo")
     sc.anneal("splint", splint_segments(which), to="adapter",
               pair=("splint tail arm", f"{which} tail"),
@@ -217,14 +237,13 @@ def protocol_graph() -> ProtocolGraph:
                                       prefix + "_recover"), evidence)
         return recovered, reviewed_ids
 
-    n5_state = Construct([
-        seg("N5 head", S.N5_HEAD), seg("N5 barcode", "N" * 10,
-                                       placeholder=True), seg("N5 tail", S.N5_TAIL)])
+    final = final_library()
+    n5_state = Construct(ligation_oligo("N5", final))
     n5 = graph.input("n5_adapter", "N5 split-pool ligation oligo",
                      MaterialKind.ADAPTER, state=n5_state)
     first_ligated = graph.product("n5_ligated", "N5-barcoded s5 fragments",
                                   MaterialKind.MOLECULAR,
-                                  state=ligation_scene("N5"))
+                                  state=ligation_scene("N5", final))
     graph.react("n5_ligation", "Ligate the first-round N5 barcode through its splint (25 °C 1 h)",
                 StepKind.LIGATION,
                 ((phosphorylated, InputRole.TEMPLATE),
@@ -232,18 +251,15 @@ def protocol_graph() -> ProtocolGraph:
                  (n5_splint, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST)), (first_ligated,),
                 geometry=AdapterLigationGeometry.known(
-                    "splinted", ligation_reagent_scene("N5"),
+                    "splinted", ligation_reagent_scene("N5", final),
                     statement="Table S7 prints the N5 oligo and the 3′-ddC N5 splint; the splint pairs 8 nt of the oligo tail and 8 nt of s5."))
     pooled1, pool1_reviewed = stop_ligation_and_recover(
         "n5", first_ligated, "ATAC-RSB with Tween-20 for the nuclear wash",
         "Stopped N5-barcoded nuclei from other first-round wells")
-    n7_state = Construct([
-        seg("N7 head", S.N7_HEAD), seg("N7 barcode", "N" * 10,
-                                       placeholder=True), seg("N7 tail", S.N7_TAIL)])
+    n7_state = Construct(ligation_oligo("N7", final))
     n7 = graph.input("n7_adapter", "N7 split-pool ligation oligo",
                      MaterialKind.ADAPTER, state=n7_state)
-    final = S.sci3_library()
-    ligated_ends = (ligation_scene("N5"), ligation_scene("N7"))
+    ligated_ends = (ligation_scene("N5", final), ligation_scene("N7", final))
     second_ligated = graph.product("n7_ligated", "N5/N7 ligation-barcoded fragments",
                                    MaterialKind.MOLECULAR, state=ligated_ends)
     graph.react("n7_ligation", "Ligate the second-round N7 barcode through its splint (25 °C 1 h)",
@@ -253,7 +269,7 @@ def protocol_graph() -> ProtocolGraph:
                  (n7_splint, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST)), (second_ligated,),
                 geometry=AdapterLigationGeometry.known(
-                    "splinted", ligation_reagent_scene("N7"),
+                    "splinted", ligation_reagent_scene("N7", final),
                     statement="Table S7 prints the N7 oligo and the 3′-ddC N7 splint; the splint pairs 8 nt of the oligo tail and 8 nt of s7."))
     pooled2, pool2_reviewed = stop_ligation_and_recover(
         "n7", second_ligated, "Qiagen EB for resuspending the nuclear pellet",
@@ -332,7 +348,8 @@ def protocol_graph() -> ProtocolGraph:
                 geometry=PCRGeometry.exact(
                     precursor, p5_primer, p7_primer,
                     statement="Table S7 specifies the N5 and N7 head contacts. "
-                              "The third-round indices and platform arms are primer tails."))
+                              "The third-round indices and platform arms are primer tails."),
+                relations=(MolecularRelation.PCR_PRODUCT,))
     peers = graph.input("peer_indexed_wells", "Other independently indexed PCR wells",
                         MaterialKind.MOLECULAR)
     pooled = graph.product("indexed_pool", "Pool of indexed PCR wells",

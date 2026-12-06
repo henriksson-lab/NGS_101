@@ -308,9 +308,7 @@ class PrimerExtension:
         """Compare the strand bases and identifier positions independent of labels."""
         if not isinstance(actual, Construct) or actual.top().upper() != reference.top().upper():
             return False
-        def features(construct):
-            return tuple(part.feature for part in construct for _ in part.top)
-        return features(actual) == features(reference)
+        return actual.feature_axis() == reference.feature_axis()
 
     def validate_inputs(self, graph, step) -> None:
         from protocol_graph import InputRole, MaterialKind

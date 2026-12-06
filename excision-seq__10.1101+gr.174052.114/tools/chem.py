@@ -8,7 +8,8 @@ from chemdraw import Construct, Scene, Segment, workflow_from_protocol_graph, wo
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_model import role, molecule
-from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SequencingPlan, SourceItem
+from protocol_views import render_annotations
+from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SequencingPlan, SourceItem
 from page import head, info
 from pcr import PCRGeometry
 
@@ -26,7 +27,7 @@ def render_page():
              info('Private incomplete model. ' + CAVEAT)]
     for label, terminal in PREVIEWS:
         parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
-    parts.extend([info(READOUT),
+    parts.extend([render_annotations(g, AnnotationSlot.AFTER_WORKFLOW), info(READOUT),
                   f'<p>The <a href="{SUPPLEMENT}">publisher supplement</a> remains unread.</p>',
                   '</main>'])
     return '\n'.join(parts)
@@ -182,11 +183,13 @@ def protocol_graph():
     shear = g.input('shear_condition','source mechanical shearing; detailed settings deferred',K.CONDITION)
     sheared = g.product('sheared','mechanically sheared post-digestion input',K.MOLECULAR,state=post.state)
     g.react('shear','Shear before adapter preparation in post-digestion route',S.FRAGMENTATION,((post,R.TEMPLATE),(shear,R.CONDITION)),(sheared,))
-    post_repair = g.input("post_polish_mix", "Post-digestion branch end-polishing reagents, stock unresolved", K.CATALYST)
+    polish_source = PREPARATION_SOURCE + '; Fig. 1B and Results, development of Excision-seq'
+    post_repair = g.input("post_polish_mix", "Post-digestion end-polishing reagents, stock unresolved",
+                          K.CATALYST, source=polish_source)
     polished = g.product("post_polished", "End-polished fragments before ligation", K.MOLECULAR,
                          state=post_adapter_figure(adapted=False))
     g.react("post_end_repair", "Polish the sheared fragment ends", S.END_REPAIR,
-            ((sheared, R.TEMPLATE), (post_repair, R.CATALYST)), (polished,), source=PREPARATION_SOURCE)
+            ((sheared, R.TEMPLATE), (post_repair, R.CATALYST)), (polished,), source=polish_source)
     post_adapter = g.input("post_adapter", "Post-digestion branch library adapters, stock unresolved",
                            K.ADAPTER, state=molecule("Post-digestion adapter stock", (
                                role("Adapter strands and ligation-facing end unassigned"),)))
@@ -212,6 +215,12 @@ def protocol_graph():
                             K.MOLECULAR,state=post_digest_figure())
     g.react('post_digest', 'Reference interruption of strands at abasic sites', S.DIGESTION,
             ((post_abasic,R.TEMPLATE),(endo,R.CATALYST)), (interrupted,), source=PREPARATION_SOURCE)
+    g.annotate(DetailView(
+        'post_digest', 'Digestion occurs on DNA that already carries adapters',
+        'Figure 1B uses adapter-bearing DNA for excision. This makes an intact strand '
+        'with both adapter intervals a possible PCR template after excision, while a '
+        'cut strand loses continuity between its two adapter intervals.',
+        interrupted.state))
     amplification = g.input('post_pcr_recipe','source PCR and library workup, exact primers/conditions unassembled',K.CONDITION)
     post_product = post_pcr_reference(interrupted.state)
     post_product.strand('carryover', (role('Possible broken DNA and other reaction components'),),

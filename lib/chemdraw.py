@@ -308,6 +308,10 @@ class Construct:
     def __len__(self) -> int:
         return sum(len(s) for s in self.segments)
 
+    def feature_axis(self) -> tuple[MolecularFeature | None, ...]:
+        """Place identifier annotations on the same display axis as top()."""
+        return tuple(part.feature for part in self.segments for _ in part.top)
+
     def __iter__(self):
         return iter(self.segments)
 

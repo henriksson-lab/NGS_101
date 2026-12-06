@@ -46,8 +46,10 @@ PREAMP_GEOMETRY = PCRGeometry.exact(
     FORWARD_COPY, PCRPrimer(FORWARD_PRIMER.name, FWD, len(FWD)),
     PCRPrimer(REVERSE_PRIMER.name, REV, len(REV)),
     statement='The derived duplex carries both complete inward primer sites and the copied transcript UMI.')
-I5=role('native custom indexed left end',molecular_feature=feature('sample_i5','sample_index','unknown'))
-I7=role('native opposite custom indexed end',molecular_feature=feature('sample_i7','sample_index','unknown'))
+I5_FEATURE = feature('sample_i5', 'sample_index', 'unknown')
+I7_FEATURE = feature('sample_i7', 'sample_index', 'unknown')
+I5 = role('native custom indexed left end', molecular_feature=I5_FEATURE)
+I7 = role('native opposite custom indexed end', molecular_feature=I7_FEATURE)
 FINAL_LIBRARY=Construct((I5,Segment('TSO tag','ATTGCGCAATG'),Segment('transcript UMI','N'*8,placeholder=True,feature=UMI),Segment('template-switch boundary','GGG'),role('cDNA fragment'),I7),name='SMART-seq3 retained-TSO class')
 INTERNAL_LIBRARY=Construct((I5,role('internal cDNA fragment'),I7),name='SMART-seq3 internal class without original UMI')
 
@@ -176,8 +178,12 @@ def protocol_graph():
     sds=g.input('sds','0.2% SDS addition, 5 min',M.CONDITION)
     released=g.product('released','Tn5-released fragments and other products in the same well',M.MOLECULAR,state=tagged_state)
     g.react('strip','Strip Tn5 with SDS',K.DEPROTEINIZATION,((tagged,I.TEMPLATE),(other,I.TEMPLATE),(sds,I.CONDITION)),(released,),changes_molecule=False)
-    ip = g.input('index_primers', 'Custom S50X index primer; selected index unassigned', M.OLIGO)
-    ip_reverse = g.input('index_reverse', 'Custom N70X index primer; selected index unassigned', M.OLIGO)
+    ip = g.input('index_primers', 'Custom S50X index primer; selected index unassigned', M.OLIGO,
+                 state=single('Custom S50X primer', (
+                     role('native S50X primer including i5', molecular_feature=I5_FEATURE),)))
+    ip_reverse = g.input('index_reverse', 'Custom N70X index primer; selected index unassigned', M.OLIGO,
+                         state=single('Custom N70X primer', (
+                             role('native N70X primer including i7', molecular_feature=I7_FEATURE),)))
     stock_source = SOURCE + ' Author protocol, tagmentation steps 8–10 (protocols.io bcq4ivyw, pp. 16–18).'
     premix = g.input('tagmentation_pcr_mix', 'One 3 µL Phusion HF tagmentation PCR mix',
                      M.MOLECULAR, source=stock_source)

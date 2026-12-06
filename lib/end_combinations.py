@@ -43,6 +43,7 @@ class LoadedEndPool:
 class EndProductGroup:
     output: str
     pairs: tuple[tuple[str, str], ...]
+    library_eligible: bool
 
     def __post_init__(self) -> None:
         if not self.output or not self.pairs:
@@ -58,20 +59,19 @@ class EndCombinationGeometry:
     def __post_init__(self) -> None:
         if len({primer.sequence for primer in self.primers}) != 2:
             raise ValueError("two distinct primer species are needed")
-        if not self.groups:
-            raise ValueError("end combinations need declared product groups")
+        if not any(group.library_eligible for group in self.groups):
+            raise ValueError("end combinations need a declared library-eligible product group")
         if not self.pcr_step:
             raise ValueError("end combinations need the downstream PCR step")
 
 
 def validate_groups(pool: LoadedEndPool, geometry: EndCombinationGeometry,
-                    output_is_waste: dict[str, bool]) -> str | None:
+                    outputs: tuple[str, ...]) -> str | None:
     """Return a mismatch, or None when all possible end classes are accounted for.
 
-    A retained class needs one distinct primer's exact 3' footprint at each end.
-    Rejected classes are those missing that pair of distinct entry sites. The
-    classification concerns eligibility for this two-primer library, not absolute
-    amplification or product abundance.
+    A library-eligible class needs one distinct primer's exact 3′ footprint at
+    each end. Physical recovery, amplification by other primer configurations,
+    and product abundance are outside this comparison.
     """
     names = {end.name for end in pool.ends}
     sites = {}
@@ -86,7 +86,7 @@ def validate_groups(pool: LoadedEndPool, geometry: EndCombinationGeometry,
     expected = set(pool.pairs())
     observed = set()
     for group in geometry.groups:
-        if group.output not in output_is_waste:
+        if group.output not in outputs:
             return f"end-product output {group.output!r} is absent from the step"
         for pair in group.pairs:
             if len(pair) != 2 or any(name not in names for name in pair):
@@ -97,8 +97,7 @@ def validate_groups(pool: LoadedEndPool, geometry: EndCombinationGeometry,
             observed.add(canonical)
             hits = (sites[canonical[0]], sites[canonical[1]])
             eligible = set(hits) == {0, 1}
-            is_waste = output_is_waste[group.output]
-            if eligible == is_waste:
+            if eligible != group.library_eligible:
                 return (f"end pair {canonical!r} is assigned to {group.output!r}, "
                         f"but {'has' if eligible else 'lacks'} both distinct primer sites")
     if observed != expected:

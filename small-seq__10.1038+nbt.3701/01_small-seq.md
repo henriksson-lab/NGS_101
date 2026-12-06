@@ -301,3 +301,10 @@ The modeled Zymo cleanup follows the detailed protocol’s Step 32A. The PCR poo
 
 
 Hagemann-Jensen et al., Small-seq detailed protocol, steps 19–24. The graph derives the RTP-primed first strand from the ligated RNA and starts PCR1 with the RP1 copy on the RA5-derived contact. The computed daughter must match the pre-index amplicon.
+
+
+The RTP input retains the published 5′ biotin and terminal-rA description
+while the graph uses its base sequence for the contact and first-copy check.
+The representative SR001 primer carries a structured index feature; the
+library shows the reverse complement of the ordered index with that same
+feature.

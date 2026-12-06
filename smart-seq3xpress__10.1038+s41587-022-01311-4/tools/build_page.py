@@ -145,9 +145,17 @@ def require_index_sites(library):
 
 def index_pcr(graph, released, polymerase):
     forward = graph.input("index_forward", "Custom i5 A1 primer (illustrative)", MaterialKind.OLIGO,
-                          state=Construct([Segment("ordered i5 A1", INDEX_FORWARD)]))
+                          state=Construct([
+                              Segment("P5", il.P5, "p5"),
+                              Segment("ordered i5 A1", I5_A1, "cbc", feature=I5),
+                              Segment("s5", nx.S5, "s5"),
+                          ], name="UD_i5_indices A1"))
     reverse = graph.input("index_reverse", "Custom i7 A1 primer (illustrative)", MaterialKind.OLIGO,
-                          state=Construct([Segment("ordered i7 A1", INDEX_REVERSE)]))
+                          state=Construct([
+                              Segment("P7", il.P7, "p7"),
+                              Segment("ordered i7 A1", I7_A1, "cbc", feature=I7),
+                              Segment("s7", nx.S7, "s7"),
+                          ], name="UD_i7_indices A1"))
     buffer = graph.input("index_pcr_buffer", "Phusion buffer in the indexing PCR mix",
                          MaterialKind.CONDITION)
     dntps = graph.input("index_dntps", "dNTPs in the indexing PCR mix", MaterialKind.MOLECULAR)

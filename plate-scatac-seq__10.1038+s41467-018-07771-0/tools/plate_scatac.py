@@ -5,17 +5,21 @@ import nextera as nx
 import seqprimers as sp
 from chemdraw import Construct,Scene,Segment,complement_segments,feature,revcomp
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import (Disposition, Terminal, AnnotationSlot, InputRole, MaterialKind, ProtocolGraph,
+from protocol_graph import (Disposition, Terminal, AnnotationSlot, InputRole, MaterialKind, MolecularRelation, ProtocolGraph,
                             SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind)
 
 def seg(name,top,tag=None,**kw): return Segment(name=name,top=top,tag=tag,**kw)
 
 I7_N701="TCGCCTTA"; I5_S502="CTCTCTAT"
+WELL_I5 = feature("well_i5", "cell_barcode", "combinatorial", group="cell_well", part="i5",
+                  whitelist="Published S5xx well index set")
+WELL_I7 = feature("well_i7", "cell_barcode", "combinatorial", group="cell_well", part="i7",
+                  whitelist="Published N7xx well index set")
 N701=il.P7+I7_N701+nx.S7
 S502=il.P5+I5_S502+nx.S5
 
-def n701(): return [seg("P7",il.P7,"p7"),seg("i7",I7_N701,"cbc"),seg("s7",nx.S7,"s7")]
-def s502(): return [seg("P5",il.P5,"p5"),seg("i5",I5_S502,"cbc"),seg("s5",nx.S5,"s5")]
+def n701(): return [seg("P7",il.P7,"p7"),seg("i7",I7_N701,"cbc",feature=WELL_I7),seg("s7",nx.S7,"s7")]
+def s502(): return [seg("P5",il.P5,"p5"),seg("i5",I5_S502,"cbc",feature=WELL_I5),seg("s5",nx.S5,"s5")]
 
 def tagmented_scene():
     gap=nx.TAGMENTATION_GAP; core=seg("genomic core","X"*24,placeholder=True)
@@ -29,9 +33,9 @@ def tagmented_scene():
 
 SEQ_PRIMERS=tuple(sp.NEXTERA[k] for k in ("R1","I1","I2","R2"))
 def final_library(insert_nt=34):
-    lib=Construct([seg("P5",il.P5,"p5"),seg("i5",I5_S502,"cbc",feature=feature("sample_i5","sample_index","whitelist",whitelist="Nextera index set")),seg("s5",nx.S5,"s5"),seg("ME",nx.ME,"me"),
+    lib=Construct([seg("P5",il.P5,"p5"),seg("i5",I5_S502,"cbc",feature=WELL_I5),seg("s5",nx.S5,"s5"),seg("ME",nx.ME,"me"),
       seg("accessible genomic DNA","X"*insert_nt,placeholder=True),seg("ME reverse complement",nx.ME_RC,"me"),seg("s7 reverse complement",nx.S7_RC,"s7"),
-      seg("i7 reverse complement",revcomp(I7_N701),"cbc",feature=feature("sample_i7","sample_index","whitelist",whitelist="Nextera index set")),seg("P7 reverse complement",il.P7_RC,"p7")],name="Plate_scATAC-seq library")
+      seg("i7 reverse complement",revcomp(I7_N701),"cbc",feature=WELL_I7),seg("P7 reverse complement",il.P7_RC,"p7")],name="Plate_scATAC-seq library")
     problems=sp.verify(lib,SEQ_PRIMERS)
     if problems: raise ValueError("invalid Plate_scATAC-seq library: "+"; ".join(problems))
     return lib
@@ -88,13 +92,13 @@ def protocol_graph():
                          MaterialKind.MOLECULAR, state=reference)
     graph.react("gap_fill","Fill the transposition gaps at 72 degrees C",StepKind.EXTENSION,
                 ((released,InputRole.TEMPLATE),(polymerase,InputRole.CATALYST)),(filled,))
-    s5=graph.input("s5_index_primer","well-specific S5xx primer",MaterialKind.OLIGO,state=tuple(s502()))
-    n7=graph.input("n7_index_primer","well-specific N7xx primer",MaterialKind.OLIGO,state=tuple(n701()))
+    s5=graph.input("s5_index_primer","well-specific S5xx primer",MaterialKind.OLIGO,state=Construct(s502()))
+    n7=graph.input("n7_index_primer","well-specific N7xx primer",MaterialKind.OLIGO,state=Construct(n701()))
     library=graph.product("library",final_library().name,MaterialKind.LIBRARY,state=final_library())
     graph.react("indexed_pcr","Amplify with well-specific S5xx/N7xx: 18 total cycles in this study",StepKind.PCR,
                 ((filled,InputRole.TEMPLATE),(s5,InputRole.STRUCTURAL),
                  (n7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(library,),
-                geometry=index_geometry(reference))
+                geometry=index_geometry(reference), relations=(MolecularRelation.PCR_PRODUCT,))
     peers = graph.input("other_indexed_wells", "Other indexed PCR products from the plate",
                         MaterialKind.LIBRARY)
     pooled = graph.product("plate_pool", "Pool of separately indexed single-nucleus libraries",

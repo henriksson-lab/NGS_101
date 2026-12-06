@@ -802,8 +802,8 @@ end_primers = (PCRPrimer("N5xx", nx.n5xx_primer("N" * 8), len(nx.S5)),
                PCRPrimer("N7xx", nx.n7xx_primer("N" * 8), len(nx.S7)))
 end_geometry = EndCombinationGeometry(
     end_primers,
-    (EndProductGroup("kept", (("s5", "s7"),)),
-     EndProductGroup("waste", (("s5", "s5"), ("s7", "s7")))),
+    (EndProductGroup("kept", (("s5", "s7"),), library_eligible=True),
+     EndProductGroup("waste", (("s5", "s5"), ("s7", "s7")), library_eligible=False)),
     "index_pcr")
 end_graph.react("attach", "Attach ends", StepKind.TAGMENTATION,
                 ((end_sample, InputRole.TEMPLATE), (end_pool, InputRole.STRUCTURAL),
@@ -892,15 +892,20 @@ extended_end_primers = tuple(
 check("end-pair check permits footprints that extend into the mosaic end",
       validate_groups(end_pool.chemical_state,
                       replace(end_geometry, primers=extended_end_primers),
-                      {"kept": False, "waste": True}), None)
+                      ("kept", "waste")), None)
 check("all three Tn5 end classes follow from two loaded ends and primer sites",
       [c.status for c in check_chemistry(end_graph) if c.target == "attach"],
       [Status.ESTABLISHED])
+end_graph.materials["waste"] = replace(end_waste, kind=MaterialKind.MOLECULAR)
+check("same-end products can remain molecular material outside the two-primer library",
+      [c.status for c in check_chemistry(end_graph) if c.target == "attach"],
+      [Status.ESTABLISHED])
+end_graph.materials["waste"] = end_waste
 end_graph.steps["attach"] = replace(
     end_graph.steps["attach"], geometry=EndCombinationGeometry(
         end_primers,
-        (EndProductGroup("kept", (("s5", "s5"),)),
-         EndProductGroup("waste", (("s5", "s7"), ("s7", "s7")))),
+        (EndProductGroup("kept", (("s5", "s5"),), library_eligible=True),
+         EndProductGroup("waste", (("s5", "s7"), ("s7", "s7")), library_eligible=False)),
         "index_pcr"))
 check("a same-end class claimed as dual-primer eligible is contradictory",
       [c.status for c in check_chemistry(end_graph) if c.target == "attach"],
@@ -908,8 +913,8 @@ check("a same-end class claimed as dual-primer eligible is contradictory",
 end_graph.steps["attach"] = replace(
     end_graph.steps["attach"], geometry=EndCombinationGeometry(
         end_primers,
-        (EndProductGroup("kept", (("s5", "s7"),)),
-         EndProductGroup("waste", (("s5", "s5"),))),
+        (EndProductGroup("kept", (("s5", "s7"),), library_eligible=True),
+         EndProductGroup("waste", (("s5", "s5"),), library_eligible=False)),
         "index_pcr"))
 check("omitting an off-product class is contradictory",
       [c.status for c in check_chemistry(end_graph) if c.target == "attach"],

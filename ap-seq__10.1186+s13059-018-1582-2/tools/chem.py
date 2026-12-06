@@ -40,7 +40,9 @@ def render_page():
         parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
     for label, terminal in PREVIEWS:
         parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
-    parts.extend([info(READOUT), '</main>'])
+    parts.extend([info('The optional KK8504 amplification mix requires the P5 and P7 handles. '
+                       'The reported kit leaves the study adapter bodies and the use of optional PCR open.'),
+                  info(READOUT), '</main>'])
     return '\n'.join(parts)
 
 def selftest():
@@ -251,7 +253,11 @@ def protocol_graph():
             g.discard(excluded, 'Physical cleanup fractions of this kit reference; native recovery unassigned.')
             reviewed.extend((bead_stock.id, branch + '_post_ligation_cleanup'))
             library=g.product(prefix+suffix+'_library','source '+prefix+suffix+' KAPA library roles',K.LIBRARY,state=DamageHistory('library',exposed))
-            g.react(prefix+suffix+'_kit','Remaining KAPA library preparation boundary',S.MAGIC,((recovered,R.TEMPLATE),(kit,R.CONDITION)),(library,),reason='The kit reference supports a post-ligation cleanup. Study-specific settings, indexing and whether the optional amplification was used remain unresolved.')
+            g.react(branch + '_kit', 'Resolve the library-finishing route',
+                    S.MAGIC, ((recovered, R.TEMPLATE), (kit, R.CONDITION)), (library,),
+                    reason='KK8504 includes the optional amplification module. The supplied primer mix '
+                           'requires full-length P5 and P7 ends. The study does not identify its adapter '
+                           'stock or state whether this PCR branch was used; both remain open.')
             g.sequence(library, SequencingPlan(
                 acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 125, 'Read 2': 125},
                 limitation='Published Methods state paired 125-base sequencing on HiSeq 2000, first in rapid mode and then in high-output mode. The paper does not map individual library branches to those runs. Exact KAPA library assembly, '

@@ -2752,3 +2752,15 @@ Check the failing chemistry diagnostics against the previous revision
 before assigning regressions. For blocked protocols, prefer newly accessible
 historical manuals, oligo tables or source versions with a direct route to
 the outstanding publication requirement.
+
+### Checkpoint 4420 source priorities
+
+Prioritize public workflows with repeated unavailable PCR or adapter
+geometry for which the source prints a primer, retained barcode, or end
+chemistry already present in the immediate precursor. Check the actual
+reaction material before assigning a local contact or extending a reference
+to the entire product. Apply the exact product relation when the two
+primer polymers, precursor, and intended product can all be compared.
+Retain separate evidence for library eligibility and physical carryover.
+For disabled workflows with one outstanding publication blocker, prioritize
+a named source and specific section that could resolve it.

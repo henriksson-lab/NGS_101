@@ -17,7 +17,7 @@ import illumina as il
 import nextera as nx
 from page import head, info, table
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from protocol_graph import (InputRole, MaterialKind, MolecularRelation, ProtocolGraph, SequencingPlan,
                             StepKind, AnnotationSlot, Disposition, Terminal)
 from protocol_views import assemble_page
 import seqprimers as sp
@@ -163,16 +163,27 @@ def protocol_graph(protocol: str, *, doi: str | None = None,
                     ((released, InputRole.TEMPLATE),
                      (gap_polymerase, InputRole.CATALYST)), (filled,))
         pcr_n = 8 if pcr_n is None else pcr_n
-        p5_sequence = il.P5 + "N" * pcr_n + nx.S5
-        p7_sequence = il.P7 + "N" * pcr_n + nx.S7
+        p5_state = Construct([
+            seg("P5", il.P5),
+            seg("Second-round i5", "N" * pcr_n, "cbc", placeholder=True,
+                inferred=inferred, feature=final.segments[1].feature),
+            seg("s5 entry sequence", nx.S5),
+        ], name="P5 index primer")
+        p7_state = Construct([
+            seg("P7", il.P7),
+            seg("Second-round i7", "N" * pcr_n, "cbc", placeholder=True,
+                inferred=inferred, feature=final.segments[-2].feature),
+            seg("s7 entry sequence", nx.S7),
+        ], name="P7 index primer")
+        p5_sequence, p7_sequence = p5_state.top(), p7_state.top()
         p5 = graph.input(
             "p5_index_primer", "second-round P5 index primer", MaterialKind.OLIGO,
-            state=Construct([seg("P5 index primer", p5_sequence, placeholder=True)]),
+            state=p5_state,
             inferred=inferred,
             source=(source + " (early 2015 standard Nextera primer layout inferred)" if inferred else None))
         p7 = graph.input(
             "p7_index_primer", "second-round P7 index primer", MaterialKind.OLIGO,
-            state=Construct([seg("P7 index primer", p7_sequence, placeholder=True)]),
+            state=p7_state,
             inferred=inferred,
             source=(source + " (early 2015 standard Nextera primer layout inferred)" if inferred else None))
         polymerase = graph.input("pcr_polymerase", ("20 cycles (2015 SM); NPM per cited Amini 2014 protocol"
@@ -204,7 +215,7 @@ def protocol_graph(protocol: str, *, doi: str | None = None,
                     ((filled, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
                      (p7, InputRole.STRUCTURAL),
                      (polymerase, InputRole.CATALYST)), (library,),
-                    geometry=geometry)
+                    geometry=geometry, relations=(MolecularRelation.PCR_PRODUCT,))
         if protocol == S.SCI15:
             other_wells = graph.input("other_pcr_wells", "Independently indexed products from other PCR wells",
                                       MaterialKind.MOLECULAR, primary=True)

@@ -38,6 +38,19 @@ READ_ROWS = (
 )
 
 
+def index_primer(end: str) -> Construct:
+    platform, feature_segment, entry = (
+        (il.P5, FINAL_LIBRARY.segments[1], nx.S5) if end == "P5"
+        else (il.P7, FINAL_LIBRARY.segments[-2], nx.S7)
+    )
+    return Construct([
+        seg(end, platform),
+        seg(f"Second-round {end} index", "N" * PCR_INDEX_NT, "cbc",
+            placeholder=True, feature=feature_segment.feature),
+        seg(f"{end} entry sequence", entry),
+    ], name=f"{end} index primer")
+
+
 def protocol_graph() -> ProtocolGraph:
     protocol = PROTOCOL
     doi = SOURCE[0]
@@ -49,13 +62,13 @@ def protocol_graph() -> ProtocolGraph:
         state=Construct([seg("genomic DNA", "X" * 40, placeholder=True)]),
         primary=True)
     reviewed = ["nuclei"]
-    p5_sequence = il.P5 + "N" * PCR_INDEX_NT + nx.S5
-    p7_sequence = il.P7 + "N" * PCR_INDEX_NT + nx.S7
+    p5_state, p7_state = index_primer("P5"), index_primer("P7")
+    p5_sequence, p7_sequence = p5_state.top(), p7_state.top()
     p5_primer = PCRPrimer("P5 index primer", p5_sequence, anneal_nt=len(nx.S5))
     p7_primer = PCRPrimer("P7 index primer", p7_sequence, anneal_nt=len(nx.S7))
     transposome = graph.input(
         "indexed_transposomes", "indexed T5 and T7 transposomes",
-        MaterialKind.ADAPTER, state=indexed_transposome("T5"),
+        MaterialKind.ADAPTER, state=(indexed_transposome("T5"), indexed_transposome("T7")),
         chemical_state=LoadedEndPool(
             (LoadedEnd("T5", "".join(seg.top for seg in S.t5())),
              LoadedEnd("T7", "".join(seg.top for seg in S.t7()))), nx.ME))
@@ -79,9 +92,9 @@ def protocol_graph() -> ProtocolGraph:
                  (tagment_conditions, InputRole.CONDITION)), (tagmented, t5_t5, t7_t7),
                 geometry=EndCombinationGeometry(
                     (p5_primer, p7_primer),
-                    (EndProductGroup("tagmented_fragments", (("T5", "T7"),)),
-                     EndProductGroup("t5_t5", (("T5", "T5"),)),
-                     EndProductGroup("t7_t7", (("T7", "T7"),))),
+                    (EndProductGroup("tagmented_fragments", (("T5", "T7"),), library_eligible=True),
+                     EndProductGroup("t5_t5", (("T5", "T5"),), library_eligible=False),
+                     EndProductGroup("t7_t7", (("T7", "T7"),), library_eligible=False)),
                     "index_pcr"),
                 relations=(MolecularRelation.END_COMBINATIONS,))
     stop = graph.input("stop_buffer", "20 µl 40 mM EDTA + 1 mM spermidine, 37 °C 15 min",
@@ -130,10 +143,10 @@ def protocol_graph() -> ProtocolGraph:
                 (released,))
     p5 = graph.input(
         "p5_index_primer", "second-round P5 index primer", MaterialKind.OLIGO,
-        state=Construct([seg("P5 index primer", p5_sequence, placeholder=True)]))
+        state=p5_state)
     p7 = graph.input(
         "p7_index_primer", "second-round P7 index primer", MaterialKind.OLIGO,
-        state=Construct([seg("P7 index primer", p7_sequence, placeholder=True)]))
+        state=p7_state)
     polymerase = graph.input(
         "pcr_polymerase", "Polymerase supplied by the single NPM master mix (Illumina FC-121-1012)",
         MaterialKind.CATALYST)
@@ -167,7 +180,7 @@ def protocol_graph() -> ProtocolGraph:
                 ((filled, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
                  (p7, InputRole.STRUCTURAL),
                  (polymerase, InputRole.CATALYST)), (amplified,),
-                geometry=geometry)
+                geometry=geometry, relations=(MolecularRelation.PCR_PRODUCT,))
     other_wells = graph.input("other_pcr_wells", "Indexed products from other PCR wells",
                               MaterialKind.MOLECULAR, primary=True)
     pooled = graph.product("pcr_well_pool", "Pooled products from the PCR wells",
@@ -279,12 +292,8 @@ def oligo_section() -> OligoSection:
         OligoEntry("pMENTS", (seg("ME'", nx.ME_RC, "me"),), mods="5Phos"),
         OligoEntry("Read 1", (seg("extension A", S.R1_EXT, "r1"), seg("ME", nx.ME, "me"))),
         OligoEntry("Read 2", (seg("extension B", S.R2_EXT, "r1"), seg("ME", nx.ME, "me"))),
-        OligoEntry("P5 PCR primer", (seg("P5", il.P5, "p5"),
-                                     seg("i5", "N" * PCR_INDEX_NT, "cbc", placeholder=True),
-                                     seg("s5", nx.S5, "s5"))),
-        OligoEntry("P7 PCR primer", (seg("P7", il.P7, "p7"),
-                                     seg("i7", "N" * PCR_INDEX_NT, "cbc", placeholder=True),
-                                     seg("s7", nx.S7, "s7"))),
+        OligoEntry("P5 PCR primer", tuple(index_primer("P5"))),
+        OligoEntry("P7 PCR primer", tuple(index_primer("P7"))),
     ]
     return OligoSection("Key oligos", tuple(rows))
 

@@ -349,10 +349,20 @@ def _transition(graph: ProtocolGraph, step,
             return Claim(target,relation.value,Status.CONTRADICTORY,'PCR template differs from binding geometry')
         if not all(isinstance(o,Construct) for o in oligos) or sorted(o.top() for o in oligos)!=sorted((geom.forward.sequence,geom.reverse.sequence)):
             return Claim(target,relation.value,Status.CONTRADICTORY,'input primer polymers differ from geometry')
-        expected=geom.forward.sequence+templates[0].top()[geom.forward_hit.end:geom.reverse_hit.start]+revcomp(geom.reverse.sequence)
+        retained = slice(geom.forward_hit.end, geom.reverse_hit.start)
+        expected = geom.forward.sequence + templates[0].top()[retained] + revcomp(geom.reverse.sequence)
         if len(actual)!=1 or actual[0].top()!=expected:
             return Claim(target,relation.value,Status.CONTRADICTORY,'product changes primer tails or retained template interval')
-        return Claim(target,relation.value,Status.CONDITIONAL if _uncertain_construct(actual[0]) else Status.ESTABLISHED,'Reference primer polymers and selected template interval agree; terminal additions, errors and yield are outside scope')
+        retained_features = templates[0].feature_axis()[retained]
+        actual_features = actual[0].feature_axis()
+        if not any(actual_features == (*forward.feature_axis(), *retained_features,
+                                       *reversed(reverse.feature_axis()))
+                   for forward, reverse in (oligos, oligos[::-1])
+                   if forward.top() == geom.forward.sequence and reverse.top() == geom.reverse.sequence):
+            return Claim(target, relation.value, Status.CONTRADICTORY,
+                         "product changes identifier identity or position in the primer tails or retained template")
+        return Claim(target,relation.value,Status.CONDITIONAL if _uncertain_construct(actual[0]) else Status.ESTABLISHED,'Reference primer polymers, selected template interval and identifier annotations agree; terminal additions, errors and yield are outside scope')
+
     if relation is MolecularRelation.OVERLAP_EXTENSION:
         return check_overlap_extension(graph, step)
     if relation is MolecularRelation.DUPLEX_PARTITION:
@@ -494,33 +504,26 @@ def _transition(graph: ProtocolGraph, step,
                 (primer.sequence, primer.anneal_nt) for primer in step.geometry.primers}:
             return Claim(target, question, Status.CONTRADICTORY,
                          "end-class primers differ from the downstream PCR primers")
-        retained = [group.output for group in step.geometry.groups
-                    if group.output in graph.materials
-                    and graph.materials[group.output].kind is not MaterialKind.WASTE]
-        frontier = list(retained)
-        seen: set[str] = set()
-        reaches_pcr = False
-        while frontier:
-            material = frontier.pop()
-            if material in seen:
-                continue
-            seen.add(material)
-            for consumer in graph.consumers_of(material):
-                if not any(port.material == material and port.role is InputRole.TEMPLATE
-                           for port in consumer.inputs):
-                    continue
-                if consumer.id == pcr_step.id:
-                    reaches_pcr = True
-                frontier.extend(consumer.outputs)
-        if not reaches_pcr:
-            return Claim(target, question, Status.CONTRADICTORY,
-                         "retained end classes do not feed the declared PCR step")
-        mismatch = validate_groups(
-            pools[0], step.geometry,
-            {output: graph.materials[output].kind is MaterialKind.WASTE
-             for output in step.outputs})
+        mismatch = validate_groups(pools[0], step.geometry, step.outputs)
         if mismatch:
             return Claim(target, question, Status.CONTRADICTORY, mismatch)
+        for group in step.geometry.groups:
+            if not group.library_eligible:
+                continue
+            frontier = [group.output]
+            seen: set[str] = set()
+            while frontier and pcr_step.id not in seen:
+                material = frontier.pop()
+                for consumer in graph.consumers_of(material):
+                    if consumer.id in seen or not any(
+                            port.material == material and port.role is InputRole.TEMPLATE
+                            for port in consumer.inputs):
+                        continue
+                    seen.add(consumer.id)
+                    frontier.extend(consumer.outputs)
+            if pcr_step.id not in seen:
+                return Claim(target, question, Status.CONTRADICTORY,
+                             f"eligible output {group.output!r} does not feed the declared PCR step")
         return Claim(target, question, Status.ESTABLISHED,
                      "all end-identity classes are accounted for by exact primer-entry "
                      "footprints; this does not establish reaction yield or PCR efficiency")

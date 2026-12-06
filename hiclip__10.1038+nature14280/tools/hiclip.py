@@ -326,12 +326,21 @@ def protocol_graph():
     pellet = recover('precipitate_cdna', 'Precipitate cDNA from the neutralized mixture', neutralized,
                      'Source ethanol precipitation', 'Recovered cDNA pellet',
                      'Nonretained precipitation fractions', state=copied)
-    gel_buffer = g.input('cdna_gel_buffer', 'TBE–urea sample buffer for denaturing PAGE',
-                         K.CONDITION)
+    gel_source = 'PMC4376666 accepted manuscript, p. 12, hiCLIP cDNA recovery'
+    water = g.input('cdna_gel_water', 'Water to resuspend the cDNA pellet',
+                    K.CONDITION, source=gel_source)
+    suspension = g.product('resuspend_cdna_for_gel_product', 'Suspended size-selection input cDNA',
+                           K.MOLECULAR, state=copied)
+    g.react('resuspend_cdna_for_gel', 'Resuspend the cDNA pellet in water', S.GENERIC,
+            ((pellet, R.TEMPLATE), (water, R.CONDITION)), (suspension,), changes_molecule=False,
+            source=gel_source)
+    gel_buffer = g.input('cdna_gel_buffer', '2× Novex TBE–urea sample buffer (LC6876)',
+                         K.CONDITION, source=gel_source)
     prepared_for_gel = stage(
         'denature_cdna_for_gel', 'Denature the recovered cDNA in TBE–urea sample buffer',
-        S.THERMAL_TREATMENT, pellet, ((gel_buffer, R.CONDITION),), state=copied)
-    gel = g.input('gel_size_selection', 'Denaturing gel selection of 100–300 nt cDNA', K.SELECTION)
+        S.THERMAL_TREATMENT, suspension, ((gel_buffer, R.CONDITION),), state=copied)
+    gel = g.input('gel_size_selection', '6% TBE–urea gel for selection of 100–300 nt cDNA',
+                  K.SELECTION, source=gel_source)
     gel_slice = g.product('selected_cdna_band', 'Excised 100–300 nt cDNA gel band',
                           K.MOLECULAR, state=copied)
     rejected = g.product('gel_reject', 'Material outside the selected gel band', K.WASTE)
@@ -484,7 +493,8 @@ def protocol_graph():
         'high_rnase_rt_primer',
         'superscript_iii', 'rt_nucleotides', 'anneal_rt_primer', 'reverse_transcribe', 'alkali', 'hydrolyze_rna',
         'rt_neutralizer', 'rt_neutralization_te', 'neutralize_cdna', 'precipitate_cdna_reagent', 'precipitate_cdna',
-        'cdna_gel_buffer', 'denature_cdna_for_gel', 'gel_size_selection', 'select_cdna',
+        'cdna_gel_water', 'resuspend_cdna_for_gel', 'cdna_gel_buffer',
+        'denature_cdna_for_gel', 'gel_size_selection', 'select_cdna',
         'recover_cdna_from_gel_reagent', 'recover_cdna_from_gel',
         'precipitate_gel_cdna_reagent', 'precipitate_gel_cdna', 'circligase', 'circularize_cdna', 'cut_oligo',
         'anneal_cut_oligo', 'bamhi', 'linearize_cdna', 'bamhi_heat_condition', 'stop_bamhi', 'linear_precipitation', 'recover_linear', 'pellet_resuspension_water', 'resuspend_cdna', 'allocate_pcr',

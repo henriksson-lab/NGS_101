@@ -263,7 +263,7 @@ def library(insert_nt: int = TYPICAL_MIRNA_NT) -> Construct:
         _seg("small RNA", insert_placeholder(insert_nt), None, placeholder=True),
         _seg("RA3", RA3, "r2"),
         _seg("SRX common link", revcomp(SRX_COMMON_LINK), "r3"),
-        _seg("i7", SRX_001_INDEX_READ, "cbc",
+        _seg("i7", revcomp(SRX_001_PRIMER_INDEX), "cbc",
              note="SR001 representative; 192 full primers are published"),
         _seg("P7", P7_RC, "p7"),
     ], name="Small-seq library")
@@ -344,7 +344,8 @@ def protocol_graph():
                 ((masked,InputRole.TEMPLATE),(ra3,InputRole.STRUCTURAL),
                  (rnl2,InputRole.CATALYST)),(lig3,free_ra3),
                 geometry=ra3_geometry)
-    rtp=graph.input("rtp","biotin-blocked RTP oligo",MaterialKind.OLIGO,state=RTP)
+    rtp=graph.input("rtp","5′-biotinylated RTP oligo with 3′-terminal rA",MaterialKind.OLIGO,
+                    state=Construct([Segment("RTP", RTP, "r2")], name="RTP"))
     deadenylase=graph.input("deadenylase","5′ deadenylase",MaterialKind.CATALYST)
     deadenylated=graph.product("deadenylated_ra3","deadenylated free RA3–RTP duplex",
                                MaterialKind.MOLECULAR,state=free_ra3_rtp_duplex())
@@ -369,7 +370,7 @@ def protocol_graph():
                 geometry=ra5_geometry)
     rt=graph.input("reverse_transcriptase","SuperScript II reverse transcriptase",
                    MaterialKind.CATALYST)
-    rt_extension = PrimerExtension(ligated_rna(), Construct([Segment("RTP", RTP)]),
+    rt_extension = PrimerExtension(doubly.chemical_state, rtp.state,
                                    len(RTP), "RTP pairs to the ligated RA3 interval.", template_mod3="ddC")
     first_cdna = rt_extension.product("RTP-initiated first cDNA")
     first_view = Scene()
@@ -381,7 +382,7 @@ def protocol_graph():
                  (rt,InputRole.CATALYST)),(cdna,), geometry=rt_extension)
     rp1=graph.input("rp1","RP1 forward PCR primer",MaterialKind.OLIGO,state=Construct([Segment("RP1", RP1)]))
     pol=graph.input("polymerase","Phusion Hot Start II polymerase",MaterialKind.CATALYST)
-    rp1_copy = PrimerExtension(first_cdna, Construct([Segment("RP1", RP1)]),
+    rp1_copy = PrimerExtension(cdna.chemical_state, rp1.state,
                                RP1_ANNEAL_NT, "RP1 binds the RA5 copy on first-strand cDNA.")
     first_duplex = rp1_copy.product("RP1 first-copy strand")
     paired_view = Scene()
@@ -410,7 +411,12 @@ def protocol_graph():
                     PCRPrimer("RTP", RTP),
                     statement="The detailed protocol prints RP1 and RTP; their inward-facing sites are computed on the first-round amplicon."))
     srx=graph.input("srx","SRX indexed reverse primer",MaterialKind.OLIGO,
-                    state=SRX_SEQUENCE,
+                    state=Construct([
+                        _seg("P7", P7, "p7"),
+                        _seg("i7", SRX_001_PRIMER_INDEX, "cbc"),
+                        _seg("SRX common link", SRX_COMMON_LINK, "r3"),
+                        _seg("RTP binding sequence", RTP, "r2"),
+                    ], name="SR001"),
                     source=SOURCE+" (Supplementary Table 1, SR001 representative)")
     unselected=graph.product("unselected_library","indexed small-RNA library before size selection",
                              MaterialKind.LIBRARY,state=library(),source=SOURCE)

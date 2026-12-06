@@ -127,7 +127,8 @@ def run(check):
         geometry,left=Construct((Segment('fixed flank','AACG'),
                                  Segment('unknown','N'*12,placeholder=True)))))
     f=Construct((Segment('forward','GGAT'+left.top()[:12],inferred=True),))
-    r=Construct((Segment('reverse','TTCA'+revcomp(left.top()[-12:]),inferred=True),))
+    r=Construct((Segment('index','TT',feature=feature('fixture.i7','sample_index','fixed')),
+                 Segment('reverse','CA'+revcomp(left.top()[-12:]),inferred=True)))
     geometry=PCRGeometry.exact(left,PCRPrimer('f',f.top(),12,inferred=True),PCRPrimer('r',r.top(),12,inferred=True),statement='explicit fixture primer tails')
     copied=pcr_product(geometry,f,r,name='reference')
     check('reference amplicon retains independently supplied primer tails',copied.top(),'GGAT'+left.top()+'TGAA')
@@ -142,6 +143,9 @@ def run(check):
     geometry=replace(geometry,amplicon_id='product')
     g.react('pcr','PCR',S.PCR,[(template,R.TEMPLATE),(fm,R.STRUCTURAL),(rm,R.STRUCTURAL),(polymerase,R.CATALYST),(nucleotides,R.STRUCTURAL)],[product,carry],geometry=geometry,relations=(M.PCR_PRODUCT,))
     check('independent product relation accepts the tailed PCR reference with dNTPs',not any(c.status is Status.CONTRADICTORY for c in check_graph(g)),True)
+    g.materials['product']=replace(product,state=Construct(tuple(replace(part,feature=None) for part in copied)))
+    check('PCR relation rejects losing an index annotation without changing bases',
+          any(c.status is Status.CONTRADICTORY and 'identifier' in c.reason for c in check_graph(g)),True)
     g.materials['product']=replace(product,state=left)
     check('independent product relation rejects lost primer tails',any(c.status is Status.CONTRADICTORY for c in check_graph(g)),True)
     g.steps['pcr']=replace(g.steps['pcr'],geometry=replace(geometry,amplicon_id='not_an_output'))

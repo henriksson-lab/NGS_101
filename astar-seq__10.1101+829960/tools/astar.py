@@ -169,12 +169,12 @@ def atac_primer_states():
     )
 
 
-def end_combination_geometry(retained, s5_waste, s7_waste, pcr_step, primers):
+def end_combination_geometry(retained, s5_same_end, s7_same_end, pcr_step, primers):
     return EndCombinationGeometry(
         primers,
-        (EndProductGroup(retained, (("s5", "s7"),)),
-         EndProductGroup(s5_waste, (("s5", "s5"),)),
-         EndProductGroup(s7_waste, (("s7", "s7"),))), pcr_step)
+        (EndProductGroup(retained, (("s5", "s7"),), library_eligible=True),
+         EndProductGroup(s5_same_end, (("s5", "s5"),), library_eligible=False),
+         EndProductGroup(s7_same_end, (("s7", "s7"),), library_eligible=False)), pcr_step)
 
 
 SEQ_PRIMERS = tuple(sp.NEXTERA[k] for k in ("R1", "I1", "I2", "R2"))
@@ -198,23 +198,23 @@ def protocol_graph():
                              state=tagmented_end_state("s5","s7","accessible genomic DNA"))
     cellular_rna=graph.product("cellular_rna","RNA retained in the same chamber",
                                MaterialKind.MOLECULAR)
-    atac_s5_waste=graph.product("atac_s5_waste","s5/s5 ATAC tagmentation product",
-                                MaterialKind.WASTE,
+    atac_s5_same_end=graph.product("atac_s5_same_end","s5/s5 ATAC tagmentation product",
+                                MaterialKind.MOLECULAR,
                                 state=tagmented_end_state("s5","s5","accessible genomic DNA"))
-    atac_s7_waste=graph.product("atac_s7_waste","s7/s7 ATAC tagmentation product",
-                                MaterialKind.WASTE,
+    atac_s7_same_end=graph.product("atac_s7_same_end","s7/s7 ATAC tagmentation product",
+                                MaterialKind.MOLECULAR,
                                 state=tagmented_end_state("s7","s7","accessible genomic DNA"))
     graph.react("atac_tagment","Tagment accessible chromatin in the intact single-cell reaction",
                 StepKind.TAGMENTATION,
                 ((cell,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),
                  (tn5,InputRole.CATALYST)),
-                (tagged_dna,cellular_rna,atac_s5_waste,atac_s7_waste),
-                geometry=end_combination_geometry("tagged_dna","atac_s5_waste",
-                                                  "atac_s7_waste","atac_index_pcr", atac_primers),
+                (tagged_dna,cellular_rna,atac_s5_same_end,atac_s7_same_end),
+                geometry=end_combination_geometry("tagged_dna","atac_s5_same_end",
+                                                  "atac_s7_same_end","atac_index_pcr", atac_primers),
                 relations=(MolecularRelation.END_COMBINATIONS,))
-    graph.mark_terminal(Terminal(atac_s5_waste.id, Disposition.UNRESOLVED,
+    graph.mark_terminal(Terminal(atac_s5_same_end.id, Disposition.UNRESOLVED,
                                  "Physical recovery of this same-end fragment class is unassigned."))
-    graph.mark_terminal(Terminal(atac_s7_waste.id, Disposition.UNRESOLVED,
+    graph.mark_terminal(Terminal(atac_s7_same_end.id, Disposition.UNRESOLVED,
                                  "Physical recovery of this same-end fragment class is unassigned."))
     dt=graph.input("biotin_dt","biotinylated C1 oligo-dT primer",MaterialKind.OLIGO,
                    state=tuple(c1_dt_oligo()))
@@ -330,19 +330,19 @@ def protocol_graph():
                                  chemical_state=T5_T7_ENDS)
     rna_tagged=graph.product("rna_tagged","tagmented full-length cDNA",MaterialKind.MOLECULAR,
                              state=tagmented_end_state("s5","s7","cDNA"))
-    rna_s5_waste=graph.product("rna_s5_waste","s5/s5 cDNA tagmentation product",
-                               MaterialKind.WASTE,state=tagmented_end_state("s5","s5","cDNA"))
-    rna_s7_waste=graph.product("rna_s7_waste","s7/s7 cDNA tagmentation product",
-                               MaterialKind.WASTE,state=tagmented_end_state("s7","s7","cDNA"))
+    rna_s5_same_end=graph.product("rna_s5_same_end","s5/s5 cDNA tagmentation product",
+                               MaterialKind.MOLECULAR,state=tagmented_end_state("s5","s5","cDNA"))
+    rna_s7_same_end=graph.product("rna_s7_same_end","s7/s7 cDNA tagmentation product",
+                               MaterialKind.MOLECULAR,state=tagmented_end_state("s7","s7","cDNA"))
     graph.react("rna_tagment","Tagment the separated cDNA",StepKind.TAGMENTATION,
                 ((clean_cdna,InputRole.TEMPLATE),(rna_transposome,InputRole.STRUCTURAL),
-                 (tn5,InputRole.CATALYST)),(rna_tagged,rna_s5_waste,rna_s7_waste),
-                geometry=end_combination_geometry("rna_tagged","rna_s5_waste",
-                                                  "rna_s7_waste","rna_index_pcr", rna_primers),
+                 (tn5,InputRole.CATALYST)),(rna_tagged,rna_s5_same_end,rna_s7_same_end),
+                geometry=end_combination_geometry("rna_tagged","rna_s5_same_end",
+                                                  "rna_s7_same_end","rna_index_pcr", rna_primers),
                 relations=(MolecularRelation.END_COMBINATIONS,))
-    graph.mark_terminal(Terminal(rna_s5_waste.id, Disposition.UNRESOLVED,
+    graph.mark_terminal(Terminal(rna_s5_same_end.id, Disposition.UNRESOLVED,
                                  "Physical recovery of this same-end fragment class is unassigned."))
-    graph.mark_terminal(Terminal(rna_s7_waste.id, Disposition.UNRESOLVED,
+    graph.mark_terminal(Terminal(rna_s7_same_end.id, Disposition.UNRESOLVED,
                                  "Physical recovery of this same-end fragment class is unassigned."))
     neutralization_source = "ASTAR bioRxiv v1 supplement, §2.3, prepublication RNA-library recipe"
     neutralizer = graph.input("rna_neutralization_buffer", "Nextera XT NT Buffer",

@@ -472,18 +472,22 @@ The displayed `StepKind` is an operation label and a graph-shape contract. A tra
 claims a molecular check only by declaring one or more `MolecularRelation` values on
 the step, backed by molecular input/output states. The initial relation set covers
 circle closure, restriction-end fill, rolling-circle copying, derived contact junctions,
-hairpin stem pairing, and strand-order preservation. PCR geometry, drawn pairing,
+hairpin stem pairing, and strand-order preservation. The exact PCR product relation checks that the
+amplicon retains identifier annotations at the positions supplied by the two
+primers and the copied template interval. PCR geometry, drawn pairing,
 restriction-cut coordinates, and rendered/chemical-state agreement are already typed
 declarations and are checked directly. A missing state leaves its declared relation
 unresolved and visible as a warning; a contradiction is also shown. A successful local
 relation never establishes an entire named reaction.
 
 Two-ended adapter reactions may also declare `END_COMBINATIONS`. A loaded-end pool
-supplies the source-backed adapter sequences; the step supplies the actual downstream
-PCR primers and assigns every derived unordered end pair to a retained or waste output.
-The checker tests exact 3′ primer footprints and complete, non-overlapping assignment.
-This establishes eligibility for the specified two-primer library, not Tn5 insertion
-mechanism, product frequency, or absolute inability to amplify with other primers.
+supplies the source-backed adapter sequences. The step assigns every unordered end
+pair to an output and declares its eligibility for the actual downstream two-primer
+library. The checker verifies exact 3′ primer footprints, complete non-overlapping
+assignment, and a template path to PCR for each eligible output. Physical recovery
+and discard are recorded by material flow. Ineligible fragments may remain in the
+reaction mixture. Tn5 insertion mechanism, product frequency, and amplification
+with other primers are outside this check.
 
 **Why.** The ten local-ownership pilots contain 78 steps across 17 `StepKind`s but
 mostly lack exact molecular inputs and outputs for a reaction-level proof. Five

@@ -240,30 +240,30 @@ def protocol_graph() -> ProtocolGraph:
     tagmented_product = graph.product(
         "tagmented", "heterologous s5/s7-tagmented cDNA fragments",
         MaterialKind.MOLECULAR, state=tagmented("s5", "s7"))
-    tagment_waste = graph.product(
-        "tagment_waste", "candidate s5/s5, s7/s7 and other Tn5 products in the same reaction",
+    tagment_other = graph.product(
+        "tagment_other", "candidate s5/s5, s7/s7 and other Tn5 products in the same reaction",
         MaterialKind.MOLECULAR)
     graph.react("tagment", "Tagment amplified cDNA with Nextera s5/s7 adapters",
                 StepKind.TAGMENTATION,
                 ((tagmentation_input, InputRole.TEMPLATE),
                  (transposome, InputRole.STRUCTURAL), (tn5, InputRole.CATALYST)),
-                (tagmented_product, tagment_waste),
+                (tagmented_product, tagment_other),
                 geometry=EndCombinationGeometry(
                     (index_f_primer, index_r_primer),
-                    (EndProductGroup("tagmented", (("s5", "s7"),)),
-                     EndProductGroup("tagment_waste",
-                                     (("s5", "s5"), ("s7", "s7")))),
+                    (EndProductGroup("tagmented", (("s5", "s7"),), library_eligible=True),
+                     EndProductGroup("tagment_other",
+                                     (("s5", "s5"), ("s7", "s7")), library_eligible=False)),
                     "index_pcr"),
                 relations=(MolecularRelation.END_COMBINATIONS,))
     zymo = graph.input("zymo", "DNA Clean & Concentrator-5 column; elution in 20 ul RSB",
                        MaterialKind.SELECTION)
-    tagmented_clean = graph.product("tagmented_clean", "column-purified tagmented cDNA",
+    tagmented_clean = graph.product("tagmented_clean", "column eluate, with dual-site fragments shown",
                                     MaterialKind.MOLECULAR, state=tagmented("s5", "s7"))
     zymo_waste = graph.product("zymo_flowthrough", "column flow-through and washes",
                                MaterialKind.WASTE)
     graph.react("tagment_cleanup", "Purify tagmented cDNA on a Zymo DCC-5 column",
                 StepKind.CLEANUP,
-                ((tagmented_product, InputRole.TEMPLATE), (tagment_waste, InputRole.TEMPLATE),
+                ((tagmented_product, InputRole.TEMPLATE), (tagment_other, InputRole.TEMPLATE),
                  (zymo, InputRole.SELECTION)),
                 (tagmented_clean, zymo_waste))
     graph.discard(zymo_waste, "Column flow-through and washes are discarded. Recovery by tagmentation end class is unassigned.")

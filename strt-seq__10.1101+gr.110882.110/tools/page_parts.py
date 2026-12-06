@@ -100,7 +100,7 @@ def rt_scenes(protocol: str) -> tuple[Scene, Scene, Scene]:
         poly = "A" * S.STRT_DT_LEN
         primer = [seg("handle", S.H, "tso"), seg("CGAC", S.STRT_DT_LINK),
                   seg("dT", "T" * S.STRT_DT_LEN)]
-        tso = [seg("TSO handle", S.H, "tso"), seg("spacer", S.STRT_TSO_LINK, "r1"), seg("cell barcode", "B" * 6, "cbc", placeholder=True), seg("GGG", "GGG", "tso")]
+        tso = [seg("TSO handle", S.H, "tso"), seg("spacer", S.STRT_TSO_LINK, "r1"), S.variable("cell barcode", S.STRT_BC_LEN, "B", "cbc"), seg("GGG", "GGG", "tso")]
     elif protocol == S.C1:
         poly = "A" * S.C1_DT_LEN
         primer = [seg("handle", S.C1_HANDLE, "p5"), seg("CG", S.C1_DT_LINK), seg("dT", "T" * S.C1_DT_LEN)]
@@ -131,15 +131,19 @@ def indexed_tn5_scene() -> Scene:
     return sc
 
 
+def strt_tso_fragment() -> Construct:
+    return Construct([
+        seg("TSO end", S.H, "tso"),
+        seg("TSO spacer", S.STRT_TSO_LINK, "r1"),
+        S.variable("cell barcode", S.STRT_BC_LEN, "B", "cbc"),
+        seg("GGG", "GGG", "tso"),
+        seg("5′ cDNA fragment", "XXXXXXXX...XXXXXXXX", placeholder=True),
+    ], name="Representative STRT TSO-end fragment")
+
+
 def strt_p2_scene() -> Scene:
     """The original STRT TSO-end fragment after P2-adapter ligation."""
-    top = [seg("TSO end", S.H, "tso"),
-           seg("TSO spacer", S.STRT_TSO_LINK, "r1"),
-           S.variable("cell barcode", S.STRT_BC_LEN, "B", "cbc"),
-           seg("GGG", "GGG", "tso"),
-           seg("5′ cDNA fragment", "XXXXXXXX...XXXXXXXX", placeholder=True),
-           seg("P2 adapter'", revcomp(S.P2_TOP), "p7")]
-    sc = Scene.duplex(top)
+    sc = Scene.duplex([*strt_tso_fragment(), seg("P2 adapter'", revcomp(S.P2_TOP), "p7")])
     sc.junction("top", "5′ cDNA fragment", "P2 adapter'", "P2 ligation")
     return sc
 
@@ -168,8 +172,8 @@ def _front(graph: ProtocolGraph, protocol: str):
                               seg("VN", "VN", placeholder=True)])
         tso_state = Construct([seg("SMART handle", S.H),
                                seg("spacer", S.STRT_TSO_LINK),
-                               seg("cell barcode", "B" * S.STRT_BC_LEN,
-                                   placeholder=True), seg("GGG", "GGG")])
+                               S.variable("cell barcode", S.STRT_BC_LEN, "B", "cbc"),
+                               seg("GGG", "GGG")])
     elif protocol == S.C1:
         dt_state = Construct([seg("C1 handle", S.C1_HANDLE),
                               seg("PvuI junction", S.C1_DT_LINK),
@@ -357,9 +361,7 @@ def graph_for(protocol: str) -> ProtocolGraph:
     manganese = graph.input("dnase_manganese", "Source MnCl₂-supplemented DNase I buffer",
                             MaterialKind.CONDITION, source=bead_workup_scope)
     fragments = graph.product("fragments", "Bead-bound cDNA fragments and co-present digestion material",
-                              MaterialKind.MOLECULAR,
-                              state=Construct([seg("5′ cDNA fragment", "X" * 36,
-                                                   placeholder=True)]))
+                              MaterialKind.MOLECULAR, state=strt_tso_fragment())
     graph.react("fragment", "Fragment bead-bound cDNA", StepKind.FRAGMENTATION,
                 ((bound, InputRole.TEMPLATE), (dnase, InputRole.CATALYST),
                  (manganese, InputRole.CONDITION)),
@@ -370,7 +372,7 @@ def graph_for(protocol: str) -> ProtocolGraph:
     repair = graph.input("end_repair_enzymes", "end-repair enzyme mix",
                          MaterialKind.CATALYST)
     repaired = graph.product("repaired_fragments", "end-repaired cDNA fragments",
-                             MaterialKind.MOLECULAR, state=fragments.state)
+                             MaterialKind.MOLECULAR, state=Scene.duplex(list(fragments.state)))
     graph.react("end_repair", "End-repair cDNA fragments", StepKind.END_REPAIR,
                 ((washed_fragments, InputRole.TEMPLATE),
                  (repair, InputRole.CATALYST)), (repaired,))

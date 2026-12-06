@@ -13,3 +13,15 @@ recipe but does not print it.
 ## Native template at indexing PCR
 
 The original fly Methods add both index primers, NPM master mix, and BSA after reversal of crosslinks and before the opening 72°C hold. The graph shows one prepared reaction that passes through gap filling into cycling. Both Table S12 primer binding sites and the unpaired 5′ index tails are computed on the actual gap-filled T5/T7 precursor. Adding those tails reproduces the represented library. [Published Methods and Table S12](https://doi.org/10.1038/nature25981)
+
+## Tagmentation end classes and indexing PCR
+
+The Methods report stopping the per-well tagmentation and pooling those nuclei
+before redistribution into second-round PCR wells. The graph therefore carries
+T5/T5 and T7/T7 products into the same stop as the representative T5/T7 product.
+The two distinct Table S12 primer contacts define eligibility for the modeled
+two-primer library. The checker now represents this classification separately
+from physical recovery. The modeled T5/T7 amplicon retains both tagmentation
+barcode intervals and receives the two ten-base PCR barcode intervals from the
+primer inputs. Recovery of same-end products after PCR and cleanup is unassigned.
+[Online Methods and Supplementary Table S12](https://doi.org/10.1038/nature25981)

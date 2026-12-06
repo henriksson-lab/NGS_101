@@ -286,13 +286,24 @@ def protocol_graph():
                       K.MOLECULAR, state=ready.state)
     g.react('allocate_qubit', 'Reserve a Qubit concentration measurement aliquot',
             S.SPLIT, ((ready, R.TEMPLATE),), (qubit, stock))
-    g.mark_terminal(Terminal(qubit.id, Disposition.QC, 'Qubit measures final complementary DNA concentration.'))
+    qubit_instrument = g.input('qubit_instrument', 'Qubit fluorometric concentration assay',
+                               K.CONDITION, source=SI_SOURCE)
+    assayed = g.product('qubit_result', 'Analytical complementary DNA aliquot after concentration assay',
+                        K.QC, state=qubit.state)
+    concentration = g.product('measured_concentration', 'Measured DNA concentration for library allocation',
+                              K.CONDITION)
+    g.react('measure_qubit', 'Measure the concentration of the separate DNA aliquot', S.GENERIC,
+            ((qubit, R.TEMPLATE), (qubit_instrument, R.CONDITION)), (assayed, concentration),
+            changes_molecule=False, source=SI_SOURCE)
+    g.mark_terminal(Terminal(assayed.id, Disposition.QC, 'Analyzed material stays outside library preparation.'))
+    g.declare_reviewed_scope((qubit_instrument.id, 'measure_qubit'), SI_SOURCE)
     library_input = g.product('library_input', 'Approximately 10 ng of complementary DNA for Swift preparation',
                               K.MOLECULAR, state=ready.state)
     remainder = g.product('library_input_remainder', 'Any stock remaining after the library allocation',
                           K.MOLECULAR, state=ready.state)
     g.react('allocate_library_input', 'Use the measured concentration to allocate approximately 10 ng',
-            S.SPLIT, ((stock, R.TEMPLATE),), (library_input, remainder))
+            S.SPLIT, ((stock, R.TEMPLATE), (concentration, R.CONDITION)),
+            (library_input, remainder), changes_molecule=False, source=SI_SOURCE)
     g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
                              'Amount and subsequent fate of any remaining stock are unassigned.'))
     library = swift_library(g, library_input)

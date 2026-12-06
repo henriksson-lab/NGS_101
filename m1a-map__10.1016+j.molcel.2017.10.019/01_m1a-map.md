@@ -84,7 +84,8 @@ places the ten-base barcode at the beginning of Read 2. On the computed
 duplex, the reference Read 2 primer matches across the PCR reverse
 suffix and one additional base derived from the cDNA adapter. The
 calculated Read 2 starts with the ten-base barcode. The reference
-Read 1 primer matches the opposite end. The loaded run primers,
+Read 1 primer matches the opposite end. The study used only Read 2 for
+m1A-MAP analysis and extracted its ten-base barcode before alignment. The loaded run primers,
 sample index and exact index acquisition remain open.
 [Defining manuscript STAR Methods and read preprocessing](https://pmc.ncbi.nlm.nih.gov/articles/PMC5722686/)
 

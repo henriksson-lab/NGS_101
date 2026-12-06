@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from chemdraw import Construct, Row, Scene, Segment, feature
+from chemdraw import Construct, Row, Scene, Segment, feature, revcomp
 import nextera as nx
 import illumina as il
 import seqprimers as sp
@@ -11,10 +11,21 @@ from protocol_model import molecule, role
 
 # Buenrostro2013 Supplementary Table1; Ad2.1 is an explicit example member.
 ATAC_AD1_NOMX=il.P5+nx.S5+nx.ME[:7]
-ATAC_AD2_1=il.P7+"TCGCCTTA"+nx.S7+nx.ME[:6]
+AD2_1_INDEX = "TCGCCTTA"
+ATAC_AD2_1=il.P7+AD2_1_INDEX+nx.S7+nx.ME[:6]
+SAMPLE_INDEX = feature("sample_index_i7", "sample_index", "whitelist",
+                       whitelist="ATAC2013 Ad2.1–Ad2.24")
+
+
+def ad2_1_primer():
+    return Construct([
+        Segment("P7", il.P7),
+        Segment("Ad2.1 index", AD2_1_INDEX, "cbc", feature=SAMPLE_INDEX),
+        Segment("S7 and mosaic-end contact", nx.S7 + nx.ME[:6]),
+    ], name="Ad2.1_TAAGGCGA")
 seg=Segment
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import (Disposition, Input, InputRole, Material, MaterialKind,
+from protocol_graph import (Disposition, Input, InputRole, Material, MaterialKind, MolecularRelation,
                             ProtocolGraph, SequencingPlan, SourceCoverage, SourceItem,
                             Step, StepKind, Terminal)
 
@@ -27,7 +38,7 @@ def final_library():
     lib=Construct([Segment("P5",il.P5,"p5"),Segment("S5",nx.S5,"s5"),
         Segment("left mosaic end",nx.ME,"me"),Segment("accessible chromatin fragment","X"*36,placeholder=True),
         Segment("right mosaic end reverse complement",nx.ME_RC,"me"),Segment("S7 reverse complement",nx.S7_RC,"s7"),
-        Segment("i7 reverse complement","TAAGGCGA","cbc",feature=feature("sample_index_i7","sample_index","whitelist",whitelist="ATAC2013 Ad2.1-Ad2.24")),
+        Segment("i7 reverse complement",revcomp(AD2_1_INDEX),"cbc",feature=SAMPLE_INDEX),
         Segment("P7 reverse complement",il.P7_RC,"p7")],name="ATAC-seq Ad2.1 example")
     primers=(sp.NEXTERA["R1"],sp.NEXTERA["I1"],sp.NEXTERA["R2"])
     problems=sp.verify(lib,primers,required_roles=tuple(p.role for p in primers))
@@ -131,9 +142,9 @@ def protocol_graph() -> ProtocolGraph:
                              MaterialKind.CATALYST, source=source))
     # Supplementary Table 1 prints both primers unmodified; Ad2.1 stands for Ad2.1-Ad2.24.
     graph.add_input(Material("ad1_nomx", "Ad1_noMX", MaterialKind.OLIGO, source=source,
-                             state=(seg("Ad1_noMX", ATAC_AD1_NOMX),)))
+                             state=Construct([seg("Ad1_noMX", ATAC_AD1_NOMX)])))
     graph.add_input(Material("ad2_indexed", "Ad2.1_TAAGGCGA", MaterialKind.OLIGO,
-                             source=source, state=(seg("Ad2.1_TAAGGCGA", ATAC_AD2_1),)))
+                             source=source, state=ad2_1_primer()))
     primers_and_mix = (("ad1_nomx", InputRole.STRUCTURAL), ("ad2_indexed", InputRole.STRUCTURAL),
                        ("extension_polymerase", InputRole.CATALYST))
     extended = Material("extended_fragment", "gap-filled tagmented fragment",
@@ -151,7 +162,8 @@ def protocol_graph() -> ProtocolGraph:
                            MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
     graph.react("indexed_pcr", "Index and amplify for five cycles", StepKind.PCR,
                 ((extended.id, InputRole.TEMPLATE), *primers_and_mix),
-                (preamp,), geometry=geometry, source=source)
+                (preamp,), geometry=geometry, source=source,
+                relations=(MolecularRelation.PCR_PRODUCT,))
     aliquot = graph.product("qpcr_template", "Withdrawn analytical aliquot",
                             MaterialKind.MOLECULAR, state=preamp.state)
     remainder = graph.product("production_remainder", "Remaining 45 µl production reaction",
@@ -176,7 +188,8 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("measure_qpcr", "Run the analytical reaction for 20 cycles", StepKind.PCR,
                 ((aliquot, InputRole.TEMPLATE), (assay_ad1, InputRole.STRUCTURAL),
                  (assay_ad2, InputRole.STRUCTURAL), (assay_mix, InputRole.CATALYST),
-                 (dye, InputRole.CONDITION)), (qc, decision), geometry=later_geometry, source=source)
+                 (dye, InputRole.CONDITION)), (qc, decision), geometry=later_geometry, source=source,
+                relations=(MolecularRelation.PCR_PRODUCT,))
     graph.mark_terminal(Terminal(qc.id, Disposition.QC, "Analytical DNA stays separate."))
     amplified = graph.product("amplified_library", "Amplified indexed ATAC-seq library",
                               MaterialKind.MOLECULAR, state=preamp.state)
