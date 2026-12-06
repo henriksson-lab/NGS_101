@@ -64,7 +64,7 @@ def selftest():
     c('SAM doses enter the original reaction at distinct stages',
       (g.steps['start_marking'].inputs[2].material, g.steps['mark'].inputs[2].material),
       ('sam_initial', 'sam_replenish'))
-    c('Final QA allocations do not become production library',tuple(g.terminals[k].disposition for k in ('qubit_1ul','bioanalyzer_1ul')),(Disposition.QC,Disposition.QC))
+    c('Final QA allocations do not become production library',tuple(g.terminals[k].disposition for k in ('qubit_result','bioanalyzer_result')),(Disposition.QC,Disposition.QC))
     c('Secondphysicalcleanup retained',g.steps['library_step'].inputs[0].material,'cleanup_one')
     c('Solubilization does not invent dialysis hardware','membrane/exchange operation invented' in g.steps['solubilize'].label,True)
     c.report()
@@ -266,12 +266,26 @@ def protocol_graph():
     x=cleanup(g,'cleanup_one','First source0.45xAMPurePB cleanup',x,x.state)
     x=cleanup(g,'library','Second source0.45xAMPurePB cleanup;Qubit/Bioanalyzer then acquisition',
               x,SMRTbellPreparation('possible surviving carryover; recovery unquantified'))
-    qubit=g.product('qubit_1ul','Actual1ul final-library Qubit analytical allocation',K.QC)
-    bioanalyzer=g.product('bioanalyzer_1ul','Actual1ul final-library Bioanalyzer analytical allocation',K.QC)
+    qubit=g.product('qubit_1ul','Final-library aliquot for Qubit',K.MOLECULAR,state=x.state)
+    bioanalyzer=g.product('bioanalyzer_1ul','Final-library aliquot for Bioanalyzer',K.MOLECULAR,state=x.state)
     production=g.product('production_library','Remaining source SMRTbell library for acquisition; volume/loaded fraction unassembled',K.LIBRARY,state=x.state)
     g.react('final_qa_allocations','Source270 final-library1ulQubit and1ulBioanalyzer allocations',S.SPLIT,((x,R.TEMPLATE),),(qubit,bioanalyzer,production))
-    g.mark_terminal(Terminal(qubit.id,Disposition.QC,'Source Qubit analytical material; assay internals unassembled.'))
-    g.mark_terminal(Terminal(bioanalyzer.id,Disposition.QC,'Source Bioanalyzer analytical material; assay internals unassembled.'))
+    qubit_kit = g.input('qubit_kit', 'Qubit High Sensitivity DNA Assay', K.CONDITION,
+                        source=adapter_source)
+    chip = g.input('bioanalyzer_chip', 'Agilent Bioanalyzer DNA chip', K.CONDITION,
+                   source=adapter_source)
+    concentration = g.product('qubit_result', 'Measured SMRTbell library concentration', K.QC)
+    size_profile = g.product('bioanalyzer_result', 'SMRTbell library size profile', K.QC)
+    g.react('measure_qubit', 'Measure library concentration by Qubit',
+            S.GENERIC, ((qubit, R.ANALYTE), (qubit_kit, R.CONDITION)), (concentration,),
+            changes_molecule=False, source=adapter_source)
+    g.react('measure_size_profile', 'Check the library size distribution on the Bioanalyzer',
+            S.GENERIC, ((bioanalyzer, R.ANALYTE), (chip, R.CONDITION)), (size_profile,),
+            changes_molecule=False, source=adapter_source)
+    g.mark_terminal(Terminal(concentration.id, Disposition.QC, 'Separate analytical result.'))
+    g.mark_terminal(Terminal(size_profile.id, Disposition.QC, 'Separate analytical result.'))
+    g.declare_reviewed_scope(('final_qa_allocations', production.id, qubit_kit.id, chip.id,
+                             'measure_qubit', 'measure_size_profile'), adapter_source)
     x=production
     native(g,x,'Source SequelII native SMRT acquisition,three30h movies,2h then0.7h pre-extension; historical sequencing-primer/motor/closed-library geometry unreviewed, no cycle count invented.')
     pending(g,'Original historical PacBio SMRTbell/repair/exonuclease/SequelII documents and precise adaptor polymers')

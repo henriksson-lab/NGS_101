@@ -116,7 +116,19 @@ def protocol_graph():
               S.CHEMICAL_CONVERSION, prot, protected_duplex,
               'O-ethylhydroxylamine, the molecular contributor to the oxime',
               K.MOLECULAR, R.STRUCTURAL, extra_inputs=((protection, R.CONDITION),))
-    prot=cleanup(g,'protect_cleanup','SourceQiagennucleotideremovalkit',prot,prot.state)
+    cleanup_source = 'QIAGEN QIAquick Spin Handbook, July 2002, Nucleotide Removal protocol pp. 21–22'
+    bound = cleanup(g, 'protect_column_bind',
+                    'INFERRED kit reference — bind the protected DNA with Buffer PN',
+                    prot, prot.state)
+    washed = cleanup(g, 'protect_column_wash',
+                     'INFERRED kit reference — wash the retained DNA with Buffer PE',
+                     bound, bound.state)
+    prot = cleanup(g, 'protect_cleanup',
+                   'INFERRED kit reference — recover protected DNA in the eluate',
+                   washed, washed.state)
+    g.declare_reviewed_scope(('protect_column_bind_condition', 'protect_column_bind_step',
+                              'protect_column_wash_condition', 'protect_column_wash_step',
+                              'protect_cleanup_condition', 'protect_cleanup_step'), cleanup_source)
     for branch,current in (('protected',prot),('ordinary',bs)):
         branch_protected = branch == 'protected'
         state = conversion_window(
@@ -155,7 +167,7 @@ def protocol_graph():
         native(g,lib,'SourceFig6deepampliconNGS; exactplatform/run/primer/endgeometryunreviewed.')
     g.declare_reviewed_scope((
         'dna', 'sonicate', 'sonicate_stock', 'compare_split', 'protection_programme',
-        'protect_stock', 'protect', 'protect_cleanup_condition', 'protect_cleanup_step',
+        'protect_stock', 'protect',
         'bisulfite_protected_stock', 'bisulfite_protected',
         'bisulfite_ordinary_stock', 'bisulfite_ordinary',
     ), "Song et al., associated manuscript Results, 5fC base-resolution detection, and "

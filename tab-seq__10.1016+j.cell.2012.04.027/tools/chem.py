@@ -201,17 +201,25 @@ def protocol_graph():
          StepKind.CHEMICAL_CONVERSION,((prepared,InputRole.TEMPLATE),(bisulfite,InputRole.CONDITION)),
          (converted,),source=H1_LIBRARY_SOURCE)
  analytical = g.product('qpcr_aliquot', 'Analytical aliquot for KAPA Illumina library qPCR',
-                        MaterialKind.QC, state=converted.state, inferred=True)
+                        MaterialKind.MOLECULAR, state=converted.state, inferred=True)
  retained = g.product('pcr_template', 'Converted adapter-bearing DNA retained for production PCR',
                       MaterialKind.MOLECULAR, state=converted.state, inferred=True)
  g.react('allocate_qpcr', 'INFERRED — Allocate an analytical aliquot to select PCR cycle count',
          StepKind.SPLIT, ((converted, InputRole.TEMPLATE),), (retained, analytical),
          changes_molecule=False, source=H1_LIBRARY_SOURCE)
- g.mark_terminal(Terminal(analytical.id, Disposition.QC,
-                         'The KAPA library qPCR aliquot is consumed separately. Exact assay geometry is open.'))
- cycles = g.input('library_cycles', 'Sample-specific cycle count selected by library qPCR',
-                  MaterialKind.CONDITION, inferred=True, source=H1_LIBRARY_SOURCE)
- g.declare_reviewed_scope(('allocate_qpcr', 'library_cycles'), H1_LIBRARY_SOURCE)
+ qkit = g.input('library_qpcr_stock', 'KAPA Illumina library qPCR kit',
+                MaterialKind.CONDITION, inferred=True, source=H1_LIBRARY_SOURCE)
+ result = g.product('library_qpcr_result', 'Library qPCR measurement', MaterialKind.QC,
+                    inferred=True)
+ cycles = g.product('library_cycles', 'Sample-specific cycle count selected by library qPCR',
+                    MaterialKind.CONDITION, inferred=True)
+ g.react('measure_library_qpcr', 'INFERRED — choose the production cycle count from the library qPCR',
+         StepKind.GENERIC, ((analytical, InputRole.ANALYTE), (qkit, InputRole.CONDITION)),
+         (result, cycles), changes_molecule=False, source=H1_LIBRARY_SOURCE)
+ g.mark_terminal(Terminal(result.id, Disposition.QC,
+                         'Separate qPCR measurement; exact assay geometry and assigned cycles remain open.'))
+ g.declare_reviewed_scope(('allocate_qpcr', 'library_qpcr_stock', 'measure_library_qpcr'),
+                          H1_LIBRARY_SOURCE)
  f=g.input('forward','native whole-genome library primerA; strand unassigned',MaterialKind.OLIGO)
  r=g.input('reverse','native whole-genome library primerB; index member/width unassigned',MaterialKind.OLIGO)
  pol=g.input('polymerase','PfuTurbo Cx Hotstart DNA polymerase in the H1 whole-genome library reference',

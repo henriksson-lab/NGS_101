@@ -2544,3 +2544,11 @@ separately, verify the joined order against the original components.
 Record source recovery separately from unresolved study assignment and
 publication eligibility. Recover the cited revisions and supplements
 before attempting to use public read data.
+
+### Checkpoint 4000 source priorities
+
+Prioritize source material that can resolve a named outstanding gate.
+For graphs already passing structural checks, inspect the rendered
+sequence step and the actual source obligation before considering
+publication. A conditional reference should name the selected precursor,
+the check it supports and the remaining native assignment.

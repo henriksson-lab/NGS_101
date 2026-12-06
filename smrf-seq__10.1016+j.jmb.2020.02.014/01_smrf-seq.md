@@ -102,3 +102,13 @@ as a reference for that locus. The published primer workbook and
 converted-template contact remain unverified.
 
 [May 2019 preprint v1 supplementary material](https://www.biorxiv.org/content/10.1101/640094v1.supplementary-material)
+
+## Native sequencing endpoint
+
+The defining SMRTbell library construction Methods reports a PacBio
+RS II six-hour movie after library quantification and size confirmation.
+The graph now terminates the retained material in sequencing and leaves
+the QC material on its analytical branch. An Illumina-style read-role
+inventory is unspecified. The required primer workbook, historical
+PacBio guide and exact native loading geometry remain open.
+[Published article](https://pmc.ncbi.nlm.nih.gov/articles/PMC7669280/)

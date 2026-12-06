@@ -125,3 +125,7 @@ from its recovered eluate, which supplies the final QC and retained library.
 The observed PCR size ranges do not establish adapter occupancy or genomic
 insert recovery for every molecule.
 [Published ChIP-BS-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3371717/)
+
+### Checkpoint 3980 source follow-up
+
+The published Methods use a stained 50 bp marker lane to mark the migration windows in the otherwise unstained preparative gel. The guide lane and positional decision now enter separate paths before the low and high slices are excised. The historical LPX primer orders and methylated ATDBio adapter geometry remain open. [Published ChIP-BS-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3371717/)

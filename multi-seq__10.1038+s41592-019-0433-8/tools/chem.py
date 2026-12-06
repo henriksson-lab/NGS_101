@@ -145,6 +145,20 @@ def rpi_contact_reference():
     )
 
 
+def indexed_tag_reference():
+    """Compute one library duplex using both published SI primers."""
+    tag = Construct(tag_copy_state().strands['copy'].segs, name='Selected tag cDNA')
+    rpi = PrimerExtension(tag, rpi_primer(), rpi_contact_reference().anneal_nt,
+                          'RPIX contacts the copied sample-tag handle.')
+    p5 = PrimerExtension(rpi.product('RPIX-initiated strand'),
+                         Construct((Segment('Universal i5 primer', P5),)),
+                         len(bead_reference().segments[0].top),
+                         'Universal i5 contacts the copied bead-primer handle.')
+    parts = [replace(part, top='X' * 8 if part.top.startswith('[') else part.top, inferred=True)
+             for part in p5.product('Conditional indexed tag strand').segments]
+    return Scene.duplex(parts, label='INFERRED — indexed sample-tag library reference')
+
+
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE)
     cells=g.input('cells','Source prepared single-cell suspension; independent sample label per pool',K.BIOLOGICAL,primary=True)
@@ -252,14 +266,15 @@ def protocol_graph():
     p5=g.input('p5','Published SI UniversalI5/P5 primer',K.OLIGO,state=Construct([Segment('P5 primer',P5)]))
     rpi=g.input('rpi','Published SI TruSeqRPIX with unassigned6base library index',K.OLIGO,state=rpi_primer())
     kapa=g.input('kapa','KAPAHiFiHotStart;SI prints repeat98/60/72°C steps8–12times; total-cycle interpretation unassigned',K.CATALYST)
-    library=g.product('library_pcr','Barcode library-PCR products with source sample tags and distinct sequencer index',K.MOLECULAR)
-    g.react('library_amplify','Amplify barcode library using SI-specific workflow',S.PCR,((selected,R.TEMPLATE),(p5,R.STRUCTURAL),(rpi,R.STRUCTURAL),(kapa,R.CATALYST)),(library,),geometry=PCRGeometry.unavailable(selected.state,reason='Full first-strand/cDNA end geometry and run-primer landing remain unassembled; two source index meanings stay distinct.'))
+    library=g.product('library_pcr','Barcode library-PCR products with source sample tags and distinct sequencer index',
+                      K.MOLECULAR, state=indexed_tag_reference(), inferred=True)
+    g.react('library_amplify','INFERRED — representative indexed product from the SI-specific barcode PCR',S.PCR,((selected,R.TEMPLATE),(p5,R.STRUCTURAL),(rpi,R.STRUCTURAL),(kapa,R.CATALYST)),(library,),geometry=PCRGeometry.unavailable(selected.state,reason='The native PCR template and occupied contacts remain unresolved. The product view follows checked extensions on the conditional tag cDNA.'))
     final=cleanup(g,'library_cleanup',library,'Purified MULTI-seq barcode-library material',
-                  '1.6× SPRI cleanup, ethanol washes and EB elution',kind=K.LIBRARY)
+                  '1.6× SPRI cleanup, ethanol washes and EB elution',state=library.state,kind=K.LIBRARY)
     qa = g.product('barcode_library_qa', 'Analytical aliquot for Bioanalyzer High Sensitivity DNA',
                    K.QC)
     loading = g.product('barcode_loading', 'Barcode library contribution for sequencing',
-                        K.LIBRARY)
+                        K.LIBRARY, state=final.state, inferred=True)
     g.react('barcode_library_allocate', 'Allocate an analytical aliquot and retain the barcode library',
             S.SPLIT, ((final, R.TEMPLATE),), (qa, loading))
     g.mark_terminal(Terminal(qa.id, Disposition.QC,

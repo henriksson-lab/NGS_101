@@ -170,18 +170,30 @@ def sample_library(graph, sample):
     graph.react(sample + "_qc", "Check an aliquot of the PCR smear by agarose gel",
                 S.SPLIT, ((amplified, R.TEMPLATE),), (gel, production))
     graph.mark_terminal(Terminal(gel.id, Disposition.QC, "Agarose gel check."))
-    return cleanup(graph, production, sample + "_product_cleanup")
+    cleaned = cleanup(graph, production, sample + "_product_cleanup")
+    aliquot = graph.product(sample + '_nanodrop_aliquot', 'Sample for NanoDrop quantification', K.QC)
+    retained = graph.product(sample + '_pool_stock', 'Cleaned library retained for pooling', K.MOLECULAR)
+    graph.react(sample + '_quant_split', 'Separate the analytical NanoDrop portion', S.SPLIT,
+                ((cleaned, R.TEMPLATE),), (retained, aliquot))
+    instrument = graph.input(sample + '_nanodrop', 'Source NanoDrop DNA quantification', K.CONDITION)
+    measured = graph.product(sample + '_quant_result', 'Measured DNA concentration for equal-mass pooling',
+                             K.CONDITION)
+    graph.react(sample + '_quantify', 'Measure DNA concentration', S.GENERIC,
+                ((aliquot, R.TEMPLATE), (instrument, R.CONDITION)), (measured,),
+                changes_molecule=False)
+    return retained, measured
 
 
 def protocol_graph():
     graph = ProtocolGraph("Nested Patch PCR final library preparation", authority=SOURCE,
                           representation="published_instance")
-    normal = sample_library(graph, "normal")
-    tumor = sample_library(graph, "tumor")
+    normal, normal_result = sample_library(graph, "normal")
+    tumor, tumor_result = sample_library(graph, "tumor")
     library = graph.product("library", "Pooled barcoded products for 454 FLX",
                             K.LIBRARY)
     graph.react("pool", "Quantify and pool equal DNA quantities from the two cleaned samples",
-                S.POOL, ((normal, R.TEMPLATE), (tumor, R.TEMPLATE)), (library,))
+                S.POOL, ((normal, R.TEMPLATE), (tumor, R.TEMPLATE),
+                         (normal_result, R.CONDITION), (tumor_result, R.CONDITION)), (library,))
     graph.sequence(library, SequencingPlan(
         limitation="Figure 2 places the sample barcode at the beginning of each read. "
                    "Exact loading and run parameters remain open."))
@@ -227,7 +239,7 @@ def selftest():
     graph = protocol_graph()
     checks("Independent sample preparations enter the pool after cleanup",
            tuple(port.material for port in graph.steps["pool"].inputs),
-           ("normal_product_cleanup_eluate", "tumor_product_cleanup_eluate"))
+           ("normal_pool_stock", "tumor_pool_stock", "normal_quant_result", "tumor_quant_result"))
     for sample in ('normal', 'tumor'):
         ligation = graph.steps[sample + '_patch_ligation']
         digestion = graph.steps[sample + '_exo_selection']

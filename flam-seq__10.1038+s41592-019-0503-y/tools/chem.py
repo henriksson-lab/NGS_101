@@ -226,7 +226,25 @@ def protocol_graph():
         g.annotate(DetailView('pcr', title, caption, state=reference))
     x = amplified
     x=clean(g,'pcr_clean',x,'Source0.6xDNAbeads/80percentEtOHtwice/elutesupernatant')
-    x=qc(g,'library_qc',x,'Source1ulFragmentAnalyzer and Qubit aliquots')
+    qc_source = 'Published FLAM-seq Supplementary Protocol MOESM3, cDNA amplification step 7'
+    sizing = g.product('fragment_analyzer_aliquot', '1 µL purified cDNA for Fragment Analyzer', K.QC)
+    quant = g.product('cdna_qubit_aliquot', 'Analytical cDNA for Qubit quantitation', K.QC)
+    kept = g.product('library_qc_kept', 'Purified cDNA retained for SMRTbell preparation',
+                     K.MOLECULAR,state=x.state)
+    g.react('library_qc', 'Allocate purified cDNA to sizing and concentration assays',
+            S.SPLIT, ((x,R.TEMPLATE),), (sizing,quant,kept),
+            source=qc_source, changes_molecule=False)
+    for key, aliquot, assay, result in (
+        ('fragment_analyzer',sizing,'Fragment Analyzer','cDNA fragment size profile'),
+        ('cdna_qubit',quant,'Qubit fluorometer','Measured cDNA concentration'),
+    ):
+        instrument = g.input(key + '_instrument',assay,K.CONDITION,source=qc_source)
+        measured = g.product(key + '_measured',result,K.QC)
+        g.react(key + '_measure',result,S.GENERIC,((aliquot,R.TEMPLATE),(instrument,R.CONDITION)),
+                (measured,),source=qc_source,changes_molecule=False)
+        g.mark_terminal(Terminal(measured.id,Disposition.QC,'Separate analytical material.'))
+        g.declare_reviewed_scope((instrument.id,key + '_measure'),qc_source)
+    x = kept
     x=op(g,'damage_repair',x,'SourceSMRTbell1.0SPv3DNArepair37C60min',S.END_REPAIR,reagent='NamedDNArepairmix/buffer/NAD+/ATP/dNTPs',product='Repair-treateddsDNAandoriginalmolecular/reagentcompanions')
     x=op(g,'end_repair',x,'End-repair the source cDNA for blunt ligation',S.END_REPAIR,
          reagent='Historical SMRTbell End Repair Mix',state=blunt_reference())

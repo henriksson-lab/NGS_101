@@ -55,6 +55,21 @@
         "locations": "Published SI cover/TOC/Figure1",
         "finding": "Published call interpretation scope; other source result datasets not chemically reviewed."
       }
+    },
+    {
+      "id": "e7546_2019_v1_period_reference",
+      "role": "other",
+      "locator": "https://doi.org/10.17504/protocols.io.4nngvde",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "NEB E7546 v1, protocol 25006, July 22, 2019 export",
+      "pass_1": {
+        "reviewer": "checkpoint_3980_source_reader",
+        "date": "2026-12-06",
+        "locations": "Materials and NEBNext End Prep steps 1\u20133, printed pp. 2\u20133, vendor-author PDF mirror",
+        "finding": "The separate E7646 enzyme and E7647 reaction buffer are combined in one end-preparation mixture. The exact lot in the nanoNOMe study and application of the manual volumes remain unassigned."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {

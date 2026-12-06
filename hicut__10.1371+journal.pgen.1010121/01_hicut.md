@@ -101,3 +101,13 @@ elution passes remains open.
 ### Checkpoint 3880 source follow-up
 
 The author’s GSE186011 series identifies GSM5628866 and GSM5628867 as the two GM12878 CTCF replicates. RunInfo links them to paired NextSeq 500 runs SRR16356490 and SRR16356489, averaging 149 and 150 deposited bases per spot. These metadata corroborate the paper’s paired acquisition and leave primer and index geometry open. [GEO series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE186011) [Official RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=GSE186011)
+
+## One conserved PCR mixture across the two initial holds
+
+The defining Library amplification section adds the primers and the
+CUTANA master mix once, before the two initial holds and enrichment
+cycles. The graph now carries the declared primer, enzyme, nucleotide
+and buffer components into the cycling stage from that same reaction.
+The drawn flow makes no second physical addition and preserves the
+unknown native post-fill sequence and contact geometry.
+[Published HiCuT Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8979432/)

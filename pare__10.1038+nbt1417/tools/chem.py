@@ -221,7 +221,19 @@ def protocol_graph():
     x = clean(g, 'pre_mme_i_gel', amplified, 'Gel-purify the short PCR products', state=amplified.state)
     x=op(g,'mme_i',x,'INFERRED representative — MmeI generates a staggered tag end',S.DIGESTION,reagent='Source MmeI; source Figure 1 plus native MmeI N20/N18 cut model',product='SourceMmeIreactioncontainsboth5tag-bearingDNAanddistalpolyA-endDNAproducts plusuncutDNA/othercompanions; nophysicaldistalfragmentremovalasserted',
          state=_digested_population())
-    x = clean(g, 'post_mme_i_gel', x, 'Gel-purify MmeI-cleaved DNA', state=_mme_i_tag_scene())
+    gel_source = ('German et al. 2008 published Supplementary Fig. 1; 2009 detailed '
+                  'PARE protocol (doi:10.1038/nprot.2009.8), post-MmeI PAGE recovery')
+    matrix = g.input('post_mme_i_gel_condition', 'Reference PAGE selection of MmeI tag products',
+                     K.SELECTION, inferred=True, source=gel_source)
+    tag = g.product('post_mme_i_gel_kept', 'Retained tag-bearing DNA for DNA adapter ligation',
+                    K.MOLECULAR, state=_mme_i_tag_scene())
+    excluded = g.product('post_mme_i_gel_waste', 'Other digest products outside the retained PAGE region',
+                         K.WASTE)
+    g.react('post_mme_i_gel', 'Select tag-bearing MmeI products by gel recovery',
+            S.SELECTION, ((x,R.TEMPLATE),(matrix,R.SELECTION)), (tag,excluded),
+            source=gel_source, changes_molecule=False)
+    g.discard(excluded, 'Only the recovered tag region enters adapter ligation.')
+    x = tag
     x=op(g,'dna_adapter',x,'INFERRED representative — ligate the degenerate-overhang DNA adapter',S.LIGATION,reagent='Source 3′ DNA adapter pool; exact body sequences unassigned',product='Adapter-ligated DNA and retained ligation companions after the MmeI gel recovery',
          state=_ligated_tag_scene(),geometry=_tag_adapter_geometry())
     x = clean(g, 'adapter_gel', x, 'Gel-purify DNA after ligating the second adapter', state=x.state)

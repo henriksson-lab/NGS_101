@@ -83,3 +83,7 @@ The production reactions are combined and ethanol-precipitated before
 PAGE. The private graph carries the recovered pool into the 156-base
 band selection and keeps the separate test PCR outside that pool.
 [Publisher Methods, p. 7](https://genome.cshlp.org/content/early/2010/05/20/gr.101535.109.full.pdf#page=7)
+
+### Checkpoint 3980 source follow-up
+
+The Applied Biosystems SOLiD 4 guide separates the library PCR primer ends and the downstream sequencing primer contacts in its 2 × 25 mate-pair architecture. The conditional P1/P2 diagram now explicitly identifies its two captured sites as PCR contacts. The earlier study stock and native ePCR junction remain open. [SOLiD 4 guide, pp. 44–46](https://tools.thermofisher.com/content/sfs/manuals/SOLiD4_Library_Preparation_man.pdf#page=46)

@@ -163,18 +163,32 @@ def protocol_graph():
                                           inferred=True)],
                     label='INFERRED — cDNA from the random-primed subpopulation')
     tso=g.input('tso','Source SMART-Seqv4 oligos; polymers unassembled',K.OLIGO)
-    enzyme=g.input('reverse_transcriptase','SMARTScribe;42°C90min then70°C10min',K.CATALYST)
+    enzyme=g.input('reverse_transcriptase','SMARTScribe; first-strand synthesis at 42 °C for 90 min',
+                   K.CATALYST)
     mixed=g.product('mixed','Genomic DNA and RNA/cDNA hybrid populations before separation',K.MOLECULAR,state=rt_scene)
     g.react('rt', 'INFERRED — local cDNA interval after reverse transcription',
             S.REVERSE_TRANSCRIPTION, ((lysate,R.TEMPLATE),(primer,R.STRUCTURAL),
              (random_primer,R.STRUCTURAL),(tso,R.STRUCTURAL),(enzyme,R.CATALYST)), (mixed,),
             reason='The source also uses CDS priming and template switching. The diagram does '
                    'not assign all cDNA structures; genomic DNA remains in the sample.')
+    stop = g.input('rt_stop_condition', '70 °C heat inactivation for 10 minutes',
+                   K.CONDITION, source=SOURCE)
+    stopped = g.product('rt_heat_stopped', 'Heat-treated whole RT mixture', K.MOLECULAR,
+                        state=mixed.state)
+    g.react('rt_stop', 'Heat-inactivate reverse transcription', S.THERMAL_TREATMENT,
+            ((mixed, R.TEMPLATE), (stop, R.CONDITION)), (stopped,), source=SOURCE)
+    dye = g.input('gel_loading_dye', '2 µL of 6× DNA Gel Loading Dye', K.CONDITION, source=SOURCE)
+    loaded = g.product('gel_loaded_reaction', 'Whole stopped reaction mixed with loading dye',
+                       K.MOLECULAR, state=stopped.state)
+    g.react('prepare_gel_loading', 'Mix the whole stopped reaction with loading dye',
+            S.GENERIC, ((stopped, R.TEMPLATE), (dye, R.CONDITION)), (loaded,),
+            changes_molecule=False, source=SOURCE)
+    g.declare_reviewed_scope((stop.id, 'rt_stop', dye.id, 'prepare_gel_loading'), SOURCE)
     gel=g.input('gel_device','Source4%T/3%C low-density and30%T/5%C high-density polyacrylamide layers;210V30min',K.SELECTION)
     gdna=g.product('gdna_gel','Excised genomic-DNA-containing gel region',K.MOLECULAR,state=G.scene(),chemical_state=G)
     cdna=g.product('cdna_gel','Separate excised RNA/cDNA-hybrid gel region',K.MOLECULAR,state=C.scene(),chemical_state=C)
     rejected=g.product('gel_reject','Uncollected gel/buffer regions',K.WASTE)
-    g.react('separate','Electrophorese then excise two spatially distinct source fractions',S.SELECTION,((mixed,R.TEMPLATE),(gel,R.SELECTION)),(gdna,cdna,rejected));g.discard(rejected,'Physical gel-region collection boundary; retained fractions are not assumed pure')
+    g.react('separate','Electrophorese then excise two spatially distinct source fractions',S.SELECTION,((loaded,R.TEMPLATE),(gel,R.SELECTION)),(gdna,cdna,rejected));g.discard(rejected,'Physical gel-region collection boundary; retained fractions are not assumed pure')
     recovered={}
     for key,x,volume in (('genomic',gdna,40),('transcript',cdna,80)):
         soak=g.input(key+'_soak',str(volume)+'µl water;crush/soak37°C8–12h',K.CONDITION)
@@ -236,7 +250,9 @@ def protocol_graph():
 
 def detail():return panel(G.scene().rows(),caption='Genomic fraction')+panel(C.scene().rows(),caption='Separate transcript-derived fraction; no shared molecule is implied')
 def source_checks(c,g):
-    c('Reverse transcription precedes physical fractionation',g.steps['separate'].inputs[0].material,'mixed')
+    c('The stopped reaction goes through loading preparation before fractionation',
+      (g.steps['rt_stop'].inputs[0].material, g.steps['prepare_gel_loading'].inputs[0].material,
+       g.steps['separate'].inputs[0].material), ('mixed', 'rt_heat_stopped', 'gel_loaded_reaction'))
     c('Distinct genomic and transcript fractions survive selection',tuple(g.steps['separate'].outputs),('gdna_gel','cdna_gel','gel_reject'))
     c('Proteolysis is restricted to genomic branch',g.steps['deproteinize'].inputs[0].material,'genomic_filter_kept')
     for branch in ('genomic', 'transcript'):

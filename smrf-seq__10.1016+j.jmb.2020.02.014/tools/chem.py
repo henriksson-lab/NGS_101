@@ -6,7 +6,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
-from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem
+from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from pcr import PCRGeometry
 from page import head, info
@@ -255,8 +255,14 @@ def graph_for_branch(direct=False,enriched=False):
             source='PMC7669280 accepted manuscript, Methods: SMRTbell library construction')
     g.mark_terminal(Terminal(qc_sample.id, Disposition.QC,
                              'Gel electrophoresis or Agilent 2100 Bioanalyzer; aliquot size unassigned.'))
-    g.mark_terminal(Terminal(assessed.id, Disposition.UNRESOLVED,
-                             'Input to the reported PacBio RS II run; exact library loading and primer geometry open.'))
+    g.sequence(assessed, SequencingPlan(
+        acquisition='unspecified',
+        limitation='The published library construction Methods report six-hour PacBio RS II movies. '
+                   'Circular insert passes are not separate Illumina read roles. The historical '
+                   'loading, occupied primer and polymerase geometry remain open.',
+    ))
+    g.declare_reviewed_scope(('library_qc', assessed.id),
+                             'PMC7669280 Methods, SMRTbell library construction, line 148')
     g.add_source_item(SourceItem('gated_si','Original supplementalMethods/figures/tables, including target primerTableS2','PMC7669280 NIHMS1568681supplements1–13 canonical requests gated; original contents uninspected.'))
     g.add_source_item(SourceItem('pending_vendor','Exact PacBio001-143-835-08, ZymoD5030/D5020 and optional DRIP enrichment','Main Methods 130/138/140/148; vendor editions and source-specific optional capture workup need review.'))
     return g

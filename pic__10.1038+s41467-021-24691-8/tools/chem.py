@@ -125,7 +125,10 @@ def protocol_graph():
  x=op(g,'ivt',x,'Source MEGAscriptT7:1.6ul each A/G/C/UTP plus1.6ul10xbuffer+1.6ulenzyme,37C17h; aRNA copies plus DNA/reagents retained',S.TRANSCRIPTION,'Source T7 RNA polymerase and NTPs; exact transcribed molecular endpoints unassembled')
  x=op(g,'turbo_dnase',x,'Source1ulTURBODNase2U/ul,37C15min; DNA hydrolysis products remain until physical workup',S.DIGESTION,'Source TURBO DNase')
  x=op(g,'exosap',x,'Source6ulExoSAP-IT37C15min; exact historical reagent/end products unassembled',S.DIGESTION,'Source ExoSAP-IT PCR Product Cleanup Reagent')
- x=op(g,'fragment',x,'Source5.5ul200mMTrisacetatepH8.1/500mMKOAc/150mMMgOAc stock,94C3min;2.75ul0.5MEDTAquench',S.FRAGMENTATION)
+ x=op(g,'fragment',x,'Fragment amplified RNA at 94 °C for 3 minutes',S.FRAGMENTATION,
+      'Source Tris-acetate, potassium acetate and magnesium acetate fragmentation buffer')
+ x=op(g,'fragment_quench',x,'Add EDTA before RNAClean XP recovery',S.QUENCHING,
+      '2.75 µL of 0.5 M EDTA, pH 8.0, published Methods PMC8292322 line 168')
  x=cleanup(g,'rnaclean',x,'Source RNACleanXP purification of fragmented aRNAs; H2Oelution')
  x=allocated(g,'second_rt_allocation',x,'Source5ul aRNA eluate for randomhex RT')
  x=rt(g,'randomhex_rt',x,'Source randomhexRT250ng/dNTP65C5min then4C before SSII;25C10min/42C1h',oligo_scene('source randomhexRT',RANDOM_HEX),state=final_rt_reference())

@@ -109,7 +109,20 @@ def protocol_graph():
     g.react('poly_a', 'Poly(A) RNA enrichment', S.AFFINITY_CAPTURE,
             ((x, R.TEMPLATE), (selection, R.SELECTION)), (enriched, excluded))
     g.discard(excluded, 'Physically excluded fraction with unassigned composition.')
-    x = enriched
+    enrichment_guide = 'Bartel Lab November 2010 3P-Seq protocol, step 1 p. 3'
+    wash_buffer = g.input('poly_a_wash_buffer', 'Low-salt Buffer B from the lab protocol',
+                          K.CONDITION, source=enrichment_guide, inferred=True)
+    washed = clean(g, 'poly_a_wash', enriched, 'INFERRED — wash retained beads twice with Buffer B',
+                   condition=wash_buffer)
+    elution = g.input('poly_a_elution_buffer', 'Prewarmed Tris elution buffer from the lab protocol',
+                      K.CONDITION, source=enrichment_guide, inferred=True)
+    eluted = clean(g, 'poly_a_elute', washed, 'INFERRED — warm and collect poly(A) RNA supernatant',
+                   condition=elution)
+    x = clean(g, 'poly_a_precipitate', eluted,
+              'INFERRED — precipitate recovered poly(A) RNA before adapter ligation')
+    g.declare_reviewed_scope(('poly_a_wash_buffer', 'poly_a_wash', 'poly_a_elution_buffer',
+                             'poly_a_elute', 'poly_a_precipitate_condition',
+                             'poly_a_precipitate'), enrichment_guide)
     a=MixedAdapter();adapter=g.input('capture_adapter','Source5P-RNA/DNAchimera-3biotin',K.ADAPTER,state=a.scene(),chemical_state=a);splint=g.input('splint','SourceDNApolydTsplint',K.OLIGO,state=Scene());g.materials[splint.id].state.strand('splint',[Segment('sourceSplint',SPLINT)])
     enzyme=g.input('rnl2','SourceRnlIIRNAligase1U16h',K.CATALYST);mix=g.product('ligated','SourceRNA3endmixedadapterclassesplusunligatedRNA/adapters/splint/remnants',K.MOLECULAR)
     g.react('splint_ligate','SourcepolyAendsplintligation',S.LIGATION,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(splint,R.STRUCTURAL),(enzyme,R.CATALYST)),(mix,),geometry=capture_ligation_geometry(a))

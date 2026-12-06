@@ -126,3 +126,7 @@ workup onward to limit unwanted fragmentation.
 [Associated manuscript, Nucleosome footprinting Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7704922/)
 
 The associated manuscript’s “Nanopore sequencing” Methods specify a first centrifugation through a Covaris G-tube and a second pass after the tube is inverted. The graph shows the two passes on the same material. The approximate 10 kb target applies after the second pass.
+
+### Checkpoint 3980 source follow-up
+
+The E7546 guide exposes two supplies for one end-preparation mixture. The reaction model carries the enzyme and end-prep reaction buffer through the repair and dA-tail operations as components of the same prepared stock. The cited manuscript establishes the module family; the independently inspected 2019 v1 remains a period comparator and does not establish exact historical composition or LSK108 geometry. [NEB E7546 v1 protocol](https://doi.org/10.17504/protocols.io.4nngvde) [Associated nanoNOMe Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7704922/)

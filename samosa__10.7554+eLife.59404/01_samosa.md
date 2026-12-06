@@ -67,3 +67,14 @@ and then into ligation. The exact ordered adapter and amount consumed
 in ligation remain open. The methods do not establish the historical
 kit revision or adapter–insert junction.
 [Published v2 Methods](https://elifesciences.org/articles/59404v2)
+
+## Analytical aliquots after SMRTbell cleanup
+
+The published v2 K562 oligonucleosome Methods, p. 12–13, identifies a
+Qubit High Sensitivity DNA concentration assay and a separate Agilent
+Bioanalyzer DNA-chip profile. The graph now follows both materials into
+their analytical outcomes. The remaining SMRTbell stock is the material
+that enters sequencing. The original does not assign individual assay
+results, loading quantities or the historical adapter and primer
+junctions.
+[Published v2 Methods](https://elifesciences.org/articles/59404v2)

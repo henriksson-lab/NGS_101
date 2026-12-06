@@ -36,7 +36,9 @@ def solid_reference_contacts():
         template, PCRPrimer('Guide Library PCR Primer 1', P1_PRIMER),
         PCRPrimer('Guide Library PCR Primer 2', P2_PRIMER),
         statement='Figure 9 establishes opposing P1/P2 contacts in the guide. Study stock revision '
-                  'and recessed-end structure on the native on-bead template remain unassigned.')
+                  'and recessed-end structure on the native on-bead template remain unassigned. '
+                  'The 2 × 25 workflow in SOLiD 4 guide 4445673B pp. 44–46 assigns these '
+                  'primer roles to library amplification; native sequencing contacts remain open.')
 
 
 def protocol_graph():

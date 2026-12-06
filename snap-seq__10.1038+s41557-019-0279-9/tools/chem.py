@@ -354,18 +354,32 @@ def protocol_graph():
             S.GENERIC, ((qa_kit, R.TEMPLATE),), (*qa_primers, qa_polymerase),
             changes_molecule=False, source=kapa_source)
     assayed = g.product('qa_amplified_material', 'Analytical qPCR mixture', K.QC)
-    measured = g.product('qa_result', 'Library quantification signal', K.QC)
+    signal = g.product('qa_signal', 'Measured signal from the analytical library wells', K.QC)
+    standards = g.input('qa_standards', 'Reference kit DNA standards for separate qPCR wells',
+                        K.MOLECULAR, source=kapa_source, inferred=True)
+    curve = g.product('qa_standard_curve', 'Reference standard curve', K.CONDITION,
+                      inferred=True)
+    g.react('calibrate_library_quantification', 'INFERRED — establish the reference standard curve',
+            S.GENERIC, ((standards,R.TEMPLATE), (qa_polymerase,R.CATALYST),
+                        (qa_primers[0],R.STRUCTURAL), (qa_primers[1],R.STRUCTURAL)),
+            (curve,), changes_molecule=False, source=kapa_source)
     g.react('library_quantify', 'Quantify a separate library aliquot by KAPA qPCR',
             S.PCR, ((qa, R.TEMPLATE), (qa_primers[0], R.STRUCTURAL),
-                    (qa_primers[1], R.STRUCTURAL), (qa_polymerase, R.CATALYST)), (assayed, measured),
+                    (qa_primers[1], R.STRUCTURAL), (qa_polymerase, R.CATALYST)), (assayed, signal),
             geometry=PCRGeometry.unavailable(
                 qa.state, reason='The period guide primers match the outer portions of the '
                 'printed amplification primers. Native complete amplicon geometry and the '
                 'exact analytical kit configuration remain open.'),
             source=kapa_source)
     g.mark_terminal(Terminal(assayed.id, Disposition.QC, 'Analytical material is separate from the sequenced stock.'))
-    g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Analytical quantification signal. '
-                             'The guide specifies separate standards and sample wells.'))
+    measured = g.product('qa_result', 'Calibrated analytical library quantification', K.QC,
+                         inferred=True)
+    g.react('interpret_library_quantification', 'INFERRED — compare the sample signal with the reference curve',
+            S.GENERIC, ((signal,R.TEMPLATE), (curve,R.CONDITION)), (measured,),
+            changes_molecule=False, source=kapa_source)
+    g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Analytical measurement outside loading stock.'))
+    g.declare_reviewed_scope((standards.id, 'calibrate_library_quantification',
+                              'interpret_library_quantification'), kapa_source)
     loading=g.product('library_loading','Selected HeLa library contribution to NextSeq 500 acquisition',K.LIBRARY,state=stock.state)
     remainder=g.product('untransferred_library','Untransferred prepared library stock; amount/fateunassigned',K.LIBRARY,state=stock.state)
     g.react('loading_allocate','Actual source library loading contribution',S.SPLIT,((stock,R.TEMPLATE),),(loading,remainder));g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'Untransferred source stock'))

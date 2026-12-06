@@ -202,13 +202,19 @@ def protocol_graph():
                         chemical_state={'A':a_pnk,'B':b_pnk,'arm5':'phosphate'})
     g.react('pnk_deblock','Source simultaneous RNA5′phosphorylation and adapterB3′dephosphorylation',S.END_REPAIR,((washed,R.TEMPLATE),(pnk,R.CATALYST)),(activated,))
     washed2=clean('washed_pnk',activated,'Activated duplexes after source PNK washes')
-    ligase1=g.input('ligase1','T4RNA ligase1 withATP,16°C overnight',K.CATALYST)
+    ligase1=g.input('ligase1','T4 RNA ligase 1 for the overnight bridge ligation',K.CATALYST)
+    second_atp = g.input('second_ligation_atp', 'ATP supplied separately to the bridging mix',
+                         K.MOLECULAR, source=SOURCE)
+    second_buffer = g.input('second_ligation_buffer', 'T4 RNA ligase 1 buffer without ATP',
+                            K.CONDITION, source=SOURCE)
+    g.declare_reviewed_scope((second_atp.id, second_buffer.id), SOURCE)
     b_joined = b_pnk.bridge()
     joined=g.product('hybrid_rna','Conditional RNAarm1–B–RNAarm2–A product; terminal A ddC remains; alternative/unjoined products unassigned',
                      K.MOLECULAR,state=bridge_scene(a_pnk,b_joined,sealed=True),
                      chemical_state={'order':('RNAarm1','B','RNAarm2','A'),'A':a_pnk,'B':b_joined})
     g.react('second_ligation','Join B’s 3′ hydroxyl to the other RNA arm’s 5′ phosphate',
-            S.PROXIMITY_LIGATION,((washed2,R.TEMPLATE),(ligase1,R.CATALYST)),(joined,),
+            S.PROXIMITY_LIGATION,((washed2,R.TEMPLATE),(ligase1,R.CATALYST),
+                                  (second_atp,R.STRUCTURAL),(second_buffer,R.CONDITION)),(joined,),
             geometry=AdapterLigationGeometry.known(
                 'single-strand', washed2.state,
                 statement='The selected ligation joins the two marked termini. '

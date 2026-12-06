@@ -58,3 +58,7 @@ routes carry their own dU-bearing products into primer removal. The
 original supplement is still needed for the individual orders and
 occupied target contacts.
 [Published article, Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC2577855/)
+
+### Checkpoint 3980 source follow-up
+
+The issue-version Methods place NanoDrop quantification after separate QIAquick cleanups and before pooling equal DNA masses. The model now carries the two analytical measurements independently to the pooling step. Original Supplemental Material 1 and the historical 454 loading protocol remain open. [Published article](https://pmc.ncbi.nlm.nih.gov/articles/PMC2577855/)

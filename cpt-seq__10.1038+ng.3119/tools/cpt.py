@@ -148,10 +148,16 @@ def protocol_graph():
     protein=g.input('tn5_protein','EZ-Tn5 protein; source adapter loading37C1h',K.MOLECULAR)
     loaded=g.product('loaded','Loaded transposome stock; exact dimer composition unassigned',K.MOLECULAR,state=adapters())
     g.react('load','Anneal adapters and load indexed transposome stocks',S.BINDING,((stock,R.TEMPLATE),(protein,R.STRUCTURAL)),(loaded,))
+    stock_for_loading = g.product('working_transposome_stock', 'Retained transposome material for the working plate',
+                                  K.MOLECULAR, state=loaded.state)
+    qc_aliquot = g.product('transposome_qc', 'Analytical aliquot for the reported 8% TBE gel', K.QC)
+    g.react('allocate_transposome_qc', 'Separate a transposome aliquot for gel quality assessment',
+            S.SPLIT, ((loaded,R.TEMPLATE),), (stock_for_loading,qc_aliquot),source=SOURCE)
+    g.mark_terminal(Terminal(qc_aliquot.id,Disposition.QC,'Source 8% TBE gel assessment outside tagmentation.'))
     adapter_ends=g.product('loaded_ends','Transferred ends in the loaded transposome stock',K.ADAPTER,state=loaded.state)
     enzyme=g.product('tn5_activity','Tn5 catalyst in the same loaded transposome stock',K.CATALYST)
     g.react('loaded_components','Identify the catalyst and ends in the same transposome stock',S.GENERIC,
-            ((loaded,R.TEMPLATE),),(adapter_ends,enzyme),changes_molecule=False)
+            ((stock_for_loading,R.TEMPLATE),),(adapter_ends,enzyme),changes_molecule=False)
     condition=g.input('tagment_condition','1ng DNA/20uL TD buffer;2.5pmol complex;55C10min',K.CONDITION)
     complex_state=ContiguityState(True,'transposed')
     complexes=g.product('complexes','Transposed DNA retaining protein-held contiguity',K.MOLECULAR,state=complex_state.scene(),chemical_state=complex_state)
@@ -290,7 +296,7 @@ def protocol_graph():
     g.sequence(clustered,SequencingPlan(library=final_reference(),primers=KNOWN_PRIMERS,
         acquired_roles=tuple(GENOMIC_READ_LENGTHS),read_lengths=GENOMIC_READ_LENGTHS,limitation=RUN_LIMIT,
         unplaced_reads=(REPORTED_INDEX_WINDOWS[1],)))
-    g.declare_reviewed_scope(('hmw_dna','adapter_stock','tn5_protein','tn5_activity','loaded','load','loaded_components','tagment_condition','complexes','transpose','edta','stopped','quench','allocate_transposition_pool','other_transposition_wells','pooled','pool_transposition','allocation','aliquot','other_aliquots','allocate_wells','i7_blocker','surface_blocking','sds','released','dissociate','pcr_i5','npm','initial_extension','extended','amplified','pcr','other_libraries','all_libraries','allocate_pcr_pool','pool_pcr','column','column_binding_buffer','bind_column','column_wash_buffer',
+    g.declare_reviewed_scope(('hmw_dna','adapter_stock','tn5_protein','tn5_activity','loaded','load','allocate_transposome_qc','loaded_components','tagment_condition','complexes','transpose','edta','stopped','quench','allocate_transposition_pool','other_transposition_wells','pooled','pool_transposition','allocation','aliquot','other_aliquots','allocate_wells','i7_blocker','surface_blocking','sds','released','dissociate','pcr_i5','npm','initial_extension','extended','amplified','pcr','other_libraries','all_libraries','allocate_pcr_pool','pool_pcr','column','column_binding_buffer','bind_column','column_wash_buffer',
                               'wash_column','column_elution_buffer','library','column_waste','cleanup','library_qc_allocation','bioanalyzer','library_size_assay','library_for_sequencing'),SOURCE)
     g.add_source_item(SourceItem('historical_pcr_and_cycle_map','Historical custom physical-cycle recipe',SOURCE+'; explicit unresolved model/source-version boundary'))
     return g

@@ -215,16 +215,20 @@ def protocol_graph():
                  S.FRAGMENTATION, current, NOMePopulation('sheared'),
                  'Inverted G-tube at 5,000 × g for 1 minute; approximate 10 kb final target')
 
-    end_guide = 'NEBNext Ultra II End Repair/dA-Tailing Module E7546 Guide v4.0_9/22'
-    end_mix=g.input('end_prep_stock','NEBNext Ultra II end-preparation module',K.CATALYST)
+    end_guide = 'NEBNext Ultra II E7546 v1, 2019, doi:10.17504/protocols.io.4nngvde'
+    end_mix=g.input('end_prep_stock','One prepared NEBNext Ultra II end-preparation reaction mix',K.MOLECULAR)
+    enzyme_mix=g.product('end_enzyme_component','End Prep Enzyme Mix component',K.CATALYST)
+    end_buffer=g.product('end_buffer_component','End Prep Reaction Buffer component',K.CONDITION)
+    g.react('end_prep_mix_components','Identify the enzyme and buffer in the same reaction mix',S.GENERIC,
+            ((end_mix,R.TEMPLATE),),(enzyme_mix,end_buffer),changes_molecule=False,source=end_guide)
     repaired=g.product('end_repaired','Representative repaired genomic DNA ends',
                        K.MOLECULAR,state=NOMePopulation('end_repaired'),inferred=True,source=end_guide)
     g.react('end_repair','INFERRED — repair and phosphorylate the genomic DNA ends',S.END_REPAIR,
-            ((current,R.TEMPLATE),(end_mix,R.CATALYST)),(repaired,))
+            ((current,R.TEMPLATE),(enzyme_mix,R.CATALYST),(end_buffer,R.CONDITION)),(repaired,))
     tailed=g.product('end_prep_product','dA-tailed genomic DNA before bead cleanup',
                      K.MOLECULAR,state=NOMePopulation('end_prepared'),inferred=True,source=end_guide)
     g.react('end_prep','INFERRED — add dA tails in the same end-preparation module',S.TAILING,
-            ((repaired,R.TEMPLATE),(end_mix,R.CATALYST)),(tailed,))
+            ((repaired,R.TEMPLATE),(enzyme_mix,R.CATALYST),(end_buffer,R.CONDITION)),(tailed,))
     current=tailed
     current=cleanup(g,'end_cleanup','Source1xAMPureXP after end preparation',current,current.state)
     donor_scene = amx_ligation_end()
@@ -266,7 +270,7 @@ def protocol_graph():
                    'Full leader adapter orders and the study kit revision remain unresolved.'))
     g.declare_reviewed_scope(('loaded_library',), loading_source)
     # Literal associated-main operational scope; no graph-enumerated coverage.
-    g.declare_reviewed_scope(('cells','nuclei_lysis_stock','nuclei_lysis','nuclei_pellet_condition','nuclei_pellet_step','mcvi','sam','gpc_mark','stop_stock','stop','proteinase_stock','proteinase','organic_condition','organic_step','ethanol_condition','ethanol_step','shear_first_stock','shear_first','shear_stock','shear','end_prep_stock','end_repair','end_prep','end_cleanup_condition','end_cleanup_step','leader_motor','adapter_components','ligase','ligate','library_bind_condition','library_bind_step','library_bind','allocate_loading'),g.authority)
+    g.declare_reviewed_scope(('cells','nuclei_lysis_stock','nuclei_lysis','nuclei_pellet_condition','nuclei_pellet_step','mcvi','sam','gpc_mark','stop_stock','stop','proteinase_stock','proteinase','organic_condition','organic_step','ethanol_condition','ethanol_step','shear_first_stock','shear_first','shear_stock','shear','end_prep_stock','end_prep_mix_components','end_repair','end_prep','end_cleanup_condition','end_cleanup_step','leader_motor','adapter_components','ligase','ligate','library_bind_condition','library_bind_step','library_bind','allocate_loading'),g.authority)
     g.declare_reviewed_scope(
         ('library_wash_condition', 'library_wash_step', 'library_wash',
          'library_condition', 'library_step', 'library'),

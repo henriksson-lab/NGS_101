@@ -164,13 +164,20 @@ def protocol_graph():
     prepared.strand('prepared DNA', [role('post-fill tagmented fragments and possible other DNA')],
                     label='DNA mixture after initial fill-in and extension')
     primers = ((f,R.STRUCTURAL),(i,R.STRUCTURAL))
-    op('pcr_fill', 'Fill in and extend before cycling: 58°C for 5 min, then 72°C for 5 min',
-       primers+pm, kind=S.EXTENSION, state=prepared,
-       product='DNA after the initial holds, with the original PCR supplies still present',
-       source=PCR_HOLD_SOURCE)
+    filled = g.product('pcr_fill_product', 'DNA after the initial fill-in and extension holds',
+                       K.MOLECULAR, state=prepared)
+    carried = []
+    for supply, port_role in primers + pm:
+        component = g.product('after_fill_' + supply.id, supply.label + ' retained in the same PCR mix',
+                              supply.kind, state=supply.state)
+        carried.append((component, port_role))
+    g.react('pcr_fill', 'Fill in and extend before cycling: 58°C for 5 min, then 72°C for 5 min',
+            S.EXTENSION, ((x, R.TEMPLATE),) + primers + pm,
+            (filled, *(component for component, _ in carried)), source=PCR_HOLD_SOURCE)
+    x = filled
     op('pcr', 'Amplify in the same mixture: 98°C 45 s, then 18 cycles at 98°C 15 s, '
               '60°C 10 s and 72°C 1 min',
-       primers+pm, kind=S.PCR,
+       tuple(carried), kind=S.PCR,
        geometry=PCRGeometry.unavailable(
            prepared, reason='The primer arms and their possible local contacts are shown separately. '
                             'The actual post-fill strand ends and both occupied contact sites remain unresolved.'))

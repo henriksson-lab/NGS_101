@@ -197,11 +197,10 @@ def protocol_graph():
     master_mix = g.input('quant_master_mix', 'KAPA SYBR FAST qPCR master mix', K.CATALYST,
                          inferred=True, source=kit_source)
     spent = g.product('quant_spent', 'Analytical qPCR products and original assay material', K.QC)
-    concentration = g.product('quant_concentration', 'Library concentration estimated by qPCR',
-                              K.CONDITION)
+    signal = g.product('quant_sample_signal', 'Sample-well qPCR measurement', K.CONDITION)
     g.react('quant_run', 'Measure the analytical aliquot by KAPA library qPCR', S.PCR,
             ((qc, R.TEMPLATE), (p5, R.STRUCTURAL), (p7, R.STRUCTURAL),
-             (master_mix, R.CATALYST)), (spent, concentration),
+             (master_mix, R.CATALYST)), (spent, signal),
             geometry=PCRGeometry.unavailable(
                 missing_scene('Native analytical aliquot with mixed PCR2 descendants'),
                 reason='The reagent-family primer contacts are checked on one selected intact duplex. '
@@ -214,6 +213,25 @@ def protocol_graph():
                   'primers land on this representative intact indexed library duplex.')
     g.annotate(DetailView('quant_run', 'INFERRED — KAPA quantification primer contacts',
                           reference.statement, state=reference.rows()))
+    calibration_source = 'KAPA KR0405 v8.17 §§3.6–3.9 and 4.4–4.6; study plate layout unassigned'
+    standards = g.input('quant_standards', 'Reference DNA Standards 1–6, independent wells',
+                        K.MOLECULAR, inferred=True, source=calibration_source)
+    assayed = g.product('quant_standards_spent', 'Amplified standard wells and remaining assay material',
+                        K.QC, inferred=True)
+    curve = g.product('quant_curve', 'Reference standard curve from the DNA standards', K.CONDITION,
+                      inferred=True)
+    g.react('quant_calibrate', 'INFERRED — assay independent DNA standards for calibration',
+            S.GENERIC, ((standards,R.TEMPLATE),(master_mix,R.CATALYST),
+                        (p5,R.STRUCTURAL),(p7,R.STRUCTURAL)),
+            (assayed,curve), source=calibration_source,
+            reason='Repeated master-mix and primer terms identify their contributions in distinct wells.')
+    g.mark_terminal(Terminal(assayed.id,Disposition.QC,'Reference standard wells are outside the library.'))
+    concentration = g.product('quant_concentration', 'Library concentration estimated against the reference curve',
+                              K.CONDITION, inferred=True)
+    g.react('quant_estimate', 'INFERRED — calculate library concentration from the independent measurements',
+            S.GENERIC, ((signal,R.CONDITION),(curve,R.CONDITION)), (concentration,),
+            changes_molecule=False, source=calibration_source)
+    g.declare_reviewed_scope((standards.id,'quant_calibrate','quant_estimate'),calibration_source)
     x = g.product('normalize_product', 'Retained library stock normalized to 5 nM', K.MOLECULAR)
     g.react('normalize', 'Normalize the retained library using the measured concentration',
             S.GENERIC, ((keep, R.TEMPLATE), (concentration, R.CONDITION)), (x,),

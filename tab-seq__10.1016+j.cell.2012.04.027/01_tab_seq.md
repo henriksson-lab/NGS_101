@@ -128,3 +128,12 @@ SRR449067 as paired HiSeq 2000 runs. Each averages 100 deposited
 bases per spot. The archive reports the combined length of a spot,
 leaving each mate's length and the native index mask open.
 [NCBI RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX131673)
+
+## Source of the production amplification count
+
+The source-author H1 whole-genome library example reports taking an
+aliquot for KAPA Illumina library qPCR to choose the production PCR cycle
+count. The graph now carries that measured decision into preparative PCR
+while the analytical material stays separate. This applies to the H1
+reference route. The historical Illumina guide revision and the Cell
+supplement still govern exact oligo and run reconstruction.

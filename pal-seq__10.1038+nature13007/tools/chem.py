@@ -256,9 +256,20 @@ def protocol_graph():
             ((x, R.TEMPLATE), (adapter, R.STRUCTURAL), (splint, R.STRUCTURAL), (ligase, R.CATALYST)),
             (ligated,), geometry=capture_geometry())
     x = ligated
-    x = op(g, 't1', x, 'Partially digest the ligated RNA with RNase T1', S.DIGESTION,
-           reagent='RNase T1; PAL-seq cites the partial digestion in Jan et al. 3P-seq',
-           product='RNA fragments with or without capture adapter, free adapter, and splint')
+    t1_source = ('Subtelny et al., PAL-seq Methods and ref. 39; Jan et al., 2011 published '
+                 '3P-seq Methods, partial RNase T1 digestion')
+    enzyme = g.input('t1_reagent', 'Ambion RNase T1 for the cited partial digestion', K.CATALYST,
+                     source=t1_source)
+    conditions = g.input('t1_reference_conditions', 'Cited 3P-seq digest: 20 minutes at 22 °C',
+                         K.CONDITION, inferred=True, source=t1_source)
+    digested = g.product('t1_product', 'Partly digested RNA, including capture-adapter-bearing fragments',
+                          K.MOLECULAR)
+    g.react('t1', 'Partially digest the ligated RNA with RNase T1', S.DIGESTION,
+            ((x,R.TEMPLATE),(enzyme,R.CATALYST),(conditions,R.CONDITION)), (digested,),
+            source=t1_source,
+            reason='The defining method delegates the partial digest. Exact PAL-seq enzyme loading and native fragment distribution remain open.')
+    g.declare_reviewed_scope((conditions.id,),t1_source)
+    x = digested
     x = clean(g, 'rna_organic_extraction', x,
               'Recover the aqueous RNA fraction after phenol–chloroform extraction')
     x = clean(g, 'rna_precipitation', x, 'Precipitate and recover the extracted RNA with ethanol')

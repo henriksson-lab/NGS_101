@@ -56,3 +56,14 @@ The associated manuscript and Figure 6B–C establish deep sequencing of selecte
 
 The paper names GSE41545. Its sample inventory includes genome-wide profiling and a different ChIP-Methyl-seq/ChIP-fCAB-seq branch. The GEO chemistry describing Illumina genomic DNA adapters in the 5fC-enrichment sample GSM1019068 supplies no assignment for the separate Figure 6B–C Epcam and Ace deep-amplicon reactions. The Extended Experimental Procedures remain the pertinent source for the finishing reaction. No sequencing reads were examined.
 [GEO series inventory](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE41545) · [GSM1019068](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1019068)
+
+## Nucleotide Removal kit before bisulfite comparison
+
+The defining Experimental Procedures names a QIAGEN Nucleotide Removal
+kit after hydroxylamine treatment. The [July 2002 QIAquick handbook,
+Nucleotide Removal protocol pp. 21–22](https://kirschner.med.harvard.edu/files/protocols/QIAGEN_QIAquickSpin_EN.pdf#page=21)
+supports a conditional flow through Buffer PN binding, Buffer PE washing
+and eluate collection. The protected DNA is kept separate from column
+losses and from the untreated control. Exact study kit edition and
+targeted amplicon preparation remain dependent on the original
+extended procedures.

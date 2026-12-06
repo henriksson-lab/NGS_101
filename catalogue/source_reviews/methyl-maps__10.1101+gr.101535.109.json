@@ -37,6 +37,21 @@
       "relevance": "relevant",
       "source_version": "SOLiD 3 Plus System Library Preparation Guide PN 4442697A, October 2009, historical comparator. Study guide revision unassigned.",
       "inspection_scope": "Section 3.2 Fig. 9; Appendix D printed pp. 216 and 218. Confirms the opposing P1/P2 directions and exact guide primer orders for the EcoP15I 2 \u00d7 25 mate-pair route. Supports a reference product with unassembled center and no claim of actual on-bead contacts."
+    },
+    {
+      "id": "solid4_pcr_and_sequencing_roles",
+      "role": "other",
+      "locator": "https://tools.thermofisher.com/content/sfs/manuals/SOLiD4_Library_Preparation_man.pdf#page=46",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Applied Biosystems SOLiD 4 System Library Preparation Guide PN 4445673B",
+      "pass_1": {
+        "reviewer": "checkpoint_3980_source_reader",
+        "date": "2026-12-06",
+        "locations": "Printed pp. 44\u201346, Figures 8\u201310; Appendix part inventories",
+        "finding": "The 2 \u00d7 25 mate-pair architecture assigns distinct P1/P2 adapters and truncated primers for amplification, and separates the sequencing primer role. This is a comparator; the study cites an earlier SOLiD workflow."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {

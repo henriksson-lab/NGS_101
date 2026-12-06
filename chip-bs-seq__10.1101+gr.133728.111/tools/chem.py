@@ -110,8 +110,15 @@ def protocol_graph():
     high = g.product('high', 'Excised high-size gel slice containing DNA and possible carrier', K.MOLECULAR, state=before_conversion)
     rejected = g.product('gel_reject', 'Physically excluded gel fractions; composition unassigned', K.WASTE)
     gel = g.input('gel', '2.5% NuSieve agarose; separate apparent 200–400 bp and 400–550 bp windows', K.SELECTION)
+    ladder = g.input('gel_ladder', 'Independent 50 bp DNA marker lane', K.MOLECULAR)
+    stain = g.input('marker_stain', 'SYBR Green for the marker lane', K.CONDITION)
+    band_guide = g.product('marker_windows', 'Marker-derived boundaries marked on the gel', K.CONDITION)
+    g.react('mark_size_windows', 'Use the stained marker lane to mark both excision windows',
+            S.GENERIC, ((ladder, R.TEMPLATE), (stain, R.CONDITION)), (band_guide,),
+            changes_molecule=False, source=SOURCE)
     g.react('size_split', 'Excise separate low and high gel slices', S.SELECTION,
-            ((mixed, R.TEMPLATE), (gel, R.SELECTION)), (low, high, rejected))
+            ((mixed, R.TEMPLATE), (gel, R.SELECTION), (band_guide, R.CONDITION)),
+            (low, high, rejected))
     g.discard(rejected, 'Actual unexcised gel fractions; migration ranges are not exact final molecular lengths.')
     for branch, sample in (('low', low), ('high', high)):
         sample = recover(branch + '_gel_extract', sample, 'Recover DNA from this slice using MinElute Gel Extraction')
@@ -219,7 +226,7 @@ def protocol_graph():
         g.mark_terminal(Terminal(gel_qa.id,Disposition.QC,'Source analytical gel material, not loaded productionDNA.'))
         g.mark_terminal(Terminal(quant_qa.id,Disposition.QC,'Source analytical Quant-iT material, not productionDNA.'))
         g.sequence(lib, SequencingPlan(limitation='Source GenomeAnalyzerIIx or HiSeq2000 standard36-base protocol; exact acquired index/read-primer geometry unassembled. Low/high reads combined computationally only after sequencing.'))
-    g.declare_reviewed_scope(('gel','size_split','low_gel_extract_procedure','low_gel_extract_step',
+    g.declare_reviewed_scope(('gel','gel_ladder','marker_stain','mark_size_windows','marker_windows','size_split','low_gel_extract_procedure','low_gel_extract_step',
                               'high_gel_extract_procedure','high_gel_extract_step'),
                              'Published PMC3371717 Methods, gel selection and analytical PCR, JATS lines 146–148')
     g.declare_reviewed_scope(

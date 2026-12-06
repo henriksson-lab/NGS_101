@@ -40,6 +40,21 @@
         "locations": "E7645/E7103, Figure 1 and §1 End Prep",
         "finding": "End repair, phosphorylation and dA-tailing in located kit-family manual. Study era version and custom-adapter exception remain unverified, so no substrate geometry inherited."
       }
+    },
+    {
+      "id": "kapa_illumina_sep2017_ifu",
+      "role": "vendor",
+      "locator": "https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Lib-Quant-ILMN_9.17-IfU_1.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "September 2017 data sheet",
+      "pass_1": {
+        "reviewer": "bounded_checkpoint_3980",
+        "date": "2026-12-06",
+        "locations": "Printed revision, Description and Library Quantification, extracted lines 132\u2013186",
+        "finding": "Reference standards and sample libraries are assayed separately, with the standards producing a curve for analytical quantification. The study does not name this specific edition or configuration."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
