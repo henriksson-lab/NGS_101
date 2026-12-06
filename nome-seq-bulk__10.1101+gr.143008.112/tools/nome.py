@@ -83,24 +83,24 @@ def reference_scene(stage, *, adapted=False):
         ('unmarked', label, base),
         ('marked', 'selected m5C class; methylation origin not determined from C alone', 'C')]:
         parts = [Segment('genomic flank', 'XXXX', placeholder=True),
-                 Segment('physical base', value, inferred=stage == 'sulphonated'),
+                 Segment('illustrative GCG context', 'G' + value + 'G', inferred=True),
                  Segment('genomic flank', 'XXXX', placeholder=True)]
         if adapted:
             adapter = 'Adapter-derived segment' if stage == 'copied' else 'Methylated adapter segment'
             parts = [Segment('5′ ' + adapter, '[adapter end]', placeholder=True), *parts,
                      Segment('3′ ' + adapter, '[opposite adapter end]', placeholder=True)]
-        sc.strand(ident, parts, label=label)
+        sc.strand(ident, parts, label='INFERRED — ' + label)
         if stage in {"marked", "copied"}:
             complementary = complement_segments(parts)
-            paired_base = next(seg for seg in complementary if seg.name == "physical base'")
+            paired_base = next(seg for seg in complementary if seg.name == "illustrative GCG context'")
             unknown_ends = (complementary[0].name, complementary[-1].name) if adapted else ()
             sc.anneal(ident + "_opposite", complementary, to=ident,
-                      pair=(paired_base.name, "physical base"), unpaired=unknown_ends,
+                      pair=(paired_base.name, "illustrative GCG context"), unpaired=unknown_ends,
                       label="Complementary genomic strand" if stage == "marked" else "Complementary PCR copy")
         if ident == 'marked':
-            sc.note(ident, 'Physical base is ' + ('newly copied C' if stage == 'copied' else '5mC') + '; selected idealized relation, not conversion yield.')
+            sc.note(ident, 'Central base in the illustrative context is ' + ('newly copied C' if stage == 'copied' else '5mC') + '; selected idealized relation, not conversion yield.')
         elif stage == 'sulphonated':
-            sc.mark(ident, 'physical base', 'Uracil sulphonate on the DNA strand')
+            sc.mark(ident, 'illustrative GCG context', 'The central base carries the uracil sulphonate')
     sc.strand('carryover', [Segment('other material', '[reaction mixture]', placeholder=True)],
               label='other molecules remain until source workup; composition unquantified')
     return sc
@@ -129,15 +129,23 @@ def protocol_graph():
     g = ProtocolGraph('Bulk NOMe-seq — IMR90 source route', authority=SOURCE,
                       representation='published_instance')
     cells = g.input('cells', 'IMR90 cells', K.BIOLOGICAL, primary=True)
-    isolation = g.input('isolation_conditions', 'Miranda et al. nuclear isolation conditions',
-                        K.CONDITION)
-    nuclei = g.product('nuclei', 'Recovered IMR90 nuclei', K.BIOLOGICAL)
-    residual = g.product('isolation_remainder', 'Other material from nuclear isolation', K.MOLECULAR)
-    g.react('isolate_nuclei', 'Isolate nuclei for the M.CviPI reaction', S.EXTRACTION,
-            ((cells, R.TEMPLATE), (isolation, R.CONDITION)), (nuclei, residual),
-            source='Kelly et al. 2012 Methods, NOMe-seq, citing Miranda et al. 2010.')
+    geo_methods = 'GEO GSM1001125, NOMe-seq IMR90 extraction protocol'
+    isolation = g.input('isolation_conditions', 'Source NP-40 nuclei extraction buffer',
+                        K.CONDITION, source=geo_methods)
+    lysate = g.product('cell_extract', 'Cell extract retaining the nuclei before centrifugation',
+                       K.BIOLOGICAL)
+    g.react('extract_nuclei', 'Extract nuclei into the reported NP-40 buffer', S.EXTRACTION,
+            ((cells, R.TEMPLATE), (isolation, R.CONDITION)), (lysate,), source=geo_methods)
+    pellet_conditions = g.input('nuclei_pellet_conditions', 'Source cold centrifugation',
+                                K.SELECTION, source=geo_methods)
+    nuclei = g.product('nuclei', 'Recovered IMR90 nuclei pellet', K.BIOLOGICAL)
+    residual = g.product('isolation_remainder', 'Separated extract outside the nuclei pellet', K.MOLECULAR)
+    g.react('isolate_nuclei', 'Recover nuclei by centrifugation for the M.CviPI reaction', S.CLEANUP,
+            ((lysate, R.TEMPLATE), (pellet_conditions, R.SELECTION)), (nuclei, residual),
+            changes_molecule=False, source=geo_methods)
     g.mark_terminal(Terminal(residual.id, Disposition.UNRESOLVED,
-                             'Exact isolation workup and fate of the remainder remain unverified.'))
+                             'The separated material has no assigned downstream role.'))
+    g.declare_reviewed_scope(('extract_nuclei', 'nuclei_pellet_conditions'), geo_methods)
     enzyme1 = g.input('enzyme_first', '200U M.CviPI,37°C7.5min; first source dose', K.CATALYST)
     sam1 = g.input('sam_first', 'SAM methyl donor, first source dose; concentration unreviewed', K.MOLECULAR)
     first = g.product('first', 'First-dose chromatin mixture; accessibility/methylation fractions unassigned', K.MOLECULAR)
@@ -204,7 +212,7 @@ def protocol_graph():
     g.declare_reviewed_scope(
         ('reference_tail_enzyme', 'reference_tail_datp', 'reference_a_tail'),
         LISTER_TAIL_REFERENCE)
-    adapters = g.input('adapters', 'Historical methylated Illumina adapters; polymers/modifications unassembled', K.ADAPTER)
+    adapters = g.input('adapters', 'Illumina ME-100-0010 methylated adapters named in GSM1001125; oligo orders unassembled', K.ADAPTER)
     ligase = g.input('ligation_reagents', 'Source ligation formulation; historical linked-original details unreviewed', K.CONDITION)
     ligated = g.product('ligated', 'Methylated adapter-bearing genomic DNA; possible other molecular classes unquantified', K.MOLECULAR, state=reference_scene('marked', adapted=True))
     g.react('ligate', 'Ligate methylated adapters BEFORE bisulfite conversion', S.LIGATION,
@@ -265,7 +273,7 @@ def protocol_graph():
                               'kit_wash_buffer', *wash_steps, 'kit_eluent', 'workup'), ZYMO_WORKUP)
     f = g.input('forward', 'Historical source PCR forward primer; polymer unreviewed', K.OLIGO)
     r = g.input('reverse', 'Historical source PCR reverse primer; polymer unreviewed', K.OLIGO)
-    pcr = g.input('pcr_condition', 'Source PCR formulation/program not inspected in directly linked originals', K.CONDITION)
+    pcr = g.input('pcr_condition', 'GSM1001125 reports up to six PCR cycles; exact formulation and program remain open', K.CONDITION)
     library = g.product('library', 'PCR-amplified NOMe library; copies and original template/carryover not quantitatively resolved', K.LIBRARY,
                         state=reference_scene('copied', adapted=True))
     g.react('pcr', 'PCR copies U-derived sequence as T; methylated-origin bases copy as C', S.PCR,
@@ -274,6 +282,16 @@ def protocol_graph():
                 ready.state,
                 reason='The incoming view shows representative bisulfite base classes with source adapter regions. '
                        'Historical adapter and primer sequences, strand assembly and exact kit edition remain unresolved.'))
+    gel = g.input('library_size_gel', '2% agarose for selection of the reported 200–500 bp fraction',
+                  K.SELECTION, source=geo_methods)
+    selected = g.product('selected_library', 'Purified 200–500 bp library input to clustering',
+                         K.LIBRARY, state=library.state)
+    excluded = g.product('outside_library_window', 'Material outside the retained gel fraction', K.WASTE)
+    g.react('select_library_size', 'Recover the selected library fraction after PCR', S.CLEANUP,
+            ((library, R.TEMPLATE), (gel, R.SELECTION)), (selected, excluded),
+            changes_molecule=False, source=geo_methods)
+    g.discard(excluded, 'Outside the selected library fraction.')
+    g.declare_reviewed_scope(('library_size_gel', 'select_library_size', 'selected_library'), geo_methods)
     cluster_reference = ('Illumina cBot User Guide, 15006165 Rev C (May 2010), '
                          'Appendix A, Cluster Generation, pp. 71–72; period comparator')
     denaturant = g.input('cluster_denaturant', 'Reference library denaturation condition',
@@ -281,7 +299,7 @@ def protocol_graph():
     strands = tuple(g.product(f'cluster_input_strand_{i}', f'Single-stranded library class {i}',
                               K.MOLECULAR, inferred=True) for i in (1, 2))
     g.react('denature_cluster_input', 'INFERRED — denature the library for flow-cell loading',
-            S.STRAND_SEPARATION, ((library, R.TEMPLATE), (denaturant, R.CONDITION)),
+            S.STRAND_SEPARATION, ((selected, R.TEMPLATE), (denaturant, R.CONDITION)),
             strands, source=cluster_reference)
     flow_cell = g.input('cluster_flow_cell', 'Oligonucleotide-bearing flow-cell surface',
                         K.OLIGO, inferred=True, source=cluster_reference)
@@ -302,7 +320,7 @@ def protocol_graph():
     g.declare_reviewed_scope(('cluster_denaturant', 'denature_cluster_input', 'cluster_flow_cell', 'capture_library', 'cluster_conditions',
                               'generate_clusters'), cluster_reference)
     g.sequence(clustered, SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1':READ1_CYCLES},
-                                     limitation='IMR90 source HiSeq2000 single-end76; complete library/run-primer/index geometry unassembled. Separate GBM paired-end50/100 runs are not merged into this plan.'))
+                                     limitation='The defining Methods report HiSeq 2000 single-end 76 for IMR90. The matching GSM1001125 record links SRX186031 with HiSeq 2000 single-end runs SRR567398–SRR567410, whose reported average spot lengths are 95 or 105 bases. These archives leave the original cycle mask and primer assignments unresolved. GBM runs remain separate.'))
     g.declare_reviewed_scope(('cells','isolation_conditions','isolate_nuclei','nuclei','enzyme_first','sam_first','mark_first','enzyme_boost','sam_boost','mark_boost','stop_reagent','stop',
                              'extraction','extract','library_input_mass','allocate_library_input','fragmentation','fragment','repair_enzyme','repair','adapters','ligation_reagents',
                              'ligate','bisulfite','convert','forward','reverse','pcr_condition','pcr','library',

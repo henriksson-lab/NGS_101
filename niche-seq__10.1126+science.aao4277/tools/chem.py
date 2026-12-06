@@ -117,10 +117,12 @@ def protocol_graph():
             ((cdna, R.TEMPLATE), (stocks, R.STRUCTURAL)), (library,),
             reason='Jaitin2014 supplies the first-strand precursor type. Local collection and workup details, '
                    'the exact reaction oligos, pooling and downstream library geometry remain open.')
-    g.sequence(library, SequencingPlan(limitation='Exact sequencer/read/index masks, cell/UMI barcodes and '
-               'primer landing unassembled. PA-GFP is a protein fluorescence label; no inline spatial DNA index '
-               'is inferred. Unactivated controls and other tissue/application cohorts are separate comparisons, '
-               'not extra collected protocols.'))
+    g.sequence(library, SequencingPlan(
+        acquired_roles=('Read 1',),
+        limitation='GEO GSM2788364 identifies uninfected PA-GFP-positive lymph-node T-zone sample '
+                   'AB1655 and links SRX3200876. Its NextSeq 500 run SRR6053937 is listed as '
+                   'single-end, averaging 66 bases per deposited spot. The archive leaves the instrument '
+                   'cycle mask, index handling and primer landing unresolved. PA-GFP is a fluorescence label.'))
     g.declare_reviewed_scope(('prepared_ln','activation_condition','photoactivate','imaging_condition','image','dissociation_condition','dissociate','facs_condition','facs'),AUTHORITY)
     g.declare_reviewed_scope(('mars_rt_primer','mars_rt_enzyme','mars_first_strand'), MARS_SOURCE)
     g.add_source_item(SourceItem('pending', AUTHORITY,

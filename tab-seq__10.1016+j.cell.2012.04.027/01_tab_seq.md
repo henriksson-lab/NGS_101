@@ -122,3 +122,9 @@ through both workups into paired-end HiSeq 2000 acquisition. The exact
 library primer and adapter orders, run cycle lengths and index acquisition
 remain unresolved.
 [GSM882246, H1 human ES cells (paired-end)](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM882246)
+
+NCBI RunInfo links GSM882246 to SRX131673 and lists SRR449066 and
+SRR449067 as paired HiSeq 2000 runs. Each averages 100 deposited
+bases per spot. The archive reports the combined length of a spot,
+leaving each mate's length and the native index mask open.
+[NCBI RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX131673)

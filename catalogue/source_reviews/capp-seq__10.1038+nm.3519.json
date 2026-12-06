@@ -65,5 +65,10 @@
     "locator": "Associated defining PMC4016134 Methods lines 138, 146; published Supplementary Methods A3/A4, pp. 12–13",
     "finding": "The pre-capture amplification uses the KAPA HiFi kit. Every actual post-capture reaction receives the named KAPA HiFi HotStart ReadyMix, with co-present polymerase, nucleotides and buffer distinguished rather than represented as extra doses. The parallel 4–6 reaction path is retained.",
     "remaining": "The physical Illumina backbone oligo orders and occupied contacts remain unresolved."
+  },
+  "checkpoint_3580": {
+    "source": "Associated accepted manuscript PMC4016134 JATS text line 146, Hybrid selection and NGS; final publisher Online Methods route inaccessible.",
+    "finding": "Removed abstract library-interface transform and made the actual QIAquick-recovered multiplexed stock the terminal acquisition input, with explicit paired acquisition lengths.",
+    "scope": "Private selected analytical workflow. No sequencing reads sampled."
   }
 }

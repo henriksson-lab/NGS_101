@@ -36,3 +36,5 @@ exact adapter and index.
 ### Conditional finishing from the Methods-named kit
 
 The historical TruSeq Stranded mRNA guide 15031047 Rev. E, pp. 28–40, describes ligation at a complementary 3′ dA/dT contact, AMPure recovery, adapter-directed enrichment PCR, and post-PCR cleanup. The preview follows those operations conditionally into the study's separate MiSeq quality check. The Key Resources Table specifies TruSeq RNA v2, so the exact study kit, adapter arms and occupied PCR sites remain unresolved. [Stranded mRNA guide](https://crtp.ccr.cancer.gov/wp-content/uploads/fsgc-protocols/truseq-stranded-mrna-sample-prep-guide-15031047-e.pdf)
+
+🟢 STAR Methods select libraries for HiSeq 4000 based on the separate MiSeq acquisition and its unique-read criterion. The retained library stock enters the production run after that check. The original does not establish a loading split or an untransferred fraction.

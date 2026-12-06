@@ -13,7 +13,7 @@ from protocol_graph import DetailView, Disposition, InputRole, MaterialKind, Pro
 from protocol_model import role
 
 PAGE_FILE = "lace-seq.html"
-SOURCE = "Su et al., directly cited Protocol Exchange v1, doi:10.21203/rs.3.pex-1499/v1, Oligos and low-input steps 24–35"
+SOURCE = "Su et al., directly cited Protocol Exchange v1, doi:10.21203/rs.3.pex-1499/v1, Oligos and low-input steps 24–45"
 T7_RT_PREFIX = "GATCACTAATACGACTCACTATAGGG"
 T7_RT_BODY = T7_RT_PREFIX + TRUSEQ_READ1
 
@@ -26,7 +26,7 @@ def cdna_scene(label):
 
 
 def protocol_graph():
-    graph = ProtocolGraph("LACE-seq: first-strand cDNA bead handoff", authority=SOURCE,
+    graph = ProtocolGraph("LACE-seq: low-input cDNA and transcript handoffs", authority=SOURCE,
                           representation="published_instance")
     original = graph.input("ip_template", "First-strand preparation on the original Protein A/G beads",
                            MaterialKind.MOLECULAR, state=cdna_scene("Original IP bead preparation"), primary=True)
@@ -99,12 +99,62 @@ def protocol_graph():
                     "The individual VN-anchored landing and the exact pre-PCR products remain open."))
     graph.annotate(DetailView("pre_pcr", "INFERRED — Primer A on the copied T7 prefix",
                              a_copy.statement, state=a_copy.rows()))
-    graph.mark_terminal(Terminal(amplified.id, Disposition.UNRESOLVED,
-                                 "Pre-PCR ends here in this preview; IVT and final library preparation follow."))
+    supernatant = graph.product("pre_pcr_supernatant", "Soluble pre-PCR products moved to a fresh tube",
+                                MaterialKind.MOLECULAR)
+    bead_residue = graph.product("pre_pcr_bead_residue", "Original streptavidin bead fraction",
+                                 MaterialKind.MOLECULAR)
+    graph.react("remove_streptavidin", "Recover the pre-PCR liquid above the immobilized streptavidin beads",
+                StepKind.SPLIT, ((amplified, InputRole.TEMPLATE),), (supernatant, bead_residue))
+    graph.mark_terminal(Terminal(bead_residue.id, Disposition.UNRESOLVED,
+                                 "Pre-PCR liquid is transferred; the later fate of the original beads is unstated."))
+
+    def bead_cleanup(key, label, material, bead_label, product_label, state=None):
+        beads = graph.input(key + "_beads", bead_label, MaterialKind.SELECTION)
+        recovered = graph.product(key + "_eluate", product_label, MaterialKind.MOLECULAR, state=state)
+        waste = graph.product(key + "_waste", "Discarded cleanup supernatant and wash fractions",
+                              MaterialKind.WASTE)
+        graph.react(key, label, StepKind.CLEANUP,
+                    ((material, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (recovered, waste))
+        graph.discard(waste, "The original procedure discards the liquid before water elution.")
+        return recovered
+
+    ivt_template = bead_cleanup("pre_ivt_cleanup", "Clean soluble pre-PCR DNA and recover the water eluate",
+                                supernatant, "AMPure XP, 1.8:1",
+                                "Pre-PCR DNA eluate for in vitro transcription")
+    t7 = graph.input("t7_polymerase", "T7 RNA polymerase", MaterialKind.CATALYST)
+    ntp = graph.input("ivt_ntp", "Source IVT NTP mix", MaterialKind.MOLECULAR)
+    transcript = Scene()
+    transcript.strand("rna", [role("T7 initiation window"),
+                             Segment("Copied source handle", TRUSEQ_READ1.replace("T", "U"), inferred=True),
+                             role("Copy of mouse cDNA insert and downstream region")],
+                      label="Conditional transcript from a promoter-complete pre-PCR product")
+    ivt = graph.product("ivt_mixture", "T7 transcript products with residual DNA template",
+                        MaterialKind.MOLECULAR, state=transcript, inferred=True)
+    graph.react("transcribe", "INFERRED — T7 copies a selected promoter-complete pre-PCR DNA product",
+                StepKind.TRANSCRIPTION, ((ivt_template, InputRole.TEMPLATE),
+                                         (t7, InputRole.CATALYST), (ntp, InputRole.STRUCTURAL)), (ivt,))
+    dnase = graph.input("turbo_dnase", "TURBO DNase I mix", MaterialKind.CATALYST)
+    digest = graph.product("dnase_mixture", "Transcripts after digestion of DNA template",
+                           MaterialKind.MOLECULAR, state=ivt.state, inferred=True)
+    graph.react("digest_ivt_dna", "Degrade DNA template after transcription", StepKind.DIGESTION,
+                ((ivt, InputRole.TEMPLATE), (dnase, InputRole.CATALYST)), (digest,))
+    cleaned = bead_cleanup("ivt_cleanup", "Clean IVT RNA and recover the water eluate", digest,
+                           "Agencourt RNA Clean beads, 2.2:1",
+                           "Purified IVT RNA", ivt.state)
+    rt_input = graph.product("rt_input", "Purified IVT RNA retained for final reverse transcription",
+                             MaterialKind.MOLECULAR, state=transcript, inferred=True)
+    qc = graph.product("ivt_qubit", "1 µL RNA aliquot for Qubit RNA HS", MaterialKind.QC)
+    graph.react("allocate_ivt_qc", "Separate the RNA quantification aliquot from the next RT input",
+                StepKind.SPLIT, ((cleaned, InputRole.TEMPLATE),), (rt_input, qc))
+    graph.mark_terminal(Terminal(qc.id, Disposition.QC, "Analytical RNA quantification aliquot."))
+    graph.mark_terminal(Terminal(rt_input.id, Disposition.UNRESOLVED,
+                                 "Final reverse transcription and sequencing library assembly follow."))
     graph.declare_reviewed_scope(
         ("ip_template", "rnase_h", "release_cdna", "transfer", "streptavidin", "capture_cdna", "wash_buffer", "wash",
          "terminal_transferase", "tailing_datp", "tail", "second_primer", "primer_a",
-         "pre_pcr_mix", "pre_pcr"),
+         "pre_pcr_mix", "pre_pcr", "remove_streptavidin", "pre_ivt_cleanup_beads",
+         "pre_ivt_cleanup", "t7_polymerase", "ivt_ntp", "transcribe", "turbo_dnase",
+         "digest_ivt_dna", "ivt_cleanup_beads", "ivt_cleanup", "allocate_ivt_qc"),
         SOURCE,
     )
     graph.add_source_item(SourceItem("main_methods", "Defining published full Methods and local library geometry",
@@ -117,8 +167,8 @@ def render_page():
     return "\n".join([
         head("LACE-seq"), '<main class="wrap"><h1>LACE-seq</h1>',
         '<p><a href="01_lace_seq.html">Research notes</a></p>', info(SOURCE),
-        info("Private preview of the low-input mouse RNA library precursor."),
-        workflow_panel(workflow_from_protocol_graph(graph, "pre_pcr_product")),
+        info("Private preview of the low-input mouse RNA library precursor. The inferred transcript selects a promoter-complete product. Its exact start and insert remain open."),
+        workflow_panel(workflow_from_protocol_graph(graph, "rt_input")),
         *(panel(view.state, caption=view.title) for view in graph.annotations
           if isinstance(view, DetailView)),
         "</main>",

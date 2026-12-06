@@ -39,7 +39,7 @@ This capped pass is incomplete and makes no accepted missing-information claim. 
 
 Formaldehyde and the biotin-containing fill supply are now physical molecular/structural contributions. Fixation conditions remain explicitly unassigned pending genuine SI. The biotin nucleotide identity, enzyme inventory, source doses, complete genomic end/ligation relation and final NGS producer remain unresolved; no other Hi-C recipe is inherited.
 
-🟡 Original required pending_assembly remains uncovered: actual Supplementary text and Supplementary Figures are unreviewed. The seven-step associated-manuscript source scope still stops at streptavidin-selected DNA without an actual final NGS producer/terminal. Literal main-only source inventory and physical reagent typing do not fulfill the actual supplement, molecular or library finishing obligation.
+🟡 The required pending_assembly item remains uncovered. The original methods and historical paired-end oligo orders support the route shown. Actual occupied adapter junctions, complete PCR products and sequencing-primer contacts remain open.
 
 Curator-written literal source inventory now records only the reviewed actual inputs/operations. It is not derived from graph calls, graph-node enumeration or the existence of an output. The original broad source item is untouched and uncovered. No endpoint is relabeled as a finished library and no source information is claimed confirmed absent.
 
@@ -98,3 +98,7 @@ that molecular view forward. The opposite end, actual adapter
 occupancy and PCR primer contacts remain unassigned. No reads were
 sampled.
 [Science Supporting Online Material, p. 5](https://aidenlab.org/papers/Science.Genome.Folding.Supplemental.pdf#page=5)
+
+## Original supplement library finishing review
+
+The original Supporting Online Material sections I (Biotin pull-down and Paired End sequencing) and II (Read alignment and Heatmap generation) were rechecked. The separate 1% aliquots of production PCR before and after AMPure cleanup go onto a single analytical 5% polyacrylamide gel. The sequencing stock comes from the purified remainder. The supplementary read-alignment section confirms paired 76-base reads. [Original Supporting Online Material](https://www.aidenlab.org/papers/Science.Genome.Folding.Supplemental.pdf).

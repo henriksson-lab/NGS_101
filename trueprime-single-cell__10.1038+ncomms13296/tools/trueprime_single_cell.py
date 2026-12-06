@@ -131,8 +131,10 @@ def add_reported_sequencing(graph, amplified, *, authority: str):
                 source=seq_src)
     graph.sequence(library, SequencingPlan(
         acquired_roles=("Read 1", "Read 2"), read_lengths={"Read 1": 125, "Read 2": 125},
-        limitation=("Paired-end HiSeq 2500 v4 chemistry (Methods) with 125 bp reads (Results); the NEBNext "
-                    "kit version, adapter bases and primer sites remain unresolved.")))
+        limitation=("The article reports paired 125-base reads on HiSeq 2500 v4. "
+                    "The matched TruePrime run SRR4159313 reports paired reads and a mean "
+                    "of 250 deposited bases per spot. The NEBNext kit version, adapter "
+                    "bases and primer sites remain unresolved.")))
     return library
 
 

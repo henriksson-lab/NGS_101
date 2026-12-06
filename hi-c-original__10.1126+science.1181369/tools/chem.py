@@ -70,7 +70,8 @@ NOTES='01_hi-c-original.html'
 SOURCE='<a href="https://doi.org/10.1126/science.1181369">Defining article</a>; Associated author manuscript PMC2858594, main112–118 and Fig1caption320; <a href="https://www.aidenlab.org/papers/Science.Genome.Folding.Supplemental.pdf">Original Supporting Online Material</a>, Hi-C methods pp. 2–5'
 CAVEAT='Selected HindIII branch. The local restriction and junction drawings derive from Figure 1A and the HindIII cut site. The original Supporting Online Material identifies biotin-14-dCTP and its removal at unligated ends. The historical paired-end adapter and primer orders are source-backed. A selected sealed end is inferred. Native junction occupancy and PCR contacts remain open. The NcoI replication uses a separate route.'
 READOUT='Illumina Genome Analyzer. The original alignment methods describe two 76-base reads per pair.'
-PREVIEWS=(("Source-qualified partial molecular route","paired_library"),)
+PREVIEWS=(("Source-qualified partial molecular route","paired_library"),
+          ("Analytical production cleanup comparison","production_cleanup_comparison"))
 
 HINDIII = RestrictionEnzyme("HindIII", "AAGCTT", 1, 5)
 HINDIII_FILL = Digest(HINDIII, "N", "N").fill_in(biotin_base="C")
@@ -114,6 +115,8 @@ def hindiii_junction():
     return scene
 
 
+SOM_SOURCE = ('Original Science Supporting Online Material, Section I, Biotin pull-down and Paired End sequencing, '
+              'and Section II, Read alignment and Heatmap generation')
 PE_SOURCE = 'Illumina Adapter Sequences #1000000002694 v16, obsolete Paired End DNA oligos, p. 72'
 
 
@@ -204,13 +207,27 @@ def finish_library(g, captured, substrate):
     qc = g.product('before_ampure_qc', 'Pre-cleanup production PCR gel aliquot', K.QC)
     g.react('pre_cleanup_qc', 'Allocate the pre-cleanup PCR gel aliquot', S.SPLIT,
             ((amplified, R.TEMPLATE),), (retained, qc))
-    g.mark_terminal(Terminal(qc.id, Disposition.QC, 'Pre-cleanup library gel comparison.'))
+    pre_cleanup_qc = qc
     cleaned = cleanup(g, 'ampure_library', 'Purify production PCR products with AMPure', retained, None)
     library = g.product('paired_library', 'Purified Hi-C library for paired-end sequencing', K.LIBRARY)
     qc = g.product('after_ampure_qc', 'Post-cleanup library gel aliquot', K.QC)
     g.react('post_cleanup_qc', 'Allocate the post-cleanup library gel aliquot', S.SPLIT,
             ((cleaned, R.TEMPLATE),), (library, qc))
-    g.mark_terminal(Terminal(qc.id, Disposition.QC, 'Post-cleanup library gel comparison.'))
+    comparison_gel = g.input('comparison_gel', '5% polyacrylamide comparison gel', K.CONDITION)
+    comparison = g.product('production_cleanup_comparison', 'Before and after cleanup samples on the comparison gel',
+                           K.QC)
+    g.react('compare_production_gel', 'Compare the two 1% production aliquots on one gel',
+            S.GENERIC, ((pre_cleanup_qc, R.TEMPLATE), (qc, R.TEMPLATE),
+                        (comparison_gel, R.CONDITION)), (comparison,), changes_molecule=False)
+    g.mark_terminal(Terminal(comparison.id, Disposition.QC, 'Analytical material stays on the comparison gel.'))
+    g.declare_reviewed_scope(('pe_adapter', 'pe1', 'pe2'), PE_SOURCE)
+    g.declare_reviewed_scope((
+        'pe_ligase', 'pe_ligation_atp', 'ligate_pe', 'adapter_wash_condition', 'adapter_wash_step',
+        'split_pcr', 'phusion', 'trial_pcr_9', 'trial_pcr_12', 'trial_pcr_15', 'trial_pcr_18',
+        'trial_page', 'compare_trial_gel', 'production_pcr', 'pre_cleanup_qc',
+        'ampure_library_condition', 'ampure_library_step', 'post_cleanup_qc', 'comparison_gel',
+        'compare_production_gel', 'paired_library',
+    ), SOM_SOURCE)
     g.sequence(library, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 76, 'Read 2': 76},
         limitation='The original Supporting Online Material analyzes paired 76-base reads. '
@@ -282,5 +299,5 @@ def protocol_graph():
     finish_library(g, product, tailed.state)
     # Reviewed original methods inventory for the represented portion of the route.
     g.declare_reviewed_scope(('dna','fix_reagent','fix_conditions','fix','digest_reagent','digest','fill_reagent','fill_polymerase','fill','join_reagent','join','purify_product_condition','purify_product_step','strip_enzyme','strip_nts','strip_terminal_biotin','strip_cleanup_condition','strip_cleanup_step','shear_reagent','shear','repair_enzymes','repair_nts','repair','repair_cleanup_condition','repair_cleanup_step','tail_polymerase','datp','tail','gel_selection_condition','gel_selection_step','capture_reagent','capture'),g.authority)
-    g.add_source_item(SourceItem('pending_assembly','Unreviewed source/assembly boundary','Actual occupied PE adapter junctions, complete PCR products and sequencing-primer contacts remain open.'))
+    g.add_source_item(SourceItem('pending_assembly','Unreviewed source/assembly boundary','Actual occupied PE adapter junctions, complete PCR products and sequencing-primer contacts remain open after reviewing the original supplement and historical Illumina orders.'))
     return g

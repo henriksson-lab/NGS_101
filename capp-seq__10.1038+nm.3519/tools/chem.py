@@ -33,8 +33,8 @@ def op(g,key,x,label,kind=S.MAGIC,reagent='Source reagents; exact chemical inven
  kw={'reason':'Source operation established, complete molecular inventory/geometry not yet assembled.'} if kind in {S.MAGIC,S.GENERIC} else {}
  g.react(key,label,kind,((x,R.TEMPLATE),(st,role)),(y,),**kw);return y
 
-def cleanup(g,key,x,label):
- st=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Source recovered preparation; carryover/recovery unquantified',K.MOLECULAR,state=x.state);w=g.product(key+'_waste','Actual separated cleanup fractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(st,R.CONDITION)),(y,w));g.discard(w,'Actual source physical cleanup; no flawless partition implied.');return y
+def cleanup(g,key,x,label,*,kind=K.MOLECULAR):
+ st=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Source recovered preparation; carryover/recovery unquantified',kind,state=x.state);w=g.product(key+'_waste','Actual separated cleanup fractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(st,R.CONDITION)),(y,w));g.discard(w,'Actual source physical cleanup; no flawless partition implied.');return y
 
 def split(g,key,x,labels):
  ys=[g.product(key+'_'+str(i),lab,K.MOLECULAR,state=x.state) for i,lab in enumerate(labels)];g.react(key,key,S.SPLIT,((x,R.TEMPLATE),),ys);return ys
@@ -66,8 +66,6 @@ def pcr(g,key,x,label,pair_labels,*,postcapture=False):
                 x.state,reason='The source names Illumina backbone oligos, but exact stock sequences and occupied inward sites remain unassigned.'))
     return product
 
-def library(g,x,label,limitation):
- y=g.product('library',label,K.LIBRARY,state=x.state);g.react('library_identity','Source recovered sequencing preparation',S.GENERIC,((x,R.TEMPLATE),),(y,),changes_molecule=False);g.sequence(y,SequencingPlan(limitation=limitation));g.add_source_item(SourceItem('pending','Historical kit/vendor/predecessor originals and full molecular/read geometry','Ordinary bounded deferred scope; no accepted absence or whole source-validation claim.'));return g
 
 SOURCE='Version-qualified PMC4016134 author manuscript Methods128–146 and published Supplementary Methods A3/A4 pp12–13; final published main not yet read.'
 def graph_for_replicates(replicates):
@@ -112,8 +110,15 @@ def graph_for_replicates(replicates):
  x=cleanup(g,'capture_recovery',x,'Source hybrid-selection physical retained/unbound separation; exactworkupunassembled')
  branches=split(g,'post_capture_split',x,tuple('Source parallel50ulPCR'+str(i+1)+' input; exactfractionunassigned' for i in range(replicates)))
  ys=[pcr(g,'post_capture_'+str(i),t,'Source12–14cycles,1xKAPAHiFiHotStartReadyMix,2uMbackboneprimers,50ul;exactcyclechoiceunassigned',('SourceIllumina forward backbone primer','SourceIllumina reverse backbone primer'),postcapture=True) for i,t in enumerate(branches)]
- pooled=g.product('post_capture_pool','Pooled source parallelPCRproducts',K.MOLECULAR,state=x.state);g.react('pool_post_capture','Source4–6PCRreactions physically pooled',S.POOL,tuple((y,R.TEMPLATE) for y in ys),(pooled,));x=cleanup(g,'qiaquick',pooled,'SourceQIAquickPCRpurification')
- return library(g,x,'OriginalCAPPSeq sequencing library; fullkit/adapter/readgeometryunassembled','IlluminaHiSeq2000 PE100. OriginalindexedTruSeqsamples; no assignedmoleculeUMI/lateriDESrecipe. Barcode/variantfiltering computational,not chemical removal. PlasmaDNAunfragmented;Covaris200bp appliesothergenomicDNA route only.')
+ pooled=g.product('post_capture_pool','Pooled source parallelPCRproducts',K.MOLECULAR,state=x.state);g.react('pool_post_capture','Source4–6PCRreactions physically pooled',S.POOL,tuple((y,R.TEMPLATE) for y in ys),(pooled,));library=cleanup(g,'qiaquick',pooled,'QIAquick PCR purification of multiplexed products',kind=K.LIBRARY)
+ g.sequence(library, SequencingPlan(
+     acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 100, 'Read 2': 100},
+     limitation='Original CAPP-seq paired-end HiSeq 2000 acquisition. '
+                'Physical index reads, adapter orders and primer contacts remain unresolved.'))
+ g.add_source_item(SourceItem('pending','Historical kit/vendor/predecessor originals and full molecular/read geometry',
+                              'Ordinary bounded deferred scope; no accepted absence or whole source-validation claim.'))
+ return g
+
 
 def protocol_graph():return graph_for_replicates(4)
 

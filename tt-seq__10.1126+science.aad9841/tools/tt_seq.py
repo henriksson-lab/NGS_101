@@ -327,17 +327,29 @@ def protocol_graph():
     rev=graph.input("pcr_reverse","NuGEN PCR reverse primer",MaterialKind.OLIGO,
                     inferred=True,source=SOURCE+" (kit oligo unverified in checked sources)")
     polymerase=graph.input("pcr_polymerase","library PCR polymerase",MaterialKind.CATALYST)
-    library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,
+    amplified=graph.product("library_amplicons",FINAL_LIBRARY.name,MaterialKind.MOLECULAR,
                           state=FINAL_LIBRARY,inferred=True,
                           source=SOURCE+" (inferred Illumina-compatible endpoint)")
     graph.react("library_pcr","Amplify the retained adapter-bearing cDNA",StepKind.PCR,
                 ((selected,InputRole.TEMPLATE),(fwd,InputRole.STRUCTURAL),
                  (rev,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
-                (library,),geometry=PCRGeometry.unavailable(
+                (amplified,),geometry=PCRGeometry.unavailable(
                     selected.state,reason="Original kit revision and primer sites remain unresolved."))
+    assay = graph.product('library_quantification_aliquot', 'Library material for comparative quantification',
+                          MaterialKind.QC, state=amplified.state, inferred=True)
+    library = graph.product('library', 'Library retained for HiSeq 1500',
+                            MaterialKind.LIBRARY, state=amplified.state, inferred=True)
+    graph.react('allocate_library_quantification',
+                'INFERRED — allocate library for the kit-family quantification check',
+                StepKind.SPLIT, ((amplified, InputRole.TEMPLATE),), (assay, library),
+                changes_molecule=False, source=KIT_SOURCE)
+    graph.mark_terminal(Terminal(assay.id, Disposition.QC,
+        'NuGEN Example 4 quantifies the library before flow-cell application. The TT-seq study '
+        'does not establish the assay method or aliquot volume.'))
     graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,
                                           primers=tuple(SEQ_PRIMERS),
-                                          read_lengths={"Read 1":50,"Index 1 (i7)":6,"Read 2":50}))
+                                          read_lengths={"Read 1":50,"Index 1 (i7)":6,"Read 2":50},
+                                          limitation="Published TT-seq supplement names HiSeq 1500."))
     graph.declare_reviewed_scope((
         "cells","s4u","rna_polymerase","pulse_label","harvest_spin","harvest","trizol","rna_spike_ins","extract_rna",
         "split_rna","fragmentation_condition",
@@ -348,5 +360,5 @@ def protocol_graph():
         'second_strand_mix', 'second_strand_analogue', 'second_strand', 'adapter',
         'adapter_ligase', 'attach_adapter', 'strand_selection_mix', 'select_strand',
         'indac_probes', 'indac_hybridization', 'indac_polymerase', 'indac_extension',
-        'indac_nuclease', 'indac_cleavage'), KIT_SOURCE)
+        'indac_nuclease', 'indac_cleavage', 'allocate_library_quantification'), KIT_SOURCE)
     return graph.require_publishable()

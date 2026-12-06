@@ -32,3 +32,7 @@ prefix. The poly(dA) length and selected VN landing remain open. The
 protocol continues through IVT and final library preparation, which
 remain outside this preview. No reads were sampled.
 [Cited low-input procedure, revision 1](https://doi.org/10.21203/rs.3.pex-1499/v1)
+
+## Low-input handoff into transcription
+
+Protocol Exchange v1 steps 34–45 transfer the liquid above the old streptavidin beads, clean the pre-PCR product with AMPure XP, and feed the water eluate to T7 transcription. DNase I treats the mixture after transcription. A separate RNA bead cleanup recovers the transcripts before a 1 µL Qubit allocation. The retained RNA supplies the next reverse transcription. The inferred RNA panel shows the copied handle of a selected promoter-complete product. Its exact initiation site and insert remain unresolved. The defining paper's full Methods and steps 46–55 library modeling still block publication. [Cited low-input procedure, revision 1](https://doi.org/10.21203/rs.3.pex-1499/v1).

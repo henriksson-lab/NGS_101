@@ -95,8 +95,13 @@ sides of the abasic residue. The graph now identifies both catalysts in
 that single stock. Native ligated ends and the distribution of other
 cleavage products remain unresolved.
 
-The study gives SRP106579 for its sequencing deposit, but the available
-NCBI and ENA pages did not expose a run that could be assigned specifically
-to the Cell 3 CoRE preparation in this pass. No reads were sampled.
+The SRP106579 archive identifies Cell 3 Chamber 01 as SRR5514743
+(SRX2788133) on Illumina HiSeq 2500. Published SI Appendix §I.3 assigns
+all Cell 3 chambers to CoRE. ENA and NCBI label the deposit paired, while
+NCBI reports zero spots with mates and 98 mean bases per spot. Those
+archive fields leave the instrument cycle mask, mate retention and
+primer placement unresolved. No reads were sampled.
+
+[ENA SRP106579](https://www.ebi.ac.uk/ena/browser/view/SRP106579) · [NCBI RunInfo SRR5514743](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRR5514743)
 
 [NEB USER mechanism](https://www.neb.com/en-us/faqs/during-an-nebnext-dna-library-prep-which-enzyme-cleaves-nebnext-dna-loop-adaptors-and-uracil-containing-single-stranded-loops)

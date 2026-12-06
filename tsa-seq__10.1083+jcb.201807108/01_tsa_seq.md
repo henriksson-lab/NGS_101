@@ -109,3 +109,10 @@ roles, while the finished-page check still fails for lack of visible,
 source-supported reaction sequence. No reads were sampled.
 [Original GEO series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE66019) ·
 [Run mapping](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE248644)
+
+NCBI RunInfo now confirms that both SON condition 1 pulldowns
+(SRR3538917 and SRR3538918) and their shared input (SRR3538919)
+are single-end HiSeq 2000 runs averaging 100 deposited bases per
+spot. The physical index cycles, lane assignments and ordered
+primers remain open. No reads were sampled.
+[Matched run records](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRR3538917%2CSRR3538918%2CSRR3538919)

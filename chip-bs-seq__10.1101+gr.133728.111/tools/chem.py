@@ -127,11 +127,24 @@ def protocol_graph():
             nt=g.product(key+'_nt','Actual0.25mMeach diagnostic dNTP contribution',K.MOLECULAR)
             buffer=g.product(key+'_buffer','Actual1xTurboCx buffer contribution',K.CONDITION)
             g.react(key+'_components','Expose actual diagnostic supply classes; not a documented premix',S.GENERIC,((supplies,R.STRUCTURAL),),(f,r,cat,nt,buffer),changes_molecule=False)
-            qc=g.product(key+'_qc','Actual diagnostic PCR collection for analytical gel, not preparative material',K.QC)
+            qc=g.product(key+'_qc','Diagnostic PCR products for analytical gel',K.MOLECULAR)
             g.react(key+'_amplify','Source three independent diagnostic10ul reactions; cycle comparison'+('15/19/22' if 'after' in stage else '10/15/20'),S.PCR,((aliquot,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST),(nt,R.STRUCTURAL),(buffer,R.CONDITION)),(qc,),geometry=PCRGeometry.unavailable(aliquot.state,reason='Source diagnostic reaction recipe known; exact LPX/whole-template geometry unreviewed.'))
-            g.mark_terminal(Terminal(qc.id,Disposition.QC,'Source analytical PCR/gel only; not carried into bisulfite or preparative PCR.'))
-            return main
-        sample = diagnostic(branch + '_pre_qc', sample, ' before bisulfite')
+            gel = g.input(key + '_gel', 'Analytical gel for comparing diagnostic PCR cycle counts',
+                          K.CONDITION)
+            assay = g.product(key + '_gel_assay', 'Diagnostic PCR material analyzed on the gel', K.QC)
+            decision = None
+            products = (assay,)
+            if 'after' in stage:
+                decision = g.product(key + '_cycle_choice', 'Lowest cycle count yielding visible product in the desired size range',
+                                     K.CONDITION)
+                products += (decision,)
+            g.react(key + '_run_gel', 'Compare diagnostic PCR products on an analytical gel',
+                    S.GENERIC, ((qc, R.TEMPLATE), (gel, R.CONDITION)), products,
+                    changes_molecule=False, source='Published ChIP-BS Methods lines 148 and 150')
+            g.mark_terminal(Terminal(assay.id, Disposition.QC,
+                'Analytical PCR products stay outside the preparative amplification.'))
+            return main, decision
+        sample, _ = diagnostic(branch + '_pre_qc', sample, ' before bisulfite')
         for suffix, order in (('_bisulfite', 'First'), ('_bisulfite_repeat', 'Second')):
             sample = operation(
                 branch + suffix, order + ' EpiTect bisulfite treatment', S.CHEMICAL_CONVERSION,
@@ -155,7 +168,7 @@ def protocol_graph():
         )
         sample = recover(branch + '_epitect_elute', desulfonated,
                          'INFERRED — Wash and elute converted DNA from the EpiTect column')
-        sample = diagnostic(branch + '_post_qc', sample, ' after bisulfite')
+        sample, cycles = diagnostic(branch + '_post_qc', sample, ' after bisulfite')
         pcr_input = g.product(branch + '_pcr_input', 'Source24µl across eight3µl preparative PCR aliquots', K.MOLECULAR, state=sample.state)
         backup = g.product(branch + '_backup', 'Source untransferred bisulfite DNA after diagnostic consumption and24ul preparative allocation; remaining volume unassigned, stored−80C', K.MOLECULAR)
         g.react(branch + '_pcr_split', 'Retain backup separately from preparative PCR aliquots', S.SPLIT, ((sample, R.TEMPLATE),), (pcr_input, backup))
@@ -166,7 +179,8 @@ def protocol_graph():
         buffer=g.input(branch+'_pcr_buffer','Actual1xTurboCx buffer for preparativePCR',K.CONDITION)
         enzyme = g.input(branch + '_polymerase', 'Source1.25UPfuTurboCx Hotstart per25ul preparative reaction; cycle count chosen from analytical gels, not universally22', K.CATALYST)
         product = g.product(branch + '_pcr', 'Actual eight-PCR reaction collection with new DNA, residual original templates/carrier and reagents; no one-product cloning', K.MOLECULAR)
-        g.react(branch + '_amplify', 'Source allocate3ul per eight independent25ul preparativePCR reactions BEFORE amplification; modified templates distinct from copies', S.PCR, ((pcr_input, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL), (enzyme, R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION)), (product,), geometry=PCRGeometry.unavailable(pcr_input.state, reason='Exact historical LPX primers, methylated adapter topology and full product strands unreviewed.'))
+        g.react(branch + '_amplify', 'Source allocate3ul per eight independent25ul preparativePCR reactions BEFORE amplification; modified templates distinct from copies', S.PCR, ((pcr_input, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL), (enzyme, R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION),
+                 (cycles,R.CONDITION)), (product,), geometry=PCRGeometry.unavailable(pcr_input.state, reason='Exact historical LPX primers, methylated adapter topology and full product strands unreviewed.'))
         minelute = 'QIAGEN MinElute Handbook 03/2008, PCR Purification Kit spin protocol, pp. 18–19'
         bound_pcr = recover(branch + '_column_bound', product,
                             'INFERRED — load the PCR product with PB and retain DNA on MinElute',

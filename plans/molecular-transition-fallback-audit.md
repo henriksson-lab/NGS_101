@@ -2366,3 +2366,13 @@ checks, match the sample and named preparation before assigning a read
 layout. Record deposited read lengths separately from instrument cycle
 counts and preserve index and primer uncertainty when it remains.
 Complete the cited NGS methods review before attempting read analysis.
+
+### Checkpoint 3600 source priorities
+
+Generate the open-source inventory and prioritize available supplements
+and directly cited procedural documents for disabled protocols. Select
+the document and section that could resolve a named blocker. Inspect
+rendered tables or figures where the text extraction omits evidence.
+For a source held outside the current round cap, record the exact
+follow-up target. Re-run both graph and visible-sequence publication
+checks after a repair.

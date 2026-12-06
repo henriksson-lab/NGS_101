@@ -26,3 +26,5 @@ adapter regions are symbolic and the historical ligating ends, index
 sequences, and occupied PCR sites remain open.
 
 The private plasma-DNA route now shows blunt end repair and 3′ dA tailing as guide-qualified stages before ligation. CAPP-Seq cites Fisher for the with-bead adaptation. Fisher's Fig. 2 shows the two reactions and their cleanup cycles with retained beads. The model carries the opposing dA ends into a conditional ligation view with the compatible TruSeq dT end. Exact KAPA formulation, study adaptor orders and sealed junctions remain open. [Cited Fisher et al., Figure 2 and with-bead method](https://link.springer.com/article/10.1186/gb-2011-12-1-r1)
+
+🟢 The original hybrid-selection workflow pools post-capture PCR products, recovers the multiplexed library by QIAquick purification, then sequences paired 100-base reads on HiSeq 2000. Physical primer and index-read geometry remain unresolved.

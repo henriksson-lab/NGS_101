@@ -194,5 +194,10 @@
       "oligo_scraper": "Mandatory cached-bundle scraper completed in closed preflight. No sequencing oligos newly asserted from qPCR/construct workbooks; superseded preprint not authority. No zero-hit absence inference.",
       "verification": "8focusedchecksPASS; existingmodule/selftestentrypoints preserved; temporaryprivateHTMLrenderPASS. Combinedguard0eligible0failed0exempt0unknownexternaloligos (notoligovalidation); chemistry43unresolved0contradictory/pairing0. No complete marker or publicpromotion."
     }
-  ]
+  ],
+  "checkpoint_3580": {
+    "source": "Published eLife v1 Methods Part III paragraph, XML text line 540.",
+    "finding": "Replaced unsupported pool-remainder split with the actual reported two-lane transfer, preserving representative library state. Historical kit and occupied sequence geometry remain required.",
+    "scope": "Private selected analytical workflow. No sequencing reads sampled."
+  }
 }

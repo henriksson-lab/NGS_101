@@ -260,12 +260,19 @@ def graph_for_condition(condition='K+'):
     stock=g.product("sequencing_stock","Library retained after QC sampling",K.LIBRARY,state=library.state)
     g.react("sample_qpcr","Take a separate sample for library quantification",S.SPLIT,
             ((library,R.TEMPLATE),),(assay,stock))
-    kit = g.input("qpcr_kit", "KAPA Universal Quant Kit", K.CONDITION)
-    measured = g.product("quantified_aliquot", "Assayed library aliquot", K.QC)
-    g.react("quantify_library", "Quantify the analytical aliquot by KAPA qPCR", S.GENERIC,
-            ((assay, R.TEMPLATE), (kit, R.CONDITION)), (measured,),
-            reason="Online Methods identifies the assay kit. Its study-era formulation and binding sites remain open.")
-    g.mark_terminal(Terminal(measured.id, Disposition.QC, "Analytical material from library quantification."))
+    kit = g.input('qpcr_kit', 'KAPA Universal Quant Kit', K.MOLECULAR)
+    primers = tuple(g.product('qpcr_'+end, 'Primer role in supplied KAPA kit; site and order unassigned',
+                              K.OLIGO) for end in ('forward', 'reverse'))
+    qpcr_polymerase = g.product('qpcr_polymerase', 'Polymerase activity in supplied KAPA kit', K.CATALYST)
+    g.react('qpcr_inventory', 'Identify co-present contributions of the named quantification kit',
+            S.GENERIC, ((kit, R.TEMPLATE),), (*primers, qpcr_polymerase), changes_molecule=False)
+    measured = g.product('quantified_aliquot', 'Assayed library aliquot', K.QC)
+    g.react('quantify_library', 'Quantify the analytical aliquot by KAPA qPCR', S.PCR,
+            ((assay, R.TEMPLATE), *((primer, R.STRUCTURAL) for primer in primers),
+             (qpcr_polymerase, R.CATALYST)), (measured,),
+            geometry=PCRGeometry.unavailable(assay.state, reason='The study-era kit formulation '
+                                                  'and occupied study primer sites remain open.'))
+    g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Analytical material from library quantification.'))
     other=g.input("other_libraries","Other independently prepared library stocks; index assignments unassigned",
                   K.MOLECULAR)
     pool=g.product("sequencing_pool","Quantified sequencing pool",K.LIBRARY,state=library.state)
@@ -283,7 +290,7 @@ def graph_for_condition(condition='K+'):
        "second_cdna_gel_reagent", "second_cdna_gel", "second_cdna_gel_extract_reagent",
        "second_cdna_gel_extract", "forward", "reverse", "polymerase", "forward_allocation",
        "first_pcr_copy", "pcr",
-       "library_gel_reagent", "library_gel", "sample_qpcr", "qpcr_kit", "quantify_library",
+       "library_gel_reagent", "library_gel", "sample_qpcr", "qpcr_kit", "qpcr_inventory", "quantify_library",
        "other_libraries", "pool", "sequencing_pool",
     ), SOURCE)
     if condition=="K++PDS":

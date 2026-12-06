@@ -293,15 +293,24 @@ def protocol_graph():
     remainder=g.product('library_remainder','Untransferredindexedlibrarystock; amount/presence/fateunassigned',K.LIBRARY, state=stock.state, inferred=True)
     g.react('pool_allocate','Select actualequimolarlibrarycontribution',S.SPLIT,((stock,R.TEMPLATE),),(selected,remainder));g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'Library stockoutsidepool'))
     others=g.input('other_libraries','Actualselectedcontributionsfromothersourceseparatelypreparedindexedlibraries; equimolar<=10perpool, upstreamstocksunassembled',K.LIBRARY)
-    pool=g.product('pool','Source equimolar pooledlibrary preparation',K.LIBRARY);g.react('pool_libraries','Source librarypooling',S.POOL,((selected,R.TEMPLATE),(others,R.TEMPLATE)),(pool,))
-    loaded=g.product('loaded_pool','Actualsourcepoolloadingcontribution fortwoHiSeq2500rapidlanes; laneallocationamountsunassigned',K.LIBRARY)
-    rem=g.product('pool_remainder','Untransferredpoolstock; amount/presence/fateunassigned',K.LIBRARY)
-    g.react('loading_allocate','Select actualsourcepoolloadingcontribution',S.SPLIT,((pool,R.TEMPLATE),),(loaded,rem));g.mark_terminal(Terminal(rem.id,Disposition.UNRESOLVED,'Poolstockoutsideselectedacquisition'))
+    acquisition_source = 'Published eLife v1, Methods Part III, line 540'
+    pool = g.product('pool', 'Equimolar indexed library pool', K.LIBRARY, state=selected.state,
+                     inferred=True)
+    g.react('pool_libraries', 'Pool indexed libraries equimolarly',
+            S.POOL, ((selected, R.TEMPLATE), (others, R.TEMPLATE)), (pool,),
+            changes_molecule=False, source=acquisition_source)
+    lane = g.input('rapid_run_lanes', 'Two HiSeq 2500 flow-cell lanes in rapid mode',
+                   K.CONDITION, source=acquisition_source)
+    loaded = g.product('loaded_pool', 'Indexed pool for the two-lane HiSeq 2500 rapid run',
+                       K.LIBRARY, state=pool.state, inferred=True)
+    g.react('loading_allocate', 'Transfer the indexed pool to the two-lane rapid run',
+            S.GENERIC, ((pool, R.TEMPLATE), (lane, R.CONDITION)), (loaded,),
+            changes_molecule=False, source=acquisition_source)
     g.sequence(loaded,SequencingPlan(acquired_roles=('Read 1','Read 2','Index 1 (i7)'),
         read_lengths={'Read 1':50,'Read 2':50},
         limitation='Study HiSeq 2500 rapid paired-end 50 with index acquisition. The kit has a six-base sample index. '
                    'The number of index cycles and the run-primer contacts remain open.'))
-    g.declare_reviewed_scope(('cells','bp_stock','bp_conditions','bp','protein_label_stock','protein_label_conditions','protein_label','remove_label_medium_condition','remove_label_medium','radical_quench_stock','radical_quench_conditions','radical_quench','remove_quench_condition','remove_quench','crosslink_stock','crosslink_conditions','crosslink','remove_first_crosslink_condition','remove_first_crosslink','crosslink_second_stock','crosslink_second_conditions','crosslink_second','glycine_stock','glycine_conditions','glycine','harvest_condition','harvest','lyse_stock','lyse','shear_lysate_stock','shear_lysate','clarify_condition','clarify','dilute_stock','dilute','split','beads','capture','wash_capture_condition','wash_capture','proteolyze_stock','proteolyze','rna_clean1_condition','rna_clean1','dnase_stock','dnase','rna_clean2_condition','rna_clean2','rna_qa_allocate','ribo_input_allocate','ribo_mix_stock','ribo_hybridization_conditions','ribo_mix','ribo_beads','ribo_capture_conditions','ribo_partition','ribo_cleanup_condition','ribo_cleanup','epf_mix','epf_elution','describe_epf','rfp_incubation','rfp_fragment','rfp_prime','first_cdna_stock','first_cdna','second_cdna_stock','second_cdna','dna_qa_allocate','pool_allocate','other_libraries','pool_libraries','loading_allocate'),SOURCE)
+    g.declare_reviewed_scope(('cells','bp_stock','bp_conditions','bp','protein_label_stock','protein_label_conditions','protein_label','remove_label_medium_condition','remove_label_medium','radical_quench_stock','radical_quench_conditions','radical_quench','remove_quench_condition','remove_quench','crosslink_stock','crosslink_conditions','crosslink','remove_first_crosslink_condition','remove_first_crosslink','crosslink_second_stock','crosslink_second_conditions','crosslink_second','glycine_stock','glycine_conditions','glycine','harvest_condition','harvest','lyse_stock','lyse','shear_lysate_stock','shear_lysate','clarify_condition','clarify','dilute_stock','dilute','split','beads','capture','wash_capture_condition','wash_capture','proteolyze_stock','proteolyze','rna_clean1_condition','rna_clean1','dnase_stock','dnase','rna_clean2_condition','rna_clean2','rna_qa_allocate','ribo_input_allocate','ribo_mix_stock','ribo_hybridization_conditions','ribo_mix','ribo_beads','ribo_capture_conditions','ribo_partition','ribo_cleanup_condition','ribo_cleanup','epf_mix','epf_elution','describe_epf','rfp_incubation','rfp_fragment','rfp_prime','first_cdna_stock','first_cdna','second_cdna_stock','second_cdna','dna_qa_allocate','pool_allocate','other_libraries','pool_libraries','rapid_run_lanes','loading_allocate'),SOURCE)
     g.declare_reviewed_scope(('post_qa_library', 'pool_aliquot', 'loaded_pool'),
                              'Published Methods Part III; indexed RNA libraries feed analytical QA, '
                              'equimolar pooling and PE50 followed by index acquisition.')

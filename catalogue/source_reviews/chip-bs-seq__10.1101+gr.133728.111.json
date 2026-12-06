@@ -186,5 +186,10 @@
       "graph input/step 'tail_datp' has no source-inventory item"
     ],
     "verification": "ChIP12PASS/methylATAC12PASS; ChIP privatebuild/HTML no completionmarker; mATAC noPAGE_FILE/newbuilder; guard3exact0failed7externalunknown0exceptions(produceddiagnostic/loadedclasses outsideexternalguard); chemistryChIP42unresolved/mATAC2localest20unresolved0contradictory; pairing0."
+  },
+  "checkpoint_3580": {
+    "source": "Published PMC3371717 Methods lines 148 and 150, analytical amplification and final preparations.",
+    "finding": "Promoted separate analytical gel interpretation to a condition carried into each preparative PCR, preserving physical separation. Unread predecessor and exact LPX library constraints remain.",
+    "scope": "Bounded selected analytical workflow. No sequencing reads sampled."
   }
 }

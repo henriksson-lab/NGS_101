@@ -156,9 +156,10 @@ def protocol_graph():
                 ((recovered, InputRole.TEMPLATE), (others, InputRole.TEMPLATE)), (loaded,),
                 changes_molecule=False, source=downstream)
     graph.sequence(loaded, SequencingPlan(
+        library=sequencing_reference(), primers=(S1115,),
         acquired_roles=("Read 1",),
-        read_uses={"Read 1": "Treatment barcode at bases 1–4, molecular tag at bases 5–15, RNA start at base 16"},
-        limitation="Custom s1115 primer. Total cycles and separate index acquisition remain open.",
+        read_uses={"Read 1": "extract_then_include"},
+        limitation="The conditional s1115 contact places treatment barcode at bases 1–4, molecular tag at 5–15, and RNA start at base 16. Total cycles and separate index acquisition remain open.",
     ))
     graph.declare_reviewed_scope(("processed_rna", "i107", "rna_ligase", "attach_i107"),
                                  graph.authority + "; " + COMPANION_TABLE)

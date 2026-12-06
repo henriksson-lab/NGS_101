@@ -144,3 +144,20 @@ capture of denatured DNA followed by bridge amplification. The private
 IMR90 workflow shows these transitions as inferred. The exact study
 clustering kit, surface contacts and run-primer assignment remain open.
 [Illumina cBot User Guide 15006165 Rev C, Appendix A](https://manualzz.com/doc/30599964/illumina-cbot-user-guide)
+
+### Matched archival IMR90 library
+
+GSM1001125 in GSE40770 gives the IMR90 preparation and lists NP-40
+extraction followed by pelleting the nuclei. It names the methylated
+Illumina adapter stock ME-100-0010 and reports recovery of the 200–500 bp
+library fraction after amplification. The graph now shows the nuclei pellet
+and this final gel recovery. The cited GSE21823 series is the separate
+IMR90 MNase-seq comparison. The NOMe-seq experiment SRX186031
+links 13 HiSeq 2000 single-end runs, SRR567398–SRR567410, with
+95- or 105-base average spot lengths versus the defining Methods’ 76-base
+acquisition description. Neither source identifies the exact study primer
+sites, acquired cycle mask, or complete stock oligos. No reads were sampled.
+
+[GEO GSM1001125](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1001125) · [GEO GSE21823](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE21823) · [NCBI RunInfo SRX186031](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX186031)
+
+The chemical panels illustrate the paper’s reported GCG context around the selected cytosine. The displayed trinucleotide represents a context class with ambiguous methylation origin, with no assigned genomic locus.

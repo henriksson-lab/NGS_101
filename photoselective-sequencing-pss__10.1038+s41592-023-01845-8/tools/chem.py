@@ -105,13 +105,29 @@ def protocol_graph():
                            MaterialKind.QC, state=duplex)
     graph.react('sample_qpcr', 'Take aliquots for qPCR from the partial amplification',
                 StepKind.SPLIT, ((partial, InputRole.TEMPLATE),), (retained, sample))
-    graph.mark_terminal(Terminal(sample.id, Disposition.QC, 'The analytical reaction supplies a cycle count.'))
-
-    cycles = graph.input('cycle_count', 'Number of additional cycles estimated from analytical qPCR',
-                         MaterialKind.CONDITION)
     geometry = PCRGeometry.exact(
         duplex, PCRPrimer(forward.label, seq('PSS8')), PCRPrimer(reverse.label, seq('PSS9')),
         statement='Both exact PSS8/PSS9 sites lie on the adapter arms of a selected previously amplified duplex.')
+    assay_primers = tuple(
+        graph.input('qpcr_'+name.lower(), name+' added to the analytical qPCR reactions',
+                    MaterialKind.OLIGO, state=inventory(name))
+        for name in ('PSS8', 'PSS9')
+    )
+    assay_mix = graph.input('qpcr_mix', 'NEBNext High-Fidelity 2× PCR Master Mix for analytical replicates',
+                            MaterialKind.CATALYST)
+    sybr = graph.input('qpcr_sybr', 'SYBR Green for separate cycle-estimation qPCR', MaterialKind.CONDITION)
+    analytical = graph.product('qpcr_products', 'DNA and reagents in the analytical qPCR products',
+                               MaterialKind.QC, state=duplex)
+    cycles = graph.product('cycle_count', 'Additional cycle count from the analytical fluorescence trace',
+                           MaterialKind.CONDITION)
+    graph.react('estimate_cycles', 'Run the separate technical qPCR replicates to estimate additional cycles',
+                StepKind.PCR, ((sample, InputRole.TEMPLATE),
+                               *((primer, InputRole.STRUCTURAL) for primer in assay_primers),
+                               (assay_mix, InputRole.CATALYST), (sybr, InputRole.CONDITION)),
+                (analytical, cycles), geometry=geometry, source=SOURCE)
+    graph.mark_terminal(Terminal(analytical.id, Disposition.QC,
+                                 'The original partially amplified library remains separate.'))
+
     amplified = graph.product('amplified', 'Library after additional amplification cycles',
                               MaterialKind.MOLECULAR, state=duplex)
     graph.react('resume_pcr', 'Return the original partially amplified library to the thermocycler',
@@ -132,7 +148,7 @@ def protocol_graph():
                    'NextSeq 500 reads. Sites are computed for the selected duplex; the '
                    'study sample-index member and insert are unassigned.'))
     graph.declare_reviewed_scope(
-        ('ligation_eluate','initial_pcr','sample_qpcr','forward','reverse','mix','cycle_count','resume_pcr','beads','cleanup'), SOURCE,
+        ('ligation_eluate','initial_pcr','sample_qpcr','forward','reverse','mix','qpcr_pss8','qpcr_pss9','qpcr_mix','qpcr_sybr','estimate_cycles','cycle_count','resume_pcr','beads','cleanup','library'), SOURCE,
     )
     graph.add_source_item(SourceItem('earlier_steps', 'Earlier selected-library preparation and exact index assignment',
                                      'Defining Methods, Supplementary Table 2, and the local selected run'))
@@ -177,7 +193,7 @@ def selftest():
         c(side+'ddCretainedoutsidepairedarms',(sc.strands['splint'].segs[-1].top,sc.strands['splint'].mod3),('C','ddC'))
     c('Barcodeplaceholderstructured',inventory('PSS5').strands['PSS5'].segs[1].feature.role,'sample_index')
     graph = protocol_graph()
-    c('Analytical aliquots terminate in QC', graph.terminals['qpcr_aliquots'].disposition, Disposition.QC)
+    c('Analytical products terminate in QC', graph.terminals['qpcr_products'].disposition, Disposition.QC)
     c('The original library, not the analytical aliquot, reenters PCR',
       graph.steps['resume_pcr'].inputs[0].material, 'retained_preamp')
     c('Final recovery consumes the resumed-PCR output', graph.steps['cleanup'].inputs[0].material, 'amplified')

@@ -63,3 +63,10 @@ paper names the xGen capture and wash kit and describes PCR after
 the second hybrid selection. It leaves the post-capture PCR reagents,
 transfer from the capture beads and primer contacts on the clinical
 adapters open. [IDT xGen guide](https://idtsfprod.blob.core.windows.net/sitefinity/docs/default-source/protocol/xgen-hybridization-capture-of-dna-libraries.pdf#page=18)
+
+The Clinical specimens Methods place quantification after post-capture
+PCR and before pooling. The schematic now shows the measurement result
+at pooling and keeps the inferred analytical aliquot separate from
+the retained stock. Both stated platform options use paired-end
+reads. The source leaves the run choice for each modeled library
+and the native adapter and primer assignments open.

@@ -57,3 +57,5 @@ unassigned. No reads were sampled.
 The i107 ordering remains exact to the published companion table.
 Its use as the full order in the 2018 preparation is shown as inferred
 until that study's own Table S1 is checked.
+
+🟢 The transcript analytical route uses custom sequencing primer s1115. The private acquisition plan now checks its full conditional contact and the location of the i107 treatment barcode before the molecular tag and transcript interval.

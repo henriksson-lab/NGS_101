@@ -211,5 +211,10 @@
       "verification": "Normal wrapper self-test and page build, zero duplex lint issues, and source review validation."
     }
   ],
-  "pending_sources": []
+  "pending_sources": [],
+  "checkpoint_3580": {
+    "source": "Science supplementary materials aad9841-Schwalb-SM PDF text 25–33; NuGEN US20150299767A1 Example 4, text lines 1832–1837.",
+    "finding": "Added explicit post-PCR analytical allocation under the same kit-family evidence as the inferred strand-selection workflow and named the study sequencer. PCR footprint remains unresolved.",
+    "scope": "Bounded selected analytical workflow. No sequencing reads sampled."
+  }
 }

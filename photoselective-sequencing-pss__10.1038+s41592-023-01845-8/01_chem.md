@@ -73,3 +73,5 @@ support the intended adapter roles. The main Methods’ ISS labels
 leave the actual secondary-adapter and splint additions unresolved.
 The verified two-contact geometry applies to the selected
 partially amplified duplex. [Published version of record](https://haiqichenlab.github.io/pubpdfs/PSS.pdf)
+
+The published “Library amplification and quantification” section assigns PSS8, PSS9, SYBR Green and master mix to two analytical replicates. The graph derives the additional cycle count from those reactions and passes only the measurement to production PCR.

@@ -100,3 +100,5 @@ The private candidate workflow now carries the 3′-adapted RNA through
 RT-primer addition into 5′ ligation, then shows both adapter regions on
 the selected product. This is the order in NR801 Version 7.1 §§8-1–8-4.
 The study-era revision and occupied terminal contacts remain open.
+
+The defining paper’s Methods (RNA library construction, PDF lines 609–616) measures recovered fragmented RNA with the Qubit RNA HS assay before allocating 10 ng to NR801. The two Qubit aliquots terminate as analytical material. The paper’s 15-cycle PCR, 8% urea PAGE in 0.5× TBE, and HiSeq X10 handoff are source-qualified. The NR801 v7.1 manual describes a comparator with different standard input and gel conditions. The study-specific revision and oligos remain open. [Defining Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6609220/). [NR801 version 7.1](https://www.lifesct.com/download/Manuals/NR801-VAHTS-Small-RNA-Library-Prep.pdf).

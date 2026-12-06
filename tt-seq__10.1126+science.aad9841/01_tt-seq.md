@@ -136,3 +136,5 @@ open. Two DTT elutions release the labelled RNA by reducing the
 biotin–RNA disulfide linkage. The eluates proceed to MinElute cleanup, and the
 fate of the beads and any material still bound to them remains open.
 [Dölken et al., Biotinylation and purification of 4sU-labeled RNA](https://doi.org/10.1261/rna.1136108)
+
+🟡 The NuGEN kit-family patent Example 4 quantifies the amplified library before flow-cell application, so the schematic shows a conditional separate QC allocation. The published TT-seq supplement names HiSeq 1500. Historical quantification method and aliquot volume remain unresolved.

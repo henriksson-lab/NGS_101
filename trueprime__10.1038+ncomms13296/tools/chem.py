@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from chemdraw import Construct, Workflow
+from chemdraw import Construct, Scene, Segment, Workflow
 from protocol_model import molecule, role
 from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from accuracy_protocols import _workflow
@@ -13,10 +13,19 @@ TRUEPRIME_AMPLIFICATION_C = 30
 TRUEPRIME_INACTIVATION_C = 65
 
 
+def priming_view():
+    template = Segment("Genomic priming interval", "XXXXXX", placeholder=True)
+    primer = Segment("New DNA primer", "xxxxxx", placeholder=True)
+    view = Scene()
+    view.strand("template", [template], label="Representative genomic template interval")
+    view.anneal("primer", [primer], to="template", pair=(primer.name, template.name))
+    view.note("primer", "Native sequence and length are unassigned.")
+    return view
+
+
 def workflow() -> Workflow:
     template = molecule("denatured genomic DNA", (role("single-stranded genomic template"),))
-    primed = molecule("de novo primed template", (
-        role("single-stranded genomic template"), role("7–9-nt DNA primer")))
+    primed = priming_view()
     product = molecule("branched multiple-displacement product", (
         role("long genomic copies"), role("displaced single strands"), role("new DNA primers")))
     input_dna = molecule("genomic DNA", (role("genomic DNA"),))
@@ -24,7 +33,7 @@ def workflow() -> Workflow:
         ("Alkaline-denature purified DNA for 3 min and neutralize", template,
          "The source uses Buffer D followed by Buffer N for the purified-DNA WGA experiment."),
         ("TthPrimPol synthesizes short DNA primers directly from dNTPs", primed,
-         "The principal primer products are 7–9 nt; no synthetic random primer is added."),
+         "The 7–9-nt range describes the separate Figure 3d pulse–chase assay."),
         ("phi29 DNA polymerase extends the primers and displaces downstream strands", product,
          "Displacement exposes new single-stranded template for another priming round."),
         ("Repeat priming and strand-displacement synthesis for 3 h at 30 °C", product,
@@ -37,7 +46,7 @@ SEQ_PRIMERS = ()
 TITLE = 'TruePrime — purified-DNA whole-genome amplification'
 NOTES = '01_trueprime.html'
 SOURCE = '<a href="https://doi.org/10.1038/ncomms13296">Picher et al., <i>Nature Communications</i> (2016)</a>.'
-SUMMARY = 'Purified genomic DNA is alkaline-denatured, then TthPrimPol makes 7–9-nt primers that phi29 DNA polymerase extends by strand-displacement synthesis.'
+SUMMARY = 'Purified genomic DNA is alkaline-denatured, then TthPrimPol makes short primers that phi29 DNA polymerase extends by strand-displacement synthesis.'
 CAVEAT = ('This page follows the purified-DNA WGA experiment (Methods "Whole genome amplification": 3 h at 30 °C for Fig. 4b,d). '
           'The <a href="../trueprime-single-cell__10.1038+ncomms13296/trueprime-single-cell.html">single-cell L2-lysis workflow</a> has a separate page. '
           'TruePrime ends at amplified DNA. The only purified-DNA products the paper reports sequencing are the 1 ng, 1 pg and 1 fg inputs of '
@@ -68,10 +77,8 @@ def add_amplification(graph, template, *, authority: str, duration: str):
                  (primpol, InputRole.CATALYST), (phi29, InputRole.CATALYST)),
                 (combined,), changes_molecule=False, source=authority)
     primed = graph.product(
-        "primed", "templates bearing de novo 7–9-nt DNA primers",
-        MaterialKind.MOLECULAR,
-        state=molecule("de novo primed template", (
-            role("exposed genomic template"), role("7–9-nt DNA primers"))),
+        "primed", "templates bearing de novo short DNA primers",
+        MaterialKind.MOLECULAR, state=priming_view(),
     )
     graph.react("prime", "Synthesize short DNA primers directly from dNTPs",
                 StepKind.EXTENSION,

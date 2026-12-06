@@ -156,7 +156,7 @@ def protocol_graph():
 
 
 def add_library_boundary(graph, arm, recovered):
-    qc = replace(recovered, id=arm + '_qubit', label='RNA aliquot for Qubit RNA HS measurement')
+    qc = replace(recovered, id=arm + '_qubit', label='RNA aliquot for Qubit RNA HS measurement', kind=K.QC)
     measured = replace(recovered, id=arm + '_measured_stock', label='Quantified recovered RNA stock')
     graph.react(arm + '_qubit_allocation', 'Measure fragmented RNA by Qubit',
                 S.SPLIT, ((recovered, R.TEMPLATE),), (qc, measured), changes_molecule=False)
@@ -254,7 +254,7 @@ def add_library_boundary(graph, arm, recovered):
     graph.declare_reviewed_scope(
         [arm + '_' + suffix for suffix in (
             'qubit_allocation', 'kit_allocation', 'gel',
-            'purify_library', 'load_allocation',
+            'purify_library', 'load_allocation', 'loading',
         )], SOURCE,
     )
 

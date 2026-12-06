@@ -112,3 +112,5 @@ Each size fraction now follows its own retained material through this
 workup. The study's handbook edition, elution buffer choice and exact
 fraction recovery remain unassigned.
 [QIAGEN MinElute Handbook, pp. 18–19](https://www.b2b-qiagen.com/ca/resources/download.aspx?id=fa2ed17d-a5e8-4843-80c1-3d0ea6c2287d&lang=en#page=19)
+
+🟢 The post-conversion diagnostic gels select the lowest tested cycle count that yields visible product in the desired size window. The preparative PCR receives that decision and a distinct DNA aliquot. Diagnostic DNA remains on the analytical path.

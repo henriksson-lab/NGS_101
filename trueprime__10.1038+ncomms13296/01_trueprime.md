@@ -2,7 +2,7 @@
 
 **Source.** Picher et al., *Nature Communications* 7, 13296 (2016), [doi:10.1038/ncomms13296](https://doi.org/10.1038/ncomms13296), PMCID PMC5141293.
 
-- 🟢 Figure 9 and Methods: denatured DNA is primed by TthPrimPol with principal 7–9-nt DNA primer products; phi29 DNA polymerase extends them and displaces downstream strands; new exposed ssDNA receives further primers.
+- 🟢 Figure 9 and Methods: TthPrimPol primes denatured DNA, then phi29 DNA polymerase extends the primers and displaces downstream strands. Newly exposed ssDNA receives further primers. The local priming view leaves the genomic primer length and site open. The 7–9-nt range describes the separate Figure 3d pulse–chase assay.
 - 🟢 No synthetic random primer is added to TruePrime.
 - 🟢 Figure 3a uses a synthetic 3′-TTTTTTTTTTGTCCTTTTTTTTTTTTTTT-5′ template to assay primase initiation at `GTCC`. It is an assay substrate, not an amplification primer or part of the WGA workflow. The paper also gives two mycoplasma-detection PCR primers in the cell-culture Methods; those are quality-control reagents, not TruePrime primers.
 - 🟢 Whole-genome amplification of purified DNA: Buffer D alkaline denaturation for 3 min, Buffer N neutralization, then 3 h at 30 °C followed by 10 min at 65 °C. This page models that purified-DNA branch; the intact-cell L2-lysis branch has its own TruePrime Single Cell WGA page.

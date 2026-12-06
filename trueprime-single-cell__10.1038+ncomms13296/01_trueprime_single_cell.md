@@ -44,3 +44,9 @@ that handoff with both enzymes, the dNTP stock, water and reaction buffer.
 The two molecular views trace priming and strand displacement in that
 same mixture.
 [Published Single-cell WGA Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC5141293/)
+
+NCBI RunInfo for the matched TruePrime run SRR4159313 reports paired
+HiSeq 2500 data and an average of 250 deposited bases per spot.
+This agrees with the article's 125-base paired strategy. The
+metadata does not establish a specific NEBNext workflow or index.
+[NCBI RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRR4159313)

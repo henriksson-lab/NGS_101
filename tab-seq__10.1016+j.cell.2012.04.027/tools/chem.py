@@ -26,7 +26,11 @@ FINAL_LIBRARY=Construct([role('native WGBS endA; sequence/geometry unassigned'),
 FINAL_CAPTION='Native endpoint roles; original modification is not copied as a glucose group onto daughter DNA.'
 SEQ_PRIMERS=()
 SEQUENCING_INTRO='The study deposit GSM882246 identifies its H1 sample as paired-end on HiSeq 2000.'
-SEQUENCING_UNAVAILABLE='The selected H1 sample is paired-end. Exact read lengths, index acquisition and native primer contacts remain unassigned.'
+SEQUENCING_UNAVAILABLE=(
+ 'The two HiSeq 2000 runs in SRX131673, SRR449066 and SRR449067, both report '
+ 'paired-end data averaging 100 deposited bases per spot. The archive total '
+ 'does not establish the length of each mate, index acquisition or native primer contacts.'
+)
 SEQUENCING_ENDING=SEQUENCING_UNAVAILABLE
 SHOW_READ_CONTENT=False
 READ_SPECS=tuple(sp.read_spec(r,'unassigned','Native whole-genome read/index acquisition not assigned by this scoped reconstruction','undetermined') for r in ('Read 1','Read 2','Index 1 (i7)','Index 2 (i5)'))

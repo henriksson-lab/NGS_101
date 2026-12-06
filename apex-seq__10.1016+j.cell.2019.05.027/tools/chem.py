@@ -177,16 +177,28 @@ def protocol_graph():
         'The schematic shows shared oligo(dT) selection, inferred cDNA ends and conditional finishing from the Methods-named guide.',
         'Both Illumina manuals document oligo(dT) selection and dA addition to blunt cDNA before ligation.',
         'The exact kit used, its reagents and finished molecular structure remain unresolved.'))
-    qa=g.product('miseq_qa','Source MiSeq library-QA contribution; aliquotamount/cyclesunassigned',K.LIBRARY)
-    retained=g.product('library_after_qa','Preparedlibrary stock afteranalyticalallocation',K.LIBRARY)
-    g.react('miseq_allocate','Allocate actualsourceMiSeq library qualitycheck',S.SPLIT,((library,R.TEMPLATE),),(qa,retained))
-    readout=g.product('miseq_result','MiSeq unique-read qualityreadout; notnewlibraryproduction',K.QC)
-    g.react('miseq_qc','SourceMiSeq libraryQA, goodlibraries>80percentuniquereads',S.MAGIC,((qa,R.TEMPLATE),),(readout,),reason='Actualanalyticalsequencing; cycles/indexreadgeometryunassigned, no moleculardiscardbasedonmapping.');g.mark_terminal(Terminal(readout.id,Disposition.QC,'Separate sourceanalyticalcontribution'))
-    loaded=g.product('loaded_library','SourcegoodlibraryHiSeq4000loadingcontribution',K.LIBRARY)
-    remainder=g.product('library_remainder','Untransferredpreparedlibrary stock; amount/presence/fateunassigned',K.LIBRARY)
-    g.react('loading_allocate','Select actualmainruncontribution afterQA',S.SPLIT,((retained,R.TEMPLATE),),(loaded,remainder));g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'Library stock outsideselectedload'))
-    g.sequence(loaded,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':75,'Read 2':75},limitation='Published STAR Methods report MiSeq QA, followed by HiSeq 4000 paired-end 2 × 75. Exact library, index and primer geometry remain open.'))
-    g.declare_reviewed_scope(('cells','load_bp_stock','load_bp','label_stock','label_conditions','label','replace_medium_condition','replace_medium','quench_stock','quench_conditions','quench','cell_wash_condition','cell_wash','rna_extract_condition','rna_extract','streptavidin','bead_prewash_condition','bead_prewash','capture_salt','capture','capture_wash_condition','capture_wash','resuspend_capture_stock','resuspend_capture','proteinase_stock','proteinase','rna_cleanup_condition','rna_cleanup','miseq_allocate','miseq_qc','loading_allocate'),SOURCE)
+    qc_source = 'Published Cell STAR Methods, APEX-seq library preparation'
+    qa = g.product('miseq_qa', 'Separate library aliquot for MiSeq QC', K.LIBRARY)
+    retained = g.product('library_after_qa', 'Library stock outside the MiSeq aliquot',
+                         K.LIBRARY, state=library.state)
+    g.react('miseq_allocate', 'Allocate a separate library aliquot to MiSeq sequencing',
+            S.SPLIT, ((library, R.TEMPLATE),), (qa, retained), changes_molecule=False)
+    miseq = g.input('miseq_instrument', 'Illumina MiSeq library QC acquisition', K.CONDITION,
+                    source=qc_source)
+    readout = g.product('miseq_result', 'Analytical MiSeq quality readout', K.QC)
+    acceptance = g.product('miseq_acceptance', 'Library passes the reported unique-read QC criterion',
+                           K.CONDITION)
+    g.react('miseq_qc', 'Sequence the analytical aliquot and assess unique reads',
+            S.GENERIC, ((qa, R.TEMPLATE), (miseq, R.CONDITION)), (readout, acceptance),
+            changes_molecule=False, source=qc_source)
+    g.mark_terminal(Terminal(readout.id, Disposition.QC, 'Separate analytical acquisition.'))
+    loaded = g.product('loaded_library', 'QC-passing library for HiSeq 4000 sequencing',
+                       K.LIBRARY, state=retained.state)
+    g.react('loading_allocate', 'Advance library stock passing MiSeq QC to the production run',
+            S.GENERIC, ((retained, R.TEMPLATE), (acceptance, R.CONDITION)), (loaded,),
+            changes_molecule=False, source=qc_source)
+    g.sequence(loaded,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':75,'Read 2':75},limitation='Published STAR Methods use greater than 80% unique reads as the MiSeq QC criterion, followed by HiSeq 4000 paired-end 2 × 75. Exact library, index and primer geometry remain open.'))
+    g.declare_reviewed_scope(('cells','load_bp_stock','load_bp','label_stock','label_conditions','label','replace_medium_condition','replace_medium','quench_stock','quench_conditions','quench','cell_wash_condition','cell_wash','rna_extract_condition','rna_extract','streptavidin','bead_prewash_condition','bead_prewash','capture_salt','capture','capture_wash_condition','capture_wash','resuspend_capture_stock','resuspend_capture','proteinase_stock','proteinase','rna_cleanup_condition','rna_cleanup','miseq_allocate','miseq_instrument','miseq_qc','loading_allocate'),SOURCE)
     g.declare_reviewed_scope(('poly_a_beads', 'select_poly_a', 'poly_a_elution_buffer',
                              'elute_poly_a', 'truseq', 'cdna_preparation', 'adenylation_mix',
                              'adenylate', 'library_prep', 'loaded_library'),

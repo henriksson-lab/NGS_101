@@ -207,7 +207,19 @@ def graph_for_route(route='core'):
     g.react('parallel_preparations','Summarize known parallel neutralization/MDA/recovery/'+route+' library processing forother23chambers',S.MAGIC,((remaining,R.TEMPLATE),),(parallel,),reason='Same source operation program as representative chamber;separate molecular assignments,barcodes and exact products not individually expanded. No unrecovered DNA is assigned to these libraries.')
     pooled=g.product('cell_pool','Physical pool of separately barcoded chamber libraries from the SAME source cell',K.LIBRARY)
     g.react('pool_libraries','Source combine separately indexed same-cell chamber libraries before sequencing',S.POOL,((out,R.TEMPLATE),(parallel,R.TEMPLATE)),(pooled,))
-    g.sequence(pooled,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':100,'Read 2':100},limitation='Source main reports deepPE100. SIpilotSE36/50 andadditionalSE100/PE100 acquisitions are separate options. Full historical primers/adapter/index landing and exact per-run assignments remain unassembled.'))
+    selected_archive = (
+        ' SISSOR SI Appendix §I.3 assigns the CoRE method to Cell 3; SRP106579 '
+        'identifies Cell 3 Chamber 01 as SRR5514743, Illumina HiSeq 2500. NCBI RunInfo '
+        'labels the library paired but reports zero spots with mates and a mean of 98 bases per spot. '
+        'The pooled cycle program and the archive layout are separate evidence.'
+        if route == 'core' else ''
+    )
+    g.sequence(pooled, SequencingPlan(
+        acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 100, 'Read 2': 100},
+        limitation='The main paper reports deep paired-end 100-base sequencing. SI pilot and other '
+                   'acquisition alternatives remain separate. Full primer, adapter and index placement '
+                   'remain unresolved.' + selected_archive))
+
     g.declare_reviewed_scope(COMMON_SCOPE+(CORE_SCOPE if route=='core' else TRANSPOSON_SCOPE),SOURCE)
     g.add_source_item(SourceItem('historical_geometry','Historical MDA/end chemistry,NEBNext/tagmentation primers and product/read geometry','Source main164 andSI I.3–I.5;Peters 2012 main Methods and Adey 2010 transposase Methods were checked. Peters supplementary handoff and study-specific native end assignments remain open.'))
     return g

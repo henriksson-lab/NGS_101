@@ -275,15 +275,24 @@ def protocol_graph():
                            "and contacts on the custom adapters open."))
     quantification = graph.product("quantification_aliquot", "Library aliquot for quantification", MaterialKind.QC)
     quantified = graph.product("quantified_library", "Quantified library stock", MaterialKind.LIBRARY, state=final)
-    graph.react("quantify", "Quantify after post-capture PCR (assay aliquot inferred)", StepKind.SPLIT,
+    graph.react("quantify", "Allocate a reference aliquot for post-capture quantification", StepKind.SPLIT,
                 ((post_capture, InputRole.TEMPLATE),), (quantified, quantification), changes_molecule=False)
-    graph.mark_terminal(Terminal(quantification.id, Disposition.QC, "Study quantification method and aliquot unassigned."))
+    measured = graph.product("quantification_result", "Measured post-capture library quantity",
+                             MaterialKind.CONDITION)
+    assayed = graph.product("quantification_material", "Post-capture analytical material",
+                            MaterialKind.QC)
+    clinical_source = "Published Clinical specimens Methods, PMC8755016 JATS line 103"
+    graph.react("measure_post_capture", "Quantify the amplified post-capture library",
+                StepKind.GENERIC, ((quantification, InputRole.TEMPLATE),), (assayed, measured),
+                source=clinical_source, changes_molecule=False)
+    graph.mark_terminal(Terminal(assayed.id, Disposition.QC, "Study assay method and aliquot volume remain open."))
     contribution = graph.product("pool_contribution", "Clinical library contribution to the pool",
                                  MaterialKind.LIBRARY, state=final)
     remainder = graph.product("quantified_remainder", "Untransferred quantified library",
                               MaterialKind.LIBRARY, state=final)
-    graph.react("pool_allocation", "Allocate stock to the sequencing pool", StepKind.SPLIT,
-                ((quantified, InputRole.TEMPLATE),), (contribution, remainder), changes_molecule=False)
+    graph.react("pool_allocation", "Allocate quantified stock to the sequencing pool", StepKind.SPLIT,
+                ((quantified, InputRole.TEMPLATE), (measured, InputRole.CONDITION)),
+                (contribution, remainder), changes_molecule=False, source=clinical_source)
     graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED, "Amount and fate unassigned."))
     other_libraries = graph.input("other_libraries", "Other quantified clinical libraries in the sequencing pool",
                                   MaterialKind.LIBRARY)
@@ -292,7 +301,7 @@ def protocol_graph():
     graph.react("pool", "Pool quantified libraries for sequencing", StepKind.POOL,
                 ((contribution, InputRole.TEMPLATE), (other_libraries, InputRole.TEMPLATE)),
                 (library,), changes_molecule=False)
-    graph.sequence(library, SequencingPlan(
+    graph.sequence(library, SequencingPlan(acquired_roles=("Read 1", "Read 2"),
         limitation="HiSeq 2500 rapid run (100 bp paired-end) or HiSeq X (151 bp paired-end) is reported, but custom adapter and sequencing-primer bases are unavailable, so read starts and UMI cycles are not derived."))
     graph.declare_reviewed_scope((
         "damaged_dna", "lesion_enzymes", "lesion_excision", "blunting_enzymes", "atp_dntps",
@@ -300,7 +309,7 @@ def protocol_graph():
         "datp_only", "restricted_a_tail", "duplex_umi_adapters", "adapter_ligase", "deadenylase", "ligation_peg",
         "adapter_ligation", "pcr_forward", "pcr_reverse", "pcr_polymerase", "amplified_library",
         "library_pcr", "post_capture_forward", "post_capture_reverse", "post_capture_pcr",
-        "post_capture_pcr_step", "quantify", "pool_allocation", "other_libraries", "pool",
+        "post_capture_pcr_step", "quantify", "measure_post_capture", "pool_allocation", "other_libraries", "pool",
         "sequencing_library", *reviewed,
     ), source)
     return graph.require_publishable()
