@@ -324,11 +324,11 @@ def graph_for_mode(mode='single_cell_mnase'):
     device = g.input('nova_seq_6000', 'Illumina NovaSeq 6000', K.CONDITION,
                      source=sequencing_source)
     x = g.product('sequencing_submission', 'Size-selected Ribo-ITP library submitted for sequencing',
-                  K.LIBRARY, state=selected.state)
+                  K.LIBRARY, state=selected.state, source=sequencing_source)
     g.react('submit_library', 'Submit the recovered library to the NovaSeq 6000', S.GENERIC,
             ((selected, R.TEMPLATE), (device, R.CONDITION)), (x,),
             changes_molecule=False, source=sequencing_source)
-    g.declare_reviewed_scope((device.id, 'submit_library'), sequencing_source)
+    g.declare_reviewed_scope((device.id, 'submit_library', x.id), sequencing_source)
     limitation = ('Published NovaSeq 6000. The analysis extracts 12 UMI bases and drops four '
                   'RT-derived positions. The supplementary workbook counts clipped, mapped and UMI-deduplicated reads separately. Physical index, priming and junction geometry remain open.')
     if mode == '100_cell_mnase':

@@ -341,14 +341,21 @@ def protocol_graph():
  graph.react("allocate_reversal_tubes", "Split the beads across ten reversal tubes",
              StepKind.SPLIT, ((washed_six_tagged, InputRole.TEMPLATE),), (reversal_input, peers),
              changes_molecule=False, source=recovery_source)
- graph.mark_terminal(Terminal(peers.id, Disposition.UNRESOLVED,
-                             "The peer tubes are processed independently. Any pooling before acquisition is unassigned."))
  reversal=graph.input("crosslink_reversal","proteinase K in MyK buffer, 60 °C overnight",
                       MaterialKind.CONDITION)
  released=graph.product("released_tagged_dna","de-crosslinked six-tag DNA released from beads",MaterialKind.MOLECULAR,state=six_tag_view)
  graph.react("reverse_crosslinks","Reverse crosslinks and release tagged DNA",
              StepKind.DEPROTEINIZATION,
              ((reversal_input,InputRole.TEMPLATE),(reversal,InputRole.CONDITION)),(released,))
+ peer_released = graph.product("released_peer_tubes", "Nine bead tubes after independent crosslink reversal",
+                                         MaterialKind.MOLECULAR)
+ graph.react("reverse_peer_crosslinks", "Reverse crosslinks independently in the nine parallel tubes",
+             StepKind.DEPROTEINIZATION,
+             ((peers,InputRole.TEMPLATE),(reversal,InputRole.CONDITION)),(peer_released,),
+             source=recovery_source)
+ graph.mark_terminal(Terminal(peer_released.id, Disposition.UNRESOLVED,
+                             "Methods report separate rinses, columns and PCRs for these tubes. "
+                             "The representative downstream path shows one tube. Sequencing pool composition is unassigned."))
  aqueous = graph.product("reversal_liquid", "DNA-bearing reversal liquid from one representative tube",
                          MaterialKind.MOLECULAR, state=released.state)
  bead_residue = graph.product("reversal_beads", "Beads retained for the water rinse",

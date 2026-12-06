@@ -249,33 +249,44 @@ def protocol_graph() -> ProtocolGraph:
         raise ValueError("The SMART first copy does not produce the depicted paired cDNA")
     paired_view = Scene.duplex(list(switched_strand),
                               label="INFERRED — representative first-copy duplex")
-    paired = graph.product("paired_wta", "paired cDNA within amplification",
-                           MaterialKind.MOLECULAR, state=paired_view,
-                           chemical_state=daughter, inferred=True)
-    graph.react("wta_first_copy", "INFERRED — first complementary copy within WTA", StepKind.EXTENSION,
-                ((trimmed, InputRole.TEMPLATE), (smart_primer, InputRole.STRUCTURAL),
-                 (polymerase, InputRole.CATALYST)), (paired,), geometry=initial_copy)
     geometry = PCRGeometry.symmetric(
         switched_strand, PCRPrimer("TSO_PCR primer", rt.SMART_HANDLE, len(rt.SMART_HANDLE)),
         statement="The copied TSO site and the copied bead SMART site face inward on the paired cDNA.")
     wta_product = pcr_product(geometry, primer_body, primer_body,
                              name="Microwell-seq WTA product", whole_placeholders=True)
-    wta = graph.product("wta_cdna", "whole-transcriptome-amplified cDNA", MaterialKind.MOLECULAR,
-                        state=Scene.duplex(list(wta_product)), chemical_state=wta_product, inferred=True)
-    graph.react("wta_pcr", "Amplify with the single SMART-handle primer", StepKind.PCR,
-                ((paired, InputRole.TEMPLATE), (smart_primer, InputRole.STRUCTURAL),
-                 (polymerase, InputRole.CATALYST)), (wta,), geometry=geometry)
-    other_wta = graph.input("other_wta_tubes", "Amplified cDNA from the other WTA tubes",
-                            MaterialKind.MOLECULAR, state=wta.state, source=star)
+    wta_state = Scene.duplex(list(wta_product))
+    tube_suffixes = ("", "_tube2", "_tube3", "_tube4")
+    aliquots = tuple(
+        graph.product("wta_beads" + suffix, f"cDNA-bearing beads for WTA tube {tube}",
+                      MaterialKind.MOLECULAR, state=trimmed.state, chemical_state=trimmed.chemical_state)
+        for tube, suffix in enumerate(tube_suffixes, start=1)
+    )
+    graph.react("allocate_wta", "Distribute washed beads among four WTA tubes", StepKind.SPLIT,
+                ((trimmed, InputRole.TEMPLATE),), aliquots, changes_molecule=False, source=star)
+    amplified_tubes = []
+    for tube, (suffix, aliquot) in enumerate(zip(tube_suffixes, aliquots), start=1):
+        paired = graph.product("paired_wta" + suffix, "paired cDNA within amplification",
+                               MaterialKind.MOLECULAR, state=paired_view,
+                               chemical_state=daughter, inferred=True)
+        graph.react("wta_first_copy" + suffix, f"INFERRED — first complementary copy in WTA tube {tube}", StepKind.EXTENSION,
+                    ((aliquot, InputRole.TEMPLATE), (smart_primer, InputRole.STRUCTURAL),
+                     (polymerase, InputRole.CATALYST)), (paired,), geometry=initial_copy, source=star)
+        wta = graph.product("wta_cdna" + suffix, f"Whole-transcriptome-amplified cDNA from tube {tube}", MaterialKind.MOLECULAR,
+                            state=wta_state, chemical_state=wta_product, inferred=True)
+        graph.react("wta_pcr" + suffix, f"Amplify WTA tube {tube} with the single SMART-handle primer", StepKind.PCR,
+                    ((paired, InputRole.TEMPLATE), (smart_primer, InputRole.STRUCTURAL),
+                     (polymerase, InputRole.CATALYST)), (wta,), geometry=geometry, source=star)
+        graph.declare_reviewed_scope(("wta_first_copy" + suffix, "wta_pcr" + suffix), star)
+        amplified_tubes.append(wta)
     pooled_wta = graph.product("pooled_wta", "Combined WTA products before cleanup",
-                               MaterialKind.MOLECULAR, state=wta.state, source=star)
+                               MaterialKind.MOLECULAR, state=wta_state, source=star)
     graph.react("pool_wta", "Pool the WTA products from the four tubes", StepKind.POOL,
-                ((wta, InputRole.TEMPLATE), (other_wta, InputRole.TEMPLATE)), (pooled_wta,),
+                tuple((wta, InputRole.TEMPLATE) for wta in amplified_tubes), (pooled_wta,),
                 changes_molecule=False, source=star)
     wta_beads = graph.input("wta_cleanup_beads", "AMPure XP for pooled WTA cDNA",
                             MaterialKind.SELECTION, source=star)
     purified_wta = graph.product("purified_wta", "Purified WTA cDNA for tagmentation",
-                                 MaterialKind.MOLECULAR, state=wta.state, source=star)
+                                 MaterialKind.MOLECULAR, state=pooled_wta.state, source=star)
     wta_excluded = graph.product("wta_cleanup_excluded", "Excluded WTA cleanup fraction",
                                  MaterialKind.WASTE, source=star)
     graph.react("wta_cleanup", "Purify pooled WTA cDNA with AMPure XP",
@@ -365,7 +376,7 @@ def protocol_graph() -> ProtocolGraph:
     graph.declare_reviewed_scope((
         "bead_seed", "barcode_oligos", "extension_polymerase", "bead_assembly",
         "rna", "reverse_transcriptase", "reverse_transcription", "tso",
-        "template_switch", "exonuclease_i", "exo_i", "smart_primer", "pcr_polymerase", "wta_first_copy", "wta_pcr",
-        "other_wta_tubes", "pool_wta", "wta_cleanup_beads", "wta_cleanup", "tn5_adapter", "tn5", "tagmentation", "p5_primer", "p7_primer",
+        "template_switch", "exonuclease_i", "exo_i", "smart_primer", "pcr_polymerase", "allocate_wta",
+        "pool_wta", "wta_cleanup_beads", "wta_cleanup", "tn5_adapter", "tn5", "tagmentation", "p5_primer", "p7_primer",
         "library_pcr_mix", "library_pcr", "indexed_cleanup_beads", "indexed_cleanup", "allocate_size_qc", "library"), source)
     return graph.require_publishable()

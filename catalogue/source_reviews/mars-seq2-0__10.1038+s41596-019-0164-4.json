@@ -146,6 +146,20 @@
   "conclusion": "The published protocol and author technical procedure establish final QC and the no-index NextSeq run. The formerly unavailable Tanay landing is recovered. Its individual linked originals still require scope checks.",
   "bounded_checks": [
     {
+      "round": "post-6780",
+      "reviewer": "checkpoint_6780_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Independent cDNA well contributions before the PCR plate library",
+      "locations": "Published s41596-019-0164-4 PDF Procedure steps 31–33 lines 1108–1125",
+      "findings": "Separate collection into twelve intermediate wells from pairwise transfer into six wells. The partner pool is independently collected.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact other well identities and their barcode membership remain open."
+      ],
+      "verification": "7 scoped checks and built preview."
+    },
+    {
       "round": "2026-10-17-breadth-first-12",
       "reviewer": "root",
       "date": "2026-10-17",

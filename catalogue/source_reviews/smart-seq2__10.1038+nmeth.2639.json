@@ -168,6 +168,20 @@
   },
   "bounded_checks": [
     {
+      "round": "post-6780",
+      "reviewer": "checkpoint_6780_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Independently prepared and diluted native libraries",
+      "locations": "Published nmeth.2639 PDF Online Methods lines 687–693",
+      "findings": "Attach published pooling provenance to separately prepared library stocks at the stated common molarity.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Pool members and contributing amounts beyond the selected source aliquot remain open."
+      ],
+      "verification": "4 scoped checks and built preview."
+    },
+    {
       "round": "2026-10-17-breadth-first-18",
       "reviewer": "root",
       "date": "2026-10-17",

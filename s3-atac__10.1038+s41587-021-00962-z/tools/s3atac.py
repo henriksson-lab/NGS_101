@@ -273,12 +273,21 @@ def protocol_graph() -> ProtocolGraph:
                               anneal_nt=len(SBS12_PARTIAL)),
                     statement="The i7 primer lands on the copied partial Read 2 arm. The paired diagram shows the duplex during continued amplification."))
     cleanup_source = source + " (s3-ATAC Library Generation, post-PCR recovery)"
-    peers = graph.input("other_pcr_wells", "Independently indexed products from other PCR wells",
-                        MaterialKind.MOLECULAR)
+    pooled_aliquot = graph.product("selected_well_aliquot", "25 µL from the representative indexed well",
+                                   MaterialKind.MOLECULAR, state=library.state)
+    remainder = graph.product("unpooled_well_remainder", "Remaining PCR material in the representative well",
+                              MaterialKind.MOLECULAR, state=library.state)
+    graph.react("allocate_pcr_pool_aliquot", "Withdraw the pool contribution from the representative PCR well",
+                StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (pooled_aliquot, remainder),
+                changes_molecule=False, source=cleanup_source)
+    graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                                 "Residual volume remains outside the reported pool; later fate unassigned."))
+    peers = graph.input("other_pcr_wells", "Independent 25 µL contributions from the other indexed PCR wells",
+                        MaterialKind.MOLECULAR, source=cleanup_source)
     pool = graph.product("pooled_wells", "25 µL per PCR well pooled for the column",
                          MaterialKind.MOLECULAR, state=library.state)
     graph.react("pool_wells", "Combine selected volumes from the indexed wells",
-                StepKind.POOL, ((library,InputRole.TEMPLATE),(peers,InputRole.TEMPLATE)),
+                StepKind.POOL, ((pooled_aliquot,InputRole.TEMPLATE),(peers,InputRole.TEMPLATE)),
                 (pool,), changes_molecule=False, source=cleanup_source)
     recovered = pool
     for key, reagent, label in (
@@ -328,7 +337,7 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.GENERIC, ((stock, InputRole.TEMPLATE), (in_window, InputRole.CONDITION)),
                 (ready,), changes_molecule=False, source=cleanup_source)
     graph.declare_reviewed_scope((
-        peers.id, "pool_wells", "allocate_qc", qubit.id, "measure_qubit", "allocate_sizing",
+        peers.id, "allocate_pcr_pool_aliquot", "pool_wells", "allocate_qc", qubit.id, "measure_qubit", "allocate_sizing",
         tape.id, "measure_sizing", "dilute_for_sequencing", ready.id,
     ), cleanup_source)
     lengths={"Read 1":85,"Index 1 (i7)":10,"Index 2 (i5)":10,"Read 2":85}

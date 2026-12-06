@@ -314,31 +314,56 @@ def _bag_graph(spec):
                 (amplified,), geometry=PCRGeometry.unavailable(
                     current.state, reason="Actual two-round tagged material enters PCR. Complete prospective TG and Adapter3 contacts remain unassigned."))
     current = amplified
-    round3_workup = []
-    for key, title, peer_label in (
-        ("column", "Pool eight PCR wells by column", "Other PCR wells in the same column"),
-        ("tube", "Combine six cleaned column eluates per tube", "Other cleaned column eluates"),
-    ):
-        peers = graph.input(key + "_peers", peer_label, MaterialKind.MOLECULAR)
-        pool = graph.product(key + "_pool", title, MaterialKind.MOLECULAR, state=current.state)
-        graph.react(key + "_pooling", title, StepKind.POOL,
-                    ((current, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)), (pool,))
-        beads = graph.input(key + "_ampure", "0.8× AMPure XP", MaterialKind.SELECTION)
-        eluate = graph.product(key + "_eluate", "Recovered amplicon pool", MaterialKind.MOLECULAR,
-                               state=pool.state)
+    workup_source = "Hybrid BAG-seq author protocol v1, steps 36.1–36.2."
+    column_peers = graph.input("column_peers", "PCR products from seven other wells in this column",
+                               MaterialKind.MOLECULAR, source=workup_source)
+    column_pool = graph.product("column_pool", "Pooled PCR products from eight wells",
+                                MaterialKind.MOLECULAR, state=current.state)
+    graph.react("column_pooling", "Pool eight PCR wells from the represented column", StepKind.POOL,
+                ((current, InputRole.TEMPLATE), (column_peers, InputRole.TEMPLATE)), (column_pool,),
+                changes_molecule=False, source=workup_source)
+    beads = graph.input("round3_cleanup_beads", "AMPure XP for the two cleanup stages",
+                        MaterialKind.SELECTION, source=workup_source)
+
+    def recover_amplicons(key, title, pool):
+        eluate = graph.product(key + "_eluate", title, MaterialKind.MOLECULAR, state=pool.state)
         unbound = graph.product(key + "_unbound", "Bead-cleanup supernatant and washes",
                                 MaterialKind.WASTE)
-        graph.react(key + "_cleanup", "Recover the pooled amplicons with AMPure XP", StepKind.CLEANUP,
-                    ((pool, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (eluate, unbound))
+        graph.react(key + "_cleanup", "Recover " + title.lower() + " with 0.8× AMPure XP",
+                    StepKind.CLEANUP,
+                    ((pool, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (eluate, unbound),
+                    source=workup_source)
         graph.discard(unbound, "Physical bead-cleanup fractions.")
-        current = eluate
-        round3_workup.extend((peers.id, beads.id, key + "_pooling", key + "_cleanup"))
-    sister = graph.input("other_tube_eluate", "Eluate from the other second-cleanup tube",
-                         MaterialKind.MOLECULAR)
+        return eluate
+
+    column_eluate = recover_amplicons("column", "Represented column eluate", column_pool)
+    peer_columns = tuple(
+        graph.input(f"cleaned_column_{column}", f"Aliquot from independently cleaned column {column}",
+                    MaterialKind.MOLECULAR, source=workup_source)
+        for column in range(2, 13)
+    )
+    first_tube_pool = graph.product("tube_pool", "Six-column pool in tube 1",
+                                    MaterialKind.MOLECULAR, state=column_eluate.state)
+    graph.react("tube_pooling", "Combine six cleaned column aliquots in tube 1", StepKind.POOL,
+                tuple((column, InputRole.TEMPLATE) for column in (column_eluate, *peer_columns[:5])),
+                (first_tube_pool,), changes_molecule=False, source=workup_source)
+    second_tube_pool = graph.product("second_tube_pool", "Six-column pool in tube 2",
+                                     MaterialKind.MOLECULAR)
+    graph.react("second_tube_pooling", "Combine six cleaned column aliquots in tube 2", StepKind.POOL,
+                tuple((column, InputRole.TEMPLATE) for column in peer_columns[5:]), (second_tube_pool,),
+                changes_molecule=False, source=workup_source)
+    first_eluate = recover_amplicons("tube", "Tube 1 eluate", first_tube_pool)
+    second_eluate = recover_amplicons("second_tube", "Tube 2 eluate", second_tube_pool)
     purified = graph.product("purified", "Combined amplicons from both second-cleanup tubes",
-                             MaterialKind.MOLECULAR, state=current.state)
+                             MaterialKind.MOLECULAR, state=first_eluate.state)
     graph.react("pool_clean_eluates", "Combine the two cleaned eluates", StepKind.POOL,
-                ((current, InputRole.TEMPLATE), (sister, InputRole.TEMPLATE)), (purified,))
+                ((first_eluate, InputRole.TEMPLATE), (second_eluate, InputRole.TEMPLATE)), (purified,),
+                changes_molecule=False, source=workup_source)
+    graph.declare_reviewed_scope((
+        "column_peers", "column_pooling", "round3_cleanup_beads", "column_cleanup",
+        *(column.id for column in peer_columns), "tube_pooling", "second_tube_pooling",
+        "tube_cleanup", "second_tube_cleanup", "pool_clean_eluates",
+    ), workup_source)
     mass_source = "Hybrid BAG-seq author protocol v1, steps 37 and 38.1."
     qc_aliquot = graph.product("bioanalyzer_sample", "Analytical sample from the cleaned PCR pool",
                                MaterialKind.QC)
@@ -420,7 +445,6 @@ def _bag_graph(spec):
                                            acquired_roles=spec.ACQUIRED_ROLES,
                                            read_lengths=spec.READ_LENGTHS))
     reviewed.extend(("round3_forward", "round3_reverse", "round3_polymerase", "round3_pcr",
-                     *round3_workup, "other_tube_eluate", "pool_clean_eluates",
                      "transposome", "tn5", "tagment", "tagment_neutralizer", "neutralize_tagmentation", "p5_adapter3", "n7_primer",
                      "final_polymerase", "index_pcr", "ampure_final", "cleanup_final", "library"))
     graph.declare_reviewed_scope(reviewed, source)

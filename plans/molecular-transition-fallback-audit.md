@@ -4019,3 +4019,13 @@ the representative route and identify the provenance and limits of the
 other inputs. Start with Microwell-seq and Hybrid Bag-seq, whose graphs
 declare separate tube products near a pooling operation. Check the
 original workup before deciding whether either is a disconnected branch.
+
+### Checkpoint 6800 source priorities
+
+Check whether the pool verifier counts two references to one material as
+two contributions. A valid pool may have distinct aliquots from one
+stock or distinct preparations with the same sequence. In either case
+the graph needs separate material identities. Add a focused regression
+for this distinction and run the existing graph builders to find
+affected protocols. Fix any repeated stock references from the original
+workup before continuing to the next unresolved handoffs.

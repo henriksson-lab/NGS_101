@@ -260,11 +260,13 @@ def protocol_graph():
     pooling_source = ('Published Smart-3SEQ Methods, Library preparation and '
                       'Library characterization and sequencing.')
     peers = g.input('other_quantified_library_stocks',
-                    'Other independently quantified library contributions at the final mixing stage',
-                    K.MOLECULAR, source=pooling_source)
+                    'Separate quantified library stocks after cleanup',
+                    K.MOLECULAR, source=pooling_source,
+                    chemical_state={'allocation': 'independently quantified library stocks',
+                                    'scope': 'Each contributes according to its own assay result.'})
     normalized_pool=g.product('equimolar_pool','Sequencing pool mixed according to qPCR measurements; one representative library shown',
                               K.MOLECULAR, state=b.x.state)
-    g.react('mix_quantified_libraries', 'Normalize the independently quantified contributions for sequencing',
+    g.react('mix_quantified_libraries', 'Mix separate assayed libraries in equimolar amounts',
             S.POOL, ((b.x, R.TEMPLATE), (peers, R.TEMPLATE), (measurement, R.CONDITION)),
             (normalized_pool,), changes_molecule=False, source=pooling_source)
     g.add_source_item(SourceItem(

@@ -348,8 +348,11 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.GENERIC,
                 ((retained, InputRole.TEMPLATE), (normalization, InputRole.CONDITION), *estimates),
                 (normalized,), changes_molecule=False, source=qc_source)
-    peers = graph.input("other_normalized_libraries", "Other purified, diluted indexed libraries",
-                        MaterialKind.LIBRARY)
+    peers = graph.input("other_normalized_libraries",
+                        "Independently prepared and diluted libraries at the same stated molarity",
+                        MaterialKind.LIBRARY, source=qc_source,
+                        chemical_state={"allocation": "independent library stocks",
+                                        "scope": "Other stock memberships and amounts unassigned."})
     library = graph.product("library", "Pooled SMART-seq2 libraries for HiSeq 2000",
                             MaterialKind.LIBRARY, state=final)
     graph.react("pool_libraries", "Pool the separately indexed libraries", StepKind.POOL,

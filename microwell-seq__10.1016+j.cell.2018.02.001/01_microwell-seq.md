@@ -478,3 +478,9 @@ seqA constant along with the three barcode blocks and UMI. The Table S2
 P5 primer pairs on the complementary copy through the SMART handle
 and first two seqA bases. The local view does not assign the native
 opposite Tn5 junction or establish a complete PCR precursor.
+
+The published cDNA amplification procedure distributes the washed beads
+among four WTA tubes. Each tube supplies its own PCR product to the
+pooled AMPure cleanup. The schematic follows all four aliquots from that
+allocation.
+[Cell STAR Methods, p. e3](https://doi.org/10.1016/j.cell.2018.02.001)

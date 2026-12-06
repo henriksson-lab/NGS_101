@@ -71,18 +71,19 @@ def protocol_graph():
                            K.MOLECULAR, state=duplex)
     graph.react('second_strand', 'Produce double-stranded cDNA in each well', S.EXTENSION,
                 ((first, R.TEMPLATE), (second_stock, R.CATALYST)), (second,))
-    other_wells = graph.input('pool_stock', 'Other prepared wells from the same plate',
-                              K.MOLECULAR)
+    plate_source = 'ProximID Methods, CEL-Seq library preparation; cited Muraro et al. STAR Methods p. e2'
+    other_wells = graph.input('pool_stock', 'Double-stranded cDNA in independently processed wells under oil',
+                              K.MOLECULAR, source=plate_source)
     pooled = graph.product('pool_product', 'Pooled well products under oil', K.MOLECULAR,
                            state=duplex)
     graph.react('pool', 'Pool well products from the plate', S.POOL,
                 ((second, R.TEMPLATE), (other_wells, R.TEMPLATE)), (pooled,),
-                changes_molecule=False)
+                changes_molecule=False, source=plate_source)
     aqueous = graph.product('aqueous_pool', 'Pooled aqueous cDNA fraction', K.MOLECULAR,
                             state=duplex)
     oil = graph.product('oil_fraction', 'Separated oil phase', K.WASTE)
     graph.react('separate_oil', 'Separate the aqueous phase from the oil', S.CLEANUP,
-                ((pooled, R.TEMPLATE),), (aqueous, oil), changes_molecule=False)
+                ((pooled, R.TEMPLATE),), (aqueous, oil), changes_molecule=False, source=plate_source)
     graph.discard(oil, 'Separated from the retained aqueous fraction.')
     t7 = graph.input('ivt_stock', 'T7 RNA polymerase component', K.CATALYST)
     amplified = graph.product('ivt_product', 'Amplified RNA from the pooled cDNA',

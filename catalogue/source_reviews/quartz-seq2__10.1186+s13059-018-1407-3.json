@@ -134,6 +134,20 @@
   "conclusion": "First source pass only; independent second reading and unchecked linked material remain pending.",
   "bounded_checks": [
     {
+      "round": "post-6780",
+      "reviewer": "checkpoint_6780_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "v3.2 same-stock column and WTA allocations",
+      "locations": "Published PMC5845169 Methods v3.2 RT primer lines 238 and 246",
+      "findings": "Confirm the four modeled WTA reactions are allocations of the selected column preparation. Preserve the representative scope and record that the publication later recombines all PCR solutions.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Seven parallel column lineages and their contribution to the complete pooled production preparation remain outside the selected route."
+      ],
+      "verification": "10 scoped checks and built preview."
+    },
+    {
       "round": "post-6320",
       "reviewer": "checkpoint_6320_source_reader",
       "date": "2026-12-06",

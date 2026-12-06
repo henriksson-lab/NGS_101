@@ -18,5 +18,14 @@ c("5-prime SOL lower AGA", C.FIVE_LOWER,
 c("3-prime upper linker", C.THREE_UPPER, "NNTCGTATGCCGTCTTCTGCTTG")
 c("3-prime lower linker", C.THREE_LOWER, "CAAGCAGAAGACGGCATACGA")
 c.section("model construction")
-C.protocol_graph()
-c.report()
+graph = C.protocol_graph()
+for group in range(1, 3):
+    tubes = range(3 * (group - 1) + 1, 3 * group + 1)
+    pool = graph.steps[f"pool_bulk_pcr_{group}"]
+    c(f"CAGE bulk pool {group} consumes its own three amplified tubes",
+      tuple(port.material for port in pool.inputs),
+      tuple(f"bulk_{i}_pcr_product" for i in tubes))
+    c(f"CAGE bulk pool {group} traces back to separate same-stock aliquots",
+      tuple(graph.steps[f"bulk_{i}_pcr"].inputs[0].material for i in tubes),
+      tuple(f"bulk_template_{i}" for i in tubes))
+c.report(exit_on_fail=True)

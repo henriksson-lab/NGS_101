@@ -265,8 +265,24 @@ def protocol_graph():
             StepKind.CLEANUP, ((round1, InputRole.TEMPLATE), (magnet_workup, InputRole.CONDITION)),
             (clean1, waste1), source=cleanup_source)
     g.discard(waste1, 'Physical cleanup fraction.')
-    paired_eluate = g.input('paired_eluate', 'First cleanup eluate from the corresponding well of the other plate',
-                            MaterialKind.MOLECULAR)
+    other_pair = tuple(g.input(
+        'other_pair_' + plate, 'Indexed product from the corresponding well of original PCR plate ' + plate,
+        MaterialKind.MOLECULAR, source=cleanup_source) for plate in ('3', '4'))
+    peer_well = g.product('other_first_plate_pool', 'Corresponding PCR well contents from the other plate pair',
+                          MaterialKind.LIBRARY)
+    g.react('pool_other_first_plate_pair', 'Combine the other pair of corresponding PCR wells with SPRI beads',
+            StepKind.POOL, tuple((material, InputRole.TEMPLATE) for material in other_pair) +
+            ((spri, InputRole.SELECTION),), (peer_well,), changes_molecule=False, source=cleanup_source)
+    paired_eluate = g.product('paired_eluate', 'First cleanup eluate from the corresponding well of the other plate',
+                              MaterialKind.MOLECULAR)
+    peer_excluded = g.product('other_first_plate_waste', 'Excluded first workup fractions from the other pair',
+                              MaterialKind.WASTE)
+    g.react('cleanup_other_first_pair', 'Recover the first cleanup eluate of the other pair',
+            StepKind.CLEANUP, ((peer_well, InputRole.TEMPLATE), (magnet_workup, InputRole.CONDITION)),
+            (paired_eluate, peer_excluded), changes_molecule=False, source=cleanup_source)
+    g.discard(peer_excluded, 'Physical cleanup fraction.')
+    g.declare_reviewed_scope(('other_pair_3', 'other_pair_4', 'pool_other_first_plate_pair',
+                              'cleanup_other_first_pair'), cleanup_source)
     clean2 = g.product('clean2', 'Second 0.8× SPRI recovered pool', MaterialKind.LIBRARY,
                        state=POST_PCR_STATE)
     waste2 = g.product('waste2', 'Second library-cleanup non-retained fraction', MaterialKind.WASTE)

@@ -449,26 +449,54 @@ def protocol_graph():
                                  "The check determines cycle count for bulk PCR in Procedure step 54."))
     graph.mark_terminal(Terminal(trial_remainder.id, Disposition.UNRESOLVED,
                                  "Procedure step 53 permits storage and gives no further transfer."))
-    amplified = amplify("bulk", bulk_template,
-                        "Amplify a representative bulk reaction at the tested cycle count",
-                        ((chosen_cycles, InputRole.CONDITION),))
-    peers = graph.input("bulk_pcr_peers", "Products from two other bulk PCRs of the same library",
-                        MaterialKind.MOLECULAR)
-    pool = graph.product("bulk_pcr_pool", "One of two three-reaction pools from the same CAGE library",
-                         MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
-    graph.react("pool_bulk_pcr", "Combine three bulk PCRs for the selected representative tube",
-                StepKind.POOL, ((amplified, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)),
-                (pool,))
+    bulk_source = "Takahashi et al. 2012, Procedure steps 54–57"
+    bulk_aliquots = tuple(
+        graph.product(f"bulk_template_{i}", f"Bead-bound cDNA allocated to bulk PCR tube {i}",
+                      MaterialKind.MOLECULAR, state=bulk_template.state)
+        for i in range(1, 7)
+    )
+    graph.react("allocate_bulk_tubes", "Split the remaining bead-bound cDNA across six bulk PCR tubes",
+                StepKind.SPLIT, ((bulk_template, InputRole.TEMPLATE),), bulk_aliquots,
+                changes_molecule=False, source=bulk_source)
+    amplified = [
+        amplify(f"bulk_{i}", template, f"Amplify bulk PCR tube {i} at the tested cycle count",
+                ((chosen_cycles, InputRole.CONDITION),))
+        for i, template in enumerate(bulk_aliquots, 1)
+    ]
+    pools = []
+    for i, batch in enumerate((amplified[:3], amplified[3:]), 1):
+        pool = graph.product(f"bulk_pcr_pool_{i}", f"Three-reaction pool {i} from one CAGE library",
+                             MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
+        graph.react(f"pool_bulk_pcr_{i}", f"Combine three bulk PCRs in tube {i}",
+                    StepKind.POOL, tuple((product, InputRole.TEMPLATE) for product in batch),
+                    (pool,), changes_molecule=False, source=bulk_source)
+        pools.append(pool)
     exo = graph.input("exonuclease_i", "Exonuclease I for each three-reaction PCR pool",
                       MaterialKind.CATALYST)
     exo_condition = graph.input("exonuclease_conditions", "Mix on ice and incubate 30 min at 37 °C",
                                 MaterialKind.CONDITION, source=SOURCE)
     treated = graph.product("exo_treated", "Duplex tags and digestion products in the same pooled reactions",
                             MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
-    graph.react("exo_cleanup", "Digest excess single-stranded PCR primers in each pool",
-                StepKind.DIGESTION, ((pool, InputRole.TEMPLATE), (exo, InputRole.CATALYST),
-                                     (exo_condition, InputRole.CONDITION)),
-                (treated,))
+    partner = graph.product("exo_treated_second_pool",
+                            "Second Exonuclease I-treated pool from the same library",
+                            MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
+    for i, (pool, result) in enumerate(zip(pools, (treated, partner)), 1):
+        graph.react(f"exo_cleanup_{i}", f"Digest excess PCR primers in tube {i}",
+                    StepKind.DIGESTION, ((pool, InputRole.TEMPLATE), (exo, InputRole.CATALYST),
+                                         (exo_condition, InputRole.CONDITION)),
+                    (result,), source=bulk_source)
+    graph.mark_terminal(Terminal(
+        partner.id, Disposition.UNRESOLVED,
+        "Step 57 describes the same QIAquick workup for a treated tube. "
+        "The graph follows the first tube through that parallel workup.",
+    ))
+    graph.declare_reviewed_scope(
+        ("allocate_bulk_tubes", "pool_bulk_pcr_1", "pool_bulk_pcr_2",
+         "exo_cleanup_1", "exo_cleanup_2",
+         *(f"bulk_{i}_{part}" for i in range(1, 7)
+           for part in ("forward", "reverse", "polymerase", "pcr"))),
+        bulk_source,
+    )
     qiaquick = ("Takahashi et al., Procedure step 57; QIAGEN QIAquick Spin Handbook "
                 "07/2002, pp. 18–20, shared PCR-purification steps.")
     column = graph.input("qiaquick", "QIAquick PCR purification membrane",
@@ -580,6 +608,6 @@ def protocol_graph():
         "phosphatase","dephosphorylate","ecop15i","digest","three_prime_linker",
         "three_prime_ligase","ligate_three_prime","tag_streptavidin","remove_three_linker",
         "allocate_pcr","trial_forward","trial_reverse","trial_polymerase","trial_pcr",
-        "bulk_forward","bulk_reverse","bulk_polymerase","bulk_pcr","allocate_trial_qc","bulk_pcr_peers","pool_bulk_pcr","exonuclease_i",
-        "exonuclease_conditions","exo_cleanup","allocate_final_qc","library"),SOURCE)
+        "allocate_trial_qc","exonuclease_i",
+        "exonuclease_conditions","allocate_final_qc","library"),SOURCE)
     return graph.require_publishable()

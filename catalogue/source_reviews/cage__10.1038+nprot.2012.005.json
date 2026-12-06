@@ -121,6 +121,20 @@
   "conclusion": "First located reading only. No absence accepted; source gaps and independent second pass remain open.",
   "bounded_checks": [
     {
+      "round": "post-6780",
+      "reviewer": "checkpoint_6780_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native CAGE six same-stock PCR allocations",
+      "locations": "Published original associated PMC4094379 Procedure steps 54–57 lines 843–860",
+      "findings": "Connect all six bulk PCRs to the captured bead preparation and the tested cycle count. Each three-reaction pool receives its own amplified products and undergoes separate exonuclease treatment.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Representative tube continues through QIAquick and acquisition. The second tube's subsequent handling is outside the graph."
+      ],
+      "verification": "13 scoped checks and built preview."
+    },
+    {
       "round": "2026-10-17-breadth-first-07",
       "reviewer": "root",
       "date": "2026-10-17",

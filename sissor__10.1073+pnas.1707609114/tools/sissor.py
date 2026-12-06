@@ -83,8 +83,8 @@ def graph_for_route(route='core'):
     def separate(key,x,label,reagents):
         strands=tuple(g.product(key+'_'+side,'Separated '+side+' DNA strand population in the SAME source mixture;residual duplex/lysate fate unquantified',K.MOLECULAR) for side in ('first','complementary'))
         g.react(key,label,S.STRAND_SEPARATION,((x,R.TEMPLATE),*reagents),strands);return strands
-    def clean(key,x,label):
-        condition=inp(key+'_procedure',label,K.SELECTION);y=g.product(key,'Recovered source DNA;carryover/recovery unquantified',K.MOLECULAR,state=x.state)
+    def clean(key,x,label,*,kind=K.MOLECULAR):
+        condition=inp(key+'_procedure',label,K.SELECTION);y=g.product(key,'Recovered source DNA;carryover/recovery unquantified',kind,state=x.state)
         waste=g.product(key+'_reject','Physically removed workup fractions;exact composition unassigned',K.WASTE)
         g.react(key+'_step',label,S.CLEANUP,((x,R.TEMPLATE),(condition,R.SELECTION)),(y,waste));g.discard(waste,'Actual source physical separation;no perfect recovery or chemical-class purity predicted.');return y
     def pcr(key,x,f,r,poly,label):
@@ -230,12 +230,16 @@ def graph_for_route(route='core'):
             S.SELECTION, ((x, R.TEMPLATE), (gel, R.SELECTION)), (selected, excluded),
             changes_molecule=False, source=selection_source)
     g.discard(excluded, 'Outside the library size window.')
-    out = clean(suffix + '_library', selected, 'Extract the selected DNA for same-cell pooling')
+    out = clean(suffix + '_library', selected, 'Extract the selected DNA library for same-cell pooling',
+                kind=K.LIBRARY)
     g.declare_reviewed_scope((suffix + '_size_gel', suffix + '_size_select'), selection_source)
     parallel=g.product('other_chamber_libraries','Other23individually amplified/barcoded same-cell chamber libraries;matched source route,full molecular geometry unassembled',K.LIBRARY)
     g.react('parallel_preparations','Summarize known parallel neutralization/MDA/recovery/'+route+' library processing forother23chambers',S.MAGIC,((remaining,R.TEMPLATE),),(parallel,),reason='Same source operation program as representative chamber;separate molecular assignments,barcodes and exact products not individually expanded. No unrecovered DNA is assigned to these libraries.')
-    pooled=g.product('cell_pool','Physical pool of separately barcoded chamber libraries from the SAME source cell',K.LIBRARY)
-    g.react('pool_libraries','Source combine separately indexed same-cell chamber libraries before sequencing',S.POOL,((out,R.TEMPLATE),(parallel,R.TEMPLATE)),(pooled,))
+    pooled = g.product('cell_pool', 'Pool of separately barcoded libraries from the same source cell',
+                       K.LIBRARY, source=selection_source)
+    g.react('pool_libraries', 'Combine separately indexed libraries from the same cell before sequencing',
+            S.POOL, ((out, R.TEMPLATE), (parallel, R.TEMPLATE)), (pooled,),
+            source=selection_source)
     selected_archive = (
         ' SISSOR SI Appendix §I.3 assigns the CoRE method to Cell 3; SRP106579 '
         'identifies Cell 3 Chamber 01 as SRR5514743, Illumina HiSeq 2500. NCBI RunInfo '

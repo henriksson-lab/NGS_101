@@ -133,7 +133,7 @@ def protocol_graph():
  pol = g.input('library_polymerase', 'Nextera PCR Master Mix (NPM) for inherited quarter-volume PCR',
                MaterialKind.CATALYST, source=library_mix_source)
  well=g.product('indexed_well','Indexed library from one RAISIN or nucleus well',
-                MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
+                MaterialKind.LIBRARY,state=FINAL_LIBRARY)
  residual=g.product('pcr_residual','Other material outside the tracked indexed-library class',
                     MaterialKind.MOLECULAR)
  g.react('library_pcr','Index-amplify actual tagged cDNA targets',StepKind.PCR,
@@ -143,11 +143,12 @@ def protocol_graph():
           tagged.state,reason='Actual native tagged strands enter PCR. Custom XT primer members, widths and native gap/first-copy geometry are unassigned.'))
  g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,
                           'Fate of material outside the indexed library class is unassigned.'))
- other=g.input('other_indexed_wells','Indexed libraries prepared independently in the other 383 wells',
-               MaterialKind.MOLECULAR)
- lib=g.product('library','Pool of uniquely barcoded RAISIN or nucleus libraries from 384 wells',
-               MaterialKind.LIBRARY,state=FINAL_LIBRARY)
  acquisition_source = "Drokhlyansky et al., plate-based RAISIN RNA-seq, PMC8358727 JATS lines 1067–1072."
+ other=g.input('other_indexed_wells',
+               'Independent indexed libraries from the other 383 wells; each carries its own barcode',
+               MaterialKind.LIBRARY, source=acquisition_source)
+ lib=g.product('library','Pool of uniquely barcoded RAISIN or nucleus libraries from 384 wells',
+               MaterialKind.LIBRARY,state=well.state)
  g.react('pool_wells','Combine uniquely barcoded libraries from 384 wells',StepKind.POOL,
          ((well,InputRole.TEMPLATE),(other,InputRole.TEMPLATE)),(lib,),
          changes_molecule=False,source=acquisition_source)

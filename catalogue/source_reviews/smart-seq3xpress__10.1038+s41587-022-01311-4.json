@@ -1090,6 +1090,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6780",
+      "reviewer": "checkpoint_6780_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Independent indexed wells spun into one reservoir",
+      "locations": "Published associated PMC9546772 PDF Methods lines 1501–1519",
+      "findings": "Identify peer inputs as independently prepared PCR wells at reservoir pooling. Preserve the shared cleanup and exact source discrepancy.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact other well membership and executed reservoir spin setting remain open."
+      ],
+      "verification": "12 scoped checks and built preview."
+    },
+    {
       "round": "2026-12-06-molecular-transition-post-5200",
       "reviewer": "central_curation",
       "date": "2026-12-06",

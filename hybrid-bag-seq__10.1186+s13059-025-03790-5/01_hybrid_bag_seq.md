@@ -93,3 +93,13 @@ than copied from the trimming rules. 🔴 The local protocol model still draws o
 
 - 🟡 For cDNA, a cut at the TSO-encoded CATG would place TSO bases (`AAGGATAG` then the rG-derived Gs) after CATG, not transcript bases. The article's description of the varietal bases as "genomic" was not reconciled with this inside the bounded pass. This is a sequence comparison, not a source statement.
 - The Nextera Tn5 adapter and Read 2/index primers are not printed in the hybrid sources, and the index-read cycle count was not found in the passages inspected.
+
+### Column pools and the two cleanup tubes
+
+Steps 36.1–36.2 of the author protocol pool the eight PCR wells in each
+column, clean the twelve column pools, then distribute the cleaned
+column aliquots between two tubes. The schematic follows one
+representative well through its column cleanup and identifies the other
+column aliquots as independent inputs. Both tubes undergo the second
+cleanup before their eluates are combined.
+[Author protocol v1](https://doi.org/10.17504/protocols.io.rm7vzqr92vx1/v1)

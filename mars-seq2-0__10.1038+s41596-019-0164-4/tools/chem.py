@@ -175,8 +175,15 @@ def protocol_graph():
   first=op("pool_initial","Pool first-strand reactions into24intermediate wells",StepKind.POOL,((first,InputRole.TEMPLATE),(peers,InputRole.TEMPLATE)),first_state())
  exo=inp("exonuclease_i","ExonucleaseI37°C30min;80°C10min inactivation")
  first=op("remove_free_primers","Hydrolyse unincorporated RT1; fragments remain in mixture",StepKind.DIGESTION,((first,InputRole.TEMPLATE),(exo,InputRole.CATALYST)),first_state(True))
- peers=inp("peer_pools","other ExoI-treated wells/pools",MaterialKind.MOLECULAR,first_state(True))
- first=op("pool_final","Pool384well plate via12then6wells" if IS_MARS2 else "Pool192cell amplification batches during bead recovery",StepKind.POOL,((first,InputRole.TEMPLATE),(peers,InputRole.TEMPLATE)),first_state(True))
+ peers=inp("peer_pools","Independently barcoded ExoI-treated wells from the selected plate",
+           MaterialKind.MOLECULAR,first_state(True))
+ first=op("pool_initial_row","Pool selected first strands into one of twelve intermediate wells",
+          StepKind.POOL,((first,InputRole.TEMPLATE),(peers,InputRole.TEMPLATE)),first_state(True))
+ paired_well=inp("paired_intermediate_well","Independently pooled partner among the last six intermediate wells",
+                 MaterialKind.MOLECULAR,first_state(True))
+ first=op("pool_final","Combine paired intermediate wells to leave six wells in the row",
+          StepKind.POOL,((first,InputRole.TEMPLATE),(paired_well,InputRole.TEMPLATE)),first_state(True))
+ g.declare_reviewed_scope(("pool_initial_row", paired_well.id), "MARS-seq2.0 Procedure steps 31–32")
  first=clean("first_cleanup","0.9×AMPure recovery19µl" if IS_MARS2 else "1.2×SPRI recovery17µl",first)
  second=inp("second_strand_mix","NEB second-strand kit;16°C2h" if IS_MARS2 else "NEB second-strand kit;16°C2.5h")
  ds=op("second_strand","Convert actual first cDNA to dsDNA including paired T7 promoter",StepKind.EXTENSION,((first,InputRole.TEMPLATE),(second,InputRole.CATALYST)),duplex_state())

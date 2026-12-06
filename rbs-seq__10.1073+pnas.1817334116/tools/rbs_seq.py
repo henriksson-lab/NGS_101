@@ -472,13 +472,13 @@ def graph_for_sample(fraction='polyA',bs=True):
     lane = g.input('sequence_lane', 'Separate Illumina HiSeq flow-cell v3 lane', K.CONDITION,
                    source=sequencing_scope)
     final = g.product('library', 'Adjusted denatured library loaded on its separate lane',
-                      K.LIBRARY, state=lane_stock.state)
+                      K.LIBRARY, state=lane_stock.state, source=sequencing_scope)
     g.react('load_separate_lane', 'Load the adjusted library on its own flow-cell lane',
             S.GENERIC, ((lane_stock, R.TEMPLATE), (lane, R.CONDITION)), (final,),
             changes_molecule=False, source=sequencing_scope)
-    g.declare_reviewed_scope((lane.id, 'load_separate_lane'), sequencing_scope)
+    g.declare_reviewed_scope((lane.id, 'load_separate_lane', final.id), sequencing_scope)
     scope += ['library_qc_allocate', 'bioanalyzer_dna_chip', 'library_qc_measure', 'naoh', 'lane_condition', 'flowcell_denature',
-              'adjust_lane_input', 'library']
+              'adjust_lane_input']
     small_rna_seq = 'CGACAGGTTCAGAGTTCTACAGTCCGACGATC'
     suffix = small_rna_seq[-len(TRUSEQ_SMALL_RNA_RA5):]
     if suffix != TRUSEQ_SMALL_RNA_RA5:

@@ -74,11 +74,11 @@ def assess_rna_integrity(g, rna):
 def finish(g, x, label, limitation):
     run_source = 'Associated PMC3705217 TIF-Seq method, lines 286–290; published SI Table 1'
     sequencer = g.input('hiseq_2000', 'Illumina HiSeq 2000', K.CONDITION, source=run_source)
-    lib = g.product('library', label, K.LIBRARY, state=x.state)
+    lib = g.product('library', label, K.LIBRARY, state=x.state, source=run_source)
     g.react('library_identity', 'Submit the recovered library for paired-end HiSeq acquisition',
             S.GENERIC, ((x, R.TEMPLATE), (sequencer, R.CONDITION)), (lib,),
             changes_molecule=False, source=run_source)
-    g.declare_reviewed_scope((sequencer.id, 'library_identity'), run_source)
+    g.declare_reviewed_scope((sequencer.id, 'library_identity', lib.id), run_source)
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 105, 'Read 2': 105},
@@ -454,7 +454,7 @@ def protocol_graph():
     recovery = g.input('size_condition', 'Collection-well liquid recovery, E-Gel SizeSelect reference',
                        K.CONDITION, source=cassette_source)
     x = g.product('size_kept', 'Approximately 300 bp library fraction recovered from the collection well',
-                  K.MOLECULAR)
+                  K.LIBRARY, state=selected.state, source=SOURCE)
     g.react('size', 'Withdraw the selected library band from the collection well',
             S.GENERIC, ((selected,R.TEMPLATE),(recovery,R.CONDITION)), (x,),
             changes_molecule=False,source=cassette_source)

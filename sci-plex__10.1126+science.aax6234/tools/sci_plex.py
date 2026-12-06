@@ -194,12 +194,12 @@ def protocol_graph():
                                   MaterialKind.OLIGO)
     polymerase = graph.input("pilot_pcr_polymerase", "Polymerase for the pilot indexing PCR",
                              MaterialKind.CATALYST)
-    indexed_well = graph.product("indexed_pilot_well", "Representative second-indexed pilot well",
+    indexed_plate = graph.product("indexed_pilot_plate", "Independent second-indexed pilot well libraries",
                                  MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
     graph.react("sci_rna_indexing", "Amplify and add the second well index",
                 StepKind.PCR, ((lysed, InputRole.TEMPLATE), (rt_side, InputRole.STRUCTURAL),
                                (transposon_side, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
-                (indexed_well,), geometry=PCRGeometry.unavailable(lysed.state,
+                (indexed_plate,), geometry=PCRGeometry.unavailable(lysed.state,
                     reason="The delegated workflow identifies the two target regions. "
                            "The pilot's primer orders, assignments and occupied contacts remain unresolved."),
                 source=pilot_predecessor)
@@ -209,14 +209,19 @@ def protocol_graph():
         "pilot_pcr_rt_side", "pilot_pcr_tn5_side", "pilot_pcr_polymerase", "sci_rna_indexing",
     ), pilot_predecessor)
     pooling_source = "sci-Plex pilot Results and Fig. 1B; cited Cao et al. 2017, Fig. 1A"
-    other_wells = graph.input("other_indexed_pilot_wells", "Second-indexed products from other pilot wells",
-                             MaterialKind.MOLECULAR, source=pooling_source)
+    indexed_well = graph.product("indexed_pilot_well", "Representative second-indexed pilot well",
+                                 MaterialKind.MOLECULAR, state=indexed_plate.state)
+    other_wells = graph.product("other_indexed_pilot_wells", "Second-indexed products from other pilot wells",
+                               MaterialKind.MOLECULAR, source=pooling_source)
+    graph.react("collect_indexed_pilot_wells", "Collect indexed pilot-well libraries separately before pooling",
+                StepKind.SPLIT, ((indexed_plate, InputRole.TEMPLATE),), (indexed_well, other_wells),
+                changes_molecule=False, source=pooling_source)
     library=graph.product("library","Shared pilot sequencing library containing transcript and hash classes",
                           MaterialKind.LIBRARY,state=FINAL_LIBRARY)
     graph.react("pool_indexed_pilot", "Pool the indexed pilot-well libraries", StepKind.POOL,
                 ((indexed_well, InputRole.TEMPLATE), (other_wells, InputRole.TEMPLATE)),
                 (library,), source=pooling_source, changes_molecule=False)
-    graph.declare_reviewed_scope((other_wells.id, "pool_indexed_pilot"), pooling_source)
+    graph.declare_reviewed_scope(("collect_indexed_pilot_wells", "pool_indexed_pilot"), pooling_source)
     graph.sequence(library,SequencingPlan(
         library=FINAL_LIBRARY,primers=SEQ_PRIMERS,acquired_roles=("Read 2",),
         read_uses={"Read 2":"extract_then_include"},

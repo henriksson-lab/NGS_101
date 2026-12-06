@@ -180,8 +180,11 @@ def index_pcr(graph, released, polymerase):
                     filled.state, reason="The native gap-filled tagmentation products are the PCR input. "
                                          "The indexed A1/A1 endpoint establishes primer-derived ends; "
                                          "the precursor binding footprints remain unresolved."))
-    peers = graph.input("other_indexed_wells", "Independently indexed products from other wells",
-                        MaterialKind.MOLECULAR, primary=True)
+    pooling_source = "Published PMC9546772, Methods Sequence library preparation, extracted lines 1501–1519"
+    peers = graph.input("other_indexed_wells", "Indexed products from independently prepared wells",
+                        MaterialKind.MOLECULAR, source=pooling_source,
+                        chemical_state={"allocation": "independent PCR wells",
+                                        "scope": "Wells and index identities beyond the example are unassigned."})
     pool_view = Scene()
     pool_view.strand("five_prime", list(five), label=five.name)
     pool_view.strand("internal", list(internal), label=internal.name)
@@ -189,7 +192,9 @@ def index_pcr(graph, released, polymerase):
                               MaterialKind.MOLECULAR, state=pool_view)
     graph.react("pool_plates", "Spin indexed wells into the pooling reservoir", StepKind.POOL,
                 ((library, InputRole.TEMPLATE), (other, InputRole.TEMPLATE),
-                 (peers, InputRole.TEMPLATE)), (reservoir,), changes_molecule=False)
+                 (peers, InputRole.TEMPLATE)), (reservoir,), changes_molecule=False,
+                source=pooling_source)
+    graph.declare_reviewed_scope((peers.id, "pool_plates"), pooling_source)
 
     cleanup_source = "Author protocol v1, pp. 28–29, pooled library cleanup (10.17504/protocols.io.yxmvmk1yng3p/v1)"
     beads = graph.input("library_beads", "22% PEG cleanup beads, 0.7:1 beads to sample",
@@ -401,7 +406,7 @@ def protocol_graph() -> ProtocolGraph:
         "transposome", "tn5", "tagment", "gap_fill", "index_forward", "index_reverse",
         "index_polymerase", "index_pcr_buffer", "index_dntps", "index_pcr", "library", "internal_library", "lysis", "rt_buffer",
         "diluted_cdna", "cdna_remainder", "dilution_water", "dilute", "cdna_transfer_volume", "sample_diluted_cdna", "td_buffer", "sds", "tn5_released", "strip_tn5",
-        "indexed_library", "indexed_internal", "other_indexed_wells", "pool_plates", "library_beads", "library_cleanup", "library_bead_pellet",
+        "indexed_library", "indexed_internal", "library_beads", "library_cleanup", "library_bead_pellet",
         "library_ethanol", "wash_library_beads", "library_washed_beads", "library_elution_water",
         "elute_library"), SOURCE)
     graph.annotate(SourceDiscrepancy(
