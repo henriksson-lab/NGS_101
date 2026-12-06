@@ -134,9 +134,16 @@ def protocol_graph():
  cl=inp('circligase','CircLigaseII/Mn;60°C2h',M.CATALYST);circle=prod('circle','actual sourceinterruptedssDNA circle','circle')
  g.react('circle_closure','Circularize native5′P/3′OH cDNA',K.CIRCULARIZATION,((x,I.TEMPLATE),(cl,I.CATALYST)),(circle,),geometry=CircularizationGeometry.known('single-strand intramolecular ligation',statement='Sourceprimer5′P andactualRTcDNA3′OH; internalchemicalspacers remainonoriginalcircle.'))
  x=clean('circle_cleanup','ZymoDNA C&C5 sourceSSconditions',circle)
- p5=inp('p5_primer','sourceP5-Solexa',M.OLIGO,Construct([Segment('P5',P5)]));pol=inp('phusion','PhusionHF+SYBR;realtimeqPCR untilsignal8000–10000;NAI-N3expected8–11cycles',M.CATALYST)
- lib=prod('pcr_library','PCRdaughters plusnativecircle/linear/offtargetclasses','library',M.LIBRARY)
- g.react('library_pcr','Amplify actualnativecircularcDNA withsourceP5/P3',K.PCR,((x,I.TEMPLATE),(p5,I.STRUCTURAL),(p3,I.STRUCTURAL),(pol,I.CATALYST)),(lib,),source="Flynn et al. published protocol, Steps 58–61",geometry=PCRGeometry.unavailable(x.state,reason='The 19-base P5 site is shown on a local circle arc. First-cycle order, P3 placement and complete amplification remain unresolved.'))
+ p5 = inp('p5_primer', 'Source P5-Solexa primer', M.OLIGO, Construct([Segment('P5', P5)]))
+ pol = inp('phusion', 'Phusion HF PCR master mix', M.CATALYST)
+ dye = inp('production_sybr', 'SYBR Green I in the productive amplification', M.CONDITION)
+ lib = prod('pcr_library', 'PCR daughters plus native circles and other classes', 'library', M.LIBRARY)
+ g.react('library_pcr', 'Amplify circular cDNA and monitor this same library in real time',
+         K.PCR, ((x,I.TEMPLATE),(p5,I.STRUCTURAL),(p3,I.STRUCTURAL),(pol,I.CATALYST),
+                 (dye,I.CONDITION)), (lib,), source="Flynn et al. published protocol, Steps 58–61",
+         geometry=PCRGeometry.unavailable(
+             x.state, reason='The 19-base P5 site is shown on a local circle arc. First-cycle order, '
+                             'P3 placement and complete amplification remain unresolved.'))
  x=clean('pcr_column','ZymoDNA C&C5 sourcePCRconditions5×buffer;freeze-dry',lib);x=clean('library_page','6%nativePAGE cutabove~150bp;exclude120–130bpdimers;SpinX/Amicon',x);x=clean('final_column','ZymoDNA C&C5;~24µlfinal',x)
  sample=g.product('final_qc_sample','1 µL of the cleaned library',M.QC,state=x.state)
  stock=g.product('retained_library_stock','Cleaned library retained for sequencing',M.LIBRARY,state=x.state)
@@ -160,4 +167,4 @@ def protocol_graph():
      slot=AnnotationSlot.SEQUENCING))
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
-REVIEWED=('cellular_rna','nai_n3','acylate','harvest_selection','harvest_cells','rna_phase_reagents','extract_aqueous_rna','isolate_rna_selection','isolate_rna','polya1_selection','polya1','polya2_selection','polya2','polya_rneasy_selection','polya_rneasy','dibo_biotin','click_condition','click','click_cleanup_selection','click_cleanup','fragmentation_condition','fragment','fragment_stop','stop_fragment','fragment_cleanup_selection','fragment_cleanup','end_repair','repair','adapter','t4_rnl1','ligate','ligation_cleanup_selection','ligation_cleanup','rna_page_selection','rna_page','rna_page_column_selection','rna_page_column','rt_primer','ssiii','rt','streptavidin','capture','capture_washes_selection','capture_washes','rnase_release','p3_primer','digest_rna','dmso_heat','elute','cdna_column_selection','cdna_column','cdna_page_selection','cdna_page','cdna_page_column_selection','cdna_page_column','circligase','circle_closure','circle_cleanup_selection','circle_cleanup','p5_primer','phusion','library_pcr','pcr_column_selection','pcr_column','library_page_selection','library_page','final_column_selection','final_column','final_column_out','allocate_final_qc','final_bioanalyzer','measure_final_library','retained_library_stock')
+REVIEWED=('cellular_rna','nai_n3','acylate','harvest_selection','harvest_cells','rna_phase_reagents','extract_aqueous_rna','isolate_rna_selection','isolate_rna','polya1_selection','polya1','polya2_selection','polya2','polya_rneasy_selection','polya_rneasy','dibo_biotin','click_condition','click','click_cleanup_selection','click_cleanup','fragmentation_condition','fragment','fragment_stop','stop_fragment','fragment_cleanup_selection','fragment_cleanup','end_repair','repair','adapter','t4_rnl1','ligate','ligation_cleanup_selection','ligation_cleanup','rna_page_selection','rna_page','rna_page_column_selection','rna_page_column','rt_primer','ssiii','rt','streptavidin','capture','capture_washes_selection','capture_washes','rnase_release','p3_primer','digest_rna','dmso_heat','elute','cdna_column_selection','cdna_column','cdna_page_selection','cdna_page','cdna_page_column_selection','cdna_page_column','circligase','circle_closure','circle_cleanup_selection','circle_cleanup','p5_primer','phusion','production_sybr','library_pcr','pcr_column_selection','pcr_column','library_page_selection','library_page','final_column_selection','final_column','final_column_out','allocate_final_qc','final_bioanalyzer','measure_final_library','retained_library_stock')

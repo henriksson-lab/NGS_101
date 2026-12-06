@@ -201,8 +201,10 @@ def protocol_graph():
                  (p7, InputRole.STRUCTURAL), (qpcr_mix, InputRole.CATALYST)),
                 (qpcr_products,),
                 geometry=PCRGeometry.unavailable(
-                    aliquot.state, reason="Adapter strands are not printed, so qPCR primer "
-                                          "landing on the ligated molecule cannot be drawn."))
+                    aliquot.state, reason="Only the diluted analytical aliquot enters this reaction. "
+                                          "Its measured concentration sets the bottleneck for the retained "
+                                          "ligated stock. Historical adapter strands and the native qPCR "
+                                          "landing sites remain open."))
     graph.annotate(SourceDiscrepancy(
         "nanoqpcr2", "NanoPCR2 sequence differs across sources",
         (SourceClaim(VOR, NANOQPCR2.top()),

@@ -193,8 +193,10 @@ def protocol_graph():
     x=pcr(g,'pcr2',x,11,duplex_reference=pcr2_contact_reference())
     x=separate(g,'first_size',x,'Source0.9x45ulbeads; retain transferred supernatant after magnet, high-MW bead fraction removed')
     x=separate(g,'second_size',x,'Source printed90ulbead addition/1.8xoriginalPCRvolume, wash/elute20ul; no reinterpreted effective ratio')
-    keep = g.product('production', 'Library retained for sequencing', K.MOLECULAR)
-    qc = g.product('qc', 'Separate library aliquot for KAPA qPCR', K.QC)
+    keep = g.product('production', 'Library retained for sequencing', K.MOLECULAR,
+                     state=x.state, inferred=x.inferred)
+    qc = g.product('qc', 'Separate library aliquot for KAPA qPCR', K.QC,
+                   state=x.state, inferred=x.inferred)
     g.react('quantify', 'Withdraw the analytical library aliquot',
             S.SPLIT, ((x, R.TEMPLATE),), (keep, qc), changes_molecule=False)
     kit_source = 'KAPA Library Quantification Kit for Illumina, KR0405 v8.17 pp. 2 and 5–7'
@@ -218,7 +220,7 @@ def protocol_graph():
             ((qc, R.TEMPLATE), (p5, R.STRUCTURAL), (p7, R.STRUCTURAL),
              (master_mix, R.CATALYST)), (spent, signal),
             geometry=PCRGeometry.unavailable(
-                missing_scene('Native analytical aliquot with mixed PCR2 descendants'),
+                qc.state,
                 reason='The reagent-family primer contacts are checked on one selected intact duplex. '
                        'The actual study kit edition and occupied assay population remain open.'))
     g.mark_terminal(Terminal(spent.id, Disposition.QC, 'Assay material remains separate from the retained library.'))
@@ -248,7 +250,8 @@ def protocol_graph():
             S.GENERIC, ((signal,R.CONDITION),(curve,R.CONDITION)), (concentration,),
             changes_molecule=False, source=calibration_source)
     g.declare_reviewed_scope((standards.id,'quant_calibrate','quant_estimate'),calibration_source)
-    x = g.product('normalize_product', 'Retained library stock normalized to 5 nM', K.MOLECULAR)
+    x = g.product('normalize_product', 'Retained library stock normalized to 5 nM', K.MOLECULAR,
+                  state=keep.state, inferred=keep.inferred)
     g.react('normalize', 'Normalize the retained library using the measured concentration',
             S.GENERIC, ((keep, R.TEMPLATE), (concentration, R.CONDITION)), (x,),
             changes_molecule=False)

@@ -25,4 +25,8 @@ c('Indexed reverse extension receives the computed first copy',second_copy.input
 c('The full reverse 3′ site pairs on the first copy',second_copy.geometry.anneal_nt,22)
 c('Later amplification receives the indexed regional copy',
   g.steps['library_pcr'].inputs[0].material,'indexed_library_copy')
+contact, = g.steps['library_pcr'].geometry.contacts
+c('Completion checks the retained indexed reverse strand',
+  (g.steps['library_pcr'].geometry.template_id, contact.strand),
+  ('indexed_library_copy', 'indexed reverse copy'))
 c.report()

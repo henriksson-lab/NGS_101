@@ -246,15 +246,27 @@ def protocol_graph():
             S.GENERIC, ((qubit, R.TEMPLATE),), (qubit_used,),
             changes_molecule=False, source=assay_source)
     g.mark_terminal(Terminal(qubit_used.id, Disposition.QC, 'Assay volume and reagent formulation unresolved.'))
-    assay_primers = g.input('quantification_primers', 'Illumina qPCR primers; orders unassigned',
-                            K.OLIGO, source=assay_source)
+    assay_primers = g.input('quantification_primers', 'Reported Illumina qPCR primer stock',
+                            K.MOLECULAR, source=assay_source)
+    assay_forward = g.product('quantification_forward', 'Analytical forward primer role', K.OLIGO)
+    assay_reverse = g.product('quantification_reverse', 'Analytical reverse primer role', K.OLIGO)
+    g.react('quantification_primer_roles', 'Identify the two analytical primer roles',
+            S.GENERIC, ((assay_primers, R.TEMPLATE),), (assay_forward, assay_reverse),
+            changes_molecule=False, source=assay_source)
+    assay_polymerase = g.input('quantification_polymerase', 'qPCR polymerase; formulation unassigned',
+                               K.CATALYST, source=assay_source)
     qpcr_used = g.product('qpcr_qc_used', 'qPCR analytical material', K.QC)
     g.react('measure_qpcr', 'Quantify the library aliquot by qPCR against Illumina primers',
-            S.GENERIC, ((qpcr, R.TEMPLATE), (assay_primers, R.STRUCTURAL)), (qpcr_used,),
-            changes_molecule=False, source=assay_source)
+            S.PCR, ((qpcr, R.TEMPLATE), (assay_forward, R.STRUCTURAL),
+                    (assay_reverse, R.STRUCTURAL), (assay_polymerase, R.CATALYST)), (qpcr_used,),
+            geometry=PCRGeometry.unavailable(
+                qpcr.state, reason='The assay consumes a post-amplification aliquot. The report names '
+                                   'Illumina qPCR primers without orders or occupied sites.'),
+            source=assay_source)
     g.mark_terminal(Terminal(qpcr_used.id, Disposition.QC,
         'Assay volume, physical primer contacts and detailed reaction remain unresolved.'))
     g.declare_reviewed_scope(('allocate_library_qc', 'measure_qubit', 'quantification_primers',
+                              'quantification_primer_roles', 'quantification_polymerase',
                               'measure_qpcr', lib.id), assay_source)
     g.sequence(lib,SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 75, 'Read 2': 75},

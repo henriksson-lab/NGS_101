@@ -295,9 +295,11 @@ def protocol_graph() -> ProtocolGraph:
          Input(polymerase.id, InputRole.CATALYST)),
         (amplified.id,), geometry=PCRGeometry.unavailable(
             converted.state,
-            reason="The recovered converted DNA carries the protected index installed earlier. "
-                   "Exact contacts from the Bioo 511912 primer mix remain open on the uracil-bearing "
-                   "precursor. The related 511911 manual supplies kit-family context only."),
+            reason="The recovered uracil-bearing DNA retains the protected index installed before "
+                   "conversion. That stock, with both primer contributions from one NEXTflex "
+                   "mix, enters the four-cycle production PCR. Complete arms drawn on the "
+                   "amplified library do not establish primer occupancy on the converted precursor. "
+                   "The related 511911 manual supplies kit-family context only."),
         source=source), (amplified,))
     recovery_scope = source + ", Procedure steps 38–41 and referenced steps 8–15"
     beads = add_input("post_pcr_beads", "AMPure XP, one volume per volume of library PCR",

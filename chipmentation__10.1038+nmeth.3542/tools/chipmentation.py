@@ -191,7 +191,7 @@ def protocol_graph():
  g.react('allocate_kapa','Allocate ReadyMix separately to qPCR and enrichment',K.SPLIT,
          ((activated,I.TEMPLATE),),(q_mix,main_mix))
  sybr=inp('qpcr_sybr','Separate SYBR Green dye for analytical qPCR only, 1× final',M.MOLECULAR)
- def nick_translation(key, label, template, mix, conditions=()):
+ def nick_translation(key, label, template, mix, conditions=(), *, dye=None):
   catalyst = g.product(key+'_mix_polymerase', 'Polymerase from this ReadyMix aliquot', M.CATALYST)
   nucleotides = g.product(key+'_mix_dntps', 'Nucleotides from this ReadyMix aliquot', M.MOLECULAR)
   inventory = key+'_mix_inventory'
@@ -205,16 +205,22 @@ def protocol_graph():
   reverse = g.product(key+'_reverse', 'Reverse primer carried into cycling in the same tube', M.OLIGO, state=r.state, inferred=True)
   polymerase = g.product(key+'_polymerase', 'Activated ReadyMix carried into cycling in the same tube', M.CATALYST)
   carried_nt = g.product(key+'_dntps', 'Nucleotide supply carried into cycling in the same tube', M.MOLECULAR)
-  g.react(key, label, K.EXTENSION,
-          ((template,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),
-           (catalyst,I.CATALYST),(nucleotides,I.STRUCTURAL),*conditions),
-          (extended,forward,reverse,polymerase,carried_nt))
-  return ((extended,I.TEMPLATE),(forward,I.STRUCTURAL),(reverse,I.STRUCTURAL),
-          (polymerase,I.CATALYST),(carried_nt,I.STRUCTURAL))
+  inputs = ((template,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),
+            (catalyst,I.CATALYST),(nucleotides,I.STRUCTURAL),*conditions)
+  outputs = (extended, forward, reverse, polymerase, carried_nt)
+  cycling_ports = ((extended,I.TEMPLATE),(forward,I.STRUCTURAL),(reverse,I.STRUCTURAL),
+                   (polymerase,I.CATALYST),(carried_nt,I.STRUCTURAL))
+  if dye is not None:
+   carried_dye = g.product(key+'_dye', 'SYBR Green carried into analytical cycling', M.MOLECULAR)
+   inputs += ((dye,I.STRUCTURAL),)
+   outputs += (carried_dye,)
+   cycling_ports += ((carried_dye,I.STRUCTURAL),)
+  g.react(key, label, K.EXTENSION, inputs, outputs)
+  return cycling_ports
 
  q_conditions=inp('qpcr_assembly','10 µL analytical reaction with 0.15 µM primers')
  q_ports=nick_translation('q_nick','Initial qPCR nick translation at 72 °C for 5 min',q,q_mix,
-                          ((sybr,I.STRUCTURAL),(q_conditions,I.CONDITION)))
+                          ((q_conditions,I.CONDITION),), dye=sybr)
  qex=q_ports[0][0]
  qamp=g.product('qamp','24-cycle qPCR products for cycle estimation',M.MOLECULAR,state=daughter_scene(), inferred=True)
  choice=g.product('cycles','Production cycle count, determined by rounding up qPCR Cq',M.CONDITION)

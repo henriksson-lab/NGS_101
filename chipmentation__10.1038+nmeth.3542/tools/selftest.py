@@ -23,4 +23,12 @@ for key in ('q_nick', 'main_nick'):
  c(key + ' retains the paired genomic register',
    (product.strands['B'].partner, product.strands['B'].rev, product.strands['B'].col),
    ('A', True, incoming.strands['B'].col))
+cycling_dye = graph.materials['q_nick_dye']
+c('Analytical cycling uses SYBR carried from the nick-translation tube',
+  (graph.producer_of(cycling_dye.id).id,
+   {port.material for port in graph.steps['qpcr'].inputs} & {'q_nick_dye', 'qpcr_sybr'}),
+  ('q_nick', {'q_nick_dye'}))
+c('Production PCR receives the cycle count without analytical dye',
+  {port.material for port in graph.steps['enrich'].inputs} & {'cycles', 'q_nick_dye', 'qpcr_sybr'},
+  {'cycles'})
 c.report()

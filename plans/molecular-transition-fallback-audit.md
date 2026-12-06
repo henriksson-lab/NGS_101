@@ -4845,3 +4845,13 @@ retained preparation. Keep the reciprocal site on an explicit first
 daughter where the source supports that copy. If the historical order
 or precursor remains open, retain the fallback and record the precise
 original or physical step that would resolve it.
+
+### Checkpoint 8380 carried PCR preparations and analytical aliquots
+
+Continue active PCR fallback review where the graph already has a
+source-qualified template or primer stock. Check the physical split
+around analytical dilutions, intermediate cleanups and amplifications.
+Carry the known molecular state only along the preparation that retains
+it. Verify primer contacts independently on the incoming material and
+any first copy. Use pairing checks to catch presentation that obscures
+independent molecular populations.

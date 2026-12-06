@@ -433,7 +433,10 @@ def _bag_graph(spec):
                  (p5_primer, InputRole.STRUCTURAL),
                  (n7_primer, InputRole.STRUCTURAL), (final_polymerase, InputRole.CATALYST)),
                 (pcr_product,), geometry=PCRGeometry.unavailable(
-                    neutralized.state, reason="P5-Adapter3 has a local expected contact on the retained Adapter3 arm; the N70x site lies in the Nextera Tn5 adapter, which the hybrid sources do not print."))
+                    neutralized.state, reason="The input is the neutralized tagmentation mixture from pooled "
+                                               "third-round PCR products. A selected retained Adapter3 arm gives the "
+                                               "conditional P5 contact shown separately. Native fragment termini and "
+                                               "the opposing N70x register remain open."))
     final_beads = graph.input("ampure_final", "0.8× AMPure XP cleanup", MaterialKind.SELECTION)
     library = graph.product("library", "hybrid BAG-seq library", MaterialKind.LIBRARY,
                             state=spec.FINAL_LIBRARY)

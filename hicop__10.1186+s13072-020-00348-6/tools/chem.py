@@ -23,12 +23,12 @@ class T:
   y=self.g.product(k+'_kept','Actual retained source workup fraction',K.MOLECULAR,state=state);w=self.g.product(k+'_excluded','Actual excluded source fraction; purity not asserted',K.WASTE)
   self.g.react(k,label,S.CLEANUP,((self.x,R.TEMPLATE),)+tuple(ports)+(self.inp(k+'_condition',label),),(y,w));self.g.discard(w,'Actual excluded workup fraction; no invented molecular partition or complete purification');self.x=y;return y
  def aliquot(self,k,label,qc=False):
-  y=self.g.product(k+'_selected','Actual allocation: '+label,K.QC if qc else K.MOLECULAR);r=self.g.product(k+'_remainder','Untransferred source stock; actual amount/later fate unassigned',K.MOLECULAR)
+  y=self.g.product(k+'_selected','Actual allocation: '+label,K.QC if qc else K.MOLECULAR,state=self.x.state);r=self.g.product(k+'_remainder','Untransferred source stock; actual amount/later fate unassigned',K.MOLECULAR,state=self.x.state)
   self.g.react(k,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r))
   self.g.mark_terminal(Terminal(y.id if qc else r.id,Disposition.QC if qc else Disposition.UNRESOLVED,label if qc else 'Untransferred stock not silently consumed/discarded'))
   self.x=r if qc else y;return y
  def library(self,k,label,platform,reads):
-  y=self.g.product(k+'_library',label+'; whole library ends/primerlanding unassembled',K.LIBRARY)
+  y=self.g.product(k+'_library',label+'; whole library ends/primerlanding unassembled',K.LIBRARY,state=self.x.state)
   self.g.react(k+'_loading','Actual sequencing loading contribution',S.GENERIC,((self.x,R.TEMPLATE),),(y,),changes_molecule=False)
   self.g.sequence(y,SequencingPlan(acquired_roles=tuple(reads), read_lengths=reads,limitation=platform+'; source run lengths only; whole adapter/index/primerlanding geometry unassembled.'));return y
 
@@ -47,7 +47,7 @@ def finishing_scene(stage):
  if stage == "tailed":
   top = (*body, Segment("top 3′ dA", "A", inferred=True))
   bottom = (*other, Segment("bottom 3′ dA", "A", inferred=True))
- elif stage == "ligated":
+ elif stage in {"ligated", "amplified"}:
   top = (role("unassigned adapter arm A", inferred=True), *body,
          role("unassigned adapter arm B", inferred=True))
   bottom = complement_segments(top)
@@ -61,6 +61,9 @@ def finishing_scene(stage):
               label="opposing strand", mod5=end_mark)
  if stage == "ligated":
   scene.note("top", "Adapter end classes are schematic. Strand pairing at those ends is unassigned.")
+ if stage == "amplified":
+  scene.note("top", "Selected product carries the internal filled contact junction. "
+             "The occupied primer sites and complete library ends remain open.")
  if stage == "tailed":
   for strand in ("top", "bottom"):
    scene.ligation_end(strand, f"{strand} 3′ dA", kind="cohesive", polarity="3-prime",
@@ -183,16 +186,16 @@ def protocol_graph():
  pcr=g.input('pcr_supplies','ActualPCRaggregateinventory;stocknumber/packagingunassigned',K.MOLECULAR)
  f=g.product('pcr_forward','ActualIlluminaprimerforwardfunctionalclass;body/role/indexlayoutunassembled',K.OLIGO);r=g.product('pcr_reverse','ActualIlluminaprimerreversefunctionalclass;body/role/indexlayoutunassembled',K.OLIGO);cat=g.product('pcr_enzyme','ActualPCRpolymeraseclassfromsourcesupplies;identityunassigned',K.CATALYST);nt=g.product('pcr_nt','ActualPCRnucleotideclassfromsourcesupplies;dosesunassigned',K.MOLECULAR);buff=g.product('pcr_other','OtheractualPCRsupplies;packagingunassembled',K.MOLECULAR)
  g.react('pcr_inventory','ActualPCRcomponents inventory;notnewindependentadditions',S.GENERIC,((pcr,R.TEMPLATE),),(f,r,cat,nt,buff),changes_molecule=False)
- b.op('pcr','Source13–19cyclesPCRwithIlluminaprimers',((f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST),(nt,R.STRUCTURAL),(buff,R.STRUCTURAL)),kind=S.PCR,geometry=PCRGeometry.unavailable(ligated_scene,reason='HiCoP specifies Illumina primers and 13–19 cycles but leaves the adapter and primer identities unresolved. Rao step 60 names a separate ancestral Illumina protocol, with its own PCR conditions.'))
+ b.op('pcr','Source13–19cyclesPCRwithIlluminaprimers',((f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST),(nt,R.STRUCTURAL),(buff,R.STRUCTURAL)),kind=S.PCR,state=finishing_scene('amplified'),geometry=PCRGeometry.unavailable(b.x.state,reason='HiCoP specifies Illumina primers and 13–19 cycles but leaves the adapter and primer identities unresolved. Rao step 60 names a separate ancestral Illumina protocol, with its own PCR conditions.'))
  size = g.input('size_beads', '0.55–0.75× VAHTS DNA Clean beads', K.SELECTION)
- selected = g.product('size_select_kept', 'Recovered size-selected PCR library', K.MOLECULAR)
+ selected = g.product('size_select_kept', 'Recovered size-selected PCR library', K.MOLECULAR,state=b.x.state)
  excluded = g.product('size_select_excluded', 'Material outside the recovered size fraction', K.WASTE)
  g.react('size_select', 'Recover the library by VAHTS bead size selection', S.SELECTION,
          ((b.x, R.TEMPLATE), (size, R.SELECTION)), (selected, excluded), changes_molecule=False)
  g.discard(excluded, 'Outside the recovered library fraction; exact length partition remains open.')
  b.x = selected
  qc_source = 'Published HiCoP Methods, library size selection and Qubit measurement'
- assay = g.product('final_qubit_aliquot','Separate final-library aliquot for Qubit',K.QC)
+ assay = g.product('final_qubit_aliquot','Separate final-library aliquot for Qubit',K.QC,state=selected.state)
  retained = g.product('library_qc_remainder','Size-selected DNA retained for sequencing',K.MOLECULAR,
                       state=selected.state)
  g.react('library_qc','Reserve a final-library aliquot for concentration measurement',S.SPLIT,

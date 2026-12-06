@@ -400,13 +400,17 @@ def protocol_graph():
             Segment('SBS12 annealing arm', TRUSEQ_READ2),
         ], label='Table S2 PCR2_rev example; assay-specific member unassigned')
         retained_pcr1 = b.x.state
+        amplified_pcr2 = Scene.duplex([
+            Segment('PCR2 product with unresolved complete adapter and index sequence',
+                    'XXXXXXXX', placeholder=True),
+        ], label='Selected indexed duplex after PCR2')
         b.op(name + '_pcr2', 'PCR2, up to 12 cycles (usually eight)', S.PCR, (
             *pcr_mix_ports[2],
             b.stock(name + '_pcr2_forward', 'Table S2 forward primer',
                     K.OLIGO, R.STRUCTURAL, state=pcr2_forward),
             b.stock(name + '_pcr2_reverse', 'Table S2 assay-indexed reverse primer family',
                     K.OLIGO, R.STRUCTURAL, state=pcr2_reverse),
-        ), geometry=PCRGeometry.unavailable(
+        ), state=amplified_pcr2, geometry=PCRGeometry.unavailable(
             b.x.state,
             reason='The retained preparation is shown using a conditional PCR1 reference class. '
                    'The actual complete precursor and occupied SBS3/SBS12 contacts remain open.'))
@@ -438,7 +442,8 @@ def protocol_graph():
         g.declare_reviewed_scope((name + '_postpcr2_upper_condition', name + '_postpcr2_upper',
                                   name + '_postpcr2_condition', name + '_postpcr2'), cleanup_source)
         qc_source = 'Published MINT-ChIP Library construction Methods, JATS line 168'
-        assay = g.product(name + '_qc_assay', 'Library material for reported analytical checks', K.QC)
+        assay = g.product(name + '_qc_assay', 'Library material for reported analytical checks', K.QC,
+                          state=b.x.state)
         retained = g.product(name + '_qc_retained', 'Indexed material retained for pooling', K.MOLECULAR,
                              state=b.x.state)
         g.react(name + '_qc', 'Allocate an aliquot for library quantification',

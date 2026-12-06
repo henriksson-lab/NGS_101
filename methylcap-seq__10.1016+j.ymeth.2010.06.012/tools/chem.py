@@ -194,8 +194,12 @@ def protocol_graph():
                               inferred=True, source=OLIGO_REFERENCE)
         pcr_enzyme = graph.input(name + '_pcr_enzyme', 'Guide Phusion polymerase',
                                  MaterialKind.CATALYST, source=KIT_GUIDE)
+        amplified_region = Scene.duplex([
+            Segment('Copied genomic fragment and unassigned primer-derived ends',
+                    'XXXXXXXX', placeholder=True),
+        ], label='Selected amplified duplex')
         amplified = graph.product(name + '_amplified', f'Amplified {label} library mixture',
-                                  MaterialKind.MOLECULAR)
+                                  MaterialKind.MOLECULAR, state=amplified_region)
         graph.react(name + '_pcr', 'Amplify the selected library for the study’s 14 cycles',
                     StepKind.PCR, ((gel, InputRole.TEMPLATE), (primer1, InputRole.STRUCTURAL),
                                    (primer2, InputRole.STRUCTURAL), (pcr_enzyme, InputRole.CATALYST)),
@@ -220,7 +224,7 @@ def protocol_graph():
             ('library_qpcr', 'P5/P7 qPCR on dilutions as a library-generation check'),
         )
         qc_source = SOURCE + ', §3.5'
-        aliquots = [(key, graph.product(name + '_' + key, text, MaterialKind.QC), text)
+        aliquots = [(key, graph.product(name + '_' + key, text, MaterialKind.QC, state=library.state), text)
                     for key, text in checks]
         graph.react(name + '_allocate_qc', 'Allocate aliquots for four library checks',
                     StepKind.SPLIT, ((library, InputRole.TEMPLATE),),

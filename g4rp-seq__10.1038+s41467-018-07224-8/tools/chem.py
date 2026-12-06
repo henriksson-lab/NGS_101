@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow,
+from chemdraw import (Construct, Scene, Segment,
                       workflow_from_protocol_graph, workflow_panel)
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
@@ -537,24 +537,36 @@ def protocol_graph():
         'remain open.'))
     return g
 
-def qpcr_control_panel():
-    """Present the published generic HPRT1 input pair in its separate validation reaction."""
-    template = Scene()
-    template.strand('cDNA', [Segment('Source HPRT1 cDNA', '…', placeholder=True)])
-    ready = Scene()
-    ready.strand('forward primer', [Segment('HPRT1 forward', HPRT1_QPCR_PRIMERS[0])])
-    ready.strand('reverse primer', [Segment('HPRT1 reverse', HPRT1_QPCR_PRIMERS[1])])
+
+def validation_graph():
+    assay_source = 'Published PMC6226477 Methods line 144 and Supplementary Table 4'
+    g = ProtocolGraph('Independent G4RP HPRT1 quantification', authority=assay_source)
+    assay_template = Scene()
+    assay_template.strand('cDNA', [Segment('Source HPRT1 cDNA', '…', placeholder=True)])
+    assay_input = g.input('validation_cdna', 'Independently prepared HPRT1 validation cDNA',
+                          K.MOLECULAR, state=assay_template, primary=True, source=assay_source)
+    assay_forward, assay_reverse = (
+        g.input('validation_' + direction, 'HPRT1 ' + direction, K.OLIGO,
+                state=Construct([Segment('HPRT1 ' + direction, bases)]), source=assay_source)
+        for direction, bases in zip(('forward', 'reverse'), HPRT1_QPCR_PRIMERS)
+    )
+    assay_mix = g.input('validation_sybr', 'Source SYBR Green qPCR mix',
+                        K.CATALYST, source=assay_source)
     product = Scene()
     product.strand('qPCR amplicon', [Segment('Unmapped cDNA amplicon', '…', placeholder=True)])
-    workflow = Workflow(MolecularState('Validation cDNA', tuple(template.rows())),
-                        track_graph=False)
-    workflow.react('Add HPRT1 primers to the RT-qPCR reaction',
-                   tuple(template.rows()) + tuple(ready.rows()),
-                   name='Printed Supplementary Table 4 primers',
-                   note='Primer landing sites and exact amplicon geometry are unassigned.')
-    workflow.react('Amplify and quantify with SYBR Green', product.rows(),
-                   name='Separate RT-qPCR validation output')
-    return workflow_panel(workflow, caption='HPRT1 quantification in the separate validation experiment')
+    spent = g.product('validation_qpcr_result', 'Separate HPRT1 quantification reaction',
+                      K.QC, state=product)
+    g.react('measure_hprt1', 'Amplify and quantify the separate validation cDNA',
+            S.PCR, ((assay_input, R.TEMPLATE), (assay_forward, R.STRUCTURAL),
+                    (assay_reverse, R.STRUCTURAL), (assay_mix, R.CATALYST)), (spent,),
+            geometry=PCRGeometry.unavailable(
+                assay_input.state, reason='Table 4 establishes the HPRT1 primers, but the exact '
+                                          'occupied cDNA spans remain unresolved.'),
+            source=assay_source)
+    g.mark_terminal(Terminal(spent.id, Disposition.QC, 'Independent validation experiment.'))
+    g.declare_reviewed_scope(('validation_cdna', 'validation_forward', 'validation_reverse',
+                              'validation_sybr', 'measure_hprt1'), assay_source)
+    return g
 
 
 def render_page():
@@ -576,7 +588,9 @@ def render_page():
     parts.append(render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW))
     parts.extend((info('The aliquot diagram tracks each material’s destination. Exact '
                        'input-control timing and BioTASQ exposure are unassigned.'),
-                  '<h2>Independent RT-qPCR validation</h2>', qpcr_control_panel(), '</main>'))
+                  '<h2>Independent RT-qPCR validation</h2>',
+                  workflow_panel(workflow_from_protocol_graph(validation_graph(), 'validation_qpcr_result')),
+                  '</main>'))
     return '\n'.join(parts)
 
 

@@ -266,19 +266,68 @@ def protocol_graph():
   g.react(prefix + "_allocate_library_qc", "Allocate QC samples and retain the sequencing stock",
           StepKind.SPLIT, ((library, InputRole.TEMPLATE),),
           (size_sample, concentration_sample, sequencing), changes_molecule=False, source=qc_source)
-  for kind, sample, instrument, reading in (
-      ("bioanalyzer", size_sample, "Agilent Bioanalyzer High Sensitivity DNA chip", "Size and quality profile"),
-      ("kapa", concentration_sample, "KAPA Library Quantification Kit for Illumina (KK4844) on the CFX96 Touch", "Library concentration estimate"),
-  ):
-   key = prefix + "_" + kind
-   stock = g.input(key + "_assay", instrument, MaterialKind.CONDITION, source=qc_source)
-   result = g.product(key + "_result", reading, MaterialKind.QC)
-   g.react(key + "_measurement", "Measure " + reading.lower(), StepKind.GENERIC,
-           ((sample, InputRole.TEMPLATE), (stock, InputRole.CONDITION)), (result,),
-           source=qc_source, changes_molecule=False)
-   g.mark_terminal(Terminal(result.id, Disposition.QC, "Separate analytical sample; volume unassigned."))
-   g.declare_reviewed_scope((stock.id, key + "_measurement"), qc_source)
-  g.declare_reviewed_scope((prefix + "_allocate_library_qc", sequencing.id), qc_source)
+  bioanalyzer = g.input(prefix + "_bioanalyzer_assay", "Agilent Bioanalyzer High Sensitivity DNA chip",
+                        MaterialKind.CONDITION, source=qc_source)
+  size_result = g.product(prefix + "_bioanalyzer_result", "Size and quality profile", MaterialKind.QC)
+  size_measurement = prefix + "_bioanalyzer_measurement"
+  g.react(size_measurement, "Measure library size and quality", StepKind.GENERIC,
+          ((size_sample, InputRole.TEMPLATE), (bioanalyzer, InputRole.CONDITION)), (size_result,),
+          source=qc_source, changes_molecule=False)
+  g.mark_terminal(Terminal(size_result.id, Disposition.QC, "Separate analytical sample."))
+
+  guide = "Roche KAPA Illumina Library Quantification KR0405 v8.17, pp. 1–2 and qPCR setup"
+  premix = g.input(prefix + "_kapa_primers", "Single KK4844 Library Quantification Primer Premix",
+                   MaterialKind.MOLECULAR, source=guide)
+  p5_seq, p7_seq = il.P5[:19], il.P7[:19]
+  p5 = g.product(prefix + "_kapa_p5", "Analytical P5 primer from the premix", MaterialKind.OLIGO,
+                 state=Construct([Segment("KAPA P5 primer", p5_seq)]), source=guide)
+  p7 = g.product(prefix + "_kapa_p7", "Analytical P7 primer from the premix", MaterialKind.OLIGO,
+                 state=Construct([Segment("KAPA P7 primer", p7_seq)]), source=guide)
+  inventory = prefix + "_kapa_primer_inventory"
+  g.react(inventory, "Identify the two primers from the same analytical stock", StepKind.GENERIC,
+          ((premix, InputRole.STRUCTURAL),), (p5, p7), changes_molecule=False, source=guide)
+  mix = g.input(prefix + "_kapa_mix", "KK4844 Bio-Rad SYBR FAST qPCR Master Mix",
+                MaterialKind.CATALYST, source=guide)
+  instrument = g.input(prefix + "_kapa_instrument", "Bio-Rad CFX96 Touch",
+                       MaterialKind.CONDITION, source=qc_source)
+  standard = g.input(prefix + "_kapa_standards", "Kit DNA standard dilution series in separate wells",
+                     MaterialKind.MOLECULAR,
+                     state=molecule("Kit standard DNA", (role("Standard template sequence unassigned"),)),
+                     source=guide)
+  amplified = g.product(prefix + "_kapa_products", "Sample qPCR products and spent analytical mixture",
+                        MaterialKind.QC)
+  standard_curve = g.product(prefix + "_kapa_curve", "Standard-well reference curve", MaterialKind.CONDITION)
+  standard_products = g.product(prefix + "_kapa_standard_products",
+                                "Spent kit standard wells", MaterialKind.QC)
+  standard_run = prefix + "_kapa_standard_run"
+  g.react(standard_run, "Amplify the independent standard wells and measure the reference curve", StepKind.PCR,
+          ((standard, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL), (p7, InputRole.STRUCTURAL),
+           (mix, InputRole.CATALYST), (instrument, InputRole.CONDITION)),
+          (standard_curve, standard_products), source=guide,
+          geometry=PCRGeometry.unavailable(
+              standard.state, reason="The guide gives the standard dilution series and primer roles. "
+                                     "The full standard sequence and observed well products are unassigned."))
+  g.mark_terminal(Terminal(standard_products.id, Disposition.QC, "Independent of the library samples."))
+  assay = prefix + "_kapa_sample_pcr"
+  g.react(assay, "Amplify the separate library sample for quantification", StepKind.PCR,
+          ((concentration_sample, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
+           (p7, InputRole.STRUCTURAL), (mix, InputRole.CATALYST), (instrument, InputRole.CONDITION)),
+          (amplified,),
+          geometry=PCRGeometry.exact(
+              concentration_sample.state, PCRPrimer("KAPA P5", p5_seq, len(p5_seq)),
+              PCRPrimer("KAPA P7", p7_seq, len(p7_seq)),
+              statement="The kit primers match the represented library’s P5 and P7 ends."),
+          source=guide)
+  result = g.product(prefix + "_kapa_result", "Library concentration estimate", MaterialKind.QC)
+  measurement = prefix + "_kapa_measurement"
+  g.react(measurement, "Estimate concentration against the independently measured standards",
+          StepKind.GENERIC, ((amplified, InputRole.TEMPLATE), (standard_curve, InputRole.CONDITION)),
+          (result,), changes_molecule=False, source=guide)
+  g.mark_terminal(Terminal(result.id, Disposition.QC, "Separate analytical sample; volume unassigned."))
+  g.declare_reviewed_scope((bioanalyzer.id, size_measurement, instrument.id,
+                            prefix + "_allocate_library_qc", sequencing.id), qc_source)
+  g.declare_reviewed_scope((premix.id, inventory, mix.id, standard.id,
+                            standard_run, assay, measurement), guide)
   return sequencing
  g.sequence(allocate_library_qc("atac", atac_lib_state),SequencingPlan(library=ATAC,primers=ATAC_P,acquired_roles=tuple(READ_LENGTHS["ATAC library"]),read_lengths=READ_LENGTHS["ATAC library"],
      read_uses={"Read 1": "extract", "Index 1 (i7)": "demultiplex", "Read 2": "include"}))

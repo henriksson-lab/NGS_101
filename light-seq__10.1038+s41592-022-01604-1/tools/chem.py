@@ -19,9 +19,9 @@ import nextera as nx
 import seqprimers as sp
 from batch_ngs import seg
 from chemdraw import Construct, Scene, Segment, feature, inline_sequence, oligo, revcomp
-from pcr import PCRGeometry, PCRPrimer, PrimerExtension
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
-                            SourceClaim, SourceDiscrepancy, StepKind)
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
+from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+                            SourceClaim, SourceDiscrepancy, StepKind, Terminal)
 from protocol_model import chain, molecule, role
 
 
@@ -243,8 +243,35 @@ def _graph(spec):
                        state=_printed("GATE", GATE), source=OLIGO_TABLE)
     gatc_pcr = graph.input("gatc_primer", "GATC PCR primer", MaterialKind.OLIGO,
                            state=_printed("GATC", GATC), source=OLIGO_TABLE)
-    pcr_enzyme = graph.input("pcr_polymerase", "KAPA HiFi HotStart (SYBR qPCR aliquot sets bulk cycle number)",
+    pcr_enzyme = graph.input("pcr_polymerase", "KAPA HiFi HotStart polymerase",
                              MaterialKind.CATALYST)
+    qc_source = ("Authors’ Light-Seq protocol v1, pp. 31–34, qPCR to Determine Amplification "
+                 "Cycle Number and Amplification of Full Samples")
+    test_sample = graph.product("test_pcr_sample", "Cross-junction synthesis aliquot for test qPCR",
+                                MaterialKind.QC, state=stitched.state)
+    production = graph.product("production_pcr_sample", "Remaining stitched material for bulk PCR",
+                               MaterialKind.MOLECULAR, state=stitched.state,
+                               chemical_state=stitched_reference, inferred=True)
+    graph.react("allocate_test_pcr", "Reserve a test qPCR aliquot from the stitched preparation",
+                StepKind.SPLIT, ((stitched, InputRole.TEMPLATE),), (test_sample, production),
+                changes_molecule=False, source=qc_source)
+    dye = graph.input("test_pcr_dye", "SYBR Green I contribution to the test qPCR",
+                      MaterialKind.CONDITION, source=qc_source)
+    spent = graph.product("test_pcr_products", "Test qPCR products and spent analytical mixture",
+                          MaterialKind.QC)
+    cycles = graph.product("selected_pcr_cycles", "Bulk cycle setting selected from the test curve",
+                           MaterialKind.CONDITION)
+    test_contact = StrandPCRGeometry(
+        test_sample.state, (PCRStrandContact("tracked", gate.id, gate.state, len(GATE)),),
+        "The GATE primer recognizes the stitched starting strand. The GATC contact arises on a copy.",
+    )
+    graph.react("test_pcr", "Measure amplification in the reserved test aliquot and select bulk cycles",
+                StepKind.PCR, ((test_sample, InputRole.TEMPLATE), (gate, InputRole.STRUCTURAL),
+                               (gatc_pcr, InputRole.STRUCTURAL), (pcr_enzyme, InputRole.CATALYST),
+                               (dye, InputRole.CONDITION)), (spent, cycles),
+                geometry=test_contact, source=qc_source)
+    graph.mark_terminal(Terminal(spent.id, Disposition.QC, "Test reaction stays separate from bulk PCR."))
+    graph.declare_reviewed_scope(("allocate_test_pcr", dye.id, "test_pcr"), qc_source)
     first = PrimerExtension(stitched_reference, gate.state, len(GATE),
                             statement="GATE anneals to the barcode handle copied by Bst.")
     gate_copy = first.product("GATE-primed founding PCR copy")
@@ -252,7 +279,7 @@ def _graph(spec):
                                   state=_single_strand(gate_copy), chemical_state=gate_copy,
                                   inferred=True)
     graph.react("gate_extension", "INFERRED within PCR — GATE copies the stitched strand",
-                StepKind.EXTENSION, ((stitched, InputRole.TEMPLATE), (gate, InputRole.STRUCTURAL),
+                StepKind.EXTENSION, ((production, InputRole.TEMPLATE), (gate, InputRole.STRUCTURAL),
                                      (pcr_enzyme, InputRole.CATALYST)),
                 (first_product,), geometry=first)
     second = PrimerExtension(gate_copy, gatc_pcr.state, len(GATC),
@@ -273,7 +300,8 @@ def _graph(spec):
                              MaterialKind.MOLECULAR, state=duplex, inferred=True)
     graph.react("amplify", "Amplify with GATE and GATC primers", StepKind.PCR,
                 ((duplex_product, InputRole.TEMPLATE), (gate, InputRole.STRUCTURAL),
-                 (gatc_pcr, InputRole.STRUCTURAL), (pcr_enzyme, InputRole.CATALYST)),
+                 (gatc_pcr, InputRole.STRUCTURAL), (pcr_enzyme, InputRole.CATALYST),
+                 (cycles, InputRole.CONDITION)),
                 (amplicon,), geometry=PCRGeometry.exact(
                     gate_copy, PCRPrimer("GATE", GATE, len(GATE)),
                     PCRPrimer("GATC", GATC, len(GATC)),

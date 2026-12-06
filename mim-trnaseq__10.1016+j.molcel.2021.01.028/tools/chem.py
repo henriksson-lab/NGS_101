@@ -2,7 +2,7 @@
 from chemdraw import Construct,Scene,Segment,feature,revcomp
 from circular import circularize_ssdna,CircularizationGeometry
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry,PrimerExtension
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_model import molecule,role
 from protocol_graph import DetailView, InputRole,MaterialKind,ProtocolGraph,SequencingPlan,StepKind,Disposition,Terminal
 SOURCE_OLIGO_EXCEPTIONS={"adapter_precursor":"Published TableS4 and Methods394–400 write terminal /ddC/. The source scraper strips that modification without adding its physical C base, while this state correctly retains terminal dideoxy-C as a nucleotide. Local selftest directly verifies the complete source-written adapter including /ddC/ against original TableS4; no altered sequence is substituted."}
@@ -182,15 +182,18 @@ def protocol_graph():
     displayed_identifiers = [(part.feature, part.top) for part in FINAL_LIBRARY if part.feature]
     if observed_identifiers != displayed_identifiers:
         raise ValueError('The representative mim library must retain the copied I1 and PCR indexes')
-    g.annotate(DetailView(
-        paired.id, 'INFERRED — forward-primer contact on the indexed reverse copy',
-        completion.statement, state=completion.rows()))
     amp=g.product('amplified','primer-derived PCR product',MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
+    continuation = StrandPCRGeometry(
+        paired_scene,
+        (PCRStrandContact('indexed reverse copy', f.id, forward_body, completion.anneal_nt),),
+        'The retained regional reverse copy contains the forward-primer footprint. '
+        'The original circles remain separate template classes. Overall duplex occupancy '
+        'and the selected index remain open.',
+        template_id=paired.id,
+    )
     g.react('library_pcr','Complete amplification within the published PCR program',
             StepKind.PCR,((paired, InputRole.TEMPLATE), (used, InputRole.TEMPLATE), *reagents),(amp,),
-            geometry=PCRGeometry.unavailable(paired_scene,
-                reason='The regional pair still has an indexed P7 overhang. Later complete duplex '
-                       'occupancy, index member and original circle carryover remain open.'))
+            geometry=continuation)
     cleanup=g.input('library_cleanup','DNAclean&concentrator5;8%PAGE130–220bp;ethanol;10µLTris',MaterialKind.SELECTION)
     lib=g.product('library_library','purified mim-tRNAseq library',MaterialKind.LIBRARY,state=FINAL_LIBRARY)
     w=g.product('library_cleanup_waste','column/gel/precipitation excluded material',MaterialKind.WASTE)
