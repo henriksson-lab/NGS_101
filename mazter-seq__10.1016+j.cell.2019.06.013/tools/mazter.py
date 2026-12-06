@@ -145,7 +145,47 @@ def protocol_graph():
         g.discard(waste, 'Physical cleanup; exact population recovery not predicted')
         return retained
 
-    clean_rna = cleanup('clean_rna', digest, 'Purified RNA including both fragments and uncut molecules')
+    silane_source = SOURCE + '; RNA cleanup in MazF digestion and RNA barcoding'
+    silane = g.input('rna_silane_beads', 'MyOne SILANE Dynabeads for RNA cleanup',
+                     K.SELECTION, source=silane_source)
+    wash = g.input('rna_silane_wash', '80% ethanol for two washes', K.CONDITION,
+                   source=silane_source)
+    water = g.input('rna_silane_eluent', 'Water for RNA elution', K.CONDITION,
+                    source=silane_source)
+    g.declare_reviewed_scope((silane.id, wash.id, water.id), silane_source)
+
+    def cleanup_rna(identifier, template, label, ethanol_volumes):
+        def retained(suffix, description):
+            return g.product(identifier + suffix, description, K.MOLECULAR,
+                             state=template.state, chemical_state=template.chemical_state,
+                             inferred=template.inferred)
+
+        binding = g.input(identifier + '_binding_solution',
+                          f'Buffer RLT and ethanol for this RNA capture (3 and {ethanol_volumes} sample volumes)',
+                          K.CONDITION, source=silane_source)
+        bound = retained('_bound', 'RNA associated with the cleared SILANE beads')
+        supernatant = g.product(identifier + '_supernatant', 'Removed binding supernatant', K.WASTE)
+        g.react(identifier + '_capture', 'Recover RNA on SILANE beads and remove the supernatant',
+                S.SELECTION, ((template, R.TEMPLATE), (silane, R.SELECTION), (binding, R.CONDITION)),
+                (bound, supernatant), changes_molecule=False, source=silane_source)
+        g.discard(supernatant, 'Separated liquid fraction after capture.')
+        washed = retained('_washed', 'RNA retained on washed SILANE beads')
+        wash_waste = g.product(identifier + '_wash_waste', 'Separated ethanol washes', K.WASTE)
+        g.react(identifier + '_wash', 'Wash the captured RNA twice with ethanol',
+                S.CLEANUP, ((bound, R.TEMPLATE), (wash, R.CONDITION)),
+                (washed, wash_waste), changes_molecule=False, source=silane_source)
+        g.discard(wash_waste, 'Separated wash solutions.')
+        eluate = retained('', label)
+        spent = g.product(identifier + '_spent', 'SILANE beads after water elution', K.WASTE)
+        g.react(identifier + '_cleanup', 'Recover RNA in the aqueous eluate',
+                S.EXTRACTION, ((washed, R.TEMPLATE), (water, R.CONDITION)),
+                (eluate, spent), changes_molecule=False, source=silane_source)
+        g.discard(spent, 'Separated solid phase after elution.')
+        g.declare_reviewed_scope((binding.id, identifier + '_capture', identifier + '_wash'),
+                                 silane_source)
+        return eluate
+
+    clean_rna = cleanup_rna('clean_rna', digest, 'Purified RNA including both fragments and uncut molecules', '1')
     repair = g.input('repair_enzymes', 'FastAP, T4 PNK and Turbo DNase in source FastAP/PNK buffer mixture', K.CATALYST)
     repaired = g.product('repaired', 'Source-described end-repaired/dephosphorylated RNA; exact end chemistry unassembled',
                          K.MOLECULAR, state=single_strand_view('repaired RNA', 'selected RNA fragment', mod3='OH'))
@@ -153,7 +193,7 @@ def protocol_graph():
                                 polarity='3-prime', owner='substrate')
     g.react('repair', 'End-repair RNA before adapter ligation', S.END_REPAIR,
             ((clean_rna, R.TEMPLATE), (repair, R.CATALYST)), (repaired,))
-    repaired = cleanup('repair_clean', repaired, 'Purified end-repaired RNA')
+    repaired = cleanup_rna('repair_clean', repaired, 'Purified end-repaired RNA', '1')
     rna_adapter = Scene()
     rna_adapter.strand('3ILL stock', [*rna_adapter_prefix(), Segment('3ILL fixed RNA', RNA_ADAPTER_TAIL)],
                        mod5='P', mod3='C3 spacer')
@@ -180,7 +220,7 @@ def protocol_graph():
     g.react('rna_ligation', 'INFERRED — attach 3iLL to a selected repaired RNA 3′ end, 23°C for 75 min', S.LIGATION,
             ((heated_rna, R.TEMPLATE), (heated_adapter, R.STRUCTURAL), (ligase, R.CATALYST)), (tagged,),
             geometry=single_strand_ligation(heated_rna.state, heated_adapter.state))
-    tagged = cleanup('rna_ligation_clean', tagged, 'Purified adapter-ligated RNA population')
+    tagged = cleanup_rna('rna_ligation_clean', tagged, 'Purified adapter-ligated RNA population', '0.85')
     others = g.input('other_barcoded_rna', 'Corresponding source adapter-ligated samples for pooling; exact barcode membership unassigned', K.MOLECULAR)
     pooled = g.product('pooled_rna', 'Pooled source barcoded RNA, no-IP branch', K.MOLECULAR)
     g.react('pool', 'Pool ligated RNA; proceed directly to library preparation for no-IP route', S.POOL,
@@ -301,8 +341,9 @@ def protocol_graph():
     g.mark_terminal(Terminal(qubit.id, Disposition.QC, 'Qubit quantification.'))
     g.mark_terminal(Terminal(tape.id, Disposition.QC, 'TapeStation size QC.'))
     g.sequence(library, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
-        limitation='The published route used paired-end NextSeq 500 sequencing. Exact '
-                   'primer landing, run cycles and index acquisition remain open.'))
+        limitation='The published route used paired-end NextSeq 500 sequencing. The matched human '
+                   'WT replicate GSM3723218 (SRR8903048) contains 84 mean deposited bases per spot. '
+                   'Mate cycle counts, loaded primer stocks and index acquisition remain open.'))
     g.declare_reviewed_scope(('total_rna', 'polya_selection', 'select_mrna', 'heat', 'denature',
                              'mazf', 'cleave', 'clean_rna_cleanup', 'repair_enzymes', 'repair',
                              'repair_clean_cleanup', 'rna_adapter', 'preligation_heat', 'preligation_denature', 'rna_ligase', 'rna_ligation',
@@ -369,6 +410,7 @@ def render_page():
               'selected PCR duplex. The run primer stocks, cycle counts and index acquisition '
               'remain open.', required_roles=roles, show_read_content=False,
     )
+    from protocol_views import sequencing_limitation
     return ('<!doctype html><html lang="en">' + head('MAZTER-seq — source-limited model') +
             '<main class="wrap"><h1>MAZTER-seq — source-limited model</h1>' +
             info('Private incomplete model. One ACA event and the no-IP route are represented. '
@@ -378,6 +420,7 @@ def render_page():
                  'The model derives a primer-bounded duplex. Exact sequencing contacts and run assignments remain open. '
                  '<a href="' + OLIGO_URL + '">Publisher workbook</a>.') +
             workflow_panel(workflow_from_protocol_graph(graph, 'library')) + read_reference +
+            sequencing_limitation(graph.sequencing['library']) +
             '<h2>Independent sequence-bias control</h2>' + bias_control_panel() +
             '<p>Optional two-round m6A IP and calibration branches remain outside this route. '
             '<a href="' + ORIGINAL + '">Published original, Results p732 and STAR Methods e3–e4</a>.</p></main></html>')

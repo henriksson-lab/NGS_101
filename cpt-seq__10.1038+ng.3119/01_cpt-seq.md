@@ -193,3 +193,5 @@ The clustering paragraph gives a final library concentration of 8 pM and a final
 ### Checkpoint 3980 source follow-up
 
 The final Online Methods place 8% TBE gel quality assessment after formation of the individual transposome complexes. The graph now diverts an analytical aliquot before the representative working stock feeds tagmentation. The exact aliquot and custom sequencing/index cycle recipe remain open. [Final published Online Methods](https://web.stanford.edu/class/gene211/pdfs/Amini-haplotype-resolved-whole-genome-nature-genetics-2014.pdf)
+
+The preloaded i7 primer, later i5 primer and master mix are all present before the 72 °C initial extension. The model keeps the same reaction inputs for indexing PCR. Their presence during the initial hold does not establish primer incorporation during that hold. The custom physical index-cycle mapping remains open. [Amini et al., Online Methods, PCR indexing](https://pmc.ncbi.nlm.nih.gov/articles/PMC4409979/)

@@ -57,6 +57,7 @@ def render_page():
         'Historical kit-family oligos resolve a representative ligation-ready adapter. '
         'The period EpiTect handbook supports the spin-column workup. Exact occupied '
         'strands, study stock revisions and physical run-primer sites remain open.</p>',
+        info(SEQUENCING_ENDING),
         info(f'<a href="{EPITECT_GUIDE}">QIAGEN EpiTect Bisulfite Handbook, April 2006</a>.'),
         info(f'<a href="{ILLUMINA_GUIDE}">Illumina genomic DNA prep Rev. A</a> and '
              f'<a href="{ILLUMINA_2008_OLIGOS}">Illumina December 2008 oligonucleotide letter, p. 1</a>. '
@@ -162,7 +163,7 @@ SEQUENCING_UNAVAILABLE = (
     'record single-end acquisition and a mean length of 36 bases, consistent with the '
     'published Methods. The exact adapter, loaded primer and index architecture remain open.'
 )
-SEQUENCING_ENDING = 'Alignment against a converted reduced-representation reference permits strand-aware C/T interpretation. This graph does not establish perfect conversion or discrimination of every modified cytosine.'
+SEQUENCING_ENDING = 'Residual C is replaced by T in the alignment copy, which maps against similarly converted 36-base MspI fragment ends. The original C/T calls supply methylation estimates. The model does not establish perfect conversion or distinguish every modified cytosine.'
 READ_SPECS = (sp.read_spec('Read 1', 36, 'bisulfite-derived genomic copy', 'include'),)
 
 

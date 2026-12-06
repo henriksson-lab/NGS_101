@@ -150,7 +150,15 @@ def graph_for_scope(footprints=False,aha_present=True):
     wash_mix=g.product('ethanol_wash_mixture','Actual precipitation/wash material before final recovered pellet',K.MOLECULAR)
     g.react('ethanol_add','Source ethanol wash inventory; physical centrifugation boundary follows',S.GENERIC,((precipitated,R.TEMPLATE),(ethanol,R.STRUCTURAL)),(wash_mix,),changes_molecule=False)
     x=wash_mix
-    x=clean(g,'pellet',x,'Source ethanol wash 14000g 10min; air-dry pellet and resuspend 10ul water')
+    pellet = clean(g, 'pellet', x, 'Centrifuge the wash and air-dry the retained RNA pellet')
+    recovery_source = 'Published eLife v2 RNA extractions, PMC7932693 JATS 360 and 466'
+    water = g.input('pellet_water', '10 µL nuclease-free water', K.CONDITION, source=recovery_source)
+    x = g.product('resuspended_rna', 'Recovered RNA resuspended in water', K.MOLECULAR,
+                  state=pellet.state)
+    g.react('resuspend_pellet', 'Resuspend the dried RNA pellet in water', S.GENERIC,
+            ((pellet, R.TEMPLATE), (water, R.CONDITION)), (x,),
+            changes_molecule=False, source=recovery_source)
+    g.declare_reviewed_scope((water.id, 'resuspend_pellet'), recovery_source)
     if footprints:
         footprints_view = scene('selected RNA footprints', '[25–35 nt RNA footprints]')
         x = clean(g, 'rpf_size', x,

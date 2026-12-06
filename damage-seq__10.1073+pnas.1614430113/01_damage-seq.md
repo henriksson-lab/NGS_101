@@ -178,3 +178,7 @@ Run SRR3623538 for the selected GM12878 cisplatin replicate lists paired HiSeq 2
 ### Checkpoint 3960 source follow-up
 
 The exact sample record separates the Ad2 temperature-controlled hybridization from addition of the T4 ligase, buffer, PEG and water for overnight sealing. The graph follows the hybridized preparation into the ligation. The same record delegates an earlier damage-IP method and lists two extension-recovery alternatives. The defining SI remains inaccessible; the official PMC Cloud listing has no objects for PMC5068337. [GSM2186611 extraction protocol](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2186611&targ=self&form=text&view=full) [PMC Cloud listing](https://pmc-oa-opendata.s3.amazonaws.com/?list-type=2&prefix=PMC5068337.)
+
+### Extension DNA recovery before Ad2
+
+GEO GSM2186611, Sample extract protocol, gives two release paths after streptavidin capture. Bio3 uses hot-water elution and ethanol precipitation. Bio3U uses USER and FastAP, subtractive selection and DNA recovery. The graph shows the handoff from bead-bound DNA to DNA in solution before Ad2, with the primer and release path for the selected replicate still unassigned. [GEO GSM2186611](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2186611)

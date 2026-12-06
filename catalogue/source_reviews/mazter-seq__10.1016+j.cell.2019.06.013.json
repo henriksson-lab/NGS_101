@@ -43,6 +43,15 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Validated Elsevier mmc7 XLSX for the defining PII. Read TableS6 rows 2\u20136, Library Preparation, all five names, roles and printed orders against the STAR Methods e3\u2013e4 Table S7 citations. Worksheet and Methods numbering differ."
+    },
+    {
+      "id": "sra_hesc_wt_replicate3",
+      "role": "linked_material",
+      "discovered_from": "vor",
+      "locator": "https://www.ncbi.nlm.nih.gov/sra/SRR8903048",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "GEO GSM3723218 WT human embryonic stem-cell replicate 3 and official SRA RunInfo for SRX5688890 / SRR8903048. Paired NextSeq 500 and 84 mean deposited bases per spot. Per-mate read statistics were not retrieved (E-utilities HTTP 429). No raw reads downloaded."
     }
   ],
   "linked_information": {

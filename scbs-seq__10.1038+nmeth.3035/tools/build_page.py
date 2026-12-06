@@ -116,8 +116,10 @@ def sequencing() -> str:
               "there is no i5 index.",
         required_roles=("Read 1", "Index 1 (i7)", "Read 2"))
     return f"""<h2>Sequencing</h2>
-<p><info>Main cohort: 100-bp paired-end sequencing; the original Results also report deeper 150-bp reads for two MII libraries. Each read begins with a random N9, which is
-clipped before non-directional bisulfite alignment; the index read identifies the cell.</info></p>
+<p><info>Main cohort: 100-bp paired-end sequencing; the original Results also report deeper 150-bp reads for two MII libraries. The index read identifies the cell. The analysis strips the first nine bases and adapter
+contamination from both mates and filters poor-quality reads. For the mouse data, the study
+screens against human GRCh37 in paired-end mode before aligning residual reads individually
+to mouse NCBI37 in non-directional mode.</info></p>
 {primer_table}
 </div>"""
 

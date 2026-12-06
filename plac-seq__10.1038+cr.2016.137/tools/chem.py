@@ -266,20 +266,38 @@ def _local_graph(d, final, primers):
     graph.react("remove_t1", "Separate T1 beads and collect the PCR solution", StepKind.CLEANUP,
                 ((amplified, InputRole.TEMPLATE),), (supernatant, spent_t1), source=cleanup_source)
     graph.discard(spent_t1, "The delegated procedure discards the T1 beads after transferring the solution.")
-    spri = graph.input("library_spri_supplies", "AMPure XP, ethanol washes and Tris elution",
+    spri = graph.input("library_spri_supplies", "AMPure XP beads for library PCR cleanup",
+                       MaterialKind.SELECTION, source=cleanup_source)
+    bound = graph.product("spri_retained_library", "Amplified contacts retained on AMPure XP beads",
+                          MaterialKind.MOLECULAR, state=supernatant.state)
+    removed = graph.product("library_spri_reject", "Separated AMPure-binding supernatant", MaterialKind.WASTE)
+    graph.react("bind_library_spri", "Capture PCR products and remove the clear solution",
+                StepKind.CLEANUP, ((supernatant,InputRole.TEMPLATE),(spri,InputRole.SELECTION)),
+                (bound,removed), changes_molecule=False, source=cleanup_source)
+    graph.discard(removed, "Separated from the retained PCR products.")
+    second_spri = graph.input("second_library_spri", "First ethanol wash, Tris resuspension and fresh AMPure XP",
+                              MaterialKind.CONDITION, source=cleanup_source)
+    rebound = graph.product("spri_rebound_library", "PCR library retained after the second AMPure treatment",
+                            MaterialKind.MOLECULAR, state=bound.state)
+    short_fraction = graph.product("second_spri_waste", "First wash and second removed supernatant",
+                                   MaterialKind.WASTE)
+    graph.react("rebind_library_spri", "Wash, resuspend and recover the bead fraction again",
+                StepKind.CLEANUP, ((bound,InputRole.TEMPLATE),(second_spri,InputRole.CONDITION)),
+                (rebound,short_fraction), changes_molecule=False, source=cleanup_source)
+    graph.discard(short_fraction, "The delegated second treatment removes traces of short products.")
+    wash = graph.input("library_spri_workup", "Two final ethanol washes and Tris elution",
                        MaterialKind.CONDITION, source=cleanup_source)
     library = graph.product("library_library", "Eluted PLAC-seq contact sequencing library",
-                            MaterialKind.LIBRARY, state=supernatant.state)
-    removed = graph.product("library_spri_reject", "Clear solutions, washes and spent AMPure beads",
-                            MaterialKind.WASTE)
-    graph.react("purify_library", "Bind PCR products to AMPure XP, wash and elute",
-                StepKind.CLEANUP, ((supernatant, InputRole.TEMPLATE), (spri, InputRole.CONDITION)),
-                (library, removed), source=cleanup_source)
-    graph.discard(removed, "Combined removed fractions from the delegated post-PCR cleanup.")
+                            MaterialKind.LIBRARY, state=rebound.state)
+    spent = graph.product("library_spri_waste", "Removed washes and spent AMPure beads", MaterialKind.WASTE)
+    graph.react("purify_library", "Wash the AMPure-bound PCR library and transfer the Tris eluate",
+                StepKind.CLEANUP, ((rebound, InputRole.TEMPLATE), (wash, InputRole.CONDITION)),
+                (library, spent), source=cleanup_source, changes_molecule=False)
+    graph.discard(spent, "Separated from the final library.")
     graph.sequence(library, SequencingPlan(library=final, acquired_roles=("Read 1", "Read 2"),
         limitation=SPEC.SEQUENCING_UNAVAILABLE))
     reviewed.extend(("library_forward", "library_reverse", "library_polymerase", "library_pcr"))
-    graph.declare_reviewed_scope(("remove_t1", "library_spri_supplies", "purify_library", "library_library"), cleanup_source)
+    graph.declare_reviewed_scope(("remove_t1", "library_spri_supplies", "bind_library_spri", second_spri.id, "rebind_library_spri", wash.id, "purify_library", "library_library"), cleanup_source)
     graph.declare_reviewed_scope(reviewed, source)
     return graph.require_publishable()
 

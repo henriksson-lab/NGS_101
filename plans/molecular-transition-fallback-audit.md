@@ -2589,3 +2589,13 @@ index details. If a cited supplement delegates its oligo orders to a
 separate workbook, check the owning repository's attachment list and
 record both originals. Preserve conditional primer contacts when the
 study's loaded primer stock remains open.
+
+### Checkpoint 4100 source priorities
+
+When a matched SRA experiment has per-mate run statistics, record
+them separately from total deposited bases per spot and instrument
+cycle settings. Use them to constrain read layout while keeping
+sample indices and loaded primer orders open until established.
+For other disabled protocols, rank the specific remaining source
+obligations and prioritize those with retrievable original tables
+or procedural supplements.

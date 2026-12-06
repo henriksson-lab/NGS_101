@@ -86,3 +86,7 @@ assigning the native cut window or historical kit revision.
 ### Recovered Illumina sequence reference
 
 The downloaded Illumina v00 document gives both adapter orders and PCR primers in its obsolete Genomic DNA section on p. 29. All four displayed reference strands pass the local source-text check. The matched part numbers support these conditional orders. Study lot and native PCR and sequencing contacts remain open. [Illumina adapter sequences, v00](https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf#page=29)
+
+### From the acquired read to regional signal
+
+The published sequence mapping Methods restrict the analysis to uniquely mapped reads on human build 36.1 and count coincident reads of the same orientation once. These computational rules apply after single-end acquisition. The graph retains the unresolved historical instrument primer and does not infer methylated bases from individual read calls. [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC2811030/)

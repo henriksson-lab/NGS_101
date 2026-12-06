@@ -194,14 +194,17 @@ def protocol_graph():
             ((aliquot,R.TEMPLATE),(blocking,R.CONDITION),(sds,R.CONDITION)),(released,))
     i5=g.input('pcr_i5','Historical FC-121-1012 i5 primer, N501 example',K.OLIGO,state=index_primer_state('i5'),source=INDEX_SOURCE)
     npm=g.input('npm','Nextera PCR Master Mix FC-121-1031; same well for initial extension and PCR',K.CATALYST)
+    water = g.input('pcr_water', 'Water added with the PCR master mix', K.CONDITION,
+                    source=SOURCE)
+    pcr_inputs = ((i5,R.STRUCTURAL),(blocker,R.STRUCTURAL),(npm,R.CATALYST),(water,R.CONDITION))
     extended=g.product('extended','INFERRED — extended A1/B1 example',
                        K.MOLECULAR,state=adapter_template(),inferred=True)
     g.react('initial_extension','INFERRED — complete the adapter-bearing duplex in the initial extension',
-            S.EXTENSION,((released,R.TEMPLATE),(npm,R.CATALYST)),(extended,))
+            S.EXTENSION,((released,R.TEMPLATE),*pcr_inputs),(extended,))
     amplified=g.product('amplified','PCR mixture with a conditional A/B product shown',K.MOLECULAR,
                         state=final_reference(),inferred=True)
     g.react('pcr','INFERRED — add physical-compartment PCR index pair',S.PCR,
-            ((extended,R.TEMPLATE),(i5,R.STRUCTURAL),(blocker,R.STRUCTURAL),(npm,R.CATALYST)),(amplified,),
+            ((extended,R.TEMPLATE),*pcr_inputs),(amplified,),
             geometry=PCRGeometry.exact(extended.state, FORWARD, REVERSE,
                 statement="Figure 3 and the corrected Table 4 specify the A/B connector order. "
                           "The 2012 Illumina FC-121-1012 letter gives both connector-binding primer "
@@ -296,7 +299,7 @@ def protocol_graph():
     g.sequence(clustered,SequencingPlan(library=final_reference(),primers=KNOWN_PRIMERS,
         acquired_roles=tuple(GENOMIC_READ_LENGTHS),read_lengths=GENOMIC_READ_LENGTHS,limitation=RUN_LIMIT,
         unplaced_reads=(REPORTED_INDEX_WINDOWS[1],)))
-    g.declare_reviewed_scope(('hmw_dna','adapter_stock','tn5_protein','tn5_activity','loaded','load','allocate_transposome_qc','loaded_components','tagment_condition','complexes','transpose','edta','stopped','quench','allocate_transposition_pool','other_transposition_wells','pooled','pool_transposition','allocation','aliquot','other_aliquots','allocate_wells','i7_blocker','surface_blocking','sds','released','dissociate','pcr_i5','npm','initial_extension','extended','amplified','pcr','other_libraries','all_libraries','allocate_pcr_pool','pool_pcr','column','column_binding_buffer','bind_column','column_wash_buffer',
+    g.declare_reviewed_scope(('hmw_dna','adapter_stock','tn5_protein','tn5_activity','loaded','load','allocate_transposome_qc','loaded_components','tagment_condition','complexes','transpose','edta','stopped','quench','allocate_transposition_pool','other_transposition_wells','pooled','pool_transposition','allocation','aliquot','other_aliquots','allocate_wells','i7_blocker','surface_blocking','sds','released','dissociate','pcr_i5','npm','pcr_water','initial_extension','extended','amplified','pcr','other_libraries','all_libraries','allocate_pcr_pool','pool_pcr','column','column_binding_buffer','bind_column','column_wash_buffer',
                               'wash_column','column_elution_buffer','library','column_waste','cleanup','library_qc_allocation','bioanalyzer','library_size_assay','library_for_sequencing'),SOURCE)
     g.add_source_item(SourceItem('historical_pcr_and_cycle_map','Historical custom physical-cycle recipe',SOURCE+'; explicit unresolved model/source-version boundary'))
     return g
@@ -363,7 +366,8 @@ def selftest():
             c('Source-assembled primer ' + member, index_primer_state(side).top(), expected)
     g=protocol_graph()
     c('SDS receives a physical-well aliquot, not the pre-dilution pool',g.steps['dissociate'].inputs[0].material,'aliquot')
-    c('Surface-blocking i7 contributes as a primer only at PCR',g._consumers['i7_blocker'],['pcr'])
+    c('Preloaded i7 is present during initial extension and PCR',
+      g._consumers['i7_blocker'], ['initial_extension', 'pcr'])
     try:ContiguityState(True,'transposed').dissociate()
     except ValueError:rejected=True
     else:rejected=False

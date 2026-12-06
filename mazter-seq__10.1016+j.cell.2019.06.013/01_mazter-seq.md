@@ -120,3 +120,19 @@ carries the stopped digest and then the neutralized cDNA mixture
 through separate steps. Hydrolysis products remain present until the
 subsequent silane cleanup. Table S7 remains required for the native
 attachment and primer geometry.
+
+### RNA recovery and matched human acquisition
+
+The published MazF digestion and RNA barcoding Methods describe SILANE
+capture, ethanol washing and water elution for each of the three RNA
+cleanups. The model now follows the bead-bound RNA through wash and elution
+before passing the recovered liquid to the next reaction. The ligated RNA
+uses a different capture ethanol addition from the digest and repaired RNA.
+[Published STAR Methods](https://weizmann.elsevierpure.com/ws/portalfiles/portal/111306132/ss_Cell_DecipheringThe-m6ACode_PV2019.pdf)
+
+GSM3723218 identifies the wild-type human embryonic stem-cell replicate.
+Its matched SRR8903048 run reports paired reads and 84 mean deposited
+bases per spot on NextSeq 500. The aggregate supports the platform and
+paired layout. Per-mate cycles, index acquisitions and loaded primer
+stocks remain open. No reads were sampled.
+[GEO sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM3723218) · [SRA run](https://www.ncbi.nlm.nih.gov/sra/SRR8903048)

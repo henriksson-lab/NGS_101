@@ -68,3 +68,5 @@ The published PCR begins with a 72 °C hold. The schematic models gap filling
 for a representative mixed S5/S7 contact during that hold and checks both
 inward primer sites using Supplementary Table 4. The actual composition
 of the on-bead tagmentation products remains unresolved.
+
+In the PAGE alternative, the amplified library first transfers off the bead fraction on a magnet. The transferred liquid is purified and concentrated to 10 µL on a DNA Clean and Concentrator column before loading the PAGE gel. [Mumbach et al., HiChIP library size selection](https://pmc.ncbi.nlm.nih.gov/articles/PMC5501173/)

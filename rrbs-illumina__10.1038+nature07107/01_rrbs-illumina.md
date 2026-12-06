@@ -161,3 +161,7 @@ five study runs.
 ### Checkpoint 3940 source follow-up
 
 Published Online Methods separate excision of two SYBR-green-stained size classes from QIAquick recovery. The graph traces the selected size class within a gel slice through extraction and keeps other gel material outside the loaded branch. The two classes stay separate, and the historical QIAquick stock and native primer occupancy remain open. [Published Online Methods](https://courses.cs.duke.edu/spring13/compsci662/pdf/meissner.2008.pdf#page=6)
+
+### Alignment copy and methylation calls
+
+The published Online Methods, Sequence alignments and data analysis, describes converting residual read C to T for alignment against similarly converted 36-base ends of predicted 40–220 bp MspI fragments. The original C/T calls supply the methylation estimates. The alignment conversion is computational. [Published Online Methods](https://courses.cs.duke.edu/spring13/compsci662/pdf/meissner.2008.pdf#page=6)

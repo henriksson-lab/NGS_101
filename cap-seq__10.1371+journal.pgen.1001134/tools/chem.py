@@ -187,8 +187,17 @@ def protocol_graph():
  washed=g.product('washed','salt-washed retainedDNA',M.MOLECULAR,state=bound.state);waste=g.product('wash_waste','physically removed washfractions',M.WASTE)
  g.react('wash','Wash CXXCcolumn with600mMNaCl',K.CLEANUP,((bound,I.TEMPLATE),(wash,I.CONDITION)),(washed,waste));g.discard(waste,'Actual columnwash fractions; no CpGbase is chemically changed.')
  salt=g.input('elution','1MNaCl elutionbuffer',M.CONDITION)
- eluate=g.product('eluate','pooled1MNaCl eluate fractions',M.MOLECULAR,state=washed.state)
- g.react('elute','Elute with1MNaCl and poolfractions',K.EXTRACTION,((washed,I.TEMPLATE),(salt,I.CONDITION)),(eluate,))
+ fraction = g.product('cap_elution_fraction', 'Representative 1 M NaCl CAP eluate fraction',
+                      M.MOLECULAR, state=washed.state)
+ other_fractions = g.product('cap_other_fractions', 'Other eluate fractions from the same column',
+                             M.MOLECULAR, state=washed.state)
+ g.react('elute', 'Collect the CAP eluate fractions with 1 M NaCl',
+         K.EXTRACTION, ((washed, I.TEMPLATE), (salt, I.CONDITION)), (fraction, other_fractions))
+ eluate = g.product('eluate', 'Combined 1 M NaCl CAP eluate', M.MOLECULAR, state=fraction.state)
+ g.react('pool_eluate', 'Pool the fractions from the same CAP column',
+         K.POOL, ((fraction, I.TEMPLATE), (other_fractions, I.TEMPLATE)), (eluate,),
+         changes_molecule=False)
+ g.declare_reviewed_scope(('pool_eluate',), 'Published CAP Methods, PMC2944787 JATS 218')
  filter_stock = g.input('concentration_filter', 'Amicon Ultra 30 kDa centrifugal filter',
                         M.SELECTION, inferred=True, source=source)
  concentrated = g.product('concentrated_eluate', 'Retained concentrated column eluate',

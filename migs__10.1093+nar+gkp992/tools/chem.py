@@ -53,6 +53,7 @@ def render_page():
         info('PRIVATE SOURCE-SCOPE HOLD — this page is not a published complete protocol.'),info(SOURCE),'<p>'+SUMMARY+'</p>',info(CAVEAT),
         '<h2>Source-supported preparation</h2><p>'+'A His-MBD2/anti-His/protein-G bead stock is physically washed before a selected capture aliquot contacts fragmented DNA. Possible independent blocking-vector DNA is retained as an unresolved carryover species, not a genomic insert or an index. Fragment enrichment is not a site-specific methylation base call.'+'</p>',
         '<h2>Readout and limits</h2><p>Published source GAII 36-base reads and BioAnalyzer insert-distribution observation near 120 bp. The study’s sequencing-primer site remains unassigned.</p>',
+        info(SEQUENCING_ENDING),
         info('Illumina ChIP-Seq guide 11257047 Rev. A supplies the modeled kit operations. The part-number match supports the historical adapter and primer orders. The ligated junction shows one inferred local product. The study revision, lot, and occupied primer sites remain open.'),
         '<details open><summary>Full private workflow and unresolved molecular checks</summary>',workflow_panel(workflow_from_protocol_graph(g,next(iter(g.sequencing)))),'</details>', AnnotationSlot.AFTER_WORKFLOW,
         '<p><a href="'+NOTES+'">Research notes and remaining sources</a></p></main>'))
@@ -103,7 +104,7 @@ FINAL_LIBRARY = Construct((role('unassembled original ChIP-Seq kit end'), role('
 FINAL_CAPTION = 'Representative source-positive genomic library roles; this panel does not establish removal of blocking DNA or exclude blocker-derived material. No other Illumina library recipe or validation primer is imported.'
 SEQ_PRIMERS = ()
 SEQUENCING_UNAVAILABLE = 'GAII 36 bp end reads; exact historical kit adapter/run primer and index architecture unassigned.'
-SEQUENCING_ENDING = 'Enrichment is interpreted over genomic fragments/windows. Identical mapped starts are computationally collapsed after sequencing, without a declared UMI. A read C is not itself a site-specific methylation call.'
+SEQUENCING_ENDING = 'Unique Bowtie alignments to human build 36.1 are retained. Reads with identical genomic coordinates and orientation are counted once. Enrichment is interpreted over genomic fragments and windows. This deduplication uses mapping coordinates without a declared UMI, and a read C does not directly call methylation.'
 READ_SPECS = (sp.read_spec('Read 1', 36, 'genomic sequence from MBD-enriched fragments', 'include'),)
 LEGACY_OLIGOS = (
     'Illumina Adapter Sequences 1000000002694 v00, p. 29; '

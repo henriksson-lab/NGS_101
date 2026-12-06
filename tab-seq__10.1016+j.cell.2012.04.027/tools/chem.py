@@ -243,14 +243,21 @@ def protocol_graph():
  ))
  g.mark_terminal(Terminal(originals.id,Disposition.UNRESOLVED,'PCR readout doesnot establish destruction/removal of modified original strands or spike controls.'))
  gel = g.input('post_pcr_gel_stock', '2% agarose gel purification',
-                MaterialKind.CONDITION, source=H1_DEPOSIT)
+                MaterialKind.SELECTION, source=H1_DEPOSIT)
  purified = g.product('purified_library', 'Gel-purified H1 library',
                       MaterialKind.LIBRARY, state=library.state)
  gel_waste = g.product('post_pcr_gel_waste', 'Fractions outside the recovered gel product',
                        MaterialKind.WASTE)
- g.react('purify_pcr_library', 'Gel-purify the amplified library', StepKind.CLEANUP,
-         ((library, InputRole.TEMPLATE), (gel, InputRole.CONDITION)),
-         (purified, gel_waste), source=H1_DEPOSIT)
+ selected_gel = g.product('selected_pcr_gel_fraction', 'Gel fraction selected for H1 library recovery',
+                          MaterialKind.MOLECULAR, state=library.state)
+ g.react('select_pcr_gel_fraction', 'Separate amplified DNA on 2% agarose', StepKind.SELECTION,
+         ((library, InputRole.TEMPLATE), (gel, InputRole.SELECTION)),
+         (selected_gel, gel_waste), source=H1_DEPOSIT)
+ extraction_waste = g.product('post_pcr_recovery_waste', 'Gel matrix and excluded recovery fractions',
+                              MaterialKind.WASTE)
+ g.react('purify_pcr_library', 'Recover amplified library from the selected gel fraction', StepKind.CLEANUP,
+         ((selected_gel, InputRole.TEMPLATE),), (purified, extraction_waste), source=H1_DEPOSIT)
+ g.discard(extraction_waste, 'The recovered library DNA supplies qPCR and the sequencer.')
  g.discard(gel_waste, 'The recovered library proceeds to quantification and sequencing.')
  final_qc = g.product('final_qpcr_aliquot', 'Analytical material for final KAPA library qPCR',
                       MaterialKind.QC, state=purified.state)
@@ -260,7 +267,7 @@ def protocol_graph():
          StepKind.SPLIT, ((purified, InputRole.TEMPLATE),), (final, final_qc),
          changes_molecule=False, source=H1_DEPOSIT)
  g.mark_terminal(Terminal(final_qc.id, Disposition.QC, 'The study reports KAPA qPCR on the cleaned library.'))
- g.declare_reviewed_scope(('post_pcr_gel_stock', 'purify_pcr_library', 'allocate_final_qpcr',
+ g.declare_reviewed_scope(('post_pcr_gel_stock', 'select_pcr_gel_fraction', 'purify_pcr_library', 'allocate_final_qpcr',
                            'sequencing_library'), H1_DEPOSIT)
  g.sequence(final, SequencingPlan(library=FINAL_LIBRARY, acquired_roles=('Read 1', 'Read 2'),
                                   limitation=SEQUENCING_UNAVAILABLE))

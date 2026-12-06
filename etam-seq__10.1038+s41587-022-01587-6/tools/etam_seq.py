@@ -5,10 +5,10 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, feature, workflow_from_protocol_graph, workflow_panel
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from protocol_model import role
 import illumina as il
-from protocol_graph import ProtocolGraph, MaterialKind, InputRole, StepKind, SequencingPlan, SourceItem, Terminal, Disposition
+from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, MaterialKind, InputRole, StepKind, SequencingPlan, SourceItem, Terminal, Disposition
 SOURCE='Xiao et al.2023 doi:10.1038/s41587-022-01587-6, accepted manuscript Methods203–211 and publisher SI Note1; final VOR procedure unverified'
 REPORTING_SUMMARY = (
     'https://media.springernature.com/original/springer-static/esm/'
@@ -20,6 +20,7 @@ RT_PRIMER=il.TRUSEQ_READ1[-20:]
 CDNA_ADAPTER_BASES = il.TRIM_SEEN_IN_READ1[:22]
 CDNA_ADAPTER = '/5Phos/' + 'N' * 6 + CDNA_ADAPTER_BASES + '/3SpC3/'
 
+Q5_SOURCE = 'NEB catalog p. 171, M0544 master mix'
 PAGE_FILE = 'etam-seq.html'
 TITLE = 'eTAM-seq — reverse transcription and cDNA preparation'
 RNA_BODY = role('target RNA fragment')
@@ -93,6 +94,19 @@ def released_cdna():
     return scene
 
 
+def pcr_arm_references():
+    template = Construct([*CDNA_FIRST_STRAND, *CDNA_ADAPTER_SEGMENTS],
+                         name='Selected eTAM-seq adapter-ligated cDNA')
+    r2_arm = Construct([Segment('Standard TruSeq R2 region', il.TRUSEQ_READ2)])
+    first = PrimerExtension(template, r2_arm, len(CDNA_ADAPTER_BASES),
+                            'The standard R2 region pairs to the fixed second-adapter body.',
+                            template_mod3='C3 block')
+    r1_arm = Construct([Segment('Standard TruSeq R1 region', il.TRUSEQ_READ1)])
+    second = PrimerExtension(first.product('Conditional first copy'), r1_arm, len(RT_PRIMER),
+                             'The standard R1 region pairs to the copy of the complete RT primer.')
+    return first, second
+
+
 def deamination_rounds(graph, bound_rna, sample, scope):
     """Track fresh reagent batches and physical drains on the host RNA beads."""
     selected = replace(
@@ -137,6 +151,7 @@ def deamination_rounds(graph, bound_rna, sample, scope):
 
 def render_page():
     from page import head, info
+    from protocol_views import render_annotations, sequencing_limitation
     graph = protocol_graph()
     preview = workflow_panel(workflow_from_protocol_graph(graph, 'clean_library'))
     return '\n'.join((
@@ -146,6 +161,8 @@ def render_page():
              'extracts the first six Read 2 bases as a UMI before deduplication. '
              f'<a href="{REPORTING_SUMMARY}">Published Reporting Summary</a>.'),
         info('Source: ' + SOURCE + '.'), preview,
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        sequencing_limitation(graph.sequencing['clean_library']),
         '<p><a href="01_etam_seq.html">Research notes and remaining source review</a></p></main>',
     ))
 
@@ -259,7 +276,8 @@ def graph_for_control(control):
                        MaterialKind.CONDITION)
     g.react('pcr_master_mix_components', 'Identify the supplied Q5 master mix components',
             StepKind.GENERIC, ((premix, InputRole.TEMPLATE),), (q5, nucleotide, buffer),
-            changes_molecule=False, source='NEB catalog p. 171, M0544 master mix')
+            changes_molecule=False, source=Q5_SOURCE)
+    g.declare_reviewed_scope((premix.id, 'pcr_master_mix_components', buffer.id), Q5_SOURCE)
     product = Scene.duplex((Segment('amplified library region', 'XXXX', placeholder=True),),
                            label='Representative PCR duplex; index and terminal sequences unassigned')
     amplified = g.product('amplified', 'Indexed PCR preparation', MaterialKind.MOLECULAR,
@@ -274,6 +292,10 @@ def graph_for_control(control):
             (amplified,),
             geometry=PCRGeometry.unavailable(
                 cleaned.state, reason='The exact historical primer strands and first-cycle footprints remain open.'))
+    for reference in pcr_arm_references():
+        g.annotate(DetailView('library_pcr', 'INFERRED — standard arm reference contact',
+                              reference.statement + ' The historical E6440S primer order '
+                              'and the study well assignment remain open.', state=reference.rows()))
     beads = g.input('library_beads', 'AMPure XP A63882', MaterialKind.SELECTION)
     library = g.product('clean_library', 'Purified indexed library preparation',
                         MaterialKind.LIBRARY,state=amplified.state)
@@ -285,7 +307,8 @@ def graph_for_control(control):
     paired_layout = ('Read 1', 'Read 2') if matched_sample else ()
     acquisition_source = (
         'NCBI SRA SRX17085463 identifies paired NovaSeq 6000 acquisition for GSM6463599 '
-        '(SRR21070405 and SRR21070406). '
+        '(SRR21070405 and SRR21070406). The deposited mates are 60 and 160 bases, '
+        'with zero reported length variation in each mate of both runs. '
         if matched_sample else
         'The published Reporting Summary identifies Illumina NovaSeq for this route. '
     )

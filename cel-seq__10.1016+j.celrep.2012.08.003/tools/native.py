@@ -124,6 +124,12 @@ def protocol_graph():
          ((arna,InputRole.TEMPLATE),(stop,InputRole.CONDITION)),arna.state,
          changes_molecule=False)
  g.declare_reviewed_scope(("fragment_edta","stop_fragmentation"),SOURCE)
+ dilution = inp("fragment_dilution_water", "8 µL water to 30 µL", MaterialKind.CONDITION)
+ arna = op("dilute_fragmented_arna", "Dilute the stopped fragmented aRNA before column preparation",
+           StepKind.GENERIC, ((arna, InputRole.TEMPLATE), (dilution, InputRole.CONDITION)),
+           arna.state, changes_molecule=False)
+ g.declare_reviewed_scope((dilution.id, "dilute_fragmented_arna"),
+                          "Published Supplementary Protocol mmc4, aRNA fragmentation pp. 6–7")
  arna=clean("arna_column","Ambion aRNA column/washes/two warm elutions",arna)
  qc=out("arna_qc_sample","Bioanalyzer aRNA quality and yield sample",None,MaterialKind.QC)
  recovered=out("arna_after_qc","Purified aRNA stock remaining after QC sampling",arna.state)

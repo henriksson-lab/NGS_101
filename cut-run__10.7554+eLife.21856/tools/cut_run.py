@@ -273,7 +273,18 @@ def protocol_graph() -> ProtocolGraph:
                 ((ligated,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),(reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(library,),
                 geometry=PCRGeometry.unavailable(ligated.state,
                     reason="The cited adapter families share the depicted interval in their amplified library products. The exact ordered PCR primers and first-copy pairing remain open."))
-    graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,primers=(),acquired_roles=ACQUIRED_ROLES,
+    cleanup_source = "KAPA Hyper Prep KR0961 v5.16, section 5, conditional workup"
+    cleanup = graph.input("kit_pcr_cleanup", "Reference 1× bead cleanup, ethanol washes and aqueous elution",
+                          MaterialKind.CONDITION, source=cleanup_source, inferred=True)
+    purified = graph.product("purified_cut_run_library", "Soluble-branch library in the aqueous kit eluate",
+                             MaterialKind.LIBRARY, state=library.state, inferred=True)
+    rejected = graph.product("kit_pcr_cleanup_waste", "Removed supernatant, washes and beads", MaterialKind.WASTE)
+    graph.react("purify_kit_library", "INFERRED — clean up the amplified DNA and retain the aqueous eluate",
+                StepKind.CLEANUP, ((library, InputRole.TEMPLATE),(cleanup, InputRole.CONDITION)),
+                (purified,rejected), changes_molecule=False, source=cleanup_source)
+    graph.discard(rejected, "Separated during the referenced kit workup.")
+    graph.declare_reviewed_scope(("kit_pcr_cleanup","purify_kit_library",purified.id), cleanup_source)
+    graph.sequence(purified,SequencingPlan(library=FINAL_LIBRARY,primers=(),acquired_roles=ACQUIRED_ROLES,
                    read_lengths=READ_LENGTHS,
                    read_uses={"Read 1": "released DNA from one fragment end",
                               "Read 2": "released DNA from the opposite fragment end"},

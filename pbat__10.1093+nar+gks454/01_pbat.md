@@ -80,3 +80,7 @@ Primer-3 uses the copied BioPEA2 site on the completed second strand. The model 
 [Published Methods, Second-strand DNA synthesis and Elution and size fractionation](https://doi.org/10.1093/nar/gks454)
 
 After streptavidin capture, the B&W wash retains the paired product. Two alkaline washes remove the converted parental strand, and the final B&W and Tris–HCl washes carry the bead-bound first strand into the next priming reaction. The drawing follows the known BioPEA2 handle and leaves the random tetramer and insert bases unassigned. [Miura et al., Purification of first-strand DNA](https://pmc.ncbi.nlm.nih.gov/articles/PMC3458524/).
+
+### Library allocation for qPCR and the sequencer
+
+The original Methods describe library qPCR with PhiX v2 Control Kit as the quantification standard and base the amount selected for sequencing on that measurement. The graph allocates analytical material separately from the retained size-selected library. The PhiX standard is not a structural part of the PBAT library. [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3458524/)

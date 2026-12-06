@@ -255,7 +255,7 @@ def protocol_graph():
          S.THERMAL_TREATMENT, ((purified, R.TEMPLATE), (heat, R.CONDITION)),
          (denatured_extension,), source=GEO_METHOD)
  beads = g.input('streptavidin', 'Dynabeads MyOne Streptavidin C1', K.SELECTION, source=GEO_METHOD)
- recovered = g.product('extension_products', 'Selected biotin-extension product pool; original-template carryover unassigned',
+ recovered = g.product('extension_products', 'Bead-bound biotin-extension product pool; original-template carryover unassigned',
                        K.MOLECULAR, state=DamageState('associated'))
  nonselected = g.product('extension_flowthrough', 'Nonretained capture fraction', K.MOLECULAR,
                           state=molecule('unretainedfraction',(role('Nonretained material; exact template allocation unresolved'),)))
@@ -264,6 +264,16 @@ def protocol_graph():
          (recovered, nonselected), source=GEO_METHOD)
  g.mark_terminal(Terminal(nonselected.id, Disposition.UNRESOLVED,
                           'The exact template allocation and replicate-specific release route are unresolved.'))
+ release = g.input('extension_release_route',
+                   'GEO lists hot-water elution for Bio3 or USER and FastAP release with subtractive cleanup for Bio3U',
+                   K.CONDITION, source=GEO_METHOD)
+ free_extension = g.product('released_extension_products',
+                            'Recovered extension DNA in solution; primer and release branch unassigned',
+                            K.MOLECULAR, state=recovered.state)
+ release_waste = g.product('extension_release_waste', 'Beads and excluded fractions from the release workup', K.WASTE)
+ g.react('release_extension', 'Release and recover extension DNA before adding Ad2', S.CLEANUP,
+         ((recovered, R.TEMPLATE), (release, R.CONDITION)), (free_extension, release_waste), source=GEO_METHOD)
+ g.discard(release_waste, 'The recovered solution supplies the second adapter junction.')
  a2 = g.input('adapter2', 'Ad2 duplex from original cisplatin sample metadata',
               K.ADAPTER, state=ad2_stock(), source=GEO_METHOD)
  a2_ligase = g.input('adapter2_ligase', 'T4 DNA ligase for Ad2',
@@ -271,11 +281,11 @@ def protocol_graph():
  hybridization = g.input('adapter2_hybridization', 'Reported hybridization buffer and two-temperature annealing',
                          K.CONDITION, source=GEO_METHOD)
  primed = g.product('adapter2_hybridized', 'Extension products mixed with Ad2 before covalent sealing',
-                    K.MOLECULAR, state=recovered.state)
+                    K.MOLECULAR, state=free_extension.state)
  annealed_ad2 = g.product('adapter2_annealed_component', 'Ad2 donor and splint in the same hybridization mixture',
                            K.ADAPTER, state=a2.state)
  g.react('hybridize_adapter2', 'Hybridize the splinted Ad2 stock with recovered extension products',
-         S.BINDING, ((recovered, R.TEMPLATE), (a2, R.STRUCTURAL),
+         S.BINDING, ((free_extension, R.TEMPLATE), (a2, R.STRUCTURAL),
                        (hybridization, R.CONDITION)), (primed, annealed_ad2), source=GEO_METHOD)
  ligation_buffer = g.input('adapter2_ligation_buffer', 'Reported buffer, PEG and water added for ligation',
                            K.CONDITION, source=GEO_METHOD)
@@ -373,7 +383,8 @@ def protocol_graph():
                            'clean_extension', 'extension_after_cleanup',
                            'extension_denaturation', 'denature_extension',
                            'denatured_extension', 'streptavidin', 'purify_extension'), GEO_METHOD)
- g.declare_reviewed_scope(('adapter2_hybridization', 'adapter2_hybridized',
+ g.declare_reviewed_scope(('extension_release_route', 'release_extension',
+                           'adapter2_hybridization', 'adapter2_hybridized',
                            'adapter2_annealed_component', 'hybridize_adapter2',
                            'adapter2_ligation_buffer'), GEO_METHOD)
  g.declare_reviewed_scope(('library_cleanup_beads', 'cleaned_pcr_input', 'clean_before_pcr',

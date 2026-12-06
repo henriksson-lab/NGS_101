@@ -142,3 +142,5 @@ for the H3K27ac route and keeps the H3K4me3 and Pol II alternatives
 identified. Pre-clearing rejects and immunoprecipitation washes have
 separate physical fates.
 [Defining paper](https://pmc.ncbi.nlm.nih.gov/articles/PMC5143423/)
+
+The delegated library workup now shows the initial AMPure capture, then the ethanol wash and Tris resuspension before a second treatment with fresh beads to remove traces of short products. The final Tris eluate goes to sequencing. Native primer contacts remain unresolved. [Fang et al., Data S1](https://doi.org/10.1038/cr.2016.137) · [Rao et al., Extended Experimental Procedures I.a.1, steps 61–70](https://doi.org/10.1016/j.cell.2014.11.021)

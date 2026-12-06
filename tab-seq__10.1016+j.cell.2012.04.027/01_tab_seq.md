@@ -137,3 +137,7 @@ count. The graph now carries that measured decision into preparative PCR
 while the analytical material stays separate. This applies to the H1
 reference route. The historical Illumina guide revision and the Cell
 supplement still govern exact oligo and run reconstruction.
+
+### H1 post-PCR agarose fraction
+
+GEO GSM882246 specifies 2% agarose gel purification followed by KAPA library quantification. The selected agarose fraction feeds DNA recovery and the recovered library then feeds quantification. The deposited statement does not identify a size window or extraction stock for this step. [GEO GSM882246](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM882246)

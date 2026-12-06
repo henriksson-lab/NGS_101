@@ -268,7 +268,16 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.SELECTION,
                 ((digested, InputRole.TEMPLATE), (spri, InputRole.SELECTION)), (selected, short))
     graph.discard(short, "Methods report removal of fragments smaller than 200 bp")
-    graph.mark_terminal(Terminal(selected.id, Disposition.SEQUENCING), SequencingPlan(
+    qc = graph.product("quantification_aliquot", "Library aliquot for real-time PCR quantification",
+                       MaterialKind.QC, state=selected.state)
+    sequencing_stock = graph.product("sequencing_stock", "PBAT library retained for cluster loading",
+                                    MaterialKind.LIBRARY, state=selected.state)
+    graph.react("allocate_quantification", "Allocate library for qPCR and retain sequencing stock",
+                StepKind.SPLIT, ((selected, InputRole.TEMPLATE),), (sequencing_stock, qc),
+                changes_molecule=False)
+    graph.mark_terminal(Terminal(qc.id, Disposition.QC,
+                                 "Quantified by qPCR using the PhiX v2 Control Kit as the standard."))
+    graph.mark_terminal(Terminal(sequencing_stock.id, Disposition.SEQUENCING), SequencingPlan(
         FINAL_LIBRARY, tuple(SEQ_PRIMERS), tuple(p.role for p in SEQ_PRIMERS)))
 
     graph.declare_reviewed_scope((
@@ -281,5 +290,6 @@ def protocol_graph() -> ProtocolGraph:
         "bst_completion", "phusion_polymerase", "elution_transfer", "transfer_eluate",
         "exonuclease_i", "exoi_treatment",
         "final_size_selection", "selected_library",
+        "allocate_quantification", "sequencing_stock",
     ), source)
     return graph.require_publishable()

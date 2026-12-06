@@ -273,3 +273,7 @@ strand through exonuclease treatment, AMPure cleanup, streptavidin capture,
 and the NaOH and Tris washes. The bead-bound first-extension strand remains
 the template for oligo2. The oligo2 copy is shown alongside it, with priming
 position and genomic insert sequence left unspecified.
+
+### Acquired reads and trimmed analysis input
+
+The published Online Methods, Data analysis, describes trimming the first nine bases and adapter contamination and filtering poor-quality reads before nondirectional alignment. The schematic keeps the published 100-base acquisition per mate and describes trimming in each read use. [Published Online Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4117646/)

@@ -141,7 +141,14 @@ def protocol_graph():
                     "cohesive", prepared, duplex,
                     statement="The deposited strands pair over a 12-base stem and leave one 3′ dT. "
                               "The named kit end-preparation mode supplies opposed 3′ dA overhangs."))
-    recovered = physical_recovery(graph, ligated, "after_ligation", "0.8× SPRI")
+    water = graph.input("ligation_diluent", "Nuclease-free water to 100 µL",
+                        K.CONDITION, source=GEO)
+    diluted = graph.product("diluted_ligation", "Diluted adapter-ligation preparation",
+                            K.MOLECULAR, state=ligated.state, source=GEO, inferred=True)
+    graph.react("dilute_ligation", "Dilute the ligation to 100 µL before bead selection",
+                S.GENERIC, ((ligated, R.TEMPLATE), (water, R.CONDITION)),
+                (diluted,), changes_molecule=False, source=GEO)
+    recovered = physical_recovery(graph, diluted, "after_ligation", "0.8× SPRI")
     pcr_template = graph.product("pcr_template", "20 µL aliquot of the cleaned ligation product",
                                  K.MOLECULAR, state=recovered.state, source=GEO)
     reserve = graph.product("pcr_template_reserve", "Remaining cleaned ligation eluate",

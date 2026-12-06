@@ -224,11 +224,29 @@ def protocol_graph():
                     PCRPrimer("Ad1_noMX", AD1, len(nx.READ1_PRIMER[:21])),
                     PCRPrimer("Ad2.1", AD2, len(nx.READ2_PRIMER[:21])),
                     statement="The published Ad1 and Ad2.1 face inward on the inferred gap-filled S5/S7 contact."))
+    eluate = graph.product("post_pcr_solution", "Amplified library solution transferred off the bead fraction",
+                           MaterialKind.MOLECULAR, state=library.state)
+    separated = graph.product("post_pcr_beads", "Separated bead fraction", MaterialKind.WASTE)
+    magnet = graph.input("post_pcr_magnet", "Magnet for post-PCR bead separation", MaterialKind.SELECTION)
+    graph.react("transfer_post_pcr", "Magnetically separate the beads and transfer the amplified library",
+                StepKind.EXTRACTION, ((library, InputRole.TEMPLATE), (magnet, InputRole.SELECTION)), (eluate, separated),
+                changes_molecule=False)
+    graph.discard(separated, "The selected PAGE route carries forward the transferred PCR solution.")
+    column = graph.input("page_prep_column", "Zymo DNA Clean and Concentrator column", MaterialKind.SELECTION)
+    concentrated = graph.product("page_input", "Column-purified 10 µL library solution for PAGE",
+                                 MaterialKind.MOLECULAR, state=eluate.state)
+    column_waste = graph.product("page_prep_waste", "Removed column fractions", MaterialKind.WASTE)
+    graph.react("concentrate_for_page", "Purify and concentrate the amplified library before PAGE",
+                StepKind.CLEANUP, ((eluate, InputRole.TEMPLATE), (column, InputRole.SELECTION)),
+                (concentrated, column_waste), changes_molecule=False)
+    graph.discard(column_waste, "Removed during the selected column cleanup.")
+    graph.declare_reviewed_scope((magnet.id,"transfer_post_pcr","page_prep_column","concentrate_for_page"),
+                                 "Mumbach et al. Methods, HiChIP library size selection, PAGE branch")
     gel = graph.input("size_gel", "6% PAGE, selected 300–700 bp interval", MaterialKind.SELECTION)
     selected = graph.product("sequencing_library", FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=FINAL_LIBRARY)
     offsize = graph.product("offsize", "products outside the recovered PAGE interval", MaterialKind.WASTE)
     graph.react("size_selection", "Recover 300–700 bp libraries by the published PAGE branch",
-                StepKind.SELECTION, ((library, InputRole.TEMPLATE), (gel, InputRole.SELECTION)),
+                StepKind.SELECTION, ((concentrated, InputRole.TEMPLATE), (gel, InputRole.SELECTION)),
                 (selected, offsize))
     graph.discard(offsize, "outside the recovered gel interval; alternative two-sided AMPure branch not selected")
     graph.sequence(selected, SequencingPlan(

@@ -253,15 +253,17 @@ def protocol_graph() -> ProtocolGraph:
                 ((first, InputRole.TEMPLATE), (tso, InputRole.STRUCTURAL),
                  (rt, InputRole.CATALYST)), (switched,))
     exo_source = "Published CELLO-seq Methods, reverse transcription, PMC7614850 JATS line 179"
-    exo = graph.input("exonuclease_i", "Exonuclease I in CutSmart buffer", MaterialKind.CATALYST,
+    exo = graph.input("exonuclease_i", "Exonuclease I (NEB M0568)", MaterialKind.CATALYST,
                       source=exo_source)
+    exo_buffer = graph.input("exonuclease_buffer", "Separately added CutSmart buffer",
+                             MaterialKind.CONDITION, source=exo_source)
     exo_conditions = graph.input("exonuclease_conditions", "37 °C for 1 hour", MaterialKind.CONDITION,
                                  source=exo_source)
     oligos_digested = graph.product("oligos_digested_cdna", "cDNA mixture after digestion of residual oligos",
                                     MaterialKind.MOLECULAR)
     graph.react("digest_free_oligos", "Digest residual oligos after reverse transcription",
                 StepKind.DIGESTION, ((switched,InputRole.TEMPLATE),(exo,InputRole.CATALYST),
-                                     (exo_conditions,InputRole.CONDITION)),
+                                     (exo_buffer, InputRole.CONDITION), (exo_conditions, InputRole.CONDITION)),
                 (oligos_digested,), source=exo_source)
     exo_heat = graph.input("exonuclease_heat", "95 °C for 3 minutes", MaterialKind.CONDITION,
                            source=exo_source)
@@ -271,7 +273,7 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.THERMAL_TREATMENT, ((oligos_digested,InputRole.TEMPLATE),
                                              (exo_heat,InputRole.CONDITION)),
                 (heated_cdna,), source=exo_source)
-    graph.declare_reviewed_scope((exo.id, exo_conditions.id, "digest_free_oligos",
+    graph.declare_reviewed_scope((exo.id, exo_buffer.id, exo_conditions.id, "digest_free_oligos",
                                   exo_heat.id, "inactivate_exonuclease"), exo_source)
     splint = graph.input("identifier_splint", "cell-barcode/22-nt-UMI splint duplex",
                          MaterialKind.ADAPTER, state=splint_scene())

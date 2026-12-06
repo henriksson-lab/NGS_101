@@ -185,3 +185,17 @@ publication. No reads were sampled.
 ### Checkpoint 3940 source follow-up
 
 The source-named M0544 master mix supplies the polymerase, dNTPs and magnesium-containing proprietary buffer to PCR as one stock. The exact kit lot, primer contacts, selected E6440 index pair and native run mask remain open. [Source](https://www.neb.com/-/media/nebus/files/catalogs/neb_usacatalog_rgb_150dpi.pdf?hash=90EFB789194DA59620F7283B1EF5C9B4&rev=93878d6ebf5a45e3aab85109dec8452c#page=171)
+
+### Deposited mate lengths and conditional PCR contacts
+
+The SRA experiment XML lists 60-base first mates and 160-base second mates for
+both runs of the selected HeLa FTO-minus replicate. Each mate has zero
+reported length variation. These are deposited read lengths. The instrument
+cycle mask and acquired index roles remain open. No reads were sampled.
+[SRA experiment](https://www.ncbi.nlm.nih.gov/sra/SRX17085463)
+
+A conditional first copy pairs the standard TruSeq Read 2 region with the
+fixed cDNA adapter body. The next copy pairs the standard TruSeq Read 1 region
+with the reciprocal RT-primer interval. The checked contacts use the
+study's printed adapter and RT orders. The exact historical E6440S primer
+strands and sample well remain open.

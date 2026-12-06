@@ -95,3 +95,5 @@ eluates are combined before Proteinase K treatment and crosslink reversal.
 The schematic tracks the initial discarded ligation liquid separately
 and leaves the final bead residue outside the transferred eluate.
 [Defining protocol, Steps 39–42](https://pmc.ncbi.nlm.nih.gov/articles/PMC5537732/)
+
+The three parallel PCR products are pooled before AMPure XP cleanup, as specified by Box 3. The displayed S5/S7 PCR contact represents one reaction before that pool. [Procedure steps 67–69 and Box 3](https://pmc.ncbi.nlm.nih.gov/articles/PMC5537732/)

@@ -359,11 +359,23 @@ def protocol_graph():
                 ((fill_product, InputRole.TEMPLATE), (ppc,InputRole.STRUCTURAL), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
                 (library,), geometry=primer_sites)
-    cleanup=graph.input("post_pcr_cleanup","Step69 AmpureXP cleanup;Box3 instructions",MaterialKind.SELECTION)
+    cleanup_source = SOURCE + " Procedure step 69 and Box 3, steps 2–8"
+    others = graph.input("parallel_contact_pcr", "Products from the other two PCR tubes",
+                         MaterialKind.MOLECULAR, source=cleanup_source)
+    combined = graph.product("pooled_contact_pcr", "Combined products of the three PCR tubes",
+                             MaterialKind.MOLECULAR, state=library.state)
+    graph.react("pool_contact_pcr", "Combine the three PCR products for bead cleanup", StepKind.POOL,
+                ((library,InputRole.TEMPLATE),(others,InputRole.TEMPLATE)),(combined,),
+                changes_molecule=False, source=cleanup_source)
+    cleanup=graph.input("post_pcr_cleanup","AMPure XP, 80% ethanol washes and Buffer EB elution",
+                        MaterialKind.SELECTION, source=cleanup_source)
     cleaned=graph.product("cleaned_library","purified PCR library",MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
     cleanup_waste=graph.product("pcr_cleanup_waste","Ampure supernatant and washes",MaterialKind.WASTE)
-    graph.react("cleanup_pcr","Purify PCR products",StepKind.CLEANUP,((library,InputRole.TEMPLATE),(cleanup,InputRole.SELECTION)),(cleaned,cleanup_waste))
+    graph.react("cleanup_pcr","Purify pooled PCR products",StepKind.CLEANUP,
+                ((combined,InputRole.TEMPLATE),(cleanup,InputRole.SELECTION)),(cleaned,cleanup_waste),
+                source=cleanup_source)
     graph.discard(cleanup_waste,"Physically excluded during source bead cleanup.")
+    graph.declare_reviewed_scope(("parallel_contact_pcr","pool_contact_pcr"),cleanup_source)
     size=graph.input("blue_pippin","Steps70–71:2%agarose BluePippin,300–600bp",MaterialKind.SELECTION)
     selected=graph.product("selected_library","300–600bp long-read ChIA-PET library",MaterialKind.LIBRARY,state=FINAL_LIBRARY)
     offsize=graph.product("off_size","non-selected gel fractions",MaterialKind.WASTE)

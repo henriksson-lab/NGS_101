@@ -181,12 +181,22 @@ def protocol_graph():
                               "INFERRED — later-cycle sites on the representative duplex.",
                               state=semi_geometry))
     cleaned_ampure = _cleanup(graph, "ampure_first", semi, "Agencourt AMPure XP")
-    gel1_rule = graph.input("semi_gel_rule", "source 1% agarose purity check of recovered DNA; aliquot volume not stated", MaterialKind.CONDITION)
+    gel_source = "Published CAGEscan supplementary method, CAGEscan cDNA amplification"
+    gel1_rule = graph.input("semi_gel_rule", "1% SeaKem GTG agarose electrophoresis",
+                            MaterialKind.CONDITION, source=gel_source)
     gel1 = graph.product("semi_gel_qc", "gel-check aliquot of cleaned semi-suppressive product (volume not stated)", MaterialKind.QC, state=cleaned_ampure.state)
     cleaned_semi = graph.product("semi_after_gel", "cleaned semi-suppressive product after gel check", MaterialKind.MOLECULAR, state=cleaned_ampure.state)
-    graph.react("sample_semi_gel", "Check purity of recovered DNA by 1% agarose gel", StepKind.SAMPLING,
-                ((cleaned_ampure, InputRole.TEMPLATE), (gel1_rule, InputRole.CONDITION)), (gel1, cleaned_semi), changes_molecule=False)
-    graph.mark_terminal(Terminal(gel1.id, Disposition.QC, "source 1% agarose (SeaKem GTG) purity check after the first AMPure cleanup; not preparative selection"))
+    graph.react("sample_semi_gel", "Allocate an aliquot for the first gel purity check",
+                StepKind.SPLIT, ((cleaned_ampure, InputRole.TEMPLATE),), (gel1, cleaned_semi),
+                changes_molecule=False, source=gel_source)
+    gel_trace = graph.product("semi_gel_trace", "Analytical gel profile of the first PCR product",
+                              MaterialKind.QC)
+    graph.react("assess_semi_gel", "Check the aliquot on the 1% agarose gel",
+                StepKind.GENERIC, ((gel1, InputRole.TEMPLATE), (gel1_rule, InputRole.CONDITION)),
+                (gel_trace,), changes_molecule=False, source=gel_source)
+    graph.mark_terminal(Terminal(gel_trace.id, Disposition.QC,
+                                 "Analytical gel result after the first AMPure cleanup."))
+    graph.declare_reviewed_scope((gel1_rule.id, "assess_semi_gel"), gel_source)
     sampling2 = graph.input("second_sampling_rule", "source 8-ng pilot and remaining 20-ng production split", MaterialKind.CONDITION)
     pilot2 = graph.product("pilot2", "8-ng adapter-PCR pilot aliquot", MaterialKind.MOLECULAR, state=cleaned_semi.state)
     production2 = graph.product("production2", "remaining 20-ng adapter-PCR production aliquot", MaterialKind.MOLECULAR, state=cleaned_semi.state)
@@ -251,7 +261,7 @@ def protocol_graph():
                             "The source describes shorter/homoadapter templates as less efficiently amplified. They are not declared a discarded physical fraction at PCR; cleanup fates are represented separately."))
     graph.annotate(Highlight("adjusted_library", "Published custom primers; unfinished molecular assembly",
                             "Both sequencing primers and all RT/PCR oligos are source-positive. The RT and semi-reverse sequences differ upstream of a shorter exact 3′ match; this is retained without claiming a proven oligo typo. The first copy and later semi-suppressive primer sites are drawn for a representative class. Final PCR has a checked representative reverse contact; one compatible forward register is shown separately from the opposite-strand alternative.", slot=AnnotationSlot.SEQUENCING))
-    targets = ["rna", "rt_primer", "rtase", "reverse_transcribe", "tso", "template_switch", "first_sampling_rule", "sample_first", "remainder1", "semi_forward", "semi_reverse", "second_sampling_rule", "sample_second", "semi_gel_rule", "sample_semi_gel", "semi_gel_qc", "forward", "reverse", "final_sampling_rule", "sample_final", "gel_qc", "final_qc_gel", "check_final_gel", "library_concentration_rule", "adjust_library_concentration", "adjusted_library"]
+    targets = ["rna", "rt_primer", "rtase", "reverse_transcribe", "tso", "template_switch", "first_sampling_rule", "sample_first", "remainder1", "semi_forward", "semi_reverse", "second_sampling_rule", "sample_second", "sample_semi_gel", "semi_gel_qc", "forward", "reverse", "final_sampling_rule", "sample_final", "gel_qc", "final_qc_gel", "check_final_gel", "library_concentration_rule", "adjust_library_concentration", "adjusted_library"]
     for prefix in ("rna_clean", "ampure_first", "ampure_final"):
         targets.extend((prefix, prefix + "_beads"))
     for prefix in ("pilot_semi", "semi_pcr", "pilot_final", "adapter_pcr"):
