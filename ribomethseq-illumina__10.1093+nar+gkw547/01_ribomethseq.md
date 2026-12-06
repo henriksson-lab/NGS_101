@@ -190,3 +190,8 @@ Marchand’s 2016 Methods name NEB E7330S or an Illumina equivalent and delegate
 The manual prints the all-RNA 5′ adapter `GUUCAGAGUUCUACAGUCCGACGAUC`. The kit-reference geometry joins its 3′ hydroxyl to the repaired fragment’s 5′ phosphate under T4 RNA ligase 1 conditions, retaining the already-sealed 3′ junction. The schematic now shows both the ligation-ready molecules and their sealed product. This is a version-qualified inference for the E7330S branch. The historical manual or lot and the sample allocation to the Illumina alternative remain open. No reads were sampled. [Defining Methods](https://doi.org/10.1093/nar/gkw547) · [NEB E7330S/L manual v9.0_07/25](https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale7300_e7330_e7560_e7580.pdf?rev=d0964a2e637843b1afcb9f7d666d07b2)
 
 The alkaline route stops at ethanol precipitation with sodium acetate and GlycoBlue. The RNA pellet is washed with 80% ethanol and resuspended in nuclease-free water before 3′ dephosphorylation. ATP supplies the phosphate for the subsequent T4 PNK reaction. [Marchand et al., RNA fragmentation conditions and RNA end repair](https://pmc.ncbi.nlm.nih.gov/articles/PMC5027498/).
+
+Separate analytical contributions cover the source's Bioanalyzer and
+Qubit measurements. The retained library view carries its RNA-end
+information into the multiplexed 8 pM run alternatives, using both
+mates for MiSeq paired-end analysis and Read 1 for the HiSeq end profile.

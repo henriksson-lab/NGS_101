@@ -43,3 +43,9 @@ URLs. The locally cached PDF prints the oNTI202 order. The browser
 review recorded a different order at the archived URL. The local cache
 therefore establishes only the common downloaded copy, and the actual
 study primer remains unresolved.
+
+The modeled PCR starts from the source's relinearized single strand.
+The oNT1201 daughter supplies the oNT1200 contact, and those two
+physical strands form the paired reference for continued PCR. The
+selected 115-bp band proceeds through separate analytical sizing and
+library loading on the Genome Analyzer 2.

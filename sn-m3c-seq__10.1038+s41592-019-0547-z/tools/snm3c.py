@@ -136,14 +136,20 @@ def protocol_graph():
  adapter=g.input('adapter','native Adaptase3′ completion end; bases unassigned',MaterialKind.ADAPTER);adaptase=g.input('adaptase','Adaptase module',MaterialKind.CATALYST)
  adapted=g.product('adapted','native single-strand Adaptase-completed copies',MaterialKind.MOLECULAR,state=copied_state(adapted=True))
  g.react('adaptase_tag','Inherited Adaptase37°C30min,95°C2min',StepKind.ADAPTER_ATTACHMENT,((ss,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(adaptase,InputRole.CATALYST)),(adapted,))
- f=g.input('forward','inherited P5 indexed primer family; invariant Table 2 suffix',
+ primer_source='Lee et al. sn-m3C-seq Methods and delegated Luo 2018 Library preparation, Table 2'
+ primer_stock=g.input('index_primer_stock','Inherited custom P5/P7 indexing primer mix',MaterialKind.MOLECULAR,
+                      source=primer_source)
+ f=g.product('forward','inherited P5 indexed primer family; invariant Table 2 suffix',
            MaterialKind.OLIGO,state=Construct([
                role('P5 and unassigned i5 tail',molecular_feature=I5_FEATURE),
                Segment('P5 invariant 3′ block',P5_TABLE_SUFFIX)]))
- r=g.input('reverse','inherited P7 indexed primer family; invariant Table 2 suffix',
+ r=g.product('reverse','inherited P7 indexed primer family; invariant Table 2 suffix',
            MaterialKind.OLIGO,state=Construct([
                role('P7 and unassigned i7 tail',molecular_feature=I7_FEATURE),
                Segment('P7 invariant 3′ block',P7_TABLE_SUFFIX)]))
+ g.react('index_mix_components','Identify the co-present inherited indexing primer contributions',
+         StepKind.GENERIC,((primer_stock,InputRole.TEMPLATE),),(f,r),changes_molecule=False,source=primer_source)
+ g.declare_reviewed_scope((primer_stock.id,'index_mix_components'),primer_source)
  kapa=g.input('kapa','KAPA HiFi HotStart library PCR',MaterialKind.CATALYST)
  reference=copied_p5_reference()
  copied=g.product('pcr_copied_rp','Representative local pair after copying through RP-H',

@@ -266,9 +266,16 @@ def protocol_graph():
  g.react('allocate_final_qpcr', 'Allocate an aliquot for final library quantification',
          StepKind.SPLIT, ((purified, InputRole.TEMPLATE),), (final, final_qc),
          changes_molecule=False, source=H1_DEPOSIT)
- g.mark_terminal(Terminal(final_qc.id, Disposition.QC, 'The study reports KAPA qPCR on the cleaned library.'))
+ qpcr_kit = g.input('final_qpcr_kit', 'KAPA library quantification assay for the purified H1 library',
+                    MaterialKind.CONDITION, source=H1_DEPOSIT)
+ assay_result = g.product('final_qpcr_result', 'Analytical library concentration measurement',
+                           MaterialKind.QC)
+ g.react('measure_final_qpcr', 'Measure the concentration of the analytical library aliquot',
+         StepKind.GENERIC, ((final_qc, InputRole.TEMPLATE), (qpcr_kit, InputRole.CONDITION)),
+         (assay_result,), changes_molecule=False, source=H1_DEPOSIT)
+ g.mark_terminal(Terminal(assay_result.id, Disposition.QC, 'The qPCR assay remains separate from the library.'))
  g.declare_reviewed_scope(('post_pcr_gel_stock', 'select_pcr_gel_fraction', 'purify_pcr_library', 'allocate_final_qpcr',
-                           'sequencing_library'), H1_DEPOSIT)
+                           'final_qpcr_kit', 'measure_final_qpcr', 'sequencing_library'), H1_DEPOSIT)
  g.sequence(final, SequencingPlan(library=FINAL_LIBRARY, acquired_roles=('Read 1', 'Read 2'),
                                   limitation=SEQUENCING_UNAVAILABLE))
  g.declare_reviewed_scope(REVIEWED,SOURCE)

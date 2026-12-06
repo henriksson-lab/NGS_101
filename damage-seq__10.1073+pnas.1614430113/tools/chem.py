@@ -367,9 +367,15 @@ def protocol_graph():
  g.react('allocate_picogreen', 'Allocate purified library for PicoGreen quantification',
          S.SPLIT, ((recovered,R.TEMPLATE),), (library, aliquot),
          changes_molecule=False, source=GEO_METHOD)
- g.mark_terminal(Terminal(aliquot.id, Disposition.QC,
-     'The depositor specifies PicoGreen concentration measurement; assay volume is unresolved.'))
- g.declare_reviewed_scope(('allocate_picogreen',), GEO_METHOD)
+ assay = g.input('picogreen_assay', 'PicoGreen dsDNA quantification reagent',
+                 K.CONDITION, source=GEO_METHOD)
+ result = g.product('picogreen_result', 'Library concentration determined on the analytical aliquot',
+                    K.QC)
+ g.react('measure_picogreen', 'Measure DNA concentration in the separate PicoGreen assay',
+         S.GENERIC, ((aliquot, R.TEMPLATE), (assay, R.CONDITION)), (result,),
+         changes_molecule=False, source=GEO_METHOD)
+ g.mark_terminal(Terminal(result.id, Disposition.QC, 'The depositor reports PicoGreen; assay volume remains open.'))
+ g.declare_reviewed_scope(('allocate_picogreen', assay.id, 'measure_picogreen'), GEO_METHOD)
  g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,
                                    acquired_roles=('Read 1', 'Read 2'),
                                    limitation=SEQUENCING_UNAVAILABLE))

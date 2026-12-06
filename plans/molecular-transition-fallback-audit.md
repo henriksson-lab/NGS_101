@@ -2823,3 +2823,14 @@ that step. Preserve supported identifier and strand geometry throughout,
 and record a primer contact or product relation only within its checked
 scope. For disabled protocols, prefer a specifically identified source
 whose inspection can resolve the recorded blocker.
+
+### Checkpoint 4540 source priorities
+
+Prioritize source-described analytical and production branches that are
+combined in the model. Trace the retained product through size selection,
+quantification, or multiplexing into the actual run. Keep the primer
+sequence and cycle program tied to the correct cited revision. If both
+PCR contacts can be established on a selected precursor, check the
+product relation there and retain its represented scope. In the disabled
+lane, check the publication graph and visible reaction sequence separately
+before proposing any status change.

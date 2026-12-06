@@ -158,13 +158,14 @@ def protocol_graph():
               'tail remain internal to the selected amplification reference.')
  graph.react('pcr','Amplify the resulting paired cDNA with the same primer',K.PCR,
              ((paired,I.TEMPLATE),(later,I.STRUCTURAL),(pol,I.CATALYST)),(amp,),geometry=geometry)
- a=prod('allocated_200','portionallocated to>200bpselection','amplified');b=prod('allocated_2000','independentportionallocated to>2kbselection','amplified')
+ a=graph.product('allocated_200','portion allocated to >200-bp selection',M.MOLECULAR,state=amp.state)
+ b=graph.product('allocated_2000','independent portion allocated to >2-kb selection',M.MOLECULAR,state=amp.state)
  graph.react('allocate','Allocate source two portions forindependentbeadselections',K.SPLIT,((amp,I.TEMPLATE),),(a,b),changes_molecule=False)
  a=clean('select_200','PurePB1×;>200bp fraction',a);b=clean('select_2000','PurePB0.4×;>2kb fraction',b)
  molarity=inp("equimolar_rule","sourceequalmolarcontributions; takevolumesunassigned",M.CONDITION)
  chosen=[]
  for name,x in (('shortcutoff',a),('longcutoff',b)):
-  take=prod(name+'_equimolar','equimolarcontribution from'+name,'selected');left=graph.product(name+'_remainder','unallocatedfraction; physicalfateunassigned',M.MOLECULAR,state=x.state)
+  take=graph.product(name+'_equimolar','equimolar contribution from '+name,M.MOLECULAR,state=x.state);left=graph.product(name+'_remainder','unallocatedfraction; physicalfateunassigned',M.MOLECULAR,state=x.state)
   graph.react(name+'_sample','Takeequimolarcontribution from'+name,K.SAMPLING,((x,I.TEMPLATE),(molarity,I.CONDITION)),(take,left),changes_molecule=False)
   from protocol_graph import Terminal,Disposition
   graph.mark_terminal(Terminal(left.id,Disposition.UNRESOLVED,'Not assignedtopooledSMRTbellinput; no physicaldisposalasserted.'));chosen.append(take)
@@ -172,11 +173,11 @@ def protocol_graph():
  graph.react('pool','Recombine two selectedpopulations at equalmolarity',K.POOL,tuple((x,I.TEMPLATE) for x in chosen),(pool,),changes_molecule=False)
  kit=inp('native_kit','unversioned2019SMRTbellTemplatePrepKit; vendorversionunassigned',M.CONDITION);lib=prod('library','sourceSMRTbell closedtemplate pluspossibleoriginal/unclosedclasses','smrtbell',M.LIBRARY)
  graph.react('native_smrtbell','Native unversionedSMRTbell preparationboundary',K.MAGIC,((pool,I.TEMPLATE),(kit,I.CONDITION)),(lib,),reason='2019Methods namesSMRTbellkit andclosedCCS output, not nativeversion/repair/nuclease/hairpinendorder. Later2022/kit1.0/Express2.0 comparators remainseparate; no canonicalA/T/blunt/hairpinwidthdefaults.')
- anneal=inp('sequencing_primer','source sequencingprimer; sequence/memberunassigned',M.OLIGO);ann=prod('annealed_library','sequencingprimer-annealedSMRTbell','smrtbell',M.LIBRARY)
+ anneal=inp('sequencing_primer','source sequencingprimer; sequence/memberunassigned',M.OLIGO);ann=graph.product('annealed_library','sequencing-primer-annealed SMRTbell',M.LIBRARY,state=lib.state)
  graph.react('anneal_sequencing','Anneal source sequencingprimer',K.HYBRIDIZATION,((lib,I.TEMPLATE),(anneal,I.STRUCTURAL)),(ann,))
- polymerase=inp('sequencing_polymerase','sourcePacBio polymerase',M.MOLECULAR);loaded=prod('polymerase_loaded','polymerase-boundSMRTbell','smrtbell',M.LIBRARY)
+ polymerase=inp('sequencing_polymerase','sourcePacBio polymerase',M.MOLECULAR);loaded=graph.product('polymerase_loaded','polymerase-bound SMRTbell',M.LIBRARY,state=ann.state)
  graph.react('bind_polymerase','Bind source sequencingpolymerase',K.BINDING,((ann,I.TEMPLATE),(polymerase,I.STRUCTURAL)),(loaded,))
- mag=inp('magbeads','sourceMagbeads',M.SELECTION);final=prod('sequencing_library','Magbead-boundPacBioSequeltemplate','smrtbell',M.LIBRARY)
+ mag=inp('magbeads','sourceMagbeads',M.SELECTION);final=graph.product('sequencing_library','Magbead-bound PacBio Sequel template',M.LIBRARY,state=loaded.state)
  graph.react('load_magbeads','Bind polymerase–template toMagbeads',K.BINDING,((loaded,I.TEMPLATE),(mag,I.SELECTION)),(final,))
  instrument=graph.input('sequel','PacBio Sequel at Annoroad or Novogene',M.CONDITION,source=SOURCE)
  on_instrument=graph.product('loaded_smrtbell','Magbead-bound template presented for Sequel acquisition',

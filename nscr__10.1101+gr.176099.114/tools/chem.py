@@ -6,7 +6,8 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
-from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
+from protocol_views import render_annotations
+from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry
@@ -38,7 +39,8 @@ def render_page():
     for experiment in (1, 2):
         graph = experiment_graph(experiment)
         parts.extend([f'<h2>Experiment {experiment} preparation</h2>',
-                      workflow_panel(workflow_from_protocol_graph(graph, 'library'))])
+                      workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+                      render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW)])
     parts.extend([info(READOUT), '</main>'])
     return '\n'.join(parts)
 
@@ -311,15 +313,22 @@ def experiment_graph(experiment):
         x = op(g, 'library_prep', 'Source IntegenXPrepXDNAChIP experiment2 library preparation',
                S.MAGIC, x, pop('Source library preparation; historical geometry and workup unreviewed'),
                'Aggregate historical PrepX reagent allocations', K.MOLECULAR, R.STRUCTURAL)
+        g.annotate(DetailView(
+            'library_prep', 'Historical Apollo 324 kit-family boundary',
+            'The IntegenX Apollo 324 Rev. B guide distinguishes its PrepX DNA workflow '
+            'with high- and low-cut cleanups from the BeadX-High ChIP workflow. Both '
+            'references show end repair, A-tailing and ligation. Study-specific '
+            'stock revision, adapter sequence and bead-selection route remain open.',
+            x.state))
     final=g.product('library','source sequencing library handoff',K.LIBRARY,state=x.state)
-    cond=g.input('handoff_condition','source library handoff; no invented additional purification',K.CONDITION)
+    cond=g.input('handoff_condition','Illumina HiSeq 2000 at the Harvard Medical School Biopolymers Facility',K.CONDITION)
     g.react('handoff','Original source library endpoint',S.GENERIC,((x,R.TEMPLATE),(cond,R.CONDITION)),(final,),changes_molecule=False,reason='Typed acquisition handoff only; not a new chemical operation.')
     reads = ('Read 1', 'Read 2')
     cycles = 50 if experiment == 1 else 72
     g.sequence(final, SequencingPlan(
         acquired_roles=reads,
         read_lengths={read: cycles for read in reads},
-        limitation='The published Illumina sequencing Methods specify paired-end cycles. '
+        limitation='The published Methods specify paired-end cycles on HiSeq 2000. '
                    'Historical primer-binding sites and index acquisition remain open.'))
     # Actual reviewed six-step/control/WGA scope; exact historical library
     # manufacturing and its supplier applicability remain unaccounted.

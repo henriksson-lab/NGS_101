@@ -23,7 +23,7 @@ from adapter_ligation import reported_adapter_end
 from batch_ngs import seg
 from chemdraw import Construct, Scene, feature, revcomp
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
+from protocol_graph import (Disposition, InputRole, MaterialKind, MolecularRelation, ProtocolGraph,
                             SequencingPlan, SourceClaim, SourceDiscrepancy,
                             StepKind, Terminal)
 
@@ -95,6 +95,7 @@ SPATIAL_A = feature("spatial_a", "spatial_barcode", "whitelist", group="spatial_
                     part="A", whitelist="Deng et al. 2022 Supplementary Table 3, 1st barcodes")
 SPATIAL_B = feature("spatial_b", "spatial_barcode", "whitelist", group="spatial_coordinate",
                     part="B", whitelist="Deng et al. 2022 Supplementary Table 3, 2nd barcodes")
+AD2_1_INDEX = AD2_1[len(il.P7):len(il.P7) + 8]
 SAMPLE_I7 = feature("sample_index_i7", "sample_index", "whitelist",
                     whitelist="Deng et al. 2022 Supplementary Table 3, Ad2.1-Ad2.8")
 INSERT = "accessible genomic fragment"
@@ -139,7 +140,7 @@ def ab_barcoded_fragment() -> Construct:
 
 def library():
     lib = Construct([seg("P5", il.P5, "p5"), *ab_barcoded_fragment(),
-                     seg("i7 (rc)", "I" * 8, "cbc", placeholder=True, feature=SAMPLE_I7),
+                     seg("i7 (rc)", revcomp(AD2_1_INDEX), "cbc", feature=SAMPLE_I7),
                      seg("P7 (rc)", il.P7_RC, "p7")],
                     name=INSERT + " spatial-ATAC library")
     primers = (sp.custom("Read 1", "Custom Read 1 primer", CUSTOM_READ_1,
@@ -277,9 +278,13 @@ def protocol_graph() -> ProtocolGraph:
             changes_molecule=False)
     g.discard(flow, "column flow-through and washes are discarded")
     p5 = g.input("p5_primer", "New-P5-SMART PCR hybrid oligo", MaterialKind.OLIGO,
-                 state=NEW_P5_SMART)
+                 state=Construct([seg("New-P5-SMART", NEW_P5_SMART)]))
     p7 = g.input("indexed_p7_primer", "Ad2.x indexed primer (Ad2.1 shown)",
-                 MaterialKind.OLIGO, state=AD2_1)
+                 MaterialKind.OLIGO, state=Construct([
+                     seg("P7", il.P7),
+                     seg("Ad2.1 i7", AD2_1_INDEX, feature=SAMPLE_I7),
+                     seg("Ad2.1 3′ arm", AD2_1[len(il.P7) + len(AD2_1_INDEX):]),
+                 ]))
     pol = g.input("pcr_polymerase", "NEBNext High-Fidelity 2× PCR Master Mix",
                   MaterialKind.CATALYST)
     filled = g.product("gap_filled", "Representative filled spatial ATAC fragment",
@@ -295,7 +300,8 @@ def protocol_graph() -> ProtocolGraph:
             geometry=PCRGeometry.exact(
                 filled.state, forward, reverse,
                 statement="New-P5-SMART contacts the site carried by barcode B. "
-                          "Ad2 contacts S7 and the adjoining mosaic-end interval."))
+                          "Ad2 contacts S7 and the adjoining mosaic-end interval."),
+            relations=(MolecularRelation.PCR_PRODUCT,))
     assay_input = g.product("assay_input", "Withdrawn 5 µl analytical aliquot",
                             MaterialKind.MOLECULAR, state=preamp.state)
     production = g.product("production", "Retained 45 µl production reaction",
@@ -318,7 +324,8 @@ def protocol_graph() -> ProtocolGraph:
     g.react("analytical_pcr", "Cycle the analytical aliquot and interpret fluorescence", StepKind.PCR,
             ((assay_input, InputRole.TEMPLATE), (qpcr_p5, InputRole.STRUCTURAL),
              (qpcr_p7, InputRole.STRUCTURAL), (qpcr_mix, InputRole.CATALYST),
-             (dye, InputRole.CONDITION)), (qc, cycles), geometry=later_geometry)
+             (dye, InputRole.CONDITION)), (qc, cycles), geometry=later_geometry,
+            relations=(MolecularRelation.PCR_PRODUCT,))
     g.mark_terminal(Terminal(qc.id, Disposition.QC, "Analytical DNA stays separate."))
     retained_template = g.product("retained_production_template", "Indexed DNA in the retained PCR mixture",
                                   MaterialKind.MOLECULAR, state=production.state)
@@ -336,7 +343,8 @@ def protocol_graph() -> ProtocolGraph:
             StepKind.PCR,
             ((retained_template, InputRole.TEMPLATE), (retained_p5, InputRole.STRUCTURAL),
              (retained_p7, InputRole.STRUCTURAL), (retained_mix, InputRole.CATALYST),
-             (cycles, InputRole.CONDITION)), (amplified,), geometry=later_geometry)
+             (cycles, InputRole.CONDITION)), (amplified,), geometry=later_geometry,
+            relations=(MolecularRelation.PCR_PRODUCT,))
     beads = g.input("ampure", "1× AMPure XP beads", MaterialKind.SELECTION)
     lib = g.product("library", FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=FINAL_LIBRARY)
     sup = g.product("bead_supernatant", "bead supernatant (PCR primer residues)",

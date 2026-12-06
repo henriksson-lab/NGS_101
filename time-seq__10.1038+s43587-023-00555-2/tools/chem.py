@@ -7,8 +7,8 @@ from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, featur
 from circular import CircularizationGeometry
 from endprep import ThreePrimeOverhangAdapter, ligation_product_scene, react_dA_tail_then_ligate, repair_and_dA_tail
 from protocol_model import closed_circle, molecule, role
-from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from protocol_graph import (Disposition, InputRole, MaterialKind, MolecularRelation, ProtocolGraph, SequencingPlan,
                             StepKind, Terminal)
 from accuracy_protocols import _workflow
 
@@ -270,11 +270,14 @@ def protocol_graph():
     bisulfite = graph.input(
         "bisulfite", "EpiTect Fast Bisulfite Conversion Kit (DNA protect buffer, carrier RNA, kit cleanup, 23 µL elution)",
         MaterialKind.CONDITION)
+    features = {part.feature.id: part.feature for part in library if part.feature}
     protected_a = TIME_METHYLATED_A.replace("/iMe-dC/", "C")
     converted_reference = Construct([
         Segment("protected methylated A arm", protected_a, "s5", inferred=True),
         role("bisulfite-converted target interval"),
-        Segment("B-side intervening fragment", "[B-side interval]", placeholder=True),
+        Segment("B-side mosaic-end interval", "[B-side mosaic end]", placeholder=True),
+        Segment("Previously installed Tn5 barcode", "N" * len(TIME_BARCODE), "cbc",
+                placeholder=True, feature=features["tn5_sample_barcode"]),
         Segment("B prefix reverse complement", revcomp(TIME_B_PREFIX), "r2", inferred=True),
     ], name="INFERRED converted A/B fragment")
     converted_strand = Scene()
@@ -282,34 +285,72 @@ def protocol_graph():
                             label="INFERRED selected converted single strand")
     converted = graph.product(
         "converted_pool", "bisulfite-converted captured DNA", MaterialKind.MOLECULAR,
-        state=converted_strand)
+        state=converted_strand, chemical_state=converted_reference)
     graph.react("bisulfite_conversion", "Bisulfite-convert captured DNA",
                 StepKind.CHEMICAL_CONVERSION,
                 ((captured, InputRole.TEMPLATE), (bisulfite, InputRole.CONDITION)),
                 (converted,))
-    n501 = graph.input("n501_primer", "indexed PCR primer N501 (representative of published N501–N506)",
-                       MaterialKind.OLIGO, state=TIME_N501,
-                       source=source + " (Supplementary Table 5, Indexed PCR Primers)")
-    n701 = graph.input("n701_primer", "indexed PCR primer N701 (representative of published N701–N704)",
-                       MaterialKind.OLIGO, state=TIME_N701,
-                       source=source + " (Supplementary Table 5, Indexed PCR Primers)")
+    primer_source = source + " (Supplementary Table 5, Indexed PCR Primers)"
+    forward = Construct([
+        Segment("P5", il.P5),
+        Segment("i5", TIME_I5, "cbc", feature=features["pool_index_i5"]),
+        Segment("S5 contact", nx.S5),
+    ])
+    reverse = Construct([
+        Segment("P7", il.P7),
+        Segment("i7", TIME_I7, "cbc", feature=features["pool_index_i7"]),
+        Segment("Read 2 handle", TIME_N701[len(il.P7) + len(TIME_I7):-len(TIME_B_PREFIX)]),
+        Segment("B-side contact", TIME_B_PREFIX),
+    ])
+    if (forward.top(), reverse.top()) != (TIME_N501, TIME_N701):
+        raise ValueError("The segmented TIME-seq primers must reproduce their source orders")
+    n501 = graph.input("n501_primer", "Indexed PCR primer N501", MaterialKind.OLIGO,
+                       state=forward, source=primer_source)
+    n701 = graph.input("n701_primer", "Indexed PCR primer N701", MaterialKind.OLIGO,
+                       state=reverse, source=primer_source)
     polymerase = graph.input(
         "pcr_polymerase", "NEB Q5U 2× Master Mix; 19 cycles (98 °C 30 s, 65 °C 30 s, 72 °C 1 min)",
         MaterialKind.CATALYST)
-    amplified = graph.product("amplified_pool", "indexed PCR product of one pool",
-                              MaterialKind.MOLECULAR, state=library)
+    first = PrimerExtension(converted_reference, reverse, len(TIME_B_PREFIX),
+                            "The N701 3′ arm contacts the complementary B-side prefix.")
+    first_copy = first.product("Representative first N701-initiated strand")
+    first_view = Scene()
+    first_view.strand("N701 copy", list(first_copy))
+    copied = graph.product("first_n701_copy", first_copy.name, MaterialKind.MOLECULAR,
+                           state=first_view, chemical_state=first_copy, inferred=True)
+    graph.react("copy_n701", "INFERRED within PCR — copy from the B-side contact",
+                StepKind.EXTENSION, ((converted,InputRole.TEMPLATE),(n701,InputRole.STRUCTURAL),
+                                     (polymerase,InputRole.CATALYST)),(copied,),
+                source=primer_source, geometry=first)
+    second=PrimerExtension(first_copy, forward, len(nx.S5),
+                           "N501 contacts the copied complement of the protected A-side S5 region.")
+    complete=second.product("Representative dual-indexed founder")
+    pair=Scene()
+    pair.strand("N501 copy",list(complete))
+    pair.anneal("N701 copy",list(first_copy),to="N501 copy",
+                pair=(first_copy.segments[0].name,complete.segments[-1].name),
+                unpaired=tuple(part.name for part in first_copy if part.placeholder))
+    founded=graph.product("paired_pcr_founder",complete.name,MaterialKind.MOLECULAR,
+                          state=pair,chemical_state=complete,inferred=True)
+    graph.react("copy_n501", "INFERRED within PCR — copy from the new complementary S5 site",
+                StepKind.EXTENSION, ((copied,InputRole.TEMPLATE),(n501,InputRole.STRUCTURAL),
+                                     (polymerase,InputRole.CATALYST)),(founded,),
+                source=primer_source, geometry=second)
+    graph.declare_reviewed_scope(("copy_n701", "copy_n501", copied.id, founded.id), primer_source)
+    amplified = graph.product("amplified_pool", "Indexed PCR product of one pool",
+                              MaterialKind.MOLECULAR, state=complete)
     geometry = PCRGeometry.exact(
-        converted_reference, PCRPrimer("N501", TIME_N501, len(nx.S5)),
+        complete, PCRPrimer("N501", TIME_N501, len(nx.S5)),
         PCRPrimer("N701", TIME_N701, len(TIME_B_PREFIX)),
-        statement="INFERRED — the protected A-arm tract and B-side prefix anchor "
-                  "PCR after copying. The final adapter extensions and indexes are primer tails.")
-    graph.react("indexed_pcr", "PCR with indexed P5 and P7 primers", StepKind.PCR,
-                ((converted, InputRole.TEMPLATE), (n501, InputRole.STRUCTURAL),
+        statement="The two representative copies supply both primer contacts and preserve "
+                  "the inline Tn5 barcode interval and outer PCR indexes.")
+    graph.react("indexed_pcr", "Amplify the representative paired founder", StepKind.PCR,
+                ((founded, InputRole.TEMPLATE), (n501, InputRole.STRUCTURAL),
                  (n701, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
-                (amplified,), geometry=geometry)
+                (amplified,), geometry=geometry, relations=(MolecularRelation.PCR_PRODUCT,))
     spri = graph.input("spri_beads", "1.8× CleanNGS SPRI beads", MaterialKind.SELECTION)
     cleaned_pcr = graph.product("cleaned_indexed_pool", "Cleaned indexed TIME-seq pool",
-                                MaterialKind.MOLECULAR, state=library)
+                                MaterialKind.MOLECULAR, state=amplified.state)
     spri_waste = graph.product("spri_supernatant", "SPRI supernatant and ethanol washes",
                                MaterialKind.WASTE)
     graph.react("pcr_cleanup", "Clean the PCR with 1.8× SPRI beads", StepKind.CLEANUP,

@@ -392,7 +392,22 @@ def protocol_graph():
                 (measured,), changes_molecule=False, source=qc_source)
     graph.mark_terminal(Terminal(measured.id, Disposition.QC, "Separate QC material."))
     graph.declare_reviewed_scope(("allocate_final_qc", chip.id, "measure_final_library", retained.id), qc_source)
-    graph.sequence(retained, SequencingPlan(library=FINAL_LIBRARY,
+    stock = graph.product("normalized_library", "RAMPAGE production stock adjusted to 10 nM",
+                          MaterialKind.LIBRARY, state=retained.state)
+    graph.react("normalize_library", "Adjust the retained production stock to 10 nM",
+                StepKind.GENERIC, ((retained, InputRole.TEMPLATE),), (stock,),
+                changes_molecule=False, source=qc_source)
+    acquisition_source = "Batut and Gingeras detailed RAMPAGE protocol, Sequencing, PMC4372803 JATS lines 726–734"
+    instrument = graph.input("hiseq", "Illumina HiSeq, defining study 2 × 101 branch",
+                             MaterialKind.CONDITION, source=acquisition_source)
+    loaded = graph.product("loaded_library", "RAMPAGE library presented for paired-end acquisition",
+                           MaterialKind.LIBRARY, state=stock.state)
+    graph.react("load_library", "Present the library at the platform-specific loading concentration",
+                StepKind.GENERIC, ((stock, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
+                (loaded,), changes_molecule=False, source=acquisition_source)
+    graph.declare_reviewed_scope(("normalize_library", stock.id), qc_source)
+    graph.declare_reviewed_scope((instrument.id, "load_library", loaded.id), acquisition_source)
+    graph.sequence(loaded, SequencingPlan(library=FINAL_LIBRARY,
                                            primers=tuple(SEQ_PRIMERS),
                                            read_lengths=READ_LENGTHS))
     graph.declare_reviewed_scope((

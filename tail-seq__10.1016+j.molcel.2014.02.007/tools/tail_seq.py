@@ -98,13 +98,20 @@ SEQUENCING_INTRO=("HiSeq 2500, 51 &times; 251 paired-end with 20% PhiX and 1% sp
 SHOW_READ_CONTENT=True
 
 
+def indexed_reverse_primer():
+    return Construct([Segment("P7", il.P7, "p7"),
+                      Segment("Index 2", RPI_INDEXES[1], "cbc", feature=INDEX),
+                      Segment("RTP arm", RPI_TAIL, "r2")],
+                     name="PCR primer (reverse) 2")
+
+
 def oligos():
     return [
         f"<b>3′ adapter</b> — <code>5′-/5App/{ADAPTER_3P_CORE}/iBiodT//iBiodT//3ddC/-3′</code>",
         oligo("5′ adapter (RNA)",[Segment("5′ adapter",ADAPTER_5P_RNA,"r1")]),
         oligo("RT primer",[Segment("RTP",RT_PRIMER,"r2")]),
         oligo("PCR primer (forward)",[Segment("P5",il.P5,"p5"),Segment("5′-adapter arm",RP1_TAIL,"r1")]),
-        oligo("PCR primer (reverse) 2",[Segment("P7",il.P7,"p7"),Segment("index 2",RPI_INDEXES[1],"cbc"),Segment("RTP arm",RPI_TAIL,"r2")]),
+        oligo("PCR primer (reverse) 2",indexed_reverse_primer().segments),
     ]
 
 
@@ -143,7 +150,7 @@ def pcr_first_copies():
         len(RP1_TAIL), "The forward primer binds the copied 5′ RNA adapter.")
     positive = forward.product("First PCR copy from the forward primer")
     reverse = PrimerExtension(
-        positive, Construct([Segment("Indexed reverse PCR primer 2", pcr_reverse(2), "p7")]),
+        positive, indexed_reverse_primer(),
         len(RT_PRIMER) - 1,
         "The reverse primer uses the 20 matched bases at its 3′ end on the first PCR copy.")
     expected = FINAL_LIBRARY.top().replace("I" * len(RPI_INDEXES[1]), revcomp(RPI_INDEXES[1]))
@@ -258,6 +265,15 @@ def protocol_graph():
                 StepKind.POOL,
                 ((purified, InputRole.TEMPLATE), (phix, InputRole.TEMPLATE),
                  (controls, InputRole.TEMPLATE)), (library,), source=controls_source)
-    graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,primers=SEQ_PRIMERS,acquired_roles=("Read 1","Read 2"),read_lengths=READ_LENGTHS,read_uses={"Read 1":"include","Read 2":"extract_then_include"}))
+    acquisition_source = SI + "; ‘Construction of TAIL-seq library’, printed p. 6"
+    instrument = graph.input("hiseq_2500", "Illumina HiSeq 2500",
+                             MaterialKind.CONDITION, source=acquisition_source)
+    loaded = graph.product("loaded_pool", "TAIL-seq pool presented for paired-end acquisition",
+                           MaterialKind.LIBRARY, state=library.state)
+    graph.react("load_pool", "Present the prepared sample and control pool for 51 × 251 acquisition",
+                StepKind.GENERIC, ((library, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
+                (loaded,), changes_molecule=False, source=acquisition_source)
+    graph.declare_reviewed_scope((instrument.id, "load_pool", loaded.id), acquisition_source)
+    graph.sequence(loaded,SequencingPlan(library=FINAL_LIBRARY,primers=SEQ_PRIMERS,acquired_roles=("Read 1","Read 2"),read_lengths=READ_LENGTHS,read_uses={"Read 1":"include","Read 2":"extract_then_include"}))
     graph.declare_reviewed_scope(["total_rna","ribozero","deplete","gel_selection","size_select","three_prime_adapter","three_prime_ligase","ligate_three_prime","rnase_t1","digest","streptavidin","capture","end_repair","repair","five_prime_adapter","five_prime_ligase","ligate_five_prime","rt_primer","anneal_rtp","reverse_transcriptase","reverse_transcribe","pcr_forward","pcr_reverse","pcr_polymerase","pcr_first_copy","pcr_second_copy","library_pcr","amplified_library","library_cleanup_medium","library_cleanup","library_cleanup_excluded","phix_library","poly_a_controls","pool_controls","library"],authority)
     return graph.require_publishable()

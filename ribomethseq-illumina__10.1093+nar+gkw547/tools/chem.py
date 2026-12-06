@@ -2,7 +2,7 @@
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, Workflow, feature, revcomp
 from pcr import PCRGeometry
-from protocol_graph import DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
+from protocol_graph import DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import chain, molecule, role
 
 
@@ -244,25 +244,48 @@ def protocol_graph() -> ProtocolGraph:
                  (pol, InputRole.CATALYST)), (library,), geometry=PCRGeometry.unavailable(cdna.state,
                     reason="The selected E7330S vendor primer members and exact adapter/cDNA geometry remain "
                            "unassigned. RNA end preservation is the source readout contract, not an exact PCR proof."))
-    run_choice = graph.input("run_assignment", "Published run setting / sample-library assignment (Table S2)", MaterialKind.CONDITION,
-                             source=RUN_SOURCE)
-    pe = graph.product("library_pe75", "MiSeq PE2×75 library/run variant", MaterialKind.LIBRARY, state=FINAL_LIBRARY)
-    sr = graph.product("library_sr50", "HiSeq1000 SR50 library/run variant", MaterialKind.LIBRARY, state=FINAL_LIBRARY)
-    graph.react("run_variants", "Represent the study's alternative PE75 and SR50 library/run assignments", StepKind.SPLIT,
-                ((library, InputRole.TEMPLATE), (run_choice, InputRole.CONDITION)), (pe, sr), changes_molecule=False,
-                reason="Table S2 assigns different study libraries to different run settings; this branch declaration "
-                       "does not claim that every physical sample was sequenced in both modes.")
-    graph.sequence(pe, SequencingPlan(acquired_roles=("Read 1", "Read 2"), read_lengths={"Read 1":75,"Read 2":75},
-                    limitation="Marchand Table S2: MiSeq PE2×75. Paired ends support RNA-end counting; "
-                               "exact primer landing and index cycles are unassigned."))
-    graph.sequence(sr, SequencingPlan(acquired_roles=("Read 1",), read_lengths={"Read 1":50},
-                    limitation="Marchand Methods and Table S2: HiSeq1000 SR50; source 5′-end profile analysis. "
-                               "Exact primer landing and index cycles are unassigned."))
+    qc_condition = graph.input("library_qc_condition", "Bioanalyzer high-sensitivity DNA chip and Qubit 2.0",
+                              MaterialKind.CONDITION, source=M16)
+    quality = graph.product("library_quality_aliquot", "Separate library quality and quantification contribution",
+                            MaterialKind.QC, state=library.state)
+    retained = graph.product("retained_library", "Endpoint-preserving library retained for multiplexing",
+                             MaterialKind.MOLECULAR,state=library.state)
+    graph.react("allocate_library_qc", "Allocate samples for DNA sizing and quantification",
+                StepKind.SAMPLING, ((library, InputRole.TEMPLATE),(qc_condition, InputRole.CONDITION)),
+                (retained,quality),changes_molecule=False,source=M16)
+    graph.mark_terminal(Terminal(quality.id,Disposition.QC,"Source Bioanalyzer and Qubit workup. Aliquot volumes remain open."))
+    run_choice = graph.input("run_assignment", "Published run setting / sample-library assignment (Table S2)",
+                             MaterialKind.CONDITION, source=RUN_SOURCE)
+    pe = graph.product("pe75_pool_input", "Representative library for a MiSeq PE2×75 run",
+                       MaterialKind.LIBRARY, state=retained.state)
+    sr = graph.product("sr50_pool_input", "Representative library for a HiSeq 1000 SR50 run",
+                       MaterialKind.LIBRARY, state=retained.state)
+    graph.react("run_variants", "Trace the study's alternative sample and run assignments",
+                StepKind.SPLIT, ((retained, InputRole.TEMPLATE), (run_choice, InputRole.CONDITION)),
+                (pe,sr), changes_molecule=False,
+                reason="Table S2 assigns distinct source samples to different run settings.")
+    for prefix, preparation, instrument, lengths, limitation in (
+        ("pe75",pe,"MiSeq",{"Read 1":75,"Read 2":75},
+         "Paired-end reads support RNA-end counting. Exact primer landing and index cycles remain open."),
+        ("sr50",sr,"HiSeq 1000",{"Read 1":50},
+         "Single-end reads support the 5′-end profile. Exact primer landing and index cycles remain open."),
+    ):
+        peers = graph.input(prefix+"_other_libraries", "Other libraries multiplexed for this source run",
+                            MaterialKind.LIBRARY, source=M16)
+        pooled = graph.product("library_"+prefix, instrument+" multiplexed library at 8 pM per lane",
+                               MaterialKind.LIBRARY,state=preparation.state)
+        graph.react(prefix+"_pool_for_run", "Pool source libraries for the "+instrument+" run",
+                    StepKind.POOL, ((preparation, InputRole.TEMPLATE),(peers, InputRole.TEMPLATE)),
+                    (pooled,),changes_molecule=False,source=M16)
+        graph.sequence(pooled, SequencingPlan(acquired_roles=tuple(lengths),read_lengths=lengths,
+                                             read_uses=dict.fromkeys(lengths,"include"),limitation=limitation))
+        graph.declare_reviewed_scope((peers.id,prefix+"_pool_for_run",pooled.id),M16)
     graph.declare_reviewed_scope(("input", "hydrolyse_condition", "hydrolyse", "hydrolysis_precip_condition", "hydrolysis_precip",
         "dephosphorylate_enzyme", "dephosphorylate", "phosphatase_inactivation_condition", "inactivate_phosphatase",
         "phosphorylate_enzyme", "phosphorylate", "minelute_condition", "minelute",
         "ligate_3_adapter", "ligate_3_ligase", "ligate_3", "ligate_5_adapter", "ligate_5_ligase", "ligate_5", "rt_primer", "anneal_rt_primer", "rt_enzyme", "rt",
-        "library_forward", "library_reverse", "library_polymerase", "library_pcr", "run_assignment", "run_variants", "library_pe75", "library_sr50"), M16+"; "+RUN_SOURCE+"; "+KIT_ADAPTER_SOURCE)
+        "library_forward", "library_reverse", "library_polymerase", "library_pcr",
+        "library_qc_condition", "allocate_library_qc", "run_assignment", "run_variants", "pe75_pool_input", "sr50_pool_input"), M16+"; "+RUN_SOURCE+"; "+KIT_ADAPTER_SOURCE)
     graph.declare_reviewed_scope(("hydrolysis_wash_ethanol", "wash_rna_pellet",
                                   "hydrolysis_resuspend_water", "resuspend_rna", "phosphorylate_atp"), M16)
     return graph.require_publishable()

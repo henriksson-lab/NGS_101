@@ -9,8 +9,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 from chemdraw import Construct, Scene, Segment, revcomp
 from circular import CircularizationGeometry, circularize_ssdna
-from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from protocol_graph import Disposition, Terminal, InputRole, MaterialKind, MolecularRelation, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import role
 import seqprimers as sp
 
@@ -43,27 +43,26 @@ VERSION_NOTICE = ("<p><b>Source versions:</b> The 2009 Results say that the chos
                   "for the optimized workflow. The linker and six-base index printed in 2012 "
                   "therefore do not describe the 2009 library on this page.</p>")
 CAVEAT += VERSION_NOTICE
-CDNA_INSERT = role("footprint cDNA")
-RNA_SENSE_INSERT = role("RNA-sense footprint copy")
+CDNA_INSERT = Segment("Footprint cDNA (variable length)", "XXX...XXX", placeholder=True)
 POLY_T = Segment("window into primer dT tract", "TTTTTT")
-ANCHOR = Segment("primer VN anchor", "VN", placeholder=True)
+ANCHOR = Segment("primer VN anchor", "VN", placeholder=True, bottom="BN")
 RT_PARTS = (Segment("oNTI223 5′ arm", RT_LEFT), role("abasic dSpacer"),
             Segment("oNTI223 3′ arm", RT_RIGHT), POLY_T, ANCHOR)
 LINEAR_CDNA = (*RT_PARTS, CDNA_INSERT)
-REOPENED = (role("APE1 5′ abasic cleavage remnant"), *RT_PARTS[2:], CDNA_INSERT, RT_PARTS[0])
-PCR_TEMPLATE = Construct(
-    (Segment("oNTI223 5′ arm complement", revcomp(RT_LEFT)), RNA_SENSE_INSERT,
-     Segment("anchor complement", revcomp(ANCHOR.top), placeholder=True),
-     Segment("oligo(dT)-derived poly(A) window", revcomp(POLY_T.top)),
-     Segment("oNTI223 3′ arm complement", revcomp(RT_RIGHT))),
-    name="Relinearized cDNA presented in complementary orientation for PCR placement")
-FORWARD_TARGET = revcomp(PCR_FORWARD[-FORWARD_BINDING:])
-FORWARD_JUNCTION = revcomp(RT_LEFT[:RT_LEFT.index(FORWARD_TARGET)])
-FINAL_LIBRARY = Construct(
-    (Segment("oNT1201 and copied junction", PCR_FORWARD + FORWARD_JUNCTION),
-     *PCR_TEMPLATE.segments[1:-1],
-     Segment("opposite PCR arm", revcomp(RT_RIGHT))),
-    name="2009 ribosome-footprint sequencing library")
+REOPENED = Construct((*RT_PARTS[2:], CDNA_INSERT, RT_PARTS[0]),
+                     name="APE1-relinearized first-strand ssDNA")
+FORWARD = Construct((Segment("oNT1201", PCR_FORWARD),), name="oNT1201")
+REVERSE = Construct((Segment("oNT1200", PCR_REVERSE),), name="oNT1200")
+FIRST_COPY = PrimerExtension(
+    REOPENED, FORWARD, FORWARD_BINDING,
+    "oNT1201 binds the original RT primer's 5′ arm after circle opening.",
+)
+FINAL_LIBRARY = FIRST_COPY.product("2009 ribosome-footprint sequencing library")
+SECOND_COPY = PrimerExtension(
+    FINAL_LIBRARY, REVERSE, len(PCR_REVERSE),
+    "oNT1200 binds the first PCR copy at the complement of the RT primer's other arm.",
+)
+COMPLEMENT = SECOND_COPY.product("Complement of the first PCR copy")
 FINAL_CAPTION = "Derived from the original RT and PCR primers; footprint sequence varies."
 SEQ_PRIMERS = ()
 READ_SPECS = (sp.read_spec("Read 1", 36, "RNA-sense footprint followed by the poly(A)-derived tract",
@@ -171,13 +170,14 @@ def protocol_graph():
                     statement="The source specifies a 5′-phosphorylated primer and CircLigase."))
     ape1 = graph.input("ape1", "APE1", MaterialKind.CATALYST)
     reopened = graph.product("reopened", "APE1-relinearized ssDNA", MaterialKind.MOLECULAR,
-                             state=ss_state("ssDNA opened at the dSpacer", REOPENED))
+                             state=ss_state("ssDNA opened at the dSpacer", REOPENED.segments, mod5="APE1 cleavage end"),
+                             chemical_state=REOPENED)
     graph.react("relinearize", "Open the circle at the abasic spacer with APE1",
                 StepKind.DIGESTION, ((closed, InputRole.TEMPLATE), (ape1, InputRole.CATALYST)), (reopened,))
     reopen_gel = graph.input("reopened_cdna_gel", "Denaturing 10% TBE-urea gel",
                              MaterialKind.SELECTION)
     selected_cdna = graph.product("selected_reopened_cdna", "Gel-purified relinearized ssDNA",
-                                  MaterialKind.MOLECULAR, state=reopened.state)
+                                  MaterialKind.MOLECULAR, state=reopened.state, chemical_state=reopened.chemical_state)
     off_band = graph.product("reopened_cdna_off_band", "Material outside the excised linear band",
                               MaterialKind.WASTE)
     graph.react("select_reopened_cdna", "Excise and recover the relinearized cDNA band",
@@ -186,26 +186,72 @@ def protocol_graph():
                 (selected_cdna, off_band))
     graph.discard(off_band, "Outside the selected linear band, including slower-migrating circles.")
     forward = graph.input("forward_primer", "oNT1201 PCR primer", MaterialKind.OLIGO,
-                          state=ss_state("oNT1201", (Segment("forward primer", PCR_FORWARD),)))
+                          state=FORWARD)
     reverse = graph.input("reverse_primer", "oNT1200 PCR primer", MaterialKind.OLIGO,
-                          state=ss_state("oNT1200", (Segment("reverse primer", PCR_REVERSE),)))
+                          state=REVERSE)
     polymerase = graph.input("polymerase", "Phusion DNA polymerase", MaterialKind.CATALYST)
-    library = graph.product("library", FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=FINAL_LIBRARY)
-    graph.react("library_pcr", "Amplify relinearized cDNA and select the library band", StepKind.PCR,
-                ((selected_cdna, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
-                 (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (library,),
+    first = graph.product("first_pcr_strand", "INFERRED — oNT1201-initiated PCR strand",
+                          MaterialKind.MOLECULAR,state=ss_state("First PCR strand",FINAL_LIBRARY.segments),
+                          chemical_state=FINAL_LIBRARY,inferred=True)
+    graph.react("first_pcr_copy", "INFERRED — oNT1201 copies the reopened single strand",
+                StepKind.EXTENSION, ((selected_cdna, InputRole.TEMPLATE),(forward, InputRole.STRUCTURAL),
+                                     (polymerase, InputRole.CATALYST)),(first,),geometry=FIRST_COPY)
+    duplex = Scene()
+    duplex.strand("oNT1201 daughter", FINAL_LIBRARY.segments)
+    duplex.anneal("oNT1200 daughter", COMPLEMENT.segments, to="oNT1201 daughter",
+                  pair=(COMPLEMENT.segments[0].name, FINAL_LIBRARY.segments[-1].name),
+                  shift=len(RT_RIGHT)-len(PCR_REVERSE))
+    founder = graph.product("pcr_founder","INFERRED — pair of founding PCR strands",MaterialKind.MOLECULAR,
+                            state=duplex,chemical_state=COMPLEMENT,inferred=True)
+    graph.react("second_pcr_copy","INFERRED — oNT1200 copies the first PCR strand",
+                StepKind.EXTENSION,((first,InputRole.TEMPLATE),(reverse,InputRole.STRUCTURAL),
+                                    (polymerase,InputRole.CATALYST)),(founder,),geometry=SECOND_COPY)
+    amplified = graph.product("library_amplified", "Representative amplified footprint DNA",
+                              MaterialKind.MOLECULAR,state=FINAL_LIBRARY,chemical_state=COMPLEMENT,inferred=True)
+    graph.react("library_pcr", "Amplify the founder within the same source PCR program",
+                StepKind.PCR, ((founder, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                 (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (amplified,),
                 geometry=PCRGeometry.exact(
-                    PCR_TEMPLATE, PCRPrimer("oNT1201", PCR_FORWARD, anneal_nt=FORWARD_BINDING),
-                    PCRPrimer("oNT1200", PCR_REVERSE),
-                    statement="Primer sites in the PCR duplex. The first cycle enters from the "
-                              "physical APE1-relinearized ssDNA at the oNT1201 site."))
-    graph.sequence(library, SequencingPlan(limitation=SEQUENCING_ENDING))
+                    COMPLEMENT, PCRPrimer("oNT1200", PCR_REVERSE, anneal_nt=len(PCR_REVERSE)),
+                    PCRPrimer("oNT1201", PCR_FORWARD, anneal_nt=FORWARD_BINDING),
+                    statement="The source compares reactions with 8–14 cycles and selects a "
+                              "reaction for recovery of the 115 bp product."),
+                relations=(MolecularRelation.PCR_PRODUCT,))
+    selection = graph.input("library_gel","Native 8% TBE gel and recovery of the 115 bp band",
+                            MaterialKind.SELECTION)
+    library = graph.product("library", FINAL_LIBRARY.name, MaterialKind.LIBRARY,state=amplified.state)
+    excluded = graph.product("library_off_band","Regions outside the selected library band",MaterialKind.WASTE)
+    graph.react("select_library","Recover library DNA from the selected PCR reaction and band",
+                StepKind.SELECTION,((amplified,InputRole.TEMPLATE),(selection,InputRole.SELECTION)),
+                (library,excluded))
+    graph.discard(excluded,"Source electrophoresis and band excision physically separate these regions.")
+    qc_condition = graph.input("library_quantification","BioAnalyzer DNA 1000 quantification assay",
+                               MaterialKind.CONDITION)
+    qc = graph.product("library_qc","Separate analytical DNA contribution",MaterialKind.QC,state=library.state)
+    loading = graph.product("sequencing_library","Selected footprint DNA retained for Genome Analyzer 2",
+                            MaterialKind.LIBRARY,state=library.state)
+    graph.react("sample_for_quantification","Allocate an analytical sample and retain the sequencing library",
+                StepKind.SAMPLING,((library,InputRole.TEMPLATE),(qc_condition,InputRole.CONDITION)),
+                (loading,qc),changes_molecule=False)
+    graph.mark_terminal(Terminal(qc.id,Disposition.QC,"Source BioAnalyzer assay. Aliquot volume unassigned."))
+    ga2_input = graph.input("ga2_loading", "Genome Analyzer 2 library contribution at 3–5 pM",
+                           MaterialKind.CONDITION)
+    loaded = graph.product("loaded_library", "Footprint library loaded for cluster generation",
+                           MaterialKind.LIBRARY,state=loading.state)
+    graph.react("submit_ga2","Submit the retained library for Genome Analyzer 2 cluster generation",
+                StepKind.GENERIC,((loading,InputRole.TEMPLATE),(ga2_input,InputRole.CONDITION)),
+                (loaded,),changes_molecule=False)
+    graph.sequence(loaded, SequencingPlan(library=FINAL_LIBRARY,acquired_roles=("Read 1",),
+                                          read_uses={"Read 1":"include"},limitation=SEQUENCING_ENDING))
     graph.declare_reviewed_scope(("translated_mrna", "nuclease", "digest", "size_selection",
                                   "monosome_selection", "select_monosomes", "pnk", "dephosphorylate",
                                   "select", "tailing_enzyme", "adenylate", "polyadenylate",
                                   "rt_primer", "rtase", "rt", "alkali", "recover_cdna",
                                   "circligase", "circularize", "ape1", "relinearize",
                                   "reopened_cdna_gel", "select_reopened_cdna", "forward_primer",
-                                  "reverse_primer", "polymerase", "library_pcr", "library"),
+                                  "reverse_primer", "polymerase", "first_pcr_copy", "second_pcr_copy",
+                                  "library_pcr", "library_gel", "select_library", "library",
+                                  "library_quantification", "sample_for_quantification", "sequencing_library",
+                                  "ga2_loading", "submit_ga2", "loaded_library"),
                                  SOURCE)
     return graph.require_publishable()

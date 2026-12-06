@@ -323,8 +323,13 @@ def graph_for_control(control):
     )
     submitted = g.product('submitted_library', 'Purified eTAM-seq library submitted for sequencing',
                           MaterialKind.LIBRARY, state=library.state)
-    g.react('submit_library', 'Submit the purified library for sequencing', StepKind.GENERIC,
-            ((library, InputRole.TEMPLATE),), (submitted,), changes_molecule=False)
+    instrument_source = 'Published eTAM-seq Reporting Summary and matched SRX17085463 metadata'
+    instrument = g.input('novaseq_acquisition', 'Illumina NovaSeq 6000',
+                         MaterialKind.CONDITION, source=instrument_source)
+    g.react('submit_library', 'Submit the purified library for NovaSeq sequencing', StepKind.GENERIC,
+            ((library, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
+            (submitted,), changes_molecule=False, source=instrument_source)
+    g.declare_reviewed_scope((instrument.id,), instrument_source)
     g.sequence(submitted, SequencingPlan(
         acquired_roles=paired_layout, acquisition='declared' if matched_sample else 'unspecified',
         read_uses={'Read 2': 'extract_then_include'},

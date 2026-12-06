@@ -318,9 +318,16 @@ def add_linearization(graph, prepared):
     gel = graph.input('library_gel', '8% TBE gel for final PCR product purification', K.SELECTION)
     retained = graph.product('purified_cdna', 'Gel-purified CeU-seq PCR product', K.LIBRARY)
     excluded = graph.product('library_gel_reject', 'Excluded gel material and cleanup fractions', K.WASTE)
-    graph.react('purify_pcr', 'Gel-purify the amplified cDNA', S.CLEANUP,
-                ((amplified, R.TEMPLATE), (gel, R.SELECTION)), (retained, excluded),
-                changes_molecule=False)
+    selected = graph.product('selected_cdna_gel_region', 'Excised region containing the cDNA library',
+                             K.MOLECULAR)
+    gel_source = PUBLISHED_METHODS + ' (Online Methods: Library construction)'
+    graph.react('select_pcr_gel_region', 'Select amplified cDNA on the 8% TBE gel',
+                S.SELECTION, ((amplified, R.TEMPLATE), (gel, R.SELECTION)),
+                (selected, excluded), changes_molecule=False, source=gel_source)
+    spent_gel = graph.product('spent_library_gel', 'Gel matrix outside the recovered cDNA', K.WASTE)
+    graph.react('purify_pcr', 'Recover cDNA from the selected gel region', S.CLEANUP,
+                ((selected, R.TEMPLATE),), (retained, spent_gel), source=gel_source)
+    graph.discard(spent_gel, 'Residual gel and unassigned recovery losses.')
     graph.discard(excluded, 'Physical gel purification; excluded composition and recovery remain open.')
     graph.sequence(retained, SequencingPlan(
         acquired_roles=('Read 1',),
@@ -341,7 +348,7 @@ def add_linearization(graph, prepared):
     ))
     graph.declare_reviewed_scope(
         ['polished_circle', 'cut_oligo', 'bamhi', 'cut_oligo_annealing', 'linearize',
-         'pcr_forward', 'pcr_reverse', 'pcr_polymerase', 'pcr', 'library_gel', 'purify_pcr', 'purified_cdna'],
+         'pcr_forward', 'pcr_reverse', 'pcr_polymerase', 'pcr', 'library_gel', 'select_pcr_gel_region', 'purify_pcr', 'purified_cdna'],
         PUBLISHED_METHODS + ' (Online Methods, Library construction); ' + GEO +
         ' (WT_Pulldown_Rep1); ' + ICLIP_SUPPLEMENT +
         '; BamHI recognition and cut positions from ' + BAMHI_REFERENCE,

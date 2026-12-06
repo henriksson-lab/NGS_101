@@ -200,6 +200,8 @@ def protocol_graph():
     g.sequence(library, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 101, 'Read 2': 101},
+        read_uses={'Read 1': 'Map as a pair and compare immunoprecipitated DNA with matched input',
+                   'Read 2': 'Map as a pair and compare immunoprecipitated DNA with matched input'},
         limitation='The Methods and GEO report HiSeq 2500 PE150. NCBI run SRR2028291 '
                    'archives two 101-base reads from the selected GSM1687554 deposit. '
                    'The original instrument mask, loaded primer sites and index cycles remain open.'))

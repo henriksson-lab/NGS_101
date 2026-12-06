@@ -205,8 +205,24 @@ def protocol_graph():
     adapted = g.product('adapted', 'single-strand Adaptase-completed copies', MaterialKind.MOLECULAR, state=primed_state(adapted=True))
     g.react('adaptase_complete', 'Adaptase37°C30min then95°C2min', StepKind.ADAPTER_ATTACHMENT,
             ((denatured, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL), (adaptase, InputRole.CATALYST)), (adapted,))
-    p5 = g.input('p5', 'printed Table2 P5 primer1', MaterialKind.OLIGO, state=Construct([Segment('P5 primer1', P5_INDEX_1)]))
-    p7 = g.input('p7', 'printed Table2 P7 primer1', MaterialKind.OLIGO, state=Construct([Segment('P7 primer1', P7_INDEX_1)]))
+    primer_source = "Luo et al. snmC-seq2 Library preparation, PMC6147798 Methods and Supplementary Table 2"
+    mix = g.input('index_primer_mix', 'One custom P5/P7 indexing primer mix',
+                  MaterialKind.MOLECULAR, source=primer_source)
+    def primer_parts(name, sequence, physical_index, index_feature):
+        start = _unique_start(sequence, physical_index)
+        end = start + len(physical_index)
+        return Construct([Segment(name + ' upstream region', sequence[:start]),
+                          Segment(name + ' index', physical_index, 'cbc', feature=index_feature),
+                          Segment(name + ' downstream region', sequence[end:])], name=name)
+
+    p5 = g.product('p5', 'Printed Table 2 P5 primer 1', MaterialKind.OLIGO,
+                   state=primer_parts('P5', P5_INDEX_1, P5_INDEX_1_CODE, I5_FEATURE))
+    p7 = g.product('p7', 'Printed Table 2 P7 primer 1', MaterialKind.OLIGO,
+                   state=primer_parts('P7', P7_INDEX_1, revcomp(P7_INDEX_1_CODE), I7_FEATURE))
+    g.react('index_mix_components', 'Identify the two indexed primers in the same custom mix',
+            StepKind.GENERIC, ((mix, InputRole.TEMPLATE),), (p5, p7),
+            changes_molecule=False, source=primer_source)
+    g.declare_reviewed_scope((mix.id, 'index_mix_components'), primer_source)
     kapa = g.input('kapa', 'KAPA HiFi HotStart ReadyMix', MaterialKind.CATALYST)
     paired_region = copied_p5_reference()
     first_copied = g.product('first_copied', 'representative copied RP-H region within the indexing PCR',

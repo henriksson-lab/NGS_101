@@ -136,8 +136,20 @@ def protocol_graph():
      'primer can bind only after a complementary copy exists.',
      state=first_wta_contact()))
  amp=pcr(g,'wta',switched,WTA,'INFERRED copied-end reference — one-primer full-length cDNA amplification',wprimer,None,wpol,True)
- clean1=recover(g,'cdna_first',amp,'§1.6.2–10 first0.6X60µl beads; wash/elute50µl')
- clean2=recover(g,'cdna_rebind',clean1,'§1.6.11–20 add45µl BeadReconstitutionBuffer to elutedcDNA+samebeads; rebind/wash/final30µl')
+ first_beads=g.input('cdna_first_selection','SPRI beads supplied for the first cDNA cleanup',M.SELECTION)
+ first_mix=g.product('cdna_first_retained','First cDNA eluate with the original beads still in the vessel',
+                     M.MOLECULAR,state=amp.state)
+ first_waste=g.product('cdna_first_waste','First cleanup supernatant and ethanol washes',M.WASTE)
+ g.react('cdna_first','Elute the amplified cDNA in the same vessel as the first beads',K.CLEANUP,
+         ((amp,I.TEMPLATE),(first_beads,I.SELECTION)),(first_mix,first_waste),changes_molecule=False)
+ g.discard(first_waste,'Removed during the first cleanup.')
+ rebinding_buffer=g.input('cdna_rebind_selection','NEBNext Bead Reconstitution Buffer',M.CONDITION)
+ clean2=g.product('cdna_rebind_retained','Final cDNA eluate physically separated from the beads',
+                  M.MOLECULAR,state=first_mix.state)
+ rebind_waste=g.product('cdna_rebind_waste','Second cleanup supernatant, washes and spent beads',M.WASTE)
+ g.react('cdna_rebind','Rebind cDNA to the existing beads, wash and recover the final eluate',K.CLEANUP,
+         ((first_mix,I.TEMPLATE),(rebinding_buffer,I.CONDITION)),(clean2,rebind_waste),changes_molecule=False)
+ g.discard(rebind_waste,'Removed during the second cleanup or left in the original vessel.')
  fs=g.input('fs','UltraIIFS enzymes/buffer:37C25min then65C30min',M.CATALYST)
  frag=g.product('fragmented','source FS-fragmented cDNA',M.MOLECULAR,state=native_fragments('fragmented'))
  g.react('fragment','Fragment amplified cDNA §1.8',K.FRAGMENTATION,((clean2,I.TEMPLATE),(fs,I.CATALYST)),(frag,))

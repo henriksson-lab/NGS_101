@@ -9,7 +9,7 @@ import seqprimers as sp
 import illumina as il
 import nextera as nx
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
+from protocol_graph import Disposition, InputRole, MaterialKind, MolecularRelation, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import molecule, role
 
 SOURCE_OLIGO_EXCEPTIONS={
@@ -42,11 +42,11 @@ def final_library():
     # Fast-ATAC cites the2015 single-cell Ad1/Ad2 dual-index primer family;
     # both8-base member assignments remain unknown for the chosen sample.
     lib=Construct([Segment("P5",il.P5,"p5"),
-        Segment("i5","I"*8,"cbc",placeholder=True,feature=feature("sample_index_i5","sample_index","unknown")),
+        Segment("i5","N"*8,"cbc",placeholder=True,feature=feature("sample_index_i5","sample_index","unknown")),
         Segment("S5",nx.S5,"s5"),Segment("left mosaic end",nx.ME,"me"),
         role("accessible genomic DNA"),Segment("right mosaic end reverse complement",nx.ME_RC,"me"),
         Segment("S7 reverse complement",nx.S7_RC,"s7"),
-        Segment("i7 reverse complement","I"*8,"cbc",placeholder=True,feature=feature("sample_index_i7","sample_index","unknown")),
+        Segment("i7 reverse complement","N"*8,"cbc",placeholder=True,feature=feature("sample_index_i7","sample_index","unknown")),
         Segment("P7 reverse complement",il.P7_RC,"p7")],name="Fast-ATAC2015-family dual-index library")
     primers=(sp.NEXTERA["R1"],sp.NEXTERA["I1"],sp.NEXTERA["I2"],sp.NEXTERA["R2"])
     problems=sp.verify(lib,primers,required_roles=tuple(p.role for p in primers))
@@ -145,7 +145,7 @@ def protocol_graph():
     graph.react("pre_amplify", "Five pre-amplification cycles after gap filling", StepKind.PCR,
                 ((extended, InputRole.TEMPLATE), *production_mix),
                 (preamp,), geometry=PCRGeometry.exact(extended.state,PCRPrimer("Ad1",forward),PCRPrimer("Ad2",reverse),
-                    statement="Source-qualified primer-family footprints are checked on the gap-filled precursor; this relation does not validate transposition or gap filling."))
+                    statement="Source-qualified primer-family footprints are checked on the gap-filled precursor; this relation does not validate transposition or gap filling."), relations=(MolecularRelation.PCR_PRODUCT,))
     remaining = graph.product("remaining_reaction", "remaining 45 µl pre-amplified reaction",
                               MaterialKind.MOLECULAR, state=preamp.state)
     qc_template = graph.product("qpcr_template", "5 µl analytical aliquot",
@@ -170,7 +170,7 @@ def protocol_graph():
                 geometry=PCRGeometry.exact(
                     qc_template.state, PCRPrimer("Ad1", forward), PCRPrimer("Ad2", reverse),
                     statement="The source qPCR uses a separate preamplified aliquot with fresh "
-                              "reagent and primer additions. Its fluorescence curve determines N."))
+                              "reagent and primer additions. Its fluorescence curve determines N."), relations=(MolecularRelation.PCR_PRODUCT,))
     graph.mark_terminal(Terminal(qc.id, Disposition.QC))
     amplified = graph.product("amplified", "amplified, complexity-preserving ATAC library",
                               MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
@@ -179,7 +179,7 @@ def protocol_graph():
                  (ad2, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
                  (extra_cycles, InputRole.CONDITION)), (amplified,),
                 geometry=PCRGeometry.exact(remaining.state,PCRPrimer("Ad1",forward),PCRPrimer("Ad2",reverse),
-                    statement="Continued PCR uses the actual preamplified remainder with the same primer-family architectures; physical index members remain unassigned."))
+                    statement="Continued PCR uses the actual preamplified remainder with the same primer-family architectures; physical index members remain unassigned."), relations=(MolecularRelation.PCR_PRODUCT,))
     final_column = graph.input("final_column", "QIAGEN MinElute PCR purification column (cited 2015 workflow)",
                                MaterialKind.SELECTION)
     cleaned = graph.product("cleaned_library", "purified ATAC sequencing library (20 µl elution)",

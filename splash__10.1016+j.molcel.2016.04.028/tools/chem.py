@@ -381,7 +381,20 @@ def protocol_graph():
                     "choice; the 265 nm legend value remains unexplained."))
     graph.annotate(Highlight('linked_rna_size','Defining2016 route and later2017 reference','The model selects2016 linkedRNA110–130nt, cDNA200–220nt and Q5 9–12PCR. Later2017JoVE uses110–140nt,200–240nt and Phusion/testPCR. These are version-scoped choices; ordinary later method changes do not establish errors in either publication.'))
     library=recover(graph,'final_size',library,'3%GTGNusieve agarose:200–300bp PCR products; QIAGEN gel extraction, defining2016')
-    graph.sequence(library, SequencingPlan(library=FINAL_LIBRARY,acquired_roles=("Read 1","Read 2"),read_lengths={"Read 1":150,"Read 2":150},limitation=SEQUENCING_UNAVAILABLE))
+    qubit = graph.input("final_qc", "Qubit DNA HS assay", MaterialKind.CONDITION, source=source)
+    quantified = graph.product("quantified_library", "Gel-purified SPLASH library after quantification",
+                               MaterialKind.LIBRARY, state=library.state)
+    graph.react("quantify_library", "Quantify the gel-purified library before acquisition",
+                StepKind.GENERIC, ((library, InputRole.TEMPLATE), (qubit, InputRole.CONDITION)),
+                (quantified,), changes_molecule=False, source=source)
+    instrument = graph.input("nextseq", "Illumina NextSeq 500", MaterialKind.CONDITION, source=source)
+    loaded = graph.product("loaded_library", "Gel-purified SPLASH library presented for acquisition",
+                           MaterialKind.LIBRARY, state=quantified.state)
+    graph.react("load_library", "Present the gel-purified library for paired-end acquisition",
+                StepKind.GENERIC, ((quantified, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
+                (loaded,), changes_molecule=False, source=source)
+    graph.declare_reviewed_scope((qubit.id, "quantify_library", quantified.id, instrument.id, "load_library", loaded.id), source)
+    graph.sequence(loaded, SequencingPlan(library=FINAL_LIBRARY,acquired_roles=("Read 1","Read 2"),read_lengths={"Read 1":150,"Read 2":150},limitation=SEQUENCING_UNAVAILABLE))
     reviewed.extend(("library_forward", "library_reverse", "library_polymerase",
                      "library_pcr", "library_library"))
     graph.declare_reviewed_scope(REVIEWED_TARGETS, source)

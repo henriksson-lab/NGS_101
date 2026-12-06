@@ -10,7 +10,7 @@ from chemdraw import Construct, Segment, feature
 import seqprimers as sp
 import illumina as il
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
+from protocol_graph import Disposition, InputRole, MaterialKind, MolecularRelation, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import molecule, role
 
 VARIANT = SimpleNamespace(
@@ -44,7 +44,7 @@ def final_library():
     lib=Construct([Segment("P5",il.P5,"p5"),Segment("S5",nx.S5,"s5"),
         Segment("left mosaic end",nx.ME,"me",inferred=True),role("accessible genomic DNA"),
         Segment("right mosaic end reverse complement",nx.ME_RC,"me",inferred=True),Segment("S7 reverse complement",nx.S7_RC,"s7"),
-        Segment("i7 reverse complement","I"*8,"cbc",placeholder=True,feature=feature("sample_index_i7","sample_index","unknown")),
+        Segment("i7 reverse complement","N"*8,"cbc",placeholder=True,feature=feature("sample_index_i7","sample_index","unknown")),
         Segment("P7 reverse complement",il.P7_RC,"p7")],name="Omni-ATAC original-Ad1/Ad2 reference")
     primers=(sp.NEXTERA["R1"],sp.NEXTERA["I1"],sp.NEXTERA["R2"])
     problems=sp.verify(lib,primers,required_roles=tuple(p.role for p in primers))
@@ -150,7 +150,7 @@ def protocol_graph():
     graph.react("pre_amplify", "INFERRED — five-cycle preamplification of the end-reference template", StepKind.PCR,
                 ((extended, InputRole.TEMPLATE), *production_mix),
                 (preamp,), geometry=PCRGeometry.exact(extended.state,PCRPrimer("Ad1",forward),PCRPrimer("Ad2",reverse),
-                    statement="Source-qualified primer-family footprints are checked on the gap-filled precursor; this relation does not validate transposition or gap filling."))
+                    statement="Source-qualified primer-family footprints are checked on the gap-filled precursor; this relation does not validate transposition or gap filling."), relations=(MolecularRelation.PCR_PRODUCT,))
     remainder = graph.product("preamp_remainder", "remaining 45 µl pre-amplified reaction",
                               MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
     qc_template = graph.product("qpcr_aliquot", "5 µl aliquot of the pre-amplified reaction",
@@ -178,7 +178,7 @@ def protocol_graph():
                 geometry=PCRGeometry.exact(qc_template.state, PCRPrimer("Ad1", forward),
                                            PCRPrimer("Ad2", reverse),
                     statement="Supplementary Protocol 1 specifies separate analytical Ad1 and Ad2 additions. "
-                              "Both primer-family sites are computed on the pre-amplified aliquot."))
+                              "Both primer-family sites are computed on the pre-amplified aliquot."), relations=(MolecularRelation.PCR_PRODUCT,))
     graph.mark_terminal(Terminal(qc.id, Disposition.QC,
                                  "The aliquot's fluorescent DNA stays in the analytical branch."))
     # Supplementary Protocol 1 returns the remaining 45 µl to the cycler with
@@ -190,7 +190,7 @@ def protocol_graph():
                  (ad2, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
                  (extra_cycles, InputRole.CONDITION)),
                 (amplified,), geometry=PCRGeometry.exact(remainder.state,PCRPrimer("Ad1",forward),PCRPrimer("Ad2",reverse),
-                    statement="Continued PCR uses the actual preamplified remainder with the same primer-family architectures; physical index members remain unassigned."))
+                    statement="Continued PCR uses the actual preamplified remainder with the same primer-family architectures; physical index members remain unassigned."), relations=(MolecularRelation.PCR_PRODUCT,))
     final_column = graph.input("final_column", "second Zymo DCC-5 column (20 µl water elution)",
                                MaterialKind.SELECTION)
     final = graph.product("library", "column-purified Omni-ATAC library",
