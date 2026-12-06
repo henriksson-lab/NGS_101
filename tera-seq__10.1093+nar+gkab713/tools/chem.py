@@ -492,7 +492,7 @@ def protocol_graph_for(mode='both'):
                                   'qubit','qubit_dna_hs',
                                   'qubit_assay','identity','library'),
                                  'Published TERA3/5TERA3 handoff and common sequencing Methods (JATS lines 65, 69–73). This scope identifies the operation and run, with historical motor chemistry open.')
-    g.add_source_item(SourceItem('pending','Historical RNA001, exact kit assignment and motor geometry, Dynabeads guide and further probe sources','Akron3 supports the depletion operations. The exact TERA probe inventory, Akron-seq protocol details and unreviewed kit interfaces remain open.'));return g
+    g.add_source_item(SourceItem('pending','Historical RNA001, exact kit assignment and motor geometry, Dynabeads guide and further probe sources','The original Akron3 Methods (reference 9) support the depletion operations. The separate Akron-seq protocol (reference 43) describes the short-read comparison in Figure 6. The exact TERA probe inventory and historical kit interfaces remain open.'));return g
 
 def protocol_graph():return protocol_graph_for()
 

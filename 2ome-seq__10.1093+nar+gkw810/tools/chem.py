@@ -2,12 +2,12 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp,MolecularState,Workflow,workflow_panel
+from chemdraw import Construct, Scene, Segment, feature, revcomp, MolecularState, Workflow, workflow_panel
 from protocol_model import role
-from illumina import P5,TRUSEQ_SMALL_RNA_RA3,TRUSEQ_SMALL_RNA_RA5
+from illumina import P5, P7, TRUSEQ_SMALL_RNA_PCR_ARM, TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA5
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceCoverage,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 TITLE='2OMe-seq Method1 without fragmentation'
 SOURCE='PublishedPMC5388417 Methods70/Fig1;publishedSI File006 Method2 lines215–277 inspectedonlyasseparatealternative. Twooriginals; nofullsource/absenceaudit.'
 RT_BODY=revcomp(TRUSEQ_SMALL_RNA_RA3)
@@ -53,20 +53,26 @@ def library_class():
     return sc
 
 
-def rp1_reference():
-    """Check the supplier RP1 contact on the source's selected single-stranded precursor."""
+def primer_copy_reference():
+    """Compute both contacts for a representative TruSeq Small RNA primer pair."""
+    template = Construct(cdna_class(adapted=True).strands['cdna'].segs,
+                         name='Selected single-stranded adapter-ligated cDNA')
     footprint = TRUSEQ_SMALL_RNA_RA5[:21]
-    parts = list(cdna_class(adapted=True).strands['cdna'].segs[:-1])
-    remainder = Segment('Reverse-RA5 junction flank', ADAPTER[:-len(footprint)], inferred=True)
-    site = Segment('Reverse-RA5 primer contact', ADAPTER[-len(footprint):], inferred=True)
-    scene = Scene()
-    scene.strand('cdna', [*parts, remainder, site], mod3='C3 spacer',
-                 label='Selected adapter-ligated single-stranded cDNA')
-    primer = Segment('RP1 3′ contact', footprint, inferred=True)
-    tail = Segment('RP1 P5 tail', P5, inferred=True)
-    scene.anneal('rp1', [tail, primer], to='cdna', pair=(primer.name, site.name),
-                 unpaired=(tail.name,), label='Compatible supplier RP1 reference')
-    return scene
+    rp1 = Construct((Segment('RP1 P5 tail', P5, inferred=True),
+                     Segment('RP1 3′ contact', footprint, inferred=True)))
+    first = PrimerExtension(template, rp1, len(footprint),
+                            'RP1 can copy the selected cDNA from the distal adapter.',
+                            template_mod3='C3 spacer')
+    rpi = Construct((
+        Segment('RPI P7 tail', P7, inferred=True),
+        Segment('Vendor RPI index', 'N' * 6, placeholder=True, inferred=True,
+                feature=feature('ome-reference-index', 'sample_index', 'whitelist',
+                                whitelist='Illumina TruSeq Small RNA Index Adapters table')),
+        Segment('RPI 3′ arm', TRUSEQ_SMALL_RNA_PCR_ARM, inferred=True),
+    ))
+    second = PrimerExtension(first.product('Conditional RP1 daughter'), rpi, len(RT_BODY),
+                             'The indexed primer can copy the RP1 daughter from the copied RT handle.')
+    return first, second
 
 
 def walkthrough(arm):
@@ -121,7 +127,7 @@ def protocol_graph():
         adapter=g.input(key('adapter'),'Source5P/3C3reverseRA5DNAadapter',K.ADAPTER,state=inventory('adapter'),chemical_state={'five_prime':'P','three_prime':'C3 spacer','polymer':'DNA'})
         circ=g.input(key('circligase'),'Source200UCircLigaseII65C6h;othercofactoramountsunassembled',K.CATALYST);y=g.product(key('adapted'),'Adapter-ligated and unligated cDNA classes; selected sealed strand shown',K.MOLECULAR,state=cdna_class(adapted=True));g.react(key('ligate'),'Sourceintermolecularadapter5PtocDNA3OHligation',S.LIGATION,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(circ,R.CATALYST)),(y,),geometry=AdapterLigationGeometry.known('single-strand',known_ends(),statement='Published Methods 70 gives the full 5′-phosphorylated, 3′-blocked donor and the cDNA 3′ hydroxyl. Native cDNA varies with the RT stop.'));x=y
         mix=g.input(key('pcr_mix'),'Aggregate actual source PCR supplies with standardTruSeq primerpair; packaging/stockcount/wholeorders/enzyme identity unassigned',K.MOLECULAR);f=g.product(key('pcr_f'),'Forward primer component of aggregate PCR supplies; packaging/ordering unassigned',K.OLIGO);r=g.product(key('pcr_r'),'Reverse primer component of aggregate PCR supplies; packaging/ordering unassigned',K.OLIGO);e=g.product(key('pcr_e'),'Catalyst component of aggregate PCR supplies; identity/packaging unassigned',K.CATALYST);b=g.product(key('pcr_b'),'Buffer component of aggregate PCR supplies; packaging unassigned',K.CONDITION);pn=g.product(key('pcr_n'),'Required nucleotide contribution from aggregate PCR supplies; formulation/packaging unassigned',K.MOLECULAR);g.react(key('pcr_components'),'Expose aggregate actual PCR supplies; packaging and stockcount unassigned, not an asserted bulk premix',S.GENERIC,((mix,R.TEMPLATE),),(f,r,e,b,pn),changes_molecule=False)
-        y=g.product(key('pcr_product'),'Source15cycleindexedampliconmixture;fullprimer/strandgeometryunassembled',K.MOLECULAR);g.react(key('pcr'),'SourceMethod1exact15cycles,notMethod2eighteen',S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(e,R.CATALYST),(b,R.CONDITION),(pn,R.STRUCTURAL)),(y,),geometry=PCRGeometry.unavailable(x.state,reason='The separate RP1 reference checks a plausible first contact. The study-selected indexed member and complete occupied products remain unresolved.'));x=y;clean('pcr_clean','SourceAMPureXPexcessprimerremoval')
+        y=g.product(key('pcr_product'),'Source15cycleindexedampliconmixture;fullprimer/strandgeometryunassembled',K.MOLECULAR);g.react(key('pcr'),'SourceMethod1exact15cycles,notMethod2eighteen',S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(e,R.CATALYST),(b,R.CONDITION),(pn,R.STRUCTURAL)),(y,),geometry=PCRGeometry.unavailable(x.state,reason='The separate RP1 and RPI reference checks both contacts on representative copy products. The study-selected indexed member and complete occupied products remain unresolved.'));x=y;clean('pcr_clean','SourceAMPureXPexcessprimerremoval')
         selected=g.product(key('pool_aliquot'),'Sourcecontributionnormalizedforequimolarpool;volumeunassigned',K.MOLECULAR);remaining=g.product(key('pool_remainder'),'UntransferredpurifiedPCRstockifany;volume/lateruseunassigned',K.MOLECULAR);g.react(key('pool_allocate'),'Sourceequimolarpoolstockallocation',S.SPLIT,((x,R.TEMPLATE),),(selected,remaining));g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'Normalizationvolumeanduntransferredstockfateunassembled'));arms[arm]=selected
     pool=g.product('equimolar_pool','Sourceequimolarhigh/lowlibrarypool;normalization/volumesunassigned',K.MOLECULAR);g.react('pool','Sourceequimolarlibrarypool',S.POOL,tuple((x,R.TEMPLATE)for x in arms.values()),(pool,));selected=g.product('load_selected','Selected source pooled-library loading contribution; amountunassigned',K.MOLECULAR);remainder=g.product('load_remainder','Untransferred prepared pool; amountunassigned',K.MOLECULAR);g.react('load_allocate','Select loading aliquot from actualequimolarpool',S.SPLIT,((pool,R.TEMPLATE),),(selected,remainder),changes_molecule=False);g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'Untransferred pool, notsilentlydiscarded'));lib=g.product('library','SourceMethod1pooledNGSlibrary;fullreadgeometryunassembled',K.LIBRARY);g.react('identity','PhysicalNGSlibraryidentity',S.GENERIC,((selected,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(acquired_roles=('Read 1',),
         read_uses={'Read 1': 'RNA-derived segment after five 5′ bases are trimmed and the 3′ adapter is clipped.'},
@@ -165,6 +171,7 @@ def render_page():
     from chemdraw import panel
     from protocol_views import assemble_page,WorkflowSection,PlanLimitationSection
     g=protocol_graph()
+    first_copy, second_copy = primer_copy_reference()
     return assemble_page(g,[head('2OMe-seq'),'<main class="wrap" data-protocol-complete="true"><h1>2OMe-seq</h1><p>Compare reverse-transcription stops at high and low nucleotide concentrations to map candidate RNA 2′-O-methylation sites.</p><p><a href="https://doi.org/10.1093/nar/gkw810">Defining published article</a> · <a href="01_chem.html">Research note</a></p>',
       caveat('Selected published Method1, without fragmentation: two separate 2-µg RNA preparations, shown with the optional source spike-in mixture. Native RNA/cDNA populations, exact RT stops, complete ligation/PCR products, index assignments and sequencing-primer landing remain unassembled. Low-dNTP stopping is not a claim of perfect site specificity or quantitative conversion.'),
       '<h2>Preparation</h2>',table(('Stage','Source operation'),(('Reverse transcribe','High 1 mM or low 0.004 mM dNTP as stated; AMV at42°C for30min. The concentration convention is unassigned.'),('Recover cDNA','Heat stop, RNaseH/cocktail digestion, AMPure,70–300nt PAGE and passive diffusion/ethanol recovery.'),('Ligate','CircLigaseII joins the source 5′-phosphorylated,3′-C3-blocked DNA adapter to cDNA3′OH. The marked junction represents the selected sealed strand, with a symbolic cDNA interval.'),('Amplify and load','15PCRcycles, AMPure, normalized contributions pooled equimolarly; select a loading contribution for NextSeq500.'))),
@@ -172,7 +179,9 @@ def render_page():
       '<h2>High-dNTP preparation</h2>',workflow_panel(walkthrough('high')),
       '<h2>Low-dNTP preparation</h2>',workflow_panel(walkthrough('low')),
       '<h2>Known molecular parts</h2>',panel(inventory('rt').rows(),caption='Whole source RT primer: constant handle and random priming hexamer, not a UMI'),panel(inventory('adapter').rows(),caption='Whole source DNA adapter;5′ phosphate and3′ C3 block'),
-      panel(rp1_reference().rows(), caption='INFERRED — conditional RP1 contact on the single-stranded PCR input'),
+      '<p>The reference uses the published <a href="https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm">Illumina RP1 and RPI orders</a>. The study-selected index and occupied products remain open.</p>',
+      panel(first_copy.rows(), caption='INFERRED — RP1 contact on the single-stranded PCR input'),
+      panel(second_copy.rows(), caption='INFERRED — RPI contact on the conditional RP1 daughter'),
       '<h2>Read setup and limits</h2><p>The matched HeLa Method 1 NextSeq 500 libraries have single-end deposits averaging 75 bases per spot. The study processes Read 1 with RSF v1.1.0, clipping its Method 1 adapter motif and trimming five bases at the 5′ end before alignment. RSF accounts for 5′ trimming when calculating mapped stop positions. The study places the read start one nucleotide downstream of the RT stop. Physical primer contacts and the acquired index mask remain unresolved.</p><p>Fragmented Method 2 uses different selections, adapter clipping and 18 PCR cycles.</p>',
       '<details><summary>Complete preparation, stocks and unresolved chemistry</summary>',WorkflowSection('High/low physical preparations'),PlanLimitationSection('library'),'</details></main>'])
 

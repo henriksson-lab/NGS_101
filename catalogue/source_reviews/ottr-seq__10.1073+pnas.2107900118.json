@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "Original PMC8594491 JATS lines 132\u2013136, 192\u2013194; original PDF and local bundle scraper",
         "finding": "Original distinguishes Universal R1/R2 adapter addition followed by 4\u20138-cycle indexing PCR from Full-length P5-i5-R1/P7-i7-R2 built into RT. BoMoC ddATP \u00b1ddGTP tailing and shrimp phosphatase precede primer duplex/AT; full oligo table is referenced as SI Table S1."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5300",
+          "date": "2026-12-06",
+          "locations": "Published PMC8594491, OTTR Library Generation and Sequencing line 194, native universal-adapter analytical finishing only",
+          "finding": "Source names P5/P7 qPCR with standards from NEB E7630S after purified indexed library recovery, before MiniSeq acquisition. This does not identify supplied study qPCR primer sequences."
+        }
+      ]
     },
     {
       "id": "si_appendix",
@@ -29,7 +37,7 @@
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Original SI Appendix and Table S1 not locally obtained; original article snippet identifies full/universal adapter designs there."
+      "reason": "Manifest-listed Europe PMC supplementary ZIP (PMC8594491) inspected; contains ten image variants for figures 1\u20135 only. It does not supply the separately cited PNAS supporting appendix and Table S1."
     },
     {
       "id": "biorxiv_v1_table_s1",
@@ -159,5 +167,6 @@
       "scope": "Positive non-pathogen sequencing-library sequences. No change to reverse transcriptase or assay conditions, no absence finding or public-read analysis.",
       "verification": "The standard build, two protocol checks, direct visible-sequence gate, pairing lint and source-review schema passed."
     }
-  ]
+  ],
+  "checkpoint_5300_scope": "Separate analytical standards and withdrawn aliquot from retained universal-adapter library. Exact Table S1 remains unresolved."
 }

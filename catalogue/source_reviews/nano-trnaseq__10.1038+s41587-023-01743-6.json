@@ -15,7 +15,12 @@
         "locations": "Publisher JATS, Methods, Nano-tRNAseq library preparation and data acquisition, lines 202–206.",
         "finding": "The selected commercial yeast tRNA preparation reports a TapeStation measurement after deacylated stock purification, then RNA HS Qubit on purified padded tRNA and allocation of 200 ng for RTA ligation. Aliquot volume and observed concentration are unassigned."
       },
-      "pass_2": null
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5300",
+        "date": "2026-12-06",
+        "locations": "Published PMC10791586 Methods, tRNA deacylation and native yeast tRNA library preparation, lines 200–214",
+        "finding": "The RNA product proceeds through separate QC and protective RT before direct RNA acquisition. The separately described 5′ triphosphate removal applies to an IVT comparison, not this native input."
+      }
     },
     {
       "id": "source_1",
@@ -24,7 +29,12 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "ActualTableS25 fullmodifiedoligo orders and context within publishedMOESM3 originalworkbook; other analytical tables not read as chemistry.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5300",
+        "date": "2026-12-06",
+        "locations": "Published MOESM3 Supplementary Tables, Table S1 heading and native S. cerevisiae tRNAᴾʰᵉ rows, Table S9 heading, native library sample labels",
+        "finding": "Native yeast reference records include added adapter intervals and distinguish the analytical adapters and read-capture settings from the source RNA bodies. Do not assume one historical run configuration from the workbook alone."
+      },
       "pass_2": null
     },
     {
@@ -40,7 +50,13 @@
         "locations": "Defining PMC10791586 Methods around line 250, Extended Data Fig. 4 lines 298–300, and code availability line 370. Author repository conf/README, MinKNOW versions and troubleshooting.",
         "finding": "The linked repository describes MinKNOW signal classification and gives version-specific configuration guidance. Its moving documentation does not pin the configuration actually used in the published runs. Signal segmentation governs what is accepted as a read and does not establish a physical RNA size selection."
       },
-      "discovered_from": "source_0"
+      "discovered_from": "source_0",
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5300",
+        "date": "2026-12-06",
+        "locations": "Author Novoalab/Nano-tRNAseq conf directory, README for default/custom read capture",
+        "finding": "The author configuration scope is MinKNOW signal selection, separate from physical ligation or solution separation. Main branch content is a moving reference with no exact archival configuration assigned."
+      }
     }
   ],
   "bounded_checks": [
@@ -199,5 +215,6 @@
       }
     ],
     "result": "Separate pore check, buffer-only priming and SpotON sample loading. Exact study protocol revision and measured loading volume remain open. No claims about RMX composition or occupied geometry were added."
-  }
+  },
+  "checkpoint_5300_scope": "Keep independent source reads within native commercial yeast or yeast libraries. Physical versus computational endpoints stay separate."
 }

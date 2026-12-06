@@ -33,6 +33,14 @@
           "locations": "Fresh fullbundle scraper55hits/5files; originalJATS90; fresh model/source comparison after correction.",
           "finding": "Independent original read confirms RNA41/3SpC3, complementary32P-DNA+T, sourceGsI-IICidentity, NaOH\u2192gelssDNA\u2192CircLigaseII\u2192PhusionHF and fullPCR sequences. 32P denotes isotope, not32nt. Corrected model separates inferredDNA from RNA, removes unsupported6nt index and does not infer loadedrunprimer."
         }
+      ],
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5300",
+          "date": "2026-12-06",
+          "locations": "Published PMC4624326, Methods, Template-switching reactions line 90",
+          "finding": "NaOH termination and acid neutralization leave cDNA before denaturing PAGE. The selected product is electroeluted and ethanol precipitated before it enters CircLigase II. Cleanup is a separate physical handoff."
+        }
       ]
     },
     {
@@ -341,5 +349,6 @@
       "oligo_scraper": "Cached bundle scanned and Methods oligos reread in original.",
       "verification": "Protocol suite, standard page and notes builds, direct circle/primer and material checks, pairing lint, source audit and diff."
     }
-  ]
+  ],
+  "checkpoint_5300_scope": "Show the selected ss cDNA leaving denaturing PAGE and recovery before the source circle chemistry. No source-specific unselected fractions assigned by species."
 }

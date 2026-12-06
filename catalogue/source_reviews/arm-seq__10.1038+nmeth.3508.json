@@ -31,6 +31,12 @@
           "date": "2026-12-06",
           "locations": "Published PMC4553111 original Size selection and preparation of RNA sequencing libraries, JATS lines 103–107",
           "finding": "The historical paper starts with purified total RNA and explicitly delegates the <200-nt enrichment to mirVana. It also names RNA Clean & Concentrator-25 and a distinct NEBNext Small RNA library kit."
+        },
+        {
+          "reviewer": "bounded-precursor-source-check-5300",
+          "date": "2026-12-06",
+          "locations": "Published PMC4553111, Size selection and preparation of RNA sequencing libraries, lines 103–107",
+          "finding": "The workflow places mirVana size enrichment, Zymo concentration, optional relevant downstream kit handling and final library QC at different material boundaries. Zymo concentration precedes taking material for DNase."
         }
       ]
     },
@@ -105,11 +111,17 @@
     {
       "id": "zymo_rna_cleanup_25",
       "role": "vendor",
-      "locator": "Zymo Research RNA Clean & Concentrator-25 user instructions for the concentration step named in PMC4553111 line 105",
-      "availability": "unread",
+      "locator": "https://d2gsy6rsbfrvyb.cloudfront.net/media/amasty/amfile/attach/_R1017_R1018_RNA_Clean_Concentrator_-25_ver.2.0.7.pdf",
+      "availability": "read",
       "relevance": "relevant",
       "discovered_from": "article",
-      "reason": "Selected historical revision and reagent inventory remain unread."
+      "reason": "Original manufacturer version 2.0.7 inspected through a distributor mirror. The publication names the family only.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5300",
+        "date": "2026-12-06",
+        "locations": "Zymo Research original RNA Clean & Concentrator-25 R1017/R1018 version 2.0.7, cover and Product Contents pp. 1–2",
+        "finding": "Manufacturer identifies the kit family and the IIC spin-column inventory for an RNA concentration operation. Study does not assign that exact revision."
+      }
     },
     {
       "id": "nebnext_small_rna_historical",
@@ -184,5 +196,6 @@
     "remaining": "Actual run lengths, barcode/index occupancy and kit revision remain open."
   },
   "checkpoint_4880_scope": "Historical NEBNext kit version, exact oligo stocks and linked primer-extension workbook remain open. The existing BioAnalyzer aliquot and retained MiSeq stock match the checked publication.",
-  "checkpoint_5120_scope": "Registered original source targets for the RNA-only preparation. Library kit revision and stock assignments remain open."
+  "checkpoint_5120_scope": "Registered original source targets for the RNA-only preparation. Library kit revision and stock assignments remain open.",
+  "checkpoint_5300_scope": "Record independent read of original family inventory. Exact study revision remains open and no vendor recipe substitution applied."
 }

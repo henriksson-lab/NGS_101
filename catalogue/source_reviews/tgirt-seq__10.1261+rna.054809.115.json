@@ -201,6 +201,21 @@
       "availability": "unavailable",
       "relevance": "relevant",
       "reason": "Actual product-linked protocol opens as a title/footer shell in canonical English and Japanese routes. No scientific body was read. Standard source fetch is registered; recovery remains pending, with no source-absence conclusion."
+    },
+    {
+      "id": "mohr_2013_switch_predecessor",
+      "role": "predecessor",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://doi.org/10.1261/rna.039743.113",
+      "discovered_from": "paper",
+      "reason": "Foundational terminal template-switch evidence. The later Qin selected ligation chemistry is separately source-owned.",
+      "pass_1": {
+        "reviewer": "checkpoint 5300 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Qin 2016 defining PMC4691826 lines 49–73 and 193 onward. Mohr 2013 original PMC3683930, template-switching section around lines 114–124. NEB M0319 protocol landing.",
+        "finding": "Registered the foundational template-switch comparison within native analytical scope. Qin's selected method defines the adapter substrate and subsequent cDNA ligation in its own paper. The predecessor experimental circularization supplies no physical transition to the Qin route. Manufacturer landing is accessible but still exposes no protocol steps."
+      }
     }
   ],
   "linked_information": {
@@ -316,11 +331,6 @@
       "next_action": "Recover legitimate publisher or author-copy original; read legends and TablesS1–S4 and obtain independent P2. Do not classify from referring article alone."
     },
     {
-      "id": "mohr2013_predecessor",
-      "locator": "/husky/henriksson/NGS101_papers/sources/dm-trna-seq__10.1038+nmeth.3478/PMC3683930_PMC3683930.xml.txt",
-      "next_action": "Bounded original identity/switching reads exist in DM review; reconcile Qin-specific source scope and actual supplemental target before closing all links."
-    },
-    {
       "id": "katibah2014_predecessor",
       "locator": "/husky/henriksson/NGS101_papers/sources/doi_10.1073+pnas.1412842111/pnas.1412842111_PMC4143023.html.txt; pnas.201412842SI.pdf",
       "next_action": "Actual main and prior bounded reads exist, but SI recovery is still pending after source-specific publisher403/PMC gate attempts. Keep circularization comparison separate from Qin ligation route."
@@ -334,6 +344,11 @@
       "id": "zheng2015_predecessor",
       "locator": "/husky/henriksson/NGS101_papers/sources/dm-trna-seq__10.1038+nmeth.3478/nmeth.3478_PMC4624326.xml.txt:90",
       "next_action": "Positive original and independent source checks exist in DM ledger; source boundary is distinct small-RNA/CircLigase method, not Qin2016 library assembly."
+    },
+    {
+      "id": "mohr_2013_switch_predecessor",
+      "locator": "https://doi.org/10.1261/rna.039743.113",
+      "next_action": "Independent verification of terminal template-switch scope and actual linked supplement. Do not assign predecessor cDNA circularization to Qin."
     }
   ],
   "pending_linked_targets": [
@@ -435,6 +450,20 @@
       "deferred": [
         "Published legends/Tables DOCX, historical ligase activation recommendation and selected instrument/index geometry"
       ]
+    },
+    {
+      "round": "2026-12-06-source-curation-5300",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Qin 2016 defining PMC4691826 lines 49–73 and 193 onward. Mohr 2013 original PMC3683930, template-switching section around lines 114–124. NEB M0319 protocol landing.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical RNA terminal chemistry and source provenance.",
+      "findings": "Registered the foundational template-switch comparison within native analytical scope. Qin's selected method defines the adapter substrate and subsequent cDNA ligation in its own paper. The predecessor experimental circularization supplies no physical transition to the Qin route. Manufacturer landing is accessible but still exposes no protocol steps.",
+      "deferred": [
+        "Exact original Legends/Tables attachment and vendor M0319/E2610 protocol body, plus independent scope check of the named predecessor."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }

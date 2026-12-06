@@ -3208,3 +3208,11 @@ Check the ordered molecule and the actual reaction input independently.
 Use a conditional contact when the source selects a kit family but
 leaves the study member open. Keep a separate disabled lane for exact
 missing originals or a specific publication check that can be resolved.
+
+### Checkpoint 5320 source priorities
+
+Prioritize native RNA structure and modification assays where a physical
+library transition is still summarized as a readout or manufacturer
+handoff. Check the original for the retained strand, end chemistry and
+separate analytical branches. Use computed local contacts to narrow
+unresolved PCR geometry where the precursor and primers support them.

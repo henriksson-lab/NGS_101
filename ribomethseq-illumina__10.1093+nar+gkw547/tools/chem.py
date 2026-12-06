@@ -244,16 +244,27 @@ def protocol_graph() -> ProtocolGraph:
                  (pol, InputRole.CATALYST)), (library,), geometry=PCRGeometry.unavailable(cdna.state,
                     reason="The selected E7330S vendor primer members and exact adapter/cDNA geometry remain "
                            "unassigned. RNA end preservation is the source readout contract, not an exact PCR proof."))
-    qc_condition = graph.input("library_qc_condition", "Bioanalyzer high-sensitivity DNA chip and Qubit 2.0",
-                              MaterialKind.CONDITION, source=M16)
-    quality = graph.product("library_quality_aliquot", "Separate library quality and quantification contribution",
-                            MaterialKind.QC, state=library.state)
+    sizing = graph.product("library_sizing_aliquot", "Library aliquot for DNA fragment sizing",
+                           MaterialKind.QC, state=library.state)
+    quantity = graph.product("library_quantification_aliquot", "Library aliquot for concentration measurement",
+                             MaterialKind.QC, state=library.state)
     retained = graph.product("retained_library", "Endpoint-preserving library retained for multiplexing",
-                             MaterialKind.MOLECULAR,state=library.state)
-    graph.react("allocate_library_qc", "Allocate samples for DNA sizing and quantification",
-                StepKind.SAMPLING, ((library, InputRole.TEMPLATE),(qc_condition, InputRole.CONDITION)),
-                (retained,quality),changes_molecule=False,source=M16)
-    graph.mark_terminal(Terminal(quality.id,Disposition.QC,"Source Bioanalyzer and Qubit workup. Aliquot volumes remain open."))
+                             MaterialKind.MOLECULAR, state=library.state)
+    graph.react("allocate_library_qc", "Reserve analytical samples and retain production DNA",
+                StepKind.SPLIT, ((library, InputRole.TEMPLATE),),
+                (retained, sizing, quantity), changes_molecule=False, source=M16)
+    for name, aliquot, assay, result in (
+        ("size", sizing, "Bioanalyzer 2100 High Sensitivity DNA chip", "Library size profile"),
+        ("quantify", quantity, "Qubit 2.0 fluorometer", "Library quantity measurement"),
+    ):
+        instrument = graph.input(name + "_assay", assay, MaterialKind.CONDITION, source=M16)
+        measurement = graph.product(name + "_measurement", result, MaterialKind.QC)
+        graph.react(name + "_library", result, StepKind.GENERIC,
+                    ((aliquot, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
+                    (measurement,), changes_molecule=False, source=M16)
+        graph.mark_terminal(Terminal(measurement.id, Disposition.QC,
+                                     "Independent analytical result. The sample volume remains open."))
+        graph.declare_reviewed_scope((instrument.id, name + "_library"), M16)
     run_choice = graph.input("run_assignment", "Published run setting / sample-library assignment (Table S2)",
                              MaterialKind.CONDITION, source=RUN_SOURCE)
     pe = graph.product("pe75_pool_input", "Representative library for a MiSeq PE2×75 run",
@@ -285,7 +296,7 @@ def protocol_graph() -> ProtocolGraph:
         "phosphorylate_enzyme", "phosphorylate", "minelute_condition", "minelute",
         "ligate_3_adapter", "ligate_3_ligase", "ligate_3", "ligate_5_adapter", "ligate_5_ligase", "ligate_5", "rt_primer", "anneal_rt_primer", "rt_enzyme", "rt",
         "library_forward", "library_reverse", "library_polymerase", "library_pcr",
-        "library_qc_condition", "allocate_library_qc", "run_assignment", "run_variants", "pe75_pool_input", "sr50_pool_input"), M16+"; "+RUN_SOURCE+"; "+KIT_ADAPTER_SOURCE)
+        "allocate_library_qc", "run_assignment", "run_variants", "pe75_pool_input", "sr50_pool_input"), M16+"; "+RUN_SOURCE+"; "+KIT_ADAPTER_SOURCE)
     graph.declare_reviewed_scope(("hydrolysis_wash_ethanol", "wash_rna_pellet",
                                   "hydrolysis_resuspend_water", "resuspend_rna", "phosphorylate_atp"), M16)
     return graph.require_publishable()

@@ -1,6 +1,6 @@
 {
   "dir": "yamat-seq__10.1093+nar+gkx005",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "article",
@@ -45,19 +45,32 @@
       "id": "illumina_adapter_sheet",
       "role": "vendor",
       "locator": "https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Official sheet cited in protocol note prints RTP/RP1/index primer family; revision and exact selected index remain to be independently checked.",
-      "discovered_from": "article"
+      "reason": "Supplier reference positively identifies the named family; current revision does not assign the historical kit or exact sample index.",
+      "discovered_from": "article",
+      "source_version": "Illumina Adapter Sequences #1000000002694 v22, 2025",
+      "pass_1": {
+        "reviewer": "checkpoint 5300 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Official TruSeq Small RNA v22 RTP/RP1/RPI and Index Adapters lines 23–84.",
+        "finding": "Recovered the two previously unavailable sources for their distinct scopes. Pang's assay uses a separate 3′ attachment, RT and cDNA-side attachment for tRNA sequencing. The defining YAMAT paper prints its own nick-ligated Y-adapter and delegates downstream amplification to TruSeq Small RNA. Illumina prints RTP/RP1/RPI family and distinguishes oligo index order from sample-sheet orientation."
+      }
     },
     {
       "id": "pang_predecessor",
       "role": "predecessor",
       "locator": "https://doi.org/10.1093/nar/gku945",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Article introduction cites Pang two-step tRNA adapter ligation as a comparison; the original chemistry has not yet been independently checked.",
-      "discovered_from": "article"
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Comparison cited for earlier tRNA sequencing. Its sequential RNA/cDNA attachment procedure does not provide the selected YAMAT ligation or preparation steps.",
+      "discovered_from": "article",
+      "pass_1": {
+        "reviewer": "checkpoint 5300 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Pang DOI 10.1093/nar/gku945, Discussion around indexed lines 199–209; YAMAT JATS Introduction and reference 28.",
+        "finding": "Recovered the two previously unavailable sources for their distinct scopes. Pang's assay uses a separate 3′ attachment, RT and cDNA-side attachment for tRNA sequencing. The defining YAMAT paper prints its own nick-ligated Y-adapter and delegates downstream amplification to TruSeq Small RNA. Illumina prints RTP/RP1/RPI family and distinguishes oligo index order from sample-sheet orientation."
+      }
     }
   ],
   "linked_information": {
@@ -82,7 +95,7 @@
       "evidence": "Defining paper prints all Y-adapter variants; exact sample index and sequencing primer site remain unresolved."
     }
   ],
-  "conclusion": "Defining paper prints all Y-adapter variants; exact sample index and sequencing primer site remain unresolved.",
+  "conclusion": "The original cited Pang article and current vendor TruSeq Small RNA oligo register are now read for separate comparison and kit-family scopes. The independent checks, historical material identity and exact sample acquisition remain open.",
   "bounded_checks": [
     {
       "round": "2026-10-16-breadth-first-04",
@@ -128,6 +141,20 @@
       ],
       "scope": "Independent implementation review only; no new original source opened, absence conclusion or historical status upgrade.",
       "verification": "Suite5/page pass; sourceguard5checked0failed3unassigned; pairing0; chemistry4established10unresolved0contradictory; rendered both index rows unassigned/undetermined; schema pass."
+    },
+    {
+      "round": "2026-12-06-source-curation-5300",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Defining PMC5605243 Methods lines 46–68 and cited reference 28. Original Pang 2014 DOI 10.1093/nar/gku945, Methods and Discussion of adapter order. Official Illumina TruSeq Small RNA adapter sequences v22, RTP/RP1/RPI and index table.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical RNA terminal chemistry and source provenance.",
+      "findings": "Recovered the two previously unavailable sources for their distinct scopes. Pang's assay uses a separate 3′ attachment, RT and cDNA-side attachment for tRNA sequencing. The defining YAMAT paper prints its own nick-ligated Y-adapter and delegates downstream amplification to TruSeq Small RNA. Illumina prints RTP/RP1/RPI family and distinguishes oligo index order from sample-sheet orientation.",
+      "deferred": [
+        "Independent scope reads of both recovered resources and actual historical kit revision, primer loading and sample-specific index assignment."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }

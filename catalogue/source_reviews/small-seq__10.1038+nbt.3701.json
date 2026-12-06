@@ -410,6 +410,20 @@
         "Exact analytic aliquot volumes and sample-specific selection remain open."
       ],
       "verification": "Original comparison and scraper; no reads sampled."
+    },
+    {
+      "round": "2026-12-06-source-curation-5300",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Hagemann-Jensen et al. 2018 Original Small-seq Procedure steps 37–38, text 1287–1292. Munafó and Robb original PMC2995414, RNA 3′-end attachment and supplement reference.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical RNA terminal chemistry and source provenance.",
+      "findings": "The protocol's MiSeq/NextSeq choice refers to the pilot pool; the 51 bases or longer statement describes acquisition. The cited ligation predecessor tests a preadenylated-adapter/end-modification interaction and has its own cloning assays. Those assays do not assign revised Small-seq adapters or the selected instrument guide revision.",
+      "deferred": [
+        "The cited experimental figure attachments and the exact instrument guide used. Checked original Munafo DC1 and Landgraf DOC routes remained inaccessible."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }

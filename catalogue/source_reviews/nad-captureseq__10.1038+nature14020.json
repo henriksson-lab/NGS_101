@@ -182,14 +182,30 @@
       "id": "winz_2017_protocol",
       "role": "detailed_protocol",
       "locator": "https://doi.org/10.1038/nprot.2016.163",
-      "source_version": "Published Nature Protocols 12, 122\u2013149 (2017), rendered published PDF mirror",
+      "source_version": "Published Nature Protocols 12, 122–149 (2017), rendered published PDF mirror",
       "availability": "read",
       "relevance": "relevant",
       "pass_1": {
         "reviewer": "nad_source_reader",
         "date": "2026-12-05",
-        "locations": "Experimental design, cDNA release, tailing and ligation overview, pp. 126\u2013127, steps 82\u201392.",
+        "locations": "Experimental design, cDNA release, tailing and ligation overview, pp. 126–127, steps 82–92.",
         "finding": "The later procedure releases cDNA under alkaline conditions, recovers it before TdT/CTP tailing and uses a two-G anchor. Recovery order is conditional for the 2015 preview."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "nature2015_ed2_caption",
+      "role": "defining",
+      "locator": "https://www.nature.com/articles/nature14020",
+      "source_version": "Cahová et al. Nature 2015 DOI 10.1038/nature14020; accessible publisher figure caption only",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source_0",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5300",
+        "date": "2026-12-06",
+        "locations": "Cahová et al. 2015 Nature publisher Extended Data Figure 2 caption d–i and Supplementary Data descriptions",
+        "finding": "Native laboratory strain comparisons keep the B1 JM109 narrow window separate from K-12 and the broader B3 JM109 window. Supplementary Data 1–3 are reported count analysis outputs, which do not establish loading-adapter specificity or physical read layout."
       },
       "pass_2": null
     }
@@ -239,7 +255,7 @@
       "documents": 2,
       "scope": "Published 2015 publisher caption and matching Supplementary Table 1 opening for conventional nonpathogenic laboratory-strain library only.",
       "locations": "Extended Data Figure 2b,c and associated dataset definitions; Supplementary Table 1 capture and sequencing oligo headings",
-      "findings": "The sequencing precursor is agarose-selected PCR-amplified cDNA. Both arms of A1/B1 (JM109) and A2/B2 (K-12) use 120\u2013160 bp; both arms of separate A3/B3 (JM109) use 50\u2013300 bp. Gel sizes describe amplicons, with RNA insert sizes unassigned.",
+      "findings": "The sequencing precursor is agarose-selected PCR-amplified cDNA. Both arms of A1/B1 (JM109) and A2/B2 (K-12) use 120–160 bp; both arms of separate A3/B3 (JM109) use 50–300 bp. Gel sizes describe amplicons, with RNA insert sizes unassigned.",
       "oligo_scraper": "Ran against cached bundle; checked Supplementary Table 1 oligo roles; no new oligo assignment.",
       "deferred": [
         "Full 2015 Methods and its directly delegated library preparation sources",
@@ -252,8 +268,8 @@
       "date": "2026-12-05",
       "documents": 3,
       "scope": "Private AdaptorA ligation and first-strand primer footprint from 2015 published originals.",
-      "locations": "Publisher Figure 1 slide MOESM17 embedded rendered image; original MOESM24 Supplementary Table 1 p. 1, capture oligonucleotide rows and text lines 10\u201320; publisher defining article page retried for Methods.",
-      "findings": "The figure places first-adaptor ligation on the RNA 3\u2032 end of immobilized captured material. AdaptorA and RTprimerA orders give a fully complementary primer footprint that points into the unknown RNA segment. The private graph shows selected adaptor ligation and first-cDNA production with a labelled inferred view and remains blocked at the unresolved native library.",
+      "locations": "Publisher Figure 1 slide MOESM17 embedded rendered image; original MOESM24 Supplementary Table 1 p. 1, capture oligonucleotide rows and text lines 10–20; publisher defining article page retried for Methods.",
+      "findings": "The figure places first-adaptor ligation on the RNA 3′ end of immobilized captured material. AdaptorA and RTprimerA orders give a fully complementary primer footprint that points into the unknown RNA segment. The private graph shows selected adaptor ligation and first-cDNA production with a labelled inferred view and remains blocked at the unresolved native library.",
       "oligo_scraper": "Reran 117-hit cached bundle scan. Selected oligo modifications and orders inspected on the rendered publisher PDF.",
       "deferred": [
         "Full 2015 Methods unavailable via checked route. Historical capture settings, cDNA tailing and second-adapter geometry, PCR and final sequencing configuration remain open. No public sequence reads sampled."
@@ -266,7 +282,7 @@
       "date": "2026-12-05",
       "documents": 2,
       "scope": "2015 AdaptorA route after first-strand synthesis, local selected tail and anchor.",
-      "locations": "2015 original Supplementary Table 1 p. 1, AnchorA and AnchorB. 2017 published procedure Experimental design, cDNA release, tailing and ligation overview pp. 126\u2013127.",
+      "locations": "2015 original Supplementary Table 1 p. 1, AnchorA and AnchorB. 2017 published procedure Experimental design, cDNA release, tailing and ligation overview pp. 126–127.",
       "findings": "The 2015 anchor order has a two-G overhang, permitting a conditional C-window contact; the later procedure documents two G and supports only a conditional release and tailing reference for this route.",
       "deferred": [
         "Full 2015 methods, actual 2015 cDNA end chemistry and span, occupancy, complete PCR and sequencing. No reads sampled."
@@ -301,6 +317,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
       "verification": "5 focused checks and private build pass; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "post-5300",
+      "reviewer": "bounded-source-review-5300",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Cahová et al. 2015 Nature publisher Extended Data Figure 2 caption d–i and Supplementary Data descriptions",
+      "findings": "Native laboratory strain comparisons keep the B1 JM109 narrow window separate from K-12 and the broader B3 JM109 window. Supplementary Data 1–3 are reported count analysis outputs, which do not establish loading-adapter specificity or physical read layout.",
+      "deferred": [
+        "Retrieve the original final Methods for the selected B1 Solexa acquisition and library maturation."
+      ],
+      "verification": "all 5 checks passed; visible sequence passes; publication graph unverified or blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "independent_component_recheck": {

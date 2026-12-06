@@ -641,7 +641,7 @@
     {
       "claim": "LB adapter and splint synthesis sequences",
       "disposition": "blocked",
-      "evidence": "Original E3420 manual, NEB product page, all 16 linked FAQs, predecessor research and two NEB-assigned patents were inspected. The patents print experimental adaptor/splint strands, while NEB’s 2025 launch release says commercial E3420 added a novel splint adaptor. No source yet establishes kit-specific ordering strands. Independent first checks remain absent for two formerly inaccessible FAQ originals, and original Zhuang 2012 plus its linked supplement have not been read twice; missing-information acceptance remains blocked."
+      "evidence": "The current source checklist contains two independent reads of the linked FAQs, Zhuang 2012 and its listed supplements. The E3420 release distinguishes the commercial splint from the research predecessors. Exact commercial strand orders remain unresolved, and no absence is accepted."
     },
     {
       "claim": "A fixed UDI primer/index pair",
@@ -649,7 +649,7 @@
       "evidence": "Official E3420 manual names separately purchased NEBNext LV UDI primer sets; the linked original index manual prints the i5/i7 pair for each well. A generic protocol has no fixed purchased kit/well, so no universal pair is missing."
     }
   ],
-  "conclusion": "Commercial E3420 LB adaptor/splint strand identity remains unresolved. Patent examples cannot be assigned to the kit because NEB describes later enhancements including a novel splint adaptor. Two newly opened FAQ originals still need independent first checks, and the release-linked 2012 study plus supplements require original-source review. No missing-information claim is accepted.",
+  "conclusion": "The product's cited scope and existing original checks are current. Exact commercial LB adaptor/splint strand identities remain unassigned in the model. The patents disclose experimental examples whose assignment to this commercial kit is unsupported.",
   "bounded_checks": [
     {
       "round": "2026-12-03-publication-gate",
@@ -709,6 +709,20 @@
       ],
       "scope": "Independent implementation-only critical review, no original documents read and no missing-information acceptance.",
       "verification": "Released worker suites/pages/chemistry/source guards passed; parent focused verifier and whole-site checks pending."
+    },
+    {
+      "round": "2026-12-06-source-curation-5300",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Official E3420 manual, Input Requirements around lines 116–126. Original Zhuang et al. 2012 publisher paper structural-bias study, Methods and Results.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical RNA terminal chemistry and source provenance.",
+      "findings": "The commercial input boundary requires compatible RNA 5′ phosphate and 3′ hydroxyl termini, including compatible RNAs with 2′-O-methyl modification. The 2012 source establishes ligation-bias context. It does not disclose the later kit's physical adaptor/splint order. Corrected stale review text about both FAQ and Zhuang source passes.",
+      "deferred": [
+        "Commercial E3420 LB adaptor/splint physical strand identity remains a model question and no kit-specific original currently supplies it."
+      ],
+      "verification": "Source review schema validated."
     }
   ],
   "checkpoint_5100_scope": "Scoped optional dilution to the analytical sample; sizing and concentration remain separate from production and from the read-length recommendation."

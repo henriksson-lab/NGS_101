@@ -100,13 +100,34 @@ def protocol_graph():
                 ((demethylated, InputRole.TEMPLATE), (starter, InputRole.STRUCTURAL),
                  (tgirt, InputRole.CATALYST)), (intermediate,))
     alkali = graph.input('alkali', 'NaOH; neutralization with HCl', MaterialKind.CONDITION)
-    cdna = graph.product('ss_cdna', 'purified single-stranded DNA', MaterialKind.MOLECULAR,
-                         state=molecule('INFERRED — minimal starter-derived DNA', dna_parts()))
-    rna_waste = graph.product('hydrolyzed_rna', 'hydrolyzed RNA', MaterialKind.WASTE,
-                              state=molecule('RNA hydrolysis products', (role('RNA fragments'),)))
-    graph.react('rna_hydrolysis', 'Hydrolyze RNA; recover gel-purified cDNA', StepKind.CHEMICAL_CONVERSION,
-                ((intermediate, InputRole.TEMPLATE), (alkali, InputRole.CONDITION)), (cdna, rna_waste))
-    graph.discard(rna_waste, 'RNA is hydrolyzed before cDNA gel purification and circularization.')
+    cdna_state = molecule('INFERRED — minimal starter-derived DNA', dna_parts())
+    hydrolysate_state = Scene()
+    hydrolysate_state.strand('cDNA', dna_parts(), label='Single-stranded cDNA')
+    hydrolysate_state.strand('RNA products', (role('independent fragments from RNA hydrolysis'),))
+    hydrolysate = graph.product('hydrolysis_reaction', 'Neutralized cDNA and RNA hydrolysis products',
+                                MaterialKind.MOLECULAR, state=hydrolysate_state)
+    graph.react('rna_hydrolysis', 'Hydrolyze RNA and neutralize the reaction', StepKind.CHEMICAL_CONVERSION,
+                ((intermediate, InputRole.TEMPLATE), (alkali, InputRole.CONDITION)), (hydrolysate,))
+    page = graph.input('cdna_page', 'Denaturing 6% PAGE', MaterialKind.SELECTION)
+    selected = graph.product('selected_cdna_band', 'cDNA in the selected gel interval',
+                             MaterialKind.MOLECULAR, state=cdna_state)
+    unselected = graph.product('outside_cdna_band', 'Gel fraction outside selected cDNA',
+                               MaterialKind.WASTE)
+    graph.react('select_cdna_band', 'Resolve and select cDNA on the denaturing gel', StepKind.SELECTION,
+                ((hydrolysate, InputRole.TEMPLATE), (page, InputRole.SELECTION)),
+                (selected, unselected), changes_molecule=False)
+    graph.discard(unselected, 'Outside the selected cDNA gel interval. Molecular composition remains open.')
+    recovery = graph.input('cdna_band_recovery',
+                           'D-tube electroelution followed by sodium acetate and ethanol precipitation',
+                           MaterialKind.SELECTION)
+    cdna = graph.product('ss_cdna', 'Purified single-stranded DNA',
+                         MaterialKind.MOLECULAR, state=cdna_state)
+    rejected = graph.product('cdna_recovery_reject', 'Material outside the recovered cDNA fraction',
+                             MaterialKind.WASTE)
+    graph.react('recover_cdna_band', 'Electroelute and precipitate the selected cDNA', StepKind.CLEANUP,
+                ((selected, InputRole.TEMPLATE), (recovery, InputRole.SELECTION)),
+                (cdna, rejected), changes_molecule=False)
+    graph.discard(rejected, 'Excluded by the recovery workup.')
     circligase = graph.input('circligase', 'CircLigase II (Epicentre)', MaterialKind.CATALYST)
     circle_reference = circle_copy_reference()
     circle = graph.product('circular_cdna', 'circular single-stranded cDNA', MaterialKind.MOLECULAR,

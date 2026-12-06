@@ -50,7 +50,7 @@
       "pass_1": {
         "reviewer": "round21_RNA_source_reader",
         "date": "2026-10-30",
-        "locations": "Identity/Introduction/overview; Procedure11\u201366, terminal chemistry and reagent roles. Final nativePAGE recovery/acquisition not inspected.",
+        "locations": "Identity/Introduction/overview; Procedure11–66, terminal chemistry and reagent roles. Final nativePAGE recovery/acquisition not inspected.",
         "finding": "Source-positive selected chemistry; incomplete endpoint and source scope explicit."
       },
       "pass_2": null
@@ -65,8 +65,8 @@
       "pass_1": {
         "reviewer": "cp_rna_source_reader",
         "date": "2026-12-05",
-        "locations": "Results and Fig. 5, lines 222\u2013235; cP-RNA-Seq Materials and Methods and Bioinformatics, lines 323\u2013327",
-        "finding": "The BT-474 library was generated with TruSeq small RNA and sequenced on HiSeq 2000. Printed 3\u2032 trimming sequence matches RA3."
+        "locations": "Results and Fig. 5, lines 222–235; cP-RNA-Seq Materials and Methods and Bioinformatics, lines 323–327",
+        "finding": "The BT-474 library was generated with TruSeq small RNA and sequenced on HiSeq 2000. Printed 3′ trimming sequence matches RA3."
       },
       "pass_2": null
     },
@@ -80,7 +80,7 @@
       "pass_1": {
         "reviewer": "cp_rna_source_reader",
         "date": "2026-12-05",
-        "locations": "Figs. 1\u20132 and end selection overview, lines 98\u2013199; Procedure Steps 37\u201359 and 60\u201372, lines 710\u2013865",
+        "locations": "Figs. 1–2 and end selection overview, lines 98–199; Procedure Steps 37–59 and 60–72, lines 710–865",
         "finding": "Published terminal classes, named RA3 and RA5 workflow, and gel recovery support the detailed-protocol preview."
       },
       "pass_2": null
@@ -95,6 +95,18 @@
       "inspection_scope": "Original 2015 PNAS acquisition Methods, detailed 2016 procedure Steps 44–72, vendor guide pp. 3 and 11–14. Identify a period-relevant vendor original for the named kit family. RA3 and RA5 ligations are separate and multiplex indices enter through PCR. The 2016 experimental procedure makes its own end-selection and gel-recovery choices, and the guide cannot identify the 2015 primer orders or run masks. The 2015 published SI still did not open through PMC or the publisher route.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "pnas_2015_si_appendix",
+      "role": "supplement",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/4517238/bin/pnas.1510077112.sapp.pdf",
+      "source_version": "Honda et al. PNAS 2015 official SI Appendix, pnas.1510077112.sapp.pdf",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "discovered_from": "pnas_2015_vor",
+      "pass_1": null,
+      "pass_2": null,
+      "reason": "The official linked PDF did not return a readable original through the checked route."
     }
   ],
   "linked_information": {
@@ -121,12 +133,12 @@
       "date": "2026-10-30",
       "documents": 1,
       "scope": "Capped10min/three-original investigation; justified implementation consistency work separately verified.",
-      "locations": "Identity/Introduction/overview; Procedure11\u201366, terminal chemistry and reagent roles. Final nativePAGE recovery/acquisition not inspected.",
+      "locations": "Identity/Introduction/overview; Procedure11–66, terminal chemistry and reagent roles. Final nativePAGE recovery/acquisition not inspected.",
       "findings": "Positive wet-preparation differences recorded in note, versions/discrepancies retained; private incomplete graph only.",
       "deferred": [
-        "https://doi.org/10.1073/pnas.1510077112 \u2014 actual2015 defining article and source-indexed chemistry supplement; standard access failed.",
-        "https://doi.org/10.1038/nprot.2016.025 \u2014 final published detailed-protocol original; associated manuscript scope explicit.",
-        "PMC4852555 Procedure67\u201372 final nativePAGE recovery and actual acquisition are unreviewed parts of the same available original.",
+        "https://doi.org/10.1073/pnas.1510077112 — actual2015 defining article and source-indexed chemistry supplement; standard access failed.",
+        "https://doi.org/10.1038/nprot.2016.025 — final published detailed-protocol original; associated manuscript scope explicit.",
+        "PMC4852555 Procedure67–72 final nativePAGE recovery and actual acquisition are unreviewed parts of the same available original.",
         "Historical source-specific TruSeqSmallRNA kit revision/component geometry; no modern equivalence assigned."
       ],
       "oligo_scraper": "Mandatory cP source bundle scraper completed; hits reviewed as source pointers. Full historical kit/oligo geometry remains unassembled; no source absence inferred.",
@@ -138,7 +150,7 @@
       "date": "2026-12-05",
       "documents": 2,
       "scope": "Terminal chemistry in the original human study and published detailed protocol.",
-      "locations": "2015 PNAS Results/Fig. 5 and cP-RNA-Seq/Bioinformatics Methods; 2016 published protocol Figs. 1\u20132 and Steps 37\u201372.",
+      "locations": "2015 PNAS Results/Fig. 5 and cP-RNA-Seq/Bioinformatics Methods; 2016 published protocol Figs. 1–2 and Steps 37–72.",
       "findings": "The final procedure supports separate cP-derived and cis-diol-derived terminal states before ligation. The 2015 paper independently prints the RA3 trimming interval and identifies the HiSeq 2000.",
       "deferred": [
         "2015 SI PDF from PMC remains inaccessible in this route. Historical kit revision, actual sequencing acquisition and full PCR geometry remain open. No reads sampled."
@@ -159,6 +171,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
       "verification": "10 focused checks and private build pass; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "post-5300",
+      "reviewer": "bounded-source-review-5300",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Honda et al. 2015 PMC Supplementary Material and data deposition footnote; linked 11 MB SI original retrieval",
+      "findings": "The defining article links the exact pnas.1510077112.sapp.pdf appendix and identifies experiment SRX1060214. The linked binary did not open in the current route. Registered the original and the positive experiment locator separately from the 2016 workflow.",
+      "deferred": [
+        "Obtain the exact 2015 SI PDF and review the 2015 library orders and acquisition before considering a public read check."
+      ],
+      "verification": "all 10 checks passed; visible sequence passes; publication graph unverified or blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "implementation_review": {

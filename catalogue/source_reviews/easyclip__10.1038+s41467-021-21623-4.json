@@ -58,6 +58,22 @@
       "pass_1": null,
       "pass_2": null,
       "reason": "The DOI resolver did not expose the protocol body; the earlier publisher article and cover-PDF attempts were also unsuccessful."
+    },
+    {
+      "id": "current_protocols_2023_comparator",
+      "role": "detailed_protocol",
+      "locator": "https://doi.org/10.1002/cpz1.659",
+      "source_version": "Porter et al. Current Protocols 2023 current-protocol article, DOI 10.1002/cpz1.659",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5300",
+        "date": "2026-12-06",
+        "locations": "Porter et al. Current Protocols original, Abstract and Basic Protocol 1 overview",
+        "finding": "The authors describe their 2023 Current Protocols paper as an updated easyCLIP version. The native RNA library scope is relevant as a dated comparison but its procedure cannot stand in for the exact 2021 Protocol Exchange v1."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -127,6 +143,20 @@
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "9 focused checks pass; publication graph blocked; no local renderer"
+    },
+    {
+      "round": "post-5300",
+      "reviewer": "bounded-source-review-5300",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Porter et al. Current Protocols original, Abstract and Basic Protocol 1 overview",
+      "findings": "The authors describe their 2023 Current Protocols paper as an updated easyCLIP version. The native RNA library scope is relevant as a dated comparison but its procedure cannot stand in for the exact 2021 Protocol Exchange v1.",
+      "deferred": [
+        "Obtain the cited 2021 Protocol Exchange v1 export and verify its original library stock and pool assignment."
+      ],
+      "verification": "all 9 checks passed; no private renderer; publication graph blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "independent_implementation_recheck": {

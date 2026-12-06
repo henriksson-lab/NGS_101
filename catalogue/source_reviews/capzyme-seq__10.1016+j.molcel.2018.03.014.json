@@ -17,6 +17,18 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Published 2020 companion Key Resources Table i107 and Figure 3 treatment assignment. Selected adaptor ordering only."
+    },
+    {
+      "id": "original_table_s1_native_scope",
+      "role": "supplement",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5935523/bin/NIHMS952835-supplement-3.xlsx",
+      "source_version": "Official linked Table S1 workbook for DOI 10.1016/j.molcel.2018.03.014",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "discovered_from": "defining",
+      "pass_1": null,
+      "pass_2": null,
+      "reason": "The official linked workbook did not return a readable original through the checked route."
     }
   ],
   "linked_information": {
@@ -38,6 +50,20 @@
       ],
       "oligo_scraper": "Cached defining bundle scraped. The cited companion PDF supplied exact RP1 and s1115 rows.",
       "verification": "2 checks, explicit full primer landing with correct first barcode, private visible reaction sequence and no completion marker, duplex lint, review validation and diff check."
+    },
+    {
+      "round": "post-5300",
+      "reviewer": "bounded-source-review-5300",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Defining paper Data and Software Availability and natural small-RNA result; exact Table S1 publisher attachment lookup",
+      "findings": "The original names BioProject PRJNA411835 at study scope and describes native cellular small-RNA measurements separately from promoter-library experiments. Exact Table S1 attachment still did not open. This pass records only native measurement provenance.",
+      "deferred": [
+        "Retrieve the original Table S1 and match a native cellular sample before attempting any acquisition assignment."
+      ],
+      "verification": "Source-record check only; selected native experiment lacks a scoped private preview",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "downstream_library_endpoint_review": {

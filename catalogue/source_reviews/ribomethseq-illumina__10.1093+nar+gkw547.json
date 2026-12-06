@@ -126,6 +126,21 @@
   },
   "bounded_checks": [
     {
+      "round": "2026-12-06-molecular-transition-post-5280",
+      "reviewer": "central_curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Marchand et al. published PMC5027498 JATS, Library preparation and Sequencing lines 74–78.",
+      "oligo_scraper": "Ran cached study bundle scraper. Vendor comparator checked separately from native stock identity.",
+      "scope": "Bounded review of library primer contact or final analytical QC. No public reads sampled.",
+      "findings": "Separate the Bioanalyzer sizing and Qubit concentration measurements from the DNA retained for multiplexing. Preserve the established alternative paired-end and single-end assignments.",
+      "deferred": [
+        "The lot-specific E7330S oligos and acquired index layout remain open.",
+        "The paper does not give analytical aliquot volumes or pool-normalization details."
+      ],
+      "verification": "2 focused checks, build and duplex lint pass"
+    },
+    {
       "round": "2026-10-16-breadth-first-04",
       "reviewer": "root",
       "date": "2026-10-16",

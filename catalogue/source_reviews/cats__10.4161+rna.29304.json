@@ -86,6 +86,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
       "verification": "9 focused checks and private build pass; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "2026-12-06-source-curation-5300",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Original CATS PMC4179956 Results and Methods lines 94–114 and 154–172. Exact published Supplementary Figure S5A/D in rna-11-817-s01.pdf.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical RNA terminal chemistry and source provenance.",
+      "findings": "Selected native fragmented cellular RNA and native plasma RNA are independent preparation paths with separate PNK omission controls. Figure S5D shows separate plasma sample handling and identifies RI as the plasma RNA output sequenced. Synthetic RNA control, bisulfite DNA, and plasma DNA results do not supply a native RNA reagent assignment.",
+      "deferred": [
+        "Selected native oligo and quantitative QC withdrawal details, and remaining independent linked-source scope. The native graph remains private."
+      ],
+      "verification": "Source review schema validated."
     }
   ],
   "linked_information": {

@@ -95,6 +95,24 @@ def protocol_graph():
  lib=g.product('library','purified universal-adapter OTTR library',MaterialKind.LIBRARY,state=FINAL_LIBRARY)
  off=g.product('final_waste','column/PAGE excluded fractions including adapter dimer',MaterialKind.WASTE)
  g.react('purify_library','Remove adapter dimers and recover the amplified library',StepKind.CLEANUP,((amp,InputRole.TEMPLATE),(select,InputRole.SELECTION)),(lib,off));g.discard(off,'Physically excluded column/gel and extraction fractions.')
- g.sequence(lib,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_ENDING+' '+SEQUENCING_UNAVAILABLE))
+ quant_source = "Upton et al. (2021), OTTR Library Generation and Sequencing, PMC8594491 JATS line 194"
+ quant_sample = g.product('library_qpcr_sample', 'OTTR library aliquot for qPCR', MaterialKind.QC,
+                          state=lib.state)
+ retained = g.product('library_for_sequencing', 'OTTR library retained for sequencing',
+                      MaterialKind.LIBRARY, state=lib.state)
+ g.react('allocate_library_qpcr', 'Withdraw an analytical library aliquot',
+         StepKind.SPLIT, ((lib, InputRole.TEMPLATE),), (quant_sample, retained),
+         changes_molecule=False, source=quant_source)
+ assay = g.input('library_qpcr_assay', 'P5/P7 qPCR with separate NEB E7630S reference standards',
+                 MaterialKind.CONDITION, source=quant_source)
+ measured = g.product('library_qpcr_measured', 'Assayed material and library concentration estimate',
+                      MaterialKind.QC)
+ g.react('measure_library_qpcr', 'Measure library concentration using the reference standards',
+         StepKind.GENERIC, ((quant_sample, InputRole.TEMPLATE), (assay, InputRole.CONDITION)),
+         (measured,), changes_molecule=False, source=quant_source)
+ g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Assay volume and selected primer sequences remain open.'))
+ g.declare_reviewed_scope(('allocate_library_qpcr', assay.id, 'measure_library_qpcr', retained.id),
+                          quant_source)
+ g.sequence(retained,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_ENDING+' '+SEQUENCING_UNAVAILABLE))
  g.declare_reviewed_scope(('rna','tailing_bomoc','cap_end','sap','deplete_ddntp','starter','relay_bomoc','first_jump','terminating_at','second_jump','rnase','digest_rna','rt_recovery','recover_cdna','aliquot_rule','aliquot','pcr_forward','pcr_reverse','q5','library_pcr','final_recovery','purify_library','library'),SOURCE)
  return g.require_publishable()

@@ -16,7 +16,12 @@
         "locations": "JATS46–54,110–128,244–250,368",
         "finding": "Accepted manuscript supports60–100nt enrichment, replicate-specific10min/1h hydrolysis, CIP then ATP/PNK and19–35nt barcoded library. Full publisher article not reconciled."
       },
-      "pass_2": null
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5300",
+        "date": "2026-12-06",
+        "locations": "Published PMC5564215, Hydro-tRNAseq Experimental Procedures lines 122–124",
+        "finding": "Treatment and 19–35-nt input to the cited library method are explicit. The manuscript leaves the exact 50 μL CIP to 20 μL PNK preparation interface open."
+      }
     },
     {
       "id": "library_predecessor",
@@ -32,7 +37,12 @@
         "locations": "JATS34–40,90–148,302–326,338–442; forward-primer underline inspected in source JATS P18",
         "finding": "Accepted manuscript prints20 pentamer-barcoded rApp/aminohexyl adapters, RA5, historical PCR/sequencing primer, ligation/pooling and RT/PCR. Actual hydro-tRNAseq barcode/calibrators/selection placement not assigned."
       },
-      "pass_2": null
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5300",
+        "date": "2026-12-06",
+        "locations": "Published Hafner et al. PMC3508525, native barcoded small-RNA ligation, precipitation and RT/PCR sections",
+        "finding": "The original method establishes a cDNA library with adapter-derived access sites and ordered adapter recovery. Its particular controls and selection steps cannot be fully transferred to the hydro-tRNAseq fraction based on the reference alone."
+      }
     },
     {
       "id": "blocked_supplement_0",
@@ -194,5 +204,6 @@
     "locations": "Defining accepted manuscript PMC5564215 Methods 122–124; directly cited Hafner et al. 2012 accepted manuscript PMC3508525, Preparative PCR steps 54–61 and PmeI digestion/final DNA recovery steps 62–67. Both bundles scraped.",
     "finding": "Conditional gel selection of amplified insert-bearing DNA and gel extraction now replace the opaque finishing step. The 2017 study supports cDNA production from 19–35 nt RNA; the inherited reference stage represents the post-PCR separation from shorter adapter-only DNA.",
     "limits": "Study marker use, PmeI treatment, exact final DNA band selection and pooling remain unresolved. No additional study-specific gel band dimension or control was assigned."
-  }
+  },
+  "checkpoint_5300_scope": "Add independent passes on the native phosphatase/kinase boundary and directly cited library precursor. No invented volume allocation."
 }

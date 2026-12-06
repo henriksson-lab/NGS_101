@@ -94,6 +94,20 @@
         "locations": "Cover, Materials and PCR table extracted lines 408–470",
         "finding": "Names SR and index primers as separate components used with LongAmp Taq. The paper names adapters from E7330S and does not identify that vendor formulation as its PCR Primer Cocktail."
       }
+    },
+    {
+      "id": "neb_m0201l_pnk",
+      "role": "vendor",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://www.neb.com/products/m0201-t4-polynucleotide-kinase",
+      "reason": "Exact M0201L catalyst explicitly named by defining 2021 Methods.",
+      "pass_1": {
+        "reviewer": "checkpoint 5300 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Defining PMC8236090 Methods lines 313–331. Official NEB M0201 catalog, Product Information and Supplied Reagents.",
+        "finding": "Matched the exact named M0201L stock, whose manufacturer documentation identifies both 5′ phosphorylation and 3′ phosphoryl-group removal. The paper's separate ligation-capability assay uses its own synthetic controls and Takara reporter adapter. The sequencing-library branch names E7330S and does not inherit that reporter."
+      }
     }
   ],
   "linked_information": {
@@ -176,6 +190,20 @@
       ],
       "verification": "Native tests and schematic builds passed, pairing clean, zero chemistry contradictions.",
       "oligo_scraper": "Ran the owning bundle scraper. The scope change makes no sequence edits."
+    },
+    {
+      "round": "2026-12-06-source-curation-5300",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Defining PMC8236090 Methods lines 313–331. Official NEB M0201 catalog, Product Information and Supplied Reagents.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical RNA terminal chemistry and source provenance.",
+      "findings": "Matched the exact named M0201L stock, whose manufacturer documentation identifies both 5′ phosphorylation and 3′ phosphoryl-group removal. The paper's separate ligation-capability assay uses its own synthetic controls and Takara reporter adapter. The sequencing-library branch names E7330S and does not inherit that reporter.",
+      "deferred": [
+        "Historical M0201L lot and E7330S strand details, exact production primer members and independently scoped vendor source review."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }

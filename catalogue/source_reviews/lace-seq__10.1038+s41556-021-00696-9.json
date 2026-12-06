@@ -32,7 +32,7 @@
       "pass_1": {
         "reviewer": "coordinator_round21",
         "date": "2026-10-30",
-        "locations": "TableS1 lines1\u201317;selectedTableS10 headers/rows33563\u201333670",
+        "locations": "TableS1 lines1–17;selectedTableS10 headers/rows33563–33670",
         "finding": "Positive inspected scope only; no complete chemistry or absence audit."
       },
       "pass_2": null
@@ -47,16 +47,32 @@
       "pass_1": {
         "reviewer": "bounded-source-model-review",
         "date": "2026-12-03",
-        "locations": "Oligos p. 4\u20135 and low-input steps 24\u201332 pp. 8\u20139; raw text 112 and 207\u2013226.",
+        "locations": "Oligos p. 4–5 and low-input steps 24–32 pp. 8–9; raw text 112 and 207–226.",
         "finding": "Biotinylated first-strand cDNA moves from RNase H treatment and the original bead supernatant to freshly supplied streptavidin beads. The washed retained fraction feeds tailing and pre-PCR."
       },
       "pass_2": {
         "reviewer": "bounded-precursor-source-check-5040",
         "date": "2026-12-06",
-        "locations": "Exact printed DOI 10.21203/rs.3.pex-1499/v1, Oligos lines 117\u2013121; low-input steps 46\u201355 lines 254\u2013272",
-        "finding": "Read exact P7/P5-index primer orders, distinct RT and PCR contributions, 130\u2013300 bp gel recovery, Qubit and single-end sequencing. Molecular RT/PCR termini and read cycle choices remain unresolved."
+        "locations": "Exact printed DOI 10.21203/rs.3.pex-1499/v1, Oligos lines 117–121; low-input steps 46–55 lines 254–272",
+        "finding": "Read exact P7/P5-index primer orders, distinct RT and PCR contributions, 130–300 bp gel recovery, Qubit and single-end sequencing. Molecular RT/PCR termini and read cycle choices remain unresolved."
       },
       "source_version": "Exact cited Protocol Exchange revision 1, mirrored PDF title leaf verified"
+    },
+    {
+      "id": "geo_gse137925_series",
+      "role": "linked_material",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE137925",
+      "source_version": "Su et al. original GEO series GSE137925; series metadata and file names only",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "article",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5300",
+        "date": "2026-12-06",
+        "locations": "Su et al. published Data availability and deposited GEO GSE137925 series metadata and processed file descriptions",
+        "finding": "The original series groups different organism and experiment arms. Its processed files label a HeLa PTBP1 arm independently of oocyte preparations; aggregate accession membership cannot identify a run mask or primer set for the selected preparation."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -73,7 +89,7 @@
       "date": "2026-10-30",
       "documents": 2,
       "scope": "Defining publisher HTML and actual published supplementary workbook; exact directly cited protocol attempted as third original, inaccessible.",
-      "locations": "HTML686,984\u2013991,1369,1608\u20131622; workbookTableS1 lines1\u201317 and selectedTableS10 headers/rows33563\u201333670.",
+      "locations": "HTML686,984–991,1369,1608–1622; workbookTableS1 lines1–17 and selectedTableS10 headers/rows33563–33670.",
       "findings": "On-bead fragmentation/ligation,IVT,streptavidincDNApurification and duplicate randomers source-supported comparison-table facts; not a full ordered recipe. SELEX T7 primer not reassigned to LACE.",
       "deferred": [
         "Full published Methods",
@@ -89,12 +105,12 @@
       "date": "2026-12-03",
       "documents": 1,
       "scope": "Low-input mouse RNA library, first-strand release and capture only.",
-      "locations": "Oligos p. 4\u20135 and low-input steps 24\u201332 pp. 8\u20139; raw text 112 and 207\u2013226.",
+      "locations": "Oligos p. 4–5 and low-input steps 24–32 pp. 8–9; raw text 112 and 207–226.",
       "findings": "Biotinylated first-strand cDNA moves from RNase H treatment and the original bead supernatant to freshly supplied streptavidin beads. The washed retained fraction feeds tailing and pre-PCR.",
       "deferred": [
         "Defining full Methods and remaining downstream reaction/read geometry."
       ],
-      "oligo_scraper": "Ran on full external bundle; the T7-RT ordering and 5\u2032 biotin were verified in original Oligos section.",
+      "oligo_scraper": "Ran on full external bundle; the T7-RT ordering and 5′ biotin were verified in original Oligos section.",
       "verification": "5 focused checks including exact external source ordering, private preview/pairing, docs and scope review."
     },
     {
@@ -110,6 +126,20 @@
       ],
       "oligo_scraper": "Ran the defining cache scraper. Unavailable cache text remains a retrieval limitation, not evidence of absence.",
       "verification": "5 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "post-5300",
+      "reviewer": "bounded-source-review-5300",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Su et al. published Data availability and deposited GEO GSE137925 series metadata and processed file descriptions",
+      "findings": "The original series groups different organism and experiment arms. Its processed files label a HeLa PTBP1 arm independently of oocyte preparations; aggregate accession membership cannot identify a run mask or primer set for the selected preparation.",
+      "deferred": [
+        "Select a matched native sample and establish actual sequencing cycle metadata and library index geometry."
+      ],
+      "verification": "all 5 checks passed; visible sequence passes; publication graph unverified or blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "independent_implementation_recheck": {

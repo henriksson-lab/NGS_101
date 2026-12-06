@@ -73,9 +73,39 @@
         "locations": "Implementation and Fig. 1, publisher text lines 103–129.",
         "finding": "RSF delegates clipping and mapping to separate tools and accounts for 5′ trimming when assigning stop coordinates. The paper does not disclose the selected 2OMe-seq study run settings or library stocks."
       }
+    },
+    {
+      "id": "illumina_truseq_small_rna_v22",
+      "role": "linked_material",
+      "discovered_from": "source1",
+      "locator": "https://support-docs.illumina.com/SHARE/AdapterSequences/Content/TruSeq-SmallRNA.htm",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Illumina document 1000000002694 v22",
+      "pass_1": {
+        "reviewer": "central_curation_5300",
+        "date": "2026-12-06",
+        "locations": "Original vendor RP1, RPI and Index Adapters rows.",
+        "finding": "The vendor family supports the computed two-copy reference. The study-selected RPI member remains unknown."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
+    {
+      "round": "2026-12-06-molecular-transition-post-5280",
+      "reviewer": "central_curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Published PMC5388417 JATS, Method 1 line 70; Illumina v22 TruSeq Small RNA oligonucleotide table, RP1/RPI and Index Adapters rows.",
+      "oligo_scraper": "Ran cached study bundle scraper. Vendor comparator checked separately from native stock identity.",
+      "scope": "Bounded review of library primer contact or final analytical QC. No public reads sampled.",
+      "findings": "Compute the two early-copy contacts for the adapter-ligated cDNA reference. The vendor RP1 can copy the distal adapter-derived site, and RPI can then copy from the reverse complement of the RT handle. The reference leaves the actual study index and product populations open.",
+      "deferred": [
+        "The historical selected RPI member, occupied early-cycle contacts, and run-mask detail remain open."
+      ],
+      "verification": "15 focused checks, build and duplex lint pass"
+    },
     {
       "round": "2026-10-30-ngs-expansion-29",
       "reviewer": "bounded-source-model-pass",
