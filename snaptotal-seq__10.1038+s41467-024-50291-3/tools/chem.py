@@ -337,6 +337,17 @@ def protocol_graph():
         "drawn barcode-side spacer.",
         "The source does not explain how the custom index read primes on this template or "
         "which sequence is intended; the custom-primer run layout is not drawn."))
+    graph.annotate(SourceDiscrepancy(
+        "enrich", "Second-DSC Adapter-DSC order differs between published sources",
+        (SourceClaim("Published Methods, second-DSC paragraph",
+                     f"Full Adapter-DSC order 5′-{ADAPTER_DSC}-3′."),
+         SourceClaim("Published Supplementary Data 12, Library construction step 2",
+                     f"Shorter Adapter-DSC order 5′-{ADAPTER_DSC[:-5]}-3′.")),
+        "The second-DSC model follows the operation-specific Methods order. The post-DSN PCR "
+        "uses the full order printed in both its Methods paragraph and Supplementary Data 12 step 5.",
+        "The five 3′ residues omitted from the table's second-DSC order change the possible "
+        "primer contact, so this part of the second-DSC model remains source-conditional.",
+        "Which order was physically used for the second-DSC reaction remains unassigned."))
     graph.declare_reviewed_scope((
         "total_rna", "malbac_primer", "reverse_transcriptase", "reverse_transcription",
         "template_switch", "gat27_primer", "gat27_allocation", "gotaq", "malbac_first_copy", "malbac_pcr",

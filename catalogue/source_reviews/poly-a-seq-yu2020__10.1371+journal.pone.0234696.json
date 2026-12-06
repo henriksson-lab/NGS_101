@@ -43,24 +43,36 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/poly-a-seq-yu2020__10.1371+journal.pone.0234696/(duplicate) PMC7297374_supp_pone.0234696.s005.pdf",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7297374.1/pone.0234696.s005.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "source_version": "Manifest original; version and chemistry not inspected",
-      "reason": "Unreviewed original, not judged irrelevant; supplementary file (PMC Cloud); same source URL already saved as journal.pone.0234696_supp_pone.0234696.s005.pdf",
-      "pass_1": null,
-      "pass_2": null
+      "source_version": "Published supplement, exact manifest identity",
+      "reason": "Read-position analysis quantifies inferred tail boundaries relative to annotated cleavage and polyadenylation sites. This figure supplies no physical primer assignment or library identity.",
+      "pass_1": {
+        "reviewer": "checkpoint 9020 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Published PLOS S1 Fig, pone.0234696.s005 PDF p. 1 labels and defining JATS Supporting Information caption.",
+        "finding": "Read-position analysis quantifies inferred tail boundaries relative to annotated cleavage and polyadenylation sites. This figure supplies no physical primer assignment or library identity."
+      },
+      "pass_2": null,
+      "inspection_scope": "Published PLOS S1 Fig, pone.0234696.s005 PDF p. 1 labels and defining JATS Supporting Information caption."
     },
     {
       "id": "source_7",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/poly-a-seq-yu2020__10.1371+journal.pone.0234696/(duplicate) PMC7297374_supp_pone.0234696.s007.pdf",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7297374.1/pone.0234696.s007.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "source_version": "Manifest original; version and chemistry not inspected",
-      "reason": "Unreviewed original, not judged irrelevant; supplementary file (PMC Cloud); same source URL already saved as journal.pone.0234696_supp_pone.0234696.s007.pdf",
-      "pass_1": null,
-      "pass_2": null
+      "source_version": "Published supplement, exact manifest identity",
+      "reason": "Panel A displays cDNA library gel results, panels B–F report derived tail distributions or read quality. The gel and plots do not define native end geometry or ordered primers.",
+      "pass_1": {
+        "reviewer": "checkpoint 9020 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Published PLOS S3 Fig, pone.0234696.s007 PDF p. 1 labels and defining JATS Supporting Information caption.",
+        "finding": "Panel A displays cDNA library gel results, panels B–F report derived tail distributions or read quality. The gel and plots do not define native end geometry or ordered primers."
+      },
+      "pass_2": null,
+      "inspection_scope": "Published PLOS S3 Fig, pone.0234696.s007 PDF p. 1 labels and defining JATS Supporting Information caption."
     },
     {
       "id": "source_8",

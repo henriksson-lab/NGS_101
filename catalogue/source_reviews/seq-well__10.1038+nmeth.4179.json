@@ -178,7 +178,7 @@
       "locator": "2017 Seq-Well Master Protocol p. 25 links Illumina NextSeq custom-primer guide 15057456-01, October 2015; https://support.illumina.com/content/dam/illumina-support/documents/documentation/system_documentation/nextseq/nextseq-custom-primers-guide-15057456-01.pdf",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Exact historical PDF URL is inaccessible in the web reader and local network DNS is unavailable. The official 2020 v03 guide confirms a v01 revision dated October 2015 but is not the original-era content. Original v01 URL remained inaccessible on retry. The separately listed March 2020 revision preserves historical revision notes but is not the cited original.",
+      "reason": "Exact historical PDF URL is inaccessible in the web reader and local network DNS is unavailable. The official 2020 v03 guide confirms a v01 revision dated October 2015 but is not the original-era content. Original v01 URL remained inaccessible on retry. The separately listed March 2020 revision preserves historical revision notes but is not the cited original. The exact historical filename was retried on the US, EMEA and China support hosts; none returned an inspectable original.",
       "pass_1": {
         "reviewer": "audit_vendor_links",
         "date": "2026-10-16",
@@ -433,6 +433,19 @@
       "deferred": [
         "Exact October 2015 manufacturer instructions remain inaccessible. The source-owned Seq-Well custom read declaration stays intact."
       ]
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-9020",
+      "reviewer": "checkpoint_9020_source_review",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Vendor version check for the original native RNA sequencing module",
+      "locations": "2017 Seq-Well Master Protocol custom Read 1 section, printed p. 25; official Illumina 15057456 v03 revision history p. 6; exact 15057456-01 PDF on US, EMEA and China support hosts",
+      "findings": "The original cited October 2015 edition still cannot be inspected. Later official revision history corroborates edition identity and general custom-primer loading scope but cannot determine the old primer instructions.",
+      "deferred": [
+        "Exact Illumina October 2015 15057456-01 PDF or a validated archived copy."
+      ],
+      "oligo_scraper": "Ran on the cached defining source bundle before classifying oligo evidence."
     }
   ],
   "identity_note_2026-10-17": "Bounded-check deferred item 'Nature Protocol Exchange Seq-Well Protocol (Gierahn et al. 2016)' is now identified as doi:10.1038/protex.2017.006a (row protocol_exchange, identity_pass_1). Its chemistry content still needs two reading passes; a second identity reader is also welcome but the publisher erratum is direct evidence."

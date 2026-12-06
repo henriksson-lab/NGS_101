@@ -376,6 +376,18 @@
       "deferred": [
         "No named deployed revision or exact variant can be selected. Rev AJ is the MinION/SpotON comparator and does not resolve study-specific adapter ends."
       ]
+    },
+    {
+      "round": "checkpoint-9020",
+      "scope": "Period same-kit genomic guide option between end preparation and AMX ligation",
+      "locations": "NCI CRTP mirror, cached source_pdf_1645b7959660f0656c92.pdf, Rev AJ printed pp. 7–8, rendered and OCR-checked. Published Pore-C Methods, Nanopore sequencing.",
+      "findings": "Rev AJ recommends AMPure cleanup for end-prepared DNA and explicitly permits omission. The representative graph path preserves the retained dA-tailed eluate into AMX ligation and marks study adoption unresolved.",
+      "deferred": [
+        "Exact study revision, pre-ligation cleanup choice, native AMX architecture and platform-specific loading."
+      ],
+      "reviewer": "checkpoint-9020-root",
+      "date": "2026-12-06",
+      "documents": 2
     }
   ],
   "conclusion_update": "2026-10-17 (agent-P4-source-reviews): the published Nature Biotechnology article is retrieved and its Methods have two independent readings (row paper); they agree with GEO GSE149117 and with the modelled step conditions. The preprint is excluded as superseded (identity checked twice). The historical SQK-LSK109 adapter/end geometry remains blocked pending that kit document; no absence claim accepted. The earlier conclusion text is kept as history.",

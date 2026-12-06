@@ -314,9 +314,9 @@ def protocol_graph():
     graph.add_source_item(SourceItem(
         'pending_library_sources', 'Published Table S4 and native library finishing',
         'The nuclear library is drawn through amplification, pooling and submission. The exact Version 1 protocol '
-        'establishes a sampled-well quantification procedure. Step 11 of the separate November '
-        '2020 Version 2 document describes the pooled nuclear library and a NextSeq run. '
-        'Table S4 orders, occupied contacts and applicability of that run mask remain open, '
+        'establishes a sampled-well quantification procedure and gives an example pooled NextSeq '
+        'nuclear-library run in step 11. Table S4 orders, occupied contacts and assignment of '
+        'the example run mask to the selected study library remain open, '
         'as do the mRNA cDNA tagmentation and indexed library finishing.',
     ))
     return graph
@@ -339,9 +339,10 @@ def render_page():
                                                      stop_steps={'mrna_qc_split'})),
         info(f'<a href="{DETAILED_V1}">Cited DNTR-seq Version 1</a> measures selected wells by '
              'Qubit HS dsDNA before normalizing the cDNA for tagmentation.'),
-        info('The separate author Version 2 document, step 11, reports 37-base paired-end reads '
-             'and dual 8-base indexes for its pooled nuclear DNA library on NextSeq. The cited '
-             'Version 1 read plan and the applicability of this later recipe remain open.'),
+        info('The cited March 2020 Version 1 protocol reports an example pooled nuclear DNA '
+             'library sequenced on NextSeq with 37-base paired reads and two 8-base indexes '
+             '(step 11). The published article names NextSeq 550. Assignment of the example '
+             'mask to the selected article library remains open.'),
         panel(graph.materials['loaded_adapters'].state.rows(),
               caption='Published ME-A and ME-B paired to the phosphorylated ME-Rev'),
         '</main>',

@@ -5155,3 +5155,13 @@ discarded or measured aliquots from that material. Keep computational
 selection on the readout path. Where a physical selection is documented,
 carry forward the same selected strands and preserve the source's limits
 on composition and geometry.
+
+### Checkpoint 9020 follow accessible originals at remaining blockers
+
+Every current catalogue entry has a recorded bounded pass. Prioritize
+open source records where the exact defining or delegated original can
+change a reaction model or a publication decision. Check whether listed
+files are the relevant revision, duplicates, or analysis outputs. Record
+the inspected section and its bearing on the unresolved step. Where
+the original supports a repair, update the graph and rerun publication
+checks before changing catalogue status.

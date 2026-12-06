@@ -127,11 +127,17 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/m6ace-seq__10.1038+s41467-019-13561-z/s41467-019-13561-z_supp_41467_2019_13561_MOESM13_ESM.xlsx",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6904561.1/41467_2019_13561_MOESM13_ESM.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Deferred at capped breadth-first pass; contents and applicability not fully inspected.",
-      "pass_1": null,
-      "pass_2": null
+      "reason": "The sole worksheet reports derived locus coordinates, relative methylation levels and statistical comparisons between WT and Fto-OE conditions. No transfer of an oligo, kit revision or native reaction is supported by this workbook.",
+      "pass_1": {
+        "reviewer": "checkpoint 9020 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Published MOESM13, Sheet1 column headings and locus sample rows.",
+        "finding": "The sole worksheet reports derived locus coordinates, relative methylation levels and statistical comparisons between WT and Fto-OE conditions. No transfer of an oligo, kit revision or native reaction is supported by this workbook."
+      },
+      "pass_2": null,
+      "inspection_scope": "Published MOESM13, Sheet1 column headings and locus sample rows."
     },
     {
       "id": "deferred_original_6",

@@ -259,10 +259,15 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/bid-seq__10.1038+s41587-022-01505-w/s41587-022-01505-w_supp_41587_2022_1505_MOESM6_ESM.xlsx",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10017504.1/41587_2022_1505_MOESM6_ESM.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Deferred at capped breadth-first pass; contents and applicability not fully inspected.",
-      "pass_1": null,
+      "reason": "Inspected published source-data worksheet scope for applicability to the selected native production primers.",
+      "pass_1": {
+        "reviewer": "checkpoint_9020_source_review",
+        "date": "2026-12-06",
+        "locations": "MOESM6, Supplementary Fig. 1c, worksheet header and matrix rows, extracted lines 1–3.",
+        "finding": "The worksheet gives sequence-context count summaries. The short bases label matrix axes and do not identify any ordered library reagent or occupied contact."
+      },
       "pass_2": null
     },
     {
@@ -285,10 +290,15 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/bid-seq__10.1038+s41587-022-01505-w/s41587-022-01505-w_supp_41587_2022_1505_MOESM8_ESM.xlsx",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10017504.1/41587_2022_1505_MOESM8_ESM.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Deferred at capped breadth-first pass; contents and applicability not fully inspected.",
-      "pass_1": null,
+      "reason": "Inspected published source-data worksheet scope for applicability to the selected native production primers.",
+      "pass_1": {
+        "reviewer": "checkpoint_9020_source_review",
+        "date": "2026-12-06",
+        "locations": "MOESM8, Supplementary Fig. 3b–i, worksheet headers and adjacent column headings, extracted lines 1–1224.",
+        "finding": "The workbook contains comparative quantification and derived mammalian readout data. No worksheet header identifies a production library reagent or a physical primer register."
+      },
       "pass_2": null
     },
     {
@@ -296,10 +306,15 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/bid-seq__10.1038+s41587-022-01505-w/s41587-022-01505-w_supp_41587_2022_1505_MOESM9_ESM.xlsx",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10017504.1/41587_2022_1505_MOESM9_ESM.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Deferred at capped breadth-first pass; contents and applicability not fully inspected.",
-      "pass_1": null,
+      "reason": "Inspected published source-data worksheet scope for applicability to the selected native production primers.",
+      "pass_1": {
+        "reviewer": "checkpoint_9020_source_review",
+        "date": "2026-12-06",
+        "locations": "MOESM9, Supplementary Fig. 4a–c, worksheet names and column headers, extracted lines 1–2, 43–44 and 83–84.",
+        "finding": "Inspected identity and worksheet scope only. The sheets report analysis outputs from comparison arms and supply no procedural inheritance for the selected native production libraries."
+      },
       "pass_2": null
     }
   ],

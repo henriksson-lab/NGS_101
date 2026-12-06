@@ -390,36 +390,51 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/tif-seq__10.1038+nature12121/nature12121_supp_NIHMS460779-supplement-2.zip",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3705217.1/NIHMS460779-supplement-2.zip",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_9020_source_review",
+        "date": "2026-12-06",
+        "locations": "PMC3705217 NIHMS460779 archive member S1_TIFs.txt, header and first records",
+        "finding": "The fields describe called yeast transcript boundaries, experimental count columns and coding annotation. They are processed biological results, not molecular reagent or sequencing-run metadata."
+      },
       "pass_2": null,
-      "source_version": "Actualmanifesttarget; identity/version not chemically inspected",
-      "reason": "Conservatively retained unreviewed original; no irrelevance or absence determination. supplementary file (PMC Cloud)"
+      "source_version": "Published author-manuscript attachment preserved by PMC Cloud",
+      "reason": "Processed transcript boundary/annotation records cannot establish native circle-junction sequence, shearing extent, primer or acquired read mask."
     },
     {
       "id": "source_27",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/tif-seq__10.1038+nature12121/nature12121_supp_NIHMS460779-supplement-3.zip",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3705217.1/NIHMS460779-supplement-3.zip",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_9020_source_review",
+        "date": "2026-12-06",
+        "locations": "PMC3705217 NIHMS460779 archive member S2_tcd_mTIFAnno.txt, header and first records",
+        "finding": "The fields describe called yeast transcript boundaries, experimental count columns and coding annotation. They are processed biological results, not molecular reagent or sequencing-run metadata."
+      },
       "pass_2": null,
-      "source_version": "Actualmanifesttarget; identity/version not chemically inspected",
-      "reason": "Conservatively retained unreviewed original; no irrelevance or absence determination. supplementary file (PMC Cloud)"
+      "source_version": "Published author-manuscript attachment preserved by PMC Cloud",
+      "reason": "Processed transcript boundary/annotation records cannot establish native circle-junction sequence, shearing extent, primer or acquired read mask."
     },
     {
       "id": "source_28",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/tif-seq__10.1038+nature12121/nature12121_supp_NIHMS460779-supplement-3_S2_tcd_mTIFAnno.txt",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3705217.1/NIHMS460779-supplement-3.zip#S2_tcd_mTIFAnno.txt",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_9020_source_review",
+        "date": "2026-12-06",
+        "locations": "PMC3705217 NIHMS460779 archive member S2_tcd_mTIFAnno.txt extracted member, header and first records",
+        "finding": "The fields describe called yeast transcript boundaries, experimental count columns and coding annotation. They are processed biological results, not molecular reagent or sequencing-run metadata."
+      },
       "pass_2": null,
-      "source_version": "Actualmanifesttarget; identity/version not chemically inspected",
-      "reason": "Conservatively retained unreviewed original; no irrelevance or absence determination. supplementary file (PMC Cloud) (from the zip)"
+      "source_version": "Published author-manuscript attachment preserved by PMC Cloud",
+      "reason": "Processed transcript boundary/annotation records cannot establish native circle-junction sequence, shearing extent, primer or acquired read mask."
     },
     {
       "id": "vor_institutional_pdf",
@@ -778,6 +793,19 @@
       "deferred": [
         "Historical index and primer assignment and exact A/B control acquisition registers remain unresolved."
       ]
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-9020",
+      "reviewer": "checkpoint_9020_source_review",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Native yeast downstream transcript boundary tables",
+      "locations": "Defining PMC3705217 results lines 83–93 and archived NIHMS460779 supplements 2–3, S1_TIFs and S2_tcd_mTIFAnno headers",
+      "findings": "Distinguished paired transcript endpoint classifications from prepared molecules and run evidence. No matched raw reads sampled.",
+      "deferred": [
+        "Exact native circle library junction and selected PCR or acquisition details."
+      ],
+      "oligo_scraper": "Ran on the cached defining source bundle before classifying oligo evidence."
     }
   ],
   "implementation_review": {

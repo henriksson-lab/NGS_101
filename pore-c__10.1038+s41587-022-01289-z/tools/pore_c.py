@@ -95,10 +95,12 @@ def final_rows():
     return [*final_scene().rows(), *annotation_rows(FINAL_LIBRARY)]
 
 
-def lsk109_geometry():
+def lsk109_geometry(substrate=None):
+    if substrate is None:
+        substrate = dA_tailed_scene(DA_CONCATEMER)
     return reported_adapter_end(
         "SQK-LSK109 Adapter Mix (AMX)", kind="cohesive", polarity="3-prime",
-        terminal_sequence="T", inferred=True, substrate_scenes=(dA_tailed_scene(DA_CONCATEMER),),
+        terminal_sequence="T", inferred=True, substrate_scenes=(substrate,),
         statement=(LSK109_SCOPE + ": direct ligation of AMX to dA-tailed DNA with Quick "
                    "T4 ligase supports a compatible 3′ dT end. Exact adapter strands, "
                    "motor assembly and end occupancy remain open."))
@@ -120,10 +122,15 @@ def workflow():
              note='Compatible ends from several proximal loci become one chimeric dsDNA polymer. ONT protocol v5 "Proximity ligation A with heat denaturation"; enzymes not heat-labile at 65 °C (e.g. HindIII) use SDS/detergent inactivation instead.')
     wf.react('Proteinase K/SDS reverse-crosslinking (56 °C, 18 h); phenol:chloroform extraction and ethanol precipitation',rows(CONCATEMER,'released concatemer'),
              note='The covalent multiway DNA concatemer is released intact; no PCR is performed.')
-    wf.react('SPRI size selection (>1.5 kb), then repair and dA-tailing',dA_tailed_scene(DA_CONCATEMER).rows(),
+    tailed = dA_tailed_scene(DA_CONCATEMER)
+    wf.react('SPRI size selection (>1.5 kb), then repair and dA-tailing',tailed.rows(),
              note='Published Methods and GEO use >1.5 kb SPRI selection and SQK-LSK109. '
                   'The ONT guide for that kit supplies the same-kit end-prep reference.')
-    wf.ligate_adapter('INFERRED — attach SQK-LSK109 AMX', lsk109_geometry(), final_rows(),
+    wf.react('INFERRED — recover the end-prepared concatemer from beads',
+             tailed.rows(),
+             note='Rev AJ recommends this cleanup but permits direct entry into ligation. '
+                  'The path shown includes cleanup and its use in the study remains unassigned.')
+    wf.ligate_adapter('INFERRED — attach SQK-LSK109 AMX', lsk109_geometry(tailed), final_rows(),
                       name='Pore-C AMX-ligated product',
                       note='The inferred dA/dT junction geometry applies at a successfully '
                            'adapted end. Adapter occupancy and exact lot remain open.')
@@ -181,6 +188,19 @@ def protocol_graph():
                          MaterialKind.MOLECULAR,state=dA_tailed_scene(DA_CONCATEMER))
     graph.react("end_prepare","End-repair and dA-tail the selected concatemer",StepKind.END_REPAIR,
                 ((selected,InputRole.TEMPLATE),(endprep,InputRole.CATALYST)),(tailed,))
+    endprep_beads = graph.input("endprep_cleanup_beads", "AMPure XP for the optional Rev AJ end-prep cleanup",
+                                MaterialKind.SELECTION, inferred=True, source=vendor)
+    cleaned_tailed = graph.product("cleaned_tailed_concatemer", "dA-tailed concatemer in the retained eluate",
+                                   MaterialKind.MOLECULAR, state=tailed.state, inferred=True, source=vendor)
+    endprep_waste = graph.product("endprep_cleanup_waste", "Removed end-prep supernatant, washes and beads",
+                                  MaterialKind.WASTE, inferred=True, source=vendor)
+    graph.react("recover_end_prepared",
+                "INFERRED — recover the end-prepared concatemer from beads",
+                StepKind.CLEANUP, ((tailed, InputRole.TEMPLATE), (endprep_beads, InputRole.SELECTION)),
+                (cleaned_tailed, endprep_waste), changes_molecule=False, source=vendor,
+                reason="Rev AJ recommends this cleanup and permits direct entry into ligation. "
+                       "The path shown includes cleanup and its use in the study remains unassigned.")
+    graph.discard(endprep_waste, "Removed while recovering the end-prepared DNA eluate.")
     adapter=graph.input("ont_adapter","SQK-LSK109 Adapter Mix (AMX)",MaterialKind.ADAPTER,
                         inferred=True,source=vendor)
     adapter_ligase = graph.input("ont_quick_t4_ligase", "Quick T4 DNA Ligase from the guide",
@@ -191,9 +211,9 @@ def protocol_graph():
                             MaterialKind.MOLECULAR, state=final_scene(), inferred=True, source=vendor)
     graph.react("adapter_ligation", "INFERRED — seal SQK-LSK109 AMX junctions",
                 StepKind.LIGATION,
-                ((tailed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
+                ((cleaned_tailed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
                  (adapter_ligase, InputRole.CATALYST), (ligation_buffer, InputRole.CONDITION)),
-                (ligated,), geometry=lsk109_geometry(), source=vendor)
+                (ligated,), geometry=lsk109_geometry(cleaned_tailed.state), source=vendor)
     cleanup = graph.input("ont_postligation_cleanup", "Guide-reference bead cleanup and elution",
                           MaterialKind.SELECTION, inferred=True, source=vendor)
     library = graph.product("library", FINAL_LIBRARY.name, MaterialKind.LIBRARY,
@@ -214,6 +234,6 @@ def protocol_graph():
         "chromatin","nlaiii","digest","t4_ligase","proximity_ligation","proteinase_k",
         "deproteinize","extraction_solvent","extract_concatemer","precipitation_ethanol",
         "precipitate_concatemer","long_fragment_selection","size_selection","end_repair_mix",
-        "end_prepare", "ont_adapter", "ont_quick_t4_ligase", "ont_lnb", "adapter_ligation",
+        "end_prepare", "endprep_cleanup_beads", "recover_end_prepared", "ont_adapter", "ont_quick_t4_ligase", "ont_lnb", "adapter_ligation",
         "ont_postligation_cleanup", "recover_amx_library", "library"), vendor)
     return graph.require_publishable()

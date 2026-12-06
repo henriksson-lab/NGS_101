@@ -44,9 +44,9 @@
       "id": "publisher_supp",
       "role": "supplement",
       "locator": "Original publisher MOESM1-17 supplements in local bundle",
-      "availability": "unavailable",
+      "availability": "available",
       "relevance": "relevant",
-      "reason": "Supplementary figure/table set is large; exact reagent and read-layout tables not fully classified in this pass."
+      "reason": "Publisher supplements are cached through PMC Cloud with duplicate publisher-route manifest identities. MOESM1 and MOESM15 are tracked separately as inspected; other documents remain outside this bounded pass."
     },
     {
       "id": "predecessor",
@@ -61,6 +61,36 @@
         "locations": "Published snapTotal-seq PMC11251146 Results lines 50 and 80–84 plus analysis lines 284–290; published VASA-seq PMC9750877 assay overview",
         "finding": "Corrected the source classification: plate VASA-seq is a benchmark, and the snapTotal paper specifies its own multiple-annealing and template-switch route. Added the scope to the note."
       }
+    },
+    {
+      "id": "publisher_moesm1_9020",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/snaptotal-seq__10.1038+s41467-024-50291-3/s41467-024-50291-3_supp_41467_2024_50291_MOESM1_ESM.pdf",
+      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11251146.1/41467_2024_50291_MOESM1_ESM.pdf",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_9020_source_review",
+        "date": "2026-12-06",
+        "locations": "Supplementary Figure 2 caption, extracted lines 125–126",
+        "finding": "The published library-flow figure delegates oligo sequence identity to Supplementary Data 12."
+      },
+      "availability": "read",
+      "source_version": "Published Springer supplement, validated PMC Cloud original"
+    },
+    {
+      "id": "publisher_moesm15_9020",
+      "role": "supplement",
+      "locator": "/husky/henriksson/NGS101_papers/sources/snaptotal-seq__10.1038+s41467-024-50291-3/s41467-024-50291-3_supp_41467_2024_50291_MOESM15_ESM.xlsx",
+      "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11251146.1/41467_2024_50291_MOESM15_ESM.xlsx",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_9020_source_review",
+        "date": "2026-12-06",
+        "locations": "Supplementary Data 12, Table S12 lines 8–17 versus defining Methods JATS 258 and 264",
+        "finding": "The second-DSC order in table step 2 ends five bases sooner than the full order in Methods. Step 5 agrees with the full Methods order for post-DSN PCR."
+      },
+      "availability": "read",
+      "source_version": "Published Springer supplement, validated PMC Cloud original"
     }
   ],
   "linked_information": {
@@ -169,6 +199,19 @@
       "deferred": [
         "No VASA operation or stock inheritance is assigned. Other cited methods remain separate source-review targets."
       ]
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-9020",
+      "reviewer": "checkpoint_9020_source_review",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Native cellular library second-DSC and post-DSN primer distinction",
+      "locations": "Defining Methods JATS 258 and 264; MOESM1 Figure 2; MOESM15 Supplementary Data 12, Table S12 lines 8–17",
+      "findings": "The source figure and spreadsheet are available. The visible schematic follows the operation-specific Methods order for second DSC and exposes the five-base source discrepancy. Full post-DSN order agrees.",
+      "deferred": [
+        "Actual second-DSC ordered stock remains open; other supplements and the independent source passes are deferred."
+      ],
+      "oligo_scraper": "Ran on the cached defining source bundle before classifying oligo evidence."
     }
   ]
 }

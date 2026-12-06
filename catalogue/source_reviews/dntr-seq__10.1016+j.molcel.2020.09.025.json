@@ -51,7 +51,12 @@
         "locations": "Printed identity p. 1; steps 8–11 pp. 7–9, steps 17–20 pp. 11–13, steps 25–29 pp. 15–16.",
         "finding": "Version 1 describes plate-wise DNA library cleanup and an example 37-base paired NextSeq run with two eight-base indexes. Its cDNA quantification uses Qubit HS dsDNA on sampled wells to estimate the concentration for dilution. The protocol does not assign individual Table S4 well and index orders in the depicted study libraries."
       },
-      "pass_2": null
+      "pass_2": {
+        "reviewer": "checkpoint_9020_independent_source_review",
+        "date": "2026-12-06",
+        "locations": "Exact printed March 20 2020 Version 1 cover p. 1 and DNA-library cleanup and optional readout step 11 pp. 8–9, extracted lines 253–275.",
+        "finding": "Version 1 explicitly gives paired 37-base NextSeq reads with two 8-base indexes for its example nuclear-library pool. The example does not identify which final article libraries used that mask and does not resolve Table S4 well and oligo assignments."
+      }
     },
     {
       "id": "detailed_2020_v2_comparator",

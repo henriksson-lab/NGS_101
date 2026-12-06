@@ -38,6 +38,12 @@
         "date": "2026-12-06",
         "locations": "Original attachment pp. 1–2 and references; manifest URL and MD5 matched",
         "finding": "The December 2018 ENCODE procedure covers K562, HepG2 and DM-D17 and names TruSeq Stranded for the overview of its own library workflow. Its citation to the 2017 Methods does not assign that kit variant or chemistry to the earlier K562 preparation."
+      },
+      "pass_2": {
+        "reviewer": "checkpoint_9020_independent_source_review",
+        "date": "2026-12-06",
+        "locations": "Released 2018 ENCODE attachment, printed cover and Overview pp. 1–2, reference 6 p. 10; extracted lines 1–37 and 369–377.",
+        "finding": "The attachment describes a separately dated ENCODE native sample-preparation route. The overview names the kit family and the bibliography points back to the 2017 Methods. Neither direction demonstrates the same library preparation or oligo stock in the selected earlier experiment."
       }
     },
     {

@@ -43,7 +43,7 @@ GAT27-5N-3G: `GTGAGTGATGGTTGAGGATGTGTGGAGNNNNNGGG`, GAT27-5N-3T: `GTGAGTGATGGTTG
 
 - GAT27 `GTGAGTGATGGTTGAGGATGTGTGGAG`
 - cell barcode primer `GTGTGCTCTTCCGATCTNNNNNNNNAGGAGAGTGTGAGTGATGGTTGAGGATGTGTGGAG` (NNNNNNNN: cell barcode 1)
-- Adapter-DSC `GCACGACATCTGCTAACGCAGTAGTGTGCTCTTCCGATCT`
+- Adapter-DSC `GCACGACATCTGCTAACGCAGTAGTGTGCTCTTCCGATCT` is the order in the published second-DSC Methods paragraph. Published Supplementary Data 12 step 2 ends five bases earlier, at `GTGTGCTCTTC`. The schematic follows the Methods order for that reaction and shows both sources. For post-DSN enrichment PCR, the Methods and Supplementary Data 12 step 5 agree on the full order. The second-DSC stock identity remains open.
 - Truseq-P5-index primer `AATGATACGGCGACCACCGAGATCTACACNNNNNNNNACACTCTTTCCCTACACGACGCTCTTCCGATCT` (NNNNNNNN: "cell barcode 2
   (library barcode)")
 - Y-shape complementary sequence `P*GATCGGAAGAGCACACGTCTGAACTCCAGTCACATCTCGTATGCCGTCTTCTGCTTG` (`P*` as printed)

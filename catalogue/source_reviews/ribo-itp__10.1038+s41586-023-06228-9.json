@@ -27,7 +27,8 @@
       "pass_1": null,
       "pass_2": null,
       "source_version": "Publishedoriginalidentity oruninspectedmanifesttarget",
-      "reason": "Springer supplementary file; identical to s41586-023-06228-9_supp_41586_2023_6228_MOESM1_ESM.docx"
+      "reason": "Springer supplementary file; identical to s41586-023-06228-9_supp_41586_2023_6228_MOESM1_ESM.docx Captions and data identify gel and synthetic calibration samples for little-RNA recovery. Full graphical inspection and applicability to the native sequencing preparation remain open.",
+      "inspection_scope": "Published MOESM1 original DOCX, Fig. 2A and Extended Data Fig. 1C/1E/1G gel-source captions."
     },
     {
       "id": "source_3",

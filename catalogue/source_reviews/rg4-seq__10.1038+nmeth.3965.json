@@ -237,22 +237,34 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/rg4-seq__10.1038+nmeth.3965/nmeth.3965_41592_2016_BFnmeth3965_MOESM361_ESM_script_feature_distance.txt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3965/MediaObjects/41592_2016_BFnmeth3965_MOESM361_ESM.zip#Supplementary_Software/script_feature_distance.txt",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint 9020 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Published MOESM361 Supplementary Software, script_feature_distance.txt, read.table inputs and distance calculation.",
+        "finding": "Calculates genomic and transcript feature distances from existing inferred hit tables and derived BED data. It supplies no wet-lab primer, kit or precursor evidence."
+      },
       "pass_2": null,
-      "reason": "Actual cached original/analysis file not inspected in capped pass; no absence/irrelevance conclusion. Main/SI file variants are not assumed identical by filename."
+      "reason": "Calculates genomic and transcript feature distances from existing inferred hit tables and derived BED data. It supplies no wet-lab primer, kit or precursor evidence.",
+      "inspection_scope": "Published MOESM361 Supplementary Software, script_feature_distance.txt, read.table inputs and distance calculation."
     },
     {
       "id": "source_16",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/rg4-seq__10.1038+nmeth.3965/nmeth.3965_41592_2016_BFnmeth3965_MOESM361_ESM_script_rG4s_motif_analysis.txt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3965/MediaObjects/41592_2016_BFnmeth3965_MOESM361_ESM.zip#Supplementary_Software/script_rG4s_motif_analysis.txt",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint 9020 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Published MOESM361 Supplementary Software, script_rG4s_motif_analysis.txt, input BED, set membership and derived motif analysis.",
+        "finding": "Consumes existing calls and groups nearby mapped signal before motif analysis. Result filters are not physical sample selection and do not resolve library geometry."
+      },
       "pass_2": null,
-      "reason": "Actual cached original/analysis file not inspected in capped pass; no absence/irrelevance conclusion. Main/SI file variants are not assumed identical by filename."
+      "reason": "Consumes existing calls and groups nearby mapped signal before motif analysis. Result filters are not physical sample selection and do not resolve library geometry.",
+      "inspection_scope": "Published MOESM361 Supplementary Software, script_rG4s_motif_analysis.txt, input BED, set membership and derived motif analysis."
     },
     {
       "id": "source_17",

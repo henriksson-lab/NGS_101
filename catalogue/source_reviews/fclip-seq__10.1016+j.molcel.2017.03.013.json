@@ -55,7 +55,12 @@
         "locations": "Kim et al. 2017 original publisher mmc6 XLSX Table S5 lines 1–7 and author follow-up Methods 2019 publisher preview and PubMed abstract.",
         "finding": "The exact 2017 Table S5 publisher original separately lists RNA-adapter orders, RT primer, and two indexed 3′ PCR variants for fCLIP. Inventoried the original already driving the private model. The abstract of the authors’ later Methods paper agrees on the broad downstream scope but cannot assign the actual 2017 index-to-sample mapping or complete reaction steps."
       },
-      "pass_2": null
+      "pass_2": {
+        "reviewer": "checkpoint_9020_independent_source_review",
+        "date": "2026-12-06",
+        "locations": "Molecular Cell published PII S1097276517302034 mmc6, Table S5 native library rows 1–7.",
+        "finding": "Native library section lists distinct terminal RNA adapters, reverse-transcription primer and indexed reverse PCR variants. The workbook alone does not establish occupying whole-strand geometry, actual variant choice or the applicability of the later methods paper."
+      }
     },
     {
       "id": "author_autoradiography_v5",

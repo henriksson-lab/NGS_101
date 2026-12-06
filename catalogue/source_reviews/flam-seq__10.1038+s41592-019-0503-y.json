@@ -99,24 +99,34 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/flam-seq__10.1038+s41592-019-0503-y/s41592-019-0503-y_41592_2019_503_MOESM4_ESM.xlsx",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-019-0503-y/MediaObjects/41592_2019_503_MOESM4_ESM.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "not_relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint_9020_independent_source_review",
+        "date": "2026-12-06",
+        "locations": "Published MOESM4 Figure 1 workbook, human gene-count and raw, preprocessed and mapped read-length sheets, headings/selected rows at 1–3 and 38072–38383.",
+        "finding": "The source provides distinct counts and observed length distributions at FASTQ, preprocessing and mapping stages. It does not assign an instrument mask, RNA adapter or native primer reagent."
+      },
       "pass_2": null,
       "source_version": "Published Figure 1 source-data workbook",
-      "reason": "Figure 1 results tables, classified by workbook sheet inventory and title/header. Workbook contents remain unread for chemistry and this scope check does not establish missing disclosure."
+      "reason": "Inspected the matching exact original for applicability to the downstream native library."
     },
     {
       "id": "source_7",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/flam-seq__10.1038+s41592-019-0503-y/s41592-019-0503-y_41592_2019_503_MOESM5_ESM.xlsx",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-019-0503-y/MediaObjects/41592_2019_503_MOESM5_ESM.xlsx",
-      "availability": "available",
+      "availability": "read",
       "relevance": "not_relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint_9020_independent_source_review",
+        "date": "2026-12-06",
+        "locations": "Published MOESM5 Figure 2 workbook, cDNA and RNA spike-in results and HiRE-PAT readout header rows 1–3, 165746–165748, 318759–318761.",
+        "finding": "The workbook contains measured poly(A) outcomes and a validation assay. It does not show procedural transfer of the compared assay or its reagents into the principal native RNA library."
+      },
       "pass_2": null,
       "source_version": "Published Figure 2 source-data workbook",
-      "reason": "Figure 2 results tables, classified by workbook sheet inventory and title/header. Workbook contents remain unread for chemistry and this scope check does not establish missing disclosure."
+      "reason": "Inspected the matching exact original for applicability to the downstream native library."
     },
     {
       "id": "source_8",

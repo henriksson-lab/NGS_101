@@ -230,7 +230,8 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/human-net-seq__10.1016+j.cell.2015.03.010/nature09652_41586_2011_BFnature09652_MOESM285_ESM.ppt",
       "availability": "available",
       "relevance": "relevant",
-      "reason": "Validated original recovered; text extraction insufficient for complete figure inspection, rendered original reading pending."
+      "reason": "Validated original recovered; text extraction insufficient for complete figure inspection, rendered original reading pending. Title identifies a yeast RNAPII pausing results figure. Rendered original remains unread because legacy PowerPoint export produced no PDF.",
+      "inspection_scope": "Published Churchman-Weissman 2011 Springer MOESM285, slide title and publication footer text."
     },
     {
       "id": "churchman2011_moesm286",
@@ -238,7 +239,8 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/human-net-seq__10.1016+j.cell.2015.03.010/nature09652_41586_2011_BFnature09652_MOESM286_ESM.ppt",
       "availability": "available",
       "relevance": "relevant",
-      "reason": "Validated original recovered; text extraction insufficient for complete figure inspection, rendered original reading pending."
+      "reason": "Validated original recovered; text extraction insufficient for complete figure inspection, rendered original reading pending. Title identifies yeast Dst1/backtracking results. Rendered original remains unread because legacy PowerPoint export produced no PDF.",
+      "inspection_scope": "Published Churchman-Weissman 2011 Springer MOESM286, slide title and publication footer text."
     },
     {
       "id": "churchman2011_moesm287",
@@ -246,7 +248,8 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/human-net-seq__10.1016+j.cell.2015.03.010/nature09652_41586_2011_BFnature09652_MOESM287_ESM.ppt",
       "availability": "available",
       "relevance": "relevant",
-      "reason": "Validated original recovered; text extraction insufficient for complete figure inspection, rendered original reading pending."
+      "reason": "Validated original recovered; text extraction insufficient for complete figure inspection, rendered original reading pending. Title identifies nucleosome-associated pausing results. Rendered original remains unread because legacy PowerPoint export produced no PDF.",
+      "inspection_scope": "Published Churchman-Weissman 2011 Springer MOESM287, slide title and publication footer text."
     },
     {
       "id": "ingolia_moesm443",

@@ -38,7 +38,10 @@ Hi-C commonly shears a proximity-ligation product and reads two ends, reducing e
 The period [ONT SQK-LSK109 genomic DNA guide](https://ostr.ccr.cancer.gov/wp-content/uploads/2023/06/gDNA-sqk-lsk109-GDE_9063_v109_revAJ_14Aug2019-minion.pdf.pdf),
 GDE_9063_v109_revAJ_14Aug2019 pp. 7–11, separates AMX, Quick T4 DNA Ligase
 and Ligation Buffer (LNB). It recovers the ligated library in an eluate after
-bead cleanup. The defining Pore-C article names this kit and describes its
+bead cleanup. Pages 7–8 also recommend an optional cleanup before AMX
+ligation. The representative route carries the dA-tailed concatemer through
+that cleanup and into ligation. Its use in the study remains unassigned.
+The defining Pore-C article names this kit and describes its
 earlier size selection. 🟡 The compatible 3′ dT end and sealed junctions
 follow from direct ligation to the dA-tailed concatemer. The study guide
 revision, post-ligation wash-buffer choice, AMX oligos, motor assembly and

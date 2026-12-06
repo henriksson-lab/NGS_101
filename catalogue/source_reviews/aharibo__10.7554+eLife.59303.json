@@ -7,12 +7,17 @@
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/aharibo__10.7554+eLife.59303/(duplicate) eLife.59303_PMC7932693.pdf",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7932693.1/PMC7932693.1.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint_9020_independent_source_review",
+        "date": "2026-12-06",
+        "locations": "Manifest PMC versus publisher duplicate identity and published eLife v2 PDF RNA-seq Methods lines 943–949.",
+        "finding": "The PMC PDF entry matches the exact publisher PDF. The defining downstream native RNA library names the Takara 634443 kit with separate analytical sizing and quantification. The duplicate does not independently identify index/primer occupancy."
+      },
       "pass_2": null,
-      "source_version": "Publishedoriginaloractualuninspectedmanifesttarget",
-      "reason": "article PDF (PMC Cloud); identical to eLife.59303_v2.pdf"
+      "source_version": "Published eLife v2 PDF, identical PMC Cloud copy",
+      "reason": "Inspected the matching exact original for applicability to the downstream native library."
     },
     {
       "id": "source_2",
@@ -55,12 +60,17 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/aharibo__10.7554+eLife.59303/(duplicate) eLife.59303_supp_elife-59303-fig4-data3.xlsx",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7932693.1/elife-59303-fig4-data3.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_9020_independent_source_review",
+        "date": "2026-12-06",
+        "locations": "Manifest matched md5 and released eLife v2 Figure 4 source data 3, Processing sheet header, extracted lines 1–2.",
+        "finding": "The duplicate points to a source-data workbook whose worksheet reports matched transcript, peptide and sequencing/proteomic results. It does not supply procedural library reagent identity."
+      },
       "pass_2": null,
-      "source_version": "Publishedoriginaloractualuninspectedmanifesttarget",
-      "reason": "supplementary file (PMC Cloud); identical to eLife.59303_elife-59303-fig4-data3-v2.xlsx"
+      "source_version": "Published eLife v2 Figure 4 source data 3, identical PMC Cloud copy",
+      "reason": "Inspected the matching exact original for applicability to the downstream native library."
     },
     {
       "id": "source_8",

@@ -52,6 +52,12 @@
           "date": "2026-12-06",
           "locations": "Published MOESM1 original PDF Supplementary Figure 8 and caption, text lines 1798–1841, compared with AAM supplement title.",
           "finding": "The published figure demonstrates combinatorial spatial labels by fluorescence. It supplies no acquisition mask or primer occupancy evidence for the tumor v3 RNA and zipcode libraries."
+        },
+        {
+          "reviewer": "checkpoint_9020_source_review",
+          "date": "2026-12-06",
+          "locations": "Published Supplementary Information Figure 1 (MOESM1 PDF text 687–695), defining JATS corresponding AAM caption around 327–330.",
+          "finding": "Figure 1 is an isolated immune-cell validation showing the classification/readout of two pools. It does not identify the selected tumor RNA-library or zipcode acquisition conditions."
         }
       ]
     },
@@ -234,10 +240,11 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/7891292/bin/NIHMS1664825-supplement-Supplementary_Figure_1.pdf",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC 'Preparing to download' gate; the publisher's ESM files were fetched, so probably redundant",
+      "reason": "The AAM binary remains gated; the available inspected publisher counterpart and JATS legend identify Figure 1 as a validation sample rather than the selected tumor endpoint. Binary identity remains unverified.",
       "discovered_from": "source_5",
       "pass_1": null,
-      "pass_2": null
+      "pass_2": null,
+      "inspection_scope": "Published Supplementary Information Figure 1 (MOESM1 PDF text 687–695), defining JATS corresponding AAM caption around 327–330."
     },
     {
       "id": "manual_7",
@@ -429,6 +436,19 @@
       ],
       "scope": "Independent implementation review only; no source originals opened, no source-wide absence conclusion or historical status upgrade.",
       "verification": "Owner reports pages/guard/schema/pairing/chemistry pass with0contradictions. Reviewer independently reran ZipSeq page/suite2/pairing0 and TrAEL suite2; Tri-C historical suite empty, native graph construction/guard/chemistry provide checks. Corrected implementation inspected after owner writes."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-9020",
+      "reviewer": "checkpoint_9020_source_review",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native selected tumor library evidence boundary",
+      "locations": "Published Supplementary Information Figure 1 (MOESM1 PDF text 687–695), defining JATS corresponding AAM caption around 327–330.",
+      "findings": "Source-specific result: Figure 1 validation is separate from the selected tumor library. The matching caption does not establish that the two PDFs are binary equivalents.",
+      "deferred": [
+        "Separate author binary, and unresolved library-lot or acquired index conditions."
+      ],
+      "oligo_scraper": "Ran on the cached defining source bundle before classifying oligo evidence."
     }
   ],
   "checkpoint_5260_scope": "Display the inherited v3 preparation discrepancy; exact study distal adapter base and exact NPOM positions open."

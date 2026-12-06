@@ -101,7 +101,8 @@
       "availability": "available",
       "relevance": "relevant",
       "source_version": "NEB E7760 guide v1.0, April 2017, as documented in the previous source comparison",
-      "inspection_scope": "Sections 4.3–4.8 and FAQ were reviewed previously. Original was not reopened in this three-document pass. Checkpoint 7780 could not reopen the ENCODE attachment. The local E7760/E7765 guide prints Version 7.0 April 2025."
+      "inspection_scope": "Prior reported April 2017 v1.0 sections 4.3–4.8 and FAQ. Checkpoint 9020 rechecked ENCODE exact attachment access and local vendor manifest.",
+      "reason": " The exact ENCODE attachment did not open on this retry. Locally cached E7760/E7765 v7.0 (April 2025) was excluded as historical substitute."
     }
   ],
   "linked_information": {

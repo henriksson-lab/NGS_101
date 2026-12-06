@@ -43,7 +43,7 @@
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Current standard get_sources retry: PMC preparing-download gate; actual PMCCloud listing contains only3 accessible manuscript objects; registered EuropePMC exact NIHMS supplement mirror403 and Science DOI/suppl landing403. Actual final author PDF links historical sciencemag357/6352/661/suppl/DC1. Relevant final SOM still unrecovered; route barrier, not source absence. Registered final-PDF historical DC1 URL also403. Specific supplementary-workbook DOI found as a bibliographic discovery pointer returns404; original workbook identity/location remains unresolved, not proven absent. Additionalregistered canonicalPMC articles/PMC5894354/bin path404; directScience SOM/workbookcandidatepaths403. Candidate SOM filename is notvalidatedoriginalidentity; actualNIHMS956226 remainsidentifiedsource. This round retried the exact NIHMS956226 PDF URL; it remains inaccessible. The 2017 Science publisher main article PDF does not contain its separate supplemental methods.",
+      "reason": "Current standard get_sources retry: PMC preparing-download gate; actual PMCCloud listing contains only3 accessible manuscript objects; registered EuropePMC exact NIHMS supplement mirror403 and Science DOI/suppl landing403. Actual final author PDF links historical sciencemag357/6352/661/suppl/DC1. Relevant final SOM still unrecovered; route barrier, not source absence. Registered final-PDF historical DC1 URL also403. Specific supplementary-workbook DOI found as a bibliographic discovery pointer returns404; original workbook identity/location remains unresolved, not proven absent. Additionalregistered canonicalPMC articles/PMC5894354/bin path404; directScience SOM/workbookcandidatepaths403. Candidate SOM filename is notvalidatedoriginalidentity; actualNIHMS956226 remainsidentifiedsource. This round retried the exact NIHMS956226 PDF URL; it remains inaccessible. The 2017 Science publisher main article PDF does not contain its separate supplemental methods. Separate browser checks of the named PMC attachment, Science DOI supplemental landing and candidate direct Science SOM still returned no readable original.",
       "discovered_from": "paper",
       "inspection_scope": "Published Cao et al. Science article mirrored at cole-trapnell-lab.github.io, PDF p. 8 supplementary locator, and Science supporting-material URL. Confirmed that the author mirror ends with the original supplemental link and contains no appended methods. The Science attachment route does not return the PDF."
     },
@@ -223,7 +223,15 @@
         "date": "2026-10-16",
         "locations": "/husky/henriksson/NGS101_papers/sources/sci-rna-seq__10.1126+science.aam8940/GSE98561_README_supplementary_files.txt entire11lines; freshroot79hits",
         "finding": "Independently confirmsall3CSV designatedfirst-roundRTbarcodes+sourcegroups, notPCRi5/i7pairs."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "checkpoint_9020_source_review",
+          "date": "2026-12-06",
+          "locations": "Original validated GEO GSE98561 README, gene-count object and barcode CSV descriptions",
+          "finding": "The retained archive metadata concerns processed count objects and first-round barcode groups. It does not replace the procedural supplement or recover the full sequencing mask."
+        }
+      ]
     },
     {
       "id": "geo_rt_celegans",
@@ -487,6 +495,19 @@
       "deferred": [
         "The canonical NIHMS956226 supplement and the exact native 2017 supplemental barcode data remain inaccessible. The later 2019 source cannot replace them."
       ]
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-9020",
+      "reviewer": "checkpoint_9020_source_review",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native first-generation sci-RNA-seq original procedural dependency and archive scope",
+      "locations": "Author final cao-combinatorial-indexing.pdf Supplementary Materials and reference section, extracted lines 984–991 and 1032–1042; original GSE98561 processed-file README; exact PMC and Science supplementary browser routes",
+      "findings": "Author final identifies the actual separate supplementary attachment. The attempted live routes did not expose it. The deposited README is usable metadata about processed results, separate from the inaccessible method object and author directory.",
+      "deferred": [
+        "Original NIHMS956226 supplementary Methods PDF, actual historical sample directory and any unresolved component orders; no raw reads sampled."
+      ],
+      "oligo_scraper": "Ran on the cached defining source bundle before classifying oligo evidence."
     }
   ],
   "checkpoint_5060_scope": "Checked two renderings of the final article and did not collapse preprint workup into the unresolved exact final supplement. No graph change justified.",
