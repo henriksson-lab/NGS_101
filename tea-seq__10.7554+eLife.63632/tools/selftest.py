@@ -57,4 +57,11 @@ precursor = graph.materials["rna_index_input"]
 c("GEX PCR checks the product carried through the post-ligation cleanup",
   geometry.template is precursor.chemical_state)
 
+from chemistry_validation import check_graph, Status
+
+c("ADT index PCR preserves the indexed reporter's molecular identifiers",
+  [claim.status for claim in check_graph(graph)
+   if claim.target == "adt_pcr" and claim.question == M.MolecularRelation.PCR_PRODUCT.value],
+  [Status.CONDITIONAL])
+
 c.report()

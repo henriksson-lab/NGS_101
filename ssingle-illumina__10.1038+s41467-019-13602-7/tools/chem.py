@@ -306,11 +306,14 @@ def protocol_graph():
             S.SPLIT, ((library, R.TEMPLATE),), (aliquot, stock))
     dye = g.input('library_qa_dye', 'Qubit dsDNA HS assay reagent', K.MOLECULAR)
     assay_material = g.product('library_qa_assayed', 'Final library DNA and bound dye in the Qubit tube', K.QC)
-    qa = g.product('library_qa', 'Qubit 3.0 fluorescence concentration measurement', K.QC)
-    g.react('library_measure', 'Measure library DNA concentration with Qubit dsDNA HS',
-            S.BINDING, ((aliquot, R.TEMPLATE), (dye, R.STRUCTURAL)), (assay_material, qa),
+    g.react('library_assay_binding', 'Add the dsDNA HS dye to the analytical aliquot',
+            S.BINDING, ((aliquot, R.TEMPLATE), (dye, R.STRUCTURAL)), (assay_material,),
             changes_molecule=False, source=SOURCE)
-    g.mark_terminal(Terminal(assay_material.id, Disposition.QC, 'Analytical material stays separate.'))
+    qubit = g.input('library_qa_instrument', 'Qubit 3.0 fluorometer', K.CONDITION, source=SOURCE)
+    qa = g.product('library_qa', 'Qubit fluorescence concentration measurement', K.QC)
+    g.react('library_measure', 'Measure fluorescence in the separate assay tube', S.GENERIC,
+            ((assay_material, R.TEMPLATE), (qubit, R.CONDITION)), (qa,),
+            changes_molecule=False, source=SOURCE)
     g.mark_terminal(Terminal(qa.id, Disposition.QC, 'Assayed material remains outside the sequencing stock.'))
     sequencing_source = 'Published PMC6925131, Library construction, Methods line 223'
     loading = g.product('library_loading', 'Cleaned and quantified library sent to Novogene',
@@ -322,8 +325,8 @@ def protocol_graph():
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 150, 'Read 2': 150},
         read_uses={
-            'Read 1': 'Retain pairs whose Read 1 begins with 10 G bases',
-            'Read 2': 'Retain pairs whose Read 2 begins with 12 T bases and call the break at the first base after that prefix',
+            'Read 1': 'Require a 10 G prefix, quality above 20 at every base, and a uniquely mapped pair',
+            'Read 2': 'Require a 12 T prefix and filter T-rich upstream alignments before calling the break at the first base after the prefix',
         },
         limitation='The raw-read filters define read-relative landmarks for selected pairs. '
                    'The published method specifies PE150 at Novogene. Loading allocation is unassigned. '
@@ -331,7 +334,7 @@ def protocol_graph():
                    'which reports 278 bases per spot on average. Its exact acquisition '
                    'cycles, primer contacts, index cycles and native assembly remain open.'))
     g.declare_reviewed_scope(('cells','fix_reagent','fix','quench_reagent','quench','nuclei_condition','nuclei_step','sds_reagent','sds','sds_clean_condition','sds_clean_step','mnase_reagent','mnase','stop_mnase_reagent','stop_mnase','proteinase_reagent','proteinase','dna_clean_condition','dna_clean_step','denature_a_reagent','denature_a','polya_reagent','polya','cap_a','stop_a_reagent','stop_a','tail_clean_condition','tail_clean_step','linear_primer','taq_linear','linear_copy','linear_clean_condition','linear_clean_step','denature_c_reagent','denature_c','polyc_reagent','polyc','cap_c','stop_c_reagent','stop_c','c_tail_clean_condition','c_tail_clean_step','p5g10','p7t12','taq_pcr','pcr','library_condition','library_step'),g.authority)
-    g.declare_reviewed_scope(('dna_allocate','tailing_input','dna_stock','datp','ddntp','linear_nts','linear_buffer','dctp','ddctp','pcr_nts','pcr_buffer','library_qa_allocate','library_qa_dye','library_measure','library_qa','library_stock','library_provider_transfer','library_loading'),g.authority)
+    g.declare_reviewed_scope(('dna_allocate','tailing_input','dna_stock','datp','ddntp','linear_nts','linear_buffer','dctp','ddctp','pcr_nts','pcr_buffer','library_qa_allocate','library_qa_dye','library_assay_binding','library_qa_instrument','library_measure','library_qa','library_stock','library_provider_transfer','library_loading'),g.authority)
     g.declare_reviewed_scope((
         'preparation_paths', 'sds_aliquot', 'mnase_aliquot', 'hmw_lysis_reagent', 'hmw_lysis',
         'hmw_proteinase_reagent', 'hmw_proteinase', 'hmw_dna_clean_condition', 'hmw_dna_clean_step',

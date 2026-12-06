@@ -307,10 +307,11 @@ def protocol_graph():
                                'then hold 37 °C for 30 min before Klenow addition.')
     klenow = g.input('klenow', '2 U Klenow fragment (3′–5′ exo−) added to the primed mixture', K.CATALYST)
     copied = g.product('copied', 'P7-initiated DNA copies and possible template/background carryover',
-                       K.MOLECULAR, state=APHistory('copied'))
-    g.react('copy', 'Extend the P7 primer with Klenow exo−', S.EXTENSION,
+                       K.MOLECULAR, state=ap_facing_copy_end(), inferred=True)
+    g.react('copy', 'INFERRED end view — extend the P7 primer with Klenow exo−', S.EXTENSION,
             ((annealed, R.TEMPLATE), (klenow, R.CATALYST)), (copied,),
-            source='Liu et al. Methods, Primer extension; extension time after enzyme addition is unassigned.')
+            source='Liu et al. Methods, Primer extension and Fig. 2c; the selected AP-facing end '
+                   'is shown. Its complete geometry and the extension time after enzyme addition are open.')
     clean=cleanup(g,'ds_clean','Zymo DNAclean&concentrator5 purification',copied,copied.state)
     top=g.input('p5_top','source customP5top retains leadingG',K.OLIGO,state=reagent('P5top',P5_TOP))
     bottom=g.input('p5_bottom','source customP5bottom5-phosphate',K.OLIGO,state=reagent('P5bottom',P5_BOTTOM,mod5='phosphate'))
@@ -405,7 +406,7 @@ def protocol_graph():
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 75, 'Read 2': 75},
         read_uses={
-            'Read 1': 'Use filtered alignments in separate strand-specific tracks for genomic AP-site analysis',
+            'Read 1': 'Trim 3′ adapters, discard residual 5′ P7 prefixes, and use filtered alignments for strand-specific AP-site tracks',
             'Read 2': 'Acquire with Read 1; the published strand-specific genomic tracks select Read 1',
         },
         limitation='ArrayExpress E-MTAB-7152 and ENA PRJEB28471 identify the four HeLa '

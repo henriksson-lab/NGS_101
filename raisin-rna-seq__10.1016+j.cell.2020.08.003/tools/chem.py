@@ -95,7 +95,7 @@ def protocol_graph():
  g.react('preamp_first_copy','INFERRED representative first copy within the source PCR',
          StepKind.EXTENSION,((switched,InputRole.TEMPLATE),(stock,InputRole.STRUCTURAL),
          (kapa,InputRole.CATALYST)),(paired,),geometry=first_copy)
- geometry=PCRGeometry.symmetric(native,
+ geometry=PCRGeometry.symmetric(paired.chemical_state,
      PCRPrimer('Source SMART PCR primer',RAISIN_PCR_PRIMER,anneal_nt=len(RAISIN_PCR_PRIMER)),
      statement='Both opposing copied handles support the single reported SMART primer; '
                'the terminal-C register and transcript remain symbolic.')
@@ -111,7 +111,8 @@ def protocol_graph():
  for number, suffix in ((1, ''), (2, '_2')):
   beads = g.input('ampure' + suffix, f'AMPure XP beads for cleanup {number}', MaterialKind.SELECTION)
   recovered = g.product('purified_cdna' + suffix, f'cDNA recovered after cleanup {number}',
-                        MaterialKind.MOLECULAR, state=clean.state, inferred=True)
+                        MaterialKind.MOLECULAR, state=clean.state,
+                        chemical_state=clean.chemical_state, inferred=True)
   waste = g.product('cdna_wash' + suffix, f'Excluded fractions from cleanup {number}', MaterialKind.WASTE)
   step_id = 'cdna_cleanup' + suffix
   g.react(step_id, f'Recover amplified cDNA on AMPure XP beads ({number} of 2)',

@@ -490,14 +490,25 @@ def protocol_graph():
                               'input_truseq_first_strand'), first_reference)
     g.declare_reviewed_scope(('input_trizol', 'input_depletion', 'deplete_input_rna'), input_source)
     g.declare_reviewed_scope(('extract_input_rna', 'recover_input_rna'), input_workup)
+    acquisition_source = 'Published PMC6226477 Methods, G4RP sequencing and analysis, line 148'
+    instrument = g.input('sequencing_nextseq', 'Illumina NextSeq 500', K.CONDITION,
+                         source=acquisition_source)
     for output in (library, input_library):
-        g.sequence(output, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
+        submission = g.product(output.id + '_submitted', 'Source library supplied for paired-end acquisition',
+                               K.LIBRARY, state=output.state)
+        step = 'submit_' + output.id
+        g.react(step, 'Submit library for NextSeq acquisition', S.GENERIC,
+                ((output, R.TEMPLATE), (instrument, R.CONDITION)), (submission,),
+                changes_molecule=False, source=acquisition_source)
+        g.declare_reviewed_scope((step, submission.id), acquisition_source)
+        g.sequence(submission, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
             read_lengths={'Read 1': 75, 'Read 2': 75},
             read_uses={'Read 1': 'Map the pair to hg19 for gene-level counting',
                        'Read 2': 'Map the pair to hg19 for gene-level counting'},
             limitation='NextSeq 500 paired-end 2 × 75. The matched untreated pulldowns and '
                        'input average 150 bases per paired spot. Exact adapter, primer and '
                        'index geometry remain open.'))
+    g.declare_reviewed_scope((instrument.id,), acquisition_source)
     g.declare_reviewed_scope((
         'cells', 'formaldehyde', 'fixation_environment', 'crosslink', 'glycine',
         'quench_environment', 'quench', 'lysis_buffer', 'buffer_components', 'resuspend', 'sonication_settings', 'sonicate',
@@ -547,8 +558,8 @@ def render_page():
                   'cleanup and complete library construction remain open. The TRIzol workup follows '
                   'the contemporaneous vendor reference. Study-specific recovery settings remain open. '
                   'The TruSeq end-preparation drawing is a conditional vendor reference.')]
-    for endpoint, label in (('library', 'Baseline pull-down library'),
-                            ('input_library', 'Baseline input-control library')):
+    for endpoint, label in (('library_submitted', 'Baseline pull-down library'),
+                            ('input_library_submitted', 'Baseline input-control library')):
         parts.extend((f'<h2>{label}</h2>', workflow_panel(workflow_from_protocol_graph(graph, endpoint))))
     parts.append(render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW))
     parts.extend((info('The aliquot diagram tracks each material’s destination. Exact '
@@ -573,7 +584,7 @@ def selftest():
     c('TRIZOL extraction reagent is not a selection matrix',(g.materials['trizol_reagent'].kind,g.steps['trizol'].inputs[1].role),(K.MOLECULAR,R.STRUCTURAL))
     c('Actual historical-kit/fullread item remains uncovered',any("'unreviewed_kit'" in p for p in g.publication_problems()),True)
     c('Pull-down and input have separate sequencing endpoints',
-      set(g.sequencing), {'library', 'input_library'})
+      set(g.sequencing), {'library_submitted', 'input_library_submitted'})
     c('Historical reagent review is the graph hold', g.publication_problems(),
       ["authoritative source item 'unreviewed_kit' is not accounted for"])
     c.report()

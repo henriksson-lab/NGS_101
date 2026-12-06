@@ -305,7 +305,15 @@ def protocol_graph():
     g.declare_reviewed_scope((instrument.id, 'measure_library_validation'), validation_source)
 
     g.declare_reviewed_scope(('allocate_library_validation', retained.id), validation_source)
-    g.sequence(retained, SequencingPlan(
+    acquisition_source = SOURCE + ' Library preparation and high-throughput sequencing, line 100.'
+    instrument = g.input('hiseq_2000', 'Illumina HiSeq 2000', K.CONDITION, source=acquisition_source)
+    submitted = g.product('submitted_library', 'Directional library submitted for sequencing',
+                          K.LIBRARY, state=retained.state)
+    g.react('submit_library', 'Submit the directional library for single-end acquisition',
+            S.GENERIC, ((retained, R.TEMPLATE), (instrument, R.CONDITION)), (submitted,),
+            changes_molecule=False, source=acquisition_source)
+    g.declare_reviewed_scope((instrument.id, 'submit_library', submitted.id), acquisition_source)
+    g.sequence(submitted, SequencingPlan(
         acquired_roles=('Read 1',), read_lengths={'Read 1': 50},
         limitation='HiSeq 2000 single-end 50 cycles. NCBI RunInfo for the matching NSUN2 IP replicate '
                    'SRR727006 reports SINGLE and a 50-base mean. Primer landing and index acquisition remain open.'))
@@ -344,7 +352,7 @@ def render_page():
              'modifications and a conditional SRA RT contact. The study stock and PCR primer contacts remain open.'),
         info(f'The period <a href="{VENDOR_CARD}">Illumina directional library card</a> '
              'supports the order of the library stages. The study does not identify its exact kit revision.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'sequencing_stock')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'submitted_library')),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         f'<p><a href="{VENDOR_GUIDE}">Illumina Directional mRNA-Seq 15018460 Rev. A, pp. 19–20</a></p>',
         '</main>',

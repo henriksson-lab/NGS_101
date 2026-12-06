@@ -223,7 +223,7 @@ def protocol_graph():
                     statement="The source dA-tails the insert before ligation. The compatible "
                               "adapter dT end is inferred; the exact kit and arms remain unresolved."))
     streptavidin=graph.input("streptavidin","streptavidin beads",MaterialKind.SELECTION)
-    captured=graph.product("captured_contacts","biotin-junction Micro-C molecules",
+    captured=graph.product("captured_contacts","Adapter-ligated Micro-C molecules retained on streptavidin beads",
                             MaterialKind.MOLECULAR,state=adapted.state)
     uncaptured=graph.product("uncaptured_contacts","molecules lacking an internal biotin junction",
                              MaterialKind.WASTE)
@@ -237,13 +237,25 @@ def protocol_graph():
                     inferred=True,source=SOURCE+" (primer sequence not reported)")
     pol=graph.input("pcr_polymerase","library PCR polymerase",MaterialKind.CATALYST)
     final=final_library()
-    library=graph.product("library",final.name,MaterialKind.LIBRARY,state=final,inferred=True,
-                          source=SOURCE+" (adapter architecture not identified)")
-    graph.react("library_pcr","Amplify the captured library for 12–15 cycles",StepKind.PCR,
+    amplified=graph.product("amplified_library",final.name + " before final purification",
+                            MaterialKind.MOLECULAR,state=final,inferred=True,
+                            source=SOURCE+" (adapter architecture not identified)")
+    graph.react("library_pcr","Amplify the captured library directly from the streptavidin beads (12–15 cycles)",StepKind.PCR,
                 ((captured,InputRole.TEMPLATE),(fwd,InputRole.STRUCTURAL),
-                 (rev,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(library,),
+                 (rev,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amplified,),
                 geometry=PCRGeometry.unavailable(
                     captured.state,reason="The local junction is shown; the complete adapter and primer sequences remain unresolved."))
+    purification=graph.input("final_purification", "Post-PCR purification reagent; identity unassigned",
+                             MaterialKind.SELECTION)
+    library=graph.product("library", final.name, MaterialKind.LIBRARY, state=amplified.state,
+                          inferred=True, source=SOURCE)
+    rejected=graph.product("pcr_cleanup_rejects", "Material excluded during PCR purification",
+                           MaterialKind.WASTE)
+    graph.react("final_cleanup", "Purify amplified Micro-C libraries before sequencing", StepKind.CLEANUP,
+                ((amplified,InputRole.TEMPLATE),(purification,InputRole.SELECTION)),
+                (library,rejected), changes_molecule=False)
+    graph.discard(rejected, "The original Methods report purification; the exact excluded fractions are unassigned.")
+    graph.declare_reviewed_scope((purification.id, "final_cleanup"), SOURCE + " Library preparation and sequencing")
     graph.sequence(library,SequencingPlan(
         acquired_roles=("Read 1","Read 2"),
         read_uses={"Read 1":"include","Read 2":"include"},

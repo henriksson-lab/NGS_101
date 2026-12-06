@@ -10,9 +10,10 @@ they split before encapsulation rather than after a shared RT.
 """
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, complement_segments, revcomp
-from pcr import PCRGeometry
+from assembly_geometry import pcr_product
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
-                            StepKind, Terminal)
+                            SourceClaim, SourceDiscrepancy, StepKind, Terminal)
 from protocol_model import chain, molecule, role
 from extended_protocols import Definition, CELL, UMI, ident
 
@@ -41,7 +42,7 @@ CAVEAT = (
     'barcode/UMI segments and does not choose a UMI length or 5′ stub. '
     'SOURCE DISCREPANCY — v2 (TS) bead stub: Methods prints /5Acryd/CGATGACG(PC)CTACACGACGCTCTTC-3′, '
     'while Table S1 lists a "V4 DNA stub" ending …CTCTTCCGATCT; the Methods full-length v2 primer '
-    'ends in (T)18, Table S1 in (T)19. The model uses neither for drawn bases. '
+    'ends in (T)18, Table S1 in (T)19. The differing stub and terminal poly(dT) extent remain unassigned. '
     'INFERRED — the TS adapter alignment and local 3′ dA-to-adapter bond are derived from '
     'the printed adapter strands and the reported dA-tailed substrate. The companion junction '
     'requires a fragment 5′ phosphate, which remains unassigned for this model.')
@@ -67,6 +68,10 @@ _IVT_SEQ = ("IVT branch: R1 54 cycles (cell barcode + UMI), i7 8 cycles, R2 ≥3
 _TS_SEQ = ("TS branch: R1 28 cycles (8+4+8 cell barcode/linker + 8 UMI), i7 8 cycles, R2 35–92 "
            "cycles (insert), per Methods 'inDrops-2 (TS) sequencing library preparation'.")
 
+
+TS_CDNA_FWD = "CTACACGACGCTCTTCCGATCT"
+TS_CDNA_REV = "AAGCAGTGGTATCAACGCAGAGT"
+TS_TSO_DNA = TS_CDNA_REV + "ACAT"
 
 TS_LIGATION_FWD = "GATCGGAAGAGCACACGTCTGAACTCCAGTCAC"
 TS_LIGATION_REV = "GCTCTTCCGATCT"
@@ -184,14 +189,16 @@ def protocol_graph() -> ProtocolGraph:
         conditions = inp(prefix + "_rt_stop_conditions", "Source heat inactivation after droplet RT",
                          MaterialKind.CONDITION)
         stopped = graph.product(prefix + "_stopped_emulsion", "Post-RT emulsion after enzyme inactivation",
-                                MaterialKind.MOLECULAR, state=emulsion.state)
+                                MaterialKind.MOLECULAR, state=emulsion.state,
+                                chemical_state=emulsion.chemical_state)
         step(prefix + "_stop_droplet_rt", "Heat-inactivate the droplet RT reaction",
              StepKind.THERMAL_TREATMENT,
              ((emulsion, InputRole.TEMPLATE), (conditions, InputRole.CONDITION)), (stopped,))
         breaker = inp(prefix + "_emulsion_breaker", "Perfluorooctanol for emulsion breaking",
                       MaterialKind.CONDITION)
         aqueous = graph.product(prefix + "_aqueous_cdna", "Barcoded cDNA and hydrogel beads in the supernatant",
-                                MaterialKind.MOLECULAR, state=emulsion.state)
+                                MaterialKind.MOLECULAR, state=emulsion.state,
+                                chemical_state=emulsion.chemical_state)
         residual = graph.product(prefix + "_emulsion_residual", "Bottom phase after emulsion breaking",
                                  MaterialKind.WASTE)
         step(prefix + "_break_emulsion", "Break the emulsion and recover the cDNA-containing supernatant",
@@ -201,7 +208,8 @@ def protocol_graph() -> ProtocolGraph:
         column = inp(prefix + "_droplet_filter", "Centrifugal filter for removal of hydrogel beads",
                      MaterialKind.SELECTION)
         flowthrough = graph.product(prefix + "_droplet_flowthrough", "Filtered barcoded cDNA",
-                                    MaterialKind.MOLECULAR, state=emulsion.state)
+                                    MaterialKind.MOLECULAR, state=emulsion.state,
+                                chemical_state=emulsion.chemical_state)
         retained_beads = graph.product(prefix + "_filtered_beads", "Hydrogel beads retained by the filter",
                                        MaterialKind.WASTE)
         step(prefix + "_filter_cdna", "Filter out the hydrogel beads and retain the cDNA flow-through",
@@ -375,27 +383,93 @@ def protocol_graph() -> ProtocolGraph:
          StepKind.REVERSE_TRANSCRIPTION,
          ((ts_cells, InputRole.TEMPLATE), (v2, InputRole.STRUCTURAL),
           (ts_rt_enzyme, InputRole.CATALYST)), (ts_first,))
-    tso = inp("tso", "TSO AAGCAGTGGTATCAACGCAGAGTACATrGrGrG (50 µM in RT-lysis mix)",
-              MaterialKind.OLIGO)
-    switched = prod("ts_switched", "template-switched barcoded cDNA",
-                    (role("Read 1 site"), *first_parts, role("TSO complement")))
-    step("ts_template_switch", "Template switching in the same droplet RT reaction",
+    tso = inp("tso", "Table S1 TSO with terminal rGrGrG", MaterialKind.OLIGO,
+              state=Construct([Segment("TSO DNA", TS_TSO_DNA),
+                               Segment("RNA G tail", "GGG", note="Table S1 rGrGrG")]))
+    switched_reference = Construct((
+        Segment("retained Read 1 handle", TS_CDNA_FWD), *first_parts,
+        role("native template-switch junction"),
+        Segment("copied TSO DNA", revcomp(TS_TSO_DNA), inferred=True),
+    ), name="Representative barcoded switched strand")
+    switched = graph.product("ts_switched", "Template-switched barcoded cDNA",
+                             MaterialKind.MOLECULAR,
+                             state=molecule(switched_reference.name, tuple(switched_reference)),
+                             chemical_state=switched_reference, inferred=True)
+    step("ts_template_switch", "INFERRED — template-switched strand in the same droplet RT reaction",
          StepKind.TEMPLATE_SWITCHING,
          ((ts_first, InputRole.TEMPLATE), (tso, InputRole.STRUCTURAL),
           (ts_rt_enzyme, InputRole.CATALYST)), (switched,))
-    recovered_ts = recover_droplet_cdna("ts", switched)
-    fwd = inp("ts_cdna_fwd", "cDNA FWD primer", MaterialKind.OLIGO)
-    rev = inp("ts_cdna_rev", "cDNA REV primer", MaterialKind.OLIGO)
+    filtered_ts = recover_droplet_cdna("ts", switched)
+    pre_pcr_beads = inp("ts_pre_pcr_beads", "0.8× SPRIselect for filtered TS cDNA",
+                        MaterialKind.SELECTION)
+    recovered_ts = graph.product("ts_purified_before_pcr", "Purified TS cDNA for amplification",
+                                 MaterialKind.MOLECULAR, state=filtered_ts.state,
+                                 chemical_state=filtered_ts.chemical_state)
+    pre_pcr_waste = graph.product("ts_pre_pcr_excluded", "Unretained pre-PCR SPRI fractions",
+                                  MaterialKind.WASTE)
+    step("ts_pre_pcr_cleanup", "Purify filtered cDNA before amplification",
+         StepKind.CLEANUP, ((filtered_ts, InputRole.TEMPLATE), (pre_pcr_beads, InputRole.SELECTION)),
+         (recovered_ts, pre_pcr_waste), changes_molecule=False)
+    graph.discard(pre_pcr_waste, "Excluded by the main Methods' pre-PCR bead cleanup.")
+    fwd = inp("ts_cdna_fwd", "Table S1 cDNA FWD primer", MaterialKind.OLIGO,
+              state=Construct([Segment("cDNA FWD", TS_CDNA_FWD)]))
+    rev = inp("ts_cdna_rev", "Table S1 cDNA REV primer", MaterialKind.OLIGO,
+              state=Construct([Segment("cDNA REV", TS_CDNA_REV)]))
     kapa2 = inp("ts_kapa", "2× KAPA HiFi HotStart ReadyMix", MaterialKind.CATALYST)
-    amplified = prod("ts_amplified", "PCR-amplified full-length barcoded cDNA",
-                     (role("Read 1 site"), *first_parts, role("TSO complement")))
-    step("ts_cdna_pcr", "Amplify cDNA (14 cycles), 0.8× SPRI",
+    founding = PrimerExtension(
+        recovered_ts.chemical_state,
+        rev.state, len(TS_CDNA_REV),
+        "The Table S1 reverse primer uses the full copied TSO site on the represented cDNA.")
+    first_copy = founding.product("First cDNA REV copy")
+    copy_view = Scene()
+    copy_view.strand("switched cDNA", list(switched_reference))
+    copy_view.anneal("REV copy", list(first_copy), to="switched cDNA",
+                     pair=("cDNA REV", "copied TSO DNA"),
+                     shift=len(TS_TSO_DNA) - len(TS_CDNA_REV),
+                     unpaired=tuple(part.name for part in first_copy if part.placeholder))
+    copied = graph.product("ts_first_pcr_copy", "Representative first paired TS cDNA copy",
+                           MaterialKind.MOLECULAR, state=copy_view, chemical_state=first_copy, inferred=True)
+    step("ts_first_pcr_extension", "INFERRED — first cDNA REV copy within amplification",
+         StepKind.EXTENSION,
+         ((recovered_ts, InputRole.TEMPLATE), (rev, InputRole.STRUCTURAL),
+          (kapa2, InputRole.CATALYST)), (copied,), geometry=founding)
+    pcr_geometry = PCRGeometry.exact(
+        copied.chemical_state, PCRPrimer("cDNA REV", TS_CDNA_REV, len(TS_CDNA_REV)),
+        PCRPrimer("cDNA FWD", TS_CDNA_FWD, len(TS_CDNA_FWD)),
+        statement="The REV copy and its paired parent supply both inward Table S1 contacts.")
+    pcr_reference = pcr_product(pcr_geometry, rev.state, fwd.state,
+                                name="Representative TS cDNA amplicon", whole_placeholders=True)
+    amplified = graph.product("ts_amplified_raw", "PCR-amplified barcoded cDNA",
+                              MaterialKind.MOLECULAR,
+                              state=Scene.duplex(list(pcr_reference), unpaired=tuple(
+                                  part.name + "'" for part in pcr_reference if part.is_role_token())),
+                              chemical_state=pcr_reference, inferred=True)
+    step("ts_cdna_pcr", "Amplify the representative paired cDNA within the 14-cycle program",
          StepKind.PCR,
-         ((recovered_ts, InputRole.TEMPLATE), (fwd, InputRole.STRUCTURAL),
+         ((copied, InputRole.TEMPLATE), (fwd, InputRole.STRUCTURAL),
           (rev, InputRole.STRUCTURAL), (kapa2, InputRole.CATALYST)), (amplified,),
-         geometry=PCRGeometry.unavailable(
-             amplified.state, reason="Table S1 prints cDNA FWD/REV; their landing is not drawn "
-             "in this role-level model."))
+         geometry=pcr_geometry)
+    cleanup_beads = inp("ts_cdna_cleanup_beads", "0.8× SPRIselect for amplified TS cDNA",
+                        MaterialKind.SELECTION)
+    purified = graph.product("ts_amplified", "SPRI-purified cDNA for fragmentation",
+                             MaterialKind.MOLECULAR, state=amplified.state,
+                             chemical_state=amplified.chemical_state)
+    discarded = graph.product("ts_cdna_cleanup_excluded", "Unretained SPRI fractions",
+                              MaterialKind.WASTE)
+    step("ts_cdna_cleanup", "Purify amplified cDNA by 0.8× SPRI",
+         StepKind.CLEANUP, ((amplified, InputRole.TEMPLATE), (cleanup_beads, InputRole.SELECTION)),
+         (purified, discarded), changes_molecule=False)
+    graph.discard(discarded, "Physically excluded by the source workup.")
+    graph.annotate(SourceDiscrepancy(
+        "ts_cdna_pcr", "TS cDNA amplification and cleanup differ between sources",
+        (SourceClaim("Main Methods, inDrops-2 (TS) sequencing library preparation",
+                     "14 cDNA amplification cycles and 0.8× SPRIselect after PCR."),
+         SourceClaim("Supplementary Protocol 2, section 4",
+                     "15 total cycles for primary cells or 12 for cell lines, then 0.6× SPRI.")),
+        "The graph uses the main Methods conditions for the demonstrated representative product.",
+        "The main text and the detailed supplement give different cycle counts and cleanup ratios.",
+        "The modeled sequence comparison does not assign a program or bead ratio to each sample."))
+    amplified = purified
     fs = inp("ts_fs_enzyme", "NEB FS DNA Library Prep Kit fragmentation/end-prep enzymes",
              MaterialKind.CATALYST)
     fragments = graph.product("ts_fragments", "end-repaired, dA-tailed barcode-end fragment",

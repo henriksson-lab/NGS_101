@@ -155,7 +155,15 @@ def protocol_graph():
  qamount=inp('q_aliquot','1µl template for10µl qPCR; enrichment remainder separate')
  q=g.product('q_template','qPCR template aliquot',M.MOLECULAR,state=x.state);main=g.product('main_template','remaining native taggedDNA for enrichment',M.MOLECULAR,state=x.state)
  g.react('aliquot','Separate qPCR aliquot and enrichment input',K.PARTITION,((x,I.TEMPLATE),(qamount,I.CONDITION)),(q,main))
- f=inp('forward','customATAC/Nextera forward primer; source member/sequence unassigned',M.OLIGO);r=inp('reverse','customATAC/Nextera reverse primer; source member/sequence unassigned',M.OLIGO)
+ primer_source = "Schmidl et al. amplification Methods; cited Buenrostro et al. Supplementary Table 1"
+ f=g.input('forward','Custom ATAC/Nextera forward primer; native member unassigned',M.OLIGO,
+           state=Construct([role('Upstream forward-primer region'),
+                            Segment('Cited forward 3′ arm',ATAC_FORWARD_END,inferred=True)]),
+           inferred=True,source=primer_source)
+ r=g.input('reverse','Custom ATAC/Nextera reverse primer; native member unassigned',M.OLIGO,
+           state=Construct([role('Native index-bearing primer region',molecular_feature=SAMPLE),
+                            Segment('Cited reverse 3′ arm',ATAC_REVERSE_END,inferred=True)]),
+           inferred=True,source=primer_source)
  kapa=inp('kapa','KAPA HiFi HotStart ReadyMix',M.MOLECULAR)
  heat=inp('preactivation_heat','98 °C for 45 seconds before PCR assembly')
  activated=g.product('activated_kapa','Preactivated KAPA ReadyMix',M.MOLECULAR)
@@ -175,8 +183,8 @@ def protocol_graph():
   g.declare_reviewed_scope((inventory,), SOURCE)
   extended = g.product(key+'_out', label, M.MOLECULAR,
                        state=chromatin_scene(tagged=True, extended=True, context=False))
-  forward = g.product(key+'_forward', 'Forward primer carried into cycling in the same tube', M.OLIGO)
-  reverse = g.product(key+'_reverse', 'Reverse primer carried into cycling in the same tube', M.OLIGO)
+  forward = g.product(key+'_forward', 'Forward primer carried into cycling in the same tube', M.OLIGO, state=f.state, inferred=True)
+  reverse = g.product(key+'_reverse', 'Reverse primer carried into cycling in the same tube', M.OLIGO, state=r.state, inferred=True)
   polymerase = g.product(key+'_polymerase', 'Activated ReadyMix carried into cycling in the same tube', M.CATALYST)
   carried_nt = g.product(key+'_dntps', 'Nucleotide supply carried into cycling in the same tube', M.MOLECULAR)
   g.react(key, label, K.EXTENSION,

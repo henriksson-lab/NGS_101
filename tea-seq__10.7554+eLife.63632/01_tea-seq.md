@@ -92,3 +92,9 @@ The model checks inward TT primer footprints of 13 and 21 bases.
 The selected sample indexes and the disputed P5 prefix remain
 unassigned to the physical primers. The local geometry describes the
 fragment class retaining the bead handle.
+
+The mixed preamplification and cDNA amplification views show the inferred
+ADT-Rev-AMP contact on the copied antibody-tag handle. The ADT index-PCR
+check verifies that the modeled product preserves the cell barcode, UMI,
+and antibody identifier from that precursor and installs the sample index
+from the ADT-i7 primer.

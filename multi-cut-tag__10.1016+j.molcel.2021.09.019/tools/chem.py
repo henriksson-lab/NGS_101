@@ -7,8 +7,8 @@ import seqprimers as sp
 from batch_ngs import seg
 from chemdraw import Construct, Scene, feature, revcomp
 from tagmentation import loaded_tn5_adapter
-from pcr import PCRGeometry
-from protocol_graph import (DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph,
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from protocol_graph import (DetailView, Disposition, InputRole, MaterialKind, MolecularRelation, ProtocolGraph,
                             SequencingPlan, StepKind, Terminal)
 from protocol_model import molecule, role
 
@@ -350,35 +350,75 @@ def protocol_graph():
                  (sc_polymerase, InputRole.CATALYST)), (cell_barcoded,))
     silane = graph.input("silane_ampure", "Dynabeads MyOne SILANE and AMPure XP (vendor protocol)",
                          MaterialKind.SELECTION)
+    gem_reference = Construct(cell_barcoded.state.strands["template"].segs,
+                              name="INFERRED selected A-to-B GEM product")
     gem_clean = graph.product("gem_cleaned", "post-GEM purified cell-barcoded fragments",
-                              MaterialKind.MOLECULAR, state=cell_barcoded.state, inferred=True,
+                              MaterialKind.MOLECULAR, state=single_cell_gem_extension(),
+                              chemical_state=gem_reference, inferred=True,
                               source="10x CG000209 v1.1 guide; experiment-specific barcode assignment")
     gem_waste = graph.product("gem_waste", "GEM oil, reagents and bead supernatants", MaterialKind.WASTE)
     graph.react("post_gem_cleanup", "Post-GEM cleanup", StepKind.CLEANUP,
                 ((cell_barcoded, InputRole.TEMPLATE), (silane, InputRole.SELECTION)),
                 (gem_clean, gem_waste), changes_molecule=False)
     graph.discard(gem_waste, "is discarded")
-    sc_forward = graph.input("sc_forward", "10x scATAC SI-PCR forward primer",
-                             MaterialKind.OLIGO, inferred=True,
-                             source="10x CG000209 v1.1 guide, Appendix A; SI-PCR Primer B forward arm")
-    sc_reverse = graph.input("sc_reverse", "10x Single Index Kit reverse primer",
-                             MaterialKind.OLIGO, inferred=True,
-                             source="10x CG000209 v1.1 guide, Appendix A; variable-index SI-PCR reverse arm")
+    sc_primer_source = "10x CG000209 v1.1 Rev G, Appendix A, Sample Index PCR"
+    sc_forward = graph.input("sc_forward", "10x scATAC SI-PCR Primer B",
+                             MaterialKind.OLIGO,
+                             state=Construct([seg("Partial P5", il.P5[:22], inferred=True)]),
+                             inferred=True, source=sc_primer_source)
+    contact = single_cell_pcr_contact()
+    sc_reverse = graph.input("sc_reverse", "One representative Single Index Plate N oligo",
+                             MaterialKind.OLIGO,
+                             state=Construct(contact.strands["reverse primer"].segs),
+                             inferred=True, source=sc_primer_source)
     sc_pcr_polymerase = graph.input("sc_pcr_polymerase", "single-cell library PCR polymerase",
                                     MaterialKind.CATALYST)
+    extension = PrimerExtension(
+        gem_clean.chemical_state, sc_reverse.state, len(nx.S7),
+        "The vendor reverse primer binds the copied B-end prefix on the represented GEM strand.")
+    copied_reference = extension.product("Representative indexed first copy")
+    first_strand = Scene()
+    first_strand.strand("first PCR copy", list(copied_reference))
+    copied = graph.product("sc_index_first_copy", copied_reference.name, MaterialKind.MOLECULAR,
+                           state=first_strand, chemical_state=copied_reference, inferred=True)
+    graph.react("sc_index_copy", "INFERRED within Sample Index PCR — copy the selected GEM strand",
+                StepKind.EXTENSION, ((gem_clean, InputRole.TEMPLATE), (sc_reverse, InputRole.STRUCTURAL),
+                                     (sc_pcr_polymerase, InputRole.CATALYST)), (copied,),
+                source=sc_primer_source, geometry=extension)
+    graph.declare_reviewed_scope(("sc_index_copy", copied.id), sc_primer_source)
+    forward_extension = PrimerExtension(
+        copied_reference, sc_forward.state, len(sc_forward.state),
+        "The first copy now carries the complementary P5 site for SI-PCR Primer B.")
+    complete = forward_extension.product("Representative completed single-cell library strand")
+    founding_pair = Scene()
+    founding_pair.strand("second PCR copy", list(complete))
+    founding_pair.anneal("first PCR copy", list(copied_reference), to="second PCR copy",
+                        pair=(copied_reference.segments[0].name, complete.segments[-1].name))
+    founded = graph.product("sc_index_second_copy", complete.name, MaterialKind.MOLECULAR,
+                            state=founding_pair, chemical_state=complete, inferred=True)
+    graph.react("sc_index_complete", "INFERRED within Sample Index PCR — copy from the new P5 site",
+                StepKind.EXTENSION, ((copied, InputRole.TEMPLATE), (sc_forward, InputRole.STRUCTURAL),
+                                     (sc_pcr_polymerase, InputRole.CATALYST)), (founded,),
+                source=sc_primer_source, geometry=forward_extension)
+    graph.declare_reviewed_scope(("sc_index_complete", founded.id), sc_primer_source)
     sc_amplified = graph.product(
         "single_cell_amplified", "amplified single-cell library before size selection",
-        MaterialKind.MOLECULAR, inferred=True,
+        MaterialKind.MOLECULAR, state=complete, inferred=True,
         source="10x CG000209 v1.1 guide, Appendix A; index and cell barcode vary by experiment")
     graph.react("single_cell_pcr", "Sample-index PCR, 14 cycles", StepKind.PCR,
-                ((gem_clean, InputRole.TEMPLATE), (sc_forward, InputRole.STRUCTURAL),
+                ((founded, InputRole.TEMPLATE), (sc_forward, InputRole.STRUCTURAL),
                  (sc_reverse, InputRole.STRUCTURAL),
                  (sc_pcr_polymerase, InputRole.CATALYST)), (sc_amplified,),
-                geometry=PCRGeometry.unavailable(
-                    gem_clean.state,
-                    reason="A conditional first reverse-primer contact is shown separately. "
-                           "The one-cycle GEM output does not establish a duplex already carrying "
-                           "both SI-PCR contacts, or the topology of all products."))
+                geometry=PCRGeometry.exact(
+                    complete, PCRPrimer("SI-PCR Primer B", sc_forward.state.top(), len(sc_forward.state)),
+                    PCRPrimer("Single Index Plate N oligo", sc_reverse.state.top(), len(nx.S7)),
+                    statement="After two modeled copies, both 3′ contacts are present on "
+                              "the selected A-to-B product. Other GEM strand classes remain open."),
+                relations=(MolecularRelation.PCR_PRODUCT,))
+    graph.annotate(DetailView(
+        gem_clean.id, "Co-carried GEM products",
+        "This preparation can also retain original templates and other barcoding products.",
+        state=gem_population))
     graph.annotate(DetailView(
         gem_clean.id, "INFERRED — first SI-PCR reverse-primer contact",
         f'<a href="{SC_GUIDE}">CG000209 Rev G Appendix A</a> specifies the 10x primer arms. '
@@ -391,7 +431,7 @@ def protocol_graph():
                                 MaterialKind.SELECTION)
     sc_library = graph.product(
         "single_cell_library", "single-cell Multi-CUT&Tag sequencing library",
-        MaterialKind.LIBRARY, inferred=True,
+        MaterialKind.LIBRARY, state=sc_amplified.state, inferred=True,
         source="10x CG000209 v1.1 guide, Appendix A; index and cell barcode vary by experiment")
     size_waste = graph.product("size_selection_waste", "fragments outside the double size window",
                                MaterialKind.WASTE)
@@ -404,7 +444,7 @@ def protocol_graph():
         acquired_roles=("Read 1", "Index 1 (i7)", "Index 2 (i5)", "Read 2"),
         read_lengths={"Read 1": 72, "Index 1 (i7)": 8, "Index 2 (i5)": 16, "Read 2": 72},
         limitation="The study uses the 16-cycle Index 2 read for the cell barcode. Exact study "
-                   "sample indexes, occupied primer sites and complete single-cell library remain open."))
+                   "sample indexes and other single-cell molecular classes remain open."))
     graph.declare_reviewed_scope((
         "loaded_ab_adapters", "pa_tn5", "coded_antibodies", "load_and_couple",
         "his_tag_beads", "purify_complexes", "nuclei", "target_chromatin", "target_washes",

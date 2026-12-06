@@ -11,8 +11,8 @@ from protocol_graph import InputRole
 from protocol_graph import MaterialKind
 from protocol_graph import ProtocolGraph
 from protocol_graph import StepKind
-from pcr import PCRGeometry
-from protocol_graph import Disposition, Highlight, SequencingPlan, Terminal
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from protocol_graph import DetailView, Disposition, Highlight, MolecularRelation, SequencingPlan, Terminal
 from protocol_model import role
 
 DEFINITION = SimpleNamespace(
@@ -59,10 +59,11 @@ FILLER_SHORT = Construct(
      Segment("20SCpG reverse-primer-derived end", revcomp(FILLER_SHORT_REVERSE))],
     name="Source-defined unmethylated 20SCpG filler",
 )
+SAMPLE_INDEX = feature("cfmedip_sample_index", "sample_index", "unknown")
 FINAL_LIBRARY = Construct([role("NEB universal-primer-derived end; physical sequence unassigned", inferred=True),
     role("cfDNA insert from IP library"),
     role("NEB unique index-primer-derived end; physical sequence unassigned", inferred=True,
-         molecular_feature=feature("cfmedip_sample_index","sample_index","unknown"))],
+         molecular_feature=SAMPLE_INDEX)],
     name="cfMeDIP NEBNext library endpoint roles")
 SEQ_PRIMERS = ()
 FINAL_CAPTION = "Source-named NEBNext universal/unique index-primer endpoint; physical strand geometry unassigned."
@@ -262,8 +263,7 @@ def _local_graph(d, final, primers):
         "library_reverse", "One E7335L Set 1 index primer per sample; selected index unassigned",
         MaterialKind.OLIGO, state=Construct([
             Segment("P7", il.P7),
-            role("Selected Set 1 index", molecular_feature=feature(
-                "cfmedip_sample_index", "sample_index", "unknown")),
+            Segment("Selected Set 1 index", "N" * 6, "cbc", placeholder=True, feature=SAMPLE_INDEX),
             Segment("Read 2 arm; terminal phosphorothioate bond", il.TRUSEQ_READ2),
         ]), source=NEB_MANUAL)
     polymerase = graph.input("library_polymerase", "KAPA HiFi HotStart ReadyMix", MaterialKind.CATALYST)
@@ -275,9 +275,14 @@ def _local_graph(d, final, primers):
                                    (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
                                    (water, InputRole.CONDITION)), (mixed,),
                 changes_molecule=False, source=source + " (Procedure Step 129)")
+    native = Construct(mixed.state.strands["cfDNA one polarity"].segs,
+                       name="Representative USER-opened IP cfDNA strand")
+    selected_strand = Scene()
+    selected_strand.strand("selected IP strand", list(native),
+                           mod3="p", label="Representative strand in each mixed aliquot")
     tubes = tuple(
         graph.product(f"pcr_tube_{i}", f"55 µL from mixed production PCR, tube {i}",
-                      MaterialKind.MOLECULAR, state=mixed.state)
+                      MaterialKind.MOLECULAR, state=selected_strand, chemical_state=native)
         for i in (1, 2)
     )
     graph.react("split_pcr", "Split the prepared PCR mixture between two tubes",
@@ -285,26 +290,62 @@ def _local_graph(d, final, primers):
                 changes_molecule=False, source=source + " (Procedure Step 130)")
     amplicons = []
     for tube, step_id in zip(tubes, ("library_pcr", "library_pcr_second")):
+        first = PrimerExtension(
+            tube.chemical_state, reverse.state, len(il.NEBNEXT_ARM_READ2) + 1,
+            "The named Set 1 index primer pairs to the opened adapter and the adjoining insert dA.",
+            template_mod3="p")
+        first_copy = first.product("Representative indexed first copy")
+        first_strand = Scene()
+        first_strand.strand("first PCR copy", list(first_copy))
+        copied = graph.product(tube.id + "_first_copy", first_copy.name,
+                               MaterialKind.MOLECULAR, state=first_strand, chemical_state=first_copy, inferred=True)
+        graph.react(tube.id + "_copy_reverse", "INFERRED within PCR — copy one selected IP strand",
+                    StepKind.EXTENSION, ((tube, InputRole.TEMPLATE),(reverse, InputRole.STRUCTURAL),
+                                         (polymerase, InputRole.CATALYST)), (copied,),
+                    geometry=first, source=NEB_MANUAL)
+        second = PrimerExtension(
+            first_copy, forward.state, len(il.NEBNEXT_ARM_READ1),
+            "The universal primer uses the complementary adapter arm on the first daughter.")
+        complete = second.product("Representative indexed cfDNA amplicon")
+        founding_pair = Scene()
+        founding_pair.strand("second PCR copy", list(complete))
+        founding_pair.anneal("first PCR copy", list(first_copy), to="second PCR copy",
+                            pair=(first_copy.segments[0].name, complete.segments[-1].name))
+        founded = graph.product(tube.id + "_second_copy", complete.name,
+                                MaterialKind.MOLECULAR, state=founding_pair, chemical_state=complete, inferred=True)
+        graph.react(tube.id + "_copy_forward", "INFERRED within PCR — copy from the new universal-primer site",
+                    StepKind.EXTENSION, ((copied, InputRole.TEMPLATE),(forward, InputRole.STRUCTURAL),
+                                         (polymerase, InputRole.CATALYST)), (founded,),
+                    geometry=second, source=NEB_MANUAL)
+        graph.declare_reviewed_scope((copied.id, founded.id, tube.id + "_copy_reverse",
+                                      tube.id + "_copy_forward"), NEB_MANUAL)
         tube_product = graph.product(tube.id + "_product",
                                      "Indexed cfDNA amplicons with carried reaction material",
-                                     MaterialKind.MOLECULAR, state=final)
+                                     MaterialKind.MOLECULAR, state=complete)
         graph.react(step_id, "Amplify with the QC2-selected program and the primer pair already mixed in",
-                    StepKind.PCR, ((tube, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+                    StepKind.PCR, ((founded, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                                    (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
                     (tube_product,), source=source + " (Procedure Step 131)",
-                    geometry=PCRGeometry.unavailable(tube.state, reason=
-                        "Each tube receives the recovered single-stranded IP mixture. "
-                        "The named primer families are present; per-sample assignment and checked first-copy geometry remain open."))
+                    geometry=PCRGeometry.exact(
+                        complete, PCRPrimer("NEBNext universal", forward.state.top(), len(il.NEBNEXT_ARM_READ1)),
+                        PCRPrimer("Set 1 index primer", reverse.state.top(), len(il.TRUSEQ_READ2)),
+                        statement="The depicted selected class has both sites after the two modelled copies. "
+                                  "Native sample index, kit revision and co-carried products remain unresolved."),
+                    relations=(MolecularRelation.PCR_PRODUCT,))
+        graph.annotate(DetailView(tube.id, "Co-carried IP molecules",
+                                  "The represented strand is one molecular lineage in the aliquot. "
+                                  "The tube is a physical split of the whole IP mixture.",
+                                  state=mixed.state))
         amplicons.append(tube_product)
     amplified = graph.product("amplified", "Pooled PCR products with co-carried nonlibrary material",
-                              MaterialKind.MOLECULAR, state=final)
+                              MaterialKind.MOLECULAR, state=amplicons[0].state)
     graph.react("pool_pcr", "Pool both amplified tubes for bead cleanup",
                 StepKind.POOL, tuple((product, InputRole.TEMPLATE) for product in amplicons),
                 (amplified,), changes_molecule=False, source=source + " (Procedure Step 133)")
     beads = graph.input("ampure", "AMPure XP beads, 80% ethanol, low TE", MaterialKind.CONDITION,
                         source=source + " (Procedure Steps 132–156)")
     cleaned = graph.product("cleaned", "1× AMPure-purified library (100 µL low TE)",
-                            MaterialKind.MOLECULAR, state=final)
+                            MaterialKind.MOLECULAR, state=amplified.state)
     cleanup_waste = graph.product("cleanup_waste", "1× AMPure supernatant (primers, unincorporated reagents)",
                                   MaterialKind.WASTE)
     graph.react("ampure_cleanup", "Purify the pooled PCR with 1× AMPure XP (Steps 134–143)",
@@ -314,7 +355,7 @@ def _local_graph(d, final, primers):
     upper_beads = graph.input("upper_size_beads", "60 µL AMPure XP for the 100 µL input",
                               MaterialKind.SELECTION, source=source + " (Procedure Step 144)")
     supernatant = graph.product("size_selection_supernatant", "Transferred supernatant from the 0.6× step",
-                                MaterialKind.MOLECULAR, state=final)
+                                MaterialKind.MOLECULAR, state=amplified.state)
     large = graph.product("large_fragments", "Large fragments bound at 0.6× AMPure", MaterialKind.WASTE)
     graph.react("remove_large_fragments", "Discard the first bead fraction and transfer the supernatant",
                 StepKind.SELECTION, ((cleaned, InputRole.TEMPLATE), (upper_beads, InputRole.SELECTION)),
@@ -324,14 +365,14 @@ def _local_graph(d, final, primers):
     lower_beads = graph.input("lower_size_beads", "120 µL AMPure XP, relative to the original 100 µL input",
                               MaterialKind.SELECTION, source=source + " (Procedure Step 148)")
     bound = graph.product("bead_bound_selected_library", "Library fraction bound to the second bead addition",
-                          MaterialKind.MOLECULAR, state=final)
+                          MaterialKind.MOLECULAR, state=amplified.state)
     small = graph.product("small_fragments", "Small fragments left in the second supernatant", MaterialKind.WASTE)
     graph.react("capture_selected_fragments", "Bind library fragments from the transferred supernatant",
                 StepKind.SELECTION, ((supernatant, InputRole.TEMPLATE), (lower_beads, InputRole.SELECTION)),
                 (bound, small), changes_molecule=False, source=source + " (Procedure Steps 148–152)")
     graph.discard(small, "Discard supernatant after the second AMPure binding (Step 152)")
     library = graph.product("library_library", "cfMeDIP-seq sequencing library (20 µL low TE)",
-                            MaterialKind.LIBRARY, state=final)
+                            MaterialKind.LIBRARY, state=amplified.state)
     washes = graph.product("size_selection_washes", "Ethanol washes from the retained bead fraction",
                            MaterialKind.WASTE)
     wash_and_elute = graph.input("size_selection_elution", "80% ethanol washes and low TE elution",
@@ -341,9 +382,9 @@ def _local_graph(d, final, primers):
                 (library, washes), changes_molecule=False, source=source + " (Procedure Steps 152–156)")
     graph.discard(washes, "Removed during the two ethanol washes and bead drying.")
     analytical = graph.product("final_bioanalyzer_aliquot", "Final library aliquot for Bioanalyzer High Sensitivity DNA",
-                               MaterialKind.QC, state=final)
+                               MaterialKind.QC, state=amplified.state)
     sequencing_stock = graph.product("final_sequencing_stock", "Retained cfMeDIP library after QC allocation",
-                                     MaterialKind.LIBRARY, state=final)
+                                     MaterialKind.LIBRARY, state=amplified.state)
     graph.react("allocate_final_bioanalyzer", "Allocate a separate final library quality-control aliquot",
                 StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (sequencing_stock, analytical),
                 changes_molecule=False, source=source + " (Procedure Steps 157–158)")

@@ -12,9 +12,9 @@ from adapter_ligation import CohesiveDuplex, cohesive_duplex
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow,
                       complement_segments, duplex_rows, feature, revcomp)
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_model import role
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph,
+from protocol_graph import (DetailView, InputRole, MaterialKind, MolecularRelation, ProtocolGraph,
                             SequencingPlan, StepKind)
 
 
@@ -183,7 +183,7 @@ def _rt_scene() -> Scene:
 P5_UNIQUE = il.P5[:-4]
 FINAL_LIBRARY = Construct([
     Segment("P7", il.P7, "p7"),
-    Segment("i7 sample index", "I" * 8, "cbc", placeholder=True, feature=I7),
+    Segment("i7 sample index", "N" * 8, "cbc", placeholder=True, feature=I7, inferred=True),
     Segment("Read-2 primer site", il.TRUSEQ_READ2, "r2"),
     *_barcode_segments(),
     Segment("terminal CAAC barcode boundary", SEQ2.top_overhang),
@@ -343,26 +343,64 @@ def protocol_graph() -> ProtocolGraph:
                                 MaterialKind.CATALYST, inferred=True)
     cdna_state = Scene()
     cdna_state.strand("cDNA", _cdna_segments())
-    cdna_state.strand("RNA-derived mixture", (role("RNA digestion products and possible residual RNA"),))
     digested = graph.product("rna_depleted_cdna", "cDNA and products of RNA digestion",
-                             MaterialKind.MOLECULAR, state=cdna_state)
+                             MaterialKind.MOLECULAR, state=cdna_state,
+                             chemical_state=Construct(_cdna_segments(), name="Representative SEQ4 cDNA"))
     graph.react("digest_rna", "Digest RNA before PCR", StepKind.DIGESTION,
                 ((cdna, InputRole.TEMPLATE), (rna_digestion, InputRole.CATALYST)), (digested,),
                 reason="The published Methods specify post-RT RNA digestion. The catalyst identity "
                        "and strand products remain open. No physical separation is assigned.")
-    p5 = graph.input("p5_primer", "exact P5 PCR primer", MaterialKind.OLIGO)
-    p7 = graph.input("p7_primer", "indexed P7 PCR primer", MaterialKind.OLIGO)
+    graph.annotate(DetailView(digested.id, "Co-carried RNA populations",
+                              "The reaction may retain RNA digestion products and residual RNA. "
+                              "The schematic follows the representative cDNA.",
+                              state=Construct([role("RNA digestion products and possible residual RNA")])))
+    primer_source = "Grosselin et al. Supplementary Table 5, SEQ4 and SEQ5"
+    p5 = graph.input("p5_primer", "SEQ5 forward PCR primer", MaterialKind.OLIGO,
+                     state=Construct([Segment("SEQ5 forward", FORWARD_PCR)]), source=primer_source)
+    p7 = graph.input("p7_primer", "SEQ5 indexed reverse PCR primer", MaterialKind.OLIGO,
+                     state=Construct(FINAL_LIBRARY.segments[:3]), source=primer_source)
     polymerase = graph.input("pcr_polymerase", "PCR polymerase", MaterialKind.CATALYST)
+    copy_reverse = PrimerExtension(
+        digested.chemical_state, p7.state, len(il.TRUSEQ_READ2),
+        "The SEQ5 reverse primer pairs to the copied SEQ1 flank after RNA digestion.")
+    i7_copy = copy_reverse.product("Representative first SEQ5 reverse copy")
+    first_strand = Scene()
+    first_strand.strand("first PCR copy", list(i7_copy))
+    copied = graph.product("seq5_first_copy", i7_copy.name, MaterialKind.MOLECULAR,
+                           state=first_strand, chemical_state=i7_copy, inferred=True)
+    graph.react("seq5_reverse_copy", "INFERRED within PCR — extend the indexed reverse primer",
+                StepKind.EXTENSION, ((digested, InputRole.TEMPLATE),(p7, InputRole.STRUCTURAL),
+                                     (polymerase, InputRole.CATALYST)), (copied,),
+                source=primer_source, geometry=copy_reverse)
+    copy_forward = PrimerExtension(
+        i7_copy, p5.state, len(RT_PRIMER) - 6,
+        "The enlarged SEQ5 forward primer binds the copied SEQ4 handle.")
+    complete = copy_forward.product("Representative SEQ5 library strand")
+    founding_pair = Scene()
+    founding_pair.strand("second PCR copy", list(complete))
+    founding_pair.anneal("first PCR copy", list(i7_copy), to="second PCR copy",
+                        pair=(i7_copy.segments[0].name, complete.segments[-1].name))
+    founded = graph.product("seq5_second_copy", complete.name, MaterialKind.MOLECULAR,
+                            state=founding_pair, chemical_state=complete, inferred=True)
+    graph.react("seq5_forward_copy", "INFERRED within PCR — extend SEQ5 forward from the copied SEQ4 site",
+                StepKind.EXTENSION, ((copied, InputRole.TEMPLATE),(p5, InputRole.STRUCTURAL),
+                                     (polymerase, InputRole.CATALYST)), (founded,),
+                source=primer_source, geometry=copy_forward)
+    graph.declare_reviewed_scope(("seq5_reverse_copy", "seq5_forward_copy", copied.id, founded.id),
+                                 primer_source)
     amplified = graph.product("pcr_library", "PCR product before gel size selection",
-                              MaterialKind.LIBRARY, state=FINAL_LIBRARY)
-    graph.react("library_pcr", "PCR with the exact P5 and indexed P7 primers", StepKind.PCR,
-                ((digested, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
+                              MaterialKind.LIBRARY, state=complete)
+    graph.react("library_pcr", "Amplify the representative daughter with both SEQ5 primers", StepKind.PCR,
+                ((founded, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
                  (p7, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (amplified,),
-                geometry=PCRGeometry.unavailable(
-                    _pcr_contacts(), reason="The two founding contacts are shown on different template strands. The full occupied spans across the unknown insert are unresolved."))
+                geometry=PCRGeometry.exact(
+                    complete, PCRPrimer("SEQ5 forward", p5.state.top(), len(RT_PRIMER) - 6),
+                    PCRPrimer("SEQ5 indexed reverse", p7.state.top(), len(il.TRUSEQ_READ2)),
+                    statement="Both SEQ5 primer footprints are present after the two modelled copies."),
+                relations=(MolecularRelation.PCR_PRODUCT,))
     gel = graph.input("size_selection_gel", "Gel electrophoresis", MaterialKind.SELECTION)
     library = graph.product("library", "Gel size-selected sequencing library",
-                            MaterialKind.LIBRARY, state=FINAL_LIBRARY)
+                            MaterialKind.LIBRARY, state=amplified.state)
     rejected_sizes = graph.product("excluded_gel_fraction", "DNA excluded by gel size selection",
                                    MaterialKind.WASTE)
     graph.react("select_library", "Size-select the amplified library by gel electrophoresis",

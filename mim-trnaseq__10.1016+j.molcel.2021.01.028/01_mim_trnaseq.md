@@ -76,3 +76,10 @@ carryover, exact index member and full subsequent duplex occupancy unresolved.
 
 
 The finished library has a separate Qubit dsDNA HS analytical allocation before NextSeq sequencing (STAR Methods, cDNA circularization and library construction PCR, JATS line 410). The sequencing input is the retained library, with the assayed amount and subsequent loading allocation unassigned.
+
+
+The forward primer also has a full contact on the representative indexed
+reverse copy. The bounded extension preserves the published I1 adapter
+barcode and the separate PCR index. The endpoint retains both identifiers;
+the entire circle-derived sequence and native product populations remain
+unassigned.

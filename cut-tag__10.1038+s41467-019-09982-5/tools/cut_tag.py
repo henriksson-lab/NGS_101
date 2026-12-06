@@ -7,7 +7,7 @@ import illumina as il
 import nextera as nx
 import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, oligo, panel, revcomp
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import molecule, role
 
@@ -213,8 +213,14 @@ def protocol_graph():
                               inferred=True, source='Conditional endpoint; source-allowed i7 family with universal-i5 architecture unassigned')
     graph.react('pcr', 'INFERRED — amplify the represented A/B branch in the same tube (article: 98 °C 30 s; 14 cycles 98 °C 10 s / 63 °C 30 s; 72 °C 1 min)', StepKind.PCR,
                 ((filled, InputRole.TEMPLATE), (i5, InputRole.STRUCTURAL), (i7, InputRole.STRUCTURAL), (mix, InputRole.CATALYST)), (amplified,),
-                geometry=PCRGeometry.unavailable(PREAMP_TEMPLATE,
-                    reason='The supplementary view checks the source-allowed Buenrostro i7 footprint. Exact universal i5 and the study-selected i7 primer remain unassigned.'))
+                geometry=PCRGeometry.single_contact(
+                    filled.state,
+                    PCRPrimer("Source-allowed Buenrostro i7 family", P7_POOL.top(),
+                              len(nx.S7 + nx.ME[:7]), inferred=True),
+                    strand="top",
+                    statement="The source-allowed Buenrostro i7 family pairs to the B arm "
+                              "on the depicted A/B precursor; the selected i7 member and "
+                              "opposite universal i5 contact remain unassigned."))
     beads = graph.input('post_pcr_ampure', '1.1× AMPure XP beads, two 80% ethanol washes, 10 mM Tris pH 8.0 elution', MaterialKind.CONDITION)
     library = graph.product('library', FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=FINAL_LIBRARY,
                             inferred=True, source='Conditional endpoint; source-allowed i7 family with universal-i5 architecture unassigned')

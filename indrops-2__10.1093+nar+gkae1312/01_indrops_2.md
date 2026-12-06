@@ -94,3 +94,19 @@ protocol gives platform-dependent loading concentrations. These are
 protocol settings. The main Methods describe other acquired run
 configurations, which remain separate from this loading example.
 [Published article and Supplementary Protocols](https://pmc.ncbi.nlm.nih.gov/articles/PMC11724362/)
+
+
+For the TS route, corrected Table S1 supplies the retained Read 1 handle,
+TSO DNA region and both cDNA-amplification primers. An inferred
+representative switched strand enters recovery with its cell-barcode and
+UMI features. The cDNA REV primer makes the founding copy, supplying the
+opposite cDNA FWD site in the paired interval. The bounded PCR product
+preserves the two identifiers through the reported 0.8× SPRI recovery.
+The bead stub, poly(dT) extent and detailed switch junction remain open.
+
+
+The main Methods specifies 14 cDNA amplification cycles and a 0.8×
+post-PCR SPRI cleanup for the TS route. Supplementary Protocol 2,
+section 4, lists 15 total cycles for primary cells and 12 for cell
+lines, then 0.6× SPRI cleanup. The displayed route follows the main
+Methods for these steps; sample-level assignments remain open.

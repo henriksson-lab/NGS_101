@@ -33,3 +33,9 @@ Deferred: Native switch junction heterogeneity/first-copy proof, exact custom XT
 ## Plate cDNA preamplification
 
 The published Key Resources Table prints the RT primer, locked TSO and single SMART amplification primer. The representative switched cDNA carries both primer sites, but the first extension starts on the copied TSO tract of the single strand. The resulting duplex supplies the two opposing sites within the same 21-cycle program. The RT-terminal-C register stays symbolic. The final custom Nextera XT oligos and acquired sequencing layout remain open.
+
+
+The SMART PCR geometry uses the paired intermediate produced by the
+first copy. The amplicon is derived from its inward primer sites and
+carried through both reported AMPure XP recoveries. Native custom
+Nextera XT index members and first-cycle contacts remain unassigned.

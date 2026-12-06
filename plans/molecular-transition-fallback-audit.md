@@ -2778,3 +2778,16 @@ named accessible original can settle their outstanding publication blocker.
 The ledger covers all 839 catalogue directories at least once. This
 measures triage coverage. Use the latest recorded evidence and unresolved
 verifier claims when choosing the next repair.
+
+### Checkpoint 4460 source priorities
+
+Start the disabled lane from the current `--open-sources` inventory. At
+checkpoint 4440 it lists available originals for 20 disabled protocols.
+For each candidate, identify which original and section could settle an
+actual publication blocker before choosing the capped pass. Treat the
+remaining entries as open until a reader has checked the original.
+
+In public workflows, prioritize cases where a reagent stock and a
+retained intermediate are already supported but the model loses an
+identifier or makes the first product appear in one jump. Check the
+source-defined order through workup and each supported primer contact.

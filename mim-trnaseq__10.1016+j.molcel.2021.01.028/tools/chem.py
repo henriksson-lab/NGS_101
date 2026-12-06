@@ -4,7 +4,7 @@ from circular import circularize_ssdna,CircularizationGeometry
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry,PrimerExtension
 from protocol_model import Drawing,molecule,role
-from protocol_graph import InputRole,MaterialKind,ProtocolGraph,SequencingPlan,StepKind,Disposition,Terminal
+from protocol_graph import DetailView, InputRole,MaterialKind,ProtocolGraph,SequencingPlan,StepKind,Disposition,Terminal
 SOURCE_OLIGO_EXCEPTIONS={"adapter_precursor":"Published TableS4 and Methods394–400 write terminal /ddC/. The source scraper strips that modification without adding its physical C base, while this state correctly retains terminal dideoxy-C as a nucleotide. Local selftest directly verifies the complete source-written adapter including /ddC/ against original TableS4; no altered sequence is substituted."}
 TITLE='mim-tRNAseq — modification-induced misincorporation tRNA sequencing'
 DOI='10.1016/j.molcel.2021.01.028'
@@ -48,7 +48,15 @@ def first_copy_reference():
                      name='Circle copy path bounded by the iSp18 spacer')
 
 
-FINAL_LIBRARY=Construct([Segment('source forward-primer end',MIM_FORWARD),role('circle-derived tRNA/adapter/RN interval; full internal strand geometry unassigned'),Segment('source reverse-primer annealing complement',revcomp('GTGACTGGAGTTCAGACGTGTG')),Segment('indexed-primer index complement','N'*6,placeholder=True,length_bp=6,feature=INDEX),Segment('source P7-primer end complement',revcomp('CAAGCAGAAGACGGCATACGAGAT'))],name='mim primer-derived endpoint reference')
+FINAL_LIBRARY = Construct([
+    Segment('source forward-primer end', MIM_FORWARD),
+    role('circle-derived tRNA and RN interval; sequence and span unassigned'),
+    Segment('retained I1 adapter barcode', ADAPTER_BASES[:10], 'cbc', feature=BARCODE, inferred=True),
+    role('remaining circle-derived adapter junction'),
+    Segment('source reverse-primer annealing complement', revcomp(MIM_REVERSE[30:])),
+    Segment('indexed-primer index complement', 'N'*6, placeholder=True, length_bp=6, feature=INDEX),
+    Segment('source P7-primer end complement', revcomp(MIM_REVERSE[:24])),
+], name='mim primer-derived endpoint reference')
 SEQ_PRIMERS=()
 READ_LENGTHS=None
 FINAL_CAPTION='Source PCR primer-derived ends and six-base physical sample index; complete internal read geometry remains unassigned.'
@@ -156,6 +164,18 @@ def protocol_graph():
     g.react('indexed_reverse_extension','Extend the indexed reverse primer on the first PCR copy',
             StepKind.EXTENSION,((copied, InputRole.TEMPLATE), *reagents),
             (paired,),geometry=indexed_extension)
+    completion = PrimerExtension(
+        paired.chemical_state, f.state, len(MIM_FORWARD),
+        'The full forward primer contact is present on the modeled indexed reverse copy. '
+        'The next bounded copy preserves the I1 adapter barcode and six-base sample index.')
+    observed_identifiers = [
+        (part.feature, part.top) for part in completion.product() if part.feature]
+    displayed_identifiers = [(part.feature, part.top) for part in FINAL_LIBRARY if part.feature]
+    if observed_identifiers != displayed_identifiers:
+        raise ValueError('The representative mim library must retain the copied I1 and PCR indexes')
+    g.annotate(DetailView(
+        paired.id, 'INFERRED — forward-primer contact on the indexed reverse copy',
+        completion.statement, state=completion.rows()))
     amp=g.product('amplified','primer-derived PCR product',MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
     g.react('library_pcr','Complete amplification within the published PCR program',
             StepKind.PCR,((paired, InputRole.TEMPLATE), (used, InputRole.TEMPLATE), *reagents),(amp,),

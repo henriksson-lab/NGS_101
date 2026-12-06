@@ -86,7 +86,7 @@ NOTES='01_smrf-seq.html'
 SOURCE='<a href="https://doi.org/10.1016/j.jmb.2020.02.014">Defining article</a>; Associated accepted-manuscript PMC7669280 Methods122–148 and Results52–69; linked published supporting originals gated'
 CAVEAT='Nondenaturing bisulfite selects exposed DNA C-to-U chemical footprints; PCR-derived reference-orientedC-to-T is not physical RNA mutation or loss. Genomic DNA extraction follows the cited DRIP procedure with the study’s shortened proteinase K treatment. Optional S9.6 handling remains unresolved. Historical PacBio001-143-835-08 and original primerTableS2 remain unreviewed/gated. Direct-lysis conversion is a distinct source branch withD5020, not interchangeable withD5030extracted-DNA branch.'
 READOUT='Source PacBioRSII6h movies, selected long amplicons and SMRTbell templates; no syntheticUMI, samplebarcode or standard short-read geometry is inferred.'
-PREVIEWS=(("Source-qualified molecular operation route","assessed_library"),)
+PREVIEWS=(("Source-qualified molecular operation route","polymerase_bound_library"),)
 
 
 FUS_V1_PRIMERS = (
@@ -255,7 +255,24 @@ def graph_for_branch(direct=False,enriched=False):
             source='PMC7669280 accepted manuscript, Methods: SMRTbell library construction')
     g.mark_terminal(Terminal(qc_sample.id, Disposition.QC,
                              'Gel electrophoresis or Agilent 2100 Bioanalyzer; aliquot size unassigned.'))
-    g.sequence(assessed, SequencingPlan(
+    binding_source = 'PacBio Template Preparation and Sequencing Guide, pp. 29–33, comparator'
+    sequencing_primer = g.input('smrtbell_primer', 'PacBio sequencing-primer stock, exact study order open',
+                               K.OLIGO, inferred=True, source=binding_source)
+    primed = g.product('primer_annealed_library', 'Representative primer-annealed SMRTbell library',
+                       K.MOLECULAR, state=assessed.state, inferred=True, source=binding_source)
+    g.react('anneal_sequencing_primer', 'INFERRED — anneal sequencing primer to the SMRTbell',
+            S.HYBRIDIZATION, ((assessed, R.TEMPLATE), (sequencing_primer, R.STRUCTURAL)),
+            (primed,), source=binding_source)
+    polymerase = g.input('sequencing_polymerase', 'Source-compatible PacBio sequencing polymerase',
+                         K.MOLECULAR, inferred=True, source=binding_source)
+    bound = g.product('polymerase_bound_library', 'Representative polymerase-bound SMRTbell library',
+                      K.LIBRARY, state=primed.state, inferred=True, source=binding_source)
+    g.react('bind_sequencing_polymerase', 'INFERRED — bind polymerase after primer annealing',
+            S.BINDING, ((primed, R.TEMPLATE), (polymerase, R.STRUCTURAL)), (bound,),
+            changes_molecule=False, source=binding_source)
+    g.declare_reviewed_scope((sequencing_primer.id, polymerase.id, 'anneal_sequencing_primer',
+                              'bind_sequencing_polymerase', bound.id), binding_source)
+    g.sequence(bound, SequencingPlan(
         acquisition='unspecified',
         limitation='The published library construction Methods report six-hour PacBio RS II movies. '
                    'Circular insert passes are not separate Illumina read roles. The historical '

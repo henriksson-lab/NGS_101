@@ -89,3 +89,9 @@ reaction and ethanol-precipitate the cDNA before Phusion PCR. The
 model now follows the retained circle through both workups before
 the first PCR copy. Recovery of each molecular class remains
 unassigned. [Original Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4624326/)
+
+
+The published indexed reverse primer makes the next modeled copy from
+the first circle-derived strand. Its local 3′ contact is checked and the
+copy retains the unassigned sample-index feature. The complete native
+duplex and selected barcode remain open.

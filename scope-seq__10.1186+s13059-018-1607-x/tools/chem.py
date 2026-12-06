@@ -2,7 +2,7 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp
+from chemdraw import Scene,Segment,complement_segments,revcomp
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 class B:
@@ -23,7 +23,7 @@ class B:
         self.x=yy[0];return yy
     def clean(self,key,label):
         y=self.g.product(key+'_kept','Source retained physical fraction; recovery/carryover unassigned',K.MOLECULAR,state=self.x.state);w=self.g.product(key+'_waste','Actual separated wash/workup fraction',K.WASTE);self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label)),(y,w));self.g.discard(w,'Source separated workup; no perfect specificity/yield.');self.x=y
-from dataclasses import dataclass
+from dataclasses import dataclass,replace
 from chemdraw import feature
 from illumina import P5,P7
 from nextera import ADAPTOR_S7
@@ -70,16 +70,22 @@ def bead_identifiers():
 
 
 def lookup_extension_view():
+    # Show the oligo(dT) window in a full poly(A)-contact register.
+    # This is a representative contact; the native register is unassigned.
+    arm, poly_a = NEXTERAPOLYA[:-30], NEXTERAPOLYA[-30:]
+    barcode, umi = bead_identifiers()
+    capture = (Segment("bead PCR handle (width unassigned)", "XXX...XXX", placeholder=True),
+               barcode, replace(umi, top="XXX...XXX"))
+
+    poly_t = Segment("representative paired dT window", revcomp(poly_a), inferred=True)
+    copied = tuple(replace(part, inferred=True) for part in complement_segments(capture))
     scene = Scene()
-    scene.strand("bead-free DNA", (
-        Segment("bead PCR handle", "[PCR handle]", placeholder=True),
-        *bead_identifiers(),
-        Segment("oligo(dT)", "[oligo(dT)]", placeholder=True),
-    ), label="Released capture-strand interval, Fig. 1b")
-    scene.strand("lookup extension", [
-        Segment("ordered NexterapolyA primer", NEXTERAPOLYA),
-        Segment("copied bead oligo", "[extent and bases unassigned]", placeholder=True),
-    ], label="Representative NexterapolyA-primed strand; occupied register unassigned")
+    scene.strand("bead-free DNA", (*capture, poly_t),
+                 label="INFERRED — released capture strand, Fig. 1b")
+    scene.anneal("lookup extension",
+                 (Segment("NexterapolyA 5′ tail", arm), Segment("NexterapolyA dA tract", poly_a), *copied),
+                 to="bead-free DNA", pair=("NexterapolyA dA tract", poly_t.name),
+                 label="INFERRED — Klenow copy retaining the cell barcode and UMI")
     return scene
 
 
@@ -289,7 +295,7 @@ def render_page():
              'the source universal P5 and region i7 design. The inferred kit steps '
              'use the historical reference, with actual primer contacts unresolved.'),
         '<h2>Bead-free DNA lookup</h2>',
-        panel(lookup_extension_view().rows(), caption="Klenow primer and bead-derived identifiers"),
+        panel(lookup_extension_view().rows(), caption="INFERRED — selected Klenow copy shares the bead-derived identifiers"),
         panel(lookup_p7_contact().rows(),
               caption="INFERRED — P7 contacts the complement of the NexterapolyA handle "
                       "if that region is copied. Primer 1 is a stock example; the assigned well remains open."),
@@ -308,6 +314,10 @@ def selftest():
     c=Check();g=protocol_graph();c('Sp18isnotnucleotide',OpticalOligo(CODES[0]).nucleotide_count,30);c('AdditionalterminalddCretained',OpticalOligo(CODES[0]).parts[-1],('modified_DNA','C','3ddC'));c('Uretained',OpticalOligo(CODES[0]).prefix.count('U'),1)
     c('LookupDNAreleasedbeforefirstopticaligation',g.steps['release1'].outputs[1],'factory1_supernatants');c('Secondlookupplatephysicallyretained',g.steps['other_lookup127'].inputs[1].material,'factory2_supernatants');c('DNApoolafterseparateindexedPCR',g.steps['lookup_pool128'].inputs[0].material,'lookup_pcr5_selected');c('Retainedlookupprimer',any(p.material=='lookup_retained_primer'and p.role==R.STRUCTURAL for p in g.steps['lookup_extend'].inputs),True)
     c('FactorybeadssupplyRNAcapture',any(p.material=='bead_aliquot_production'for p in g.steps['bead_load'].inputs),True);c('RTusesretainedexternalbeadprimer',any(p.material=='retained_bead_primer'and p.role==R.STRUCTURAL for p in g.steps['rt'].inputs),True);c('NoSELFprimingclaim',any(p.role==R.SELF_PRIMER for p in g.steps['rt'].inputs),False);c('Opticalcycles12',sum('optical_strip'+str(i)in g.steps for i in range(1,13)),12);c('Regionpooltakes2PCRproducts',len(g.steps['region_pool'].inputs),2);c('Otherregionlibrariesderivephysicalpieces',g.steps['other_region_libraries'].inputs[0].material,'regions_other9');c('PostelectrophoresisSYBRstain',g.steps['lookup_stain'].inputs[0].material,'lookup_gel_run_product');c('PhysicalPhiX2branches',sum(any(p.role==R.SPIKE_IN for p in g.steps[k].inputs)for k in ['lookup_phix_mix','rna_phix_mix']),2)
+    lookup = g.materials["lookup4_selected"].state.strands
+    c("Klenow copy retains the UMI and cell barcode on the reverse strand",
+      [part.feature for part in lookup["lookup extension"].segs if part.feature],
+      [part.feature for part in reversed(lookup["bead-free DNA"].segs) if part.feature])
     c('Regional index PCR follows tagmentation neutralization',
       g.steps['regional_index_pcr'].inputs[0].material, 'neutralize_xt_product')
     c('Physical regional PCR primers are universal P5 and selected i7',

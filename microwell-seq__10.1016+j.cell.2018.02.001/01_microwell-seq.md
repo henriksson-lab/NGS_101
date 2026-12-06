@@ -471,3 +471,10 @@ The model checks both sites and derives the primer-defined amplicon, retaining
 the three barcode blocks and UMI. The exact template-switch register and
 transcript bases are symbolic. The TruePrep adapter and selective library-PCR
 geometry remain a separate source question.
+
+
+The bead-end tagmentation candidate retains the SMART handle and the
+seqA constant along with the three barcode blocks and UMI. The Table S2
+P5 primer pairs on the complementary copy through the SMART handle
+and first two seqA bases. The local view does not assign the native
+opposite Tn5 junction or establish a complete PCR precursor.

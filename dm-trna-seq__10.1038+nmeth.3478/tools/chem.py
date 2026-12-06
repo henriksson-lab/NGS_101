@@ -141,8 +141,13 @@ def protocol_graph():
     forward_body = Construct([DM_FORWARD], name='Published multiplex PCR primer')
     forward = graph.input('pcr_forward', 'source multiplex PCR primer stock', MaterialKind.OLIGO,
                           state=forward_body)
+    reverse_body = Construct((
+        *REVERSE_PARTS[:-1],
+        Segment('reverse primer 5′ adapter portion', REVERSE_PARTS[-1].top[:-len(REVERSE_ANNEAL)]),
+        Segment('reverse primer 3′ contact', REVERSE_ANNEAL, 'r2'),
+    ), name='Published indexed PCR primer; barcode unassigned')
     reverse = graph.input('pcr_reverse', 'source indexed PCR primer', MaterialKind.OLIGO,
-                          state=molecule('indexed PCR primer; selected barcode unassigned', REVERSE_PARTS))
+                          state=reverse_body)
     polymerase = graph.input('pcr_polymerase', 'Phusion-HF (Thermo Scientific)', MaterialKind.CATALYST)
     first_copy = PrimerExtension(
         circle_reference, forward_body, len(FORWARD_ANNEAL),
@@ -157,15 +162,36 @@ def protocol_graph():
     graph.react('first_copy', 'INFERRED — Copy across the circular junction within the source PCR',
                 StepKind.EXTENSION, ((recovered, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                 (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (first_product,), geometry=first_copy)
+    reverse_copy = PrimerExtension(
+        first_product.chemical_state, reverse.state, len(REVERSE_ANNEAL),
+        'The published indexed reverse primer pairs locally to the opposite site created '
+        'by the modeled first copy. The ordered index remains unspecified.')
+    indexed_strand = reverse_copy.product('First representative indexed strand')
+    paired = Scene()
+    paired.strand('first forward copy', list(copy_reference))
+    contact = copy_reference.segments[-1]
+    paired.anneal(
+        'indexed reverse copy', list(indexed_strand), to='first forward copy',
+        pair=('reverse primer 3′ contact', contact.name),
+        unpaired=('P7', INDEX.name, 'reverse primer 5′ adapter portion',
+                  *(part.name for part in indexed_strand
+                    if part.placeholder and part.feature is None)))
+    indexed = graph.product('first_index_copy', 'INFERRED — first copy carrying the sample index',
+                            MaterialKind.MOLECULAR, state=paired,
+                            chemical_state=indexed_strand, inferred=True)
+    graph.react('first_index_extension', 'INFERRED — copy from the indexed primer in the same PCR',
+                StepKind.EXTENSION, ((first_product, InputRole.TEMPLATE),
+                (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
+                (indexed,), geometry=reverse_copy)
     library = graph.product('library', 'indexed DM-tRNA library', MaterialKind.LIBRARY, state=FINAL_LIBRARY)
     graph.react('pcr', 'Complete amplification within the source 12-cycle Phusion HF program',
                 StepKind.PCR,
-                ((first_product, InputRole.TEMPLATE), (recovered, InputRole.TEMPLATE),
+                ((indexed, InputRole.TEMPLATE), (recovered, InputRole.TEMPLATE),
                  (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (library,),
-                geometry=PCRGeometry.unavailable(first_copy_scene,
-                    reason='Selected index and subsequent paired PCR product are unassigned. '
-                           'The original circular template and other copy classes can remain in the tube.'))
+                geometry=PCRGeometry.unavailable(indexed.state,
+                    reason='The local indexed copy retains an overhang. The selected index and complete '
+                           'later duplex are unassigned, and original circles can remain in the tube.'))
     graph.sequence(library, SequencingPlan(library=FINAL_LIBRARY, limitation=SEQUENCING_UNAVAILABLE))
     graph.declare_reviewed_scope(tuple(graph.steps) + tuple(graph.materials), graph.authority)
     return graph.require_publishable()

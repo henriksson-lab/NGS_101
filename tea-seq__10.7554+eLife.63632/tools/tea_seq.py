@@ -9,7 +9,7 @@ from chemdraw import Construct, Row, Scene, Segment, complement_segments, featur
 from endprep import dA_tailed_scene, repair_and_dA_tail
 from pcr import PCRGeometry, PCRPrimer
 from adapter_ligation import AdapterLigationGeometry
-from protocol_graph import DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
+from protocol_graph import DetailView, InputRole, MaterialKind, MolecularRelation, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import molecule, role
 CELL=feature("tea_cell","cell_barcode","whitelist",whitelist="10x Multiome bead barcode")
 RNA_I5=feature("tea_rna_i5","sample_index","unknown")
@@ -182,7 +182,7 @@ def gex_index_geometry(reference):
 
 
 def _index_library(g,prefix,template,final,primers,lengths,reviewed,*,geometry,
-                   forward_state=None,reverse_state=None,limitation="",conditions=""):
+                   forward_state=None,reverse_state=None,limitation="",conditions="",relations=()):
     """Declare this protocol's indexing step with explicit endpoint and geometry."""
     forward=g.input(prefix+"_forward",prefix+" indexing forward primer",MaterialKind.OLIGO,
                     state=forward_state,inferred=forward_state is None)
@@ -192,7 +192,7 @@ def _index_library(g,prefix,template,final,primers,lengths,reviewed,*,geometry,
     final_material=g.product(prefix+"_library",final.name,MaterialKind.LIBRARY,state=final)
     g.react(prefix+"_pcr","Index and amplify the "+prefix+" library"+(" ("+conditions+")" if conditions else ""),StepKind.PCR,
         ((template,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
-         (reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(final_material,),geometry=geometry)
+         (reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(final_material,),geometry=geometry,relations=relations)
     g.sequence(final_material,SequencingPlan(library=final,primers=tuple(primers),
         acquired_roles=tuple(lengths),read_lengths=lengths,limitation=limitation))
     reviewed.extend((forward.id,reverse.id,polymerase.id,prefix+"_pcr",final_material.id))
@@ -255,6 +255,14 @@ def protocol_graph():
      ((recovered,InputRole.TEMPLATE),(preamp,InputRole.STRUCTURAL),(adt_amp,InputRole.STRUCTURAL),
       (preamp_pol,InputRole.CATALYST)),(amplified,),
      geometry=PCRGeometry.unavailable(pool_state,reason="The source describes shared ATAC/cDNA preamplification; the commercial primer mixture and multiple precursor duplexes are not assembled in this model."))
+ # The source assigns ADT-Rev-AMP to both mixtures. Its local contact
+ # follows from the modeled copied tag handle; other components are unresolved.
+ adt_contact = PCRGeometry.single_contact(
+     adt_precursor(), PCRPrimer("ADT-Rev-AMP", adt_amp.state.top(), len(adt_amp.state)),
+     strand="top", statement="Supplementary file 5 and TEA-seq Methods name this primer. "
+     "This reference shows its contact on the copied ADT handle within the mixed preparation.")
+ g.annotate(DetailView(recovered.id, "INFERRED — ADT-Rev-AMP contact before preamplification",
+                       adt_contact.statement, state=adt_contact.rows()))
  preamp_spri=g.input("preamp_spri","2.0× SPRIselect cleanup",MaterialKind.SELECTION)
  preamplified=g.product("preamplified_pool","purified preamplified ATAC, GEX and ADT mixture",MaterialKind.MOLECULAR,state=pool_state)
  preamp_waste=g.product("preamp_spri_waste","unbound primers and reagents",MaterialKind.WASTE)
@@ -274,6 +282,8 @@ def protocol_graph():
      ((cdna_aliquot,InputRole.TEMPLATE),(cdna_primers,InputRole.STRUCTURAL),
       (adt_amp,InputRole.STRUCTURAL),(cdna_pol,InputRole.CATALYST)),(expanded,),
      geometry=PCRGeometry.unavailable(pool_state,reason="The source names the cDNA primer mixture and ADT-Rev-AMP; commercial primer-pair binding geometry is not assembled in this model."))
+ g.annotate(DetailView(cdna_aliquot.id, "INFERRED — ADT-Rev-AMP contact in the cDNA aliquot",
+                       adt_contact.statement, state=adt_contact.rows()))
  selection=g.input("cdna_size_selection","0.6x followed by 2.0x SPRI size separation",MaterialKind.SELECTION)
  cdna=g.product("cdna","large transcript-cDNA fraction",MaterialKind.MOLECULAR,
      state=molecule("GEX cDNA",(role("cell barcode"),role("UMI"),role("transcript cDNA"))))
@@ -345,7 +355,7 @@ def protocol_graph():
      reverse_state=Construct([Segment("P7",il.P7),Segment("i7 index","N"*8,placeholder=True,feature=ADT_I7),Segment("ADT binding arm",ADT_I7_ARM)]),
      geometry=PCRGeometry.exact(copied.state,adt_forward,adt_reverse,
          statement="TEA-seq Supplementary file 5 prints SI-PCR-Oligo and ADT-i7 primer; the precursor uses the printed Multiome bead scaffold."),
-     limitation=ADT_LIMITATION)
+     limitation=ADT_LIMITATION,relations=(MolecularRelation.PCR_PRODUCT,))
  g.declare_reviewed_scope(reviewed,SOURCE)
  g.declare_reviewed_scope(("gem_quench_agent", "quench_gems", "gem_recovery_agent", "recover_aqueous"), SOURCE)
  return g.require_publishable()

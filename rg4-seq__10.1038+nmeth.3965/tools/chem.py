@@ -333,7 +333,10 @@ def graph_for_condition(condition='K+'):
     g.react("pool","Pool independently indexed libraries after quantification",S.POOL,
             ((stock,R.TEMPLATE),(other,R.TEMPLATE),(estimate,R.CONDITION)),(pool,),changes_molecule=False)
     g.sequence(pool,SequencingPlan(library=final_library(),acquired_roles=("Read 1",),read_lengths={"Read 1":150},
-               limitation="NextSeq 500, single-end 150 bases. Exact acquired index layout and per-condition index assignments remain open."))
+               read_uses={"Read 1": "Map inserts and compare RT stop signals between folding conditions"},
+               limitation="NextSeq 500, single-end 150 bases. The published negative-strand "
+                          "RTS scoring script compares KPDS and Li signals from aligned inputs. "
+                          "Those labels do not establish the index assignments or the acquired index layout."))
     g.declare_reviewed_scope((
        "cells", "extract_reagent", "extract", "enrich_reagent", "enrich", "fragmentation_buffer",
        "fragment", "fragment_cleanup_reagent", "fragment_cleanup", "pnk", "dephosphorylate",

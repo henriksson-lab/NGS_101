@@ -8,7 +8,7 @@ import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from assembly_geometry import pcr_product
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph,
+from protocol_graph import (DetailView, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind)
 
 UMI_FEATURE = feature("umi", "umi", "random")
@@ -277,8 +277,11 @@ def protocol_graph() -> ProtocolGraph:
     tn5 = graph.input("tn5", "customized transposase, TruePrep DNA Library Prep Kit V2 for Illumina (Vazyme)",
                       MaterialKind.CATALYST, source=star)
     tagged_preview = Scene()
+    local_bead_contact = rt.SMART_HANDLE + BEAD_END[:2]
     tagged_preview.strand("bead-end fragment", [
-        *list(bead_oligo())[2:],
+        seg("retained P5 target", local_bead_contact),
+        seg("rest of seqA constant", BEAD_END[2:]),
+        *list(bead_oligo())[3:],
         seg("Transcript-derived sequence", "[fragment]", placeholder=True),
     ])
     tagged_preview.note("bead-end fragment", "Retained bead-derived interval. Native Tn5 junction remains unresolved.")
@@ -291,6 +294,19 @@ def protocol_graph() -> ProtocolGraph:
     p5 = graph.input("p5_primer", "published bead-end-selective P5 primer (3′ *A*C)",
                      MaterialKind.OLIGO, source="Han et al. 2018, Supplementary Table S2 P5",
                      state=Construct([seg("P5 primer", P5_PRIMER)]))
+    binding = Scene()
+    binding.strand("complementary retained bead interval",
+                   [seg("copied P5 target", revcomp(local_bead_contact), inferred=True)])
+    footprint = len(local_bead_contact)
+    binding.anneal("P5 primer", [seg("free P5 tail", P5_PRIMER[:-footprint]),
+                                 seg("paired P5 suffix", P5_PRIMER[-footprint:])],
+                   to="complementary retained bead interval",
+                   pair=("paired P5 suffix", "copied P5 target"),
+                   unpaired=("free P5 tail",))
+    graph.annotate(DetailView(
+        tagged.id, "INFERRED — P5 contact on the retained bead-end copy",
+        "The printed P5 suffix matches the SMART handle and first two seqA bases. "
+        "The opposite tagmentation boundary and occupied native register remain open.", state=binding))
     p7 = graph.input("p7_primer", "published N7xx indexed P7 primer (N701 drawn)",
                      MaterialKind.OLIGO, source="Han et al. 2018, Supplementary Table S2 N7xx",
                      state=p7_primer())
