@@ -1,4 +1,5 @@
 """CAGEscan source-owned oligos, handling decisions and ordered reactions."""
+from dataclasses import replace
 from types import SimpleNamespace
 from chemdraw import Construct, Scene, Segment, feature, revcomp
 from assembly_geometry import pcr_product
@@ -254,6 +255,30 @@ def protocol_graph():
                    program="Use the same program as the adapter-replacement pilot, as printed in the Methods")
     graph.annotate(DetailView("adapter_pcr", "INFERRED — candidate forward-primer register",
                               forward_reference.statement, state=forward_reference))
+    reverse_reference = final_reverse_contact(production2.state)
+    forward_candidate = PCRPrimer("Table 8 final forward primer", FINAL_FORWARD, 15, inferred=True)
+    candidate_geometry = PCRGeometry(
+        production2.state, forward_candidate, reverse_reference.reverse, "exact",
+        "Conditional product if the Table 8 forward primer occupies its inward 15-base register "
+        "and the reverse primer occupies the opposite 18-base register.",
+        replace(forward_reference.forward_hit, free5=len(FINAL_FORWARD) - forward_candidate.anneal_nt),
+        reverse_reference.reverse_hit,
+    )
+    candidate_product = pcr_product(
+        candidate_geometry, forward.state, reverse.state,
+        name="INFERRED — candidate inward adapter-replacement amplicon",
+        whole_placeholders=True,
+    )
+    candidate_product = Construct(
+        tuple(replace(segment, inferred=True) for segment in candidate_product),
+        name=candidate_product.name,
+    )
+    graph.annotate(DetailView(
+        "adapter_pcr", "INFERRED — product of the inward primer pair",
+        candidate_geometry.statement + " This reference retains the inline barcode and shows "
+        "the PCR-installed arms. The native reaction has unresolved forward-primer occupancy.",
+        state=candidate_product,
+    ))
     cleaned = _cleanup(graph, "ampure_final", adapted, "Agencourt AMPure XP")
     final_sampling = graph.input("final_sampling_rule", "source 5-of-30-µL gel aliquot", MaterialKind.CONDITION)
     qc = graph.product("gel_qc", "5-µL library gel-check aliquot", MaterialKind.QC, state=FINAL_LIBRARY)

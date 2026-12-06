@@ -84,8 +84,10 @@ reverse PCR and reverse sequencing primers share only their 3′-terminal 18 nt
 start at the N6-primed downstream end, and the RT/semi-reverse 5′ segment upstream of that
 match is dropped, consistent with the source's statement that this PCR removes the reverse
 semi-suppressive adapter. The final forward primer's 3′-terminal 16 nt also occur inside the
-semi-suppressive reverse primer; any P5-ended product from that end is only a
-sequence-computed candidate, not a source observation, and is not drawn.
+semi-suppressive reverse primer. The PCR detail shows the conditional two-primer
+product from the inward 15-base forward register paired with the 18-base reverse
+register. The reference retains the inline barcode and shows both primer-derived arms.
+The competing forward register leaves native occupancy unresolved.
 
 ## Apparent source concentration-unit issue
 

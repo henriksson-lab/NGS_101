@@ -2,7 +2,7 @@
 
 Lefebvre et al.(2017), *CeFra-seq: Systematic mapping of RNA subcellular distribution properties through cell fractionation coupled to deep-sequencing*. DOI https://doi.org/10.1016/j.ymeth.2017.05.017 .
 
-🟢 Primary publisher-index/PubMed title, abstract and limited procedure overview identify the named fractionation-plus-RNAseq method. This is discovery-level identity/overview evidence, not a full chemical-source review. The standard source tool acquired no original files; its MANIFEST marks the defining DOI manual/no open full text. Normal web access to the actual publisher article URL returned HTTP403. Mandatory scraper on the actual empty acquired bundle returned no sequences; that is not evidence of absent oligos.
+🟢 Primary publisher-index/PubMed title, abstract and limited procedure overview identify the named fractionation-plus-RNAseq method. This is discovery-level identity/overview evidence, not a full chemical-source review. The source manifest marks the defining DOI for manual retrieval because the open full text was unavailable. Normal web access to the actual publisher article URL returned HTTP403. The source bundle and its scraper results cannot establish whether the defining paper reports oligos.
 
 The defining abstract lists nuclear, cytosolic, endomembrane, cytoplasmic-insoluble and extracellular extracts, but the actual complete preparative original was not obtained in this pass. No protocol graph, reaction conditions, molecular partition/cleanup recipe, full library construction or read geometry is invented from general fractionation knowledge or abstracts. This entry remains uncollected for chemistry coverage.
 
@@ -40,10 +40,12 @@ The 2017 preview points to ENCODE experiment ENCSR885DVH. Its
 Lécuyer-lab experiment record links the “Cell Fractionation followed
 by RNA-seq (CeFra-Seq)” sample-preparation document. ENCODE records
 the document object as created on 9 January 2019, and the linked
-PDF filename identifies a 2018 official protocol. The standard
-attachment retrieval returned HTTP 405, and the document could
-not be opened in the available browser route. The document's
-contents and applicability to the original 2017 K562 preparation
-remain open. The metadata establish the document identity.
+PDF filename identifies a 2018 official protocol. The released attachment has since been retrieved and checked against
+its source metadata. Page 2 describes its four-fraction workflow and
+names an Illumina TruSeq Stranded kit with either poly(A) enrichment
+or rRNA depletion. Its references cite the 2017 Methods paper.
+The document establishes the kit family for the 2018 ENCODE procedure.
+The exact kit option and molecular geometry for the defining 2017 K562
+preparation remain open.
 [ENCODE experiment](https://www.encodeproject.org/experiments/ENCSR885DVH/)
 [Linked ENCODE document](https://www.encodeproject.org/documents/542c53d0-819d-4197-a2c4-07dd68e3e542/)

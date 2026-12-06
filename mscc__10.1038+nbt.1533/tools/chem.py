@@ -3,7 +3,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Scene, Segment, complement_segments, workflow_from_protocol_graph, workflow_panel
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
@@ -109,8 +109,20 @@ def unknown_pcr(g,key,x,label,reagent):
     cat = g.input(key + '_enzyme', reagent, K.CATALYST)
     dntps = g.input(key + '_dntps', 'Separate study dNTP addition', K.MOLECULAR)
     buffer = g.input(key + '_buffer', 'Separate study iProof HF buffer', K.CONDITION)
+    amplified = Scene()
+    for size in (18, 19):
+        strand = f'{size} bp genomic tag'
+        parts = (Segment('A-derived arm', 'XXXX', placeholder=True),
+                 Segment('Copied genomic tag', 'N' * size, placeholder=True),
+                 Segment('B-derived arm', 'XXXX', placeholder=True))
+        opposite = complement_segments(parts)
+        amplified.strand(strand, parts, label='INFERRED — successful amplification class')
+        amplified.anneal(strand + ' complement', opposite, to=strand,
+                         pair=(opposite[1].name, parts[1].name))
+        amplified.note(strand, 'The genomic tag remains between the adapter-derived regions. '
+                               'Only its reported length class is shown; the primer orders and arm lengths remain open.')
     y = g.product(key + '_product', 'PCR products and reaction companions', K.MOLECULAR,
-                  state=tag_library_precursor(), inferred=True)
+                  state=amplified, inferred=True)
     g.react(key, label, S.PCR, ((x, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL),
                                (cat, R.CATALYST), (dntps, R.STRUCTURAL), (buffer, R.CONDITION)),
             (y,), source=SOURCE, geometry=PCRGeometry.unavailable(

@@ -5,7 +5,7 @@ import sys
 HERE=Path(__file__).resolve().parent
 sys.path[:0]=[str(HERE),str(HERE.parents[1]/"lib")]
 from chemdraw import Scene, Segment, feature
-from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SourceClaim, SourceDiscrepancy, SequencingPlan, Terminal, Disposition
+from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SourceClaim, SourceDiscrepancy, DepositedReadLayout, SequencingPlan, Terminal, Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 from protocol_model import role
@@ -218,7 +218,11 @@ def protocol_graph():
             changes_molecule=False, source=SOURCE)
     g.sequence(library, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
-        read_lengths={'Read 1': 101, 'Read 2': 101},
+        read_lengths={'Read 1': 150, 'Read 2': 150},
+        deposited_reads=(DepositedReadLayout(
+            'SRR2028291', (('Read 1', 101), ('Read 2', 101)),
+            'https://www.ncbi.nlm.nih.gov/sra/SRR2028291',
+        ),),
         read_uses={'Read 1': 'Map as a pair and compare immunoprecipitated DNA with matched input',
                    'Read 2': 'Map as a pair and compare immunoprecipitated DNA with matched input'},
         limitation='The Methods and GEO report HiSeq 2500 PE150. NCBI run SRR2028291 '
@@ -241,7 +245,7 @@ def protocol_graph():
 
 def render_page():
     from protocol_graph import AnnotationSlot
-    from protocol_views import render_annotations
+    from protocol_views import deposited_read_layouts, render_annotations
 
     graph = protocol_graph()
     return '\n'.join((
@@ -258,6 +262,7 @@ def render_page():
              'original RNA and preserves the printed reagent values.'),
         render_annotations(graph, AnnotationSlot.INTRO),
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        deposited_read_layouts(graph.sequencing['library']),
         '</main>',
     ))
 

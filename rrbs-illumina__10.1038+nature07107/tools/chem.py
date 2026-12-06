@@ -472,7 +472,8 @@ def protocol_graph():
                              acquisition_source)
     g.sequence(submitted, SequencingPlan(
         library=FINAL_LIBRARY, limitation=SEQUENCING_UNAVAILABLE +
-        ' Published Supplementary Table S2 describes 36-base end reads. The analysis '
+        ' Supplementary Figure S1 describes 36-base reads from MspI fragment 5′ ends. '
+        'Supplementary Table S2 uses that width for theoretical coverage. The analysis '
         'compares them to an MspI-derived reduced-representation reference for the selected '
         'fragment window. The mapped genomic strand does not identify a physical run primer.',
         read_lengths={'Read 1': 36}, acquired_roles=('Read 1',),

@@ -32,7 +32,13 @@
       "relevance": "relevant",
       "discovered_from": "publisher_article",
       "source_version": "Released ENCODE 2018 Lécuyer lab sample preparation and characterization protocol, attachment MD5 462002c1b612d8eb2e814a4a42f4b279",
-      "inspection_scope": "Original PDF p. 2 Overview and Fig. 1, plus p. 10 references. The 2018 ENCODE preparation profiles four fractions and names poly(A) enrichment or rRNA depletion with an Illumina TruSeq Stranded kit. The document cites the exact 2017 Methods paper. The inspected section does not assign that earlier preparation a kit variant or provide base-resolved library steps."
+      "inspection_scope": "Original PDF p. 2 Overview and Fig. 1, plus p. 10 references. The 2018 ENCODE preparation profiles four fractions and names poly(A) enrichment or rRNA depletion with an Illumina TruSeq Stranded kit. The document cites the exact 2017 Methods paper. The inspected section does not assign that earlier preparation a kit variant or provide base-resolved library steps.",
+      "pass_1": {
+        "reviewer": "bounded-source-review-8540",
+        "date": "2026-12-06",
+        "locations": "Original attachment pp. 1–2 and references; manifest URL and MD5 matched",
+        "finding": "The December 2018 ENCODE procedure covers K562, HepG2 and DM-D17 and names TruSeq Stranded for the overview of its own library workflow. Its citation to the 2017 Methods does not assign that kit variant or chemistry to the earlier K562 preparation."
+      }
     },
     {
       "id": "bouvrette_2018_companion_pmc5733575",

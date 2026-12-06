@@ -221,7 +221,16 @@ def protocol_graph():
     primers = tuple(g.input('short_pcr_'+key, 'Source '+key+' short PCR primer', K.OLIGO)
                     for key in ('forward', 'reverse'))
     phusion = g.input('short_pcr_phusion', 'Phusion DNA polymerase', K.CATALYST)
-    amplified = g.product('short_pcr_product', 'Pre-MmeI PCR product mixture', K.MOLECULAR)
+    # Supplementary Figures 1 and 2 place the selected tag interval within
+    # a duplex before MmeI cuts. This view does not assign the PCR ends.
+    tag_interval = Segment('Selected pre-cleavage tag interval', SBS_TAG, inferred=True)
+    tag_precursor = Scene.duplex(
+        (*_tag_core()[:1], tag_interval),
+        label='INFERRED — regional duplex from the recovered short PCR class',
+    )
+    tag_precursor.note('top', 'The region continues beyond this interval. Whole precursor and occupied primer sites remain open.')
+    amplified = g.product('short_pcr_product', 'Pre-MmeI PCR product mixture',
+                          K.MOLECULAR, state=tag_precursor, inferred=True)
     g.react('short_pcr', 'Generate adapter-bearing duplexes by the source short PCR', S.PCR,
             ((cdna, R.TEMPLATE), *((primer, R.STRUCTURAL) for primer in primers),
              (phusion, R.CATALYST)), (amplified,),

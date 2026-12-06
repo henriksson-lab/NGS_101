@@ -525,7 +525,9 @@ def graph_for_sample(fraction='polyA',bs=True):
                                     limitation='Published HiSeq 2000 PE101 with one lane per preparation. '
                                                'Reads assigned to selected small or repetitive RNA classes are '
                                                'realigned to a representative custom reference. The separate '
-                                               'candidate-site validation used targeted amplicons and MiSeq. '
+                                               'candidate-site validation used nested amplicons pooled by cell type '
+                                               'for separate MiSeq library preparation. Its random-hexamer RT '
+                                               'does not assign the pooled PE101 library primer. '
                                                'Historical library and index primer geometry remains unresolved.'))
     g.declare_reviewed_scope(scope, SOURCE)
     g.add_source_item(SourceItem(

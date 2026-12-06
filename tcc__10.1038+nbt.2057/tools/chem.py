@@ -296,6 +296,18 @@ def protocol_graph():
             changes_molecule=False, source=measurement_source,
             reason='Analytical readout only; complete assay orders and local PCR geometry remain unresolved.')
     g.mark_terminal(Terminal(spent.id, Disposition.QC, 'Separate analytical material.'))
+    assay_view = Scene()
+    assay_view.strand('c_qPCR', (Segment('c_qPCR_v2.1', il.P5[:24]),))
+    assay_view.strand('PE_qPCR', (Segment('PE_qPCR_v2.2', il.P7 + 'C'),))
+    assay_view.strand('DLP', (Segment('DLP', il.TRUSEQ_READ1[-24:]),),
+                      mod5='6FAM', mod3='TAMRA')
+    g.annotate(DetailView(
+        'quantify_library', 'Quail Supplementary Protocol 11 assay oligos',
+        'The corrected TCC supplement delegates the analytical quantification to Quail et al. '
+        'The primer and probe orders refer to that assay. The occupied contacts in the TCC '
+        'library and the retained production stock’s preparation primers remain open.',
+        assay_view,
+    ))
     sequencer = g.input('ga2x', 'Illumina Genome Analyzer IIx with paired-end module',
                          K.CONDITION, source=run_source)
     lib = g.product('library', 'Size-selected TCC library submitted for paired acquisition',

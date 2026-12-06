@@ -7,7 +7,7 @@ from chemdraw import Scene,Segment,feature,revcomp
 from illumina import P5,P7
 from nextera import S5,S7,ME
 from pcr import PCRGeometry
-from protocol_graph import DetailView,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
+from protocol_graph import DetailView,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceCoverage,SourceItem
 from protocol_model import role
 from restriction import DPNII
 AUTHORITY='PublishedPMC8979432main143/147/151/153/157; publishedS4Tableactualp1. Closed2originals.'
@@ -277,6 +277,7 @@ def protocol_graph():
                    'loading allocation and index cycles remain open.'))
     g.add_source_item(SourceItem('release_edta','Main153ReleaseBufferlistsboth.2mMEDTAand22.5mMEDTA.','Bothretained; intendedconcentrationunassignedwithoutnormalization/publicationerrorclaim.'))
     g.add_source_item(SourceItem('universal_wrap','OriginalS4p1universali5Sequencecell55nt+GTGTATwrap=61nt; i7_11/12rowsrepeatidentically.','Samecellwrapnotbarcodecolumn/error.12uniquei7; canonicaldecompositiondoesnotestablishloadedvendoroligos.'))
+    g.cover_source_item(SourceCoverage('universal_wrap', 'modelled', 'universal_i5'))
     return g
 
 PAGE_FILE = 'hicut.html'

@@ -4929,3 +4929,13 @@ to the existing reaction or add the physical step if it is missing.
 Where the original leaves the item unresolved, record the precise hold
 and keep the entry disabled. Rerun the full publication gate before
 changing any catalogue status.
+
+### Checkpoint 8540 original documents that can change the next action
+
+Rotate targets after the two passes on nearly publishable previews.
+Start with source-only records and disabled schematics for which an
+exact publisher supplement, historically cited manual, or procedural
+original can be checked. Use the existing open source checklist to
+identify what the document could establish. Review the defining
+route first. If retrieval fails, record the actual route and disposition
+and move to a candidate where evidence can support a graph change.

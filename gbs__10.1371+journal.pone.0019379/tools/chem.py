@@ -218,7 +218,16 @@ def protocol_graph():
     g.react('loading_allocate','Select the sequencing contribution from accepted library stock',
             S.SPLIT,((accepted,R.TEMPLATE),),(lib,rest),changes_molecule=False)
     g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'No manufacturer loading volume or residual amount inferred.'))
-    g.sequence(lib,SequencingPlan(acquired_roles=('Read 1',),read_lengths={'Read 1':86},limitation='Source GenomeAnalyzerII single-end86nt,inline4–8nt sample tags,no separate index read. Homotypic limited-readout classes are not transformed into heterotypic molecules;actual flowcell behavior and full primer landing unassembled. Computational64nt truncation/polyA padding is not physical DNA processing.'))
+    run_source = SOURCE + ' Main Methods, sequencing, PMC3087801 line 109'
+    analyzer = g.input('genome_analyzer_ii', 'Illumina Genome Analyzer II',
+                       K.CONDITION, source=run_source)
+    loaded = g.product('loaded_library', 'One selected multiplex pool on its flow-cell channel',
+                       K.LIBRARY, state=lib.state, inferred=True)
+    g.react('load_channel', 'Load the selected multiplex library onto one channel',
+            S.GENERIC, ((lib,R.TEMPLATE),(analyzer,R.CONDITION)), (loaded,),
+            changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope((analyzer.id, 'load_channel', loaded.id), run_source)
+    g.sequence(loaded,SequencingPlan(acquired_roles=('Read 1',),read_lengths={'Read 1':86},limitation='Source GenomeAnalyzerII single-end86nt,inline4–8nt sample tags,no separate index read. Homotypic limited-readout classes are not transformed into heterotypic molecules;actual flowcell behavior and full primer landing unassembled. Computational64nt truncation/polyA padding is not physical DNA processing.'))
     g.declare_reviewed_scope(('digest_reagent','digest_buffer','digest_step','ligation_supply','ligation_components','ligate','inactivate_reagent','inactivate_step','pool_aliquot_split','other_samples','pool_samples','pool_cleanup_procedure','pool_cleanup_step','pcr_aliquot_split','forward','reverse','taq_mix','pcr_components','fill_recessed_ends','amplify','pcr_cleanup_procedure','pcr_cleanup_step','experion_allocate','loading_allocate','assessment'),SOURCE+' MainMethods105–109/Discussion197; literal inspected operational subset, not complete source geometry or readout coverage.')
     g.add_source_item(SourceItem('readout','Historical flowcell/Solexa and complete nicked-library/read-primer geometry','Source discussion197–203 distinguishes original nicked inputs,selected PCR descendants and homotypic flowcell limitations;exact molecular recovery/cluster growth not predicted.'))
     return g
