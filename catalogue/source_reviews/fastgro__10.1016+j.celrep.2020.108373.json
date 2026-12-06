@@ -90,6 +90,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-7160",
+      "reviewer": "checkpoint_7160_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native E7760S historical directional library revision",
+      "locations": "Published PMC7702699 Key Resources line 590; NEB E7760/E7765 v7.0_4/25 revision history text 5218–5255",
+      "findings": "Confirmed that period v3.0 and v3.1 were followed by procedure changes. The newer kit-family comparator cannot assign actual 2020 library operations or exact stock revision.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "The study-era manual issue and exact operative end prep, ligation and indexing remain open."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-6760",
       "reviewer": "checkpoint_6760_source_reader",
       "date": "2026-12-06",

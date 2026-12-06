@@ -4215,3 +4215,12 @@ the cached original before using its details. Identify which part of
 the actual library it supplies and retain study-specific exceptions.
 When the matching original remains inaccessible, record the missing
 locator and keep any evidence from a different revision conditional.
+
+### Checkpoint 7180 source priorities
+
+Prioritize unresolved vendor dependencies that already have a
+specific kit or catalogue identifier in the study. Use versioned
+manuals and verified archived locators to identify the relevant
+library step. Document an exact retrieval failure where it occurs
+and apply a conditional comparator only when its shared component
+or chemistry can be established.

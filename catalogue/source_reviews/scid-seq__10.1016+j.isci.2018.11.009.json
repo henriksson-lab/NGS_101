@@ -40,10 +40,18 @@
       "id": "conjugation2016",
       "role": "predecessor",
       "locator": "https://doi.org/10.1038/srep22675",
-      "availability": "unread",
+      "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Cited for conjugation;source identity read in article references but original not read.",
-      "reason": "Retrieval/read deferred by cap."
+      "inspection_scope": "Published version of record pp. 5–6, conjugate characterization, compared with defining Transparent Methods",
+      "reason": "The precedent establishes reagent provenance and its own QC. The 2018 scID-seq source identifies analytical barcode handling locally and does not delegate the older immuno-PCR readout. No reagent-design or conjugation workflow details were carried over.",
+      "original": "https://research.tue.nl/files/49991038/srep22675.pdf",
+      "pass_1": {
+        "reviewer": "bounded-source-review-7160",
+        "date": "2026-12-06",
+        "locations": "Published version of record pp. 5–6, conjugate characterization, compared with defining Transparent Methods",
+        "finding": "The precedent establishes reagent provenance and its own QC. The 2018 scID-seq source identifies analytical barcode handling locally and does not delegate the older immuno-PCR readout. No reagent-design or conjugation workflow details were carried over."
+      },
+      "pass_2": null
     },
     {
       "id": "idseq2018_data3",

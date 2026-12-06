@@ -60,10 +60,11 @@
       "id": "splinter_2012",
       "role": "linked_material",
       "locator": "https://doi.org/10.1016/j.ymeth.2012.04.009",
-      "availability": "unread",
+      "availability": "unavailable",
       "relevance": "relevant",
       "discovered_from": "main",
-      "inspection_scope": "Exact defining Methods reference 17, full preparation deferred to a follow-up source pass."
+      "inspection_scope": "Exact defining Methods reference 17, full preparation deferred to a follow-up source pass.",
+      "reason": "Defining MC-4C Methods explicitly delegates regular 4C template preparation to refs. 17 and 27. Erasmus repository confirms Methods 58:221–230 and DOI 10.1016/j.ymeth.2012.04.009 but exposes bibliography and abstract only. DOI opening did not expose the original full procedural text in this pass."
     }
   ],
   "bounded_checks": [

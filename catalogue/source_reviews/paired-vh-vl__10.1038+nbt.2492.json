@@ -30,10 +30,18 @@
       "id": "ippo2012",
       "role": "predecessor",
       "locator": "https://doi.org/10.1371/journal.pone.0035497",
-      "availability": "unread",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Original retrieval/read deferred by cap, network accessibility untested.",
-      "inspection_scope": "Reference3 identity read, cited with linkage primers; exact inherited components need predecessor-source reading."
+      "reason": "The cited source analyzes separate native immunoglobulin transcript libraries. It supports the provenance of a comparator primer family; it does not establish exact inheritance of the physically paired study orders or linker chemistry. No repertoire sequence records were analyzed.",
+      "inspection_scope": "Published Ippolito et al. 2012, RNA Extraction and cDNA Generation, Table 1 identity and Roche readout scope; defining DeKosky native blood Methods",
+      "original": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0035497",
+      "pass_1": {
+        "reviewer": "bounded-source-review-7160",
+        "date": "2026-12-06",
+        "locations": "Published Ippolito et al. 2012, RNA Extraction and cDNA Generation, Table 1 identity and Roche readout scope; defining DeKosky native blood Methods",
+        "finding": "The cited source analyzes separate native immunoglobulin transcript libraries. It supports the provenance of a comparator primer family; it does not establish exact inheritance of the physically paired study orders or linker chemistry. No repertoire sequence records were analyzed."
+      },
+      "pass_2": null
     },
     {
       "id": "v_gene2010",

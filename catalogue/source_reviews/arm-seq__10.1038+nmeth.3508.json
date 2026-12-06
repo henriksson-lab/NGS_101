@@ -130,7 +130,24 @@
       "availability": "unread",
       "relevance": "relevant",
       "discovered_from": "article",
-      "reason": "Selected historical catalogue and revision unassigned. Candidate E7300/E7330/E7560/E7580 guides are comparators only."
+      "reason": "The defining Methods do not name a kit number or manual revision. The dated E7300 Set 1 and later combined-kit instructions remain comparators; neither identifies the study stock."
+    },
+    {
+      "id": "neb_e7300_v12_reference",
+      "role": "vendor",
+      "locator": "New England Biolabs NEBNext Multiplex Small RNA Library Prep Set 1 E7300S/L public manual mirror",
+      "original": "https://www.yumpu.com/en/document/view/11511314/manual-nebnext-multiplex-small-rna-library-prep-set-for-illumina-",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "E7300S/L v1.2 January 2013",
+      "discovered_from": "article",
+      "reason": "Study-era reference for the named kit family; catalogue member unassigned in the article.",
+      "pass_1": {
+        "reviewer": "checkpoint_7160_source_reader",
+        "date": "2026-12-06",
+        "locations": "Cover, revision footer, kit contents and preparation pp. 4–6",
+        "finding": "Set 1 describes the 3-prime adapter, RT oligo and subsequent 5-prime adapter order and their separate roles. The 2015 article only names the kit family, so neither the specific set nor its exact oligo assignments can be promoted."
+      }
     }
   ],
   "deferred": [
@@ -176,6 +193,21 @@
       ],
       "oligo_scraper": "Full source-bundle scrape_primers run 2026-10-28 before source transcription.",
       "verification": "Protocol-local partial graph suite/build; no sequencing-publishability claim."
+    },
+    {
+      "round": "7160",
+      "reviewer": "bounded-source-check",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Study-era identity comparison for the selected analytical library.",
+      "locations": "Defining ARM-seq Methods PMC4553111 line 105; public E7300S/L v1.2 cover/footer and pp. 4–6; current combined-guide revision history.",
+      "findings": "Set 1 describes the 3-prime adapter, RT oligo and subsequent 5-prime adapter order and their separate roles. The 2015 article only names the kit family, so neither the specific set nor its exact oligo assignments can be promoted.",
+      "deferred": [
+        "The defining Methods do not name a kit number or manual revision. The dated E7300 Set 1 and later combined-kit instructions remain comparators; neither identifies the study stock.",
+        "No public reads sampled."
+      ],
+      "verification": "Scoped source-review schema check; publication status unchanged.",
+      "oligo_scraper": "Original primer bundle checked in this round."
     }
   ],
   "unlinked_page_adjudication": {

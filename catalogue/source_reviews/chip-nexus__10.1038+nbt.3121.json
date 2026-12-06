@@ -140,10 +140,18 @@
       "id": "rhee_pugh_2012_chipexo",
       "role": "predecessor",
       "locator": "https://doi.org/10.1002/0471142727.mb2124s100",
-      "availability": "unread",
+      "availability": "read",
       "relevance": "relevant",
       "discovered_from": "read_0",
-      "reason": "Directly cited in Part C for specific inherited ChIP-exo handling. Exact complete source and study substitution review remain open."
+      "reason": "Original inspected at the linked location for the stated scope.",
+      "original": "https://pmc.ncbi.nlm.nih.gov/articles/pmid/23026909/",
+      "source_version": "PMC3813302 NIHMS411323 author manuscript associated with Curr Protoc 2012 Unit 21.24 doi 10.1002/0471142727.mb2124s100",
+      "pass_1": {
+        "reviewer": "checkpoint_7160_source_reader",
+        "date": "2026-12-06",
+        "locations": "Introduction and native mammalian Basic Protocol 2 on-bead treatment, compared with published ChIP-nexus Supplementary Protocol 1 Part C lines 202–219.",
+        "finding": "The citation supplies earlier bead-bound end processing and exonuclease treatment. ChIP-nexus supplies its own Dynabead workups and Illumina adapter route. The predecessor explicitly uses SOLiD finishing and its adapter sequence and loading are outside this inheritance."
+      }
     }
   ],
   "linked_information": {
@@ -159,6 +167,20 @@
   "missing_claims": [],
   "conclusion": "Source-qualified public schematic preserves the selected resection boundary. Complete source review and exact study product geometry remain open.",
   "bounded_checks": [
+    {
+      "round": "post-7160",
+      "reviewer": "checkpoint_7160_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native inherited on-bead ChIP-exo operations",
+      "locations": "He et al. published supplementary protocol 1 Part C lines 202–219; Rhee and Pugh 2012 DOI 10.1002/0471142727.mb2124s100, PMC3813302 author manuscript Introduction and native on-bead workflow",
+      "findings": "Record the directly cited predecessor and separate its end processing and nuclease trimming from the study-specific Dynabead workups, Illumina adaptor ligation and later finishing.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Final edition differences and occupied sample-specific ends are not inferred."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
     {
       "round": "2026-10-29-ngs-expansion-18",
       "reviewer": "dna_round18",

@@ -138,11 +138,12 @@
     {
       "id": "truseq_small_rna_rev_d",
       "role": "vendor",
-      "locator": "Illumina TruSeq Small RNA Sample Preparation Guide, part 15004197 Rev D May 2012, identified from Illumina 15004197 v02 revision history",
-      "availability": "unread",
+      "locator": "Illumina TruSeq Small RNA Sample Preparation Guide 15004197 Rev D, May 2012, legacy manufacturer URL",
+      "availability": "unavailable",
       "relevance": "relevant",
       "discovered_from": "truseq_small_rna_v02",
-      "reason": "Exact study revision is unassigned; this period release remains to be located and checked."
+      "reason": "The exact legacy Rev D URL is printed in DTU thesis 83692989 p. 105, §3.11. The manufacturer URL and archive index were inaccessible in this retrieval pass. Rev C and v02 do not establish study revision or ordered oligos.",
+      "original": "https://support.illumina.com/documents/MyIllumina/b76a55b0-4ac7-4ee7-aa23-0e993cf7f467/TruSeq_SmallRNA_SamplePrep_Guide_15004197_D.pdf"
     },
     {
       "id": "ercc_am4456740",
@@ -157,6 +158,23 @@
         "date": "2026-12-06",
         "locations": "Manufacturer original ERCC RNA Spike-In Control Mix User Guide 4455352 Rev D, cover and pp. 6–7",
         "finding": "Part 4456740 is the single Mix 1 stock configuration. The guide sets general sample-dependent dilution advice, while the detailed study supplement gives its experiment-specific value."
+      }
+    },
+    {
+      "id": "truseq_small_rna_rev_c_reference",
+      "role": "vendor",
+      "locator": "Illumina TruSeq Small RNA Sample Preparation Guide 15004197 Rev C, archived Boston University PDF",
+      "original": "https://www.bu.edu/iscf/files/2011/05/TruSeq_SmallRNA_SamplePrep_Guide_15004197_C.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "15004197 Rev C",
+      "discovered_from": "original_supp",
+      "reason": "Period comparator matching the named RA3/RTP/RP1/RPI reagent roles only.",
+      "pass_1": {
+        "reviewer": "checkpoint_7160_source_reader",
+        "date": "2026-12-06",
+        "locations": "Cover and kit inventory, extracted lines 385–431, compared with published CEL-Seq mmc4 lines 304–373",
+        "finding": "Rev C assigns vendor stock identifiers for RA3, RTP, RP1 and the RPI family named by the authors. The study supplement specifies its own role-specific use and does not identify a revision or a single RPI member."
       }
     }
   ],
@@ -302,6 +320,21 @@
         "Exact stored sample amount and selected historical index remain open."
       ],
       "verification": "Original comparison and scraper; no reads sampled."
+    },
+    {
+      "round": "7160",
+      "reviewer": "bounded-source-check",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Study-era identity comparison for the selected analytical library.",
+      "locations": "Published CEL-Seq mmc4 lines 304–373; Illumina 15004197 Rev C cover and inventory; Illumina 15004197 v02 revision history for Rev D.",
+      "findings": "Rev C assigns vendor stock identifiers for RA3, RTP, RP1 and the RPI family named by the authors. The study supplement specifies its own role-specific use and does not identify a revision or a single RPI member.",
+      "deferred": [
+        "The exact legacy Rev D URL is printed in DTU thesis 83692989 p. 105, §3.11. The manufacturer URL and archive index were inaccessible in this retrieval pass. Rev C and v02 do not establish study revision or ordered oligos.",
+        "No public reads sampled."
+      ],
+      "verification": "Scoped source-review schema check; publication status unchanged.",
+      "oligo_scraper": "Original primer bundle checked in this round."
     }
   ],
   "conclusion_update": "2026-10-17 (agent-K-second-reader): the detailed 9-page supplement (mmc4) is now retrieved from the publisher CDN and read by two readers. Review status changed from blocked to in_progress: the supplement barrier is resolved and the remaining action is ordinary retrieval and reading of the 2012 TruSeq Small RNA kit guide. The conclusion above is kept as the earlier state.",

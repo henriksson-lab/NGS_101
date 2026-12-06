@@ -30,10 +30,18 @@
       "id": "barcode_predecessor",
       "role": "predecessor",
       "locator": "https://doi.org/10.1038/ncomms11784",
-      "availability": "unread",
+      "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Cited for barcode-droplet library strategy;original not read in this pass.",
-      "reason": "Retrieval/read deferred by cap."
+      "inspection_scope": "Published Lan et al. 2016, Generation of barcode droplets, compared with associated SiC-seq PMC5531050 analytical barcode custody",
+      "reason": "The predecessor distinguishes DNA template material from an independent barcode-reagent population. This is custody evidence only, with no transfer of organism-specific handling, sample chemistry or production efficiency claims.",
+      "original": "https://www.nature.com/articles/ncomms11784.pdf",
+      "pass_1": {
+        "reviewer": "bounded-source-review-7160",
+        "date": "2026-12-06",
+        "locations": "Published Lan et al. 2016, Generation of barcode droplets, compared with associated SiC-seq PMC5531050 analytical barcode custody",
+        "finding": "The predecessor distinguishes DNA template material from an independent barcode-reagent population. This is custody evidence only, with no transfer of organism-specific handling, sample chemistry or production efficiency claims."
+      },
+      "pass_2": null
     },
     {
       "id": "retention_predecessor",

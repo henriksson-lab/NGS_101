@@ -349,6 +349,10 @@ def render_page():
         '<p>Part C of the published December 2014 protocol starts with bead-bound ChIP '
         'chromatin. This page follows one selected library strand through exonuclease '
         'treatment, circularization, BamHI reopening, and amplification.</p>',
+        '<p>The cited 2012 ChIP-exo method establishes on-bead end processing and '
+        'exonuclease trimming. ChIP-nexus follows its own Part C Dynabead workups and '
+        'Illumina adapter-ligation route. The predecessor’s SOLiD adapter and '
+        'downstream finishing do not supply this library.</p>',
         caveat('INFERRED: the retained dA and selected first-copy register are derived '
                'from the printed oligos. The B01 index is a table example. Native genomic '
                'bases and alternative product classes remain variable.'),

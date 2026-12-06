@@ -22,19 +22,35 @@
       "id": "lan2016",
       "role": "predecessor",
       "locator": "https://doi.org/10.1038/ncomms11784",
-      "availability": "unread",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Retrieval/read deferred by cap; not asserted inaccessible.",
-      "inspection_scope": "Article reference26 identity read; predecessor original not inspected."
+      "reason": "This predecessor establishes a separately generated barcode-droplet stock for a DNA-template assay. The Abseq antibody-tag-specific input, reporter pairing and acknowledged study-specific boundaries remain local.",
+      "inspection_scope": "Published Lan et al. 2016, Generation of barcode droplets",
+      "original": "https://www.nature.com/articles/ncomms11784.pdf",
+      "pass_1": {
+        "reviewer": "bounded-source-review-7160",
+        "date": "2026-12-06",
+        "locations": "Published Lan et al. 2016, Generation of barcode droplets",
+        "finding": "This predecessor establishes a separately generated barcode-droplet stock for a DNA-template assay. The Abseq antibody-tag-specific input, reporter pairing and acknowledged study-specific boundaries remain local."
+      },
+      "pass_2": null
     },
     {
       "id": "eastburn2014",
       "role": "predecessor",
       "locator": "https://doi.org/10.1093/nar/gku606",
-      "availability": "unread",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Retrieval/read deferred by cap; not asserted inaccessible.",
-      "inspection_scope": "Reference33 identity read; original not inspected."
+      "reason": "The cited native mammalian analytical method establishes physical device and sorting context. It assays cellular RNA, so the Abseq antibody reporter and downstream DNA library assembly are outside the inherited scope.",
+      "inspection_scope": "Published Eastburn et al. 2014, Materials and Methods, Fabrication and operation of microfluidic devices and sorting sections",
+      "original": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4176366/",
+      "pass_1": {
+        "reviewer": "bounded-source-review-7160",
+        "date": "2026-12-06",
+        "locations": "Published Eastburn et al. 2014, Materials and Methods, Fabrication and operation of microfluidic devices and sorting sections",
+        "finding": "The cited native mammalian analytical method establishes physical device and sorting context. It assays cellular RNA, so the Abseq antibody reporter and downstream DNA library assembly are outside the inherited scope."
+      },
+      "pass_2": null
     },
     {
       "id": "eastburn2013",

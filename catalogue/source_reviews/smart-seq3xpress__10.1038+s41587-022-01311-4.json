@@ -976,7 +976,24 @@
       "availability": "unread",
       "relevance": "relevant",
       "discovered_from": "paper",
-      "reason": "Study-named pipeline for extracting and mapping distinct read classes. Exact historical release/default settings not independently checked."
+      "reason": "The paper specifies zUMIs 2.8.2 or later for Smart-seq and separately reports 2.9.3 for the 10x comparator. Exact code and default settings for each study run remain unassigned.",
+      "inspection_scope": "Defining PMC9546772, Primary data processing lines 100–103, and cached author repository landing page"
+    },
+    {
+      "id": "mgi_app_a_manual_2023",
+      "role": "vendor",
+      "locator": "https://en.mgi-tech.com/Uploads/Temp/file/20240410/661609766ec3f.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "mgi_app_a_manual",
+      "source_version": "MGI H-1000004155-01 manual 1.0, September 2023, kit V1.0",
+      "pass_1": {
+        "reviewer": "bounded-source-review-7160",
+        "date": "2026-12-06",
+        "locations": "Official manual cover, revision history, §§1.1–1.2 and 2.1",
+        "finding": "Supports a linear double-stranded library input to a later App-A reference workflow. The revision table records 5.0 in March 2022 and later changes to cleanup and pooling. This later printing cannot establish the study-era native conversion."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {

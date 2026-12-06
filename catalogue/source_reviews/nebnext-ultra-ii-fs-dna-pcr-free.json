@@ -63,11 +63,19 @@
     {
       "id": "library_qpcr_kit",
       "role": "vendor",
-      "locator": "NEBNext Library Quant Kit for Illumina E7630S/L; explicitly named in original E7430/E7435 v2.0_6/25 \u00a71.3.25",
-      "availability": "unread",
+      "locator": "NEBNext Library Quant Kit for Illumina E7630S/L; explicitly named in original E7430/E7435 v2.0_6/25 §1.3.25",
+      "availability": "read",
       "relevance": "relevant",
       "discovered_from": "manual_web",
-      "reason": "The defining guide identifies the analytical stock and its use; the exact historical companion protocol was outside this capped pass."
+      "reason": "Original inspected at the linked location for the stated scope.",
+      "original": "https://www.neb.com/en/-/media/nebus/files/manuals/manuale7630_e7642.pdf?hash=315DE0C67F57258F4E34766917A47762&rev=10c73021694a4311b12234fceae30a70",
+      "source_version": "NEB E7630S/L Library Quant Kit for Illumina v8.0_06/23",
+      "pass_1": {
+        "reviewer": "checkpoint_7160_source_reader",
+        "date": "2026-12-06",
+        "locations": "Printed Introduction, Figure 1 workflow and §§1.2–1.5, compared with E7430/E7435 v2.0_6/25 §1.3.25.",
+        "finding": "The original defines the one supplied P5/P7 primer mix, independent library dilution and separate standard reactions. It supports the analytical path of the named kit without supplying literal primer oligos, touched template registers or a claim that the 2025 defining guide fixes companion revision."
+      }
     }
   ],
   "linked_information": {
@@ -94,6 +102,20 @@
   ],
   "conclusion": "Two readers checked available official kit and adaptor manuals, including 12-nt UMI and i7/i5 read lengths. The specific cited September 2025 kit revision remains unavailable; historical-variant claims stay blocked.",
   "bounded_checks": [
+    {
+      "round": "post-7160",
+      "reviewer": "checkpoint_7160_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Named analytical quantification kit versus PCR-free production stock",
+      "locations": "NEB E7430/E7435 v2.0_6/25 §1.3.25–26 and manufacturer E7630S/L Quant Kit v8.0_06/23 pp. 3–4",
+      "findings": "Track the independent library dilution and analytical PCR using one supplied primer mix and independent reference DNA standards. Production stock bypasses the analytical PCR.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Literal primer sequences, complete native occupied contacts and any later companion-revision changes remain open."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
     {
       "round": "2026-10-17-breadth-first-13",
       "reviewer": "root",

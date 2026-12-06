@@ -142,7 +142,7 @@ def protocol_graph():
  x = recover('ripa_licl_wash', 'Wash immunoprecipitated chromatin in RIPA-LiCl', x)
  x = recover('pretag_wash', 'Wash twice in cold Tris-Cl before adding tagmentation buffer', x)
  stock=g.input('tde1_stock','One 1 µL addition of Illumina Nextera Tagment DNA Enzyme',
-               M.MOLECULAR,source='ChIPmentation Methods; Illumina 15027987 Rev. B pp. 9, 21–23: '+TDE_GUIDE)
+               M.MOLECULAR,source='ChIPmentation Methods; Illumina 15027987 Rev. B pp. 9, 21–23 for kit-family component identity only: '+TDE_GUIDE)
  loaded=g.product('loaded_ends','Adapter ends loaded with the Tn5 from the same TDE1 stock; native strands unassigned',M.ADAPTER)
  tn5=g.product('tn5','Tn5 catalyst in the same TDE1 stock',M.CATALYST)
  g.react('tde1_components','Identify the co-present transposome components',K.GENERIC,

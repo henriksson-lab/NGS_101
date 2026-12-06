@@ -142,7 +142,44 @@ def protocol_graph():
                     M.QC, state=final.state)
  g.react('retain_library', 'Allocate independent quantification and sizing samples', K.SPLIT,
          ((final,I.TEMPLATE),),(library,quant,sizing),changes_molecule=False, source=qc_source)
- g.mark_terminal(Terminal(quant.id, Disposition.QC, 'E7630 qPCR is an analytical assay.'))
+ quant_source = 'NEB E7630S/L Quant Kit v8.0_06/23, Introduction and §§1.2–1.5'
+ diluent = g.input('quant_diluent', 'NEBNext Library Quant Dilution Buffer', M.CONDITION,
+                   source=quant_source)
+ diluted = g.product('diluted_qpcr_sample', 'Independently diluted library sample for analytical PCR',
+                     M.QC, state=quant.state)
+ g.react('dilute_qpcr_sample', 'Dilute the withdrawn library sample for the quantification range',
+         K.GENERIC, ((quant, I.TEMPLATE), (diluent, I.CONDITION)), (diluted,),
+         changes_molecule=False, source=quant_source)
+ premix = g.input('quant_primer_mix', 'One supplied E7630 Library Quant Primer Mix', M.MOLECULAR,
+                  source=quant_source)
+ forward = g.product('quant_p5_primer', 'P5-targeting primer in the quantification mix', M.OLIGO)
+ reverse = g.product('quant_p7_primer', 'P7-targeting primer in the same mix', M.OLIGO)
+ g.react('quant_primer_components', 'Identify the two primer functions of the supplied mix',
+         K.GENERIC, ((premix, I.TEMPLATE),), (forward, reverse), changes_molecule=False,
+         source=quant_source)
+ mix = g.input('quant_master_mix', 'E7630 Library Quant Master Mix', M.CATALYST, source=quant_source)
+ counted_template = g.product('amplified_qpcr_sample', 'Amplified analytical library aliquot', M.QC)
+ g.react('quantify_library_pcr', 'Amplify the separate library sample for quantification', K.PCR,
+         ((diluted, I.TEMPLATE), (forward, I.STRUCTURAL), (reverse, I.STRUCTURAL), (mix, I.CATALYST)),
+         (counted_template,), source=quant_source,
+         geometry=PCRGeometry.unavailable(diluted.state,
+             reason='E7630 identifies the primer targets. The literal primer orders and native '
+                    'occupied contacts on the selected PCR-free library remain unresolved.'))
+ standards = g.input('quant_standards', 'E7630 DNA standards in independent wells', M.MOLECULAR,
+                     source=quant_source)
+ standard_result = g.product('quant_standard_curve', 'Independent DNA standard curve', M.CONDITION)
+ g.react('measure_quant_standards', 'Measure DNA standards in separate reference wells',
+         K.GENERIC, ((standards, I.TEMPLATE), (mix, I.CATALYST),
+                     (forward, I.STRUCTURAL), (reverse, I.STRUCTURAL)),
+         (standard_result,), changes_molecule=False, source=quant_source)
+ observed = g.product('library_qpcr_result', 'Analytical library quantification result', M.QC)
+ g.react('read_library_quantification', 'Compare sample signal with the separate standard curve',
+         K.GENERIC, ((counted_template, I.TEMPLATE), (standard_result, I.CONDITION)),
+         (observed,), changes_molecule=False, source=quant_source)
+ g.mark_terminal(Terminal(observed.id, Disposition.QC, 'Independent analytical material. The production library remains PCR-free.'))
+ g.declare_reviewed_scope((diluent.id, 'dilute_qpcr_sample', premix.id, 'quant_primer_components', mix.id,
+                           'quantify_library_pcr', standards.id, 'measure_quant_standards',
+                           'read_library_quantification'), quant_source)
  g.mark_terminal(Terminal(sizing.id, Disposition.QC,
                          'High Sensitivity Bioanalyzer or TapeStation sizing.'))
  g.sequence(library, SequencingPlan(acquisition="unspecified", limitation=SOURCE_LIMITATION))

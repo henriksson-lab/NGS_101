@@ -76,9 +76,9 @@
       "role": "linked_material",
       "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE56572",
       "discovered_from": "published_data_addendum",
-      "availability": "unread",
+      "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Methods metadata and linked originals deferred to a separate capped pass; no reads sampled."
+      "reason": "Publisher addendum 10.1038/nchem.1959 explicitly links GSE56572 as carrying experimental and analysis protocol summaries. The exact GEO accession page did not return its contents in this pass. No reads or sample rows were analyzed."
     }
   ],
   "linked_information": {

@@ -54,10 +54,16 @@
       "id": "gerlach2019",
       "role": "predecessor",
       "locator": "https://doi.org/10.1038/s41598-018-37977-7",
-      "availability": "unread",
-      "relevance": "relevant",
-      "reason": "Source original retrieval/reading deferred by cap.",
-      "inspection_scope": "Prior intracellular epitope/fixation work cited in defining article; no molecular defaults imported."
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "The defining Introduction cites RAID as earlier plate-based intracellular measurement. RAID Results identify a modified plate SORT-seq/CEL-Seq2 readout, while the defining QuRIE Methods explicitly use droplet inDrop adaptations. The citation supplies background and does not establish a delegated native QuRIE library stock or material.",
+      "inspection_scope": "QuRIE-seq published PDF Introduction, lines 84\u201392 and STAR Methods microfluidic library branch; RAID PMC6365588 Results, simultaneous quantification section, lines 122\u2013126.",
+      "pass_1": {
+        "reviewer": "round-7160-original-scope",
+        "date": "2026-12-06",
+        "locations": "QuRIE published PDF lines 84\u201392; published RAID PMC6365588 Results lines 122\u2013126",
+        "finding": "The defining Introduction cites RAID as earlier plate-based intracellular measurement. RAID Results identify a modified plate SORT-seq/CEL-Seq2 readout, while the defining QuRIE Methods explicitly use droplet inDrop adaptations. The citation supplies background and does not establish a delegated native QuRIE library stock or material."
+      }
     }
   ],
   "bounded_checks": [

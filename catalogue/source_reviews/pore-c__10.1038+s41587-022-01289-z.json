@@ -208,7 +208,22 @@
       "availability": "unread",
       "relevance": "relevant",
       "discovered_from": "paper",
-      "reason": "The current page prints Rev AQ March 2026. Exact revision used in the original human series remains unidentified."
+      "reason": "Study identifies SQK-LSK109 kit but does not state the manual revision. Rev AJ is now recorded as a separately inspected same-kit comparator; printed 2019 identifier alone does not establish the deployed revision."
+    },
+    {
+      "id": "ont_gdna_lsk109_rev_aj",
+      "role": "vendor",
+      "locator": "https://ostr.ccr.cancer.gov/wp-content/uploads/2023/06/gDNA-sqk-lsk109-GDE_9063_v109_revAJ_14Aug2019-minion.pdf.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "reason": "NIH-hosted ONT MinION/SpotON export establishes a genomic same-kit comparator under printed Rev AJ identity. Deshpande et al. identify the kit after SPRI selection and cite several platforms, without naming an edition. The operation-level comparator does not establish the study version, exact reaction, loading quantities or adapter junction.",
+      "pass_1": {
+        "reviewer": "round-7160-original-scope",
+        "date": "2026-12-06",
+        "locations": "Printed GDE_9063_v109_revAJ_14Aug2019, cover, DNA repair/end prep p. 6 and SpotON handoff p. 11",
+        "finding": "NIH-hosted ONT MinION/SpotON export establishes a genomic same-kit comparator under printed Rev AJ identity. Deshpande et al. identify the kit after SPRI selection and cite several platforms, without naming an edition. The operation-level comparator does not establish the study version, exact reaction, loading quantities or adapter junction."
+      }
     }
   ],
   "linked_information": {

@@ -74,10 +74,12 @@
       "locator": "10x Chromium Single Cell 3-prime v3 and 5-prime manufacturer guides for alternate GoT routes",
       "availability": "unread",
       "relevance": "relevant",
-      "reason": "Alternate input routes remain outside the selected 3-prime v2 review.",
+      "reason": "The exact v3 guide separates recovery of the original GEM-RT stock from amplification. The GoT Methods put their shared branching boundary after first-strand recovery; v3 is a distinct alternative and the selected local model still uses 3′ v2. The separately cited 5′ route remains outside this pass.",
       "pass_1": null,
       "pass_2": null,
-      "discovered_from": "nature_article"
+      "discovered_from": "nature_article",
+      "inspection_scope": "CG000183 Rev A §§2.1–2.2, and GoT associated Methods Genotyping of Transcriptomes",
+      "source_version": "Inspected 3′ v3 CG000183 Rev A alternative; 5′ alternate original still open"
     },
     {
       "id": "chromium_v2_procedure",
@@ -113,6 +115,23 @@
       },
       "pass_2": null,
       "discovered_from": "chromium_v2_procedure"
+    },
+    {
+      "id": "chromium_v3_cg000183_rev_a",
+      "role": "vendor",
+      "locator": "/husky/henriksson/NGS101_papers/sources/10x-chromium-single-cell-3-ge-v3/scg_CG000183_ChromiumSingleCell3__v3_UG_Rev-A.pdf.txt",
+      "original": "https://raw.githubusercontent.com/Teichlab/scg_lib_structs/master/data/10X-Genomics/CG000183_ChromiumSingleCell3__v3_UG_Rev-A.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "10x CG000183 Rev A actual manufacturer guide",
+      "discovered_from": "10x_v2_v3_guide",
+      "pass_1": {
+        "reviewer": "bounded-source-review-7160",
+        "date": "2026-12-06",
+        "locations": "CG000183 Rev A §§2.1–2.2, and GoT associated Methods Genotyping of Transcriptomes",
+        "finding": "The exact v3 guide separates recovery of the original GEM-RT stock from amplification. The GoT Methods put their shared branching boundary after first-strand recovery; v3 is a distinct alternative and the selected local model still uses 3′ v2. The separately cited 5′ route remains outside this pass."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {

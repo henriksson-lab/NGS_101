@@ -264,7 +264,8 @@ def index_pcr(graph, released, polymerase):
                        limitation="Published Methods report NextSeq 500 or MGI acquisition. "
                                   "This graph ends at the Illumina-compatible library before any conversion. "
                                   "Experiment-specific read cycles remain unassigned. The published analysis "
-                                  "recognizes 5′ UMI reads by the TSO-derived tag and also analyzes internal reads."))
+                                  "uses zUMIs 2.8.2 or later to recognize 5′ UMI reads by the "
+                                  "TSO-derived tag and also analyzes internal reads."))
 
 
 def render_page():

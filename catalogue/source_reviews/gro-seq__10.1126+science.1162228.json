@@ -247,6 +247,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-7160",
+      "reviewer": "checkpoint_7160_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native historical Small RNA Isolation Kit scope",
+      "locations": "Core et al. published original SOM pp. 18–19, text 690–700; Illumina Small RNA Sample Preparation Guide 1004239 Rev D, printed August 2010",
+      "findings": "The named 2008 reagent-stock identity remains distinct from the 2010 guide. The latter is a later comparator only and does not assign the actual 2008 library oligos.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact 2008 kit documentation, complete oligo orders and cited phosphatase original remain open."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-6380",
       "reviewer": "checkpoint_6380_source_reader",
       "date": "2026-12-06",

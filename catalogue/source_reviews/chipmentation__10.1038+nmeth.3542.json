@@ -172,12 +172,19 @@
       "id": "nextera_kit",
       "role": "linked_material",
       "locator": "Illumina Nextera DNA Sample Prep Guide 15027987 Rev B, July 2012",
-      "availability": "unread",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint_7160_source_reader",
+        "date": "2026-12-06",
+        "locations": "Mirrored original printed kit contents pp. 8–9, Tagmentation of Genomic DNA and Clean-Up of Tagmented DNA pp. 21–23.",
+        "finding": "The printed guide identifies TDE1 as the enzyme and distinguishes it from TD buffer and later PCR stocks. Vendor purified genomic tagmentation and cleanup do not supply the study-specific bead-bound workflow and do not determine exact loaded strands."
+      },
       "pass_2": null,
-      "reason": "July 2012 Rev B is documented in the January 2016 revision history. The study cites the kit family and does not assign that exact revision. The January 2016 manufacturer revision history was rechecked in checkpoint 5640. Its accessible PDF is v01 and does not stand in for the July 2012 Rev B body. Historical original and loaded strands remain open.",
-      "discovered_from": "paper"
+      "reason": "Original inspected at the linked location for the stated scope.",
+      "discovered_from": "paper",
+      "original": "https://abcdocz.com/doc/262800/nextera-dna-sample-preparation-guide-%C2%AE",
+      "source_version": "Illumina Nextera DNA Sample Preparation Guide Part #15027987 Rev. B, July 2012 per official v01 revision history"
     },
     {
       "id": "nextera_2016_comparator",
@@ -219,6 +226,20 @@
   ],
   "conclusion": "The defining papers and ATAC predecessor have two recorded reads. The January 2016 Illumina guide identifies TDE1 as Tagment DNA Enzyme. It lists July 2012 Rev B in its revision history. The study-era guide and native loaded strands remain open.",
   "bounded_checks": [
+    {
+      "round": "post-7160",
+      "reviewer": "checkpoint_7160_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native TDE1 provenance versus kit workflow substitution",
+      "locations": "Original Illumina 15027987 Rev B printed pp. 8–9 and 21–23, accessible mirrored guide; published ChIPmentation Methods",
+      "findings": "Verified the actual Rev B body names TD and TDE1 separately and uses a different purified-DNA procedure. Qualify the guide as kit-family component evidence in the graph and retain the study-specific bead route.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "The study does not name its guide revision or disclose complete loaded strands."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
     {
       "round": "2026-10-16-breadth-first-02",
       "reviewer": "root",
