@@ -42,7 +42,10 @@ for prefix in ('ion','fwd'):
     # omitting an uncertainty argument on a source-reference constructor.
     constructor=M.ion_library if prefix=='ion' else M.fwd_library
     c(prefix+' reference bases are inferred by default',all(s.inferred for s in constructor() if not s.placeholder))
-c('platform comparison does not assert a checked physical split',g.steps['platform_variants'].kind,StepKind.MAGIC)
+c('FWD consumes a separate native RNA preparation',
+  g.steps['assign_fwd_platform'].inputs[0].material, 'fwd_independent_rna')
+c('Ion receives only the represented recovered material',
+  g.steps['platform_variants'].outputs, ('ion_rna',))
 c('DTT release uses a molecular reducing reagent',g.materials['dtt'].kind,M.MaterialKind.MOLECULAR)
 c('DTT contributes to chemical release structurally',next(p.role for p in g.steps['release'].inputs if p.material=='dtt'),M.InputRole.STRUCTURAL)
 M.render_page()  # Every source/version annotation and both endpoints remain renderable.

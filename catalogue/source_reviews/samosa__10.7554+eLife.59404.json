@@ -81,6 +81,18 @@
       "deferred": [
         "No study-specific PacBio adapter order or contact can be transferred to the K562 native sequencing library."
       ]
+    },
+    {
+      "scope": "Selected native K562 soluble chromatin and the separately allocated second preparation",
+      "locations": "Published eLife eLife.59404 VOR v2 Methods, Isolation of nuclei, MNase digest, and overnight dialysis, JATS text line 262",
+      "findings": "The original supports separate digestion, quench, nuclear recovery, overnight lysis and supernatant recovery from each initial aliquot. The graph follows each aliquot through those operations.",
+      "deferred": [
+        "Actual recovery of individual DNA species, subsequent second-aliquot use and historical SMRTbell assembly."
+      ],
+      "documents": 1,
+      "round": "checkpoint-9040",
+      "reviewer": "checkpoint-9040-root",
+      "date": "2026-12-06"
     }
   ],
   "work_status_reason": "Next action is ordinary reading/retrieval of identified historical kit/source scopes or independent review. The selected capped pass did not establish a specific access barrier; model geometry remains unresolved. No absence conclusion.",

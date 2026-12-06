@@ -166,7 +166,7 @@ def protocol_graph():
          ((prepared, R.TEMPLATE), (donor, R.STRUCTURAL), (ligase, R.CATALYST)),
          (adapted,), geometry=vendor_end, source=kit_reference)
  x=op(g,'historical_neb_library',adapted,
-      'Source NEBNext Ultra DNA library finishing and plate indexing; historical USER, primer and product assignments unresolved')
+      'Source unmodified NEBNext Ultra finish from released RAD DNA; the custom adapter, USER omission and primer replacement pertain to the separate Original RAD procedure')
  other=g.input('other_plates','Independent source plate-indexed libraries; actual selected pool and pre-capture aliquots unassigned',K.MOLECULAR,primary=True);pool=g.product('plate_library_pool','Source physically combined plate libraries for capture',K.MOLECULAR);g.react('pool_libraries','Source pooled indexed plate libraries before one capture',S.POOL,((x,R.TEMPLATE),(other,R.TEMPLATE)),(pool,))
  pre,capture=split(g,'pre_post_capture',pool,('Independent source pre-capture comparison aliquot','Source library aliquot entering MYbaits capture'));g.mark_terminal(Terminal(pre.id,Disposition.UNRESOLVED,'Actual separate pre-capture sequencing arm; not returned to captured library.'))
  x=op(g,'mybaits_hybridization',capture,'Source MYcroarray500RAD-locus bait pool, supplied MYbaits protocol; selected recommended bait concentration case,one-fifth comparator separate',S.HYBRIDIZATION,'Source biotinylated RNA bait collection complementary to trout RAD tags; File S2 orders unreviewed')

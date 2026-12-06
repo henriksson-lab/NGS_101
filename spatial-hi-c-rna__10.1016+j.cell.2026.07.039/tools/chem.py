@@ -5,6 +5,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene,Segment,revcomp,feature,complement_segments
 from protocol_graph import DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
+from protocol_model import role
 from pcr import PCRGeometry
 from illumina import P5, P7
 import nextera as nx
@@ -304,7 +305,13 @@ def protocol_graph():
     hic = b.x
     b.x=cdna;b.clean('cdna_wash','2x400ulB&W/Tween/inhibitor;Tris/Tween/inhibitor;water')
     tso=mix(b,'tso','ONEsourceTSOpremixdescribed200ul, listed22+44+44+88+5.5+11+5.5=220ul; exactdoseunassembled',[('enzyme',K.CATALYST,R.CATALYST,'Actual11ulMaximaHMinus'),('nt',K.MOLECULAR,R.STRUCTURAL,'Actual22ul10mMdNTP'),('oligo',K.OLIGO,R.STRUCTURAL,'Table S7 template-switching oligo from this premix'),('inhibitor',K.CATALYST,R.CATALYST,'Actual5.5ulinhibitor'),('buffer',K.CONDITION,R.CONDITION,'Actual44ul5xbuffer/44ulFicoll/88ulwater')], states={'oligo': tso_primer_scene()})
-    b.op('tso','On-beadRT30min/42C90min',S.MAGIC,tso,reason='Source200ulversus220ulretained; finalformulation/wholeTSOlandingunassembled.');b.clean('tso_wash','400ulTris/Tweenthenwater')
+    switched = Scene()
+    switched.strand("Bead-bound cDNA", [role("Native cDNA transcript interval"),
+                                        role("Template-switch-derived end; copied register unresolved")],
+                    label="Source on-bead template-switched cDNA class")
+    b.op('tso', 'Template-switch the recovered bead-bound cDNA', S.TEMPLATE_SWITCHING, tso,
+         product='Selected switched cDNA still on the same beads', state=switched)
+    b.clean('tso_wash','400ulTris/Tweenthenwater')
     b.op('prepare_cdna_pcr','220ulbeadPCRstock110ul2xKAPAHiFiHotStart/8.8ul10uMprimer1and2/92.4ulwater',S.GENERIC,pcrmix(b,'cdna_pcr_mix','ONEactualsource220ulKAPApreparedPCRstock;8.8uleachprimerinterpretationunassembled'))
     b.split('cdna_50ul','Source50ulbeadPCRmixturepertube, selectedone','Actual50ulPCRinput','ActualotherbeadPCRallocations/stock, number/poolingscheduleunassembled')
     initial_pcr_source = 'Associated STAR Methods, RNA library generation, PMC13509204 line 284'
@@ -355,8 +362,19 @@ def protocol_graph():
          product='Amplified cDNA pool for Nextera XT preparation')
     b.clean('cdna_amplicon_clean', '0.6× SPRI recovery of the amplified cDNA')
     b.split('xt_2ng','Actual2ngcDNAstockaliquot/diluteto5ul','Actual2ngXTinput','ActualuntransferredcDNAstock/otherPCRallocations')
-    b.op('xt_tagment','10ulTagmentDNAbuffer/5ulAmpliconTagmentmix55C5min',S.MAGIC,(b.stock('xt_mix','ActualhistoricalXT5ulAmpliconTagmentmix; oligos/endinventoryunassembled',K.MOLECULAR,R.STRUCTURAL),b.cond('xt_buffer','Actual10ulTagmentDNAbuffer')),reason='ActualsourceXT2ngboundary, no canonicalvendoradapter/gapconstructor.')
-    b.op('xt_stop','5ulNTbufferRT5min',S.QUENCHING,(b.cond('xt_nt','ActualNTbuffer'),))
+    tag_view = Scene()
+    tag_view.strand("Selected tagmented cDNA", [
+        role("Inserted tag arm; occupied sequence unresolved"),
+        role("Fragment of selected cDNA"),
+        role("Opposite arm; strand and gap unresolved"),
+    ], label="Representative fragmented cDNA with incompletely assigned tag ends")
+    b.op('xt_tagment', 'Tagment the selected native cDNA using the named Nextera XT mix',
+         S.FRAGMENTATION,
+         (b.stock('xt_mix','Source Nextera XT Amplicon Tagment Mix; loaded ends unassigned',
+                  K.MOLECULAR,R.STRUCTURAL), b.cond('xt_buffer','Source Tagment DNA buffer')),
+         product='Tagmented cDNA and co-present reagent mixture', state=tag_view)
+    b.op('xt_stop', 'Stop the Nextera XT reaction with the reported neutralization buffer',
+         S.QUENCHING, (b.cond('xt_nt','Source NT buffer'),), state=b.x.state)
     xt_primers = mix(b, 'xt_pcr_mix', 'One published 25 µL XT PCR mixture', [
         ('enzyme', K.CATALYST, R.CATALYST, 'DNA polymerase carried in 15 µL PCR master mix'),
         ('nt', K.MOLECULAR, R.STRUCTURAL, 'Nucleotides carried in the same PCR master mix'),
@@ -369,7 +387,7 @@ def protocol_graph():
     })
     b.op('xt_pcr', 'Amplify the stopped Nextera XT cDNA tagmentation reaction', S.PCR, xt_primers,
          geometry=PCRGeometry.unavailable(
-             Scene(),
+             b.x.state,
              reason='Table S7 establishes both primer families. The assigned members and occupied '
                     'contacts on the actual tagmented cDNA remain open.',
          ),

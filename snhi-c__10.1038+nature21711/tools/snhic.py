@@ -182,10 +182,10 @@ def protocol_graph() -> ProtocolGraph:
     final = final_library()
     library = g.product("library", final.name, MaterialKind.LIBRARY,
                         state=final, inferred=True, source=LIBRARY_CAVEAT)
-    window = g.input("library_size_window", "300–1300 bp size-selection interval",
-                     MaterialKind.SELECTION,source=core_source)
+    window = g.input("library_size_window", "Reported 300–1300 bp selection interval",
+                     MaterialKind.CONDITION, source=core_source)
     g.react("library_prep", "Prepare the submitted library with the reported 300–1300 bp size selection",
-            StepKind.MAGIC, ((core_submission, InputRole.TEMPLATE),(window,InputRole.SELECTION)), (library,),
+            StepKind.MAGIC, ((core_submission, InputRole.TEMPLATE), (window, InputRole.CONDITION)), (library,),
             source=core_source,
             reason="The selected oocyte/zygote Supplementary Methods describe the VBCF submission "
                    "and 300–1300 bp selection but leave its timing relative to end conversion open. "

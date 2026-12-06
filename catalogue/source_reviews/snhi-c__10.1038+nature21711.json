@@ -127,6 +127,18 @@
         "VBCF original library preparation record for the single-nucleus samples and exact relevant GenomiPhi instructions. The bulk control remains separately qualified."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "scope": "VBCF preparation boundary for the native mouse oocyte and zygote route",
+      "locations": "Flyamer et al. published Supplementary Methods, Single-nucleus Hi-C on mouse oocytes and zygotes, local lines 54–66; later Wapl study DOI 10.1083/jcb.201906100, p. 11, Single-nucleus Hi-C",
+      "findings": "The defining supplement specifies a size window within the outsourced preparation but no selection medium or timing. The graph supplies the reported interval as a condition, without creating an apparent selection reagent. The later study names an Ultra II kit for its own libraries and does not establish historical use.",
+      "deferred": [
+        "Contemporaneous VBCF workflow for the Flyamer libraries, ordered stocks and selection timing."
+      ],
+      "documents": 2,
+      "round": "checkpoint-9040",
+      "reviewer": "checkpoint-9040-root",
+      "date": "2026-12-06"
     }
   ]
 }

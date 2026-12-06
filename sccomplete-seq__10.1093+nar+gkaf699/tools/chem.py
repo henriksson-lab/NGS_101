@@ -6,6 +6,7 @@ from chemdraw import Construct, Scene, Segment, complement_segments, revcomp, fe
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,SourceItem,SequencingPlan,Terminal,Disposition
+from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2
 PAGE_FILE = "sccomplete-seq.html"
@@ -193,10 +194,43 @@ def protocol_graph():
     large_stock=g.input('large_construct_stock','Actualhistoricalv3.1largeconstructionpreparedstocks; molecularprecursors/formulationsunassembled, knownsourcePCRoligosretained',K.MOLECULAR)
     lf=g.product('large_construct_f','SourceTableS2libraryforward fromsameconstructioninventory',K.OLIGO,state=oligo(LIB_F),chemical_state={'source_ordering':SOURCE_ORDERINGS['libF'],'PS_last_two_bonds':True})
     lr=g.product('large_construct_r','SourceTableS2fragmented-libraryindexedreverse fromsameinventory',K.OLIGO,state=indexed_scene(LONG_R_TAIL),chemical_state={'source_ordering':SOURCE_ORDERINGS['longR']})
-    other=g.product('large_construct_other','Otheractualhistoricalconstructioninventory, enzyme/NT/adapterintermediatesunassembled',K.MOLECULAR)
-    g.react('large_stock_components','CopresentknownsourcePCRoligos andotherhistoricalconstructioninventory, notextraadditions',S.GENERIC,((large_stock,R.TEMPLATE),),(lf,lr,other),changes_molecule=False)
-    b.op('large_construct','Finish the large cDNA library with the historical Chromium v3.1 kit, including adapter ligation and indexing',inputs=((lf,R.STRUCTURAL),(lr,R.STRUCTURAL),(other,R.STRUCTURAL)),product='Sourcelargefractionindexedlibrarypreparation; wholeends/adapters/productsunassembled',
-         reason='The defining Methods delegate large-library construction to the kit. The exact historical preparation and native library geometry remain open.')
+    large_amp_polymerase = g.product('large_index_polymerase', 'Polymerase from the historical indexing mix',
+                                     K.CATALYST)
+    g.react('large_stock_components','CopresentknownsourcePCRoligos andotherhistoricalconstructioninventory, notextraadditions',S.GENERIC,((large_stock,R.TEMPLATE),),(lf,lr,large_amp_polymerase),changes_molecule=False)
+    large_source = ('Published scComplete-seq PMC12276002 JATS line 82; named Chromium v3.1 GEX guide '
+                    'CG000204 Rev D §3.2–3.5 as conditional procedural reference')
+    b.clean('large_size_selection', 'INFERRED — select the fragmented cDNA fraction per cited kit')
+    ligation_stock = g.input('large_ligation_adapter', 'Chromium v3.1 kit adapter class; native order unassigned',
+                             K.ADAPTER, source=large_source, inferred=True)
+    ligation_enzyme = g.input('large_ligase', 'Ligase in the cited v3.1 adapter-ligation preparation',
+                              K.CATALYST, source=large_source, inferred=True)
+    ligated = Scene.duplex([Segment('Selected adapter-bearing cDNA; junctions unresolved',
+                                    'XXXXXXXX', placeholder=True)],
+                           label='INFERRED — representative adapter-bearing duplex')
+    b.op('large_ligation', 'INFERRED — attach kit adapters to the retained large cDNA',
+         S.LIGATION, ((ligation_stock,R.STRUCTURAL),(ligation_enzyme,R.CATALYST)),
+         product='Large cDNA with attached adapters; actual native seals unassigned', state=ligated,
+         geometry=AdapterLigationGeometry.unavailable(
+             'The study delegates to Chromium v3.1; the dA-tailed recipient is shown. '
+             'Native kit adapter strands, selected revision and covalent junctions remain open.', b.x.state),
+         source=large_source)
+    b.clean('large_ligation_cleanup', 'INFERRED — recover the ligated large cDNA before index PCR')
+    indexed_large = Scene.duplex(
+        [Segment('Indexed large-fraction cDNA; complete order unresolved',
+                 'XXXXXXXX', placeholder=True)],
+        label='Representative indexed DNA product of the large-library PCR',
+    )
+    b.op('large_construct','Amplify the large cDNA with the published library primer classes',
+         S.PCR, ((lf,R.STRUCTURAL),(lr,R.STRUCTURAL),(large_amp_polymerase,R.CATALYST)),
+         product='Source large-fraction indexed library; occupied sites remain open', state=indexed_large,
+         geometry=PCRGeometry.unavailable(b.x.state,
+             reason='The study Table S2 supplies both PCR primer classes, but does not choose '
+                    'the active index member or establish landing on both occupied kit junctions.'),
+         source=large_source)
+    g.declare_reviewed_scope((ligation_stock.id, ligation_enzyme.id, 'large_size_selection',
+                              'large_size_selection_condition', 'large_ligation',
+                              'large_ligation_cleanup_condition', 'large_ligation_cleanup',
+                              large_amp_polymerase.id, 'large_construct'), large_source)
     finished.append(('large',b.x));selected=[]
     for name,prepared in finished:
         b.x=prepared

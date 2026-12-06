@@ -121,7 +121,7 @@ def graph_for_condition(condition='Na++PDS'):
     g=ProtocolGraph(TITLE+' — '+condition,authority=SOURCE,representation='published_instance')
     current=g.input('genomic_dna','Human genomic DNA source NA18507',K.MOLECULAR,state=SequencingPopulation('input'),primary=True)
     current=op(g,'library_boundary','Prepare genomic library with TruSeq DNA Sample Prep',S.MAGIC,current,SequencingPopulation('library'),'TruSeq DNA Sample Prep kit; study-specific revision and native adapter/PCR geometry unassigned')
-    current=op(g,'flowcell_boundary','Source independent sequencing clusters; exact bridge/strand geometry unassembled',S.MAGIC,current,SequencingPopulation('cluster'),'source Illumina array-sequencing workflow')
+    current=op(g,'flowcell_boundary','Establish independent genomic template clusters on the flow cell; cluster chemistry unresolved',S.MAGIC,current,SequencingPopulation('cluster'),'source Illumina array-sequencing workflow')
     current=op(g,'first_prime','Hybridize the recipe’s first-read primer to the original template',
                S.HYBRIDIZATION,current,SequencingPopulation('primed'),
                'Published scripts deliver HP10 or the MOESM31 HP102 channel before Read 1',

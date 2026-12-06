@@ -58,7 +58,7 @@ def selftest():
     c('Exonuclease reaction retains debris before cleanup',g.steps['exonuclease'].outputs,('exonuclease_product',))
     c('First physical cleanup consumes post-digestion mixture',g.steps['cleanup_one_step'].inputs[0].material,'exonuclease_product')
     c('Actual two MNase templates are allocated before separate processing',tuple(g.steps['mnase_allocations'].outputs),('mnase_first','mnase_second'))
-    c('Second processed material derives from second aliquot',g.steps['other_aliquot_processing'].inputs[0].material,'mnase_second')
+    c('Second processed material derives from second aliquot',g.steps['other_mnase'].inputs[0].material,'mnase_second')
     c('Naked positive derives from purified nonmethylated control',g.steps['positive_allocation'].inputs[0].material,'nonmeth_purified')
     c('Positive is repurified after its own marking',g.steps['positive_digest_rna'].inputs[0].material,'positive_marked')
     c('SAM doses enter the original reaction at distinct stages',
@@ -66,7 +66,8 @@ def selftest():
       ('sam_initial', 'sam_replenish'))
     c('Final QA allocations do not become production library',tuple(g.terminals[k].disposition for k in ('qubit_result','bioanalyzer_result')),(Disposition.QC,Disposition.QC))
     c('Secondphysicalcleanup retained',g.steps['library_step'].inputs[0].material,'cleanup_one')
-    c('Solubilization does not invent dialysis hardware','membrane/exchange operation invented' in g.steps['solubilize'].label,True)
+    c('Soluble recovery follows the source overnight incubation',
+      g.steps['soluble_separation'].inputs[0].material, 'solubilize_product')
     c.report()
 def pop(label):
     return mixture(('source DNA',(role(label),)),('other physical material',(role('other original DNA/RNA/protein or reaction remnants; exact partition and recovery unquantified'),)))
@@ -174,30 +175,51 @@ def control_preparations(g, chromatin):
     repurified=control_purification(g,'positive',marked)
     g.mark_terminal(Terminal(repurified.id,Disposition.UNRESOLVED,'Source positive approximately320ng SMRTbell continuation/QA/stock allocations unassembled; independent control preparation retained.'))
 
+def recover_mnase_chromatin(g, nuclei, prefix=""):
+    """Keep the two source aliquots independent through chromatin recovery."""
+    source = "Published eLife.59404 VOR v2, Methods: Isolation of nuclei, MNase digest, and overnight dialysis"
+    digest = prefix + "mnase"
+    digested = op(g, digest, "Digest nuclear chromatin with MNase", S.DIGESTION, nuclei,
+                  pop("MNase-cut chromatin, remaining DNA and cleavage remnants"),
+                  "Micrococcal nuclease", K.CATALYST, R.CATALYST)
+    quenched = op(g, prefix + "quench", "Quench the MNase reaction with EGTA on ice",
+                  S.QUENCHING, digested, digested.state, "EGTA")
+    recovered = cleanup(g, prefix + "nuclei_recovery", "Recover digested nuclei by centrifugation",
+                        quenched, quenched.state)
+    lysed = op(g, prefix + "solubilize", "Incubate recovered nuclei overnight in Tep20 with lysolecithin",
+               S.PERMEABILIZATION, recovered,
+               pop("Liberated chromatin and insoluble nuclear material"), "Tep20 and lysolecithin")
+    condition = g.input(prefix + "soluble_condition", "Centrifugation to remove nuclear debris", K.CONDITION)
+    soluble = g.product(prefix + "soluble", "Collected soluble chromatin supernatant", K.MOLECULAR,
+                        state=pop("Soluble chromatin fibres"))
+    pellet = g.product(prefix + "insoluble", "Separated insoluble pellet", K.MOLECULAR,
+                       state=pop("Nuclear debris; molecular partition unassigned"))
+    separation = prefix + "soluble_separation"
+    g.react(separation, "Collect the soluble chromatin supernatant", S.CLEANUP,
+            ((lysed, R.TEMPLATE), (condition, R.CONDITION)), (soluble, pellet),
+            changes_molecule=False, source=source)
+    g.mark_terminal(Terminal(pellet.id, Disposition.UNRESOLVED,
+                             "Physical pellet; downstream disposition unassigned."))
+    g.declare_reviewed_scope((digest, prefix + "quench", prefix + "nuclei_recovery_step",
+                              prefix + "solubilize", condition.id, separation), source)
+    return soluble
+
+
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE,representation='published_instance')
     x=g.input('cells','source K562 cell preparation',K.MOLECULAR,state=pop('chromatin, RNA and cellular components; methylation positions unassigned'),primary=True)
     x=cleanup(g,'cells_wash','Source300g5min/PBS wash',x,x.state)
-    x=op(g,'nuclei','Source HEPES/KCl/MgCl2/Triton/glycerol nuclei isolation,5minice',S.MAGIC,x,x.state,'source nuclei-isolationbuffer')
+    x=op(g,'nuclei','Source HEPES/KCl/MgCl2/Triton/glycerol nuclei isolation,5minice',S.PERMEABILIZATION,x,pop('Released nuclei and other cellular material'),'source nuclei-isolationbuffer')
     x=cleanup(g,'nuclei_wash','Source600g5min4C nuclei recovery/BufferM wash',x,x.state)
+    x = op(g, "resuspend_nuclei", "Resuspend washed nuclei before allocating the two aliquots",
+           S.GENERIC, x, x.state, "Prewarmed calcium-supplemented Buffer M")
     first=g.product('mnase_first','Actual first1ml nuclei aliquot for source MNase reaction',K.MOLECULAR,state=x.state)
     second=g.product('mnase_second','Actual second1ml nuclei aliquot for independently prepared source MNase reaction',K.MOLECULAR,state=x.state)
     g.react('mnase_allocations','Source262 nuclei distributed into two1ml aliquots BEFORE digestion',S.SPLIT,((x,R.TEMPLATE),),(first,second))
-    other_reagents=g.input('other_mnase_supplies','Actual second-aliquot MNase1U/50millionnuclei,Ca,EGTA,Tep20/lysolecithin workflow supplies; stock packaging unassembled',K.MOLECULAR)
-    other_soluble=g.product('other_soluble','Actual independently processed second-aliquot soluble chromatin; exact molecular recovery/nextallocation unassembled',K.MOLECULAR,state=pop('independent second-aliquot soluble oligonucleosomes'))
-    other_pellet=g.product('other_insoluble','Actual second-aliquot insoluble fraction; molecular partition unassigned',K.MOLECULAR)
-    g.react('other_aliquot_processing','Source second aliquot MNase/quench/recovery/overnight solubilization/centrifugation; internal chemistry unassembled',S.MAGIC,((second,R.TEMPLATE),(other_reagents,R.STRUCTURAL)),(other_soluble,other_pellet),reason='Source262 actual distinct pre-reaction aliquot; no cloning a reacted product or source-unsupported recombination.')
-    g.mark_terminal(Terminal(other_soluble.id,Disposition.UNRESOLVED,'Source does not locate recombination; second soluble preparation retained without invented pooling.'))
-    g.mark_terminal(Terminal(other_pellet.id,Disposition.UNRESOLVED,'Actual separated insoluble material; later disposition unassigned.'))
-    x=first
-    x=op(g,'mnase','Source1UMNase/50millionnuclei,1min37C with1mMCa',S.MAGIC,x,pop('MNase-cut chromatin fragments, original otherDNA and cleavage remnants; exact end geometry unreviewed'),'source S.aureusMNase andCa; variantMNase conditions separate')
-    x=op(g,'quench','Source2mMEGTA immediately/onice; no fragment disposal',S.QUENCHING,x,x.state,'source EGTA')
-    x=cleanup(g,'nuclei_recovery','Source600g5min4C recovery after MNase',x,x.state)
-    x=op(g,'solubilize','Source overnight4C Tep20/300µg/mllysolecithin; heading saysdialysis but no membrane/exchange operation invented',S.MAGIC,x,x.state,'source Tep20/lysolecithin incubation')
-    condition=g.input('soluble_condition','source12000g5min4C',K.CONDITION)
-    soluble=g.product('soluble','source collected soluble chromatin supernatant',K.MOLECULAR,state=x.state)
-    pellet=g.product('insoluble','source separated insoluble pellet',K.MOLECULAR,state=pop('insoluble material; molecular partition unquantified'))
-    g.react('soluble_separation','Source soluble chromatin supernatant collection',S.CLEANUP,((x,R.TEMPLATE),(condition,R.CONDITION)),(soluble,pellet));g.mark_terminal(Terminal(pellet.id,Disposition.UNRESOLVED,'Physical separated pellet; downstream disposition not assigned.'))
+    other_soluble = recover_mnase_chromatin(g, second, "other_")
+    g.mark_terminal(Terminal(other_soluble.id, Disposition.UNRESOLVED,
+                             "The source does not assign a downstream use to this separate preparation."))
+    soluble = recover_mnase_chromatin(g, first)
     methylation_input=g.product('methylation_input','Actual1.5ug soluble chromatin for selected200ul methylation reaction',K.MOLECULAR,state=soluble.state)
     control_input=g.product('nonmeth_input','INFERRED matched soluble-chromatin control allocation; actual stock-sharing/mass unassembled',K.MOLECULAR,state=soluble.state,inferred=True)
     stock=g.product('soluble_stock','Untransferred soluble chromatin stock; amount/nextuse unassigned',K.MOLECULAR,state=soluble.state)

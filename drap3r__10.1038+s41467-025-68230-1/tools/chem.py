@@ -108,7 +108,18 @@ def protocol_graph():
     g.react('polya_subtract','SourceDynabeadsmRNApurification retainfirstsupernatant',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),b.stock('polya_beads','ActualsourceDynabeadsmRNApurificationstock',K.SELECTION,R.SELECTION)),(polya,non));g.mark_terminal(Terminal(polya.id,Disposition.UNRESOLVED,'RetainedpolyAstocknotdiscardedbydefault; separate300ngDRSrouteoutsidegraph.'));b.x=non
     b.clean('non_polya_precip','SourceethanolprecipitateactualnonpolyAsupernatantRNA')
     b.aliquot('ribominus_input','Source10ugselectedRNAforRiboMinus','Actual10ugnonpolyARNA','UntransferrednonpolyARN Astock')
-    b.op('ribominus','SourceRiboMinusTranscriptomeIsolationKitdepletion',inputs=(b.stock('ribominus_stock','ActualRiboMinusRNAdepletionpreparedstocks; internalcapture/otherfractionstatesunassembled'),))
+    depletion_source = 'Published DRAP3R library preparation, PMC12775064 PDF lines 781–786'
+    depletion_stock = b.stock('ribominus_stock', 'Invitrogen RiboMinus Transcriptome Isolation Kit',
+                              K.SELECTION, R.SELECTION, source=depletion_source)
+    depleted = g.product('ribominus_product', 'Retained poly(A)- and rRNA-depleted RNA fraction',
+                         K.MOLECULAR, source=depletion_source)
+    excluded = g.product('ribominus_excluded', 'Material excluded by the rRNA depletion',
+                         K.WASTE, source=depletion_source)
+    g.react('ribominus', 'Retain the RNA fraction after RiboMinus depletion', S.SELECTION,
+            ((b.x, R.TEMPLATE), depletion_stock), (depleted, excluded),
+            source=depletion_source, changes_molecule=False)
+    g.discard(excluded, 'Depletion rejects are excluded from this library. Kit-internal fractions, carryover and recovery are unassigned.')
+    b.x = depleted
     b.clean('depleted_precip','SourceethanolprecipitateafterrRNAdepletion')
     assay_source = 'Published DRAP3R library preparation, PMC12775064 JATS line 204'
     assay_input = g.product('qubit_selected', 'Post-depletion RNA aliquot for Qubit', K.QC)

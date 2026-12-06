@@ -114,7 +114,7 @@ def protocol_graph():
  g.react("prepare","Generate the OmniPlex PCR template from the treated profile DNA",StepKind.MAGIC,
          ((denatured,InputRole.TEMPLATE),(enzyme,InputRole.CATALYST),(programme,InputRole.CONDITION)),(prepared,),
          source=preparation_source,
-         reason="Beagrie et al. report the WGA4 template-generation stage before PCR. "
+         reason="The aliquot stays in its own well through template generation and the pre-PCR spin. "
                 "Sigma WGA4 Technical Bulletin SG,AD,PHC 10/18-1 describes an OmniPlex product "
                 "with universal priming sites and proprietary preparation chemistry. "
                 "The historical attachment mechanism, oligos and contacts remain open.")

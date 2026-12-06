@@ -82,7 +82,7 @@ def prepared_rna_end(*, five_prime=False, ligated_three=False, ligated_five=Fals
 
 
 def op(g,key,x,label,kind=S.MAGIC,reagent='Source conditions; full mixture unassembled', *, state=None):
-    role=R.CATALYST if kind==S.DEPROTEINIZATION else R.CONDITION
+    role=R.CATALYST if kind in {S.DEPROTEINIZATION, S.DEPHOSPHORYLATION, S.PHOSPHORYLATION} else R.CONDITION
     stock=g.input(key+'_stock',reagent,K.CATALYST if role==R.CATALYST else K.CONDITION)
     y=g.product(key+'_product',label+'; physical substrate, products and reagent remnants retained until source separation',K.MOLECULAR,state=state)
     kw={'reason':'Source operation known; complete substrate/product/condition inventory unassembled.'}if kind==S.MAGIC else {}
@@ -107,19 +107,22 @@ def protocol_graph():
     x=clean(g,'clarify',x,'14krcf10min4C; transfer source supernatant')
     x=clean(g,'ip',x,'AntiHA orantibodyProteinG beadIP1h4C;highstringency/highsalt/lowsalt washes')
     e=g.input('rnase','WorkbookRNaseONE0.01–0.1Uul,30C3–10min;main0.025Uul8–12min separate',K.CATALYST);y=g.product('digested','Cleaved RNAs, protein complexes and reagent remnants; no predicted exact fragments',K.MOLECULAR);g.react('rnase_digest','Selected workbook on-bead RNA digestion',S.DIGESTION,((x,R.TEMPLATE),(e,R.CATALYST)),(y,));x=clean(g,'rnase_wash',y,'RemoveRNasemixture/addcoldHighStr then2NT2washes')
-    x=op(g,'pnk3',x,'Source PNK3prime dephosphorylation37C30min; ATP-freepH6.8mix',
+    x=op(g,'pnk3',x,'Dephosphorylate the RNA 3′ end with ATP-free PNK',
+         S.DEPHOSPHORYLATION, reagent='Workbook ATP-free PNK in pH 6.2–6.8 buffer',
          state=prepared_rna_end())
     x=clean(g,'pnk3_remove',x,'Magnetic removalPNKreaction; no extra wash before3ligation')
     x=ligate(g,'lig3',x,'Workbook3prime ligation16C2h-to-overnight','Source L3barcoded/IR800labelled reagent; precursor azide/3biotin inventory known, final conjugate/end state unassembled',
              state=prepared_rna_end(ligated_three=True))
     x=clean(g,'lig3_wash',x,'OneHighSaltorHighStr and2NT2 washes')
-    x=op(g,'pnk5',x,'Source5primePNK/ATP37C15min',state=prepared_rna_end(five_prime=True, ligated_three=True))
+    x=op(g,'pnk5',x,'Phosphorylate the RNA 5′ end after 3′ adapter ligation',
+         S.PHOSPHORYLATION, reagent='Workbook PNK and ATP', state=prepared_rna_end(five_prime=True, ligated_three=True))
     x=clean(g,'pnk5_wash',x,'Source2NT2 washes')
     x=ligate(g,'lig5',x,'Workbook5prime ligation16C2h','Source L5/IR680labelled chimeric reagent;7rNprecursor window versus hexamerprocessing retained; no precursor-dye equivalence assumed',
              state=prepared_rna_end(ligated_three=True, ligated_five=True))
     x=clean(g,'postlig_wash',x,'Source1–2NT2 washes;stepdownNT1. Optional10percentWB branch not selected')
     others=g.input('other_samples','Source independent indexed preparations typically combined before gel; identities/amounts unassigned',K.MOLECULAR,primary=True);y=g.product('pooled','Physical indexed-sample pool; not a covalent assembly',K.MOLECULAR);g.react('sample_pool','Main both-ended libraries typically pooled before single gel lane',S.POOL,((x,R.TEMPLATE),(others,R.TEMPLATE)),(y,))
-    x=op(g,'lds',y,'Workbook1.6xLDS75C15min')
+    x=op(g,'lds',y,'Heat the pooled sample in LDS before electrophoresis',
+         S.THERMAL_TREATMENT, reagent='Workbook LDS sample buffer and heating')
     x=clean(g,'membrane',x,'NuPAGE180V30–50min/transfernitrocellulose400mA27min;imageandcutselectedminimalbandandhigher. Main200V45min/400–500mA25min alternatives separate')
     x=op(g,'pk',x,'Workbook375ulPKbuffer+25ulProteinaseK50–55C45min',S.DEPROTEINIZATION)
     x=clean(g,'dt_capture',x,'TransferPKextract to20uloligodTbeads/600ulBIB,4C20min;BIB/NT2/PBSwashes. Mainroomtemperature orKCl alternatives unselected')

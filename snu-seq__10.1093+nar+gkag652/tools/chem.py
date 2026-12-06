@@ -182,12 +182,18 @@ def protocol_graph():
                  state=library_rna.state)
     fwd_rna=prod('fwd_rna','Recovered labelled RNA for the Illumina FWD branch, up to 5 µL',
                  state=library_rna.state)
-    react('platform_variants','Represent separate source-reported platform variants',StepKind.MAGIC,
-          ((library_rna,InputRole.TEMPLATE),),(ion_rna,fwd_rna),changes_molecule=False,
-          reason='The published Supplementary Methods, PDF p. 20 name alternatives: a maximum 5 µL '
-                 'library input in either the Ion Torrent or the Illumina FWD route. '
-                 'The comparison does not assign both aliquots to the same recovered sample.',
-          source='Published SNU-Seq Supplementary Methods, 3′ library preparation')
+    variant_source = 'Published SNU-Seq Supplementary Methods, 3′ library preparation, p. 20'
+    platform = inp('platform_choice', 'Source-reported QuantSeq assignments for two preparations',
+                   MaterialKind.CONDITION, source=variant_source)
+    fwd_prepared = inp('fwd_independent_rna', 'Independently prepared RNA for the observed FWD route',
+                       MaterialKind.MOLECULAR, state=library_rna.state, primary=True,
+                       source=variant_source)
+    react('platform_variants','Assign the represented RNA preparation to the Ion route',StepKind.GENERIC,
+          ((library_rna,InputRole.TEMPLATE),(platform,InputRole.CONDITION)),(ion_rna,),
+          changes_molecule=False,source=variant_source)
+    react('assign_fwd_platform','Assign the independent RNA preparation to the FWD route',StepKind.GENERIC,
+          ((fwd_prepared,InputRole.TEMPLATE),(platform,InputRole.CONDITION)),(fwd_rna,),
+          changes_molecule=False,source=variant_source)
 
     def library_branch(prefix,substrate,final,first_label,second_label,removal_label):
         # These dated guide operations are conditional assignments to the study.

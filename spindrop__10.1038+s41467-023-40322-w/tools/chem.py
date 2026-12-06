@@ -176,11 +176,27 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.TRANSCRIPTION, ((duplex, InputRole.TEMPLATE), (t7, InputRole.CATALYST),
                                          (rntps, InputRole.STRUCTURAL)), (transcribed,), source=ivt_source)
     graph.declare_reviewed_scope((t7.id, rntps.id, 'reference_ivt'), ivt_source)
+    post_ivt_source = "spinDrop Methods line 293; cited Zilionis et al. 2017, step 143"
+    bead_workup = graph.input("reference_post_ivt_beads", "AMPure RNA recovery from the delegated reference",
+                              MaterialKind.SELECTION, source=post_ivt_source, inferred=True)
+    rna_view = Scene()
+    rna_view.strand("amplified RNA", ivt_products.strands["amplified RNA"].segs,
+                    label="INFERRED — recovered amplified RNA; purity and yield unassigned")
+    purified_rna = graph.product("reference_recovered_arna", "Recovered amplified RNA for library preparation",
+                                 MaterialKind.MOLECULAR, state=rna_view, inferred=True)
+    wash_fraction = graph.product("reference_post_ivt_waste", "Separated bead-workup fractions",
+                                  MaterialKind.WASTE, inferred=True)
+    graph.react("recover_reference_arna", "INFERRED inherited inDrop — recover amplified RNA after IVT",
+                StepKind.CLEANUP, ((transcribed, InputRole.TEMPLATE),
+                                   (bead_workup, InputRole.SELECTION)),
+                (purified_rna, wash_fraction), source=post_ivt_source)
+    graph.declare_reviewed_scope((bead_workup.id, "recover_reference_arna"), post_ivt_source)
+    graph.discard(wash_fraction, "Reference bead wash/flowthrough; exact molecular partition unassigned.")
     library = graph.product("library_library", "spinDrop inDrop-v3 sequencing library", MaterialKind.LIBRARY, state=final)
     graph.react("library_unmodelled", "Remaining inherited inDrop library preparation after IVT", StepKind.MAGIC,
-                ((transcribed, InputRole.TEMPLATE),), (library,),
+                ((purified_rna, InputRole.TEMPLATE),), (library,),
                 reason="Published PMC10409775 Methods, Picoinjection of RT mix (line 293), delegates downstream preparation to inDrop. "
-                        "Post-IVT RNA recovery, later RNA/cDNA transformations, adapter assembly and final PCR are not yet mapped for this v3 implementation. "
+                        "Later RNA/cDNA transformations, adapter assembly and final PCR are not yet mapped for this v3 implementation. "
                        "This is a model/source-review boundary; it is not evidence that those methods were unpublished.")
     acquisition_source = "Published spinDrop Methods, Picoinjection of RT mix"
     sequencing_context = graph.input(

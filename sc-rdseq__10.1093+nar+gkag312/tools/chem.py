@@ -7,6 +7,7 @@ from chemdraw import Scene,Segment,feature,revcomp, workflow_from_protocol_graph
 from page import head, info
 from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2,INDEX2_PRIMER_RC
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,DetailView,Terminal,Disposition,SequencingPlan,SourceItem
+from protocol_model import role
 from pcr import PCRGeometry
 AUTHORITY='PublishedPMC13076218main70–76/98–142; SIactualFigS1p2/TableS1p20; nestedrDS_220.xlsxfirstsheetrows1–6. Closed3originals.'
 INDROPS_HANDOFF = (
@@ -110,19 +111,43 @@ def protocol_graph():
     g.react('rt_feed_components','Copresentcomponentsoftheactualpreparedfeedallocation, notnewadditions',S.GENERIC,((feed_used,R.TEMPLATE),),(fe,fn,fb),changes_molecule=False)
     op('droplets','Sourcecells/beads/RTlysis/oil→1–3nldroplets;selectedsc-rDwell50uloil+20ulmineralaftercollection',ports=((cells,R.TEMPLATE),(fe,R.CATALYST),(fn,R.STRUCTURAL),(fb,R.CONDITION),inp('oil','Source3mlHFE7500/2percentsurfactantstock; exactallocation/remainderunassigned',K.MOLECULAR,R.STRUCTURAL)))
     op('uv','Source365nm6.5Jcm-2/ice10minprimerrelease',ports=(inp('uv_conditions','Sourcephotocleavageconditions; remainingbead/linkerfatesunassembled'),))
-    op('first_rt','Source20rampedRTcycles8C12s15C45s20C45s30C30s50C15s; enzyme/NT/releasedprimerscopresent',ports=(inp('first_rt_conditions','Sourcethermalprogramme, nofreshprimers'),))
-    firstwell=g.product('first_well','One actual selected collected well; identity/volume unassigned',K.MOLECULAR)
-    otherwells=g.product('other_wells','Other actual1–2 selected collected wells; exact count/identities/volumes unassigned',K.MOLECULAR)
+    first_rt_source = 'Published sc-rDSeq Methods, droplet reverse transcription and full-length cDNA recovery'
+    droplet_input = x
+    droplet_template = g.product('first_rt_rna', 'Native RNA in the prepared droplets', K.MOLECULAR,
+                                 source=first_rt_source)
+    carried_enzyme = g.product('first_rt_carried_enzyme', 'Reverse transcriptase already supplied in the droplets',
+                               K.CATALYST, source=first_rt_source)
+    carried_primer = g.product('first_rt_primer', 'Released barcoded primer in the same droplets',
+                               K.OLIGO, source=first_rt_source)
+    g.react('first_rt_inventory', 'Identify the already-present source RT components', S.GENERIC,
+            ((droplet_input,R.TEMPLATE),),(droplet_template,carried_enzyme,carried_primer),
+            changes_molecule=False,source=first_rt_source)
+    x = droplet_template
+    first_copy_view = Scene()
+    first_copy_view.strand('cDNA', [role('Primer-derived barcode regions with unassigned member identity'),
+                                   role('Source RNA-derived DNA interval')],
+                           label='Representative first-strand cDNA')
+    first_copy_view.strand('native RNA', [role('Possible co-present original RNA')],
+                           label='Native RNA template; exact pairing and partition open')
+    op('first_rt','Copy the native RNA with the primer and enzyme carried inside the droplets',
+       S.REVERSE_TRANSCRIPTION, ((carried_enzyme,R.CATALYST),(carried_primer,R.STRUCTURAL),
+                                 inp('first_rt_conditions','Reported ramped first-strand RT program')),
+       product='First-strand cDNA in the same droplets',state=first_copy_view,source=first_rt_source)
+    g.declare_reviewed_scope(('first_rt_inventory',droplet_template.id,carried_enzyme.id,
+                              carried_primer.id,'first_rt'),first_rt_source)
+    firstwell=g.product('first_well','One actual selected collected well; identity/volume unassigned',K.MOLECULAR,state=x.state)
+    otherwells=g.product('other_wells','Other actual1–2 selected collected wells; exact count/identities/volumes unassigned',K.MOLECULAR,state=x.state)
     unselected=g.product('unselected_wells','Unallocated well-array material, if any; existence/amount/fate unassigned',K.MOLECULAR)
     g.react('well_allocation','Allocate actual2–3 collected-well contributions from firstRT well array; no fixed3-well or volume assignment',S.SPLIT,((x,R.TEMPLATE),),(firstwell,otherwells,unselected))
     g.mark_terminal(Terminal(unselected.id,Disposition.UNRESOLVED,'Any unselected array material is not implicitly pooled; no positive remainder quantity asserted'))
-    pooled=g.product('well_pool_product','Actual pooled2–3well sample/1000–3000cells; identities/individual volumes unassigned',K.MOLECULAR)
+    pooled=g.product('well_pool_product','Actual pooled2–3well sample/1000–3000cells; identities/individual volumes unassigned',K.MOLECULAR,state=firstwell.state)
     g.react('well_pool','Physically combine one selected well plus actual remaining1–2 selected wells',S.POOL,((firstwell,R.TEMPLATE),(otherwells,R.TEMPLATE)),(pooled,));x=pooled
-    clean('post_rt_oil', 'Remove excess mineral and carrier oil before breaking the pooled emulsion')
+    clean('post_rt_oil', 'Remove excess mineral and carrier oil before breaking the pooled emulsion', state=x.state)
     op('break_droplets', 'Release the post-RT aqueous preparation by breaking the emulsion',
        S.GENERIC, (inp('demulsifier', 'Inherited PFO and HFE-7500 addition', K.MOLECULAR, R.STRUCTURAL),),
-       product='Aqueous post-RT material, oil, beads and debris before separation', source=INDROPS_HANDOFF)
-    clean('aqueous_recovery', 'Recover aqueous cDNA material and filter out beads and debris')
+       product='Aqueous post-RT material, oil, beads and debris before separation', state=x.state,
+       source=INDROPS_HANDOFF)
+    clean('aqueous_recovery', 'Recover aqueous cDNA material and filter out beads and debris', state=x.state)
     exoi = inp('primer_exoi', 'Inherited Exonuclease I for unused primers', K.CATALYST, R.CATALYST)
     hinfi = inp('primer_hinfi', 'Inherited HinfI for primer-derived substrates', K.CATALYST, R.CATALYST)
     op('primer_digestion', 'Digest unused primer and primer-dimer material', S.DIGESTION,
@@ -154,7 +179,7 @@ def protocol_graph():
     op('second_rt','Reverse-transcribe the fragmented aRNA with PE2-N6-v2',S.REVERSE_TRANSCRIPTION,ports=(inp('pe2_random','Source2ul100uMPE2-N6-v2',K.OLIGO,R.STRUCTURAL,state=random_rt_scene()),inp('rt2_enzyme','Source1ulStellarScript200Uul',K.CATALYST,R.CATALYST),inp('rt2_nts','Actual1ul10mMdNTP',K.MOLECULAR,R.STRUCTURAL),inp('rt2_conditions','Second RT buffer, DTT and inhibitor; 25 °C for 10 min followed by 50 °C for 60 min')),
        state=second_rt_cdna())
     op('second_rt_stop','Heat-terminate the post-fragmentation reverse transcription at 80 °C for 10 minutes',
-       S.GENERIC,(inp('second_rt_stop_heat','80 °C for 10 minutes'),),
+       S.THERMAL_TREATMENT,(inp('second_rt_stop_heat','80 °C for 10 minutes'),),
        product='Heat-terminated cDNA reaction before water dilution',state=x.state,
        source='Published sc-rDSeq post-IVT library preparation, PMC13076218 JATS line 118')
     op('dilute','Source+20ulwaterto40ul',S.GENERIC,(inp('dilution_water','Actual20ulwater'),),
@@ -274,7 +299,11 @@ def selftest():
     c('FactoryQCnotproduction',g.terminals['round1_qc_selected'].disposition,Disposition.QC)
     c('aRNAbackupstored',g.terminals['arna_backup'].disposition,Disposition.STORED)
     c('aRNArestnotwaste',g.terminals['arna_rest'].disposition,Disposition.UNRESOLVED)
-    c('FirstRTafterUV',g.steps['first_rt'].inputs[0].material,'uv_product')
+    c('First RT inventory comes from the UV-treated droplets',
+      g.steps['first_rt_inventory'].inputs[0].material,'uv_product')
+    c('First RT uses the co-present template and supplies from that inventory',
+      tuple(port.material for port in g.steps['first_rt'].inputs[:3]),
+      ('first_rt_rna','first_rt_carried_enzyme','first_rt_primer'))
     c('SecondRTsourceallocationtrace',g.steps['second_rt'].inputs[0].material,'second_rt_input_product')
     c('cDNAbackupstored',g.terminals['cdna_backup'].disposition,Disposition.STORED)
     c('Cleanupusesproductionhalf',g.steps['cdna_clean'].inputs[0].material,'cdna_production')

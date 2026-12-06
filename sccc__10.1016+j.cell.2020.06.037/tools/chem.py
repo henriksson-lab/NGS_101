@@ -144,13 +144,47 @@ def _sccc_graph(d, final):
     graph.declare_reviewed_scope(("expression_silane", "expression_cleanup"),
         "Published Cell Methods, Single cell RNA-seq library preparation, explicitly resumes at step D "
         "of 10x Post GEM-RT Cleanup – Silane DynaBeads. Historical kit reference: CG00052 Rev D, step 2.")
+    expression_source = ("Published scCC Methods, single cell RNA-seq library preparation and Key Resources; "
+                         "10x Chromium 3′ v2 CG00052 Rev D, cDNA Amplification and cleanup")
+    amp_stock = graph.input("expression_amp_stock", "Expression cDNA amplification stock",
+                            MaterialKind.MOLECULAR, source=expression_source)
+    amp_f = graph.product("expression_amp_f", "Forward primer role in cDNA amplification stock",
+                          MaterialKind.OLIGO)
+    amp_r = graph.product("expression_amp_r", "Reverse primer role in cDNA amplification stock",
+                          MaterialKind.OLIGO)
+    amp_pol = graph.product("expression_amp_pol", "Polymerase in the same cDNA amplification stock",
+                            MaterialKind.CATALYST)
+    graph.react("expression_amp_components", "Identify expression amplification stock components",
+                StepKind.GENERIC, ((amp_stock, InputRole.TEMPLATE),), (amp_f, amp_r, amp_pol),
+                changes_molecule=False, source=expression_source)
+    amplified_expression = graph.product("expression_amp_product", "Amplified native expression cDNA",
+                                         MaterialKind.MOLECULAR, state=cleaned.state, inferred=True)
+    graph.react("expression_amplification", "Amplify the retained expression-branch cDNA",
+                StepKind.PCR, ((cleaned, InputRole.TEMPLATE), (amp_f, InputRole.STRUCTURAL),
+                               (amp_r, InputRole.STRUCTURAL), (amp_pol, InputRole.CATALYST)),
+                (amplified_expression,), source=expression_source,
+                geometry=PCRGeometry.unavailable(cleaned.state,
+                    reason="The expression-branch source delegates to the v2 kit. "
+                           "Actual ordered cDNA amplification primers and occupied sites remain open."))
+    amp_beads = graph.input("expression_amp_beads", "SPRIselect cleanup of expression cDNA",
+                            MaterialKind.SELECTION, source=expression_source, inferred=True)
+    retained_expression = graph.product("expression_amp_retained", "Cleaned expression cDNA for fragmentation",
+                                        MaterialKind.MOLECULAR, state=amplified_expression.state)
+    amp_waste = graph.product("expression_amp_waste", "Excluded expression cDNA workup fractions",
+                             MaterialKind.WASTE)
+    graph.react("recover_expression_amp", "Recover amplified expression cDNA using the cited kit cleanup",
+                StepKind.CLEANUP, ((amplified_expression, InputRole.TEMPLATE),
+                                   (amp_beads, InputRole.SELECTION)),
+                (retained_expression, amp_waste), source=expression_source)
+    graph.discard(amp_waste, "Excluded SPRIselect fractions; exact recovery remains open.")
+    graph.declare_reviewed_scope((amp_stock.id, "expression_amp_components", "expression_amplification",
+                                  amp_beads.id, "recover_expression_amp"), expression_source)
     expression_library = graph.product("expression_library", "scCC expression library",
                                        MaterialKind.LIBRARY, state=expression_final)
     graph.react("expression_library_prep", "Complete the expression library per 10x 3′ kit instructions",
-                StepKind.MAGIC, ((cleaned, InputRole.TEMPLATE),), (expression_library,),
-                reason="Cell Methods 'Single cell RNA-seq library preparation' delegates post-Silane "
-                       "purification, amplification, fragmentation and final library amplification "
-                       "to the manufacturer. Those kit steps and primer geometry are not reconstructed here.")
+                StepKind.MAGIC, ((retained_expression, InputRole.TEMPLATE),), (expression_library,),
+                reason="Cell Methods delegates fragmentation, adapter finishing and final library amplification "
+                       "to the manufacturer. Those occupied intermediates and primer geometry remain open.")
     graph.sequence(expression_library, SequencingPlan(limitation=
                    "Expression library sequenced on HiSeq 2500 or NovaSeq; linked to the scCC branch "
                    "by cell barcode. Run lengths and kit primer geometry remain unassigned."))

@@ -174,8 +174,9 @@ def protocol_graph():
     graph.react("post_rt_recovery", "Post-RT recovery boundary before the cDNA column",
                 StepKind.MAGIC, ((cdna, InputRole.TEMPLATE), (handling, InputRole.CONDITION)),
                 (recovered,), source=recovery_source,
-                reason="The published procedure delegates this step without assigning which linker "
-                       "variant was used. The fate and partition of RNA remain unresolved.")
+                reason="The HEK293/mES branch delegates this stage to Flynn et al. from step 26. "
+                       "The distinct HeLa primer route supplies no evidence for the selected linker "
+                       "variant. The fate and partition of RNA remain unresolved.")
     column_source = "Flynn et al. 2016, cited library preparation, step 51"
     cdna_column = graph.input("pre_page_cdna_column", "Zymo DNA Clean & Concentrator-5",
                               MaterialKind.SELECTION, source=column_source)

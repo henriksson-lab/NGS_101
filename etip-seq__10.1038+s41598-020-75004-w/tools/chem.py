@@ -283,6 +283,8 @@ def preparation_graph(branch='b'):
         retained_junction = b.x.state
         b.op('terminal_biotin_removal','SourceT4DNApolymerasewithdATP/dTTPremovesterminal-adaptorbiotinylatednucleotides',ports=(b.cat('terminal_t4pol','ActualfreshT4DNApolymeraseoperation'),b.inp('terminal_dntp','ActualdATPanddTTP',K.MOLECULAR,R.STRUCTURAL),b.inp('terminal_conditions','Sourceincubationdose/timeunassembled')),product='Sourceintendedterminal-adaptorbiotinremoval/internalbiotinretainedclasses; exactbackbone/byproducts/offproductsunassembled',
              state=retained_junction)
+        b.cleanup('terminal_biotin_workup', 'Recover purified DNA after terminal-adaptor processing',
+                  state=b.x.state)
         b.op('b_covaris', 'Shear DNA while retaining a selected internal joining junction',
              ports=(b.inp('b_shear_conditions', 'Source Covaris shearing to roughly 200 bp'),),
              kind=S.FRAGMENTATION, state=b.x.state,
@@ -350,7 +352,8 @@ def selftest():
     c('Secondligusescopresentadaptorendsnotfreshstock',g.steps['second_ligation'].inputs[1].material,'copresent_joining_ends')
     c('JoiningendinventoryproducedinactualPNK','copresent_joining_ends' in g.steps['pnk'].outputs,True)
     c('NoTEST500inselectedB','salt_fractionate'in g.steps,False)
-    c('TerminalprocessingbeforeCovaris',g.steps['b_covaris'].inputs[0].material,'terminal_biotin_removal_product')
+    c('Terminal processing feeds the reported purification',g.steps['terminal_biotin_workup'].inputs[0].material,'terminal_biotin_removal_product')
+    c('Purified DNA feeds Covaris',g.steps['b_covaris'].inputs[0].material,'terminal_biotin_workup_kept')
     c('CaptureactualCovarisproduct',g.steps['biotin_capture'].inputs[0].material,'b_covaris_product')
     c('Aphysicalfractionoutputs',tuple(a.steps['salt_fractionate'].outputs),('p1','p2'))
     c('P2recoveryusesactualeluate',a.steps['p2_digest'].inputs[0].material,'p2')

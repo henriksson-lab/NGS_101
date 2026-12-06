@@ -205,12 +205,17 @@ def protocol_graph():
     op('ivt','Source10DNA+15twoXT7RiboMAXbuffer+3enzymeMix+2betaine+1inhibitor=31ul/37C60min',ivt_components+(inp('ivt_buffer','Actual15ul2xT7RiboMAXbuffer; stockNTcompositionunassembled',K.MOLECULAR,R.STRUCTURAL),inp('ivt_conditions','Actual2ul5Mbetaine/1ulSUPERaseIn')),product='ActualIVTRNAreportsofDNAcontacts pluscopresentDNA/reagents/offproducts; completeRNAstarts/lengths/yieldunassembled')
     rna_parts = [role('RNA transcribed from the endogenous chromatin library'),
                  Segment('Selected 3′ poly(A) interval', 'A' * 10, inferred=True)]
+    tailing_supplies = components('tailing_supplies', 'Actual AM1350 poly(A) tailing kit', [
+        ('polymerase', K.CATALYST, R.CATALYST, 'Poly(A)-adding enzyme from the named kit'),
+        ('nucleotides', K.MOLECULAR, R.STRUCTURAL, 'Adenylate donor from the named kit'),
+    ])
     op('poly_a','INFERRED — representative tail from the source poly(A) reaction',
-       (inp('tailing_supplies','Source AM1350 kit; 37 °C for 10 min',K.MOLECULAR,R.STRUCTURAL),),
+       tailing_supplies,
+       kind=S.TAILING, source='Nano-C published Methods, IVT and direct-RNA sequencing (PMC10497529)',
        product='SourcepolyAtail-bearingIVTRNApopulation pluscopresenttemplates/reagents/failedproducts; exacttailunassigned',
        state=molecule('Selected poly(A)-tailed IVT RNA', rna_parts))
     clean('rna_clean','Source100ulRNACleanXP/elute12ulwater')
-    qc=g.product('rna_qc','ActualQubitRNAHSQCaliquot; volumeunassigned',K.QC);prod=g.product('rna_production','RemainingactualRNAproductionstock; volumeunassigned',K.MOLECULAR,state=x.state)
+    qc=g.product('rna_qc','ActualQubitRNAHSQCaliquot; volumeunassigned',K.QC,state=x.state);prod=g.product('rna_production','RemainingactualRNAproductionstock; volumeunassigned',K.MOLECULAR,state=x.state)
     g.react('rna_qc_split','SeparateactualQubitQCfromproduction',S.SPLIT,((x,R.TEMPLATE),),(qc,prod));g.mark_terminal(Terminal(qc.id,Disposition.QC,'ActualQubitRNAHS'));x=prod
     first_supplies=components('rna002_first','ActualhistoricalRNA002firstligation reagentinventory; packagingunassigned',[
         ('adaptor',K.OLIGO,R.STRUCTURAL,'Sourceknownfirstadaptoroligoclass; wholebody/modifications/strandsunassembled'),

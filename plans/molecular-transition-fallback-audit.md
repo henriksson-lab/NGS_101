@@ -5165,3 +5165,11 @@ files are the relevant revision, duplicates, or analysis outputs. Record
 the inspected section and its bearing on the unresolved step. Where
 the original supports a repair, update the graph and rerun publication
 checks before changing catalogue status.
+
+### Checkpoint 9040 break down source-supported opaque transitions
+
+Confirm that each flagged fallback runs in the selected graph. Where an
+original describes a physical operation inside an opaque transition,
+give that operation its own inputs and retained output. Preserve the
+local uncertainty on any remaining unknown chemistry. Give the next
+reaction the recovered molecule and verify the resulting sequence view.
