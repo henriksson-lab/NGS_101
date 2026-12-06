@@ -295,9 +295,19 @@ def protocol_graph():
                      "atac_spri", "atac_size_select", "atac_indexed", "atac_library",
                      "split_atac_library"))
 
-    rna_cf=graph.input("rna_cdna_forward","source RevA cDNA-PCR mix first binding role; primer species unassigned",MaterialKind.OLIGO)
-    rna_cr=graph.input("rna_cdna_reverse","same historical cDNA-PCR mix opposite binding role; species unassigned",MaterialKind.OLIGO)
-    rna_cp=graph.input("rna_cdna_polymerase","source RevA cDNA-amplification reagents; exact enzyme/formulation/cycle count unassigned",MaterialKind.CATALYST)
+    cdna_source = 'Weng et al. Supplementary Methods; 10x CG000338 Rev A §6.1, p. 54'
+    cdna_primers = graph.input('rna_cdna_primer_stock', 'Supplied cDNA Primers PN 2000089',
+                               MaterialKind.MOLECULAR, source=cdna_source)
+    rna_cf = graph.product('rna_cdna_forward', 'cDNA primer stock contribution for one binding role',
+                           MaterialKind.OLIGO)
+    rna_cr = graph.product('rna_cdna_reverse', 'cDNA primer stock contribution for the other binding role',
+                           MaterialKind.OLIGO)
+    graph.react('rna_cdna_primer_components', 'Identify the binding roles of the supplied cDNA primer stock',
+                StepKind.GENERIC, ((cdna_primers, InputRole.TEMPLATE),), (rna_cf, rna_cr),
+                changes_molecule=False, source=cdna_source)
+    graph.declare_reviewed_scope((cdna_primers.id, 'rna_cdna_primer_components'), cdna_source)
+    rna_cp = graph.input('rna_cdna_polymerase', 'Amp Mix PN 2000047/2000103 for cDNA amplification',
+                          MaterialKind.CATALYST, source=cdna_source)
     rna_amp=graph.product("rna_cdna_amplified","cDNA-amplified RNA-preparation mixture; carried DNA retained",MaterialKind.MOLECULAR,state=cell_state("RNA cDNA-PCR products",tagged=True,copied=True,amplified=True))
     graph.react("rna_cdna_pcr","Amplify cDNA from actual35µl mixed preamp aliquot",StepKind.PCR,((rna,InputRole.TEMPLATE),(rna_cf,InputRole.STRUCTURAL),(rna_cr,InputRole.STRUCTURAL),(rna_cp,InputRole.CATALYST)),(rna_amp,),geometry=PCRGeometry.unavailable(rna.state,reason="Actual mixed preamp aliquot enters cDNA-PCR. Historical primer species and complete native first-cycle/end geometry remain unassigned."))
     frag=graph.input("rna_fragmentation_reagents","source RevA library fragmentation reagents; formulation/conditions unassigned in inspected scope",MaterialKind.CATALYST)
@@ -335,9 +345,19 @@ def protocol_graph():
                   "3′ dT is inferred; full adapter strands and terminal modifications "
                   "are unassigned."))
     ligated = gex_recover("gex_post_ligation_workup", "Recover adapter-ligated DNA after SPRIselect", ligated)
-    index_f=graph.input("rna_index_forward","source RNA sample-index PCR forward binding role; selected species unassigned",MaterialKind.OLIGO)
-    index_r=graph.input("rna_index_reverse","source RNA sample-index PCR reverse binding role; selected species unassigned",MaterialKind.OLIGO)
-    index_p=graph.input("rna_index_polymerase","source RevA RNA sample-index PCR reagents; exact enzyme/conditions unassigned",MaterialKind.CATALYST)
+    index_source = 'Weng et al. Supplementary Methods; 10x CG000338 Rev A §7.5, p. 64'
+    index_stock = graph.input('rna_index_stock', 'One selected Dual Index TT Set A well',
+                              MaterialKind.MOLECULAR, source=index_source)
+    index_f = graph.product('rna_index_forward', 'Forward binding role in the selected TT pair',
+                            MaterialKind.OLIGO)
+    index_r = graph.product('rna_index_reverse', 'Reverse binding role in the selected TT pair',
+                            MaterialKind.OLIGO)
+    graph.react('rna_index_components', 'Identify the two primer roles in the selected indexing well',
+                StepKind.GENERIC, ((index_stock, InputRole.TEMPLATE),), (index_f, index_r),
+                changes_molecule=False, source=index_source)
+    graph.declare_reviewed_scope((index_stock.id, 'rna_index_components'), index_source)
+    index_p = graph.input('rna_index_polymerase', 'Amp Mix PN 2000047/2000131 for sample-index PCR',
+                          MaterialKind.CATALYST, source=index_source)
     rna_library=graph.product("rna_library",GEX_LIBRARY.name,MaterialKind.LIBRARY,state=GEX_LIBRARY)
     graph.react("rna_index_pcr","Index-amplify actual adapter-ligated fragments",StepKind.PCR,((ligated,InputRole.TEMPLATE),(index_f,InputRole.STRUCTURAL),(index_r,InputRole.STRUCTURAL),(index_p,InputRole.CATALYST)),(rna_library,),geometry=PCRGeometry.unavailable(ligated.state,reason="Actual pre-index adapter-ligated fragment pool is the substrate. Source RevA mature structure is a separate reference; unknown primer/first-cycle geometry is not supplied by that endpoint."))
     sequenced_rna = gex_recover("gex_post_index_workup", "Recover the double-sided size-selected indexed RNA library",

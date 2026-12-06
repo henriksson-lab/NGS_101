@@ -249,6 +249,20 @@
       "deferred": [
         "The delegated library procedure identifies enzymes and round order without assigning the premethylated adapter and primer contacts. Its adjacent methylation-sensitive nested-PCR primers belong to a different assay."
       ]
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-7340",
+      "reviewer": "root",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Published Hou et al. PMC4783472 Sample quality control and library construction JATS lines 154–166; NEB E7370 v4.0 June 2016 §§1.2–1.3.",
+      "oligo_scraper": "Ran bundle scraper and read the original. The paper names E7370 but does not print selected barcoding oligos.",
+      "findings": "Replace the generic adapter assembly boundary with a typed ligation carrying structurally distinct adapter, ligase and enhancer inputs. The later guide stays qualified.",
+      "deferred": [
+        "Historical stock, sealed adapter junctions, conditional USER opening, and indexing PCR contacts remain open."
+      ],
+      "scope": "Bounded native analytical route and local fallback review.",
+      "verification": "Cached and empty-source focused suites passed. Normal preview and pairing lint passed."
     }
   ]
 }

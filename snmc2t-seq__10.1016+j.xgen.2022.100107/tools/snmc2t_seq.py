@@ -5,7 +5,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, feature, oligo, revcomp
 from protocol_model import role
 from pcr import PCRGeometry
-from protocol_graph import ProtocolGraph, MaterialKind, InputRole, StepKind, SequencingPlan, Terminal, Disposition
+from protocol_graph import DetailView, ProtocolGraph, MaterialKind, InputRole, StepKind, SequencingPlan, Terminal, Disposition
 import seqprimers as sp
 TITLE='snmC2T-seq — transcriptome and methylome in one bisulfite library'
 NOTES='01_snmc2t-seq.html'
@@ -152,7 +152,15 @@ def protocol_graph():
  amplified=g.product('amplified','amplified methylated cDNA beside genome/RNA',MaterialKind.MOLECULAR,state=mixture('amplified'))
  g.react('cdna_pcr','Brain nuclear cDNA amplification14cycles; cultured nuclei15 is a separate condition',StepKind.PCR,
          ((treated_rt,InputRole.TEMPLATE),(ispcr,InputRole.STRUCTURAL),(kapa2g,InputRole.CATALYST),
-          (carried_nt,InputRole.STRUCTURAL)),(amplified,),geometry=PCRGeometry.unavailable(cdna_pcr_contacts(show_primers=True), reason='The same ISPCR23 species binds the copied TSO on the parent and the copied RT handle on a daughter. Exact switch and insert geometry remain open.',symmetric_species=True))
+          (carried_nt,InputRole.STRUCTURAL)),(amplified,),geometry=PCRGeometry.unavailable(
+          treated_rt.state, reason='The same ISPCR23 species can bind different copies. '
+                                   'Exact switch and insert geometry remain open.',
+          symmetric_species=True))
+ g.annotate(DetailView(
+     'cdna_pcr', 'INFERRED — successive ISPCR23 contacts',
+     'The primer pairs to the copied TSO handle on the switched parent and to the '
+     'complementary RT handle on a later copy. The daughter is a calculated reference.',
+     state=cdna_pcr_contacts(show_primers=True)))
  udg=g.input('udg','brain UDG-only primer treatment; no added EndoVIII',MaterialKind.CATALYST)
  treated=g.product('treated','UDG-treated mixed genome/cDNA reaction',MaterialKind.MOLECULAR,state=mixture('treated'))
  abasic=g.product('abasic_oligos','unused-oligo abasic products; later alkaline cleavage',MaterialKind.MOLECULAR)

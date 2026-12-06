@@ -220,6 +220,18 @@
         "Actual genomic/bridge pairing occupancy, complete end-to-end occupied PCR products and sequencing primer/index geometry. No public reads sampled."
       ],
       "verification": "20 checks, public build, zero duplex lint issues, notes build, and source review validation."
+    },
+    {
+      "round": "7360",
+      "reviewer": "audit_7360_native_precursor",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical PCR precursor and stock scope",
+      "documents": 1,
+      "locations": "10.1038/s41587-024-02148-9 published Methods, 5mC transition and indexing PCR",
+      "findings": "Separated both individually added order-defined primer stocks from the KAPA master-mix component inventory in the native indexing reaction. The original lists both oligo orders but does not establish exact occupied contacts for the converted native genomic precursor.",
+      "deferred": [
+        "The original lists both oligo orders but does not establish exact occupied contacts for the converted native genomic precursor."
+      ]
     }
   ],
   "independent_implementation_recheck": [

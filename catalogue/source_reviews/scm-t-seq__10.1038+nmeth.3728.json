@@ -244,6 +244,18 @@
       ],
       "oligo_scraper": "Cached source-bundle scan and direct source PCR paragraph checked.",
       "verification": "Protocol suite, standard page and notes builds, direct graph checks, pairing lint, source audit and diff."
+    },
+    {
+      "round": "7360",
+      "reviewer": "audit_7360_native_precursor",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical PCR precursor and stock scope",
+      "documents": 1,
+      "locations": "10.1038/nmeth.3728 PMC4770512 Online Methods, RNA sequencing libraries",
+      "findings": "Verified the study specifies Nextera XT at one-fifth volumes and paired-end acquisition. The native graph already separates transferred tagmented substrate from any final adapter-derived conditional reference. Cited study adaptation does not assign exact historical loaded XT primer contacts or the copied TSO extent.",
+      "deferred": [
+        "Cited study adaptation does not assign exact historical loaded XT primer contacts or the copied TSO extent."
+      ]
     }
   ],
   "checkpoint_5060_scope": "Read the original Rev. C kit comparator and added the reported RNA library pooling before acquisition; no common DNA/RNA pool or MiSeq loading inferred.",

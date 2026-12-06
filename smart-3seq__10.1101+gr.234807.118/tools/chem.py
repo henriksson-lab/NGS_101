@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, revcomp, feature
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceCoverage,SequencingPlan,Terminal,Disposition,Highlight,AnnotationSlot
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceCoverage,SequencingPlan,Terminal,Disposition,DetailView,AnnotationSlot
 from pcr import PCRGeometry, PCRPrimer
 from protocol_model import role
 from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2
@@ -229,7 +229,7 @@ def protocol_graph():
                            K.MOLECULAR, state=b.x.state)
     retained = g.product('qpcr_remainder', 'Library stock retained for normalization', K.MOLECULAR, state=b.x.state)
     g.react('qpcr', 'Allocate a separate qPCR aliquot from the purified library', S.SPLIT,
-            ((b.x, R.TEMPLATE),), (analytical, retained), source=qpcr_source)
+            ((b.x, R.TEMPLATE),), (analytical, retained), changes_molecule=False, source=qpcr_source)
     probe = g.input('qpcr_probe', 'Dual-labeled library quantification probe; exact stock unassigned',
                     K.OLIGO, source=qpcr_source)
     assay = g.product('qpcr_assay', 'Used qPCR analytical preparation', K.QC)
@@ -248,12 +248,17 @@ def protocol_graph():
             geometry=PCRGeometry.unavailable(
                 analytical.state, reason='The study names the dual-labeled probe assay. Study primer and probe '
                              'orders, contacts and calibration implementation remain open.'))
-    g.annotate(Highlight(
-        'measure_qpcr', 'Scope of the cited Quail assay',
+    reference_contact = PCRGeometry.single_contact(
+        analytical.state, PCRPrimer('Quail c_qPCR_v2.1', P5[:23]), strand='bottom',
+        statement='Quail Supplementary Protocol 11 forward primer on the representative library.',
+    )
+    g.annotate(DetailView(
+        'measure_qpcr', 'INFERRED — P5 contact for the cited Quail assay',
         'Quail et al. Supplementary Protocol 11 gives analytical primers and a 6-FAM/TAMRA probe '
         'for its paired-end adapter. A matching P5 anchor can be located in the represented '
         'Smart-3SEQ library. The Quail P7 primer reaches an unassigned Smart-3SEQ index base '
         'at its 3′ end. The full PCR and exact study stocks remain unresolved.',
+        state=reference_contact.rows(),
     ))
     g.mark_terminal(Terminal(assay.id, Disposition.QC, 'Analytical material is excluded from sequencing.'))
     b.x = retained

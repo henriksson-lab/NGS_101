@@ -292,12 +292,25 @@ def protocol_graph():
      ((stopped, InputRole.TEMPLATE), (recovery, InputRole.CONDITION)),
      (aqueous, separated), changes_molecule=False)
  g.discard(separated, "Excluded during the phase separation.")
- cleanup=g.input("gem_cleanup","SILANE and 2.0x SPRI cleanup conditions",MaterialKind.SELECTION)
- recovered=g.product("recovered_pool","recovered barcoded TEA-seq molecules",MaterialKind.MOLECULAR,state=pool_state)
+ cleanup_source = SOURCE + " Materials and methods, TEA-seq GEM cleanup and preamplification"
+ silane = g.input("silane", "Dynabeads MyOne SILANE", MaterialKind.SELECTION,
+                  source=cleanup_source)
+ silane_retained = g.product("silane_recovered", "SILANE-recovered barcoded TEA-seq molecules",
+                             MaterialKind.MOLECULAR, state=aqueous.state)
+ silane_waste = g.product("silane_waste", "SILANE cleanup excluded fractions", MaterialKind.WASTE)
+ g.react("recover_silane", "Recover the barcoded molecules using SILANE beads", StepKind.CLEANUP,
+     ((aqueous, InputRole.TEMPLATE), (silane, InputRole.SELECTION)), (silane_retained, silane_waste),
+     changes_molecule=False, source=cleanup_source)
+ g.discard(silane_waste, "Excluded by the first cleanup.")
+ cleanup=g.input("gem_cleanup","2.0× SPRIselect cleanup",MaterialKind.SELECTION,source=cleanup_source)
+ recovered=g.product("recovered_pool","recovered barcoded TEA-seq molecules",MaterialKind.MOLECULAR,
+                     state=silane_retained.state)
  spent=g.product("gem_cleanup_waste","removed barcoding reagents and unretained molecules",MaterialKind.WASTE)
- g.react("recover","Recover GEM products and remove barcoding reagents",StepKind.CLEANUP,
-     ((aqueous,InputRole.TEMPLATE),(cleanup,InputRole.SELECTION)),(recovered,spent),changes_molecule=False)
- g.discard(spent,"does not enter the retained preamplification mixture")
+ g.react("recover","Clean the SILANE-recovered molecules using SPRIselect",StepKind.CLEANUP,
+     ((silane_retained,InputRole.TEMPLATE),(cleanup,InputRole.SELECTION)),(recovered,spent),
+     changes_molecule=False,source=cleanup_source)
+ g.discard(spent,"Does not enter the retained preamplification mixture.")
+ g.declare_reviewed_scope((silane.id, "recover_silane"), cleanup_source)
  preamp=g.input("preamp_primers","Pre-Amp Primers PN-2000271",MaterialKind.OLIGO,inferred=True,
      source=SOURCE+" (named reagent; exact primer states undeclared in this model)")
  adt_source = SOURCE + " Methods, preamplification and cDNA amplification; Supplementary file 5"
@@ -308,7 +321,7 @@ def protocol_graph():
  g.react("preamp","Preamplify the shared molecules with added ADT-Rev-AMP (7 cycles)",StepKind.PCR,
      ((recovered,InputRole.TEMPLATE),(preamp,InputRole.STRUCTURAL),(adt_amp,InputRole.STRUCTURAL),
       (preamp_pol,InputRole.CATALYST)),(amplified,),
-     geometry=PCRGeometry.unavailable(pool_state,reason="The source describes shared ATAC/cDNA preamplification; the commercial primer mixture and multiple precursor duplexes are not assembled in this model."))
+     geometry=PCRGeometry.unavailable(recovered.state,reason="The source describes shared ATAC/cDNA preamplification; the commercial primer mixture and multiple precursor duplexes are not assembled in this model."))
  tag_strand = Construct(adt_precursor().segments,
                         name="Representative recovered ADT cDNA strand before preamplification")
  first_contact = PrimerExtension(tag_strand, adt_amp.state, len(adt_amp.state),

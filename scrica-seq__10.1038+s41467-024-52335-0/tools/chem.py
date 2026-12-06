@@ -243,7 +243,10 @@ def protocol_graph():
     rna_template=_cleanup(g,"purify_fragments",rna_template,"1x AMPure XP after TTE fragmentation",rna_template.state)
     tss_fragments=g.product("tss_fragments","10 µL mixed RCA fragments for TSS-directed PCR",MaterialKind.MOLECULAR,state=rna_template.state)
     tes_fragments=g.product("tes_fragments","10 µL mixed RCA fragments for TES-directed PCR",MaterialKind.MOLECULAR,state=rna_template.state)
-    g.react("split_ends","Split tagmented cDNA for separate TSS and TES library construction",StepKind.SPLIT,((rna_template,InputRole.TEMPLATE),),(tss_fragments,tes_fragments),changes_molecule=False)
+    g.react("split_ends", "Split the recovered fragments into two 10 µL allocations",
+            StepKind.SPLIT, ((rna_template, InputRole.TEMPLATE),),
+            (tss_fragments, tes_fragments), changes_molecule=False,
+            source=SOURCE + " (low-throughput TSS and TES library construction)")
     tn5_i5=g.input("tn5_i5","published Tn5-i5 enrichment primer",MaterialKind.OLIGO,state=TN5_I5)
     anti_tag1=g.input("anti_tag1","published anti-tag1 TSS primer",MaterialKind.OLIGO,state=ANTI_TAG1)
     anti_tso=g.input("anti_tso","published anti-TSO TES primer",MaterialKind.OLIGO,state=ANTI_TSO)

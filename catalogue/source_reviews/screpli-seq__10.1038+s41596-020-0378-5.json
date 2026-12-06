@@ -347,6 +347,18 @@
         "Exact joint assignment of specific G1 and S-phase libraries and actual lane membership remain open."
       ],
       "verification": "Suite and preview; endpoint, visible sequence and pairing checks"
+    },
+    {
+      "round": "7360",
+      "reviewer": "audit_7360_native_precursor",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical PCR precursor and stock scope",
+      "documents": 1,
+      "locations": "10.1038/s41596-020-0378-5 published protocol, TPC primer reagent setup and steps 65–71",
+      "findings": "Verified distinct aliquots from the recovered ligation stock and use of the TPC working primer mix on both. The modeled diagnostic result already controls production PCR. The source primer orders identify regional NEXTflex contacts but leave whole first-cycle geometry unresolved.",
+      "deferred": [
+        "The source primer orders identify regional NEXTflex contacts but leave whole first-cycle geometry unresolved."
+      ]
     }
   ],
   "checkpoint_6100": {

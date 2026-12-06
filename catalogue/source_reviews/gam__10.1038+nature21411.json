@@ -158,6 +158,20 @@
   "conclusion": "Blocked at original-source retrieval. No published-absence claim is accepted.",
   "bounded_checks": [
     {
+      "round": "post-7360",
+      "reviewer": "checkpoint_7360_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native nuclear-profile WGA4 preparation to amplification",
+      "locations": "Beagrie et al. published PMC5366070 Whole genome amplification and high-throughput library preparation lines 185–195",
+      "findings": "Model reported post-preparation centrifugation before WGA PCR while retaining same prepared molecular state. Leave WGA primer arms and imported TruSeq finished contacts unresolved.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Study-era exact WGA4 primer stock and occupied profile end contacts."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-12-06-molecular-transition-post-5380",
       "reviewer": "central_curation",
       "date": "2026-12-06",

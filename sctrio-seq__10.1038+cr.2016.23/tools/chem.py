@@ -282,10 +282,27 @@ def protocol_graph():
          ((frag, InputRole.TEMPLATE), (end_enzyme, InputRole.CATALYST), (end_buffer, InputRole.CONDITION)),
          (prepared,), source=end_source)
  g.declare_reviewed_scope((end_enzyme.id, end_buffer.id, "rna_end_prep"), end_source)
- kit=g.input("e7370","NEBNextUltraDNA E7370 native preparation; historical oligos/order unassigned",MaterialKind.CONDITION)
+ ligation_source = "NEB E7370 v4.0, June 2016, §1.2"
+ kit = g.input("e7370", "Reference E7370 Blunt/TA Ligase Master Mix", MaterialKind.CATALYST,
+               inferred=True, source=ligation_source)
+ enhancer = g.input("rna_ligation_enhancer", "Reference E7370 Ligation Enhancer",
+                    MaterialKind.CONDITION, inferred=True, source=ligation_source)
+ rna_adapter = g.input("rna_adapter_stock", "Separately supplied library adapter; historical stock unassigned",
+                       MaterialKind.ADAPTER)
  joined=g.product("rna_joined","Candidate E7370 adapter-joined cDNA before bead workup",
                   MaterialKind.MOLECULAR,state=populations("cDNA with candidate E7370 adapter regions; junction geometry unassigned"),inferred=True)
- g.react("e7370_prepare","E7370 adapter joining and adapter-specific processing boundary",StepKind.MAGIC,((prepared,InputRole.TEMPLATE),(kit,InputRole.CONDITION)),(joined,),reason="Defining 2016 source names E7370. The v4.0 manual distinguishes ligation and adapter-specific opening, but does not identify which oligo set and processing applied to the study.")
+ g.react("e7370_prepare", "INFERRED — ligate adapters to E7370-prepared cDNA", StepKind.LIGATION,
+         ((prepared, InputRole.TEMPLATE), (rna_adapter, InputRole.STRUCTURAL),
+          (kit, InputRole.CATALYST), (enhancer, InputRole.CONDITION)), (joined,),
+         geometry=AdapterLigationGeometry.unavailable(
+             "The reference guide uses a separately ordered adapter. The study-selected adapter, "
+             "sealed junctions and subsequent adapter-specific processing remain open.", prepared.state),
+         source=ligation_source)
+ g.annotate(DetailView("e7370_prepare", "INFERRED — adapter-specific workup boundary",
+                       "The reference guide opens its NEBNext hairpin with USER before bead cleanup. "
+                       "The study does not identify the adapter or establish that opening reaction.",
+                       state=joined.state))
+ g.declare_reviewed_scope(("e7370_prepare", kit.id, enhancer.id, rna_adapter.id), ligation_source)
  workup_source="NEB E7370 v4.0, June 2016, §1.3A–B"
  beads=g.input("rna_adapter_cleanup_beads","Reference AMPure XP for post-ligation cleanup",MaterialKind.SELECTION,
                inferred=True,source=workup_source)
@@ -438,4 +455,4 @@ def protocol_graph():
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
 
-REVIEWED=("cell","soft_lysis","separate","ercc","up1","rt","rt_copy","exo","digest_up1","tdt","tail","up2","copy_polymerase","second_copy","cdna_polymerase","cdna_pcr","aup1","aup2","amine_pcr","unmodified_cdna_precursors","cdna_column_selection","cdna_column","cdna_gel_selection","cdna_gel","covaris","shear","e7370","e7370_prepare","rna_forward","rna_reverse","rna_polymerase","rna_index_pcr","rna_library","protease","lambda","release_dna","mspi","digest_mspi","klenow","endprep","dna_adapter","ligase","ligate","bisulfite","convert","trna","bs_column","desulfonate_conversion","bs_elution","recover_conversion","dna_round1_forward","dna_round1_reverse","dna_round1_polymerase","dna_round1_pcr","dna_round2_forward","dna_round2_reverse","dna_round2_polymerase","dna_round2_pcr","page","size_select","dna_library","allocate_dna_qc","dna_qc_rule","select_dna_for_sequencing","dna_sequencing_library")
+REVIEWED=("cell","soft_lysis","separate","ercc","up1","rt","rt_copy","exo","digest_up1","tdt","tail","up2","copy_polymerase","second_copy","cdna_polymerase","cdna_pcr","aup1","aup2","amine_pcr","unmodified_cdna_precursors","cdna_column_selection","cdna_column","cdna_gel_selection","cdna_gel","covaris","shear","rna_forward","rna_reverse","rna_polymerase","rna_index_pcr","rna_library","protease","lambda","release_dna","mspi","digest_mspi","klenow","endprep","dna_adapter","ligase","ligate","bisulfite","convert","trna","bs_column","desulfonate_conversion","bs_elution","recover_conversion","dna_round1_forward","dna_round1_reverse","dna_round1_polymerase","dna_round1_pcr","dna_round2_forward","dna_round2_reverse","dna_round2_polymerase","dna_round2_pcr","page","size_select","dna_library","allocate_dna_qc","dna_qc_rule","select_dna_for_sequencing","dna_sequencing_library")

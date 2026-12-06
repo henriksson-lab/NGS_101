@@ -341,6 +341,20 @@
   "conclusion": "The defining article, relevant supplements, probe workbook, cited 10x Rev A/Rev B guides, current IDT guide, and DOGMA predecessor resolve the published probe inventory and inherited fixed 10x shells. Published probe specifications still disagree and are disclosed on the page. The exact ReDeeM junction model, historical IDT revision, and full cited mtscATAC predecessor review remain blocked; no claim of unpublished fixed oligos is accepted.",
   "bounded_checks": [
     {
+      "round": "post-7360",
+      "reviewer": "checkpoint_7360_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native paired expression library primer stock provenance",
+      "locations": "Weng et al. published ReDeeM supplementary Methods pp. 19–20 lines 433–440; cited CG000338 Rev A §6.1 p. 54 and §7.5 p. 64",
+      "findings": "Track single supplied cDNA primer stock and individual TT indexing well through their own amplifications. Source-named Amp Mix inputs stay separate from primer stocks.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Actual occupied primer sites, orders, index member and conflicting acquisition settings."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-10-17-breadth-first-16",
       "reviewer": "breadth_first_16",
       "date": "2026-10-17",

@@ -117,6 +117,14 @@ def protocol_graph():
          reason="The commercial procedure establishes template generation and common ends. "
                 "The native attachment chemistry, ordered oligos and contacts remain open.")
  g.declare_reviewed_scope(("denature_wga_template",enzyme.id,programme.id),preparation_source)
+ spin = g.input("wga_pre_pcr_spin", "Post-preparation centrifugation of the PCR plate",
+                MaterialKind.CONDITION, source=preparation_source)
+ spun = g.product("wga_spun_precursor", "Prepared profile DNA in the same wells after spinning",
+                   MaterialKind.MOLECULAR, state=prepared.state)
+ g.react("spin_wga_precursor", "Centrifuge the prepared wells before adding PCR reagents",
+         StepKind.GENERIC, ((prepared, InputRole.TEMPLATE), (spin, InputRole.CONDITION)),
+         (spun,), changes_molecule=False, source=preparation_source)
+ g.declare_reviewed_scope((spin.id, "spin_wga_precursor"), preparation_source)
  amplification_source = "Beagrie et al., Whole genome amplification; Sigma WGA4 Technical Bulletin SG,AD,PHC 10/18-1, pp. 1–2 (later product reference)"
  primer_mix = g.input("wga_amplification_mix", "WGA4 10× Amplification Master Mix (A5604 in the later manufacturer bulletin)",
                       MaterialKind.MOLECULAR, source=amplification_source)
@@ -130,7 +138,7 @@ def protocol_graph():
  pol = g.input("wga_polymerase", "Separately supplied WGA DNA Polymerase",
                MaterialKind.CATALYST, source=amplification_source)
  amp=g.product("amplified","WGA-amplified independent profile loci",MaterialKind.MOLECULAR,state=nuclear_profile_scene("amplified",amplified=True))
- g.react("wga","Amplify actual WGA4-prepared profile DNA",StepKind.PCR,((prepared,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amp,),source=amplification_source,geometry=PCRGeometry.unavailable(prepared.state,reason="Actual independent WGA4-prepared profile molecules enter PCR; physical primer species/ends are unassigned, not a completed sequencing library."))
+ g.react("wga","Amplify actual WGA4-prepared profile DNA",StepKind.PCR,((spun,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amp,),source=amplification_source,geometry=PCRGeometry.unavailable(spun.state,reason="Actual independent WGA4-prepared profile molecules enter PCR; physical primer species/ends are unassigned, not a completed sequencing library."))
  minelute=g.input("wga_cleanup","Qiagen MinElute PCR Purification;elute50µl",MaterialKind.SELECTION)
  clean=g.product("clean_wga","purified WGA profile DNA",MaterialKind.MOLECULAR,state=amp.state)
  wash=g.product("wga_cleanup_waste","MinElute flowthrough/washes",MaterialKind.WASTE)

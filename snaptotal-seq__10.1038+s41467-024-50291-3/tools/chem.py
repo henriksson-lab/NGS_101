@@ -203,7 +203,7 @@ def protocol_graph():
     ])
     precursor = graph.product("adapter_ligated", "Y-adapter-ligated fragments",
                               MaterialKind.MOLECULAR, state=ligated_view)
-    graph.react("adapter_ligation", "Ligate the Y adapter (RT, 20 min), EDTA, 1.2X AMPure",
+    graph.react("adapter_ligation", "Ligate the Y adapter (RT, 20 min)",
                 StepKind.LIGATION,
                 ((tailed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST)), (precursor,),
@@ -211,6 +211,27 @@ def protocol_graph():
                     tailed_construct, Y_ADAPTER,
                     statement="Supplementary Data 12 prints both Y-adapter strands; the "
                     "Truseq-P5-index strand ends in 3′-T and the complement carries P*."))
+    ligation_workup_source = (
+        "Published snapTotal-seq Methods, Single-cell RNA expression library construction, "
+        "ligation quench and first library PCR"
+    )
+    edta = graph.input("ligation_edta", "Published ligation EDTA quench", MaterialKind.CONDITION)
+    quenched = graph.product("quenched_ligation", "Quenched ligation mixture",
+                             MaterialKind.MOLECULAR, state=precursor.state)
+    graph.react("quench_ligation", "Quench the adapter ligation", StepKind.QUENCHING,
+                ((precursor, InputRole.TEMPLATE), (edta, InputRole.CONDITION)),
+                (quenched,), changes_molecule=False, source=ligation_workup_source)
+    ligation_beads = graph.input("ligation_cleanup_beads", "1.2× AMPure XP",
+                                MaterialKind.SELECTION)
+    recovered = graph.product("recovered_ligation", "Purified library-ligation stock",
+                              MaterialKind.MOLECULAR, state=quenched.state)
+    removed = graph.product("ligation_cleanup_excluded", "Ligation cleanup excluded fractions",
+                            MaterialKind.WASTE)
+    graph.react("clean_ligation", "Recover ligation products before the first PCR",
+                StepKind.CLEANUP,
+                ((quenched, InputRole.TEMPLATE), (ligation_beads, InputRole.SELECTION)),
+                (recovered, removed), source=ligation_workup_source)
+    graph.discard(removed, "Excluded by the published post-ligation AMPure cleanup.")
     adapter_pcr = graph.input("adapter_pcr_primer", "Adapter-PCR primer", MaterialKind.OLIGO,
                               state=ADAPTER_PCR)
     p5 = graph.input("p5_primer", "Illumina-P5 primer", MaterialKind.OLIGO,
@@ -219,10 +240,10 @@ def protocol_graph():
                                   MaterialKind.MOLECULAR)
     graph.react("ligation_pcr", "Amplify ligation products: Adapter-PCR + Illumina-P5, 10 cycles",
                 StepKind.PCR,
-                ((precursor, InputRole.TEMPLATE), (adapter_pcr, InputRole.STRUCTURAL),
+                ((recovered, InputRole.TEMPLATE), (adapter_pcr, InputRole.STRUCTURAL),
                  (p5, InputRole.STRUCTURAL), (deep_vent, InputRole.CATALYST)), (amplified_lib,),
                 geometry=PCRGeometry.unavailable(
-                    precursor.state, reason="The first PCR product ends remain unresolved; "
+                    recovered.state, reason="The first PCR product ends remain unresolved; "
                     "Adapter-PCR anneals inside the Adapter-DSC handle."))
     beads = graph.input("pre_dsn_ampure", "1.2× AMPure XP for post-PCR purification",
                         MaterialKind.SELECTION)
@@ -321,6 +342,7 @@ def protocol_graph():
         "template_switch", "gat27_primer", "gat27_allocation", "gotaq", "malbac_first_copy", "malbac_pcr",
         "barcode_dsc_primer", "polymerase", "barcode_conversion", "shearing_condition", "shear",
         "adapter_dsc", "enrich", "tailing_polymerase", "da_tail", "y_adapter", "ligase",
-        "adapter_ligation", "adapter_pcr_primer", "p5_primer", "ligation_pcr", "pre_dsn_ampure", "purify_before_dsn", "allocate_dsn", "dsn",
+        "adapter_ligation", "ligation_edta", "quench_ligation", "ligation_cleanup_beads",
+        "clean_ligation", "adapter_pcr_primer", "p5_primer", "ligation_pcr", "pre_dsn_ampure", "purify_before_dsn", "allocate_dsn", "dsn",
         "dsn_treatment", "enrichment_pcr", "p7_primer", "library_pcr", "library"), src)
     return graph.require_publishable()

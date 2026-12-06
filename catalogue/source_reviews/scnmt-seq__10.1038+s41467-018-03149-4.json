@@ -3,6 +3,22 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "nextera_xt_15031942_v03",
+      "role": "vendor",
+      "locator": "https://genome-test.med.harvard.edu/documents/libraryPrep/IlluminaNexteraXTProtocol.pdf",
+      "source_version": "Illumina Nextera XT DNA Library Prep Reference Guide, document 15031942 v03; historical comparator",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "pass_1": {
+        "reviewer": "bounded-source-review-7360",
+        "date": "2026-12-06",
+        "locations": "Tagment Genomic DNA and Amplify Libraries, pp. 6–7; published Clark et al. Methods, PMC5823944 line 136",
+        "finding": "Nextera XT library PCR takes the retained neutralized tagmentation material directly in the same well. Clark et al. direct Nextera XT with one-fifth volumes and do not identify the manual revision. The graph shows the neutralization boundary as a period comparator and leaves stock and primer geometry unresolved."
+      },
+      "pass_2": null
+    },
+    {
       "id": "paper",
       "role": "defining",
       "locator": "/husky/henriksson/NGS101_papers/sources/scnmt-seq__10.1038+s41467-018-03149-4/s41467-018-03149-4_PMC5823944.xml.txt",

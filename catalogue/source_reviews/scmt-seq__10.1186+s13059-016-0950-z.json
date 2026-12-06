@@ -160,6 +160,18 @@
       ],
       "verification": "4 local checks, source guard, page build, pairing lint, focused graph checks, source review validator and diff check",
       "oligo_scraper": "Scanned the cached bundle; the isolation section specifies oligo(dT) amount but no sequence, and the graph keeps its existing conditional predecessor sequence assignment."
+    },
+    {
+      "round": "7360",
+      "reviewer": "audit_7360_native_precursor",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical PCR precursor and stock scope",
+      "documents": 1,
+      "locations": "10.1186/s13059-016-0950-z PMC4858893 Methods p. 10, Single-cell RNA-seq and Single-nucleus RRBS library construction",
+      "findings": "Confirmed separate Smart2-derived cDNA and scRRBS routes, and verified the adapted first and second RRBS amplification callouts against the existing carried-input graph. The local protocol gives the changed cycle counts and delegates parent primer identities and precursor details. Keep unresolved occupied geometry.",
+      "deferred": [
+        "The local protocol gives the changed cycle counts and delegates parent primer identities and precursor details. Keep unresolved occupied geometry."
+      ]
     }
   ],
   "checkpoint_4960_scope": "The methylome graph no longer represents one unassigned polymerase supply as common to both PCR rounds. Exact local QP primer stock handoff and geometry remain conditional.",

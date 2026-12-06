@@ -32,6 +32,7 @@ from adapter_ligation import AdapterLigationGeometry
 from illumina import P5,P7,TRUSEQ_READ1
 from chemdraw import MolecularState,Workflow,workflow_panel
 from protocol_model import closed_circle,role
+from circular import CircularizationGeometry
 from dataclasses import replace
 AUTHORITY='PublishedPMC6821191 FICCMethods/introductionFig1/computation plusoriginalSupplementaryMethodsDOCXfullselectedrecipe. EndogenousHEK293TRMT2A/5FU only; noHAP1/iCLIP/mutantmiCLIP/LCMSrecipeinheritance. Twooriginals; cappedpartialnotabsenceaudit.'
 SOURCE_ORDERS={'l3':'rAppAGATCGGAAGAGCGGTTCAG/ddC/','rt':'5Phos/NNXXXXNNNAGATCGGAAGAGCGTCGTGGATCCTGAACCGC','bamhi':'GTTCAGGATCCACGACGCTCTTCAAAA','p5':'AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATCT','p3':'CAAGCAGAAGACGGCATACGAGATCGGTCTCGGCATTCCTGCTGAACCGCTCTTCCGATCT'}
@@ -197,9 +198,24 @@ def protocol_graph():
     b.aliquot('cdna_band','Actual70to150ntcDNAgelbandexcision','Actualselected70to150ntcDNAgelpiece','UnselectedcDNAgelbands/material; fateunassigned')
     b.clean('cdna_extract','Sourcegelcrush2h37C1100rpm/SpinXglasswoolflowthrough; literal400mlTE/executedvolumeunassigned')
     b.clean('size_precip','Source40ulNaOAc/1mlEtOH/overnightminus20/pellet/wash/resuspend6.5ul',inputs=(b.stock('size_glycogen','Actual1ulglycogencarrier'),))
-    b.op('circle','Source6.5ulcDNA+.8ulbuffer/.4ul50mMMn/.3ulCircLigaseII→8ul60C1h',inputs=(b.cat('circligase','Actual.3ulCircLigaseII'),b.cond('circle_conditions','Actualsource8ulprogramme')),product='SourcecircularcDNA/unreacted/offproductclasses; wholecirclejunctionunassembled')
-    bam=oligo_input(b,'bamhi_oligo','bamhi');local_bamhi_interface()
-    b.op('bamhi_anneal','Source26ulwater/3ulFastDigestbuffer/1ul10uMBamHIoligo;95C2min/70stepsminus1C',inputs=((bam,R.STRUCTURAL),b.cond('bamhi_anneal_conditions','Actualsourceannealingprogramme; local23bpduplexconstructorverified')),product='Sourceannealedcircle/BamHIoligoclasses; localRT-derivedsiteknown, wholecircleunassembled')
+    circle_source = 'Published FICC-seq Supplementary Methods, cDNA recovery, circularization and linearization'
+    b.op('circle', 'Circularize gel-recovered single-stranded cDNA',
+         kind=S.CIRCULARIZATION,
+         inputs=(b.cat('circligase', 'Source CircLigase II'),
+                 b.cond('circle_conditions', 'Source CircLigase buffer, MnCl₂ and incubation')),
+         product='Circularization mixture with circular cDNA and possible open products',
+         geometry=CircularizationGeometry.known(
+             'single-strand intramolecular ligation',
+             statement='The named CircLigase II step closes the source phosphorylated first strand. '
+                       'The complete cDNA extent and closed-to-open distribution remain unassigned.'),
+         source=circle_source)
+    bam = oligo_input(b, 'bamhi_oligo', 'bamhi')
+    b.op('bamhi_anneal', 'Anneal the source cut oligo across the BamHI site',
+         kind=S.HYBRIDIZATION,
+         inputs=((bam, R.STRUCTURAL),
+                 b.cond('bamhi_anneal_conditions', 'Source annealing program in FastDigest buffer')),
+         product='Circular cDNA mixture with representative local cut-oligo contact',
+         state=local_bamhi_interface(), source=circle_source)
     b.op('bamhi_digest','Source2ulFastDigestBamHI37C30min',S.DIGESTION,(b.cat('bamhi','Actual2ulFastDigestBamHI'),),product='SourcelinearizedcDNA/unreacted/offproductclasses; fullcirclecut/retainedoligodistributionunassembled',state=linear_precursor())
     b.clean('linear_precip','Source350ulTE/40ulNaOAc/1mlEtOH/overnightminus20/pellet/wash/resuspend20ul',inputs=(b.stock('linear_glycoblue','Actual1ulGlycoBluecarrier'),))
     b.aliquot('pcr_input','Actual10of20ullinearizedcDNAforPCR','Actual10ulPCRtemplate','Actual10uluntransferredlinearizedcDNAstock')

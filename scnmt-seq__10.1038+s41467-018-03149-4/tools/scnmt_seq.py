@@ -246,14 +246,25 @@ def protocol_graph():
     tagged = g.product('rna_tagged', 'native tagged cDNA before indexing PCR', MaterialKind.MOLECULAR, state=tagged_state)
     g.react('tagment_rna', 'Tagment selected cDNA in one-fifth-volume Nextera XT prep', StepKind.TAGMENTATION,
             ((aliquot, InputRole.TEMPLATE), (loaded, InputRole.STRUCTURAL), (tn5, InputRole.CATALYST)), (tagged,))
+    xt_source = 'Clark et al. Methods136; Illumina Nextera XT DNA Library Prep 15031942 v03, pp. 6–7 comparator'
+    nt = g.input('rna_neutralization_condition', 'Nextera XT tagmentation neutralization buffer',
+                 MaterialKind.CONDITION, source=xt_source, inferred=True)
+    neutralized = g.product('rna_neutralized', 'INFERRED — neutralized tagged cDNA in the PCR well',
+                            MaterialKind.MOLECULAR, state=tagged.state, inferred=True)
+    g.react('neutralize_rna_tagmentation', 'INFERRED — neutralize the tagged cDNA in the same well',
+            StepKind.QUENCHING, ((tagged, InputRole.TEMPLATE), (nt, InputRole.CONDITION)),
+            (neutralized,), source=xt_source,
+            reason='The study delegates to Nextera XT with one-fifth volumes. This period guide '
+                   'establishes the retained reaction class; the exact study kit revision is open.')
+    g.declare_reviewed_scope((nt.id, 'neutralize_rna_tagmentation'), xt_source)
     index_f = g.input('rna_index_f', 'native RNA indexed PCR primer A; member unassigned', MaterialKind.OLIGO)
     index_r = g.input('rna_index_r', 'native RNA indexed PCR primer B; member unassigned', MaterialKind.OLIGO)
     nextera_pcr = g.input('nextera_pcr', 'native Nextera XT library PCR reagents; enzyme identity unassigned', MaterialKind.CATALYST)
     rna_library = g.product('rna_library', RNA_LIBRARY.name, MaterialKind.LIBRARY, state=RNA_LIBRARY)
     g.react('rna_index_pcr', 'Nextera XT library indexing; cycle count unassigned', StepKind.PCR,
-            ((tagged, InputRole.TEMPLATE), (index_f, InputRole.STRUCTURAL),
+            ((neutralized, InputRole.TEMPLATE), (index_f, InputRole.STRUCTURAL),
              (index_r, InputRole.STRUCTURAL), (nextera_pcr, InputRole.CATALYST)), (rna_library,),
-            geometry=PCRGeometry.unavailable(tagged.state, reason='Actual tagged cDNA; native adapter/gap/index primer geometry unassigned.'))
+            geometry=PCRGeometry.unavailable(neutralized.state, reason='Neutralized tagged cDNA; native adapter/gap/index primer geometry unassigned.'))
 
     dna_clean = g.product('dna_clean', 'DNA recovered in10µl water', MaterialKind.MOLECULAR, state=dna.state)
     dna_waste = g.product('dna_waste', '0.8×AMPure non-retained DNA fraction', MaterialKind.WASTE)

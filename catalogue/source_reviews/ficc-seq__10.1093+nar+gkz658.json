@@ -54,6 +54,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-7360",
+      "reviewer": "checkpoint_7360_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native human analytical closed cDNA and local BamHI cut-oligo constraint",
+      "locations": "Carter et al. published FICC-seq Supplementary Methods, text line 4 downstream circularization and BamHI construction",
+      "findings": "Type actual circularization and place the exact local cut oligo contact on its separate annealing step. Preserve unresolved circular cDNA extent and distinct PCR copied contacts.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Actual full circle and two occupied PCR sites on successive copies."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-6380",
       "reviewer": "checkpoint_6380_source_reader",
       "date": "2026-12-06",

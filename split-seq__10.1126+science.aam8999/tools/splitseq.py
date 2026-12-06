@@ -484,7 +484,10 @@ def graph_for(protocol: str):
                     PCRPrimer("BC_0076 / TSBC07", MICRO_LIBRARY_REV),
                     statement="Supplementary Table S3 prints the complete terminal PCR pair.")
                     if exact_micro else PCRGeometry.unavailable(
-                        pcr_template.state,reason="The published primers are known; their sites on the native tagmented fragments remain unresolved.")))
+                        pcr_template.state,
+                        reason="Table S12 prints the indexing primers, and the published readout uses "
+                               "three retained cDNA barcode regions. Their survival in productive library "
+                               "members does not locate either primer on the incoming tagmented DNA.")))
     if protocol=="SPLiT-seq":
         graph.annotate(SourceDiscrepancy(
             "pcr_reverse","Number of round-4 sublibrary index primers",

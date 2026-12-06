@@ -296,11 +296,16 @@ def protocol_graph():
  b.op('reduce_mc','Sourcepic-borane70C4h',S.CHEMICAL_CONVERSION,(b.stock('borane','Actual12.5ul3.26Mpic-borane/DMSO+2.5ul3MsodiumacetatepH5.2'),b.cond('borane_conditions','Source10ulDNA/70C4h')),state=converted_view,chemical={'source_relation':'Source original-strand5mC-derived products and primed5caC indicator treatment; no direct literal DNA C-to-T substitution or predicted quantitative completeness'})
  b.clean('borane_clean','SourceZymoOligoCleanConcentrator OR P30; actual choiceunassigned')
  # Known actual commercial master mix: its copresent functions, not fresh separate doses.
- supplies=g.input('pcr_supplies','Actual25ul2xKAPAU+HiFi mix plus2.5ul10uMUniversal andIndex primer contributions; original stockpackaging known for mix only',K.MOLECULAR)
- f=g.product('pcr_forward','SameactualsourceUniversal primer',K.OLIGO,state=single(UNIVERSAL,'Universal'))
- r=g.product('pcr_reverse','SameactualsourceP7indexprimer, selected6nt indexvalueunassigned',K.OLIGO,state=index_primer())
- enzyme=g.product('pcr_enzyme','SameKAPAU+HiFi master mix polymerase component',K.CATALYST);nt=g.product('pcr_nt','SameKAPAU+HiFi master mix nucleotide components',K.MOLECULAR);other=g.product('pcr_other','Otheractualmastermixsupplies',K.MOLECULAR)
- g.react('pcr_components','ActualPCRsupplyinventory, notextraindividualfreshdoses',S.GENERIC,((supplies,R.TEMPLATE),),(f,r,enzyme,nt,other),changes_molecule=False)
+ supplies = g.input('pcr_supplies', 'KAPA U+ HiFi Master Mix', K.MOLECULAR)
+ f = g.input('pcr_forward', 'Separately added Universal primer',
+             K.OLIGO, state=single(UNIVERSAL, 'Universal'))
+ r = g.input('pcr_reverse', 'Separately added Index primer; selected index unassigned',
+             K.OLIGO, state=index_primer())
+ enzyme = g.product('pcr_enzyme', 'Master mix polymerase component', K.CATALYST)
+ nt = g.product('pcr_nt', 'Master mix nucleotide components', K.MOLECULAR)
+ other = g.product('pcr_other', 'Other master mix components', K.MOLECULAR)
+ g.react('pcr_components', 'Identify the co-present master mix components', S.GENERIC,
+         ((supplies, R.TEMPLATE),), (enzyme, nt, other), changes_molecule=False)
  b.op('index_pcr','Source4–6cycles finalindexPCR',S.PCR,((f,R.STRUCTURAL),(r,R.STRUCTURAL),(enzyme,R.CATALYST),(nt,R.STRUCTURAL),(other,R.STRUCTURAL),b.cond('pcr_conditions','Source98C10s;4–6×98C10s68C15s72C1min;72C10min')),geometry=PCRGeometry.unavailable(b.x.state,reason='SourcePCRprimerordersknown, completeconvertedgenomiclibrary/landinggeometry unassembled.'))
  b.clean('final_clean','Source1.8xAMPure,20ulwater')
  b.select('loading','Actual selected library contribution toMGISEQ2000 orNovaSeq; loadingvolume/pooling scheduleunassigned')
@@ -324,7 +329,7 @@ def selftest():
  c('hmC recorder follows malononitrile',g.steps['record_hmc'].inputs[0].material,'label_hmc_product')
  c('5mC treatment follows indicator copy/ExoIcleanup',g.steps['oxidize_mc'].inputs[0].material,'extension_clean_kept')
  c('known linker carried fromactualbarcode supplies',g.steps['barcode1'].inputs[2].material,'ligation1_linker')
- c('finalPCR uses produced sourceprimer inventory',g.steps['index_pcr'].inputs[1].material,'pcr_forward')
+ c('Final PCR receives the separately added Universal primer',g.steps['index_pcr'].inputs[1].material,'pcr_forward')
  c('loading leaves untransferred finalDNA stock',g.terminals['loading_remainder'].disposition,Disposition.UNRESOLVED)
  c('wholePCRgeometry remains explicitunavailable',g.steps['index_pcr'].geometry.availability,'unavailable')
  from checks import Source,have

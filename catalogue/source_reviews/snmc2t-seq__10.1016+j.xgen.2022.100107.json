@@ -339,6 +339,20 @@
   "conclusion": "Published Key Resources resolves four input oligos; inherited library finish and proprietary Adaptase need second-pass linked-source review.",
   "bounded_checks": [
     {
+      "round": "post-7360",
+      "reviewer": "checkpoint_7360_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native brain template-switched cDNA and carried RNA/genomic companions",
+      "locations": "Luo et al. published PMC9004682 STAR Methods lines 542 and 546",
+      "findings": "Use the heat-treated RT preparation in PCR fallback. Display the successive local contacts in a separate reference annotation so a computed daughter is not substituted for the incoming material.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact complete native amplification and distribution by branch."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-6280",
       "reviewer": "checkpoint_6280_source_reader",
       "date": "2026-12-06",

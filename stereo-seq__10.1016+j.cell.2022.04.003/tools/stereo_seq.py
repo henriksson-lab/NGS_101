@@ -394,6 +394,17 @@ def protocol_graph():
                         state=roles("fragmented spatial cDNA; loaded adapter unassigned"))
     g.react("stop", "Stop fragmentation with SDS", StepKind.QUENCHING,
             ((fragmented, InputRole.TEMPLATE), (sds, InputRole.CONDITION)), (stopped,))
+    library_source = "Chen et al. 2022 STAR Methods, Library construction and sequencing, p. e5"
+    fragment_aliquot = g.product("library_pcr_aliquot", "25 µL stopped fragments for library PCR",
+                                 MaterialKind.MOLECULAR, state=stopped.state)
+    reserve = g.product("fragment_reserve", "Stopped fragments outside the PCR aliquot",
+                        MaterialKind.MOLECULAR, state=stopped.state)
+    g.react("allocate_library_pcr", "Transfer the specified stopped-fragment aliquot",
+            StepKind.SPLIT, ((stopped, InputRole.TEMPLATE),), (fragment_aliquot, reserve),
+            changes_molecule=False, source=library_source)
+    g.mark_terminal(Terminal(reserve.id, Disposition.UNRESOLVED,
+                             "Quantity and fate of any remaining stopped reaction are unassigned."))
+    g.declare_reviewed_scope(("allocate_library_pcr",), library_source)
     forward = g.input("library_f", "Library F; 5′P and terminal phosphorothioates", MaterialKind.OLIGO,
                       state=Construct([Segment("library F", LIBRARY_F)]))
     reverse = g.input("library_r", "Library R", MaterialKind.OLIGO,
@@ -401,9 +412,9 @@ def protocol_graph():
     linear = g.product("linear", "Amplified linear platform-library product", MaterialKind.MOLECULAR,
                        state=roles("PCR-amplified DNA; selected native strand ends open"))
     g.react("library_pcr", "Amplify with the published library primers", StepKind.PCR,
-            ((stopped, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
+            ((fragment_aliquot, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
              (reverse, InputRole.STRUCTURAL), (kapa, InputRole.CATALYST)), (linear,),
-            geometry=PCRGeometry.unavailable(stopped.state,
+            geometry=PCRGeometry.unavailable(fragment_aliquot.state,
                 reason="Loaded-adapter identity and complete primer-binding geometry are unassigned in this model; this is not a confirmed publication absence."))
     beads = g.input("cleanup_beads", "AMPure XP beads (0.6× and 0.15×)", MaterialKind.SELECTION)
     purified = g.product("purified", "Recovered amplified linear library for DNB preparation",

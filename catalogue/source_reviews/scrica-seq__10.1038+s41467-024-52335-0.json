@@ -549,6 +549,18 @@
         "Exact low-throughput preprocessing coordinates and index acquisition; no high-throughput barcode settings applied to the low-throughput route."
       ],
       "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
+    },
+    {
+      "round": "7360",
+      "reviewer": "audit_7360_native_precursor",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical PCR precursor and stock scope",
+      "documents": 1,
+      "locations": "10.1038/s41467-024-52335-0 PMC11399327 Methods, low-throughput cDNA fragmentation and TSS/TES library construction, lines 160–162",
+      "findings": "Anchored the two separate allocations to the published recovered fragmented-cDNA pool and kept both first PCRs on their actual native aliquots. Actual first-round opposite ends and occupied TTE contacts remain unresolved.",
+      "deferred": [
+        "Actual first-round opposite ends and occupied TTE contacts remain unresolved."
+      ]
     }
   ]
 }

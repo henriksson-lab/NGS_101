@@ -139,6 +139,18 @@
         "Actual purified stock remainder and exact occupied end populations remain open."
       ],
       "verification": "Graph lineage, page build, pairing lint and diff check; no reads sampled."
+    },
+    {
+      "round": "7360",
+      "reviewer": "audit_7360_native_precursor",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical PCR precursor and stock scope",
+      "documents": 1,
+      "locations": "10.1038/s41467-024-50291-3 PMC11251146 Library preparation, ligation and subsequent amplification, line 260",
+      "findings": "Modeled the published ligation EDTA quench and separate bead recovery before the first PCR, which now consumes the recovered stock. Occupied native first-PCR contacts and selected other ends remain conditional.",
+      "deferred": [
+        "Occupied native first-PCR contacts and selected other ends remain conditional."
+      ]
     }
   ]
 }

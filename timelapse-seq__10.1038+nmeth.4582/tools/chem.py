@@ -114,7 +114,7 @@ def protocol_graph():
     graph.react('allocate_kit_input','Select the total-RNA aliquot for library preparation',StepKind.SPLIT,
                 ((ready,InputRole.TEMPLATE),),(aliquot,reserve),changes_molecule=False)
     graph.mark_terminal(Terminal(reserve.id,Disposition.UNRESOLVED,"Outside the traced kit input."))
-    conditioning_source = "SMARTer Pico Input Mammalian manual 112216, §V.B options 1 and 2"
+    conditioning_source = "SMARTer Pico Input Mammalian manual 112216, §V.A options 1 and 2"
     primer=graph.input('random_primer','conditional dated-kit N6/random primer mix; exact oligo unassigned',
                        MaterialKind.OLIGO,inferred=True,source=conditioning_source)
     setup=graph.product('kit_oligo_setup','RNA and added SMART Pico Oligos Mix before heating',
@@ -123,9 +123,18 @@ def protocol_graph():
                 ((aliquot,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL)),(setup,),
                 changes_molecule=False,source=conditioning_source)
     graph.declare_reviewed_scope(('add_kit_oligos',), conditioning_source)
-    conditioned=graph.product('conditioned_kit_input','kit-ready RNA; exact input conditioning unassigned',MaterialKind.MOLECULAR,state=ready.state,inferred=True)
-    graph.react('kit_input_conditioning','INFERRED — study-specific kit input conditioning unassigned',StepKind.MAGIC,
-        ((setup,InputRole.TEMPLATE),),(conditioned,),reason='The dated manual offers fragmentation-dependent and no-fragmentation routes according to RNA integrity. The actual study revision/input choice is not assigned here.')
+    heat_choice = graph.input('kit_conditioning_heat', 'Heat the oligo-loaded RNA, then cool',
+                              MaterialKind.CONDITION, source=conditioning_source, inferred=True)
+    conditioned=graph.product('conditioned_kit_input','Heat-conditioned RNA and oligos; fragmentation extent unassigned',
+                              MaterialKind.MOLECULAR,state=setup.state,inferred=True)
+    graph.react('kit_input_conditioning','INFERRED — heat and cool the oligo-loaded RNA',
+                StepKind.THERMAL_TREATMENT,
+                ((setup,InputRole.TEMPLATE),(heat_choice,InputRole.CONDITION)),(conditioned,),
+                source=conditioning_source,
+                reason='Both dated-manual options heat and cool the same input mixture. The vendor '
+                       'selects fragmentation by RNA integrity. The study revision, option and '
+                       'fragmentation extent remain unassigned.')
+    graph.declare_reviewed_scope((heat_choice.id,), conditioning_source)
     tso=graph.input('lnatso','conditional dated-kit LNA template-switch oligo mix; exact oligo unassigned',MaterialKind.OLIGO,inferred=True)
     rt=graph.input('rt','SMARTScribe RT in dated-kit implementation',MaterialKind.CATALYST,inferred=True)
     cdna=graph.product('cdna','INFERRED — random-primed/template-switched cDNA',MaterialKind.MOLECULAR,

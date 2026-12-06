@@ -169,6 +169,20 @@
         "Run-specific loaded oligo member and index assignment plus an independent scope read."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-7340",
+      "reviewer": "root",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Published Foley et al. JATS library Methods line 142; cited Quail et al. 10.1038/nmeth.1270 Supplementary Protocol 11 lines 125–149, author supplement mirrored by UC Davis.",
+      "oligo_scraper": "Ran bundle scraper; checked the Quail forward primer against the representative library P5 interval.",
+      "findings": "Render the computed P5 contact in a conditional reference view and keep the qPCR aliquot as a physical split.",
+      "deferred": [
+        "The Quail reverse primer extends into the unassigned index. The selected Smart-3SEQ primer and probe stocks and calibration remain open."
+      ],
+      "scope": "Bounded native analytical route and local fallback review.",
+      "verification": "Cached and empty-source focused suites passed. Normal preview and pairing lint passed."
     }
   ],
   "linked_information": {

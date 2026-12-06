@@ -341,8 +341,11 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
                 ((pcr_template, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (pcr_pol, InputRole.CATALYST)),
                 (out,), geometry=PCRGeometry.unavailable(
-                    pcr_template.state if protocol == SCNOME else final,
-                    reason="The low-input intermediate leaves exact primer landing sites open."))
+                    pcr_template.state,
+                    reason=("The retained Pico LibraryAmp eluate precedes the source forward_p5 and "
+                            "sample-index amplification. The commercial terminal sequences "
+                            "in that eluate remain open." if protocol == SCNOME else
+                            "The dual-handle precursor does not establish both ordered primer contacts.")))
     extra_reviewed = ()
     if protocol == SCNOME:
         ampure = graph.input("ampure", "Agencourt AMPureXP beads, 1:1 beads:library ratio",
@@ -431,7 +434,7 @@ def finish_indexed_graph(graph: ProtocolGraph, template, forward, reverse,
                 ((template, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
                 (out,), geometry=PCRGeometry.unavailable(
-                    final, reason="The low-input intermediate does not disclose enough sequence to locate both PCR sites exactly."))
+                    template.state, reason="The low-input intermediate leaves both PCR sites unresolved. The displayed final library is a separate reference."))
     graph.sequence(out, SequencingPlan(
         library=final, primers=tuple(SEQ_PRIMERS),
         acquired_roles=("Read 1", "Index 1 (i7)", "Read 2"),

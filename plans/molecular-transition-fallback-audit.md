@@ -4308,3 +4308,12 @@ calls reached on the actual published route. Give preference to a
 specific fallback that an identified original or a verified local
 contact can resolve. Retain the disabled repair queue for subsequent
 batches with new source evidence.
+
+### Checkpoint 7380 source priorities
+
+Continue the review of published workflows where a generic step
+stands in for a known reaction. Identify the substrate and structural
+reagents before replacing the fallback. Model the reported reaction
+type and keep unknown contacts or products explicit. Use a conditional
+reference view for a contact established only on a representative
+library or in a different kit revision.
