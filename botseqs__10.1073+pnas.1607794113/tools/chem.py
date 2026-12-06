@@ -284,7 +284,12 @@ def protocol_graph():
     graph.discard(pcr_waste, "AMPure supernatant removed")
     graph.sequence(final, SequencingPlan(
         library, tuple(primers), ("Read 1", "Read 2"),
-        {"Read 1": BOTSEQS_READ_BP, "Read 2": BOTSEQS_READ_BP}))
+        {"Read 1": BOTSEQS_READ_BP, "Read 2": BOTSEQS_READ_BP},
+        read_uses={"Read 1": "include", "Read 2": "include"},
+        unassigned_roles=("Index 1 (i7)",),
+        limitation="HiSeq 2500 rapid mode acquired 100 bases per mate. The 88-base span applies "
+                   "to the downstream prevalence calculation after excluding seven leading and five trailing bases. "
+                   "Sample-index acquisition is unassigned."))
     graph.declare_reviewed_scope((
         "genomic_dna", "shearing_condition", "shear", "end_repair_mix", "end_repair",
         "size_selection", "select_size", "a_tailing_enzyme", "a_tail", "truseq_y_adapters", "adapter_ligase",

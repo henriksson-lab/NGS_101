@@ -367,7 +367,7 @@ def protocol_graph() -> ProtocolGraph:
     graph.declare_reviewed_scope(('pcr_cleanup_beads', 'capture_pcr_library',
                                   'pcr_elution_buffer', 'elute_pcr_library'), post_pcr_scope)
     graph.sequence(library,SequencingPlan(
-        library=final,primers=tuple(SEQ_PRIMERS),
+        library=final, primers=tuple(SEQ_PRIMERS), acquisition="unspecified",
         limitation="The inspected main article and Figure1 establish amplified DNA ready for library preparation. The inventors’ BJ example names NEBNext Ultra and paired HiSeq 2500. Exact study-specific kit revision, indexing and acquisition remain unassigned pending the original SOM. Drawn TruSeq arms and identifier widths are reference assumptions, not source absence or an acquired run."))
     graph.declare_reviewed_scope((
         "genome","hairpin_transposon","tn5","tagment","gap_fill_polymerase",

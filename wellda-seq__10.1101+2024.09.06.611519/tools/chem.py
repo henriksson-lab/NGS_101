@@ -338,9 +338,13 @@ def protocol_graph() -> ProtocolGraph:
     dna_lib = enrich("dna", dna_in, dna_coindexed(), p5,
                      PCRPrimer("wellDA_DNA_OUT_N7XX", il.P7 + "N" * 8 + DNA_IN_LINK, anneal_nt=len(DNA_IN_LINK)),
                      "DNA", 7, DNA_LIBRARY)
-    g.sequence(atac_lib, SequencingPlan(library=FINAL_LIBRARY, primers=ATAC_PRIMERS,
-                                        limitation="Read lengths are not stated."))
-    g.sequence(dna_lib, SequencingPlan(library=DNA_LIBRARY, limitation=(
+    g.sequence(atac_lib, SequencingPlan(
+        library=FINAL_LIBRARY, primers=ATAC_PRIMERS,
+        acquired_roles=("Read 1", "Index 1 (i7)", "Index 2 (i5)", "Read 2"),
+        limitation="The methods name all four custom primers used in the NextSeq 2000 "
+                   "ATAC run. Acquired cycle counts are unassigned.",
+    ))
+    g.sequence(dna_lib, SequencingPlan(library=DNA_LIBRARY, acquisition="unspecified", limitation=(
         "The preprint prints no sequencing primers or read lengths for the DNA library; bcl2fastq "
         "demultiplexes DNA and ATAC by index without mismatches.")))
 

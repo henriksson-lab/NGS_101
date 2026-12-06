@@ -250,7 +250,8 @@ def protocol_graph():
  g.react('pool_sequencing','Normalize the column pools and combine for sequencing',StepKind.POOL,
          ((measured, InputRole.TEMPLATE), (siblings, InputRole.TEMPLATE),
           (concentration, InputRole.CONDITION)), (library,))
- g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,primers=(),read_lengths={'Read 1':150,'Read 2':150},limitation='Brain nuclear NovaSeq6000 S4 PE150; native sequencing primer/index allocation unassigned. RNA/DNA partitioning by mCH is computational.'))
+ g.sequence(library,SequencingPlan(library=FINAL_LIBRARY, acquired_roles=('Read 1', 'Read 2'),
+                                   read_lengths={'Read 1': 150, 'Read 2': 150}, limitation='Brain nuclear NovaSeq6000 S4 PE150; native sequencing primer/index allocation unassigned. RNA/DNA partitioning by mCH is computational.'))
  g.declare_reviewed_scope(('nucleus','rt_primers','rt','methyl_dctp','reverse_transcribe','first','tso','template_switch','switched','ispcr','kapa2g','cdna_pcr','amplified','udg','udg_treat','treated','bisulfite','convert','converted','binding','bind_converted','desulfonation_buffer','desulfonate','wash_elute','recover_bs','recovered','random_primer','denature','denature_originals','denatured','klenow','random_prime','primed','exo','rsap','exo_rsap','exo_treated','other_reactions','pool_eight','pooled','spri','purify_primed','purified','adapt_heat','denature_copies','ss_copies','adaptase','adapter','adaptase_complete','adapted','pcr_forward','pcr_reverse','kapa','library_pcr','library_amp','paired_amp','cleanup1','clean1','paired_eluate','cleanup2','clean2',
                            'other_column_wells','pool_column','cleanup3','quantify_pool',
                            'other_measured_pools','pool_sequencing','library'),SOURCE)

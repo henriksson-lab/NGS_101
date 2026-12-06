@@ -25,4 +25,9 @@ if have(check, second, label="second original hairpin source"):
     original = re.sub(r"\s+", "", second.path.read_text())
     check("full modified hairpin also printed by E7780 p3",
           "/5Phos/" + N.hairpin_oligo().top().replace("U", "dU")[:-1] + "-s-T" in original)
+from build_page import render
+
+markup = render()
+check("Reference footprints do not claim a run in the custom schematic",
+      markup.count("Undetermined — acquisition not stated"), 4)
 check.report()

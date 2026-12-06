@@ -294,5 +294,11 @@
         "Exact first-cycle PCR geometry, acquired index cycles and selected indexes"
       ]
     }
-  ]
+  ],
+  "checkpoint_6280_acquisition_check": {
+    "source_scope": "Marchal et al. PMC6044726, Indexing and PCR amplification line 104 and Step 81 line 601.",
+    "assessment": "Typed 50-base single-end coverage as recommended. Both sample-index footprints remain compatible geometry; no acquired index schedule is assigned.",
+    "open": "The source provides no single executed configuration and permits longer or paired runs when appropriate.",
+    "verification": "Focused selftests and schematic build passed."
+  }
 }

@@ -407,7 +407,12 @@ def _tri_c_graph(definition, final: Construct,
                     tuple((replicate, InputRole.TEMPLATE) for replicate in recovered_replicates),
                     (current,), changes_molecule=False, source=PROTEX)
         replicate_scope.append(pool_id)
-    graph.sequence(current, SequencingPlan(library=final,primers=(),limitation='MiSeq PE250 first experiment or NextSeq PE150 second experiment; native primer/index acquisition unassigned.'))
+    graph.sequence(current, SequencingPlan(
+        library=final, acquired_roles=('Read 1', 'Read 2'),
+        limitation='The first experiment used MiSeq PE250 and the second used NextSeq PE150. '
+                   'This representative library is not assigned to one run. Computational '
+                   'trimming and merging do not establish native primer sites or index acquisition.',
+    ))
     graph.declare_reviewed_scope([
         "fixed_chromatin", "primary_restriction_enzyme", "primary_digest",
         "digest_heat_inactivation", "inactivate_digest", "proximity_ligase",

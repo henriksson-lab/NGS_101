@@ -107,5 +107,11 @@
       "oligo_scraper": "Ran the full source bundle and verified Primer-3 and the physical operation order in the original.",
       "verification": "5 focused checks, build, pairing lint, source guard, review schema and diff check passed."
     }
-  ]
+  ],
+  "checkpoint_6280_acquisition_check": {
+    "source_scope": "Published PMC3458524, Illumina sequencing and Table 1 footnote b.",
+    "assessment": "Declared the single-end role explicitly. The source matches 101-, 116-, and 121-base reads to distinct libraries, so the representative graph retains no one acquired cycle assignment.",
+    "open": "Selected Table 1 run and cycles remain unassigned in the diagram.",
+    "verification": "Focused selftests and schematic build passed."
+  }
 }

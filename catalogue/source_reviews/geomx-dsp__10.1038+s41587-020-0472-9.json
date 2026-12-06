@@ -191,5 +191,11 @@
       "scope": "Commercial NGS tag input to Seq Code PCR",
       "verification": "2 checks, build, pairing lint and source schema passed"
     }
-  ]
+  ],
+  "checkpoint_6280": {
+    "sources_checked": "Published Merritt et al. Methods, local PDF lines 3526–3545; MAN-10153-01 commercial sequencing settings; bundle scraper rerun.",
+    "corrections": "Declare the commercial two-mate and dual-index recipe as recommended. Retain the distinct published study runs in the source discrepancy.",
+    "deferred": "Actual study index cycles and equivalence of prototype and commercial tag arms remain open.",
+    "verification": "2 checks and public preview passed."
+  }
 }

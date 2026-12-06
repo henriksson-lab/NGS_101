@@ -148,7 +148,12 @@ def protocol_graph():
         "The article does not state its index-read lengths or whether its prototype tag "
         "arms equal the commercial SPR1/SPR2 lengths."))
     graph.sequence(library,SequencingPlan(
-        library=FINAL_LIBRARY,primers=tuple(SEQ_PRIMERS),read_lengths=READ_LENGTHS))
+        library=FINAL_LIBRARY, primers=tuple(SEQ_PRIMERS),
+        acquired_roles=tuple(READ_LENGTHS), read_lengths=READ_LENGTHS,
+        read_length_basis="recommended",
+        limitation="Commercial MAN-10153-01 run settings. The defining study used other "
+                   "paired-end settings and did not report its index cycle counts.",
+    ))
     graph.declare_reviewed_scope((
         "tissue","probe","bind_probe","patterned_uv","photocleave",
         "drydown_rehydration","rehydrate","i5_primer",

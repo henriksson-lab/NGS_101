@@ -384,6 +384,20 @@
       ],
       "oligo_scraper": "/tmp/tri-c-checkpoint-oligos.txt found six candidates across three source files; no exact kit oligo substituted.",
       "verification": "Three focused tests, private-scope source review check, public protocol build and pairing lint passed."
+    },
+    {
+      "round": "6280",
+      "reviewer": "checkpoint_6280_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native analytical readout review, separating source acquisition from modeled primer footprints.",
+      "locations": "Published Tri-C PMC6265079, Library preparation and computational read cleaning, PDF lines 650\u2013670.",
+      "findings": "Declare paired acquisition independently of unplaced primers. The reported first experiment is MiSeq PE250 and the second NextSeq PE150. Do not select one cycle tuple for the illustrated route or substitute a trimmed and merged read length.",
+      "deferred": [
+        "Specific run selection and executed index cycles for the representative library."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "3 focused checks and public build"
     }
   ],
   "checkpoint_5400_scope": "Native murine contact-library scope. Kept historical kit discrepancy visible and actual vendor oligo version and composition open."

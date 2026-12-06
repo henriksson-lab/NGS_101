@@ -222,8 +222,13 @@ def protocol_graph():
                  (indexed,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
                 (library,),geometry=PCRGeometry.unavailable(
                     parental_state, reason="The companion views verify the successive primer sites on an intact parental strand; actual index identity and other substrate classes remain unresolved."))
-    graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,
-                                          primers=tuple(SEQ_PRIMERS), read_lengths={"Read 1":76,"Index 1 (i7)":7,"Read 2":76}))
+    graph.sequence(library, SequencingPlan(
+        library=FINAL_LIBRARY, primers=tuple(SEQ_PRIMERS),
+        acquired_roles=("Read 1", "Index 1 (i7)", "Read 2"),
+        read_lengths={"Read 1": 76, "Index 1 (i7)": 7, "Read 2": 76},
+        limitation="The original Illumina sequencing Methods report paired 76-base reads "
+                   "with an intervening seven-base custom read for the six-base barcode.",
+    ))
     graph.declare_reviewed_scope((
         "cells","brdu","replication_polymerase","label_nascent","mnase","fragment_dna",
         "repair_enzymes","end_repair","tailing_enzymes","a_tail","pe_adapter",

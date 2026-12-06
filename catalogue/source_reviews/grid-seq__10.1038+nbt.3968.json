@@ -279,6 +279,20 @@
   "conclusion": "Original and same-group detailed protocol have two independent located readings. The 2017 L1 bridge pairs fully with L2, whereas 2019 Table 1 prints L1 one C shorter; the model uses the 2017 value and the public page records both. Y adapter geometry and primary 100-base single-end read are source-positive; a separate five-base barcode index-read recipe remains unverified. The linked 2019 protocol also has three publisher supplements and a 2020 correction; these original files remain unavailable locally, so the index-read absence claim cannot pass the audit gate.",
   "bounded_checks": [
     {
+      "round": "post-6280",
+      "reviewer": "checkpoint_6280_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "native RNA–chromatin junction single-end acquisition",
+      "locations": "Published PMC5953555 JATS GRID-seq library preparation line 138 and raw data processing lines 142–146",
+      "findings": "Declare one acquired 100-base Read 1 and its extraction role. The two short RNA/DNA mates are parsed from the same raw read after clipping.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact physical index run assignment remains unassigned."
+      ],
+      "verification": "Private suite and public preview, direct runtime acquisition and publication checks"
+    },
+    {
       "round": "2026-10-17-breadth-first-10",
       "reviewer": "root",
       "date": "2026-10-17",

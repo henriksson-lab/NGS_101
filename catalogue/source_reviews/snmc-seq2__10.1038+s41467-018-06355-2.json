@@ -220,6 +220,20 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "5 focused checks; build, pairing lint and direct dependency check"
+    },
+    {
+      "round": "6280",
+      "reviewer": "checkpoint_6280_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native analytical readout review, separating source acquisition from modeled primer footprints.",
+      "locations": "Published Luo et al. PMC6147798 Table 1 and footnotes, Methods Library preparation, JATS line 153.",
+      "findings": "The native mouse primary motor cortex snmC-seq2 comparison reports mapping from both forward and reverse reads and uses NovaSeq. Declare the two roles without assigning unreported cycles or converting physical encoded indexes into acquisition claims.",
+      "deferred": [
+        "Actual read and index cycle masks and native Adaptase/primer contact."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "5 focused checks and public build"
     }
   ]
 }

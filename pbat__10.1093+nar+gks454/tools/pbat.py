@@ -278,7 +278,10 @@ def protocol_graph() -> ProtocolGraph:
     graph.mark_terminal(Terminal(qc.id, Disposition.QC,
                                  "Quantified by qPCR using the PhiX v2 Control Kit as the standard."))
     graph.mark_terminal(Terminal(sequencing_stock.id, Disposition.SEQUENCING), SequencingPlan(
-        FINAL_LIBRARY, tuple(SEQ_PRIMERS), tuple(p.role for p in SEQ_PRIMERS)))
+        FINAL_LIBRARY, tuple(SEQ_PRIMERS), ("Read 1",),
+        read_uses={"Read 1": "include"},
+        limitation="Table 1 reports 101-, 116-, or 121-base single-end reads for different libraries. "
+                   "This representative preparation does not assign one of those runs."))
 
     graph.declare_reviewed_scope((
         "genomic_dna", "bisulfite_reagent", "bisulfite_conversion", "biopea2_n4",

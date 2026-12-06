@@ -435,6 +435,8 @@ def protocol_graph():
                                  "Parallel analytical control outside the sequenced library."))
     graph.sequence(library, SequencingPlan(library=FINAL_LIBRARY,
                                            primers=tuple(SEQ_PRIMERS),
-                                           read_lengths=READ_LENGTHS))
+                                           acquired_roles=("Read 1",),
+                                           read_lengths=READ_LENGTHS,
+                                           read_uses={"Read 1": "extract_then_include"}))
     graph.declare_reviewed_scope(tuple(graph.materials) + tuple(graph.steps), SOURCE)
     return graph.require_publishable()

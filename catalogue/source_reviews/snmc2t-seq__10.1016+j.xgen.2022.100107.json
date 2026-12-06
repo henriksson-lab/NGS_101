@@ -339,6 +339,20 @@
   "conclusion": "Published Key Resources resolves four input oligos; inherited library finish and proprietary Adaptase need second-pass linked-source review.",
   "bounded_checks": [
     {
+      "round": "post-6280",
+      "reviewer": "checkpoint_6280_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "selected brain-nuclear dual-read library",
+      "locations": "Published PMC9004682 JATS Bisulfite conversion and library preparation line 554",
+      "findings": "Explicitly declare both acquired 150-base reads for the selected NovaSeq S4 human brain libraries. Cultured whole-cell libraries use a different preparation and instrument.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Actual index read cycles and native occupied primer landing."
+      ],
+      "verification": "Private suite and public preview, direct runtime acquisition and publication checks"
+    },
+    {
       "round": "post-6140",
       "reviewer": "checkpoint_6140_source_reader",
       "date": "2026-12-06",

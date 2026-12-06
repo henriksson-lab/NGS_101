@@ -36,7 +36,7 @@ SUMMARY = 'Selected published HDMI-DraI20 liver/colon route: decode DNA clusters
 CAVEAT = 'On-instrument bridge amplification/linearization remains an explicit gap. Native RNA, anchored DNA, SBS daughters, copied second strands and original primers remain separate populations. The final library is derived from printed primers, not used as the incoming PCR template. HDMI32 and EcoRI/UMI-array alternatives are not expanded in this graph. RNA hydrolysis and DNA exonuclease digestion do not themselves constitute physical removal.'
 FINAL_CAPTION = 'Printed-oligo-derived final library reference: HDMI20 is spatial identity, N9 is random-primer-derived UMI, and the 8-mer i7 is a sample index. Original primer phosphorothioate bonds stay on native primer lineages; copying their bases does not copy their chemical bonds.'
 SEQUENCING_INTRO = SEQUENCING
-SEQUENCING_ENDING = 'Bottom-tile first-run HDMI reads are reverse-complemented into the whitelist; destroyed top tiles are physically lost at disassembly. The first 20 bases of raw Read 1 supply the HDMI; the first nine bases of raw Read 2 supply the random-primer UMI. Analysis copies that UMI into the Read 1 record and trims poly(A) from Read 2 before alignment. Dataset-specific2nd-Seq cycles and i7 acquisition length remain unassigned;100–150bp PE is the source range.'
+SEQUENCING_ENDING = 'Bottom-tile first-run HDMI reads are reverse-complemented into the whitelist; destroyed top tiles are physically lost at disassembly. The first 20 bases of raw Read 1 supply the HDMI; the first nine bases of raw Read 2 supply the random-primer UMI. Analysis copies that UMI into the Read 1 record and trims poly(A) from Read 2 before alignment. Second-run paired reads are 100–150 bases. Exact lengths and i7 acquisition remain unassigned for the selected run.'
 oligos = seqscope_oligos
 
 
@@ -343,9 +343,11 @@ def _local_graph():
                 StepKind.POOL, ((final, InputRole.TEMPLATE),(peers, InputRole.TEMPLATE)), (pooled,),
                 changes_molecule=False, source=pool_source)
     graph.declare_reviewed_scope((peers.id, "pool_expression_libraries", pooled.id), pool_source)
-    graph.sequence(pooled, SequencingPlan(library=FINAL_LIBRARY, primers=SEQ_PRIMERS, limitation=SEQUENCING_ENDING+" Companion libraries and proportions remain unassigned; final molecular read-site reference does not establish class-pure recovery.",
+    graph.sequence(pooled, SequencingPlan(library=FINAL_LIBRARY, primers=SEQ_PRIMERS,
+                                         acquired_roles=("Read 1", "Read 2"),
+                                         unassigned_roles=("Index 1 (i7)",),
+                                         limitation=SEQUENCING_ENDING+" Companion libraries and proportions remain unassigned; final molecular read-site reference does not establish class-pure recovery.",
                                          read_uses={"Read 1": "extract",
-                                                    "Index 1 (i7)": "demultiplex",
                                                     "Read 2": "extract_then_include"}))
     graph.annotate(SourceDiscrepancy(
         "seed", "Seed end labels differ from the printed bases",

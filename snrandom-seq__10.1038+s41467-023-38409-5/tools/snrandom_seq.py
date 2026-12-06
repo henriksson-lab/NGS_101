@@ -216,7 +216,9 @@ def protocol_graph():
  g.mark_terminal(Terminal(concentration.id,Disposition.QC,reason='Final library concentration assay.'))
  g.mark_terminal(Terminal(sizing.id,Disposition.QC,reason='Final library fragment-size assay.'))
  g.declare_reviewed_scope(('allocate_final_qc',sequencing.id),qc_source)
- g.sequence(sequencing,SequencingPlan(library=FINAL_LIBRARY,primers=(),read_lengths={'Read 1':150,'Read 2':150},limitation='PE150 and identifier extraction source-declared; exact native sequencing primer landing and index allocation unassigned.'))
+ g.sequence(sequencing,SequencingPlan(library=FINAL_LIBRARY, acquired_roles=('Read 1', 'Read 2'),
+                                      read_lengths={'Read 1': 150, 'Read 2': 150},
+                                      read_uses={'Read 1': 'extract', 'Read 2': 'include'}, limitation='PE150 and identifier extraction source-declared; exact native sequencing primer landing and index allocation unassigned.'))
  g.declare_reviewed_scope(('kit_primers','kit_primer_inventory'),primer_reference)
  g.declare_reviewed_scope(('preamp_reverse','nucleus','block_primer','block_polymerase','block_dna','blocked','wash_buffer','wash_block','washed_block','rt_primers','reverse_transcriptase','reverse_transcribe','cdna','wash_rt','washed_rt','tdt','da_tail','tailed','wash_tail','washed_tail','barcoded_bead','extension_mix','bead_extend','barcoded','pfo','break_emulsion','aqueous','ampure','purify_preamp','purified','preamp_primers','preamp','amplified','clean_amplicon','clean_amp','endprep','endprep_reagents','endprepped','adapter','ligase','ligate_adapter','adapted','select_library','selected','kit_pcr','library_pcr','library_amp','final_cleanup','library'),SOURCE)
  return g.require_publishable()

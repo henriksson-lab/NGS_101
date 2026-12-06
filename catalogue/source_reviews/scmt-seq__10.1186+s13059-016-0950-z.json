@@ -162,5 +162,11 @@
       "oligo_scraper": "Scanned the cached bundle; the isolation section specifies oligo(dT) amount but no sequence, and the graph keeps its existing conditional predecessor sequence assignment."
     }
   ],
-  "checkpoint_4960_scope": "The methylome graph no longer represents one unassigned polymerase supply as common to both PCR rounds. Exact local QP primer stock handoff and geometry remain conditional."
+  "checkpoint_4960_scope": "The methylome graph no longer represents one unassigned polymerase supply as common to both PCR rounds. Exact local QP primer stock handoff and geometry remain conditional.",
+  "checkpoint_6280": {
+    "sources_checked": "PMC4858893 Methods lines 207–219 for RNA, the separate merge-and-split experiment and nuclear RRBS; bundle scraper rerun.",
+    "corrections": "Mark executed acquisition unspecified on both selected branches and keep the MiSeq example scoped to the separate experiment.",
+    "deferred": "The selected cytosol RNA instrument and native read/primer settings remain open. The nuclear branch reports HiSeq 2500 without its cycle program.",
+    "verification": "4 checks and public preview passed."
+  }
 }

@@ -188,5 +188,11 @@
       "scope": "Regional template and one conditional primer contact",
       "verification": "Protocol test, two exact source oligos, build and pairing passed"
     }
-  ]
+  ],
+  "checkpoint_6280_acquisition_check": {
+    "source_scope": "TAPS accepted manuscript, Oxford ORA final AAM, whole-genome TAPS Methods pp. 26–27 around lines 559–561 of its manuscript line numbering.",
+    "assessment": "Declared the documented paired 80-base reads. Kept the compatible i7 footprint while removing the implied acquired and demultiplexed index read.",
+    "open": "Index acquisition and cycle count remain unassigned by the selected Methods.",
+    "verification": "Focused selftests and schematic build passed."
+  }
 }

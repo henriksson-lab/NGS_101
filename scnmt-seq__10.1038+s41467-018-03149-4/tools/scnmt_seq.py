@@ -377,9 +377,11 @@ def protocol_graph():
     g.react('pool_dna_libraries', 'Pool purified DNA libraries for sequencing', StepKind.POOL,
             ((dna_library, InputRole.TEMPLATE), (dna_peers, InputRole.TEMPLATE)),
             (dna_pool,), changes_molecule=False)
-    g.sequence(rna_library, SequencingPlan(library=RNA_LIBRARY, primers=(),
+    g.sequence(rna_library, SequencingPlan(library=RNA_LIBRARY, acquired_roles=("Read 1", "Read 2"),
+               read_lengths={"Read 1": 125, "Read 2": 125},
                limitation='Selected EL16 RNA PE125; native primer landing and index acquisition unassigned.'))
-    g.sequence(dna_pool, SequencingPlan(library=DNA_LIBRARY, primers=(),
+    g.sequence(dna_pool, SequencingPlan(library=DNA_LIBRARY, acquired_roles=("Read 1", "Read 2"),
+               read_lengths={"Read 1": 125, "Read 2": 125},
                limitation='Selected EL16 DNA PE125; native primer landing and index acquisition unassigned. GCG and CCG interpretation exclusions are computational.'))
     g.declare_reviewed_scope((
         'cell','mcvi_pi','sam','mark_accessibility','marked','rlt_plus','stop_marking','lysate',

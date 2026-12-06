@@ -120,10 +120,9 @@ def library():
 FINAL_LIBRARY, SEQ_PRIMERS = library()
 FINAL_CAPTION = ("Single-index library after TAPS conversion and 5-cycle Uracil+ PCR; P5, the i7-side "
                  "extension and P7 are INFERRED from the named NEBNext primers.")
-SEQUENCING_INTRO = ("Paired-end 80-bp reads on a NextSeq 500 (accepted-manuscript Methods); i7 identifies "
-                    "the library, but the index-read cycle count is not stated.")
+SEQUENCING_INTRO = ("The whole-genome Methods report paired-end 80-base reads on NextSeq 500. The i7 footprint is a library reference; its run acquisition is unassigned.")
 READ_LENGTHS = {"Read 1": 80, "Read 2": 80}
-READ_USES = {"Read 1": "include", "Read 2": "include", "Index 1 (i7)": "demultiplex"}
+READ_USES = {"Read 1": "include", "Read 2": "include"}
 
 
 def _conversion_rows(stage: int) -> tuple[Row, ...]:
@@ -330,8 +329,10 @@ def protocol_graph() -> ProtocolGraph:
             StepKind.POOL, ((sequencing_stock, InputRole.TEMPLATE), (phix, InputRole.TEMPLATE)),
             (loaded,), changes_molecule=False, source=acquisition_source)
     g.declare_reviewed_scope((phix.id, "pool_with_phix", loaded.id), acquisition_source)
-    g.sequence(loaded, SequencingPlan(FINAL_LIBRARY, tuple(SEQ_PRIMERS), tuple(p.role for p in SEQ_PRIMERS),
-                                     read_lengths=READ_LENGTHS, read_uses=READ_USES))
+    g.sequence(loaded, SequencingPlan(
+        FINAL_LIBRARY, tuple(SEQ_PRIMERS), ("Read 1", "Read 2"),
+        read_lengths=READ_LENGTHS, read_uses=READ_USES,
+        unassigned_roles=("Index 1 (i7)",)))
     g.annotate(SourceDiscrepancy(
         "end_repair_and_tailing", "Library-prep kit name",
         (SourceClaim("Accepted manuscript Methods, 'Whole-genome TAPS'",

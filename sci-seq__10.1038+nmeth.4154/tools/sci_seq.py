@@ -244,7 +244,14 @@ def protocol_graph():
     graph.declare_reviewed_scope(("allocate_final_qc",qubit.id,"measure_qubit","prepare_bioanalyzer_sample",
                                   assay.id,"quantify_library","normalize_library","prepare_loading",loaded.id),
                                  qc_source)
-    graph.sequence(loaded, SequencingPlan(library=FINAL_LIBRARY, primers=tuple(SEQ_PRIMERS)))
+    graph.sequence(loaded, SequencingPlan(
+        library=FINAL_LIBRARY, primers=tuple(SEQ_PRIMERS),
+        acquired_roles=("Read 1", "Index 1 (i7)", "Index 2 (i5)", "Read 2"),
+        read_lengths={"Read 1": 50, "Read 2": 50},
+        read_uses={"Read 1": "include", "Read 2": "include",
+                   "Index 1 (i7)": "demultiplex", "Index 2 (i5)": "demultiplex"},
+        limitation="Index reads each acquire 18 imaged bases. Index 1 advances 27 dark cycles between codes, "
+                   "and Index 2 advances 21. The dark cycles are omitted from the deposited index strings."))
     graph.declare_reviewed_scope((
         "nuclei","depletion_condition","deplete_nucleosomes","indexed_transposome",
         "tn5","tagment","sorting_rule","resort","gap_polymerase","gap_extend",

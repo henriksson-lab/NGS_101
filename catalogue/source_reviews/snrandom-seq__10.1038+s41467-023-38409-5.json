@@ -118,6 +118,20 @@
   "conclusion": "The named ND607-01 kit has a located original comparator. Study-specific working adapter and primer choices, independent source checks and remaining supplements stay open.",
   "bounded_checks": [
     {
+      "round": "post-6280",
+      "reviewer": "checkpoint_6280_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "native FFPE dual-read library",
+      "locations": "Published PMC10182092 PDF text lines 1729–1750, Library preparation and Data analysis",
+      "findings": "Explicitly declare both 150-base reads. Read 1 supplies identifiers and Read 2 supplies transcript sequence after trimming.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Native index cycles, exact coordinates after technical trimming and selected primer footprint."
+      ],
+      "verification": "Private suite and public preview, direct runtime acquisition and publication checks"
+    },
+    {
       "round": "2026-10-16-breadth-first-04",
       "reviewer": "root",
       "date": "2026-10-16",

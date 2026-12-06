@@ -156,5 +156,11 @@
       "verification": "3 local tests, page build and pairing, 2 source oligos, geometry object and footprints, chemistry, notes, schema, diff."
     }
   ],
-  "checkpoint_5000_scope": "The graph retains the four barcode features while tracing the transfer and two analytical measurements through the acquisition handoff. The study guide edition and original missing PMC duplicate remain open. The representative amplicon relation verifies both primer tails, the retained template interval, and all four structured identifier projections. The PCR-installed index placeholders use IUPAC N on both the primer and product; their distinct feature identities and widths are unchanged."
+  "checkpoint_5000_scope": "The graph retains the four barcode features while tracing the transfer and two analytical measurements through the acquisition handoff. The study guide edition and original missing PMC duplicate remain open. The representative amplicon relation verifies both primer tails, the retained template interval, and all four structured identifier projections. The PCR-installed index placeholders use IUPAC N on both the primer and product; their distinct feature identities and widths are unchanged.",
+  "checkpoint_6280_acquisition_check": {
+    "source_scope": "Vitak et al. published PMC5908213 Methods, NextSeq 500 library run line 138 and Sequence Read Processing line 142, original SCI-seq not QRP or DOP.",
+    "assessment": "Declared both genomic mates and both index roles; typed the 50-base genomic read lengths. Explained that the 36 concatenated index bases exclude the two dark intervals of the chemistry schedule.",
+    "open": "No contiguous index length is typed because a contiguous-count field cannot express the run mask.",
+    "verification": "Focused selftests and schematic build passed."
+  }
 }

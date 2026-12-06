@@ -142,5 +142,11 @@
       "verification": "Source review schema validated."
     }
   ],
-  "checkpoint_5000_scope": "Source record only. The original Science supplementary DOCX remains unavailable through the inspected PMC route. The historical study stock remains unassigned; preserve the patent BJ example and 2023 vendor comparison as conditional."
+  "checkpoint_5000_scope": "Source record only. The original Science supplementary DOCX remains unavailable through the inspected PMC route. The historical study stock remains unassigned; preserve the patent BJ example and 2023 vendor comparison as conditional.",
+  "checkpoint_6280_acquisition_check": {
+    "source_scope": "Science PMC5538131 original main Fig. 1C; inventor US10894980B2 Example XIII terminal native BJ sequencing lines 1114–1117.",
+    "assessment": "Marked reference-arm acquisition unspecified. The custom renderer now reads the graph plan and preserves all compatible footprints; the separate BJ patent example describes paired HiSeq 2500 without assigning the defining study’s run.",
+    "open": "Defining supplementary Methods, exact index acquisition and selected kit revision remain open.",
+    "verification": "Focused selftests and schematic build passed."
+  }
 }

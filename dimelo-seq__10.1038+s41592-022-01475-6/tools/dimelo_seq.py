@@ -154,7 +154,9 @@ def protocol_graph():
     graph.react("load_minion", "Load the selected host DNA on the MinION flow cell", StepKind.GENERIC,
                 ((selected,InputRole.TEMPLATE),(flowcell,InputRole.CONDITION)), (loaded,),
                 changes_molecule=False,source=METHODS)
-    graph.sequence(loaded,SequencingPlan(
+    graph.sequence(loaded, SequencingPlan(
+        acquired_roles=("Read 1",),
+        read_uses={"Read 1": "Read the native DNA signal at variable length for base and modification calling."},
         limitation="SQK-LSK110 route. The Methods report EXP-WSH004 wash and reload every 24 h. "
                    "Nanopore translocation uses a motor-loaded adapter; exact loading mix and adapter junction remain open."))
     graph.annotate(Highlight("end_prep","Library branches named in the Methods",

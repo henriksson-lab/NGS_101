@@ -85,11 +85,15 @@ def library():
 
 FINAL_LIBRARY, SEQ_PRIMERS = library()
 FINAL_CAPTION = 'Expected representative PCR endpoint from printed primer ends; native Adaptase junction and input-to-product derivation remain unvalidated.'
-SEQUENCING_INTRO = 'Published NovaSeq platform. Inline RP-H barcode and dual source10bp codes are molecular regions; acquired read/index cycle allocation remains unassigned.'
+SEQUENCING_INTRO = 'Published NovaSeq sequencing and the snmC-seq2 mapping summary establish forward and reverse reads. Template and index cycle counts remain open.'
 SEQUENCING_ENDING = SEQUENCING_INTRO
 SHOW_READ_CONTENT = False
-READ_SPECS = tuple(sp.read_spec(name, 'unassigned', 'Read/index acquisition allocation unassigned; source barcode/index regions retained', 'undetermined')
-                   for name in ('Read 1', 'Read 2', 'Index 1 (i7)', 'Index 2 (i5)'))
+READ_SPECS = (
+    sp.read_spec('Read 1', None, 'Forward read included in reported mapping statistics', 'include'),
+    sp.read_spec('Read 2', None, 'Reverse read included in reported mapping statistics', 'include'),
+    sp.read_spec('Index 1 (i7)', None, 'Index acquisition and cycles unassigned', 'undetermined'),
+    sp.read_spec('Index 2 (i5)', None, 'Index acquisition and cycles unassigned', 'undetermined'),
+)
 SOURCE_OLIGO_EXCEPTIONS = {'random_primer': 'Original published SupplementaryMethods prints /5SpC3/ followed by the exact handle/barcode and nine H1 mix specifications (first H1:33340033); main Results explicitly defines RP-H as A/C/T. The source guard does not expand this custom synthesis notation to H9.'}
 
 
@@ -316,7 +320,12 @@ def protocol_graph():
             StepKind.POOL, ((measured, InputRole.TEMPLATE), (other_columns, InputRole.TEMPLATE),
                             (estimate, InputRole.CONDITION)), (library_out,),
             changes_molecule=False, source=measurement_source)
-    g.sequence(library_out, SequencingPlan(library=FINAL_LIBRARY, primers=(), limitation='NovaSeq source-stated; acquired cycle allocation and native Adaptase junction unassigned.'))
+    g.sequence(library_out, SequencingPlan(
+        library=FINAL_LIBRARY, acquired_roles=('Read 1', 'Read 2'),
+        limitation='Luo et al. report NovaSeq acquisition and compute snmC-seq2 mapping '
+                   'from forward and reverse reads. The cycles, index acquisition and '
+                   'native Adaptase junction remain unassigned.',
+    ))
     g.declare_reviewed_scope((
         'nucleus','lambda','proteinase','release_dna','released','bisulfite','convert','converted',
         'binding','recover_bs','cleaned','random_primer','denature','denature_dna','annealed',

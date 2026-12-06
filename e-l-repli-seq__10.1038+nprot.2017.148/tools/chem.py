@@ -23,7 +23,7 @@ DEFINITION = SimpleNamespace(
 # Step 81: "Generally, 50bp single-end reads is sufficient"; the dual-index design
 # (unique i5/i7 combination per library, Step 57) identifies both index roles. Index-read
 # cycle counts are not printed (the Supplementary Data 1 indexes are 8 nt).
-ACQUIRED_ROLES = ("Read 1", "Index 1 (i7)", "Index 2 (i5)")
+ACQUIRED_ROLES = ("Read 1",)
 READ_LENGTHS = {"Read 1": 50}
 ARTICLE = "Marchal et al. 2018 Nature Protocols PROCEDURE Steps 1-81; doi:10.1038/nprot.2017.148"
 SUPP = "Marchal et al. 2018 publisher Supplementary Data 1/2 and Supplementary Methods 1; doi:10.1038/nprot.2017.148"
@@ -143,7 +143,12 @@ def _replication_graph(key: str, definition, final: Construct,
     source = f"{definition.citation}; doi:{definition.doi}"
     graph = ProtocolGraph(definition.title, authority=source)
     reviewed: list[str] = []
-    plan = SequencingPlan(final, tuple(primers), ACQUIRED_ROLES, read_lengths=READ_LENGTHS)
+    plan = SequencingPlan(
+        final, tuple(primers), ACQUIRED_ROLES, read_lengths=READ_LENGTHS,
+        read_uses={"Read 1": "include"}, read_length_basis="recommended",
+        unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),
+        limitation="Step 81 recommends 50-base single-end reads as generally sufficient. "
+                   "The library has dual indexes, with no specified acquired index-read schedule.")
 
     def finish_fraction(prefix: str, template, label: str) -> None:
         lysis = graph.input(prefix + "_lysis", label + " SDS-PK buffer with 0.2 mg/ml proteinase K, 56 °C 2 h",

@@ -3762,3 +3762,11 @@ acquisition. Prioritize manufacturer guides and workflows that
 offer several run modes. Record a documented recommendation as
 such, retain compatible primer footprints, and leave the executed
 run unassigned when the selected source gives no run record.
+
+### Checkpoint 6300 source priorities
+
+Prioritize public pages where a custom renderer may bypass typed
+sequencing metadata. Compare the rendered acquisition labels with
+the graph and with source evidence. Preserve reference primer
+contacts where executed acquisition is unassigned and keep
+manufacturer recommendations visibly qualified.

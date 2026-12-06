@@ -221,6 +221,20 @@
       ],
       "scope": "Local positive PCR repair only; no reads sampled or new absence claim.",
       "verification": "Local 2 checks, geometry 18 nt on preceding copied state with no P7 hit, page build, pairing lint, chemistry, notes, source guard and source schema."
+    },
+    {
+      "round": "6280",
+      "reviewer": "checkpoint_6280_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native analytical readout review, separating source acquisition from modeled primer footprints.",
+      "locations": "Published sn-m3C-seq PMC6765423 Methods, sequencing/data processing, PDF pp. 11\u201312.",
+      "findings": "Encode the reported PE150 roles independently of unavailable primer contacts. Keep the 25/3 base computational clipping separate from acquired lengths and chemical adapter assignments.",
+      "deferred": [
+        "Exact index acquisitions, primer landings and run-specific detail by sample."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "2 focused checks and public build"
     }
   ],
   "checkpoint_5020_scope": "Verified the boundary of the inherited single-nucleus finish. Preserve open physical end and primer-stock assignments and keep bulk handling distinct."

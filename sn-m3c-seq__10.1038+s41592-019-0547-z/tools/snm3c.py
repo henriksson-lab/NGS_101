@@ -223,7 +223,13 @@ def protocol_graph():
  library=g.product('library',FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=POST_PCR_STATE)
  g.react('pool_sequencing','Normalize column pools and combine for sequencing',StepKind.POOL,
          ((measured,InputRole.TEMPLATE),(siblings,InputRole.TEMPLATE)),(library,))
- g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,primers=(),read_lengths={'Read 1':150,'Read 2':150},limitation='PE150 source-stated; exact native primer landing and index acquisition unassigned. Computational25/3 trimming does not establish chemical adapter lengths.'))
+ g.sequence(library, SequencingPlan(
+     library=FINAL_LIBRARY, acquired_roles=('Read 1', 'Read 2'),
+     read_lengths={'Read 1': 150, 'Read 2': 150},
+     limitation='Published PE150 acquisition. Native sequencing primer landing and index '
+                'acquisition remain unassigned. Analysis trims 25 bases from the 5′ end and '
+                'three from the 3′ end of each mate.',
+ ))
  g.declare_reviewed_scope(('sample','dpnii','digest','cut','heat','inactivate','inactive','ligase','ligate_contacts','contacts','qc_amount','take_qc','remaining_contacts','sorting','sort_nucleus','nucleus','protease','release_dna','released','bisulfite','convert','converted','binding','recover_bs','recovered','random_primer','denature','denature_originals','annealed','klenow','random_prime','copied','exo','rsap','exo_rsap','treated','other_reactions','pool_eight','pooled','spri','clean_primed','clean','adapt_heat','denature_copies','ss_copies','adapter','adaptase','adaptase_tag','adapted','forward','reverse','kapa','copy_rp','pcr_copied_rp','library_pcr','amplified','paired_amp','cleanup1','clean1','paired_eluate','cleanup2','clean2','other_column_wells','pool_column','cleanup3',
                            'quantify_pool','other_measured_pools','pool_sequencing','library'),SOURCE)
  return g.require_publishable()

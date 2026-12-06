@@ -238,6 +238,20 @@
   },
   "bounded_checks": [
     {
+      "round": "post-6280",
+      "reviewer": "checkpoint_6280_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "manufacturer reference versus executed run",
+      "locations": "Official Illumina 1000000040498 v00 workflow guide Fig. 8/9 and lines 232–247, cluster handoff lines 2023 and 2062",
+      "findings": "Specify acquisition as unassigned. The guide defines RNA strand orientation conditional on a read being acquired and delegates cluster generation to instrument guides. Show use of both read and index roles as unassigned in the table.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Motifs in the CD reference do not assign sample, sequencer, index member or actual cycle selection."
+      ],
+      "verification": "Private suite and public preview, direct runtime acquisition and publication checks"
+    },
+    {
       "round": "2026-10-17-breadth-first-21",
       "reviewer": "root",
       "date": "2026-10-17",

@@ -24,10 +24,10 @@ CAVEAT = ("The workflow follows the standard HS handling branch, omitting option
 PCR_CYCLES = 15
 SEQ_PRIMERS = ()
 READ_SPECS = (
-    sp.read_spec("Read 1", None, "Antisense to the original RNA; acquired length unassigned.", "include"),
-    sp.read_spec("Read 2", None, "Sense to the original RNA if paired-end sequencing is selected; acquisition unassigned.", "include"),
-    sp.read_spec("Index 1 (i7)", None, "CD reference i7 site is 8 nt; actual acquisition and member unassigned.", "extract"),
-    sp.read_spec("Index 2 (i5)", None, "CD reference i5 site is 8 nt; actual acquisition, orientation and member unassigned.", "extract"),
+    sp.read_spec("Read 1", None, "Antisense to the original RNA if acquired; run and length unassigned.", "undetermined"),
+    sp.read_spec("Read 2", None, "Sense to the original RNA if paired-end sequencing is selected; acquisition unassigned.", "undetermined"),
+    sp.read_spec("Index 1 (i7)", None, "CD reference i7 site is 8 nt; actual acquisition and member unassigned.", "undetermined"),
+    sp.read_spec("Index 2 (i5)", None, "CD reference i5 site is 8 nt; actual acquisition, orientation and member unassigned.", "undetermined"),
 )
 SEQUENCING_ENDING = ("The v00 guide defines Read 1 as antisense and Read 2 as sense. It delegates cluster generation to the selected instrument guide. "
                      "No acquisition mask or universal index-2 primer is assigned here; source-compatible adapter sites do not prove an acquired run.")
@@ -273,7 +273,7 @@ def protocol_graph():
           ((dct, InputRole.TEMPLATE), (dilution, InputRole.CONDITION),
            (concentration, InputRole.CONDITION)), (library,), changes_molecule=False)
     reviewed.append(library.id)
-    g.sequence(library, SequencingPlan(library=FINAL_LIBRARY, primers=(),
+    g.sequence(library, SequencingPlan(library=FINAL_LIBRARY, acquisition="unspecified",
         limitation="RNA CD reference sites are conditional; no actual platform, physical primers or acquisition mask selected."))
     g.annotate(Highlight("second_strand", "Marking controls amplification, not immediate physical strand removal",
         "SMM removes the RNA template and produces blunt-ended cDNA; its dUTP-marked second strand is quenched during later PCR. "

@@ -377,6 +377,20 @@
   "conclusion": "The publisher MOESM2–6 attachments and Picelli 2013 Supplementary Table 2 now each have two located independent original-source reads. The attachments do not provide Clark’s selected TSO or iTAG sequence; Picelli’s table documents multiple TSO variants and cannot select one for Clark. The defining paper, preprint and inherited Smart-seq2, scBS-seq, scM&T-seq and G&T-seq sources likewise have two passes. Clark’s Exiqon TSO variant and iTAG well remain unverified; no missing-information claim is accepted.",
   "bounded_checks": [
     {
+      "round": "post-6280",
+      "reviewer": "checkpoint_6280_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "selected EL16 RNA and DNA acquisition",
+      "locations": "Published original, Sequencing EL16 serum ES cells and Sequencing E14 embryoid body cells, JATS lines 138–145",
+      "findings": "Both selected EL16 library plans explicitly declare paired 125-base acquisition. The separate DNA QC run and E14 study cohort keep their own documented layouts.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Native index acquisition and exact primer landing remain unassigned."
+      ],
+      "verification": "Private suite and public preview, direct runtime acquisition and publication checks"
+    },
+    {
       "round": "2026-10-16-breadth-first",
       "reviewer": "root",
       "date": "2026-10-16",

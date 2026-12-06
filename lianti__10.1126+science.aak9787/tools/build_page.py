@@ -93,6 +93,8 @@ Read&nbsp;1 or Read&nbsp;2 therefore encounters either genomic sequence immediat
 
 
 def render() -> str:
+    graph = L.protocol_graph()
+    plan, = graph.sequencing.values()
     return "\n".join([
         head("LIANTI library chemistry"), '<div class="wrap" data-protocol-complete="true">',
         '<h1>LIANTI &mdash; linear whole-genome amplification by T7 transcription</h1>',
@@ -102,11 +104,10 @@ def render() -> str:
         info(f'<a href="{L.BJ_EXAMPLE_URL}">Inventors’ BJ-cell example</a>; '
              f'<a href="{L.NEB_GUIDE_URL}">NEB E7370 v9.1 guide</a> (kit-family reference).'),
         oligos(), '<h2>Library construction</h2>',
-        protocol_graph_panels(L.protocol_graph(),cls="long"),
-        sp.section(L.final_library(), L.SEQ_PRIMERS,
-                   intro="INFERRED reference sites only — the actual kit revision, index widths, physical primers and acquired run remain open pending original SOM review.",
-                   required_roles=("Read 1", "Index 1 (i7)", "Read 2"),
-                   show_read_content=False),
+        protocol_graph_panels(graph, cls="long"),
+        sp.section(plan.library, plan.primers,
+                   acquisition_unspecified=plan.acquisition_unspecified,
+                   intro="INFERRED reference sites only — the actual kit revision, index widths, physical primers and acquired run remain open pending original SOM review."),
         '</div>'
     ])
 

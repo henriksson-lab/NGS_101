@@ -103,7 +103,7 @@
     }
   ],
   "checkpoint_6260_acquisition_check": {
-    "source_scope": "Illumina DNA Prep Reference Guide 1000000025416 v12, p. 34, sequencing recommendation.",
+    "source_scope": "Illumina DNA Prep Reference Guide 1000000025416 v12, p. 32, Dilute Libraries to the Starting Concentration.",
     "assessment": "Declared the four roles and encoded 151 + 10 + 10 + 151 as recommended cycles. The graph follows the source’s unique dual-index branch.",
     "open": "The recommendation is not a recorded experimental run.",
     "verification": "Focused selftests and schematic build passed."

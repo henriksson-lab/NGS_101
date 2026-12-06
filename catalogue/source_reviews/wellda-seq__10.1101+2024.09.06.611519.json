@@ -170,6 +170,20 @@
       ],
       "scope": "Bounded repair of the on-chip PCR precursor and supported pair geometry. Preprint authority, published figure discrepancies and missing-information dispositions are unchanged.",
       "verification": "Twelve focused checks, page build, pairing lint, source guard and source-review schema checked."
+    },
+    {
+      "round": "6280",
+      "reviewer": "checkpoint_6280_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native analytical readout review, separating source acquisition from modeled primer footprints.",
+      "locations": "Defining author-posted bioRxiv v1 10.1101/2024.09.06.611519, Methods Step 3 and preprocessing pp. 15\u201316.",
+      "findings": "The NextSeq 2000 ATAC route names all four custom read and index primers used in sequencing. Declare those four roles without assigning unreported cycle counts. The separately demultiplexed DNA modality stays explicitly unassigned for its acquisition and primer roles.",
+      "deferred": [
+        "Actual acquisition masks and DNA-library primer contacts."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "12 focused checks and public build"
     }
   ],
   "checkpoint_5520_scope": "Downstream native genomic readout only. Established vendor stock identity while preserving unknown occupied adapter strands."
