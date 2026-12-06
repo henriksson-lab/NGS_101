@@ -269,8 +269,12 @@ def protocol_graph():
     graph.add_source_item(SourceItem('earlier_steps', 'Earlier selected-library preparation and exact index assignment',
                                      'Published Adapter ligation Methods use ISS labels after naming '
                                      'PSS4–PSS7. Extended Data Table 1 and Supplementary Table 2 '
-                                     'define the PSS orders and indexed PSS5 set. The exact stock '
-                                     'mapping and selected sample-to-index assignment remain open.'))
+                                     'define the PSS orders and indexed PSS5 set. Both publisher '
+                                     'workbooks are available: MOESM3 describes the biological sample '
+                                     'and library groups; MOESM4 enumerates adapter names, complete '
+                                     'sequences and barcodes. These tables do not link the sample '
+                                     'rows to the named PSS5 orders. Exact stock mapping and selected '
+                                     'sample-to-index assignment remain open.'))
     return graph
 
 

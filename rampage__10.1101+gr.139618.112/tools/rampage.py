@@ -358,9 +358,10 @@ def protocol_graph():
     copied = graph.product("first_pcr_copy", "Representative rampage_F founding copy",
                            MaterialKind.MOLECULAR, state=first_copy_view,
                            chemical_state=_SECOND_COPY.template, inferred=True)
+    pcr_reagents = ((forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL),
+                    (polymerase, InputRole.CATALYST))
     graph.react("copy_rampage_f", "INFERRED — extend rampage_F in the source PCR",
-                StepKind.EXTENSION, ((cleaned_cdna,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
-                                     (polymerase,InputRole.CATALYST)),
+                StepKind.EXTENSION, ((cleaned_cdna, InputRole.TEMPLATE), *pcr_reagents),
                 (copied,), geometry=_FIRST_COPY, source=pcr_source)
     indexed_strand = _SECOND_COPY.product()
     if not PrimerExtension.matches_reference(indexed_strand, Construct(complement_segments(list(FINAL_LIBRARY)))):
@@ -369,16 +370,14 @@ def protocol_graph():
                            MaterialKind.MOLECULAR, state=FINAL_LIBRARY,
                            chemical_state=indexed_strand, inferred=True)
     graph.react("copy_rampage_r", "INFERRED — extend rampage_R on the first DNA copy",
-                StepKind.EXTENSION, ((copied,InputRole.TEMPLATE),(reverse,InputRole.STRUCTURAL),
-                                     (polymerase,InputRole.CATALYST)),
+                StepKind.EXTENSION, ((copied, InputRole.TEMPLATE), *pcr_reagents),
                 (paired,), geometry=_SECOND_COPY, source=pcr_source)
     graph.declare_reviewed_scope(("copy_rampage_f", "copy_rampage_r"), pcr_source)
     amplified = graph.product("amplified", "amplified RAMPAGE library before size selection",
                               MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
     graph.react("library_pcr", "PCR adds P5/P7; rampage_R completes the SBS8 Read 2 site",
                 StepKind.PCR,
-                ((paired, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
-                 (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
+                ((paired, InputRole.TEMPLATE), *pcr_reagents),
                 (amplified,), geometry=PCRGeometry.exact(
                     paired.state, PCRPrimer("rampage_F", RAMPAGE_F),
                     PCRPrimer("rampage_R", RAMPAGE_R),

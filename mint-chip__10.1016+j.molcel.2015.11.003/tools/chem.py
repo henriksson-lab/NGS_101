@@ -455,14 +455,17 @@ def protocol_graph():
         b.split(name+'_pool_input','Select actual assay-library pool contribution, source quantities unassigned','Actual aliquot contributing to final assay pool','Actual untransferred postQC assay-library stock; fate unassigned');libraries.append(b.x)
     final=g.product('assay_library_pool','Actual indexed assay-library sequencing pool; pooling amounts unassembled',K.LIBRARY)
     g.react('pool_assay_libraries','Pool assay-indexed libraries for paired-end sequencing',S.POOL,tuple((x,R.TEMPLATE)for x in libraries),(final,))
-    g.sequence(final,SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
+    g.sequence(final,SequencingPlan(acquired_roles=('Read 1', 'Index 1 (i7)', 'Read 2'),
         read_uses={
             'Read 1': 'First six bases identify the T7-adapter sample barcode and are trimmed '
                       'before paired-end alignment.',
+            'Index 1 (i7)': 'Demultiplex the assay-specific PCR barcode with the Illumina index read.',
             'Read 2': 'The mate is recovered by read identifier after Read 1 sample demultiplexing '
                       'and is used with the trimmed Read 1 for paired-end alignment.',
         },
-        limitation='NextSeq500/HiSeq2500 paired-end; sampleindex#1 versus assayindex#2; exact runmask/whole oligos/landing unassembled. Randomhexamer is priming class, not dedup UMI.'))
+        limitation='NextSeq 500/HiSeq 2500 paired-end. Published Fig. S4B and Table S2 '
+                   'place the inline T7 sample barcode in Read 1 and the assay barcode on P7. '
+                   'The acquired cycle counts and per-run member assignments remain open.'))
     g.add_source_item(SourceItem('identifier_scope','Source main72–86/146–170 index#1 sample identity before pooledChIP versus index#2 antibody assay at PCR2.','Table S2 defines both index families. Per-pool and per-assay assignments, occupied junctions and exact sequencing geometry remain open.'))
     return g
 

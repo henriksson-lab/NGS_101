@@ -375,5 +375,5 @@ def protocol_graph():
     finish_library(g, product, tailed.state)
     # Reviewed original methods inventory for the represented portion of the route.
     g.declare_reviewed_scope(('dna','fix_reagent','fix_conditions','fix','digest_reagent','digest','fill_reagent','fill_polymerase','fill','join_reagent','join','purify_product_condition','purify_product_step','strip_enzyme','strip_nts','strip_terminal_biotin','strip_cleanup_condition','strip_cleanup_step','shear_reagent','shear','repair_enzymes','repair_nts','repair','repair_cleanup_condition','repair_cleanup_step','tail_polymerase','datp','tail','gel_selection_condition','gel_selection_step','capture_reagent','capture'),g.authority)
-    g.add_source_item(SourceItem('pending_assembly','Unreviewed source/assembly boundary','Actual occupied PE adapter junctions, complete PCR products and sequencing-primer contacts remain open after reviewing the original supplement and historical Illumina orders.'))
+    g.add_source_item(SourceItem('pending_assembly','Study-specific library assembly and acquisition','The author-hosted Science supporting text establishes the paired-end preparation. The associated NIHMS attachment is a separate access route. Occupied adapter junctions, complete PCR products and sequencing-primer contacts remain open.'))
     return g

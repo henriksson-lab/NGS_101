@@ -359,7 +359,7 @@ def graph_for_control(control='dms'):
                               'pool_libraries','hiseq','load_pool'),acquisition_source)
     g.sequence(loaded,SequencingPlan(acquisition='unspecified',limitation='Published Methods identifies HiSeq 2000; acquired cycles and primer geometry remain open. The computational 5′ adapter filter is separate from physical subtraction. '+CORRECTION))
     g.declare_reviewed_scope(('end_rnase_inhibitor','dephosphorylate_reagent','dephosphorylate','end_atp','end_supplement','phosphorylate_reagent','phosphorylate','three_adapter','lig3_heat','lig3_coheat','rnl2','lig3','five_adapter','lig5_heat','lig5_linker_heat','rnl1','lig5','rna_capture_probe','rna_probe_conditions','rna_probe_anneal','capture_beads','rna_capture'),'Published archived main PMC3988572 Methods106–112. Literal inspected end-preparation, heating and capture scope only; whole junctions and historical/predecessor obligations not fulfilled.')
-    g.add_source_item(SourceItem('pending','ActualSupplementalFiles, historical vendors and the cited Lau original','MainSupplementalMaterial named; EuropePMCzipcontainsfigurealiasesonly. Correctionfile retrievalfailed; exactprimarypublishercorrectiontext inspectedonline. Noabsenceclaim.'))
+    g.add_source_item(SourceItem('pending','Publisher supplemental package and unresolved historic kit chemistry', 'The native library method is described in the defining article. The package is cited for Mod-seeker analysis, and the Europe PMC archive exposes only figure aliases. The publisher archive and exact historical chemistry remain unresolved; the separate corrigendum was read.'))
     return g
 
 def protocol_graph():return graph_for_control()

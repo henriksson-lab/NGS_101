@@ -185,7 +185,10 @@ def protocol_graph():
                  (i7, InputRole.STRUCTURAL), (q5, InputRole.CATALYST),
                  (q5_nts, InputRole.STRUCTURAL), (q5_buffer, InputRole.CONDITION)),
                 (indexed,), geometry=PCRGeometry.unavailable(
-                    recovered.state, reason="Actual index-pair assignment and primer footprints remain open."))
+                    recovered.state, reason="The guide’s indexed primer pairs are supplied one pair "
+                                            "per well. The BACS precursor carries its own ligated UMI "
+                                            "adapter. Manufacturer kit geometry cannot assign the "
+                                            "occupied footprints on that precursor or the study’s well."))
     ampure = graph.input("ampure", "0.8× AMPure XP cleanup", MaterialKind.SELECTION)
     cleaned = graph.product("cleaned_indexed_cdna", "Purified control library", MaterialKind.LIBRARY,
                             state=indexed.state)
@@ -251,7 +254,8 @@ def protocol_graph():
         SOURCE,
     )
     graph.add_source_item(SourceItem("indexing", "Dual-index PCR and read geometry",
-                                     "The current NEB manual confirms one primer pair per well. It does not establish "
+                                     "The current NEB 11.0_6/26 and earlier 10.1_1/26 combined manuals "
+                                     "confirm one primer pair per well. These editions do not establish "
                                      "the study-era revision or exact BACS primer footprints and run index assignment. "
                                      "The defining Methods identify the 96-pair stock for both treated "
                                      "and control preparations without identifying the selected well."))

@@ -157,8 +157,10 @@ def render_page():
         '<p><a href="01_hmc_smrt.html">Research notes</a></p>',
         info('Private preview of the genomic preparation. INFERRED — the local adaptor contact '
              'is derived from the cited A-tailing workflow. The closed path shows the topology '
-             'of one selected library molecule. Exact hairpin bases and primer docking remain open.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'smrtbell_purification_kept')),
+             'of one selected library molecule through the conditional loading steps. '
+             'Supplementary Table 3 prints hairpins for synthetic SMRTbell controls. '
+             'The genomic preparation’s exact hairpins and primer docking remain open.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'loaded_smrtbell')),
         '</main></body></html>',
     ))
 

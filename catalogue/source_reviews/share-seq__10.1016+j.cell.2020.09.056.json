@@ -231,6 +231,20 @@
         "Exact analytical kit stock and per-library pooling contribution remain open."
       ],
       "verification": "Original comparison and scraper; no reads sampled."
+    },
+    {
+      "round": "post-8180",
+      "reviewer": "bounded-source-review-8200",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Publisher Table S1 and selected NextSeq handoff",
+      "locations": "Cell STAR Methods Quantification and sequencing; Table S1 publisher workbook; candidate Cell PII archive slot checked for Figure S1",
+      "findings": "The candidate mmc6 PDF route returns 404 and gives no Figure S1 evidence. Published STAR Methods establish separate library quantification and subsequent sequencing. The graph now preserves the two library contributions through submission to the selected platform.",
+      "oligo_scraper": "Ran the original source bundle scraper.",
+      "deferred": [
+        "Actual Figure S1 attachment and selected-run library loading pool composition."
+      ],
+      "verification": "Focused suite, preview and pairing passed."
     }
   ],
   "checkpoint_3480": {

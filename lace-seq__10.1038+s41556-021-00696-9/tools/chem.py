@@ -6,9 +6,9 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
-from chemdraw import Construct, Scene, Segment, complement_segments, feature, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 from illumina import P5, P7, TRUSEQ_READ1
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from page import head, info
 from protocol_graph import AnnotationSlot, DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
 from protocol_model import role
@@ -94,9 +94,13 @@ def protocol_graph():
     expected_prefix = T7_RT_PREFIX + TRUSEQ_READ1
     if not copied_prefix.startswith(expected_prefix):
         raise ValueError("Primer A extension must retain the complete T7 prefix and copied handle")
+    distal_p7 = revcomp(P7)
+    if not copied_prefix.endswith(distal_p7):
+        raise ValueError("The complete pre-PCR copy must end with the copied P7 handle")
     coding_region = [Segment("Reconstructed T7 region", T7_RT_PREFIX, inferred=True),
                      Segment("Copied source handle", TRUSEQ_READ1, inferred=True),
-                     role("Mouse cDNA and distal copy region")]
+                     role("Mouse cDNA and distal copy region"),
+                     Segment("Copied distal P7 interval", distal_p7, inferred=True)]
     selected_duplex = Scene.duplex(
         coding_region, label="Selected promoter-complete pre-PCR duplex",
         unpaired=("Mouse cDNA and distal copy region'",))
@@ -139,7 +143,8 @@ def protocol_graph():
     template_region = Construct(ivt_template.state.strands["top"].segs)
     handle = next(part for part in template_region if part.name == "Copied source handle")
     transcript_region = [Segment("Copied source handle", handle.top.replace("T", "U"), inferred=True),
-                         role("Copy of mouse cDNA insert and downstream region")]
+                         role("Copy of mouse cDNA insert and downstream region"),
+                         Segment("Copied distal P7 interval", distal_p7.replace("T", "U"), inferred=True)]
     transcript = Scene()
     transcript.strand("rna", transcript_region, label="Selected RNA interval; endpoints unassigned")
     ivt_scene = deepcopy(ivt_template.state)
@@ -176,8 +181,23 @@ def protocol_graph():
     p7 = Construct((Segment("Source P7 primer", P7),), name="Source P7 primer")
     rt_primer = graph.input("final_rt_p7", p7.name, MaterialKind.OLIGO, state=p7)
     rt_mix = graph.input("final_rt_mix", "Source SuperScript II reaction mixture", MaterialKind.CATALYST)
+    rna_as_dna = Construct((
+        Segment("Read 1 interval in DNA notation", handle.top, inferred=True),
+        role("RNA-derived insert and unassigned flanking regions", inferred=True),
+        Segment("Distal P7 interval in DNA notation", distal_p7, inferred=True),
+    ), name="Conditional IVT RNA through the distal P7 region")
+    final_rt_copy = PrimerExtension(
+        rna_as_dna, p7, len(P7),
+        "If transcription traverses the distal P7 region, the retained RNA can be "
+        "copied from this primer through the original Read 1 handle.",
+    )
+    final_cdna_view = Scene()
+    final_cdna_view.strand("final cDNA", list(final_rt_copy.product()),
+                           label="INFERRED — P7-primed complete cDNA reference")
+    final_cdna_view.strand("retained RNA", transcript_region,
+                           label="Independent IVT RNA template; native occupancy open")
     final_cdna = graph.product("final_cdna", "P7-primed cDNA in the final RT mixture",
-                               MaterialKind.MOLECULAR)
+                               MaterialKind.MOLECULAR, state=final_cdna_view, inferred=True)
     graph.react("final_rt", "Reverse-transcribe the purified IVT RNA with P7",
                 StepKind.REVERSE_TRANSCRIPTION, ((rt_input, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL),
                               (rt_mix, InputRole.CATALYST)), (final_cdna,))
@@ -197,10 +217,14 @@ def protocol_graph():
     graph.react("library_pcr", "Amplify with P7 and the P5 index primer", StepKind.PCR,
                 ((final_cdna, InputRole.TEMPLATE), (p7_primer, InputRole.STRUCTURAL),
                  (p5_primer, InputRole.STRUCTURAL), (pfx, InputRole.CATALYST)),
-                (final_pcr,), geometry=PCRGeometry.unavailable(
-                    Construct((role("Unassembled final RT precursor"),)),
-                    reason="The original specifies the oligos and RT/PCR order. The actual "
-                           "IVT-template endpoints and resulting PCR precursor strands remain unresolved."))
+                (final_pcr,), geometry=StrandPCRGeometry(
+                    final_cdna.state, (PCRStrandContact(
+                        "final cDNA", p5_primer.id, indexed, len(TRUSEQ_READ1),
+                    ),),
+                    "The indexed P5 primer has a checked local site on the conditional "
+                    "complete final-RT copy. The opposite site and native template occupancy "
+                    "remain open.",
+                ))
     gel = graph.input("size_selection_gel", "Source agarose gel for 130–300 bp recovery",
                       MaterialKind.SELECTION)
     gel_slice = graph.product("library_gel_slice", "130–300 bp DNA in the excised gel",

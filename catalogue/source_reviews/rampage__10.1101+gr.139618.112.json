@@ -143,6 +143,17 @@
         "locations": "Beckman/Agencourt original Protocol 000473v003 archived PDF, title and pp. 5–8, A32649 column and tissue workflow",
         "finding": "The vendor original identifies the named stock and distinguishes RNA recovery and DNase options. The defining article specifies use of the DNase treatment. Exact study-era manual issue not assigned."
       }
+    },
+    {
+      "id": "genome_research_2012_supp_index",
+      "role": "supplement",
+      "locator": "https://genome.cshlp.org/content/suppl/2012/10/11/gr.139618.112.DC1.html",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "Exact supplementary index printed in the article footer. Official publisher route returned HTTP 403. Attachment identities and PCR barcode assignments remain unread.",
+      "source_version": "Genome Research 23:169–180 supplement index",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -289,6 +300,20 @@
       "deferred": [
         "The inspected typeset Table 25B.11.1 in the author thesis remains the independent barcode source. Wiley/PMC Supplementary File 1 contents not equated."
       ]
+    },
+    {
+      "round": "post-8180",
+      "reviewer": "bounded-source-review-8200",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Printed supplement locator and PCR reagent custody",
+      "locations": "Genome Research issue article and supplemental index footer; Batut and Gingeras detailed protocol, PCR amplification",
+      "findings": "Located the exact 2012-10-11 publisher supplemental index. Its official route returns HTTP 403. The detailed original identifies the shared PCR stock, so both primers are carried into both modeled founding copies.",
+      "oligo_scraper": "Ran the original source bundle scraper.",
+      "deferred": [
+        "Exact supplement contents and study sample-specific barcode assignment."
+      ],
+      "verification": "Focused suite, source inventory, private source comparison and pairing passed."
     }
   ],
   "conclusion_update": "2026-10-17 (agent-K-second-reader): the author thesis copy of Table 25B.11.1 is now retrieved and read by two readers; the 40-member barcode family is resolved from that reproduction. Per-sample assignments, the author-manuscript Supplementary File 1 and the Genome Research supplement remain open. The conclusion above is the earlier state and is kept unchanged.",

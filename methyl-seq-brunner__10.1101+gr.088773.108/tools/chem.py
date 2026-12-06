@@ -118,7 +118,7 @@ def protocol_graph(enzyme="HpaII"):
                    "cycles are unresolved. The 25-nt alignment setting is computational."))
     graph.add_source_item(SourceItem(
         "supplement", "Original Supplemental Protocol 1 and historical Illumina kit",
-        "Exact preligation end processing, PCR contacts and read acquisition remain open."))
+        "Supplemental Protocol 1 covers the HpaII/MspI route. Supplemental Protocol 2 belongs to meDIP-seq. Exact end processing, PCR contacts and acquired read geometry remain open."))
     return graph
 
 

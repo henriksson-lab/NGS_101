@@ -9,7 +9,7 @@ from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 from illumina import P5, P7, TRUSEQ_SMALL_RNA_RA3, TRUSEQ_SMALL_RNA_RA5, TRUSEQ_SMALL_RNA_PCR_ARM
 from page import head, info
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_graph import AnnotationSlot, DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind
 from protocol_model import molecule, role
 from protocol_views import render_annotations
@@ -201,13 +201,16 @@ def protocol_graph():
     graph.react("amplify_library", "Amplify the first-strand preparation with Phusion HF", StepKind.PCR,
                 ((cdna, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (phusion, InputRole.CATALYST)), (amplified,),
-                geometry=PCRGeometry.unavailable(cdna.state,
-                    reason="Table S5 defines both stocks. The conditional contacts track consecutive copying. Actual occupied sites remain open."))
+                geometry=StrandPCRGeometry(
+                    cdna.state, (PCRStrandContact("cDNA", forward.id, rp1, len(rp1_contact)),),
+                    "The Table S5 forward primer matches the retained first strand’s copied RA5 "
+                    "interval. The indexed site is on a conditional daughter. Study occupancy "
+                    "and the full published procedural record remain open.",
+                ))
     graph.annotate(DetailView("amplify_library", "INFERRED — legacy Small RNA sequencing contact",
                               footprint.statement, state=footprint.rows()))
     for target, title, geometry in (
         ("reverse_transcribe","RT contact on the 3′ adapter",rt_copy),
-        ("amplify_library","5′ PCR primer contact on first-strand DNA",first_pcr),
         ("amplify_library","Indexed primer contact created after copying",reverse_pcr),
     ):
         graph.annotate(DetailView(target,"INFERRED — "+title,geometry.statement,

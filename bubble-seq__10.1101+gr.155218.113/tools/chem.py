@@ -212,7 +212,8 @@ def protocol_graph():
         acquired_roles=('Read 1',),
         read_uses={'Read 1': 'include'},
         limitation='The technical BubbleSeq2 record GSM949927 links SRX151595 and reports '
-                   'single-end Genome Analyzer IIx sequencing. Its deposited length, '
+                   'single-end Genome Analyzer IIx sequencing. B1A and B1B are combined during '
+                   'analysis after separate lane acquisitions. The second lane’s deposited length, '
                    'exact instrument cycles, index acquisition and primer geometry remain open. '
                    'The B2 sample came from a separate origin-trapping experiment.'))
     g.declare_reviewed_scope((lane.id, 'allocate_b1_lane', loaded.id, second_lane.id), lane_source)

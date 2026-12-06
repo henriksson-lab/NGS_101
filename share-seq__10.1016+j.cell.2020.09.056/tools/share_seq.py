@@ -547,13 +547,18 @@ def protocol_graph():
      statement="The checked A1 amplicon has the same two primer sites in subsequent aliquots.")
  atac_amp=_controlled_pcr(g,"atac",atac,ad1,p7,pol,ATAC,"25µl","0.6×SYBRgreen",
                           atac_geometry,later_geometry=atac_later)
+ nextseq_source = "Ma et al., STAR Methods, Quantification and sequencing"
+ device = g.input("nextseq", "Illumina NextSeq with the declared High-Output kit",
+                  MaterialKind.CONDITION, source=nextseq_source)
+ g.declare_reviewed_scope((device.id,), nextseq_source)
  for name, stock, endpoint, primers in (("rna", rna_clean, RNA, RNA_P),
                                         ("atac", atac_amp, ATAC, ATAC_P)):
-  lib = g.product(name + "_library", endpoint.name, MaterialKind.LIBRARY, state=endpoint)
+  after_qc_split = g.product(name + "_post_qc_stock", "Production library after taking the QC aliquot",
+                            MaterialKind.LIBRARY, state=stock.state)
   qc = g.product(name + "_kapa_sample", "KAPA library quantification aliquot",
                  MaterialKind.QC, state=endpoint)
   g.react(name + "_qc", "Allocate a KAPA quantification sample",
-          StepKind.SPLIT, ((stock, InputRole.TEMPLATE),), (qc, lib), changes_molecule=False)
+          StepKind.SPLIT, ((stock, InputRole.TEMPLATE),), (qc, after_qc_split), changes_molecule=False)
   quant_source = ("Ma et al., STAR Methods, Quantification and sequencing; "
                   "KAPA KR0405 v8.17, Quantification by qPCR")
   assay = g.input(name + "_kapa_assay", "KAPA Illumina library qPCR with separately measured standards",
@@ -567,6 +572,12 @@ def protocol_graph():
   g.declare_reviewed_scope((assay.id, step, measured.id), quant_source)
   g.mark_terminal(Terminal(measured.id, Disposition.QC,
                            "Assay aliquot volume and instrument variant remain unassigned."))
+  lib = g.product(name + "_library", endpoint.name, MaterialKind.LIBRARY, state=after_qc_split.state)
+  submission = name + "_submit_nextseq"
+  g.react(submission, "Submit the selected library contribution for the NextSeq branch",
+          StepKind.GENERIC, ((after_qc_split, InputRole.TEMPLATE), (device, InputRole.CONDITION)), (lib,),
+          changes_molecule=False, source=nextseq_source)
+  g.declare_reviewed_scope((submission,), nextseq_source)
   roles = {"Read 1": "include", "Index 1 (i7)": "extract",
            "Index 2 (i5)": "demultiplex",
            "Read 2": "extract" if name == "rna" else "include"}

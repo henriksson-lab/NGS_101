@@ -125,3 +125,8 @@ ATAC-containing supernatant.
 🟢 STAR Methods place Qubit quantification after cDNA recovery and before selecting the 50 ng fragmentation input. This intermediate assay differs from KAPA quantification of indexed ATAC and RNA libraries before sequencing pools. Qubit sample volume and sequencing pool membership remain unresolved.
 
 The STAR Methods use the cycle count at one-third of the saturated qPCR signal to select additional production cycles. Both modality graphs now pass that measurement from the analytical aliquot to their own production reaction. The cDNA branch also routes the measured Qubit concentration to the 50 ng fragmentation allocation.
+
+After taking the KAPA assay aliquots, both modality branches show
+their production contributions entering the selected NextSeq
+workflow. The source describes pooling after quantification and
+leaves the composition of particular loaded pools open.

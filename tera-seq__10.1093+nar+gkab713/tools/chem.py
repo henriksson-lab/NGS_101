@@ -1,4 +1,5 @@
 """Protocol-owned source-qualified partial chemistry. No public schematic endpoint."""
+from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
@@ -413,9 +414,14 @@ def protocol_graph_for(mode='both'):
         'The historical RNA002 guide confirms the hybrid before adapter attachment. '
         'The junction and motor strand architecture remain open.',
         *views)
+    motor_in_library = deepcopy(x.state)
+    if custom_rta:
+        motor_in_library.note(next(iter(motor_in_library.strands)),
+                              'The sequencing adapter is attached in this step. Its occupied '
+                              'leader, junction and motor assembly remain unresolved.')
     x = op(g, 'motor_adapter', x, 'Attach sequencing adapter to the RTA-bearing hybrid (30 °C, 15 min)',
            S.LIGATION, reagent='T4 DNA ligase and Quick ligation buffer', structural=(motor,),
-           geometry=geometry, state=x.state,
+           geometry=geometry, state=motor_in_library,
            product='Motor-adapter-associated native RNA/cDNA and reaction companions')
     cleanup_source = ('Published TERA-seq Methods lines 65, 69–73; ONT RNA002 '
                       'DRS_9080_v2_revR_14Aug2019, steps 24–32 as a reference.')
@@ -509,7 +515,7 @@ def protocol_graph_for(mode='both'):
                                   'qubit','qubit_dna_hs',
                                   'qubit_assay','identity','library'),
                                  'Published TERA3/5TERA3 handoff and common sequencing Methods (JATS lines 65, 69–73). This scope identifies the operation and run, with historical motor chemistry open.')
-    g.add_source_item(SourceItem('pending','Historical RNA001, exact kit assignment and motor geometry, and further probe sources','The original Akron3 Methods (reference 9) support the depletion operations. The separate Akron-seq protocol (reference 43) describes the short-read comparison in Figure 6. Thermo Fisher MAN0008450 Rev. B.0 identifies catalog 65001 as MyOne Streptavidin C1. The source-specific capture and release options follow the article. The exact TERA probe inventory and historical nanopore kit interfaces remain open.'));return g
+    g.add_source_item(SourceItem('pending','Historical RNA001, exact kit assignment and motor geometry, and further probe sources','The original Akron3 Methods (reference 9) support the depletion operations. The separate Akron-seq protocol (reference 43) describes the short-read comparison in Figure 6. Thermo Fisher MAN0008450 Rev. B.0 identifies catalog 65001 as MyOne Streptavidin C1. The source-specific capture and release options follow the article. A separate study names RNA001 DRS_9026_v1_revP_15Dec2016 (doi:10.1101/gr.260836.120), which is a guide retrieval lead only. The exact TERA probe inventory and historical nanopore kit interfaces remain open.'));return g
 
 def protocol_graph():return protocol_graph_for()
 
@@ -549,8 +555,8 @@ def selftest():
       g.steps['rt_components'].inputs[0].material, 'rta_ligation_product')
     c('Motor ligation receives the recovered RTA-primed hybrid',
       g.steps['motor_adapter'].inputs[0].material, 'rt_elute_kept')
-    c('Library retains the verified RNA/cDNA interval after the Qubit split',
-      g.materials['library'].state is g.materials['rt_product'].state, True)
+    c('Library retains the verified RNA/cDNA strands after the Qubit split',
+      g.materials['library'].state.strands, g.materials['rt_product'].state.strands)
     try:MixedAdapter().flatten_as_dna();bad=False
     except ValueError:bad=True
     c('MixedadapterrejectsordinaryDNAcollapse',bad,True)

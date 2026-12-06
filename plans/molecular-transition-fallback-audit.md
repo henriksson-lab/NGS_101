@@ -4755,3 +4755,14 @@ that could establish a complete route or narrow a concrete publication
 hold. Use the existing sequence, graph and site checks together before
 changing status. Check named kit editions and delegated originals before
 considering deposited reads.
+
+### Checkpoint 8200 publisher supplements linked to native library steps
+
+Prioritize source holds with an exact journal article identifier and a
+named procedural table or attachment. Rend-seq Table S4 was recovered
+from the publisher archive even though the corresponding manuscript
+download remained inaccessible. Check publisher attachment identity
+and contents before applying any orders. Separate native library rows
+from validation, comparison and later-revision rows. Retain the
+existing publication gates while continuing checks on native PCR and
+sequencing geometry.

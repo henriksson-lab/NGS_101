@@ -100,3 +100,9 @@ the detailed protocol. The defining study does not report its exact
 production dilution or qPCR oligo orders.
 [Defining Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3530677/)
 · [Detailed protocol](https://pmc.ncbi.nlm.nih.gov/articles/PMC4372803/)
+
+Both printed PCR primers remain in the source mixture during the
+two modeled founding copies. Each view checks the primer that
+extends in that copy. The original Genome Research supplement
+index could be located, but its attachments remain unavailable.
+[Publisher supplemental index](https://genome.cshlp.org/content/suppl/2012/10/11/gr.139618.112.DC1.html)

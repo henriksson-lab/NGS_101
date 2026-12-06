@@ -117,7 +117,7 @@ def protocol_graph():
     ))
     graph.add_source_item(SourceItem(
         "supplement", "Original pnas.1907860116.sapp.pdf, Supplementary Methods",
-        "Exact primer and linker orders, local end preparation and sequencing-library completion remain to be verified.",
+        "The publisher and PMC list the same named PDF. Its Supplementary Methods are needed for exact native primer and linker orders, local end preparation and library completion. The paper’s paired-end fibroblast result supports the acquisition boundary.",
     ))
     return graph
 

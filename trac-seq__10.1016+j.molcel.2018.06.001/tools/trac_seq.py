@@ -188,7 +188,7 @@ def inferred_library(g, rna):
             geometry=PCRGeometry.unavailable(
                 cdna.state, reason='Kit lot, actual indexed primer and full PCR geometry remain unresolved.'))
     g.annotate(DetailView(
-        cdna.id, 'INFERRED — conditional SR primer contact on first-strand cDNA',
+        'pcr', 'INFERRED — conditional SR primer contact on first-strand cDNA',
         first_contact.statement + ' The 2018 study lot and index are unverified.',
         state=first_contact.rows(),
     ))
@@ -293,8 +293,10 @@ def protocol_graph():
         'The 2018 TRAC-seq paragraph reports a cDNA library without naming its kit. '
         'The adjacent meRIP-seq procedure names a NEBNext set. The 2019 authors’ '
         'dataset-linked TRAC protocol gives the conditional E7300S reference; the '
-        '2018 kit edition and actual sequencing contacts remain open, along with '
-        'the outstanding cleavage and pretreatment originals.'))
+        '2018 kit edition and actual sequencing contacts remain open. The publisher '
+        'Supplemental Information PDF mmc1 supplies figures and variant annotations, '
+        'rather than the detailed native library chemistry needed here. Outstanding '
+        'upstream procedural sources also remain open.'))
     return g
 
 def selftest():
