@@ -47,6 +47,12 @@
           "date": "2026-12-06",
           "locations": "Published Nature Cell Biology PDF Methods lines 3362–3395, embryo and cell-line nuclei isolation",
           "finding": "The distinct preparative clauses cite Corces 2017 and Cao 2019 for isolation with substitutions. The 10x v1.1 benchmark is separate from SPATAC-seq library construction."
+        },
+        {
+          "reviewer": "bounded-precursor-source-check-5240",
+          "date": "2026-12-06",
+          "locations": "Published Nature Cell Biology article Methods, and visually inspected original PDF p. 20 Extended Data Fig. 1a",
+          "finding": "The final Read 2 drawing differs from the round-3 ligation panel in its schematic barcode length. The existing public discrepancy correctly uses the longer table-supported member layout and distinguishes the biological read use from the acquisition span."
         }
       ]
     },
@@ -152,6 +158,12 @@
         "date": "2026-12-06",
         "locations": "Original Beckman Coulter SPRIselect Reagent data sheet, AAG-4598DS12.18, ©2019, table of reagent kit sizes.",
         "finding": "Confirms B23318 as the 60 mL SPRIselect Reagent. The defining publication supplies the actual 1× selection condition; the vendor comparison supplies stock identity only."
+      },
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5240",
+        "date": "2026-12-06",
+        "locations": "Original Beckman AAG-4598DS12.18 data sheet, p. 4 Part No table",
+        "finding": "Part B23318 identifies the stock size for SPRISelect, while the article specifies local selection conditions."
       }
     },
     {
@@ -167,6 +179,12 @@
         "date": "2026-12-06",
         "locations": "Published Omni-ATAC PMC5623106 JATS lines 285–320 and 384–399, Omni-ATAC and tissue nuclei scope; source bundle omni-atac",
         "finding": "The predecessor’s nuclei preparation is relevant at the preparation stage only. SPATAC specifies its own sample handling and subsequent fixation and library process."
+      },
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5240",
+        "date": "2026-12-06",
+        "locations": "Published Omni-ATAC PMC5623106 JATS lines 296–320, nuclei extraction and transition to transposition",
+        "finding": "The publication confirms nuclei extraction as a separable procedure. SPATAC cites that precedent for sample preparation and defines its own subsequent tagmentation and barcode chemistry."
       }
     },
     {
@@ -306,5 +324,6 @@
   ],
   "conclusion_update": "2026-10-17 (agent-P4-source-reviews): the published article is now retrieved and read once (row paper pass_1); it agrees with the modelled four-round chemistry and Supplementary Table 1, and differs from GEO only in the fixation volume (138 vs 140 ul), shown on the page. Status in_progress: next actions are an independent second reading of the article and re-inspection of MOESM5/6. 2026-10-17 (agent-pkg5-spatac-second-reader): row paper now has an independent second reading that agrees on the chemistry and adds a figure-internal Extended Data Fig. 1a discrepancy (7-N vs 8-N round-3 barcode), shown on the page. Status stays in_progress for the MOESM5/6 second inspection.",
   "checkpoint_4980_scope": "Modeled per-sublibrary SPRIselect cleanup and concentration observations after the native PCR product. No assumed concentration-to-loading calculation or cross-branch Bioanalyzer transfer.",
-  "checkpoint_5140_scope": "Recorded exact antecedents and the study’s limited modified isolation inheritance. Native downstream barcode workflow remains sourced locally."
+  "checkpoint_5140_scope": "Recorded exact antecedents and the study’s limited modified isolation inheritance. Native downstream barcode workflow remains sourced locally.",
+  "checkpoint_5240_scope": "Close the outstanding image-panel inspection and independent vendor and Omni-ATAC source reads. Original supplements 5/6 and remaining independently delegated-source checks stay open."
 }

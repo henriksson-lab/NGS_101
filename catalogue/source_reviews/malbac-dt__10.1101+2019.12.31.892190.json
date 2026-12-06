@@ -58,6 +58,12 @@
           "date": "2026-12-06",
           "locations": "Published PNAS PMC9907105 JATS, lines 243–255 and XML cross-reference r33.",
           "finding": "The original plate route substitutes Ix-Tru2 for Nextera S7XX in the published Methods. The separate K562 automated branch names TruePrep and notes a custom Read 2 primer. The article explicitly redirects detailed methods to its bibliography entry 33."
+        },
+        {
+          "reviewer": "bounded-precursor-source-check-5240",
+          "date": "2026-12-06",
+          "locations": "PNAS PMC9907105 JATS Methods and bibliography refs. 4, 22 and 33",
+          "finding": "Chapman MALBAC-RNA is ref. 4 and already distinguishes the RNA-adapted method. Ref. 22 is the older genomic MALBAC original. Reference 33 does not establish an automated MALBAC-DT protocol."
         }
       ]
     },
@@ -110,6 +116,21 @@
         "locations": "Fischer et al. 2016 DOI 10.1093/nar/gkw523, publisher PDF p. 6070 title and abstract.",
         "finding": "The exact linked work concerns DP/RB and related cell-cycle target gene analyses. The reference does not identify a method for the automated library preparation. The automatic route remains scoped to the PNAS description."
       }
+    },
+    {
+      "id": "chapman_rna_predecessor",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1371/journal.pone.0120889",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Publication-cited ref. 4 RNA-adapted predecessor, distinct from genomic MALBAC ref. 22.",
+      "discovered_from": "published_successor",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5240",
+        "date": "2026-12-06",
+        "locations": "Published PLOS ONE e0120889, Results and Discussion, Figure 1 and Conclusions",
+        "finding": "Native transcriptome precursor design performs MALBAC on first-strand cDNA. It is an adaptation precedent with distinct primer and amplification design and supplies no direct MALBAC-DT reagent order."
+      }
     }
   ],
   "linked_information": {
@@ -132,7 +153,7 @@
       "claim": "MALBAC-DT published primer and adapter identities cannot be audited until original preprint and PNAS successor are read",
       "disposition": "blocked",
       "evidence": "First source pass only; any unavailable listed originals or linked chemistry documents remain unchecked.",
-      "evidence_update": "2026-10-17: the PNAS article and SI Appendix are now read by two readers and print primer names and UMI patterns but no primer sequences; the superseded preprint was checked for identity and supersession only. The claim stays blocked because the automated-protocol reference (ref. 33) is unresolved and the MALBAC RNA predecessor (ref. 22) is unread."
+      "evidence_update": "PNAS article and SI were independently read. The separate MALBAC-RNA precedent is reference 4 (Chapman 2015), and the older genomic MALBAC original is reference 22. Chapman 2015 has one scoped original pass. Reference 33 is an unrelated study and leaves the intended automated protocol unidentified. The study-specific primer and adapter claim stays blocked."
     }
   ],
   "conclusion": "First source pass and oligo scraper completed; independent second pass and unavailable linked evidence pending.",
@@ -228,5 +249,6 @@
       "verification": "Standard public build, both graph endpoints, direct material-flow assertions, duplex lint, sequence gate, source registry and diff validation."
     }
   ],
-  "checkpoint_5000_scope": "The page identifies the erroneous published delegation without substituting a contemporary kit or treating the old preprint revision as a source error."
+  "checkpoint_5000_scope": "The page identifies the erroneous published delegation without substituting a contemporary kit or treating the old preprint revision as a source error.",
+  "checkpoint_5240_scope": "Resolve the RNA precedent citation identity and scope. No inheritance of earlier precursor primers or automated MALBAC-DT preparation. Study-specific orders remain open."
 }

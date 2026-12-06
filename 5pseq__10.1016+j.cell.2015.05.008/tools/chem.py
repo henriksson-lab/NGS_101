@@ -198,8 +198,11 @@ def protocol_graph():
     view.anneal('P7MPX reverse', [reverse_body], to='P7MPX forward',
                 pair=(reverse_body.name, paired_body.name), mod5='Phos', mod3='AmC7')
     g.annotate(DetailView('library_ligation', 'Later author P7MPX adapter reference',
-                          'The two printed linker bodies pair and expose the forward 3′ dT. '
-                          'The GEO sample names this family; the native order and junction remain open.',
+                          'The later protocol’s reagent setup repeats P7MPX_linker_for, while its '
+                          'Table 1 prints distinct forward and reverse orders. The deposited native '
+                          'sample names a forward/reverse pair. This reference uses the two Table 1 '
+                          'orders, which pair and expose a forward 3′ dT. The native stock sequence '
+                          'and sealed junction remain open.',
                           state=view))
     b.clean('post_ligation', 'Wash beads after common adapter ligation')
     fwd = b.stock('library_pe1', 'PE1.0 amplification primer', K.OLIGO, R.STRUCTURAL)

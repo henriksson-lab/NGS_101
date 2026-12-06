@@ -254,6 +254,12 @@ def protocol_graph():
   'Agilent Quick Start Guide G2938-90322 lists 5067-4626 for the named Agilent 2100 High Sensitivity DNA kit. '
   'The schematic uses the assay name from Methods S1 and leaves the study kit number unassigned.',
  ))
+ g.annotate(Highlight(
+  'measure_final_sizing','Different published QC sample 4 instruments',
+  'Supplementary Figure S1B labels the final profile as High Sensitivity DNA ScreenTape '
+  'on a TapeStation. Methods S1, Section E, specifies an Agilent 2100 Bioanalyzer. '
+  'The schematic follows the Bioanalyzer option; the illustrated source trace is from the TapeStation.',
+ ))
  instrument = g.input('qubit_instrument', 'Qubit fluorometer and dsDNA quantification reagents',
                       K.CONDITION, source=qc_source)
  assayed = g.product('qubit_assayed_material', 'Quantified analytical aliquot', K.QC)

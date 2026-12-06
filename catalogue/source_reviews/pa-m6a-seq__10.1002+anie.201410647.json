@@ -34,6 +34,22 @@
       "inspection_scope": "Originalnotread; noabsenceclaim/final-equivalenceinference.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "truseq_smallrna_15004197_rev_a_archive",
+      "role": "vendor",
+      "locator": "https://genome.med.harvard.edu/documents/illumina/TruSeq_SmallRNA_SamplePrep_Guide_15004197_A.pdf",
+      "source_version": "Original Illumina 15004197 Rev. A, Harvard mirror; later revision history used only for scope",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source_0",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5240",
+        "date": "2026-12-06",
+        "locations": "English PA-m6A-seq associated PMC4396828 Methods line 150 and Illumina TruSeq Small RNA guide original 15004197 Rev. A pp. 3–4, 17–20 and v02 revision history.",
+        "finding": "The published native RNA prep delegates to the TruSeq Small RNA family. The recovered historical guide identifies separate adapters and a common RNA PCR primer plus indexed partner. Later revision history explicitly records an RP1 and index table correction, so neither the earliest guide nor the existing Rev. C reference chooses the kit actually used for PA-m6A-seq."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -64,6 +80,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
       "verification": "12 focused checks pass; graph remains blocked and no repository-local renderer exists"
+    },
+    {
+      "round": "post-5240",
+      "reviewer": "bounded-source-review-5240",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "English PA-m6A-seq associated PMC4396828 Methods line 150 and Illumina TruSeq Small RNA guide original 15004197 Rev. A pp. 3–4, 17–20 and v02 revision history.",
+      "findings": "The published native RNA prep delegates to the TruSeq Small RNA family. The recovered historical guide identifies separate adapters and a common RNA PCR primer plus indexed partner. Later revision history explicitly records an RP1 and index table correction, so neither the earliest guide nor the existing Rev. C reference chooses the kit actually used for PA-m6A-seq.",
+      "deferred": [
+        "Exact English supporting information, kit edition and physical native primer contacts/index acquisition."
+      ],
+      "verification": "all 12 checks passed; publication graph blocked; no local renderer",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "linked_information": {

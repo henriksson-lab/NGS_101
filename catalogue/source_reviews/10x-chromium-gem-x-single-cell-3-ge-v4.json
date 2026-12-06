@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "CG000731 Rev A pp. 12–17 (kit components and chemistry overview), 57–62 (fragmentation through index PCR), 66–67 (sequencing), 80 (Oligonucleotide Sequences)",
         "finding": "The v4 gel-bead primer is CTACACGACGCTCTTCCGATCT-N16-N12-T30-VN and the dual-index product is printed. Template Switch Oligo B PN-2001027, cDNA Primers PN-2000089 and Ligation Mix PN-2001109 are named, but the appendix does not give standalone TSO B, cDNA-primer or ligation-adaptor identity/geometry."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5240",
+          "date": "2026-12-06",
+          "locations": "CG000731 Rev A, Kit Contents and Appendix p. 80",
+          "finding": "The guide identifies current cDNA primer stock PN-2000089 and distinguishes TSO B PN-2001027 and Ligation Mix PN-2001109. The final library drawing cannot identify the adapter stock geometry."
+        }
+      ]
     },
     {
       "id": "cg000731_revb",
@@ -57,7 +65,15 @@
         "date": "2026-10-16",
         "locations": "CG000315 Rev F pp. 61–63 appendix, oligos for GEM-RT, cDNA amplification and adaptor ligation",
         "finding": "Earlier v3.1 guide directly prints TSO PN-3000228 AAGCAGTGGTATCAACGCAGAGTACATrGrGrG, cDNA Primers PN-2000089 and adaptor PN-2000094. The current v4 guide names TSO B PN-2001027 and Ligation Mix PN-2001109, so predecessor identities cannot be substituted for these current reagents."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5240",
+          "date": "2026-12-06",
+          "locations": "CG000315 Rev F, Appendix pp. 62–63",
+          "finding": "Part PN-2000089 has printed sequences in the earlier guide. Its PN-2000094 Adaptor Oligos is a distinct product from the current ligation mix."
+        }
+      ]
     },
     {
       "id": "cg000748",
@@ -323,5 +339,6 @@
       ],
       "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
     }
-  ]
+  ],
+  "checkpoint_5240_scope": "Keep the genuinely linked cDNA primer stock resolved in scope. Current exact TSO and adapter disclosures were not verified. Alternate routes outside native gene expression stay outside the assertion."
 }

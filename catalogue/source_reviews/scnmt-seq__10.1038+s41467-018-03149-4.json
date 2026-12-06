@@ -362,7 +362,7 @@
   "missing_claims": [
     {
       "claim": "Exact inherited transcriptome TSO and methylome adapter choices",
-      "evidence": "Defining article, supplements, Clark preprint, Smart-seq2 2013/2014, scBS-seq, scM&T-seq and G&T-seq originals now have two located readers. The cited G&T 2015 original prints an AC TSO, while the 2014 Smart-seq2 and 2016 detailed G&T protocols print ACAT; Clark names Exiqon TSO without identifying which ordered variant and names only an iTAG family. Selection remains unresolved and no absence is accepted.",
+      "evidence": "Defining article, supplements, Clark preprint, Smart-seq2 2013/2014, scBS-seq, scM&T-seq and G&T-seq originals now have two located readers. The cited G&T 2015 original prints an AC TSO, while the 2014 Smart-seq2 and 2016 detailed G&T protocols print ACAT; Clark names Exiqon TSO without identifying which ordered variant and names only an iTAG family. Selection remains unresolved and no absence is accepted. The defining EL16 pilot is MiSeq single-end and the main acquisition is paired-end HiSeq. The separate readouts do not identify a historical reagent member.",
       "disposition": "blocked"
     }
   ],
@@ -463,6 +463,20 @@
       ],
       "verification": "all 0 checks passed; visible sequence passes; publication graph passes",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "2026-12-06-source-curation-5240",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Defining PMC5823944 Methods, Library preparation and Sequencing EL16 serum ES cells, lines 134–140.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and directly linked originals for native analytical library review closure.",
+      "findings": "The article assigns affinity-separated genomic DNA and bead-bound RNA to distinct preparations. It names Exiqon TSO in the RNA RT and an iTAG index primer in the methylome PCR without selecting their exact members. The 50-base single-end MiSeq subset with controls is an initial quality check distinct from the subsequent 125-base HiSeq acquisition.",
+      "deferred": [
+        "Actual Exiqon TSO variant and study well-specific iTAG. Current source evidence does not establish a separate order document covering those choices."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }

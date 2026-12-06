@@ -32,6 +32,12 @@
           "date": "2026-12-06",
           "locations": "Exact CG000733 Rev A pp. 85–87, Sample Indices, Library Sequencing Depth & Run Parameters",
           "finding": "The dual-index 28/10/10/90 plan is the recommended Gene Expression run. The barcode/UMI read and expression mate have different purposes. The plate-well name is required when pools are demultiplexed."
+        },
+        {
+          "reviewer": "bounded-precursor-source-check-5240",
+          "date": "2026-12-06",
+          "locations": "CG000733 Rev A, Kit Contents and Appendix p. 99",
+          "finding": "The native GEX workflow names PN-2001110 and PN-2001109 for the independent RT primer and ligation reagents. The source-drawn output cannot establish the input stock structures."
         }
       ]
     },
@@ -211,6 +217,12 @@
           "date": "2026-12-06",
           "locations": "Original predecessor CG000331 Rev E p. 73 PN-2000089 sequence table and current CG000733 kit-contents crosscheck.",
           "finding": "The two guides use the same cDNA-primer part number. The current guide does not establish exact full substrate contacts; the predecessor sequence remains a part-number-qualified reference."
+        },
+        {
+          "reviewer": "bounded-precursor-source-check-5240",
+          "date": "2026-12-06",
+          "locations": "CG000331 Rev E, Appendix pp. 73–74",
+          "finding": "The historical manual prints the cDNA primer sequences for current-matched PN-2000089. It lists distinct PN-2000094 adapter oligos."
         }
       ]
     },
@@ -355,5 +367,6 @@
     }
   ],
   "checkpoint_4920_scope": "CG000733 Rev A §2.4 p. 52 points to §3.5; for GEX, local §5.5 p. 81 gives the actual cycle table and points back to §2.4. The measured yield informs cycle selection and the production PCR draws both primer contributions from one selected TT well. Existing open physical primer and precursor limits remain.",
-  "checkpoint_5160_scope": "Recorded read roles and recommendation scope for the modeled vendor-library acquisition. No actual user sample or observed run assigned."
+  "checkpoint_5160_scope": "Recorded read roles and recommendation scope for the modeled vendor-library acquisition. No actual user sample or observed run assigned.",
+  "checkpoint_5240_scope": "Keep the genuinely linked cDNA primer stock resolved in scope. Exact current GEX RT primer and ligation mix remain open. No alternate V(D)J chemistry used."
 }

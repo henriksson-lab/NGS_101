@@ -252,6 +252,20 @@
         "locations": "Original CG000373RevA pp1–3, forward workflow lines77–110 and Table1; reverse-workflow explanation; original author bench Step80; full bundle scraper",
         "finding": "Independent reading confirms forward I2 precedes Read2 resynthesis and enters fromP5 directly into16-base ATAC cell barcode; reverse I2 traverses8-base spacer beforeCBC and requires24cycles. The current TEA ATAC cell barcode belongs toI2, notRead1. Exact loaded primer molecules are not inferred from the schematic binding spans."
       }
+    },
+    {
+      "id": "biolegend_totalseq_format_comparator",
+      "role": "vendor",
+      "locator": "https://www.biolegend.com/Files/Images/BioLegend/literature/images/07-0136-04_TotalSeq.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Manufacturer format overview supports the named TotalSeq-A capture family. It is not a study-lot order sheet or instrument primer disclosure.",
+      "pass_1": {
+        "reviewer": "checkpoint 5240 independent native source review",
+        "date": "2026-12-06",
+        "locations": "Defining PMC8034981 TEA Methods lines 745–771 and Supplementary File 6. BioLegend TotalSeq format guide 07-0136-04 p. 2, Table 1.",
+        "finding": "The named analytical antibody family is TotalSeq-A. The manufacturer comparator assigns its poly(A) capture architecture separately from B and C; it does not identify a study's complete loaded Read 2 and Index 1 sequencing oligos. The experiment retains its locally printed ADT-specific amplification and indexing."
+      }
     }
   ],
   "linked_information": {
@@ -346,6 +360,20 @@
       "findings": "The cited Mulqueen complexing belongs to the ICICLE custom Tn5 subsection. The TEA library preparation separately delegates its ATAC component to the named Multiome guide, and the bench protocol distinguishes forward-strand shared-flow-cell and reverse-workflow acquisition. ICICLE loaded complexes and its own comparator oligo labels do not establish TEA reagent identities.",
       "deferred": [
         "Exact loaded ADT Read 2/Index 1 molecules and independent link-scope completion."
+      ],
+      "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-06-source-curation-5240",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Defining PMC8034981 TEA Methods lines 745–771 and Supplementary File 6. BioLegend TotalSeq format guide 07-0136-04 p. 2, Table 1.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and directly linked originals for native analytical library review closure.",
+      "findings": "The named analytical antibody family is TotalSeq-A. The manufacturer comparator assigns its poly(A) capture architecture separately from B and C; it does not identify a study's complete loaded Read 2 and Index 1 sequencing oligos. The experiment retains its locally printed ADT-specific amplification and indexing.",
+      "deferred": [
+        "Actual loaded ADT Read 2/Index 1 molecules, study-era exact antibody-tag members and a second independent scope check of the cited ICICLE-only Mulqueen method."
       ],
       "verification": "Source review schema validated."
     }

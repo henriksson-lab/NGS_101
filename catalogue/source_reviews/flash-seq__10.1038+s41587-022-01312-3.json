@@ -92,7 +92,7 @@
     {
       "id": "fs_umi_protocol",
       "role": "linked_material",
-      "locator": "protocols.io FLASH-seq UMI bp2l619rdvqe; local PDF.txt",
+      "locator": "https://doi.org/10.17504/protocols.io.bp2l619rdvqe/v3",
       "availability": "read",
       "relevance": "relevant",
       "pass_1": {
@@ -107,12 +107,20 @@
         "locations": "Author FS-UMI protocols.io PDF title and oligo heading",
         "finding": "Distinct UMI protocol exists; inspected source identity and oligo heading, but full UMI branch reconciliation remains pending."
       },
-      "discovered_from": "paper"
+      "discovered_from": "paper",
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5240",
+          "date": "2026-12-06",
+          "locations": "Author FLASH-seq UMI v3, title page, UMI cDNA library and later read-type handling sections",
+          "finding": "Exact 23 March 2022 alternate branch captured from the linked DOI. UMI versus internal read handling is branch-specific and cannot be inherited by the selected standard protocol."
+        }
+      ]
     },
     {
       "id": "other_author_protocol",
       "role": "linked_material",
-      "locator": "protocols.io FLASH-seq low amplification yxmvmnod5g3p; local PDF.txt",
+      "locator": "https://doi.org/10.17504/protocols.io.yxmvmnod5g3p/v3",
       "availability": "read",
       "relevance": "relevant",
       "pass_1": {
@@ -127,7 +135,15 @@
         "locations": "Author low-amplification protocols.io PDF title and reagent list",
         "finding": "This is a separately titled FS-LA branch, not proof of exact standard FS library choices."
       },
-      "discovered_from": "paper"
+      "discovered_from": "paper",
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5240",
+          "date": "2026-12-06",
+          "locations": "Author FLASH-seq Low-Amplification v3, title page and Abstract/Design considerations and cDNA completion sections",
+          "finding": "Exact 23 March 2022 source specifies a separately reduced amplification and cleanup branch. Its omitted intermediate QC does not apply to the selected standard protocol."
+        }
+      ]
     },
     {
       "id": "supplements",
@@ -189,6 +205,12 @@
         "date": "2026-12-06",
         "locations": "Original Invitrogen Quant-iT PicoGreen dsDNA Reagent and Kits publication MP07581, Table 1, DNA Standard Curve and Sample Analysis",
         "finding": "The assay original distinguishes dye/sample wells from the concentration calibration. FLASH-seq names the assay family and scales reaction volumes; exact standard lots or preparation volumes cannot be derived from this guide."
+      },
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5240",
+        "date": "2026-12-06",
+        "locations": "Original Invitrogen MP07581 legacy issuance, DNA Standard Curve and Sample Analysis, pp. 4–6",
+        "finding": "Independent confirmation that the analytical sample is compared to separately prepared standards. The study scales the assay and does not specify the same calibration lot or exact standard preparation."
       }
     }
   ],
@@ -325,5 +347,6 @@
       "oligo_scraper": "116 hits across 16 cached files"
     }
   ],
-  "checkpoint_5120_scope": "Made upstream assay evidence and production aliquot dependencies explicit on the standard RNA workflow."
+  "checkpoint_5120_scope": "Made upstream assay evidence and production aliquot dependencies explicit on the standard RNA workflow.",
+  "checkpoint_5240_scope": "Verify historical FS-LA/FS-UMI boundaries and the second PicoGreen source pass. The original cleanup chapter and additional code/metadata obligations remain open."
 }

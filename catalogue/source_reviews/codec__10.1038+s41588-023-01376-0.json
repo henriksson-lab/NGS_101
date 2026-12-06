@@ -87,6 +87,12 @@
         "date": "2026-10-16",
         "locations": "All4originalworkbook sheetheaders and unique repair/library/instrument/read-lengthfields",
         "finding": "SeparatesCODEC/CODECv0,commercialER/AT/DuplexRepair/restrictiveddBTP variants,distinctcapture andDupSeq/standardNGScomparator sheets. Metadata supports source-specific versions; performance/results not used as molecular evidence."
+      },
+      "pass_2": {
+        "reviewer": "central_curation_5240",
+        "date": "2026-12-06",
+        "locations": "Original MOESM4 workbook, CODEC WGS sheet, columns Library construction, Instrument and Read length.",
+        "finding": "Confirmed paired-end branch assignments from the rows grouped by library construction and run. The workbook is not an oligo ordering table."
       }
     },
     {
@@ -156,6 +162,21 @@
       "relevance": "not_relevant",
       "discovered_from": "bae2023",
       "reason": "Superseded v1 source. Identity verified from preprint header and manifest URLs; published Methods govern selected protocol. No preprint-derived reaction details used."
+    },
+    {
+      "id": "codecsuite_repository_scope",
+      "role": "linked_material",
+      "locator": "https://github.com/broadinstitute/CODECsuite",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "discovered_from": "bae2023",
+      "reason": "Author repository describes downstream CODEC read processing. The archived release is still open for historical processing checks.",
+      "pass_1": {
+        "reviewer": "central_curation_5240",
+        "date": "2026-12-06",
+        "locations": "README read processing and example paired-end inputs.",
+        "finding": "Analysis source. No wet-lab identity or primer stock established."
+      }
     }
   ],
   "linked_information": {
@@ -216,6 +237,21 @@
     }
   ],
   "bounded_checks": [
+    {
+      "round": "2026-12-06-molecular-transition-post-5220",
+      "reviewer": "central_curation_5240",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Published PMC10181940 JATS MOESM4 caption; Supplementary Tables Table 1, CODEC WGS sheet, run columns; original CODECsuite GitHub repository README, paired-end analysis example.",
+      "oligo_scraper": "Ran cached study bundle scraper. No new oligo assignment.",
+      "scope": "Bounded source and finishing-stage review. No public sequencing reads sampled.",
+      "findings": "Supplementary Tables Table 1 links the selected 166-base CODEC WGS runs to NovaSeq S4 and also lists the 260-base NovaSeq SP CODEC WGS runs. The author software is a processing source and does not select ordered primers or stocks for the representative preparation.",
+      "deferred": [
+        "Historical KAPA amplification manual, xGen ordered stocks and exact archived CODECsuite release still need scoped review.",
+        "The workbook records run assignments but does not establish a representative adapter set for each run."
+      ],
+      "verification": "5 focused checks, build and duplex lint pass"
+    },
     {
       "round": "2026-10-17-breadth-first-08",
       "reviewer": "root",

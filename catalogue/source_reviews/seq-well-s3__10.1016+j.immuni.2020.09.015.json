@@ -323,6 +323,27 @@
         "date": "2026-10-16",
         "locations": "/husky/henriksson/NGS101_papers/sources/seq-well-s3__10.1016+j.immuni.2020.09.015/geo-GSE150672-self-full.txt; full bundle scraper275hits/10files completed before original reading",
         "finding": "All479originalSerieslines read: biological study context,438GSMreferences, countCSV/matrix/RAWtar downloads and BioProjectPRJNA648161/SRPSRP273339. Series-only scope does not contain sample-library construction metadata; sample/SRAoriginals remain to inspect before any broader exclusion. No results/rawdownloads needed for current molecular claims."
+      },
+      "pass_2": {
+        "reviewer": "checkpoint 5240 independent native source review",
+        "date": "2026-12-06",
+        "locations": "Official SOFT GSE150672 lines 3, 17–23 and 478–479",
+        "finding": "The original lists sample and BioProject/SRA relations at series level. Per-run assignments remain outside this series evidence."
+      }
+    },
+    {
+      "id": "illumina_miseq_15041638_v01",
+      "role": "vendor",
+      "locator": "https://support.illumina.com/content/dam/illumina-support/documents/documentation/system_documentation/miseq/miseq-system-custom-primers-guide-15041638-01.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "15041638 v01 February 2016",
+      "reason": "Exact MiSeq custom-primer guide named by the author protocol.",
+      "pass_1": {
+        "reviewer": "checkpoint 5240 independent native source review",
+        "date": "2026-12-06",
+        "locations": "Original author 2019 Master Protocol p. 24, extracted lines 1084–1098. Exact Illumina MiSeq Custom Primers Guide 15041638 v01, pp. 3–5. Official linked GEO GSE150672 SOFT series and SRP273339 relation.",
+        "finding": "The exact cited MiSeq revision is recovered and confirms setup for a separately dispensed custom Read 1 primer. The author defines the selected sequence, and the guide defines cartridge/sheet roles. The exact linked NextSeq v01 route still does not expose a document. Series metadata supplies cohort linkage and cannot resolve per-run primer use."
       }
     }
   ],
@@ -372,8 +393,8 @@
         "scope": "Actual membrane-sealing procedural video; content/audio unreviewed, no exclusion from title alone."
       },
       {
-        "locator": "2019HughesMasterProtocol.pdf p24 exact NextSeq15057456-01 and MiSeq15041638-01 custom-primer guide links",
-        "scope": "Actual named instrument/custom-primer guides pending original checks."
+        "locator": "https://support.illumina.com/content/dam/illumina-support/documents/documentation/system_documentation/nextseq/nextseqcustom-primers-guide-15057456-01.pdf",
+        "scope": "Actual cited NextSeq v01 still pending. Exact MiSeq v01 was recovered and has one located original reading."
       },
       {
         "locator": "2023Drake chapter refs15,16,18,19: original cluster-density, bcl2fastqv2.20,demultiplexing,Cumulus0.12DropSeq documents",
@@ -479,6 +500,26 @@
         "Actual sample-to-index and raw run layout mapping, and independent full linked-source inventory."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-06-source-curation-5240",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Original author 2019 Master Protocol p. 24, extracted lines 1084–1098. Exact Illumina MiSeq Custom Primers Guide 15041638 v01, pp. 3–5. Official linked GEO GSE150672 SOFT series and SRP273339 relation.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and directly linked originals for native analytical library review closure.",
+      "findings": "The exact cited MiSeq revision is recovered and confirms setup for a separately dispensed custom Read 1 primer. The author defines the selected sequence, and the guide defines cartridge/sheet roles. The exact linked NextSeq v01 route still does not expose a document. Series metadata supplies cohort linkage and cannot resolve per-run primer use.",
+      "deferred": [
+        "Exact NextSeq 15057456-01, author procedural video contents, named analysis children and per-sample run/index metadata."
+      ],
+      "verification": "Source review schema validated."
+    }
+  ],
+  "pending_linked_targets": [
+    {
+      "locator": "https://support.illumina.com/content/dam/illumina-support/documents/documentation/system_documentation/nextseq/nextseqcustom-primers-guide-15057456-01.pdf",
+      "scope": "Author-cited NextSeq custom-primer guide, exact 15057456-01. Later v03 has a distinct revision."
     }
   ]
 }

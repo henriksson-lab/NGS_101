@@ -51,6 +51,12 @@
         "date": "2026-10-28",
         "locations": "FigureS1A, physical PDF page2, rendered original inspected; extracted lines12-160.",
         "finding": "Verified splinted proximal geometry and distal T/A geometry; release is operational, covalent biotin-release product unassigned."
+      },
+      "pass_2": {
+        "reviewer": "central_curation_5240",
+        "date": "2026-12-06",
+        "locations": "Published mmc1 Figure S1B, extracted lines 157–167.",
+        "finding": "The final QC4 example uses a TapeStation DNA trace. Compare with the Bioanalyzer in Methods S1 Section E."
       }
     },
     {
@@ -93,6 +99,12 @@
         "date": "2026-12-06",
         "locations": "Original manufacturer High Sensitivity DNA Kit Quick Start Guide G2938-90322, p. 1.",
         "finding": "The guide identifies 5067-4626 as the reorder number of the named Agilent 2100 kit. This differs from the publication’s printed number and leaves the study stock code open."
+      },
+      "pass_2": {
+        "reviewer": "central_curation_5240",
+        "date": "2026-12-06",
+        "locations": "Official Agilent guide G2938-90322 pp. 1–2, Applications and Kits, Analytical Specifications.",
+        "finding": "Independently confirmed 5067-4626 for the 2100 Bioanalyzer assay. This guide describes a different instrument from the TapeStation shown in Figure S1B."
       }
     },
     {
@@ -124,6 +136,21 @@
   "missing_claims": [],
   "conclusion": "First capped source/model pass complete; source investigation limited to three originals. No two-reader completed review or missing-information acceptance claimed.",
   "bounded_checks": [
+    {
+      "round": "2026-12-06-molecular-transition-post-5220",
+      "reviewer": "central_curation_5240",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Published mmc1 Figure S1B, extracted lines 157–167; Methods S1 Section E, lines 682–684; Agilent G2938-90322 p. 1.",
+      "oligo_scraper": "Ran cached study bundle scraper. No new oligo assignment.",
+      "scope": "Bounded source and finishing-stage review. No public sequencing reads sampled.",
+      "findings": "The demonstration profile in Figure S1B was obtained by TapeStation High Sensitivity DNA ScreenTape, while Methods S1 directs the QC4 aliquot onto an Agilent 2100 Bioanalyzer. The schematic identifies both and follows the stated Methods S1 procedure.",
+      "deferred": [
+        "The paper and vendor guide disagree on the kit number. The actual study stock is open.",
+        "Gansauge and NEB original independent scope and remaining references remain open."
+      ],
+      "verification": "10 focused checks, build and duplex lint pass"
+    },
     {
       "round": "2026-10-28-expansion-first-pass",
       "reviewer": "expansion_dna_first_pass",

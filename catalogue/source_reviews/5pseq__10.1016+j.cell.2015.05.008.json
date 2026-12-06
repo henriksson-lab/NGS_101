@@ -17,10 +17,26 @@
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/4461875/bin/NIHMS688997-supplement-6.docx",
       "availability": "unavailable",
-      "reason": "ActualnamedDOCXstandardfetchTDMgate; rolemappingtoExtendedProceduresunverified, notclaimedbyextension. Main/JATSgeneric1\u20137mappingunresolved.",
+      "reason": "ActualnamedDOCXstandardfetchTDMgate; rolemappingtoExtendedProceduresunverified, notclaimedbyextension. Main/JATSgeneric1–7mappingunresolved.",
       "relevance": "relevant",
       "inspection_scope": "Notread; actuallinkedfileidentity/chemistryrole needverification, noabsenceinference.",
       "pass_1": null,
+      "pass_2": null
+    },
+    {
+      "id": "pelechan2016_detailed_5pseq_original",
+      "role": "detailed_protocol",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4732566/",
+      "source_version": "Pelechano et al. DOI 10.1038/nprot.2016.026 original author detailed protocol",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source_0",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5240",
+        "date": "2026-12-06",
+        "locations": "Pelechano et al. Cell associated PMC4461875 original selected Methods and subsequent original Nature Protocols PMC4732566 Reagent Setup line 228, Table 1 and steps 35–38. Existing GSM1541704 preparation record used for protocol matching.",
+        "finding": "The subsequent original prints the forward adapter name twice in Reagent Setup and supplies distinct forward and reverse orders in Table 1. The deposited native sample describes the two-member pair, so the existing conditional reference continues to use the Table 1 forward/reverse duplex, with the printed discrepancy now explicit on the private page."
+      },
       "pass_2": null
     }
   ],
@@ -32,12 +48,26 @@
       "documents": 1,
       "scope": "SelectedphysicalNGSpreparationbranchonly; sourceinvestigationclosedbeforeimplementation.",
       "locations": "Associated author manuscript identity/Methods native5PRNA ligation/fragmentation/randomRT/capture libraryorder versus PARE, SIroleassignment",
-      "findings": "Distinctphysicalpreparation/sourceorder/knownmods andactualstockfatesdocumented; wholeproducts/readlayoutunassembled, role/versionlimitsretained. Handoff implementationretains native5PsubsetoftotalRNA, directligation\u2192polyA\u2192RNAfragment/randomRT\u2192streptavidincapture\u2192unassembledIlluminafinish; noassignedbiotincarrier or barcodecoordinates. SeparatecapCIP/TAPandcompositeTAPstocks/fates;11focusedbehaviorchecksPASS/10unresolved0contradictory.",
+      "findings": "Distinctphysicalpreparation/sourceorder/knownmods andactualstockfatesdocumented; wholeproducts/readlayoutunassembled, role/versionlimitsretained. Handoff implementationretains native5PsubsetoftotalRNA, directligation→polyA→RNAfragment/randomRT→streptavidincapture→unassembledIlluminafinish; noassignedbiotincarrier or barcodecoordinates. SeparatecapCIP/TAPandcompositeTAPstocks/fates;11focusedbehaviorchecksPASS/10unresolved0contradictory.",
       "deferred": [
         "Directlylinkedunreadsourceoriginals/vendorprotocols andunassembledmolecularproducts",
         "Actualunavailable5PSeqSIroles/mappingwhereapplicable"
       ],
-      "oligo_scraper": "Mandatoryvalidatedbundle scan and associatedmain51/135\u2013141/Fig1Acaption385 inspected. No inaccessibleSIwholeoligo/image/table inspected; genericJATSSI1\u20137rolesremainunverified."
+      "oligo_scraper": "Mandatoryvalidatedbundle scan and associatedmain51/135–141/Fig1Acaption385 inspected. No inaccessibleSIwholeoligo/image/table inspected; genericJATSSI1–7rolesremainunverified."
+    },
+    {
+      "round": "post-5240",
+      "reviewer": "bounded-source-review-5240",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Pelechano et al. Cell associated PMC4461875 original selected Methods and subsequent original Nature Protocols PMC4732566 Reagent Setup line 228, Table 1 and steps 35–38. Existing GSM1541704 preparation record used for protocol matching.",
+      "findings": "The subsequent original prints the forward adapter name twice in Reagent Setup and supplies distinct forward and reverse orders in Table 1. The deposited native sample describes the two-member pair, so the existing conditional reference continues to use the Table 1 forward/reverse duplex, with the printed discrepancy now explicit on the private page.",
+      "deferred": [
+        "Actual 2015 stock identity and sealed junction, native first PCR and sequencer primer contacts."
+      ],
+      "verification": "all 12 checks passed; private build passes; visible sequence passes; publication graph blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "linked_information": {

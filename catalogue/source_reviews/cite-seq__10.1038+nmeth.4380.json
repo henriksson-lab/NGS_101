@@ -112,6 +112,12 @@
         "date": "2026-10-16",
         "locations": "MOESM1 lines 1–36",
         "finding": "Supplementary Figures 1–4; oligo conjugation/library schematic and results. The second pass described these locations in the former grouped row; first-pass depth remains limited."
+      },
+      "facs_figure_recheck": {
+        "reviewer": "checkpoint 5240 independent native source review",
+        "date": "2026-12-06",
+        "locations": "Defining PMC5669064 Methods lines 154–166. Publisher MOESM1 original rendered pp. 2 and 4 (Supplementary Figs. 2 and 3) plus its antibody table.",
+        "finding": "Visually inspected the image-rich source that bears on the CD8a validation boundary. Figure 3c–e shows gates, reanalysis and ADT distributions for the four CD8 levels. Figure 2 separately compares Drop-seq and 10x species mixing. Neither figure provides the whole handle used for the four CD8a aliquots; their assignment remains open."
       }
     },
     {
@@ -360,6 +366,20 @@
       "findings": "The four CD8a FACS aliquots were processed on the Drop-seq branch. The printed antibody identifier is also present in the separately labeled 10x v2 oligo family. That identity does not transfer the 10x v2 capture handle to the FACS aliquots.",
       "deferred": [
         "Full handle-bearing oligo assignment for each CD8a FACS validation aliquot and remaining completeness checks on image-rich adjuncts."
+      ],
+      "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-06-source-curation-5240",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Defining PMC5669064 Methods lines 154–166. Publisher MOESM1 original rendered pp. 2 and 4 (Supplementary Figs. 2 and 3) plus its antibody table.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and directly linked originals for native analytical library review closure.",
+      "findings": "Visually inspected the image-rich source that bears on the CD8a validation boundary. Figure 3c–e shows gates, reanalysis and ADT distributions for the four CD8 levels. Figure 2 separately compares Drop-seq and 10x species mixing. Neither figure provides the whole handle used for the four CD8a aliquots; their assignment remains open.",
+      "deferred": [
+        "Exact full CD8a handle mapping and scope of remaining image-rich attachments."
       ],
       "verification": "Source review schema validated."
     }

@@ -9,7 +9,7 @@
       "availability": "read",
       "relevance": "relevant",
       "source_version": "PublishedNAR2023 definingarticle; PDFanotherrepresentation",
-      "inspection_scope": "Methods119/Data127/Results173\u2013181; actualPDFp2\u20134modifiedoligos/processing/endchemistry andmainFigure1caption. SelectedtreatedHEK293Troute; modelRNA/targetedvalidationnotmerged.",
+      "inspection_scope": "Methods119/Data127/Results173–181; actualPDFp2–4modifiedoligos/processing/endchemistry andmainFigure1caption. SelectedtreatedHEK293Troute; modelRNA/targetedvalidationnotmerged.",
       "pass_1": null,
       "pass_2": null
     },
@@ -23,6 +23,22 @@
       "inspection_scope": "Originalp13TableS1wholemodifiedRNA3/DNA5/RToligos; Figure1caption; TableS2identity/targetedampliconscopeonly. Nestedanalyticaldatabasearchiveunopened.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "zhou2019_cited_native_library_boundary",
+      "role": "predecessor",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6884687/pdf/",
+      "source_version": "Zhou et al. 2019 DOI 10.1038/s41592-019-0550-4 author manuscript, downstream native library only",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5240",
+        "date": "2026-12-06",
+        "locations": "Published PMC10484733 Methods 117–123 and cited Zhou et al. PMC6884687 author manuscript lines 212–223, native mammalian library handoff only.",
+        "finding": "The original cited template for downstream RNA-library analysis separately ligates both adapter ends and amplifies selected cDNA. It supplies sequence of operation context, while Slic-seq’s printed RNA adapter discrepancy and blocked-end choice require its own evidence. No predecessor ingredient, occupied contact or enzyme engineering is inherited."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -31,9 +47,9 @@
       "reviewer": "round37_slic_implementation_worker",
       "date": "2026-10-30",
       "documents": 2,
-      "scope": "PublishedmainPMC10484733Methods119/Data127/Results173\u2013181 andactualPDFp2\u20134; publishedSIrevised_NAR-SI_4.pdf originalp13TableS1/wholemodifiedoligos, Figure1captionandTableS2targeted-branchscope. Two selectedoriginals only; ZIPdirectorylistingnotadditionalchemistryoriginal, nesteddatabasearchiveunopened; sourceinvestigationclosed.",
-      "locations": "MainMethods119/Data127/Results173\u2013181/PDF2\u20134; SIoriginalp13TableS1, Figure1caption/TableS2scope. Same-main bibliographyreference29identity515\u2013526 only; predecessororiginalunopened.",
-      "findings": "SourceT4PNK\u2192periodateold3endblocking\u2192EndoVsecondbond3toInew3OH/5Pclasses\u2192RNA3lig/deAd/RecJf/cleanup\u2192SSIII\u2192DNA5lig/cleanup\u2192actualqPCRQCstocksplit\u2192NEBprimerPCR/beadcleanup/PE150. Allmain/SImodifiedadaptervaluesretained; localgeometryexplicitSIqualified(19ntarm/3SpC3), mainalternativephysicalddCaddsC; noactualvariantclaim. N10inlinebarcodepurpose/hexamerwordingmappinglimit andRNA3N6qualityroleexplicit. No predecessorvolumes/ligaseidentities/RTrecipe/hydrolysis/NEBbodyborrowed.",
+      "scope": "PublishedmainPMC10484733Methods119/Data127/Results173–181 andactualPDFp2–4; publishedSIrevised_NAR-SI_4.pdf originalp13TableS1/wholemodifiedoligos, Figure1captionandTableS2targeted-branchscope. Two selectedoriginals only; ZIPdirectorylistingnotadditionalchemistryoriginal, nesteddatabasearchiveunopened; sourceinvestigationclosed.",
+      "locations": "MainMethods119/Data127/Results173–181/PDF2–4; SIoriginalp13TableS1, Figure1caption/TableS2scope. Same-main bibliographyreference29identity515–526 only; predecessororiginalunopened.",
+      "findings": "SourceT4PNK→periodateold3endblocking→EndoVsecondbond3toInew3OH/5Pclasses→RNA3lig/deAd/RecJf/cleanup→SSIII→DNA5lig/cleanup→actualqPCRQCstocksplit→NEBprimerPCR/beadcleanup/PE150. Allmain/SImodifiedadaptervaluesretained; localgeometryexplicitSIqualified(19ntarm/3SpC3), mainalternativephysicalddCaddsC; noactualvariantclaim. N10inlinebarcodepurpose/hexamerwordingmappinglimit andRNA3N6qualityroleexplicit. No predecessorvolumes/ligaseidentities/RTrecipe/hydrolysis/NEBbodyborrowed.",
       "deferred": [
         "Resolve publishedmain/SIRNA3arm andboth3primeblockerdisagreement/actualusedvariant; allsourceorderingsretained withoutauthor-errorassignment.",
         "CompleteRNA/cDNAends, transcriptoccupancy/cleavageyield/specificity/offproducts andactualwholeligation/PCRproducts; onlysourcequalifiednarrowSIgeometryandqualitativeendclassesdeclared.",
@@ -42,19 +58,33 @@
         "FullqPCR/productionPCRstock/primer/indexidentities, actualaliquotamountsandsequencingprimerlanding/read/indexcycles.",
         "Sourceinput/control/othercelltypes/modelRNA/targetedampliconvalidation andagarosecleanupalternative excludedfromselectedtreatedHEK293T/beadcleanroute."
       ],
-      "oligo_scraper": "Mandatorywholebundlescraperalreadyrun /tmp/ngs37-slic-scraper.log; workerverified relevantmain119/siTableS1modifiedwholeorderingsandactualprovidedPDFmain2\u20134/SI13. Scraperisnotchemicalevidence.",
+      "oligo_scraper": "Mandatorywholebundlescraperalreadyrun /tmp/ngs37-slic-scraper.log; workerverified relevantmain119/siTableS1modifiedwholeorderingsandactualprovidedPDFmain2–4/SI13. Scraperisnotchemicalevidence.",
       "verification": "23localchecks pass; sourceguard3exactwholeinputs/0failed/0exempt/2unassembledNEBprimers;22steps/23unresolved/0contradictorychemistry. Note/refrenderpass. Rootcriticalreviewpending."
+    },
+    {
+      "round": "post-5240",
+      "reviewer": "bounded-source-review-5240",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Published PMC10484733 Methods 117–123 and cited Zhou et al. PMC6884687 author manuscript lines 212–223, native mammalian library handoff only.",
+      "findings": "The original cited template for downstream RNA-library analysis separately ligates both adapter ends and amplifies selected cDNA. It supplies sequence of operation context, while Slic-seq’s printed RNA adapter discrepancy and blocked-end choice require its own evidence. No predecessor ingredient, occupied contact or enzyme engineering is inherited.",
+      "deferred": [
+        "Exact Slic-seq study adapter variant and independent physical local primer/terminal evidence."
+      ],
+      "verification": "all 23 checks passed; publication graph blocked; no local renderer",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "linked_information": {
     "result": "enumerated",
     "pass_1": null,
     "pass_2": null,
-    "notes": "Main119 cites modified library predecessorref29; same-main bibliography515\u2013526 identifies Zhou etal2019 DOI10.1038/s41592-019-0550-4, Evolution of a reverse transcriptase to map N1-methyladenosine in human messenger RNA. That original was not opened. No reagent/RTenzyme/conditions inheritance established; prior task shorthand m6AORL was corrected as an implementation attribution, not a publicationerror. Vendororiginals remain unread in closedtwo-originalpass.",
+    "notes": "Main119 cites modified library predecessorref29; same-main bibliography515\u2013526 identifies Zhou etal2019 DOI10.1038/s41592-019-0550-4, Evolution of a reverse transcriptase to map N1-methyladenosine in human messenger RNA. The original is now inspected at the native downstream library boundary only. No reagent/RTenzyme/conditions inheritance established; prior task shorthand m6AORL was corrected as an implementation attribution, not a publicationerror. Vendororiginals remain unread in closedtwo-originalpass.",
     "deferred_targets": [
       "Resolve publishedmain/SIRNA3arm andboth3primeblockerdisagreement/actualusedvariant; allsourceorderingsretained withoutauthor-errorassignment.",
       "CompleteRNA/cDNAends, transcriptoccupancy/cleavageyield/specificity/offproducts andactualwholeligation/PCRproducts; onlysourcequalifiednarrowSIgeometryandqualitativeendclassesdeclared.",
-      "Historical extraction/polyA/DNase/PNK/ligation/RT/NEBprimerkitoriginalsanddirectlycitedreference29: ordinaryunread, notaccessblocked orconfirmedmissing. No predecessorrecipeinherited.",
+      "Historical extraction, poly(A), DNase, PNK, ligation, RT and NEB primer kit originals remain open.",
       "ExactsourceN10deduplicationwindowmappingversusrandomhexamerwording andseparateRNA3N6sequencingdiversityrole.",
       "FullqPCR/productionPCRstock/primer/indexidentities, actualaliquotamountsandsequencingprimerlanding/read/indexcycles.",
       "Sourceinput/control/othercelltypes/modelRNA/targetedampliconvalidation andagarosecleanupalternative excludedfromselectedtreatedHEK293T/beadcleanroute."
@@ -62,7 +92,7 @@
     "identified_predecessor": {
       "locator": "https://doi.org/10.1038/s41592-019-0550-4",
       "discovered_from": "Publishedmain119andbibliographyreference29",
-      "scope": "Source says library prepared following previous procedure with slightchanges; no specific enzyme/recipe/version inheritance adopted. Ordinaryunread original."
+      "scope": "Source says library prepared following previous procedure with slightchanges; no specific enzyme/recipe/version inheritance adopted. Verified native library boundary only."
     }
   },
   "missing_claims": [],

@@ -3181,3 +3181,12 @@ then inspect the named remaining originals. Close only the scoped review
 whose outstanding dependencies and source claims have been resolved.
 Keep a disabled lane focused on an exact source that can restore a
 visible molecular transition.
+
+### Checkpoint 5260 source priorities
+
+Prioritize source reviews where an exact cited supplement has become
+available or an existing comparison can resolve a concrete publication
+claim. Check its document identity, then identify which workflow instance
+it supports. When a figure and its Methods name different equipment or
+reagents, show both and identify the route modeled. Where a named original
+is still unread, keep its stage open.

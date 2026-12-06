@@ -8,7 +8,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6281648.1/PMC6281648.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "PublishedmainMethods145\u2013201; sourcehairpinstockunits/NEXSON/nucleiQC/swelling/CviKI1/barcoding/poolpelletrescue/ChIP/18of20DNA/USER-PCR/QC/PE75PhiX.",
+      "inspection_scope": "PublishedmainMethods145–201; sourcehairpinstockunits/NEXSON/nucleiQC/swelling/CviKI1/barcoding/poolpelletrescue/ChIP/18of20DNA/USER-PCR/QC/PE75PhiX.",
       "pass_1": null,
       "pass_2": null
     },
@@ -18,7 +18,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6281648.1/42003_2018_219_MOESM1_ESM.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "PublishedSI1actualFig1PDFp1\u20132/caption3\u201323, Table2p22whole35modifiedorderings/extracted569\u2013603, Fig11p18UMIvariantcontext. ActualFig1/Table2renderread;20baselinebarcodehairpins+15separateUMIvariants.",
+      "inspection_scope": "PublishedSI1actualFig1PDFp1–2/caption3–23, Table2p22whole35modifiedorderings/extracted569–603, Fig11p18UMIvariantcontext. ActualFig1/Table2renderread;20baselinebarcodehairpins+15separateUMIvariants.",
       "pass_1": null,
       "pass_2": null
     },
@@ -36,6 +36,38 @@
         "finding": "The selected HepG2 H3K27ac sample deposits paired 150 mean bases per spot and names HiSeq 2000. The defining Methods report HiSeq 3000 with two 75-base reads. The sample-specific platform evidence and published protocol statement are distinct."
       },
       "pass_2": null
+    },
+    {
+      "id": "protex_relacs_2018_v1",
+      "role": "detailed_protocol",
+      "locator": "https://www.researchsquare.com/article/nprot-6973/v1.pdf",
+      "source_version": "Original RELACS Protocol Exchange version 1 DOI 10.1038/protex.2018.098, recovered official mirror",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5240",
+        "date": "2026-12-06",
+        "locations": "Published PMC6281648 JATS 169–197, original Protocol Exchange 10.1038/protex.2018.098 v1 Section 7 and Appendix I and its original barcode workbook manifest and printed sheet.",
+        "finding": "The recovered detailed original is now inventoried. Section 7 confirms a USER-opened adapter precursor before PCR on the same legacy preparation, and the original appendix corroborates the documented concentration and cleanup discrepancy with the paper. Keep the published settings for the selected route. Neither the workbook nor the detailed reference assigns the actual HepG2 PCR index member."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "protex_relacs_2018_appendix_i",
+      "role": "supplement",
+      "locator": "https://assets-eu.researchsquare.com/files/nprot-6973/v1/supplement_0.xlsx",
+      "source_version": "Original Protocol Exchange RELACS v1 Appendix I XLSX",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "protex_relacs_2018_v1",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5240",
+        "date": "2026-12-06",
+        "locations": "RELACS barcodes worksheet and source manifest, tied to original Protocol Exchange v1.",
+        "finding": "Identifies baseline barcode and 4-nt UMI hairpin families. Does not assign an actual selected library member."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -45,8 +77,8 @@
       "date": "2026-10-30",
       "documents": 2,
       "scope": "Same2publishedoriginalsclosedbeforeimplementationbyDNAowner; no extrasourceopens/fetch. SelectedHepG2baselinebarcodednuclei/pooledH3K27acChIPprivatepartialroute.",
-      "locations": "PublishedmainMethods145\u2013201; sourcehairpinstockunits/NEXSON/nucleiQC/swelling/CviKI1/barcoding/poolpelletrescue/ChIP/18of20DNA/USER-PCR/QC/PE75PhiX.; PublishedSI1actualFig1PDFp1\u20132/caption3\u201323, Table2p22whole35modifiedorderings/extracted569\u2013603, Fig11p18UMIvariantcontext. ActualFig1/Table2renderread;20baselinebarcodehairpins+15separateUMIvariants.",
-      "findings": "Source100mM/15mMhairpins5P/internalphysicaldU/PSbefore3T; all35raworders/20baselinebarcodes/15separateUMIvariantsretained. NEXSON/digestionQCaliquots separatefromproduction; sourceBSA/PICstocks; knownA/Tligationclass butwholechromatinunassembled. Actualfirstsupernatantrescued11000gandbothpelletspooled. ChIP18of20DNA\u2192same25ulPCRmaster/USER/primercomponentscarriedtoPCR, nofreshduplicateadditions. Qubit/FragmentQC/normalizedlibrarypool+10percentPhiX/HiSeqPE75physicalfatesexplicit.",
+      "locations": "PublishedmainMethods145–201; sourcehairpinstockunits/NEXSON/nucleiQC/swelling/CviKI1/barcoding/poolpelletrescue/ChIP/18of20DNA/USER-PCR/QC/PE75PhiX.; PublishedSI1actualFig1PDFp1–2/caption3–23, Table2p22whole35modifiedorderings/extracted569–603, Fig11p18UMIvariantcontext. ActualFig1/Table2renderread;20baselinebarcodehairpins+15separateUMIvariants.",
+      "findings": "Source100mM/15mMhairpins5P/internalphysicaldU/PSbefore3T; all35raworders/20baselinebarcodes/15separateUMIvariantsretained. NEXSON/digestionQCaliquots separatefromproduction; sourceBSA/PICstocks; knownA/Tligationclass butwholechromatinunassembled. Actualfirstsupernatantrescued11000gandbothpelletspooled. ChIP18of20DNA→same25ulPCRmaster/USER/primercomponentscarriedtoPCR, nofreshduplicateadditions. Qubit/FragmentQC/normalizedlibrarypool+10percentPhiX/HiSeqPE75physicalfatesexplicit.",
       "deferred": [
         "Mainlinkeddetailedprotocol10.1038/protex.2018.098ordinaryunread/notretrieved, notabsenceorfailedaccess.",
         "Historicalkit/formulations/fullPCRprimer-indexbodies/wholeoccupiedgenomicbarcodedchromatin, ligationjunctions/USERopeningDNAendstates/maturePCRproducts andreadlandingunassembled.",
@@ -55,6 +87,20 @@
       ],
       "oligo_scraper": "Mandatory /tmp/ngs40-relacs-scraper.log; actualTable2p22andFig1p1renderinspected. Whole35sourceorderfixtures; source-localleadingAbeforecanonicalNEBhairpinpreserved.",
       "verification": "57focusedchecksPASS including35wholemodifiedTable2orders/sourceunits/wholebaselinepolymer/physicalQC-pelletrescue-aliquotandUSERcarrybehavior. Sourceguard1exactchecked/0failed/0exceptions/0unrepresentedexternaloligos; producedunknownPCRprimerclassesoutsideexternalinputguard. Chemistry45steps/46unresolved/0contradictory; note/refrender/schemaPASS. Same2closedoriginals; independentrootpeerpending."
+    },
+    {
+      "round": "post-5240",
+      "reviewer": "bounded-source-review-5240",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Published PMC6281648 JATS 169–197, original Protocol Exchange 10.1038/protex.2018.098 v1 Section 7 and Appendix I and its original barcode workbook manifest and printed sheet.",
+      "findings": "The recovered detailed original is now inventoried. Section 7 confirms a USER-opened adapter precursor before PCR on the same legacy preparation, and the original appendix corroborates the documented concentration and cleanup discrepancy with the paper. Keep the published settings for the selected route. Neither the workbook nor the detailed reference assigns the actual HepG2 PCR index member.",
+      "deferred": [
+        "Independent native assembly and verified study-specific sequence primer/index occupancy and acquisition settings."
+      ],
+      "verification": "all 58 checks passed; private build passes; visible sequence passes; publication graph blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "linked_information": {

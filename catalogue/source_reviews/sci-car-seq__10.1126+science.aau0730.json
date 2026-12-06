@@ -33,6 +33,12 @@
         "date": "2026-10-17",
         "locations": "Materials and Methods: 'Sample processing for cultured cells' text twin lines 62-243 (rendered pp. 16-18, PDF pages 1-3, checked for numbers lost in justified lines), 'Mouse kidney nuclei extraction and fixation' and 'Sample processing with fixed nuclei' lines 245-310; legends of Tables S1-S13 lines 1425-1610; scrape_primers (4 oligos: lines 88, 168, 178, 218)",
         "finding": "Identity: Cao 2018 sci-CAR supplement (A549 DEX, HEK293T/NIH3T3, mouse kidney; Figs S1-S14 'sci-CAR'). Prints the RT primer ACGACGCTCTTCCGATCT-N8-[10bp index]-T30VN, 'indexed TDE1 enzyme (Illumina)' without transposon bases, 'i7 only TDE1' (25 nM) for cDNA, RNA P5-[i5]-TruSeq Read 1 / ATAC P5-[i5]-TCGTCGGCAGCGTC / P7-[i7]-S7 primers, conditions, 18-22 cycles, cleanups and RNA 18/52/10/10 cycles; ATAC PE51 with index reads covering Tn5 and PCR barcodes using custom recipe/primers 'as previously described in (29)' (Cusanovich 2018 Nature). No barcode lists printed."
+      },
+      "pass_2": {
+        "reviewer": "checkpoint 5240 independent native source review",
+        "date": "2026-12-06",
+        "locations": "Recovered Cao 2018 NIHMS1033869 Supplementary Methods lines 109–162, 182–187 and 231–244. Original Supplemental XLSX sheets S1–S13 headers and scope.",
+        "finding": "Independently checked the recovered Methods and workbook. The Methods distinguish indexed initial transposome from the later RNA/cDNA-specific stock and define branch-specific PCR and run architecture. The workbook is analytical results material. The old blanket absence claim is superseded by positive source sequences and remaining exact study-specific assignments."
       }
     },
     {
@@ -48,6 +54,12 @@
         "date": "2026-10-17",
         "locations": "'## sheet' headers and first rows of all 13 sheets in the 21 MB text twin (lines 1, 11, 14156, 55332, 69477, 75538, 75632, 76450, 94314, 112178, 112526, 117549, 118551); grep for adapter/primer sequences",
         "finding": "Correct Cao 2018 supplementary workbook (Table S1 lists 'sci-ATAC/RNA-seq (this study) 2018 ... 16058'); analysis tables only; not chemistry-relevant."
+      },
+      "pass_2": {
+        "reviewer": "checkpoint 5240 independent native source review",
+        "date": "2026-12-06",
+        "locations": "Recovered Cao 2018 NIHMS1033869 Supplementary Methods lines 109–162, 182–187 and 231–244. Original Supplemental XLSX sheets S1–S13 headers and scope.",
+        "finding": "Independently checked the recovered Methods and workbook. The Methods distinguish indexed initial transposome from the later RNA/cDNA-specific stock and define branch-specific PCR and run architecture. The workbook is analytical results material. The old blanket absence claim is superseded by positive source sequences and remaining exact study-specific assignments."
       }
     },
     {
@@ -167,11 +179,11 @@
   "missing_claims": [
     {
       "claim": "Exact RT primers, ATAC transposome adapters, indexes and sequencing primer sites are absent from published sci-CAR sources",
-      "disposition": "blocked",
-      "evidence": "The main article does not print ordered bases, but its original supplementary Methods and workbook are unavailable; it directly cites molecular-method predecessors that remain to be read. 2026-10-17 (deferred-followup-03): the SM is now read and prints the RT primer and P5/P7 PCR primers with bracketed index placeholders; it delegates ATAC sequencing primers to ref 29 (Cusanovich 2018, unread) and prints no barcode lists or transposon bases; the workbook is not an oligo table. Claim stays blocked (not confirmed absent)."
+      "disposition": "resolved",
+      "evidence": "The categorical absence claim is withdrawn. The original recovered Methods and analysis workbook have independent located readings. Positive published RT/PCR oligo designs and acquisition details coexist with unassigned study-specific members and exact ATAC index cycles."
     }
   ],
-  "conclusion": "First pass read the original main article and three credited predecessor main articles. Original sci-CAR supplements and predecessor oligo tables remain unresolved, so no absence claim is accepted.",
+  "conclusion": "The original Cao supplementary Methods and analysis workbook now have two located reads. The Methods establish the local construction and distinguish the delegated acquisition approach. Exact study-specific oligo assignments and ATAC index settings remain open.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-16",
@@ -299,6 +311,20 @@
       ],
       "verification": "all 21 checks passed; visible sequence passes; publication graph passes",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "2026-12-06-source-curation-5240",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Recovered Cao 2018 NIHMS1033869 Supplementary Methods lines 109–162, 182–187 and 231–244. Original Supplemental XLSX sheets S1–S13 headers and scope.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and directly linked originals for native analytical library review closure.",
+      "findings": "Independently checked the recovered Methods and workbook. The Methods distinguish indexed initial transposome from the later RNA/cDNA-specific stock and define branch-specific PCR and run architecture. The workbook is analytical results material. The old blanket absence claim is superseded by positive source sequences and remaining exact study-specific assignments.",
+      "deferred": [
+        "Selected transposome ordered bases, occupied sequencing primer sites and study-specific ATAC index acquisition. Keep reagent and actual acquisition uncertainties visible."
+      ],
+      "verification": "Source review schema validated."
     }
   ],
   "conclusion_update": "The defining supplementary Methods and workbook are available and reviewed. Ref. 29 now has two bounded readers; it informs the ATAC custom acquisition approach while Cao reports its own mate lengths. Exact study-specific oligo assignments and index settings remain open."

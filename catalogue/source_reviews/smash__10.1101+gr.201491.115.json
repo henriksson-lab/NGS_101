@@ -8,7 +8,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4889966.1/PMC4889966.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "PublishedPMC4889966identity/Results36\u201350/Methods112\u2013120;actualFig1originalPDFp2andMethodsPDFp7. InitialSSCsonication/restrictionroute, notSMASH2.",
+      "inspection_scope": "PublishedPMC4889966identity/Results36–50/Methods112–120;actualFig1originalPDFp2andMethodsPDFp7. InitialSSCsonication/restrictionroute, notSMASH2.",
       "pass_1": null,
       "pass_2": null
     },
@@ -36,6 +36,22 @@
         "finding": "All eight standard SMASH runs are PAIRED and report 93 mean deposited bases per spot. Matched WGS controls are separate rows. The published Methods report paired-end 101-capable acquisition. Archive mean length does not establish instrument cycle count or preprocessing steps."
       },
       "pass_2": null
+    },
+    {
+      "id": "iossifov_2012_defining_adapter_reference",
+      "role": "predecessor",
+      "locator": "https://wigweb.cshl.edu/lib/exe/fetch.php?media=iossifov_et_al_neuron_2012.pdf",
+      "source_version": "Iossifov et al. DOI 10.1016/j.neuron.2012.04.009, publisher-format original mirrored at CSHL",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published_main",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5240",
+        "date": "2026-12-06",
+        "locations": "Published PMC4889966 human DNA SMASH Methods line 120 and Iossifov 2012 publisher-format Neuron PDF p. 296, Exome Sequencing and Validation.",
+        "finding": "The specifically cited original is available through the authors’ institution. It describes barcode pools for the exome-capture route and a separate barcoded validation library. Those distinct arms constrain what may be inherited. Exact ordered native SMASH adapters and the gated SMASH DC1 still leave the physical PCR and acquisition unresolved."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -45,21 +61,35 @@
       "date": "2026-10-30",
       "documents": 1,
       "scope": "CappedpublishedinitialSSCpreparationonly; sourceinvestigationclosed, implementation/testingseparate.",
-      "locations": "PublishedPMC4889966identity/Results36\u201350/Methods112\u2013120;actualFig1originalPDFp2andMethodsPDFp7. InitialSSCsonication/restrictionroute, notSMASH2.",
-      "findings": "Physicalshortfragmentconcatenation/actualAMPuresupernatantthenbeadfractions/8PCR/SSCPE101 supported. Fig1caption250\u2013700versusMethods300\u2013700 andliteralKlenowexo(no minus) preservedwithoutdefaultrepair. Wholeadapters/primers/genomicjunctionsunassembled. Sourcepositive3A substrate-onlypartialScene/typedendretainedwithoutadapterabsencewording; actualPCRaggregateforward/reverseclasses andunassembledtypedPCRbindinggeometry exposed.",
+      "locations": "PublishedPMC4889966identity/Results36–50/Methods112–120;actualFig1originalPDFp2andMethodsPDFp7. InitialSSCsonication/restrictionroute, notSMASH2.",
+      "findings": "Physicalshortfragmentconcatenation/actualAMPuresupernatantthenbeadfractions/8PCR/SSCPE101 supported. Fig1caption250–700versusMethods300–700 andliteralKlenowexo(no minus) preservedwithoutdefaultrepair. Wholeadapters/primers/genomicjunctionsunassembled. Sourcepositive3A substrate-onlypartialScene/typedendretainedwithoutadapterabsencewording; actualPCRaggregateforward/reverseclasses andunassembledtypedPCRbindinggeometry exposed.",
       "deferred": [
         "DirectlycitedIossifov2012DOI10.1016/j.neuron.2012.04.009adapteroriginalordinaryunread; nosequenceinheritance.",
         "ActualSupplementalMethods/DC1inaccessiblewithredirectfailure; no guessedattachment.",
         "Historicalvendorreagentmanuals andSMASH2fragmentasebranchordinaryunread beyondmainoverview; notadditionalcountedmethod."
       ],
       "oligo_scraper": "Mandatorywholeavailablebundle10hits/1file; no sourcewholeadapterassignedfromnohit orcanonicalendpoint. Actualmainfiguresinspected."
+    },
+    {
+      "round": "post-5240",
+      "reviewer": "bounded-source-review-5240",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Published PMC4889966 human DNA SMASH Methods line 120 and Iossifov 2012 publisher-format Neuron PDF p. 296, Exome Sequencing and Validation.",
+      "findings": "The specifically cited original is available through the authors’ institution. It describes barcode pools for the exome-capture route and a separate barcoded validation library. Those distinct arms constrain what may be inherited. Exact ordered native SMASH adapters and the gated SMASH DC1 still leave the physical PCR and acquisition unresolved.",
+      "deferred": [
+        "Original SMASH supplemental Methods contents, study adapter order and actual occupied indexed library."
+      ],
+      "verification": "all 18 checks passed; publication graph blocked; no local renderer",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "linked_information": {
     "result": "enumerated",
     "pass_1": null,
     "pass_2": null,
-    "notes": "DC1actualsupplementroutefailed; citedIossifov2012andhistoricalreagentsordinaryunread. Noabsenceorcompleteversionaudit."
+    "notes": "DC1 remains inaccessible. The cited Iossifov article has a scoped predecessor comparison; exact oligo orders and historical reagents remain open."
   },
   "missing_claims": [],
   "conclusion": "SourcepositiveprivatepartialinitialSSCpreparation; same1publishedoriginalcriticalimplementationpeerCLOSED. Sourcepositive3Asubstrate-onlyinterface andaggregatefunctionalPCRprimerclassesretained; unreadadapterpredecessor/wholejunctionsremainunassembled, noacceptedabsence/fullchemicalaudit.",

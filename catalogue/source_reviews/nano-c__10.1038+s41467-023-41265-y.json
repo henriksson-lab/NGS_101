@@ -74,6 +74,22 @@
         "finding": "The named archived revision distinguishes RT Adapter RTA from the RMX RNA sequencing adapter stock and applies directly to the kit family. This establishes distinct manufacturer stock roles at readout only. The paper’s selected revision, exact occupied contacts, and run setup are still open, and no upstream preparation is derived from this guide."
       },
       "pass_2": null
+    },
+    {
+      "id": "splinter_2004_original_3c",
+      "role": "predecessor",
+      "locator": "https://www.academia.edu/13869881/3C_Technology_Analyzing_the_Spatial_Organization_of_Genomic_Loci_In_Vivo",
+      "source_version": "Splinter Grosveld de Laat, Methods Enzymol 375, DOI 10.1016/S0076-6879(03)75030-7, original chapter mirror",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5240",
+        "date": "2026-12-06",
+        "locations": "Published PMC10497529 Methods line 231, human chromatin contact library, and original Splinter et al. chapter 3C Technology, crosslink reversal and DNA recovery around printed pp. 500–501.",
+        "finding": "The explicit reference 85 supports the conventional 3C input family and identifies the endpoint of that procedure as de-crosslinked DNA for a separate locus PCR readout. The selected Nano-C source gives its own contact-library substrate details and runs a distinct sequencing workflow. The predecessor does not validate the Nano-C sequencing adapter or downstream read contacts."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -135,6 +151,20 @@
       ],
       "verification": "all 25 checks passed; private build passes; visible sequence passes; publication graph blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "post-5240",
+      "reviewer": "bounded-source-review-5240",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Published PMC10497529 Methods line 231, human chromatin contact library, and original Splinter et al. chapter 3C Technology, crosslink reversal and DNA recovery around printed pp. 500–501.",
+      "findings": "The explicit reference 85 supports the conventional 3C input family and identifies the endpoint of that procedure as de-crosslinked DNA for a separate locus PCR readout. The selected Nano-C source gives its own contact-library substrate details and runs a distinct sequencing workflow. The predecessor does not validate the Nano-C sequencing adapter or downstream read contacts.",
+      "deferred": [
+        "Exact native contact products and independent study-specific direct RNA kit revision and occupied contacts."
+      ],
+      "verification": "all 25 checks passed; private build passes; visible sequence passes; publication graph blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "linked_information": {
@@ -143,7 +173,7 @@
     "pass_2": null,
     "notes": "Sourceversions/ordinaryunreadlinkedchemistryretained; noexcludedsourcecalledirrelevantorconfirmedabsence.",
     "deferred_targets": [
-      "Conventional3Cref85 and directRNAref86/historicalRNA002 vendor originals ordinaryunread, no recipeinheritance.",
+      "Conventional 3C reference 85, direct RNA reference 86, and a historical RNA002 manufacturer edition have scoped reviews. The exact study edition and occupied geometries remain open.",
       "WholeactualgenomicDNA/RNA molecules, probeoccupancy/targetpanel, SbfIends/remainingbiotinfragments, exacttranscriptstarts/tails and fullhistoricalkitadapters/readlanding remainunassembled.",
       "SourceBSA10ugul,50.5ulprobe-extensionrecipeand31ulIVTretainedwithoutnormalizingorpublicationerrorclaim.",
       "OtherData1\u20133/5\u20136, PeerReviewFile/ReportingSummary, preprint/otherapplicationbranches notinspectedaschemistryauthority. Data5/6coordinatesfirst-routefailedbutstandardfallbackobtained; remainunopenedandnotneededselectedchemistryoriginals."

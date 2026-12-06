@@ -350,7 +350,7 @@ def _local_graph(d, final, primers):
     reviewed.extend(("deadenylase", "amplification_primers", "amplification_partner", "pcr_enzyme", "library_pcr", "amplified",
                      *post_cleanup_scope, "library"))
     graph.annotate(Highlight(target="library", title="Representative adapter set and sequencing run",
-        explanation="Supplementary Table 5 prints eight matched four-oligo sets; this page displays set 1. Extended Data Fig. 1f and Supplementary Text also describe NNNA/NNNT read-start variants; the fixed three-position UMI model applies to set 1. The original Methods reports NovaSeq 6000 paired 166- or 260-cycle CODEC runs; the read spans shown select the 166-cycle option. Sample indices are inline within Read 1/Read 2, rather than separately acquired index reads. The concatenated endpoint remains a region-level model, not a source-printed contiguous strand.",
+        explanation="Supplementary Table 5 prints eight matched four-oligo sets; this page displays set 1. Extended Data Fig. 1f and Supplementary Text also describe NNNA/NNNT read-start variants; the fixed three-position UMI model applies to set 1. The original Methods reports NovaSeq 6000 paired 166- or 260-cycle CODEC runs; the read spans shown select the 166-cycle option. Supplementary Table 1 (Key NGS metrics) assigns the 166-base CODEC WGS entries to NovaSeq S4 and includes a 260-base NovaSeq SP comparison. Sample indices are inline within Read 1/Read 2, rather than separately acquired index reads. The concatenated endpoint remains a region-level model, not a source-printed contiguous strand.",
         slot=AnnotationSlot.AFTER_WORKFLOW))
     graph.declare_reviewed_scope(reviewed, source)
     return graph.require_publishable()

@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "CG000674 Rev C original PDF workflow pp. 14–16, extracted lines 1055–1177; Appendix p. 85, lines 5489–5512",
         "finding": "Probe pair hybridization/ligation, GEM barcode transfer and complete gene-expression library shell are printed. Appendix gives gel-bead N16/N12, BC8 probe barcode window, reporter constants and Small RNA Read-2 arm."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5240",
+          "date": "2026-12-06",
+          "locations": "CG000674 Rev C, workflow pp. 14–17, Step 1.1g–h and Appendix p. 85",
+          "finding": "The branch uses a WTA target probe mixture, with a separate optional antibody multiplexing barcode. The selected RNA workflow and its cell barcode/UMI delivery are identifiable without transferring antibody chemistry."
+        }
+      ]
     },
     {
       "id": "probe_set_csv",
@@ -79,7 +87,15 @@
         "locations": "Independently read original CG000621 Rev D PDF text p.11 Table 7 lines 1070–1150 and pp.14–15 Tables 12–13 lines 1490–1585; full Flex-bundle oligo scraper run before reading",
         "finding": "Table 7 supplies 25-nt target-complementary LHS and 5′-phosphorylated RHS physical architecture; singleplex BC001 is ACTTTAGG, with NN and constant sequence. Tables 12–13 print six full EGFP/RFP example pairs. These custom spike-in examples are not a complete commercial whole-transcriptome ordering inventory."
       },
-      "discovered_from": "guide"
+      "discovered_from": "guide",
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5240",
+          "date": "2026-12-06",
+          "locations": "CG000621 Rev D, Probe Design, WTA/custom probe pairing, and Probe Set Reference CSV sections",
+          "finding": "The exact custom example and its designed half-probe structures demonstrate a possible architecture. A WTA target-region reference has a different scope from an ordering inventory."
+        }
+      ]
     },
     {
       "id": "protocol_planner_cg000528",
@@ -344,5 +360,6 @@
     "source": "10x CG000674 Rev C §§4.3 and 5.3 (pp. 64 and 70), Step 6 Library Pooling (p. 74), and Appendix Post Library Construction Quantification (p. 82).",
     "finding": "Matched QC to the represented kit revision and split fragment sizing and KAPA qPCR portions from retained stock on both library branches. Added kit pooling constraints without assigning experiment-specific proportions.",
     "scope": "Final indexed gene- and protein-expression library handoff only. No sequencing reads sampled."
-  }
+  },
+  "checkpoint_5240_scope": "Close the distinction between RNA target-reference and physical probe-order records in this bounded pass. Both specific commercial ordering and antibody attachment claims stay open on the broader page."
 }
