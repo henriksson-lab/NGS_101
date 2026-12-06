@@ -6,6 +6,7 @@ HERE=Path(__file__).resolve().parent
 sys.path[:0]=[str(HERE),str(HERE.parents[1]/'lib')]
 from chemdraw import Construct,Segment,Scene, workflow_from_protocol_graph, workflow_panel
 from page import head, info
+from protocol_model import Drawing, molecule, role
 from circular import circularize_ssdna,rolling_circle,RCAProduct,CircularizationGeometry
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan
 SOURCE='Printed finalPNAS2013 DOI10.1073/pnas.1319590110, UC repository original: Results128–177/215–260,Methods499–513. SI MaterialsMethods unavailable via printed index403; exact wet-workup/adapter details unassembled.'
@@ -60,10 +61,46 @@ def protocol_graph():
                          K.MOLECULAR)
     g.react('denature','INFERRED — expose both original phosphorylated strands in one preparation',
             S.STRAND_SEPARATION,((y,R.TEMPLATE),(heat,R.CONDITION)),(top,bottom,remaining))
-    ligase=g.input('circligase','SourceCircLigaseIIssDNAligase;300ngDNA/~3pmol/20ulreaction; full formulation unreviewed',K.CATALYST);y=g.product('closure_mixture','Source ssDNAcircle/uncircularizedDNA/reagent populations; no perfect closure or end product count asserted',K.MOLECULAR)
-    g.react('circle','Source single-strand intramolecular circularization',S.CIRCULARIZATION,((top,R.TEMPLATE),(bottom,R.TEMPLATE),(remaining,R.STRUCTURAL),(ligase,R.CATALYST)),(y,),geometry=CircularizationGeometry.known('single-strand intramolecular ligation',statement='MainFig1B/Methods explicitly denaturedssDNA andCircLigaseII; exact source base/end/junction inventory unassembled.'))
-    exo=g.input('exonuclease','Source exonuclease for uncircularized DNA; enzyme/end specificity unassigned in main',K.CATALYST);x=g.product('post_exo','Circular/uncut populations plus linearDNAhydrolysis products and retained enzyme/reagents; no undocumented physical cleanup',K.MOLECULAR);g.react('digest_linear','Source exonucleolytic processing of uncircularizedDNA',S.DIGESTION,((y,R.TEMPLATE),(exo,R.CATALYST)),(x,))
-    primer=g.input('random_primers','Source exonuclease-resistant random DNA primers; length/bond modification/whole sequence unassigned',K.OLIGO);c=g.input('anneal_conditions','Source annealing conditions; exact temp/time/workup in inaccessibleSI',K.CONDITION);y=g.product('primed_mixture','Source primed/unprimed circles, remaining substrates and primers/reagents',K.MOLECULAR);g.react('anneal','Source random primers annealed to variable circle amounts',S.HYBRIDIZATION,((x,R.TEMPLATE),(primer,R.STRUCTURAL),(c,R.CONDITION)),(y,))
+    ligase = g.input('circligase', 'Source CircLigase II ssDNA ligase', K.CATALYST)
+    circles = tuple(
+        circularize_ssdna(Construct(strand.state.strands[label].segs, name=label),
+                          five_prime_phosphate=True, three_prime_oh=True)
+        for strand, label in ((top, 'Original top strand'), (bottom, 'Original bottom strand'))
+    )
+    closed_rows = tuple(row for circle in circles for row in circle.rows())
+    recovery_source = 'Published PNAS Circle Sequencing, Materials and Methods lines 499–506'
+    closure_mixture = g.product(
+        'closure_mixture', 'Separately closed strands and other reaction material',
+        K.MOLECULAR, state=Drawing((*closed_rows, *molecule('Other closure classes', (
+            role('Unclosed DNA and reaction companions'),)).rows())), inferred=True)
+    g.react('circle', 'INFERRED — close selected single strands intramolecularly',
+            S.CIRCULARIZATION, ((top, R.TEMPLATE), (bottom, R.TEMPLATE),
+                                 (remaining, R.STRUCTURAL), (ligase, R.CATALYST)),
+            (closure_mixture,), geometry=CircularizationGeometry.known(
+                'single-strand intramolecular ligation',
+                statement='Figure 1B and Methods establish separate strand closure. The selected '
+                          'ligation-compatible ends are modeled, with native sequence and yield unassigned.'),
+            source=recovery_source)
+    exo = g.input('exonuclease', 'Source exonuclease treatment of uncircularized DNA', K.CATALYST)
+    survivors = g.product(
+        'post_exo', 'Closed strands and remaining material after exonuclease',
+        K.MOLECULAR, state=Drawing((*closed_rows, *molecule('Other post-exonuclease classes', (
+            role('Hydrolysis products, reagents and possible surviving open DNA'),)).rows())),
+        inferred=True)
+    g.react('digest_linear', 'Digest uncircularized DNA', S.DIGESTION,
+            ((closure_mixture, R.TEMPLATE), (exo, R.CATALYST)), (survivors,),
+            source=recovery_source)
+    primer = g.input('random_primers', 'Source exonuclease-resistant random DNA primers', K.OLIGO)
+    conditions = g.input('anneal_conditions', 'Source annealing conditions, detailed workup unassigned',
+                         K.CONDITION)
+    y = g.product('primed_mixture', 'Primed and unprimed circles and remaining preparation',
+                  K.MOLECULAR, state=survivors.state, inferred=True)
+    g.react('anneal', 'Anneal random primers to the retained circles', S.HYBRIDIZATION,
+            ((survivors, R.TEMPLATE), (primer, R.STRUCTURAL), (conditions, R.CONDITION)),
+            (y,), source=recovery_source,
+            reason='Random priming does not assign a unique occupied template position.')
+    g.declare_reviewed_scope(('circle', 'digest_linear', 'random_primers', 'anneal'),
+                             recovery_source)
     pol=g.input('phi29','SourcePhi29DNApolymerase',K.CATALYST);ppase=g.input('pyrophosphatase','Sourceinorganicpyrophosphatase',K.CATALYST);glyco=g.input('glycosylases','MainselectedUDG+Fpg; earlier/noenzyme comparator remains separate; excision is not faithful base repair',K.CATALYST);mix=g.input('rca_mix','Source reaction buffer and BSA; exact composition unreviewed',K.CONDITION);nts=g.input('rca_dntps','Source dNTPs',K.MOLECULAR)
     x=g.product('rca_mixture','Source tandemcopy ss/dsDNA products, original circles/otherDNA, primers and reagent/lesion-processing remnants; no copy-number/yield/independent-error guarantee',K.MOLECULAR,state=concatemer_population())
     g.react('rca','INFERRED — Phi29 strand displacement and secondary priming; UDG/Fpg co-treatment',S.EXTENSION,((y,R.TEMPLATE),(pol,R.CATALYST),(ppase,R.CATALYST),(glyco,R.CATALYST),(mix,R.CONDITION),(nts,R.STRUCTURAL)),(x,))

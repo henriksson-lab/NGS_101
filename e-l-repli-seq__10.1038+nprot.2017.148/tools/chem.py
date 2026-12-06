@@ -238,7 +238,7 @@ def _replication_graph(key: str, definition, final: Construct,
         selected = graph.product(prefix + "_selected", label + " BrdU-immunoprecipitated strands",
                                  MaterialKind.MOLECULAR, state=single.state)
         unselected = graph.product(prefix + "_unselected", label + " supernatant with unlabelled strands",
-                                   MaterialKind.WASTE)
+                                   MaterialKind.WASTE, state=partner.state)
         graph.react(prefix + "_brdu_capture", "Immunoprecipitate BrdU-containing " + label + " strands (Steps 42-51)",
                     StepKind.AFFINITY_CAPTURE,
                     ((single, InputRole.TEMPLATE), (partner, InputRole.TEMPLATE),

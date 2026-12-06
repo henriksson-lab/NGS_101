@@ -26,7 +26,6 @@ def rt_parts():return [Segment('source DDDNN tag','DDDNN',placeholder=True,lengt
 BIND_NT=max(n for n in range(1,len(RT_BIND)+1) if ADAPTER.endswith(revcomp(RT_BIND[-n:])))
 def cdna_parts():return [*rt_parts(),Segment('copied upstream adapter sequence',revcomp(ADAPTER[:-BIND_NT])),role('RNA B-derived cDNA interval'),role('RNA A-derived cDNA interval')]
 CDNA=Construct(cdna_parts(),name='PARIS actual2016 adapter-route first-strand cDNA')
-CLOSED=circularize_ssdna(CDNA,five_prime_phosphate=True)
 def cdna_scene():
  sc=Scene();sc.strand('cDNA',list(CDNA),label='actual first-strand target',mod5='P',mod3='OH');return sc
 
@@ -206,7 +205,11 @@ def protocol_graph():
     graph.declare_reviewed_scope((loading_buffer.id,page_heat.id,"condition_cdna_for_page"),page_source)
     graph.react("cdna_size_select","Separate actual cDNA from unextended primer",StepKind.SELECTION,((pretreated,InputRole.TEMPLATE),(gel,InputRole.SELECTION)),(selected,primer_waste));graph.discard(primer_waste,"Excluded by source physical gel excision.")
     circligase=graph.input("circle_ligase","CircLigaseII/MnCl2;60°C2h;FlynnStep58",MaterialKind.CATALYST)
-    circle=graph.product("cdna_circle","actual spacer-containing ssDNA circle",MaterialKind.MOLECULAR,state=CLOSED)
+    closing_strand = selected.state.strands["cDNA"]
+    closed = circularize_ssdna(Construct(closing_strand.segs, name=CDNA.name),
+                              five_prime_phosphate=closing_strand.mod5 == "P",
+                              three_prime_oh=closing_strand.mod3 == "OH")
+    circle=graph.product("cdna_circle","actual spacer-containing ssDNA circle",MaterialKind.MOLECULAR,state=closed)
     graph.react("circularize_cdna","Seal cDNA3′OH to source5′phosphate",StepKind.CIRCULARIZATION,((selected,InputRole.TEMPLATE),(circligase,InputRole.CATALYST)),(circle,),geometry=CircularizationGeometry.known("single-strand intramolecular ligation",statement="Source inherited5′P primer andCircLigaseII close actualss cDNA. Physical iSp18 features remain in circle; this does not establish PCR copying through spacers."))
     column=graph.input("circle_column","FlynnStep59 ZymoDNAclean/concentrator5;elute~20µL",MaterialKind.SELECTION)
     clean=graph.product("clean_circle","purified ssDNA circle target",MaterialKind.MOLECULAR,state=circle.state)

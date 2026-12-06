@@ -138,7 +138,7 @@ def protocol_graph():
              'splinted', *matched.state,
              statement='The two views show terminal contacts on one excised strand after source '
                        'hybridization. The sealed strand is the separate ligation product.'))
- current=recover('ligation_cleanup',ligated,'PCI extraction and ethanol precipitation')
+ current=recover('ligation_cleanup',ligated,'Recover sealed adapter-bearing DNA by PCI extraction and ethanol precipitation')
  cpd_ab=g.input('cpd_antibody','anti-CPD antibody; source-linked IP procedure',K.SELECTION)
  cpd=g.product('cpd_selected','purified CPD-selected adapter-ligated DNA',K.MOLECULAR,state=current.state)
  flow=g.product('cpd_flowthrough','CPD-IP flowthrough for subsequent6-4PP capture',K.MOLECULAR,state=current.state)

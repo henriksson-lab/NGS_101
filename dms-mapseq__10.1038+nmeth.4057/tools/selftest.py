@@ -10,7 +10,8 @@ c("published complete RT-primer bases around iSp18", M.RT_PRIMER,
   "GATCGTCGGACTGTAGAACTCTGAACCTGTCGCAAGCAGAAGACGGCATACGAGATTCCTTGGTGCCCGAGTG")
 c("published oNTI231", M.PCR_FORWARD, "CAAGCAGAAGACGGCATACGA")
 c("published oNTI202", M.READ1, "CGACAGGTTCAGAGTTCTACAGTCCGACGATC")
+circle = M.protocol_graph().materials["circle"].state
 c("cDNA circle closes copied RNA to RT handle",
-  (M.CIRCLE.closure_left,M.CIRCLE.closure_right),
+  (circle.closure_left, circle.closure_right),
   ("mutation-bearing cDNA","RT-primer handle"))
 c.report()

@@ -207,6 +207,19 @@
       "deferred": [
         "Existing incompleteness outside the inspected run scope and unresolved occupied PCR geometry block promotion. Keep disabled."
       ]
+    },
+    {
+      "round": "8980",
+      "reviewer": "bounded-source-review-8980",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native analytical library circle and reopened or recovered strands.",
+      "locations": "Gao et al., Online Methods, Reverse transcription and cDNA circularization, and Deep sequencing.",
+      "findings": "Represent the selected circular strand explicitly, insert the reported CircLigase inactivation, derive the opened strand from the actual circle, and reuse its DNA region for downstream contact references.",
+      "deferred": [
+        "Precise AP residue chemistry, cut-end composition, complete native PCR products and index assignment."
+      ],
+      "verification": "Scoped self-test, canonical private preview, source review schema and pairing."
     }
   ],
   "linked_information": {

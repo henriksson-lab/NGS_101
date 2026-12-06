@@ -5137,3 +5137,12 @@ interval, strand polarity and known ends through the next physical
 operation. Leave unassigned phosphates and unknown sequences explicit.
 Where exact oligo evidence is available, place it on the supported
 reaction input and recheck the publication gates.
+
+### Checkpoint 8980 distinguish connectivity changes from strand layout
+
+Review cases that use circularization, nick sealing or strand release
+and currently rely on a role-only state for the result. Preserve the
+tracked strand across the reaction. Represent a covalent junction only
+where reported chemistry supports it, and track independent template,
+donor, or helper strands separately. Check the first downstream copy
+or cleanup against that state.

@@ -95,9 +95,41 @@ def protocol_graph():
     g.react('inactivate_secondary', 'Heat-inactivate the secondary restriction enzyme',
             StepKind.THERMAL_TREATMENT, ((trimmed, InputRole.TEMPLATE), (heat, InputRole.CONDITION)),
             (inactivated,), changes_molecule=False)
+    closure_source = g.authority + ", Section 4.7 steps 2–3"
+    aliquot = g.product('second_ligation_qc_sample', 'Analytical template aliquot for Qubit',
+                        MaterialKind.QC, state=inactivated.state)
+    retained = g.product('second_ligation_stock', 'Template retained for dilute ligation',
+                         MaterialKind.MOLECULAR, state=inactivated.state, inferred=True)
+    g.react('allocate_second_ligation_qc', 'Take a template portion for Qubit quantification',
+            StepKind.SPLIT, ((inactivated, InputRole.TEMPLATE),), (aliquot, retained),
+            changes_molecule=False, source=closure_source)
+    assay = g.input('second_ligation_qubit', 'Qubit dsDNA BR assay', MaterialKind.CONDITION)
+    measured = g.product('assayed_second_ligation_qc', 'Assayed analytical material',
+                         MaterialKind.QC)
+    concentration = g.product('second_ligation_concentration', 'Measured DNA concentration',
+                               MaterialKind.CONDITION)
+    g.react('measure_second_ligation_stock', 'Quantify the analytical aliquot',
+            StepKind.GENERIC, ((aliquot, InputRole.TEMPLATE), (assay, InputRole.CONDITION)),
+            (measured, concentration), changes_molecule=False, source=closure_source)
+    g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Assayed material remains outside ligation.'))
+    second_ligase = g.input('second_ligase', 'Fresh ligase for the second ligation',
+                            MaterialKind.CATALYST)
+    dilution = g.input('second_ligation_diluent', 'Ligation buffer and water for dilute closure',
+                       MaterialKind.CONDITION)
     circle_parts=Construct((role('viewpoint-side region'),role('primary contact junction'),role('reporter region'),Segment('Restored Csp6I junction',CSP6I.site,inferred=True)),name='INFERRED — representative 4C circle')
     circ=g.product('circle','INFERRED — representative recircularized 4C template',MaterialKind.MOLECULAR,state=Drawing(tuple(circle_rows(circle_parts))),inferred=True)
-    g.react('recircularize','INFERRED — representative circle after dilute ligation',StepKind.CIRCULARIZATION,((inactivated,InputRole.TEMPLATE),(lig,InputRole.CATALYST)),(circ,),geometry=CircularizationGeometry.known('double-strand intramolecular ligation',statement='Section 4.7 dilute-ligates secondary fragments. For two selected Csp6I ends, the 5′ TA overhangs pair and sealing restores GTAC; genomic flanking bases remain unassigned.'))
+    g.react('recircularize', 'INFERRED — close selected fragments in the dilute ligation',
+            StepKind.CIRCULARIZATION, ((retained, InputRole.TEMPLATE),
+                                       (second_ligase, InputRole.CATALYST),
+                                       (dilution, InputRole.CONDITION),
+                                       (concentration, InputRole.CONDITION)), (circ,),
+            geometry=CircularizationGeometry.known(
+                'double-strand intramolecular ligation',
+                statement='Section 4.7 dilute-ligates secondary fragments. For two selected '
+                          'Csp6I ends, the 5′ TA overhangs pair and sealing restores GTAC. '
+                          'Genomic flanking bases remain unassigned.'), source=closure_source)
+    g.declare_reviewed_scope(('allocate_second_ligation_qc', assay.id, 'measure_second_ligation_stock',
+                              second_ligase.id, dilution.id), closure_source)
     ready=g.product('clean_circle','purified 4C circle template',MaterialKind.MOLECULAR,state=circ.state,inferred=True)
     wash2=g.product('circle_wash','circle purification wash material',MaterialKind.WASTE)
     g.react('purify_circle','Purify 4C template',StepKind.CLEANUP,((circ,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),(ready,wash2));g.discard(wash2,'Source Section 4.8 repeats template purification.')

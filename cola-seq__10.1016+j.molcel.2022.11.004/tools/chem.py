@@ -310,13 +310,13 @@ def protocol_graph():
                                    'vendor_activity': 'ssDNA primer digestion and free nucleotide dephosphorylation',
                                    'limit': 'Exact products and phosphate fate on retained cDNA remain unresolved.'}),
           p.condition('exosap_conditions', 'Study cleanup: 3.5 µL ExoSAP-IT, 37 °C, 30 min')),
-         kind=S.DIGESTION)
+         kind=S.DIGESTION, state=p.x.state)
     p.op('stop','Quench the ExoSAP-IT reaction with EDTA',
          (p.condition('edta','Actual 10 µL of 0.5 M EDTA'),),
-         kind=S.QUENCHING)
+         kind=S.QUENCHING, state=p.x.state)
     p.op('hydrolyze_rna','Hydrolyze RNA with NaOH before cDNA cleanup',
          (p.condition('naoh','Actual 10 µL of 1 N NaOH added after EDTA'),),
-         kind=S.CHEMICAL_CONVERSION, state=copied_view)
+         kind=S.CHEMICAL_CONVERSION, state=p.x.state)
     p.op('cdna_neutralization', 'INFERRED — neutralize the hydrolysate with Oligo Binding Buffer',
          (p.condition('cdna_binding_buffer', 'Zymo kit reference Oligo Binding Buffer'),),
          kind=S.QUENCHING, state=copied_view)
@@ -331,9 +331,13 @@ def protocol_graph():
     p.workup('cdna_clean', 'INFERRED — elute first-strand cDNA for CircLigase',
              (p.condition('cdna_elution_water', 'Water elution in the kit reference'),),
              state=cdna_scene(cdna, prepared_for_circle=True))
+    recovered_cdna = p.x.state.strands['cDNA']
+    retained_circle = circularize_ssdna(Construct(recovered_cdna.segs, name=cdna.name),
+                                        five_prime_phosphate=recovered_cdna.mod5 == 'p',
+                                        three_prime_oh=recovered_cdna.mod3 == 'OH')
     p.op('circle', 'Close the selected single-stranded cDNA',
          (p.supply('circligase', 'Source CL4115K CircLigase'),),
-         kind=S.CIRCULARIZATION, state=circularize_ssdna(cdna, five_prime_phosphate=True),
+         kind=S.CIRCULARIZATION, state=retained_circle,
          geometry=CircularizationGeometry.known(
              'single-strand intramolecular ligation',
              statement='The accepted STAR Methods names CircLigase CL4115K. EPILIT222 Rev. A '
@@ -352,7 +356,7 @@ def protocol_graph():
     pcr_buffer=g.product('pcr_buffer','Buffer component from actualPCR supplies; conditions unassembled',K.CONDITION)
     g.react('pcr_inventory','Copresent PCR supply classes; no invented premix or duplicate additions',S.GENERIC,((pcr_inventory,R.TEMPLATE),),(pol,pcr_nt,pcr_buffer),changes_molecule=False)
     duplex = library_duplex()
-    retained_umi = next(segment for segment in cdna.segments
+    retained_umi = next(segment for segment in retained_circle.linear.segments
                         if segment.feature and segment.feature.id == 'cola.umi')
     library_metadata = {'unplaced_segments': (retained_umi,)}
     p.op('pcr','SourcePhusionPCR15–18cycles; reverse primers introduce sample indices',

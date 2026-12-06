@@ -154,29 +154,61 @@ def protocol_graph():
     graph.react("rt", "Reverse-transcribe poly(A)-tailed footprints", StepKind.REVERSE_TRANSCRIPTION,
                 ((tailed, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL),
                  (rtase, InputRole.CATALYST)), (cdna,))
-    alkali = graph.input("alkali", "NaOH RNA hydrolysis and neutralization", MaterialKind.CONDITION)
-    purified = graph.product("purified_cdna", "gel-purified first-strand ssDNA", MaterialKind.MOLECULAR,
-                             state=cdna.state)
-    waste = graph.product("cdna_cleanup_waste", "Hydrolyzed RNA and gel-rejected material", MaterialKind.WASTE)
-    graph.react("recover_cdna", "Hydrolyze RNA, then recover extended first-strand cDNA from a gel",
-                StepKind.CLEANUP, ((cdna, InputRole.TEMPLATE), (alkali, InputRole.CONDITION)), (purified, waste))
+    recovery_source = "Ingolia et al. 2009 published Supplementary Methods, cDNA Synthesis and Circularization"
+    alkali = graph.input("alkali", "NaOH for RNA hydrolysis", MaterialKind.CONDITION, source=recovery_source)
+    hydrolysed_view = ss_state("First-strand cDNA after RNA hydrolysis", LINEAR_CDNA, mod5="p")
+    hydrolysed_view.strand("RNA remnants", [role("RNA hydrolysis products")],
+                           label="Hydrolysate remains with the first-strand cDNA before PAGE")
+    hydrolysed = graph.product("hydrolysed_cdna", "First-strand cDNA and RNA hydrolysate",
+                               MaterialKind.MOLECULAR, state=hydrolysed_view)
+    graph.react("digest_rna", "Hydrolyze template RNA before gel selection", StepKind.CHEMICAL_CONVERSION,
+                ((cdna, InputRole.TEMPLATE), (alkali, InputRole.CONDITION)), (hydrolysed,),
+                source=recovery_source)
+    acid = graph.input("neutralizer", "HCl for neutralization", MaterialKind.CONDITION,
+                       source=recovery_source)
+    neutralised = graph.product("neutralised_cdna", "Neutralized cDNA mixture for PAGE",
+                                MaterialKind.MOLECULAR, state=hydrolysed.state)
+    graph.react("neutralize_cdna", "Neutralize the hydrolysed preparation before PAGE",
+                StepKind.QUENCHING, ((hydrolysed, InputRole.TEMPLATE), (acid, InputRole.CONDITION)),
+                (neutralised,), source=recovery_source, changes_molecule=False)
+    gel = graph.input("linear_cdna_gel", "Denaturing TBE-urea gel and DNA eluate recovery",
+                      MaterialKind.SELECTION, source=recovery_source)
+    purified = graph.product("purified_cdna", "Gel-purified first-strand ssDNA with closure-ready ends",
+                             MaterialKind.MOLECULAR,
+                             state=ss_state("Gel-recovered linear ssDNA", LINEAR_CDNA, mod5="p"))
+    waste = graph.product("cdna_cleanup_waste", "Gel-rejected material, including excluded hydrolysate",
+                          MaterialKind.WASTE)
+    graph.react("recover_cdna", "Excise and recover extended first-strand cDNA from the source gel",
+                StepKind.CLEANUP, ((neutralised, InputRole.TEMPLATE), (gel, InputRole.SELECTION)),
+                (purified, waste), source=recovery_source)
+    graph.declare_reviewed_scope(("digest_rna", acid.id, "neutralize_cdna", gel.id), recovery_source)
     graph.discard(waste, "Non-retained material from RNA hydrolysis and cDNA gel purification")
     ligase = graph.input("circligase", "CircLigase", MaterialKind.CATALYST)
+    closing_strand = next(iter(purified.state.strands.values()))
     closed = graph.product(
         "circle", "covalently closed ssDNA", MaterialKind.MOLECULAR,
-        state=circularize_ssdna(Construct(LINEAR_CDNA), five_prime_phosphate=True))
+        state=circularize_ssdna(Construct(closing_strand.segs),
+                                five_prime_phosphate=closing_strand.mod5 == "p"))
     graph.react("circularize", "Join the first strand’s 3′ OH and 5′ phosphate",
                 StepKind.CIRCULARIZATION,
                 ((purified, InputRole.TEMPLATE), (ligase, InputRole.CATALYST)), (closed,),
                 geometry=CircularizationGeometry.known(
                     "single-strand intramolecular ligation",
                     statement="The source specifies a 5′-phosphorylated primer and CircLigase."))
+    heat = graph.input("circle_heat", "Post-closure CircLigase heat inactivation",
+                       MaterialKind.CONDITION, source=recovery_source)
+    inactivated = graph.product("inactivated_circle", "Covalently closed DNA after heat inactivation",
+                                 MaterialKind.MOLECULAR, state=closed.state)
+    graph.react("inactivate_circligase", "Heat-inactivate CircLigase before relinearization",
+                StepKind.THERMAL_TREATMENT, ((closed, InputRole.TEMPLATE), (heat, InputRole.CONDITION)),
+                (inactivated,), source=recovery_source, changes_molecule=False)
+    graph.declare_reviewed_scope((heat.id, "inactivate_circligase", inactivated.id), recovery_source)
     ape1 = graph.input("ape1", "APE1", MaterialKind.CATALYST)
     reopened = graph.product("reopened", "APE1-relinearized ssDNA", MaterialKind.MOLECULAR,
                              state=ss_state("ssDNA opened at the dSpacer", REOPENED.segments, mod5="APE1 cleavage end"),
                              chemical_state=REOPENED)
     graph.react("relinearize", "Open the circle at the abasic spacer with APE1",
-                StepKind.DIGESTION, ((closed, InputRole.TEMPLATE), (ape1, InputRole.CATALYST)), (reopened,))
+                StepKind.DIGESTION, ((inactivated, InputRole.TEMPLATE), (ape1, InputRole.CATALYST)), (reopened,))
     reopen_gel = graph.input("reopened_cdna_gel", "Denaturing 10% TBE-urea gel",
                              MaterialKind.SELECTION)
     excised = graph.product("excised_reopened_cdna", "Relinearized ssDNA in the excised gel band",

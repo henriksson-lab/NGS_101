@@ -203,7 +203,7 @@ def protocol_graph():
     hybridization=graph.input("depletion_hybridization","2x SSC (1 ul 20x in 10 ul); 99 C 90 s, ramp 0.1 C/s to 37 C, 15 min at 37 C",
                               MaterialKind.CONDITION)
     hybrids=graph.product("depletion_hybrids","Mixture of probe-hybridized and unbound cDNA circles",
-                          MaterialKind.MOLECULAR)
+                          MaterialKind.MOLECULAR, state=circle_aliquot.state)
     graph.react("hybridize_depletion","Anneal depletion probes to complementary cDNA before bead addition",
                 StepKind.HYBRIDIZATION,((circle_aliquot,InputRole.TEMPLATE),
                                        (depletion,InputRole.STRUCTURAL),(hybridization,InputRole.CONDITION)),
@@ -211,7 +211,7 @@ def protocol_graph():
     beads=graph.input("streptavidin_beads","MyOne Streptavidin C1 beads resuspended in 15 µL 2× bind/wash buffer",
                       MaterialKind.SELECTION)
     supernatant=graph.product("depletion_supernatant","Transferred 20 µL supernatant from the depletion",
-                              MaterialKind.MOLECULAR,state=CIRCLE)
+                              MaterialKind.MOLECULAR,state=hybrids.state)
     abundant=graph.product("abundant_cdna","bead-bound probe-hybridized abundant mature-RNA cDNAs",
                            MaterialKind.WASTE)
     graph.react("deplete","Capture probe-bound circles for 15 min at 37°C and transfer supernatant",
@@ -221,7 +221,7 @@ def protocol_graph():
     isopropanol=graph.input("depletion_isopropanol","Isopropanol for the transferred supernatant",
                             MaterialKind.SELECTION)
     depleted=graph.product("depleted","Precipitation-recovered cDNA circles for PCR",
-                          MaterialKind.MOLECULAR,state=CIRCLE)
+                          MaterialKind.MOLECULAR,state=supernatant.state)
     precipitation_waste=graph.product("depletion_precipitation_waste","Removed precipitation supernatant",
                                      MaterialKind.WASTE)
     graph.react("recover_depleted","Precipitate the transferred supernatant and recover cDNA",

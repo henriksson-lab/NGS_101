@@ -219,7 +219,15 @@ def protocol_graph():
             (trimmed,))
     beads = g.input("streptavidin", "M-270 streptavidin beads in LiCl binding buffer",
                     MaterialKind.SELECTION)
-    captured = g.product("captured_hybrids", "bead-bound cap-complete hybrids", MaterialKind.MOLECULAR)
+    captured_view = Scene()
+    captured_view.strand("cDNA", _dt_cdna_segments(), label="First strand retained in the cap-selected hybrid",
+                         mod5="P", mod3="OH")
+    captured_view.strand("captured RNA", [Segment("Biotinylated cap-bearing RNA", "[variable original RNA]",
+                                                 placeholder=True)],
+                         label="Bead-associated RNA strand; precise hybrid coordinates unassigned",
+                         mod5="biotinylated cap")
+    captured = g.product("captured_hybrids", "bead-bound cap-complete hybrids", MaterialKind.MOLECULAR,
+                         state=captured_view)
     unbound = g.product("unbound_hybrids", "uncapped or truncated (non-biotinylated) hybrids",
                         MaterialKind.WASTE)
     g.react("cap_capture", "Capture biotinylated cap-complete hybrids",
@@ -237,8 +245,9 @@ def protocol_graph():
     g.discard(cap_washes, "The washed magnetic beads feed cDNA release.")
     release_source = "Carbonell-Sala and Guigó, Protocol Exchange 10.21203/rs.3.pex-2646/v1, D.5"
     single_strand = Scene()
-    single_strand.strand("cDNA", _dt_cdna_segments(), label="Selected first-strand cDNA",
-                         mod5="P")
+    captured_cdna = washed_capture.state.strands["cDNA"]
+    single_strand.strand("cDNA", captured_cdna.segs, label="Selected released first-strand cDNA",
+                         mod5=captured_cdna.mod5, mod3=captured_cdna.mod3)
     releases = []
     remaining_beads = washed_capture
     for number in (1, 2):
@@ -246,7 +255,8 @@ def protocol_graph():
                        MaterialKind.CONDITION, source=release_source)
         recovered = g.product(f"released_supernatant_{number}", "cDNA-containing release supernatant",
                               MaterialKind.MOLECULAR, state=single_strand)
-        bead_fraction = g.product(f"release_beads_{number}", "Remaining bead fraction", MaterialKind.MOLECULAR)
+        bead_fraction = g.product(f"release_beads_{number}", "Remaining beads; retained cap RNA and residual hybrids possible",
+                                  MaterialKind.MOLECULAR, state=remaining_beads.state)
         step = f"heat_release_{number}"
         g.react(step, f"Heat-release cDNA and transfer supernatant {number}", StepKind.EXTRACTION,
                 ((remaining_beads, InputRole.TEMPLATE),(heat,InputRole.CONDITION)),
@@ -264,8 +274,9 @@ def protocol_graph():
     release = g.input("release_digest", "RNase H and RNase ONE", MaterialKind.CATALYST,
                       source=release_source)
     treated_view = Scene()
-    treated_view.strand("cDNA", released.state.strands["cDNA"].segs,
-                        label="Released first-strand DNA", mod5="P")
+    released_cdna = released.state.strands["cDNA"]
+    treated_view.strand("cDNA", released_cdna.segs, label="Released first-strand DNA",
+                        mod5=released_cdna.mod5, mod3=released_cdna.mod3)
     treated_view.strand("RNA products", [Segment("RNA digestion products", "[RNA fragments]",
                                                placeholder=True)])
     treated = g.product("release_rnase_product", "Released cDNA and RNA digestion products",

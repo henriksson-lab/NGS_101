@@ -36,7 +36,6 @@ CDNA = Construct([Segment("RT-primer handle", RT_HANDLE, "r1"),
                   Segment("linker-2 complement", revcomp(LINKER), "r2"),
                   Segment("mutation-bearing cDNA", "X"*42, placeholder=True)],
                  name="DMS-MaPseq cDNA")
-CIRCLE = circularize_ssdna(CDNA, five_prime_phosphate=True)
 FINAL_LIBRARY = Construct([
     Segment("P7", il.P7, "p7"),
     Segment("linker-2 complement", revcomp(LINKER), "r2"),
@@ -161,14 +160,14 @@ def protocol_graph():
                           MaterialKind.OLIGO, state=_single(rt_primer_parts(), "oCJ200link2", mod5="P"))
     tgirt=graph.input("tgirt","TGIRT reverse transcriptase",MaterialKind.CATALYST)
     cdna=graph.product("cdna","mutation-bearing phosphorylated cDNA",
-                       MaterialKind.MOLECULAR,state=_single(CDNA, "cDNA strand; iSp18 retained", mod5="P"), chemical_state=CDNA)
+                       MaterialKind.MOLECULAR,state=_single(CDNA, "cDNA strand; iSp18 retained", mod5="P", mod3="OH"), chemical_state=CDNA)
     graph.react("reverse_transcribe","Read through DMS lesions with TGIRT (57°C, 1.5 h)",
                 StepKind.REVERSE_TRANSCRIPTION,
                 ((depleted,InputRole.TEMPLATE),(rt_primer,InputRole.STRUCTURAL),
                  (tgirt,InputRole.CATALYST)),(cdna,))
     rnase=graph.input("rnase","NaOH RNA hydrolysis condition",MaterialKind.CONDITION)
     clean_cdna=graph.product("clean_cdna","Phosphorylated cDNA after RNA hydrolysis",
-                             MaterialKind.MOLECULAR,state=_single(CDNA, "cDNA strand; iSp18 retained", mod5="P"), chemical_state=CDNA)
+                             MaterialKind.MOLECULAR,state=_single(CDNA, "cDNA strand; iSp18 retained", mod5="P", mod3="OH"), chemical_state=CDNA)
     rna_waste=graph.product("rna_waste","hydrolyzed RNA template",MaterialKind.MOLECULAR)
     graph.react("remove_rna","Hydrolyze RNA with NaOH (95°C, 3 min)",StepKind.CHEMICAL_CONVERSION,
                 ((cdna,InputRole.TEMPLATE),(rnase,InputRole.CONDITION)),
@@ -183,7 +182,7 @@ def protocol_graph():
                 ((clean_cdna,InputRole.TEMPLATE),(ethanol,InputRole.CONDITION)),(precipitated,precipitation_waste))
     graph.discard(precipitation_waste,"The Methods carries the precipitated material into gel purification.")
     purified=graph.product("purified_cdna","Gel-purified cDNA for circularization",
-                          MaterialKind.MOLECULAR,state=clean_cdna.state,chemical_state=CDNA)
+                          MaterialKind.MOLECULAR,state=precipitated.state,chemical_state=precipitated.chemical_state)
     primer_waste=graph.product("removed_rt_primer","Excess RT primer removed by gel purification",
                               MaterialKind.WASTE,state=rt_primer.state)
     gel=graph.input("cdna_gel","Gel purification to remove excess primer",MaterialKind.SELECTION)
@@ -192,10 +191,14 @@ def protocol_graph():
     graph.mark_terminal(Terminal(primer_waste.id,Disposition.DISCARD,
                                  reason="Methods specifies removal of excess RT primer by gel purification."))
     circligase=graph.input("circligase","CircLigase",MaterialKind.CATALYST)
-    parts = list(CDNA)
+    selected = purified.state.strands["strand"]
+    closed = circularize_ssdna(Construct(selected.segs, name=CDNA.name),
+                              five_prime_phosphate=selected.mod5 == "P",
+                              three_prime_oh=selected.mod3 == "OH")
+    parts = list(closed.linear)
     arc = Construct([*parts[2:], parts[0]], name="Uninterrupted arc of the native circle")
     circle=graph.product("circle","circular mutation-bearing cDNA",MaterialKind.MOLECULAR,
-                         state=CIRCLE, chemical_state=arc)
+                         state=closed, chemical_state=arc)
     graph.react("circularize","Circularize phosphorylated cDNA",
                 StepKind.CIRCULARIZATION,
                 ((purified,InputRole.TEMPLATE),(circligase,InputRole.CATALYST)),

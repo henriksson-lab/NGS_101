@@ -7,8 +7,8 @@ from page import head, info
 from protocol_views import render_annotations
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView,AnnotationSlot
 from pcr import PCRGeometry, PrimerExtension
-from circular import CircularizationGeometry
-from protocol_model import closed_circle, role
+from circular import CircularizationGeometry, circularize_ssdna
+from protocol_model import role
 from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2
 class B:
     def __init__(self,title,authority,label,kind=K.MOLECULAR):
@@ -103,15 +103,19 @@ def conditional_first_copy_contact():
     raise ValueError('qNTI201 lacks a shared 3′ match in the source RT primer blocks')
 
 
-def conditional_pcr_contacts():
+def conditional_pcr_contacts(recovered=None):
     """Copy the DNA arc up to, but without including, the terminal AP residue."""
-    reference = SourceRTPrimer()
-    opened_dna = Construct([
-        Segment('RT right arm', reference.right[:-2], inferred=True),
-        Segment('VN priming bases', reference.right[-2:], placeholder=True),
-        Segment('Native cDNA interval', 'X' * 8, placeholder=True),
-        Segment('RT left arm', reference.left, inferred=True),
-    ], name='Opened cDNA DNA interval downstream of the AP residue')
+    if recovered is None:
+        reference = SourceRTPrimer()
+        parts = [
+            Segment('RT right arm', reference.right[:-2], inferred=True),
+            Segment('VN priming bases', reference.right[-2:], placeholder=True),
+            Segment('Native cDNA interval', 'X' * 8, placeholder=True),
+            Segment('RT left arm', reference.left, inferred=True),
+        ]
+    else:
+        parts = recovered.strands['reopened'].segs[1:]
+    opened_dna = Construct(parts, name='Opened cDNA DNA interval downstream of the AP residue')
     site = conditional_first_copy_contact()
     first = PrimerExtension(
         opened_dna, Construct([Segment('qNTI201', PCR_F)]), len(site),
@@ -178,7 +182,8 @@ def protocol_graph():
                 role('printed Ø abasic residue; exact synthetic chemistry unassigned'),
                 Segment('3′ primer DNA',primer_reference.right[:-2]),
                 Segment('variable VN priming bases',primer_reference.right[-2:],placeholder=True),
-                role('RT extension; native sequence and length variable'))
+                Segment('RT extension interval', 'X' * 8, placeholder=True,
+                        note='Native sequence and length variable'))
     rt_view = Scene()
     rt_view.strand('new cDNA',cdna_parts,mod5='P',
                    label='Representative first cDNA strand including the source primer')
@@ -190,8 +195,9 @@ def protocol_graph():
                          label='Representative gel-recovered denatured first strand')
     retained = b.recover_dna_band('cdna_band', '100 nt', '10% denaturing TBE-urea polyacrylamide gel',
                                  state=selected_view)
-    circle=closed_circle('Representative QTI cDNA circle',retained.state.strands['retained cDNA'].segs,
-                         closure_label='INFERRED — cDNA 3′ end joined to primer 5′ phosphate')
+    recovered_strand = retained.state.strands['retained cDNA']
+    circle = circularize_ssdna(Construct(recovered_strand.segs, name='Representative QTI cDNA circle'),
+                                five_prime_phosphate=recovered_strand.mod5 == 'P')
     b.op('circle','Circularize the recovered single-stranded cDNA with CircLigase II',
          S.CIRCULARIZATION,(b.cat('circligase','Source CircLigase II'),
                             b.cond('circle_buffer','Source CircLigase buffer, MnCl2 and betaine')),
@@ -199,10 +205,14 @@ def protocol_graph():
          geometry=CircularizationGeometry.known(
              'single-strand intramolecular ligation',
              statement='The source prints a 5′-phosphorylated RT primer and applies CircLigase II to the recovered extended strand.'))
+    b.op('stop_circligase', 'Heat-inactivate CircLigase II before reopening the circle',
+         S.THERMAL_TREATMENT, (b.cond('circle_stop_condition', '80 °C for 10 min'),),
+         product='Circularized cDNA preparation after CircLigase inactivation', state=b.x.state)
     linear = Scene()
-    # APE1 incision immediately 5′ of the abasic residue opens the circle
-    # without removing that residue from the depicted product class.
-    reopened = [replace(part, inferred=True) for part in (*cdna_parts[1:], cdna_parts[0])]
+    # Open immediately 5′ of the abasic residue, retaining it in the local reference.
+    parts = b.x.state.linear.segments
+    incision = next(i for i, part in enumerate(parts) if 'abasic residue' in part.name)
+    reopened = [replace(part, inferred=True) for part in (*parts[incision:], *parts[:incision])]
     linear.strand('reopened', reopened, mod3='OH',
                   label='INFERRED single strand opened before the abasic residue')
     b.op('linearize','INFERRED — reopen the cDNA circle at its abasic residue with APE1',S.DIGESTION,
@@ -212,9 +222,9 @@ def protocol_graph():
     b.recover_dna_band('linear_band', '100 nt', 'Novex 10% denaturing TBE-urea gel')
     g.declare_reviewed_scope((
         'cdna_band_gel', 'cdna_band_select', 'cdna_band_condition', 'cdna_band',
-        'linear_band_gel', 'linear_band_select', 'linear_band_condition', 'linear_band',
+        'circle_stop_condition', 'stop_circligase', 'linear_band_gel', 'linear_band_select', 'linear_band_condition', 'linear_band',
     ), 'Gao et al., Online Methods, Reverse transcription and cDNA circularization.')
-    first_contact, second_contact = conditional_pcr_contacts()
+    first_contact, second_contact = conditional_pcr_contacts(b.x.state)
     pcr_source = 'Gao et al., published PMC4344187 Online Methods, Deep sequencing, line 136'
     selected_duplex = Scene.duplex(
         tuple(second_contact.product()), label='INFERRED — representative daughter after both primer copies')
@@ -310,7 +320,7 @@ def selftest():
     c('Footprintingusesactualgradientselectedfractions',g.steps['rnase'].inputs[0].material,'gradient_selected')
     c('PAPnotfreshATPinthePNKstep',any(x.material=='pap_atp'for x in g.steps['dephos'].inputs),False)
     c('ExternalRTprimerretainednotreadmitted',g.steps['rt'].inputs[1].material,'retained_rt_primer')
-    c('APE1followsactualcirclemixture',g.steps['linearize'].inputs[0].material,'circle_product')
+    c('APE1followsactualcirclemixture',g.steps['linearize'].inputs[0].material,'stop_circligase_product')
     c('PCR uses the selected reopened single strand',g.steps['pcr'].inputs[0].material,'linear_band_kept')
     c('Conditional first-contact match across all source orderings',conditional_first_copy_contact(),'CGTCGGACTGTAGAACTCT')
     c('SourceØnotordinarybase',SourceRTPrimer().parts[1][0],'abasic_residue')

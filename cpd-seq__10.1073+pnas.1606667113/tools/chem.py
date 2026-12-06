@@ -229,7 +229,9 @@ def protocol_graph():
     naoh=g.input('naoh','0.15M NaOH release',K.CONDITION)
     released=g.product('released','NONbiotin DNA released for copying',K.MOLECULAR,state=LesionState('released'))
     bead_strand=g.product('bead_strand','biotin adapter strand remains bead-associated',K.MOLECULAR,state=reagent('biotin A1-bottom remaining on beads',A1_BOTTOM,mod5='biotin',mod3='C3 spacer'))
-    g.react('release','Alkali separates nonbiotin DNA from biotin capture strand',S.STRAND_SEPARATION,((retained,R.TEMPLATE),(naoh,R.CONDITION)),(released,bead_strand))
+    source = 'Mao et al. 2016, published CPD-Seq Library Preparation and Sequencing, PMC4987812'
+    g.react('release','Alkali separates nonbiotin DNA from biotin capture strand',S.STRAND_SEPARATION,
+            ((retained,R.TEMPLATE),(naoh,R.CONDITION)),(released,bead_strand),source=source)
     g.mark_terminal(Terminal(bead_strand.id,Disposition.UNRESOLVED,'Bead-associated biotin strand is not the released genomic template; final disposal not reconstructed.'))
     primer_a=g.input('primer_a','source primerA for copying and PCR',K.OLIGO,state=reagent('Primer A',PRIMER_A))
     polymerase=g.input('copy_polymerase','source dsDNA synthesis polymerase; exact formulation deferred',K.CATALYST)
@@ -237,7 +239,6 @@ def protocol_graph():
     g.react('copy','Copy released nonbiotin template using primerA',S.EXTENSION,((released,R.TEMPLATE),(primer_a,R.STRUCTURAL),(polymerase,R.CATALYST)),(copied,))
     clean=cleanup(g,'copy_clean','AMPure purification of dsDNA; source diagnosticPCR is QC',copied,copied.state)
     primer_trp1=g.input('primer_trp1','source primertrP1',K.OLIGO,state=reagent('Primer trP1',PRIMER_TRP1))
-    source = 'Mao et al. 2016, published CPD-Seq Library Preparation and Sequencing, PMC4987812'
     analytical=g.product('verification_aliquot','Copied DNA reserved for diagnostic PCR',
                          K.QC,state=clean.state)
     retained=g.product('production_template','Copied DNA retained for production PCR',

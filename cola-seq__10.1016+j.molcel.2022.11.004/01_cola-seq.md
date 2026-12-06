@@ -78,3 +78,10 @@ The actual index member, amplicon interior, and the contacts on the
 original circle remain open. No gel extraction chemistry is assigned.
 [Accepted STAR Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10448999/) ·
 [Published Table S5](https://ars.els-cdn.com/content/image/1-s2.0-S1097276522010668-mmc6.xlsx)
+
+## Retained cDNA at circle closure
+
+The selected DNA interval survives ExoSAP treatment and quenching in
+the reaction view. The recovered single strand supplies the
+representative CircLigase product. Its copied UMI remains part of that
+strand, while the subsequent native PCR product extent remains open.

@@ -158,6 +158,19 @@
       "deferred": [
         "Exact occupied contacts, significance of Table S5 PCR1 primer family and final-version equivalence remain unresolved."
       ]
+    },
+    {
+      "round": "8980",
+      "reviewer": "bounded-source-review-8980",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native analytical library circle and reopened or recovered strands.",
+      "locations": "CoLa-seq accepted STAR Methods, ExoSAP and cDNA circularization, and ordered V3 RT primer in Table S5.",
+      "findings": "Retain the tracked first DNA strand through the enzymatic workup and derive the circle from the recovered physical strand, preserving its UMI feature.",
+      "deferred": [
+        "Actual phosphorylation occupancy through ExoSAP, whole native PCR products and study index settings."
+      ],
+      "verification": "Scoped self-test, canonical private preview, source review schema and pairing."
     }
   ],
   "linked_information": {

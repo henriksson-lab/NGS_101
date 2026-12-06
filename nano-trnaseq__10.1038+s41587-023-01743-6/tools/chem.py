@@ -116,7 +116,7 @@ def rta_core_scene():
     return sc
 
 
-def native_rta_contact(*, copied=False, motor=False):
+def native_rta_contact(*, copied=False, motor=False, paired=True):
     """Show the nick-adjacent RTA register for one productive padded tRNA."""
     rta = rta_scene()
     rta_a = rta.strands["RTA A"].segs
@@ -146,11 +146,15 @@ def native_rta_contact(*, copied=False, motor=False):
     sc.strand("padded RNA", covalent_strand, mod3="" if motor else "OH",
               label="inferred covalent continuation from padded tRNA into RTA A")
     complement = complement_segments(upstream) if copied else []
-    sc.anneal("RTA B", [*rta_b, *complement], to="padded RNA",
-              pair=("RTA B core", "RTA A core"),
-              unpaired=("RTA B 5 arm", *(part.name for part in complement if part.is_role_token())),
-              label="RTA B with illustrative complete protective cDNA" if copied else
-                    "RTA B 3′ end positioned to prime RT")
+    if paired:
+        sc.anneal("RTA B", [*rta_b, *complement], to="padded RNA",
+                  pair=("RTA B core", "RTA A core"),
+                  unpaired=("RTA B 5 arm", *(part.name for part in complement if part.is_role_token())),
+                  label="RTA B with illustrative complete protective cDNA" if copied else
+                        "RTA B 3′ end positioned to prime RT")
+    else:
+        sc.strand("RTA B", [*rta_b, *complement],
+                  label="Protective cDNA lineage; pairing and recovery unassigned")
     sc.junction("padded RNA", tail[-1].name, rta_a[0].name, "inferred nick seal")
     if copied:
         sc.junction("RTA B", "RTA B T tail", complement[0].name,
@@ -300,7 +304,7 @@ def protocol_graph():
     op('rt_inactivation', 'Inactivate the RT and cool the native RNA and protective cDNA together',
        (inp('rt_stop_program', 'Reported 85 °C hold followed by cooling to 4 °C'),),
        product='Native tRNA and protective cDNA after RT inactivation and cooling; hybrid occupancy unassigned',
-       kind=S.THERMAL_TREATMENT, state=native_rta_contact(copied=True))
+       kind=S.THERMAL_TREATMENT, state=native_rta_contact(copied=True, paired=False))
     clean('rt_cleanup', 'Source2xRNACleanXP as prior ligation cleanup; elution unassigned',
           recovered_state=x.state)
     rmx = g.input('rmx', 'Actual6ul historicalRNA002 RMX motor-adapter oligo class; whole strands/mods unassembled', K.ADAPTER, state=rmx_stock_scene())
@@ -309,7 +313,7 @@ def protocol_graph():
         inp('rmx_buffer', 'Actual QuickLigation buffer')),
        kind=S.LIGATION, product='Source motor-adapted nativeRNA/cDNA-containing library mixture; whole RMX geometry unassembled',
        geometry=rmx_ligation_geometry(x.state, rmx.state),
-       state=native_rta_contact(copied=True, motor=True))
+       state=native_rta_contact(copied=True, motor=True, paired=False))
     clean('rmx_cleanup', 'Source2xRNACleanXP/RT10min;two150ulWSB washes/elute20ulELB10min',
           recovered_state=x.state)
     op('loading_mix', 'Source add17.5ulwater+37.5ulvortexedRRB; keepice',
@@ -429,7 +433,7 @@ def tRNA_class(kind):
     if kind == "rta":
         return native_rta_contact().rows()
     if kind in {"rt", "motor"}:
-        return native_rta_contact(copied=True, motor=kind == "motor").rows()
+        return native_rta_contact(copied=True, motor=kind == "motor", paired=False).rows()
     return sc.rows()
 
 
@@ -471,7 +475,7 @@ def molecular_walkthroughs():
     sample.react('6 · Protective RT is added directly to the ligation reaction',tRNA_class('rt'),
         note='Add the entire 25 µl master (13 µl water, 2 µl 10 mM dNTPs, 8 µl 5× Maxima buffer and 2 µl Maxima H Minus RT) directly to the 15 µl ligation reaction. Incubate 60°C 1 h, 85°C 5 min, then 4°C; clean with 2× RNAClean XP. Native RNA persists. cDNA may truncate at modified bases and is protective support, not an assertion of complete copying or an RNA-to-DNA readout switch.')
     sample.ligate_adapter('7 · INFERRED — add historical RNA002 RMX sequencing adapters',
-        rmx_ligation_geometry(native_rta_contact(copied=True), rmx_stock_scene()), tRNA_class('motor'),
+        rmx_ligation_geometry(native_rta_contact(copied=True, paired=False), rmx_stock_scene()), tRNA_class('motor'),
         note='After RT cleanup, perform a separate 40 µl ligation with fresh 3 µl T4 DNA ligase, 6 µl RMX and 1× Quick Ligation buffer; room temperature 30 min. This is distinct from the earlier 1.5 µl ligase addition. Figure 1b places the selected seal at the distal RTA A 3′ end. RMX strand pairing and motor assembly remain open.')
     sample.react('8 · Recover and load the native-RNA library',tRNA_class('motor'),
         note='2× RNAClean XP, 10 min; two 150 µl WSB washes; elute in 20 µl ELB for 10 min. Add 17.5 µl water and 37.5 µl vortexed RRB; keep on ice. Check FLO-MIN106 in MinKNOW. In the historical SQK-RNA002 reference, Flush Buffer plus Flush Tether goes through the priming port (800 µl, then 200 µl); the prepared library goes through the separate SpotON sample port (75 µl reference). The study cites the standard procedure without reporting its exact revision or measured loading volume. There is no source PCR in this selected route; protective cDNA is not the native RNA that passes through the pore.')

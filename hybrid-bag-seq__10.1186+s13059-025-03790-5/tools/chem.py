@@ -268,14 +268,21 @@ def _bag_graph(spec):
                  (enzyme, InputRole.CATALYST)), (tagged,), geometry=ligation_geometry)
     naoh = graph.input("naoh_denaturation", "NaOH/Brij-35 denaturation (3 washes) then Tris/NaCl/EDTA/Tween neutralization",
                        MaterialKind.CONDITION)
+    dna_parts = joined_scene.strands["joined"].segs
+    retained = Scene()
+    retained.strand("dna", dna_parts, label="INFERRED — gel-retained DNA-derived strand, local interval")
+    retained.junction("dna", dna_parts[-2].name, dna_parts[-1].name,
+                      "Prior Adapter1-to-recipient covalent bond")
+    retained.strand("companions", [role("other gel-anchored copies, geometry unassigned")])
     single = graph.product(
         "denatured", "gel-anchored strands after alkaline denaturation", MaterialKind.MOLECULAR,
-        state=_scene("gel-anchored strands after denaturation", role("DNA- or RNA-derived copy"),
-                     role("first-round BAG tag")))
+        state=retained, inferred=True)
     released = graph.product("released_strands", "non-covalently bound strands released by NaOH (inferred fate)",
                              MaterialKind.WASTE)
-    graph.react("denature", "Denature with NaOH and neutralize before round 2", StepKind.STRAND_SEPARATION,
-                ((tagged, InputRole.TEMPLATE), (naoh, InputRole.CONDITION)), (single, released))
+    graph.react("denature", "INFERRED strand allocation — Denature and neutralize before round 2",
+                StepKind.STRAND_SEPARATION,
+                ((tagged, InputRole.TEMPLATE), (naoh, InputRole.CONDITION)), (single, released),
+                source="Author protocol rm7vzqr92vx1/v1, steps 29–30")
     graph.discard(released, "Supernatants are discarded after each NaOH wash; which strands leave is inferred from the covalent Acrydite anchor, not stated")
     adapter = graph.input("round2_adapter", "BAG barcode/varietal-tag adapter round 2",
                           MaterialKind.ADAPTER)

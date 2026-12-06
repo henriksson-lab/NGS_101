@@ -148,7 +148,8 @@ def protocol_graph():
  g.react('capture_denature', 'Heat-denature the genomic library aliquot', S.STRAND_SEPARATION,
          ((selected, R.TEMPLATE), (heat, R.CONDITION)), strands)
  hybridization_buffer = g.input('capture_diluent', '4× hybridization buffer', K.CONDITION)
- diluted = g.product('capture_diluted', 'Denatured library diluted to 30 µL', K.MOLECULAR)
+ diluted = g.product('capture_diluted', 'Denatured library diluted to 30 µL', K.MOLECULAR,
+                     state=tuple(row for strand in strands for row in strand.state.rows()))
  g.react('capture_dilute', 'Dilute the separated strands before loading', S.GENERIC,
          (*((strand, R.TEMPLATE) for strand in strands), (hybridization_buffer, R.CONDITION)),
          (diluted,), changes_molecule=False)
@@ -162,7 +163,7 @@ def protocol_graph():
  occupied = g.product('capture_probe_component', 'Immobilized probe component of the loaded flow cell',
                       K.MOLECULAR)
  target = g.product('capture_target_component', 'Genomic DNA component on the loaded flow cell',
-                    K.MOLECULAR)
+                    K.MOLECULAR, state=diluted.state)
  g.react('loaded_capture_components', 'Identify the co-present genomic and immobilized DNA components',
          S.GENERIC, ((mix, R.TEMPLATE),), (target, occupied), changes_molecule=False)
  g.react('target_hybridize', 'Hybridize genomic strands to the surface probes', S.HYBRIDIZATION,
