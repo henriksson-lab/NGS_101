@@ -10,14 +10,13 @@ from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 from illumina import NEBNEXT_ARM_READ2
 from protocol_graph import (DetailView, InputRole as R, MaterialKind as K, ProtocolGraph,
-                            SequencingPlan, SourceItem, StepKind as S)
+                            SequencingPlan, SourceItem, StepKind as S, Terminal, Disposition)
 from protocol_model import role
 
 PAGE_FILE = 'm6a-seal.html'
 TITLE = 'm6A-SEAL — human poly(A) RNA and matched input'
-GEO = 'https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM4487615'
 SOURCE = ('Wang et al. 2020, Supplementary Fig. 1 and Table 1, and authors’ '
-          'matching human input description GSM4487615')
+          'matched HEK293T replicate-1 GEO records GSM4487614 and GSM4487610')
 KIT_SOURCE = ('NEBNext Ultra II Directional RNA Library Prep manual E7760/E7765, '
               'sections 1A.3–1A.4, as a kit-family reference')
 
@@ -32,7 +31,21 @@ def selected_site_state(label, modification):
 
 def protocol_graph():
     graph = ProtocolGraph(TITLE, authority=SOURCE)
-    rna = graph.input('poly_a_rna', 'Endogenous HEK293T poly(A) RNA', K.MOLECULAR, primary=True)
+    origin = 'Study HEK293T GEO sample GSM4487610, Extraction protocol, lines 32–35'
+    total = graph.input('hek_total_rna', 'HEK293T total RNA extracted in TRIzol',
+                        K.MOLECULAR, primary=True, source=origin)
+    beads = graph.input('poly_a_oligodt_beads', 'Magnetic beads bearing oligo(dT)25',
+                        K.SELECTION, source=origin)
+    rna = graph.product('poly_a_rna', 'Recovered HEK293T poly(A) RNA for fragmentation',
+                        K.MOLECULAR)
+    remainder = graph.product('poly_a_capture_remainder', 'Other RNA and capture material outside the eluate',
+                              K.MOLECULAR)
+    graph.react('recover_polya', 'Recover polyadenylated RNA by oligo(dT)25 bead selection',
+                S.AFFINITY_CAPTURE, ((total,R.TEMPLATE),(beads,R.SELECTION)), (rna,remainder),
+                source=origin)
+    graph.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,
+                                 'The matched sample record does not specify the downstream fate of these fractions.'))
+    graph.declare_reviewed_scope((total.id,beads.id,'recover_polya'),origin)
     magnesium = graph.input('fragmentation_mix', 'NEBNext magnesium fragmentation module',
                              K.CONDITION)
     fragmented = graph.product('fragmented_rna', 'Fragmented HEK293T poly(A) RNA',

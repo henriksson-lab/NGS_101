@@ -161,3 +161,7 @@ sites, acquired cycle mask, or complete stock oligos. No reads were sampled.
 [GEO GSM1001125](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1001125) · [GEO GSE21823](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE21823) · [NCBI RunInfo SRX186031](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX186031)
 
 The chemical panels illustrate the paper’s reported GCG context around the selected cytosine. The displayed trinucleotide represents a context class with ambiguous methylation origin, with no assigned genomic locus.
+
+### Checkpoint 4020 source follow-up
+
+The exact IMR90 GEO preparation lists Covaris fragmentation to about 150 bp and then 5 µg for end repair. The published Methods list fragmentation to about 200 bp within library preparation from 5 µg. The model preserves the published design and records the sample-specific source values alongside it, without assigning an exact cut distribution or assuming a different resulting library stock. [Published library Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3514679/) [GEO GSM1001125](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1001125)

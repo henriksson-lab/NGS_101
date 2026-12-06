@@ -205,6 +205,9 @@ def protocol_graph_for(mode='nextseq'):
             'for terminal tagging. The defining article leaves its NextSeq stock suffix open. '
             'The comparison does not assign an adapter order or modification.',
             state=rnase_end_scene(adapter=True)))
+        x = clean(g, 'adapter_precipitation', x,
+                  'INFERRED — recover adapter-ligated RNA by the related CN105734053A ethanol workup',
+                  recovered_state=x.state)
     rt_source = "Yu et al., published Materials and Methods (PMC7297374, lines 79 and 99)"
     g.annotate(DetailView(
         x.id, 'RT primer contact on the ligated RNA adapter',

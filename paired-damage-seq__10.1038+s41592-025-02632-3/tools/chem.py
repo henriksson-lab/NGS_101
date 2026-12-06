@@ -186,11 +186,11 @@ def protocol_graph():
         clean(modality+'_final_clean','Source0.85x42.5ulSPRIcleanup')
         lib=g.product(modality+'_library','Source'+modality+'librarypreparation',K.LIBRARY);g.react(modality+'_load','Sourcesequencerloading',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
         g.sequence(lib, SequencingPlan(
-            acquired_roles=('Read 1', 'Index 1 (i7)', 'Index 2 (i5)', 'Read 2'),
-            read_lengths={'Read 1': 100, 'Index 1 (i7)': 8, 'Index 2 (i5)': 8, 'Read 2': 100},
-            limitation='NovaSeq X run configuration from the associated manuscript. The published '
-                       'P7XX oligo contains six unspecified bases. Exact index-primer landing, '
-                       'additional cycle context and UMI positions remain unassembled.',
+            acquired_roles=('Read 1', 'Read 2'),
+            limitation='GSE268554 reports paired NovaSeq 6000 for the selected HeLa DNA and RNA '
+                       'libraries. Each modality averages 200 deposited bases per spot in the first '
+                       'batch and 300 in the second. HeLa per-arm cycles, index acquisition and '
+                       'UMI positions remain open. The cortex NovaSeq X recipe has separate scope.',
         ))
     g.add_source_item(SourceItem('pending','FinalmainMethods subscriptionaccessbarrier;AMrecipeapplicabilitytoentirefinalversionunverified. Fullparallelplate/stocks/end/readgeometry andsourceUMIwindowmappingunassembled.','Source-positive source-qualified private scopeonly,noconfirmedabsence.'));return g
 

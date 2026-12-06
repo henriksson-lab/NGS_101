@@ -66,3 +66,14 @@ No reads were sampled.
 ### Checkpoint 3880 source follow-up
 
 The RNA002 reference identifies RTA B as the oligo that pairs to the selected poly(A) window. The graph now carries that conditional priming strand from the same first-ligation preparation into reverse transcription. This is an existing component of the RNA–RTA mixture. Native kit revision, actual occupied register and RMX junction remain open. [Published Nano-C Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10497529/) [Oxford Nanopore RNA002 guide](https://nanoporetech.com/document/direct-rna-sequencing-sqk-rna002)
+
+## RNA002 retention, wash and recovery
+
+The published Nano-C Methods use 24 µL RNAClean XP for the final
+purification. The [RNA002 DRS_9080 v2 revR guide, steps 24–32](https://crtp.ccr.cancer.gov/sf/wp-content/uploads/sites/2/2024/08/direct-rna-sequencing-sqk-rna002-DRS_9080_v2_revR_14Aug2019-minion.pdf.pdf#page=8)
+supports distinct bead retention, WSB wash, and ELB elution. The
+private graph retains the study bead volume and the conditional motor
+adapter region through the recovered RNA–cDNA preparation. The paper
+compares 24 µL against a 40 µL baseline, while this guide version
+describes 16 µL. The exact study guide revision and eluate recovery
+remain open.

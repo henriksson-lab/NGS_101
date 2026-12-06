@@ -417,7 +417,19 @@ def protocol_graph():
                        K.MOLECULAR, state=products[0].state)
     g.react('pool_pcr', 'Pool products from the parallel PCR tubes', S.POOL,
             tuple((product, R.TEMPLATE) for product in products), (pooled,))
-    library = cleanup(g, 'library', 'AMPure XP size fractionation', pooled, pooled.state)
+    size_source = 'Published whole-genome library amplification; Agencourt AMPure XP 000387v001, PCR purification'
+    size_bound = cleanup(g, 'library_bind',
+                         'INFERRED reference — retain the selected PCR fraction on AMPure XP beads',
+                         pooled, pooled.state)
+    size_washed = cleanup(g, 'library_bead_wash',
+                          'INFERRED reference — wash the library while it remains bead-bound',
+                          size_bound, size_bound.state)
+    library = cleanup(g, 'library', 'INFERRED reference — elute the size-fractionated library',
+                      size_washed, size_washed.state)
+    g.declare_reviewed_scope(
+        ('library_bind_condition', 'library_bind_step', 'library_bead_wash_condition',
+         'library_bead_wash_step'), size_source,
+    )
     aliquot = g.product('nanodrop_sample', 'Separate NanoDrop concentration aliquot', K.QC)
     sequenced = g.product('sequencing_library', 'Whole-genome chromatin-contact library', K.LIBRARY,
                           state=library.state)
@@ -482,5 +494,5 @@ def selftest():
       [g.steps[key].inputs[0].material for key in ('pcr', 'parallel_pcr')],
       ['pcr_aliquot', 'parallel_aliquots'])
     c('Size fractionation receives pooled PCR products',
-      g.steps['library_step'].inputs[0].material, 'pooled_pcr')
+      g.steps['library_bind_step'].inputs[0].material, 'pooled_pcr')
     c.report()

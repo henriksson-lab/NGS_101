@@ -93,3 +93,7 @@ It carries the molecule barcode and separate sample index through both
 handoff. The insert sequence and length, actual index member, occupied
 native contacts and read cycles remain open.
 [Published article and Supplementary Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4535617/)
+
+### Checkpoint 4020 source follow-up
+
+Supplementary Fig. S5 identifies the MiSeq example as TK102U and analyzes read families by molecular barcode, applying a cutoff to remove erroneous tags. The model records the read-use scope without assuming the separate Ion sample-index position or an exact instrument cycle mask. The article points to DRA002833, for which the direct NCBI RunInfo query returned no runs. [Published Supplementary Fig. S5](https://pmc.ncbi.nlm.nih.gov/articles/PMC4535617/) [Official archive query](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=DRA002833)

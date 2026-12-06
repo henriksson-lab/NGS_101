@@ -252,7 +252,17 @@ def protocol_graph():
     out=cleanup(g,'minelute',selected,'Final Qiagen MinElute purification')
     qa=g.product('final_qa','Actual source BioAnalyzer analytical allocation from10µl finalMinElute; amountunassigned',K.QC)
     stock=g.product('final_stock','Actual library stock after analytical allocation; one conditional component shown',K.LIBRARY,state=out.state)
-    g.react('qa_allocate','Actual selected BioAnalyzer QA branch; sourcealternativeagarose branch not merged',S.SPLIT,((out,R.TEMPLATE),),(qa,stock));g.mark_terminal(Terminal(qa.id,Disposition.QC,'Actual analyticalallocation, no imaginedproductionreturn'))
+    g.react('qa_allocate', 'Allocate library material for the reported Bioanalyzer sizing option',
+            S.SPLIT, ((out,R.TEMPLATE),), (qa,stock))
+    instrument = g.input('final_bioanalyzer', '2100 Bioanalyzer (Agilent)', K.CONDITION,
+                         source=SOURCE)
+    qc_result = g.product('final_size_result', 'Analytical fragment size; expected library near 185 bp',
+                          K.QC)
+    g.react('measure_final_size', 'Confirm the fragment size on the independent analytical aliquot',
+            S.GENERIC, ((qa,R.TEMPLATE),(instrument,R.CONDITION)), (qc_result,),
+            changes_molecule=False, source=SOURCE)
+    g.mark_terminal(Terminal(qc_result.id, Disposition.QC, 'Analytical material outside the sequencing stock.'))
+    g.declare_reviewed_scope((instrument.id, 'measure_final_size'), SOURCE)
     loading=g.product('loading','Actual NextSeq500 loading contribution; runendnumber/cyclesunassigned',K.LIBRARY,state=stock.state)
     rest=g.product('library_stock','Untransferredpreparedlibrary stock; amount/fateunassigned',K.LIBRARY,state=stock.state)
     g.react('loading_allocate','Actual source sequencing allocation',S.SPLIT,((stock,R.TEMPLATE),),(loading,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Prepared library remainder'))

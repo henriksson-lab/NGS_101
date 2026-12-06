@@ -286,9 +286,9 @@ def protocol_graph():
         limitation='Study GEO GSE8486 identifies GSM252783 as the CD4+ Solexa sample. '
                    + SEQUENCING_UNAVAILABLE,
         acquired_roles=('Read 1',),
-        read_uses={'Read 1': 'include'}))
+        read_uses={'Read 1': 'Use the reported 20-base tags for MUMmer alignment and retain unique genomic positions.'}))
     g.declare_reviewed_scope(('nuclei','dnase','cut','dnase_digest','linker1','ligation1_condition','tagged','ligate_linker1','mmei','cleaved','mmei_digest','streptavidin','retained','wash','capture','linker2','ligation2_condition','adapted','ligate_linker2','forward','reverse','pcr_condition','pcr_polymerase','amplified','pcr','page_cleanup_condition','page_cleanup_dna','page_cleanup_waste','page_cleanup'),g.authority)
-    g.add_source_item(SourceItem('unreviewed_original', 'Original Supplemental Data remain unreviewed', 'The published contents identify eleven figures, Supplementary Tables and references. Figure S11 is cited for DNase offsets. The NIHMS106456 attachment body remains inaccessible. GSM252783 also cites three Crawford predecessors; the 2006 MPSS linker differs, and the DNase-chip and plasmid-cloning originals do not establish native Solexa library geometry.'))
+    g.add_source_item(SourceItem('unreviewed_original', 'Original Supplemental Data remain unreviewed', 'The published contents identify eleven figures, Supplementary Tables and references. Figure S11 is cited for DNase offsets. The NIHMS106456 attachment body remains inaccessible. GSM252783 also cites three Crawford predecessors; the 2006 MPSS linker differs, and the DNase-chip and inspected Crawford 2004 cloning original do not establish native Solexa library geometry.'))
     return g
 
 def selftest():

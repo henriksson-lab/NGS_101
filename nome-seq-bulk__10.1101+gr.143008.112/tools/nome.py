@@ -178,7 +178,7 @@ def protocol_graph():
             (allocated, residual_dna), changes_molecule=False, source=SOURCE)
     g.mark_terminal(Terminal(residual_dna.id, Disposition.UNRESOLVED,
                              'The study does not give the total recovered mass or any remaining stock fate.'))
-    fragmenter = g.input('fragmentation', 'Source fragmentation to approximately200bp; exact procedure unreviewed', K.CONDITION)
+    fragmenter = g.input('fragmentation', 'Published target about 200 bp; IMR90 GEO records Covaris and about 150 bp', K.CONDITION)
     fragments = g.product('fragments', 'Genomic fragment mixture; no selection inferred from target size', K.MOLECULAR, state=allocated.state)
     g.react('fragment', 'Fragment extracted DNA before library end processing', S.FRAGMENTATION,
             ((allocated, R.TEMPLATE), (fragmenter, R.CONDITION)), (fragments,))
@@ -339,6 +339,9 @@ def render_page():
             '<p><a href="01_nome-seq.html">Research notes</a></p>' +
             info('Private incomplete model. Conditional methylation/base classes, not a prediction of nucleosome occupancy or conversion efficiency. '
                  'GCG origin is ambiguous and source-reported CCG off-target marking is not excluded. '
+                 'The published Methods describe fragmentation to about 200 bp for a library starting '
+                 'with 5 µg. IMR90 GEO GSM1001125 records Covaris to about 150 bp before 5 µg end repair. '
+                 'The sequence drawing leaves the fragment length symbolic. '
                  'INFERRED — the Zymo reference shows in-column desulphonation before the recovered '
                  'DNA enters PCR. Study kit edition and historical library geometry remain open.') +
             workflow_panel(workflow_from_protocol_graph(protocol_graph(), 'clustered_library')) +

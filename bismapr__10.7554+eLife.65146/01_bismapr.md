@@ -114,3 +114,14 @@ adapter hairpins as targets of the UDG treatment. The private handoff now shows
 the selected adapter-bearing template and the uracil-excision products in the
 same reaction. The exact adapter opening, junctions and primer contacts remain
 unresolved. [BisMapR, Figure 1 and Methods](https://elifesciences.org/articles/65146).
+
+## Source of uracil in the copied DNA strand
+
+The published BisMapR second-strand synthesis uses the NEB E7760
+directional-kit buffer and enzyme mix. NEB’s [directional second-strand
+module](https://www.neb.com/en/protocols/protocol-e7550) and its
+[stock description](https://www.neb.com/en-fr/faqs/what-is-the-difference-between-the-nebnext-ultra-directional-rna-second-strand-module-and-the-neb)
+identify dATP, dCTP, dGTP and dUTP in the same buffer stock. The diagram
+follows that nucleotide contribution into the selectively removable
+daughter without adding a separate dUTP dose. Exact study lot,
+adapter geometry and MapR predecessor coverage remain open.

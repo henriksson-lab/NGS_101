@@ -277,6 +277,21 @@
         "locations": "Fig. 1 and sections 3.C–D",
         "finding": "The 3′-blocked oligo templates cDNA extension with the terminal-tagging DNA polymerase. The depicted use follows the reported local first-strand primer substitution, with the exact stock revision and tag sequence open."
       }
+    },
+    {
+      "id": "related_patent_application_2016",
+      "role": "other",
+      "locator": "https://patents.google.com/patent/CN105734053A/en",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "CN105734053A, publication 2016-07-06, English rendering",
+      "pass_1": {
+        "reviewer": "bounded_checkpoint_4020",
+        "date": "2026-12-06",
+        "locations": "Embodiments 2\u20133, lines 191\u2013198, and claim 1",
+        "finding": "Related GnomeGen and ScriptSeq NextSeq route documents ethanol recovery after adaptor ligation. This supports a labeled comparison step; the exact workup and orders of the published 2020 preparation remain open."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {

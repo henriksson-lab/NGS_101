@@ -161,9 +161,24 @@ def op(g,key,x,label,kind,*,reagent=None,catalyst=False,product=None,reason='',c
     out=g.product(key+'_product',product or label+'; reaction remnants/carryover remain unassigned',K.MOLECULAR)
     g.react(key,label,kind,ports,(out,),reason=reason,changes_molecule=changes_molecule);return out
 
-def unknown_adapter(label):
-    sc=Scene();sc.strand('adapter',[Segment(label,'[source end geometry unreviewed]',placeholder=True)])
-    return AdapterLigationGeometry('unavailable','unavailable',(sc,),'Source operation known; exact original oligo/end/junction assembly unreviewed, no absence claim.')
+def adenylated_adapter_view():
+    view = Scene()
+    name = 'Sample-specific 29-base 3′ adapter'
+    view.strand('adapter', [Segment(name, 'X' * 29, placeholder=True)], mod5='App')
+    view.ligation_end('adapter', name, kind='single-strand', polarity='5-prime',
+                      owner='adapter', text='Activated adapter end named in MOESM3 steps 84–87.')
+    return view
+
+
+def three_prime_ligation_product():
+    view = Scene()
+    view.strand('RNA', [
+        Segment('Footprint RNA', '[footprint RNA]', placeholder=True),
+        Segment('Ligated 3′ adapter body', 'X' * 29, placeholder=True),
+    ])
+    view.junction('RNA', 'Footprint RNA', 'Ligated 3′ adapter body',
+                  'Reported RNA-to-adapter join; selected sequence unassigned')
+    return view
 SOURCE='Benhalevy et al.2018 DOI10.1038/s41592-018-0220-y; active published protocolMOESM3 steps33–109; associatedAMPMC6289640 identity/overview and HiSeq2500/3000 report remain version-qualified.'
 @dataclass(frozen=True)
 class SelectedCrosslinkedRNA:
@@ -328,20 +343,22 @@ def protocol_graph():
               'Recover excised footprints by salt extraction, filtration, ethanol precipitation and resuspension')
     g.declare_reviewed_scope((gel.id, 'foot_size_select'), footprint_source)
     for key,label,enzyme in (('ligate3','Source adenylated3adapter,90°C1min denature then Rnl2(1–249)K227Q overnight on ice','source truncated Rnl2'),('ligate5','Source5adapter/ATP,90°C1min then Rnl1 1h37°C','source Rnl1')):
-        adapter_state = five_prime_adapter_scene() if key == 'ligate5' else None
-        adapter_label = ('Supplementary Table 1 5′ RNA adapter' if adapter_state else
-                         'Sample-specific adenylated 3′ adapter, variant and terminal block unassigned')
+        five_prime = key == 'ligate5'
+        adapter_state = five_prime_adapter_scene() if five_prime else adenylated_adapter_view()
+        adapter_label = ('Supplementary Table 1 5′ RNA adapter' if five_prime else
+                         'Sample-specific 5′-adenylated 3′ adapter; variant and distal end unassigned')
         adapter = g.input(key + '_adapter', adapter_label, K.ADAPTER, state=adapter_state)
-        geometry = (AdapterLigationGeometry.known(
-            'single-strand', adapter_state,
-            statement='Supplementary Table 1 5′ RNA adapter has the 3′ ligating end in protocol step 94.')
-            if adapter_state else unknown_adapter(label))
+        statement = ('Supplementary Table 1 5′ RNA adapter supplies its 3′ ligating end in step 94.'
+                     if five_prime else 'Steps 84–87 identify the preadenylated 5′ donor. '
+                     'The exact variant sequence and distal end remain unassigned.')
+        geometry = AdapterLigationGeometry.known('single-strand', adapter_state,
+                                                 statement=statement)
         mix=g.input(key+'_mix','Source3ligation DMSO/bufferwithoutATP and32P19/35marker aliquot' if key=='ligate3' else 'Source5ligation DMSO/bufferwithATP; ATPpartofactualbuffersupply',K.MOLECULAR)
         heat=g.input(key+'_heat_condition','SourceRNA+adapter+mix90C1minthentoice BEFOREaddingligase',K.CONDITION)
         warmed=g.product(key+'_heated_rna','SameRNA/mix material afterheating; marker/reagentcarryoverunassigned',K.MOLECULAR);warm_adapter=g.product(key+'_heated_adapter','Samecopresentadapter afterheat, notfreshaddition',K.ADAPTER)
         g.react(key+'_heat','SourcecopresentRNA/adapterdenaturation',S.THERMAL_TREATMENT,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(mix,R.STRUCTURAL),(heat,R.CONDITION)),(warmed,warm_adapter))
         cat=g.input(key+'_enzyme',enzyme,K.CATALYST);out=g.product(key+'_product','Source adapter-ligated footprint population plus unligated/carryover molecules',K.MOLECULAR)
-        ligated_scene = ligated_footprint_scene() if key == 'ligate5' else None
+        ligated_scene = ligated_footprint_scene() if five_prime else three_prime_ligation_product()
         out = replace(out, state=ligated_scene)
         g.react(key,label,S.LIGATION,((warmed,R.TEMPLATE),(warm_adapter,R.STRUCTURAL),(cat,R.CATALYST)),(out,),geometry=geometry)
         if key == 'ligate3':
@@ -349,7 +366,8 @@ def protocol_graph():
             gel_selection = g.input('ligation3_gel_selection',
                                     'Denaturing gel and ligated 19/35-nt size-marker reference',
                                     K.SELECTION, source=guide)
-            band = g.product('ligation3_selected_band', 'Excised 3′ adapter-ligated RNA band', K.MOLECULAR)
+            band = g.product('ligation3_selected_band', 'Excised 3′ adapter-ligated RNA band',
+                             K.MOLECULAR, state=out.state)
             excluded = g.product('ligation3_gel_reject', 'Material outside the collected gel band', K.WASTE)
             g.react('select_ligation3_band', 'Excise the 3′ ligation band relative to the ligated size marker',
                     S.SELECTION, ((out, R.TEMPLATE), (gel_selection, R.SELECTION)), (band, excluded),

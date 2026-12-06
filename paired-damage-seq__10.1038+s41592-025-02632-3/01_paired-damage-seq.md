@@ -78,3 +78,7 @@ manuscript Methods gives 100, 8, 8 and 100 cycles in acquisition order. The
 published Supplementary Table 1 orders P7XX with six unspecified bases. Those
 six bases describe part of the oligo and leave the full eight-cycle index
 read's template context and orientation open.
+
+### Checkpoint 4020 source follow-up
+
+The human branch’s exact DNA samples GSM8294232 and GSM8633808 and RNA samples GSM8294233 and GSM8633809 each have sixteen paired NovaSeq 6000 records. The first batch averages 200 and the second averages 300 deposited bases per spot in each modality. The mouse cortex NovaSeq X program remains documented separately. Human per-arm cycles and index acquisition remain open. [HeLa GEO series](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE268554) [Official RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=GSE268554)

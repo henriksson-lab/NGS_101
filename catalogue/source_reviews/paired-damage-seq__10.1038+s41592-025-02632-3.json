@@ -34,6 +34,20 @@
       "source_version": "PublishedoriginalTable1_1B3:B29,Table1_2actualDNA/polyT/N6rows2–37,first18rowsTable1_3..6andall6Table1sheetidentities. WholepMENTsddC andselectedoligomodificationstringsverifieddirectlyinoriginalXML. Resulttabsnotchemistryauthority. Standardtexttwinconvertedexplicitlyforguard;targetedscraper39exactlocations.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "gse268554_exact_hela_routes",
+      "role": "other",
+      "locator": "https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=GSE268554",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_4020_source_reader",
+        "date": "2026-12-06",
+        "locations": "GSE268554 GEO sample titles and all 64 official RunInfo rows",
+        "finding": "Both HeLa library modalities and batches are paired NovaSeq 6000. The first DNA/RNA records average 200 bases per spot and the second DNA/RNA records average 300. Exact per-arm cycles and study index acquisition remain open."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {

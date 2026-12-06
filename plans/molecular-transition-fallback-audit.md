@@ -2560,3 +2560,11 @@ specific sequence or precursor named by the publication verifier.
 Record which inspected section resolves that issue. For visible-sequence
 failures, inspect the reaction output as well as primer and final-library
 panels to tell a missing source fact from a rendering omission.
+
+### Checkpoint 4040 source priorities
+
+Prioritize unavailable supplemental oligo inventories and historical
+protocols that can be retrieved through a named original or stable
+mirror. Compare the exact study revision before carrying a sequence
+into a reaction. For available documents with unread figures or tables,
+inspect that content before revisiting generic preparation details.

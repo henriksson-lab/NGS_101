@@ -76,3 +76,13 @@ Both the histone ChIP preparation and saved input proceed through independent DN
 ### Checkpoint 3920 source follow-up
 
 All 63 budding-yeast GSE116853 archive records report paired HiSeq 2500 sequencing and 50 mean deposited bases per spot, consistent with the published 25 cycles per mate. These series-level fields leave the exact native adapter, primer contacts and index mask open. [Official NCBI RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=GSE116853)
+
+## PCR contributions from the named KAPA kit
+
+The associated Methods names the KAPA Hyper Prep library procedure.
+[KAPA Hyper Prep technical data sheet v5.16, Library
+Amplification](https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Hyper-Prep-Kit-1.pdf#page=2)
+identifies a single HiFi HotStart ReadyMix stock with catalytic,
+nucleotide and buffer functions. Both physical library branches
+receive those co-present contributions. Oligo identities, separate
+study primer contacts and the precise kit revision remain unresolved.

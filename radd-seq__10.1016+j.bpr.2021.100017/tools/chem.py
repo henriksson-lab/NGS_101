@@ -269,7 +269,16 @@ def protocol_graph():
     g.react('nano_amplified_cleanup','INFERRED — recover the amplified library by kit cleanup',
             S.CLEANUP,((amplified,R.TEMPLATE),(post_pcr_beads,R.SELECTION)),(library,post_pcr_waste))
     g.discard(post_pcr_waste,'Physical kit workup with unquantified recovery and carryover.')
-    g.sequence(library,SequencingPlan(acquired_roles=('Read 1',),read_lengths={'Read 1':50},
+    qc_input = g.product('nano_qc_aliquot', 'Conditional aliquot for library sizing or quantification',
+                         K.QC, inferred=True)
+    acquisition_stock = g.product('nano_acquisition_stock', 'Recovered library stock for sequencing',
+                                  K.LIBRARY, state=library.state, inferred=True)
+    g.react('allocate_nano_validation', 'INFERRED — separate a library-validation aliquot',
+            S.SPLIT, ((library,R.TEMPLATE),), (acquisition_stock,qc_input),
+            changes_molecule=False,source=KIT_GUIDE + ', Validate Libraries p. 24')
+    g.mark_terminal(Terminal(qc_input.id,Disposition.QC,
+                             'Guide references qualitative sizing and distinct quantification. Actual study assays remain open.'))
+    g.sequence(acquisition_stock,SequencingPlan(acquired_roles=('Read 1',),read_lengths={'Read 1':50},
                                      limitation=READOUT))
     g.add_source_item(SourceItem('pending',DEFERRED,'Selected source scope only; incomplete linked-source/whole molecular review, no accepted absence claim.'))
     return g

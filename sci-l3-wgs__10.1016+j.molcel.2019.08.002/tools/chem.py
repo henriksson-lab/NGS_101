@@ -121,7 +121,18 @@ def protocol_graph():
 
     x = pool_round('pool1', 'Pool the stopped first-round wells in a trough')
     clean('pool1_wash','Add1mllysisbuffer/pellet/resuspend312uldNTP/MgTrisbuffer/water/lysisbuffer')
-    op('redistribute','Source4.7ulnucleimixpernewwell',S.MAGIC,'Source64second-roundwells;actualpartitionoccupanciesunassembled','Sourceredistributednucleiclasses')
+    second_round_source = 'Associated STAR Methods, Methods and molecular design of sci-L3-WGS, line 288'
+    selected = g.product('redistribute_product', 'Selected 4.7 µL nuclei aliquot in a second-round well',
+                         K.MOLECULAR, state=x.state)
+    rest = g.product('redistribute_other', 'Other second-round wells and any unused suspension',
+                     K.MOLECULAR, state=x.state)
+    g.react('redistribute', 'Distribute the nuclei suspension for second-round hairpin ligation',
+            S.PARTITION, ((x, R.TEMPLATE),), (selected, rest),
+            changes_molecule=False, source=second_round_source)
+    g.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED,
+                             'Other parallel preparations and unallocated material are outside this selected-well view.'))
+    g.declare_reviewed_scope(('redistribute',), second_round_source)
+    x = selected
     bc2_geometry, bc2_joined = bc2_ligation_views()
     op('bc2_ligate','0.8ul1.5uMhairpin/1.18ulligasemix20C30min',S.LIGATION,'Source0.6ul10xligasebuffer/0.48ulPEG4000/0.1ulT4ligase','Sourcebc2-hairpinligatedDNAclasses;one-sided/two-sided/unligatedclassesremain',('Sourcebc2hairpin T7loop inventory',),
        geometry=bc2_geometry, state=bc2_joined)

@@ -57,8 +57,16 @@ def protocol_graph():
     collect=g.input('supernatant_collection','Source transfer of soluble fractions from IP samples within each replicate',K.SELECTION)
     supernatant=g.product('supernatant','Collected RNA-containing soluble population; exact site/adduct chemistry unassigned',K.MOLECULAR,chemical_state=Site().processed())
     remaining=g.product('remaining_beads','Untransferred bead/RMT-associated material; exact remaining RNA fraction and final fate unassigned',K.MOLECULAR)
-    g.react('collect','Physical source supernatant transfer; do not pool biological replicates in this model',S.SELECTION,((stopped,R.TEMPLATE),(collect,R.SELECTION)),(supernatant,remaining))
+    g.react('collect','Collect one representative IP-tube supernatant',S.SELECTION,((stopped,R.TEMPLATE),(collect,R.SELECTION)),(supernatant,remaining))
     g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'Final fate of remaining bead-associated material is not assigned by this scoped model.'))
+    pool_source = SOURCE + '; immunoprecipitation and ethanol precipitation, associated manuscript pp. 8–9'
+    peers = g.input('same_ip_supernatants', 'Other recovered supernatants from the same IP replicate',
+                    K.MOLECULAR, source=pool_source)
+    pooled = g.product('replicate_supernatant_pool', 'Pooled soluble RNA from the selected IP replicate',
+                       K.MOLECULAR, chemical_state=Site().processed())
+    g.react('pool_ip_supernatants', 'Pool soluble material within this IP replicate',
+            S.POOL, ((supernatant,R.TEMPLATE),(peers,R.TEMPLATE)), (pooled,), source=pool_source)
+    g.declare_reviewed_scope((peers.id,'pool_ip_supernatants'),pool_source)
     precipitation_carrier = g.input(
         'precipitation_carrier', 'GlycoBlue and sodium acetate for the pooled supernatant',
         K.CONDITION)
@@ -68,7 +76,7 @@ def protocol_graph():
         for i in range(1, 4)
     ]
     g.react('split_for_precipitation', 'Add carrier and divide the pooled supernatant into three tubes',
-            S.SPLIT, ((supernatant, R.TEMPLATE), (precipitation_carrier, R.CONDITION)),
+            S.SPLIT, ((pooled, R.TEMPLATE), (precipitation_carrier, R.CONDITION)),
             aliquots, changes_molecule=False)
     precipitation = g.input('precipitation_reagents', 'Ethanol precipitation and 70% ethanol wash',
                             K.SELECTION)

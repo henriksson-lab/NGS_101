@@ -163,7 +163,27 @@ def graph_for_scope(footprints=False,aha_present=True):
              product_kind=K.LIBRARY)
         acquisition='SourceHiSeq2500single-end50bp; exactprimer/index/kitendgeometryunassembled.'
     else:
-        selected=g.product('library_rna_5ng','Actual 5 ng RNA selected from recovered 10 ul RNA stock',K.MOLECULAR)
+        rna_qc_source = 'Published eLife v2 Methods, AHARIBO-rC RNA isolation, JATS line 359'
+        for key, label in (
+                ('rna_sizing', '2100 Bioanalyzer with RNA 6000 Nano Reagents'),
+                ('rna_quantitation', 'Qubit RNA HS Assay Kit')):
+            aliquot = g.product(key+'_aliquot', 'Analytical RNA aliquot if QC is performed',
+                                K.QC, inferred=True)
+            retained = g.product(key+'_retained', 'RNA stock retained for library selection',
+                                 K.MOLECULAR, state=x.state, inferred=True)
+            g.react(key+'_allocate', 'INFERRED — allocate RNA for optional input QC',
+                    S.SPLIT, ((x,R.TEMPLATE),), (retained,aliquot), changes_molecule=False,
+                    source=rna_qc_source)
+            method = g.input(key+'_method', label, K.CONDITION,
+                             source=rna_qc_source, inferred=True)
+            result = g.product(key+'_result', 'Analytical RNA result', K.QC, inferred=True)
+            g.react(key+'_measure', 'INFERRED — measure the optional RNA aliquot',
+                    S.GENERIC, ((aliquot,R.TEMPLATE),(method,R.CONDITION)), (result,),
+                    changes_molecule=False, source=rna_qc_source)
+            g.mark_terminal(Terminal(result.id, Disposition.QC, 'Optional analytical material.'))
+            g.declare_reviewed_scope((key+'_allocate', method.id, key+'_measure'), rna_qc_source)
+            x = retained
+        selected=g.product('library_rna_5ng','Actual 5 ng RNA selected from recovered RNA stock',K.MOLECULAR)
         stock=g.product('rna_stock_remainder','Untransferred recovered RNA stock if any; amount and later fate unassembled',K.MOLECULAR)
         g.react('library_allocate','Source 10 ul RNA recovery then 5 ng library-input allocation; no invented concentration',S.SPLIT,((x,R.TEMPLATE),),(selected,stock))
         g.mark_terminal(Terminal(stock.id,Disposition.UNRESOLVED,'Untransferred stock amount/fate unresolved; optional RNA assays not asserted universal.'))

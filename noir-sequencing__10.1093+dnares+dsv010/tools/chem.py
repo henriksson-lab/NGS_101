@@ -231,6 +231,8 @@ def protocol_graph():
             g.react('illumina_load', 'Supply the recovered indexed library to MiSeq', S.GENERIC,
                     ((x, R.TEMPLATE),), (library,), changes_molecule=False, source=SOURCE)
             g.sequence(library, SequencingPlan(acquired_roles=('Read 1',),
+                read_uses={'Read 1': 'Group the TK102U reads by molecular barcode and apply the '
+                                      'reported erroneous-tag cutoff before molecule counting.'},
                 limitation='Published MiSeq single-end acquisition. Actual read cycles, index '
                            'acquisition and primer placement remain open.'))
     dna=g.input('ds_dna','Independentsourceheteroduplexdouble-strand-labelvalidationexperiment;notallclinicalinput',K.MOLECULAR,primary=True)

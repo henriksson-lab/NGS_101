@@ -66,6 +66,7 @@ CD4_BARCODE = "AACAAGACCCTTGAG"
 CD4_FEATURE = feature("spots.cd4", "feature_barcode", "fixed")
 RPI_INDEX_EXAMPLE = "AAGATTAC"
 RPI_ARM = "GTGACTGGAGTT" + ADDITIVE.bases
+SI_PCR = il.P5 + 'TCTTTCCCTACACGACGCTC'
 
 
 def rpi_example():
@@ -106,6 +107,30 @@ def adt_reverse_contact():
         template, PCRPrimer("Example RPI_B1", rpi_example().top(), anneal_nt=len(ADDITIVE.bases)),
         strand="top", statement="The example 3′ arm can bind the copied TotalSeq-A handle. "
                                 "The study precursor and opposite SI-PCR site remain unresolved.")
+
+
+def adt_indexed_reference():
+    """Trace both extensions for one conditional CD4 capture product."""
+    handle = il.TRUSEQ_READ1[-22:]
+    template = Construct([
+        Segment('Visium Rev B capture handle', handle, inferred=True),
+        Segment('Spatial barcode', 'N' * 16, placeholder=True, inferred=True,
+                feature=feature('spots.visium.spot', 'spatial_barcode', 'whitelist',
+                                whitelist='10x-visium-spot-barcode-set')),
+        Segment('Capture UMI', 'N' * 12, placeholder=True, inferred=True,
+                feature=feature('spots.visium.umi', 'umi', 'random')),
+        Segment('Unknown tag-capture junction', 'X' * 12, placeholder=True, inferred=True),
+        Segment('CD4 barcode complement', revcomp(CD4_BARCODE), feature=CD4_FEATURE, inferred=True),
+        Segment('Copied TotalSeq-A handle', revcomp(ADDITIVE.bases), inferred=True),
+    ], name='Conditional CD4 tag cDNA')
+    rpi = PrimerExtension(template, rpi_example(), len(ADDITIVE.bases),
+                          'RPI_B1 contacts the copied TotalSeq-A handle.')
+    si = PrimerExtension(rpi.product('Conditional RPI_B1 daughter'),
+                         Construct([Segment('SI-PCR primer', SI_PCR, inferred=True)]),
+                         len('CTACACGACGCTC'),
+                         'The SI-PCR 3′ tract pairs to the copied Rev B capture handle.')
+    return Scene.duplex(si.product('Conditional indexed ADT strand').segments,
+                        label='INFERRED — conditional indexed CD4 ADT duplex')
 
 
 def tag_inventory():
@@ -417,17 +442,18 @@ def protocol_graph():
     adt = clean("adt_pre_pcr_elution", adt,
                 "Resuspend beads in 45 µl water, magnetically clear and transfer the supernatant",
                 kept_label="45 µl bead-cleared ADT eluate for indexing PCR")
-    f=g.input('si_pcr','Published SI-PCR',K.OLIGO,state=Construct([Segment('SI-PCR',il.P5+'TCTTTCCCTACACGACGCTC')]))
+    f=g.input('si_pcr','Published SI-PCR',K.OLIGO,state=Construct([Segment('SI-PCR',SI_PCR)]))
     r=g.input('rpi','Published RPI_B1 example;no assignment to experiment',K.OLIGO,state=rpi_example())
-    y=g.product('adt_pcr_product','ADT PCR population;primer modifications are not copied as phosphorothioates',K.MOLECULAR)
+    y=g.product('adt_pcr_product','ADT PCR population with a conditional indexed product',
+                K.MOLECULAR, state=adt_indexed_reference(), inferred=True)
     mix = g.input("adt_amp_mix", "Source Amp Mix 2000047 (50 µl in the 100 µl reaction)",
                   K.CATALYST)
-    g.react("adt_pcr", "Index the purified ADT products with SI-PCR and RPI primers",
+    g.react("adt_pcr", "INFERRED — ADT indexing with the conditional CD4 product shown",
             S.PCR, ((adt, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL),
                     (mix, R.CATALYST)), (y,),
             geometry=PCRGeometry.unavailable(
-                adt.state, reason="The companion view verifies the local RPI_B1 contact on a "
-                                  "conditional CD4 reference. The study precursor and SI-PCR site remain unresolved."))
+                adt.state, reason="The product view checks both extensions on a conditional CD4 reference "
+                                  "using the Rev B capture handle. Native study occupancy remains unresolved."))
     adt_workup_source = 'Published SPOTS Supplementary Note 2, FB Antibody Sequencing Library Amplification'
     washed_adt = clean("adt_final", y, "Bind amplified ADT DNA to 1× SPRI beads and wash twice",
                        kept_label="Washed beads retaining the amplified ADT library",
@@ -436,7 +462,8 @@ def protocol_graph():
                 kept_label="Bead-cleared ADT library eluate for quantification and sequencing",
                 source=adt_workup_source)
     qc = g.product("adt_library_qc", "Analytical aliquot for library quantification", K.QC)
-    library = g.product("adt_sequencing_library", "Recovered ADT library for sequencing", K.LIBRARY)
+    library = g.product("adt_sequencing_library", "Recovered ADT library for sequencing",
+                        K.LIBRARY, state=adt.state, inferred=True)
     g.react("allocate_adt_qc", "Allocate ADT library material for quantification and sequencing",
             S.SPLIT, ((adt, R.TEMPLATE),), (qc, library), changes_molecule=False)
     method = g.input('adt_quantification_method',

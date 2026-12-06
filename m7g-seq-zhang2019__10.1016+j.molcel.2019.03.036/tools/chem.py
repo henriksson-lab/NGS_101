@@ -117,7 +117,14 @@ def protocol_graph():
        ((primer, R.STRUCTURAL), cond('rt_anneal_conditions', 'Source heat and rapid cooling')),
        product='Local RT-primer duplex on adapter-bearing RNA', state=rt_duplex())
     t=g.product('rt_template','Same-tube RNA component',K.MOLECULAR);p=g.product('retained_rt_primer','Same-tube retained RT primer',K.OLIGO);g.react('rt_components','Same-tube components, not fractions/new stock',S.GENERIC,((x,R.TEMPLATE),),(t,p),changes_molecule=False);x=t
-    op('rt','Source1–2ulHIVRT+2ul10mMdNTP/AMVbuffer/RNaseOUT37C1h75C5min',S.REVERSE_TRANSCRIPTION,((p,R.STRUCTURAL),inp('hiv_rt','Source Recombinant HIV RT Worthington'),nt('rt_nt','Source2ul10mMdNTP mix; perbase/total convention unassigned')))
+    op('rt','Copy the recovered RNA with recombinant HIV RT at 37 °C for 1 hour',
+       S.REVERSE_TRANSCRIPTION,
+       ((p,R.STRUCTURAL),inp('hiv_rt','Source recombinant HIV RT, 1–2 µL'),
+        nt('rt_nt','Source 2 µL of 10 mM dNTP mix; per-base or total convention unassigned'),
+        cond('rt_buffer','1× AMV reverse-transcription buffer'),nt('rt_rnaseout','1 µL RNaseOUT')))
+    op('rt_inactivate','Heat-inactivate the reverse transcriptase and cool on ice',
+       S.THERMAL_TREATMENT,(cond('rt_stop_heat','75 °C for 5 minutes, then ice'),),
+       product='Heat-treated RNA/cDNA preparation before column recovery')
     clean('cdna_clean','SourceOligoCleanConcentrator')
     ad=g.input('dna_adapter','Source1ul50uM '+SOURCE_ORDERINGS['dna_adapter'],K.ADAPTER,state=adapter('dna'),chemical_state={'source_ordering':SOURCE_ORDERINGS['dna_adapter']})
     op('dna_anneal','Source75C2min withcDNAlinker',S.HYBRIDIZATION,((ad,R.STRUCTURAL),))

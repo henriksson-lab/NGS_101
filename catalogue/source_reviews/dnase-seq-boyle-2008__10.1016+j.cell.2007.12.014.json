@@ -45,6 +45,22 @@
         "locations": "Crawford 2006 p. 129, Preparation of DNase I\u2013treated DNA and Massively parallel signature sequencing; Boyle 2008 pp. 311 and 320, Introduction and Experimental Procedures",
         "finding": "The earlier workflow corroborates the MmeI two-base end class. Its distinct linkers and MPSS finishing do not supply Solexa oligos or establish that Boyle used the same end preparation."
       }
+    },
+    {
+      "id": "crawford_2004_plasmid_route_scope",
+      "role": "other",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC327130/",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "source_version": "Crawford et al. PNAS 2004 10.1073/pnas.0307540100",
+      "reason": "GEO GSM252783 lists it alongside two earlier papers; the cloned library has a different endpoint and does not specify the Boyle Solexa substrate.",
+      "pass_1": {
+        "reviewer": "checkpoint_4020_source_reader",
+        "date": "2026-12-06",
+        "locations": "Article abstract and indexed text for the cloned DNase I HS library",
+        "finding": "Reviewed as a predecessor to assay development. The cloned products and their readout do not specify the MmeI-linked Boyle Solexa library. The Boyle original supplement itself remains inaccessible, and the official PMC Cloud listing returns no objects."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {

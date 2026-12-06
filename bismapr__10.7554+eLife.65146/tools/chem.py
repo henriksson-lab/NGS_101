@@ -213,10 +213,25 @@ def protocol_graph():
     current=operation(g,'bisulfite','Non-denaturing EZDNA Methylation-GoldCTreagent25C3h; selected exposed C-to-U',S.CHEMICAL_CONVERSION,current,HybridPopulation('bisulfite'),'source10µlsample+10µlwater+130µlCTreagent')
     current=operation(g,'desulfonate','Source kit chemical desulfonation; full reactive end intermediates unassembled',S.CHEMICAL_CONVERSION,current,current.state,'source EZDNA Methylation-Gold desulfonation reagents/conditions; exact kit protocol unreviewed')
     current=cleanup(g,'desulfonation','Source kit desulfonation and column purification;20µlM-Elution',current,current.state)
-    second_strand_buffer = g.input(
-        'second_strand_buffer', 'NEB E7760 Second-Strand Synthesis Reaction Buffer and added water',
-        K.CONDITION,
+    second_strand_source = 'BisMapR Library preparation; NEB E7550 Second Strand Module and E7760 directional kit'
+    second_strand_stock = g.input(
+        'second_strand_stock', 'NEB E7760 directional second-strand reaction buffer with dUTP mix',
+        K.MOLECULAR, source=second_strand_source,
     )
+    second_strand_buffer = g.product(
+        'second_strand_buffer', 'Reaction buffer contribution in the same stock', K.CONDITION,
+    )
+    second_strand_nt = g.product(
+        'second_strand_nt', 'dATP, dCTP, dGTP and dUTP in the same stock',
+        K.MOLECULAR, source=second_strand_source,
+    )
+    g.react('second_strand_components', 'Identify the buffer and nucleotide contributions of one stock',
+            S.GENERIC, ((second_strand_stock, R.TEMPLATE),), (second_strand_buffer, second_strand_nt),
+            changes_molecule=False, source=second_strand_source)
+    second_water = g.input('second_strand_water', 'Water added separately to the synthesis reaction',
+                           K.CONDITION, source=g.authority)
+    g.declare_reviewed_scope(('second_strand_stock', 'second_strand_components'),
+                             second_strand_source)
     second_strand_enzymes = g.input(
         'second_strand_enzymes', 'NEB E7760 Second-Strand Synthesis Enzyme Mix', K.CATALYST,
     )
@@ -226,6 +241,7 @@ def protocol_graph():
     )
     g.react('second_strand', 'Second-strand synthesis in the presence of RNase H and dUTP',
             S.EXTENSION, ((current, R.TEMPLATE), (second_strand_buffer, R.CONDITION),
+                          (second_strand_nt, R.STRUCTURAL), (second_water, R.CONDITION),
                           (second_strand_enzymes, R.CATALYST)), (second_strand,))
     current = second_strand
     current=cleanup(g,'second_cleanup','Source1.8xAMPure cleanup after second-strand synthesis',current,current.state)
@@ -264,6 +280,6 @@ def protocol_graph():
     # Independently reviewed literal source input/operation inventory. Unknown
     # precursor-specific washes/ConA/permeabilization/recovery and kit/product
     # obligations are not declared reviewed merely because MapR was cited.
-    g.declare_reviewed_scope(('cells','target_stock','target','stop_release_stock','stop_mnase','release_condition','stop_release','bisulfite_stock','bisulfite','desulfonate_stock','desulfonate','desulfonation_condition','desulfonation_step','second_strand_buffer','second_strand_enzymes','second_strand','second_cleanup_condition','second_cleanup_step','end_repair_stock','end_repair','a_tail_stock','a_tail','preligation_condition','preligation_step','adapter_ligation_adapter','adapter_ligation_enzyme','adapter_ligation','size_select_condition','size_select_step','udg_stock','udg','pcr_forward','pcr_reverse','pcr_enzyme','pcr','library_condition','library_step','library'),g.authority)
+    g.declare_reviewed_scope(('cells','target_stock','target','stop_release_stock','stop_mnase','release_condition','stop_release','bisulfite_stock','bisulfite','desulfonate_stock','desulfonate','desulfonation_condition','desulfonation_step','second_strand_water','second_strand_enzymes','second_strand','second_cleanup_condition','second_cleanup_step','end_repair_stock','end_repair','a_tail_stock','a_tail','preligation_condition','preligation_step','adapter_ligation_adapter','adapter_ligation_enzyme','adapter_ligation','size_select_condition','size_select_step','udg_stock','udg','pcr_forward','pcr_reverse','pcr_enzyme','pcr','library_condition','library_step','library'),g.authority)
     g.add_source_item(SourceItem('pending_originals','MapR2020, named vendor documents and exact UDG/adapter/primer assembly','Methods144 cites Yan2020 DOI10.1002/cpmb.113 and Yan2019; ZymoD5005/NEBE7760/E7600 vendor originals unreviewed.'))
     return g

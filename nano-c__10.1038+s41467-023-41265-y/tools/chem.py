@@ -101,6 +101,9 @@ def render_page():
         '<p><a href="01_nano-c.html">Research notes</a></p>',
         info('The first adapter contact uses the vendor RNA002 poly(A) reference. '
              'Native tail lengths, exact kit revision and the RMX junction remain open.'),
+        info('Nano-C Methods use 24 µL of beads and give 40 µL as the kit baseline. '
+             'The checked RNA002 revR guide gives 16 µL; the study’s exact guide revision remains open. '
+             'The diagram follows the study’s 24 µL allocation.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'native_rna_library')),
         '</main>',
     ))
@@ -257,7 +260,14 @@ def protocol_graph():
            'The RNA002 guide applies RMX to the recovered RNA–cDNA preparation. '
            'Native adapter strands and the sealed junction remain unassigned.', x.state),
        state=motor)
-    clean('kit_cleanup','Sourcefinal24ulRNACleanXP instead40ul; otherkitcleanup/elutionunassembled')
+    cleanup_source = 'Nano-C published Methods line 245; ONT RNA002 DRS_9080 v2 revR (14 Aug 2019), steps 24–32'
+    clean('kit_bead_retain', 'Retain the library on the study’s 24 µL RNAClean XP beads')
+    clean('kit_bead_wash', 'INFERRED kit reference — wash the library-bearing beads with WSB')
+    clean('kit_cleanup', 'INFERRED kit reference — collect the RNA002 library in ELB')
+    g.declare_reviewed_scope(
+        ('kit_bead_retain_conditions', 'kit_bead_retain', 'kit_bead_wash_conditions',
+         'kit_bead_wash', 'kit_cleanup_conditions', 'kit_cleanup'), cleanup_source,
+    )
     allocate('loading','ActualMinIONloadingallocation; volumeunassigned','Untransferredfinallibrarystock; volume/fateunassigned')
     lib=g.product('native_rna_library','ActualNano-CnativeRNAsequencinglibraryreportingDNAcontacts; wholegeometryunassembled',K.LIBRARY,state=x.state)
     g.react('load','SourceFLO-MIN106/R9/MinIONMK2.0/48–72h',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)

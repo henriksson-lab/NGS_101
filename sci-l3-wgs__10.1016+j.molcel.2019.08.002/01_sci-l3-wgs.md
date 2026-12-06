@@ -59,3 +59,12 @@ library kit. The available E7645 version 6.1 guide postdates the
 publication and does not establish historical stock identity. The
 publisher's final Methods and the Table S5 workbook remain to be
 verified. [Associated article, STAR Methods and Figure 1B](https://pmc.ncbi.nlm.nih.gov/articles/PMC6874760/)
+
+## Physical second-round redistribution
+
+The defining [STAR Methods, Methods and molecular design of sci-L3-WGS](https://pmc.ncbi.nlm.nih.gov/articles/PMC6874760/)
+gives 4.7 µL per second-round well from the resuspended nuclei, and
+specifies hairpin ligation in 64 wells. That partition is now an
+explicit material transfer. The schematic follows one well to ligation
+and leaves peer nuclei counts, remaining volume, exact oligo orders
+and final publisher Table S5 unresolved.

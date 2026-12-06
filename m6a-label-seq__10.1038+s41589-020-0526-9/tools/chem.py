@@ -37,7 +37,7 @@ def render_page():
         info('Private partial preview of the human mRNA workflow. The RNA diagrams '
              'follow a successfully labelled and cyclized QRICH1 site. Figure 5g '
              'identifies the site and RefSeq supplies the reference flanks. '
-             'Fragment ends, library oligos and exact read layout remain unresolved.'),
+             'The matched cyclized HEK293T record identifies HIV reverse transcriptase and HiSeq X Ten. Fragment ends, library oligos and exact read layout remain unresolved.'),
         '<h2>Untreated enriched RNA</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, 'ip_library')),
         '<h2>Cyclization and library construction</h2>',
@@ -68,9 +68,25 @@ def protocol_graph():
     g.mark_terminal(Terminal(residual.id, Disposition.UNRESOLVED, 'Residual fraction fate unassigned'))
     untreated=g.product('untreated','Sourcea6A-RIP comparator preparation; actual parallel-stock/split allocation unassembled',K.MOLECULAR,state=selected_rna_window('a6A'));treated=g.product('treated','Source preparation for iodination/cyclization; actual parallel-stock/split allocation unassembled',K.MOLECULAR,state=selected_rna_window('a6A'));g.react('comparison_split','SourceFigS4 untreatedIP versus treatedIP comparisons; actual parallel-stock/split allocation unassembled',S.MAGIC,((elu,R.TEMPLATE),),(untreated,treated),reason='Figure establishes comparison preparations, not a documented physical split recipe; common preparation provenance retained without assigned allocation.')
     iodine=g.input('iodine','Source iodination reagent molecular contribution; exact formulation unassembled',K.MOLECULAR);cond=g.input('iodination_conditions','Source iodination-induced cyclization; complete recipe unassembled',K.CONDITION);cyc=g.product('cyc_rna','Sourcecyc-A treatedRNA and residual a6A/unlabelled classes; conversion yield unassigned',K.MOLECULAR,state=selected_rna_window('cyc-A'));g.react('cyclize','Source iodination-induced cyclization',S.CHEMICAL_CONVERSION,((treated,R.TEMPLATE),(iodine,R.STRUCTURAL),(cond,R.CONDITION)),(cyc,))
-    for arm,start in [('ip',untreated),('treated',cyc)]:
+    treated_source = 'Matched HEK293T GEO GSM4491380 and BioSample SAMN14674440'
+    isopropanol = g.input('treated_isopropanol', 'Isopropanol for cyclized RNA precipitation',
+                           K.CONDITION, source=treated_source)
+    recovered = g.product('recovered_cyclized_rna', 'Recovered HEK293T cyclized IP RNA',
+                          K.MOLECULAR, state=cyc.state)
+    separated = g.product('cyclized_precipitation_remainder', 'Separated precipitation material',
+                           K.WASTE)
+    g.react('precipitate_cyclized_rna', 'Precipitate cyclized RNA before reverse transcription',
+            S.CLEANUP, ((cyc,R.TEMPLATE),(isopropanol,R.CONDITION)), (recovered,separated),
+            source=treated_source)
+    g.discard(separated, 'Outside the recovered cyclized RNA.')
+    g.declare_reviewed_scope((isopropanol.id,'precipitate_cyclized_rna'),treated_source)
+    for arm,start in [('ip',untreated),('treated',recovered)]:
         primer=g.input(arm+'_rt_primer','Production RT primer; ordered sequence unassigned',K.OLIGO)
-        rt=g.input(arm+'_rt_enzyme','Production RT enzyme; original-study identity unassigned',K.CATALYST)
+        rt_label = 'HIV reverse transcriptase' if arm == 'treated' else 'Production RT enzyme; stock unassigned'
+        rt_source = treated_source if arm == 'treated' else None
+        rt=g.input(arm+'_rt_enzyme',rt_label,K.CATALYST,source=rt_source)
+        if rt_source:
+            g.declare_reviewed_scope((rt.id,),rt_source)
         rt_supply=g.input(arm+'_rt_substrates','RT nucleotide supply; original formulation unassigned',K.MOLECULAR)
         first_view=Scene()
         first_view.strand('cDNA',[role('copied RNA-derived tract; junction and sequence unassigned')],
@@ -85,8 +101,8 @@ def protocol_graph():
                 ((first,R.TEMPLATE),(prep,R.STRUCTURAL)),(lib,),
                 reason='Figure S4 establishes RT before library construction. Study-specific '
                        'reagents and the final library pathway remain open.')
-        g.sequence(lib,SequencingPlan(limitation='Source Figure S4 establishes high-throughput sequencing. '
-                      'Original platform, primers, index and complete read layout remain open.'))
+        platform = ('Matched GEO GSM4491380 records HiSeq X Ten. ' if arm == 'treated' else '')
+        g.sequence(lib,SequencingPlan(limitation=platform + 'Library primer, index and complete read layout remain open.'))
 
     g.add_source_item(SourceItem('pending','Actual final main Methods needed; SI31 validation oligos and analytical RT screens are not assigned to core library. Workflow-only source scope.','No confirmed absence or complete source review.'));return g
 
@@ -95,7 +111,7 @@ def selftest():
     c=Check();g=protocol_graph();c('Savedinputnotinventedlibrary',g.terminals['saved_input'].disposition,Disposition.UNRESOLVED)
     c('Cyclizationhasmolecularcontribution',any(p.material=='iodine'and p.role==R.STRUCTURAL for p in g.steps['cyclize'].inputs),True)
     c('UntreatedIPnotcyclized',g.steps['ip_rt'].inputs[0].material,'untreated')
-    c('TreatedIPaftercyclization',g.steps['treated_rt'].inputs[0].material,'cyc_rna')
+    c('TreatedIPaftercyclization',g.steps['treated_rt'].inputs[0].material,'recovered_cyclized_rna')
     c('Production RT primer sites remain unassigned',
       [m.state for m in g.materials.values() if m.kind is K.OLIGO], [None, None])
     c('Privatepartialworkflow',bool(g.publication_problems()),True);c.report()

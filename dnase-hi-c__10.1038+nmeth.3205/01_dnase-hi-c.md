@@ -128,3 +128,13 @@ The version of record places the SDS stop and magnetic collection
 before water elution. The water eluate, with the selected adapter contact
 carried through the workup, is the input to streptavidin capture.
 [Published Online Methods, p. 10](https://noble.gs.washington.edu/papers/ma2014fine-scale.pdf#page=10)
+
+## Recovery before NanoDrop allocation
+
+The version of record places AMPure XP fractionation between PCR
+pooling and NanoDrop assessment. The [Agencourt AMPure XP
+000387v001 protocol](https://www.zoology.ubc.ca/~rieseberg/RiesebergResources/wp-content/uploads/2012/03/AMPureXPProtocol.pdf)
+provides the reference separation, wash and elution order. The
+conditional duplex is carried through the retained material to
+concentration sampling and sequencing. The study does not identify
+the binding ratio or exact recovered size window in that paragraph.

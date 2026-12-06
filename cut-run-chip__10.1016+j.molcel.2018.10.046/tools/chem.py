@@ -159,10 +159,20 @@ def protocol_graph():
              geometry=ligation,product='Adapter-ligated DNA; local bonds at both ends shown',
              state=joined,source=KAPA_SOURCE)
         b.clean(name+'_remove_free_adapters','AMPure XP removal of unligated adapters',state=joined)
+        mix = g.input(name + '_readymix', 'KAPA HiFi HotStart ReadyMix reference',
+                      K.MOLECULAR, inferred=True, source=KAPA_SOURCE)
+        polymerase = g.product(name + '_pol', 'Amplification polymerase in the same ReadyMix', K.CATALYST)
+        nts = g.product(name + '_pcr_nts', 'DNA nucleotides in the same ReadyMix', K.MOLECULAR)
+        buffer = g.product(name + '_pcr_buffer', 'Amplification buffer in the same ReadyMix', K.CONDITION)
+        components_id = name + '_pcr_components'
+        g.react(components_id, 'Identify the co-present ReadyMix components', S.GENERIC,
+                ((mix, R.TEMPLATE),), (polymerase, nts, buffer), changes_molecule=False,
+                source=KAPA_SOURCE)
+        g.declare_reviewed_scope((mix.id, components_id), KAPA_SOURCE)
         b.op(name+'_library_pcr','Amplify the cleaned adapter-ligated library', S.PCR,
              (b.stock(name+'_p5','Library forward primer; ordered sequence unassigned',K.OLIGO,R.STRUCTURAL),
               b.stock(name+'_p7','Library reverse primer; ordered sequence unassigned',K.OLIGO,R.STRUCTURAL),
-              b.stock(name+'_pol','KAPA amplification polymerase')),
+              (polymerase, R.CATALYST), (nts, R.STRUCTURAL), (buffer, R.CONDITION)),
              geometry=PCRGeometry.unavailable(joined,reason='The cleaned regional attachment is known conditionally, '
                  'while the complete paired template and study-specific primer landings remain unassigned.'),
              product='Amplified library for this branch',source=KAPA_SOURCE)

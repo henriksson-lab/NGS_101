@@ -61,3 +61,7 @@ adapter-bearing duplex through both cleanups. The study kit format,
 recovery settings and complete occupied adapter and primer geometry
 remain unresolved.
 [Illumina TruSeq Nano DNA guide Rev. D, pp. 19–20](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqnanodna/truseq-nano-dna-library-prep-guide-15041110-d.pdf#page=19)
+
+### Checkpoint 4020 source follow-up
+
+The named TruSeq Nano Rev. D guide distinguishes qualitative library sizing from library quantification after PCR cleanup. The graph now separates a conditional analytical aliquot before the library proceeds to acquisition. The exact study assay choice, aliquot quantity and native primer geometry remain open. [Illumina TruSeq Nano guide, p. 24](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqnanodna/truseq-nano-dna-library-prep-guide-15041110-d.pdf#page=26)

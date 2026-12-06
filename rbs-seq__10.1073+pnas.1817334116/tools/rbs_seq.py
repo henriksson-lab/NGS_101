@@ -225,6 +225,31 @@ def graph_for_sample(fraction='polyA',bs=True):
         prior=g.product('ethanol_pooled','Actual six10µl recoveredRNA contributions pooled to60µl stock',K.MOLECULAR)
         g.react('ethanol_pool','Pool actual six physically produced RNA fractions after recovery',S.POOL,tuple((x,R.TEMPLATE)for x in recovered),(prior,))
         g.declare_reviewed_scope(TUBE_TARGETS,SOURCE)
+    input_source = 'Published RBS-seq SI Appendix, Sequencing-library preparation, lines 232–240'
+    initial_qc = g.product('end_repair_qc_aliquot', 'Concentrated RNA aliquot for Bioanalyzer', K.QC)
+    reserve = g.product('rna_after_initial_qc', 'RNA stock outside the analytical aliquot',
+                        K.MOLECULAR,state=prior.state)
+    g.react('initial_rna_qc_split','Reserve concentrated RNA for sizing and quantitation',
+            S.SPLIT,((prior,R.TEMPLATE),),(initial_qc,reserve),source=input_source)
+    instrument = g.input('initial_rna_bioanalyzer','Agilent 2100 Bioanalyzer',K.CONDITION,
+                         source=input_source)
+    analyzed = g.product('initial_rna_measured','RNA profile and concentration measurement',K.QC)
+    concentration = g.product('initial_rna_concentration','Concentration used to select the RNA mass',
+                              K.CONDITION)
+    g.react('measure_initial_rna','Measure concentrated RNA before end repair',S.GENERIC,
+            ((initial_qc,R.TEMPLATE),(instrument,R.CONDITION)),(analyzed,concentration),
+            changes_molecule=False,source=input_source)
+    g.mark_terminal(Terminal(analyzed.id,Disposition.QC,'Separate analytical RNA.'))
+    selected = g.product('selected_end_repair_rna','75–100 ng RNA for Antarctic phosphatase',
+                         K.MOLECULAR,state=prior.state)
+    remaining = g.product('rna_end_repair_reserve','Untransferred RNA stock',K.MOLECULAR,
+                          state=prior.state)
+    g.react('allocate_end_repair','Use measured concentration to allocate and dilute the selected RNA',
+            S.SPLIT,((reserve,R.TEMPLATE),(concentration,R.CONDITION)),(selected,remaining),
+            source=input_source)
+    g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'Untransferred RNA from this sample.'))
+    g.declare_reviewed_scope(('initial_rna_qc_split',instrument.id,'measure_initial_rna','allocate_end_repair'),input_source)
+    prior = selected
     ap=g.input('antarctic_phosphatase','Source Antarctic phosphatase37°C30min,65°C5min',K.CATALYST)
     repaired=g.product('dephosphorylated','Source RNA after phosphatase/heat; exact end/site class fractions unassigned',K.MOLECULAR)
     g.react('repair3','Source end repair starts with phosphatase',S.DEPHOSPHORYLATION,((prior,R.TEMPLATE),(ap,R.CATALYST)),(repaired,));scope+=['antarctic_phosphatase','repair3']
