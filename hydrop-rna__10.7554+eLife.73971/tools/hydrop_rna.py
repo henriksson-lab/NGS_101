@@ -315,7 +315,27 @@ def protocol_graph() -> ProtocolGraph:
                 (library, excluded), changes_molecule=False)
     graph.discard(excluded, "Excluded before sequencing")
     lengths={"Read 1":50,"Index 1 (i7)":10,"Index 2 (i5)":10,"Read 2":58}
-    graph.sequence(library,SequencingPlan(
+    acquisition_source = "Published De Rop et al. PMC8993220 Methods, Sequencing; Supplementary file 3"
+    platform = graph.input("nextseq_2000", "Illumina NextSeq 2000", MaterialKind.CONDITION,
+                           source=acquisition_source)
+    index_primer = graph.input("custom_i7_read_primer", "Published custom Index 1 primer",
+                               MaterialKind.OLIGO,
+                               state=Construct([Segment("HyDrop custom Index 1", CUSTOM_INDEX1)]),
+                               source=acquisition_source)
+    barcode_primer = graph.input("custom_r2_read_primer", "Published custom Read 2 primer",
+                                 MaterialKind.OLIGO,
+                                 state=Construct([Segment("HyDrop custom Read 2", CUSTOM_READ2)]),
+                                 source=acquisition_source)
+    loaded = graph.product("loaded_library", "Recovered HyDrop library submitted with custom primers",
+                           MaterialKind.LIBRARY, state=library.state)
+    graph.react("submit_library", "Submit the bead-recovered library for NextSeq 2000 acquisition",
+                StepKind.GENERIC,
+                ((library, InputRole.TEMPLATE), (platform, InputRole.CONDITION),
+                 (index_primer, InputRole.STRUCTURAL), (barcode_primer, InputRole.STRUCTURAL)),
+                (loaded,), changes_molecule=False, source=acquisition_source)
+    graph.declare_reviewed_scope((platform.id, index_primer.id, barcode_primer.id,
+                                  "submit_library", loaded.id), acquisition_source)
+    graph.sequence(loaded,SequencingPlan(
         library=final,primers=SEQ_PRIMERS,acquired_roles=tuple(lengths),read_lengths=lengths,
         read_uses={"Read 1":"include","Index 1 (i7)":"demultiplex",
                    "Index 2 (i5)":"demultiplex","Read 2":"extract"}))

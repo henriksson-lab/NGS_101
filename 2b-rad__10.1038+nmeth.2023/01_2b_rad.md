@@ -66,3 +66,10 @@ The supplemental procedure declares the transferred eluate ready for sequencing.
 ## Differences between the two SOLiD PCR descriptions
 
 The published Online Methods place a 76-bp gel recovery between the first SOLiD PCR and the barcode PCR. The detailed SOLiD AlfI supplement instead describes a separate diagnostic cycle check, four-primer preparative PCR and recovery of a band near 130 bp. The graph follows the detailed AlfI preparation. The exact sample mapping between the two descriptions remains open. [Published Wang et al. Online Methods](https://webdoc.agsci.colostate.edu/mckaylab/publications/wang_etal_2012.pdf)
+
+## AlfI tag interval through final recovery
+
+The selected AlfI duplex interior stays visible through both PCR branches
+and through the preparative gel selection, elution and SOLiD handoff.
+The view leaves the complete primer-derived arms, occupied cap bonds
+and study index member open.

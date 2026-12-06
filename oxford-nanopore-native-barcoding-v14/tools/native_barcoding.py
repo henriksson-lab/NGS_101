@@ -292,7 +292,23 @@ def protocol_graph():
     g.react("prepare_loading", "Mix the 12 µL library contribution with the loading reagents",
             StepKind.GENERIC, ((aliquot, InputRole.TEMPLATE), (buffer, InputRole.CONDITION),
                                (loading_medium, InputRole.CONDITION)), (loaded,), changes_molecule=False)
-    g.sequence(loaded, SequencingPlan(
+    load_source = SOURCE + " Priming and loading the MinION/GridION flow cell."
+    flow_cell = g.input("flow_cell", "R10.4.1 MinION/GridION flow cell",
+                        MaterialKind.CONDITION, source=load_source)
+    priming_mix = g.input("priming_mix", "Separate Flow Cell Flush/Tether priming mix",
+                          MaterialKind.CONDITION, source=load_source)
+    primed = g.product("primed_flow_cell", "Flow cell primed via its separate priming port",
+                       MaterialKind.CONDITION)
+    g.react("prime_flow_cell", "Prime the flow cell without introducing library DNA",
+            StepKind.GENERIC, ((flow_cell, InputRole.CONDITION), (priming_mix, InputRole.CONDITION)),
+            (primed,), changes_molecule=False, source=load_source)
+    delivered = g.product("loaded_library", "Prepared library loaded onto the flow cell",
+                          MaterialKind.LIBRARY, state=loaded.state)
+    g.react("load_spoton", "Load the library through the separate SpotON sample port",
+            StepKind.GENERIC, ((loaded, InputRole.TEMPLATE), (primed, InputRole.CONDITION)),
+            (delivered,), changes_molecule=False, source=load_source)
+    g.declare_reviewed_scope((flow_cell.id, priming_mix.id, "prime_flow_cell", "load_spoton", delivered.id), load_source)
+    g.sequence(delivered, SequencingPlan(
         acquired_roles=("Nanopore strand",),
         read_uses={"Nanopore strand": "Yes — analyze genomic reads after inline barcode demultiplexing"},
         limitation=MOTOR_LIMITATION))

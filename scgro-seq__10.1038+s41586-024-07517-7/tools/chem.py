@@ -220,7 +220,17 @@ def protocol_graph():
                                  dash_source)
     library = graph.product('library', 'native scGRO-seq library', MaterialKind.LIBRARY, state=native_state('indexed'))
     graph.react('library_pcr', 'Final indexedPCR ofmixed DASHedmolecules:Table9sixcycles, sourceMethodstwo-step terminology', StepKind.PCR, ((dash_library, InputRole.TEMPLATE), (cut_empty, InputRole.TEMPLATE), (fwd_primer, InputRole.STRUCTURAL), (rev_primer, InputRole.STRUCTURAL), (q5, InputRole.CATALYST)), (library,), geometry=PCRGeometry.unavailable(pcr_input(dash_library.state, cut_empty.state), reason='Actual mixed post-DASH population; first-cycle/fullnativeprimer geometry unassigned.'))
-    graph.sequence(library, SequencingPlan(
+    acquisition_source = "Published scGRO-seq Methods, PCR amplification and NGS"
+    flow_cells = graph.input('novaseq_sp100', 'Illumina NovaSeq SP100 flow cells',
+                             MaterialKind.CONDITION, source=acquisition_source)
+    loaded = graph.product('loaded_library', 'Indexed native scGRO-seq sequencing input',
+                           MaterialKind.LIBRARY, state=library.state)
+    graph.react('submit_library', 'Submit the indexed library for NovaSeq acquisition',
+                StepKind.GENERIC, ((library, InputRole.TEMPLATE), (flow_cells, InputRole.CONDITION)),
+                (loaded,), changes_molecule=False, source=acquisition_source)
+    graph.declare_reviewed_scope((flow_cells.id, 'submit_library', loaded.id),
+                                 acquisition_source)
+    graph.sequence(loaded, SequencingPlan(
         read_lengths={'Read 1': 64, 'Read 2': 43, 'Index 1 (i7)': 8, 'Index 2 (i5)': 8},
         acquired_roles=('Read 1', 'Read 2', 'Index 1 (i7)', 'Index 2 (i5)'),
         read_uses={'Read 1': 'extract_then_include', 'Read 2': 'include',

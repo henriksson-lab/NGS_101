@@ -22,7 +22,7 @@ def op(g,key,x,label,kind=S.MAGIC,*,reagent='source reagents; geometry unassembl
 
 def cleanup(g,key,x,label):
     stock=g.input(key+'_condition',label,K.CONDITION)
-    out=g.product(key+'_kept','Source recovered preparation; recovery and carryover unquantified',K.MOLECULAR)
+    out=g.product(key+'_kept','Source recovered preparation; recovery and carryover unquantified',K.MOLECULAR,state=x.state)
     waste=g.product(key+'_waste','Actual source-separated workup fractions',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(stock,R.CONDITION)),(out,waste));g.discard(waste,'Source physical cleanup, no perfect partition implied.');return out
 
@@ -205,8 +205,11 @@ def protocol_graph():
         ('prep_pcr', production, 'Preparative PCR using the selected cycle count'),
     ):
         enzyme = g.input(key + '_phusion', 'Source Phusion, HF buffer and dNTPs', K.CATALYST)
+        tag_parts = substrate.state.strands['top'].segs
+        copied_tag = Scene.duplex(tag_parts, label='INFERRED — retained AlfI tag interval in the PCR product')
+        copied_tag.note('top', 'The primer-derived library arms, index member and full product boundaries remain open.')
         out = g.product(key + '_mixture', 'PCR products and remaining reaction components',
-                        K.QC if key == 'test_pcr' else K.MOLECULAR)
+                        K.QC if key == 'test_pcr' else K.MOLECULAR, state=copied_tag)
         inputs = [(substrate, R.TEMPLATE), *((primer, R.STRUCTURAL) for primer in primers),
                   (enzyme, R.CATALYST)]
         if key == 'prep_pcr':
@@ -229,8 +232,8 @@ def protocol_graph():
         else:
             x = out
     x=cleanup(g,'gel',x,'SourceentireprepPCRon2%gel;recover~130bpband,excludehighMWand<=90bpdimers')
-    x=op(g,'elute',x,'Sourcegelslice+40ulwater,spin2min,4Covernight',S.EXTRACTION,reagent='Sourcewaterelution;commercialgelextractionalternativeoutside selectedbranch',product='GelpluselutedDNAandcarryover;elutionnotyetphysicaltransfer')
-    kept=g.product('eluate','Source~50ultransferredeluentreadyforsequencing;exactpurityandadaptergeometryunreviewed',K.LIBRARY);gel=g.product('residual_gel','Sourcephysicalgel/retainedmaterialaftereluenttransfer;laterfateunassigned',K.MOLECULAR)
+    x=op(g,'elute',x,'Sourcegelslice+40ulwater,spin2min,4Covernight',S.EXTRACTION,reagent='Sourcewaterelution;commercialgelextractionalternativeoutside selectedbranch',product='GelpluselutedDNAandcarryover;elutionnotyetphysicaltransfer', state=x.state)
+    kept=g.product('eluate','Source~50ultransferredeluentreadyforsequencing;exactpurityandadaptergeometryunreviewed',K.LIBRARY,state=x.state);gel=g.product('residual_gel','Sourcephysicalgel/retainedmaterialaftereluenttransfer;laterfateunassigned',K.MOLECULAR)
     g.react('collect_eluent','Sourcenext-dayeluenttransferto newtube',S.CLEANUP,((x,R.TEMPLATE),),(kept,gel));g.mark_terminal(Terminal(gel.id,Disposition.UNRESOLVED,'Untransferredgel/retainedDNAarephysicallyseparate;laterfateunassigned.'))
     submitted = g.product('solid_submitted', 'Recovered Ler-1 AlfI library submitted for SOLiD acquisition',
                           K.LIBRARY, state=kept.state)
@@ -316,6 +319,9 @@ def selftest():
     digest = g.materials['digest_remaining'].state.strands['central top'].segs[:-1]
     c('Preparative PCR retains the selected paired digest interior',
       g.materials['prep_input'].state.strands['top'].segs, digest)
+    c('SOLiD submission retains the tag interval recovered from preparative PCR',
+      g.materials['solid_submitted'].state.strands['top'].segs,
+      g.materials['prep_pcr_mixture'].state.strands['top'].segs)
     c('fullgeometrypreventspromotion',bool(g.publication_problems()),True)
     source=Source(sources_root()/'2b-rad__10.1038+nmeth.2023'/'nmeth.2023_41592_2012_BFnmeth2023_MOESM591_ESM.pdf.txt','PublishedTable10andAppendix;originaltablep11rendered')
     if have(c,source,label='publishedSI'):

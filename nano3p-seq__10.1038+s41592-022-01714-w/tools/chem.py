@@ -108,13 +108,19 @@ def protocol_graph():
                             MaterialKind.CONDITION, source=loading_source)
     flow_cell = g.input('primed_flow_cell', 'Primed R9.4.1 flow cell on MinION for the selected article route',
                         MaterialKind.CONDITION, source=loading_source)
+    mix = g.product('loading_mix', 'Purified AMX-bearing library in the loading mixture',
+                    MaterialKind.LIBRARY, state=lib.state, inferred=True)
+    g.react('prepare_loading_mix', 'Mix the recovered library with sequencing buffer and loading beads',
+            StepKind.GENERIC, ((lib, InputRole.TEMPLATE), (sequencing_buffer, InputRole.CONDITION),
+                               (loading_beads, InputRole.CONDITION)), (mix,),
+            changes_molecule=False, source=loading_source)
     loaded = g.product('loaded_library', 'AMX-ligated cDNA preparation at the flow cell',
-                       MaterialKind.LIBRARY, state=lib.state, inferred=True)
-    g.react('load_library','Mix with sequencing buffer and beads and load the primed flow cell',
-            StepKind.GENERIC, ((lib,InputRole.TEMPLATE),(sequencing_buffer,InputRole.CONDITION),
-                               (loading_beads,InputRole.CONDITION),(flow_cell,InputRole.CONDITION)), (loaded,), changes_molecule=False,
-            source=loading_source)
-    g.declare_reviewed_scope((sequencing_buffer.id, loading_beads.id, 'primed_flow_cell', 'load_library', loaded.id),
+                       MaterialKind.LIBRARY, state=mix.state, inferred=True)
+    g.react('load_library', 'Load the prepared mixture onto the primed flow cell',
+            StepKind.GENERIC, ((mix, InputRole.TEMPLATE), (flow_cell, InputRole.CONDITION)),
+            (loaded,), changes_molecule=False, source=loading_source)
+    g.declare_reviewed_scope((sequencing_buffer.id, loading_beads.id, 'prepare_loading_mix',
+                              'primed_flow_cell', 'load_library', loaded.id),
                               loading_source)
     g.sequence(loaded,SequencingPlan(library=FINAL_LIBRARY,acquired_roles=('Nanopore strand',),
                                      limitation=SEQUENCING_INTRO+' '+SEQUENCING_UNAVAILABLE))

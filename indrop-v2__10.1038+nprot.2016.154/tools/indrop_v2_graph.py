@@ -518,7 +518,21 @@ def protocol_graph() -> ProtocolGraph:
                 (pooled,), changes_molecule=False, source=pool_source)
     graph.declare_reviewed_scope(("other_indexed_libraries", "pool_sequencing_libraries",
                                   "multiplexed_nextseq_pool"), acquisition_source)
-    graph.sequence(pooled, SequencingPlan(
+    read_primer_inputs = [
+        graph.input(f"read_primer_{position}", primer.name, MaterialKind.OLIGO,
+                    state=Construct([Segment(primer.name, primer.seq)]),
+                    source=primer.source)
+        for position, primer in enumerate(I.V2_PRIMERS, start=1)
+    ]
+    loaded = graph.product("loaded_nextseq_pool", "Multiplexed pool submitted with custom sequencing primers",
+                           MaterialKind.LIBRARY, state=pooled.state, source=acquisition_source)
+    graph.react("load_pool", "Submit the retained pool with the documented custom sequencing primers",
+                StepKind.GENERIC, ((pooled, InputRole.TEMPLATE),
+                                   *((primer, InputRole.STRUCTURAL) for primer in read_primer_inputs)),
+                (loaded,), changes_molecule=False, source=acquisition_source)
+    graph.declare_reviewed_scope(("load_pool", loaded.id, *(primer.id for primer in read_primer_inputs)),
+                                 acquisition_source)
+    graph.sequence(loaded, SequencingPlan(
         library=final, primers=I.V2_PRIMERS,
         acquired_roles=tuple(p.role for p in I.V2_PRIMERS),
         read_lengths={"Read 1": read1, "Index 1 (i7)": index, "Read 2": read2},

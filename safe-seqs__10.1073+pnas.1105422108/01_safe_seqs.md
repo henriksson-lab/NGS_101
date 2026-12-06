@@ -46,3 +46,11 @@ The former representative model used an INFERRED TruSeq-compatible shell. It was
 ## Universal library PCR handoff
 
 The published Table S4 CTNNB1 block was reread visually in exhibit page 0016 and cross-checked against the SI exogenous UID workflow. The two universal library primers anneal to the forward and reverse tags on the exonuclease-treated UID duplex. The graph computes both inward-facing sites from those tags. The representative reverse primer is the printed rev-1; the output retains a general six-base index window for the ten published alternatives. The source order records retain the terminal phosphorothioate marks, while annealing uses the base sequence. The unknown CTNNB1 interior remains a placeholder and does not determine either local landing. The separate target-specific UID-assignment step still has unresolved substrate geometry.
+
+## Recovered library and GA IIx acquisition
+
+The selected indexed CTNNB1 amplicon is carried through pooled column
+cleanup, PAGE, and recovery into the GA IIx sequencing stock. Read 1
+supplies the UID and target interval. The index read assigns the
+experiment. UID-family grouping is downstream analysis. The general
+read-length range in the supplement leaves the selected cycle mask open.

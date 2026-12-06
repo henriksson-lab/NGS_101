@@ -11,14 +11,14 @@
       "pass_1": {
         "reviewer": "second_pass_d_e",
         "date": "2026-10-16",
-        "locations": "Article lines 1278\u20131286, 1648\u20131658",
+        "locations": "Article lines 1278–1286, 1648–1658",
         "finding": "Article describes endogenous sheared-end UIDs and exogenous 12/14-N forward-primer UIDs; Materials and Methods explicitly defer custom adapters and PCR primer bases/modifications to Table S4."
       },
       "pass_2": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
-        "locations": "Published PNAS article lines 1278\u20131286 and Methods lines 1648\u20131658",
-        "finding": "Two branches: endogenous sheared-end UID and exogenous 12\u201314-N forward-primer UID. Exogenous assignment uses two PCR cycles, exonuclease removal and protected universal amplification primers; SI Table S4 is needed for exact oligos."
+        "locations": "Published PNAS article lines 1278–1286 and Methods lines 1648–1658",
+        "finding": "Two branches: endogenous sheared-end UID and exogenous 12–14-N forward-primer UID. Exogenous assignment uses two PCR cycles, exonuclease removal and protected universal amplification primers; SI Table S4 is needed for exact oligos."
       }
     },
     {
@@ -39,14 +39,14 @@
       "pass_1": {
         "reviewer": "root",
         "date": "2026-10-16",
-        "locations": "Original-facsimile SI pages 1\u20133 (PDF pages 6\u20138, web text lines 704\u2013804), Table S4 pages 9\u201310 (PDF pages 14\u201315, web text lines 1249\u20131257); source-bundle oligo scraper run before reading, 0 local hits",
+        "locations": "Original-facsimile SI pages 1–3 (PDF pages 6–8, web text lines 704–804), Table S4 pages 9–10 (PDF pages 14–15, web text lines 1249–1257); source-bundle oligo scraper run before reading, 0 local hits",
         "finding": "The exhibit reproduces the original PNAS supplement, including SI Materials and Methods and Table S4. Methods specify a custom non-grafting adapter for inverse PCR, twelve indexed forward primers for pooling, and two-cycle 12/14-N UID assignment followed by Exonuclease I and protected universal amplification primers. Table S4 is present in the page images, but its sequence cells did not survive web text extraction and the PDF could not be fetched locally (curl DNS error 6); exact bases and modifications remain untranscribed and unverified."
       },
       "pass_2": {
         "reviewer": "audit_a_h",
         "date": "2026-10-16",
-        "locations": "US PTAB exhibit 1049 original-facsimile PDF web rendering, 16 pages, Table S4 on SI pp.9\u201310 / PDF pp.15\u201316; browser search-index excerpts for artifactIds kofo6g92QN3i2XDa55gLrZUDekd75G4UPgP6LPFbcqDOjexY8FWVqaI and T9HDX9rGq3-EVbAZmUF2DZFGwwYaGkqo4lsjt9vKfgbZDoGDioHCQ-s; source-bundle scraper returned 0 local files",
-        "finding": "Independently verified that exhibit 1049 reproduces original SI Table S4 and that indexed facsimile excerpts expose primer/adapter rows, 12\u201314 N UID assignment primers, library PCR primers, explicit sequencing/index primers and terminal * phosphorothioate notation. The two indexed artifact excerpts disagree on several bases (for example CTNNB1 library rev-3 and mitochondrial forward-index rows). Direct PDF returned HTTP 403 and browser screenshots failed; image cells could not be independently read at base resolution. Exact sequences must remain untranscribed and the missing claim blocked, not accepted."
+        "locations": "US PTAB exhibit 1049 original-facsimile PDF web rendering, 16 pages, Table S4 on SI pp.9–10 / PDF pp.15–16; browser search-index excerpts for artifactIds kofo6g92QN3i2XDa55gLrZUDekd75G4UPgP6LPFbcqDOjexY8FWVqaI and T9HDX9rGq3-EVbAZmUF2DZFGwwYaGkqo4lsjt9vKfgbZDoGDioHCQ-s; source-bundle scraper returned 0 local files",
+        "finding": "Independently verified that exhibit 1049 reproduces original SI Table S4 and that indexed facsimile excerpts expose primer/adapter rows, 12–14 N UID assignment primers, library PCR primers, explicit sequencing/index primers and terminal * phosphorothioate notation. The two indexed artifact excerpts disagree on several bases (for example CTNNB1 library rev-3 and mitochondrial forward-index rows). Direct PDF returned HTTP 403 and browser screenshots failed; image cells could not be independently read at base resolution. Exact sequences must remain untranscribed and the missing claim blocked, not accepted."
       }
     },
     {
@@ -72,20 +72,20 @@
     "pass_1": {
       "reviewer": "second_pass_d_e",
       "date": "2026-10-16",
-      "locations": "Article lines 1650\u20131655, 1676",
+      "locations": "Article lines 1650–1655, 1676",
       "finding": "Original article points to SI Table S4 for exact custom oligos; SI remains gated, and cited capture method remains unchecked."
     },
     "pass_2": {
       "reviewer": "audit_s_z",
       "date": "2026-10-16",
-      "locations": "Published PNAS text 1278\u20131286 and 1648\u20131658; supplement links",
+      "locations": "Published PNAS text 1278–1286 and 1648–1658; supplement links",
       "finding": "PNAS SI Table S4 and capture predecessor remain inaccessible; exact adapter/primer bases cannot be deemed absent."
     },
     "followup_root": {
       "reviewer": "root",
       "date": "2026-10-16",
-      "locations": "Article supplement hrefs in original PMC HTML; US PTAB original-facsimile exhibit 1049 SI pages 1\u20133 and Table S4 pages 9\u201310; Nature Methods DOI 10.1038/nmeth.1343 abstract/PMC search view",
-      "finding": "Followed the paper\u2019s SI link to a facsimile of the original supplement. SI narrative is readable and Table S4 pages are present, but image-only cells remain unread and the publisher/PMC download gate persists. The cited Herman capture paper was located at Nature Methods/PMC but its full methods and supplement still require source reading. No absence claim accepted."
+      "locations": "Article supplement hrefs in original PMC HTML; US PTAB original-facsimile exhibit 1049 SI pages 1–3 and Table S4 pages 9–10; Nature Methods DOI 10.1038/nmeth.1343 abstract/PMC search view",
+      "finding": "Followed the paper’s SI link to a facsimile of the original supplement. SI narrative is readable and Table S4 pages are present, but image-only cells remain unread and the publisher/PMC download gate persists. The cited Herman capture paper was located at Nature Methods/PMC but its full methods and supplement still require source reading. No absence claim accepted."
     }
   },
   "missing_claims": [
@@ -129,6 +129,19 @@
       ],
       "oligo_scraper": "Cached bundle scan found no text hits for image-based primers; rendered original SI Table S4 p. 10 inspected visually.",
       "verification": "Direct module assertions and standard page build, pairing lint, note build, source audit and diff check."
+    },
+    {
+      "round": "8900",
+      "reviewer": "bounded-source-review-8900",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native analytical library and final sequencing handoff.",
+      "locations": "Published Safe-SeqS Sequencing Methods, Supplementary Exogenous UIDs and Sequencing, and Table S4.",
+      "findings": "Use each retained library state through the physical recovery chain and add explicit GA IIx submission and read roles.",
+      "deferred": [
+        "CTNNB1-specific read and index cycle settings remain open."
+      ],
+      "verification": "Scoped harness, fresh preview, source review structure, and pairing."
     }
   ]
 }

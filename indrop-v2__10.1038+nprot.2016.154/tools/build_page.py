@@ -15,7 +15,7 @@ def v2_sequencing(protocol: str, graph) -> str:
     """v2 read layout from the main text (custom primers, Table 1 and Step 166)."""
     if protocol != indrop.V2:
         raise ValueError(protocol)
-    plan = graph.sequencing["multiplexed_nextseq_pool"]
+    plan = graph.sequencing["loaded_nextseq_pool"]
     contents = {
         "Read 1": "transcript (sense cDNA)",
         "Index 1 (i7)": "6-nt sample index from the PE1 primer",

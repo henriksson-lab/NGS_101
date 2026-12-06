@@ -277,7 +277,16 @@ def protocol_graph():
         "omit the distal loops. The original sequencing run's hairpin order remains unassigned.",
         historical_hairpin_junctions(),
     ))
-    graph.sequence(library, smrtbell_sequencing_plan(
+    run_source = SOURCE + " Results, Development of the telomere amplification and sequencing protocol."
+    instrument = graph.input("pacbio_rs", "PacBio RS instrument", MaterialKind.CONDITION,
+                             source=run_source)
+    submitted = graph.product("submitted_library", "Selected circular library at PacBio RS acquisition",
+                              MaterialKind.LIBRARY, state=library.state, inferred=True)
+    graph.react("submit_pacbio_rs", "Submit the prepared circles for PacBio RS acquisition",
+                StepKind.GENERIC, ((library, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
+                (submitted,), changes_molecule=False, source=run_source)
+    graph.declare_reviewed_scope((instrument.id, "submit_pacbio_rs", submitted.id), run_source)
+    graph.sequence(submitted, smrtbell_sequencing_plan(
         SMRTBELL, circuit,
         limitation="The paper specifies PacBio RS circular consensus sequencing but does not print the proprietary hairpin primer-site bases; reads lacking both amplifying primers (≤2 mismatches) or any GGTTAC were excluded computationally."))
     graph.annotate(SourceDiscrepancy(

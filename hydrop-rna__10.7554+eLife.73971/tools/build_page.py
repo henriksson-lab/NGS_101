@@ -40,7 +40,7 @@ def construction(graph) -> str:
 
 
 def sequencing(graph) -> str:
-    plan = graph.sequencing['library']
+    plan = graph.sequencing['loaded_library']
     return sp.section(plan.library, plan.primers, heading="Sequencing",
         intro='Read 1: 50 cycles of cDNA; Index 1 and Index 2: 10-cycle sample indices; Read 2: 58 cycles covering the three cell barcodes, two linkers and 8-nt UMI.',
         required_roles=plan.acquired_roles, read_lengths=plan.read_lengths,

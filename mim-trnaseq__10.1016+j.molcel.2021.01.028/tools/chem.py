@@ -194,10 +194,48 @@ def protocol_graph():
     g.react('library_pcr','Complete amplification within the published PCR program',
             StepKind.PCR,((paired, InputRole.TEMPLATE), (used, InputRole.TEMPLATE), *reagents),(amp,),
             geometry=continuation)
-    cleanup=g.input('library_cleanup','DNAclean&concentrator5;8%PAGE130–220bp;ethanol;10µLTris',MaterialKind.SELECTION)
-    lib=g.product('library_library','purified mim-tRNAseq library',MaterialKind.LIBRARY,state=FINAL_LIBRARY)
-    w=g.product('library_cleanup_waste','column/gel/precipitation excluded material',MaterialKind.WASTE)
-    g.react('library_purify','Purify and gel-select PCR library',StepKind.CLEANUP,((amp,InputRole.TEMPLATE),(cleanup,InputRole.SELECTION)),(lib,w),changes_molecule=False);g.discard(w,'source physical column/gel/precipitation transfers')
+    finishing_source = 'Behrens et al. published STAR Methods, PMC8062790 JATS line 410'
+    column = g.input('library_cleanup', 'DNA Clean & Concentrator-5 silica column',
+                     MaterialKind.SELECTION, source=finishing_source)
+    eluate = g.product('post_pcr_eluate', 'Column-recovered amplified library',
+                       MaterialKind.MOLECULAR, state=amp.state)
+    column_waste = g.product('post_pcr_column_waste', 'Excluded column fractions',
+                             MaterialKind.WASTE)
+    g.react('library_purify', 'Recover amplified library DNA from the cleanup column',
+            StepKind.CLEANUP, ((amp, InputRole.TEMPLATE), (column, InputRole.SELECTION)),
+            (eluate, column_waste), changes_molecule=False, source=finishing_source)
+    g.discard(column_waste, 'Outside the recovered library eluate.')
+    gel = g.input('library_gel', 'Source 8% PAGE, 130–220 bp selected region',
+                  MaterialKind.SELECTION, source=finishing_source)
+    band = g.product('library_gel_band', 'Excised gel containing selected library DNA',
+                     MaterialKind.MOLECULAR, state=eluate.state)
+    off_band = g.product('library_gel_waste', 'Gel regions outside the selected interval',
+                         MaterialKind.WASTE)
+    g.react('select_library_band', 'Excise the 130–220 bp band',
+            StepKind.SELECTION, ((eluate, InputRole.TEMPLATE), (gel, InputRole.SELECTION)),
+            (band, off_band), changes_molecule=False, source=finishing_source)
+    g.discard(off_band, 'Outside the excised interval.')
+    water = g.input('library_gel_eluent', 'Water used for overnight gel elution',
+                    MaterialKind.CONDITION, source=finishing_source)
+    gel_eluate = g.product('library_gel_eluate', 'Recovered library DNA in water',
+                           MaterialKind.MOLECULAR, state=band.state)
+    g.react('elute_library_band', 'Recover DNA from the excised gel band',
+            StepKind.EXTRACTION, ((band, InputRole.TEMPLATE), (water, InputRole.CONDITION)),
+            (gel_eluate,), changes_molecule=False, source=finishing_source)
+    precipitation = g.input('library_precipitation_conditions',
+                            'Ethanol precipitation and Tris resuspension',
+                            MaterialKind.CONDITION, source=finishing_source)
+    lib = g.product('library_library', 'Purified mim-tRNAseq library',
+                    MaterialKind.LIBRARY, state=gel_eluate.state)
+    w = g.product('library_cleanup_waste', 'Excluded precipitation fractions',
+                  MaterialKind.WASTE)
+    g.react('recover_library', 'Precipitate recovered DNA and resuspend the library',
+            StepKind.CLEANUP,
+            ((gel_eluate, InputRole.TEMPLATE), (precipitation, InputRole.CONDITION)),
+            (lib, w), changes_molecule=False, source=finishing_source)
+    g.discard(w, 'Outside the recovered library pellet.')
+    g.declare_reviewed_scope((gel.id, 'select_library_band', water.id, 'elute_library_band',
+                              precipitation.id, 'recover_library'), finishing_source)
     qc_source = 'Behrens et al. STAR Methods, cDNA circularization and library construction PCR, JATS line 410'
     qc_sample = g.product('library_qc_sample', 'Analytical aliquot of the purified library',
                           MaterialKind.MOLECULAR, state=lib.state)

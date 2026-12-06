@@ -301,18 +301,18 @@ def protocol_graph() -> ProtocolGraph:
     g.discard(residual_beads, "Separated after PCR; retained material on the beads remains unassigned.")
     ampure = g.input("ampure", "AMPure XP magnetic beads", MaterialKind.SELECTION)
     cleaned = g.product("cleaned", "AMPure-purified contact library in 15 µL 10 mM Tris-HCl (pH 8.5)",
-                        MaterialKind.MOLECULAR, state=amplified_scene())
+                        MaterialKind.MOLECULAR, state=released_pcr.state)
     cleanup_waste = g.product("cleanup_waste", "Excluded AMPure supernatant and washes", MaterialKind.WASTE)
     g.react("post_pcr_cleanup", "Purify separated PCR products with AMPure XP",
             StepKind.CLEANUP, ((released_pcr, InputRole.TEMPLATE),(ampure, InputRole.SELECTION)),
-            (cleaned,cleanup_waste))
+            (cleaned,cleanup_waste), changes_molecule=False)
     g.discard(cleanup_waste, "Excluded during library recovery; molecular composition remains open.")
     gel = g.input("size_gel", "2% agarose gel, 300–700 bp recovery window", MaterialKind.SELECTION)
-    selected = g.product("size_selected_library", final.name, MaterialKind.LIBRARY, state=amplified_scene())
+    selected = g.product("size_selected_library", final.name, MaterialKind.LIBRARY, state=cleaned.state)
     offsize = g.product("offsize", "products outside the recovered gel interval", MaterialKind.WASTE)
     g.react("size_selection", "Recover 300–700 bp libraries from 2% agarose gel; elute in 10–20 µL Tris-HCl",
             StepKind.SELECTION, ((cleaned, InputRole.TEMPLATE), (gel, InputRole.SELECTION)),
-            (selected, offsize))
+            (selected, offsize), changes_molecule=False)
     g.discard(offsize, "outside the recovered 300–700 bp gel interval")
     run_source = "Nagano et al. published Supplementary Information, library preparation pp. 2–3"
     qc_aliquot = g.product("bioanalyzer_sample", "Aliquot of the gel-recovered library for sizing",

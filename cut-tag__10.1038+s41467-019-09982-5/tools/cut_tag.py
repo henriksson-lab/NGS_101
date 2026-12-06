@@ -267,7 +267,16 @@ def protocol_graph():
                 (pooled,), changes_molecule=False)
     graph.declare_reviewed_scope(("allocate_pool_contribution", peers.id, "pool_libraries", pooled.id),
                                  "Published PMC6488672 Methods, DNA sequencing and data processing")
-    graph.sequence(pooled, SequencingPlan(library=FINAL_LIBRARY,
+    run_source = 'Published PMC6488672 Methods, DNA sequencing and data processing'
+    platform = graph.input('illumina_platform', 'Illumina paired-end sequencing platform',
+                           MaterialKind.CONDITION, source=run_source)
+    submitted = graph.product('submitted_pool', 'Barcoded pool submitted for paired-end sequencing',
+                              MaterialKind.LIBRARY, state=pooled.state, inferred=pooled.inferred)
+    graph.react('submit_pool', 'Submit the retained barcoded pool for Illumina sequencing',
+                StepKind.GENERIC, ((pooled, InputRole.TEMPLATE), (platform, InputRole.CONDITION)),
+                (submitted,), changes_molecule=False, source=run_source)
+    graph.declare_reviewed_scope((platform.id, 'submit_pool', submitted.id), run_source)
+    graph.sequence(submitted, SequencingPlan(library=submitted.state,
         acquired_roles=('Read 1', 'Read 2'), limitation=SEQUENCING_UNAVAILABLE))
     graph.declare_reviewed_scope(('qc_allocation', 'size_profile_library', analyzer.id, 'measure_tapestation', retained.id), graph.authority)
     graph.declare_reviewed_scope(

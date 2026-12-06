@@ -318,7 +318,24 @@ def protocol_graph():
                 ((amplified,InputRole.TEMPLATE),(purifier,InputRole.SELECTION)),(library,pcr_waste),
                 changes_molecule=False,source=PROCEDURE+" Step 32")
     graph.discard(pcr_waste,"removed by column or bead purification")
-    graph.sequence(library,SequencingPlan(
+    final_source = PROCEDURE + " Steps 33–34"
+    qc_aliquot = graph.product("final_qc_aliquot", "Separate amplified library for Bioanalyzer",
+                              MaterialKind.QC, state=library.state)
+    sequencing_stock = graph.product("sequencing_stock", "Purified library retained for sequencing",
+                                     MaterialKind.LIBRARY, state=library.state)
+    graph.react("allocate_final_qc", "Withdraw a separate amplified-library analytical aliquot",
+                StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (sequencing_stock, qc_aliquot),
+                changes_molecule=False, source=final_source)
+    analyzer = graph.input("bioanalyzer", "Bioanalyzer 2100 DNA 1000 chip", MaterialKind.CONDITION,
+                           source=final_source)
+    assayed = graph.product("final_qc_assayed", "Size distribution and concentration assay",
+                            MaterialKind.QC)
+    graph.react("final_qc", "Determine amplified-library size distribution and concentration",
+                StepKind.GENERIC, ((qc_aliquot, InputRole.TEMPLATE), (analyzer, InputRole.CONDITION)),
+                (assayed,), changes_molecule=False, source=final_source)
+    graph.mark_terminal(Terminal(assayed.id, Disposition.QC, "Independent analytical aliquot."))
+    graph.declare_reviewed_scope(("allocate_final_qc", analyzer.id, "final_qc", sequencing_stock.id), final_source)
+    graph.sequence(sequencing_stock,SequencingPlan(
         library=FINAL_LIBRARY, primers=tuple(SEQ_PRIMERS),
         acquired_roles=("Read 1", "Index 1 (i7)", "Index 2 (i5)", "Read 2"),
         read_uses={"Read 1": "include", "Read 2": "include",

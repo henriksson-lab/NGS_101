@@ -5101,3 +5101,12 @@ physical contributors at the reported join, preserve unknown sequence
 and occupancy, and follow the source-supported product interval into
 recovery. Keep source-scoped reference joins distinct from native study
 assignments.
+
+### Checkpoint 8900 connect final molecular states to physical readout
+
+Prioritize handoffs where a source-verified copied or ligated strand loses
+its sequence or identifier before sequencing preparation. Trace the
+selected molecule through physical cleanup, loading, and the reported
+acquisition. Keep deposited spans and computational filtering separate
+from instrument cycles and molecular changes. Preserve unknown loaded
+primers or index roles at their respective steps.

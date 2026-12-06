@@ -361,7 +361,15 @@ def protocol_graph() -> ProtocolGraph:
             StepKind.CLEANUP, ((first_fraction,InputRole.TEMPLATE),(second_beads,InputRole.SELECTION)),
             (library,short),changes_molecule=False)
     g.discard(short,"Removed in the second AMPure workup; exact species recovery remains open.")
-    g.sequence(library, SequencingPlan(acquired_roles=REQUIRED_ROLES,
+    run_source = "Rao et al., In Situ Hi-C Protocol, step 70"
+    platform = g.input("illumina_platform", "Illumina sequencing platform",
+                       MaterialKind.CONDITION, source=run_source)
+    submitted = g.product("submitted_library", "Recovered library submitted for Illumina sequencing",
+                          MaterialKind.LIBRARY, state=library.state, inferred=library.inferred)
+    g.react("submit_library", "Submit the retained Tris eluate for sequencing", StepKind.GENERIC,
+            ((library, InputRole.TEMPLATE), (platform, InputRole.CONDITION)), (submitted,),
+            changes_molecule=False, source=run_source)
+    g.sequence(submitted, SequencingPlan(acquired_roles=REQUIRED_ROLES,
                                        read_uses={"Read 1": "include", "Read 2": "include"},
                                        limitation=SEQUENCING_UNAVAILABLE))
     g.declare_reviewed_scope(tuple(g.steps) + tuple(g.materials), CITATION)

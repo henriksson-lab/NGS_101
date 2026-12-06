@@ -216,30 +216,44 @@ def safe_seqs_graph(authority: str, final: Construct, primers) -> ProtocolGraph:
                     "CTNNB1 interior remain symbolic."))
     peers = graph.input("other_amplified_wells", "Other indexed PCR wells",MaterialKind.MOLECULAR)
     pool = graph.product("consolidated_wells", "Consolidated Safe-SeqS amplicons",
-                         MaterialKind.MOLECULAR,state=final)
+                         MaterialKind.MOLECULAR,state=amplified.state)
     graph.react("pool_wells","Consolidate PCR wells",StepKind.POOL,
                 ((amplified,InputRole.TEMPLATE),(peers,InputRole.TEMPLATE)),(pool,),changes_molecule=False)
     column = graph.input("cleanup_column","QIAquick PCR Purification Kit",MaterialKind.SELECTION)
-    eluate = graph.product("column_eluate","Purified PCR pool in EB",MaterialKind.MOLECULAR,state=final)
+    eluate = graph.product("column_eluate","Purified PCR pool in EB",MaterialKind.MOLECULAR,state=pool.state)
     waste = graph.product("column_waste","Removed column fractions",MaterialKind.WASTE)
     graph.react("purify_pcr_pool","Purify the consolidated PCR pool on a QIAquick column",StepKind.CLEANUP,
                 ((pool,InputRole.TEMPLATE),(column,InputRole.SELECTION)),(eluate,waste),changes_molecule=False)
     graph.discard(waste,"Excluded from the column eluate.")
     gel = graph.input("page_gel","10% TBE polyacrylamide gel",MaterialKind.SELECTION)
-    band = graph.product("excised_band","Excised expected-size fragments",MaterialKind.MOLECULAR,state=final)
+    band = graph.product("excised_band","Excised expected-size fragments",MaterialKind.MOLECULAR,state=eluate.state)
     rejected = graph.product("gel_rejected","Fragments outside the excised band",MaterialKind.WASTE)
     graph.react("select_expected_band","Excise the expected-size PAGE band",StepKind.SELECTION,
                 ((eluate,InputRole.TEMPLATE),(gel,InputRole.SELECTION)),(band,rejected),changes_molecule=False)
     graph.discard(rejected,"Left in the uncollected gel.")
-    library = graph.product("library","Size-selected Safe-SeqS CTNNB1 library",MaterialKind.LIBRARY,state=final)
+    recovered = graph.product("recovered_library", "Size-selected Safe-SeqS CTNNB1 eluate",
+                              MaterialKind.LIBRARY, state=band.state)
     residue = graph.product("gel_residue","Unrecovered gel residue",MaterialKind.WASTE)
     gel_elution = graph.input("gel_elution","Cited gel-elution workup",MaterialKind.CONDITION)
     graph.react("purify_library","Crush the excised gel and recover the library eluate",StepKind.EXTRACTION,
-                ((band,InputRole.TEMPLATE),(gel_elution,InputRole.CONDITION)),(library,residue),changes_molecule=False)
+                ((band,InputRole.TEMPLATE),(gel_elution,InputRole.CONDITION)),(recovered,residue),changes_molecule=False)
     graph.discard(residue,"Excluded from the recovered library.")
+    sequencing_source = "Kinde et al., Materials and Methods, Sequencing, and Supplementary Table S4"
+    sequencer = graph.input("ga2x", "Illumina GA IIx flow cell", MaterialKind.CONDITION,
+                            source=sequencing_source)
+    library = graph.product("library", "Retained CTNNB1 library at sequencing",
+                            MaterialKind.LIBRARY, state=recovered.state)
+    graph.react("load_ga2x", "Submit the recovered library to the GA IIx flow cell",
+                StepKind.GENERIC, ((recovered, InputRole.TEMPLATE), (sequencer, InputRole.CONDITION)),
+                (library,), changes_molecule=False, source=sequencing_source)
+    graph.declare_reviewed_scope(("ga2x", "load_ga2x"), sequencing_source)
     graph.sequence(library, SequencingPlan(
-        library=final, primers=tuple(primers),
-        acquired_roles=tuple(p.role for p in primers)))
+        library=library.state, primers=tuple(primers),
+        acquired_roles=tuple(p.role for p in primers),
+        read_uses={"Read 1": "extract_then_include", "Index 1 (i7)": "demultiplex"},
+        limitation="Read 1 supplies the exogenous UID and target interval. UID-family grouping "
+                   "follows acquisition. The supplement reports different read lengths across "
+                   "experiments. CTNNB1-specific cycles and instrument index settings remain open."))
     graph.declare_reviewed_scope([
         "target_dna", "uid_primer", "opposing_primer", "assignment_polymerase",
         "assign_uid", "exonuclease_i", "primer_cleared", "digested_primers",

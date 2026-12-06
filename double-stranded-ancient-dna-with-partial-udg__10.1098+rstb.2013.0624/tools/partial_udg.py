@@ -201,7 +201,23 @@ def protocol_graph():
                  (index_reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
                 (library,),geometry=PCRGeometry.unavailable(
                     prehyb.state,reason="Index identities vary by experiment and the supplementary adapter table remains deferred."))
-    graph.sequence(library,SequencingPlan(
+    run_source = SOURCE + " Methods (k), Sequencing and analysis for the samples analysed in this study."
+    other = graph.input("other_indexed_libraries", "Independent indexed libraries in the study pool",
+                        MaterialKind.LIBRARY, primary=True, source=run_source)
+    pool = graph.product("sequencing_pool", "Pool containing the selected indexed library",
+                         MaterialKind.LIBRARY, state=library.state, inferred=True)
+    graph.react("pool_for_miseq", "Combine independently indexed libraries for MiSeq",
+                StepKind.POOL, ((library, InputRole.TEMPLATE), (other, InputRole.TEMPLATE)),
+                (pool,), changes_molecule=False, source=run_source)
+    instrument = graph.input("miseq", "MiSeq v2 or v3 cartridge acquisition",
+                             MaterialKind.CONDITION, source=run_source)
+    submitted = graph.product("miseq_library", "Library pool submitted for acquisition",
+                              MaterialKind.LIBRARY, state=pool.state, inferred=True)
+    graph.react("submit_miseq", "Submit the indexed pool for MiSeq acquisition",
+                StepKind.GENERIC, ((pool, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
+                (submitted,), changes_molecule=False, source=run_source)
+    graph.declare_reviewed_scope((other.id, "pool_for_miseq", instrument.id, "submit_miseq", submitted.id), run_source)
+    graph.sequence(submitted,SequencingPlan(
         library=FINAL_LIBRARY, primers=tuple(SEQ_PRIMERS),
         acquired_roles=("Read 1", "Index 1 (i7)", "Index 2 (i5)", "Read 2"),
         read_uses={"Read 1": "extract_then_include", "Read 2": "extract_then_include",

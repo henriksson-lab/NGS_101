@@ -192,7 +192,7 @@ def protocol_graph():
                 (nts,R.STRUCTURAL),(other,R.STRUCTURAL)), (copied,), geometry=copy_contacts)
     copied=recover('pcr_cleanup',copied,'Source PCRcleanup,30µl final elution;no fragment-size excision')
     assessment_source = SOURCE + ' Main Methods line 107; Supplemental Figures S1 and S2'
-    assay = g.product('experion_assay', 'One µL analytical aliquot for Experion', K.QC)
+    assay = g.product('experion_assay', 'One µL analytical aliquot for Experion', K.QC, state=copied.state)
     retained = g.product('experion', 'Library stock after the one µL analytical withdrawal',
                          K.MOLECULAR, state=copied.state)
     g.react('experion_allocate', 'Separate the Experion aliquot from the production library',
@@ -214,7 +214,8 @@ def protocol_graph():
             S.GENERIC,((copied,R.TEMPLATE),(result,R.CONDITION)),(accepted,),changes_molecule=False)
     lib=g.product('library','Selected sequencing contribution from accepted GBS stock; volume unassigned',K.LIBRARY,
                   state=accepted.state,inferred=True)
-    rest=g.product('loading_remainder','Untransferred library stock; presence, volume and fate unassigned',K.LIBRARY)
+    rest=g.product('loading_remainder','Untransferred library stock; presence, volume and fate unassigned',K.LIBRARY,
+                   state=accepted.state, inferred=True)
     g.react('loading_allocate','Select the sequencing contribution from accepted library stock',
             S.SPLIT,((accepted,R.TEMPLATE),),(lib,rest),changes_molecule=False)
     g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'No manufacturer loading volume or residual amount inferred.'))

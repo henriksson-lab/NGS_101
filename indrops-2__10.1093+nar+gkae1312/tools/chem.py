@@ -385,16 +385,23 @@ def protocol_graph() -> ProtocolGraph:
     ivt_prepared = prepare_sequencing("ivt", ivt_lib, 1, 10, 11, "10 pM for the HiSeq2500 reference setup")
     phix = inp("ivt_phix", "PhiX Control v3 loading library (FC-110-3001)", MaterialKind.MOLECULAR,
                source="Published Supplementary Protocol 1, step 11.")
+    pooled_state = Scene.duplex(
+        list(ivt_prepared.state), label="Indexed native IVT library component",
+        unpaired=tuple(part.name + "'" for part in ivt_prepared.state if part.is_role_token()))
+    pooled_state.strand("PhiX control", [Segment("Unassigned PhiX library interval", "N" * 8,
+                                                placeholder=True)],
+                        label="Separate PhiX control library component")
     ivt_loaded = graph.product("ivt_loaded", "IVT HiSeq2500 reference pool with 7.5% PhiX",
-                               MaterialKind.LIBRARY, state=ivt_prepared.state)
+                               MaterialKind.LIBRARY, state=pooled_state)
     step("ivt_add_phix", "Add the PhiX control library for the IVT reference run",
          StepKind.GENERIC, ((ivt_prepared, InputRole.TEMPLATE), (phix, InputRole.SPIKE_IN)),
          (ivt_loaded,), changes_molecule=False, source="Published Supplementary Protocol 1, step 11.")
     graph.sequence(ivt_loaded, SequencingPlan(
         acquired_roles=("Read 1", "Index 1 (i7)", "Read 2"),
-        read_lengths={"Read 1": 54, "Index 1 (i7)": 8},
+        read_lengths={"Read 1": 54, "Index 1 (i7)": 8, "Read 2": 58},
         read_uses={"Read 1": "extract", "Index 1 (i7)": "demultiplex", "Read 2": "include"},
-        limitation=_IVT_SEQ))
+        limitation="Selected Supplementary Protocol 1 step 11 HiSeq 2500 reference uses "
+                   "58 cycles for Read 2. " + _IVT_SEQ))
     reviewed.extend(("ivt_library", "ivt_loaded"))
 
     # Template-switching branch ---------------------------------------------

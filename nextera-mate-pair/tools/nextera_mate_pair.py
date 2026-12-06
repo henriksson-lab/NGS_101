@@ -21,7 +21,7 @@ from endprep import (ThreePrimeOverhangAdapter, cohesive_ligation_geometry,
                      dA_tailed_scene, repair_and_dA_tail)
 from chemdraw import Construct, Segment
 from pcr import PCRGeometry
-from protocol_graph import (Highlight, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from protocol_graph import (Disposition, Terminal, Highlight, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
 
 DUPLICATE_JUNCTION = nx.ME_RC + nx.ME
@@ -264,7 +264,35 @@ def protocol_graph():
         "The data-processing technical note states that non-junction fragments lack the biotinylated adapter and should be removed at enrichment, but incomplete enrichment leaves them as forward-reverse pairs with a < 1,000 bp insert peak. Shearing inside the junction adapter yields a fragment carrying only one original end; single-junction products (one adapter copy) also occur. The drawn duplicated junction is the common product."))
     graph.annotate(Highlight("remove_short","Gel-plus branch not drawn",
         "The gel-free path (1 µg input, 2–15 kb, median 2.5–4 kb) is drawn. The gel-plus path uses 4 µg input, a 100 µl bead addition to the 200 µl reaction, then Pippin Prep or agarose size selection with Zymo recovery before circularization; PCR is 10 or 15 cycles depending on recovered amount and size."))
-    graph.sequence(library, SequencingPlan(
+    normalization_source = SOURCE + " Document 15035209 v02, Validate and Quantify Libraries, p. 35."
+    analytical = graph.product("bioanalyzer_sample", "Separate gel-free library assay aliquot",
+                               MaterialKind.QC, state=library.state)
+    stock = graph.product("library_stock", "Cleaned mate-pair library stock for normalization",
+                          MaterialKind.LIBRARY, state=library.state)
+    graph.react("allocate_validation", "Separate the guide's 1 µL assay aliquot",
+                StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (stock, analytical),
+                changes_molecule=False, source=normalization_source)
+    analyzer = graph.input("bioanalyzer", "Bioanalyzer concentration assessment",
+                           MaterialKind.CONDITION, source=normalization_source)
+    estimate = graph.product("library_concentration", "Measured library concentration",
+                             MaterialKind.CONDITION)
+    measured = graph.product("measured_library_aliquot", "Separate analyzed library aliquot",
+                             MaterialKind.QC)
+    graph.react("measure_library", "Measure concentration using the selected Bioanalyzer option",
+                StepKind.GENERIC, ((analytical, InputRole.TEMPLATE), (analyzer, InputRole.CONDITION)),
+                (measured, estimate), changes_molecule=False, source=normalization_source)
+    graph.mark_terminal(Terminal(measured.id, Disposition.QC, "Independent analytical aliquot."))
+    diluent = graph.input("normalization_buffer", "Guide normalization buffer",
+                          MaterialKind.CONDITION, source=normalization_source)
+    normalized = graph.product("normalized_library", "Retained mate-pair library normalized to 2 nM",
+                               MaterialKind.LIBRARY, state=stock.state)
+    graph.react("normalize_library", "Dilute the retained library for cluster-generation preparation",
+                StepKind.GENERIC, ((stock, InputRole.TEMPLATE), (estimate, InputRole.CONDITION),
+                                   (diluent, InputRole.CONDITION)), (normalized,),
+                changes_molecule=False, source=normalization_source)
+    graph.declare_reviewed_scope(("allocate_validation", analyzer.id, "measure_library",
+                                  diluent.id, "normalize_library", normalized.id), normalization_source)
+    graph.sequence(normalized, SequencingPlan(
         library=FINAL_LIBRARY,
         primers=tuple(SEQ_PRIMERS),
         acquisition="unspecified",

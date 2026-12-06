@@ -103,6 +103,19 @@
         "Study sample mapping across the two accounts, closed adapter/polymer cap contacts, physical run priming and acquired base span."
       ],
       "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
+    },
+    {
+      "round": "8900",
+      "reviewer": "bounded-source-review-8900",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native analytical library and final sequencing handoff.",
+      "locations": "Published 2b-RAD Supplementary Methods, SOLiD AlfI detailed protocol PCR amplification, gel purification and elution.",
+      "findings": "Trace the existing selected duplex interval through PCR, gel isolation, elution, transfer and SOLiD submission.",
+      "deferred": [
+        "Exact SOLiD cap bonds and loaded primers, full adapter order and sample-specific barcode and cycle mask."
+      ],
+      "verification": "Scoped harness, fresh preview, source review structure, and pairing."
     }
   ],
   "source_transcription_review": {
