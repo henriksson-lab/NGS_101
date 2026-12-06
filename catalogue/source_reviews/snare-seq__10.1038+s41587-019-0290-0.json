@@ -183,6 +183,20 @@
       ],
       "verification": "Native tests and schematic builds passed, pairing clean, zero chemistry contradictions.",
       "oligo_scraper": "Ran the owning bundle scraper. The scope change makes no sequence edits."
+    },
+    {
+      "round": "2026-12-06-source-curation-5000",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Chen et al. PMC6893138 published manuscript PDF Methods text 365–385; Macosko et al. DOI 10.1016/j.cell.2015.05.002 Extended Experimental Procedures pp. 3–4; Illumina Nextera XT 15031942 Rev C PCR Amplification.",
+      "oligo_scraper": "Mandatory bundle scraper reviewed. Findings checked in the listed originals.",
+      "scope": "Native analytical branch and the specified delegated operation or material only.",
+      "findings": "The RNA branch delegates an earlier Nextera XT cDNA route after its own enrichment and bead selections. The predecessor custom primer replacement and the vendor NPM designation are distinct source facts, and the local chromatin P5XX-Tso/Ad2.X inventory is specific to the other branch.",
+      "deferred": [
+        "Actual RNA tagmented first-copy contacts and selected study primer orders; the chromatin PCR indexing pair cannot fill that gap."
+      ],
+      "verification": "Compared current graph with the listed originals. Full review schema validated."
     }
   ],
   "checkpoint_3480": {

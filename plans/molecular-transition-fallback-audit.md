@@ -3056,3 +3056,17 @@ only where the handoff is documented. When checking a derived amplicon,
 preserve structured identifiers in both the primer tails and the retained
 template interval. Keep study-specific index assignments and acquired
 sequencing cycles open where the original preparation does not assign them.
+
+The checkpoint 5000 coverage cross-check found at least one ledger entry
+for every one of the 839 current catalogue entries. A ledger entry
+records an audit visit. Use the source register to measure review
+closure, and the publication verifier to measure schematic eligibility.
+
+### Checkpoint 5020 source priorities
+
+Prioritize product families where a paper, period vendor guide and cited
+predecessor can distinguish the PCR master mix from primers or index
+plates. Show disagreements on affected schematics and record the precise
+source location for each claim. Validate representative PCR products only
+when both primer sites and the retained identifier order agree. Keep the
+master-mix SKU or physical acquisition recipe open where unresolved.

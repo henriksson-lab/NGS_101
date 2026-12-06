@@ -201,6 +201,20 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 1 check passes; page builds; pairing 0 problems; chemistry 0 established/1 conditional/11 unresolved/0 contradictory; source guard 1 exact checked (SI-PCR Primer B), 0 failed, 4 inputs without exact states (bridge, bead_primer, atac_reverse, adt_reverse: placeholders); Markdown built/checked; review schema checked"
+    },
+    {
+      "round": "2026-12-06-source-curation-5000",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Mimitou et al. published PMC8763625 JATS Methods text 238–242; 10x CG000209 Rev A cached official guide §3 and Appendix.",
+      "oligo_scraper": "Mandatory bundle scraper reviewed. Findings checked in the listed originals.",
+      "scope": "Native analytical branch and the specified delegated operation or material only.",
+      "findings": "The study names RPI-x and a P5 primer for TSA tags, and allows short-tag SPRI recovery or reserved silane eluate alone or together. The original 10x guide addresses the commercial ATAC branch and cannot identify the separately added tag P5 primer.",
+      "deferred": [
+        "Exact TSA P5 order and contact. Rev A is a reference for the commercial branch; the publication reports v1 and v1.1 uses without assigning one revision to every sample."
+      ],
+      "verification": "Compared current graph with the listed originals. Full review schema validated."
     }
   ]
 }

@@ -90,6 +90,20 @@
       ],
       "oligo_scraper": "Ran on external cache. Browser-readable PDF could not be cached through standard fetcher. No exact oligo adopted and no absence conclusion.",
       "verification": "4 focused tests, private build, pairing lint, docs and scope review. Source guard has no exact inputs."
+    },
+    {
+      "round": "post-5000",
+      "reviewer": "checkpoint_5000_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Applied Biosystems SOLiD 4 guide PN 4445673B, printed pp. 89–90, 2 × 25 preparation flowcharts, compared with already-recorded early article methods.",
+      "findings": "The SOLiD 4 guide explicitly places bead capture before P1/P2 ligation. Study-specific preparation must retain its own ordering and polymerase I incubation; the later guide remains a limited comparator and supplies no study sequence assignment. The final publisher PDF did not open on retry.",
+      "deferred": [
+        "Exact study SOLiD mate-paired guide revision, final paginated defining PDF and supplements, and actual local on-bead primer contacts."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "4 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
     }
   ],
   "pending_linked_targets": [

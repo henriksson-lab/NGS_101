@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "Original PMC8214697 JATS Methods PTA and Library Preparation lines 173–177; scraper",
         "finding": "PTA uses exonuclease-resistant random primer and alpha-thio-ddNTPs. Its own KAPA HyperPlus library branch explicitly omits fragmentation, uses 2.5 µM IDT UDI adapter and 15 PCR cycles; SCMDA comparison branch fragments and uses different concentrations/cycles."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5000",
+          "date": "2026-12-06",
+          "locations": "Published PMC8214697 Library Preparation Methods line 177.",
+          "finding": "The native PTA arm enters KAPA HyperPlus without fragmentation, using IDT unique dual index adapters and a separate subsequent library PCR. The fragmented comparator preparation has a different scope."
+        }
+      ]
     },
     {
       "id": "si_appendix",
@@ -63,13 +71,19 @@
     {
       "id": "kapa_guide",
       "role": "linked_material",
-      "locator": "KAPA HyperPlus kit protocol cited in JATS line 177",
-      "availability": "unavailable",
+      "locator": "https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-HyperPlus-Kit_KR1145-%E2%80%93-v5.19.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5000",
+        "date": "2026-12-06",
+        "locations": "Original KAPA HyperPlus data sheet KR1145 v5.19 July 2019, Contents, adapter design and library amplification sections.",
+        "finding": "The kit family distinguishes its end-preparation and ligation reagents, external adapters and optional library-amplification components. The paper expressly skips the kit fragmentation step for the selected PTA route."
+      },
       "pass_2": null,
       "reason": "Cited vendor library-prep guide not obtained; adapter-end chemistry cannot be confirmed.",
-      "discovered_from": "paper"
+      "discovered_from": "paper",
+      "inspection_scope": "Period manufacturer data sheet KR1145 v5.19, July 2019."
     },
     {
       "id": "idt_udi",
@@ -81,6 +95,21 @@
       "pass_2": null,
       "reason": "Exact IDT UDI product/version is unnamed and corresponding oligo specification is not local.",
       "discovered_from": "paper"
+    },
+    {
+      "id": "idt_later_reference",
+      "role": "linked_material",
+      "locator": "https://idtsfblobstage.blob.core.windows.net/sitefinity/docs/default-source/protocol/idt_xgen-udi-umi-adapters-quick-reference-guide.pdf",
+      "source_version": "Original IDT 2022 UDI-UMI comparator only",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5000",
+        "date": "2026-12-06",
+        "locations": "Original IDT xGen UDI-UMI Quick Reference Guide RUO22-0700_001 04/22, identification and Figure 1.",
+        "finding": "It defines a specific later full-length UDI-plus-UMI product. The 2021 PTA paper does not establish that newer UMI family, its selected product generation, or exact strand orders."
+      }
     }
   ],
   "linked_information": {
@@ -109,7 +138,9 @@
       "scope": "Bounded repair of visible sequencing-library PCR for human single-cell PTA.",
       "locations": "Defining Methods line 177, KAPA KR1145 v5.19 pp. 5–7 and 14, and Illumina April 2019 adapter reference v11.",
       "findings": "Shows inferred outer P5 and P7 windows at indexing PCR and in the gel-recovered product. The native ligation precursor remains the PCR input.",
-      "deferred": ["Exact IDT index pair, primer bodies and binding geometry, and blocked-end processing."],
+      "deferred": [
+        "Exact IDT index pair, primer bodies and binding geometry, and blocked-end processing."
+      ],
       "verification": "Normal page build, all four local checks, pairing lint, and visible-sequence gate passed."
     },
     {
@@ -141,5 +172,6 @@
       "oligo_scraper": "Mandatory local bundle scraper:0 sequences in0 files; no absence conclusion derived.",
       "verification": "Local4-check suite/page build pass; scoped chemistry0contradictions7unresolved (native-preparation warning); sourceguard0checked0failed4unrepresented native inputs; pairing0problems; source-review schema valid."
     }
-  ]
+  ],
+  "checkpoint_5000_scope": "Both source-identified sample-index roles now persist through the compatible ligated and copied classes, while widths, physical orientation/occupancy and full PCR geometry stay open."
 }

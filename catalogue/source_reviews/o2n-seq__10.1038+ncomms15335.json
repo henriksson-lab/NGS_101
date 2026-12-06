@@ -37,6 +37,17 @@
       "source_version": "Published supplementary Fig1 caption and remaining figure captions; original graphical layout deferred",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "neb_e7370_manual_9_1",
+      "role": "vendor",
+      "locator": "https://www.neb.com/-/media/nebus/files/manuals/manuale7370.pdf?rev=d4ec4999efaa42b4bf78b9b1cb81b41c",
+      "source_version": "NEB E7370 manual revision 9.1 (January 2023), later same-kit comparator",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Published PMC5458117 Methods line 141; manufacturer NEB E7370 manual rev. 9.1, End Prep and Adaptor Ligation.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -73,6 +84,20 @@
         "Exact native second-strand priming, complete downstream displacement and adapter/PCR model."
       ],
       "verification": "Seven local checks, three topology/handoff assertions, private rendering and pairing passed."
+    },
+    {
+      "round": "post-5000",
+      "reviewer": "checkpoint_5000_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Published PMC5458117 Methods line 141; manufacturer NEB E7370 manual rev. 9.1, End Prep and Adaptor Ligation.",
+      "findings": "The study uses Ultra end-preparation and ligation reagents with scaled local inputs, a separately sourced NEXTflex 514102 adapter and explicit AMPure recovery. The standard NEB adapter/USER sequence is separate from the study handoff; pooling the two routes would introduce a second, unsupported ligation-associated USER treatment.",
+      "deferred": [
+        "Actual historical NEXTflex 514102 stock architecture and occupied sites; exact precursor ends after nick displacement."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "7 focused checks pass; publication graph blocked; no local renderer"
     }
   ],
   "independent_implementation_review": {

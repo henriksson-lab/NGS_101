@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "Original PMC5908213 JATS Standard Single Cell Library Construction and Combinatorial indexing via tagmentation and PCR paragraphs, lines 122-140",
         "finding": "Independently confirmed nuclei are sorted to indexed Tn5 wells, pooled, redistributed and PCR-indexed; the article points to custom sequencing primers described by Amini and separates QRP/DOP controls."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5000",
+          "date": "2026-12-06",
+          "locations": "Published PMC5908213 JATS Methods, Combinatorial indexing and Library quantification and sequencing, lines 134–138.",
+          "finding": "The study names Nextera PCR Master Mix supplied by FC-121-1031 and SYBR monitoring with local dual indexes. The cleaned library is quantified in a 200 bp–1 kb interval for 0.8 pM NextSeq loading."
+        }
+      ]
     },
     {
       "id": "supplement",
@@ -38,7 +46,15 @@
         "date": "2026-10-16",
         "locations": "Original MOESM252 extracted Methods lines 453-490, including indexed Tn5 transposome sequences and /5Phos/ mosaic-end complement at line 471",
         "finding": "The detailed supplement prints the phosphorylated ME complement and indexed Tn5 oligo families. The chemistry is an indexed transposome followed by indexed PCR, with dark index cycles in the run recipe."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5000",
+          "date": "2026-12-06",
+          "locations": "Published MOESM252, Supplementary Protocol §§3–5, text lines 326–377.",
+          "finding": "A 5 µL contribution per PCR well enters the pool. Qubit on a 2 µL aliquot informs the Bioanalyzer dilution. The 200 bp–1 kb result informs the 1 nM pool, which is taken to the reported 0.8 pM loading."
+        }
+      ]
     },
     {
       "id": "index_table",
@@ -73,13 +89,19 @@
     {
       "id": "nextera_kit",
       "role": "linked_material",
-      "locator": "Illumina Nextera DNA Sample Prep FC-121-1031",
-      "availability": "unavailable",
+      "locator": "https://assets.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_nextera/nexteradna/nextera-dna-library-prep-reference-guide-15027987-01.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5000",
+        "date": "2026-12-06",
+        "locations": "Original Illumina Nextera DNA Library Prep Guide 15027987 v01, printed cover, revision history and Kit Contents p. 25.",
+        "finding": "The listed FC-121-1031 kit includes NPM. Its index-kit and routine run directions do not replace the source-specified SCI-seq index geometry and acquisition."
+      },
       "pass_2": null,
       "reason": "Historical manufacturer loaded-transposome manual not present in bundle.",
-      "discovered_from": "paper"
+      "discovered_from": "paper",
+      "inspection_scope": "Period reference guide 15027987 v01, January 2016, scoped supplier comparison. Exact copy consulted in the study unassigned."
     }
   ],
   "linked_information": {
@@ -125,7 +147,7 @@
       "date": "2026-12-03",
       "documents": 3,
       "scope": "Local positive SCI-seq PCR landing geometry and source-defined well index families. No public reads sampled.",
-      "locations": "Vitak published PMC5908213 JATS Methods134; original MOESM252 Supplementary Protocol Second Sort and PCR Indexing lines326\u2013362 and Tables1\u20132 lines453\u2013750; Amini published corrected Supplementary Table4 original workbook rows9\u201323.",
+      "locations": "Vitak published PMC5908213 JATS Methods134; original MOESM252 Supplementary Protocol Second Sort and PCR Indexing lines326–362 and Tables1–2 lines453–750; Amini published corrected Supplementary Table4 original workbook rows9–23.",
       "oligo_scraper": "SCI-seq source bundle scanned; verified both printed primer families and transferred ends directly in Vitak Table 1/2.",
       "findings": "Supplementary Protocol gives the gap-extension step, Tn5 transferred ends and source PCR primer families. The 14-base s5 and 15-base s7 sites are computed on the actual gap-extended duplex, with the 10-base well indexes and flow-cell arms in 5-prime tails. Amini supports only scoped transferred-strand provenance.",
       "deferred": [
@@ -133,5 +155,6 @@
       ],
       "verification": "3 local tests, page build and pairing, 2 source oligos, geometry object and footprints, chemistry, notes, schema, diff."
     }
-  ]
+  ],
+  "checkpoint_5000_scope": "The graph retains the four barcode features while tracing the transfer and two analytical measurements through the acquisition handoff. The study guide edition and original missing PMC duplicate remain open. The representative amplicon relation verifies both primer tails, the retained template interval, and all four structured identifier projections. The PCR-installed index placeholders use IUPAC N on both the primer and product; their distinct feature identities and widths are unchanged."
 }

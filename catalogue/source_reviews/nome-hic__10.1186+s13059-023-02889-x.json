@@ -133,6 +133,17 @@
         "finding": "The nominal 10 ng RNA allocation enters the exact named kit. The guide supports random RT, template switching, indexing PCR 1, two AMPure preparation passes, rRNA-derived cDNA cleavage by R-Probes and ZapR, final PCR 2 enrichment and cleanup. The main study confirms paired RNA reads through its analysis section. Exact RNA cycles, sample indexes, oligo contacts and study modifications remain open."
       },
       "pass_2": null
+    },
+    {
+      "id": "kelly_nome_seq_original",
+      "role": "predecessor",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3514679.1/PMC3514679.1.xml",
+      "source_version": "Genome Research 22:2497–2506, final published JATS",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Defining main references 5 and 14; Additional file 1 pp. 4–5; Kelly 2012 PMC3514679 Methods lines 119–123.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -149,7 +160,7 @@
   "pending_linked_targets": [
     {
       "locator": "Main reference 5, Kelly et al. original NOMe-seq, DOI 10.1101/gr.143008.112",
-      "scope": "Footprinting predecessor remains unread in this round. Methyl-HiC reference 14 was checked for applicability to the on-bead DNA branch."
+      "scope": "Footprinting scope reviewed in post-5000; the Kelly predecessor does not supply the local NOMe-HiC library. Kelly supplemental material is retained as a deferred target if needed for a specific local dependency."
     },
     {
       "locator": "SIpp3\u20136MagMAXA31881/IDTstubby/TruSeq/ZymoD5006/KAPA originals",
@@ -239,6 +250,20 @@
         "Exact study RNA oligos, read cycles and indexes; remaining historical vendor originals and selected DNA and RNA end geometry. No public sequence reads sampled."
       ],
       "verification": "12 local checks, direct RNA workflow and parent provenance check, pairing lint, notes build and source review validation. Publication gate remains blocked by remaining authoritative inventory."
+    },
+    {
+      "round": "post-5000",
+      "reviewer": "checkpoint_5000_source_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Defining main references 5 and 14; Additional file 1 pp. 4–5; Kelly 2012 PMC3514679 Methods lines 119–123.",
+      "findings": "Kelly establishes native GpC footprinting and the separate endogenous methylation readout. Its bulk bisulfite library uses a different input and preparation and cannot supply NOMe-HiC Stubby adapters, primers or acquisitions. The local protocol controls the on-bead DNA branch.",
+      "deferred": [
+        "Local methylated Stubby and TruSeq extract, exact study library runs and linked vendor revisions."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "12 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
     }
   ]
 }

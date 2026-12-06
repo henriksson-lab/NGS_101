@@ -8,7 +8,7 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/cpt-seq__10.1038+ng.3119/ng.3119_PMC4409979.xml.txt",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Associated manuscript identity/flags;Results54\u201366;Methods104\u2013130."
+      "inspection_scope": "Associated manuscript identity/flags;Results54–66;Methods104–130."
     },
     {
       "id": "publisher_figures",
@@ -16,7 +16,7 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/cpt-seq__10.1038+ng.3119/ng.3119_41588_2014_BFng3119_MOESM1_ESM.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Correction notice;Figures1\u20134captions;Figure3/4originalPDFpp4\u20135 rendered,Figure3 enlarged for connector typography."
+      "inspection_scope": "Correction notice;Figures1–4captions;Figure3/4originalPDFpp4–5 rendered,Figure3 enlarged for connector typography."
     },
     {
       "id": "corrected_table4",
@@ -91,7 +91,7 @@
       "locator": "https://genome.cshlp.org/content/suppl/2014/10/06/gr.178319.114.DC1/Supplemental_Material.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Published PMC Cloud companion supplement, text lines 409\u2013417. The CPT-seq six-read description names two dark intervals between numeric and letter index components. Precise dark-cycle durations and primer operations remain open."
+      "inspection_scope": "Published PMC Cloud companion supplement, text lines 409–417. The CPT-seq six-read description names two dark intervals between numeric and letter index components. Precise dark-cycle durations and primer operations remain open."
     },
     {
       "id": "cpt_archived_na12878",
@@ -115,7 +115,7 @@
       "date": "2026-10-28",
       "documents": 3,
       "scope": "Capped source pass and private representative route,not full protocol/absence review.",
-      "locations": "Associated manuscript identity/flags;Results54\u201366;Methods104\u2013130.; Correction notice;Figures1\u20134captions;Figure3/4originalPDFpp4\u20135 rendered,Figure3 enlarged for connector typography.; Both workbook sheets including20May2015notice;all20transferred oligos,3runprimers and pMENTS.",
+      "locations": "Associated manuscript identity/flags;Results54–66;Methods104–130.; Correction notice;Figures1–4captions;Figure3/4originalPDFpp4–5 rendered,Figure3 enlarged for connector typography.; Both workbook sheets including20May2015notice;all20transferred oligos,3runprimers and pMENTS.",
       "findings": "Protein-held contiguity,EDTA/dilution/SDS order,two indexing tiers and historical kit IDs;not version-of-record procedural identity.; Restored Table4 notice and distinct molecular/index-cycle layouts;connectorA appears TCCACCC ingraphic vsTCCACGC in workbook,unadjudicated.; All24source transcriptions and5prime phosphate retained;no historical PCR oligos invented.",
       "deferred": [
         "Historical PCR primer members,final published procedural applicability and exact PCR product geometry.",
@@ -139,7 +139,7 @@
         "Actual96 transpositions each1ng/20uL receive20uLEDTA, then selected20uLof40uL perwell is pooled. Current whole-stopped-stock pooling needs selectedaliquots and untransferred20uLperwell; do not silently pool all40uL.",
         "Source96physicalPCRwells are preloaded with10uL5uMi7primer and200ngBSA BEFORE SDS. BSA is molecular and the sameactuali7stock must be present as surfaceblocker before acting asPCRprimer; not only a conditionlabel.",
         "Actual30uLNexteraNPM plus i5/water creates100uLPCR perwell; expose sameactualNPMenzyme/nucleotide/buffercomponents without inherited wholeprimer recipe. Later50uLof100uLfromeachwell ispooled, leaving untransferred50uLstocks. Co-present otherendproducts must not be selectively excluded by an unvalidated A/Breference.",
-        "Maintain protein-held association versus covalentDNA, EDTA\u2192dilution\u2192allocation\u2192SDS order, fourlinkedreadidentityparts notUMIs, and fullcorrection/connector/readmapping caveats.",
+        "Maintain protein-held association versus covalentDNA, EDTA→dilution→allocation→SDS order, fourlinkedreadidentityparts notUMIs, and fullcorrection/connector/readmapping caveats.",
         "Final BioAnalyzeranalytical material, source8pMcluster preparation and chosen loading/stockremainders require explicitsourcefates ifpublished; current exactfinalreference isconditional.",
         "Historicalprimer polymers/customrecipe are openquestions; do not invent an unavailable vendor document/URL to stand in for an unassigned value. No gateitemrequirednesschange or familydefault."
       ],
@@ -159,6 +159,20 @@
         "Unreviewed relevant original manuscript Word attachment still blocks closing the citation review. No public reads sampled."
       ],
       "verification": "Private preview builds; 31 local checks pass; zero pairing lint problems. The original required publication source item remains the sole graph blocker."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4980",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Amini et al. published PCR indexing PMC4409979 JATS lines 125–130; Corrected Supplementary Figures 3–4 and Table 4; Illumina FC-121-1012 adapter-sequence letter p. 3",
+      "scope": "Representative native library PCR and its study-specific reagent and acquisition evidence.",
+      "findings": "Connect the representative A1/B1 precursor to the N501/N701 PCR product under the claim checker. Verify retention and orientation of the four physical and virtual partition index components.",
+      "deferred": [
+        "Study-specific index well assignment, programmed dark-cycle lengths, and the complete original Index 2 primer context."
+      ],
+      "verification": "Native tests and schematic builds passed, pairing clean, zero chemistry contradictions.",
+      "oligo_scraper": "Ran the owning bundle oligo scraper. Existing source transcriptions were reused; no sequence values were edited."
     }
   ],
   "conclusion": "The companion published procedure identifies dark interval positions and reuse of the human libraries. Original exact programmed dark-cycle lengths, Index 2 primer and loaded index acquisition remain open.",

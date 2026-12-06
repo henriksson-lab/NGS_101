@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from chemdraw import Construct, Segment, feature
 from pcr import PCRGeometry
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
-                            SourceClaim, SourceDiscrepancy, StepKind)
+                            SourceClaim, SourceDiscrepancy, StepKind, Terminal, Disposition)
 from protocol_model import molecule, role
 import seqprimers as sp
 
@@ -100,12 +100,15 @@ def _picoplex_graph(source: str) -> ProtocolGraph:
             ((dna, InputRole.TEMPLATE), (quasi, InputRole.STRUCTURAL),
              (preamp_enzyme, InputRole.CATALYST), (preamp_cycling, InputRole.CONDITION)),
             (preamp,))
-    i5 = g.input("i5_primer", "8-nt i5 indexed amplification primer (Dual Index Plate row, D501–D508)",
-                 MaterialKind.OLIGO,
-                 inferred=True, source=source + " (index printed; complete primer bases proprietary)")
-    i7 = g.input("i7_primer", "8-nt i7 indexed amplification primer (Dual Index Plate column, D701–D706)",
-                 MaterialKind.OLIGO,
-                 inferred=True, source=source + " (index printed; complete primer bases proprietary)")
+    index_stock = g.input("index_stock", "One selected Dual Index Plate well (A1 representative)",
+                          MaterialKind.MOLECULAR)
+    i5 = g.product("i5_primer", "8-nt i5 index on the row primer (D501 in A1)",
+                   MaterialKind.OLIGO, inferred=True)
+    i7 = g.product("i7_primer", "8-nt i7 index on the column primer (D701 in A1)",
+                   MaterialKind.OLIGO, inferred=True)
+    g.react("index_stock_components", "Identify the two primer contributions from one selected well",
+            StepKind.GENERIC, ((index_stock,InputRole.TEMPLATE),), (i5,i7),
+            changes_molecule=False)
     pcr = g.input("pcr_enzyme", "Amplification Buffer + Amplification Enzyme", MaterialKind.CATALYST)
     pcr_cycling = g.input("pcr_cycling",
                           "same tube, 50 µL (optional EvaGreen/fluorescein): 95 °C 4 min; "
@@ -121,7 +124,7 @@ def _picoplex_graph(source: str) -> ProtocolGraph:
              (i7, InputRole.STRUCTURAL), (pcr, InputRole.CATALYST),
              (pcr_cycling, InputRole.CONDITION)), (library,),
             geometry=PCRGeometry.unavailable(
-                A1_LIBRARY,
+                preamp.state,
                 reason="Figure 4/7 specifies the indexes; their physical primer-binding sites and "
                        "complete primer sequences remain unassigned."))
     pool = g.product("pooled_libraries", "equal-volume pool of uniquely dual-indexed libraries",
@@ -142,7 +145,33 @@ def _picoplex_graph(source: str) -> ProtocolGraph:
             ((pool, InputRole.TEMPLATE), (ampure, InputRole.SELECTION)), (clean, waste),
             changes_molecule=False)
     g.discard(waste, "unincorporated primers and reagents removed with the bead supernatant")
-    g.sequence(clean, SequencingPlan(
+    assay_source = MANUAL + ", Library Quantification, p. 14; KAPA KR0405 v8.17 Product Description."
+    sample = g.product("qpcr_aliquot", "Analytical aliquot from the purified pool", MaterialKind.QC)
+    retained = g.product("retained_library", "Purified pool retained for clustering",
+                         MaterialKind.LIBRARY,state=clean.state,inferred=True)
+    g.react("allocate_pool_qpcr", "Reserve a separate sample for the manual’s qPCR option",
+            StepKind.SPLIT,((clean,InputRole.TEMPLATE),),(sample,retained),
+            changes_molecule=False,source=assay_source)
+    assay = g.input("pool_qpcr_assay", "KAPA Library Quantification Kit for Illumina",
+                    MaterialKind.CONDITION)
+    primer_mix = g.input("pool_qpcr_primers", "Shared KAPA Library Quantification Primer Premix targeting P5/P7",
+                         MaterialKind.MOLECULAR)
+    measured = g.product("measured_pool_qpcr", "Analytical qPCR measurement", MaterialKind.QC)
+    concentration = g.product("measured_pool_concentration", "Estimated concentration for clustering",
+                              MaterialKind.CONDITION)
+    g.react("quantify_pool", "Estimate amplifiable library concentration",
+            StepKind.GENERIC,((sample,InputRole.TEMPLATE),(assay,InputRole.CONDITION),
+                              (primer_mix,InputRole.STRUCTURAL)),
+            (measured,concentration),changes_molecule=False,source=assay_source)
+    g.mark_terminal(Terminal(measured.id,Disposition.QC,"Independent qPCR observation."))
+    loaded = g.product("loaded_library", "Quantified pool for Illumina sequencing",
+                       MaterialKind.LIBRARY,state=clean.state,inferred=True)
+    g.react("prepare_measured_library", "Prepare the retained pool using the measured concentration",
+            StepKind.GENERIC,((retained,InputRole.TEMPLATE),(concentration,InputRole.CONDITION)),
+            (loaded,),changes_molecule=False,source=assay_source)
+    g.declare_reviewed_scope(("allocate_pool_qpcr",assay.id,primer_mix.id,"quantify_pool",
+                              "prepare_measured_library",loaded.id),assay_source)
+    g.sequence(loaded, SequencingPlan(
         limitation="Illumina compatibility and dual indexes are published, but primer landing bases are not.",
         acquired_roles=("Read 1", "Index 1 (i7)", "Index 2 (i5)", "Read 2"),
         read_lengths={"Index 1 (i7)": 8, "Index 2 (i5)": 8},
@@ -170,7 +199,7 @@ def _picoplex_graph(source: str) -> ProtocolGraph:
         "Whether inputs below 6 pg are supported is not stated elsewhere in the manual."))
     g.declare_reviewed_scope((
         "cell", "lysis_reagent", "lyse", "quasi_random_primers", "preamp_enzyme",
-        "preamp_cycling", "preamp", "preamp_product", "i5_primer", "i7_primer",
+        "preamp_cycling", "preamp", "preamp_product", "index_stock", "index_stock_components", "i5_primer", "i7_primer",
         "pcr_enzyme", "pcr_cycling", "index_pcr", "library", "pool", "pooled_libraries",
         "other_libraries", "ampure", "ampure_cleanup", "purified_pool"), source)
     return g.require_publishable()

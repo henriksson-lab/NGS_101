@@ -19,7 +19,15 @@
         "date": "2026-10-15",
         "locations": "Original JATS lines 38-40 and 65-68",
         "finding": "Original states 27-nt common primer plus 8 variable bases and points to supplementary data; the full primer sequence cannot be ruled absent while DOCX is unavailable."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5000",
+          "date": "2026-12-06",
+          "locations": "Original Science 2012 PMC3600412 JATS, lines 36–42 and Figure 1 caption.",
+          "finding": "The native SW480 assay supplies amplified DNA for sequencing. These sections describe the representative handle architecture but do not disclose the specific downstream library kit, indexes or acquisition molecule."
+        }
+      ]
     },
     {
       "id": "supplement",
@@ -99,5 +107,6 @@
       "scope": "Regional inferred handle and derived stem in the selected human WGA route. No read analysis or absence claim.",
       "verification": "Normal build, graph construction, pairing lint and sequence gate."
     }
-  ]
+  ],
+  "checkpoint_5000_scope": "No schematic change. The exact NIHMS445444 supplementary DOCX still returned an HTML download interstitial rather than an inspectable original; the accessible lab-mirrored article does not substitute for the supplement. No additional study-specific priming or library details were assigned."
 }

@@ -9,8 +9,8 @@ import sys as _sys
 from pathlib import Path as _Path
 _sys.path.insert(0, str(_Path(__file__).resolve().parents[2]))
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
-from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
+from pcr import PCRGeometry, PCRPrimer
+from protocol_graph import (Disposition, InputRole, MaterialKind, MolecularRelation, ProtocolGraph,
                             SequencingPlan, StepKind, Terminal)
 from protocol_model import molecule, role
 
@@ -293,9 +293,61 @@ def protocol_graph():
                    "si_clean_1", "purified indexed library", "PCR reagents and primers in the supernatant",
                    kind=MaterialKind.LIBRARY, state=final)
     library = _cleanup(graph, si1, "si_cleanup_2", "Post-SI-PCR SPRIselect cleanup 2 (50 µl)",
-                       "library", "indexed Chromium 3' v1 library", "residual primers in the supernatant",
+                       "post_index_library", "indexed Chromium 3' v1 library", "residual primers in the supernatant",
                        kind=MaterialKind.LIBRARY, state=final)
-    graph.sequence(library, SequencingPlan(library=final, primers=SEQ_PRIMERS,
+    qc_source = "10x CG00026 Rev B §4.11, Post Library Construction Quantification."
+    kapa_source = "Roche KR0405 v8.17 (January 2017), pp. 1–2 and 6–7, KK4824."
+    sample = graph.product("kapa_library_sample", "Diluted library aliquot for KAPA qPCR",
+                           MaterialKind.MOLECULAR, state=final)
+    retained = graph.product("library", "Indexed library retained for sequencing",
+                             MaterialKind.LIBRARY, state=final)
+    graph.react("allocate_kapa_sample", "Set aside a separate aliquot of the completed library",
+                StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (sample, retained),
+                changes_molecule=False, source=qc_source)
+    premix = graph.input("kapa_primer_premix", "KK4824 Library Quantification Primer Premix",
+                         MaterialKind.MOLECULAR, source=kapa_source)
+    p5_sequence, p7_sequence = il.KAPA_LIBRARY_QUANTIFICATION_PRIMERS
+    p5 = graph.product("kapa_p5", "Primer 1 in the KAPA premix", MaterialKind.OLIGO,
+                       state=Construct([seg("KAPA Primer 1", p5_sequence)]))
+    p7 = graph.product("kapa_p7", "Primer 2 in the same premix", MaterialKind.OLIGO,
+                       state=Construct([seg("KAPA Primer 2", p7_sequence)]))
+    graph.react("inventory_kapa_primers", "Identify the two supplied KAPA primer components",
+                StepKind.GENERIC, ((premix, InputRole.TEMPLATE),), (p5, p7),
+                changes_molecule=False, source=kapa_source)
+    qmix = graph.input("kapa_qpcr_master_mix", "KK4824 Universal SYBR FAST qPCR Master Mix",
+                       MaterialKind.CATALYST, source=kapa_source)
+    standards = graph.input("kapa_dna_standards", "KK4824 DNA standards for independent reference wells",
+                            MaterialKind.MOLECULAR, source=kapa_source)
+    curve = graph.product("kapa_calibration_curve", "Calibration curve from independent standards",
+                          MaterialKind.CONDITION)
+    measured_standards = graph.product("kapa_measured_standards", "Assayed KAPA DNA standards",
+                                       MaterialKind.QC)
+    graph.react("kapa_calibration", "Obtain the calibration curve in separate reference wells",
+                StepKind.GENERIC, ((standards, InputRole.TEMPLATE),), (curve, measured_standards),
+                changes_molecule=False, source=qc_source)
+    graph.mark_terminal(Terminal(measured_standards.id, Disposition.QC, "Independent reference wells."))
+    assayed = graph.product("kapa_amplified_sample", "Amplified analytical aliquot",
+                            MaterialKind.MOLECULAR, state=final, inferred=True)
+    graph.react("kapa_qpcr", "Amplify the representative library aliquot for quantification",
+                StepKind.PCR, ((sample, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
+                               (p7, InputRole.STRUCTURAL), (qmix, InputRole.CATALYST)),
+                (assayed,), geometry=PCRGeometry.exact(
+                    sample.state, PCRPrimer("KAPA Primer 1", p5_sequence),
+                    PCRPrimer("KAPA Primer 2", p7_sequence),
+                    statement="Contacts match the representative canonical P5 and P7 ends. "
+                              "CG00026 Rev B §5 identifies the end architecture and the exact "
+                              "commercial first-cycle library indexing chemistry remains open."),
+                relations=(MolecularRelation.PCR_PRODUCT,), source=qc_source)
+    result = graph.product("kapa_qc_result", "Library aliquot after qPCR quantification", MaterialKind.QC)
+    graph.react("measure_kapa_sample", "Measure library concentration against the reference curve",
+                StepKind.GENERIC, ((assayed, InputRole.TEMPLATE), (curve, InputRole.CONDITION)),
+                (result,), changes_molecule=False, source=qc_source)
+    graph.mark_terminal(Terminal(result.id, Disposition.QC, "Outside the sequencing library."))
+    graph.declare_reviewed_scope(("allocate_kapa_sample", "kapa_calibration", "kapa_qpcr",
+                                  "measure_kapa_sample", retained.id), qc_source)
+    graph.declare_reviewed_scope((premix.id, "inventory_kapa_primers", qmix.id, standards.id),
+                                 kapa_source)
+    graph.sequence(retained, SequencingPlan(library=final, primers=SEQ_PRIMERS,
                    acquired_roles=tuple(p.role for p in SEQ_PRIMERS),
                    read_lengths={"Read 1": 98, "Index 1 (i7)": 14, "Index 2 (i5)": 8, "Read 2": 10}))
     # Checked 2026-10-17 against paper Methods (JATS line 252) and CG00026 Rev B Steps 1–4.
@@ -308,5 +360,5 @@ def protocol_graph():
         "r1_adaptor", "ligase", "ligate", "ligation_cleanup_1", "ligation_cleanup_1_beads",
         "ligation_cleanup_2", "ligation_cleanup_2_beads", "index_forward", "index_reverse",
         "index_polymerase", "index_pcr", "si_cleanup_1", "si_cleanup_1_beads", "si_cleanup_2",
-        "si_cleanup_2_beads", "library"], authority)
+        "si_cleanup_2_beads", "post_index_library"], authority)
     return graph.require_publishable()

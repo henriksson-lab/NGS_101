@@ -12,7 +12,7 @@ from page import head,info
 from pcr import PCRGeometry,PCRPrimer
 from protocol_model import role
 from protocol_graph import (ProtocolGraph,InputRole as R,MaterialKind as K,StepKind as S,
-    SequencingPlan,SourceItem,Terminal,Disposition)
+    SequencingPlan,SourceItem,Terminal,Disposition,MolecularRelation)
 
 PAGE_FILE='cpt-seq.html'
 PUBLISHED_PDF = "https://web.stanford.edu/class/gene211/pdfs/Amini-haplotype-resolved-whole-genome-nature-genetics-2014.pdf"
@@ -237,7 +237,8 @@ def protocol_graph():
                 statement="Figure 3 and the corrected Table 4 specify the A/B connector order. "
                           "The 2012 Illumina FC-121-1012 letter gives both connector-binding primer "
                           "ends. The duplex is the intended A1/B1 example after initial extension. "
-                          "N501/N701 illustrate kit members, and no experimental well is assigned."))
+                          "N501/N701 illustrate kit members, and no experimental well is assigned."),
+            relations=(MolecularRelation.PCR_PRODUCT,))
     other_libs=g.input('other_libraries','Corresponding indexed PCR products from other physical wells',K.MOLECULAR)
     all_libs=g.product('all_libraries','Pooled physical-well PCR products',K.MOLECULAR,state=final_reference(),inferred=True)
     pcr_transfer=g.product('pcr_transfer','50 µL from the representative PCR',K.MOLECULAR,

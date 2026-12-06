@@ -174,6 +174,20 @@
         "Corresponding historical CG000086 revision and exact analytical inputs remain open."
       ],
       "verification": "Original comparison and scraper; no reads sampled."
+    },
+    {
+      "round": "2026-12-06-source-curation-5000",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Official 10x CG000109 Rev D Fig. 2 and Table 2B text 44–67 and 581–606; later official 10x CG000086 Rev K §6.7 and quantification appendix.",
+      "oligo_scraper": "Mandatory bundle scraper reviewed. Findings checked in the listed originals.",
+      "scope": "Native analytical branch and the specified delegated operation or material only.",
+      "findings": "CG000109 Rev D directly identifies P5/P7 ends, Read 1 CBC/UMI, Read 2 biological insert and i7 sample index for the selected 5-prime GEX option. The later user guide’s QC is a reference for its own revision.",
+      "deferred": [
+        "Revision-matched user-guide QC and kit formulation. No later-guide procedure imported."
+      ],
+      "verification": "Compared current graph with the listed originals. Full review schema validated."
     }
   ]
 }

@@ -11,7 +11,7 @@ from batch_ngs import seg
 from chemdraw import Construct, Row, Scene, feature, revcomp
 from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
-                            StepKind)
+                            StepKind, MolecularRelation)
 
 TITLE = "SCI-seq — single-cell combinatorial-indexed genome sequencing"
 NOTES = "01_sci-seq.html"
@@ -36,7 +36,7 @@ I2_SEQ = nx.ME_RC + revcomp(C15)
 
 FINAL_LIBRARY = Construct([
     seg("P5", il.P5, "p5"),
-    seg("PCR i5", "J" * 10, "cbc", placeholder=True,
+    seg("PCR i5", "N" * 10, "cbc", placeholder=True,
         feature=feature("cell_pcr_i5", "cell_barcode", "combinatorial", group="cell_id", part="PCR i5")),
     seg("S5", nx.S5, "s5"), seg("A connector", CONNECTOR_A, "me"),
     seg("transposase i5", "K" * 8, "cbc", placeholder=True,
@@ -49,7 +49,7 @@ FINAL_LIBRARY = Construct([
         feature=feature("cell_tn5_i7", "cell_barcode", "combinatorial", group="cell_id", part="transposase i7")),
     seg("B connector reverse complement", revcomp(CONNECTOR_B), "me"),
     seg("S7 reverse complement", nx.S7_RC, "s7"),
-    seg("PCR i7 reverse complement", "I" * 10, "cbc", placeholder=True,
+    seg("PCR i7 reverse complement", "N" * 10, "cbc", placeholder=True,
         feature=feature("cell_pcr_i7", "cell_barcode", "combinatorial", group="cell_id", part="PCR i7")),
     seg("P7 reverse complement", il.P7_RC, "p7"),
 ], name="quad-index SCI-seq library")
@@ -59,13 +59,12 @@ GAP_EXTENDED = Construct(FINAL_LIBRARY.segments[2:-2],
                          name="Gap-extended Tn5-tagged SCI-seq duplex")
 PCR_I5 = Construct([
     FINAL_LIBRARY.segments[0],
-    seg("PCR i5", "N" * 10, "cbc", placeholder=True,
-        feature=FINAL_LIBRARY.segments[1].feature),
+    FINAL_LIBRARY.segments[1],
     FINAL_LIBRARY.segments[2],
 ], name="10-base PCR-well i5 primer family")
 PCR_I7 = Construct([
     seg("P7", il.P7, "p7"),
-    seg("PCR i7", "N" * 10, "cbc", placeholder=True,
+    seg("PCR i7", revcomp(FINAL_LIBRARY.segments[-2].top), "cbc", placeholder=True,
         feature=FINAL_LIBRARY.segments[-2].feature),
     seg("S7", nx.S7, "s7"),
 ], name="10-base PCR-well i7 primer family")
@@ -159,22 +158,32 @@ def protocol_graph():
         statement="Vitak Supplementary Protocol Tables 1 and 2 give the transferred "
                   "Tn5 ends and indexed PCR primer families. The 3′ s5 and s7 blocks anneal "
                   "to the gap-extended duplex. Index and flow-cell blocks are 5′ primer tails.")
-    polymerase=graph.input("pcr_polymerase","real-time library PCR polymerase",
+    polymerase=graph.input("pcr_polymerase","Nextera PCR Master Mix from kit FC-121-1031",
                            MaterialKind.CATALYST)
+    sybr=graph.input("library_pcr_sybr", "SYBR Green, FMC BioProducts 50513",
+                    MaterialKind.CONDITION)
     library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,
                           state=FINAL_LIBRARY)
     graph.react("library_pcr","Add second PCR-well indexes: 15–20 cycles monitored in real time",
                 StepKind.PCR,
                 ((extended,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),
-                 (i7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
-                (library,),geometry=geometry)
+                 (i7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST),(sybr,InputRole.CONDITION)),
+                (library,),geometry=geometry,relations=(MolecularRelation.PCR_PRODUCT,))
     finishing_source = SOURCE + " Online Methods, combinatorial indexing"
     other_wells = graph.input(
         "other_pcr_wells", "Indexed PCR products from the other wells", MaterialKind.LIBRARY)
+    aliquot = graph.product("pcr_pool_contribution", "5 µL of the selected PCR well",
+                           MaterialKind.LIBRARY,state=library.state)
+    balance = graph.product("pcr_well_remainder", "Untransferred PCR well material",
+                           MaterialKind.MOLECULAR,state=library.state)
+    graph.react("allocate_pcr_pool", "Transfer the source-specified volume into the pool",
+                StepKind.SPLIT,((library,InputRole.TEMPLATE),),(aliquot,balance),
+                changes_molecule=False,source=finishing_source)
+    graph.mark_terminal(Terminal(balance.id,Disposition.UNRESOLVED,"Its later fate is unassigned."))
     pooled = graph.product("pooled_pcr_library", "Pool of indexed PCR aliquots",
                            MaterialKind.LIBRARY, state=FINAL_LIBRARY)
     graph.react("pool_pcr_library", "Pool 5 µL from each PCR well", StepKind.POOL,
-                ((library, InputRole.TEMPLATE), (other_wells, InputRole.TEMPLATE)),
+                ((aliquot, InputRole.TEMPLATE), (other_wells, InputRole.TEMPLATE)),
                 (pooled,), changes_molecule=False)
     column = graph.input("qiagen_column", "QIAquick PCR Purification column (Qiagen 28104)",
                          MaterialKind.SELECTION)
@@ -187,11 +196,57 @@ def protocol_graph():
                 (eluate, removed), changes_molecule=False)
     graph.discard(removed, "Column purification removes material from the sequencing pool.")
     graph.declare_reviewed_scope(
-        (other_wells.id, "pool_pcr_library", column.id, "purify_pcr_pool", eluate.id),
+        (other_wells.id, "allocate_pcr_pool", "pool_pcr_library", column.id, "purify_pcr_pool", eluate.id),
         finishing_source)
-    graph.sequence(eluate, SequencingPlan(library=FINAL_LIBRARY, primers=tuple(SEQ_PRIMERS)))
+    qc_source = SOURCE + " Online Methods and Supplementary Protocol §4, Library Clean Up and Quantification."
+    sample = graph.product("bioanalyzer_sample", "Analytical material reserved for fragment quantification",
+                           MaterialKind.QC)
+    qubit_sample = graph.product("qubit_sample", "2 µL of the cleaned pool for dsDNA HS Qubit",
+                                 MaterialKind.QC)
+    retained = graph.product("retained_library", "Library stock retained for sequencing",
+                             MaterialKind.LIBRARY,state=eluate.state)
+    graph.react("allocate_final_qc", "Withdraw separate aliquots for final library measurements",
+                StepKind.SPLIT,((eluate,InputRole.TEMPLATE),),(qubit_sample,sample,retained),
+                changes_molecule=False,source=qc_source)
+    qubit = graph.input("qubit_assay", "Qubit dsDNA HS assay", MaterialKind.CONDITION)
+    qubit_result = graph.product("qubit_result", "Measured Qubit aliquot", MaterialKind.QC)
+    qubit_concentration = graph.product("qubit_concentration", "Measured DNA concentration for assay dilution",
+                                        MaterialKind.CONDITION)
+    graph.react("measure_qubit", "Measure the cleaned pool with Qubit",
+                StepKind.GENERIC,((qubit_sample,InputRole.TEMPLATE),(qubit,InputRole.CONDITION)),
+                (qubit_result,qubit_concentration),changes_molecule=False,source=qc_source)
+    graph.mark_terminal(Terminal(qubit_result.id,Disposition.QC,"Independent analytical sample."))
+    diluted = graph.product("diluted_bioanalyzer_sample", "1 µL analytical input at about 4 ng/µL",
+                            MaterialKind.QC)
+    graph.react("prepare_bioanalyzer_sample", "Use the Qubit measurement to prepare the analytical dilution",
+                StepKind.GENERIC,((sample,InputRole.TEMPLATE),(qubit_concentration,InputRole.CONDITION)),
+                (diluted,),changes_molecule=False,source=qc_source)
+    assay = graph.input("bioanalyzer_kit", "Agilent High Sensitivity Bioanalyzer kit 5067-4626",
+                        MaterialKind.CONDITION)
+    measured = graph.product("assayed_library_sample", "Assayed analytical library aliquot",
+                             MaterialKind.QC)
+    estimate = graph.product("library_concentration", "Measured concentration for the 200 bp–1 kb interval",
+                             MaterialKind.CONDITION)
+    graph.react("quantify_library", "Measure concentration in the reported fragment interval",
+                StepKind.GENERIC,((diluted,InputRole.TEMPLATE),(assay,InputRole.CONDITION)),
+                (measured,estimate),changes_molecule=False,source=qc_source)
+    graph.mark_terminal(Terminal(measured.id,Disposition.QC,"Independent analytical sample."))
+    normalized = graph.product("normalized_library", "Library pool diluted to 1 nM",
+                               MaterialKind.LIBRARY,state=eluate.state)
+    graph.react("normalize_library", "Use the Bioanalyzer result to prepare the 1 nM pool",
+                StepKind.GENERIC,((retained,InputRole.TEMPLATE),(estimate,InputRole.CONDITION)),
+                (normalized,),changes_molecule=False,source=qc_source)
+    loaded = graph.product("loaded_library", "Library loaded at 0.8 pM on NextSeq 500",
+                           MaterialKind.LIBRARY,state=eluate.state)
+    graph.react("prepare_loading", "Prepare the pool for the reported run concentration",
+                StepKind.GENERIC,((normalized,InputRole.TEMPLATE),),
+                (loaded,),changes_molecule=False,source=qc_source)
+    graph.declare_reviewed_scope(("allocate_final_qc",qubit.id,"measure_qubit","prepare_bioanalyzer_sample",
+                                  assay.id,"quantify_library","normalize_library","prepare_loading",loaded.id),
+                                 qc_source)
+    graph.sequence(loaded, SequencingPlan(library=FINAL_LIBRARY, primers=tuple(SEQ_PRIMERS)))
     graph.declare_reviewed_scope((
         "nuclei","depletion_condition","deplete_nucleosomes","indexed_transposome",
         "tn5","tagment","sorting_rule","resort","gap_polymerase","gap_extend",
-        "pcr_i5","pcr_i7","pcr_polymerase","library_pcr","library"),SOURCE)
+        "pcr_i5","pcr_i7","pcr_polymerase","library_pcr_sybr","library_pcr","library"),SOURCE)
     return graph.require_publishable()

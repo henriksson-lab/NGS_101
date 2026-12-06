@@ -109,6 +109,32 @@
         "date": "2026-12-06",
         "locations": "Original Illumina Nextera DNA Library Prep Reference Guide 15027987 v01, printed cover and Kit Contents p. 25.",
         "finding": "The first-party guide names FC-121-1012 as the Nextera Index Kit, whereas NPM is a component of the DNA Library Prep Kit. The original source catalogue mismatch is displayed with no inferred replacement code."
+      },
+      "pass_2": {
+        "reviewer": "independent checkpoint 5000 manufacturer review",
+        "date": "2026-12-06",
+        "locations": "Cached original Illumina 15027987 v01 p. 25, extracted 1196–1277, compared with Cusanovich published Methods lines 117 and 133",
+        "finding": "FC-121-1012 is the 96-index kit. The reagent list separately places NPM in the DNA Library Prep Kit. Table S12 primers remain the study authority."
+      }
+    },
+    {
+      "id": "amini_2014_custom_tn5_and_sequencing",
+      "role": "linked_material",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4409979/",
+      "discovered_from": "paper",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "molecular-transition audit",
+        "date": "2026-12-06",
+        "locations": "Published Amini et al. Online Methods, Transposition through Cluster generation and sequencing, lines 119–130",
+        "finding": "Names FC-121-1012 for indexing oligos and FC-121-1031 for NPM. Its HiSeq 51-base paired-end run uses distinct custom sequencing primers and does not specify the 2018 NextSeq index settings."
+      },
+      "pass_2": {
+        "reviewer": "independent checkpoint 5000 Amini review",
+        "date": "2026-12-06",
+        "locations": "Published Amini PMC4409979 JATS lines 119–130, Transposition of HMW gDNA, PCR indexing and Cluster generation and sequencing; 2018 Nature PMC5866720 JATS lines 117 and 133.",
+        "finding": "Amini uses the FC-121-1031 kit for TD buffer and NPM and explicitly orders both Nextera index primers from FC-121-1012. Its custom-primer and run details describe 51-base paired reads on HiSeq 2000. The 2018 method instead prints FC-121-1012 alongside NPM and describes a custom NextSeq run. Amini supports the reagent-code discrepancy and the historical method attribution, while the actual 2018 NPM SKU and NextSeq index-read settings remain open."
       }
     }
   ],
@@ -161,7 +187,21 @@
         "Earlier method citation and current sequencing platform details outside this selected original PCR scope"
       ],
       "oligo_scraper": "Bundle scrape ran (51 hits across two representations; four large unrelated files skipped). Verified P5 and P7 original family rows in the source workbook independently."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4980",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Cusanovich et al. Online Methods JATS 117–133; Illumina 15027987 v01 p. 25, extracted 1196–1277; Amini et al. PMC4409979 JATS lines 119–130",
+      "scope": "Representative native library PCR and its study-specific reagent and acquisition evidence.",
+      "findings": "Independently confirm the vendor catalogue conflict. Add the cited Amini comparison to the public note and show the study-specific NextSeq read length apart from Amini’s HiSeq acquisition.",
+      "deferred": [
+        "2018 supplied NPM catalogue assignment and complete programmed NextSeq index recipe."
+      ],
+      "verification": "Native tests and schematic builds passed, pairing clean, zero chemistry contradictions.",
+      "oligo_scraper": "Ran the owning bundle oligo scraper. Existing source transcriptions were reused; no sequence values were edited."
     }
   ],
-  "checkpoint_4980_scope": "A new vendor comparison adds a study-specific catalogue discrepancy. Vendor-source second pass and physical NPM catalogue assignment remain open."
+  "checkpoint_4980_scope": "The Illumina and Amini sources now have two located passes. The supplied NPM code and exact NextSeq index settings remain open."
 }

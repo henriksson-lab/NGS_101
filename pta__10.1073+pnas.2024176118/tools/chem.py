@@ -6,7 +6,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
-from chemdraw import Construct, Scene, Segment, revcomp
+from chemdraw import Construct, Scene, Segment, revcomp, feature
 from illumina import P5, P7
 from pcr import PCRGeometry
 from protocol_graph import (InputRole as I, MaterialKind as M,
@@ -31,6 +31,12 @@ LIBRARY_SOURCE = ("KAPA HyperPlus KR1145 v5.19, Library Amplification; Illumina 
                   "Sequences 1000000002694 v11, IDT UDI sections")
 P5_INTERVAL = Segment("P5 outer interval", P5[:20], inferred=True)
 P7_INTERVAL = Segment("P7 outer interval", revcomp(P7[:20]), inferred=True)
+I5_INDEX = feature("pta.udi.i5", "sample_index", "unknown", group="pta.udi")
+I7_INDEX = feature("pta.udi.i7", "sample_index", "unknown", group="pta.udi")
+I5_REGION = Segment("i5 index region", "[i5 index body unassigned]",
+                    placeholder=True, inferred=True, feature=I5_INDEX)
+I7_REGION = Segment("i7 index region", "[i7 index body unassigned]",
+                    placeholder=True, inferred=True, feature=I7_INDEX)
 FINAL_LIBRARY = None
 SEQ_PRIMERS = ()
 SEQUENCING_ENDING = "NovaSeq 6000 sequencing of the recovered 400–700-bp library; native primer sites and run/index mask remain unassigned."
@@ -70,12 +76,13 @@ def populations(stage):
                        "can yield this product remains unassigned.")
         sc.strand("carried", [role("possible carried genomic DNA, terminated products and primers; class allocation unassigned")], label="independent possible carried originals")
     elif stage == "ligated":
-        sc.strand("ligated", [role("native UDI-ligated PTA DNA; adapter strands, sealed junctions and index widths unassigned")], label="native ligation-product population")
+        sc.strand("ligated", [I5_REGION, role("native UDI-ligated PTA DNA; adapter strands and junctions unassigned"),
+                             I7_REGION], label="Conditional dual-index-bearing strand class")
         sc.strand("carried", [role("possible unligated/terminated originals and free adapters; physical recovery unassigned")], label="independent possible carried populations")
     elif stage in {"pcr", "selected"}:
         sc.strand("copies", [
-            P5_INTERVAL, role("i5-side adapter and junction"), role("PTA insert copy"),
-            role("i7-side adapter and junction"), P7_INTERVAL,
+            P5_INTERVAL, I5_REGION, role("i5-side adapter and junction"), role("PTA insert copy"),
+            role("i7-side adapter and junction"), I7_REGION, P7_INTERVAL,
         ], label="Representative amplified strand with inferred outer intervals")
         sc.strand("carried", [role("possible carried original DNA, alpha-thio-ddN products, adapters and primers; recovery unassigned")], label="independent possible original populations")
         sc.note("copies", "DNA copying does not recreate a template phosphorothioate bond. Gel selection does not establish component-specific removal within the retained window.")

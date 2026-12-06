@@ -5,6 +5,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from dataclasses import dataclass,replace
 from chemdraw import Construct,Scene,Segment,feature,revcomp,panel,workflow_from_protocol_graph,workflow_panel
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
+from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PrimerExtension
 from protocol_model import role
 from page import head,info
@@ -61,7 +62,7 @@ ADDITIVE_MAIN='CCTTGGCACCCGAGAATTCC'
 P5=il.NEBNEXT_UNIVERSAL_PRIMER
 RPI_TAIL='GTGACTGGAGTTCCTTGGCACCCGAGAATTCCA'
 TRANSCRIBED=(ANCHOR_SI,CO,HANDLE+'N'*8+'A30',ADDITIVE_SI,il.P7+'N'*6+RPI_TAIL,P5)
-ENDPOINTS=('barcode_loading','assembly')
+ENDPOINTS=('barcode_loading','endogenous_ready_kept','assembly')
 @dataclass(frozen=True)
 class MembraneComplex:
     version:str='published_si'
@@ -235,7 +236,7 @@ def protocol_graph():
     endogenous=g.product('endogenous','Bead-bound endogenous cDNA fraction retained for separate10x library preparation',K.MOLECULAR)
     tags=g.product('tag_supernatant','Barcode-derived DNA supernatant; RETAINED, not discarded',K.MOLECULAR)
     g.react('size_partition','Separate endogenous bead fraction from barcode supernatant',S.SELECTION,((amplified,R.TEMPLATE),(spri,R.SELECTION)),(endogenous,tags))
-    g.mark_terminal(Terminal(endogenous.id,Disposition.UNRESOLVED,'Original10x endogenous library preparation and run geometry remain unassembled; this fraction is physically retained'))
+    endogenous_library(g, endogenous)
     clean=cleanup(g,'barcode_enrichment',tags,'Recovered barcode-derived cDNA','3.2×finalSPRI plus1.8×isopropanol;ethanol washes;EBelution',
                   state=unknown('Recovered barcode-derived cDNA'))
     yield_source = 'Published MULTI-seq Methods, scRNA-seq and snRNA-seq library preparation (PMC6837808)'
@@ -292,6 +293,53 @@ def protocol_graph():
                                  LIMIT))
     return g
 
+def endogenous_library(graph, cdna):
+    source = ('Published MULTI-seq Methods, endogenous post-SPRI handoff; '
+              '10x Chromium v2 CG00052 Rev. E, Step 3, historical reference')
+    fragmentation = graph.input('endogenous_fragmentation_mix',
+                                'Chromium v2 fragmentation and end-preparation mix', K.CATALYST)
+    prepared = graph.product('endogenous_prepared',
+                             'Fragmented and end-prepared endogenous cDNA', K.MOLECULAR)
+    graph.react('endogenous_endprep', 'Fragment, end repair and dA-tail endogenous cDNA',
+                S.FRAGMENTATION, ((cdna, R.TEMPLATE), (fragmentation, R.CATALYST)),
+                (prepared,), source=source)
+    prepared = cleanup(graph, 'endogenous_size', prepared, 'Recovered endogenous cDNA',
+                       'Chromium v2 double-sided SPRI size selection')
+    adapter = graph.input('endogenous_adapter', 'Chromium v2 Adaptor Mix', K.ADAPTER)
+    ligase = graph.input('endogenous_ligase', 'Chromium v2 DNA Ligase mix', K.CATALYST)
+    adapted = graph.product('endogenous_adapted', 'Endogenous cDNA with library adaptors', K.MOLECULAR)
+    graph.react('endogenous_ligation', 'Ligate Chromium v2 library adaptors to endogenous cDNA',
+                S.LIGATION, ((prepared, R.TEMPLATE), (adapter, R.STRUCTURAL),
+                             (ligase, R.CATALYST)), (adapted,), source=source,
+                geometry=AdapterLigationGeometry.unavailable(
+                    'The historical stock adapter ends and occupied study junction remain open.'))
+    adapted = cleanup(graph, 'endogenous_ligation_cleanup', adapted, 'Recovered ligation products',
+                      'Chromium v2 post-ligation SPRI cleanup')
+    forward = graph.input('endogenous_si_primer', 'Chromium v2 SI-PCR Primer', K.OLIGO)
+    reverse = graph.input('endogenous_index_primer', 'Chromium v2 selected i7 index mix', K.OLIGO)
+    enzyme = graph.input('endogenous_pcr_mix', 'Chromium v2 Amplification Master Mix', K.CATALYST)
+    amplified = graph.product('endogenous_amplified',
+                              'Indexed endogenous cDNA products', K.MOLECULAR)
+    graph.react('endogenous_si_pcr', 'Index and amplify the endogenous cDNA library',
+                S.PCR, ((adapted, R.TEMPLATE), (forward, R.STRUCTURAL),
+                        (reverse, R.STRUCTURAL), (enzyme, R.CATALYST)), (amplified,),
+                source=source, geometry=PCRGeometry.unavailable(
+                    adapted.state, reason='The study kit revision, primer members, actual insert '
+                    'and occupied sites are unresolved.'))
+    library = cleanup(graph, 'endogenous_ready', amplified, 'Recovered indexed endogenous library',
+                      'Chromium v2 post-PCR double-sided SPRI size selection', kind=K.LIBRARY)
+    graph.declare_reviewed_scope((
+        'endogenous_fragmentation_mix', 'endogenous_endprep', 'endogenous_size_selection',
+        'endogenous_size', 'endogenous_adapter', 'endogenous_ligase', 'endogenous_ligation',
+        'endogenous_ligation_cleanup_selection', 'endogenous_ligation_cleanup',
+        'endogenous_si_primer', 'endogenous_index_primer', 'endogenous_pcr_mix',
+        'endogenous_si_pcr', 'endogenous_ready_selection', 'endogenous_ready',
+    ), source)
+    graph.mark_terminal(Terminal(library.id, Disposition.UNRESOLVED,
+                                 'The study reports separate endogenous sequencing. '
+                                 'Exact study index stock and acquired read cycles remain open.'))
+
+
 def detail():
     return (
         info(f'<a href="{MAIN_PDF}#page=10">Final published Methods</a> and '
@@ -321,7 +369,8 @@ def source_checks(c,g):
         c('Separate physical strands retained for '+variant,len(sc.strands),3)
         c('Version-specific anchor conserved through Scene for '+variant,''.join(s.top for s in sc.strands['anchor'].segs),state.anchor)
     c('Barcode supernatant supplies barcode enrichment',g.steps['barcode_enrichment'].inputs[0].material,'tag_supernatant')
-    c('Endogenous cDNA retained independently',g.terminals['endogenous'].disposition,Disposition.UNRESOLVED)
+    c('Endogenous preparation starts from the independent cDNA fraction',
+      g.steps['endogenous_endprep'].inputs[0].material, 'endogenous')
     c('Biological sample tag differs from library index',rpi_primer().get('sequencer library index').feature.id,'multi.library_index')
 
 REVIEWED=('cells', 'anchor', 'barcode', 'assembly', 'cold', 'bound', 'co', 'stabilized', 'bsa', 'quenched', 'cell_washes_selection', 'cell_washes_kept', 'cell_washes_waste', 'tenx_bead_primer', 'post_rt', 'amplification_mix', 'tenx_primers', 'additive', 'amplified', 'partition_spri', 'endogenous', 'tag_supernatant', 'barcode_enrichment_selection', 'barcode_enrichment_kept', 'barcode_enrichment_waste', 'barcode_aliquot_chosen', 'barcode_aliquot_remainder', 'p5', 'rpi', 'kapa', 'library_pcr', 'library_cleanup_selection', 'library_cleanup_kept', 'library_cleanup_waste', 'assemble', 'label', 'co_anchor', 'quench', 'cell_washes', 'cdna_amplification', 'size_partition', 'barcode_enrichment', 'barcode_aliquot', 'library_amplify', 'library_cleanup')

@@ -21,7 +21,15 @@
         "finding": "Identity and supersession confirmed, chemistry not re-read (DESIGN.md superseded-preprint rule). bioRxiv 10.1101/2019.12.31.892190 v1 (posted 2 Jan 2020), \"Correlated Gene Modules Uncovered by Single-Cell Transcriptomics with High Detectability and Accuracy\", Chapman, Lee, Cai, Ma, Li, Sun, Xie; PNAS 10.1073/pnas.2206938119 (PMC9907105), \"Correlated gene modules uncovered by high-precision single-cell transcriptomics\", same seven authors in the same order. The published article is the active authority."
       },
       "previous_state": "available: Fetched by get_sources.py on 2026-10-17; superseded by the PNAS publication (published version is the authority). Read in the 2026-10-17 bounded pass only to confirm supersession; no independent two-pass review.",
-      "reason": "Superseded by the published PNAS 2022 article (row published_successor), which is the active authority; both readers checked identity and supersession only."
+      "reason": "Superseded by the published PNAS 2022 article (row published_successor), which is the active authority; both readers checked identity and supersession only.",
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5000",
+          "date": "2026-12-06",
+          "locations": "Author preprint v1, library preparation text lines 848–855, for historical source-version check only.",
+          "finding": "The old S5XX wording belongs to the superseded source. The published S7XX assignment governs the existing schematic."
+        }
+      ]
     },
     {
       "id": "published_successor",
@@ -43,7 +51,15 @@
       },
       "discovered_from": "preprint",
       "previous_state": "available: Fetched on 2026-10-17 from PMC Cloud through the doi:10.1073/pnas.2206938119 extra-source row (JATS XML, PDF, SI Appendix). Read in the 2026-10-17 bounded pass; not yet two independent passes.",
-      "previous_locator": "Chapman et al. PNAS 2022 DOI:10.1073/pnas.2206938119, PMC9907105; linked successor of MALBAC-DT preprint"
+      "previous_locator": "Chapman et al. PNAS 2022 DOI:10.1073/pnas.2206938119, PMC9907105; linked successor of MALBAC-DT preprint",
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5000",
+          "date": "2026-12-06",
+          "locations": "Published PNAS PMC9907105 JATS, lines 243–255 and XML cross-reference r33.",
+          "finding": "The original plate route substitutes Ix-Tru2 for Nextera S7XX in the published Methods. The separate K562 automated branch names TruePrep and notes a custom Read 2 primer. The article explicitly redirects detailed methods to its bibliography entry 33."
+        }
+      ]
     },
     {
       "id": "malbac_predecessor",
@@ -78,6 +94,22 @@
         "finding": "Historical author route describes 6-base cell identifiers, poly-T priming and RT-Bn monitoring of erroneous incorporation. Three final cycles differ from five in published Methods; no historical oligo or recipe version imported."
       },
       "pass_2": null
+    },
+    {
+      "id": "fischer_wrong_reference",
+      "role": "linked_material",
+      "locator": "https://academic.oup.com/nar/article-pdf/44/13/6070/17437309/gkw523.pdf",
+      "source_version": "Defining paper bibliography reference 33, original Fischer 2016 publisher PDF",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Exact cited text identifies a target-gene analysis, with no automated MALBAC-DT procedural role.",
+      "discovered_from": "published_successor",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5000",
+        "date": "2026-12-06",
+        "locations": "Fischer et al. 2016 DOI 10.1093/nar/gkw523, publisher PDF p. 6070 title and abstract.",
+        "finding": "The exact linked work concerns DP/RB and related cell-cycle target gene analyses. The reference does not identify a method for the automated library preparation. The automatic route remains scoped to the PNAS description."
+      }
     }
   ],
   "linked_information": {
@@ -195,5 +227,6 @@
       ],
       "verification": "Standard public build, both graph endpoints, direct material-flow assertions, duplex lint, sequence gate, source registry and diff validation."
     }
-  ]
+  ],
+  "checkpoint_5000_scope": "The page identifies the erroneous published delegation without substituting a contemporary kit or treating the old preprint revision as a source error."
 }

@@ -74,6 +74,20 @@
       ],
       "oligo_scraper": "/tmp/id-seq-checkpoint-oligos.txt covers the 2018 downloaded bundle. Ordered production primers verified against published Data 3.",
       "verification": "13/13 focused checks, private build, pairing lint, source oligo guard and review schema passed. Required unassembled_source publication failure remains."
+    },
+    {
+      "round": "post-5000",
+      "reviewer": "checkpoint_5000_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "2018 PMC6008431 Methods conjugation and barcoding; published van Buggenum et al. 2016, p. 11 Production of TCO-PEG12-dsDNA, Table S1 citation.",
+      "findings": "The 2016 demonstrator orders support the predecessor method only; the 2018 workbook remains sequence authority for the studied production family. The 2016 main explicitly links Table S1 for demonstrator template and primers; publisher and PMC routes did not return the table in this pass.",
+      "deferred": [
+        "2016 published Supplementary Information Table S1 via DOI 10.1038/srep22675; complete post-release termini and study PCR/read geometry."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "13 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
     }
   ],
   "linked_information": {

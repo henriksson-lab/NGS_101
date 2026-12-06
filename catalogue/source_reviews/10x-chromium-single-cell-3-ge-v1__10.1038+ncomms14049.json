@@ -3,6 +3,28 @@
   "status": "accepted_missing",
   "source_checklist": [
     {
+      "id": "kapa_kr0405_v817",
+      "role": "linked_material",
+      "locator": "https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Library-Quantification-Kit-for-Illumina.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "vendor_guide",
+      "source_version": "KR0405 v8.17, January 2017",
+      "scope": "Final-library analytical qPCR only. The gel-bead and sample-index oligos are outside the scope of this reagent sheet.",
+      "pass_1": {
+        "reviewer": "curation",
+        "date": "2026-12-06",
+        "locations": "Roche original pp. 1–2 and 6–7; official CG00026 Rev B consumables and post-library quantification text 727–733 and 3560–3598, library design text 3662–3672.",
+        "finding": "The guide names complete Illumina kit KK4824 and places diluted completed library and DNA standards in independent wells. Roche lists the two analytical primer bodies in one premix. The contacts match the representative canonical P5/P7 termini of the finished, indexed duplex, using the guide's stated architecture."
+      },
+      "pass_2": {
+        "reviewer": "independent checkpoint 5000 QC review",
+        "date": "2026-12-06",
+        "locations": "Cached original CG00026 Rev B consumables text 727–733, §4.11 text 3560–3598 and §5 intro text 3662–3672; cached Roche KR0405 v8.17 pp. 1–2 and assay workflow detail.",
+        "finding": "10x names KK4824, allocates sample and DNA standards to separate wells, and specifies P5/P7 termini, i7 cell barcode and i5 sample index. Roche maps KK4824 to 07960140001 Universal SYBR FAST and prints the shared analytical P5/P7 primer pair and separate standards. The exact study lot remains unassigned."
+      }
+    },
+    {
       "id": "paper",
       "role": "defining",
       "locator": "Zheng et al. 2017 Nature Communications PMC5241818 JATS/PDF",
@@ -290,6 +312,20 @@
         "Native additional primer tails"
       ],
       "verification": "Focused test, source-oligo guard, public build and pairing"
+    },
+    {
+      "round": "2026-12-06-source-curation-5000",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Zheng et al. PMC5241818 Methods text 252; official 10x CG00026 Rev B reagent table text 727–731, §4.11 text 3560–3598 and §5 text 3662–3668; Roche January 2017 KR0405 v8.17 pp. 1–2 and 6–7.",
+      "oligo_scraper": "Mandatory bundle scraper reviewed. Findings checked in the listed originals.",
+      "scope": "Native analytical branch and the specified delegated operation or material only.",
+      "findings": "Added the CG00026 Rev B library QC aliquot, KK4824 shared primer premix and separate sample/calibration wells. Both primer contacts match the representative canonical P5/P7 termini of the finished library. The analytical and retained branches preserve the existing i7 cell barcode, i5 sample index and Read 2 UMI annotations.",
+      "deferred": [
+        "Exact native commercial indexing primers and first-cycle geometry remain open. The accepted absence claim covers the gel-bead oligo, separate from the KAPA analytical primers."
+      ],
+      "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
     }
   ]
 }

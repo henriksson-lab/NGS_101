@@ -23,6 +23,29 @@
       "inspection_scope": "Failedstandardretrievalonly; nothingreadasPDF.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "neb_single_index_family_comparator",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en/-/media/nebus/files/manuals/manuale7335_e7500_-e7710_e7730.pdf?rev=2e735fd18b544d46b36ee0e88353ef5c",
+      "source_version": "NEB NEBNext Multiplex Oligos Index Primers Sets 1–4, currently served revision 2e735fd18b544d46b36ee0e88353ef5c",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Jiang ACS SI DOI 10.1021/jacs.1c11269.s001, pp. S10–S11; NEB multiplex oligos manual contents and p. 3 architecture.",
+      "pass_1": null,
+      "pass_2": null
+    },
+    {
+      "id": "published_acs_supporting_information",
+      "role": "supplement",
+      "locator": "https://doi.org/10.1021/jacs.1c11269.s001",
+      "original": "https://ndownloader.figshare.com/files/33287658",
+      "source_version": "Published ACS SI ja1c11269_si_001.pdf, Figshare item 18517776",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Endogenous DNA Library Preparation pp. S10–S11, production versus analytical PCR, and Table S1 pp. S27–S28 for local adapter names.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -53,13 +76,27 @@
         "Published full article and experimental details supplement including Supplementary Table 1",
         "Directly cited library preparation originals after the Methods are available"
       ]
+    },
+    {
+      "round": "post-5000",
+      "reviewer": "checkpoint_5000_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Jiang ACS SI DOI 10.1021/jacs.1c11269.s001, pp. S10–S11; NEB multiplex oligos manual contents and p. 3 architecture.",
+      "findings": "ACS SI explicitly applies a named NEBNext Multiplex Oligos stock to the production remainder. The guide supports inventory roles for a universal and index primer in the single-index family. The graph records their common named stock without assigning sequence members or transferring the guide adapter protocol to custom Ad2.",
+      "deferred": [
+        "Full main original, study oligo kit variant/index members, Ad2-ligated template PCR contact, and separate analytical PCR stock."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "4 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
     }
   ],
   "linked_information": {
     "result": "enumerated",
     "pass_1": null,
     "pass_2": null,
-    "notes": "PublishedindexedmainlinksSupportingInformation, butexactoriginalURLnotresolved; do notinventdocidentity. Mechanismpredecessors/githubanalysis/vendororiginalsunread. Noacceptedmissingclaim."
+    "notes": "Published Supporting Information identity and contents confirmed via ACS Figshare. Full main and remaining linked chemistry sources are open. No absence claim accepted."
   },
   "missing_claims": [],
   "conclusion": "Publisher Results supports the extension-product-to-library handoff for endogenous mammalian DNA profiling. Full source and molecular geometry review is blocked.",

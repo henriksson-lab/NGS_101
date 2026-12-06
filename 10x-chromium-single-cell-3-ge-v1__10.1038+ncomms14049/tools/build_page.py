@@ -20,6 +20,7 @@ OUT = HERE.parent / "10x-chromium-single-cell-3-ge-v1.html"
 REVIEW = HERE.parents[1] / "catalogue" / "source_reviews" / (HERE.parent.name + ".json")
 SOURCE_LABELS = {
     "paper": "Zheng et al. published article",
+    "kapa_kr0405_v817": "Roche KAPA Illumina library quantification KR0405 v8.17",
     "vendor_guide": "10x CG00026 Rev B user guide",
     "preprint": "Zheng et al. bioRxiv v1",
     "preprint_supp_figures": "BioRxiv supplementary figures",
@@ -48,6 +49,8 @@ def source_checklist() -> str:
         outcome = "Relevant" if source["relevance"] == "relevant" else "Checked; not chemistry relevant"
         if source["role"] == "linked_material":
             outcome += "; followed from " + source["discovered_from"].replace("_", " ")
+        if source.get("scope"):
+            outcome += ". " + source["scope"]
         rows.append(f'<tr data-source-id="{escape(source["id"])}"><td>{escape(SOURCE_LABELS[source["id"]])}</td>'
                     f'<td>{escape(outcome)}</td><td>Two independent reads</td></tr>')
     links = review["linked_information"]

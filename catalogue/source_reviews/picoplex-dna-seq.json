@@ -14,7 +14,12 @@
         "locations": "Text twin lines 59-938 (all sections: Principle/Fig1, Starting Material, Dual Index Plate, Cell Lysis, Pre-Amplification, Library Amplification, pooling/AMPure, quantification, sequencing recommendations, read analysis, Appendices 1-2); rendered PDF pp3/7/17 for Fig1/Fig2/Fig7",
         "finding": "Rubicon Genomics manual QAM-106-002 (Cat# R300381). Prints 8-nt i5 D501-D508 and i7 D701-D706 sequences, lysis/pre-amp/amplification conditions and 11 quasi-random read cycles (trim 14); withholds quasi-random primer, common tail, full index primer and adapter bases; does not name the Pre-Amp Enzyme or state strand displacement."
       },
-      "pass_2": null
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5000",
+        "date": "2026-12-06",
+        "locations": "Original QAM-106-002 pp. 10–14, indexed well addition, pool cleanup and optional library quantification.",
+        "finding": "The reaction receives one selected well containing the paired indexes. Purified pooled libraries are the input to the manual’s Illumina KAPA qPCR option. Its Bioanalyzer sample is an alternative check."
+      }
     },
     {
       "id": "index_plate",
@@ -29,7 +34,12 @@
         "locations": "Text twin lines 271-301 and 796-908; rendered PDF page 20 (manual p17) Figure 7",
         "finding": "Rows A-H = D501-D508 (TATAGCCT ATAGAGGC CCTATCCT GGCTCTGA AGGCGAAG TAATCTTA CAGGACGT GTACTGAC), columns 1-6 = D701-D706 (ATTACTCG TCCGGAGA CGCTCATT GAGATTCC ATTCAGAA GAATTCGT); A7-H12 blank. Strand/orientation of the printed sequences is not stated."
       },
-      "pass_2": null
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5000",
+        "date": "2026-12-06",
+        "locations": "Original QAM-106-002 Appendix 2 Fig. 7 and p. 7 Fig. 4.",
+        "finding": "A1 combines the D501 row and D701 column members. This does not disclose the full native PCR primer bodies."
+      }
     },
     {
       "id": "us_patent_8206913",
@@ -45,13 +55,34 @@
     {
       "id": "illumina_pooling_guide",
       "role": "linked_material",
-      "locator": "Illumina TruSeq Sample Preparation Pooling Guide Part#15042173 Rev A (2013), cited QAM-106-002 pp7/16",
-      "availability": "unavailable",
+      "locator": "https://content.protocols.io/4cfjcke.pdf",
+      "availability": "read",
       "relevance": "relevant",
       "reason": "Cited for index-compatibility selection; not fetched within the bounded pass; may bear on index orientation.",
       "discovered_from": "takara_manual",
-      "pass_1": null,
-      "pass_2": null
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5000",
+        "date": "2026-12-06",
+        "locations": "Cited original Illumina TruSeq Sample Preparation Pooling Guide 15042173 Rev A May 2013, Index Adapter Sequences and Adapter Plate Pooling Guidelines.",
+        "finding": "The predecessor guide explains index nomenclature and balanced acquisition. It does not disclose the commercial PicoPLEX physical primer strands."
+      },
+      "pass_2": null,
+      "inspection_scope": "Printed Illumina 15042173 Rev A May 2013, exact cited edition."
+    },
+    {
+      "id": "kapa_quantification_v817",
+      "role": "linked_material",
+      "locator": "https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Library-Quantification-Kit-for-Illumina.pdf",
+      "source_version": "Original KAPA KR0405 v8.17 January 2017 comparator",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "takara_manual",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5000",
+        "date": "2026-12-06",
+        "locations": "Original KAPA KR0405 v8.17 January 2017 Product Description and kit codes.",
+        "finding": "The exact assay family named by the PicoPLEX manual offers a common P5/P7 primer premix across instrument-specific master mixes. The selected mix member is unassigned."
+      }
     }
   ],
   "linked_information": {
@@ -105,5 +136,6 @@
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 3/3 pass (publishable + 2 index-table source transcription checks); page builds; pairing 0 problems; chemistry 0 established/0 conditional/6 unresolved/0 contradictory; source guard 0 exact checked, 0 failed (all oligo inputs proprietary/inferred); Markdown built; review schema checked"
     }
-  ]
+  ],
+  "checkpoint_5000_scope": "Model the single well stock and one named optional quantitative assay branch. The assay selection is explicit. No physical native production-primer body or inferred sample-specific qPCR value is assigned."
 }

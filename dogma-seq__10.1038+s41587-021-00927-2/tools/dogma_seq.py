@@ -201,17 +201,33 @@ def oligos():
 
 
 def _endpoint(g, prefix, template, final, primers, reviewed, *, geometry, forward_state=None,
-              reverse_state=None, limitation="", relations=()):
-    forward = g.input(prefix + "_forward", prefix + " indexing forward primer", MaterialKind.OLIGO,
-                      state=forward_state, inferred=forward_state is None)
-    reverse = g.input(prefix + "_reverse", prefix + " indexing reverse primer", MaterialKind.OLIGO,
-                      state=reverse_state, inferred=reverse_state is None)
-    polymerase = g.input(prefix + "_polymerase", prefix + " indexing polymerase", MaterialKind.CATALYST)
+              reverse_state=None, limitation="", relations=(), indexing_source=None,
+              forward_label=None, reverse_label=None, catalyst_label=None, primer_stock=None):
+    if primer_stock is None:
+        forward = g.input(prefix + "_forward", forward_label or prefix + " indexing forward primer",
+                          MaterialKind.OLIGO, state=forward_state, inferred=forward_state is None,
+                          source=indexing_source)
+        reverse = g.input(prefix + "_reverse", reverse_label or prefix + " indexing reverse primer",
+                          MaterialKind.OLIGO, state=reverse_state, inferred=reverse_state is None,
+                          source=indexing_source)
+        reviewed.extend((forward.id, reverse.id))
+    else:
+        stock = g.input(prefix + "_index_stock", primer_stock, MaterialKind.MOLECULAR,
+                        source=indexing_source)
+        forward = g.product(prefix + "_forward", forward_label, MaterialKind.OLIGO, inferred=True)
+        reverse = g.product(prefix + "_reverse", reverse_label, MaterialKind.OLIGO, inferred=True)
+        stock_step = prefix + "_index_stock_components"
+        g.react(stock_step, "Identify primer contributions of the same selected well",
+                StepKind.GENERIC, ((stock, InputRole.TEMPLATE),), (forward, reverse),
+                changes_molecule=False, source=indexing_source)
+        g.declare_reviewed_scope((stock.id, stock_step), indexing_source)
+    polymerase = g.input(prefix + "_polymerase", catalyst_label or prefix + " indexing polymerase",
+                         MaterialKind.CATALYST, source=indexing_source)
     indexed = g.product(prefix + "_indexed", "Indexed " + prefix + " library preparation",
                         MaterialKind.LIBRARY, state=final)
     g.react(prefix + "_pcr", "Index and amplify the " + prefix + " library", StepKind.PCR,
             ((template, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
-             (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (indexed,), geometry=geometry, relations=relations)
+             (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (indexed,), geometry=geometry, relations=relations, source=indexing_source)
     qc_source = ("Mimitou et al., published Methods, DOGMA-seq library preparation, "
                  "VOR text lines 3454–3456")
     assays = (
@@ -237,7 +253,7 @@ def _endpoint(g, prefix, template, final, primers, reviewed, *, geometry, forwar
         g.declare_reviewed_scope((device.id, tag + "_measure"), qc_source)
     g.sequence(library, SequencingPlan(library=final, primers=tuple(primers),
                                        acquired_roles=tuple(p.role for p in primers), limitation=limitation))
-    reviewed.extend((forward.id, reverse.id, polymerase.id, prefix + "_pcr", library.id))
+    reviewed.extend((polymerase.id, prefix + "_pcr", library.id))
 
 
 def protocol_graph():
@@ -375,9 +391,22 @@ def protocol_graph():
     reviewed.extend(("cdna_primer_stock", "cdna_primer_roles", "cdna_primers", "cdna_reverse", "cdna_polymerase", "amplify_cdna", "rna_fragmentation", "rna_fragment",
                      "rna_adapter", "rna_ligase", "rna_ligate"))
     _endpoint(g, "rna", adapted, RNA, RNA_P, reviewed,
-              geometry=PCRGeometry.unavailable(adapted.state, reason="CG000338 Rev A provides the finished library and names TT Set A. The precise historical primer sites remain unassigned."))
+              indexing_source=GUIDE + " §7.5 and p. 68",
+              primer_stock="One Dual Index Kit TT Set A well, PN-1000215",
+              forward_label="i5 indexing primer contribution from the TT Set A well",
+              reverse_label="i7 indexing primer contribution from the same TT Set A well",
+              catalyst_label="GEX Amp Mix PN-2000047/2000131",
+              geometry=PCRGeometry.unavailable(adapted.state, reason="CG000338 Rev A prints "
+                  "the finished library and identifies the dual-index stock. Selected oligo "
+                  "members and their first-cycle contacts remain unassigned."))
     _endpoint(g, "atac", atac, ATAC, ATAC_P, reviewed,
-              geometry=PCRGeometry.unavailable(atac.state, reason="Multiome ATAC sample-index primer sequences were not inspected; the guide prints the finished library."))
+              indexing_source=GUIDE + " §5.1",
+              forward_label="SI-PCR Primer B PN-2000128",
+              reverse_label="Selected Sample Index N, Set A well",
+              catalyst_label="ATAC Amp Mix PN-2000047/2000103",
+              geometry=PCRGeometry.unavailable(atac.state, reason="The Multiome guide identifies "
+                  "the separate ATAC indexing stocks and prints the finished library. Ordered "
+                  "primer sites on the actual pre-amplification aliquot remain open."))
     fwd = PCRPrimer("SI-PCR", SI_PCR, anneal_nt=13)
     rev = PCRPrimer("RPI-x", il.P7 + "N" * 8 + RPI_ARM, anneal_nt=len(TSA_HANDLE))
     _endpoint(g, "adt", adt, ADT, ADT_P, reviewed,

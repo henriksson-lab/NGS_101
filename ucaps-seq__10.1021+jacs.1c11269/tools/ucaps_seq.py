@@ -244,8 +244,15 @@ def protocol_graph():
                 changes_molecule=False)
     graph.mark_terminal(Terminal(assessed.id, Disposition.QC, "Source ligation inspection material."))
 
-    forward = graph.input("pcr_forward", "NEBNext multiplex forward PCR primer role", K.OLIGO)
-    reverse = graph.input("pcr_reverse", "NEBNext multiplex reverse PCR primer role", K.OLIGO)
+    pcr_source = 'Published uCAPS-seq Supporting Information, p. 11'
+    primer_stock = graph.input("pcr_primer_stock", "NEBNext Multiplex Oligos for Illumina",
+                               K.MOLECULAR, source=pcr_source)
+    forward = graph.product("pcr_forward", "NEBNext multiplex universal PCR primer role", K.OLIGO)
+    reverse = graph.product("pcr_reverse", "NEBNext multiplex index-primer role", K.OLIGO)
+    graph.react("pcr_primer_inventory", "Identify the primer contributions of the named NEBNext stock",
+                S.GENERIC, ((primer_stock, R.TEMPLATE),), (forward, reverse), changes_molecule=False,
+                source="Published uCAPS-seq Supporting Information, p. 11; NEB Index Primers Sets 1–4 "
+                       "manual, stock-role comparator")
     q5 = graph.input("q5", "NEBNext Ultra II Q5 Master Mix", K.CATALYST)
     amplified = convert("pcr", "Amplify the Adaptor 2-ligated library", productive, S.PCR,
                         ((forward, R.STRUCTURAL), (reverse, R.STRUCTURAL), (q5, R.CATALYST)),
@@ -280,7 +287,7 @@ def protocol_graph():
         "extension_wash", "alkali", "release", "sh", "sh_beads", "sh_depletion",
         "extension_precip", "ad2", "ad2_ligase", "ad2_ligation", "pcr_allocation",
         "qc_pcr_reagents", "qc_forward", "qc_reverse", "amplify_ligation_qc", "qc_native_gel", "inspect_ligation_qc",
-        "pcr_forward", "pcr_reverse", "q5", "pcr", "library_cleanup", "library_cleanup_kept", "allocate_concentration_sample",
+        "pcr_primer_stock", "pcr_primer_inventory", "pcr_forward", "pcr_reverse", "q5", "pcr", "library_cleanup", "library_cleanup_kept", "allocate_concentration_sample",
         "qubit_hs", "measure_concentration", "sequencing_stock",
     ), AUTHORITY)
     graph.add_source_item(SourceItem(

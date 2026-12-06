@@ -202,6 +202,12 @@ def protocol_graph():
         g.mark_terminal(Terminal(carried.id,Disposition.UNRESOLVED,'PCR does not itself physically remove carriedRNA, primers or nonselected copies. Subsequent kit recovery is not reconstructed from inspected source scope.'))
         g.sequence(library,SequencingPlan(library=endpoint,acquired_roles=('Read 1','Read 2') if key=='automated' else (),read_lengths={'Read 1':150,'Read 2':150} if key=='automated' else {},limitation=SEQUENCING_UNAVAILABLE))
     g.annotate(Highlight('original_malbac','Printed loop/PCR schedule remains source-qualified','Original program says Goto2 ten times and Goto13 seventeen times; the exact iteration interpretation is unresolved rather than silently choosing17or18PCRcycles. Automated15+5cycles is a distinct positive source statement.'))
+    g.annotate(Highlight(
+        'automated_pool', 'Published automated-protocol reference',
+        'The PNAS Methods point to reference 33 for automated MALBAC-DT details. Reference 33 is '
+        'Fischer et al. (2016), a study of cell-cycle target gene networks. The graph follows '
+        'the PNAS paper’s own identification of TruePrep and leaves the delegated kit edition unresolved.',
+    ))
     g.annotate(Highlight('automated_pool','Historical source boundary','The K562 methods identify the TruePrep route. A separate automated MALBAC-DT implementation supports this inferred pooling and bead recovery. The K562 transfer volumes and exact kit setup remain unresolved.'))
     g.declare_reviewed_scope(REVIEWED,SOURCE)
     return g.require_publishable()

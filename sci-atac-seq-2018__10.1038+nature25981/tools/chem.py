@@ -17,7 +17,8 @@ from end_combinations import (EndCombinationGeometry, EndProductGroup,
                               LoadedEnd, LoadedEndPool)
 from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import (AnnotationSlot, DetailView, Highlight, InputRole, MaterialKind,
-                            Disposition, MolecularRelation, ProtocolGraph, SequencingPlan, StepKind, Terminal)
+                            Disposition, MolecularRelation, ProtocolGraph, SequencingPlan,
+                            SourceClaim, SourceDiscrepancy, StepKind, Terminal)
 from protocol_views import (OligoEntry, OligoSection, ReadLayoutSection, SourceRead,
                             WorkflowSection, assemble_page)
 
@@ -278,12 +279,26 @@ def protocol_graph() -> ProtocolGraph:
         "The T5/T7 end pair supplies both second-round PCR primer sites. "
         "T5/T5 and T7/T7 products remain in the stopped mixture before pooling. "
         "The end-combination check establishes primer-site assignments only."))
-    graph.annotate(Highlight(
+    graph.annotate(SourceDiscrepancy(
         "assemble_pcr", "Nextera PCR Master Mix catalogue discrepancy",
-        "The publication lists FC-121-1012 for NPM. Illumina Nextera Guide 15027987 v01, "
-        "Kit Contents, identifies FC-121-1012 as a separate Nextera Index Kit "
-        "and lists NPM under the DNA Library Prep Kit. The model uses the reported NPM reagent name "
-        "and leaves the supplied master-mix catalogue number unassigned."))
+        (
+            SourceClaim("Cusanovich et al. 2018, Collection of sci-ATAC-seq data",
+                        "The Methods label Nextera PCR Master Mix FC-121-1012."),
+            SourceClaim("Illumina 15027987 v01 p. 25, Kit Contents",
+                        "FC-121-1012 is the 96-index kit. NPM is a component of the DNA Library Prep Kit."),
+            SourceClaim("Amini et al. 2014, PCR indexing",
+                        "The cited predecessor uses FC-121-1012 indexing primers and lists NPM under FC-121-1031."),
+        ),
+        "Use the study's NPM reagent name and the locally printed Table S12 primers.",
+        "The period vendor guide and the cited predecessor distinguish the index kit from NPM.",
+        "The actual master-mix catalogue number and formulation used in the 2018 study remain unassigned.",
+    ))
+    graph.annotate(Highlight(
+        "library", "Scope of the cited custom sequencing method",
+        "Amini et al. describe custom 51-base paired-end reads on HiSeq 2000. "
+        "The 2018 sci-ATAC-seq Methods report NextSeq with 50 bases from each biological end. "
+        "Its Table S12 supplies the study primer structures. The complete acquired index recipe remains open.",
+    ))
     graph.annotate(DetailView(
         "tagmented_fragments", "Retained first-round fragment",
         "The T5/T7 product carries first-round indexing at both ends before gap fill."))

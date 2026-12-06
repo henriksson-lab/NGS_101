@@ -51,6 +51,17 @@
         "finding": "Selected same-chemistry reference supplies bead handle, 16-base cell barcode, 10-base UMI and poly(dT)VN. No exact study manual revision or occupied sample junction asserted."
       },
       "pass_2": null
+    },
+    {
+      "id": "cg00052_rev_e_endogenous",
+      "role": "vendor",
+      "locator": "https://assets.ctfassets.net/an68im79xiti/UhAMGmlaEMmYMaA4A4Uwa/d65ff7b9bb5e88c2bb9e15e58f280e18/CG00052_SingleCell3_ReagentKitv2UserGuide_RevE.pdf",
+      "source_version": "10x CG00052 Rev. E, historical v2 reference",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Published PMC6837808 library-preparation Methods lines 186–192; CG00052 Rev. E library construction steps 3.1–3.6 and final library structure pp. 2–3.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -99,6 +110,20 @@
         "Complete barcode library strand/read geometry and barcode whitelist/member assignments.",
         "No public sequencing reads sampled and no absence claim accepted."
       ]
+    },
+    {
+      "round": "post-5000",
+      "reviewer": "checkpoint_5000_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical library route.",
+      "locations": "Published PMC6837808 library-preparation Methods lines 186–192; CG00052 Rev. E library construction steps 3.1–3.6 and final library structure pp. 2–3.",
+      "findings": "The defining work explicitly continues the bead-retained endogenous cDNA by the ordinary Chromium v2 workflow. Model that separate branch through fragmentation/end prep, adapter ligation, cleanups and sample-index PCR using the historical kit-family reference. The guide places cell barcode and UMI in Read 1 for the endogenous library only.",
+      "deferred": [
+        "Exact study guide revision, occupied contacts, stock index members and acquired cycles; distinct tag-library architecture and UMI read allocation."
+      ],
+      "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
+      "verification": "15 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
     }
   ],
   "linked_information": {

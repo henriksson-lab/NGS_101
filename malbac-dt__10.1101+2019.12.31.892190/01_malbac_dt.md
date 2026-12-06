@@ -125,3 +125,5 @@ does not identify the automated methods source.
 
 
 The original amplified plate enters −20 °C storage before withdrawal of the well contributions. The stored molecular state retains the Tru2-completed cDNA population.
+
+In the published PNAS article, the Automated MALBAC-DT Protocol refers to reference 33 for the detailed procedure. Its bibliography identifies reference 33 as Fischer et al. (2016), DOI 10.1093/nar/gkw523, an analysis of transcription-factor target gene networks. The schematic uses the PNAS Methods’ named TruePrep route and leaves the exact vendor edition and delegated automated steps unresolved.

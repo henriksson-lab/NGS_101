@@ -124,6 +124,20 @@
         "No protocol_links.tsv or course citation file exists in this checkout; downstream course changes are outside this repository."
       ],
       "scope": "Bibliographic relevance and citation-role clarification only; not an absence audit or a new chemistry review."
+    },
+    {
+      "round": "2026-12-06-source-curation-5000",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "BD WTA alpha Protocol original 23-21179-00, Performing RPE PCR text 558–612 and WTA Index PCR Mix text 786–858.",
+      "oligo_scraper": "Mandatory bundle scraper reviewed. Findings checked in the listed originals.",
+      "scope": "Native analytical branch and the specified delegated operation or material only.",
+      "findings": "The alpha guide specifies PCR MasterMix in both reaction recipes, Universal Oligo and BD AbSeq Primer in the RPE mix, and a distinct Library Reverse Primer from set 1–4 for final indexing. The graph now names the two recipe-specific MasterMix inputs and the reverse-primer family.",
+      "deferred": [
+        "MasterMix formulation, separate order and exact template contact of each proprietary oligo, and the selected index member."
+      ],
+      "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
     }
   ]
 }

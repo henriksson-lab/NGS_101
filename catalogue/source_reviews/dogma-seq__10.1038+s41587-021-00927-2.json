@@ -186,6 +186,20 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 1 check passes; page builds; pairing 0 problems; chemistry 0 established/1 conditional/18 unresolved/0 contradictory; source guard 2 exact checked (ADT additive, SI-PCR), 0 failed, 4 inputs without exact states (rna_bead_primer, atac_bead_primer, rna_adapter, adt_reverse); Markdown built/checked; review schema checked"
+    },
+    {
+      "round": "2026-12-06-source-curation-5000",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Mimitou et al. published PMC8763625 JATS native method text 255–260; 10x CG000338 Rev A §5.1 text 3449–3506, §7.5 text 4693–4709 and Sample Indices text 4975–4981.",
+      "oligo_scraper": "Mandatory bundle scraper reviewed. Findings checked in the listed originals.",
+      "scope": "Native analytical branch and the specified delegated operation or material only.",
+      "findings": "The paper explicitly delegates Rev A and amends aliquot allocation and ADT treatment. The graph now identifies separate ATAC SI-PCR Primer B and Sample Index N supplies, and the two GEX priming roles from the one TT Set A well. Each branch names its own guide-listed Amp Mix.",
+      "deferred": [
+        "Exact selected index well members, native duplex precursor contact sequences and formulation within the guide-listed Amp Mix alternatives."
+      ],
+      "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
     }
   ]
 }

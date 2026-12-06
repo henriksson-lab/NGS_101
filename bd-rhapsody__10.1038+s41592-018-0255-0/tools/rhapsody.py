@@ -180,7 +180,8 @@ def protocol_graph():
                           inferred=True,source=source+" (sequence unresolved)")
     rpe_reverse=graph.input("rpe_reverse","BD AbSeq Primer",MaterialKind.OLIGO,
                             inferred=True,source=source+" (sequence unresolved)")
-    rpe_pol=graph.input("rpe_polymerase","RPE PCR polymerase",MaterialKind.CATALYST)
+    rpe_pol = graph.input("rpe_polymerase", "BD PCR MasterMix for RPE PCR", MaterialKind.CATALYST,
+                          source=source + "; Performing RPE PCR, RPE PCR Mix")
     aliquots = [
         graph.product(f"rpe_pcr_tube_{n}", f"RPE material assigned to tube {n}",
                       MaterialKind.MOLECULAR, state=purified_rpe.state)
@@ -208,10 +209,11 @@ def protocol_graph():
     library_forward=graph.input("library_forward","library forward primer (bases unverified)",
                                 MaterialKind.OLIGO,inferred=True,
                                 source=source+" (sequence unresolved)")
-    library_reverse=graph.input("library_reverse","indexed library reverse primer (bases unverified)",
+    library_reverse=graph.input("library_reverse","BD Library Reverse Primer from set 1–4 (selected member and bases unverified)",
                                 MaterialKind.OLIGO,inferred=True,
                                 source=source+" (sequence unresolved)")
-    library_pol=graph.input("library_polymerase","library PCR polymerase",MaterialKind.CATALYST)
+    library_pol = graph.input("library_polymerase", "BD PCR MasterMix for WTA Index PCR",
+                              MaterialKind.CATALYST, source=source + "; WTA Index PCR Mix")
     final=final_library()
     library=graph.product("library",final.name,MaterialKind.LIBRARY,state=final,
                           inferred=True,source=source+" (outer arms unresolved)")
