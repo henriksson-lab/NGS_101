@@ -1,4 +1,5 @@
 """Private source-qualified partial molecular preparation; no full chemistry/absence audit."""
+from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
@@ -197,11 +198,9 @@ def protocol_graph():
              'E7760S identifies the study kit. The drawn dA:dT contact comes from the current '
              'family comparator. The exact study adapter revision and occupied junctions remain open.', tailed),
          source=finish_source)
-    opened_view = Scene.duplex((
-        Segment("Opened adapter arm", "X" * 12, placeholder=True, inferred=True),
-        Segment("Directional cDNA fragment", "X" * 12, placeholder=True, inferred=True),
-        Segment("Opposite opened adapter arm", "X" * 12, placeholder=True, inferred=True),
-    ), label="INFERRED — USER-treated cDNA; adapter-arm topology remains regional")
+    opened_view = deepcopy(joined)
+    opened_view.note('top', 'USER opens the hairpin loops outside this local duplex. '
+                     'The cut termini and occupied PCR contacts remain open.')
     b.op('kit_user', 'INFERRED — open the ligated hairpins with USER', S.DIGESTION,
          inputs=(b.stock('kit_user_enzyme', 'USER Enzyme', K.CATALYST, R.CATALYST),),
          product='Adapter-bearing cDNA after USER treatment with local ligation junctions retained',

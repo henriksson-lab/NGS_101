@@ -11,7 +11,7 @@ from protocol_graph import (AnnotationSlot, DetailView, Highlight, ProtocolGraph
                             SourceItem, SourceDiscrepancy, SourceClaim, Terminal, Disposition)
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from page import head, info
 from protocol_views import render_annotations
 
@@ -413,29 +413,33 @@ def protocol_graph():
             S.GENERIC, ((eb_washed, R.TEMPLATE), (eb, R.CONDITION)), (selected,),
             changes_molecule=False, source=capture_source)
     forward=g.input('forward','Table23 universal PCR primer; full library landing geometry unassembled',K.OLIGO,state=Construct([Segment('Table 23 forward primer', LIBRARY_FORWARD)]))
-    reverse=g.input('reverse','Table 23 reverse primer A1 (representative); actual sample member unassigned',K.OLIGO,state=Construct([Segment('A1 5′ block', LIBRARY_REVERSE_A1[:24]), Segment('A1 index', LIBRARY_REVERSE_A1[24:32], feature=INDEX), Segment('A1 3′ arm', LIBRARY_REVERSE_A1[32:])]))
+    reverse_order = Construct([
+        Segment('Common indexed-primer 5′ block', LIBRARY_REVERSE_A1[:24]),
+        Segment('Unassigned eight-base index', 'N' * 8, placeholder=True, feature=INDEX),
+        Segment('Common indexed-primer 3′ arm', LIBRARY_REVERSE_A1[32:]),
+    ], name='Table 23 indexed reverse primer family')
+    reverse = g.input('reverse', reverse_order.name, K.OLIGO, state=reverse_order,
+                      source='Nature Methods Supplementary Table 23, indexed reverse-primer rows 13–20')
     kapa = g.input('kapa', 'KAPA HiFi HotStart DNA polymerase',
                    K.CATALYST, source=SOURCE + " Whole-genome library amplification.")
     retained = Construct(selected.state.strands['top'].segs,
                          name='Selected retained on-bead fork strand')
     first = PrimerExtension(
         retained, reverse.state, 21,
-        "The printed A1 example pairs to Adaptor-Lo on the retained fork projection. "
+        "The Table 23 reverse primers share a contact with Adaptor-Lo on the retained fork projection. "
         "Its selected index member is unassigned. A copy through Adaptor-Hi creates "
         "the universal-primer site on the opposite strand.",
     )
-    g.annotate(DetailView(selected.id, "INFERRED — first contact on the retained fork",
-                          first.statement, state=first.rows()))
     second = PrimerExtension(
-        first.product("Representative A1 copy from the retained fork"), forward.state, len(ADAPTOR_HI),
+        first.product("Representative indexed copy from the retained fork"), forward.state, len(ADAPTOR_HI),
         "The universal primer pairs with the copied Adaptor-Hi sequence.",
     )
     g.annotate(DetailView(selected.id, "INFERRED — universal primer on the copied fork",
                           second.statement, state=second.rows()))
-    example = second.product("Selected copied contact with the example A1 index")
-    daughter = Scene.duplex(list(example), label='INFERRED — example A1 library duplex')
+    example = second.product("Selected copied contact with an unassigned index")
+    daughter = Scene.duplex(list(example), label='INFERRED — representative library duplex')
     daughter.note('top', 'Both arms come from the checked successive primer copies. '
-                  'A1 is an example, and the study index and insert sequence are unassigned.')
+                  'The study index and insert sequence remain unassigned.')
     amplification_source = ('Published Nature Methods version of record, Online Methods: '
                             'Biotin pulldown, whole-genome chromatin interaction library '
                             'amplification and purification')
@@ -455,10 +459,12 @@ def protocol_graph():
         g.react(key, label, S.PCR,
                 ((precursor, R.TEMPLATE), (forward, R.STRUCTURAL),
                  (reverse, R.STRUCTURAL), (kapa, R.CATALYST)), (amplified,),
-                geometry=PCRGeometry.unavailable(
-                    precursor.state, reason='Each PCR receives an aliquot of the same captured and washed '
-                    'bead-bound preparation. Table 23 A1 is a conditional contact reference. '
-                    'The selected ordered index member and occupancy on native molecules remain open.'))
+                geometry=StrandPCRGeometry(
+                    precursor.state,
+                    (PCRStrandContact('top', reverse.id, reverse.state, first.anneal_nt),),
+                    'The indexed primer family shares the same Adaptor-Lo contact on each retained '
+                    'PCR aliquot. The universal primer binds on a conditional daughter. '
+                    'The actual index member and occupancy remain open.'))
         products.append(amplified)
     pooled = g.product('pooled_pcr', 'Pooled PCR products from this whole-genome library',
                        K.MOLECULAR, state=products[0].state)

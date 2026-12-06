@@ -211,10 +211,18 @@ def workflow() -> Workflow:
     return wf
 
 
-def common_population(*,p3=False):
-    scene=Scene()
-    scene.strand("genome population",tuple(P3_AMPLICON if p3 else GDNA_AMPLICON),label="genome-derived representative amplicons")
-    scene.strand("transcript population",tuple(CDNA_AMPLICON),label="transcript-derived material in the same tube; recovery/amplification not resolved")
+def common_population(*, pcr_product=None):
+    scene = Scene()
+    genomic = tuple(pcr_product if pcr_product is not None else GDNA_AMPLICON)
+    scene.strand("genome population", genomic, label="Genome-derived representative amplicons")
+    if pcr_product is not None:
+        opposite = complement_segments(genomic)
+        scene.anneal("opposite genomic strand", opposite, to="genome population",
+                     pair=(genomic[0].name + "'", genomic[0].name),
+                     label="INFERRED — opposite strand of the selected PCR duplex")
+        scene.note("opposite genomic strand", "The transcript-derived strand below is a separate population.")
+    scene.strand("transcript population", tuple(CDNA_AMPLICON),
+                 label="Transcript-derived material in the same tube; recovery and amplification open")
     return scene
 
 
@@ -301,7 +309,7 @@ def protocol_graph():
                             MaterialKind.CATALYST)
     p2_product = g.product(
         "p2_product", "P2-amplified genomic products", MaterialKind.MOLECULAR,
-        state=common_population())
+        state=common_population(pcr_product=GDNA_AMPLICON))
     p2_geometry = PCRGeometry.symmetric(
         GDNA_AMPLICON, PCRPrimer("P2", P2, len(P2)),
         statement="The published P2 primer faces inward at both ends of the inferred "
@@ -330,7 +338,7 @@ def protocol_graph():
     p3_input = g.product("p3_input", "80 ng of the column-purified P2 product for P3",
                          MaterialKind.MOLECULAR, state=p2_clean.state)
     p2_remainder = g.product("p2_remainder", "P2 product outside the selected 80 ng aliquot",
-                             MaterialKind.MOLECULAR)
+                             MaterialKind.MOLECULAR, state=p2_clean.state)
     g.react("p3_allocation", "Allocate 80 ng of purified P2 product for P3 amplification",
             StepKind.SPLIT, ((p2_clean, InputRole.TEMPLATE),), (p3_input, p2_remainder),
             changes_molecule=False, source=dna_methods)
@@ -340,7 +348,7 @@ def protocol_graph():
                  state=Construct([seg("5'-biotin P3", P3)], name="5'-biotin P3"))
     p3_product = g.product(
         "p3_product", "biotin-P3/P3 genomic amplicons",
-        MaterialKind.MOLECULAR, state=common_population(p3=True))
+        MaterialKind.MOLECULAR, state=common_population(pcr_product=P3_AMPLICON))
     g.react(
         "p3_pcr", "Re-amplify 80 ng with 5-prime-biotin P3 (4 cycles 46 °C, 9 cycles 59 °C)",
         StepKind.PCR,

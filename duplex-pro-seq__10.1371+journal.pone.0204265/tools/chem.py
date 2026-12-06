@@ -80,7 +80,12 @@ def protocol_graph():
         kw={}
         if kind==S.MAGIC:kw['reason']='Actual published component; full source-specific molecular transition unassembled.'
         if kind==S.LIGATION:kw['geometry']=AdapterLigationGeometry('unavailable','unavailable',(unknown_scene(),),'Source ligation operation known; full ends and sealed junction unassembled.')
-        if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(x.state or unknown_scene(),reason='Gene-specific primer sites and complete linked-amplicon geometry remain unassembled.')
+        if kind == S.PCR:
+            kw['geometry'] = PCRGeometry.unavailable(
+                x.state or unknown_scene(),
+                reason='The emulsion contributes original plasma duplexes. The universal '
+                'linked primers act on tag-bearing daughter molecules after the target '
+                'primers act. The native gene-specific contacts remain unassigned.')
         y=g.product(key+'_product',product,K.MOLECULAR,state=state);g.react(key,label,kind,inputs,(y,),**kw);x=y
     def clean(key,label):
         nonlocal x

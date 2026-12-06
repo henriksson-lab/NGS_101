@@ -267,7 +267,12 @@ def protocol_graph():
                      MaterialKind.OLIGO, source=guide)
         pcr_mix = g.input(prefix + "_xt_pcr_mix", "Nextera PCR Master Mix polymerase contribution",
                           MaterialKind.CATALYST, source=guide)
-        amplified = g.product(prefix + "_xt_amplified", "Indexed " + prefix + " preparation", MaterialKind.MOLECULAR)
+        duplex = Scene.duplex(
+            [Segment("Unassigned library sequence", "XXXX", placeholder=True, inferred=True)],
+            label="INFERRED — selected indexed library duplex",
+        )
+        amplified = g.product(prefix + "_xt_amplified", "Indexed " + prefix + " preparation",
+                              MaterialKind.MOLECULAR, state=duplex, inferred=True)
         g.react(prefix + "_xt_pcr", "Amplify and index the neutralized fragments", StepKind.PCR,
                 ((stopped, InputRole.TEMPLATE), (i5, InputRole.STRUCTURAL),
                  (i7, InputRole.STRUCTURAL), (pcr_mix, InputRole.CATALYST)), (amplified,),
@@ -277,7 +282,7 @@ def protocol_graph():
                 source=source + "; " + guide)
         beads = g.input(prefix + "_xt_cleanup_beads", "Post-PCR bead cleanup", MaterialKind.SELECTION, source=guide)
         library = g.product(prefix + "_library", "Individually indexed " + prefix + " library",
-                            MaterialKind.LIBRARY, state=final)
+                            MaterialKind.LIBRARY, state=amplified.state)
         removed = g.product(prefix + "_xt_removed", "Removed post-PCR material", MaterialKind.WASTE)
         g.react(prefix + "_xt_cleanup", "Recover the indexed library after bead cleanup", StepKind.CLEANUP,
                 ((amplified, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (library, removed), source=guide)

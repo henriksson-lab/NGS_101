@@ -4835,3 +4835,13 @@ primers from the indexed members in Table S7 and match each to the
 specific retained preparation in STAR Methods. Record unidentified
 sample assignments and actual library endpoints before considering
 public reads or changing catalogue status.
+
+### Checkpoint 8360 retained one-contact PCR cases
+
+Prioritize active PCR fallbacks with a named primer and an exact
+end-bearing input already constructed in the graph. Use a typed
+single-strand contact only when the sequence belongs to the actual
+retained preparation. Keep the reciprocal site on an explicit first
+daughter where the source supports that copy. If the historical order
+or precursor remains open, retain the fallback and record the precise
+original or physical step that would resolve it.

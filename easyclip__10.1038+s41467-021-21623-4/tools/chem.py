@@ -140,6 +140,12 @@ def protocol_graph():
     g.react('rt','Selected workbookparagraph53C40min/55C10min/80C10min; adjacent50/10/5 table unresolved',
             S.REVERSE_TRANSCRIPTION,((y,R.TEMPLATE),(primer,R.STRUCTURAL),(rt,R.CATALYST)),(x,))
     branches=[g.product('pcr_input_'+str(i),'Source PCR aliquot≤3.3ul to47ul mix; exact volumes unassigned',K.MOLECULAR,state=x.state)for i in range(7)];rest=g.product('rt_remainder','Source remainingRT stock; allocation not stoichiometrically assigned',K.MOLECULAR);g.react('pcr_allocate','Workbook7PCRtubes from8reactionmastermix; exact RT allocation unassigned',S.SPLIT,((x,R.TEMPLATE),),(*branches,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Seven upper bounds do not assert seven maximal aliquots from20ul.'))
+    g.annotate(DetailView(
+        'pcr_allocate', 'INFERRED — P6 on the cDNA and P3 on the daughter',
+        'The workbook sequences support a local P6 contact if the cDNA copied the retained '
+        'L5 precursor-derived handle. The P3 contact is on a reciprocal copy of the RT-primer '
+        'interval. The full incoming cDNA ends and actual occupations remain open.',
+        state=pcr_contacts()))
     pcr_source = 'Published Supplementary Data 1, RT to libraries, PCR and clean-up.'
     primer_stock = g.input('pcr_primer_stock', 'Workbook P3solexa/P6solexa paired primer stock',
                            K.MOLECULAR, source=pcr_source)
@@ -185,9 +191,9 @@ def protocol_graph():
         g.react(f'amplify_{i}', 'Amplify for 12–18 cycles and stop in the exponential phase', S.PCR,
                 ((template, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL),
                  (enzyme, R.CATALYST), (dye, R.STRUCTURAL)), (product,),
-                geometry=PCRGeometry.unavailable(pcr_contacts(),
-                    reason='The terminal P6 footprint is compatible with the L5 precursor complement. '
-                           'The full P6 register and amplicon remain open.'), source=pcr_source)
+                geometry=PCRGeometry.unavailable(template.state,
+                    reason='The allocated RT mixture contains the first cDNA. A potential P6 site requires '
+                           'copying the L5 handle. The P3 site belongs to a later DNA copy.'), source=pcr_source)
         products.append(product)
     cleanup_source = ('Published Supplementary Data 1, PCR subsection; '
                       'NucleoSpin Gel and PCR Clean-up Rev. 04, pp. 17–18')

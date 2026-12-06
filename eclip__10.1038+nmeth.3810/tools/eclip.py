@@ -328,6 +328,14 @@ def protocol_graph():
                           MaterialKind.MOLECULAR, state=recovered.state, chemical_state=recovered.chemical_state)
     graph.react("allocate_qpcr", "Reserve a separate sample for qPCR before library amplification",
                 StepKind.SPLIT, ((recovered, InputRole.TEMPLATE),), (assay, stock), source=day4_source)
+    assay_water = graph.input("qpcr_dilution_water", "Water for the 1:10 cDNA dilution",
+                              MaterialKind.MOLECULAR, source=day4_source)
+    diluted_assay = graph.product("diluted_qpcr_cdna", "Diluted cDNA for the analytical well",
+                                  MaterialKind.QC, state=assay.state,
+                                  chemical_state=assay.chemical_state)
+    graph.react("dilute_qpcr_cdna", "Dilute the reserved cDNA 1:10 in water",
+                StepKind.GENERIC, ((assay, InputRole.TEMPLATE), (assay_water, InputRole.STRUCTURAL)),
+                (diluted_assay,), changes_molecule=False, source=day4_source)
     qpcr_mix = graph.input("qpcr_mix", "qPCR-grade D5x/D7x primer mix", MaterialKind.MOLECULAR)
     qpcr_d5 = graph.product("qpcr_d5", "D5x contribution from the analytical mix", MaterialKind.OLIGO)
     qpcr_d7 = graph.product("qpcr_d7", "D7x contribution from the analytical mix", MaterialKind.OLIGO)
@@ -339,11 +347,11 @@ def protocol_graph():
     cycle_plan = graph.product("pcr_cycle_plan", "Production cycle estimate from the observed Cq",
                                MaterialKind.CONDITION)
     graph.react("measure_qpcr", "Estimate production PCR cycles from the diluted cDNA assay",
-                StepKind.PCR, ((assay, InputRole.TEMPLATE), (qpcr_d5, InputRole.STRUCTURAL),
+                StepKind.PCR, ((diluted_assay, InputRole.TEMPLATE), (qpcr_d5, InputRole.STRUCTURAL),
                                (qpcr_d7, InputRole.STRUCTURAL), (power_sybr, InputRole.CATALYST)),
                 (measured, cycle_plan), source=day4_source,
                 geometry=PCRGeometry.unavailable(
-                    assay.state,
+                    diluted_assay.state,
                     reason="The assay receives a diluted aliquot of the same single-stranded cDNA "
                            "stock used for production. The SOP names analytical D5x/D7x stocks "
                            "separately from production D50x/D70x. The model cannot assign the "
@@ -351,7 +359,7 @@ def protocol_graph():
     graph.mark_terminal(Terminal(measured.id, Disposition.QC, "Separate analytical reaction."))
     graph.declare_reviewed_scope((
         "ligated_cdna_silane", "cleanup_ligated_cdna", "allocate_qpcr", "qpcr_mix",
-        "qpcr_mix_components", "power_sybr", "measure_qpcr",
+        "qpcr_dilution_water", "dilute_qpcr_cdna", "qpcr_mix_components", "power_sybr", "measure_qpcr",
     ), day4_source)
     d5 = graph.input("d5_primer", "D501 indexed PCR primer", MaterialKind.OLIGO,
                      state=D501_PRIMER)

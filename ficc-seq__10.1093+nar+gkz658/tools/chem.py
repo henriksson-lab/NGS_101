@@ -3,8 +3,8 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
-from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceCoverage,SequencingPlan,Terminal,Disposition,DetailView,AnnotationSlot
+from pcr import PCRStrandContact, StrandPCRGeometry
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SourceCoverage,SequencingPlan,Terminal,Disposition,AnnotationSlot
 class B:
     def __init__(self,title,authority,label,kind=K.MOLECULAR):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',label,kind,primary=True)
@@ -73,17 +73,14 @@ def linear_precursor():
     return scene
 
 
-def library_pcr_geometry():
-    template = Construct(complement_segments(linear_reference()),
-                         name="INFERRED duplex after initial copying")
-    forward = SOURCE_ORDERS["p5"]
-    contact = revcomp(RT_FIXED[:RT_FIXED.index("GGATCC") + 1])
-    return PCRGeometry.regional(
-        template, PCRPrimer("P5", forward, len(contact)),
-        reverse_pool="P3", reverse_region="post-cut RT primer region'",
-        statement="INFERRED — P5 faces inward on the complementary RT-primer interval "
-                  "retained beside the BamHI cut. The complete opposite founding "
-                  "site for the printed P3 order remains unresolved.")
+def library_pcr_geometry(template, primer):
+    cut = RT_FIXED.index("GGATCC") + 1
+    return StrandPCRGeometry(
+        template, (PCRStrandContact("dna", "p5", primer, cut),),
+        "The printed P5 suffix is complementary to the pre-cut RT interval on "
+        "the retained, linearized source strand. This anchors one incoming contact. "
+        "The other founding contact and complete product remain unresolved.",
+    )
 
 
 def oligo_scene(name):
@@ -237,13 +234,23 @@ def protocol_graph():
     b.op('bamhi_digest','Source2ulFastDigestBamHI37C30min',S.DIGESTION,(b.cat('bamhi','Actual2ulFastDigestBamHI'),),product='SourcelinearizedcDNA/unreacted/offproductclasses; fullcirclecut/retainedoligodistributionunassembled',state=linear_precursor())
     b.clean('linear_precip','Source350ulTE/40ulNaOAc/1mlEtOH/overnightminus20/pellet/wash/resuspend20ul',inputs=(b.stock('linear_glycoblue','Actual1ulGlycoBluecarrier'),))
     b.aliquot('pcr_input','Actual10of20ullinearizedcDNAforPCR','Actual10ulPCRtemplate','Actual10uluntransferredlinearizedcDNAstock')
-    pf=oligo_input(b,'p5','p5');pr=oligo_input(b,'p3','p3');master=g.input('accuprime_master','Actual20ulAccuprimeSupermix',K.MOLECULAR);enz=g.product('accuprime_enzyme','SameactualSupermixenzymecomponent',K.CATALYST);dn=g.product('accuprime_nt','SameactualSupermixnucleotidecomponent',K.MOLECULAR);buf=g.product('accuprime_buffer','SameactualSupermixbuffercomponent',K.CONDITION);g.react('accuprime_components','Actualmastercomponentbookkeeping, nofreshseparateadditions',S.GENERIC,((master,R.TEMPLATE),),(enz,dn,buf),changes_molecule=False)
-    b.op('pcr','Source40ulPCR94C2min/25cycles94C15s65C30s68C30s/68C3min',S.PCR,geometry=PCRGeometry.unavailable(
-        b.x.state, reason='The recovered BamHI product is linear cDNA. The separately displayed P5 '
-                          'register is conditional on a complementary copy forming in the PCR.'),inputs=((pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(enz,R.CATALYST),(dn,R.STRUCTURAL),(buf,R.CONDITION),b.cond('pcr_conditions','Actual1uleach10uMprimer/8ulwater')),product='SourcePCRlibrary/unreacted/offproducts; fullduplex/readlandingunassembled')
-    contact = library_pcr_geometry()
-    g.annotate(DetailView('pcr', 'INFERRED — P5 contact after a complementary copy forms',
-                          contact.statement, state=contact.rows()))
+    p5_scene = oligo_scene('p5')
+    p5_construct = Construct(p5_scene.strands['oligo'].segs, name='Source P5 Solexa PCR primer')
+    pf = g.input('p5', 'Source FICC P5 primer', K.OLIGO,
+                 state=p5_scene, chemical_state=p5_construct)
+    pr = oligo_input(b, 'p3', 'p3')
+    master = g.input('accuprime_master', 'Actual AccuPrime SuperMix stock', K.MOLECULAR)
+    enz = g.product('accuprime_enzyme', 'Polymerase from that SuperMix', K.CATALYST)
+    dn = g.product('accuprime_nt', 'Nucleotides from that SuperMix', K.MOLECULAR)
+    buf = g.product('accuprime_buffer', 'Buffer from that SuperMix', K.CONDITION)
+    g.react('accuprime_components', 'Identify components of one AccuPrime SuperMix stock',
+            S.GENERIC, ((master, R.TEMPLATE),), (enz, dn, buf), changes_molecule=False)
+    b.op('pcr', 'Amplify the recovered linear cDNA with source P5 and P3 primers', S.PCR,
+         geometry=library_pcr_geometry(b.x.state, p5_construct),
+         inputs=((pf, R.STRUCTURAL), (pr, R.STRUCTURAL), (enz, R.CATALYST),
+                 (dn, R.STRUCTURAL), (buf, R.CONDITION),
+                 b.cond('pcr_conditions', 'Source primer aliquots and water')),
+         product='Amplified library and unresolved companion material')
     b.op('library_electrophoresis', 'Resolve amplified library products on the source gel', S.GENERIC,
          inputs=(b.cond('library_gel_conditions', 'Source 6% TBE polyacrylamide gel'),),
          product='Library and companion bands in the gel before staining')
@@ -283,6 +290,10 @@ def selftest():
     c('OnlyselectedcDNAbandentersextraction',g.steps['cdna_extract'].inputs[0].material,'cdna_band_selected')
     c('Onlyselectedlibrarybandentersextraction',g.steps['library_extract'].inputs[0].material,'library_band_selected')
     c('PCRtakesselected10ulof20stock',g.steps['pcr'].inputs[0].material,'pcr_input_selected')
+    pcr_contact, = g.steps['pcr'].geometry.bindings()
+    retained = g.materials['pcr_input_selected'].state
+    c('Production P5 site reaches the incoming BamHI-cut terminus',
+      pcr_contact.site()[1], len(Construct(retained.strands['dna'].segs)))
     c('Pooledloadingwhole-stockconsumptionavoided',g.steps['load'].inputs[0].material,'loading_selected')
     p=sources_root()/Path(__file__).resolve().parents[1].name/'nar_gkz658_supp_gkz658_supplemental_files_Supplementary_Methods.docx'
     if have(c,Source(p,'https://doi.org/10.1093/nar/gkz658')):
@@ -324,7 +335,7 @@ def molecular_class(kind):
     return sc.rows()
 
 
-def molecular_walkthrough():
+def molecular_walkthrough(pcr_geometry):
     w=Workflow(MolecularState('INFERRED — native RNA before 5FU treatment',tuple(molecular_class('input'))),track_graph=False)
     def step(title,kind,note):w.react(title,molecular_class(kind),name=title,note=note)
     step('1 · Trap endogenous TRMT2A on fluorouridine-containing RNA','trap',
@@ -345,9 +356,9 @@ def molecular_walkthrough():
          'Add 26 µl water, 3 µl FastDigest buffer and 1 µl 10 µM BamHI oligo; 95°C 2 min, then 70 steps cooling by 1°C. The separate cropped duplex is a local view of the same primer-derived site; it is not a second molecule added to the circle inventory. Its 23-bp core is computed, while the oligo AAAA tail is not forced to pair with incompatible flanks.')
     step('9 · BamHI linearization; recover and allocate half the stock to PCR','linear',
          'FastDigest BamHI 2 µl, 37°C 30 min, then source precipitation and resuspension in 20 µl. Select 10 µl for PCR and keep the remaining stock explicit. The cleavage product is represented as a class because whole occupied circle/cut products and remnant-oligo fates remain unassembled.')
-    w.pcr('10 · P5/P3 PCR and final library-band selection',
-          PCRGeometry.unavailable(linear_precursor(), reason='The P5 contact shown separately requires a complementary copy.'),
-          molecular_class('library'), note=
+    w.react('INFERRED — P5 contact on the retained linear cDNA', pcr_geometry.rows(),
+            name='One primer bound to its supported incoming site', note=pcr_geometry.statement)
+    step('10 · P5/P3 PCR and final library-band selection', 'library',
          '40 µl Accuprime PCR, 25 cycles after 94°C 2 min: 94°C 15 s / 65°C 30 s / 68°C 30 s, then 68°C 3 min. Use the exact source P5 and custom P3 orders shown below. Select the 150–200-nt final library on 6% TBE gel; source again prints 400 ml TE for extraction, left unresolved. The boundary diagram does not establish a complete primer-landing or read-cycle map.')
     step('11 · Sequence single-end 50 cycles on HiSeq4000','library',
          'Recovered library is physically allocated for sequencing. Source UMI deduplication and four-base sample demultiplexing are computational interpretations, not further wet-lab ligations or physical molecule removal. Exact identifier cycle spans and selected sample code remain unassigned without a complete assembled read geometry.')
@@ -364,7 +375,7 @@ def render_page():
       info('Source: <a href="https://doi.org/10.1093/nar/gkz658">FICC-Seq: a method for enzyme-specified profiling of methyl-5-uridine in cellular RNA</a>, published article and Supplementary Methods. This schematic selects endogenous TRMT2A in HEK293 cells treated with 100 µM 5-fluorouracil for 24 hours. HAP1, mutant miCLIP, UV-iCLIP and LC–MS comparisons are separate branches; their recipes are not substituted here.'),
       '<h2>Source volume ambiguity</h2>',info('The Supplementary Methods print “400ml TE buffer” twice: after the 70–150-nt cDNA gel and after the final 150–200-nt library gel. Each extraction subsequently collects flow-through into a 1.5-ml tube. The model preserves 400 ml as printed and leaves the executed volume unresolved; it does not silently replace it with 400 µl. The listed ligation additions total 12 µl, with no extra water invented.'),
       '<h2>Step by step</h2><p>INFERRED — the molecular classes below explain changes in RNA association, terminal handles, cDNA topology and primer-derived features. Exact occupied RNA/adduct/ligation/circle products remain unassembled. Literal source oligos and checked local pairing are shown separately below.</p>',
-      workflow_panel(molecular_walkthrough(),caption='Endogenous TRMT2A catalytic trapping through cDNA circularization, BamHI opening and library PCR'),
+      workflow_panel(molecular_walkthrough(g.steps['pcr'].geometry),caption='Endogenous TRMT2A catalytic trapping through cDNA circularization, BamHI opening and library PCR'),
       AnnotationSlot.AFTER_WORKFLOW,
       '<h2>Known oligos and identifiers</h2><p>The preadenylated L3 adapter ends in an additional physical ddC nucleotide. The 5′-phosphorylated RT primer carries a split five-base UMI (N2 + N3) and a fixed four-base sample code (X4). The actual sample-code value is unassigned. The BamHI oligo pairs with a known local RT-derived window; a complete occupied circle is not inferred.</p>']
     for name,caption in [('l3','Source L3 adapter: 5′ adenylation and terminal physical ddC.'),('rt','Source RT primer: N2–X4–N3 identifier arrangement and 5′ phosphate.'),('bamhi','Source BamHI annealing oligo; its terminal AAAA is retained.'),('p5','Source P5 amplification primer.'),('p3','Source custom P3 amplification primer.')]:

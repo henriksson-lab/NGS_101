@@ -213,7 +213,11 @@ def protocol_graph():
             ((retained, InputRole.TEMPLATE), (affected, InputRole.TEMPLATE),
              (forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL),
              (pol, InputRole.CATALYST)), (amplified,),
-            geometry=PCRGeometry.unavailable(retained.state, reason="Actual preceding first-strand precursor; 2016 adapter and PCR binding sites remain unassigned. The printed 2019 pair is comparison inventory, not evidence of the historical pair."))
+            geometry=PCRGeometry.unavailable(
+                retained.state, reason="The retained first cDNA is the intended PCR precursor. "
+                "The UDG-affected second strand remains in the reaction inventory. The article "
+                "does not assign its productive copying, the native primer contact on the first "
+                "strand, or the reciprocal daughter site. The 2019 primer pair is comparative."))
     bioanalyzer = g.input("bioanalyzer_condition", "Agilent BioAnalyzer library quality check",
                           MaterialKind.CONDITION)
     qc_sample = g.product("bioanalyzer_qc", "Analytical sample from the amplified library", MaterialKind.QC)
