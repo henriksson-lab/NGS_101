@@ -20,7 +20,15 @@
         "locations": "Original PMC10400590 JATS title/byline lines 3-23; Methods lines 189-219 (bead design, fusion, bisulfite, random priming, two PCR stages)",
         "finding": "Defining article is Zhang et al., not Liu or Fu. ChemGenes custom lot L142464-1 bead has photocleavable linker, common PCR arm, 15-base A/T/G cell barcode and ligation site; a 19-base 3′-blocked complement is annealed. UV release and ligation precede droplet bisulfite; Klenow random priming, P5/P7 pre-PCR and N5XX/Ad2.XX index PCR follow. Exact oligos are delegated to Supplementary Fig. 1."
       },
-      "reason": "Audit-trail source identity correction: previous locator called the defining DOI Liu et al.; original JATS title/byline lines 3-23 identify Zhang Qiang as first author."
+      "reason": "Audit-trail source identity correction: previous locator called the defining DOI Liu et al.; original JATS title/byline lines 3-23 identify Zhang Qiang as first author.",
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5540",
+          "date": "2026-12-06",
+          "locations": "Published PMC10400590 Methods, barcode bead specification and Library quantification and sequencing, lines 191–193 and 221–223",
+          "finding": "The paper identifies the commercial bead lot and independently assigns sizing to TapeStation and library quantity to kit KK4824. The lot identification and reported barcode fields are not an order specification."
+        }
+      ]
     },
     {
       "id": "supp_fig_1",
@@ -97,6 +105,12 @@
         "date": "2026-12-06",
         "locations": "Kit Codes and Components p. 1; Product Description p. 2",
         "finding": "Identifies Universal mix and both primer orders in one premix. These verified primer polymers bind the P5 and P7 ends in the selected indexed reference."
+      },
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5540",
+        "date": "2026-12-06",
+        "locations": "KAPA Library Quantification Kit KR0405 effective November 2020, pp. 1–2 catalogue table and kit contents around text lines 73–98",
+        "finding": "Identifies KK4824 Universal master mix and Library Quantification Primer Premix as separate stocks. The instrument and vendor stock evidence do not establish bead lot details."
       }
     }
   ],
@@ -194,5 +208,6 @@
     "locator": "Published PMC10400590 JATS Methods line 223, Library quantification and sequencing; Supplementary Fig. 6",
     "finding": "Final purified library feeds TapeStation sizing and KK4824 concentration assay separately from the retained production branch. The production library enters the NovaSeq 6000 S4 preparation with the source’s PhiX or high-complexity library background.",
     "remaining": "The study source does not assign which background to each sample, precise aliquot quantities, background sequence or index acquisition configuration."
-  }
+  },
+  "checkpoint_5540_scope": "Native study methylome readout. Preserved distinct QC samples and exact KAPA stock scope. Lot-specific ChemGenes internals remain open."
 }

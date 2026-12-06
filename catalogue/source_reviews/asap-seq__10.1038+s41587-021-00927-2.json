@@ -229,6 +229,20 @@
         "Exact cited CG000168 Rev D and CG000209 Rev D original guide bodies and definitive study-specific tag membership."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-06-source-curation-5540",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Mimitou published PMC8763625 Methods lines 231–242; 10x CG000209 Rev A §3.1o and §3.2d, pp. 33–34.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded native nonpathogen RNA/chromatin analysis; historical library sources and physical allocations.",
+      "findings": "The early vendor guide's supernatant removal differs from the study's deliberately retained split. The study also permits the silane reserve and recovered supernatant fraction to be used separately or together. This documents scope of the modeled paired-fraction route.",
+      "deferred": [
+        "Exact cited CG000168 Rev D and CG000209 Rev D."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }

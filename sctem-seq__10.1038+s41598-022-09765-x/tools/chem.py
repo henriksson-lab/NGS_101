@@ -130,13 +130,25 @@ def protocol_graph() -> ProtocolGraph:
                                MaterialKind.MOLECULAR, state=amplicons.state)
     graph.react("allocate_qubit", "Reserve material for Qubit quantification", StepKind.SPLIT,
                 ((clean_amplicons, InputRole.TEMPLATE),), (qubit, well_stock), changes_molecule=False)
-    graph.mark_terminal(Terminal(qubit.id, Disposition.QC, "Used for Qubit dsDNA HS quantification."))
+    quant_source = "Hunt et al. 2022, published Library preparation"
+    qubit_assay = graph.input("qubit_assay", "Qubit dsDNA HS assay",
+                             MaterialKind.CONDITION, source=quant_source)
+    measured = graph.product("qubit_measured_sample", "Measured analytical amplicon aliquot",
+                             MaterialKind.QC)
+    concentration = graph.product("qubit_well_concentration", "Measured well concentration for normalization",
+                                  MaterialKind.CONDITION)
+    graph.react("quantify_amplicons", "Measure the withdrawn amplicon sample by Qubit",
+                StepKind.GENERIC, ((qubit, InputRole.TEMPLATE), (qubit_assay, InputRole.CONDITION)),
+                (measured, concentration), changes_molecule=False, source=quant_source)
+    graph.mark_terminal(Terminal(measured.id, Disposition.QC, "Separate analytical sample."))
+    graph.declare_reviewed_scope((qubit_assay.id, "quantify_amplicons", concentration.id), quant_source)
     peer_wells = graph.input("peer_well_amplicons", "Other purified, quantified TE well stocks",
                              MaterialKind.MOLECULAR)
     pooled = graph.product("pooled_amplicons", "Normalized pool of purified well amplicons",
                            MaterialKind.MOLECULAR, state=amplicons.state)
     graph.react("pool_well_amplicons", "Normalize and pool the well amplicons", StepKind.POOL,
-                ((well_stock, InputRole.TEMPLATE), (peer_wells, InputRole.TEMPLATE)),
+                ((well_stock, InputRole.TEMPLATE), (peer_wells, InputRole.TEMPLATE),
+                 (concentration, InputRole.CONDITION)),
                 (pooled,), changes_molecule=False)
     index_primers = graph.input("nebnext_indexes", "NEBNext dual-index oligos E7780S", MaterialKind.OLIGO)
     index_reverse = graph.input("nebnext_reverse", "NEBNext opposite-end dual-index oligo E7780S", MaterialKind.OLIGO)

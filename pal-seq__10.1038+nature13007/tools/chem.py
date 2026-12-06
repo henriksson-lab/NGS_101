@@ -467,7 +467,10 @@ def render_page():
              'cleavage cycles remove residual sequencing fluorophores before washing, blocking '
              'and background imaging. The lab protocol counts one after the final base addition '
              'and two further cycles. Streptavidin binding and fluorescence imaging on that '
-             'same flow cell measure the incorporated biotin associated with the tail copy.'),
+             'same flow cell measure the incorporated biotin associated with the tail copy. '
+             'After acquisition, analysis subtracts background and normalizes by the cluster’s '
+             'sequencing fluorescence. Length standards calibrate the resulting signal to a '
+             'tail length. The 36 sequencing cycles read the insert.'),
         panel(conditional_full_first_strand().rows(),
               caption='INFERRED — copy of the complete printed mixed 5′ adapter if first-strand synthesis reaches its end.'),
         '</main>',

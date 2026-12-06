@@ -354,7 +354,7 @@ def protocol_graph():
     graph.annotate(Highlight("droplet_barcoding","Barcode-hopping mitigation",
         "Residual barcoded ATAC pre-index oligos released in multinucleated droplets can prime on ATAC fragments. The 3′-inverted-dT blocking oligo (Read2N) competes for those sites and cannot be extended; fewer linear cycles further reduce hopping. The blocker was omitted in the macrophage experiment."))
     graph.annotate(Highlight("atac_cleanup","Run lengths by platform",
-        "NovaSeq6000/NextSeq2000 (benchmark, macrophage): ATAC 55/11/16/55, RNA 95/6/16/21 (Read 1/Index 1/Index 2/Read 2). Aviti (T cell, CRISPRi/a screen): ATAC 79/11/16/79, RNA unchanged. The page uses the Illumina lengths. The ATAC optional library index lies 19 nt beyond the 11 acquired Index 1 cycles; how it is read, if at all, is not stated in the inspected Methods."))
+        "NovaSeq6000/NextSeq2000 (benchmark, macrophage): ATAC 55/11/16/55, RNA 95/6/16/21 (Read 1/Index 1/Index 2/Read 2). Aviti (T cell, CRISPRi/a screen): ATAC 79/11/16/79, RNA unchanged. The page uses the Illumina lengths. The ATAC optional library index lies 19 nt beyond the 11 acquired Index 1 cycles; the native index acquisition remains open. The linked SUMseq pipeline supplies separate ATAC and RNA barcode files, with whitelist orientation dependent on instrument and reagent configuration."))
     graph.declare_reviewed_scope((
         "nuclei","atac_transposome","tn5","atac_tagmentation","stop_buffer","stop_atac",
         "indexed_rt_primer","reverse_transcriptase","indexed_rt","other_sample_nuclei","pool_samples",

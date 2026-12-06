@@ -38,7 +38,15 @@
         "date": "2026-10-16",
         "locations": "Supplemental author PDF primer entries lines 8275–8302",
         "finding": "Target-specific gDNA/cDNA PCR primer examples including ISPCR-tailed mJAK2 are printed."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5540",
+          "date": "2026-12-06",
+          "locations": "Published Methods supplement j.molcel.2019.01.009_supp_mmc1 PDF, steps 39–40 and primer design note, text lines 8120–8135 and 8208–8209",
+          "finding": "Pooled indexed native target amplicons enter Qubit and sizing before MiSeq. The modified CS1/CS2 custom sequencing primers follow distinct roles from the universal tags on target PCR primers."
+        }
+      ]
     },
     {
       "id": "supp_table_s1",
@@ -377,7 +385,7 @@
       "locator": "https://www.standardbio.com/products/microfluidics/access-array",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Source names Fluidigm Access Array CS1/CS2 adapters; historical vendor oligo manual/version not yet checked."
+      "reason": "Official Access Array support names Illumina user guide PN 100-3770. The direct hosted original opens a Salesforce access page, which does not expose its text."
     },
     {
       "id": "detailed_s3",
@@ -424,7 +432,7 @@
       "availability": "unavailable",
       "relevance": "relevant",
       "discovered_from": "detailed_sfig",
-      "reason": "STAR Protocols supplementary Figure S1 links Mendeley Methods S1–S3, including genotyping targeted-library automation; dataset files not yet fetched or read."
+      "reason": "Version 1 public metadata inspected (DOI 10.17632/k92cnf2fph.1), listing automation Methods S1–S8. The specific library programs themselves are not fetched or reviewed."
     }
   ],
   "linked_information": {
@@ -514,5 +522,6 @@
       ],
       "oligo_scraper": "Bundle scrape ran (160 collapsed hits over 11 representations). Verified source CS1 and CS2 orderings against published Methods and Table S2B only."
     }
-  ]
+  ],
+  "checkpoint_5540_scope": "Native downstream amplicon readout only. The original source fixes the two CS species roles. The direct 100-3770 vendor link resolves to a Salesforce access page, and Mendeley public version 1 metadata establishes file roles but the scripts themselves remain uninspected."
 }

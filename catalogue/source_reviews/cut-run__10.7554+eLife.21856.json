@@ -233,6 +233,22 @@
         "locations": "Complete original RTF body (line1; human/Native line2 blank)",
         "finding": "Distinct nativeChIP comparator; input3.5AMPure selection, not selectedCUTRUN route. Independently read complete body; durable twins verified byte-equal to rendered/conversion text."
       }
+    },
+    {
+      "id": "kapa_kr0961_period",
+      "role": "vendor",
+      "locator": "https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Hyper-Prep-Kit-1.pdf",
+      "source_version": "KAPA Hyper Prep KR0961 v5.16, effective June 2016",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "article",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5540",
+        "date": "2026-12-06",
+        "locations": "Published eLife library preparation Methods; historical KAPA KR0961 v5.16 pp. 2, 4 and 6",
+        "finding": "The vendor supplies the end-preparation and amplification set, with adapters separately ordered. The defining study overrides the general size-selection step for the selected soluble branch. The historical guide supports the kit family role without assigning the study adapter or exact kit revision."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -405,6 +421,20 @@
         "Actual pellet recovery and exact study adapter order remain open."
       ],
       "verification": "Original comparison and scraper; no reads sampled."
+    },
+    {
+      "round": "post-5540",
+      "reviewer": "bounded-source-review-5540",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a native analytical assay.",
+      "locations": "Published eLife library preparation Methods; historical KAPA KR0961 v5.16 pp. 2, 4 and 6",
+      "findings": "The vendor supplies the end-preparation and amplification set, with adapters separately ordered. The defining study overrides the general size-selection step for the selected soluble branch. The historical guide supports the kit family role without assigning the study adapter or exact kit revision.",
+      "deferred": [
+        "Defining study kit revision, actual adapter and primer molecules, occupied junctions and index layout."
+      ],
+      "verification": "all 5 checks passed; visible sequence passes; publication graph passes",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "checkpoint_3440": {

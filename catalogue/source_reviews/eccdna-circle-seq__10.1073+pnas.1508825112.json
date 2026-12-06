@@ -60,17 +60,23 @@
         "reviewer": "root",
         "date": "2026-10-17",
         "locations": "Whole SI Appendix (10 pp.): Figs. S1-S10 legends, Dataset S1-S3 legends, lines 1-147",
-        "finding": "Identity printed 'Supporting Information M\u00f8ller et al. 10.1073/pnas.1508825112'. Figure legends and dataset descriptions only; no adapter, index, Apollo kit or library-PCR information. Fig. S5 legend restates plasmid spike-in ratios; Fig. S7 inverse PCR on pre- and post-phi29 samples."
+        "finding": "Identity printed 'Supporting Information Møller et al. 10.1073/pnas.1508825112'. Figure legends and dataset descriptions only; no adapter, index, Apollo kit or library-PCR information. Fig. S5 legend restates plasmid spike-in ratios; Fig. S7 inverse PCR on pre- and post-phi29 samples."
       }
     },
     {
       "id": "apollo",
       "role": "vendor",
-      "locator": "IntegenX Apollo 324 system adapters/barcode index labels, named in article Methods",
-      "availability": "unavailable",
+      "locator": "https://content.equisolve.net/_7bd488182130a75dc1279b6a60757317/wafergen/db/221/1560/file/Apollo324_PrepX-ILM_Protocol_P037482_Rev.-A130.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Historical vendor guide not located in local source bundle.",
-      "pass_2": null
+      "reason": "Original January 2013 manufacturer guide inspected as a comparison. The article does not select the PrepX kit revision or compatible adapter option.",
+      "pass_2": null,
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5540",
+        "date": "2026-12-06",
+        "locations": "Original IntegenX PrepX ILM workflow P037482 Rev A January 2013, pp. 2 and 7–9",
+        "finding": "The guide order supports an independently identified instrument workflow and the entry concentration range. Its indexed-adapter stage permits both user-ordered and TruSeq variants and therefore cannot identify the study adapter or assembly."
+      }
     },
     {
       "id": "paper_pdf",
@@ -84,6 +90,12 @@
         "date": "2026-10-17",
         "locations": "Results Circle-Seq section 280-327; Fig.1 legend 270-271; Materials and Methods Strains and Plasmids through Mapping of Reads 700-788; PCR 771-777, 894-913",
         "finding": "Printed doi matches; same Methods text as the PMC page. Apollo 324 adapters and 6-base barcode index oligos named without bases, kit or joining chemistry; single-end HiSeq 2000, 141-nt reads, 215-nt reads trimmed."
+      },
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5540",
+        "date": "2026-12-06",
+        "locations": "Published PNAS original, Sequencing, text lines 779–785, cross-checked against PMC4475933 Methods",
+        "finding": "Postsonication DNA is concentration-adjusted and only the stated mass advances to the Apollo instrument. Neither the article nor its companion methods assign a specific kit workflow revision."
       }
     }
   ],
@@ -152,7 +164,7 @@
       "reviewer": "root",
       "date": "2026-10-17",
       "documents": 2,
-      "locations": "Hand-downloaded published PNAS PDF pnas.1508825112.pdf (printed doi:10.1073/pnas.1508825112, M\u00f8ller et al.) .txt Results 280-327, Fig.1 legend 270-271, Methods 687-788 (strains/plasmids, purification and enrichment, NotI/Plasmid-Safe digestion, REPLI-g amplification, PCR, Sequencing, Mapping of Reads), PCR 894-913; SI Appendix pnas.201508825si.pdf (header 'Supporting Information M\u00f8ller et al. 10.1073/pnas.1508825112', 10 pp.) .txt lines 1-147 in full",
+      "locations": "Hand-downloaded published PNAS PDF pnas.1508825112.pdf (printed doi:10.1073/pnas.1508825112, Møller et al.) .txt Results 280-327, Fig.1 legend 270-271, Methods 687-788 (strains/plasmids, purification and enrichment, NotI/Plasmid-Safe digestion, REPLI-g amplification, PCR, Sequencing, Mapping of Reads), PCR 894-913; SI Appendix pnas.201508825si.pdf (header 'Supporting Information Møller et al. 10.1073/pnas.1508825112', 10 pp.) .txt lines 1-147 in full",
       "oligo_scraper": "Bundle scraper run: 18 hits, all ACT1 PCR/qPCR and inverse-PCR validation primers (PDF lines 774, 906-909; PMC copy); no hits in the SI Appendix; no adapter or index bases.",
       "findings": "SI Appendix holds only figure and dataset legends, no further library chemistry. Corrections: plasmid spike-ins (pBR322 1:1, pUC19 1:50, pUG72 1:2,500 per cell, before the column) added as purification input; glass-bead disruption, TE elution and 6-16 ug yield in labels; native circle no longer built with the ssDNA circularisation helper (implied ligation), declared pre-existing with one strand drawn; phi29 priming site labelled representative (REPLI-g primers not described). Existing 100 Mb vs 40-100 million reads discrepancy re-verified (Methods 783 vs Results 310-312).",
       "deferred": [
@@ -170,10 +182,10 @@
       "reviewer": "chromium_migration",
       "date": "2026-10-18",
       "documents": 2,
-      "locations": "PublishedPMC4475933 articleResults1164\u20131166 and Methods1260\u20131281; publishedPNASSI identity andFigS1/FigS5captions (text1\u201315,45\u201352).",
+      "locations": "PublishedPMC4475933 articleResults1164–1166 and Methods1260–1281; publishedPNASSI identity andFigS1/FigS5captions (text1–15,45–52).",
       "oligo_scraper": "Mandatory localbundle scraper run; activeoriginal passages verified.",
       "scope": "Capped source-owned moleculargraph migration; no completeprotocol review oracceptedpublicationabsenceclaim.",
-      "findings": "Removed sharedTruSeq/dAjunction and fabricated16ntnativecircle/8ntphi29primer. Native/spikecircles andlinearpopulations separate; source-rolecircularstrands pre-exist. HydrolysatesMOLECULAR/UNRESOLVED, notdiscard. Explicit1%(5\u00b5l)aliquot with99%fateunassigned. RCApriming/repeat/branchgeometryunassigned, shearedproductnowfragmentroles. Apollo324adapter/6basebarcodeinventory hasunknownplacement; endpointunknown no canonicalarms. Source141/215singleend sample scopes andpublisheddepthdiscrepancy retained.",
+      "findings": "Removed sharedTruSeq/dAjunction and fabricated16ntnativecircle/8ntphi29primer. Native/spikecircles andlinearpopulations separate; source-rolecircularstrands pre-exist. HydrolysatesMOLECULAR/UNRESOLVED, notdiscard. Explicit1%(5µl)aliquot with99%fateunassigned. RCApriming/repeat/branchgeometryunassigned, shearedproductnowfragmentroles. Apollo324adapter/6basebarcodeinventory hasunknownplacement; endpointunknown no canonicalarms. Source141/215singleend sample scopes andpublisheddepthdiscrepancy retained.",
       "deferred": [
         "Plasmidpurificationpredecessors, REPLI-g primerchemistry andApollo324kitdocuments notfollowed. Adapterends/placement/joining/libraryPCR andacquiredindexcycles remainunassigned; noabsenceaccepted."
       ],
@@ -206,5 +218,6 @@
       ],
       "verification": "The local check passed. The page builds and passes the visible-sequence gate and pairing lint."
     }
-  ]
+  ],
+  "checkpoint_5540_scope": "Native yeast eccDNA readout. Modeled explicitly selected Apollo DNA input and retained source uncertainty about remaining stock and adapter identity."
 }

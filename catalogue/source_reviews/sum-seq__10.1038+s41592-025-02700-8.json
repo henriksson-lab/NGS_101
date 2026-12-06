@@ -190,23 +190,23 @@
     {
       "id": "author_preprocessing_pipeline",
       "role": "linked_material",
-      "locator": "https://git.embl.de/grp-zaugg/SUMseq (article ref. 14); indexed migrated public GitLab project https://git.embl.org/grp-zaugg/SUMseq, project ID 5213; archive route in catalogue/extra_sources.tsv",
-      "availability": "unavailable",
+      "locator": "https://git.embl.org/grp-zaugg/SUMseq/-/archive/main/SUMseq-main.zip",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Public migrated GitLab project metadata is indexed, but the original repository and README/archive contents could not be opened through the browser; repeatable archive fetch returned curl error 6 and a manual MANIFEST.tsv row. Read parsing remains uninspected.",
       "discovered_from": "paper",
       "pass_1": {
-        "reviewer": "root",
-        "date": "2026-10-16",
-        "locations": "Original SUM-seq JATS ref. 14 lines 768–770 and Reporting Summary p.1; web search result for migrated git.embl.org project ID 5213; direct project, raw README and GitLab API opening attempts; tools/get_sources.py --no-papers archive attempt recorded in SUM-seq MANIFEST.tsv.",
-        "finding": "The author project exists and describes a Snakemake preprocessing workflow, but its code and documentation were inaccessible here. No read-layout inference or absence claim is drawn from the search snippet."
+        "reviewer": "bounded-source-review-5540",
+        "date": "2026-12-06",
+        "locations": "Defining-paper linked SUMseq archive main, README sections SUMseq barcode files and Input data",
+        "finding": "The pipeline separates ATAC and RNA barcode files and describes instrument-dependent whitelist orientation. That computation cannot assign a native bead primer, recover the optional ATAC library index from an unread interval, or establish that a compute whitelist is an oligo inventory."
       },
       "pass_2": {
         "reviewer": "audit_vendor_links",
         "date": "2026-10-16",
         "locations": "Original SUM JATS lines 430, 648 and ref.14 line 770; migrated git.embl.org project search listing ID 5213; direct web project, GitLab API /api/v4/projects/5213, raw README/master and archive/master attempts; curl HEAD to git.embl.org raw/main and API repository/tree plus original git.embl.de archive/main all gave DNS error 6. Ran full SUM bundle scraper before article.",
         "finding": "The article calls this a Snakemake preprocessing pipeline and names bcl-convert, chromap, ArchR, bcl2fastq, Je, STARsolo and EmptyDrops. The indexed author project exists, but no repository code or README was read, so index orientation/read parsing and any related absence claim remain blocked."
-      }
+      },
+      "source_version": "Defining-paper linked project 5213, cached main archive and README"
     },
     {
       "id": "tenx_atac_v1_1_guide",
@@ -397,6 +397,20 @@
         "Exact native bead arm and selected index"
       ],
       "verification": "13 tests, standalone page build, flow and both sequencing endpoint assertions, duplex lint, sequence gate, source registry and diff validation."
+    },
+    {
+      "round": "post-5540",
+      "reviewer": "bounded-source-review-5540",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source provenance review for a native analytical assay.",
+      "locations": "Defining-paper linked SUMseq archive main, README sections SUMseq barcode files and Input data",
+      "findings": "The pipeline separates ATAC and RNA barcode files and describes instrument-dependent whitelist orientation. That computation cannot assign a native bead primer, recover the optional ATAC library index from an unread interval, or establish that a compute whitelist is an oligo inventory.",
+      "deferred": [
+        "Exact study 10x bead guide, optional library index sequencing and complete first-cycle contacts."
+      ],
+      "verification": "all 13 checks passed; visible sequence passes; publication graph passes",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "checkpoint_5180_scope": "Source-matched native RNA and chromatin branches. Draw separate analytical aliquots and retained indexed production material. Sample-specific cycle settings and production copy changes remain open."

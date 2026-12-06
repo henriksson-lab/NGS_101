@@ -216,6 +216,20 @@
         "Exact selected index well members, native duplex precursor contact sequences and formulation within the guide-listed Amp Mix alternatives."
       ],
       "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
+    },
+    {
+      "round": "2026-12-06-source-curation-5540",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Mimitou published PMC8763625 Methods 252–260; 10x CG000338 Rev A §4.3 and sample split, pp. 45–46 (text 3223–3266).",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded native nonpathogen RNA/chromatin analysis; historical library sources and physical allocations.",
+      "findings": "The exact cited guide specifies its own cleaned two-modality master pool and retained reserve. For the selected native study route, use the study's 100 µL elution and actual RNA/ATAC allocation, keeping the residual fate open. The guide split and storage do not become study actions.",
+      "deferred": [
+        "Exact study PCR primer contacts and use of remainder remain open."
+      ],
+      "verification": "Source review schema validated."
     }
   ],
   "checkpoint_5360_scope": "Verify actual native final-library analytical roles and historical Multiome scaffold without assigning reagent sequences to a study lot."

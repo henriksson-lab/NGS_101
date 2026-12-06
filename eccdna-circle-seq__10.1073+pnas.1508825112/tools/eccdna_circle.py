@@ -108,9 +108,20 @@ def protocol_graph():
  sonication=graph.input("sonication","Covaris LE220 sonication to ~300 nt",MaterialKind.CONDITION)
  fragments=graph.product("fragments","sonicated phi29 concatemer fragments",MaterialKind.MOLECULAR,state=molecule("sonicated phi29 DNA",(role("circle-derived sonication fragment; exact boundaries unassigned"),)))
  graph.react("fragment","Sonicate the rolling-circle products",StepKind.FRAGMENTATION,((amplified,InputRole.TEMPLATE),(sonication,InputRole.CONDITION)),(fragments,))
+ library_source = SOURCE + " (Methods, Sequencing)"
+ apollo_input = graph.product("apollo_input_dna", "Concentration-adjusted DNA loaded onto Apollo 324",
+                              MaterialKind.MOLECULAR,state=fragments.state)
+ remainder = graph.product("apollo_source_remainder", "Any sonicated DNA outside the selected input",
+                           MaterialKind.MOLECULAR,state=fragments.state)
+ graph.react("allocate_apollo_input", "Adjust DNA concentration and allocate 300 ng for Apollo 324",
+             StepKind.SPLIT,((fragments,InputRole.TEMPLATE),),(apollo_input,remainder),
+             changes_molecule=False,source=library_source)
+ graph.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,
+                              "The source does not assign a downstream fate to additional sonicated DNA."))
+ graph.declare_reviewed_scope(("allocate_apollo_input",apollo_input.id),library_source)
  apollo=graph.input("apollo_reagents","Apollo 324 (IntegenX) adapters and 6-base barcode index oligos",MaterialKind.ADAPTER,state=apollo_reagent_inventory(),source=SOURCE+" (Methods, Sequencing: named adapter and six-base barcode inventory; placement unassigned)")
  library=graph.product("sequencing_library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY,inferred=True,source=SOURCE+" (Apollo324 endpoint geometry unassigned)")
- graph.react("apollo_library","Apollo 324 adds adapters and barcode index labels to 300 ng fragmented DNA",StepKind.MAGIC,((fragments,InputRole.TEMPLATE),(apollo,InputRole.STRUCTURAL)),(library,),reason="Methods (Sequencing) state only that 300 ng of sonicated DNA was loaded onto a robotic Apollo 324 system adding adapters and barcode index labels (6-base oligos); adapter sequences, end repair/ligation geometry, enzymes and library PCR are unassigned within this inspected scope; The 2012 Apollo 324 guide documents one DNA workflow, but the article gives no kit or workflow revision that would assign it to this experiment.")
+ graph.react("apollo_library","Apollo 324 adds adapters and barcode index labels to 300 ng fragmented DNA",StepKind.MAGIC,((apollo_input,InputRole.TEMPLATE),(apollo,InputRole.STRUCTURAL)),(library,),reason="Methods (Sequencing) state only that 300 ng of sonicated DNA was loaded onto a robotic Apollo 324 system adding adapters and barcode index labels (6-base oligos); adapter sequences, end repair/ligation geometry, enzymes and library PCR are unassigned within this inspected scope; The January 2013 PrepX ILM Guide documents one Apollo 324 workflow, but the article gives no kit or workflow revision that would assign it to this experiment.")
  graph.annotate(SourceDiscrepancy("sequencing_library","Sequencing depth: 100 Mb versus 40–100 million reads",(SourceClaim("Methods, Sequencing","The 12 samples were sequenced up to 100 Mb as single ends (HiSeq 2000)"),SourceClaim("Results, Circle-Seq method","40–100 million 141-nt single-end reads per population; saturation near 30–45 million reads")),"The model records single-end Read 1 acquisition only and no depth value.","100 Mb of 141-nt reads would be about 0.7 million reads, two orders of magnitude below the read counts in Results and Fig. 2; the Methods unit may mean 100 million reads.","Which figure is a typographical slip is not stated by the authors; depth does not change the molecular construct."))
  graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,acquired_roles=("Read 1",),limitation=SEQUENCING_INTRO+" "+SEQUENCING_UNAVAILABLE))
  graph.declare_reviewed_scope(("cellular_dna","circle_purification","plasmid_spike_ins","purify_circles","noti","cut_linear","plasmid_safe_dnase","digest_linear","take_rca_aliquot","rca_aliquot","unused_sample","repli_primers","phi29","rolling_circle","sonication","fragment","apollo_reagents","apollo_library","sequencing_library"),SOURCE)

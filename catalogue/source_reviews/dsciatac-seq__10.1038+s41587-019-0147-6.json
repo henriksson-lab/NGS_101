@@ -227,6 +227,20 @@
       ],
       "scope": "Original dsciATAC indexed preparation only; no modification to distinct dscATAC module or inherited PCR. No public reads or accepted absence finding.",
       "verification": "Five local source/geometry regression checks, one direct loading dependency check, source guard, page/note generation, pairing lint and source schema check."
+    },
+    {
+      "round": "post-5540",
+      "reviewer": "bounded-source-review-5540",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a native analytical assay.",
+      "locations": "Lareau published Sequencing Methods and compositional barcode context; Bio-Rad 10000106678 Ver E chapter 4, pp. 54–56",
+      "findings": "The shared custom Read 1 readout includes the Tn5 inline identifier in this indexed branch. Bio-Rad’s reference describes one instrument index and a custom Read 1 primer. The inline combinatorial dimension does not add a second instrument index.",
+      "deferred": [
+        "Historical primer insert and actual exact paired molecular products."
+      ],
+      "verification": "all 5 checks passed; visible sequence passes; publication graph passes",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ]
 }

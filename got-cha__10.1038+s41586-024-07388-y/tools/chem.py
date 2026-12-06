@@ -1,6 +1,7 @@
 from types import SimpleNamespace
 from chemdraw import Scene, Construct, Segment, feature, revcomp
 import illumina
+import nextera as nx
 import seqprimers as sp
 from multimodal_protocols import Definition
 from pcr import PCRGeometry, PCRPrimer
@@ -14,6 +15,7 @@ CELL = role("10x scATAC cell barcode", length_bp=16,
             molecular_feature=feature("cell_barcode", "cell_barcode", "unknown"))
 SAMPLE = role("RPI-X sample index", length_bp=8,
               molecular_feature=feature("sample_index", "sample_index", "unknown"))
+ATAC_INDEX = feature("parent_atac_sample_index", "sample_index", "unknown")
 READ_LENGTHS = {"Read 1": 50, "Index 1 (i7)": 8, "Index 2 (i5)": 16, "Read 2": 50}
 ACQUIRED_ROLES = tuple(READ_LENGTHS)
 
@@ -106,18 +108,30 @@ def _gotcha_graph(d, final):
                 "barcode_extension", "post_gem_spri", "post_gem_eluent", "recover_post_gem",
                 "split_branches"]
     atac_final = Construct([role("P5 / 10x scATAC end"), CELL,
-                            role("accessible-chromatin insert"), SAMPLE,
+                            role("accessible-chromatin insert"),
+                            role("Plate N Set A sample index", length_bp=8, molecular_feature=ATAC_INDEX),
                             role("P7 / 10x scATAC end")], name="GoT-ChA parent ATAC endpoint roles")
     atac_library = graph.product("atac_library", "GoT-ChA parent ATAC sequencing library",
                                  MaterialKind.LIBRARY, state=atac_final)
+    atac_index_source = "10x CG000209 Rev F, Step 4.1 and Appendix p. 50"
+    index_pattern = Construct([
+        Segment("P7", illumina.P7),
+        Segment("unassigned sample index member", "N" * 8, placeholder=True,
+                feature=ATAC_INDEX),
+        Segment("partial Read 2N", nx.S7),
+    ], name="Single Index Plate N Set A primer family")
+    atac_index = graph.input("atac_index", "Single Index Plate N Set A, PN-3000427",
+                             MaterialKind.OLIGO, state=index_pattern, source=atac_index_source)
     graph.react("atac_library_prep", "Continue parent ATAC library construction per CG000209 Rev F",
-                StepKind.MAGIC, ((atac, InputRole.TEMPLATE),), (atac_library,),
-                reason="Published Methods assign the remaining 40 µL to the standard ATAC workflow; "
-                       "CG000209 Rev F kit reactions and primers are not reconstructed in this graph.")
+                StepKind.MAGIC, ((atac, InputRole.TEMPLATE), (atac_index, InputRole.STRUCTURAL)),
+                (atac_library,), source=atac_index_source,
+                reason="The published Methods delegate parent ATAC library construction to the standard "
+                       "workflow. The guide provides four index members per selected well. The actual "
+                       "study well, occupied primer sites and complete amplification remain open.")
     graph.sequence(atac_library, SequencingPlan(read_lengths=READ_LENGTHS,
-                   acquired_roles=ACQUIRED_ROLES, limitation="Parent scATAC branch: i5 identifies cells; "
-                   "i7 identifies samples. Exact kit primer geometry remains unassigned."))
-    reviewed.extend(("atac_library_prep", "atac_library"))
+                   acquired_roles=ACQUIRED_ROLES, limitation="Parent scATAC i5 identifies cells. "
+                   "Plate N Set A i7 identifies samples. Exact occupied primer sites remain open."))
+    reviewed.extend(("atac_index", "atac_library_prep", "atac_library"))
     nested_forward = graph.input("nested_forward", "P5 primer", MaterialKind.OLIGO,
                                  state=single("P5", (Segment("P5", P5),)))
     nested_reverse = graph.input(

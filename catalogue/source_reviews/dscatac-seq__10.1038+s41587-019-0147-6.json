@@ -251,6 +251,20 @@
       ],
       "scope": "Original dscATAC common SureCell branch only, no public reads or accepted absence finding.",
       "verification": "Five direct geometry/chemistry checks and independent dsciATAC regression verification, pages/notes build, pairing lint and source schema check."
+    },
+    {
+      "round": "post-5540",
+      "reviewer": "bounded-source-review-5540",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a native analytical assay.",
+      "locations": "Lareau published Sequencing Methods; Bio-Rad 10000106678 Ver E chapter 4, pp. 54–56",
+      "findings": "The later manual corroborates reagent 16005986 as the custom Read 1 stock and the 118/8/40 run with only i7. Its recipe keeps the custom Read 1 primer distinct from a standard stock. The specific historical primer sequence remains unassigned.",
+      "deferred": [
+        "Original Bio-Rad Ver A or reagent insert, sequence and exact full bead/P5 junction."
+      ],
+      "verification": "verified 118/8/40 read register and publishable graph; visible sequence passes; publication graph passes",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "checkpoint_4960_scope": "The shared dscATAC/dsciATAC droplet-library graph now links the measured library concentration to the stated loading concentration. The separate primer roles, lack of full orders and missing historical guide are preserved."

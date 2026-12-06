@@ -284,6 +284,20 @@
         "Publication-era bulletin revision and native oligo identities and contacts. GAM local timing, quantities and MinElute cleanup are governed by the study."
       ],
       "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
+    },
+    {
+      "round": "post-5540",
+      "reviewer": "bounded-source-review-5540",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a native analytical assay.",
+      "locations": "Beagrie Whole Genome Amplification Methods; Sigma GenomePlex WGA4 bulletin SG,AD,PHC 10/18-1, Kit Components",
+      "findings": "The retrieved kit bulletin identifies A5604 amplification master mix and the separate DNA polymerase. The commercial components support stock naming but do not disclose the two priming roles as separate synthesized oligos or recover a publication-era revision.",
+      "deferred": [
+        "Primary contemporaneous WGA4 guide, true universal primer sequences/ends and dark-cycle mask."
+      ],
+      "verification": "all 3 checks passed; visible sequence passes; publication graph passes",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ]
 }

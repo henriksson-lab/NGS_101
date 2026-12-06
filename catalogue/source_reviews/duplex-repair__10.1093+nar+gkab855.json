@@ -19,7 +19,15 @@
         "date": "2026-10-15",
         "locations": "article PDF lines 106-120 and 193-207",
         "finding": "Sequencing-library methods name custom dual-index duplex-UMI adapters from IDT but do not give their bases; synthetic substrate oligos are a separate capillary-electrophoresis experiment."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5540",
+          "date": "2026-12-06",
+          "locations": "Published PMC8755016 Methods, Processing of cfDNA sample and gDNA sample lines 101–105",
+          "finding": "Native clinical DNA libraries used a custom IDT duplex-UMI adapter, then two hybrid selections before final amplification and quantification. The paper does not disclose the custom adapter order."
+        }
+      ]
     },
     {
       "id": "supp",
@@ -38,7 +46,15 @@
         "date": "2026-10-15",
         "locations": "published supplement lines 114-136 and 210 onward",
         "finding": "Supplement notes NGS adapters add about 37-40 bp and says their schematic does not depict adapters; Table S1 lists synthetic QC substrates, not an order sheet for library adapters."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5540",
+          "date": "2026-12-06",
+          "locations": "Published Supporting Information Fig. S7–S8 and Table S1, adaptor-ligation Bioanalyzer panels around lines 107–136",
+          "finding": "Experimental labelled substrates and assay band increments establish distinct evidence from the clinical-library IDT order. A band position or adapter class does not assign physical adapter sequences and UMI contacts to the native clinical route."
+        }
+      ]
     },
     {
       "id": "preprint",
@@ -102,7 +118,9 @@
       "scope": "Bounded repair of visible end geometry for the clinical library route.",
       "locations": "Defining published repair and library Methods, Supplementary Figure S11, and IDT xGen guidance.",
       "findings": "Shows the opposed 3′ dA tails on the repaired duplex. Figure S11 sequences belong to the separate conversion assay and do not assign clinical sequencing adapters or PCR primers.",
-      "deferred": ["Exact clinical custom adapter and primer assignments."],
+      "deferred": [
+        "Exact clinical custom adapter and primer assignments."
+      ],
       "verification": "Normal build, local self-checks, and pairing lint pass. The sequence gate still fails and the catalogue entry is disabled."
     },
     {
@@ -157,5 +175,6 @@
       "scope": "Independent bounded review of the migration diff and inherited defaults; no full chemistry validation or accepted missing-information claim.",
       "verification": "duplex-repair selftest rc=0; build_page wrote duplex-repair.html (38,218 bytes, identical to pre-fix migrated build); old-vs-new page diff 1 line (PCR input labels); lint_pairing 0 problem duplexes; selftest_source_oligos 0 checked/0 failed, 5 inputs without exact states, 1 graph; build_docs 5 written/773 unchanged; check_chemistry rc=0 (established=44, conditional=37, unresolved=220, contradictory=0)."
     }
-  ]
+  ],
+  "checkpoint_5540_scope": "Native human clinical library readout and supporting assay scope only. Retained disabled status pending exact historical adapter and readout geometry."
 }

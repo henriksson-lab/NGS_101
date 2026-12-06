@@ -24,7 +24,7 @@ def render_page(protocol, *, graph_factory=None):
         seg("BC3","N"*7,"cbc",placeholder=True),seg("s5",nx.S5,"s5")]
     if sci:r1.append(seg("Tn5 barcode","N"*6,"cbc",placeholder=True))
     r1 += [seg("ME",nx.ME,"me"),seg("genome","XXXXXXXX...",placeholder=True)]
-    rows=[("Read 1 (118)","bead barcode"+(" + Tn5 barcode" if sci else "")+" + genomic DNA"),
+    rows=[("Read 1 (118)","bead barcode"+(" + inline Tn5 barcode (within Read 1)" if sci else "")+" + genomic DNA"),
           ("Index 1 (8)","sample index"),("Read 2 (40)","genomic DNA from the s7 end")]
     return "\n".join([head(f"{protocol} library chemistry"),'<div class="wrap" data-protocol-complete="true">',
       f'<h1>{protocol} &mdash; droplet-barcoded single-cell ATAC-seq</h1>',

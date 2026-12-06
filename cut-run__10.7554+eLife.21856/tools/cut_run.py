@@ -21,7 +21,7 @@ SUMMARY=("An antibody tethers Protein A–MNase to native chromatin. This view s
          "the supernatant, then extract DNA and prepare a sequencing library. The pellet has an optional QC route.")
 CAVEAT=("The amplified product shows an inferred Read 1 adapter interval shared by the "
         "Illumina TruSeq and historical paired-end DNA adapter families named by the cited methods. "
-        "The CUT&RUN source names a KAPA library kit, 8 or more PCR cycles and 25-base paired reads on HiSeq 2500. "
+        "The CUT&RUN source names a KAPA library kit, 8 or more PCR cycles and 25-base paired reads on HiSeq 2500. The period KR0961 guide lists adapters as separately supplied. "
         "The exact 2017 kit order, adapter junctions, PCR primer sites and index configuration remain open. "
         "The mammalian, total-DNA and high-salt variants are distinguished in source annotations.")
 PAIRED_READ_CYCLES=25

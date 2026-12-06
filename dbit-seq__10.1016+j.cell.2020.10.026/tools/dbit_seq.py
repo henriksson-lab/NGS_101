@@ -374,13 +374,23 @@ def protocol_graph():
         return retained
 
     clean = allocate_size_qc("cdna_size_qc", clean, "Purified cDNA retained for tagmentation")
+    tagmentation_input = graph.product("tagmentation_aliquot", "0.75–1 ng purified cDNA for tagmentation",
+                                       MaterialKind.MOLECULAR, state=clean.state)
+    cdna_remainder = graph.product("cdna_remainder", "Purified cDNA outside the tagmentation aliquot",
+                                   MaterialKind.MOLECULAR, state=clean.state)
+    graph.react("allocate_tagmentation", "Withdraw the defined cDNA input for library preparation",
+                StepKind.SPLIT, ((clean, InputRole.TEMPLATE),), (tagmentation_input, cdna_remainder),
+                changes_molecule=False, source=detailed)
+    graph.mark_terminal(Terminal(cdna_remainder.id, Disposition.UNRESOLVED,
+                                 "The detailed protocol does not track the unallocated fraction further."))
+    graph.declare_reviewed_scope(("allocate_tagmentation", tagmentation_input.id), detailed)
     transposome=graph.input("transposome","Nextera XT Amplicon Tagment Mix;0.75–1ng,55°C5min; NT buffer5minRT",MaterialKind.ADAPTER,source=detailed)
     tn5=graph.input("tn5","Tn5 transposase",MaterialKind.CATALYST)
     tagged=graph.product("tagged","tagmented cDNA population; native ends unassigned",MaterialKind.MOLECULAR,
         state=molecule("actual pre-index tagmented population",(role("tagmented cDNA with possible B-handle retention; native end geometry unassigned"),)))
     off=graph.product("tagment_other","candidate fragments lacking the B handle",MaterialKind.MOLECULAR)
     graph.react("tagment","Tagment the amplified cDNA",StepKind.TAGMENTATION,
-        ((clean,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),(tn5,InputRole.CATALYST)),(tagged,off),source=detailed)
+        ((tagmentation_input,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),(tn5,InputRole.CATALYST)),(tagged,off),source=detailed)
     graph.mark_terminal(Terminal(off.id,Disposition.UNRESOLVED,"Lack of exponential amplification is not physical removal; recovery through later cleanup unassigned."))
     ip5=graph.input("i5_primer","2021 P5 fixed i5 TAGATCGC",MaterialKind.OLIGO,
                     state=Construct([Segment("P5", il.P5, "p5"),

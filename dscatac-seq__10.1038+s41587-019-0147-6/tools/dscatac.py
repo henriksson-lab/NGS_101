@@ -302,7 +302,7 @@ def droplet_library(graph: ProtocolGraph, tagged, *, protocol: str):
                 (acquisition,), changes_molecule=False, source=METHODS)
     graph.declare_reviewed_scope((read1.id, chip.id, "quantify_library", "present_custom_read1", acquisition.id), primer_source)
     graph.sequence(acquisition, SequencingPlan(
-        limitation="The article reports read roles and cycles; the custom Read-1 and complete bead/P5 primer bases remain unresolved from the checked article, Supplementary Table 6 and Bio-Rad guide.",
+        limitation="The study mask agrees with the later Bio-Rad Ver E run table. The custom Read 1 stock is 16005986 and its bases and the complete bead/P5 primer bases remain unresolved.",
         acquired_roles=("Read 1", "Index 1 (i7)", "Read 2"),
         read_lengths={"Read 1": 118, "Index 1 (i7)": 8, "Read 2": 40},
         read_uses={"Read 1": "extract_then_include", "Index 1 (i7)": "demultiplex",

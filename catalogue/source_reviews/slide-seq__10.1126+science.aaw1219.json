@@ -92,6 +92,21 @@
       "pass_1": null,
       "pass_2": null,
       "reason": "Linked from original Broad Single Cell Portal SCP354 page as published Science supporting materials; get_sources returned HTTP 403, alternate science.org DOI/suppl endpoint also Cloudflare 403. Could differ from preprint table."
+    },
+    {
+      "id": "illumina_xt_15031942_rev_e_comparator",
+      "role": "vendor",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://manualzilla.com/doc/5986296/nextera-xt-dna-library-preparation-guide-part---support",
+      "source_version": "Illumina 15031942 Rev. E January 2015 manufacturer facsimile",
+      "reason": "Period comparator for the exact cited kit catalogue number, without assigning the study's guide revision or index member.",
+      "pass_1": {
+        "reviewer": "checkpoint 5540 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Rodriques original published AAM supplement PCR cleanup and Nextera Tagmentation, text 117–129; Illumina Nextera XT 15031942 Rev. E original facsimile indexed stock table lines 1144–1155 and FC-131-1096 component inventory lines 1962–1986.",
+        "finding": "Registered the cited XT catalogue number in period vendor inventory. The study's native RNA route uses its own Truseq5 and a single kit N700 family member; the standard guide separately supplies index-1 and index-2 stocks. Its generic dual-index recipe cannot add a second stock to this study reaction."
+      }
     }
   ],
   "linked_information": {
@@ -254,6 +269,20 @@
       "findings": "The defining text cites Drop-seq for similar bead capture. Its own supplement assigns native tissue-derived cDNA, cleanup and downstream multiplexing. Macosko independently specifies its own cDNA-processing substitutions and run; neither those conditions nor the barcode-decoding acquisition are assigned to Slide-seq RNA by the bead analogy.",
       "deferred": [
         "Independent exact predecessor-scope review and the final publisher-hosted supplement/version identity. Exact SOLiD source remains a separate decoding question."
+      ],
+      "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-06-source-curation-5540",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Rodriques original published AAM supplement PCR cleanup and Nextera Tagmentation, text 117–129; Illumina Nextera XT 15031942 Rev. E original facsimile indexed stock table lines 1144–1155 and FC-131-1096 component inventory lines 1962–1986.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded native nonpathogen RNA/chromatin analysis; historical library sources and physical allocations.",
+      "findings": "Registered the cited XT catalogue number in period vendor inventory. The study's native RNA route uses its own Truseq5 and a single kit N700 family member; the standard guide separately supplies index-1 and index-2 stocks. Its generic dual-index recipe cannot add a second stock to this study reaction.",
+      "deferred": [
+        "Actual kit edition/loaded adapter strand, chosen N700 member and Science-hosted original supplement remain open."
       ],
       "verification": "Source review schema validated."
     }

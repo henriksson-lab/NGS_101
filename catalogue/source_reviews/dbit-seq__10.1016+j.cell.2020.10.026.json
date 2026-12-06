@@ -268,6 +268,20 @@
         "Exact2020TableS2 identity and source2021 acquired run recipe remain unassigned; no sourceabsence conclusion."
       ],
       "verification": "Code/page builds and chemistry pass; parent finalfocused/site validation started on stablecode; targetednotes/reviewschema checked."
+    },
+    {
+      "round": "2026-12-06-source-curation-5540",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Liu et al. Cell 2020 published AAM native mRNA methods, text 223–231; Su et al. 2021 PMC8132129 steps 58–66, text 1069–1129.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded native nonpathogen RNA/chromatin analysis; historical library sources and physical allocations.",
+      "findings": "Modeled the tagmentation aliquot specified at step 60 as a distinct withdrawal after cDNA QC. The rest of the purified preparation remains outside the traced route. This graph uses the 2021 native analytical branch only.",
+      "deferred": [
+        "Published 2020 Table S2 exact original workbook and incoming native tagmented-end geometry."
+      ],
+      "verification": "Seven protocol checks, page build, pairing lint and source schema passed."
     }
   ],
   "checkpoint_5080_scope": "Verified the existing separate 2020/2021 preview boundary, including processing orientation. Defined 2020 oligo tables and matched 2021 acquisition remain open.",

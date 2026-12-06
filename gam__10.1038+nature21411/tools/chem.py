@@ -118,7 +118,7 @@ def protocol_graph():
                 "The native attachment chemistry, ordered oligos and contacts remain open.")
  g.declare_reviewed_scope(("denature_wga_template",enzyme.id,programme.id),preparation_source)
  amplification_source = "Beagrie et al., Whole genome amplification; Sigma WGA4 Technical Bulletin SG,AD,PHC 10/18-1, pp. 1–2 (later product reference)"
- primer_mix = g.input("wga_amplification_mix", "WGA4 10× Amplification Master Mix",
+ primer_mix = g.input("wga_amplification_mix", "WGA4 10× Amplification Master Mix (A5604 in the later manufacturer bulletin)",
                       MaterialKind.MOLECULAR, source=amplification_source)
  f = g.product("wga_forward", "WGA4 universal primer contribution for one end",
                MaterialKind.OLIGO, inferred=True)

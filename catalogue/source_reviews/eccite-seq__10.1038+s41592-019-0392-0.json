@@ -194,13 +194,13 @@
     {
       "id": "cell_hashing_supplements",
       "role": "supplement",
-      "locator": "Original Cell Hashing Genome Biology additional files 1–3 and linked cite-seq.com conjugation protocol",
+      "locator": "Original Cell Hashing Genome Biology additional files 1–2 and linked historical point-by-point protocol",
       "availability": "unavailable",
       "relevance": "relevant",
       "discovered_from": "cell_hashing_predecessor",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Additional files and historical site protocol have not had independent two-pass original-source review; live cite-seq.com currently redirects away from author content."
+      "reason": "Additional files 1–2 and exact historical protocol still await applicable checks. The original published Additional file 3 is tracked separately."
     },
     {
       "id": "van_buggenum_iedda",
@@ -228,6 +228,22 @@
         "finding": "Revision identity verified against the manifest; historical gene expression library stock remains open."
       },
       "pass_2": null
+    },
+    {
+      "id": "cell_hashing_original_additional_file_3",
+      "role": "supplement",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6300015.1/13059_2018_1603_MOESM3_ESM.xlsx",
+      "source_version": "Cell Hashing published Additional file 3 (Table S2), 2018",
+      "discovered_from": "cell_hashing_predecessor",
+      "reason": "Predecessor identifiers only; the table supplies no ECCITE study assignments.",
+      "pass_1": {
+        "reviewer": "checkpoint 5540 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Mimitou published ECCITE supplement MOESM3 text 115–126; Stoeckius published Cell Hashing PMC6300015 text 141–145 and original Additional file 3 workbook Sheet1 rows 1–12.",
+        "finding": "Published Cell Hashing defines long cDNA and short tag fraction handling. Its Table S2 identifies that predecessor study's hashtag barcode members and donor pools, so the table is now an inspected original for identifier scope without establishing ECCITE sample membership or RNA precursor oligos."
+      }
     }
   ],
   "linked_information": {
@@ -315,6 +331,20 @@
       "findings": "The published ECCITE supplement establishes the native cDNA bead fraction and separately retained antibody/sample tag supernatant. Rev K confirms the normal cDNA purification stage is the relevant manufacturer operation, while the tag route and saved material are the child method's addition. This checkpoint considers native RNA, protein and sample-tag readouts.",
       "deferred": [
         "Exact study guide revision and applicable cited conjugation originals still need source checks; existing Rev K read stays a version-qualified comparator."
+      ],
+      "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-06-source-curation-5540",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Mimitou published ECCITE supplement MOESM3 text 115–126; Stoeckius published Cell Hashing PMC6300015 text 141–145 and original Additional file 3 workbook Sheet1 rows 1–12.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded native nonpathogen RNA/chromatin analysis; historical library sources and physical allocations.",
+      "findings": "Published Cell Hashing defines long cDNA and short tag fraction handling. Its Table S2 identifies that predecessor study's hashtag barcode members and donor pools, so the table is now an inspected original for identifier scope without establishing ECCITE sample membership or RNA precursor oligos.",
+      "deferred": [
+        "Historical gene-expression CG000086 exact revision, remaining individually unchecked Cell Hashing attachments and historical procedure, and ECCITE-selected indices."
       ],
       "verification": "Source review schema validated."
     }

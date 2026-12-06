@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "Published PMC JATS Library preparation extracted lines 124–140; oligo scraper run on local original bundle",
         "finding": "Independently confirmed G&T split, bisulfite conversion and SINE/LINE PCR with partial adapter and internal indexes, followed by NEBNext dual-index PCR; RNA branch follows cited Smart-seq2."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5540",
+          "date": "2026-12-06",
+          "locations": "Published PMC8986802 PDF Library preparation, text lines 343–349",
+          "finding": "Purified native TE amplicons are sampled for Qubit and normalized before pooling. The pooled material receives E7780S dual indexes and local KAPA PCR chemistry."
+        }
+      ]
     },
     {
       "id": "primer_table",
@@ -104,6 +112,20 @@
       "relevance": "relevant",
       "reason": "Article names NEBNext dual-index E7780S; exact selected index and vendor oligo revision not checked.",
       "discovered_from": "published_article"
+    },
+    {
+      "id": "nebnext_e7780s_v30",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en-us/-/media/nebus/files/manuals/manuale7780.pdf?hash=FDDEB5DD45AC9E3C753372F8382B5E75&rev=a373d149bc7248cdac7b5ed8201ec0cb",
+      "relevance": "relevant",
+      "reason": "Exact verified manufacturer print revision used as a comparator for the paper-named kit family.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5540",
+        "date": "2026-12-06",
+        "locations": "Original NEB manual E7780S Version 3.0 June 2024, pp. 11–14",
+        "finding": "The vendor primer tables verify both i5 and i7 family arms for the named kit. Exact selected pairs, study-era manual revision and cycle settings are separate claims."
+      },
+      "availability": "read"
     }
   ],
   "linked_information": {
@@ -201,5 +223,6 @@
       ],
       "verification": "Graph validation, public build and pairing"
     }
-  ]
+  ],
+  "checkpoint_5540_scope": "Native analytical amplicon readout. Linked measured Qubit concentration to normalization of the retained stocks, with no numerical normalization assumptions."
 }

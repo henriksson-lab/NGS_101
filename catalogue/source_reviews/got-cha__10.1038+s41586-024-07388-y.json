@@ -33,13 +33,18 @@
     {
       "id": "10x_cg000209_f",
       "role": "vendor",
-      "locator": "10x Chromium Next GEM Single Cell ATAC Solution user guide CG000209 Rev F explicitly named in preprint lines 1575-1577",
-      "availability": "unavailable",
+      "locator": "https://assets.ctfassets.net/an68im79xiti/6Be7TWXkltEluNIaWgA0dj/37c815979660f6a718328d525914a5d5/CG000209_Chromium_NextGEM_SingleCell_ATAC_ReagentKits_v1.1_UserGuide_RevF.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Exact cited Rev F is not in GoT-ChA bundle. A different Rev G exists elsewhere locally but was not treated as original Rev F.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-source-review-5540",
+        "date": "2026-12-06",
+        "locations": "GoT-ChA published parent scATAC allocation and sequencing; exact 10x CG000209 Rev F Step 4.1 and Appendix",
+        "finding": "The standard ATAC branch uses the cited guide’s Single Index Plate N Set A scaffold. The vendor gives eight variable i7 bases, a known 3′ partial Read 2N tract and four members per well. It is independent of the targeted RPI-X stock."
+      },
       "pass_2": null,
-      "discovered_from": "preprint"
+      "discovered_from": "preprint",
+      "source_version": "10x Genomics CG000209 Rev F, exact cited parent ATAC guide"
     },
     {
       "id": "10x_cg000209_g",
@@ -94,7 +99,9 @@
       "scope": "Bounded repair of visible sequencing-library preparation.",
       "locations": "Published scATAC-seq with GoT-ChA Methods and Supplementary Table 1; 10x CG000169 Rev D and CG000209 Rev F, including steps 2.1, 3.2 and 4.1.",
       "findings": "Shows conserved PCR handles on the actual nested precursor and checks the supported index-primer footprints.",
-      "deferred": ["Complete bead-to-target junction, locus-specific sequence, and selected sample index."],
+      "deferred": [
+        "Complete bead-to-target junction, locus-specific sequence, and selected sample index."
+      ],
       "verification": "Normal page build, local selftest, pairing lint, and visible-sequence gate passed."
     },
     {
@@ -143,6 +150,20 @@
         "Existing unassigned source/geometry boundaries and linked-source review targets remain open."
       ],
       "verification": "construction and workflow suite passes; page builds; chemistry 0 established/0 conditional/9 unresolved/0 contradictory. Combined five-protocol guard:17 exact checked,0 failed,1 existing inherited-source exemption,23 inputs without exact states. Pairing0 problems; review schema/diff check pass."
+    },
+    {
+      "round": "post-5540",
+      "reviewer": "bounded-source-review-5540",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a native analytical assay.",
+      "locations": "GoT-ChA published parent scATAC allocation and sequencing; exact 10x CG000209 Rev F Step 4.1 and Appendix",
+      "findings": "The standard ATAC branch uses the cited guide’s Single Index Plate N Set A scaffold. The vendor gives eight variable i7 bases, a known 3′ partial Read 2N tract and four members per well. It is independent of the targeted RPI-X stock.",
+      "deferred": [
+        "Exact study well and index members and complete occupied ATAC template geometry."
+      ],
+      "verification": "verified parent and targeted stock provenance with graph checks; visible sequence passes; publication graph passes",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ]
 }

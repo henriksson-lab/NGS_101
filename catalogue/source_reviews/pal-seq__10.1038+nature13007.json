@@ -345,5 +345,6 @@
   "mammalian_flow_in_inventory_review": {
     "locator": "PAL-seq published Methods; associated PMC4086860 JATS lines 458–465, Cluster Station tail extension",
     "finding": "The same mammalian extension formulation supplies independent dTTP and biotin-16-dUTP molecular contributions and is replenished via repeated fresh aliquots before SBS. Geometry retains conditional mixed pyrimidine base class without predicting incorporation fractions."
-  }
+  },
+  "checkpoint_5540_scope": "Published PMC4086860 Methods lines 518–530 distinguish the single-locus read filter from background subtraction, cluster-density normalization and length-standard calibration. This processing explains the inferred tail-length measurement from the sequenced and imaged cluster. The manuscript does not resolve exact occupied flow-cell or primer geometry in this pass."
 }

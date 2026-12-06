@@ -430,6 +430,15 @@
       "pass_1": null,
       "pass_2": null,
       "discovered_from": "vickovic_2019_article"
+    },
+    {
+      "id": "salmen_2018_native_capture_procedure",
+      "role": "predecessor",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "locator": "https://www.nature.com/articles/s41596-018-0045-2",
+      "source_version": "Nature Protocols 2018, volume 13, pp. 2501–2534",
+      "reason": "Exact reference 21 confirmed; publisher preview ends after abstract and figures before the cited capture/RT procedure."
     }
   ],
   "linked_information": {
@@ -539,6 +548,20 @@
         "Actual study-run index acquisition and published configuration or evidence that resolves the mask-to-synthesis conflict."
       ],
       "verification": "Compared current graph with the listed originals. Full review schema validated."
+    },
+    {
+      "round": "2026-12-06-source-curation-5540",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Vickovic published PMC6765407 Methods lines 139–145 and references 21–22, lines 385–394. Salmén DOI 10.1038/s41596-018-0045-2 publisher access checked.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded native nonpathogen RNA/chromatin analysis; historical library sources and physical allocations.",
+      "findings": "The defining native RNA methods direct post-release material specifically to Jemt. The earlier capture/RT passage separately invokes Ståhl and Salmén and states local tissue-specific handling, so the cited Salmén procedure remains an actual capture/RT dependency.",
+      "deferred": [
+        "Salmén et al. 2018 procedure body is subscription-gated at the publisher; public title/figures do not expose the relevant text."
+      ],
+      "verification": "Source review schema validated."
     }
   ],
   "checkpoint_5440_scope": "Native mouse olfactory-bulb path. Kept the inherited library-finishing scope at the actual released HDST precursor."

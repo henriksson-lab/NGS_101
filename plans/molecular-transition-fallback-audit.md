@@ -3322,3 +3322,13 @@ sequence into the diagram. Where a guide identifies a stock family but
 leaves the study member open, preserve the known scaffold and carry the
 unassigned bases as a placeholder. Check that the schematic retains the
 identity of the material entering cleanup, QC and loading.
+
+### Checkpoint 5560 source priorities
+
+Prioritize disabled entries with a concrete publication blocker and a new
+source path that can resolve it. Start from the exact failing source item
+or molecular assertion. If a guide establishes a shared binding motif,
+keep that relationship visible while leaving complete primer orders and
+native substrate geometry open wherever they remain unassigned. For
+documented entries, verify that sequence-derived or fluorescence-derived
+measurements are attached to the correct library and physical aliquot.

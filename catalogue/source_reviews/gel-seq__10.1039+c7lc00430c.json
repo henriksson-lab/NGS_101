@@ -36,7 +36,7 @@
       "locator": "https://bpb-us-e1.wpmucdn.com/websites.uta.edu/dist/4/4833/files/2023/10/SMART-Seq_v4-Ultra-Low-Input-RNA-Kit-for-Sequencing-User-Manual_012516.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Printed Clontech SMART-Seq v4 Ultra Low Input RNA Kit for Sequencing v012516, sections V.A\u2013V.C and VI.A; compared applicable cDNA cleanup to main Gel-seq. Differences in qPCR mix and samples are local article choices."
+      "inspection_scope": "Printed Clontech SMART-Seq v4 manual v012516, Figure 2 and sections V.A–V.C and VI.A. Figure 2 and Section V.B identify the shared sequence among the CDS, switch and PCR oligos. The defining study adds a printed random hexamer with a SMART handle and uses a recovered hybrid with a separate KAPA SYBR stock. The cited manual supports the shared handle relationship; exact primer order and the actual first-copy contact on the recovered material remain unresolved."
     },
     {
       "id": "nextera_xt_rev_e",

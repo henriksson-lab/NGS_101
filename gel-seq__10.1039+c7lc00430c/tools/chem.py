@@ -221,9 +221,11 @@ def protocol_graph():
                       'BioRad thermocycler with SYBR monitoring and cycle choice based on the input and amplification curve',
                       K.CONDITION, source=SOURCE)
     g.react('cdna_pcr','Amplify cDNA for 20–30 cycles with SYBR monitoring',S.PCR,((tcon,R.TEMPLATE),(single,R.STRUCTURAL),(poly,R.CATALYST),(dntps,R.STRUCTURAL),(dye,R.STRUCTURAL),(mix_buffer,R.CONDITION),(water,R.CONDITION),(monitor,R.CONDITION)),(amplified,),
-        geometry=PCRGeometry.unavailable(tcon.state,symmetric_species=True,reason='The recovered input is a hybrid preparation. The actual Primer II A '
-                        'ordering and first-cycle copying are unresolved. The companion view '
-                        'checks both contacts on a conditional copied SMART duplex.'))
+        geometry=PCRGeometry.unavailable(tcon.state,symmetric_species=True,reason='The SMART-Seq v4 manual identifies shared primer-binding sequence from '
+                        'the CDS and switch oligos. Gel-seq also adds a random primer with a '
+                        'SMART handle and amplifies a recovered hybrid preparation. The exact '
+                        'Primer II A order and first-copy contact on that preparation remain '
+                        'unresolved. The companion view checks a conditional copied duplex.'))
     reference = primer_iia_reference()
     g.annotate(DetailView(tcon.id, 'INFERRED — Primer II A contacts on a copied SMART reference',
                           reference.statement, state=reference.rows()))
