@@ -25,7 +25,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView
 from chemdraw import Construct,Scene,Segment,feature,revcomp
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry,PCRPrimer
+from pcr import PCRGeometry,PCRPrimer,PrimerExtension
 
 def scene(label):
     item=OLIGOS.get(label)
@@ -73,7 +73,7 @@ def protocol_graph():
         if kind==S.MAGIC:kw['reason']='Source-specific compound transition or molecular geometry remains unassembled in this selected model.'
         if kind==S.GENERIC:kw['changes_molecule']=False
         if kind==S.LIGATION:kw['geometry']=AdapterLigationGeometry('unavailable','unavailable',(unknown_scene(),),'Actual source ligation; full source-specific substrate/junction geometry unassembled, not a source absence claim.')
-        if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(unknown_scene(),reason='Source amplification known; whole source-specific primer landing and product geometry unassembled.',symmetric_species=symmetric)
+        if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(x.state or unknown_scene(),reason='Source amplification known; whole source-specific primer landing and product geometry unassembled.',symmetric_species=symmetric)
         y=g.product(key+'_product',product,K.MOLECULAR,state=state);g.react(key,label,kind,ins,(y,),**kw);x=y
     def clean(key,label,*,state=None):
         nonlocal x
@@ -141,16 +141,30 @@ def protocol_graph():
     op('tag1','Source13.5ulMix1,200nM firstprimer;94C2min62C5min68C10min',S.EXTENSION,'Source0.2ulTksGflex/10ul2xbuffer','Source first-strand-tagged derivative classes plus nicked labeled strands/remnants',('Source first strand tagging primer',))
     op('exo1','Source2ulExoI37C30min80C20min',S.DIGESTION,'Source ExoI','Source primer-digested firststrand mixture; remnants retained beforecleanup')
     clean('tag1_clean','Source0.8xAMPure/elute10ulwater')
-    op('tag2','Source13.5ulMix2,200nM secondprimer;94C2min62C5min68C10min',S.EXTENSION,'Source separate0.2ulTksGflex/10ul2xbuffer','Source second-strand-tagged derivative classes; first/secondcodesdistinctinmain, valuesunassigned',('Source second strand tagging primer',))
-    op('exo2','Source2ulExoI37C30min80C20min',S.DIGESTION,'Source freshExoI addition','Source primer-digested taggedproduct mixture')
-    clean('tag2_clean','Source0.8xAMPure/elute11ulwater')
+    terminal = Segment('Complementary amplification arm copied from first tag', revcomp(AMP), inferred=True)
+    genomic = Segment('Upstream twice-tagged DNA interval', 'X' * 24, placeholder=True)
+    tagged_reference = Scene()
+    tagged_reference.strand('selected tagged strand', [genomic, terminal],
+                            label='INFERRED — one complete second-tag copy')
+    tagged_reference.note('selected tagged strand', 'This local view assumes copying reached the first tag. '
+                          'The original paired partner and opposite amplification contact remain open.')
+    op('tag2','Source13.5ulMix2,200nM secondprimer;94C2min62C5min68C10min',S.EXTENSION,'Source separate0.2ulTksGflex/10ul2xbuffer','Source second-strand-tagged derivative classes; first/secondcodesdistinctinmain, valuesunassigned',('Source second strand tagging primer',), state=tagged_reference)
+    op('exo2','Source2ulExoI37C30min80C20min',S.DIGESTION,'Source freshExoI addition','Source primer-digested taggedproduct mixture', state=x.state)
+    clean('tag2_clean','Source0.8xAMPure/elute11ulwater', state=x.state)
     reference = amplified_reference()
+    initial_contact = PrimerExtension(
+        Construct(x.state.strands['selected tagged strand'].segs, name='Recovered twice-tagged DNA reference'),
+        Construct([Segment('Source amplification primer', AMP)]), len(AMP),
+        'The published amplification primer binds the copied first-tag arm if the second-tag extension reached it.',
+    )
     op('pcr','INFERRED — representative amplicon from the 21-cycle single-primer PCR',S.PCR,
        'Source 25 µL PCR with Tks Gflex; 94 °C 3 min, 21 cycles at 98 °C 15 s, '
        '62 °C 30 s, and 68 °C 8 min; 68 °C 10 min, then 4 °C hold',
        'Source amplified parental-template derivative library classes; PCRbias/backgroundunassigned',
        ('Source single amplification primer',),symmetric=True,
        state=Scene.duplex(list(reference), label=reference.name))
+    g.annotate(DetailView('pcr', 'INFERRED — one initial site on the retained twice-tagged DNA',
+                          initial_contact.statement, state=initial_contact.rows()))
     repeat_sites = PCRGeometry.symmetric(
         reference, PCRPrimer('Source amplification primer', AMP),
         statement='Figure S1d shows the amplified molecule. Both tested sites face inward '

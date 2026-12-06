@@ -145,6 +145,20 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "59 focused checks; private build and pairing lint; visible sequence passes; graph source inventory remains open"
+    },
+    {
+      "round": "6460",
+      "reviewer": "checkpoint_6460_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped native downstream library-state review of retained precursor and source-bounded local primer contact.",
+      "locations": "Defining Arrigoni et al. PMC6281648 Supplementary Figure 1C and Methods; listed NEB E7335 guide compare primer region in pp. 7\u20139.",
+      "findings": "Carry same physical PCR components through USER and derive the conditional index-1 contact from the retained Bar1 precursor at the PCR consumer, distinguishing the reference universal contact on the daughter.",
+      "deferred": [
+        "Exact study E7335 component revision, chosen index set and occupied complete PCR contacts."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "59 focused checks, private build and contact verification"
     }
   ],
   "linked_information": {

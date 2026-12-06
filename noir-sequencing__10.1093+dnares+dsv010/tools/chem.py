@@ -4,8 +4,9 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from dataclasses import dataclass,replace
 from chemdraw import Scene,Segment,Construct,complement_segments,feature,panel,revcomp,workflow_from_protocol_graph,workflow_panel
 from pcr import PCRGeometry, PrimerExtension
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import AnnotationSlot,DetailView,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from page import head,info
+from protocol_views import render_annotations
 PAGE_FILE='chem.html'
 
 class Operations:
@@ -43,7 +44,8 @@ def finish(g,x,readout):
 
 def render_page():
     graph = protocol_graph()
-    return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+'<p><a href="01_chem.html">Research notes</a></p>'+workflow_panel(workflow_from_protocol_graph(graph,ENDPOINT))+'<h2>Illumina preparation</h2>'+workflow_panel(workflow_from_protocol_graph(graph,'illumina_load_out'))+panel(tk102u_adapter().rows(), caption='INFERRED — TK102U adapter register from the two printed Table S3 orders. The degenerate window is symbolic.')+''.join(panel(copy.rows(), caption=copy.statement) for copy in tk102u_copying_reference())+'</main>'
+    _, indexed_copy = tk102u_copying_reference()
+    return head(TITLE)+'<main class="wrap"><h1>'+TITLE+'</h1>'+info(LIMIT)+'<p><a href="01_chem.html">Research notes</a></p>'+workflow_panel(workflow_from_protocol_graph(graph,ENDPOINT))+'<h2>Illumina preparation</h2>'+workflow_panel(workflow_from_protocol_graph(graph,'illumina_load_out'))+panel(tk102u_adapter().rows(), caption='INFERRED — TK102U adapter register from the two printed Table S3 orders. The degenerate window is symbolic.')+render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW)+panel(indexed_copy.rows(), caption=indexed_copy.statement)+'</main>'
 
 
 from checks import Source,have
@@ -186,6 +188,15 @@ def protocol_graph():
         g.react(k+'_pcr_components', 'Show the components still present in one PCR solution',
                 S.GENERIC, ((prepared,R.TEMPLATE),), (template,forward,reverse,enzyme,in_buffer,in_nts),
                 changes_molecule=False, source=pcr_source)
+        if platform == "Illumina":
+            local_first = PrimerExtension(
+                template.state, f.state, first.anneal_nt,
+                "The source universal primer contacts the retained Read 1 arm in the "
+                "selected TK102U linear-copy class. The following index-primer contact "
+                "uses the daughter of this copy.",
+            )
+            g.annotate(DetailView(template.id, 'INFERRED — ILMPCR1 on the retained TK102U strand',
+                                  local_first.statement, state=local_first.rows()))
         programme_label = ('2 min at 95 °C; 30 cycles of 15 s at 95 °C and 1 min at 60 °C '
                            'for TP53 or 63 °C for KRAS/CTNNB1'
                            if platform == 'Ion' else 'Study-specific Illumina cycling conditions open')

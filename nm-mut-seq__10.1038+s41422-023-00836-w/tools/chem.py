@@ -52,8 +52,10 @@ def ligated_reference(*, five_prime=False, primer=False):
     return scene
 
 
-def copied_reference():
-    parts = complement_segments(selected_template_parts(five_prime=True))
+def copied_reference(template=None):
+    if template is None:
+        template = ligated_reference(five_prime=True)
+    parts = complement_segments(template.strands['template'].segs)
     scene = Scene()
     scene.strand('cdna', parts, label='Selected full-length cDNA')
     return scene
@@ -112,9 +114,9 @@ def protocol_graph():
         if kind==S.MAGIC:kw['reason']='Source operation positive; whole stock identity/product geometry unassembled, not confirmed absent.'
         if kind==S.GENERIC:kw['changes_molecule']=False
         g.react(k,label,kind,((x,R.TEMPLATE),)+tuple(ins),(y,),**kw);x=y
-    def clean(k,label):
+    def clean(k,label,*,state=None):
         nonlocal x
-        y=g.product(k+'_kept','Source retained fraction; recovery/carryover unassigned',K.MOLECULAR);w=g.product(k+'_waste','Source separated workup fractions',K.WASTE);g.react(k,label,S.CLEANUP,((x,R.TEMPLATE),cond(k+'_condition',label)),(y,w));g.discard(w,'Physical workup, not perfect molecular selection.');x=y
+        y=g.product(k+'_kept','Source retained fraction; recovery/carryover unassigned',K.MOLECULAR,state=state);w=g.product(k+'_waste','Source separated workup fractions',K.WASTE);g.react(k,label,S.CLEANUP,((x,R.TEMPLATE),cond(k+'_condition',label)),(y,w));g.discard(w,'Physical workup, not perfect molecular selection.');x=y
     op('fragment','Source45ulRNA+5ul1McarbonatepH9.2,95C8min/ice1min',S.CHEMICAL_CONVERSION,(cond('fragment_buffer','SourceNa2CO3/NaHCO3buffer/heat'),))
     clean('fragment_clean','SourceOCCelute40ul')
     op('pnk1','Source40ulRNA+5ulbuffer+1ulPNK37C30min',S.DEPHOSPHORYLATION,(inp('pnk1_enzyme','SourcePNK'),))
@@ -133,15 +135,16 @@ def protocol_graph():
     ad=g.input('adapter5','Source1ul12uM RNA5adapter separately70C2min/ice '+SOURCE_ORDERINGS['adapter5'],K.ADAPTER,state=adapter(5),chemical_state={'source_ordering':SOURCE_ORDERINGS['adapter5'],'sugar':'RNA'})
     op('ligate5','INFERRED — attach the 5′ adapter',S.LIGATION,((ad,R.STRUCTURAL),inp('ligase5','Source 1.25 µL kit 5′ ligation enzyme'),cond('ligate5_conditions','0.5 µL 5′ ligation buffer, 25 °C for 2 h or overnight')),AdapterLigationGeometry.known('single-strand',ends(5),statement='Selected PNK-treated RNA 5′ phosphate and RNA adapter 3′ OH.'),
        state=ligated_reference(five_prime=True,primer=True))
-    clean('ligated_clean','SourceOCCelute21ul; RTprimer occupancy/recovery unassigned')
-    arms={a:g.product(a+'_rna','Source10ulRNA preparation for'+a+'RT; actual table10ul versus equal-halves wording retained',K.MOLECULAR)for a in('permissive','restrictive')};rem=g.product('rt_rna_remainder','Nominal1ul from21ul after two10ul transfers; equal-halves wording reconciliation unassigned',K.MOLECULAR);g.react('rt_split','Source table two10ul aliquots; text says equal halves of21ul, not silently corrected',S.SPLIT,((x,R.TEMPLATE),),(*arms.values(),rem));g.mark_terminal(Terminal(rem.id,Disposition.UNRESOLVED,'Source allocation wording unresolved.'))
+    clean('ligated_clean','SourceOCCelute21ul; RTprimer occupancy/recovery unassigned',state=x.state)
+    arms={a:g.product(a+'_rna','Source10ulRNA preparation for'+a+'RT; actual table10ul versus equal-halves wording retained',K.MOLECULAR,state=x.state)for a in('permissive','restrictive')};rem=g.product('rt_rna_remainder','Nominal1ul from21ul after two10ul transfers; equal-halves wording reconciliation unassigned',K.MOLECULAR);g.react('rt_split','Source table two10ul aliquots; text says equal halves of21ul, not silently corrected',S.SPLIT,((x,R.TEMPLATE),),(*arms.values(),rem));g.mark_terminal(Terminal(rem.id,Disposition.UNRESOLVED,'Source allocation wording unresolved.'))
     for arm,start in arms.items():
         x=start
-        t=g.product(arm+'_template','Same-tube ligatedRNA component',K.MOLECULAR);p=g.product(arm+'_retained_primer','Previously added SRRTprimer component; occupancy/recovery unassigned, no new stock',K.OLIGO);g.react(arm+'_components','Same-tube components from anneal_rt provenance; no physicalfractionation',S.GENERIC,((x,R.TEMPLATE),),(t,p),changes_molecule=False);x=t
+        t=g.product(arm+'_template','Same-tube ligatedRNA component; primer occupancy remains conditional',K.MOLECULAR,state=x.state);p=g.product(arm+'_retained_primer','Previously added SRRTprimer component; occupancy/recovery unassigned, no new stock',K.OLIGO,
+                    state=Construct([Segment('SR-RT primer', SR_RT)]));g.react(arm+'_components','Same-tube components from anneal_rt provenance; no physicalfractionation',S.GENERIC,((x,R.TEMPLATE),),(t,p),changes_molecule=False);x=t
         ins=[(p,R.STRUCTURAL),inp(arm+'_rt_enzyme','Source2ul10uM evolvedRT41B4'),nt(arm+'_dntp','Source2ul10mMdNTP'if arm=='permissive'else'Source2ul20uMdNTP; source mixture dilution convention retained'),cond(arm+'_rt_buffer','Source 4 µL 5× RT buffer and 0.5 µL RNase inhibitor; 37 °C for 1 h, 80 °C for 10 min')]
         if arm=='restrictive':ins.append(nt(arm+'_datp','Sourceadditional2ul10mMdATP'))
         op(arm+'_rt','INFERRED — selected full-length cDNA with '+arm+' nucleotides',
-           S.REVERSE_TRANSCRIPTION,ins,state=copied_reference())
+           S.REVERSE_TRANSCRIPTION,ins,state=copied_reference(x.state))
         qc_source = 'Published Nm-Mut-seq Extended Protocol MOESM2, Day 3 §2'
         aliquot = g.product(arm + '_qc_input', '1 µL cDNA for analytical qPCR',
                             K.MOLECULAR, state=x.state)

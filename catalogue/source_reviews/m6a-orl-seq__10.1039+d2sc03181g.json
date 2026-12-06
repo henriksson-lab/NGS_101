@@ -86,6 +86,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6460",
+      "reviewer": "checkpoint_6460_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "RT primer supplied once to the retained adapter-bearing RNA",
+      "locations": "Published Supplementary Methods d2sc03181g-s002.pdf lines 633–640 and 670–675",
+      "findings": "Keep the selected ligated template after excess-linker digestion and cleanup. Compute the local contact at the actual preheat aliquot. The later RT operation consumes its co-present primer component.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "RNA insert, template occupancy and downstream stop positions remain open."
+      ],
+      "verification": "Local suite, graph, private rendering and source check"
+    },
+    {
       "round": "post-6440",
       "reviewer": "checkpoint_6440_source_reader",
       "date": "2026-12-06",

@@ -31,7 +31,7 @@ REVIEWED_SCOPE = (
     'pnk', 'pnk_enzyme', 'pnk_conditions', 'rna3_linker', 'rna3_ligate',
     'rnl2', 'rna3_conditions', 'deadenylase', 'deadenylase_enzyme', 'recjf',
     'recjf_enzyme', 'rna3_occ', 'rna3_occ_conditions', 'rt_transfer', 'rt_primer',
-    'rt_preheat', 'rt_preheat_conditions', 'rt', 'ssiii', 'rt_nts', 'rt_conditions', 'exoi', 'exoi_enzyme', 'exoi_conditions',
+    'rt_preheat', 'rt_preheat_conditions', 'rt_components', 'rt', 'ssiii', 'rt_nts', 'rt_conditions', 'exoi', 'exoi_enzyme', 'exoi_conditions',
     'rna_hydrolysis', 'hydroxide', 'hydrolysis_conditions', 'cdna_occ',
     'cdna_occ_conditions', 'dna5_transfer', 'dna5_adapter', 'dna5_ligate',
     'rnl1', 'dna5_atp', 'dna5_conditions', 'dna5_occ', 'dna5_occ_conditions',
@@ -99,11 +99,16 @@ def rna_ligation_product():
     return sc
 
 
-def rt_binding_scene():
+def rt_binding_scene(template=None):
     """Postligation partial template: activation AMP has already left the donor."""
-    sc = rna_ligation_product()
+    if template is None:
+        template = rna_ligation_product()
+    parts = template.strands['template'].segs
+    sc = Scene()
+    sc.strand('template', parts, mod3=template.strands['template'].mod3)
+    sc.junction('template', parts[0].name, parts[1].name, 'RNA 3′ end to linker 5′ end')
     sc.anneal('RT', [Segment('source unpaired5A', 'A'), Segment('RT complement', revcomp(RNA_LINKER))],
-        to='template', pair=('RT complement', 'RNA3 linker DNA body'), unpaired=('source unpaired5A',))
+        to='template', pair=('RT complement', parts[1].name), unpaired=('source unpaired5A',))
     return sc
 
 def rna3_mixture_descriptor():
@@ -261,13 +266,14 @@ def protocol_graph():
     g.react('rna3_ligate','SourceRNA10+linker1/preheat65C5minice+mix14.5→25.5ul;25C2h16Covernight',S.LIGATION,
        ((x,R.TEMPLATE),(linker,R.STRUCTURAL),reagent('rnl2','Source1ulT4RNAligase2truncatedKQ',K.CATALYST,R.CATALYST),reagent('rna3_conditions','Source2.5buffer/2.5DTT/7.5PEG/1inhibitor; noadditionalATPlisted')),
        (lig,),geometry=ligation_geometry('RNA3'));x=lig
+    selected_adapter_template = x.state
     op('deadenylase','Source1ul5primeDeadenylase30C1h beforeRecJf',S.MAGIC,
        (reagent('deadenylase_enzyme','Source5primeDeadenylase',K.CATALYST,R.CATALYST),),reason='Sourceexcessadapterdeactivation positive; actualcompleteoccupancy/offproductstatesunassembled.',chemical_state=rna3_mixture_descriptor())
     op('recjf', 'Digest excess linker with RecJf after deadenylation', S.DIGESTION,
        (reagent('recjf_enzyme', 'Source RecJf', K.CATALYST,R.CATALYST),
         reagent('recjf_incubation', '37 °C for 1 hour')),
        product='Linker-digestion mixture with retained ligated RNA and unresolved residual species',
-       chemical_state=rna3_mixture_descriptor())
+       state=selected_adapter_template, chemical_state=rna3_mixture_descriptor())
     g.declare_reviewed_scope(('recjf_incubation',), AUTHORITY)
     cleanup('rna3_occ','SourceOCC cleanup/elute12ul; copresentAMP/linker/byproductpartitionandrecoveryunassigned')
     transfer('rt_transfer','Source10ul from12ulRNAeluate')
@@ -277,9 +283,16 @@ def protocol_graph():
        ((rt, R.STRUCTURAL),
         reagent('rt_preheat_conditions', '65 °C for 5 min, then immediately chill on ice')),
        product='Cooled RNA and RT primer in the same tube, before enzyme addition',
-       changes_molecule=False)
+       state=rt_binding_scene(x.state), changes_molecule=False)
+    template = g.product('rt_template', 'Selected RNA with the source primer contact',
+                         K.MOLECULAR, state=x.state, inferred=True)
+    retained_rt = g.product('retained_rt_primer', 'Primer supplied during preheat and retained in the same tube',
+                            K.OLIGO, state=rt.state)
+    g.react('rt_components', 'Identify the RNA template and the co-present primer',
+            S.GENERIC, ((x, R.TEMPLATE),), (template, retained_rt), changes_molecule=False)
+    x = template
     op('rt', 'Add the reverse transcription mix and incubate', S.REVERSE_TRANSCRIPTION,
-       ((rt, R.STRUCTURAL),
+       ((retained_rt, R.STRUCTURAL),
         reagent('ssiii', '1 µL SuperScript III in the 9 µL added mix', K.CATALYST, R.CATALYST),
         reagent('rt_nts', '2 µL of 10 mM each dNTP mix', K.MOLECULAR, R.STRUCTURAL),
         reagent('rt_conditions', '4 µL First Strand Buffer, 1 µL DTT and 1 µL inhibitor. Source program: '

@@ -132,6 +132,20 @@
       ],
       "verification": "all 19 checks passed; no private renderer; publication graph blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "6460",
+      "reviewer": "checkpoint_6460_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped native downstream library-state review of retained precursor and source-bounded local primer contact.",
+      "locations": "Defining PMC11231365 Methods strand tagging and amplification, JATS lines 188\u2013194; published original Supplementary Figure S1d (PDF page 1).",
+      "findings": "Carry the selected twice-tagged strand interval through ExoI and bead recovery. Check one local amplification contact if the second-tag copy reached the first-tag arm. Keep full initial duplex and opposite site unresolved.",
+      "deferred": [
+        "Whether full traversal occurred and actual opposite pre-PCR site and barcode members."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "19 focused checks, private build and contact verification"
     }
   ],
   "pending_linked_targets": [

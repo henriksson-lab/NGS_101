@@ -162,5 +162,11 @@
     "corrections": "Carry the recovered RNA through water resuspension before primer addition and heat treatment in all three native library branches.",
     "deferred": "Methods S1 and the prior IP original remain outstanding; complete native PCR and sequencing geometry are open.",
     "verification": "17 checks and private build passed."
+  },
+  "checkpoint_6460": {
+    "sources_checked": "PMC5722686 STAR Methods lines 178–180; defining bundle scraper rerun.",
+    "corrections": "Preserve the selected RNA–RiL19 junction through dissolution and preheating. Carry the adapter-bearing template into all three library branches and derive the visible primer contact from the input branch’s RT materials.",
+    "deferred": "Native insert, copy extent, Methods S1, and prior IP original remain open.",
+    "verification": "17 checks and private build passed."
   }
 }

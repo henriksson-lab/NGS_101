@@ -81,6 +81,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6460",
+      "reviewer": "checkpoint_6460_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "conditional kit-family RT contact on the retained dual-adapter RNA",
+      "locations": "Defining PMC7969016 Methods line 85; NEB E7300/E7330/E7560/E7580 current manual v9.0_07/25 workflow sections 2–4 as corroborative family order; existing E7300 v5.0 conditional oligo inventory",
+      "findings": "Keep both modeled linker junctions after 5′ ligation and show the retained, conditional SR RT contact at the actual RT step.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "A newer family workflow corroborates operation order only. Exact historical study kit and occupied contact remain open."
+      ],
+      "verification": "Local suite, graph, private rendering and source check"
+    },
+    {
       "round": "post-6200",
       "reviewer": "checkpoint_6200_source_reader",
       "date": "2026-12-06",

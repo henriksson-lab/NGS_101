@@ -27,6 +27,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6460",
+      "reviewer": "checkpoint_6460_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "retained enriched RNA adapter and co-carried RT primer contact",
+      "locations": "Associated accepted manuscript PMC6588483 STAR Methods lines 211–215",
+      "findings": "Carry the selected RNA-linked adapter into the recovered template and recompute its annealed state using that retained segment. Preserve that contact through same-tube component declaration.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Final publisher Methods applicability and native copy extent remain open. No new claim about recovery or pull-down enrichment."
+      ],
+      "verification": "Local suite, graph, private rendering and source check"
+    },
+    {
       "round": "post-6440",
       "reviewer": "checkpoint_6440_source_reader",
       "date": "2026-12-06",

@@ -5,6 +5,7 @@ at a native site, or final full strand/read-cycle geometry is predicted.
 """
 from dataclasses import dataclass
 from pathlib import Path
+from copy import deepcopy
 import sys
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
@@ -75,14 +76,13 @@ def adapter_scene(which, group='example'):
     return sc
 
 
-def rt_binding_scene():
-    # This is the printed body/primer binding relation, not full RNA-end geometry.
-    sc = Scene()
-    sc.strand('adapter', [Segment('RiL19 source body', RIL19)], mod3='C3 spacer',
-              label='adapter body at RNA 3′ end; upstream junction unassembled')
-    sc.anneal('primer', [Segment('RT primer 5′ overhang', RT_PRIMER[:-19]),
-                         Segment('RT primer paired arm', RT_PRIMER[-19:])], to='adapter',
-              pair=('RT primer paired arm', 'RiL19 source body'), unpaired=('RT primer 5′ overhang',))
+def rt_binding_scene(template=None, primer=RT_PRIMER):
+    sc = deepcopy(template) if template is not None else rna_end_scene(ligated=True)
+    adapter = next(seg for seg in sc.strands['rna'].segs if seg.name == 'RiL19 source body')
+    arm_length = len(adapter.top)
+    sc.anneal('primer', [Segment('RT primer 5′ overhang', primer[:-arm_length]),
+                         Segment('RT primer paired arm', primer[-arm_length:])], to='rna',
+              pair=('RT primer paired arm', adapter.name), unpaired=('RT primer 5′ overhang',))
     return sc
 
 
@@ -221,13 +221,14 @@ def protocol_graph():
         recovered = cleanup(key('rna_clean'), inactivated, 'Source ethanol-recovered RNA', 'Ethanol precipitation after adapter digestion/inactivation')
         water = inp(key('rt_water'), '10 µL water for dissolving the recovered RNA pellet', K.CONDITION)
         dissolved_rna = g.product(key('dissolved_rna'), 'Recovered RNA dissolved before RT-primer addition',
-                                  K.MOLECULAR)
+                                  K.MOLECULAR, state=recovered.state)
         react(key('dissolve_rna_for_rt'), 'Dissolve the recovered RNA in water', S.GENERIC,
               ((recovered,R.TEMPLATE),(water,R.CONDITION)), (dissolved_rna,), changes_molecule=False)
         primer = inp(key('rt_primer'), '1 µL of 2 µM printed RT primer', K.OLIGO,
                      state=Construct([Segment('RT primer', RT_PRIMER)]))
         heat = inp(key('rt_heat'), 'RNA plus RT primer80°C2min; immediately ice', K.CONDITION)
-        heated_rna = g.product(key('heated_rna'), 'Heat-treated RNA in the same primer-containing mixture', K.MOLECULAR)
+        heated_rna = g.product(key('heated_rna'), 'Heat-treated RNA in the same primer-containing mixture',
+                               K.MOLECULAR, state=dissolved_rna.state)
         heated_primer = g.product(key('heated_primer'), 'Co-incubated RT primer, not physically isolated', K.OLIGO, state=Construct([Segment('RT primer', RT_PRIMER)]))
         react(key('rt_denature'), 'Heat RNA with RT primer before adding TGIRT', S.THERMAL_TREATMENT,
               ((dissolved_rna, R.TEMPLATE), (primer, R.STRUCTURAL), (heat, R.CONDITION)), (heated_rna, heated_primer))
@@ -305,11 +306,15 @@ LIBRARY_TARGETS=tuple("""pnk dephosphorylate pnk_stop_heat stop_pnk repaired_cle
 def render_page():
     g = protocol_graph()
     first_copy, reference_library = paired_copy('input')
+    rt_step = g.steps['input_reverse_transcribe']
+    rt_template = g.materials[rt_step.inputs[0].material].state
+    rt_primer = g.materials[rt_step.inputs[1].material].state
+    contact = rt_binding_scene(rt_template, ''.join(seg.top for seg in rt_primer))
     return ('<!doctype html><html lang="en">' + head('m1A-MAP — source-limited model') +
             '<main class="wrap"><h1>m1A-MAP</h1><p><a href="01_m1a-map.html">Research notes</a></p>' +
             info('Private incomplete associated-manuscript model. Input/IP-minus/IP-plus are separate; IP is not perfectly pure and AlkB is not assumed to erase every modification. '
                  'RNA modification, reference-oriented mutation call and physical cDNA base are different quantities. The first PCR copy and the expected duplex are derived from the printed oligos. Methods S1, the cycling program and actual sequencing-primer stocks remain open.') +
-            panel(rt_binding_scene().rows(), caption='Printed linker and RT-primer binding with a 5′ primer overhang.') +
+            panel(contact.rows(), caption='Printed RT-primer contact on the recovered RNA-linked adapter.') +
             panel(first_copy.rows(), caption='Initial reverse-primer binding on the adapter-ligated first strand.') +
             sp.diagram(reference_library, read_reference(reference_library),
                        caption='INFERRED — standard paired-read contacts on the selected PCR duplex.') +

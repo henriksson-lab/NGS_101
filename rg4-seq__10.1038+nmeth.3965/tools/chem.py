@@ -203,13 +203,22 @@ def graph_for_condition(condition='K+'):
             reason="Comparison uses independently allocated conditions; the retained structure varies by RNA.")
     primer=g.input("rt_primer","Table 1 library RT primer",K.OLIGO,state=Construct((RT_PART,)))
     rt=g.input("rt_enzyme","SuperScript III",K.CATALYST)
+    retained = folded.state.strands["strand"]
+    contact = Scene()
+    contact.strand("RNA", retained.segs, label="Retained RNA and its joined adapter",
+                   mod3=retained.mod3)
+    contact.anneal("primer", list(primer.state), to="RNA", pair=(RT_PART.name,A3_PART.name))
     hybrid_state=Scene()
-    hybrid_state.strand("RNA",(RNA_INSERT,A3_PART),label="RNA and its joined adapter",mod3="C3 spacer")
+    hybrid_state.strand("RNA",retained.segs,label="RNA and its joined adapter",mod3=retained.mod3)
     hybrid_state.anneal("cDNA",(RT_PART,CDNA_INSERT),to="RNA",pair=(RT_PART.name,A3_PART.name),
                         unpaired=(CDNA_INSERT.name,),label="Selected RT endpoint; genomic pairing unassigned")
     hybrid=g.product("hybrid","RT products with RNA still present",K.MOLECULAR,state=hybrid_state)
     g.react("rt","Prime at the RNA adapter and reverse-transcribe",S.REVERSE_TRANSCRIPTION,
             ((folded,R.TEMPLATE),(primer,R.STRUCTURAL),(rt,R.CATALYST)),(hybrid,))
+    g.annotate(DetailView("rt", "Table 1 RT primer on the retained RNA",
+                          "The primer pairs to the recovered RNA's joined adapter in the selected "
+                          "folding condition. The native RNA sequence and copy extent are open.",
+                          state=contact))
     alkali=g.input("naoh","NaOH for RNA degradation",K.MOLECULAR)
     heat=g.input("hydrolysis_conditions","95 °C for 10 minutes",K.CONDITION)
     ss_state=ligation_ready("5").scenes[0]

@@ -434,6 +434,12 @@ def protocol_graph():
             geometry=PCRGeometry.unavailable(
                 x.state, reason='The defining supplement names the Visium primer stock and FB additive. '
                                 'The native capture polymers and occupied primer sites remain unresolved.'))
+    g.annotate(DetailView(
+        'amplify', 'INFERRED — cDNA primer contacts from the named Visium stock',
+        'The production method names PN 2000089. The analytical Visium guide uses this primer formulation '
+        'for its comparator reaction as well. The contact drawing tests that formulation on the '
+        'selected GEX comparator only. The mixed native cDNA and ADT precursor remains unresolved.',
+        contacts.rows()))
     x = amplified
     separation_source = 'Published SPOTS Supplementary Note 2, cDNA and Antibody-product Size selection'
     sel=g.input('size_reagent','60 µL SPRI reagent for the 0.6× cut',K.SELECTION,source=separation_source)

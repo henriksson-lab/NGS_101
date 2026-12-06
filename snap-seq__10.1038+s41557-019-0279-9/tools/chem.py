@@ -9,7 +9,7 @@ from protocol_model import role, molecule
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, AnnotationSlot, DetailView, Terminal, Disposition, SequencingPlan, SourceItem
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from endprep import dA_tailed_scene, repair_and_dA_tail
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_views import render_annotations
 from page import head, info
 
@@ -41,9 +41,7 @@ def render_page():
         parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
     for label, terminal in PREVIEWS:
         parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
-    parts.extend([panel(p7_pcr_reference().rows(),
-                        caption='INFERRED — conditional reverse PCR contact on the printed P7 adapter'),
-                  '<h2>Analytical library quantification</h2>',
+    parts.extend(['<h2>Analytical library quantification</h2>',
                   workflow_panel(workflow_from_protocol_graph(
                       g, 'qa_amplified_material', stop_steps={'qa_allocate'},
                   )),
@@ -131,8 +129,9 @@ def ap_facing_p5_seal():
     top = adapter.strands['top'].segs
     bottom = adapter.strands['bottom'].segs
     product = Scene()
-    product.strand('sealed original', (*top, original),
-                   label='INFERRED — P5top sealed to the AP-derived original strand')
+    p7_end = p7_adapter().strands['bottom'].segs
+    product.strand('sealed original', (*top, original, *p7_end), mod3='C3 spacer',
+                   label='INFERRED — P5 seal and retained P7-bottom region on the original strand')
     product.anneal('P7-initiated copy', copy, to='sealed original',
                     pair=(copy[0].name, original.name),
                     label='Copy terminates in the Figure 2c dA')
@@ -143,20 +142,6 @@ def ap_facing_p5_seal():
     product.note('P5bottom', 'The opposing backbone is left unsealed in this reference view.')
     return product
 
-
-def p7_pcr_reference():
-    """A local sequence comparison on the ordered adapter, outside the native PCR."""
-    target = Segment('P7-bottom PCR contact', P7_BOTTOM[-len(PCR_REVERSE):])
-    index = Segment('TruSeqLT index', 'N' * 6, placeholder=True, feature=INDEX)
-    primer = Segment('Source reverse PCR primer', PCR_REVERSE)
-    scene = Scene()
-    scene.strand('P7bottom', [Segment('Published P7 body', P7_CORE), index, target],
-                 mod5='phosphate', mod3='C3 spacer')
-    scene.anneal('reverse PCR primer', [primer], to='P7bottom',
-                 pair=(primer.name, target.name))
-    scene.note('reverse PCR primer', 'Pairing is possible if this P7-bottom interval is retained '
-               'and available in the PCR precursor. The index is outside the contact.')
-    return scene
 
 def reagent(name,seq,*,mod5='',mod3=''):
     sc=Scene();sc.strand('oligo',[Segment(name,seq)],label=name,mod5=mod5,mod3=mod3);return sc
@@ -355,6 +340,16 @@ def protocol_graph():
     q5nts=g.product('q5_nts','Copresent source master-stock dNTP component; no extra dose',K.MOLECULAR)
     q5buffer=g.product('q5_buffer','Copresent source master-stock buffer component',K.CONDITION)
     g.react('q5_inventory','Same actual Q5 master-stock components; not physical separation',S.GENERIC,((q5stock,R.TEMPLATE),),(q5,q5nts,q5buffer),changes_molecule=False)
+    retained_original = Construct(clean.state.strands['sealed original'].segs,
+                                   name='Selected recovered strand after P5 ligation')
+    local_reverse = PrimerExtension(
+        retained_original, Construct([Segment('Source reverse PCR primer', PCR_REVERSE)]),
+        len(PCR_REVERSE),
+        'The source reverse primer places its 3′ end on the retained P7-bottom interval. '
+        'The opposite native end and complete product remain unresolved.',
+    )
+    g.annotate(DetailView(clean.id, 'INFERRED — reverse PCR contact on the recovered P7-bearing strand',
+                          local_reverse.statement, state=local_reverse.rows()))
     library=g.product('library','source amplified library roles',K.LIBRARY,state=APHistory('library'))
     g.react('pcr','Source libraryPCR with verified oligos; full product unassembled',S.PCR,((clean,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(q5,R.CATALYST),(q5nts,R.STRUCTURAL),(q5buffer,R.CONDITION)),(library,),geometry=PCRGeometry.unavailable(clean.state,reason='Exact oligos known locally, but full adapter/template/product geometry and runmask remain unresolved.'))
     qa=g.product('library_qa','Actual KAPA library-quantification analytical allocation; amountunassigned',K.QC,state=library.state)

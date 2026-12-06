@@ -262,5 +262,11 @@
       "locator": "https://mars-seq2.s3.eu-west-1.amazonaws.com/Supplementary%2BTable%2B2.txt",
       "scope": "Author archive ligation-adapter roster. Indexed browser route did not expose contents."
     }
-  ]
+  ],
+  "checkpoint_6460": {
+    "sources_checked": "Published 2019 protocol p. 2154 RT1 block and original Supplementary Table 1 A1.",
+    "corrections": "Register the released RNA with its copied DNA interval. Identify the retained duplex coding and T7 template strands.",
+    "deferred": "The contact is a sequence registration. Physical molecule occupancy and heterogeneous insert sequence remain unassigned.",
+    "verification": "Seven checks and schematic build passed."
+  }
 }

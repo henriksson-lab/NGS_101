@@ -12,7 +12,7 @@
       "pass_1": {
         "reviewer": "bounded-precursor-source-check-5680",
         "date": "2026-12-06",
-        "locations": "Published PMC4535617 Massively parallel sequencing Methods lines 91\u201393",
+        "locations": "Published PMC4535617 Massively parallel sequencing Methods lines 91–93",
         "finding": "Ion Proton uses a bead-based template preparation and named version alternatives. The independent MiSeq acquisition has single-end reads. No study-wide kit version combination or read schedule follows from the reported options."
       }
     },
@@ -22,7 +22,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4535617.1/supp_dsv010_dsv010supp.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "PublishedSIMethodspp1\u20132,TablesS2/S3/footnotes; originalTableS3p14render /tmp/noir20-table3.png verifies15basepattern/wholeILMadS00/sampleindexes; PS/biotinfootnotes keptscoped"
+      "inspection_scope": "PublishedSIMethodspp1–2,TablesS2/S3/footnotes; originalTableS3p14render /tmp/noir20-table3.png verifies15basepattern/wholeILMadS00/sampleindexes; PS/biotinfootnotes keptscoped"
     }
   ],
   "bounded_checks": [
@@ -32,8 +32,8 @@
       "date": "2026-10-29",
       "documents": 2,
       "scope": "Cappedpublished-firstselectedoriginalreading;source-localprivateincompletegraph,notabsenceaudit",
-      "locations": "PublishedmainMethods2.3/2.4,librarylinearcopyingversusconsensussoftware andIon/Illuminaacquisition; PublishedSIMethodspp1\u20132,TablesS2/S3/footnotes; originalTableS3p14render /tmp/noir20-table3.png verifies15basepattern/wholeILMadS00/sampleindexes; PS/biotinfootnotes keptscoped",
-      "findings": "Distinctactualwetpreparationspositive; molecularbarcodes/sampleindexes/physicalfates/sourcevariantboundariesexplicit. Known lateroperationsretained,fullgeometryunassembled. Coordinatorcriticalreviewclosed: NOIRactualSIMethodspp1\u20132/TableS3originalconfirmed15basebarcodeandindependent5/6ntsampleindexes,physicalbeadremovalandDSreplacementbypass;SiMSenstem/sourcevariantcaveatsandCypherRCAcopy/primerbiotin/fractionsconsistent. Cypherupfrontnote/LIMITnowretainunassignedcloning/amplificationroute,withoutchangingactualgraph.",
+      "locations": "PublishedmainMethods2.3/2.4,librarylinearcopyingversusconsensussoftware andIon/Illuminaacquisition; PublishedSIMethodspp1–2,TablesS2/S3/footnotes; originalTableS3p14render /tmp/noir20-table3.png verifies15basepattern/wholeILMadS00/sampleindexes; PS/biotinfootnotes keptscoped",
+      "findings": "Distinctactualwetpreparationspositive; molecularbarcodes/sampleindexes/physicalfates/sourcevariantboundariesexplicit. Known lateroperationsretained,fullgeometryunassembled. Coordinatorcriticalreviewclosed: NOIRactualSIMethodspp1–2/TableS3originalconfirmed15basebarcodeandindependent5/6ntsampleindexes,physicalbeadremovalandDSreplacementbypass;SiMSenstem/sourcevariantcaveatsandCypherRCAcopy/primerbiotin/fractionsconsistent. Cypherupfrontnote/LIMITnowretainunassignedcloning/amplificationroute,withoutchangingactualgraph.",
       "deferred": [
         "Complete source-specific molecular/end/read geometry and allremainingtarget/indexmembers",
         "Exact historicalkitanddirectlycitedcomponent/predecessororiginals;uncuratedoriginsremainunspecified",
@@ -53,5 +53,11 @@
     "Exact historicalkitanddirectlycitedcomponent/predecessororiginals;uncuratedoriginsremainunspecified",
     "Source-specificbranch/allocation/workupquestionsdescribedinprotocolnote"
   ],
-  "checkpoint_5680_scope": "Native extracted human DNA library and acquisition scope. Distinct platform options and exact selection remain open."
+  "checkpoint_5680_scope": "Native extracted human DNA library and acquisition scope. Distinct platform options and exact selection remain open.",
+  "checkpoint_6460_retained_primer_contact": {
+    "source_scope": "Published PMC4535617 Illumina human scope and Supplementary Methods pp. 1–2 and Table S3, TK102U and ILMPCR1.",
+    "assessment": "The first primer detail is attached to the actual retained representative strand after bead removal; the second index primer remains on a conditional daughter.",
+    "open": "Native target assignment, exact linear traversal and selected sample-index member remain unresolved.",
+    "verification": "Focused selftest and private workflow rendering passed."
+  }
 }

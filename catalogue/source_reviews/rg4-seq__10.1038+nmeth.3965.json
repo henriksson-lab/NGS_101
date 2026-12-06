@@ -330,6 +330,20 @@
   "conclusion": "Main final Methods and its detailed author protocol recovered. Representative molecular workflow and exact local PCR geometry repaired; publication remains held on linked kit work and full study-specific inventory and run geometry.",
   "bounded_checks": [
     {
+      "round": "post-6460",
+      "reviewer": "checkpoint_6460_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "native folded RNA–adapter RT contact",
+      "locations": "Published nmeth.3965 Supplementary Table 1 original MOESM356 lines 18–20; existing source review tracks accepted library Methods separately",
+      "findings": "Build the pre-copy primer-contact view from the actual retained, folded RNA and actual table primer. Preserve the same template segments in the selected RNA/cDNA product.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "RNA structure occupancy, insert and full copy extent remain unassigned."
+      ],
+      "verification": "Local suite, graph, private rendering and source check"
+    },
+    {
       "round": "2026-10-29-ngs-expansion-09",
       "reviewer": "rna_round09_reader",
       "date": "2026-10-29",

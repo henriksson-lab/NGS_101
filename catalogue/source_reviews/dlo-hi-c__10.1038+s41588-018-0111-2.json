@@ -155,5 +155,11 @@
     "assessment": "Verified the published preparative gel and the follow-up’s processing context for the original K562 library. Cost examples and the software’s generic single-end mode do not assign the selected native run.",
     "open": "Full defining Methods, sealed products, stock identity and exact acquisition remain unresolved.",
     "verification": "Private graph tests and preview passed; 4 visible sequence-bearing states; publication blocked."
+  },
+  "checkpoint_6460_retained_primer_contact": {
+    "source_scope": "Published MOESM1 Supplementary Figure S2 and primer/adaptor tables, selected native K562 HindIII library.",
+    "assessment": "Replaces a whole two-primer projection in the private detail with two independently checked contacts, each attached to the represented retained adapter-bearing material.",
+    "open": "Gated main Methods, native junction seals, first-copy traversal, and selected index remain unassigned.",
+    "verification": "Focused selftest and private workflow rendering passed."
   }
 }

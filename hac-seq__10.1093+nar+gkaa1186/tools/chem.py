@@ -117,6 +117,9 @@ def ligate_library_adapter(g, x, group, parts, *, add_five_prime):
  joined_parts=(adapter,*parts) if add_five_prime else (*parts,adapter)
  joined=library_state(joined_parts,group)
  joined.junction('candidate',left.name,right.name,'Inferred RNA–adapter bond')
+ if add_five_prime:
+  linked_adapter = parts[-1]
+  joined.junction('candidate', parts[-2].name, linked_adapter.name, 'Retained 3′ RNA–adapter bond')
  output=g.product('kit_'+side+'_ligated','Preparation after '+side+'′ adapter ligation',
                   K.MOLECULAR,state=joined,inferred=True)
  geometry=AdapterLigationGeometry.known(
@@ -283,6 +286,11 @@ def graph_for_group(group):
      'The historical vendor reaction also pairs excess free adapter, forming a duplex that is outside the intended subsequent 5′ RNA ligation.',
      state=vendor_rt_contact(linked=False)))
  ligated5,_=ligate_library_adapter(g,primed,group,parts,add_five_prime=True)
+ reference = ligated5.state
+ adapter = reference.strands['candidate'].segs[-1]
+ primer = Segment('SR RT primer', VENDOR_RT_PRIMER, inferred=True)
+ reference.anneal('retained primer', [primer], to='candidate', pair=(primer.name, adapter.name),
+                  label='INFERRED — E7300 reference RT contact after both ligations')
  reverse_transcriptase=g.input('kit_rt_enzyme','Historical kit reverse transcriptase',K.CATALYST)
  cdna = Scene()
  cdna.strand('First-strand cDNA', [

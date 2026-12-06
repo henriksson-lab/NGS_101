@@ -5,10 +5,11 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 import illumina as il
 from chemdraw import Scene, Segment, Construct, revcomp, feature, panel, workflow_from_protocol_graph, workflow_panel
-from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SequencingPlan, SourceItem, Terminal, Disposition
+from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SequencingPlan, SourceItem, Terminal, Disposition
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PrimerExtension
 from page import head, info
+from protocol_views import render_annotations
 import seqprimers as sp
 
 PAGE_FILE = 'rad-seq.html'
@@ -163,8 +164,15 @@ def protocol_graph():
             atp=g.input('p1_atp','Actual source1ul100mM rATP contribution',K.MOLECULAR)
             buffer=g.input('p1_supplement','Actual1ul10xEcoRIbuffer and5ulwater; separate source supply allocations, packagingunassigned',K.MOLECULAR)
             additions=((atp,R.STRUCTURAL),(buffer,R.STRUCTURAL))
+        selected = p1_genomic_end(joined=True) if published else p2_joined_region()
+        if not published:
+            p1_interval = Construct(p1_genomic_end(joined=True).strands['bottom'].segs,
+                                    name='P1-bearing strand retained in the selected class')
+            selected.strand('Retained P1 end', p1_interval.segments, label=p1_interval.name)
+            selected.note('Retained P1 end', 'A separate local view of the P1-bearing end. '
+                          'The span to the P2 junction remains unassigned.')
         product=g.product(key+'_mixture','Selected ligated DNA and possible companion material',K.MOLECULAR,
-                          state=p1_genomic_end(joined=True) if published else p2_joined_region(), inferred=True)
+                          state=selected, inferred=True)
         geometry=AdapterLigationGeometry.known(
             'cohesive', adapter.state,
             material.state,
@@ -227,13 +235,20 @@ def protocol_graph():
     water=g.input('pcr_water','Actual source40ulwater added to PCR',K.MOLECULAR)
     program = g.input('pcr_program', '18 cycles following NEB Phusion product guidelines; exact profile open', K.CONDITION)
     first_copy, second_copy = selective_pcr_reference()
+    retained_p1 = Construct(aliquot.state.strands['Retained P1 end'].segs,
+                            name='Retained P1-side strand in the selected PCR aliquot')
+    local_p1 = PrimerExtension(retained_p1, f.state, len(FORWARD),
+                               'The source P1-forward primer pairs to the retained P1 end. '
+                               'The P2-facing complement becomes available after copying.')
+    g.annotate(DetailView(aliquot.id, 'INFERRED — retained P1-side PCR contact',
+                          local_p1.statement, state=local_p1.rows()))
     daughter = first_copy.product('Representative first RAD library strand')
     if second_copy.product().top().upper() != revcomp(daughter.top()).upper():
         raise ValueError('The selected P1/P2 copies must form a complementary RAD duplex')
     duplex = Scene.duplex(list(daughter), label='Conditional full traversal of P1 to P2')
     copied=g.product('pcr','Selected RAD duplex within PCR products and accompanying material',
                      K.MOLECULAR,state=duplex,inferred=True)
-    g.react('amplify','P1-initiated copying creates complementary P2 reverse-primer site before selective amplification;not guaranteed background elimination',S.PCR,((aliquot,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(poly,R.CATALYST),(nts,R.STRUCTURAL),(other,R.STRUCTURAL),(water,R.STRUCTURAL),(program,R.CONDITION)),(copied,),geometry=PCRGeometry.unavailable(aliquot.state,reason='Known intended Y-adapter gate is distinct from a checked whole molecular PCR relation;source background/yield not predicted.'))
+    g.react('amplify','P1-initiated copying creates complementary P2 reverse-primer site before selective amplification;not guaranteed background elimination',S.PCR,((aliquot,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(poly,R.CATALYST),(nts,R.STRUCTURAL),(other,R.STRUCTURAL),(water,R.STRUCTURAL),(program,R.CONDITION)),(copied,),geometry=PCRGeometry.unavailable(aliquot.state,reason='The first P1 contact is shown on the retained strand. The complete link to the P2 side and the larger product population remain unassigned.'))
     dna = cleanup('final_gel', copied, 'Excise and recover the reported 300–700 bp gel fraction',
                   drawing=duplex)
     dilution = g.input('final_dilution', 'Dilution to 10 nM; diluent and volume unassigned', K.CONDITION)
@@ -279,6 +294,7 @@ def render_page():
         panel(p2_ordering().rows(), caption='Separate P2 ordering strands'),
         panel(p2_binding_reference().rows(), caption='INFERRED — P2 Y adapter from both printed strands'),
         workflow_panel(workflow_from_protocol_graph(graph, 'solexa_submitted')),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         panel(first.rows(), caption='INFERRED — P1-forward primer creates the first RAD library strand'),
         panel(second.rows(), caption='INFERRED — P2-reverse primer contacts the copied P2 arm'),
         sp.diagram(daughter, (GENOMIC_PRIMER_REFERENCE,),

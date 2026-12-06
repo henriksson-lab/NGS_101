@@ -118,7 +118,7 @@ def render_page():
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=AUTHORITY,representation='published_instance')
     x=g.input('input',INITIAL,K.MOLECULAR,primary=True)
-    def op(key,label,kind,reagent,product,oligos=(),*,state=None,library_id=None):
+    def op(key,label,kind,reagent,product,oligos=(),*,state=None,library_id=None,pcr_geometry=None):
         nonlocal x
         enzyme=kind in {S.DIGESTION,S.END_REPAIR,S.EXTENSION,S.TAILING,S.LIGATION,S.PCR,S.DEPROTEINIZATION,S.TAGMENTATION,S.TRANSCRIPTION,S.REVERSE_TRANSCRIPTION,S.CHEMICAL_CONVERSION}
         c=g.input(key+'_stock',reagent,K.CATALYST if enzyme else K.CONDITION)
@@ -133,7 +133,7 @@ def protocol_graph():
                 "subsequent 5′ ligation remain unresolved for the complete methylated precursor.",
                 x.state, *(reagent.state for reagent, port in inputs if port == R.STRUCTURAL))
         if kind==S.PCR:
-            kw['geometry'] = PCRGeometry.unavailable(
+            kw['geometry'] = pcr_geometry or PCRGeometry.unavailable(
                 x.state, reason='The incoming material is shown. Occupied primer contacts '
                                 'and complete amplicon geometry remain unresolved.')
         y = g.product(library_id or key + '_product', product,
@@ -279,21 +279,24 @@ def protocol_graph():
     op('la_pcr','Source100ulHiFiHotStartK2601/primers5uM;98C45s,8x98C15s60C30s72C30s',S.PCR,'KAPAHiFiHotStartK2601 (notLMUracilPlus)','SourceLAgeneticlibraryPCRcopies andoriginalreactioncompanions',('SourceLAprimer1','SourceLAprimer2'),state=library_amplicon('LA'))
     clean('la_clean','Source180ulSPRISelect/elute100ulEB')
     aliquot('la_wgs_input','Source100ngLAforWGS;remainingLAretainedoutsidechosenreaction')
-    op('la_wgs_pcr','Source50ulUltraQ5/primers2uM;98C30s,7x98C10s65C75s',S.PCR,'SourceUltraQ5','SourceLAWGSindexedpreparation',('SourceWGSprimer1','SourceWGSprimer2'),
-       library_id='la_library')
-    la=x
-    la_wgs_reference = PCRGeometry.exact(
-        library_amplicon("LA"),
+    la_wgs_geometry = PCRGeometry.exact(
+        x.state,
         PCRPrimer("Table S1 WGS primer 1", ordered_sequence("SourceWGSprimer1"),
                   anneal_nt=len(TRUSEQ_READ1), inferred=True),
         PCRPrimer("Table S1 WGS primer 2", ordered_sequence("SourceWGSprimer2"),
                   anneal_nt=len(R2_ARM), inferred=True),
-        statement="The source WGS primers face inward across the representative "
-                  "LA pre-PCR product. The common 3′ regions are checked while "
-                  "the well barcode selections and actual occupied products remain open.")
+        statement="The source WGS primers face inward across the retained representative "
+                  "LA pre-PCR product. The common 3′ regions are checked. The selected index "
+                  "members and full amplicon relation remain unassigned.")
+    op('la_wgs_pcr','Source50ulUltraQ5/primers2uM;98C30s,7x98C10s65C75s',S.PCR,'SourceUltraQ5','SourceLAWGSindexedpreparation',('SourceWGSprimer1','SourceWGSprimer2'),
+       library_id='la_library',pcr_geometry=la_wgs_geometry)
+    la=x
     g.annotate(DetailView(
-        "la_wgs_pcr", "INFERRED — WGS primer contacts on the LA-derived duplex",
-        la_wgs_reference.statement, state=la_wgs_reference.rows()))
+        "lm_wgs_pcr", "LM-specific precursor limit",
+        "The printed LM primer-derived product lacks the complete 3′ sites required "
+        "by the LA check. The original describes this amplification but the supplied "
+        "LM projection cannot establish its starting contacts.",
+        state=g.materials['lm_wgs_input_used'].state))
     acquisition = "Published MethylSaferSeqS Methods, Sequencing and Analysis, PMC10104560 lines 408–410"
     instrument = g.input('novaseq', 'NovaSeq 6000 paired 100-base acquisition', K.CONDITION,
                          source=acquisition)

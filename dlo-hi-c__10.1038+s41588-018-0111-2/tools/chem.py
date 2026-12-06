@@ -62,16 +62,21 @@ def index_pcr(g,key,x,label,reagent):
     y=g.product(key+'_product','Source PCR copies and original templates/unextended primers/remnants; whole library geometry unassembled',K.MOLECULAR)
     left_arm=source_adapter(1).strands['top'].segs[0].top
     primer2_tail=r.state.strands['primer'].segs[-1].top
-    reference=PCRGeometry.exact(
-        x.state,
-        PCRPrimer('Figure S2 primer 1',f.state.strands['primer'].segs[0].top,len(left_arm)),
-        PCRPrimer('Figure S2 primer 2 annealing arm',primer2_tail,len(primer2_tail)),
-        statement='Local pairing projection for a productive opposite-adapter contact molecule. '
-                  'The primer 2 P7 and unknown-width index tail are outside this geometry. '
-                  'The duplex view does not specify which strands are sealed across the '
-                  'cohesive junctions or how the first copies are made.')
-    g.annotate(DetailView(x.id, 'INFERRED — Figure S2 contacts on the opposite-adapter reference',
-                          reference.statement, state=reference.rows()))
+    forward = PCRPrimer('Figure S2 primer 1', f.state.strands['primer'].segs[0].top,
+                        len(left_arm))
+    reverse = PCRPrimer('Figure S2 primer 2 annealing arm', primer2_tail, len(primer2_tail))
+    # Neither local contact establishes a sealed copy path across both ends.
+    for strand, primer, label in (
+        ('bottom', forward, 'primer 1 / adapter 1'),
+        ('top', reverse, 'primer 2 / adapter 2'),
+    ):
+        local = PCRGeometry.single_contact(
+            x.state, primer, strand=strand,
+            statement='Figure S2 gives this local primer–adapter pairing. The native '
+                      'sealed template path and first-copy traversal remain unresolved.',
+        )
+        g.annotate(DetailView(x.id, 'INFERRED — Figure S2 ' + label + ' contact',
+                              local.statement, state=local.rows()))
     geometry = PCRGeometry.unavailable(
         x.state, reason='The actual incoming junction and first-copy strand arrangement remain unresolved.')
     g.react(key,label,S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),

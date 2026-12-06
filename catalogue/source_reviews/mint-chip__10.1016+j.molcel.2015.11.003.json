@@ -194,6 +194,20 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "13 focused checks; private build and pairing lint; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "6460",
+      "reviewer": "checkpoint_6460_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped native downstream library-state review of retained precursor and source-bounded local primer contact.",
+      "locations": "Defining PMC4707994 library amplification JATS line 168 and published Supplemental Information Table S2, PDF lines 406\u2013421.",
+      "findings": "Derive both conditional PCR2 contacts from the actual retained PCR1 reference view passed through SPRI and allocation, rather than recreating a separate precursor for the primer views.",
+      "deferred": [
+        "Actual full-length PCR1 species and assay index occupancy."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "13 focused checks, private build and contact verification"
     }
   ],
   "linked_information": {

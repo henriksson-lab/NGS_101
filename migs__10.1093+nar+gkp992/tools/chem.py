@@ -217,9 +217,15 @@ def historical_kit(g, recovered):
     g.react('kit_pcr', 'Enrich adapter-modified fragments by Phusion PCR', S.PCR,
             ((ready, R.TEMPLATE), (primer_1, R.STRUCTURAL), (primer_2, R.STRUCTURAL),
              (phusion, R.CATALYST), (pcr_nt, R.STRUCTURAL)), (amplified,),
-            geometry=PCRGeometry.unavailable(ready.state, reason='The conditional legacy first and complementary copies are shown separately. Actual sample occupancy and loaded run primer remain open.'),
+            geometry=PCRGeometry.unavailable(ready.state, reason='The 2.1 contact is checked locally on the retained reference; primer 1.1 uses a conditional complete daughter. Native occupancy and loaded run primer remain open.'),
             source=KIT_SOURCE)
     donor = ready.state.strands['adapter donor'].segs
+    local_contact = PrimerExtension(
+        Construct(donor, name='Selected denatured strand in the recovered ligation class'),
+        primer_2.state, len(GENOMIC_PRIMER_2),
+        'Primer 2.1 checks the local contact on the retained adapter-bearing strand itself. '
+        'The opposite end is outside this view.',
+    )
     left = Segment('Opposite adapter partner joined at the 5′ end', TRUSEQ_READ1, inferred=True)
     genomic = Segment('Unknown genomic interval', 'X' * 24, placeholder=True)
     template = Construct([left, genomic, *donor[1:]], name='Selected denatured genomic library strand')
@@ -236,7 +242,7 @@ def historical_kit(g, recovered):
     read = PrimerExtension(first_copy, read_primer, len(TRUSEQ_READ1),
                            'The vendor Genomic DNA Sequencing Primer starts adjacent to the '
                            'unknown genomic insert on the selected amplified product.')
-    for title, extension in (('primer 2.1 at the donor junction', first),
+    for title, extension in (('primer 2.1 on the retained local junction', local_contact),
                              ('primer 1.1 after complete copying', second),
                              ('Genomic DNA Sequencing Primer on the selected product', read)):
         g.annotate(DetailView('kit_pcr', 'INFERRED — ' + title, extension.statement,

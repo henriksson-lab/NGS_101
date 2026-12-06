@@ -57,6 +57,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6460",
+      "reviewer": "checkpoint_6460_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "prior SR-RT contact retained through cleanup and the two native assay withdrawals",
+      "locations": "Published Extended Protocol MOESM2 Day 3 §1 extracted lines 4781–4785; linked Supplementary Table S11 line 9563",
+      "findings": "Carry the selected dual-adapter RNA and conditional prior SR-RT contact through OCC cleanup, the split, and both actual RT inputs. Derive representative copy regions from those aliquots.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Full native pairing and copy extent are unassigned. Allocation wording discrepancy remains open and no RT enzyme design was edited."
+      ],
+      "verification": "Local suite, graph, private rendering and source check"
+    },
+    {
       "round": "2026-10-30-ngs-expansion-30",
       "reviewer": "bounded-source-model-pass",
       "date": "2026-10-30",

@@ -14,10 +14,10 @@ import seqprimers as sp
 
 def rc_parts(parts):
  return [role(p.name+" complementary copy",molecular_feature=p.feature) if p.is_role_token() else replace(p,name=p.name+" complementary copy",top=revcomp(p.top)) for p in reversed(parts)]
-def add_duplex(sc,key,parts,label):
+def add_duplex(sc,key,parts,label,*,complement_label=None):
  sc.strand(key,parts,label=label)
  bottom=complement_segments(parts)
- sc.anneal(key+" complement",bottom,to=key,pair=(parts[0].name+"'",parts[0].name),unpaired=tuple(p.name for p in bottom if p.is_role_token()),label=label)
+ sc.anneal(key+" complement",bottom,to=key,pair=(parts[0].name+"'",parts[0].name),unpaired=tuple(p.name for p in bottom if p.is_role_token()),label=complement_label or label)
 def rna_start(population="endogenous cellular RNA"):
  sc=Scene();sc.strand("original RNA",[role(population+"; polyadenylated physical RNA U")],label=population+" population")
  return sc
@@ -36,10 +36,23 @@ def duplex_state():
  sc.strand("primer remnants",[role("possible unincorporated primers/DNA hydrolysate; recovery unassigned")],label="independent possible remnants")
  return sc
 def ivt_state(stage="intact",dnase=False):
- sc=Scene();sc.strand("aRNA",rna_parts(),label="new T7 antisense RNA copies; physical U; "+stage)
+ sc = Scene()
+ transcript = rna_parts()
+ rna_label = ("Released T7 antisense RNA" if stage == "intact"
+              else "Representative tag-retaining aRNA fragment")
  if dnase:
+  sc.strand("aRNA", transcript, label=rna_label)
   sc.strand("DNA products",[role("DNaseI-hydrolysed promoter-bearing DNA; possible undigested template")],label="independent DNA products; digestion is not physical discard")
- else: add_duplex(sc,"original promoter DNA",first_parts(),"original promoter-bearing DNA template; IVT does not consume it")
+ else:
+  template = first_parts()
+  promoter = Construct(template).span("T7 promoter")
+  initial = transcript[0].top
+  start = promoter[1] - len(initial)
+  if not next(segment for segment in template if segment.name == "T7 promoter").top.endswith(initial):
+   raise ValueError("Initial RNA bases must match the coding end of the T7 promoter")
+  sc.strand("aRNA", transcript, at=start, label=rna_label+" aligned to the copied DNA interval")
+  add_duplex(sc, "original promoter DNA", template, "Retained DNA duplex, coding strand",
+             complement_label="Retained DNA duplex, T7 template strand")
  sc.strand("prior RNA",[role("possible original RNA/ERCC and prior primer/RNA fragments; integrity/partition unassigned")],label="independent prior populations")
  if stage!="intact":
   sc.strand("other RNA fragments",[role("other aRNA fragments without the RT1 tag; not expected to enrich with both PCR handles")],label="nonamplification does not physically remove these fragments")

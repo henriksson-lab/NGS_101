@@ -147,12 +147,15 @@ def protocol_graph():
     rtp = Construct([Segment("Table S5 RT primer","G"+revcomp(TRUSEQ_SMALL_RNA_RA3))])
     primer = graph.input("rt_primer", "Table S5 RT primer", MaterialKind.OLIGO,state=rtp)
     rt = graph.input("reverse_transcriptase", "SuperScript III", MaterialKind.CATALYST)
-    rt_copy = PrimerExtension(adapted,rtp,len(fixed3.top),template_mod3="ddC",
-                              statement="The RT primer's 3′ end pairs to the published 3′ adapter body.")
+    retained_rna = tagged.state.strands["molecule"]
+    rt_template = Construct(retained_rna.segs, name="Selected recovered dual-adapter RNA")
+    rt_copy = PrimerExtension(rt_template, primer.state, len(fixed3.top),
+                              template_mod3=retained_rna.mod3,
+                              statement="The RT primer's 3′ end pairs to the retained RNA's Table S5 3′ adapter body.")
     first_strand = rt_copy.product("INFERRED — selected fully copied first strand")
     cdna_view = Scene()
     cdna_view.strand("cDNA",list(first_strand),label=first_strand.name)
-    cdna_view.strand("original RNA",list(adapted),label="Original adapted RNA",mod3="ddC")
+    cdna_view.strand("original RNA",retained_rna.segs,label="Original adapted RNA",mod3=retained_rna.mod3)
     cdna = graph.product("cdna", "First-strand cDNA from the doubly adapted RNA", MaterialKind.MOLECULAR,
                          state=cdna_view,inferred=True)
     graph.react("reverse_transcribe", "Reverse-transcribe the RNA after both adapter attachments",

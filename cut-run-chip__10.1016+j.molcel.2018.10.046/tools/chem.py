@@ -1,11 +1,12 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene, Segment, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceCoverage,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceCoverage,SourceItem,SequencingPlan,Terminal,Disposition,DetailView
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRPrimer
+from illumina import TRUSEQ_READ1
 
 PAGE_FILE = 'cut-run-chip.html'
 TITLE = 'CUT&RUN.ChIP — sequential chromatin release and capture'
@@ -169,13 +170,29 @@ def protocol_graph():
                 ((mix, R.TEMPLATE),), (polymerase, nts, buffer), changes_molecule=False,
                 source=KAPA_SOURCE)
         g.declare_reviewed_scope((mix.id, components_id), KAPA_SOURCE)
+        retained = b.x
         b.op(name+'_library_pcr','Amplify the cleaned adapter-ligated library', S.PCR,
              (b.stock(name+'_p5','Library forward primer; ordered sequence unassigned',K.OLIGO,R.STRUCTURAL),
               b.stock(name+'_p7','Library reverse primer; ordered sequence unassigned',K.OLIGO,R.STRUCTURAL),
               (polymerase, R.CATALYST), (nts, R.STRUCTURAL), (buffer, R.CONDITION)),
-             geometry=PCRGeometry.unavailable(joined,reason='The cleaned regional attachment is known conditionally, '
+             geometry=PCRGeometry.unavailable(retained.state,reason='The cleaned regional attachment is known conditionally, '
                  'while the complete paired template and study-specific primer landings remain unassigned.'),
              product='Amplified library for this branch',source=KAPA_SOURCE)
+        # The study names TruSeq adapters without resolving the exact flavor.
+        # Test one family contact separately from the native PCR relation.
+        _, d_t, insert, d_a, distal = retained.state.strands['product strand'].segs
+        contact_template = Construct([
+            Segment('Conditional common TruSeq adapter region', TRUSEQ_READ1[:-1], inferred=True),
+            d_t, insert, d_a, distal,
+        ], name='One conditional TruSeq reference on the retained duplex')
+        contact = PCRGeometry.single_contact(
+            contact_template, PCRPrimer('TruSeq reference primer', TRUSEQ_READ1),
+            strand='bottom',
+            statement='A TruSeq-compatible common arm supports this one conditional contact. '
+                      'The study does not identify the ordered adapter arm or exact amplification primer.',
+        )
+        g.annotate(DetailView(name + '_library_pcr', 'INFERRED — one TruSeq-family reference contact',
+                              contact.statement, contact.rows()))
         library = g.product(name + '_library', name + ' sequencing library', K.LIBRARY)
         g.react(name + '_load', 'Load the HiSeq 2500 library', S.GENERIC,
                 ((b.x, R.TEMPLATE),), (library,), changes_molecule=False)

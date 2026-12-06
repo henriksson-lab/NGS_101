@@ -143,5 +143,11 @@
     "date": "2026-10-29",
     "locations": "Published Methods141/145;Results72/Fig1",
     "finding": "Whole P1 top/bottom for both source variants plus P2A/P2B/PCR primers independently compared to source,all exact;physical order,aliquot/end/trim limits consistent;10checks pass. Not absence audit."
+  },
+  "checkpoint_6460_retained_primer_contact": {
+    "source_scope": "Baird et al. 2008 published PMC2557064 Methods line 141 and source P1/P2 orders, native SbfI analytical library.",
+    "assessment": "Preserves the P1-side strand as a regional view of selected retained material and directly binds the printed P1-forward primer there. The P2-facing site remains a conditional first-copy consequence.",
+    "open": "Continuous path across both ends, P2 ligase details and native PCR occupancy remain unresolved.",
+    "verification": "Focused selftest and private workflow rendering passed."
   }
 }

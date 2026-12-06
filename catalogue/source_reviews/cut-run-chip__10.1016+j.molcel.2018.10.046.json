@@ -158,6 +158,20 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "16 focused checks; private build and pairing lint; visible sequence and graph gates blocked"
+    },
+    {
+      "round": "6460",
+      "reviewer": "checkpoint_6460_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped native downstream library-state review of retained precursor and source-bounded local primer contact.",
+      "locations": "Defining PMC6475595, Library preparation for sequencing JATS line 127; delegated Skene et al. 2018 doi:10.1038/nprot.2018.015, Library preparation and sequencing.",
+      "findings": "Show one checked TruSeq-family comparator footprint using the retained paired region. Keep actual PCR unresolved because the original describes TruSeq adapters and KAPA without the applicable full ordered stocks or attached arm sequence.",
+      "deferred": [
+        "Actual study adapter arm and primers, including the opposite native contact."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "16 focused checks, private build and contact verification"
     }
   ],
   "linked_information": {

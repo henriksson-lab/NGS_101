@@ -324,10 +324,11 @@ def protocol_graph():
     opened=g.product('user_open_product','Source opened hairpin DNA plus co-present USER and unreacted classes',K.MOLECULAR,state=opened_chromatin(restriction_fragment),inferred=True)
     carried=[];carryports=[]
     for m,role in pc+primers:
-        c=g.product('carried_'+m.id,'SAMEphysicalcomponentcarriedthrough37CUSERincubation; nofreshaddition: '+m.label,m.kind)
+        c=g.product('carried_'+m.id, 'Same physical component carried through the USER incubation: '+m.label,
+                    m.kind, state=m.state, source=m.source)
         carried.append(c);carryports.append((c,role))
     g.react('user_open','Source18DNA+25PCRmaster+3USER+2universal+2indexed/37C15min; retainPCRcomponents',S.DIGESTION,((x,R.TEMPLATE),)+pc+((user,R.CATALYST),)+primers,(opened,)+tuple(carried),reason='SourceUSERdUopeningpositive; fullopenedDNA/endchemistry/coproduceduracilunassembled. PCRcomponentportsinventorysamephysicalmixture, notseparationorfreshadditions.');x=opened
-    indexed_reference, universal_reference = pcr_primer_references(opened.state)
+    indexed_reference, universal_reference = pcr_primer_references(x.state)
     copied = universal_reference.product('Representative fully copied E7335 descendant')
     copied_duplex = Scene.duplex(list(copied), label='INFERRED — conditional Bar1 library duplex')
     op('pcr','INFERRED reference — amplify the opened Bar1 library in the source PCR',
@@ -337,8 +338,8 @@ def protocol_graph():
                                 'The exact study primer stocks and occupied contacts remain unresolved.'))
     g.annotate(DetailView(
         'pcr', 'INFERRED — E7335 indexed primer on the opened Bar1 arm',
-        'The vendor index 1 example checks the 32-base contact on a denatured strand of '
-        'the representative Supplementary Figure 1C precursor. The study index set and '
+        'The vendor index 1 example checks the 32-base contact on a denatured strand from '
+        'the same retained USER-opened Bar1 reference entering PCR. The study index set and '
         'actual occupied contacts remain open.',
         indexed_reference))
     g.annotate(DetailView(

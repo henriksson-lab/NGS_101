@@ -403,9 +403,18 @@ def protocol_graph():
     kapa = g.input('kapa', 'KAPA HiFi HotStart DNA polymerase',
                    K.CATALYST, source=SOURCE + " Whole-genome library amplification.")
     copies = library_copying_reference(adapter.state, forward.state, reverse.state)
-    for extension in copies:
-        g.annotate(DetailView(selected.id, "INFERRED — " + extension.primer.name,
-                              extension.statement, state=extension.rows()))
+    retained = Construct(selected.state.strands['top'].segs,
+                         name='Selected retained on-bead fork strand')
+    first = PrimerExtension(
+        retained, reverse.state, 21,
+        "The printed A1 example pairs to Adaptor-Lo on the retained fork projection. "
+        "Its selected index member is unassigned. A copy through Adaptor-Hi creates "
+        "the universal-primer site on the opposite strand.",
+    )
+    g.annotate(DetailView(selected.id, "INFERRED — first contact on the retained fork",
+                          first.statement, state=first.rows()))
+    g.annotate(DetailView(selected.id, "INFERRED — universal primer on the copied fork",
+                          copies[1].statement, state=copies[1].rows()))
     example = copies[-1].product('Selected copied contact with the example A1 index')
     daughter = Scene.duplex(list(example), label='INFERRED — example A1 library duplex')
     daughter.note('top', 'Both arms come from the checked successive primer copies. '

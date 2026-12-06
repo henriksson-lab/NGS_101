@@ -182,7 +182,7 @@
       "date": "2026-12-06",
       "documents": 1,
       "scope": "Capped native nonpathogen analytical library review with separate graph and visible-sequence gate checks.",
-      "locations": "Version of record 10.1038/nmeth.3205 Online Methods, whole-genome and targeted preparation, published PDF extracted lines 1745\u20131756 and 1829\u20131836.",
+      "locations": "Version of record 10.1038/nmeth.3205 Online Methods, whole-genome and targeted preparation, published PDF extracted lines 1745–1756 and 1829–1836.",
       "findings": "The selected whole-genome method uses approximately ten independent amplification tubes and no targeted pre-capture primer. The article's selected 101-base preparation matches the K562 deposit while the broader computational paragraph prints 150. The existing model surfaces this source discrepancy. Exact indexed arms cannot be assigned from the other branch.",
       "deferred": [
         "Occupied bridge and insert geometries, sample-specific indexed primer member and actual index acquisition."
@@ -201,5 +201,11 @@
     "source": "Associated PMC4281301 JATS lines 118–122, Formaldehyde cross-linking and DNase I digestion.",
     "finding": "Separated distinct wash, resuspension and freeze/thaw operations on the selected K562 material. Post-ligation structure and native index acquisition remain open.",
     "scope": "Private selected analytical workflow. No sequencing reads sampled."
+  },
+  "checkpoint_6460_retained_primer_contact": {
+    "source_scope": "Ma et al. 2015 version of record Online Methods whole-genome library amplification, Table 23, native K562 analytical library.",
+    "assessment": "Checks the A1 example contact directly on the retained modeled fork and labels the universal-primer contact on the daughter separately.",
+    "open": "Actual A1 member usage, exact molecule occupancy and complete native amplification population remain open.",
+    "verification": "Focused selftest and private workflow rendering passed."
   }
 }

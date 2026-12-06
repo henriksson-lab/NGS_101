@@ -215,6 +215,20 @@
       ],
       "verification": "Native private graph, local checks and source transcription audit. Catalogue disabled status is retained.",
       "oligo_scraper": "Ran bounded-display scraper on the local source folder; source text checked separately."
+    },
+    {
+      "round": "6460",
+      "reviewer": "checkpoint_6460_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native downstream library-state review of retained precursor and source-bounded local primer contact.",
+      "locations": "Defining SPOTS published Supplementary Note 2, cDNA amplification MOESM1 PDF lines 1040\u20131053; previously scoped Visium PN 2000089 comparator.",
+      "findings": "Expose the conditional GEX primer footprint on the production amplification, whose source stock part number matches the Visium comparison. Preserve the actual retained mixed substrate and the distinction from the analytical aliquot.",
+      "deferred": [
+        "Actual capture arms in the mixed preparation, ADT contact and occupied production sites."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "11 focused checks, private build and contact verification"
     }
   ],
   "linked_information": {

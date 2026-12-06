@@ -3838,3 +3838,12 @@ become opaque before the next primer contact. Trace the selected
 physical molecule through cleanup and use verifiable local contacts
 where the evidence establishes binding. Leave the opposite site or
 whole product unresolved when only one contact can be checked.
+
+### Checkpoint 6480 source priorities
+
+Prioritize sequential primer contacts and released transcription products
+where the drawn register hides the verified sequence relationship. Check
+original MARS-seq against its own source after the MARS-seq2.0 correction.
+For staged primer contacts, keep the incoming template and newly made
+strands distinct and attach each checked contact to the corresponding
+material. Preserve unresolved sites and full-product boundaries.

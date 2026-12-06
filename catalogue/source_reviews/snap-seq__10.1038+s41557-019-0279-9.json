@@ -51,7 +51,7 @@
       "pass_1": {
         "reviewer": "bounded_checkpoint_3980",
         "date": "2026-12-06",
-        "locations": "Printed revision, Description and Library Quantification, extracted lines 132\u2013186",
+        "locations": "Printed revision, Description and Library Quantification, extracted lines 132–186",
         "finding": "Reference standards and sample libraries are assayed separately, with the standards producing a curve for analytical quantification. The study does not name this specific edition or configuration."
       },
       "pass_2": null
@@ -186,5 +186,11 @@
     "finding": "Both mates are acquired for the genomic HeLa libraries. After adapter trimming and alignment filtering, the strand-specific genomic tracks use Read 1 aligned separately on each strand. The terminal graph distinguishes that analysis from acquisition.",
     "availability": "Full VOR procedural section remained inaccessible on the publisher tool route when checked.",
     "remaining": "The exact acquired lengths, kit revision and native read/adapter/index occupancy remain under vor_and_kit_assembly."
+  },
+  "checkpoint_6460_retained_primer_contact": {
+    "source_scope": "Liu et al. 2019 PMC6589398 Fig. 2c and Methods lines 111–113 plus Supplementary Table 1, native human analytical route.",
+    "assessment": "Retains the P7-bottom interval on the selected original through P5 ligation and recovery, then computes the reverse primer’s first contact on that strand.",
+    "open": "Opposite primer availability and full PCR relation remain open.",
+    "verification": "Focused selftest and private workflow rendering passed."
   }
 }

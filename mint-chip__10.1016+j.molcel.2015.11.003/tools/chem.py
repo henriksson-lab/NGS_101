@@ -131,9 +131,9 @@ def pcr1_reverse_contact():
     )
 
 
-def pcr2_contacts(forward_primer, reverse_primer):
+def pcr2_contacts(retained_scene, forward_primer, reverse_primer):
     """Reference contacts on the two PCR1 strands after full-length copying."""
-    reverse_strand = pcr1_reverse_contact().product()
+    reverse_strand = Construct(retained_scene.strands['top'].segs, name='Retained PCR1 reference strand')
     pcr1_forward = Construct([Segment('PCR1_for', TRUSEQ_READ1)])
     forward_strand = PrimerExtension(
         reverse_strand, pcr1_forward, len(TRUSEQ_READ1),
@@ -396,6 +396,7 @@ def protocol_graph():
                 whitelist='Published Supplemental Information Table S2, footnote b')),
             Segment('SBS12 annealing arm', TRUSEQ_READ2),
         ], label='Table S2 PCR2_rev example; assay-specific member unassigned')
+        retained_pcr1 = b.x.state
         b.op(name + '_pcr2', 'PCR2, up to 12 cycles (usually eight)', S.PCR, (
             *pcr_mix_ports[2],
             b.stock(name + '_pcr2_forward', 'Table S2 forward primer',
@@ -411,12 +412,12 @@ def protocol_graph():
             '_pcr2_input', '_pcrmix2', '_pcr2_forward', '_pcr2_reverse', '_pcr2',
         )), 'Published library amplification Methods and Supplemental Information Table S2')
         for side, contact in zip(('forward', 'reverse'), pcr2_contacts(
-            Construct(pcr2_forward.strands['forward'].segs),
+            retained_pcr1, Construct(pcr2_forward.strands['forward'].segs),
             Construct(pcr2_reverse.strands['reverse'].segs),
         ), strict=True):
             g.annotate(DetailView(
                 name + '_pcr2', 'INFERRED — PCR2 ' + side + ' contact',
-                contact.statement + ' This uses a complete reference PCR1 strand. '
+                contact.statement + ' The checked strand is derived from the retained PCR1 reference through cleanup and allocation. '
                 'Native occupancy and the selected index remain open.', contact.rows(),
             ))
         cleanup_source = 'Published Library construction Methods, double SPRI after PCR2'

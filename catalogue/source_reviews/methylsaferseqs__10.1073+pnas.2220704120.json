@@ -9,11 +9,11 @@
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10104560.1/PMC10104560.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "source_version": "PublishedPMC10104560 main244/250\u2013274/398\u2013410;publishedSIwholeTableS1 andoriginalp4inspected;2originals. SaferSeqSbasekitinternalsnotinherited.",
+      "source_version": "PublishedPMC10104560 main244/250–274/398–410;publishedSIwholeTableS1 andoriginalp4inspected;2originals. SaferSeqSbasekitinternalsnotinherited.",
       "pass_1": {
         "reviewer": "bounded-precursor-source-check-5060",
         "date": "2026-12-06",
-        "locations": "Published PMC10104560 Methods lines 406\u2013410, Library Preparation and Sequencing and Analysis",
+        "locations": "Published PMC10104560 Methods lines 406–410, Library Preparation and Sequencing and Analysis",
         "finding": "The original describes chemistry-specific branch material entering each WGS PCR and sequenced barcoded libraries on the NovaSeq 6000 using paired 100-base reads. The section gives no physical cross-branch pooling recipe."
       },
       "pass_2": null
@@ -25,11 +25,11 @@
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10104560.1/pnas.2220704120.sapp.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "source_version": "PublishedPMC10104560 main244/250\u2013274/398\u2013410;publishedSIwholeTableS1 andoriginalp4inspected;2originals. SaferSeqSbasekitinternalsnotinherited.",
+      "source_version": "PublishedPMC10104560 main244/250–274/398–410;publishedSIwholeTableS1 andoriginalp4inspected;2originals. SaferSeqSbasekitinternalsnotinherited.",
       "pass_1": {
         "reviewer": "bounded-precursor-source-check-5060",
         "date": "2026-12-06",
-        "locations": "Published SI Appendix, Table S1 modified oligo orders, PDF text lines 118\u2013136",
+        "locations": "Published SI Appendix, Table S1 modified oligo orders, PDF text lines 118–136",
         "finding": "The first and second methylated adapter orders are study-specific substitutions. The supplement distinguishes them from the unmodified predecessor; this read does not resolve native occupied products."
       },
       "pass_2": null
@@ -60,7 +60,7 @@
       "date": "2026-10-30",
       "documents": 2,
       "scope": "Before-open original counter /tmp/round25-dna-original-counts.tsv; source investigation closed2/1/2, no overrun.",
-      "locations": "PublishedPMC10104560 main244/250\u2013274/398\u2013410;publishedSIwholeTableS1 andoriginalp4inspected;2originals. SaferSeqSbasekitinternalsnotinherited.",
+      "locations": "PublishedPMC10104560 main244/250–274/398–410;publishedSIwholeTableS1 andoriginalp4inspected;2originals. SaferSeqSbasekitinternalsnotinherited.",
       "findings": "MethylSaferSeqS selected paired LA/LM WGS preparation",
       "deferred": [
         "HistoricalSaferSeqSbaseendpreparation/fullligation/primerlandinggeometry andvendororiginals;sourcePanel48/hemi-nestedvalidationbranchesnotassembled. SelectedWGSbothbranchesretained,notmistakenforoneconcatenatedmolecule."
@@ -102,10 +102,10 @@
       "date": "2026-12-06",
       "documents": 1,
       "scope": "Capped native downstream library-state review of source-established paired and joined topology retained after ligation.",
-      "locations": "Defining PMC10104560 Methods description, Copy template molecules and separating the copied strands, JATS lines 252\u2013265.",
+      "locations": "Defining PMC10104560 Methods description, Copy template molecules and separating the copied strands, JATS lines 252–265.",
       "findings": "Keep a representative paired native/copy interval after the existing methylated-adapter junction and coupled UID stage. Carry the paired original/copy class into the bead-bound fraction and distinguish native methylation from the new complementary strand.",
       "deferred": [
-        "Full coupled 5\u2032 adaptor seal, original and copied outer arms and exact UID spacing."
+        "Full coupled 5′ adaptor seal, original and copied outer arms and exact UID spacing."
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "Private build, graph self-test and product-state verification"
@@ -114,7 +114,7 @@
   "independent_implementation_review": {
     "reviewer": "independent_targeted25_reader",
     "date": "2026-10-30",
-    "scope": "Publishedmain250\u2013274/398\u2013410 plus publishedSIoriginalTableS1p4. Selected critical implementation and all8text-formattingexceptions independentlyverified; notfull linked-source orabsenceaudit.",
+    "scope": "Publishedmain250–274/398–410 plus publishedSIoriginalTableS1p4. Selected critical implementation and all8text-formattingexceptions independentlyverified; notfull linked-source orabsenceaudit.",
     "finding": "Allfive exemptinputs (modified3adapter andtwoWGSprimerrows separatelyusedinLA/LM) matcheveryfixedbase/modification inoriginal. Singleprimer copying, sequentialheatreleases/originalpool, USERcopiesrelease andseparateLA/LM/WGS workups/primerroles correct; opaquepreligationboundarydoesnotinventendrepair."
   },
   "text_matching_exceptions": {
@@ -124,5 +124,11 @@
     "la_wgs_pcr_oligo_0": "Wholemodifiedordering independentlyverified inpublishedSITableS1p4; localfixture retainsallfixedbases/PS/indexpositions.",
     "la_wgs_pcr_oligo_1": "Wholemodifiedordering independentlyverified inpublishedSITableS1p4; localfixture retainsallfixedbases/PS/indexpositions."
   },
-  "checkpoint_5060_scope": "Separated branch-specific acquisition handoffs on the reported NovaSeq instrument. Native ligation, primer contacts, exact stock members and publication geometry remain open."
+  "checkpoint_5060_scope": "Separated branch-specific acquisition handoffs on the reported NovaSeq instrument. Native ligation, primer contacts, exact stock members and publication geometry remain open.",
+  "checkpoint_6460_retained_primer_contact": {
+    "source_scope": "Published PMC10104560 Methods and original Supplementary Table S1 WGS primer orders lines 139–147, native cfDNA library.",
+    "assessment": "LA WGS-PCR now checks both reported primer footprints directly on the tracked retained representative LA amplicon. The LM graph explicitly records that those full footprints cannot be transferred.",
+    "open": "Selected well index members, LM precursor ends and complete product relation remain open.",
+    "verification": "Focused selftest and private workflow rendering passed."
+  }
 }
