@@ -48,7 +48,7 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/emriboseq__10.1038+nature14183/nature14183_41586_2015_BFnature14183_MOESM105_ESM.ppt",
       "availability": "available",
       "relevance": "relevant",
-      "reason": "Publisherextendeddatagraphicsextractionincomplete; allrenderedchemistryfiguresnotinspected. NofalseabsencefromshortPPTtxt."
+      "reason": "Cached publisher slide text for MOESM105 identifies increased substitution rates at Okazaki junctions. Graphic did not render in the available converter in this pass. Other extended data rendering and published version-of-record chemistry remain open."
     },
     {
       "id": "published_vor",

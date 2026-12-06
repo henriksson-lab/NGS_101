@@ -243,11 +243,15 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/m6a-sac-seq__10.1038+s41587-022-01243-z/s41587-022-01243-z_41587_2022_1243_MOESM4_ESM.xlsx",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41587-022-01243-z/MediaObjects/41587_2022_1243_MOESM4_ESM.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "reason": "Cached original; chemistry/content not systematically inspected within this cap. Filename/extraction is not a source conclusion.",
-      "pass_1": null,
-      "pass_2": null
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "This gene-level expression and modification-site summary groups values by differentiation day and genomic region. It is not a procedure or library inventory.",
+      "pass_1": {
+        "reviewer": "round-7140-original-scope",
+        "date": "2026-12-06",
+        "locations": "Sheet1, row headings and day series (lines 1\u20133)",
+        "finding": "This gene-level expression and modification-site summary groups values by differentiation day and genomic region. It is not a procedure or library inventory."
+      }
     },
     {
       "id": "available_original_21",

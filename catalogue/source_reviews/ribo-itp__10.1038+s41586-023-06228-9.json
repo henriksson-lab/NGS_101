@@ -46,12 +46,17 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/ribo-itp__10.1038+s41586-023-06228-9/(duplicate) s41586-023-06228-9_41586_2023_6228_MOESM2_ESM.pdf",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41586-023-06228-9/MediaObjects/41586_2023_6228_MOESM2_ESM.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-source-review-7140",
+        "date": "2026-12-06",
+        "locations": "Published Nature Portfolio Reporting Summary MOESM2, Data collection and Replication",
+        "finding": "The summary identifies NovaSeq 6000 at study scope and distinguishes replicate groups by starting cell count. It does not resolve a sample-specific D-Plex chemistry, primer lot or sequencing mask."
+      },
       "pass_2": null,
       "source_version": "Publishedoriginalidentity oruninspectedmanifesttarget",
-      "reason": "Springer supplementary file; identical to s41586-023-06228-9_supp_41586_2023_6228_MOESM2_ESM.pdf"
+      "reason": "Selected source scope inspected. Outstanding study-specific library evidence remains open."
     },
     {
       "id": "source_4",
@@ -267,24 +272,34 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/ribo-itp__10.1038+s41586-023-06228-9/s41586-023-06228-9_supp_41586_2023_6228_MOESM4_ESM.csv",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10307641.1/41586_2023_6228_MOESM4_ESM.csv",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "bounded-source-review-7140",
+        "date": "2026-12-06",
+        "locations": "Published MOESM4 CSV header and first records, cross-checked against defining article Supplementary Table 2 description",
+        "finding": "The title-linked publisher data table contains allele and codon annotations from an analytical comparison. Its data fields cannot inform the selected native K562 library substrate or reagent identity."
+      },
       "pass_2": null,
       "source_version": "Publishedoriginalidentity oruninspectedmanifesttarget",
-      "reason": "supplementary file (PMC Cloud)"
+      "reason": "Selected source scope inspected. Outstanding study-specific library evidence remains open."
     },
     {
       "id": "source_20",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/ribo-itp__10.1038+s41586-023-06228-9/s41586-023-06228-9_supp_41586_2023_6228_MOESM5_ESM.xlsx",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC10307641.1/41586_2023_6228_MOESM5_ESM.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "bounded-source-review-7140",
+        "date": "2026-12-06",
+        "locations": "Published MOESM5 workbook Description, comparison header, and corresponding main article Supplementary Table 3 description",
+        "finding": "Developmental differential expression and translation-efficiency results after library sequencing, outside the selected native K562 chemistry and acquisition decision."
+      },
       "pass_2": null,
       "source_version": "Publishedoriginalidentity oruninspectedmanifesttarget",
-      "reason": "supplementary file (PMC Cloud)"
+      "reason": "Selected source scope inspected. Outstanding study-specific library evidence remains open."
     },
     {
       "id": "source_21",

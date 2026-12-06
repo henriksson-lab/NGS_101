@@ -258,36 +258,51 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/tif-seq__10.1038+nature12121/nature12121_41586_2013_BFnature12121_MOESM99_ESM_Supplementary_Data_7.txt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature12121/MediaObjects/41586_2013_BFnature12121_MOESM99_ESM.zip#nature12121-s2/Supplementary Data 7.txt",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_7140_source_reader",
+        "date": "2026-12-06",
+        "locations": "Header and first yeast ORF records",
+        "finding": "The table aggregates full and truncated reads by yeast ORF and growth medium. It is a computational outcome, outside the bead-bound library preparation."
+      },
       "pass_2": null,
-      "source_version": "Actualmanifesttarget; identity/version not chemically inspected",
-      "reason": "Conservatively retained unreviewed original; no irrelevance or absence determination. Springer supplementary file (from the zip)"
+      "source_version": "Nature Supplementary Data 7",
+      "reason": "The table aggregates full and truncated reads by yeast ORF and growth medium. It is a computational outcome, outside the bead-bound library preparation."
     },
     {
       "id": "source_20",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/tif-seq__10.1038+nature12121/nature12121_41586_2013_BFnature12121_MOESM99_ESM_Supplementary_Data_8.txt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature12121/MediaObjects/41586_2013_BFnature12121_MOESM99_ESM.zip#nature12121-s2/Supplementary Data 8.txt",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_7140_source_reader",
+        "date": "2026-12-06",
+        "locations": "Header and first chromosome/strand records",
+        "finding": "The table contains paired transcript-end coordinates, counts and reading frame. It is a result table, outside library reagent selection."
+      },
       "pass_2": null,
-      "source_version": "Actualmanifesttarget; identity/version not chemically inspected",
-      "reason": "Conservatively retained unreviewed original; no irrelevance or absence determination. Springer supplementary file (from the zip)"
+      "source_version": "Nature Supplementary Data 8",
+      "reason": "The table contains paired transcript-end coordinates, counts and reading frame. It is a result table, outside library reagent selection."
     },
     {
       "id": "source_21",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/tif-seq__10.1038+nature12121/nature12121_41586_2013_BFnature12121_MOESM99_ESM_Supplementary_Data_9.txt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature12121/MediaObjects/41586_2013_BFnature12121_MOESM99_ESM.zip#nature12121-s2/Supplementary Data 9.txt",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_7140_source_reader",
+        "date": "2026-12-06",
+        "locations": "Gene-pair header and first records",
+        "finding": "The table lists yeast gene pairs. It is a computational result, outside historical library architecture and acquisition scope."
+      },
       "pass_2": null,
-      "source_version": "Actualmanifesttarget; identity/version not chemically inspected",
-      "reason": "Conservatively retained unreviewed original; no irrelevance or absence determination. Springer supplementary file (from the zip)"
+      "source_version": "Nature Supplementary Data 9",
+      "reason": "The table lists yeast gene pairs. It is a computational result, outside historical library architecture and acquisition scope."
     },
     {
       "id": "source_22",
@@ -674,6 +689,20 @@
       ],
       "verification": "Scoped suite and private render pass; publication remains blocked.",
       "oligo_scraper": "Defining source bundle scraper rerun; claims use original provenance."
+    },
+    {
+      "round": "7140",
+      "reviewer": "bounded-source-check",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Disposition of cached publisher supplements for the selected analytical library.",
+      "locations": "Nature Supplementary Data 7, Header and first yeast ORF records; Nature Supplementary Data 8, Header and first chromosome/strand records; Nature Supplementary Data 9, Gene-pair header and first records",
+      "findings": "These originals are result tables. Each row records its content and disposition for the selected library preparation and acquisition claims.",
+      "deferred": [
+        "Library preparation and acquisition dependencies remain open. No raw reads examined."
+      ],
+      "verification": "Scoped source-review schema check; publication status unchanged.",
+      "oligo_scraper": "Defining source bundle scanned; exact source headers and representative rows inspected."
     }
   ],
   "implementation_review": {

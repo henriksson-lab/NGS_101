@@ -139,13 +139,18 @@
     {
       "id": "source_11",
       "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/rg4-seq__10.1038+nmeth.3965/nmeth.3965_41592_2016_BFnmeth3965_MOESM361_ESM.zip.txt",
+      "locator": "/husky/henriksson/NGS101_papers/sources/rg4-seq__10.1038+nmeth.3965/nmeth.3965_41592_2016_BFnmeth3965_MOESM361_ESM.zip",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3965/MediaObjects/41592_2016_BFnmeth3965_MOESM361_ESM.zip",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint_7140_source_reader",
+        "date": "2026-12-06",
+        "locations": "Exact Springer MOESM361 ZIP directory and selected RTSscoring_minus_4reps_inds_seq member lines 17–48",
+        "finding": "The selected software reads genomic count columns with four inputs each for Li, K and K+PDS before signal analysis. These are grouped analysis columns, leaving wet-lab stock allocation and run/index identities unresolved."
+      },
       "pass_2": null,
-      "reason": "Actual cached original/analysis file not inspected in capped pass; no absence/irrelevance conclusion. Main/SI file variants are not assumed identical by filename."
+      "reason": "Exact publication-linked source inspected for the stated scope."
     },
     {
       "id": "source_12",
@@ -163,11 +168,16 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/rg4-seq__10.1038+nmeth.3965/nmeth.3965_41592_2016_BFnmeth3965_MOESM361_ESM_script_RTSscoring_minus_4reps_inds_seq.txt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnmeth.3965/MediaObjects/41592_2016_BFnmeth3965_MOESM361_ESM.zip#Supplementary_Software/script_RTSscoring_minus_4reps_inds_seq.txt",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint_7140_source_reader",
+        "date": "2026-12-06",
+        "locations": "Exact Springer MOESM361 ZIP directory and selected RTSscoring_minus_4reps_inds_seq member lines 17–48",
+        "finding": "The selected software reads genomic count columns with four inputs each for Li, K and K+PDS before signal analysis. These are grouped analysis columns, leaving wet-lab stock allocation and run/index identities unresolved."
+      },
       "pass_2": null,
-      "reason": "Actual cached original/analysis file not inspected in capped pass; no absence/irrelevance conclusion. Main/SI file variants are not assumed identical by filename."
+      "reason": "Exact publication-linked source inspected for the stated scope."
     },
     {
       "id": "source_14",
@@ -329,6 +339,20 @@
   ],
   "conclusion": "Main final Methods and its detailed author protocol recovered. Representative molecular workflow and exact local PCR geometry repaired; publication remains held on linked kit work and full study-specific inventory and run geometry.",
   "bounded_checks": [
+    {
+      "round": "post-7140",
+      "reviewer": "checkpoint_7140_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native human library versus downstream analysis inputs",
+      "locations": "Published MOESM361 ZIP and its RTSscoring_minus_4reps_inds_seq member lines 17–48",
+      "findings": "The archive contains analysis software. The read member maps Li, K and K+PDS to four table columns each. Register that as computational grouping evidence without assigning input tube identities or instrument indexes.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Complete final Online Methods, kit scope and run-to-index assignment still remain open."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
     {
       "round": "post-6740",
       "reviewer": "checkpoint_6740_source_reader",

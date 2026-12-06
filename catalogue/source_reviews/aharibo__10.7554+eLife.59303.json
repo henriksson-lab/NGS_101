@@ -180,36 +180,51 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/aharibo__10.7554+eLife.59303/eLife.59303_elife-59303-fig1-data1-v2.xlsx",
       "original": "https://cdn.elifesciences.org/articles/59303/elife-59303-fig1-data1-v2.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_7140_source_reader",
+        "date": "2026-12-06",
+        "locations": "All four comparison sheet names, headers and first protein rows",
+        "finding": "The workbook records protein accessions and abundance comparisons for the capture controls. It supports the proteomic comparison, outside the selected RNA library end and acquisition claims."
+      },
       "pass_2": null,
-      "source_version": "Publishedoriginaloractualuninspectedmanifesttarget",
-      "reason": "eLife supplementary file fig1sdata1: A table with the relative abundance of AHARIBO-rC-isolated proteins."
+      "source_version": "eLife v2 Figure 1 source data 1",
+      "reason": "The workbook records protein accessions and abundance comparisons for the capture controls. It supports the proteomic comparison, outside the selected RNA library end and acquisition claims."
     },
     {
       "id": "source_16",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/aharibo__10.7554+eLife.59303/eLife.59303_elife-59303-fig1-data2-v2.xlsx",
       "original": "https://cdn.elifesciences.org/articles/59303/elife-59303-fig1-data2-v2.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_7140_source_reader",
+        "date": "2026-12-06",
+        "locations": "Three Gene Ontology sheet names, column headers and first term records",
+        "finding": "This enrichment workbook annotates the captured protein results. It supplies no operational evidence for the selected RNA library."
+      },
       "pass_2": null,
-      "source_version": "Publishedoriginaloractualuninspectedmanifesttarget",
-      "reason": "eLife supplementary file fig1sdata2: Gene Ontology analysis data."
+      "source_version": "eLife v2 Figure 1 source data 2",
+      "reason": "This enrichment workbook annotates the captured protein results. It supplies no operational evidence for the selected RNA library."
     },
     {
       "id": "source_17",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/aharibo__10.7554+eLife.59303/eLife.59303_elife-59303-fig2-data1-v2.xlsx",
       "original": "https://cdn.elifesciences.org/articles/59303/elife-59303-fig2-data1-v2.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "checkpoint_7140_source_reader",
+        "date": "2026-12-06",
+        "locations": "pSILAC sheet, accession and light/heavy sample columns",
+        "finding": "This workbook contains pulsed-SILAC proteomic intensities. It is outside the physical RNA library and sequencing scope."
+      },
       "pass_2": null,
-      "source_version": "Publishedoriginaloractualuninspectedmanifesttarget",
-      "reason": "eLife supplementary file fig2sdata1: A table with the pulsed SILAC\u00a0(pSILAC) proteomic data."
+      "source_version": "eLife v2 Figure 2 source data 1",
+      "reason": "This workbook contains pulsed-SILAC proteomic intensities. It is outside the physical RNA library and sequencing scope."
     },
     {
       "id": "source_18",
@@ -539,6 +554,20 @@
       ],
       "verification": "Native private graph, local checks and source transcription audit. Catalogue disabled status is retained.",
       "oligo_scraper": "Ran bounded-display scraper on the local source folder; source text checked separately."
+    },
+    {
+      "round": "7140",
+      "reviewer": "bounded-source-check",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Disposition of cached publisher supplements for the selected analytical library.",
+      "locations": "eLife v2 Figure 1 source data 1, All four comparison sheet names, headers and first protein rows; eLife v2 Figure 1 source data 2, Three Gene Ontology sheet names, column headers and first term records; eLife v2 Figure 2 source data 1, pSILAC sheet, accession and light/heavy sample columns",
+      "findings": "These originals are result tables. Each row records its content and disposition for the selected library preparation and acquisition claims.",
+      "deferred": [
+        "Library preparation and acquisition dependencies remain open. No raw reads examined."
+      ],
+      "verification": "Scoped source-review schema check; publication status unchanged.",
+      "oligo_scraper": "Defining source bundle scanned; exact source headers and representative rows inspected."
     }
   ],
   "unlinked_page_adjudication": {

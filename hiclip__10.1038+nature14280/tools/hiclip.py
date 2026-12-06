@@ -5,7 +5,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Segment, Scene, feature, panel, revcomp, workflow_from_protocol_graph, workflow_panel
 from adapter_ligation import AdapterLigationGeometry,reported_adapter_end
-from protocol_graph import AnnotationSlot, SourceClaim, SourceDiscrepancy, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
+from protocol_graph import AnnotationSlot, Highlight, SourceClaim, SourceDiscrepancy, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SourceItem,SequencingPlan
 from circular import CircularizationGeometry, circularize_ssdna
 from pcr import PCRGeometry, PrimerExtension
 from restriction import RestrictionEnzyme
@@ -245,6 +245,12 @@ def protocol_graph():
                 'single-strand', washed2.state,
                 statement='The selected ligation joins the two marked termini. '
                           'The RNA duplex pairing register remains unassigned.'))
+    figure_source = 'Published hiCLIP Figure 2b, original MOESM44 artwork'
+    g.annotate(Highlight(
+        'second_ligation', 'The no-second-ligation condition is a separate control',
+        figure_source + ' shows separate high-RNase and low-RNase libraries with second ligation '
+        'and a no-second-ligation control. The control does not contribute to the selected high-RNase library.',
+        slot=AnnotationSlot.INTRO))
     washed3=clean('washed_hybrid',joined,'Source washed hybrid/unjoined RNA population before stringent purification')
     def stage(key, label, kind, template, extras=(), *, state=None, reason='', geometry=None):
         output = g.product(key + '_product', label, K.MOLECULAR, state=state)

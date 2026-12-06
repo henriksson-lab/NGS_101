@@ -132,33 +132,48 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/rbs-seq__10.1073+pnas.1817334116/pnas.1817334116_supp_pnas.1817334116.sd04.xlsx.txt",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6452723.1/pnas.1817334116.sd04.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "bounded-source-review-7140",
+        "date": "2026-12-06",
+        "locations": "Published Dataset S4, Table Legends & Header Info including Individual sites reported and All As in the overlapping peaks",
+        "finding": "Compares candidate m1A sites with previously published site sets after sequencing. It cannot identify the original analytical library oligos or historical reagent revision."
+      },
       "pass_2": null,
-      "reason": "Original available but uninspected in capped pass; no absence or irrelevance conclusion."
+      "reason": "Selected source scope inspected. Outstanding study-specific library evidence remains open."
     },
     {
       "id": "source_8",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/rbs-seq__10.1073+pnas.1817334116/pnas.1817334116_supp_pnas.1817334116.sd05.xlsx.txt",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6452723.1/pnas.1817334116.sd05.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "bounded-source-review-7140",
+        "date": "2026-12-06",
+        "locations": "Published Dataset S5, Table Legends & Header Info and All sites/mRNA/rRNA/tRNA sheet headings",
+        "finding": "The workbook records candidate pseudouridine sites and alignment-derived annotations from RBS-seq. It supports the reported inference and does not specify the production reaction or PCR template."
+      },
       "pass_2": null,
-      "reason": "Original available but uninspected in capped pass; no absence or irrelevance conclusion."
+      "reason": "Selected source scope inspected. Outstanding study-specific library evidence remains open."
     },
     {
       "id": "source_9",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/rbs-seq__10.1073+pnas.1817334116/pnas.1817334116_supp_pnas.1817334116.sd06.xlsx.txt",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6452723.1/pnas.1817334116.sd06.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "bounded-source-review-7140",
+        "date": "2026-12-06",
+        "locations": "Published Dataset S6, Table Legends & Header Info and functional analysis sheet headings",
+        "finding": "Ontology and pathway analysis of candidate sites is downstream of preparation and does not establish a native library boundary."
+      },
       "pass_2": null,
-      "reason": "Original available but uninspected in capped pass; no absence or irrelevance conclusion."
+      "reason": "Selected source scope inspected. Outstanding study-specific library evidence remains open."
     },
     {
       "id": "source_10",

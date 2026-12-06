@@ -30,7 +30,7 @@
       "pass_2": {
         "reviewer": "bounded-precursor-source-check-5820",
         "date": "2026-12-06",
-        "locations": "Published MOESM1 bulk protocol steps 11\u201314",
+        "locations": "Published MOESM1 bulk protocol steps 11–14",
         "finding": "The original selects the Swift 30024 kit after heat-based recovery and assigns bulk input and enrichment amplification separately."
       }
     },
@@ -82,9 +82,15 @@
       "id": "reporting_summary",
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/kas-seq__10.1038+s41592-020-0797-9/s41592-020-0797-9_41592_2020_797_MOESM2_ESM.pdf",
-      "availability": "available",
-      "relevance": "relevant",
-      "reason": "Fetched document identified by root as reporting summary; chemistry relevance not independently audited within three-original cap."
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "This form documents reporting and analysis, including computational trimming for the ChIP-seq comparison. Those fields do not establish native KAS library-adapter geometry or substitute for the versioned Protocol Exchange procedure.",
+      "pass_1": {
+        "reviewer": "round-7140-original-scope",
+        "date": "2026-12-06",
+        "locations": "Reporting Summary, statistical parameters, Data analysis, and sequencing analysis fields",
+        "finding": "This form documents reporting and analysis, including computational trimming for the ChIP-seq comparison. Those fields do not establish native KAS library-adapter geometry or substitute for the versioned Protocol Exchange procedure."
+      }
     },
     {
       "id": "source_data_fig1",
@@ -136,7 +142,7 @@
       "date": "2026-12-03",
       "documents": 3,
       "scope": "Bounded repair of indexing PCR for the bulk human chromatin route.",
-      "locations": "Published MOESM1 bulk protocol lines 30\u201379; associated manuscript p. 10; Swift Accel-NGS Methyl-Seq v2.0 guide pp. 2 and 10\u201312 and Appendices D and E.",
+      "locations": "Published MOESM1 bulk protocol lines 30–79; associated manuscript p. 10; Swift Accel-NGS Methyl-Seq v2.0 guide pp. 2 and 10–12 and Appendices D and E.",
       "findings": "Shows the shared P5-side arm as an inference for the named Swift 30024 kit. The deposited study does not assign the historical indexing option or exact primer sites.",
       "deferred": [
         "Cited Protocol Exchange v1, historical kit revision and lot, selected indexes, and exact PCR binding sites."
@@ -167,7 +173,7 @@
       "date": "2026-11-17",
       "documents": 1,
       "scope": "Positive-source presentation follow-up, not complete source/absence review",
-      "locations": "Published MOESM1 SupplementaryProtocol sections1/3 text30\u201379 and97\u2013154",
+      "locations": "Published MOESM1 SupplementaryProtocol sections1/3 text30–79 and97–154",
       "findings": "Separate nine-step visible bulk and low-input molecular workflows reuse source-owned chemical label states; control volumes, heat-elution distinction and source cycling are explicit. No invented historical kit/adapters or loaded primer assignments.",
       "oligo_scraper": "Mandatory whole-bundle scraper rerun; no actual library oligo order taken from its gene-name false hit.",
       "deferred": [
@@ -180,7 +186,7 @@
       "date": "2026-12-05",
       "documents": 2,
       "scope": "Swift 30024 bulk input and enriched library preparation after the respective source heat recovery steps.",
-      "locations": "Published KAS-seq Supplementary Protocol section 1 steps 11\u201314, text lines 65\u201377. Original Swift Methyl-Seq 30024 version 2.0, pp. 4, 10\u201313, Adaptase, Extension, Ligation and Indexing PCR.",
+      "locations": "Published KAS-seq Supplementary Protocol section 1 steps 11–14, text lines 65–77. Original Swift Methyl-Seq 30024 version 2.0, pp. 4, 10–13, Adaptase, Extension, Ligation and Indexing PCR.",
       "findings": "The named Swift 30024 kit guide supports Adaptase tailing and first truncated adaptor attachment, extension, separate bead workup, second truncated adaptor ligation and workup, then indexing PCR and PCR cleanup. The graph exposes those stages as reference chemistry and keeps source cycle differences and two separate bulk routes.",
       "oligo_scraper": "Reran the defining cached bundle scan. No new oligo sequences asserted.",
       "deferred": [
@@ -194,7 +200,7 @@
     "date": "2026-10-30",
     "type": "source_qualified_public_scope_not_absence_pass_2",
     "documents": 1,
-    "scope": "Same selected publishedMOESM1SupplementaryProtocolsections1/3lines28\u2013159 reread;1existing chemistryoriginal. Prioracceptedmain/correction scopes retained without neworiginal orfinal-versionequivalence. No newkit/vendor/preprint source.",
+    "scope": "Same selected publishedMOESM1SupplementaryProtocolsections1/3lines28–159 reread;1existing chemistryoriginal. Prioracceptedmain/correction scopes retained without neworiginal orfinal-versionequivalence. No newkit/vendor/preprint source.",
     "changes": "Known molecular reagents/stocktransfers/remainders/preparedQ5components/bulkresidualbeads madeexplicit; source-versiondifferences/unknownkitpolymers retained. Literalcuratorsourceinventoryextended onlyforreviewedtargetIDs.",
     "verification": "17focusedPASS; normalpublicationgatepasses; sourceguard0exact0failed3wholeexternaloligosunassembled; chemistry41steps43unresolved0contradictory. Pagecomplete/literalh1h2/inferredGcaption/bases/preamble andpairing/localhrefchecked."
   },

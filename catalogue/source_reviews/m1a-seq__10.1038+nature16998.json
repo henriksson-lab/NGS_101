@@ -22,13 +22,19 @@
     {
       "id": "source_2",
       "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/m1a-seq__10.1038+nature16998/nature16998_41586_2016_BFnature16998_MOESM112_ESM.ppt.txt",
+      "locator": "/husky/henriksson/NGS101_papers/sources/m1a-seq__10.1038+nature16998/nature16998_41586_2016_BFnature16998_MOESM112_ESM.ppt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature16998/MediaObjects/41586_2016_BFnature16998_MOESM112_ESM.ppt",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint_7140_source_reader",
+        "date": "2026-12-06",
+        "locations": "Springer MOESM112 original slide, DOI title and embedded Figure 1c image",
+        "finding": "The published schematic distinguishes captured RNA, elution, and separate untreated/rearranged routes into sequencing. Exact library chemistry is outside this artwork."
+      },
       "pass_2": null,
-      "reason": "Actual cached original/analysis file not inspected in capped pass; no absence/irrelevance conclusion. Main/SI file variants are not assumed identical by filename."
+      "reason": "Exact publication-linked source inspected for the stated scope.",
+      "source_version": "Published Springer supplementary figure artwork"
     },
     {
       "id": "source_3",
@@ -314,6 +320,20 @@
   ],
   "conclusion": "Notes-only capped first source/implementation pass. No full chemical/readout/source completion, finished schematic or accepted missing-information claim.",
   "bounded_checks": [
+    {
+      "round": "post-7140",
+      "reviewer": "checkpoint_7140_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native immunoprecipitate release and rearrangement branch evidence",
+      "locations": "Original published MOESM112 Figure 1c, embedded raster inspection; published Supplementary Note 2",
+      "findings": "Attach exact figure provenance to post-elution rearrangement. The figure confirms untreated and rearranged products are distinct analytical routes after recovery.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Final procedural version, historical kit and native adapter, primer and acquisition geometry remain open."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
     {
       "round": "post-6580",
       "reviewer": "checkpoint_6580_source_reader",

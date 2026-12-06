@@ -238,9 +238,10 @@ def protocol_graph():
     g.annotate(DetailView(
         'b1_gel_retained', 'B1 and the minus-ADPRC A1 control use separate libraries',
         'Published Extended Data Figure 2b applies the same size window to A1 and B1. '
-        'The control does not contribute DNA to B1. The published panel reports strand-specific '
-        'counts using forward and reverse read counts. It leaves the physical mate and index '
-        'cycle assignments unresolved. The broader A3/B3 window is a separate experiment.',
+        'The control does not contribute DNA to B1. Published Figure 2d plots forward and reverse '
+        'counts for the matching native genomic region as separate tracks. The display does not '
+        'establish the instrument mate roles or the index cycles. The broader A3/B3 window is a '
+        'separate experiment.',
         template.state))
     g.mark_terminal(Terminal(excluded.id, Disposition.UNRESOLVED,
                              "This fraction does not enter the B1 library; subsequent handling is unreported in the caption."))

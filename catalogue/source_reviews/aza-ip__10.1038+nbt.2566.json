@@ -99,10 +99,15 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/aza-ip__10.1038+nbt.2566/nbt.2566_41587_2013_BFnbt2566_MOESM23_ESM.xls",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnbt.2566/MediaObjects/41587_2013_BFnbt2566_MOESM23_ESM.xls",
-      "availability": "available",
-      "relevance": "relevant",
-      "reason": "Actual original acquired but not inspected in this capped pass; no absence/irrelevance judgment.",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Selected source scope inspected. Outstanding study-specific library evidence remains open.",
+      "pass_1": {
+        "reviewer": "bounded-source-review-7140",
+        "date": "2026-12-06",
+        "locations": "Publisher MOESM23, Table Legends & Header Info and VarScan/tRNA/non-tRNA sheet headings",
+        "finding": "Post-sequencing mutation and candidate-site analysis. This does not resolve the isolated RNA library\u2019s historical oligo or stock identity."
+      },
       "pass_2": null
     },
     {
@@ -192,10 +197,15 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/aza-ip__10.1038+nbt.2566/nbt.2566_supp_NIHMS463348-supplement-5.xls",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3791587.1/NIHMS463348-supplement-5.xls",
-      "availability": "available",
-      "relevance": "relevant",
-      "reason": "Actual original acquired but not inspected in this capped pass; no absence/irrelevance judgment.",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Selected source scope inspected. Outstanding study-specific library evidence remains open.",
+      "pass_1": {
+        "reviewer": "bounded-source-review-7140",
+        "date": "2026-12-06",
+        "locations": "Associated PMC supplement 5, Table Legends & Header Info; Differentially methylated Cs",
+        "finding": "This results workbook contains called and compared methylation sites. Its scope is analytical, and it does not supply the required native isolated-RNA library procedure."
+      },
       "pass_2": null
     },
     {

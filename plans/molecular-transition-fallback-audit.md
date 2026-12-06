@@ -4206,3 +4206,12 @@ download. Record the inspected section and how it changes the
 specific held claim. Check duplicates and supplementary data for
 relevance to that claim. Preserve holds that still need source access
 or independent confirmation.
+
+### Checkpoint 7160 source priorities
+
+Follow unread vendor manuals and predecessor methods that define an
+open native library step. Match the cited kit, revision, or paper to
+the cached original before using its details. Identify which part of
+the actual library it supplies and retain study-specific exceptions.
+When the matching original remains inaccessible, record the missing
+locator and keep any evidence from a different revision conditional.

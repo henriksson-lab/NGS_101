@@ -150,11 +150,15 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/m6ace-seq__10.1038+s41467-019-13561-z/s41467-019-13561-z_supp_41467_2019_13561_MOESM5_ESM.xlsx",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6904561.1/41467_2019_13561_MOESM5_ESM.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "reason": "Deferred at capped breadth-first pass; contents and applicability not fully inspected.",
-      "pass_1": null,
-      "pass_2": null
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "This workbook contains genomic coordinates, motif annotations and replicate-level measurements. Motif columns describe called endogenous sites, not reagent oligos or library ends.",
+      "pass_1": {
+        "reviewer": "round-7140-original-scope",
+        "date": "2026-12-06",
+        "locations": "Sheet 1, column headings and first locus rows (lines 1–6)",
+        "finding": "This workbook contains genomic coordinates, motif annotations and replicate-level measurements. Motif columns describe called endogenous sites, not reagent oligos or library ends."
+      }
     },
     {
       "id": "deferred_original_9",

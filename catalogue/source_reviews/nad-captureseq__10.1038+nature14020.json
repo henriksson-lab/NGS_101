@@ -52,11 +52,16 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/nad-captureseq__10.1038+nature14020/nature14020_41586_2015_BFnature14020_MOESM18_ESM.ppt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature14020/MediaObjects/41586_2015_BFnature14020_MOESM18_ESM.ppt",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "source_version": "Manifest identity; contents not inspected",
-      "reason": "Springer supplementary file",
-      "pass_1": null,
+      "source_version": "Published Springer supplementary figure artwork",
+      "reason": "Exact publication-linked source inspected for the stated scope.",
+      "pass_1": {
+        "reviewer": "checkpoint_7140_source_reader",
+        "date": "2026-12-06",
+        "locations": "Springer MOESM18 original slide, DOI title and embedded Figure 2d image",
+        "finding": "Native genomic 5S example displays forward- and reverse-mapped counts separately for sample and control. Those views do not establish instrument mate assignments or index acquisition."
+      },
       "pass_2": null
     },
     {
@@ -254,6 +259,20 @@
   ],
   "conclusion": "Capped positive source scope only; no full original/linked or accepted absence audit. Private first-adaptor/RT graph; central NAD preparation and the sequencing endpoint remain blocked.",
   "bounded_checks": [
+    {
+      "round": "post-7140",
+      "reviewer": "checkpoint_7140_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native genomic B1/A1 count plots and acquisition inference boundary",
+      "locations": "Original MOESM18 Figure 2d, embedded raster inspection",
+      "findings": "The plot identifies native genomic forward/reverse count tracks for B1 and its control. Clarify that those plotted orientational tracks do not assign physical mates or index cycles.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Complete 2015 library Methods, final adapter preparation and acquisition recipe remain unavailable."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
     {
       "round": "post-6220",
       "reviewer": "checkpoint_6220_source_reader",

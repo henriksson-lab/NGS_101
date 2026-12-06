@@ -247,11 +247,16 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/poly-a-seq-yu2020__10.1371+journal.pone.0234696/journal.pone.0234696_supp_pone.0234696.s007.pdf",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7297374.1/pone.0234696.s007.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
       "source_version": "Manifest original; version and chemistry not inspected",
-      "reason": "Unreviewed original, not judged irrelevant; supplementary file (PMC Cloud)",
-      "pass_1": null,
+      "reason": "Selected source scope inspected. Outstanding study-specific library evidence remains open.",
+      "pass_1": {
+        "reviewer": "bounded-source-review-7140",
+        "date": "2026-12-06",
+        "locations": "Published S3 Fig (s007), HeLa panel labels and main Supporting information caption",
+        "finding": "Panel A shows two cDNA libraries and the analysis panels compare HeLa_1 and HeLa_2 across HiSeq X Ten and NovaSeq. The panels corroborate the two-library platform comparison without resolving a per-sample gel window or exact primer and index geometry."
+      },
       "pass_2": null
     },
     {
@@ -259,11 +264,16 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/poly-a-seq-yu2020__10.1371+journal.pone.0234696/journal.pone.0234696_supp_pone.0234696.s008.pdf",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC7297374.1/pone.0234696.s008.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
       "source_version": "Manifest original; version and chemistry not inspected",
-      "reason": "Unreviewed original, not judged irrelevant; supplementary file (PMC Cloud)",
-      "pass_1": null,
+      "reason": "Selected source scope inspected. Outstanding study-specific library evidence remains open.",
+      "pass_1": {
+        "reviewer": "bounded-source-review-7140",
+        "date": "2026-12-06",
+        "locations": "Published S4 Fig (s008), native HeLa plotting labels and main Supporting information caption",
+        "finding": "Plots computational poly(A)-tail profiles for synthetic spike-in readout on NovaSeq. The displayed panel and caption describe a post-acquisition analysis and do not assign a physical sample preparation. Panel D labels the A120 series while the parent caption ends by repeating the A40 designation."
+      },
       "pass_2": null
     },
     {

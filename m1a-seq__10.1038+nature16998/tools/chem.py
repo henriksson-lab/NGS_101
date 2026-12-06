@@ -119,7 +119,11 @@ def graph_for_branch(rearranged=True, *, elution_method='competitive'):
     if rearranged:
         alkali=g.input('alkali','Associated AM50mMNa2CO3/2mMEDTApH10.4,1h at source50°C or60°C alternatives; no single temperature chosen',K.CONDITION)
         out=g.product('rearranged','Selected partial m1A→m6A RNA rearrangement population; RNA residues retained, no assumption complete conversion',K.MOLECULAR)
-        g.react('dimroth','Published SI Note2 alkaline rearrangement after IP before RT',S.CHEMICAL_CONVERSION,((current,R.TEMPLATE),(alkali,R.CONDITION)),(out,));current=clean(g,'alkaline_cleanup',out,'RNA Clean&Concentrator after rearrangement')
+        rearrangement_source = 'Published m1A-seq Figure 1c, original MOESM112 artwork, and Supplementary Note 2'
+        g.react('dimroth', 'Rearrange the selected eluted RNA before reverse transcription',
+                S.CHEMICAL_CONVERSION, ((current, R.TEMPLATE), (alkali, R.CONDITION)), (out,),
+                source=rearrangement_source)
+        current=clean(g,'alkaline_cleanup',out,'RNA Clean&Concentrator after rearrangement')
     primers = g.input('rt_primer', 'Random priming in the E7530 reference; study primer pool unassigned',
                       K.OLIGO, source=FIRST_STRAND_SOURCE, inferred=True)
     rt = g.input('rt_enzyme', 'NEBNext Ultra RNA first-strand synthesis enzyme contribution',

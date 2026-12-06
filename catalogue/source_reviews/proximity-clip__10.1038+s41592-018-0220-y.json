@@ -77,11 +77,16 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/proximity-clip__10.1038+s41592-018-0220-y/s41592-018-0220-y_41592_2018_220_MOESM7_ESM.xlsx.txt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-018-0220-y/MediaObjects/41592_2018_220_MOESM7_ESM.xlsx",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "bounded-source-review-7140",
+        "date": "2026-12-06",
+        "locations": "Publisher MOESM7 workbook, Supplementary Data 4 read_me, MaxquantOutput and LFQ/iBAQ worksheet headings",
+        "finding": "This workbook reports protein mass-spectrometry quantification and derived protein groups. It provides no information for the isolated RNA library preparation question."
+      },
       "pass_2": null,
-      "reason": "Actual cached original not inspected in capped pass; no absence/irrelevance conclusion. Large data/associated supplements skipped by default scanner remain unreviewed."
+      "reason": "Selected source scope inspected. Outstanding study-specific library evidence remains open."
     },
     {
       "id": "source_7",
@@ -99,11 +104,16 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/proximity-clip__10.1038+s41592-018-0220-y/s41592-018-0220-y_41592_2018_220_MOESM9_ESM.txt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-018-0220-y/MediaObjects/41592_2018_220_MOESM9_ESM.txt",
-      "availability": "available",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "bounded-source-review-7140",
+        "date": "2026-12-06",
+        "locations": "Publisher MOESM9 plain-text file, UniProt FASTA headers and sequence text",
+        "finding": "The expected native library precursor is RNA-derived cDNA. This supplement is a protein reference sequence dataset used in protein analysis and is outside that procedural scope."
+      },
       "pass_2": null,
-      "reason": "Actual cached original not inspected in capped pass; no absence/irrelevance conclusion. Large data/associated supplements skipped by default scanner remain unreviewed."
+      "reason": "Selected source scope inspected. Outstanding study-specific library evidence remains open."
     },
     {
       "id": "source_9",

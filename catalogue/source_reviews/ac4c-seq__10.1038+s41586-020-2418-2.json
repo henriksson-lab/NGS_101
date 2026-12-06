@@ -224,10 +224,10 @@
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41586-020-2418-2/MediaObjects/41586_2020_2418_MOESM3_ESM.zip",
       "availability": "available",
       "relevance": "relevant",
-      "reason": "Actual original acquired but not inspected in this capped pass; no absence/irrelevance judgment.",
+      "reason": "Archive directory inspected. Embedded artwork still needs a compatible viewer.",
       "pass_1": null,
       "pass_2": null,
-      "inspection_scope": "Verified Springer-published archive contains one ChemDraw member. Container inventory is not a full component inspection or an independent absence review."
+      "inspection_scope": "Exact publisher MOESM3 ZIP central-directory inspection. One named ChemDraw .cdx member; no inspectable library method text from the archive directory. No judgment about the unrendered artwork contents."
     },
     {
       "id": "deferred_18",
@@ -388,6 +388,20 @@
   ],
   "conclusion": "One capped source-qualified local chemistry pass; notes status. No full source/chemical/readout completion, finished schematic or accepted missing-information claim.",
   "bounded_checks": [
+    {
+      "round": "post-7140",
+      "reviewer": "checkpoint_7140_source_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Native human analytical library source-access hold",
+      "locations": "Published MOESM3 archive directory; MOESM1 Supplementary Note 1 pp. 1–2; associated manuscript PMC8130014 Methods line 228",
+      "findings": "Mapped the open ZIP entry to its actual ChemDraw member. Supplementary Note 1 describes chemical optimization and does not establish the selected library's delegated adapter/RT stock. The manuscript's cited predecessor chain remains the relevant source.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "The ChemDraw graphics and complete version-of-record procedural applicability remain unverified. No accepted absence claim."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
     {
       "round": "2026-10-29-ngs-expansion-07",
       "reviewer": "rna_round07_reader",

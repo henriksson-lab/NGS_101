@@ -185,7 +185,7 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/human-net-seq__10.1016+j.cell.2015.03.010/nature09652_41586_2011_BFnature09652_MOESM282_ESM.ppt",
       "availability": "available",
       "relevance": "relevant",
-      "reason": "Validated original recovered; text extraction insufficient for complete figure inspection, rendered original reading pending."
+      "reason": "Cached publisher slide text identifies the 2011 NET-seq illustration on capture of RNA 3′ termini. Graphic did not render in the available converter in this pass. It cannot resolve the study-specific Table S1 or authorize transferring the yeast linker into the modified human method."
     },
     {
       "id": "churchman2011_moesm283",

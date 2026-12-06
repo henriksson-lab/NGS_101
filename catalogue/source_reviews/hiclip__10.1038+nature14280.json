@@ -55,11 +55,17 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/hiclip__10.1038+nature14280/nature14280_41586_2015_BFnature14280_MOESM44_ESM.ppt",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature14280/MediaObjects/41586_2015_BFnature14280_MOESM44_ESM.ppt",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Available original left uninspected in this bounded pass; neither absence nor irrelevance inferred.",
-      "pass_1": null,
-      "pass_2": null
+      "reason": "Exact publication-linked source inspected for the stated scope.",
+      "pass_1": {
+        "reviewer": "checkpoint_7140_source_reader",
+        "date": "2026-12-06",
+        "locations": "Springer MOESM44 original slide, DOI title and embedded Figure 2b image",
+        "finding": "High-RNase and low-RNase plus second ligation and no-second-ligation control are shown as separate conditions. The source does not establish exact final library or acquisition geometry."
+      },
+      "pass_2": null,
+      "source_version": "Published Springer supplementary figure artwork"
     },
     {
       "id": "deferred_2",
@@ -299,6 +305,20 @@
   "conclusion": "The private hiCLIP graph records the scope of the thermochemical denaturation predecessor, the conditional Rt15clip footprint and proximal adapter copy, and distinct cDNA recovery before circularization. The final-version applicability and selected preparation and readout obligations remain open.",
   "preliminary_history": "2026-10-28 task paused before completed source review. Preliminary pointers/fetches are not a separate independent reader or completed pass. Resumed2026-10-29 inspection scope is listed here.",
   "bounded_checks": [
+    {
+      "round": "post-7140",
+      "reviewer": "checkpoint_7140_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native high-RNase branch versus omission control",
+      "locations": "Original MOESM44 Figure 2b, embedded raster inspection",
+      "findings": "Add the exact source's separate high-RNase and low-RNase preparations and no-second-ligation comparator as evidence scope. The omission control does not feed the modeled sample.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Final-version Methods applicability, exact native library geometry and acquisition mask remain open."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
     {
       "round": "post-6960",
       "reviewer": "checkpoint_6960_source_reader",

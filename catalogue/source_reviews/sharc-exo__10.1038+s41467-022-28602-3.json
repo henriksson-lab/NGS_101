@@ -7,12 +7,17 @@
       "role": "supplement",
       "locator": "/husky/henriksson/NGS101_papers/sources/sharc-exo__10.1038+s41467-022-28602-3/s41467-022-28602-3_41467_2022_28602_MOESM1_ESM.pdf",
       "original": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41467-022-28602-3/MediaObjects/41467_2022_28602_MOESM1_ESM.pdf",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-source-review-7140",
+        "date": "2026-12-06",
+        "locations": "Publisher MOESM1 Supplementary Table 1, SHARC-exo library statistics, near PDF text line 7459",
+        "finding": "The HeLa library statistics explicitly define Reads_min20 and Total_min20 as processing summaries. The 20-base lower bound belongs to a filtered read count instead of a sequencer recipe. Exact indexed PCR and read-primer assignment remain open."
+      },
       "pass_2": null,
       "source_version": "Manifest identity only; original not inspected",
-      "reason": "Original uninspected or actual manifest access barrier; figure/data inventories are not chemical-source review. No absence/irrelevance assertion.",
+      "reason": "Selected source scope inspected. Outstanding study-specific library evidence remains open.",
       "inspection_scope": "Verified applicable publisher Supplementary Fig. 3f–k captions for native analytical context only; remaining document is outside this capped section check."
     },
     {

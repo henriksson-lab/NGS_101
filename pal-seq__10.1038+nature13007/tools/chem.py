@@ -408,15 +408,17 @@ def protocol_graph():
         ('transfer_flowcell', 'tail_extension_reagent', 'tail_extension_nucleotides',
          'tail_extension_components', 'tail_extension_flow_in', 'tail_extension'),
         'Published PAL-seq Methods and Fig. 1a; compatible legacy Read 1 from Illumina 1000000002694 v01')
-    tail_measurement_source = 'Associated PMC4086860 PAL-seq Methods, lines 463–480'
+    tail_measurement_source = ('Published PAL-seq Figure 1a, original MOESM6 artwork, and '
+                               'associated PMC4086860 PAL-seq Methods, lines 463–480')
     optics = g.input('insert_sbs', 'Genome Analyzer II for sequencing by synthesis',
                      K.CONDITION, source=tail_measurement_source)
     acquired = g.product('genome_analyzer_flowcell', 'Extended PAL-seq flow cell on the Genome Analyzer II',
                          K.MOLECULAR, state=x.state, inferred=True)
     g.react('transfer_to_sequencer', 'Transfer the tail-extended flow cell for sequencing by synthesis',
             S.GENERIC, ((x, R.TEMPLATE), (optics, R.CONDITION)), (acquired,),
-            changes_molecule=False, source=run_source)
-    g.declare_reviewed_scope(('flowcell_loading_conditions', 'load_cbot', 'transfer_to_sequencer'), run_source)
+            changes_molecule=False, source=tail_measurement_source)
+    g.declare_reviewed_scope(('flowcell_loading_conditions', 'load_cbot'), run_source)
+    g.declare_reviewed_scope(('transfer_to_sequencer',), tail_measurement_source)
     sbs_polymerase = g.input('insert_sbs_polymerase', 'Sequencing synthesis polymerase; stock identity unassigned',
                              K.CATALYST, source=tail_measurement_source)
     sbs_nucleotides = g.input('insert_sbs_nucleotides', 'Sequencing nucleotides; formulation unassigned',
