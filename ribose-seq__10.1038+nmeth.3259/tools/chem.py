@@ -226,7 +226,8 @@ def protocol_graph():
          ((loading,R.TEMPLATE),(platform,R.CONDITION)),(loaded,),
          changes_molecule=False,source=acquisition_source)
  g.declare_reviewed_scope((platform.id,'load_library',loaded.id),acquisition_source)
- g.sequence(loaded,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE,read_lengths={'Read 1':50},acquired_roles=('Read 1',)))
+ g.sequence(loaded,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE,read_lengths={'Read 1':50},acquired_roles=('Read 1',),
+                                 read_uses={'Read 1':'Extract the first eight cycles as the UMI, then map the genomic capture sequence'}))
  g.declare_reviewed_scope(('datp','atp','nad','split_page','page_aliquot','select_pool_contribution','library_remainder','other_libraries','pool','select_loading','pool_remainder','loading_aliquot','dna','restriction_enzymes','fragments','restrict','klenow','a_tailed','a_tail','a_tail_cleanup_condition','a_tail_cleanup_retained','a_tail_cleanup_waste','a_tail_cleanup','long_adapter','short_adapter','adapters','anneal_adapters','t4_ligase','adapter_ligated','adapter_ligation','adapter_cleanup_condition','adapter_cleanup_retained','adapter_cleanup_waste','adapter_cleanup','alkali','cleaved','alkaline_cleave','alkali_cleanup_condition','alkali_cleanup_retained','alkali_cleanup_waste','alkali_cleanup','atrnl','circles','unclosed','close','post_atrnl_condition','post_atrnl_circles','post_atrnl_linear','post_atrnl_waste','post_atrnl_cleanup','t5','exonuclease_resistant','digest_linear','tpt1','dephosphorylated','remove_2prime_phosphate','circle_cleanup_condition','circle_cleanup_retained','circle_cleanup_waste','circle_cleanup','pcr1','pcr2','polymerase','amplified','pcr','final_cleanup_condition','final_cleanup_retained','final_cleanup_waste','final_cleanup'),g.authority)
  return g.require_publishable()
 
@@ -245,7 +246,11 @@ def render_page():
   '<h2>Known adapter and primer orders</h2>','<seq>'+''.join(oligos())+'</seq>',
   panel(adapter_scene().rows(),caption='Source-exact adapter common-arm pairing and3-primeT overhang. Adaptor.S has twenty nucleotides and a non-nucleotide3-prime amine; the source5-prime phosphates are retained.'),
   '<h2>Sequencing and stock boundaries</h2>',
-  '<p>MiSeq single-end50 cycles: the first eight raw cycles are the UMI. The six-base printed index family is known; the acquired index mask and exact loaded sequencing-primer molecules remain unassigned. PAGE analytical material is separated from retained library material. Equimolar pool contributions and final loading aliquots have explicit untransferred remainders; amounts and other pool members are unassigned.</p>',
+  sp.unresolved_read_content_table(
+      g.sequencing['loaded_library'].library, g.sequencing['loaded_library'].limitation,
+      g.sequencing['loaded_library'].read_lengths, g.sequencing['loaded_library'].acquired_roles,
+      declared_only=True, read_uses=g.sequencing['loaded_library'].read_uses),
+  '<p>The six-base printed index family is known; the acquired index mask and exact loaded sequencing-primer molecules remain unassigned. PAGE analytical material is separated from retained library material. Equimolar pool contributions and final loading aliquots have explicit untransferred remainders; amounts and other pool members are unassigned.</p>',
   WorkflowSection('Full preparation and molecular validation'),
   '<h2>Analytical PAGE</h2>',
   workflow_panel(workflow_from_protocol_graph(g, 'page_imaged', stop_steps={'split_page'})),

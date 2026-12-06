@@ -64,6 +64,9 @@ def render_page():
              f'<a href="{ILLUMINA_2008_OLIGOS}">Illumina December 2008 oligonucleotide letter, p. 1</a>. '
              'Oligonucleotide sequences © 2007-2012 Illumina, Inc. All rights reserved.'),
         '<details open><summary>Full private workflow and unresolved molecular checks</summary>',workflow_panel(workflow_from_protocol_graph(g,next(iter(g.sequencing)))),'</details>', AnnotationSlot.AFTER_WORKFLOW,
+        '<h2>Analytical PCR and selection of preparative cycles</h2>',
+        workflow_panel(workflow_from_protocol_graph(
+            g, 'assessed_titration_products', stop_steps={'pcr_allocation'})),
         '<p><a href="'+NOTES+'">Research notes and remaining sources</a></p></main>'))
 
 def selftest():

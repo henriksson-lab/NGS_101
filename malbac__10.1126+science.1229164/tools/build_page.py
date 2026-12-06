@@ -47,6 +47,8 @@ def products() -> str:
 
 
 def render() -> str:
+    graph = M.protocol_graph()
+    plan = graph.sequencing['library']
     oligos = "\n".join([
         oligo("MALBAC random primer", M.random_primer().segments),
         oligo("MALBAC PCR primer", M.pcr_primer().segments),
@@ -71,16 +73,15 @@ def render() -> str:
              'that corroborated sequence as an inferred candidate within the Science paper’s 27 + 8 architecture.'),
         '<h2>Primers</h2><seq>', oligos, '</seq>',
         '<h2>Step-by-step amplification</h2>',
-        protocol_graph_panels(M.protocol_graph(),cls="long"),
+        protocol_graph_panels(graph, cls="long", annotations=True),
         '<h2>Sequencing library</h2>',
         sp.unavailable_diagram(M.full_amplicon(),
-            'the downstream preparation and physical sequencing-primer sites remain unassigned',
-            roles=('Read 1', 'Read 2'),
-            caption='Sequencing primers cannot bind the MALBAC amplification product'),
+            plan.limitation,
+            roles=(),
+            caption='Sequencing entry unresolved for the MALBAC amplification product'),
         info('MALBAC ends at amplified genomic DNA. Downstream library preparation '
              'remains a warning boundary until the original SOM and the study-specific choices are checked.'),
-        sp.unresolved_read_content_table(M.full_amplicon(),
-            'the defining paper leaves the downstream sequencing-library kit unspecified'),
+        sp.unresolved_read_content_table(plan.library, plan.limitation, declared_only=True),
         '</div>',
     ])
 

@@ -47,12 +47,16 @@ def render_page():
     from chemdraw import panel,workflow_from_protocol_graph,workflow_panel
     import html
     g=protocol_graph()
+    plan = g.sequencing['submitted_library']
     # Ordered oligo and sequencing-primer provenance still limits publication.
     assert not g.publishable
     return assemble_page(g,(head(TITLE),'<main class="wrap"><h1>'+html.escape(TITLE)+'</h1>',
         info('PRIVATE SOURCE-SCOPE HOLD — this page is not a published complete protocol.'),info(SOURCE),'<p>'+SUMMARY+'</p>',info(CAVEAT),
         '<h2>Source-supported preparation</h2><p>'+'A His-MBD2/anti-His/protein-G bead stock is physically washed before a selected capture aliquot contacts fragmented DNA. Possible independent blocking-vector DNA is retained as an unresolved carryover species, not a genomic insert or an index. Fragment enrichment is not a site-specific methylation base call.'+'</p>',
-        '<h2>Readout and limits</h2><p>Published source GAII 36-base reads and BioAnalyzer insert-distribution observation near 120 bp. The study’s sequencing-primer site remains unassigned.</p>',
+        '<h2>Readout and limits</h2><p>The BioAnalyzer insert-size distribution peaks near 120 bp. The GAII acquisition is shown below.</p>',
+        sp.unresolved_read_content_table(plan.library, plan.limitation, plan.read_lengths,
+                                         plan.acquired_roles, declared_only=True,
+                                         read_uses=plan.read_uses),
         info(SEQUENCING_ENDING),
         info('Illumina ChIP-Seq guide 11257047 Rev. A supplies the modeled kit operations. The part-number match supports the historical adapter and primer orders. The ligated junction shows one inferred local product. The study revision, lot, and occupied primer sites remain open.'),
         '<details open><summary>Full private workflow and unresolved molecular checks</summary>',workflow_panel(workflow_from_protocol_graph(g,next(iter(g.sequencing)))),'</details>', AnnotationSlot.AFTER_WORKFLOW,
@@ -313,7 +317,8 @@ def protocol_graph():
             changes_molecule=False, source=acquisition_source)
     g.declare_reviewed_scope((instrument.id, 'submit_library', submitted.id), acquisition_source)
     g.sequence(submitted, SequencingPlan(library=FINAL_LIBRARY, limitation=SEQUENCING_UNAVAILABLE,
-                                         read_lengths={'Read 1': 36}, acquired_roles=('Read 1',)))
+                                         read_lengths={'Read 1': 36}, acquired_roles=('Read 1',),
+                                         read_uses={'Read 1': 'Map human genomic sequence from MBD-enriched fragments'}))
     g.declare_reviewed_scope(('dna','sonication','fragmented','shear','fragment_cleanup_condition','fragment_cleanup_dna','fragment_cleanup_waste','fragment_cleanup','protein_g_beads','antibody','mbd','blocker','conjugation_condition','conjugates','prepare_capture','conjugate_wash_condition','washed_conjugates','conjugate_wash_waste','conjugate_wash','capture_condition','captured','flowthrough','capture','capture_bw','wash_captured_dna','elution','released','elute','aqueous_recovery_condition','aqueous_recovery','elution_cleanup_condition','elution_cleanup_dna','elution_cleanup_waste','elution_cleanup','library'), g.authority)
     g.declare_reviewed_scope(ADDITIONAL_SOURCE_INVENTORY,g.authority)
     g.declare_reviewed_scope(KIT_SCOPE, KIT_SOURCE)

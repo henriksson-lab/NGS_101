@@ -21,7 +21,6 @@ def sequencing(graph) -> str:
         terminal="library",
         title="Sequencing",
         heading="Reference Multiplexing-kit primer sites",
-        show_read_content=False,
     ).render(graph)
 
 
@@ -32,7 +31,7 @@ def render() -> str:
         head("scDNase-seq library chemistry"), '<div class="wrap" data-protocol-complete="true">',
         '<h1>scDNase-seq (Pico-Seq) &mdash; DNase-accessible DNA from one cell</h1>',
         info('Defining source: <a href="https://doi.org/10.1038/nature15740">Jin et al., <i>Nature</i> (2015)</a>.'),
-        info('The paper’s cited library method identifies Illumina Multiplexing Sample Prep Oligonucleotide Kit ref. 1005709. The displayed obsolete six-base single-index oligos are the corresponding vendor-published set; there is no i5 index.'),
+        info('The paper’s cited library method identifies Illumina Multiplexing Sample Prep Oligonucleotide Kit ref. 1005709. The displayed obsolete six-base single-index oligos are the corresponding vendor-published set, which includes an i7 sample index. Study run index acquisition is unassigned.'),
         '<h2>Key oligos</h2><seq>',
         oligo("Y-adapter, 3'-T strand", S.adapter_bottom()),
         oligo("Y-adapter, phosphorylated strand", S.adapter_top(), mods="/5Phos/"),

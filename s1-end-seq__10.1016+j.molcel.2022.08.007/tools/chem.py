@@ -126,6 +126,9 @@ PREVIEW_TITLE = 'S1-END-seq library finishing'
 
 
 def render_page():
+    from protocol_graph import AnnotationSlot
+    from protocol_views import render_annotations
+
     graph = protocol_graph()
     terminal, = graph.sequencing
     return "\n".join((
@@ -134,6 +137,7 @@ def render_page():
         '<p><a href="01_s1-end-seq.html">Research notes</a></p>',
         info('Private preview of adapter and library preparation. The associated manuscript identifies the whole adapter orders. The native ligation junctions, historical workup and study run assignment remain open.'),
         workflow_panel(workflow_from_protocol_graph(graph, terminal, stop_steps={'end_frontend'})),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         info(graph.sequencing[terminal].limitation),
         '</main>',
     ))

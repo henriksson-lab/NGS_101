@@ -3859,3 +3859,21 @@ evidence limits visible. Reuse the page assembly check on compatible
 renderers that should reject missing slots.
 For changed public pages, run the focused sequence-index export after
 model edits are complete to check the second graph consumer.
+
+### Checkpoint 6520 source priorities
+
+Prioritize rendered-view coverage in the remaining custom pages. Compare
+declared titles, captions and targets with a freshly built page before
+changing it. Investigate apparent omissions individually, including
+wording differences and deliberately private views. When independent
+molecular scenes share a caption, render each in its own figure so a
+product cannot look paired to a preceding view's substrate. Keep source
+evidence limits visible beside the contact or junction they qualify.
+After checking these candidates, return to the disabled repair inventory.
+Prioritize a missing physical handoff or publication gate with a specific
+defining source or delegated methods locator already identified. Verify
+the reserved source revision and apply only the supported route.
+For kit families, check whether a documented later guide can support
+a conditional operation order or geometry. Preserve any already
+established molecular region across the modeled handoff and keep the
+historical stock identity open when the original leaves it unspecified.

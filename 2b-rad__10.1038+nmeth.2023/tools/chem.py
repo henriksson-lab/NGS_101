@@ -235,6 +235,9 @@ def protocol_graph():
 PAGE_FILE = '2b-rad.html'
 
 def render_page():
+    from protocol_graph import AnnotationSlot
+    from protocol_views import render_annotations
+
     from chemdraw import panel
 
     graph = protocol_graph()
@@ -245,6 +248,7 @@ def render_page():
         info('Private SOLiD/AlfI preview. INFERRED — the displayed restriction tag uses the '
              'enzyme cleavage diagram to define its two opposing dinucleotide overhangs. '
              'Actual genomic sites and inverted cap geometry remain open.'),
+        render_annotations(graph, AnnotationSlot.INTRO),
         workflow_panel(workflow_from_protocol_graph(graph, 'solid_submitted')),
         panel(sld3_short_adapter_contact().rows(),
               caption='INFERRED — sld-3 contact on the isolated adapter 1 short core. The primer reaches the core’s 5′ end.'),

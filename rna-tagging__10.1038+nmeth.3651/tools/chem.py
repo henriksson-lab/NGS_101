@@ -268,18 +268,21 @@ PAGE_FILE = 'rna-tagging.html'
 
 def render_page():
     from page import head, info
+    from protocol_graph import AnnotationSlot
+    from protocol_views import assemble_page
 
     graph = protocol_graph()
     terminal = 'size_kept'
     plan = graph.sequencing[terminal]
     title = 'RNA Tagging — yeast transcriptome-wide library'
-    return '\n'.join((
+    return assemble_page(graph, (
         head(title), f'<main class="wrap"><h1>{title}</h1>',
         '<p><a href="01_rna_tagging.html">Research notes</a></p>',
         info('Private schematic based on the associated author manuscript. The selected first-strand '
              'drawing shows the primer contribution and a representative copied region. The complete '
              'library sequence and applicability of the author manuscript to the final publication remain open.'),
         workflow_panel(workflow_from_protocol_graph(graph, terminal)),
+        AnnotationSlot.AFTER_WORKFLOW,
         f'<p>Read 1 and Read 2 are each {plan.read_lengths["Read 1"]} bases. {plan.limitation}</p>',
         '</main>',
     ))
@@ -306,5 +309,7 @@ def selftest():
     if have(c,source,label="local original transcription guard"):
         c('source transcribes operational U-select oligo',U_SELECT in source.path.read_text(),True)
         c('source transcribes random second-strand primer',SECOND in source.path.read_text(),True)
+    c("Both PCR contact views appear in the preview",
+      render_page().count('data-graph-target="pcr_1"'), 2)
     c.report()
 if __name__=='__main__':selftest()

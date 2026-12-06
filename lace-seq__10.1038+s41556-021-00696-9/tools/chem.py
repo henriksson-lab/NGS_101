@@ -5,11 +5,11 @@ import sys
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / "lib"))
 
-from chemdraw import Construct, Scene, Segment, complement_segments, feature, panel, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, workflow_from_protocol_graph, workflow_panel
 from illumina import P5, P7, TRUSEQ_READ1
 from pcr import PCRGeometry, PrimerExtension
 from page import head, info
-from protocol_graph import DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
+from protocol_graph import AnnotationSlot, DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
 from protocol_model import role
 
 PAGE_FILE = "lace-seq.html"
@@ -259,14 +259,15 @@ def protocol_graph():
 
 
 def render_page():
+    from protocol_views import assemble_page
+
     graph = protocol_graph()
-    return "\n".join([
+    return assemble_page(graph, [
         head("LACE-seq"), '<main class="wrap"><h1>LACE-seq</h1>',
         '<p><a href="01_lace_seq.html">Research notes</a></p>', info(SOURCE),
         info("Private preview of the low-input mouse RNA library. The inferred transcript selects a promoter-complete product. Its exact endpoints and the final library geometry remain open."),
         workflow_panel(workflow_from_protocol_graph(graph, "sequencing_stock")),
-        *(panel(view.state, caption=view.title) for view in graph.annotations
-          if isinstance(view, DetailView)),
+        AnnotationSlot.AFTER_WORKFLOW,
         "</main>",
     ])
 

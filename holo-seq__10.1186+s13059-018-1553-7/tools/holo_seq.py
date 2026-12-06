@@ -407,15 +407,17 @@ def render_page():
     from protocol_graph import AnnotationSlot
     from page import head,info
     from chemdraw import workflow_from_protocol_graph, workflow_panel
-    from protocol_views import assemble_page
+    from protocol_views import assemble_page, render_annotations
     graph = protocol_graph()
     return assemble_page(graph,(head('Holo-seq'),'<div class="wrap"><h1>Holo-seq</h1>',
       '<p class="research-notes"><a href="01_holo_seq.html">Research notes</a></p>',
       '<p>Single-cell RNA is mixed with carrier RNA, selected on oligo(dT) beads, fragmented and converted to double-stranded cDNA. Adaptor ligation and USER treatment precede NotI digestion. Cleanup, sixteen-cycle indexed PCR and final purification produce the mRNA sequencing library.</p>',
       info('Private preview of the selected mRNA / NotI route. The inferred E7337A reference shows compatible hairpin joints before USER opening. The actual study adaptor stock, index orders and read placements remain unresolved. NotI can also cut susceptible cellular cDNA.'),
       '<h2>Oligos and readout</h2><p>The selected recipe names bead-bound oligo(dT)25, random primers, NEBNext adaptor and i7/index plus universal/i5 primers. Their whole historical orders are unassembled here. The separate captured-library experiment’s degenerate primers are not substituted. Deep sequencing is declared for the finished DNA library; read cycles remain unassigned.</p>',
-      '<h2>Published branch boundaries</h2><p>The mRNA route uses sixteen PCR cycles. The separate small-RNA route prints fifteen cycles in main Methods193 and twenty-two in Additional file4. Neither small-RNA count is applied to this mRNA route. Source carrier mixture polyA-minus:polyA-plus1:20 wording is retained without inversion.</p>',
+      '<h2>Published branch boundaries</h2><p>The mRNA route uses sixteen PCR cycles. The separate small-RNA comparison does not set the mRNA cycle count. Source carrier mixture polyA-minus:polyA-plus1:20 wording is retained without inversion.</p>',
       workflow_panel(workflow_from_protocol_graph(graph, 'library_handoff_product')),
-      AnnotationSlot.AFTER_WORKFLOW,'</div>'))
+      AnnotationSlot.AFTER_WORKFLOW,
+      '<h2>Separate small-RNA source comparison</h2>',
+      render_annotations(graph_for_branch('small'), AnnotationSlot.AFTER_WORKFLOW), '</div>'))
 
 if __name__=='__main__':selftest()

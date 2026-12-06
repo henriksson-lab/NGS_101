@@ -5,7 +5,7 @@ import sys
 HERE=Path(__file__).resolve().parent
 sys.path[:0]=[str(HERE),str(HERE.parents[1]/'lib')]
 import illumina as il
-from chemdraw import Construct,Segment,Scene,panel,revcomp,workflow_from_protocol_graph,workflow_panel
+from chemdraw import Construct,Segment,Scene,revcomp,workflow_from_protocol_graph,workflow_panel
 from protocol_graph import (ProtocolGraph,MaterialKind as K,InputRole as R,
     StepKind as S,SequencingPlan,SourceItem,Terminal,Disposition,DetailView)
 from pcr import PCRGeometry, PCRPrimer
@@ -288,12 +288,12 @@ PAGE_FILE = 'slic-cage.html'
 
 def render_page():
     from page import head, info
+    from protocol_graph import AnnotationSlot
+    from protocol_views import assemble_page
 
     title = 'SLIC-CAGE — yeast library'
     graph = protocol_graph()
-    assay_contacts = next(view for view in graph.annotations
-                          if isinstance(view, DetailView) and view.target == 'whole_qpcr')
-    return '\n'.join((
+    return assemble_page(graph, (
         head(title), f'<main class="wrap"><h1>{title}</h1>',
         '<p><a href="01_slic_cage.html">Research notes</a></p>',
         info('Private schematic. Inferred sequence shows the retained second-strand oligo from the '
@@ -303,8 +303,7 @@ def render_page():
         '<h2>Cycle-selection qPCR</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, 'whole_assay',
                                                     stop_steps={'diagnostic_allocate'})),
-        panel(assay_contacts.state, caption=assay_contacts.title),
-        info(assay_contacts.caption),
+        AnnotationSlot.AFTER_WORKFLOW,
         '</main>',
     ))
 

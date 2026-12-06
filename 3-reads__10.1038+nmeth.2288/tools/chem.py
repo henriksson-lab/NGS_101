@@ -91,8 +91,11 @@ def render_page():
              'retains the source labels and leaves the branch-specific RT and PCR '
              'geometry unresolved. The reference panels separate the cross-labelled '
              'RT contact from the conditional PCR contact on the reverse-route 5′ adapter.'),
+        render_annotations(graph, AnnotationSlot.BEFORE_WORKFLOW),
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '<h2>Separate forward-route PCR reference</h2>',
+        render_annotations(graph_for_direction('forward'), AnnotationSlot.AFTER_WORKFLOW),
         '<h2>Sequencing</h2>',
         sp.read_spec_table((sp.read_spec(
             'Read 1', 72, 'Reverse route: four random identifier bases, variable poly(T), '
@@ -312,7 +315,8 @@ def graph_for_direction(direction='reverse'):
         'rt', 'Table 1 RT primer aligns to the differently labelled adapter',
         'The full primer labelled reverse in Table 1 pairs with the forward 3′ adapter '
         'including the ddC base. The diagram checks sequence compatibility. Actual RT '
-        'primer assignments for each preparation remain open.', cross_labelled_rt_contact()))
+        'primer assignments for each preparation remain open.', cross_labelled_rt_contact(),
+        slot=AnnotationSlot.BEFORE_WORKFLOW))
     p5 = Segment('P5 tail', P5)
     landing = Segment('3′ annealing region', TRUSEQ_SMALL_RNA_RA5[:-5])
     f = g.input('pcr_f', 'Published Table 1 forward PCR primer', K.OLIGO, state=Scene())

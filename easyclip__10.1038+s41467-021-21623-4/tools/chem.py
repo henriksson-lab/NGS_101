@@ -227,6 +227,9 @@ PAGE_FILE = 'easyclip.html'
 
 
 def render_page():
+    from protocol_graph import AnnotationSlot
+    from protocol_views import render_annotations
+
     from chemdraw import workflow_from_protocol_graph, workflow_panel
     from page import head, info
 
@@ -237,5 +240,6 @@ def render_page():
         '<p><a href="01_easyclip.html">Research notes</a></p>',
         info('The preview begins with recovered RNA on the oligo(dT) beads. Supplementary Data 1 specifies the P3.tall.V4 RT primer. The native dye-linked adapter structure and selected run assignments remain open.'),
         workflow_panel(workflow),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</main>',
     ))

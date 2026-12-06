@@ -220,6 +220,9 @@ def add_library(graph, prefix, preparation):
 
 
 def render_page():
+    from protocol_graph import AnnotationSlot
+    from protocol_views import render_annotations
+
     graph = protocol_graph()
     return '\n'.join((
         head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
@@ -236,6 +239,7 @@ def render_page():
         workflow_panel(workflow_from_protocol_graph(graph, 'input_library')),
         '<h2>Affinity-enriched RNA</h2>',
         workflow_panel(workflow_from_protocol_graph(graph, 'enriched_library')),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</main>',
     ))
 

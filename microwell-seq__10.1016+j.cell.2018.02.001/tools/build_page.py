@@ -13,6 +13,8 @@ import microwell_seq as M
 import seqprimers as sp
 from chemdraw import annotation_rows, oligo, panel, strand_row, protocol_graph_panels
 from page import head, info
+from protocol_graph import AnnotationSlot
+from protocol_views import assemble_page
 
 OUT = HERE.parent / "microwell-seq.html"
 
@@ -61,12 +63,12 @@ def sequencing(graph) -> str:
 
 def main() -> None:
     graph = M.protocol_graph()
-    page = "\n".join([head("Microwell-seq library chemistry"), '<div class="wrap" data-protocol-complete="true">',
+    page = assemble_page(graph, [head("Microwell-seq library chemistry"), '<div class="wrap" data-protocol-complete="true">',
         '<h1>Microwell-seq &mdash; split-pool-barcoded bead capture</h1>',
         info('Defining source: <a href="https://doi.org/10.1016/j.cell.2018.02.001">Han et al., <i>Cell</i> (2018)</a>.'),
         '<div class="caveat"><b>Sources and library-adaptor boundary.</b> Reagents, conditions and step order come from the <i>Cell</i> STAR Methods (with the 2018 correction, which changes only the bead supplier and the lysis-buffer Tris concentration); oligos from the Key Resources Table and Supplementary Tables S1/S2. The WTA drawing shows an inferred copy of the published TSO with the switch register kept symbolic. The STAR Methods use a customized TruePrep V2 (Vazyme) transposase \u201cthat carries two identical insertion sequences\u201d but do not print them, so the s7/ME end is inferred from the N7xx primer and drawn dotted. The Guo lab\'s undated web protocol at bis.zju.edu.cn/MCA describes a different implementation (Nextera XT, Exo I 45 min, 14 WTA cycles, 13\u201315 library cycles, NextSeq 500); the model follows the published Methods (Exo I 60 min, 4 + 10\u201314 WTA cycles, 14 library cycles, HiSeq). Table S2 also prints a seqB bead and Read 1 primer ending \u2026GAGTAC (no extra GT); the page draws seqA.</div>',
         oligos(), '<h2>Reaction workflow</h2>', protocol_graph_panels(graph, cls="long"),
-        sequencing(graph), '</div>'])
+        AnnotationSlot.AFTER_WORKFLOW, sequencing(graph), '</div>'])
     OUT.write_text(page, encoding="utf-8")
     print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")
 

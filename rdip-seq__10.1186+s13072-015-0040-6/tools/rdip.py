@@ -221,7 +221,26 @@ def protocol_graph():
 
 
 def render_page():
-    return head('RDIP-seq — source-limited model')+'<main class="wrap"><h1>RDIP-seq</h1><p><a href="01_rdip.html">Research notes</a></p>'+info(LIMIT)+info('The PCR precursor shows one inferred eligible adapter-bearing original DNA strand among post-UNG products. Its historical primer landing sites remain unresolved.')+info('Published SI contradictions: sonication200ng/ml versus RNaseI100µl20µg;lysis0.5mg proteinaseK versus2.5µl20mg/ml;AddA step printsATP rather than dATP. Main calls TableS4 adapter sequences,while the workbook provides index windows only. Main describes a dUTP-containing RNA strand;the model distinguishes newly copied DNA from original RNA and does not attribute RNA digestion to UNG. No quantities/nucleotides/whole adapters are silently repaired.')+workflow_panel(workflow_from_protocol_graph(protocol_graph(),'library'))+'</main>'
+    from protocol_graph import AnnotationSlot
+    from protocol_views import render_annotations
+
+    graph = protocol_graph()
+    return '\n'.join((
+        head('RDIP-seq — source-limited model'),
+        '<main class="wrap"><h1>RDIP-seq</h1><p><a href="01_rdip.html">Research notes</a></p>',
+        info(LIMIT),
+        info('The PCR precursor shows one inferred eligible adapter-bearing original DNA strand '
+             'among post-UNG products. Its historical primer landing sites remain unresolved.'),
+        info('The published supplement gives 200 ng/mL for sonication and 100 µL at 20 µg in '
+             'the RNase I entry. It gives 0.5 mg proteinase K in one lysis description and '
+             '2.5 µL at 20 mg/mL in another. The paper calls Table S4 adapter '
+             'sequences, while the workbook provides index windows only. The paper describes a '
+             'dUTP-containing RNA strand. The model distinguishes newly copied DNA from the '
+             'original RNA and preserves the printed reagent values.'),
+        render_annotations(graph, AnnotationSlot.INTRO),
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        '</main>',
+    ))
 
 
 def selftest():
@@ -244,5 +263,5 @@ def selftest():
     if tables.exists():
         block=tables.read_text().split('## sheet Table S4\n',1)[1].split('## sheet Table S5',1)[0]
         for name,num,raw in INDEX_ROWS:c('SourceTableS4 exact printed member '+name,(name+'\t'+str(num)+'\t'+raw) in block,True)
-    else:c.skip('Original published TableS4 absent')
+    else:c.skip('Original published Table S4', f'Missing source workbook text: {tables}')
     c.report()

@@ -103,9 +103,12 @@ def protocol_graph(*, gel_purification=True):
         prep=inp('round'+str(n)+'_preparation','SourceactualT4ligation/quenching/washstockpreparations,fullphysicalallocationsunassembled',K.MOLECULAR,R.STRUCTURAL)
         ready, joined = barcode_join(n)
         op('round'+str(n),'Source96wellphysicalsplit22.69ulcells/500perwell+2.31uladapter;25C2h/2ul62.5uMquencher30min/25ulEDTAwash10min;physicalpool/pellet/washes',S.MAGIC,(adapters,prep,),state=joined)
-        g.annotate(DetailView(x.id, 'INFERRED — round '+str(n)+' representative junction',
-                              'Local A1 windows check adjacent reporter and barcode termini on the blocked linker. This is a representative product conditional on ligation.',
-                              state=[*ready.rows(), *joined.rows()]))
+        g.annotate(DetailView(x.id, f'INFERRED — round {n} A1 ligation input',
+                              'Local A1 windows check adjacent reporter and barcode termini on the blocked linker.',
+                              state=ready))
+        g.annotate(DetailView(x.id, f'INFERRED — round {n} A1 ligation product',
+                              'Representative local product conditional on ligation.',
+                              state=joined))
         # These are real pool-wide operations; individual96well/remainingstock fractions are unassembled, not falsely one-input POOL claims.
     round3_stock = g.input('round3_stock', 'Source KAPA ReadyMix and forward primer preparation',
                            K.MOLECULAR)
@@ -198,14 +201,18 @@ PREVIEW_TITLE = 'HybriSeq'
 
 
 def render_page():
+    from protocol_graph import AnnotationSlot
+    from protocol_views import assemble_page
+
     graph = protocol_graph()
     terminal, = graph.sequencing
-    return "\n".join((
+    return assemble_page(graph, (
         head(PREVIEW_TITLE),
         '<main class="wrap"><h1>' + PREVIEW_TITLE + '</h1>',
         '<p><a href="01_hybriseq.html">Research notes</a></p>',
         info('Private DNA-reporter preparation with the conditional gel route shown. The published probe and barcode examples do not establish the full panel, final adapter primer contacts, or the complete library.'),
         workflow_panel(workflow_from_protocol_graph(graph, terminal)),
+        AnnotationSlot.AFTER_WORKFLOW,
         info(graph.sequencing[terminal].limitation),
         '</main>',
     ))
@@ -224,5 +231,9 @@ def selftest():
         text=p.read_text()
         for name,seq in SOURCE_ORDERINGS.items():c('Originalwholeinventory '+name,seq in text,True)
         c('OriginalKIF23wholepair',L+' ,'+RGT in text,True)
+    html = render_page()
+    c('Each ligation state and the PCR contact appear in its own figure',
+      tuple(html.count(f'data-graph-target="round{n}_product"') for n in (1, 2, 3)),
+      (2, 2, 1))
     c('Privateincompletegraph',bool(g.publication_problems()),True);c.report()
 if __name__=='__main__':selftest()

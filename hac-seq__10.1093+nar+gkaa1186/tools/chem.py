@@ -391,6 +391,9 @@ PAGE_FILE = 'hac-seq.html'
 
 
 def render_page():
+    from protocol_graph import AnnotationSlot
+    from protocol_views import render_annotations
+
     from chemdraw import workflow_from_protocol_graph, workflow_panel
     from page import head, info
 
@@ -401,5 +404,6 @@ def render_page():
         '<p><a href="01_hac_seq.html">Research notes</a></p>',
         info('Selected HAC library branch. The named NEBNext Small RNA kit establishes the preparation family. The displayed oligo contacts are conditional vendor references. The study kit revision and native template contacts remain open.'),
         workflow_panel(workflow),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</main>',
     ))

@@ -424,6 +424,9 @@ def render_page():
   workflow_panel(workflow_from_protocol_graph(g, 'library')),
   '<h2>Separate diagnostic PCRs</h2>',
   workflow_panel(workflow_from_protocol_graph(g, 'qc')),
+  '<h2>Library quantification</h2>',
+  '<p>PicoGreen measures an aliquot. The reserved library proceeds to sequencing.</p>',
+  workflow_panel(workflow_from_protocol_graph(g, 'picogreen_result', stop_steps={'allocate_picogreen'})),
   AnnotationSlot.AFTER_WORKFLOW,
   '<p>The distinct Pt-XR-seq branch in the same paper uses different chemistry and is outside this graph.</p></div>'))
 
