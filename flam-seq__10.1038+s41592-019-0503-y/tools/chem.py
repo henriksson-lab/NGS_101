@@ -3,10 +3,10 @@ from dataclasses import dataclass
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
-from chemdraw import Scene, Segment, complement_segments, revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, revcomp
 from protocol_model import role
 from protocol_graph import DetailView, Highlight, ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, SourceItem, SequencingPlan, Terminal, Disposition
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from adapter_ligation import AdapterLigationGeometry
 
 def scene(name, text):
@@ -236,6 +236,22 @@ def protocol_graph():
             source=pcr_source)
     g.declare_reviewed_scope(('allocate_pcr', 'pcr', 'pcr_rv', 'pcr_iia', 'pcr_buffer',
                               'pcr_polymerase', 'pcr_dntps', water.id), pcr_source)
+    # The named primer is printed in Clontech PT3041-1 (PR752244), p. 8.
+    # MOESM3 does not establish that the switch body was retained in every template.
+    iia_order = TSO_BODY[:22]
+    iia_reference = PrimerExtension(
+        Construct([*pcr_template.state.strands['cdna'].segs[:-1],
+                   Segment('Conditional copied switch region', revcomp(TSO_BODY), inferred=True)]),
+        Construct([Segment('Clontech 5′ PCR Primer II A', iia_order)]),
+        len(iia_order),
+        'If the MOESM3 switch body was copied, the named Clontech primer has this contact.')
+    g.annotate(DetailView(
+        'pcr', 'Conditional switch-side PCR contact',
+        'Clontech SMART PCR cDNA Synthesis Kit manual PT3041-1 (PR752244), p. 8, '
+        'prints the named 5′ PCR Primer II A order. MOESM3 supplies the switch body. '
+        'This view assumes its incorporation; the Univ. RV assignment and actual occupied '
+        'founder remain unresolved.',
+        state=iia_reference))
     g.annotate(Highlight(
         'pcr', 'Conditional PCR cycle-selection comparison',
         'Published MOESM3, cDNA amplification step 2, describes four separately '

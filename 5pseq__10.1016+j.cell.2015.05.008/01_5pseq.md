@@ -111,6 +111,12 @@ and index acquisition remain open.
 [NCBI run metadata](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX756027)
 [ENA run descriptor](https://www.ebi.ac.uk/ena/browser/api/xml/SRR1646629?format=xml)
 
+The bead-bound end-repair, dA-tailing and representative P7MPX ligation
+views carry the same copied rP5_RND handle and eight-position molecular
+barcode from the captured cDNA. The amplified view retains that
+internal region through library recovery and loading. The full
+primer-side and adapter-side PCR ends remain unassigned.
+
 The PE2_MPX 3′ arm is now checked against the representative
 sealed adapter. The paired interval includes the complementary
 linker body and the insert-side dA. PE1.0 occupancy and the

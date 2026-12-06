@@ -38,6 +38,11 @@ c("the copied RNA retains the V ambiguity and the DNA template shows its complem
 c("possible primer-derived carryover remains separate from the released RNA",
   (scene.strands["prior primer products"].segs, scene.strands["prior primer products"].partner),
   (incoming.strands["primer remnants"].segs, None))
+ligation = graph.steps["ligate_adapter"]
+recovered = graph.materials[ligation.inputs[0].material].state.strands["aRNA"]
+joined = graph.materials[ligation.outputs[0]].state.strands["tagged RNA"]
+c("the copied RNA interval survives recovery and supplies the RA3 product",
+  (recovered.segs, joined.segs[:len(recovered.segs)]), (rna.segs, rna.segs))
 rt2 = graph.materials[graph.steps["library_reverse_transcription"].outputs[0]].state.strands["second RT cDNA"]
 c("second reverse transcription copies the RNA V as DNA B",
   anchor(rt2, "Copied V anchor"), "B")

@@ -5,6 +5,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
 import celseq as C
 from chemdraw import Construct,Scene,Segment,complement_segments,iupac_complement,revcomp,feature,oligo
 from dataclasses import replace
+from copy import deepcopy
 from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind,InputRole,StepKind,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
@@ -93,9 +94,11 @@ def ivt_state(stage="intact",dnase=False,*,recovered=False,template_state=None):
  if stage!="intact":
   sc.strand("other RNA fragments",[role("other aRNA fragments without the RT1 tag; not expected to enrich with both PCR handles")],label="nonamplification does not physically remove these fragments")
  return sc
-def prepared_arna_state():
- sc=ivt_state("fragmented; phosphatase and PNK treated",recovered=True)
- sc.ligation_end("aRNA",rna_parts()[-1].name,kind="single-strand",polarity="3-prime",
+def prepared_arna_state(recovered):
+ sc=deepcopy(recovered)
+ transcript=sc.strands["aRNA"]
+ transcript.label="Representative tag-retaining aRNA fragment after phosphatase and PNK"
+ sc.ligation_end("aRNA",transcript.segs[-1].name,kind="single-strand",polarity="3-prime",
                  owner="substrate",text="RNA 3′ hydroxyl acceptor")
  return sc
 
@@ -107,9 +110,11 @@ def ra3_state():
                  text="RA3 5′ joining end; activation unassigned")
  return sc
 
-def ligated_state():
- sc=Scene();sc.strand("tagged RNA",[*rna_parts(),*adapter_parts()],mod3=ADAPTER_MOD3,label="tag-retaining aRNA fragment joined to native adapter; RNA/DNA boundary explicit")
- sc.junction("tagged RNA","antisense RNA insert; physical U",adapter_parts()[0].name,"RNA3′–adapter5′ phosphodiester; detailed facing-end state bounded")
+def ligated_state(prepared):
+ transcript=prepared.strands["aRNA"].segs
+ adapter=adapter_parts()
+ sc=Scene();sc.strand("tagged RNA",[*transcript,*adapter],mod3=ADAPTER_MOD3,label="tag-retaining aRNA fragment joined to native adapter; RNA/DNA boundary explicit")
+ sc.junction("tagged RNA",transcript[-1].name,adapter[0].name,"RNA3′–adapter5′ phosphodiester; detailed facing-end state bounded")
  sc.strand("other populations",[role("possible untagged/internal aRNA fragments, unligated adapters, original RNA/ERCC, promoter DNA/DNA fragments and free primers")],label="independent possible co-carried populations")
  return sc
 def rt2_parts(): return [*rt2_head(),*rc_parts(rna_parts())]
@@ -181,11 +186,12 @@ def protocol_graph():
  pooled=op("pool","Pool only after each well's second-strand synthesis",StepKind.POOL,((ds,InputRole.TEMPLATE),(peers,InputRole.TEMPLATE)),duplex_state())
  pooled=clean("cdna_column","Ambion cDNA column/washes/two warm elutions;speedvac6.4µl",pooled)
  t7=inp("t7_mix","MessageAmpII T7 polymerase+A/C/G/U rNTPs;37°C13h")
+ ivt_template=pooled.state
  arna=op("ivt","Transcribe released antisense RNA from the retained T7 DNA duplexes",
          StepKind.TRANSCRIPTION, ((pooled,InputRole.TEMPLATE),(t7,InputRole.CATALYST)),
-         ivt_state(template_state=pooled.state))
+         ivt_state(template_state=ivt_template))
  frag=inp("fragment_conditions","MgOAc/KOAc/Tris-acetate, 94 °C for 3 min",MaterialKind.CONDITION)
- arna=op("fragment_arna","Fragment RNA; retain tag-bearing and other fragment populations",StepKind.FRAGMENTATION,((arna,InputRole.TEMPLATE),(frag,InputRole.CONDITION)),ivt_state("fragmented"))
+ arna=op("fragment_arna","Fragment RNA; retain tag-bearing and other fragment populations",StepKind.FRAGMENTATION,((arna,InputRole.TEMPLATE),(frag,InputRole.CONDITION)),ivt_state("fragmented",template_state=ivt_template))
  stop=inp("fragment_edta","Cool on ice and add EDTA",MaterialKind.CONDITION)
  arna=op("stop_fragmentation","Stop fragmentation on ice with EDTA",StepKind.QUENCHING,
          ((arna,InputRole.TEMPLATE),(stop,InputRole.CONDITION)),arna.state,
@@ -198,7 +204,7 @@ def protocol_graph():
  g.declare_reviewed_scope((dilution.id, "dilute_fragmented_arna"),
                           "Published Supplementary Protocol mmc4, aRNA fragmentation pp. 6–7")
  arna=clean("arna_column","Ambion aRNA column/washes/two warm elutions",arna,
-            ivt_state("recovered after fragmentation",recovered=True))
+            ivt_state("recovered after fragmentation",recovered=True,template_state=ivt_template))
  qc=out("arna_qc_sample","Bioanalyzer aRNA quality and yield sample",None,MaterialKind.QC)
  recovered=out("arna_after_qc","Purified aRNA stock remaining after QC sampling",arna.state)
  g.react("arna_qc","Sample the recovered RNA for Bioanalyzer QC",StepKind.SPLIT,
@@ -209,7 +215,7 @@ def protocol_graph():
  phosphatase=inp("phosphatase","Antarctic phosphatase37°C30min;65°C5min")
  arna=op("dephosphorylate","Phosphatase treatment of fragmented RNA",StepKind.DEPHOSPHORYLATION,((arna,InputRole.TEMPLATE),(phosphatase,InputRole.CATALYST)),arna.state)
  pnk=inp("pnk","T4PNK+ATP37°C60min")
- arna=op("phosphorylate","PNK treatment of fragmented RNA",StepKind.PHOSPHORYLATION,((arna,InputRole.TEMPLATE),(pnk,InputRole.CATALYST)),prepared_arna_state())
+ arna=op("phosphorylate","PNK treatment of fragmented RNA",StepKind.PHOSPHORYLATION,((arna,InputRole.TEMPLATE),(pnk,InputRole.CATALYST)),prepared_arna_state(arna.state))
  arna=clean("rna_rneasy","RNeasyMinElute washes/elution;speedvac5µl",arna)
  adapter=inp("ra3","TruSeq Small RNA RA3 stock",MaterialKind.ADAPTER,ra3_state())
  lig=inp("rna_ligase","T4 RNA ligase 2, truncated")
@@ -220,7 +226,7 @@ def protocol_graph():
             "The adapter bases, activation and distal modification remain unassigned.")
  ligated=op("ligate_adapter","Ligate native RA3 to treated RNA 3′ ends at 28 °C",
             StepKind.LIGATION,((arna,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),
-            (lig,InputRole.CATALYST),(hml,InputRole.CONDITION)),ligated_state(),geometry=geom)
+            (lig,InputRole.CATALYST),(hml,InputRole.CONDITION)),ligated_state(arna.state),geometry=geom)
  stop=inp("stp","Illumina Stop Solution (STP)",MaterialKind.CONDITION)
  stopped=op("stop_ligation","Add STP, incubate at 28 °C and chill",StepKind.QUENCHING,
             ((ligated,InputRole.TEMPLATE),(stop,InputRole.CONDITION)),ligated.state)
@@ -240,7 +246,7 @@ def protocol_graph():
  rtp=inp("rtp","TruSeq RNA RT primer RTP; full native sequence unassigned",MaterialKind.OLIGO)
  rt_heat = inp("rtp_anneal_conditions", "70 °C incubation followed by immediate chilling",
                MaterialKind.CONDITION)
- primed_view = ligated_state()
+ primed_view = deepcopy(rt_aliquot.state)
  primed_view.strand("RTP", [role("RTP with unassigned sequence")],
                     label="Primer added to the RA3-bearing preparation")
  primed_view.note("RTP", "The source directs annealing before SuperScript II addition. "

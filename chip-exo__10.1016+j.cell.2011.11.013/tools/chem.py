@@ -238,7 +238,7 @@ def protocol_graph():
         limitation="Published Experimental Procedures report an Applied Biosystems SOLiD genome "
                    "sequencer. Read roles, cycle counts and colour-space primer placement remain "
                    "unassigned. Reported strand-specific peak positions are calculated after acquisition."))
-    g.add_source_item(SourceItem('pending','Published Extended Experimental Procedures, upstream ChIP workup and exact SOLiD reagent selection','Published main and associated manuscript establish P2 extension and P1 ligation order. Exact published chemistry supplement remains inaccessible.'))
+    g.add_source_item(SourceItem('pending','Extended Experimental Procedures (NIHMS338311-supplement-01.doc), upstream ChIP workup and exact SOLiD reagent selection','Published main and associated manuscript establish P2 extension and P1 ligation order. Exact published chemistry supplement remains inaccessible.'))
     return g
 PAGE_FILE = 'chip-exo.html'
 

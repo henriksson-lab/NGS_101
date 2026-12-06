@@ -2,7 +2,7 @@
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from chemdraw import Construct, Scene, Segment, feature, revcomp
 from restriction import RestrictionEnzyme
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 from protocol_graph import Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import molecule, role
 from topology import HairpinTopology
@@ -181,8 +181,19 @@ def protocol_graph():
                     "BLESS distal hairpin", kind="blunt",
                     statement="Methods: captured fragments are blunted and phosphorylated with Quick Blunting Kit (NEB), then ligated to the 5′-phosphorylated distal adapter."))
     iscei = graph.input("iscei", "I-SceI (NEB)", MaterialKind.CATALYST)
+    # The Table 4 adapter intervals between each genomic junction and the
+    # I-SceI recognition motif are retained regardless of the precise cut span.
+    iscei_motif = "TAGGGATAACAGGGTAAT"
+    proximal_arm = BLESS_PROXIMAL.split(iscei_motif, 1)[0]
+    distal_arm = BLESS_DISTAL.split(iscei_motif, 1)[0]
+    released_state = Scene.duplex([
+        Segment("Retained proximal duplex stem", revcomp(proximal_arm)),
+        Segment("Native genomic interval", "N" * 24, placeholder=True),
+        Segment("Retained distal duplex stem", distal_arm),
+    ], label="INFERRED — retained stem intervals after I-SceI opening")
+    released_state.note("top", "Local stem intervals only. Outer cleavage products and full retained ends remain unresolved.")
     released = graph.product("released", "linearized dual-tag break inserts",
-                             MaterialKind.MOLECULAR, state=dual.state)
+                             MaterialKind.MOLECULAR, state=released_state, inferred=True)
     graph.react("linearize", "Linearize the captured hairpin product with I-SceI",
                 StepKind.DIGESTION,
                 ((dual, InputRole.TEMPLATE), (iscei, InputRole.CATALYST)), (released,))
@@ -195,8 +206,12 @@ def protocol_graph():
     graph.react("insert_pcr", "PCR-amplify I-SceI-linearized inserts before XhoI", StepKind.PCR,
                 ((released, InputRole.TEMPLATE), (insert_fwd, InputRole.STRUCTURAL),
                  (insert_rev, InputRole.STRUCTURAL), (insert_pol, InputRole.CATALYST)), (amplicon,),
-                geometry=PCRGeometry.unavailable(released.state,
-                    reason="Published whole PCR primers are positive inputs; full linearized-template assembly and exact landing sites remain unassembled locally."))
+                geometry=StrandPCRGeometry(released.state, (
+                    PCRStrandContact("bottom", insert_fwd.id, insert_fwd.state, len(proximal_arm)),
+                    PCRStrandContact("top", insert_rev.id, insert_rev.state, len(distal_arm)),
+                ), "Supplementary Table 4 assigns both primer orders and hairpins. "
+                   "The paired windows stop before the I-SceI recognition motifs. "
+                   "The complete natural end spans and earlier junction occupancy remain unresolved."))
     cleanup = graph.input("insert_cleanup", "PCR-product purification (implementation unassigned)", MaterialKind.CONDITION)
     clean = graph.product("purified_insert", "purified insert-PCR product", MaterialKind.MOLECULAR, state=amplicon.state)
     cleanup_other = graph.product("insert_cleanup_other", "uncharacterized material separated during PCR-product purification", MaterialKind.MOLECULAR)

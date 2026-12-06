@@ -235,6 +235,19 @@
         "Native PE1.0 occupancy, selected sample index, exact acquired mate lengths, and whole product."
       ],
       "verification": "Protocol suite, preview, scoped chemistry and duplex pairing checks passed."
+    },
+    {
+      "round": "8560",
+      "reviewer": "checkpoint_8560_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Retention of the captured barcode-bearing cDNA interval",
+      "locations": "Published Cell supplement Library Construction and Table S2; cited Wilkening original 3′T-fill Materials and Methods",
+      "findings": "The captured rP5_RND-derived barcode and fixed handle are internal to the selected representative duplex. Retain them in the end-repaired, dA-tailed, P7MPX-ligated and amplified states through loading without assigning the full end structures.",
+      "deferred": [
+        "Opposite adapter occupancy, full primer-side geometry, and actual PE2_MPX index member."
+      ],
+      "verification": "Original source review, scoped suite, page build and duplex pairing lint."
     }
   ],
   "linked_information": {

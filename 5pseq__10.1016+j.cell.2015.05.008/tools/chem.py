@@ -3,7 +3,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp, workflow_from_protocol_graph, workflow_panel
 from illumina import P7, TRUSEQ_P5_FULL, TRUSEQ_READ2
-from endprep import EndPreparedDuplex, dA_tailed_scene
+from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SequencingPlan,DepositedReadLayout,Terminal,Disposition,DetailView,AnnotationSlot,SourceDiscrepancy,SourceClaim
 from protocol_views import render_annotations, sequencing_limitation
 from adapter_ligation import AdapterLigationGeometry
@@ -186,12 +186,16 @@ def protocol_graph():
     bound=g.product('streptavidin_bound','Bead-retained cDNA preparation with biotin from BioNotI-P5-PET',K.MOLECULAR,state=b.x.state);flow=g.product('streptavidin_other','Actualnonretainedcapturefraction, fateunassigned',K.MOLECULAR)
     g.react('streptavidin_capture','Source streptavidincapture ofcDNAcontainingnative5prime-ligatedoligo',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),b.stock('streptavidin_preparation','Dynabeads M-280 Streptavidin',K.SELECTION,R.SELECTION)),(bound,flow));g.mark_terminal(Terminal(flow.id,Disposition.UNRESOLVED,'Source nonretainedcapturefraction notreturnedtoproduction byassumption.'));b.x=bound
     b.clean('bound_cdna_wash', 'Wash the bead-bound cDNA before library preparation')
-    insert = Segment('Unassigned cDNA duplex interval', 'XXXX...XXXX', placeholder=True)
-    blunt = Scene.duplex([insert], label='Representative blunt end-repaired cDNA')
+    insert = Segment('Unassigned transcript-derived interval', 'XXXX...XXXX', placeholder=True)
+    primer_side = Segment('Unresolved extension of the primer-side flank', 'XXXXXX',
+                          placeholder=True)
+    marked_insert = Construct([insert, copied_umi, copied_adapter, primer_side],
+                              name='Selected UMI-bearing cDNA')
+    blunt = blunt_duplex_scene(marked_insert, label='Representative blunt end-repaired cDNA')
     b.op('end_repair', 'INFERRED — blunt ends after repair of bead-bound library DNA', S.END_REPAIR,
          (b.stock('end_repair_mix', 'NEBNext DNA Library Prep Master Mix end-repair reagents'),),
          product='Selected end-repaired bead-bound duplex', state=blunt, inferred=True)
-    tailed = dA_tailed_scene(EndPreparedDuplex(Construct([insert]), five_prime_phosphates=(None, None),
+    tailed = dA_tailed_scene(EndPreparedDuplex(marked_insert, five_prime_phosphates=(None, None),
                                              overhang_inferred=True),
                              label='Representative dA-tailed cDNA')
     b.op('add_a', 'INFERRED — opposing 3′ dA overhangs after A addition', S.TAILING,
@@ -209,11 +213,11 @@ def protocol_graph():
     adapter = b.stock('common_adapter', 'Annealed P7MPX linker pair from Table S2',
                       K.ADAPTER, R.STRUCTURAL, state=adapter_view, source=TABLE_S2)
     adapted = Scene()
-    opposite_insert, = complement_segments((insert,))
+    opposite_insert = complement_segments(tuple(marked_insert))
     added_a = Segment('Genomic-side dA', 'A', inferred=True)
-    adapted.strand('forward side', [paired_body, terminal_t, insert],
+    adapted.strand('forward side', [paired_body, terminal_t, *marked_insert],
                    label='INFERRED — representative sealed adapter junction')
-    adapted.anneal('reverse side', [opposite_insert, added_a, reverse_body], to='forward side',
+    adapted.anneal('reverse side', [*opposite_insert, added_a, reverse_body], to='forward side',
                    pair=(reverse_body.name, paired_body.name), mod3='AmC7')
     adapted.junction('forward side', terminal_t.name, insert.name, 'Representative ligation junction')
     adapted.junction('reverse side', added_a.name, reverse_body.name, 'Representative ligation junction')
@@ -239,10 +243,8 @@ def protocol_graph():
     rev = b.stock('library_pe2', 'Published PE2_MPX primer family', K.OLIGO, R.STRUCTURAL,
                   state=pe2, source=TABLE_S2)
     barcode_product = Scene.duplex(
-        [Segment('Source-derived flank', 'XXXXXX', placeholder=True),
-         complement_segments((copied_umi,))[0],
-         Segment('Transcript-derived interval and unresolved flank', 'XXXXXX', placeholder=True)],
-        label='INFERRED — representative amplified library carrying the reported random barcode',
+        [Segment('Unresolved adapter-side flank', 'XXXXXX', placeholder=True), *marked_insert],
+        label='INFERRED — amplified class retaining the original handle and random barcode',
     )
     b.op('library_pcr', 'Amplify the washed bead preparation (15–18 cycles)', S.PCR,
          (fwd, rev, b.stock('library_phusion', 'Phusion High-Fidelity PCR Master Mix with HF buffer')),
@@ -374,5 +376,11 @@ def render_page():
 def selftest():
     from checks import Check
     c=Check();g=protocol_graph()
-    c('NativeinputretainsactualtotalRNAmixture',g.steps['native_ligation'].inputs[0].material,'source');c('Productionhasnocapenzymes',all('control'not in x.material for x in g.steps['native_ligation'].inputs),True);c('PolyAafterdirectnativeendligation',g.steps['poly_a_enrich'].inputs[0].material,'native_ligation_product');c('RNAfragmentationafterenrichment',g.steps['fragment'].inputs[0].material,'polya_enriched');c('RandomRTusesactualfragmentedRNA',g.steps['random_rt'].inputs[0].material,'fragment_product');c('Capture uses recovered second-strand cDNA',g.steps['streptavidin_capture'].inputs[0].material,'second_strand_cleanup_kept');c('Libraryusesretainedcapturefraction',g.steps['bound_cdna_wash'].inputs[0].material,'streptavidin_bound');c('CapcontrolTAPfollowsCIP',control_graph(cap_only=True).steps['cap_control_tap'].inputs[0].material,'cap_control_cip_product');c('CompositeTAPbypassesCIP',control_graph(cap_only=False).steps['composite_control_tap'].inputs[0].material,'composite_control_rna');c('Sequencingusesselectedloadingaliquot',g.steps['library_load'].inputs[0].material,'loading_selected');c('Onlynativebranchsequencinginstantiated',set(g.sequencing),{'native_library'});c('Native graph has complete source inventory and connectivity',g.publication_problems(),[]);c.report()
+    c('NativeinputretainsactualtotalRNAmixture',g.steps['native_ligation'].inputs[0].material,'source');c('Productionhasnocapenzymes',all('control'not in x.material for x in g.steps['native_ligation'].inputs),True);c('PolyAafterdirectnativeendligation',g.steps['poly_a_enrich'].inputs[0].material,'native_ligation_product');c('RNAfragmentationafterenrichment',g.steps['fragment'].inputs[0].material,'polya_enriched');c('RandomRTusesactualfragmentedRNA',g.steps['random_rt'].inputs[0].material,'fragment_product');c('Capture uses recovered second-strand cDNA',g.steps['streptavidin_capture'].inputs[0].material,'second_strand_cleanup_kept');c('Libraryusesretainedcapturefraction',g.steps['bound_cdna_wash'].inputs[0].material,'streptavidin_bound');c('CapcontrolTAPfollowsCIP',control_graph(cap_only=True).steps['cap_control_tap'].inputs[0].material,'cap_control_cip_product');c('CompositeTAPbypassesCIP',control_graph(cap_only=False).steps['composite_control_tap'].inputs[0].material,'composite_control_rna');c('Sequencingusesselectedloadingaliquot',g.steps['library_load'].inputs[0].material,'loading_selected');c('Onlynativebranchsequencinginstantiated',set(g.sequencing),{'native_library'});c('Native graph has complete source inventory and connectivity',g.publication_problems(),[])
+    for step_id in ('end_repair', 'add_a', 'library_ligation', 'library_pcr', 'library_load'):
+        scene = g.materials[g.steps[step_id].outputs[0]].state
+        feature_ids = {segment.feature.id for strand in scene.strands.values()
+                       for segment in strand.segs if segment.feature}
+        c(f'Original molecular barcode survives {step_id}', 'fivepseq.molecule' in feature_ids, True)
+    c.report()
 if __name__=='__main__':selftest()

@@ -4939,3 +4939,13 @@ original can be checked. Use the existing open source checklist to
 identify what the document could establish. Review the defining
 route first. If retrieval fails, record the actual route and disposition
 and move to a candidate where evidence can support a graph change.
+
+### Checkpoint 8560 visible sequence and repeated PCR fallbacks
+
+Use the 8540 preview results to revisit AP-seq, ChIP-BS-seq and
+ChIP-exo. Check whether a source-supported oligo or retained region
+can enter an actual visible reaction. A reference isolated from the
+selected route does not close that gate. Continue in parallel on a
+fresh set of native protocols with repeated PCR fallbacks. Start with
+one concrete substrate contact and propagate only what the sources
+establish through later operations.

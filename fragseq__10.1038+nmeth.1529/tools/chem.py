@@ -40,7 +40,8 @@ P2_STOCK = Construct([
 ])
 FINAL_LIBRARY = Construct([
     Segment("Kit P1-derived end", P1_KIT, inferred=True),
-    role("RNA-fragment-derived cDNA"),
+    Segment("RNA-fragment-derived cDNA", "N" * 25, placeholder=True,
+            note="Representative lower end of the reported 25–100 nt insert window."),
     Segment("Kit internal adapter region", revcomp(P2_KIT_ANNEAL), inferred=True),
     Segment("Sample-specific barcode copy", "XXXXXX", placeholder=True, feature=SAMPLE),
     Segment("Kit P2-derived end", revcomp(P2_KIT_OUTER), inferred=True),
@@ -252,8 +253,12 @@ def protocol_graph():
         reviewed.extend((prefix+'_adapters',prefix+'_hybridization_solution',prefix+'_hybridize_adapters',prefix+'_ligase',prefix+'_ligate',prefix+'_rt_enzyme',prefix+'_rt',prefix+'_rnase_h',prefix+'_digest_rt_rna',prefix+'_forward',prefix+'_reverse',prefix+'_polymerase',prefix+'_pcr',prefix+'_library'))
     pooling=g.input('equimolar_pooling','equimolar pooling of separately barcoded libraries',MaterialKind.CONDITION)
     pooled_scene=Scene()
-    for prefix,library in library_species:
-        pooled_scene.strand(prefix, list(library.state), label=prefix+' species in one physical pool')
+    for prefix, library in library_species:
+        parts = list(library.state)
+        opposite = complement_segments(parts)
+        pooled_scene.strand(prefix, parts, label=prefix + " duplex in one physical pool")
+        pooled_scene.anneal(prefix + "_complement", opposite, to=prefix,
+                            pair=(opposite[-1].name, parts[0].name))
     pool=g.product('pooled_libraries','equimolar pool of independent barcoded libraries',MaterialKind.MOLECULAR,state=pooled_scene)
     g.react('pool_libraries','Pool individually barcoded gel-selected libraries equimolarly',StepKind.POOL,tuple((library,InputRole.TEMPLATE) for _,library in library_species)+((pooling,InputRole.CONDITION),),(pool,),changes_molecule=False)
     bead_source = 'Applied Biosystems SOLiD 3 Templated Bead Preparation Guide PN 4407421B, chapter 2 and reagent inventory'

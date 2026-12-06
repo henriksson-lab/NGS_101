@@ -245,7 +245,9 @@ def protocol_graph() -> ProtocolGraph:
     graph.annotate(DetailView(
         'library_pcr', 'INFERRED — E7330S forward PCR primer on copied 5′ adapter',
         'This local contact on a separate first-strand comparator uses the vendor manual v9.0_07/25. It applies if the '
-        'study library used the same oligos and RT copied this adapter interval. '
+        'study library used the same oligos and RT copied this adapter interval. The comparator forward '
+        'primer contacts that copy on the first strand. The indexed primer requires a separate occupied '
+        'target or a daughter produced by the forward primer. '
         'The historical orders and actual occupied sites remain unresolved.',
         state=sr_forward_contact(rna5.state.strands["RNA"].segs[0])))
     sizing = graph.product("library_sizing_aliquot", "Library aliquot for DNA fragment sizing",

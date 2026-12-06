@@ -215,6 +215,10 @@ Segments of the RT primers, 5'→3':
   The original primer's `V` denotes one of A, C or G. Its DNA complement is
   `B` (C, G or T). Cellular/ERCC template remnants and primer-derived material
   are separate possible co-carried populations.
+  The tag-bearing aRNA keeps that same copied interval through fragmentation
+  and RNA column recovery. The 3′ ligation view takes the retained fragment
+  as its input and joins its variable end to RA3. The downstream fragment cut
+  coordinate and exact native RA3 sequence remain open.
 - **RP1 = `illumina.P5` + the first 21 nt of RA5** (`GTTCAGAGTTCTACAGTCCGA`); 50 nt.
   - On CEL-Seq aRNA-cDNA, all 21 of those bases pair.
   - On CEL-Seq2, the RT primer kept only the last 20 nt of RA5. RP1's 3'-terminal

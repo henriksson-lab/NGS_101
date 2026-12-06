@@ -447,12 +447,12 @@ def protocol_graph() -> ProtocolGraph:
                 ((production_aliquot, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
                  (p7, InputRole.STRUCTURAL), (pcr, InputRole.CATALYST)),
                 (pcr2_mix,), changes_molecule=False, source=prep_source)
-    graph.declare_reviewed_scope(("prepare_index_pcr2",), prep_source)
+    pcr2_reagents = mix_components(pcr2_mix)
+    graph.declare_reviewed_scope(("prepare_index_pcr2", pcr2_mix.id + "_components"), prep_source)
     pcr2 = graph.product("pcr2_product", "off-bead production-PCR2 amplicons", MaterialKind.MOLECULAR,
                          state=_unknown_end_duplex("off-bead PCR2 product"))
     graph.react("index_pcr2", "Re-amplify the25µl production aliquot off bead for qPCR-determined cycles", StepKind.PCR,
-                ((pcr2_mix, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
-                 (p7, InputRole.STRUCTURAL), (pcr, InputRole.CATALYST),
+                ((pcr2_mix, InputRole.TEMPLATE), *pcr2_reagents,
                  (cycle_choice, InputRole.CONDITION)), (pcr2,),
                 geometry=PCRGeometry.unavailable(pcr2_mix.state,
                     reason="Actual cleaned PCR1 production aliquot is the template; additional cycles are sample-specific and physical indexed primer members/end geometry remain unassigned."), source=hairpin_source)

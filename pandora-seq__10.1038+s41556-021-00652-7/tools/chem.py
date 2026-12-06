@@ -180,6 +180,8 @@ def protocol_graph():
  g.react('library_pcr','Amplify actual first-strand cDNA target population',StepKind.PCR,((cdna,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(cdna.state,reason='Actual ss first-strand target, not completed library. Historical2021 cocktail/primer sites and native first-copy geometry remain unassigned.'))
  g.annotate(DetailView('library_pcr', 'INFERRED — 2025 E7330 forward primer contact',
                       'The comparator primer pairs if reverse transcription copied the 5′ adapter. '
+                      'The 2018 same-catalogue protocol names the SR and Index primers separately. '
+                      'The defining study identifies its two functions in one PCR Primer Cocktail. '
                       'Historical primer identity and the opposite contact remain open.',
                       state=forward_copy_reference(cdna.state)))
  page=g.input('final_page','Source postPCR PAGE purification;exact selected window unassigned',MaterialKind.SELECTION)

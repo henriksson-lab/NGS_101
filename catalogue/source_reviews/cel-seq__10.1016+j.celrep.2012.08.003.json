@@ -363,6 +363,19 @@
         "Native RA3/RTP/RP1/RPIX stock geometry and partitions remain open."
       ],
       "verification": "Nine cached tests, eight empty-source tests with one expected skip, page build, pairing, chemistry and source transcription passed."
+    },
+    {
+      "round": "8560",
+      "reviewer": "checkpoint_8560_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Continuity of released RNA through fragmentation, recovery and adapter ligation",
+      "locations": "Original published mmc4, IVT and RNA fragmentation and cleanup, then RNA end treatment and RA3 ligation",
+      "findings": "Fragmentation and column views retain the actual IVT template interval and distinguish released aRNA and potentially co-carried DNA. The retained fragment supplies the ligation-ready RNA and then the RNA substrate in the RA3 product.",
+      "deferred": [
+        "Exact fragment endpoint and source-selected native RA3 sequence and distal chemistry."
+      ],
+      "verification": "Original source review, scoped suite, page build and duplex pairing lint."
     }
   ],
   "conclusion_update": "2026-10-17 (agent-K-second-reader): the detailed 9-page supplement (mmc4) is now retrieved from the publisher CDN and read by two readers. Review status changed from blocked to in_progress: the supplement barrier is resolved and the remaining action is ordinary retrieval and reading of the 2012 TruSeq Small RNA kit guide. The conclusion above is kept as the earlier state.",

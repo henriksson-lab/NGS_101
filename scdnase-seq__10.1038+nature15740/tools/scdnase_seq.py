@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from protocol_graph import DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import closed_circle, role
-from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 import illumina as il
 import seqprimers as sp
@@ -218,20 +218,19 @@ def protocol_graph():
         ((tailed,InputRole.TEMPLATE),(adapters,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),
         (ligated,),geometry=AdapterLigationGeometry.known("cohesive", tailed.state, adapters.state,
             statement="Vendor obsolete Multiplexing oligos have a3′T strand for the source-qualified end-preparation reference."))
-    p5=g.input("p5_primer","Multiplexing PCR Primer1.0",MaterialKind.OLIGO,state=tuple(p5_primer()))
+    p5=g.input("p5_primer","Multiplexing PCR Primer1.0",MaterialKind.OLIGO,state=Construct(p5_primer()))
     p7=g.input("indexed_p7_primer","Multiplexing indexed primer architecture (six-base index)",MaterialKind.OLIGO,state=tuple(indexed_p7_primer()))
     polymerase=g.input("pcr_polymerase","library PCR polymerase (formulation unassigned)",MaterialKind.CATALYST)
     amplified=g.product("indexed_amplicons","indexed target amplicons with unresolved carrier-derived background",MaterialKind.MOLECULAR,state=final_library())
+    contact = native_primer_contact(ligated.state)
     g.react("indexed_pcr","First index PCR:6 cycles",StepKind.PCR,
         ((ligated,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),(p7,InputRole.STRUCTURAL),
          (polymerase,InputRole.CATALYST)),(amplified,),
-        geometry=PCRGeometry.unavailable(ligated.state,
-            reason="The native adapter has the short 20-nt strand. The vendor index primer "
-                   "3′ arm belongs to the extended Read 2 side. The companion view checks "
-                   "one local Primer 1.0 match. Initial copying and the study mixture remain unresolved."))
-    contact = native_primer_contact(ligated.state)
-    g.annotate(DetailView(ligated.id, 'INFERRED — Candidate Primer 1.0 contact before copying',
-                          contact.statement, state=contact.rows()))
+        geometry=StrandPCRGeometry(
+            ligated.state,
+            (PCRStrandContact('top', p5.id, contact.primer, contact.anneal_nt),),
+            contact.statement + ' The opposite primer has no established initial landing '
+                                'on the short native Read 2 arm.'))
     selector=g.input("size_selection","2%E-gel,160–300bp",MaterialKind.SELECTION)
     selected=g.product("selected_amplicons","160–300bp first-PCR fraction",MaterialKind.MOLECULAR,state=amplified.state)
     rejected=g.product("rejected_sizes","first E-gel off-size DNA",MaterialKind.WASTE)

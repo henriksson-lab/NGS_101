@@ -122,7 +122,7 @@ def _finish_small_rna_kit(g, ligated, remainder, *, prefix, library_id):
             S.PCR, ((cdna, R.TEMPLATE), (forward, R.STRUCTURAL),
                     (reverse, R.STRUCTURAL), (pcr_mix, R.CATALYST)), (library,),
             geometry=PCRGeometry.unavailable(
-                cdna.state, reason='The later guide establishes the reference template class. '
+                cdna.state, reason='The later guide establishes the reference template class. The candidate forward side is the copied 5′ adapter; the source does not qualify its historical sequence. '
                                    'The historical primer identities, contacts and product geometry remain open.'),
             source=finishing_guide)
     g.declare_reviewed_scope((prefix + 'kit_rt_primer', prefix + 'kit_adapter5', prefix + 'kit_ligase5', prefix + 'kit_5prime_inventory',

@@ -3,8 +3,8 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from dataclasses import dataclass,replace
 from chemdraw import Scene,Segment,Construct,complement_segments,feature,panel,revcomp,workflow_from_protocol_graph,workflow_panel
-from pcr import PCRGeometry, PrimerExtension
-from protocol_graph import AnnotationSlot,DetailView,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
+from protocol_graph import AnnotationSlot,ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from page import head,info
 from protocol_views import render_annotations
 PAGE_FILE='chem.html'
@@ -135,7 +135,9 @@ def protocol_graph():
         x=o.clean(k+'_bead_remove',x,'SourceexplicitremovalofAMPurebeadsbeforethermalcycling;retainsolution,notnewselectiveDNAcleanup')
         if platform == "Illumina":
             first, indexed = tk102u_copying_reference()
-            linear_state = first.template
+            linear_state = Scene()
+            linear_state.strand('TK102U linear product', first.template.segments,
+                                label=first.template.name)
         else:
             linear_state = None
         x=o.op(k+'_linear',x,'Q5HotStart10linearcycles98°C10s/68°C10s/72°C30s,newtaggedDNAcopiesretainligatedmolecularidentity','Q5HotStart',state=linear_state)
@@ -191,14 +193,19 @@ def protocol_graph():
                 S.GENERIC, ((prepared,R.TEMPLATE),), (template,forward,reverse,enzyme,in_buffer,in_nts),
                 changes_molecule=False, source=pcr_source)
         if platform == "Illumina":
-            local_first = PrimerExtension(
-                template.state, f.state, first.anneal_nt,
-                "The source universal primer contacts the retained Read 1 arm in the "
-                "selected TK102U linear-copy class. The following index-primer contact "
-                "uses the daughter of this copy.",
+            geometry = StrandPCRGeometry(
+                template.state,
+                (PCRStrandContact('TK102U linear product', forward.id,
+                                  first.primer, first.anneal_nt),),
+                'Table S3 supports the local universal-primer contact on the retained '
+                'TK102U linear-copy class. The index-primer reference uses the daughter '
+                'of this copy. Other members and the full output remain unresolved.',
             )
-            g.annotate(DetailView(template.id, 'INFERRED — ILMPCR1 on the retained TK102U strand',
-                                  local_first.statement, state=local_first.rows()))
+        else:
+            geometry = PCRGeometry.unavailable(
+                template.state,
+                reason='The Ion branch does not assign the whole occupied post-linear precursor.',
+            )
         programme_label = ('2 min at 95 °C; 30 cycles of 15 s at 95 °C and 1 min at 60 °C '
                            'for TP53 or 63 °C for KRAS/CTNNB1'
                            if platform == 'Ion' else 'Study-specific Illumina cycling conditions open')
@@ -218,10 +225,7 @@ def protocol_graph():
                 S.PCR, ((template,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),
                         (enzyme,R.CATALYST),(in_buffer,R.CONDITION),(in_nts,R.STRUCTURAL),
                         (programme,R.CONDITION)), (x,),
-                geometry=PCRGeometry.unavailable(
-                    template.state, reason='The source does not assign the whole occupied '
-                    'post-linear precursor for this branch. Table S3 contacts are conditional.'),
-                source=pcr_source)
+                geometry=geometry, source=pcr_source)
         if platform == 'Ion':
             x = o.clean(k + '_purify', x,
                         'Recover PCR products by AMPure XP or MinElute gel extraction; '
