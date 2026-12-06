@@ -8,7 +8,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC12276002.1/PMC12276002.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Published main Methods62\u201389 including droplet programme and four physical aliquots; PBMC reporter branch selected.",
+      "inspection_scope": "Published main Methods62–89 including droplet programme and four physical aliquots; PBMC reporter branch selected.",
       "pass_1": null,
       "pass_2": null
     },
@@ -43,6 +43,22 @@
       "inspection_scope": "Defining scComplete-seq Library preparations for the small fraction cDNA, ADT and HTO; Roche KR0368 v13.19 cover and PCR setup",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "biorad_17006487_depletion_manual",
+      "role": "vendor",
+      "locator": "https://www.bio-rad.com/sites/default/files/webroot/web/pdf/lsr/literature/10000132295.pdf",
+      "source_version": "Bio-Rad 10000132295 official SEQuoia RiboDepletion 17006487 manual, © 2024",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "selected_0",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5220",
+        "date": "2026-12-06",
+        "locations": "Published PMC12276002 JATS Methods cDNA ribodepletion around line 83; Bio-Rad original 10000132295 pp. 1–3 and Tables 7–8.",
+        "finding": "The named Bio-Rad kit explicitly depletes cDNA derived from rRNA and supplies distinct probe, purification bead, and amplification primer stocks. This verifies why the post-library supernatant is amplified, while kit concentrations and individual occupied native cDNA contacts are unresolved."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -52,7 +68,7 @@
       "date": "2026-10-30",
       "documents": 2,
       "scope": "Published selected preparation branch only; capped pass closed before modelling.",
-      "locations": "Published main Methods62\u201389 including droplet programme and four physical aliquots; PBMC reporter branch selected.; Actual TableS2p2 wholemodifiedoligos, TableS1antibodyidentity, FigS1p4 physical split/fractionation/librarybranches.",
+      "locations": "Published main Methods62–89 including droplet programme and four physical aliquots; PBMC reporter branch selected.; Actual TableS2p2 wholemodifiedoligos, TableS1antibodyidentity, FigS1p4 physical split/fractionation/librarybranches.",
       "findings": "Positive distinct wet preparation, whole modified oligo scope and actual physical allocations are documented in protocol note; full products/read landings unassembled.",
       "deferred": [
         "Directly cited historical precursor/vendor originals and full molecular contexts outside selected scope"
@@ -86,6 +102,20 @@
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "22 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "post-5220",
+      "reviewer": "bounded-source-review-5220",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Published PMC12276002 JATS Methods cDNA ribodepletion around line 83; Bio-Rad original 10000132295 pp. 1–3 and Tables 7–8.",
+      "findings": "The named Bio-Rad kit explicitly depletes cDNA derived from rRNA and supplies distinct probe, purification bead, and amplification primer stocks. This verifies why the post-library supernatant is amplified, while kit concentrations and individual occupied native cDNA contacts are unresolved.",
+      "deferred": [
+        "Exact source-linked lot and downstream amplification-primer sequences and contacts."
+      ],
+      "verification": "all 22 checks passed; private build passes; visible sequence passes; publication graph blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "linked_information": {

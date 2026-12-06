@@ -1090,6 +1090,21 @@
   ],
   "bounded_checks": [
     {
+      "round": "2026-12-06-molecular-transition-post-5200",
+      "reviewer": "central_curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Hagemann-Jensen et al., published PMC9546772 JATS line 98, Sequencing; author protocols.io yxmvmk1yng3p/v1, step 14 p. 29 and step 15 p. 31.",
+      "oligo_scraper": "Ran cached study bundle scraper. No new oligo assignment.",
+      "scope": "Bounded finishing-stage review. No public reads sampled.",
+      "findings": "Give the two final QC aliquots separate measured outcomes, concentration by Qubit or equivalent and a fragment-size profile by Bioanalyzer. Retain the shared pool that supplies both fragment classes.",
+      "deferred": [
+        "Study-specific measured values, loading choices and conversion details are outside this review.",
+        "MGI conversion remains a separate branch."
+      ],
+      "verification": "12 focused checks and page build pass"
+    },
+    {
       "round": "2026-10-17-breadth-first-18",
       "reviewer": "root",
       "date": "2026-10-17",

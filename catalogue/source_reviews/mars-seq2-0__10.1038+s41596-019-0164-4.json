@@ -97,11 +97,18 @@
       "id": "tanay_resource",
       "role": "linked_material",
       "discovered_from": "authors_protocolsio",
-      "locator": "http://compgenomics.weizmann.ac.il/tanay/?page_id=672, linked on protocol p. 28 for full RT1/ligation-adapter lists and pipeline",
-      "availability": "unavailable",
+      "locator": "https://tanaylab.github.io/old_resources/pages/672.html",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "The linked resource did not open during this pass; RT1 and ligation-adapter lists are independently present in the publisher's supplementary tables.",
-      "pass_2": null
+      "reason": "The lab's preserved page_id=672 contains the distinct primer-roster and analysis resource links. The individual child files remain separate obligations.",
+      "pass_2": null,
+      "original": "http://compgenomics.weizmann.ac.il/tanay/?page_id=672",
+      "pass_1": {
+        "reviewer": "checkpoint 5220 independent native source review",
+        "date": "2026-12-06",
+        "locations": "Original protocols.io author procedure p. 28, Additional Resources. Tanay laboratory archived resource page 672 under Computational pipeline and Primers, lines 0–9.",
+        "finding": "Recovered the laboratory's own archive of the cited resource. It gives direct S3 locators for separate RT1 and ligation-adapter rosters, alongside the analysis manual and scripts. The landing shows the file identities; the linked roster routes did not expose their contents."
+      }
     }
   ],
   "linked_information": {
@@ -136,7 +143,7 @@
       "evidence": "MOESM1 seq_batches.txt field description prints 3I.4P.50M; MOESM5 ligation-adapter rows print five random bases before the four-base pool barcode. The public page identifies both, models N5, and leaves the carryover explanation uncertain."
     }
   ],
-  "conclusion": "The published protocol and author protocol establish final QC and the no-index NextSeq run. The separate linked Tanay resource remains unavailable.",
+  "conclusion": "The published protocol and author technical procedure establish final QC and the no-index NextSeq run. The formerly unavailable Tanay landing is recovered. Its individual linked originals still require scope checks.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-12",
@@ -225,11 +232,35 @@
         "Actual assay choices and individual experiment load fractions remain open."
       ],
       "verification": "Original comparison and scraper; no reads sampled."
+    },
+    {
+      "round": "2026-12-06-source-curation-5220",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Original protocols.io author procedure p. 28, Additional Resources. Tanay laboratory archived resource page 672 under Computational pipeline and Primers, lines 0–9.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and directly linked originals for native analytical library handoffs.",
+      "findings": "Recovered the laboratory's own archive of the cited resource. It gives direct S3 locators for separate RT1 and ligation-adapter rosters, alongside the analysis manual and scripts. The landing shows the file identities; the linked roster routes did not expose their contents.",
+      "deferred": [
+        "Retrieve the exact S3 roster originals and compare with publisher tables. Review the archived analysis child documents and verify specific instrument sequencing primer evidence."
+      ],
+      "verification": "Source review schema validated."
     }
   ],
   "checkpoint_3480": {
     "source": "Published Nature Protocols s41596-019-0164-4, pp. 1857–1858, Steps 57–62, PDF text 1431–1461.",
     "finding": "Connected post-QC sequencing stock to the source molarity normalization and combination of plate libraries for NextSeq 500. Same representative molecules persist through both operations. Exact pool membership remains unassigned.",
     "scope": "MARS-seq2.0 post-library handoff only. No sequencing reads sampled."
-  }
+  },
+  "pending_linked_targets": [
+    {
+      "locator": "https://mars-seq2.s3.eu-west-1.amazonaws.com/Supplementary%2BTable%2B1.txt",
+      "scope": "Author archive RT1 roster. Indexed browser route did not expose contents."
+    },
+    {
+      "locator": "https://mars-seq2.s3.eu-west-1.amazonaws.com/Supplementary%2BTable%2B2.txt",
+      "scope": "Author archive ligation-adapter roster. Indexed browser route did not expose contents."
+    }
+  ]
 }

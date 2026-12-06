@@ -181,14 +181,26 @@ def protocol_graph():
     others=g.input('other_barcoded_bead_aliquots','Otherindividuallybarcoded/captured/washedsourcebeadcontributions; actualsamplecount/CHOorders/amountsunassigned',K.MOLECULAR)
     pool=g.product('barcoded_pool','Actualselectedbarcodedbeadpool',K.MOLECULAR);g.react('pool','Selectsourceoptionalbarcodedbeadpoolingroute',S.POOL,((b.x,R.TEMPLATE),(others,R.TEMPLATE)),(pool,));b.x=pool
     b.op('cip','Source50ul.04UulCIP/10mMMg/.5mMZn/20mMHEPES7.3/37C30min',S.DEPHOSPHORYLATION,(b.cat('cip_enzyme','Actualcalf-intestinephosphatase'),b.cond('cip_conditions','Actualsourceconditions')),product='Bead-associated CHO classes with 3′ OH available for RT',state=selected_capture_scene());b.clean('cip_wash','Sourcehighsalt/lowsaltwash,resuspend20ulwater')
-    master=g.input('vilo_master','Actual5ulSSIVVILO5xmasteraddedto20ulbeads; formulationunassembled',K.MOLECULAR);enzyme=g.product('vilo_ssiv','SameactualSSIVVILOenzymecomponent',K.CATALYST);nt=g.product('vilo_nt','SameactualVILOnucleotideinventory; exactdoseunassembled',K.MOLECULAR);other=g.product('vilo_other','OtheractualVILOsupplies/conditions, fullcompositionunassembled',K.MOLECULAR)
-    g.react('vilo_components','Copresentactualmastercomponents, notnewindependentadditions',S.GENERIC,((master,R.TEMPLATE),),(enzyme,nt,other),changes_molecule=False)
+    vilo_source = ('MSR-seq Methods, Reverse transcription; Thermo MAN0015862, Product description')
+    master = g.input('vilo_master', 'SuperScript IV VILO 5× master mix', K.MOLECULAR,
+                     source=vilo_source)
+    enzyme = g.product('vilo_ssiv', 'SuperScript IV RT in the same VILO stock', K.CATALYST)
+    nt = g.product('vilo_nt', 'Nucleotides in the same VILO stock', K.MOLECULAR)
+    other = g.product('vilo_other', 'Other VILO components in the same stock', K.MOLECULAR)
+    kit_primers = g.product(
+        'vilo_primers', 'Reference VILO stock includes oligo(dT)18 and random hexamers',
+        K.OLIGO, inferred=True, source=vilo_source)
+    g.react('vilo_components', 'Identify the co-present VILO components', S.GENERIC,
+            ((master, R.TEMPLATE),), (enzyme, nt, other, kit_primers),
+            changes_molecule=False, source=vilo_source)
     rtproduct=g.product('rt_product','Sourcehairpin-extendedcDNA/RTstop/fullproducts+unextendedCHO mixture',K.MOLECULAR,state=selected_capture_scene(extended=True),chemical_state={'primer_provenance':{'kind':'intramolecularCHO3primeend','whole_covalent_occupied_geometry':'unassembled'},'terminal_classes':'ExtendedDNA3OH versus unextendedCHO3rU3OH; unreacted/TdTclassesretained'})
     g.react('rt', 'INFERRED — reverse-transcribe from the CHO 3′ end', S.REVERSE_TRANSCRIPTION,
             ((b.x, R.TEMPLATE), (b.x, R.SELF_PRIMER), (enzyme, R.CATALYST),
-             (nt, R.STRUCTURAL), (other, R.STRUCTURAL)), (rtproduct,),
-            reason='The dephosphorylated CHO 3′ end provides the intramolecular primer. '
-                   'The full occupied hairpin and copied interval remain unresolved.')
+             (nt, R.STRUCTURAL), (other, R.STRUCTURAL), (kit_primers, R.STRUCTURAL)),
+            (rtproduct,), source=vilo_source,
+            reason='The dephosphorylated CHO 3′ end supplies the selected intramolecular primer. '
+                   'The manufacturer lists other primer classes within the master mix. Their '
+                   'occupancy and products in this reaction remain unassigned.')
     b.x = rtproduct
     b.clean('rt_high_salt', 'Wash once with high-salt buffer')
     b.clean('rt_wash', 'Wash once with low-salt buffer')

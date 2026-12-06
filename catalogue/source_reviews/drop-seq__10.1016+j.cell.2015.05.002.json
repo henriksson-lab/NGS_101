@@ -28,7 +28,12 @@
       "availability": "read",
       "relevance": "relevant",
       "discovered_from": "cell_article",
-      "pass_2": null,
+      "pass_2": {
+        "reviewer": "checkpoint 5220 independent native source review",
+        "date": "2026-12-06",
+        "locations": "Recovered published Cell Supplemental Information original, preparation lines 148–167, bead note lines 614–624 and Table S6 lines 752–783.",
+        "finding": "Recorded an independent second original check of the replaced Nextera XT primers, the two distinct bead/custom primer pairs and the R1/R2 acquisition statement. Table S6 positively resolves bead handle and exact oligo designs. The SeqB note's Read 2 wording still conflicts with the sequencing paragraph, as disclosed on the schematic."
+      },
       "pass_1": {
         "reviewer": "root",
         "date": "2026-10-17",
@@ -57,7 +62,12 @@
       "availability": "read",
       "relevance": "relevant",
       "discovered_from": "cell_article",
-      "pass_2": null,
+      "pass_2": {
+        "reviewer": "checkpoint 5220 independent native source review",
+        "date": "2026-12-06",
+        "locations": "Recovered published Cell Supplemental Information original, preparation lines 148–167, bead note lines 614–624 and Table S6 lines 752–783.",
+        "finding": "Recorded an independent second original check of the replaced Nextera XT primers, the two distinct bead/custom primer pairs and the R1/R2 acquisition statement. Table S6 positively resolves bead handle and exact oligo designs. The SeqB note's Read 2 wording still conflicts with the sequencing paragraph, as disclosed on the schematic."
+      },
       "pass_1": {
         "reviewer": "root",
         "date": "2026-10-17",
@@ -132,11 +142,11 @@
   "missing_claims": [
     {
       "claim": "Original Drop-seq bead PCR handle and custom Nextera oligo bases",
-      "disposition": "blocked",
-      "evidence": "The available Cell main article gives bead architecture and Nextera XT, but defers exact primers to inaccessible Extended Procedures/Table S6. A later Dec 2015 inventor-lab protocol prints and maps primer names to Macosko et al.; Seq-Well uses the same mRNA capture beads. Those sources narrow the likely oligo family but do not prove the original Table S6 strands or sample-specific N70X index."
+      "disposition": "resolved",
+      "evidence": "The original Cell publisher supplement has two located readings. Table S6 prints both bead handles, the custom enrichment and read primers, and N701/N702/N703. Actual run assignments and acquisition remain a distinct question."
     }
   ],
-  "conclusion": "Two independent readings cover the available Cell main article and later Seq-Well oligo table. The published Cell Supplemental Information (Supplemental Experimental Procedures and Table S6) was obtained 2026-10-17 from the Elsevier CDN and has one located reading; it prints every library oligo. The Index-read length remains unstated; no absence claim is accepted.",
+  "conclusion": "The recovered original Cell Supplemental Experimental Procedures and Table S6 now have two independent located readings. The study's exact index acquisition and remaining linked original checks stay open.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-09",
@@ -212,6 +222,20 @@
         "Study-specific raw index acquisition remains unassigned. The relation models the selected compatible fraction."
       ],
       "verification": "4 focused checks, public build and conditional PCR-product claim; zero chemistry contradictions."
+    },
+    {
+      "round": "2026-12-06-source-curation-5220",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Recovered published Cell Supplemental Information original, preparation lines 148–167, bead note lines 614–624 and Table S6 lines 752–783.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and directly linked originals for native analytical library handoffs.",
+      "findings": "Recorded an independent second original check of the replaced Nextera XT primers, the two distinct bead/custom primer pairs and the R1/R2 acquisition statement. Table S6 positively resolves bead handle and exact oligo designs. The SeqB note's Read 2 wording still conflicts with the sequencing paragraph, as disclosed on the schematic.",
+      "deferred": [
+        "Exact index-read length and observed retina acquisition-to-index-member assignment remain separately unresolved."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }

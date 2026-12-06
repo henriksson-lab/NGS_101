@@ -229,6 +229,20 @@
         "Named source-era RNAClean XP and AMPure XP instructions, historical RT precursor-method applicability, remaining supplement scope, and exact study run contacts and mask."
       ],
       "verification": "6 focused checks, public build and zero chemistry contradictions."
+    },
+    {
+      "round": "2026-12-06-source-curation-5220",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Defining PMC2906222 main lines 115–123, plus the defining NIHMS207200 Online Methods CAGEscan cDNA sequencing section (97–117).",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and directly linked originals for native analytical library handoffs.",
+      "findings": "The native CAGEscan route has a pilot PCR to choose cycles, followed by separate large-scale endpoint PCR. Its own Methods assign paired-end Genome Analyzer II and custom forward and reverse primers. The main article's nanoCAGE RNA input-sensitivity series is a distinct sample branch.",
+      "deferred": [
+        "Article-linked instrument reference scope, exact selected historical run record and other named linked originals."
+      ],
+      "verification": "Source review schema validated."
     }
   ],
   "pending_linked_targets": [

@@ -67,7 +67,7 @@
       "locator": "PMC NIHMS666898 supplementary figures PDF",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "PMC supplementary download gate; no local original supplementary-figures text.",
+      "reason": "The separately linked NIHMS666898 PDF remains unavailable. The coauthor-posted publisher supplement exposes the figure captions and extracted text, with no established attachment equivalence.",
       "discovered_from": "science_article",
       "pass_2": null
     }
@@ -89,9 +89,9 @@
   },
   "missing_claims": [
     {
-      "claim": "Any chemistry detail exclusive to unavailable supplementary figures",
+      "claim": "Remaining scope and identity of the separate original supplementary figure attachment",
       "disposition": "blocked",
-      "evidence": "Table S7 resolves key oligo bases, but the gated figure supplement has not been independently examined."
+      "evidence": "The coauthor-posted publisher supplement positively identifies the Figure S1/S2 captions and labels. Exact NIHMS attachment identity and remaining actual figure inspection are open."
     },
     {
       "claim": "Exact 2014 reaction conditions and order beyond the main article and printed primer tables",
@@ -104,7 +104,7 @@
       "evidence": "Original Methods lines 370-375 say the second RT primer complements the ligated adapter, but Table S7 prints TCTAGCCTTCTCGCAGCACATC. The reverse complement of the printed adapter constant AGATCGGAAGAGCGTCGTGTAG is CTACACGACGCTCTTCCGATCT, the later 2.0 RT2. The 2014 site cannot be assigned from the printed sequences."
     }
   ],
-  "conclusion": "Two independent readers checked the 2014 main article, primer tables and coauthor-uploaded full Methods. The original source resolves reaction order and most conditions. The 2014 RT2 landing conflicts with its printed adapter/primer relationship, and the separate PMC figure PDF remains gated; no missing claim is accepted.",
+  "conclusion": "The original article, primer tables, full author-posted Methods and selected figure labels have located readings. The exact 2014 RT2 binding and separate NIHMS figure attachment identity remain open.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-12",
@@ -193,6 +193,20 @@
         "2014 assay volumes and exact historical chemistry remain open."
       ],
       "verification": "Original comparison and scraper; no reads sampled."
+    },
+    {
+      "round": "2026-12-06-source-curation-5220",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Coauthor-posted original Science Supplementary Material, Figure S1/S2 captions and printed diagram labels, extracted lines 992–1104.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and directly linked originals for native analytical library handoffs.",
+      "findings": "The full coauthor-posted source supplies figure text omitted from the table-only PDF. Figure S2 directly identifies exonuclease treatment, pooling before second-strand synthesis and optional addition of the pool barcode in the RNA/ssDNA ligation step. It depicts the RT2 role but does not disambiguate its exact occupied sequence.",
+      "deferred": [
+        "Inspect the figure images and independently check the separate gated NIHMS figure attachment identity. Resolve the 2014 RT2 adapter registration from original evidence."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }

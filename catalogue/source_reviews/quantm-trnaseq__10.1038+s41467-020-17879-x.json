@@ -51,7 +51,7 @@
       "pass_1": {
         "reviewer": "bounded-source-model-review",
         "date": "2026-12-05",
-        "locations": "QuantM-tRNA seq library preparation steps 12\u201315, supplement document pp. 6\u20137",
+        "locations": "QuantM-tRNA seq library preparation steps 12–15, supplement document pp. 6–7",
         "finding": "The selected PAGE gel material is crushed and eluted before a distinct isopropanol precipitation supplies circularization. Reconciled with final Methods; no new run or primer assignments."
       },
       "pass_2": null
@@ -65,6 +65,22 @@
       "source_version": "Epicentre CircLigase ssDNA Ligase family MA222E, CL4111K/CL4115K, manufacturer manual",
       "inspection_scope": "Published QuantM-tRNAseq Methods circularization paragraph; printed Epicentre MA222E kit contents and substrate statement. Confirm the classic CircLigase reference stock and the required complementary terminal functions for intramolecular single-stranded DNA ligation. Preserve the study heat stop and actual local circularization while leaving the exact kit edition, aliquots and buffer stock assignment open.",
       "pass_1": null,
+      "pass_2": null
+    },
+    {
+      "id": "neb_m0544_ngs_reaction_setup",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en/protocols/protocol-for-a-pcr-reaction-using-nebnext-ultra-ii-q5-master-mix-m0544",
+      "source_version": "NEBNext Ultra II Q5 Master Mix M0544 official generic reaction setup",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source_0",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5220",
+        "date": "2026-12-06",
+        "locations": "Published PMC7428014 Methods line 189 within mature HEK293 RNA route and official NEB M0544 Reaction Setup, NGS library prep column and Notes.",
+        "finding": "The named production PCR stock is a single Q5 master mix, with primer inputs separate in the current manufacturer instructions. The study native circular library precursor and seven-cycle schedule remain distinct from the kit guidance. This does not resolve selected oligo/index occupancy."
+      },
       "pass_2": null
     }
   ],
@@ -106,8 +122,8 @@
       "date": "2026-12-05",
       "documents": 1,
       "scope": "Final amplified-library size selection and recovery for the HEK293 route.",
-      "locations": "Published PMC7428014 PDF text lines 2575\u20132587, library preparation Methods.",
-      "findings": "The graph now represents 100\u2013250 bp gel excision with excluded material, QIAquick gel recovery, and a distinct ethanol precipitation. The private workflow renders through library loading.",
+      "locations": "Published PMC7428014 PDF text lines 2575–2587, library preparation Methods.",
+      "findings": "The graph now represents 100–250 bp gel excision with excluded material, QIAquick gel recovery, and a distinct ethanol precipitation. The private workflow renders through library loading.",
       "deferred": [
         "Exact indexed-PCR products and run-primer contacts, and remaining Protocol Exchange source review."
       ],
@@ -127,6 +143,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
       "verification": "18 focused checks and private build pass; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "post-5220",
+      "reviewer": "bounded-source-review-5220",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Published PMC7428014 Methods line 189 within mature HEK293 RNA route and official NEB M0544 Reaction Setup, NGS library prep column and Notes.",
+      "findings": "The named production PCR stock is a single Q5 master mix, with primer inputs separate in the current manufacturer instructions. The study native circular library precursor and seven-cycle schedule remain distinct from the kit guidance. This does not resolve selected oligo/index occupancy.",
+      "deferred": [
+        "Exact study-era Q5 formulation, native circular DNA PCR contacts and exact acquisition primer binding."
+      ],
+      "verification": "all 18 checks passed; private build passes; visible sequence passes; publication graph blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "linked_information": {

@@ -38,6 +38,12 @@
           "date": "2026-12-06",
           "locations": "Published PMC6434952 JATS lines 190–194, library acquisition and sequencing data processing",
           "finding": "The original gives 34/52-base mates with two 10-cycle PCR index reads. Adapter clipping is downstream of RT and ligation index filtering and precedes alignment. Reads used for expression do not have a fixed post-trim length."
+        },
+        {
+          "reviewer": "bounded-precursor-source-check-5220",
+          "date": "2026-12-06",
+          "locations": "Published PMC6434952, native embryo processing, lines 178–200",
+          "finding": "RT well assignments trace embryos, while the independent ligation and PCR coordinates identify molecules/cells within the acquisition. Raw instrument cycle spans are distinct from post-processing."
         }
       ]
     },
@@ -189,7 +195,15 @@
         "date": "2026-10-16",
         "locations": "Author workbook extracted sheets: ligation plates lines 1–392, RT plates 393–784, P5 sheet 785–882, P7 sheet 883–980; all 384 RT 10-mers cross-checked with embryo CSV",
         "finding": "Workbook prints plate/well and complete modified oligos: 384 distinct ligation hairpins, 384 distinct RT ten-base barcodes, 96 P5 and 96 P7 primer variants. It supplies per-primer storage well locations, not each embryo's later ligation/PCR well. Two RT barcodes (plate 1 A1 TCCTACCAGT and B1 TTGACTTCAG) do not occur in the embryo mapping CSV."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5220",
+          "date": "2026-12-06",
+          "locations": "Author sci3_primer_sequences_plate.xls, primer inventory and printed sheet indicators",
+          "finding": "The oligo inventory is a stock/member source, independent of the assignment table linking embryos and RT groups."
+        }
+      ]
     },
     {
       "id": "author_embryo_rt_map",
@@ -209,7 +223,15 @@
         "date": "2026-10-16",
         "locations": "Author CSV header embryo_id, embryo_sex, nuclei_extraction_date, development_stage, RT_group and all 382 data records; compared every RT_group to workbook RT sheets lines 393–784",
         "finding": "All 382 unique RT_group ten-mers match 382 of 384 author workbook RT primer barcodes and map to 61 distinct embryo IDs; embryos occupy multiple RT groups. This resolves embryo-to-first-round-RT-barcode identity for listed groups. CSV has no ligation-well, P5, P7 or PCR-well columns, so those later assignments are not established."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5220",
+          "date": "2026-12-06",
+          "locations": "Author RT_barcode_embryo_information.csv, header and first three embryo assignments",
+          "finding": "The export links an RT-group identifier to embryo ID, stage, sex and extraction day. It does not give the selected PCR primer pairing."
+        }
+      ]
     },
     {
       "id": "author_protocolsio_2020",
@@ -329,5 +351,6 @@
       "verification": "Six focused checks, page build, pairing lint, source guard and source-review schema checked."
     }
   ],
-  "checkpoint_5080_scope": "Kept defining 2019 raw cycles and showed the computational adapter clipping boundary on the schematic."
+  "checkpoint_5080_scope": "Kept defining 2019 raw cycles and showed the computational adapter clipping boundary on the schematic.",
+  "checkpoint_5220_scope": "Trace RT barcode meaning with the actual author workbook and sample annotation. Preserve open index-member pairing and the native Methods hairpin-order discrepancy."
 }

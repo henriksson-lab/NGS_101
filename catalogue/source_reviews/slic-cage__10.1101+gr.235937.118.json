@@ -55,8 +55,18 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Published Methods after first carrier depletion; Supplemental Tables S6–7; KAPA KR0389 v10.16 pp. 1–2",
-      "pass_1": null,
-      "pass_2": null
+      "pass_1": {
+        "reviewer": "checkpoint_4960_source_reader",
+        "date": "2026-12-06",
+        "locations": "Published Methods after first carrier depletion, Supplemental Tables S6–7, and KR0389 v10.16 pp. 1–2. Existing bounded check 4960.",
+        "finding": "Matched the analytical master-mix family and kept study assay primers and production PCR outside the vendor mix declaration."
+      },
+      "pass_2": {
+        "reviewer": "checkpoint 5220 independent native source review",
+        "date": "2026-12-06",
+        "locations": "Defining PMC6280763 Methods lines 185–199. Original KAPA KR0389 v10.16, pp. 1–2, Product Description and kit codes.",
+        "finding": "Verified the carrier-depletion study's use of the KAPA SYBR FAST family for two analytical targets and KAPA HiFi HS for the distinct production amplification. The qPCR master-mix insert excludes primers and DNA template; the named study primer sets and cycle gate therefore come from SLIC-CAGE, with exact SYBR formulation unassigned."
+      }
     }
   ],
   "linked_information": {
@@ -165,6 +175,20 @@
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "15 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "2026-12-06-source-curation-5220",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Defining PMC6280763 Methods lines 185–199. Original KAPA KR0389 v10.16, pp. 1–2, Product Description and kit codes.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and directly linked originals for native analytical library handoffs.",
+      "findings": "Verified the carrier-depletion study's use of the KAPA SYBR FAST family for two analytical targets and KAPA HiFi HS for the distinct production amplification. The qPCR master-mix insert excludes primers and DNA template; the named study primer sets and cycle gate therefore come from SLIC-CAGE, with exact SYBR formulation unassigned.",
+      "deferred": [
+        "Actual study formulation, full occupied historical library geometry and independent complete source coverage for the currently private workflow."
+      ],
+      "verification": "Source review schema validated."
     }
   ],
   "independent_implementation_recheck": {

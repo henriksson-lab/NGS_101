@@ -26,6 +26,12 @@
           "date": "2026-12-06",
           "locations": "Original publisher PMC4848782 JATS, Sequencing Methods line 131, compared with official Illumina TruSeq Small RNA oligo page in manifest.",
           "finding": "Defining article specifies HiSeq 2500 rapid mode with a 15/7/36 acquisition. Official family-level sequence reference cannot establish the exact loaded sequencing primer sites or equate oligo index width to acquired index cycles."
+        },
+        {
+          "reviewer": "bounded-precursor-source-check-5220",
+          "date": "2026-12-06",
+          "locations": "Published PMC4848782 Methods, CEL-Seq and CEL-Seq2, lines 113–119",
+          "finding": "The comparator adds five UMI bases to CEL-Seq and shortens the barcode. The selected CEL-Seq2 uses its own shorter primer set and barcode design."
         }
       ]
     },
@@ -46,7 +52,15 @@
         "date": "2026-10-15",
         "locations": "MOESM4 original author DOCX text lines 34,47,297-298,330-331",
         "finding": "Author protocol names Illumina RP1/RPIX and read lengths; it directs readers to Illumina for sequences."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5220",
+          "date": "2026-12-06",
+          "locations": "Published Additional file 4 MOESM4, Random Hexamer RT through library PCR, lines 280–298",
+          "finding": "A primer supplies the second library handle during RT. Separate supplied RP1 and uniquely selected RPIX are used in PCR."
+        }
+      ]
     },
     {
       "id": "supp_table_s2",
@@ -65,7 +79,15 @@
         "date": "2026-10-16",
         "locations": "Original MOESM5 Table S2 PDF, entire text lines 1–24; oligo scraper verified against original PDF",
         "finding": "Table S2 prints four design rows: CEL-Seq, CEL-Seq plus UMI, CEL-Seq2, and Library RT primer. CEL-Seq2 has N6 UMI followed by a six-base barcode placeholder, T25V and a shorter T7/RA5 scaffold. MOESM5, not MOESM6, is the published design table."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5220",
+          "date": "2026-12-06",
+          "locations": "Published Additional file 5 MOESM5 Table S2, rows for original CEL-Seq, CEL-Seq + UMI and CEL-Seq2",
+          "finding": "The printed architectures distinguish UMI-free original CEL-Seq, the five-base-UMI comparator and the six-base-UMI CEL-Seq2 protocol."
+        }
+      ]
     },
     {
       "id": "supp_c1_protocol",
@@ -301,5 +323,6 @@
     "source": "Published s13059-016-0938-8 Additional file 4 (MOESM4), lines 256–269, bead recovery and Check aRNA amount and quality.",
     "finding": "Selected the optional aRNA QC route and allocated 1 µL for heat preparation and RNA Pico assay separately from the retained aRNA going to randomhexRT. The volume and bypass are source instructions for their corresponding options.",
     "scope": "Fragmented aRNA recovery/QC only. No sequencing reads sampled."
-  }
+  },
+  "checkpoint_5220_scope": "Preserve the actual published CEL-Seq2 identifier architecture and local library handoff. Exact acquired native index and outer primer sites remain open."
 }

@@ -47,6 +47,22 @@
         "locations": "Published Apt-seq reference 70 matches the original lab protocol; pp. 18–19, tagmentation, neutralization, PCR and recovery.",
         "finding": "New-P5-SMART and Nextera N70X are separate inputs alongside Nextera PCR mix. AMPure recovery follows PCR. Volumes, cycles and an exact index member remain unassigned to Apt-seq."
       }
+    },
+    {
+      "id": "illumina_miseq_v3_upgrade_faq",
+      "role": "vendor",
+      "locator": "https://support.illumina.com/documents/documentation/system_documentation/miseq/miseq_v3_upgrade_faqs.pdf",
+      "source_version": "Original Illumina MiSeq v3 Upgrade FAQ, manufacturer catalog variants",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published_main",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5220",
+        "date": "2026-12-06",
+        "locations": "Published PMC5811598 JATS Single-cell sequencing methods around line 99 and original Illumina MiSeq v3 Upgrade FAQ p. 2, cartridge sizes.",
+        "finding": "The study reports paired MiSeq kit v3 reads. The historical manufacturer document distinguishes two capacities within v3. The kit family cannot assign the actual paired and index acquisitions or physical sequencing contacts for the transcript library."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -93,6 +109,20 @@
         "Complete native aptamer and transcript PCR precursors/products, selected index, and MiSeq read contacts and cycles."
       ],
       "verification": "11 native checks, private preview, visible sequence and pairing pass; zero chemistry contradictions; remains disabled."
+    },
+    {
+      "round": "post-5220",
+      "reviewer": "bounded-source-review-5220",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Published PMC5811598 JATS Single-cell sequencing methods around line 99 and original Illumina MiSeq v3 Upgrade FAQ p. 2, cartridge sizes.",
+      "findings": "The study reports paired MiSeq kit v3 reads. The historical manufacturer document distinguishes two capacities within v3. The kit family cannot assign the actual paired and index acquisitions or physical sequencing contacts for the transcript library.",
+      "deferred": [
+        "Obtain actual paired and index settings and continued source verification of the native transcript library geometry."
+      ],
+      "verification": "all 11 checks passed; private build passes; visible sequence passes; publication graph blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "linked_information": {

@@ -131,7 +131,7 @@ def protocol_graph():
     duplex = Scene.duplex(daughter.segments, on="P1 PCR primer",
                           label="Selected ordinary DNA PCR duplex")
     copied_pair = graph.product("copied_pair", "Representative DNA duplex in the library PCR",
-                                MaterialKind.MOLECULAR, state=duplex, inferred=True)
+                                MaterialKind.MOLECULAR, state=duplex, chemical_state=daughter, inferred=True)
     graph.react("opposite_copy", "INFERRED — extend P1 on the complementary copy",
                 StepKind.EXTENSION,
                 ((product, InputRole.TEMPLATE), (p1_primer, InputRole.STRUCTURAL),

@@ -71,7 +71,12 @@
         "locations": "Original Takahashi et al. author manuscript PMC4094367, printed DOI 10.1007/978-1-61779-292-2_11, sections 3.6 cap trapping and Conclusions; defining Nature Protocols Procedure step 61.",
         "finding": "The reference 22 protocol corroborates cap-trap capture by streptavidin and its own GA2-X endpoint. The defining Nature Protocols procedure establishes the selected HiSeq 2000 Read 1 at 50 cycles and an alternate 36-cycle GAIIx run. Predecessor acquisition is not inherited."
       },
-      "pass_2": null,
+      "pass_2": {
+        "reviewer": "checkpoint 5220 independent native source review",
+        "date": "2026-12-06",
+        "locations": "Defining PMC4094379 Procedure step 61 (around line 910). Takahashi et al. companion PMC4094367, sections 3.6–3.7 and Conclusions (indexed lines 373–386, 498–500).",
+        "finding": "The independently checked companion chapter corroborates streptavidin cap trapping and alkaline cDNA release. Its GA2-X conclusion is scoped to the companion preparation. The defining procedure separately establishes 36-cycle GAII-X and 50-cycle HiSeq 2000 single reads."
+      },
       "reason": "Defining paper reference 22 is the earlier companion method; the 2012 Nature Protocols route remains authoritative.",
       "discovered_from": "protocol"
     },
@@ -109,7 +114,7 @@
   "missing_claims": [
     {
       "claim": "Whether the full historical CAGE oligo family is captured by the available article",
-      "evidence": "Defining protocol and its supplementary script read; PMC supplementary PDF and cited predecessor work unresolved.",
+      "evidence": "Defining protocol, supplementary script and original companion cap-trapping chapter have independent source checks. The distinct NIHMS PDF route remains blocked and no missing-information conclusion follows.",
       "disposition": "blocked"
     }
   ],
@@ -145,6 +150,20 @@
       ],
       "scope": "Ordinary RNA sequencing aliquot and handoff repair only; no public reads or accepted absence claim.",
       "verification": "Protocol suite, page build, pairing lint, source oligo guard and review schema, notes build, diff check."
+    },
+    {
+      "round": "2026-12-06-source-curation-5220",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Defining PMC4094379 Procedure step 61 (around line 910). Takahashi et al. companion PMC4094367, sections 3.6–3.7 and Conclusions (indexed lines 373–386, 498–500).",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and directly linked originals for native analytical library handoffs.",
+      "findings": "The independently checked companion chapter corroborates streptavidin cap trapping and alkaline cDNA release. Its GA2-X conclusion is scoped to the companion preparation. The defining procedure separately establishes 36-cycle GAII-X and 50-cycle HiSeq 2000 single reads.",
+      "deferred": [
+        "Exact NIHMS595870 PDF remains gated. Continue independent source checks for the software and article-linked originals."
+      ],
+      "verification": "Source review schema validated."
     }
   ],
   "final_analytical_handoff_review": {

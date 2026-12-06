@@ -3171,3 +3171,13 @@ to the next operation or a cited original can settle a publication gate.
 Keep reference structures conditional when the study's selected member
 is unknown. If an exact manual resolves the reusable operation, record
 the inherited scope and keep any study-specific assignment open.
+
+### Checkpoint 5240 source priorities
+
+Prioritize documented routes with two located checks on most relevant
+originals and a specific reason the linked-source review is still open.
+Reconcile stale checklist entries against the documents already verified,
+then inspect the named remaining originals. Close only the scoped review
+whose outstanding dependencies and source claims have been resolved.
+Keep a disabled lane focused on an exact source that can restore a
+visible molecular transition.

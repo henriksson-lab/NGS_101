@@ -39,6 +39,22 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Vendor M0491 current hosted PCR component table and generic thermocycling instructions. Consistent with separately supplied enzyme, buffer, dNTP and primer recipe. Study-specific program controls. Exact historical instructions not established; no new values imported."
+    },
+    {
+      "id": "thermo_vilo_man0015862",
+      "role": "vendor",
+      "locator": "https://documents.thermofisher.com/TFS-Assets/LSG/manuals/superscriptIV_VILO_master_mix_UG.pdf",
+      "source_version": "Thermo MAN0015862 SuperScript IV VILO manufacturer guide, stock class only",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source_0",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5220",
+        "date": "2026-12-06",
+        "locations": "Published PMC9072684 Methods Reverse transcription around lines 179–187, and original Thermo MAN0015862 p. 1, Product description.",
+        "finding": "The manufacturer formulation description names oligo(dT)18 and random hexamer primers in the VILO stock. The native source-selected primer remains the intramolecular CHO end. The model now represents other primer classes as co-present stock components with occupancy and products unassigned."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -71,6 +87,20 @@
       ],
       "oligo_scraper": "Available bundle rescanned, selected CHO sequence checked against source Data 5 modified ordering.",
       "verification": "15 protocol self-tests, private HTML build, visible-sequence gate and pairing lint passed."
+    },
+    {
+      "round": "post-5220",
+      "reviewer": "bounded-source-review-5220",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Published PMC9072684 Methods Reverse transcription around lines 179–187, and original Thermo MAN0015862 p. 1, Product description.",
+      "findings": "The manufacturer formulation description names oligo(dT)18 and random hexamer primers in the VILO stock. The native source-selected primer remains the intramolecular CHO end. The model now represents other primer classes as co-present stock components with occupancy and products unassigned.",
+      "deferred": [
+        "Exact study lot and verification of the occupied CHO geometry. No additional primer occupancy inferred."
+      ],
+      "verification": "all 15 checks passed; private build passes; visible sequence passes; publication graph blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "linked_information": {

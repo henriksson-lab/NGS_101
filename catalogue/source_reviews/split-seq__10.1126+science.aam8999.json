@@ -26,6 +26,12 @@
           "date": "2026-12-06",
           "locations": "Defining Science original PMC7643870 JATS lines 68–76 and Fig. 1A, compared with author bioRxiv v1 supplement after third-round section around lines 108–128.",
           "finding": "The published native outline positively establishes pooling and physical allocation into sublibraries before fourth-round PCR. The graph already represents that handoff. The early version describes a specific filter/lysis workup whose final publication applicability remains unverified."
+        },
+        {
+          "reviewer": "bounded-precursor-source-check-5220",
+          "date": "2026-12-06",
+          "locations": "Published PMC7643870, Overview lines 70–80 and Fig. 1A",
+          "finding": "The study describes three cellular preparation barcode rounds and a final PCR sequencing barcode on each sublibrary. Round 3 carries the UMI. In the native mouse brain/spinal cord comparison, round 1 distinguishes samples as well as being part of the combinatorial cell identity."
         }
       ]
     },
@@ -64,6 +70,12 @@
           "date": "2026-12-06",
           "locations": "Original author bioRxiv v1 supplemental Methods 105163_105163-1.pdf, sublibrary preparation and sequencing lines 116–175; compared with published Science main text SPLiT-seq design and validation lines 70–76.",
           "finding": "Earlier Methods describe a post-PCR bead selection and a read orientation assigned to that preprint implementation. The published version does not establish that the same cleanup, index width or cycle assignment applies to the selected native cells. Exact published Supplementary Methods were retried at NIHMS/Science and remain inaccessible."
+        },
+        {
+          "reviewer": "bounded-precursor-source-check-5220",
+          "date": "2026-12-06",
+          "locations": "Author preprint 105163 supplemental file, computational barcode processing and read-mapping passages",
+          "finding": "This historical comparator describes how sequencing/UMI filtering works on preprint libraries. It does not resolve publication-specific combinations, oligo revision or later stock assignment."
         }
       ]
     },
@@ -143,5 +155,6 @@
         "Final tagmentation and PCR geometry; alternative original RT-hexamer route"
       ]
     }
-  ]
+  ],
+  "checkpoint_5220_scope": "Keep round 1 sample and full combinatorial cell identifiers distinct. Published exact methods supplement stays blocked and preprint information remains scoped."
 }

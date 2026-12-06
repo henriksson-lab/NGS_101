@@ -279,7 +279,16 @@ def protocol_graph():
     g.mark_terminal(Terminal(estimate.id, Disposition.QC, "Independent analytical measurement."))
     g.declare_reviewed_scope(("allocate_library_quantification", kit.id,
                               "measure_library_concentration", retained.id), quant_source)
-    g.sequence(retained,SequencingPlan(library=final_library(),primers=SEQ_PRIMERS,acquired_roles=("Read 1","Index 1 (i7)","Read 2"),read_lengths={"Read 1":50,"Index 1 (i7)":None,"Read 2":50},read_uses={"Read 1":"include","Read 2":"include","Index 1 (i7)":"demultiplex"},limitation="Published PE50 comparison cohort selected. Native TRSI-2 index is6nt but this capped pass does not establish acquired index-cycle count; computational WTA-primer trimming is not physical fragment removal. Quartz-Chip IVT branch is not this RNA-seq preparation."))
+    run_source = "Sasagawa et al., Results, technical-reproducibility comparison, PMC4054835 JATS lines 110–134."
+    instrument = g.input("hiseq", "Illumina HiSeq 1000/2000", M.CONDITION,
+                         source=run_source)
+    submitted = g.product("submitted_library", "Indexed library submitted for paired-end acquisition",
+                          M.LIBRARY, state=retained.state)
+    g.react("submit_library", "Submit the retained library for the paired-end comparison",
+            K.GENERIC, ((retained, R.TEMPLATE), (instrument, R.CONDITION)),
+            (submitted,), changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope((instrument.id, "submit_library", submitted.id), run_source)
+    g.sequence(submitted,SequencingPlan(library=final_library(),primers=SEQ_PRIMERS,acquired_roles=("Read 1","Index 1 (i7)","Read 2"),read_lengths={"Read 1":50,"Index 1 (i7)":None,"Read 2":50},read_uses={"Read 1":"include","Read 2":"include","Index 1 (i7)":"demultiplex"},limitation="Published PE50 comparison cohort selected. Native TRSI-2 index is 6 nt but this capped pass does not establish acquired index-cycle count; computational WTA-primer trimming is not physical fragment removal. Quartz-Chip IVT branch is not this RNA-seq preparation."))
     reviewed=('rt','wta_cleanup_medium','fragment_cleanup_medium','end_repair_mix','repair_cleanup_medium','a_tail_mix','a_tail_cleanup_medium','ligation_cleanup_1_medium','ligation_cleanup_2_medium','library_cleanup_medium','library_cleanup_retained','sample','rt_primer','reverse_transcription','exoi','digest_rt_primer','tailing_stock','tailing_components','tdt','rnase_h','datp','tail_buffer','tail_and_rnase_h','tagging_primer','wta_polymerase','suppression_primer','second_strand_1','suppression_pcr_1','wta_cleanup','shear_input_mass','select_shear_input','covaris','fragment','fragment_cleanup','end_repair','repair_cleanup','a_tail','a_tail_cleanup','adapter','ligase','ligate','ligation_cleanup_1','ligation_cleanup_2','tpc1','tpc2','library_polymerase','library_pcr','library_cleanup')
     g.declare_reviewed_scope(reviewed,source)
     return g.require_publishable()

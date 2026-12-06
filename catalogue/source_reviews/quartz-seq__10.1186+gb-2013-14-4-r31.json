@@ -136,6 +136,21 @@
   "conclusion": "First source pass only; independent second reading and unchecked linked material remain pending.",
   "bounded_checks": [
     {
+      "round": "2026-12-06-molecular-transition-post-5200",
+      "reviewer": "central_curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Sasagawa et al., published PMC4054835 JATS, Results technical-reproducibility comparison lines 110–134, and Methods line 262.",
+      "oligo_scraper": "Ran cached study bundle scraper. No new oligo assignment.",
+      "scope": "Bounded finishing-stage review. No public reads sampled.",
+      "findings": "Track the quantified and retained indexed DNA through a separate submission to the HiSeq 1000/2000 for the selected paired-end comparison.",
+      "deferred": [
+        "The exact instrument model and index cycles are unassigned.",
+        "The KAPA measurement is analytically separate; the paper does not specify loading from its result."
+      ],
+      "verification": "8 focused checks and page build pass"
+    },
+    {
       "round": "2026-10-16-breadth-first-02",
       "reviewer": "root",
       "date": "2026-10-16",

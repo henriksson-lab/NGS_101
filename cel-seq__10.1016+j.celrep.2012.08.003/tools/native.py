@@ -106,7 +106,11 @@ def oligos(): yield oligo("original CEL-seq RT primer",rt_parts())
 def protocol_graph():
  g=ProtocolGraph(TITLE,authority=SOURCE);inp,out,op,clean=graph_tools(g)
  primary=g.input("mrna","single-cell poly(A) RNA",MaterialKind.BIOLOGICAL,state=rna_start(),primary=True)
- ercc=inp("ercc","ERCC poly(A) RNA spike-in; independent molecules",MaterialKind.MOLECULAR,rna_start("independent ERCC spike-in RNA"))
+ ercc_source = "Hashimshony et al., original mmc4 CEL-Seq Protocol, ERCC Spike-in; Ambion 4455352 Rev D pp. 6–7"
+ ercc = g.input("ercc", "Ambion 4456740 ERCC Spike-In Mix 1; independent poly(A) RNAs",
+                MaterialKind.MOLECULAR, state=rna_start("independent ERCC spike-in RNA"),
+                source=ercc_source)
+ g.declare_reviewed_scope(("ercc",), ercc_source)
  primer=inp("rt_primer","2012 barcode8/T24V RT primer",MaterialKind.OLIGO,Construct(rt_parts()))
  rt=inp("array_script","MessageAmpII ArrayScript;42°C2h")
  first=op("reverse_transcription","Prime and copy endogenous/ERCC RNA in each well",StepKind.REVERSE_TRANSCRIPTION,((primary,InputRole.TEMPLATE),(ercc,InputRole.TEMPLATE),(primer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),first_state())
@@ -268,5 +272,5 @@ def protocol_graph():
  g.sequence(loading, SequencingPlan(limitation=SEQUENCING_ENDING, acquired_roles=("Read 1", "Read 2"),
                                    read_lengths={"Read 2": 50},
                                    read_uses={"Read 1": "extract", "Read 2": "include"}))
- g.declare_reviewed_scope(("mrna","ercc","rt_primer","array_script","reverse_transcription","second_mix","second_strand","peer_wells","pool","cdna_column_selection","cdna_column","t7_mix","ivt","fragment_conditions","fragment_arna","arna_column_selection","arna_column","phosphatase","dephosphorylate","pnk","phosphorylate","rna_rneasy_selection","rna_rneasy","ra3","rna_ligase","hml","ligate_adapter","stp","stop_ligation","dilution_water","dilute_ligation","allocate_ligated_rna","rtp","rtp_anneal_conditions","anneal_rtp","ssii","rt2_dntp","rt2_buffer","library_reverse_transcription","rp1","rpix","pml","library_pcr","final_cleanup1_selection","final_cleanup1","final_cleanup2_selection","final_cleanup2","final_cleanup2_out"),SOURCE)
+ g.declare_reviewed_scope(("mrna","rt_primer","array_script","reverse_transcription","second_mix","second_strand","peer_wells","pool","cdna_column_selection","cdna_column","t7_mix","ivt","fragment_conditions","fragment_arna","arna_column_selection","arna_column","phosphatase","dephosphorylate","pnk","phosphorylate","rna_rneasy_selection","rna_rneasy","ra3","rna_ligase","hml","ligate_adapter","stp","stop_ligation","dilution_water","dilute_ligation","allocate_ligated_rna","rtp","rtp_anneal_conditions","anneal_rtp","ssii","rt2_dntp","rt2_buffer","library_reverse_transcription","rp1","rpix","pml","library_pcr","final_cleanup1_selection","final_cleanup1","final_cleanup2_selection","final_cleanup2","final_cleanup2_out"),SOURCE)
  return g.require_publishable()

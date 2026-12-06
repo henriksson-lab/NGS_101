@@ -236,9 +236,21 @@ def index_pcr(graph, released, polymerase):
     graph.react("represent_retained_library_classes", "Track the 5-prime and internal fragments in the same pool",
                 StepKind.GENERIC, ((remaining_stock, InputRole.TEMPLATE),), (pooled, pooled_internal),
                 changes_molecule=False, source=qc_source)
-    graph.mark_terminal(Terminal(sizing.id, Disposition.QC, "Agilent High Sensitivity DNA chip."))
-    graph.mark_terminal(Terminal(quantification.id, Disposition.QC, "Qubit dsDNA HS or equivalent."))
-    graph.declare_reviewed_scope(("allocate_final_qc", "represent_retained_library_classes"), qc_source)
+    size_result = graph.product("final_size_result", "Fragment-size profile and median length",
+                                MaterialKind.QC)
+    concentration = graph.product("final_concentration", "Pool concentration estimate",
+                                   MaterialKind.QC)
+    graph.react("inspect_final_sizes", "Measure fragment sizes on an Agilent High Sensitivity DNA chip",
+                StepKind.GENERIC, ((sizing, InputRole.TEMPLATE),), (size_result,),
+                changes_molecule=False, source=qc_source)
+    graph.react("measure_final_concentration", "Quantify the pool with Qubit dsDNA HS or equivalent",
+                StepKind.GENERIC, ((quantification, InputRole.TEMPLATE),), (concentration,),
+                changes_molecule=False, source=qc_source)
+    graph.mark_terminal(Terminal(size_result.id, Disposition.QC, "Study-specific result unassigned."))
+    graph.mark_terminal(Terminal(concentration.id, Disposition.QC, "Study-specific result unassigned."))
+    graph.declare_reviewed_scope(("allocate_final_qc", "represent_retained_library_classes",
+                                  "inspect_final_sizes", "measure_final_concentration"),
+                                 qc_source)
     for material, construct in ((pooled, five), (pooled_internal, internal)):
         graph.sequence(material, SequencingPlan(library=construct, primers=SEQ_PRIMERS,
                        acquisition="unspecified",

@@ -24,7 +24,7 @@
       "pass_1": {
         "reviewer": "bounded-source-model-review",
         "date": "2026-12-04",
-        "locations": "Table 1 converted lines 1130\u20131210, library preparation 1266\u20131270, Fig. 1 and Fig. 3 captions.",
+        "locations": "Table 1 converted lines 1130–1210, library preparation 1266–1270, Fig. 1 and Fig. 3 captions.",
         "finding": "Recovered ssDNA with P1 and RC-A1 opposite adapter ends supplies A-primer first copying. The whole A primer complementary site is computed from Table 1; the source inverted dT remains a terminal modification. Vendor barcode 1 matches the internal RC-A1 barcode."
       }
     },
@@ -49,7 +49,23 @@
       "locator": "https://assets.thermofisher.com/TFS-Assets/LSG/manuals/MAN0007220_Ion_PGM_Template_OT2_200_Kit_UG.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "MAN0007220 Rev. B.0, chapter 3 pp. 26\u201338 and instrument status glossary. Verified distinct emulsion preparation, PCR, physical emulsion breaking and particle recovery of the comparator. Historical study kit and strand/primer assignments remain open."
+      "inspection_scope": "MAN0007220 Rev. B.0, chapter 3 pp. 26–38 and instrument status glossary. Verified distinct emulsion preparation, PCR, physical emulsion breaking and particle recovery of the comparator. Historical study kit and strand/primer assignments remain open."
+    },
+    {
+      "id": "ion_pgm_200_v2_sequencing_guide",
+      "role": "vendor",
+      "locator": "https://documents.thermofisher.com/TFS-Assets/LSG/manuals/MAN0007273_IonPGMSequenc_200Kit_v2_UG.pdf",
+      "source_version": "Thermo MAN0007273 Ion PGM Sequencing 200 Kit v2 historical comparator",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "pmc_vor",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5220",
+        "date": "2026-12-06",
+        "locations": "Published JBC version of record Experimental Procedures, Ion OneTouch2 and Ion 318, and Thermo MAN0007273 Ion PGM Sequencing 200 Kit v2, compatibility pp. 7–8 and sequencing-primer annealing chapter.",
+        "finding": "The historical PGM kit guide explicitly distinguishes primer annealing on the particle preparation from chip loading. It is an instrument-family comparator. The specific kit and chip revision used by the article remain open, and the guide cannot assign a native physical primer sequence or cycle count."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -79,6 +95,20 @@
       ],
       "oligo_scraper": "Ran on external source bundle. P1, RC-A1 and A were checked in Table 1.",
       "verification": "5 focused tests, including the cached source-ordering fixture, private build, pairing lint, docs and scope review."
+    },
+    {
+      "round": "post-5220",
+      "reviewer": "bounded-source-review-5220",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Published JBC version of record Experimental Procedures, Ion OneTouch2 and Ion 318, and Thermo MAN0007273 Ion PGM Sequencing 200 Kit v2, compatibility pp. 7–8 and sequencing-primer annealing chapter.",
+      "findings": "The historical PGM kit guide explicitly distinguishes primer annealing on the particle preparation from chip loading. It is an instrument-family comparator. The specific kit and chip revision used by the article remain open, and the guide cannot assign a native physical primer sequence or cycle count. The P1-initiated daughter is now also the typed molecular output of the opposite-copy step, so the verifier can check the same copied interval shown in the duplex.",
+      "deferred": [
+        "Study sequencing kit and actual chip revision, primer target and acquired length."
+      ],
+      "verification": "all 5 checks passed; private build passes; visible sequence passes; publication graph blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "linked_information": {

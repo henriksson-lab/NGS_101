@@ -26,6 +26,12 @@
           "date": "2026-12-06",
           "locations": "Published PMC5894354 JATS lines 84–86, Overview of sci-RNA-seq, and lines 90–102, mammalian optimization",
           "finding": "The named two-level mammalian and alternative nuclear preparations share the combinatorial sample indexing principle. The final overview lists lysis after transposition, and does not resolve the detailed selected preprint workup or exact final supplementary recipe."
+        },
+        {
+          "reviewer": "bounded-precursor-source-check-5220",
+          "date": "2026-12-06",
+          "locations": "Published PMC5894354, Overview of sci-RNA-seq, line 86, and Figure 1B legend line 1030",
+          "finding": "Two well allocations encode RT and PCR identity. Figure 1B divides functional observations between Index 2 with Read 1 and Index 1 with Read 2. It does not expose the selected primer members or establish all preprint recipe details."
         }
       ]
     },
@@ -458,5 +464,6 @@
       "verification": "Focused tests, page build, pairing lint, source-oligo guard and source-review schema checked."
     }
   ],
-  "checkpoint_5060_scope": "Checked two renderings of the final article and did not collapse preprint workup into the unresolved exact final supplement. No graph change justified."
+  "checkpoint_5060_scope": "Checked two renderings of the final article and did not collapse preprint workup into the unresolved exact final supplement. No graph change justified.",
+  "checkpoint_5220_scope": "Check the defining figure before treating technical read roles as reconstructed chemistry. Exact final supplement stays open."
 }

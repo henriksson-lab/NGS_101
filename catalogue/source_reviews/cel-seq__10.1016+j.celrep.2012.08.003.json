@@ -77,6 +77,12 @@
           "date": "2026-12-06",
           "locations": "Original publisher 2012 mmc4 CEL-Seq Protocol, Reagents lines 8–26, RT and second-strand workflow lines 123–157, library steps 304–373",
           "finding": "The study directly names AM1751 and uses custom cell-barcoded priming. Illumina RS-200 trays are separately named and contribute defined oligo roles. The authors print Enzyme/Buffer choices and perform individual-cell second strands before pooling."
+        },
+        {
+          "reviewer": "bounded-precursor-source-check-5220",
+          "date": "2026-12-06",
+          "locations": "Original CEL-Seq mmc4 Reagents and Primer annealing, lines 94–105",
+          "finding": "Study names Ambion 4456740 and specifies its own single-cell dilution for the independent ERCC molecules in the primer mix."
         }
       ]
     },
@@ -141,11 +147,17 @@
     {
       "id": "ercc_am4456740",
       "role": "vendor",
-      "locator": "Ambion ERCC RNA Spike-In Mix 4456740 protocol, named in mmc4 Reagents and sampling instructions",
-      "availability": "unread",
+      "locator": "https://documents.thermofisher.com/TFS-Assets/LSG/manuals/cms_086340.pdf",
+      "availability": "read",
       "relevance": "relevant",
       "discovered_from": "original_supp",
-      "reason": "Explicit procedural reference; exact dilution source and historical revision beyond this source cap."
+      "reason": "Original 4455352 Rev D checked for catalogue content. The study names the catalogue product without a guide revision.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5220",
+        "date": "2026-12-06",
+        "locations": "Manufacturer original ERCC RNA Spike-In Control Mix User Guide 4455352 Rev D, cover and pp. 6–7",
+        "finding": "Part 4456740 is the single Mix 1 stock configuration. The guide sets general sample-dependent dilution advice, while the detailed study supplement gives its experiment-specific value."
+      }
     }
   ],
   "linked_information": {
@@ -279,5 +291,6 @@
     }
   ],
   "conclusion_update": "2026-10-17 (agent-K-second-reader): the detailed 9-page supplement (mmc4) is now retrieved from the publisher CDN and read by two readers. Review status changed from blocked to in_progress: the supplement barrier is resolved and the remaining action is ordinary retrieval and reading of the 2012 TruSeq Small RNA kit guide. The conclusion above is kept as the earlier state.",
-  "checkpoint_5120_scope": "Registered actual AM1751, Illumina guide and ERCC procedural dependencies. The exact study-era Illumina documentation and native allocations remain open."
+  "checkpoint_5120_scope": "Registered actual AM1751, Illumina guide and ERCC procedural dependencies. The exact study-era Illumina documentation and native allocations remain open.",
+  "checkpoint_5220_scope": "Resolve the named ERCC stock identity and keep it an independent RNA lineage. Exact study-era guide revision and native downstream Illumina stock remain open."
 }

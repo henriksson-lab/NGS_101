@@ -248,7 +248,9 @@ def protocol_graph():
     peers=inp("peer_wells","other independently barcoded wells; not a covalent concatenation",M.MOLECULAR,peer_state)
     pooled=prod("pooled","physically pooled independent well mixtures","rt")
     pooled.state.strand("peer_copies",[role("peer copies","other wells retain their own barcode/UMI identities; no barcode substitution or covalent joining")])
-    g.react("pool_wells","Collect pooled wells by inverted-plate centrifugation",K.POOL,((first,R.TEMPLATE),(peers,R.TEMPLATE)),(pooled,),changes_molecule=False)
+    g.react("pool_wells", "Collect four v3.2 plates into one cDNA reservoir", K.POOL,
+            ((first,R.TEMPLATE),(peers,R.TEMPLATE)), (pooled,), changes_molecule=False,
+            source="Sasagawa et al., Methods, Whole-transcript amplification, v3.2 paragraph")
     column_input = prod("column_input", "Selected aliquot for one of eight v3.2 purification columns", "rt")
     peer_columns = prod("peer_columns", "Remaining pooled cDNA routed to the other seven columns", "rt")
     g.react("allocate_columns", "Distribute the v3.2 reservoir pool across eight columns",
