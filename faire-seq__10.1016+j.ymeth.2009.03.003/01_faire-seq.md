@@ -179,3 +179,5 @@ The acquisition declaration now checks its landing on the same legacy
 Genomic DNA duplex depicted after PCR. This identifies a kit-reference
 contact. The associated manuscript does not identify a study-run primer
 order, and its original cultured-cell supplemental protocol remains open.
+
+The main FAIRE methods describe optional agarose sizing after purification. The diagram separates this aliquot from the DNA allocated to the sequencing library. The original cultured-cell benchmark attachment remains open. [Giresi and Lieb, Phenol/Chloroform extraction](https://pmc.ncbi.nlm.nih.gov/articles/PMC2710428/)

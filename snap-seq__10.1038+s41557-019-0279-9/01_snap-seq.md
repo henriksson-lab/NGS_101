@@ -153,3 +153,7 @@ native primer sites and physical index acquisition remain open.
 No reads were sampled.
 [ArrayExpress sample table](https://www.ebi.ac.uk/biostudies/files/E-MTAB-7152/E-MTAB-7152.sdrf.txt)
 [ENA study](https://www.ebi.ac.uk/ena/browser/view/PRJEB28471)
+
+### Genomic DNA allocation before labeling
+
+Supplementary Information, DNA isolation for snAP-seq, p. 4, places Qubit 2.0 quantification after extraction and uses up to 5 µg of the quantified HeLa stock for Covaris M220 sonication to an average of 450 bp. The analytical and fragmentation portions are now separate. The modeled enrichment starts from native genomic AP sites. [Published Supplementary Information](https://static-content.springer-cdn.net/esm/art%3A10.1038%2Fs41557-019-0279-9/MediaObjects/41557_2019_279_MOESM1_ESM.pdf)

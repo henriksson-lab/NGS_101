@@ -350,7 +350,11 @@ def render_page():
                  'primer, matching stock and exact landing remain open.') +
             panel(illumina_read1_reference().rows(),
                   caption='INFERRED — conditional Illumina genomic DNA sequencing contact') +
-            '<p>GCH accessibility, HCG/CCG caveats, SNP checks, duplicate removal and GCG exclusion are computational interpretation; they do not remove physical bases. '
+            '<p>For IMR90 the aligned read passes through MAQ bisulfite alignment to hg18, '
+            'mapping-quality filtering and duplicate-start exclusion. The directional calls '
+            'use the bisulfite C/T strand for conversion and the opposite genotype G strand '
+            'to check variants. GCH accessibility, HCG/CCG caveats and GCG exclusion '
+            'are computational interpretation. '
             'Source IMR90 uses single-end76. Glioblastoma libraries have separate paired-end50/100 schedules.</p></main></html>')
 
 

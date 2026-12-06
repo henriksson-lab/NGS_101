@@ -143,3 +143,5 @@ MgCl₂ at 1×. The graph identifies contributions of one stock and retains
 the published condition without assuming an additional magnesium dose or
 the specific kit lot. Native input primer contacts and other historical
 library components remain open.
+
+The final DNA library now has separate qPCR and BioAnalyzer 2000 analytical routes. The retained library feeds the balancing pool. Analytical aliquot volumes and qPCR formulation remain open. [Fu et al., NOMe-HiC Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC10018866/)

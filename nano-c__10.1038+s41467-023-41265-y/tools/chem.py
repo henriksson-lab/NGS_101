@@ -270,11 +270,17 @@ def protocol_graph():
     )
     allocate('loading','ActualMinIONloadingallocation; volumeunassigned','Untransferredfinallibrarystock; volume/fateunassigned')
     lib=g.product('native_rna_library','ActualNano-CnativeRNAsequencinglibraryreportingDNAcontacts; wholegeometryunassembled',K.LIBRARY,state=x.state)
-    g.react('load','SourceFLO-MIN106/R9/MinIONMK2.0/48–72h',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
+    flowcell_source = 'Published Nano-C Methods, Direct-RNA sequencing, PMC10497529 line 245'
+    flowcell = g.input('minion_flowcell','FLO-MIN106 flow cell with R9 chemistry',K.CONDITION,
+                       source=flowcell_source)
+    g.react('load','Load the native RNA library on a MinION MK 2.0 flow cell',
+            S.GENERIC,((x,R.TEMPLATE),(flowcell,R.CONDITION)),(lib,),
+            changes_molecule=False,source=flowcell_source)
+    g.declare_reviewed_scope((flowcell.id,'load'),flowcell_source)
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1',),
-        read_uses={'Read 1': 'Variable-length native RNA read reporting chromatin contacts'},
-        limitation='The published Methods specify MinION R9 direct RNA acquisition. ENA '
+        read_uses={'Read 1': 'include'},
+        limitation='The published Methods specify 48–72 hours of MinION R9 direct RNA acquisition. ENA '
                    'PRJEB44135 lists the Nano-C libraries as single-read MinION runs. SRA '
                    'labels their source as genomic. The model follows the Methods, which specify '
                    'IVT RNA as the sequenced substrate. '

@@ -53,6 +53,9 @@ def render_page():
         workflow_panel(workflow_from_protocol_graph(graph, 'library')),
         render_annotations(graph, AnnotationSlot.INTRO),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        info('The poly(A) analysis trims adapter sequence before Novoalign mapping against '
+             'standard and bisulfite hg19 indexes that include scaffolds and splice junctions. '
+             'A separate reference is used when realigning reads from classes of repetitive small RNAs.'),
         '</main>',
     ))
 

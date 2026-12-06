@@ -318,9 +318,11 @@ def protocol_graph():
     alkali = g.input('alkali', 'NaOH for RNA hydrolysis', K.CONDITION)
     hydrolyzed = stage('hydrolyze_rna', 'Hydrolyze RNA after reverse transcription',
                        S.CHEMICAL_CONVERSION, cdna, ((alkali, R.CONDITION),), state=copied)
-    neutralizer = g.input('rt_neutralizer', 'HEPES–NaOH and TE buffer', K.CONDITION)
+    neutralizer = g.input('rt_neutralizer', '1 M HEPES–NaOH', K.CONDITION)
+    te = g.input('rt_neutralization_te', 'TE buffer added during neutralization', K.CONDITION)
     neutralized = stage('neutralize_cdna', 'Neutralize the hydrolysis mixture',
-                        S.QUENCHING, hydrolyzed, ((neutralizer, R.CONDITION),), state=copied)
+                        S.QUENCHING, hydrolyzed, ((neutralizer, R.CONDITION), (te, R.CONDITION)),
+                        state=copied)
     pellet = recover('precipitate_cdna', 'Precipitate cDNA from the neutralized mixture', neutralized,
                      'Source ethanol precipitation', 'Recovered cDNA pellet',
                      'Nonretained precipitation fractions', state=copied)
@@ -481,7 +483,7 @@ def protocol_graph():
         'isolate_hybrid_rna_reagent', 'isolate_hybrid_rna',
         'high_rnase_rt_primer',
         'superscript_iii', 'rt_nucleotides', 'anneal_rt_primer', 'reverse_transcribe', 'alkali', 'hydrolyze_rna',
-        'rt_neutralizer', 'neutralize_cdna', 'precipitate_cdna_reagent', 'precipitate_cdna',
+        'rt_neutralizer', 'rt_neutralization_te', 'neutralize_cdna', 'precipitate_cdna_reagent', 'precipitate_cdna',
         'cdna_gel_buffer', 'denature_cdna_for_gel', 'gel_size_selection', 'select_cdna',
         'recover_cdna_from_gel_reagent', 'recover_cdna_from_gel',
         'precipitate_gel_cdna_reagent', 'precipitate_gel_cdna', 'circligase', 'circularize_cdna', 'cut_oligo',

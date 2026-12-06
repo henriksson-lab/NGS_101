@@ -248,6 +248,21 @@ def protocol_graph():
     digested = g.product('rnase_treated', 'DNA and RNA digestion products remain together', K.MOLECULAR, state=mixture(('DNA', (role('FAIRE genomic DNA'),)), ('RNA debris', (role('RNA digestion products; physically retained until next cleanup'),))))
     g.react('rna_digest', 'Digest RNA without prematurely discarding its products', S.DIGESTION, ((recovered, R.TEMPLATE), (rnase, R.CATALYST)), (digested,))
     dna = cleanup(g, 'dna_cleanup', 'Source spin-column cleanup capable of recovering 75–200 bp DNA', digested, molecule('FAIRE DNA', (role('FAIRE-enriched genomic fragment'),)))
+    sizing_source = 'Giresi and Lieb, Methods, FAIRE DNA cleanup paragraph'
+    sized_aliquot = g.product('optional_faire_gel_aliquot', 'Optional aliquot of purified FAIRE DNA', K.QC)
+    library_stock = g.product('faire_library_stock', 'Purified DNA retained for library preparation',
+                              K.MOLECULAR, state=dna.state)
+    g.react('allocate_optional_faire_gel', 'If verifying fragment size, reserve an analytical aliquot',
+            S.SPLIT, ((dna,R.TEMPLATE),), (sized_aliquot,library_stock),
+            source=sizing_source, changes_molecule=False)
+    sizing_gel = g.input('optional_faire_qc_gel', '1% agarose gel', K.CONDITION, source=sizing_source)
+    sized = g.product('optional_faire_gel_result', 'Purified FAIRE DNA size distribution', K.QC)
+    g.react('measure_optional_faire_gel', 'Optionally check the recovered FAIRE fragment distribution',
+            S.GENERIC, ((sized_aliquot,R.TEMPLATE),(sizing_gel,R.CONDITION)), (sized,),
+            source=sizing_source, changes_molecule=False)
+    g.mark_terminal(Terminal(sized.id,Disposition.QC,'Optional measurement; the source often omits it.'))
+    g.declare_reviewed_scope(('allocate_optional_faire_gel', sizing_gel.id, 'measure_optional_faire_gel'), sizing_source)
+    dna = library_stock
     mass = g.input('library_starting_mass', 'Source 100–200 ng library input', K.CONDITION)
     library_dna = g.product('faire_library_input', 'Selected mass of purified FAIRE DNA',
                             K.MOLECULAR, state=dna.state)

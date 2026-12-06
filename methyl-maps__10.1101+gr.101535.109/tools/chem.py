@@ -239,7 +239,26 @@ def protocol_graph():
     graph.declare_reviewed_scope(
         ("solid_p1_beads", "solid_bead_recovery", "solid_recover", "solid_enrichment",
          "solid_enrich", "solid_end_enzyme", "solid_end_dutp", "solid_end_modify"), bead_guide)
-    graph.sequence(library, SequencingPlan(
+    deposition_source = 'Applied Biosystems SOLiD 3 Plus Instrument Operation Guide PN 4442357A, chapter 2'
+    chosen_beads = graph.product("solid_selected_beads", "Guide-reference bead aliquot selected for deposition",
+                                 MaterialKind.MOLECULAR, inferred=True)
+    unused_beads = graph.product("solid_stored_beads", "Remaining prepared beads in the guide workflow",
+                                 MaterialKind.MOLECULAR, inferred=True)
+    graph.react("solid_allocate_beads", "INFERRED — allocate prepared beads for slide deposition",
+                StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (chosen_beads, unused_beads),
+                changes_molecule=False, source=deposition_source)
+    graph.mark_terminal(Terminal(unused_beads.id, Disposition.STORED,
+                                 "The guide stores the remainder. The study's amount remains open."))
+    slide = graph.input("solid_slide", "Deposition chamber and sequencing slide",
+                        MaterialKind.CONDITION, inferred=True, source=deposition_source)
+    loaded = graph.product("solid_sequencing_slide", "Guide-reference slide carrying prepared mate-pair beads",
+                           MaterialKind.LIBRARY, inferred=True)
+    graph.react("solid_deposit_beads", "INFERRED — deposit prepared beads onto the sequencing slide",
+                StepKind.GENERIC, ((chosen_beads, InputRole.TEMPLATE), (slide, InputRole.CONDITION)),
+                (loaded,), changes_molecule=False, source=deposition_source)
+    graph.declare_reviewed_scope(("solid_allocate_beads", "solid_slide", "solid_deposit_beads"),
+                                 deposition_source)
+    graph.sequence(loaded, SequencingPlan(
         acquired_roles=("Read 1", "Read 2"), read_lengths={"Read 1":25, "Read 2":25},
         limitation="The SOLiD acquisition reports 25-base R2 and F2 tags. "
                    "Exact sequencing primer contacts and platform read geometry remain open."))
@@ -261,7 +280,7 @@ def render_page():
         head("Methyl-MAPS"), '<main class="wrap"><h1>Methyl-MAPS</h1>',
         '<p><a href="01_source_access.html">Research notes</a></p>', info(SOURCE),
         info("Private preview of the human restriction-enzyme compartment after mate-pair linker ligation."),
-        workflow_panel(workflow_from_protocol_graph(graph, "library")),
+        workflow_panel(workflow_from_protocol_graph(graph, "solid_sequencing_slide")),
         panel(solid_reference_contacts().rows(),
               caption="INFERRED — P1/P2 PCR contacts on the 2009 SOLiD 3 Plus guide reference"),
         info("The original places test and production PCR after on-bead processing. "

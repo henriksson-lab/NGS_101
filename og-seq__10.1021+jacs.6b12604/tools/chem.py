@@ -34,7 +34,10 @@ def render_page():
              info('Private incomplete model. ' + CAVEAT)]
     for label, terminal in PREVIEWS:
         parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
-    parts.extend([info(READOUT), '</main>'])
+    parts.extend([info(READOUT),
+                  info('For the WT-MEF enrichment, paired reads map to NCBI37/mm9. '
+                       'MACS compares mapped enriched-library reads with the matched input. '
+                       'The resulting peaks report regional enrichment.'), '</main>'])
     return '\n'.join(parts)
 
 def selftest():

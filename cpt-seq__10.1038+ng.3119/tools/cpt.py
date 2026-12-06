@@ -16,6 +16,10 @@ from protocol_graph import (ProtocolGraph,InputRole as R,MaterialKind as K,StepK
 
 PAGE_FILE='cpt-seq.html'
 PUBLISHED_PDF = "https://web.stanford.edu/class/gene211/pdfs/Amini-haplotype-resolved-whole-genome-nature-genetics-2014.pdf"
+COMPANION_SUPPLEMENT = (
+    'https://genome.cshlp.org/content/suppl/2014/10/06/gr.178319.114.DC1/'
+    'Supplemental_Material.pdf'
+)
 INDEX_SOURCE = "https://content.ilabsolutions.com/wp-content/uploads/2013/04/Illumina-adapter-Sequences.pdf#page=3"
 SOURCE = "Amini et al. (2014), doi:10.1038/ng.3119, final published Online Methods and corrected Supplementary Figures 3–4/Table 4 (20 May 2015)"
 INDEX_NOTICE = "Oligonucleotide sequences © 2007-2012 Illumina, Inc. All rights reserved."
@@ -36,12 +40,15 @@ KNOWN_PRIMERS=(sp.custom('Read 1','Extended ME A',EXTENDED_A,SOURCE),
 
 GENOMIC_READ_LENGTHS = {'Read 1': 51, 'Read 2': 51}
 REPORTED_INDEX_WINDOWS = (
-    sp.read_spec('Index 1 (i7)', 16, 'Reported T7 then PCR i7; physical traversal unresolved', 'extract'),
-    sp.read_spec('Index 2 (i5)', 16, 'Reported PCR i5 then T5; primer and physical traversal unresolved', 'extract'),
+    sp.read_spec('Index 1 (i7)', 16, 'T7, intervening dark cycles, then PCR i7 in the companion description', 'extract'),
+    sp.read_spec('Index 2 (i5)', 16, 'PCR i5, intervening dark cycles, then T5 in the companion description', 'extract'),
 )
 RUN_LIMIT = ('Final published Methods specify HiSeq 2000 paired-end 51-base genomic reads. '
-             'Corrected Figure 4 reports two bipartite index segments. Their physical '
-             'cycle mapping and the custom recipe remain unresolved.')
+             'Corrected Figure 4 reports two bipartite index segments. The companion study '
+             'that reused the human libraries describes dark cycles between each pair of '
+             'index components. Its description leaves the exact original programmed '
+             'cycle counts and Index 2 primer open. The matched NA12878 archive run '
+             'SRR1554094 reports 102 mean deposited bases per paired spot.')
 
 
 def identity(part):
@@ -130,6 +137,16 @@ def final_reference():
          Segment("P7 reverse complement", il.P7_RC, "p7", inferred=True)),
         name="INFERRED — A1/B1 transposons and example N501/N701 physical-well indexes",
     )
+
+
+def index_connector_spans(reference):
+    spans = {}
+    for part in reference:
+        if part.feature is not None:
+            spans[part.feature.part] = reference.span(part.name)
+    i7_gap = spans['P7'][0] - spans['T7'][1]
+    i5_gap = spans['T5'][0] - spans['P5'][1]
+    return i7_gap, i5_gap
 
 
 def index_primer_state(side):
@@ -318,10 +335,14 @@ def oligos():
 
 
 def render_page():
-    g=protocol_graph();sc=Scene();sc.strand('reference',list(final_reference()),label='conditional Figure3 part order')
+    g = protocol_graph()
+    reference = g.sequencing['library_for_sequencing'].library
+    i7_gap, i5_gap = index_connector_spans(reference)
+    sc = Scene()
+    sc.strand('reference', list(reference), label='Conditional Figure 3 part order')
     return '\n'.join((head('CPT-seq — bounded source model'),'<main class="wrap"><h1>CPT-seq</h1>',
         '<p class="research-notes"><a href="01_cpt-seq.html">Research notes</a></p>',
-        info('INFERRED — A1/B1 example from corrected Table4, with representative FC-121-1012 N501/N701 PCR indexes. Protein-held contiguity is not an intact covalent DNA backbone. The custom bipartite-index read mapping remains unresolved; this private partial page has no complete-protocol marker.'),
+        info('INFERRED — A1/B1 example from corrected Table4, with representative FC-121-1012 N501/N701 PCR indexes. Protein-held contiguity is not an intact covalent DNA backbone. The exact original index-cycle program and Index 2 primer remain open.'),
         info(f'<a href="{PUBLISHED_PDF}">Final published Online Methods</a> and '
              f'<a href="{INDEX_SOURCE}">Illumina September 2012 letter, p. 3</a>. {INDEX_NOTICE}'),
         info('Publisher correction: the first five Table4 rows were originally missing; the corrected20May2015 workbook is used. Figure3 appears to print connectorA ending TCCACCC, whereas that workbook prints TCCACGC. The model uses the workbook; the graphic-letter difference remains unadjudicated. No source value is silently repaired.'),
@@ -332,7 +353,11 @@ def render_page():
                    intro='Known source run-primer sites on the conditional reference. '
                          'The two 51-base genomic reads are explicit.'),
         sp.read_spec_table(REPORTED_INDEX_WINDOWS, RUN_LIMIT),
-        '<p>Corrected Figure4:Read1 cycles1–51;Index1 T7 then PCRi7,cycles52–67;Index2 PCRi5 then T5,cycles68–83;Read2 cycles84–134. How the custom recipe handles physical intervening connectors is unresolved.</p></main>'))
+        f'<p>The reconstructed molecule places {i7_gap} bases between T7 and PCR i7 '
+        f'and {i5_gap} bases between PCR i5 and T5. These are connector lengths. '
+        'The companion six-read description identifies a dark interval at each gap. '
+        'Exact programmed durations and primer operations remain open. '
+        f'<a href="{COMPANION_SUPPLEMENT}">Adey et al., CPT-seq six-read supplement</a>.</p></main>'))
 
 
 SOURCE_OLIGO_EXCEPTIONS = {

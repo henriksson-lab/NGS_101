@@ -165,3 +165,7 @@ The chemical panels illustrate the paper’s reported GCG context around the sel
 ### Checkpoint 4020 source follow-up
 
 The exact IMR90 GEO preparation lists Covaris fragmentation to about 150 bp and then 5 µg for end repair. The published Methods list fragmentation to about 200 bp within library preparation from 5 µg. The model preserves the published design and records the sample-specific source values alongside it, without assigning an exact cut distribution or assuming a different resulting library stock. [Published library Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3514679/) [GEO GSM1001125](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1001125)
+
+### IMR90 alignment and variant checking
+
+The original Sequence alignment and extraction of CG and GC methylation levels section applies MAQ bisulfite alignment on hg18, a mapping-quality filter and duplicate-start exclusion to IMR90. The bisulfite C/T strand contributes the conversion state. The genotype G strand contributes the variant check. The separate paired-end GBM pipeline is outside the selected branch. [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC3514679/)

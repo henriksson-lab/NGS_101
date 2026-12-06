@@ -248,6 +248,19 @@ def protocol_graph():
     sealed_reference = Scene()
     sealed_reference.strand('conditional ligated strand', list(forward_copy.template),
                             label='INFERRED — linker II–tag–linker I reference strand')
+    i_core = Segment('Opposite linker I paired core', revcomp(LINKER_I_BOTTOM), inferred=True)
+    i_prefix = Segment('Opposite linker I biotin-bearing prefix',
+                       LINKER_I_TOP[:-len(LINKER_I_BOTTOM)], inferred=True)
+    sealed_reference.anneal('retained linker I top interval', [i_prefix, i_core],
+                            to='conditional ligated strand', pair=(i_core.name, 'Linker I bottom'),
+                            unpaired=(i_prefix.name,), mod5='biotin', mod3='…')
+    ii_core = Segment('Opposite linker II core', LINKER_II_TOP, inferred=True)
+    sealed_reference.anneal('retained linker II top interval', [ii_core],
+                            to='conditional ligated strand', pair=(ii_core.name, 'Linker II bottom core'),
+                            mod5='…')
+    sealed_reference.note('retained linker II top interval',
+                          'The interval carries the printed linker II top sequence. Its extension '
+                          'through the other genomic backbone remains open.')
     sealed_reference.junction('conditional ligated strand', 'Linker II bottom core', TAG_REGION,
                               'Conditional linker II seal at the MmeI tag end')
     sealed_reference.junction('conditional ligated strand', TAG_REGION, 'Linker I bottom',
@@ -284,9 +297,10 @@ def protocol_graph():
     g.sequence(library, SequencingPlan(
         library=FINAL_LIBRARY, primers=SEQ_PRIMERS,
         limitation='Study GEO GSE8486 identifies GSM252783 as the CD4+ Solexa sample. '
-                   + SEQUENCING_UNAVAILABLE,
+                   + SEQUENCING_UNAVAILABLE + ' The reported 20-base tags enter MUMmer alignment, '
+                   'and only unique genomic placements are retained.',
         acquired_roles=('Read 1',),
-        read_uses={'Read 1': 'Use the reported 20-base tags for MUMmer alignment and retain unique genomic positions.'}))
+        read_uses={'Read 1': 'include'}))
     g.declare_reviewed_scope(('nuclei','dnase','cut','dnase_digest','linker1','ligation1_condition','tagged','ligate_linker1','mmei','cleaved','mmei_digest','streptavidin','retained','wash','capture','linker2','ligation2_condition','adapted','ligate_linker2','forward','reverse','pcr_condition','pcr_polymerase','amplified','pcr','page_cleanup_condition','page_cleanup_dna','page_cleanup_waste','page_cleanup'),g.authority)
     g.add_source_item(SourceItem('unreviewed_original', 'Original Supplemental Data remain unreviewed', 'The published contents identify eleven figures, Supplementary Tables and references. Figure S11 is cited for DNase offsets. The NIHMS106456 attachment body remains inaccessible. GSM252783 also cites three Crawford predecessors; the 2006 MPSS linker differs, and the DNase-chip and inspected Crawford 2004 cloning original do not establish native Solexa library geometry.'))
     return g

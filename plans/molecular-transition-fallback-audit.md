@@ -2599,3 +2599,12 @@ sample indices and loaded primer orders open until established.
 For other disabled protocols, rank the specific remaining source
 obligations and prioritize those with retrievable original tables
 or procedural supplements.
+
+### Checkpoint 4120 source priorities
+
+Check companion studies for explicit reuse of the defining study's
+samples or libraries. A reused library can establish applicable run
+evidence when the source identifies the original sample and acquisition.
+Use secondary descriptions to explain documented read ordering and
+molecular reference distances while preserving gaps in the original
+program and stock assignments.

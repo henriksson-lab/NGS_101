@@ -206,7 +206,25 @@ def wash_beads(g,prefix,label):
 
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority='Associated PMC6589398 Methods105–115 plus publisherSI custom adapters/native-HeLa extraction; no complete VOR comparison')
-    dna=g.input('dna','source purified/sonicated HeLa genomicDNA,near450bp; no glycosylase pretreatment in selected route',K.MOLECULAR,state=APHistory('input'),primary=True)
+    prep_source = 'Published Supplementary Information, DNA isolation for snAP-seq, p. 4'
+    genomic = g.input('hela_genomic_stock', 'Quick-DNA HeLa genomic eluate in Tris-HCl',
+                      K.MOLECULAR, state=APHistory('input'), primary=True, source=prep_source)
+    measured = g.product('hela_qubit_aliquot', 'Qubit 2.0 DNA concentration aliquot',
+                         K.QC, state=genomic.state)
+    sonication_input = g.product('hela_sonication_input', 'Quantified genomic DNA for Covaris shearing',
+                                  K.MOLECULAR, state=genomic.state)
+    g.react('allocate_hela_dna', 'Reserve analytical material and allocate up to 5 µg for sonication',
+            S.SPLIT, ((genomic, R.TEMPLATE),), (measured, sonication_input),
+            changes_molecule=False, source=prep_source)
+    g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Qubit 2.0 measurement of genomic stock.'))
+    sonicator = g.input('hela_covaris', 'Covaris M220 sonication', K.CONDITION, source=prep_source)
+    dna = g.product('dna', 'HeLa genomic fragments averaging 450 bp for direct snAP-seq',
+                    K.MOLECULAR, state=APHistory('input'))
+    g.react('fragment_hela_dna', 'Shear the quantified HeLa DNA before HIPS labeling',
+            S.FRAGMENTATION, ((sonication_input, R.TEMPLATE), (sonicator, R.CONDITION)),
+            (dna,), source=prep_source)
+    g.declare_reviewed_scope(('hela_genomic_stock', 'allocate_hela_dna', 'hela_covaris',
+                              'fragment_hela_dna'), prep_source)
     hips=g.input('hips','Actual molecular HIPS probe1,10mM',K.MOLECULAR)
     hips_buffer=g.input('hips_buffer','Actual40mMNaPi pH7.4/roomtemperature2h',K.CONDITION)
     tagged=g.product('hips_tagged','source HIPS-treated aldehyde classes',K.MOLECULAR,state=APHistory('hips'))

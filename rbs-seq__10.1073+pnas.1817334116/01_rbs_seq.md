@@ -165,3 +165,7 @@ The SI Appendix places PNK with ATP upstream of the two adapter ligations. The s
 ### Checkpoint 3960 source follow-up
 
 The defining SI reports Bioanalyzer measurement of library concentration, followed by NaOH denaturation and adjustment to a 15 pmol lane input. The verified concentration result now accompanies the lane-adjustment operation while the physical QC aliquot stays outside the library. The source does not establish a loading buffer or volume beyond the stated input. [Published SI Appendix, High-throughput sequencing](https://www.pnas.org/doi/suppl/10.1073/pnas.1817334116/suppl_file/pnas.1817334116.sapp.pdf)
+
+### Poly(A) processing after the lane
+
+The defining paper, Bioinformatics Methods, describes adapter trimming and Novoalign mapping to standard and bisulfite hg19 reference indexes with chromosomes, scaffolds and splice junctions. It subsequently realigns selected small and repetitive RNA classes against a distinct reference. These operations apply to the observed reads and do not resolve competing physical adapter assignments. [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6452723/)

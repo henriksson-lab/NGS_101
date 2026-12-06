@@ -229,13 +229,19 @@ def graph_for_condition(condition='K+'):
             (heated_cdna,heated_adapter), source=heat_source)
     g.declare_reviewed_scope((heat.id,"preheat_cdna_adapter"),heat_source)
     lig5=g.input("ligase5","Quick T4 DNA Ligase",K.CATALYST)
+    lig5_buffer = g.input("ligase5_buffer", "Separately added 2× Quick T4 ligation buffer",
+                          K.CONDITION, source=heat_source)
+    lig5_temperature = g.input("ligase5_temperature", "20 °C overnight", K.CONDITION,
+                               source=heat_source)
     linked5_state=linked_strand("Adapter-ligated cDNA", (RT_PART,CDNA_INSERT,A5_PART,
                          Segment("source six random nucleotides","NNNNNN",placeholder=True)),
                          (CDNA_INSERT.name,A5_PART.name),mod3="C3 spacer")
     linked5=g.product("linked5","Ligated cDNA mixture, selected linked strand shown",K.MOLECULAR,
                       state=linked5_state)
     g.react("ligate5","Join the 5′-phosphorylated DNA5′ adapter to the cDNA 3′ end",S.LIGATION,
-            ((heated_cdna,R.TEMPLATE),(heated_adapter,R.STRUCTURAL),(lig5,R.CATALYST)),(linked5,),geometry=ligation_ready("5"))
+            ((heated_cdna,R.TEMPLATE),(heated_adapter,R.STRUCTURAL),(lig5,R.CATALYST),
+             (lig5_buffer,R.CONDITION),(lig5_temperature,R.CONDITION)),
+            (linked5,),geometry=ligation_ready("5"))
     original = Construct(linked5_state.strands["strand"].segs, name="Gel-recovered adapter-ligated cDNA")
     ready=recover_cdna_slice(g, "second_cdna_gel", linked5, "75–500 nt", chemical_state=original)
     forward=g.input("forward","Table 1 forward PCR primer",K.OLIGO,state=pcr_primer_scene("forward"))
@@ -325,7 +331,7 @@ def graph_for_condition(condition='K+'):
        "adapter3", "ligase3", "ligate3", "ligate3_cleanup_reagent", "ligate3_cleanup",
        "allocate_folding_conditions", "fold_condition", "fold", "rt_primer", "rt_enzyme", "rt", "naoh", "hydrolysis_conditions",
        "hydrolyze_rna", "first_cdna_gel_reagent", "first_cdna_gel", "first_cdna_gel_extract_reagent",
-       "first_cdna_gel_extract", "adapter5", "ligase5", "ligate5",
+       "first_cdna_gel_extract", "adapter5", "ligase5", "ligase5_buffer", "ligase5_temperature", "ligate5",
        "second_cdna_gel_reagent", "second_cdna_gel", "second_cdna_gel_extract_reagent",
        "second_cdna_gel_extract", "forward", "reverse", "polymerase", "forward_allocation",
        "first_pcr_copy", "pcr",

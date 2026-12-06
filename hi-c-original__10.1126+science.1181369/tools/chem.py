@@ -224,7 +224,13 @@ def finish_library(g, captured, substrate):
     g.react('pre_cleanup_qc', 'Allocate the pre-cleanup PCR gel aliquot', S.SPLIT,
             ((amplified, R.TEMPLATE),), (retained, qc))
     pre_cleanup_qc = qc
-    cleaned = cleanup(g, 'ampure_library', 'Purify production PCR products with AMPure', retained, None)
+    ampure_reference = 'Original SOM section I and Agencourt AMPure XP 000387v001 steps 4–9; conditional recovery geometry'
+    bead_bound = cleanup(g, 'ampure_bound_library', 'INFERRED — retain production PCR DNA on magnetic beads',
+                         retained, None)
+    cleaned = cleanup(g, 'ampure_library', 'INFERRED — wash retained beads and transfer the purified eluate',
+                      bead_bound, None)
+    g.declare_reviewed_scope(('ampure_bound_library_condition', 'ampure_bound_library_step'),
+                             ampure_reference)
     library = g.product('paired_library', 'Purified Hi-C library for paired-end sequencing', K.LIBRARY)
     qc = g.product('after_ampure_qc', 'Post-cleanup library gel aliquot', K.QC)
     g.react('post_cleanup_qc', 'Allocate the post-cleanup library gel aliquot', S.SPLIT,

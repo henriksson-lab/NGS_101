@@ -176,12 +176,18 @@ def graph_for_version(version=2,collection=False):
     g.react('stop_rt', 'Heat-terminate reverse transcription before UDG digestion',
             S.THERMAL_TREATMENT, ((switched, R.TEMPLATE), (heat, R.CONDITION)),
             (stopped,), changes_molecule=False)
-    udg=g.input('udg','UDG '+('1U37°C30min' if version==1 else '2U37°C60min'),K.CATALYST)
+    udg = g.input('udg', '1 U UDG (NEB M0280S)' if version == 1 else '2 U UDG (NEB M0280S)',
+                  K.CATALYST)
+    udg_digestion = g.input('udg_digestion_buffer', 'Source TSO digestion buffer', K.CONDITION)
+    udg_temperature = g.input('udg_temperature',
+                              '37 °C for 30 min' if version == 1 else '37 °C for 60 min',
+                              K.CONDITION)
     excised=g.product('abasic_tso','Selected dU base-excision products; TSO backbone retained with AP sites and liberated uracil; cDNA/RNA remain in reaction',K.MOLECULAR, state=first_strand_view(version, switched=True, udg=True), inferred=True,
                       chemical_state={'tso':TSO.source(version).udg(),'liberated_bases':'uracil from selected dU sites; not yet physically removed','cDNA':'copied canonical DNA retained','RNA_retained':True})
-    g.react('udg_excision','INFERRED — excise TSO uracil bases while retaining copied cDNA',S.DIGESTION,((stopped,R.TEMPLATE),(udg,R.CATALYST)),(excised,))
+    g.react('udg_excision','INFERRED — excise TSO uracil bases while retaining copied cDNA',S.DIGESTION,((stopped, R.TEMPLATE), (udg, R.CATALYST), (udg_digestion, R.CONDITION),
+             (udg_temperature, R.CONDITION)), (excised,))
     g.mark_terminal(Terminal(excised.id,Disposition.UNRESOLVED,'Remaining TSO/AP processing and source PCR/index/tagmentation branches, physical cleanup, DASH and acquired read plan unassembled. Whole-well 5′ end composition and occupancy remain unassigned.'))
-    g.declare_reviewed_scope(['cell_rna','polya','atp','tail','oligo_dt','ssii','rt','tso','switch','rt_stop_heat','stop_rt','udg','udg_excision'],SOURCE)
+    g.declare_reviewed_scope(['cell_rna','polya','atp','tail','oligo_dt','ssii','rt','tso','switch','rt_stop_heat','stop_rt','udg','udg_digestion_buffer','udg_temperature','udg_excision'],SOURCE)
     if version==2:g.declare_reviewed_scope(['capping_enzyme','cap_donors'],SOURCE)
     g.add_source_item(SourceItem('unreviewed_remaining_preparation','Whole-well RNA end classes, cDNA/PCR/index branches, DASH and acquired read geometry','Published Methods123–133; SI Supplementary Protocol and TableS2'))
     if version==1:

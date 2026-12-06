@@ -75,6 +75,32 @@
         "finding": "Downstream partitioned FASTQ/STABQ processing. This inventory and entry point provide no instrument recipe."
       },
       "pass_2": null
+    },
+    {
+      "id": "adey_companion_main",
+      "role": "other",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4248320/",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Published Library Construction, PMC Cloud JATS text line 120, identifies reuse of the Amini human GM12878 libraries and archive PRJNA241346."
+    },
+    {
+      "id": "adey_companion_runs",
+      "role": "linked_material",
+      "discovered_from": "adey_companion_main",
+      "locator": "https://genome.cshlp.org/content/suppl/2014/10/06/gr.178319.114.DC1/Supplemental_Material.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Published PMC Cloud companion supplement, text lines 409\u2013417. The CPT-seq six-read description names two dark intervals between numeric and letter index components. Precise dark-cycle durations and primer operations remain open."
+    },
+    {
+      "id": "cpt_archived_na12878",
+      "role": "linked_material",
+      "discovered_from": "adey_companion_main",
+      "locator": "https://www.ncbi.nlm.nih.gov/sra/SRR1554094",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Official PRJNA241346 RunInfo, NA12878 SRR1554094/SRX660455. Paired HiSeq 2000, mean deposited spot length 102. No reads were sampled."
     }
   ],
   "linked_information": {
@@ -135,7 +161,7 @@
       "verification": "Private preview builds; 31 local checks pass; zero pairing lint problems. The original required publication source item remains the sole graph blocker."
     }
   ],
-  "conclusion": "Final published Online Methods and historical Illumina primer original now support representative indexed PCR geometry. Publication remains blocked by the required source item for the custom physical-cycle recipe. Supplementary Figure 4 reports logical read order; actual acquisition past the connectors remains open.",
+  "conclusion": "The companion published procedure identifies dark interval positions and reuse of the human libraries. Original exact programmed dark-cycle lengths, Index 2 primer and loaded index acquisition remain open.",
   "pass_1": null,
   "pass_2": null,
   "checkpoint_3540": {

@@ -130,10 +130,15 @@ def prepare_linker_bearing_rna(graph):
     substrate = Scene()
     substrate.strand('RNA', (rna,), mod3='OH', label='Representative dephosphorylated RNA end')
     substrate.ligation_end('RNA', rna.name, kind='single-strand', polarity='3-prime')
-    recover('sap_wash', 'Wash the phosphatase-treated beads before ligation', S.CLEANUP,
-            'Source high-salt, PNK and RNA ligation buffers',
-            'Washed bead-bound RNA prepared for ligation', 'Removed phosphatase and washes',
+    recover('sap_wash', 'Wash the phosphatase-treated beads twice with high-salt buffer',
+            S.CLEANUP, 'Source high-salt wash buffer',
+            'High-salt-washed bead-bound RNA', 'Removed high-salt washes', state=substrate)
+    recover('sap_pnk_wash', 'Rinse the retained beads with PNK wash buffer', S.CLEANUP,
+            'Source PNK wash buffer', 'PNK-rinsed bead-bound RNA', 'Removed PNK rinse',
             state=substrate)
+    recover('sap_ligation_wash', 'Exchange the beads into RNA ligation buffer', S.CLEANUP,
+            'Source RNA ligation buffer', 'Bead-bound RNA prepared for ligation',
+            'Removed buffer exchange liquid', state=substrate)
 
     linker = Segment('Published RNA linker', LINKER)
     linker_view = Scene()

@@ -165,3 +165,7 @@ the supplement's two 125-cycle reads. The record leaves the indexed
 oligo assignment and trimming open. No reads were sampled.
 [Official NCBI study RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=PRJNA359996) ·
 [ACS Supporting Information, p. S3](https://doi.org/10.1021/jacs.6b12604.s001)
+
+### WT-MEF input comparison after acquisition
+
+Supporting Information p. S3, Data analysis, maps FASTQ reads to NCBI37/mm9 with NovoAlign and calls enriched regions with MACS 2.03 using the input sample as control. This records the analytical handoff between the two deposited libraries. The Swift library stock and exact occupied primer contacts remain open. [Published Supporting Information](https://doi.org/10.1021/jacs.6b12604.s001)

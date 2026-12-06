@@ -29,6 +29,10 @@ DOWNSTREAM_18S = 'ACAAGGUUUCC'
 MAZF_ENDS_SOURCE = 'https://takara.co.kr/file/manual/pdf/2415A_DS.v1901Da.pdf'
 PNK_SHEET = 'https://cellagentech.com/content/product_files/Vazyme/N102_T4_Polynucleotide_Kinase.pdf'
 PNK_MECHANISM = 'https://pmc.ncbi.nlm.nih.gov/articles/PMC3592404/'
+HEK293T_REPLICATE_1 = {
+    'minus': ('GSM3566973', 'SRR8450805'),
+    'plus': ('GSM3566974', 'SRR8450806'),
+}
 NR801_CANDIDATE = 'https://www.lifesct.com/download/Manuals/NR801-VAHTS-Small-RNA-Library-Prep.pdf'
 
 
@@ -254,9 +258,12 @@ def add_library_boundary(graph, arm, recovered):
     graph.react(arm + '_load_allocation', 'Take the sequencing contribution',
                 S.SPLIT, ((retained, R.TEMPLATE),), (loading, stock))
     graph.mark_terminal(Terminal(stock.id, Disposition.UNRESOLVED, 'Amount and fate unassigned.'))
+    sample, run = HEK293T_REPLICATE_1[arm]
     graph.sequence(loading, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
-        limitation='HiSeq X10; published analysis uses paired reads. Cycle counts and binding sites remain unresolved.',
+        limitation=f'HEK293T replicate 1 ({sample}, {run}) has two 150-base deposited mates '
+                   'on HiSeq X Ten. Run-cycle settings, loaded primer contacts and index '
+                   'acquisition remain open.',
     ))
     graph.declare_reviewed_scope(
         [arm + '_' + suffix for suffix in (
@@ -325,6 +332,8 @@ def nr801_library_reference():
 
 
 def render_page():
+    from protocol_views import sequencing_limitation
+
     g = protocol_graph()
     return ('<!doctype html><html lang="en">' + head('m6A-REF-seq — source-limited prefixes') +
             '<main class="wrap"><h1>m6A-REF-seq</h1>' +
@@ -338,8 +347,10 @@ def render_page():
                  'oligos and read geometry remain unresolved.') +
             f'<p><a href="{MAZF_ENDS_SOURCE}">MazF terminal chemistry</a> · '
             f'<a href="{NR801_CANDIDATE}">NR801 candidate manual</a></p>' +
-            '<h2>Minus FTO</h2>' + workflow_panel(workflow_from_protocol_graph(g, 'minus_library')) +
-            '<h2>Plus FTO</h2>' + workflow_panel(workflow_from_protocol_graph(g, 'plus_library')) +
+            '<h2>Minus FTO</h2>' + workflow_panel(workflow_from_protocol_graph(g, 'minus_loading')) +
+            sequencing_limitation(g.sequencing['minus_loading']) +
+            '<h2>Plus FTO</h2>' + workflow_panel(workflow_from_protocol_graph(g, 'plus_loading')) +
+            sequencing_limitation(g.sequencing['plus_loading']) +
             '<h2>Conditional T4 PNK reference</h2>' + pnk_reference_panel() +
             f'<p><a href="{PNK_SHEET}">Vazyme N102 v21.1 sheet</a> · '
             f'<a href="{PNK_MECHANISM}">T4 PNK cyclic phosphate mechanism</a></p>' +

@@ -138,3 +138,5 @@ provides the reference separation, wash and elution order. The
 conditional duplex is carried through the retained material to
 concentration sampling and sequencing. The study does not identify
 the binding ratio or exact recovered size window in that paragraph.
+
+The defining workup measures proximity-ligated DNA concentration after QIAquick recovery and before dangling-end treatment. The graph separates a pre-library NanoDrop aliquot from retained contact DNA and keeps it distinct from the final sequencing-library concentration check. [Ma et al., Online Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4281301/)

@@ -102,3 +102,16 @@ the selected product. This is the order in NR801 Version 7.1 §§8-1–8-4.
 The study-era revision and occupied terminal contacts remain open.
 
 The defining paper’s Methods (RNA library construction, PDF lines 609–616) measures recovered fragmented RNA with the Qubit RNA HS assay before allocating 10 ng to NR801. The two Qubit aliquots terminate as analytical material. The paper’s 15-cycle PCR, 8% urea PAGE in 0.5× TBE, and HiSeq X10 handoff are source-qualified. The NR801 v7.1 manual describes a comparator with different standard input and gel conditions. The study-specific revision and oligos remain open. [Defining Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC6609220/). [NR801 version 7.1](https://www.lifesct.com/download/Manuals/NR801-VAHTS-Small-RNA-Library-Prep.pdf).
+
+### The matched HEK293T library pair
+
+The first HEK293T replicate comprises GSM3566973 (MazF, no FTO) and
+GSM3566974 (FTO before MazF). The official SRA experiment metadata for
+SRR8450805 and SRR8450806 report paired HiSeq X Ten sequencing and two
+150-base deposited mates with zero reported length variation. Both private
+workflows now extend through the sequencing allocation and show the matched
+run. The library adapter contacts, index acquisitions and instrument run
+settings remain open. No reads were sampled.
+[GEO study](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE125240) ·
+[MazF run](https://www.ncbi.nlm.nih.gov/sra/SRR8450805) ·
+[FTO run](https://www.ncbi.nlm.nih.gov/sra/SRR8450806)

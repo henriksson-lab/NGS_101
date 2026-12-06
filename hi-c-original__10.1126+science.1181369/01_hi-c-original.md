@@ -113,3 +113,5 @@ positions through that treatment, shearing and subsequent end
 preparation for one inferred retained contact molecule. Arbitrary
 cut locations, internal mark accessibility and recovery across the
 mixture remain unassigned.
+
+The original Supporting Online Material calls for AMPure purification of production PCR. The diagram now carries the bound DNA through a separate wash and elution under a conditional vendor reference. The study bead ratio, reagent revision and native PCR footprints remain unassigned. [Original Supporting Online Material](https://www.aidenlab.org/papers/Science.Genome.Folding.Supplemental.pdf) · [Agencourt AMPure XP 000387v001](https://www.zoology.ubc.ca/~rieseberg/RiesebergResources/wp-content/uploads/2012/03/AMPureXPProtocol.pdf#page=6)

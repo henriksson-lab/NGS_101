@@ -77,3 +77,5 @@ adapter region through the recovered RNA–cDNA preparation. The paper
 compares 24 µL against a 40 µL baseline, while this guide version
 describes 16 µL. The exact study guide revision and eluate recovery
 remain open.
+
+The native RNA loading reaction now explicitly consumes the reported FLO-MIN106 R9 flow cell. The published acquisition used a MinION MK 2.0 for 48–72 hours. Pore-entry and historical RNA002 adapter strands remain open. [Nano-C, Direct-RNA sequencing](https://pmc.ncbi.nlm.nih.gov/articles/PMC10497529/)

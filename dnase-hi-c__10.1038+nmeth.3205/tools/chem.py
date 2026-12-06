@@ -298,6 +298,22 @@ def protocol_graph():
     g.discard(precipitation_waste, 'Liquid outside the recovered precipitate; exact recovery remains open.')
     recovered=cleanup(g,'dna_recovery','Purify the DNA precipitate with QIAquick Gel Extraction Kit',
                       precipitate,precipitate.state)
+    recovery_source = 'Published whole-genome DNase Hi-C Methods, biotinylated bridge ligation and reverse crosslinking'
+    recovery_qc = g.product('recovered_dna_qc_aliquot','Concentration aliquot from recovered proximity-ligated DNA',K.QC)
+    recovered_stock = g.product('recovered_contact_dna_stock','Contact DNA retained for dangling-end treatment',
+                                K.MOLECULAR,state=recovered.state)
+    g.react('allocate_recovered_dna_qc','Reserve DNA for pre-library concentration measurement',S.SPLIT,
+            ((recovered,R.TEMPLATE),),(recovery_qc,recovered_stock),changes_molecule=False,source=recovery_source)
+    recovery_instrument = g.input('recovery_nanodrop','NanoDrop-1000 spectrophotometer',K.CONDITION,
+                                  source=recovery_source)
+    concentration = g.product('recovery_concentration','Concentration of recovered proximity-ligated DNA',K.QC)
+    g.react('measure_recovered_dna','Measure recovered DNA concentration before dangling-end treatment',S.GENERIC,
+            ((recovery_qc,R.TEMPLATE),(recovery_instrument,R.CONDITION)),(concentration,),
+            changes_molecule=False,source=recovery_source)
+    g.mark_terminal(Terminal(concentration.id,Disposition.QC,'Analytical result from pre-library DNA.'))
+    g.declare_reviewed_scope(('allocate_recovered_dna_qc',recovery_instrument.id,'measure_recovered_dna'),
+                             recovery_source)
+    recovered = recovered_stock
     dangling_source = ('PMC4281301 Online Methods, DNA dangling end removal, DNA '
                        'fragmentation, library end-repair, dA-tailing, and sequencing adaptor ligation')
     polymerase = g.input('dangling_treatment_reagent', 'T4 DNA polymerase', K.CATALYST)

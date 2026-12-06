@@ -416,8 +416,24 @@ def protocol_graph():
             geometry=PCRGeometry.unavailable(
                 dna.state,reason='The recovered converted DNA is the PCR substrate. Exact methylated '
                                  'stubby and truncated primer sequences and landing footprints remain open.'))
-    dna=amplified
-    dna=qc_split(g,'dna_qc',dna,'SourceqPCR/BioAnalyzer analyticalaliquots andretainedDNAderivedlibrary')
+    qc_source = 'Fu et al. published main Methods, library preparation and quality determination'
+    qpcr_aliquot = g.product('dna_qpcr_aliquot','DNA library qPCR aliquot',K.QC)
+    analyzer_aliquot = g.product('dna_bioanalyzer_aliquot','DNA library BioAnalyzer aliquot',K.QC)
+    dna = g.product('dna_qc_retained','DNA library retained for downstream pooling',K.LIBRARY,state=amplified.state)
+    g.react('dna_qc','Reserve library material for the two quality measurements',S.SPLIT,
+            ((amplified,R.TEMPLATE),),(qpcr_aliquot,analyzer_aliquot,dna),
+            changes_molecule=False,source=qc_source)
+    for key, aliquot, assay in (
+        ('library_qpcr', qpcr_aliquot, 'qPCR'),
+        ('library_bioanalyzer', analyzer_aliquot, 'BioAnalyzer 2000'),
+    ):
+        instrument = g.input(key+'_assay', assay, K.CONDITION, source=qc_source)
+        result = g.product(key+'_result', f'{assay} library QC result', K.QC)
+        g.react(key, f'Assess the library aliquot by {assay}', S.GENERIC,
+                ((aliquot,R.TEMPLATE),(instrument,R.CONDITION)),(result,),
+                changes_molecule=False,source=qc_source)
+        g.mark_terminal(Terminal(result.id,Disposition.QC,'Source DNA library assessment.'))
+        g.declare_reviewed_scope((key,instrument.id),qc_source)
     balancing_library = g.input(
         'balancing_library', 'Separately prepared RNA-seq or PhiX balancing library',
         K.LIBRARY,

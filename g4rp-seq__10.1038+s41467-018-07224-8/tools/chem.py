@@ -132,12 +132,19 @@ def protocol_graph():
             S.CLEANUP, ((pellet, R.TEMPLATE), (ethanol, R.CONDITION)),
             (washed_pellet, wash), source=TRIZOL)
     g.discard(wash, 'The reference workup removes the ethanol wash.')
+    dry = g.input('trizol_dry_conditions', 'Brief air or vacuum drying of the washed pellet',
+                  K.CONDITION, source=TRIZOL, inferred=True)
+    dried_pellet = g.product('trizol_dried_pellet', 'Dried RNA pellet in the guide reference',
+                             K.MOLECULAR, inferred=True, source=TRIZOL)
+    g.react('trizol_dry', 'TRIzol reference — dry the washed RNA pellet',
+            S.GENERIC, ((washed_pellet, R.TEMPLATE), (dry, R.CONDITION)), (dried_pellet,),
+            changes_molecule=False, source=TRIZOL)
     solvent = g.input('trizol_solvent', 'Enzyme-compatible RNA resuspension solution; study choice open',
                       K.CONDITION, source=TRIZOL)
     current = g.product('trizol_kept', 'Recovered RNA following TRIzol aqueous-phase workup',
                         K.MOLECULAR, inferred=True, source=TRIZOL)
-    g.react('trizol_recovery', 'TRIzol reference — dry the pellet briefly and resuspend the RNA',
-            S.GENERIC, ((washed_pellet, R.TEMPLATE), (solvent, R.CONDITION)), (current,),
+    g.react('trizol_recovery', 'TRIzol reference — resuspend the dried RNA pellet',
+            S.GENERIC, ((dried_pellet, R.TEMPLATE), (solvent, R.CONDITION)), (current,),
             changes_molecule=False, source=TRIZOL,
             reason='Study carrier, solvent and specific recovery settings remain open.')
     dnase=g.input('dnase','Source DNase treatment, exact preparation/workup unreviewed',K.CATALYST)
@@ -502,7 +509,7 @@ def protocol_graph():
     ), SOURCE)
     g.declare_reviewed_scope((
         'trizol_isopropanol', 'trizol_precipitate', 'trizol_ethanol', 'trizol_wash',
-        'trizol_solvent', 'trizol_recovery',
+        'trizol_dry_conditions', 'trizol_dry', 'trizol_solvent', 'trizol_recovery',
     ), TRIZOL)
     g.add_source_item(SourceItem('unreviewed_kit','Historical RiboZero/TruSeq, remaining TRIzol workup and full read geometry','Published mainMethods138/148'))
     return g

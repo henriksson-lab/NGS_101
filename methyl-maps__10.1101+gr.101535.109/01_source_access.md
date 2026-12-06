@@ -87,3 +87,7 @@ band selection and keeps the separate test PCR outside that pool.
 ### Checkpoint 3980 source follow-up
 
 The Applied Biosystems SOLiD 4 guide separates the library PCR primer ends and the downstream sequencing primer contacts in its 2 × 25 mate-pair architecture. The conditional P1/P2 diagram now explicitly identifies its two captured sites as PCR contacts. The earlier study stock and native ePCR junction remain open. [SOLiD 4 guide, pp. 44–46](https://tools.thermofisher.com/content/sfs/manuals/SOLiD4_Library_Preparation_man.pdf#page=46)
+
+### SOLiD sequencing-slide handoff
+
+Applied Biosystems PN 4442357A, chapter 2, Deposit the beads and Install slide(s), distinguishes the aliquot transferred for deposition from remaining templated beads. The selected beads are deposited on the slide before it is installed in the instrument. The schematic marks this as a historical comparator. No study-specific guide revision, chamber type or loaded bead amount is assigned. [Applied Biosystems instrument guide](https://tools.thermofisher.com/content/sfs/manuals/4442357A.pdf#page=24)

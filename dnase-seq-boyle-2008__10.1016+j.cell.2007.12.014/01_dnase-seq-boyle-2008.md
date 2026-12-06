@@ -193,3 +193,5 @@ sample metadata does not establish a raw read cycle count.
 ### Checkpoint 4020 source follow-up
 
 The cited 2004 Crawford original describes cloning DNase hypersensitive sites into a separate library. Its endpoint supplies no native Boyle Solexa contacts. The defining article independently identifies 20-base Solexa tags as the input to MUMmer alignment and uses unique genomic positions for analysis. The graph records that processing scope while leaving instrument cycles open. Official PMC Cloud lists no objects for the Boyle article; NIHMS106456 remains inaccessible. [Crawford 2004](https://pmc.ncbi.nlm.nih.gov/articles/PMC327130/) [Boyle published article](https://boylelab.org/pubs/Cell_2008_Boyle.pdf)
+
+The conditional linker II ligation product now displays the retained complementary linker I and linker II intervals aligned to the copied strand. Pairing is computed from the printed source stocks. The other continuous backbone and linkage at the original genomic end remain open. The publisher attachment URL tested here did not return the original supplemental PDF. [Boyle et al., p. 320](https://boylelab.org/pubs/Cell_2008_Boyle.pdf#page=10)

@@ -130,3 +130,7 @@ The associated manuscript’s “Nanopore sequencing” Methods specify a first 
 ### Checkpoint 3980 source follow-up
 
 The E7546 guide exposes two supplies for one end-preparation mixture. The reaction model carries the enzyme and end-prep reaction buffer through the repair and dA-tail operations as components of the same prepared stock. The cited manuscript establishes the module family; the independently inspected 2019 v1 remains a period comparator and does not establish exact historical composition or LSK108 geometry. [NEB E7546 v1 protocol](https://doi.org/10.17504/protocols.io.4nngvde) [Associated nanoNOMe Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7704922/)
+
+### Flow-cell loading
+
+The associated manuscript, Nanopore sequencing Methods, specifies a physical dose of more than 400 ng of adaptor-ligated DNA per flow cell and identifies two reported flow-cell types. The model separately allocates the library and loads it. It does not choose a flow-cell type for an individual sample. [Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC7704922/)
