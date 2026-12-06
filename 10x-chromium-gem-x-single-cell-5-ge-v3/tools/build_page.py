@@ -4,7 +4,8 @@ import sys
 from pathlib import Path
 HERE=Path(__file__).resolve().parent; sys.path[:0]=[str(HERE),str(HERE.parents[1]/"lib")]
 import tenx_5p_v3 as V
-from protocol_views import PrimerBindingSection, handoff_section
+from protocol_graph import AnnotationSlot
+from protocol_views import PrimerBindingSection, handoff_section, render_annotations
 from chemdraw import Scene,annotation_rows,oligo,panel,protocol_graph_panels
 from page import head,info
 OUT=HERE.parent/"10x-5prime-v3.html"
@@ -12,6 +13,7 @@ def render():
     lib=V.final_library(); cdna=V.amplified_cdna(); graph=V.protocol_graph()
     return "\n".join([head("10x GEM-X 5' Gene Expression v3 chemistry"),'<div class="wrap" data-protocol-complete="true">','<h1>10x Chromium GEM-X Single Cell 5&#39; Gene Expression v3</h1>',info('Primary chemistry source: <a href="https://www.10xgenomics.com/support/universal-five-prime-gene-expression/documentation/steps/library-prep/chromium-gem-x-single-cell-5-v3-gene-expression-user-guide">10x Genomics User Guide CG000733 Rev A</a>.'),
       '<h2>Reaction workflow</h2>'+protocol_graph_panels(graph,cls="long"),
+      render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
       handoff_section(graph),
       '<div class="caveat"><b>Intermediate oligos.</b> The gel-bead TSO and complete final library follow CG000733. Exact current-kit RT Primer B and ligation-mix structures are not established in this declaration; source review remains open. Its kit contents list cDNA Primers PN-2000089 (p. 9); the same part number has forward and reverse sequences in the <a href="https://cdn.10xgenomics.com/image/upload/v1660261285/support-documents/CG000331_ChromiumNextGEMSingleCell5-v2_UserGuide_RevE.pdf">earlier CG000331 Rev E guide</a> (p. 73). Assigning those sequences to GEM-X v3 depends on the part number denoting the same formulation across guides; CG000733 does not print their bases. Dotted regions and steps labelled <b>INFERRED</b> reconstruct intermediates that remain unresolved.</div>',
       '<h2>Key oligo</h2><seq>'+oligo("barcoded GEM-X gel-bead TSO",V.bead_tso(),mods="bead; 3' rGrGrG")+'</seq>',

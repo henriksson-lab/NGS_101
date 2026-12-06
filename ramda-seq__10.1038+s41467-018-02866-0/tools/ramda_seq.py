@@ -89,8 +89,17 @@ def protocol_graph():
     g.react('rt_ramda','Coupled reverse transcription, cDNA nicking and displacement',StepKind.REVERSE_TRANSCRIPTION,((cleaned,InputRole.TEMPLATE),(nsr,InputRole.STRUCTURAL),(dt,InputRole.STRUCTURAL),(rt,InputRole.CATALYST),(dnase,InputRole.CATALYST),(gp32,InputRole.CONDITION),(program,InputRole.CONDITION)),(amplified,))
     second=g.input('second_nsr','source complementary second-strand NSR pool',MaterialKind.OLIGO,state=primer_pool('2nd_MmNSR_1',SECOND_NSR_1))
     kl=g.input('klenow','Klenow Fragment3′→5′exo−; ramp4→37°C1°C/min,37°C30min',MaterialKind.CATALYST)
+    second_source = "Published Hayashi et al. Methods, standard plate library preparation, JATS line 182"
+    second_buffer = g.input('second_buffer', 'NEB buffer 2 in second-strand mix',
+                            MaterialKind.CONDITION, source=second_source)
+    second_dntps = g.input('second_dntps', 'dNTPs in second-strand mix',
+                           MaterialKind.MOLECULAR, source=second_source)
     ds=g.product('ds_cdna','second-strand-copied RamDA cDNA plus carried reaction components',MaterialKind.MOLECULAR,state=second_mixture())
-    g.react('second_strand','Synthesize complementary cDNA in standard plate conditions',StepKind.EXTENSION,((amplified,InputRole.TEMPLATE),(second,InputRole.STRUCTURAL),(kl,InputRole.CATALYST)),(ds,))
+    g.react('second_strand','Synthesize complementary cDNA from the post-RT mixture',StepKind.EXTENSION,
+            ((amplified,InputRole.TEMPLATE),(second,InputRole.STRUCTURAL),(kl,InputRole.CATALYST),
+             (second_buffer,InputRole.CONDITION),(second_dntps,InputRole.STRUCTURAL)),
+            (ds,),source=second_source)
+    g.declare_reviewed_scope((second_buffer.id,second_dntps.id),second_source)
     recovered=cleanup(g,'pre_tagment',ds,'15µl AMPureXP; washed bead-bound cDNA directly eluted in6µl1×TagmentDNA Buffer',duplex())
     loaded=g.input('xt_transposome','historical Nextera XT loaded transposomes; native strands unassigned',MaterialKind.ADAPTER)
     tn5=g.input('xt_tn5','Nextera XT Tn5;2/5volume standard plate preparation',MaterialKind.CATALYST)

@@ -411,6 +411,19 @@ def protocol_graph() -> ProtocolGraph:
                     StepKind.LIGATION,
                     ((depleted, InputRole.TEMPLATE), (ra3, InputRole.STRUCTURAL),
                      (ligase, InputRole.CATALYST)), (ligated,), geometry=ra3_ligation_geometry())
+        anneal_source = "VASA-seq published Methods, downstream library preparation, PMC9750877 line 390"
+        anneal_hold = graph.input(f"{fmt}_rtp_anneal_conditions", "Source RTP anneal hold and rapid cooling",
+                                  MaterialKind.CONDITION,source=anneal_source)
+        primed = graph.product(f"{fmt}_rtp_primed", f"RA3-ligated VASA-{fmt} aRNA prepared with RTP",
+                               MaterialKind.MOLECULAR,state=ligated.state,
+                               chemical_state=ligated.chemical_state)
+        carried_primer = graph.product(f"{fmt}_rtp_carried", "RTP already added before reverse transcriptase",
+                                       MaterialKind.OLIGO,state=rtp.state)
+        graph.react(f"{fmt}_rtp_anneal","Prepare adapter-ligated aRNA with RTP before reverse transcriptase",
+                    StepKind.HYBRIDIZATION,
+                    ((ligated,InputRole.TEMPLATE),(rtp,InputRole.STRUCTURAL),(anneal_hold,InputRole.CONDITION)),
+                    (primed,carried_primer),source=anneal_source)
+        graph.declare_reviewed_scope((anneal_hold.id,f"{fmt}_rtp_anneal"),anneal_source)
         cdna_state = Scene()
         copying = copied_cdna = None
         if fmt == "drop":
@@ -429,7 +442,7 @@ def protocol_graph() -> ProtocolGraph:
                                MaterialKind.MOLECULAR, state=cdna_state, chemical_state=copied_cdna)
         graph.react(f"{fmt}_second_rt", f"Reverse-transcribe VASA-{fmt} aRNA from RTP",
                     StepKind.REVERSE_TRANSCRIPTION,
-                    ((ligated, InputRole.TEMPLATE), (rtp, InputRole.STRUCTURAL),
+                    ((primed, InputRole.TEMPLATE), (carried_primer, InputRole.STRUCTURAL),
                      (rt, InputRole.CATALYST)), (second,), geometry=copying)
         rnase_a = graph.input(f"{fmt}_rnase_a", "RNase A after second reverse transcription", MaterialKind.CATALYST)
         dna_only = graph.product(f"{fmt}_rna_depleted_cdna", f"VASA-{fmt} cDNA after RNA digestion", MaterialKind.MOLECULAR, state=cdna_state, chemical_state=copied_cdna)

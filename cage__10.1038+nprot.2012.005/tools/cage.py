@@ -8,7 +8,7 @@ from adapter_ligation import AdapterLigationGeometry
 from captrap import CapTrappedHybrid
 from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow,
                       complement_segments, feature, oligo, revcomp)
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (DetailView, InputRole, MaterialKind, ProtocolGraph,
                             Disposition, SequencingPlan, SourceClaim, SourceDiscrepancy,
                             StepKind, Terminal)
@@ -313,8 +313,11 @@ def protocol_graph():
         "Which ratio was used for the reported libraries is not stated."))
     ligase5=graph.input("five_prime_ligase","DNA Ligation Kit Mighty Mix (PEG), 16 h",
                         MaterialKind.CATALYST)
+    ligated_view = _five_prime_product()
+    ligated_reference = Construct(ligated_view.strands["ligated cDNA"].segs,
+                                 name="Recovered 5′-linker-ligated cDNA")
     linked=graph.product("linked","5′-linker-ligated cDNA",MaterialKind.MOLECULAR,
-                         state=tuple(_five_prime_product().rows()))
+                         state=ligated_view,chemical_state=ligated_reference)
     graph.react("ligate_five_prime","Ligate the barcoded SOL linker to captured cDNA",
                 StepKind.LIGATION,
                 ((released,InputRole.TEMPLATE),(linker5,InputRole.STRUCTURAL),
@@ -325,7 +328,8 @@ def protocol_graph():
         beads = graph.input(step_id + "_beads", f"AMPure XP for cleanup {pass_number}",
                             MaterialKind.SELECTION)
         eluate = graph.product(output_id, f"5′-linker-ligated cDNA after cleanup {pass_number}",
-                               MaterialKind.MOLECULAR, state=linked.state)
+                               MaterialKind.MOLECULAR, state=recovered.state,
+                               chemical_state=recovered.chemical_state)
         excluded = graph.product(step_id + "_excluded", "Excluded linker and cleanup fractions",
                                  MaterialKind.WASTE)
         graph.react(step_id, f"Recover linker-ligated cDNA by AMPure cleanup {pass_number}",
@@ -336,14 +340,18 @@ def protocol_graph():
         graph.declare_reviewed_scope((step_id, beads.id), SOURCE)
         recovered = eluate
     second_primer=graph.input("second_primer","5′-biotinylated 2nd SOL primer",
-                              MaterialKind.OLIGO,state=SECOND_STRAND_PRIMER)
+                              MaterialKind.OLIGO,state=Construct((Segment("2nd SOL", SECOND_STRAND_PRIMER),)))
     polymerase=graph.input("second_polymerase","TaKaRa LA Taq; 94/42/68 °C",
                            MaterialKind.CATALYST)
+    second_copy = PrimerExtension(
+        recovered.chemical_state, second_primer.state, len(SECOND_STRAND_PRIMER),
+        "The printed 2nd SOL primer pairs with the lower-linker-derived handle on the recovered cDNA.")
     duplex=graph.product("duplex","double-stranded CAGE construct",MaterialKind.MOLECULAR,
-                         state=tuple(_second_strand_scene().rows()))
+                         state=tuple(_second_strand_scene().rows()),
+                         chemical_state=second_copy.product("Source-qualified second CAGE strand"))
     graph.react("second_strand","Synthesize the second CAGE strand",StepKind.EXTENSION,
                 ((recovered,InputRole.TEMPLATE),(second_primer,InputRole.STRUCTURAL),
-                 (polymerase,InputRole.CATALYST)),(duplex,))
+                 (polymerase,InputRole.CATALYST)),(duplex,),geometry=second_copy)
     phosphatase=graph.input("phosphatase","Antarctic phosphatase",
                             MaterialKind.CATALYST)
     dephosphorylated=graph.product("dephosphorylated","5′-linker-dephosphorylated duplex",

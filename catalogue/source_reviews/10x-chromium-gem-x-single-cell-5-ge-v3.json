@@ -364,6 +364,20 @@
       ],
       "verification": "Four focused tests and schematic build passed; pairing clean; zero chemistry contradictions.",
       "oligo_scraper": "Ran the cached bundle scraper with a 12-hit display limit. The pass concerns stock allocation and makes no sequence edits."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-7440",
+      "reviewer": "root",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "10x CG000733 Rev A §§2.1–2.2; CG000331 Rev E predecessor Appendix p. 73 PN-2000089 and RT primer.",
+      "oligo_scraper": "Ran the bundle scraper and read the selected route in the original.",
+      "findings": "Compute and show conditional contacts on the SILANE-recovered representative first strand and its first PCR copy.",
+      "deferred": [
+        "Exact current poly(dT) primer and catalog formulation remain open. The native reaction retains conditional source scope."
+      ],
+      "scope": "Bounded native analytical route and first-copy review.",
+      "verification": "Cached and empty-source focused suites passed. Normal preview and pairing lint passed."
     }
   ],
   "checkpoint_4920_scope": "CG000733 Rev A §2.4 p. 52 points to §3.5; for GEX, local §5.5 p. 81 gives the actual cycle table and points back to §2.4. The measured yield informs cycle selection and the production PCR draws both primer contributions from one selected TT well. Existing open physical primer and precursor limits remain.",

@@ -30,7 +30,7 @@ def preamble() -> str:
 unbarcoded SOLiD fragment library is then prepared from it.</info></p>
 <div class="caveat"><b>Source boundary.</b> The recovered 2009 Online Methods and supplementary oligo table
 define this unbarcoded workflow: 80–130 bp sheared cDNA, 150–200 bp adapter-ligated
-gel fraction and 8–10 library-PCR cycles. The later 2010 barcoded P2 extension is excluded.</div>
+gel fraction and 8–10 library-PCR cycles. The later 2010 barcoded P2 extension is excluded. The UP1 pairing assumes a complete UP2 copy.</div>
 """
 
 
@@ -154,7 +154,7 @@ def main() -> None:
     blocked_pcr = graph.steps["blocked_pcr"].geometry
     parts = [head("Tang 2009 library chemistry"), preamble(), oligos(),
              "<h2>Library construction</h2>",
-             protocol_graph_panels(graph, cls="long"),
+             protocol_graph_panels(graph, cls="long", annotations=True),
              panel(blocked_pcr.rows(), cls="long",
                    caption="The two amine-modified primers face inward on a representative purified cDNA duplex."),
              sequencing(graph)]

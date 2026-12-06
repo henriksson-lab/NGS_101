@@ -47,6 +47,9 @@ def sr_cdna_reference():
     view = Scene()
     view.strand('first cDNA', sr_primer_contact().template.segments,
                 label='INFERRED — kit-reference copy of the 5′ adaptor and RNA interval')
+    view.strand('retained RNA', [role('Adaptor-bearing RNA and other RT material')],
+                label='RNA and RT constituents remain in the PCR mixture')
+    view.note('retained RNA', 'Hybrid occupancy and sample-specific adaptor bodies remain unassigned.')
     return view
 
 
@@ -110,7 +113,9 @@ def small_rna_library(g, arm, rna):
                         K.MOLECULAR)
     react('smallrna_kit', cdna, 'Amplify and index the RNA-derived cDNA',
           S.PCR, (*primers, polymerase), indexed,
-          geometry=PCRGeometry.unavailable(view, reason='The common kit-reference SR contact is checked separately. Study-specific adapter occupancy and the indexed primer site remain open.'))
+          geometry=PCRGeometry.unavailable(cdna.state, reason='The common kit-reference SR contact is checked on a '
+                                           'selected first cDNA. The whole incoming RT preparation is retained, '
+                                           'and study-specific occupancy and the opposite index site remain open.'))
     g.declare_reviewed_scope(tuple(scope), NEB_SMALL_RNA)
     return indexed
 

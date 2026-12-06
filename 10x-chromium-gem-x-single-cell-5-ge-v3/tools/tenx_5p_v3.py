@@ -9,8 +9,8 @@ import sys as _sys
 from pathlib import Path as _Path
 _sys.path.insert(0, str(_Path(__file__).resolve().parents[2]))
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
-from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
+from pcr import PCRGeometry, PrimerExtension
+from protocol_graph import DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import molecule, role
 from protocol_handoff import export_material
 
@@ -103,6 +103,20 @@ def protocol_graph():
                 ((recovered, InputRole.TEMPLATE), (pf, InputRole.STRUCTURAL), (pr, InputRole.STRUCTURAL), (pol, InputRole.CATALYST)),
                 (amplified,), geometry=PCRGeometry.unavailable(recovered.state,
                     reason="PN-2000089 primer sequences are catalog-linked; complete current-kit cDNA ends are not established in this model."))
+    recovered_strand = Construct(recovered.state.strands["switched"].segs,
+                                 name="Representative SILANE-recovered first strand")
+    first_copy = PrimerExtension(
+        recovered_strand, forward, len(forward),
+        "The catalog-linked forward primer contacts the copied bead-TSO end of the inferred first strand.",
+    )
+    second_copy = PrimerExtension(
+        first_copy.product("Representative completed first PCR copy"), reverse, len(reverse),
+        "The catalog-linked reverse primer contacts the RT-primer-derived region on the completed first copy.",
+    )
+    graph.annotate(DetailView("preamp", "INFERRED — first PCR copy from the SILANE eluate",
+                              first_copy.statement, state=first_copy.rows()))
+    graph.annotate(DetailView("preamp", "INFERRED — primer contact on the first PCR copy",
+                              second_copy.statement, state=second_copy.rows()))
     cleaned = cleanup(graph, amplified, "cdna_cleanup", "SPRIselect 0.6X cDNA cleanup (§2.3)",
                       "cleaned_cdna", "SPRIselect-purified amplified cDNA",
                       "unbound short products and PCR reagents in the 0.6X supernatant")

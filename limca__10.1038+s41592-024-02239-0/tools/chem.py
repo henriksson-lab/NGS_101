@@ -33,7 +33,8 @@ def switched_reference():
   *rt_parts(),
   role('transcript antisense cDNA; native extent unassigned'),
   role('native switch junction and terminal G-copy extent unassigned'),
-  Segment('copied TSO DNA prefix',revcomp(TSO_DNA)),
+  Segment('template-switch prefix outside the ISPCR contact', revcomp(TSO_DNA[len(ISPCR):])),
+  Segment('copied TSO ISPCR contact', revcomp(TSO_DNA[:len(ISPCR)])),
  ],name='LiMCA switched single-strand cDNA')
 
 def ss_cdna():
@@ -119,8 +120,15 @@ def protocol_graph():
  kapa=inp('kapa','KAPA HiFi HotStart, source 21-cycle program',M.CATALYST)
  initial=PrimerExtension(native,isp_body,len(ISPCR),
                          'ISPCR first lands on the copied TSO SMART end of the actual single strand.')
+ copied_strand = initial.product("Representative first ISPCR copy")
+ paired_scene = Scene()
+ paired_scene.strand("switched", list(native), label=native.name)
+ paired_scene.anneal("copy", list(copied_strand), to="switched",
+                     pair=(isp_body.segments[0].name, "copied TSO ISPCR contact"),
+                     unpaired=tuple(segment.name for segment in copied_strand if segment.is_role_token()),
+                     label=copied_strand.name)
  paired=g.product('rna_preamp_duplex','Representative duplex after first copy',M.MOLECULAR,
-                  state=native,chemical_state=initial.product())
+                  state=paired_scene,chemical_state=copied_strand)
  g.react('rna_preamp_first','Copy the switched strand within the ISPCR program',
          K.EXTENSION,((switched,I.TEMPLATE),(isp,I.STRUCTURAL),(kapa,I.CATALYST)),
          (paired,),geometry=initial)
@@ -128,7 +136,7 @@ def protocol_graph():
  primer=PCRPrimer('ISPCR',ISPCR,anneal_nt=len(ISPCR))
  g.react('rna_preamp','Amplify the duplex within the source 21-cycle ISPCR program',K.PCR,
          ((paired,I.TEMPLATE),(isp,I.STRUCTURAL),(kapa,I.CATALYST)),(rna,),
-         geometry=PCRGeometry.symmetric(native,primer,statement='The same printed ISPCR '
+         geometry=PCRGeometry.symmetric(paired.chemical_state,primer,statement='The same printed ISPCR '
              'primer binds opposing SMART ends after the first copy. Both copies are '
              'within the same polymerase program; the RNA and junction remain symbolic.'))
  rna=clean('rna_pre_cleanup','0.7×AMPure cleanup',rna)

@@ -89,6 +89,20 @@
   "conclusion": "Second pass found a linked contemporaneous kit manual; no missing claim accepted.",
   "bounded_checks": [
     {
+      "round": "post-7460",
+      "reviewer": "checkpoint_7460_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Physical switched ssDNA and conditional IS primer first-copy reference",
+      "locations": "Ramsköld et al. 2012 defining PMC3467340 description line 113 and historical Clontech SMARTer manual PT5163-1 March 2011 Figure 2 and IS reagent instructions pp. 8–9, 15–16",
+      "findings": "Confirmed the graph’s conditional IS-contact depiction is separate from the actual switched template entering PCR. The period manual verifies reagent roles without resolving native primer occupancy.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact reagent revision and native commercial TSO/IS primer oligo orders remain open."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-6940",
       "reviewer": "checkpoint_6940_source_reader",
       "date": "2026-12-06",

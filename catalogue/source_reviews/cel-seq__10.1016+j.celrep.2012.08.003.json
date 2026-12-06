@@ -204,6 +204,20 @@
   "conclusion": "The original 2012 article has two independent reads and establishes reaction order, but its linked detailed supplement remains unavailable. Exact original oligo and sequencing-primer absence cannot be accepted.",
   "bounded_checks": [
     {
+      "round": "post-7460",
+      "reviewer": "checkpoint_7460_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Original CEL-Seq post-RA3 native first-copy stage",
+      "locations": "Hashimshony et al. 2012 published Supplement mmc4 Reverse transcription and PCR lines 324–374",
+      "findings": "Confirmed the original kit RTP anneals on the selected 6 µL aliquot before the RT mix. The graph already distinguishes annealing and copying, with no transfer of the CEL-Seq2 random-hexamer route.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact RTP order and RP1/RPIX contact on the physical strand remain open; the IVT alignment is unchanged."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-6900",
       "reviewer": "checkpoint_6900_source_reader",
       "date": "2026-12-06",

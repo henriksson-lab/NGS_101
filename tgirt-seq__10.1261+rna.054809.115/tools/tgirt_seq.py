@@ -8,7 +8,7 @@ import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature, revcomp
 from pcr import PCRGeometry, PrimerExtension
-from protocol_graph import DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
+from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import molecule, role
 
 TITLE = 'TGIRT-seq — Qin 2016 RNA-adapter / cDNA-ligation method'
@@ -151,8 +151,9 @@ def protocol_graph():
                 geometry=AdapterLigationGeometry.known('single-strand', adapter_scene(),
                     statement='Original Methods and Fig.1 specify a 5-prime-adenylated, 3-prime-blocked R1R donor ligated to the cDNA 3-prime end.'))
     column = graph.input('minelute', 'MinElute column', MaterialKind.SELECTION)
+    recovered_ref = Construct(dual.state.strands['cdna'].segs, name='Recovered R2R–cDNA–R1R single strand')
     cleaned = graph.product('cleaned_ligation', 'MinElute-purified ligated cDNA',
-                            MaterialKind.MOLECULAR, state=dual.state)
+                            MaterialKind.MOLECULAR, state=dual.state, chemical_state=recovered_ref)
     ligation_waste = graph.product('ligation_waste', 'Separated column fractions',
                                   MaterialKind.WASTE)
     graph.react('clean_ligation', 'Repurify ligated cDNA on the MinElute column',
@@ -162,23 +163,53 @@ def protocol_graph():
     p5 = graph.input('p5_primer', 'original unindexed P5 PCR primer', MaterialKind.OLIGO,
                       state=Construct((Segment('P5 PCR primer', P5_PRIMER),), name='original P5 primer'))
     p7 = graph.input('p7_primer', 'original indexed P7 PCR primer; barcode unassigned', MaterialKind.OLIGO,
-                      state=molecule('P7 indexed primer', P7_PARTS))
+                      state=molecule('P7 indexed primer', P7_PARTS), chemical_state=Construct(P7_PARTS))
     polymerase = graph.input('pcr_polymerase', 'Phusion High-Fidelity DNA polymerase', MaterialKind.CATALYST)
-    first = PrimerExtension(Construct(cleaned.state.strands['cdna'].segs,
-                                      name='Recovered R2R–cDNA–R1R single strand'),
+    first = PrimerExtension(cleaned.chemical_state,
                             p5.state, len(R1_SITE),
                             'The P5 primer copies purified, R1R-ligated cDNA; the P7 arm can bind its complementary daughter.',
                             template_mod3=cleaned.state.strands['cdna'].mod3)
-    graph.annotate(DetailView(cleaned.id, 'First P5-primed copy on the recovered strand',
-                              first.statement, state=first.rows()))
+    pcr_source = "Qin et al. 2016, plasma RNA-seq Methods and Supplemental Fig. S1"
+    first_ref = first.product("Representative P5-initiated strand")
+    first_scene = Scene()
+    first_scene.strand("P5 daughter", list(first_ref), label=first_ref.name)
+    first_product = graph.product("p5_first_copy", first_ref.name, MaterialKind.MOLECULAR,
+                                  state=first_scene, chemical_state=first_ref, inferred=True)
+    p5_carried = graph.product("p5_carried", p5.label, p5.kind, state=p5.state)
+    p7_carried = graph.product("p7_carried", p7.label, p7.kind, state=p7.state, chemical_state=p7.chemical_state)
+    pol_carried = graph.product("pol_carried", polymerase.label, polymerase.kind)
+    graph.react("copy_p5", "INFERRED — P5 primer copies recovered ligation product", StepKind.EXTENSION,
+                ((cleaned, InputRole.TEMPLATE),(p5, InputRole.STRUCTURAL),
+                 (p7, InputRole.STRUCTURAL),(polymerase, InputRole.CATALYST)),
+                (first_product,p5_carried,p7_carried,pol_carried), geometry=first, source=pcr_source)
+    second = PrimerExtension(first_ref, Construct(P7_PARTS), len(il.TRUSEQ_READ2),
+                             "The indexed P7 primer pairs to the copied R2R arm.")
+    second_ref = second.product("Representative P7-initiated strand")
+    paired = Scene()
+    paired.strand("P7 daughter", list(second_ref), label=second_ref.name)
+    paired.anneal("P5 daughter", list(first_ref), to="P7 daughter",
+                  pair=(first_ref.segments[-1].name, P7_PARTS[-1].name),
+                  unpaired=tuple(part.name for part in first_ref if part.is_role_token()),
+                  label=first_ref.name)
+    founder = graph.product("founding_duplex","Representative paired PCR founders",
+                            MaterialKind.MOLECULAR,state=paired,chemical_state=second_ref,inferred=True)
+    p5_after = graph.product("p5_after_copy", p5.label, p5.kind, state=p5.state)
+    p7_after = graph.product("p7_after_copy", p7.label, p7.kind, state=p7.state, chemical_state=p7.chemical_state)
+    pol_after = graph.product("pol_after_copy", polymerase.label, polymerase.kind)
+    graph.react("copy_p7", "INFERRED — indexed P7 primer copies the P5 daughter", StepKind.EXTENSION,
+                ((first_product,InputRole.TEMPLATE),(p5_carried,InputRole.STRUCTURAL),
+                 (p7_carried,InputRole.STRUCTURAL),(pol_carried,InputRole.CATALYST)),
+                (founder,p5_after,p7_after,pol_after),geometry=second,source=pcr_source)
     amplified = graph.product('amplified', 'Unpurified amplified DNA',
                               MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
-    graph.react('index_pcr', 'Amplify with original P5/indexed P7 primers (12 Phusion cycles)', StepKind.PCR,
-                ((cleaned, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL), (p7, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (amplified,),
-                geometry=PCRGeometry.unavailable(cleaned.state,
-                    reason='The incoming ligation product is single-stranded. The P5 contact is verified on '
-                           'that strand in the first-copy view; P7 needs the copied complement and its barcode '
-                           'tail is unassigned.'))
+    graph.react('index_pcr', 'Amplify the paired descendants in the original Phusion PCR', StepKind.PCR,
+                ((founder, InputRole.TEMPLATE),(p5_after,InputRole.STRUCTURAL),
+                 (p7_after,InputRole.STRUCTURAL),(pol_after,InputRole.CATALYST)),(amplified,),
+                geometry=PCRGeometry.unavailable(
+                    founder.state,
+                    reason="Both source primer footprints are checked in the founding copies. "
+                           "The complete indexed P7 primer and exact product span depend on the "
+                           "unassigned width of the selected index."))
     beads = graph.input('ampure', 'AMPure XP beads', MaterialKind.SELECTION)
     library = graph.product('library', FINAL_LIBRARY.name, MaterialKind.LIBRARY,
                             state=amplified.state)

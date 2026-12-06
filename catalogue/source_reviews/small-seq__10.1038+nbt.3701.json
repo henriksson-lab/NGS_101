@@ -467,6 +467,18 @@
         "Exact initial study instrument/guide and earlier attachment originals remain open."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "7460",
+      "reviewer": "audit_7460_actual_first_copy",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical first copy and actual primer-bearing substrate",
+      "documents": 1,
+      "locations": "Hagemann-Jensen et al. published detailed protocol s41596-018-0049-y, First PCR amplification steps 22–24",
+      "findings": "The RT reaction now produces the surplus RTP used by PCR. RP1 initiates the first copy and the retained RTP supplies the reverse contact. The scope does not assign physical recovery of all RNA or unoccupied primer classes.",
+      "deferred": [
+        "The scope does not assign physical recovery of all RNA or unoccupied primer classes."
+      ]
     }
   ]
 }

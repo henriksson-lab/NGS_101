@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 from chemdraw import Construct, Scene, Segment, revcomp, complement_segments
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import (Disposition, Terminal, InputRole,MaterialKind,ProtocolGraph,SequencingPlan,StepKind)
+from protocol_graph import (DetailView, Disposition, Terminal, InputRole,MaterialKind,ProtocolGraph,SequencingPlan,StepKind)
 UP1_HANDLE = "ATATGGATCCGGCGCGCCGTCGAC"
 UP2_HANDLE = "ATATCTCGAGGGCGCGCCGGATCC"
 DT_LEN = 24
@@ -44,7 +44,7 @@ def native_state(stage):
         if stage == "tail": parts += [role("TdT tail","variable 3′ poly(dA) tail; length unassigned")]
         sc.strand("first",parts,label="native first-strand cDNA")
     elif stage == "second":
-        sc.strand("second",list(amplified_cdna()),label="actual UP2-extended second-strand DNA; not yet PCR-amplified")
+        sc.strand("second",list(amplified_cdna()),label="representative complete UP2-extended second strand")
         sc.strand("original",[Segment("UP1",UP1),role("first copy","original first-strand DNA"),role("tail","variable TdT poly(dA)")],label="original first strand; annealed extent unassigned")
     elif stage in ("pcr", "blocked"):
         parts=list(amplified_cdna())
@@ -159,6 +159,19 @@ def protocol_graph():
     g.react("second_strand","Extend UP2 on poly(dA)-tailed cDNA",K.EXTENSION,((tail,R.TEMPLATE),(up2,R.STRUCTURAL),(pol,R.CATALYST)),(second,))
     pcr_up1=inp("pcr_up1","UP1 supplied for cDNA amplification after Exonuclease I",
                 M.OLIGO,up1.state)
+    copied_up1 = Segment("UP1 complement in a complete UP2 copy", revcomp(UP1), inferred=True)
+    source_contact = Segment("UP1 PCR primer", UP1)
+    contact_view = Scene()
+    contact_view.strand("complete_copy", [copied_up1],
+                        label="INFERRED — UP1 copy window on a complete second strand")
+    contact_view.anneal("pcr_up1", [source_contact], to="complete_copy",
+                        pair=(source_contact.name, copied_up1.name))
+    g.annotate(DetailView(
+        second.id, "INFERRED — UP1 contact after a complete UP2 extension",
+        "This pairing follows if UP2 extension copied through the full UP1 region. "
+        "The selected source does not establish the copied extent or the original poly(dA) tail register.",
+        state=contact_view,
+    ))
     amp=prod("cdna_amplified","20-cycle cDNA daughters plus residual originals","pcr",
              chemical_state=amplified_cdna())
     g.react("cdna_pcr","UP1/UP2 PCR20cycles (95°C30s,67°C1min,72°C6min+6s/cycle)",K.PCR,((second,R.TEMPLATE),(pcr_up1,R.STRUCTURAL),(up2,R.STRUCTURAL),(pol,R.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(second.state,reason="Actual UP2-extended native strands, first-strand originals and residual RNA enter PCR; variable tail/landing positions are not assigned exact geometry."))

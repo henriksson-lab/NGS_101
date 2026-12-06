@@ -377,9 +377,11 @@ def protocol_graph():
     first_view.strand("first cDNA", list(first_cdna), mod5="biotin")
     cdna=graph.product("cdna","small-RNA first-strand cDNA",MaterialKind.MOLECULAR,
                        state=first_view, chemical_state=first_cdna)
-    graph.react("reverse_transcribe","Reverse-transcribe from RTP",StepKind.REVERSE_TRANSCRIPTION,
-                ((doubly,InputRole.TEMPLATE),(rtp,InputRole.STRUCTURAL),
-                 (rt,InputRole.CATALYST)),(cdna,), geometry=rt_extension)
+    excess_rtp = graph.product("rtp_carryover", "Unincorporated RTP retained in the RT mixture",
+                               MaterialKind.OLIGO, state=rtp.state)
+    graph.react("reverse_transcribe", "Reverse-transcribe from RTP", StepKind.REVERSE_TRANSCRIPTION,
+                ((doubly,InputRole.TEMPLATE),(rtp,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),
+                (cdna,excess_rtp), geometry=rt_extension)
     rp1=graph.input("rp1","RP1 forward PCR primer",MaterialKind.OLIGO,state=Construct([Segment("RP1", RP1)]))
     pol=graph.input("polymerase","Phusion Hot Start II polymerase",MaterialKind.CATALYST)
     rp1_copy = PrimerExtension(cdna.chemical_state, rp1.state,
@@ -395,7 +397,7 @@ def protocol_graph():
                                  chemical_state=first_duplex)
     graph.react("copy_rp1", "Extend RP1 on the RTP-derived strand in the first PCR",
                 StepKind.EXTENSION, ((cdna,InputRole.TEMPLATE),(rp1,InputRole.STRUCTURAL),
-                (rtp,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(initial_copy,),
+                (pol,InputRole.CATALYST)),(initial_copy,),
                 geometry=rp1_copy, source=SOURCE)
     graph.declare_reviewed_scope(("copy_rp1",), SOURCE)
     pcr1_state=pcr1_product()
@@ -405,7 +407,7 @@ def protocol_graph():
                        state=pcr1_state)
     graph.react("pcr1","Amplify with RP1 and leftover RTP",StepKind.PCR,
                 ((initial_copy,InputRole.TEMPLATE),(rp1,InputRole.STRUCTURAL),
-                 (rtp,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(pcr1,),
+                 (excess_rtp,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(pcr1,),
                 geometry=PCRGeometry.exact(
                     first_duplex, PCRPrimer("RP1", RP1, anneal_nt=RP1_ANNEAL_NT),
                     PCRPrimer("RTP", RTP),

@@ -121,6 +121,20 @@
   "conclusion": "First located reading only. No absence accepted; source gaps and independent second pass remain open.",
   "bounded_checks": [
     {
+      "round": "post-7460",
+      "reviewer": "checkpoint_7460_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "5′ linker-bearing recovered first cDNA as second-strand template",
+      "locations": "Takahashi et al. 2012 published PMC4094379 Steps 33–36 lines 631–667, Table 1 primer line 1495",
+      "findings": "Retained the covalently ligated lower handle through both cleanups and verified the biotinylated second-strand primer against the source-bearing recovered material.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Native cDNA insert and exact sample barcode assignment remain symbolic."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-6780",
       "reviewer": "checkpoint_6780_source_reader",
       "date": "2026-12-06",

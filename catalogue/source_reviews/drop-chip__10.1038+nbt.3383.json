@@ -295,6 +295,18 @@
       "deferred": [
         "Study adapter and primer product identity"
       ]
+    },
+    {
+      "round": "7460",
+      "reviewer": "audit_7460_actual_first_copy",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical first copy and actual primer-bearing substrate",
+      "documents": 1,
+      "locations": "Published PMC4636926 Methods, ChIP wash, repeated PacI treatment and final library preparation",
+      "findings": "Confirmed final PCR follows the separately recovered post-PacI preparation, rather than raw ligated DNA. Existing graph follows the recovered template and remains conditional at occupied contacts. The full study PCR primer orders and native binding sites remain unresolved.",
+      "deferred": [
+        "The full study PCR primer orders and native binding sites remain unresolved."
+      ]
     }
   ],
   "checkpoint_6320_renderer_check": {

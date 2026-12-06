@@ -335,6 +335,17 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("tagmentation", "Tagment the amplified cDNA", StepKind.TAGMENTATION,
                 ((purified, InputRole.TEMPLATE), (tn5_adapter, InputRole.STRUCTURAL),
                  (tn5, InputRole.CATALYST)), (tagged,))
+    xt_source = "PIP-seq published Methods, PMC10635830 line 267; Illumina 15031942 v03, pp. 6–7 comparator"
+    nt = graph.input("xt_neutralization", "Nextera XT tagmentation neutralization condition",
+                     MaterialKind.CONDITION, source=xt_source, inferred=True)
+    ready = graph.product("neutralized_tagged_cdna", "Conditionally neutralized tagged cDNA",
+                          MaterialKind.MOLECULAR, state=tagged.state, inferred=True)
+    graph.react("neutralize_tagged_cdna", "INFERRED — neutralize the tagged cDNA before indexing",
+                StepKind.QUENCHING, ((tagged, InputRole.TEMPLATE), (nt, InputRole.CONDITION)),
+                (ready,), changes_molecule=False, source=xt_source,
+                reason="The historical XT guide supports direct PCR on the neutralized mixture. "
+                       "The study used its own P5 primer and does not state its kit revision.")
+    graph.declare_reviewed_scope((nt.id, "neutralize_tagged_cdna"), xt_source)
     p5 = graph.input("p5_primer", "Published bead-end-selective P5 primer",
                      MaterialKind.OLIGO, state=p5_library_primer())
     p7 = graph.input("p7_primer", "N7xx indexed P7 primer; study member unassigned",
@@ -345,15 +356,15 @@ def protocol_graph() -> ProtocolGraph:
     library = graph.product("library", final.name, MaterialKind.LIBRARY, state=final,
                             inferred=True, source=unresolved)
     graph.react("library_pcr", "Select the bead end and PCR-complete the library", StepKind.PCR,
-                ((tagged, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
+                ((ready, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
                  (p7, InputRole.STRUCTURAL), (xt_pcr_mix, InputRole.CATALYST)), (library,),
                 geometry=PCRGeometry.unavailable(
-                    tagged.state, reason="The selected bead-end interval is shown. The native s7 junction, "
+                    ready.state, reason="The selected bead-end interval is shown. The native s7 junction, "
                                          "opposing strand and occupied primer sites remain unresolved. The "
                                          "conditional companion view checks both local contacts."),
                 source=unresolved)
     reference = tagged_pcr_reference()
-    graph.annotate(DetailView(tagged.id, "INFERRED — P5/N7xx contacts on a copied bead-end fragment",
+    graph.annotate(DetailView(ready.id, "INFERRED — P5/N7xx contacts on a copied bead-end fragment",
                               reference.statement, state=reference.rows()))
     acquisition_source = "PIP-seq protocol, published Methods, PMC10635830 JATS line 267"
     other_libraries = graph.input("other_libraries", "Other independently indexed PIP-seq libraries",

@@ -462,6 +462,18 @@
       ],
       "scope": "Bounded precursor geometry repair to the selected preprint implementation. The blocked final-version source review and missing-information gate are unchanged.",
       "verification": "Focused tests, page build, pairing lint, source-oligo guard and source-review schema checked."
+    },
+    {
+      "round": "7460",
+      "reviewer": "audit_7460_actual_first_copy",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical first copy and actual primer-bearing substrate",
+      "documents": 2,
+      "locations": "Published PMC5894354 workflow Figure 1A and original biorxiv 104844v1 Methods on recovery and initial PCR hold",
+      "findings": "Verified the selected preprint-qualified input is plate-transferred recovered tagmented material. Its first extension precedes the two-site PCR diagram. Existing source qualification retained. The published description differs at lysis/pooling. The final procedural supplement remains unresolved for exact equivalence.",
+      "deferred": [
+        "The published description differs at lysis/pooling. The final procedural supplement remains unresolved for exact equivalence."
+      ]
     }
   ],
   "checkpoint_5060_scope": "Checked two renderings of the final article and did not collapse preprint workup into the unresolved exact final supplement. No graph change justified.",

@@ -197,6 +197,20 @@
         "Exact kit order, study primer contacts and selected sample aliquot quantities remain open."
       ],
       "verification": "Original comparison and scraper; no reads sampled."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-7440",
+      "reviewer": "root",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Published Hayashi et al. PMC5809388 JATS line 182, standard plate preparation.",
+      "oligo_scraper": "Ran the bundle scraper and read the selected route in the original.",
+      "findings": "Carry the actual post-RT mixture into second-strand synthesis and identify its newly added dNTP and buffer contributions.",
+      "deferred": [
+        "Individual native NSR occupancy and historical XT indexing contacts remain open."
+      ],
+      "scope": "Bounded native analytical route and first-copy review.",
+      "verification": "Cached and empty-source focused suites passed. Normal preview and pairing lint passed."
     }
   ]
 }

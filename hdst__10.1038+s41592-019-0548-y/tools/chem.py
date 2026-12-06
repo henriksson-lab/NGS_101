@@ -3,6 +3,7 @@ from pathlib import Path
 import sys
 H=Path(__file__).resolve().parent
 sys.path[:0]=[str(H),str(H.parents[1]/"lib")]
+from copy import deepcopy
 from dataclasses import replace
 from chemdraw import Construct,Scene,Segment,feature,oligo,revcomp,complement_segments
 from protocol_model import role
@@ -84,8 +85,12 @@ def arna_scene(ligated=False,template_state=None):
  add_duplex(sc,"DNA template",coding,"Independent promoter DNA duplex; may persist after cleanup")
  sc.strand("prior populations",[role("possible original RNA, USER fragments, primers and other reaction products; recovery unresolved")],label="independent possible carried species")
  return sc
-def second_cdna_scene():
- sc=arna_scene(True);sc.strand("second cDNA",[role("native secondRT primer/adapter-derived end; geometry unassigned"),*rc_parts(arna_parts())],label="actual secondRT-derived ssDNA entering native PCR")
+def second_cdna_scene(template_state=None):
+ source = arna_scene(True) if template_state is None else template_state
+ sc = deepcopy(source)
+ arna_insert = source.strands["new aRNA"].segs[:-1]
+ sc.strand("second cDNA", [role("native secondRT primer/adapter-derived end; geometry unassigned"),
+                           *rc_parts(arna_insert)], label="Selected second-RT-derived single DNA strand")
  return sc
 FINAL_LIBRARY=Construct([role("native PCR/Read1 end"),*identity_parts(),role("native transcript insert"),role("native opposite PCR/index end; width unassigned",molecular_feature=INDEX)],name="HDST source-limited library")
 SEQ_PRIMERS=();FINAL_CAPTION="Physical15/14/15barcodes+UMI5; native outer ends/index scheme unassigned."
@@ -123,10 +128,10 @@ def protocol_graph():
  t7=inp("t7","T7IVT reagents with RNA nucleotides; detailed conditions deferred")
  arna=op("ivt","Transcribe new antisense RNA from paired T7promoter",StepKind.TRANSCRIPTION,((ds,InputRole.TEMPLATE),(t7,InputRole.CATALYST)),arna_scene(template_state=ds.state));arna=clean("ivt_cleanup","Jemt reaction cleanup after IVT",arna)
  adapter=inp("rna_adapter","native RNA3′adapter; ordered strand/end chemistry deferred",MaterialKind.ADAPTER);rl=inp("rna_ligase","Jemt RNA-adapter ligation mix; exact enzyme deferred")
- ageo=AdapterLigationGeometry("unavailable","unavailable",(arna_scene(),),"Native RNA/adapter ligation geometry open pending applicability review of predecessor Ståhl2016SI oligos; actual RNA input retained.")
+ ageo=AdapterLigationGeometry("unavailable","unavailable",(arna.state,),"Native RNA/adapter ligation geometry open pending applicability review of predecessor Ståhl2016SI oligos; actual RNA input retained.")
  arna=op("rna_ligate","Ligate native RNA3′adapter",StepKind.LIGATION,((arna,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(rl,InputRole.CATALYST)),arna_scene(True),geometry=ageo);arna=clean("rna_ligation_cleanup","Jemt reaction cleanup after RNAadapter ligation",arna)
  rtp=inp("second_rt_primer","native adapter-complementary secondRT primer; unassigned",MaterialKind.OLIGO);rt2=inp("second_rt","Jemt second cDNA-synthesis enzyme; detailed identity deferred")
- copied=op("second_rt_copy","Copy adapter-ligated RNA into actual ssDNA",StepKind.REVERSE_TRANSCRIPTION,((arna,InputRole.TEMPLATE),(rtp,InputRole.STRUCTURAL),(rt2,InputRole.CATALYST)),second_cdna_scene());copied=clean("second_rt_cleanup","Jemt reaction cleanup after second cDNA synthesis",copied)
+ copied=op("second_rt_copy","Copy adapter-ligated RNA into actual ssDNA",StepKind.REVERSE_TRANSCRIPTION,((arna,InputRole.TEMPLATE),(rtp,InputRole.STRUCTURAL),(rt2,InputRole.CATALYST)),second_cdna_scene(arna.state));copied=clean("second_rt_cleanup","Jemt reaction cleanup after second cDNA synthesis",copied)
  f=inp("forward","native library forward primer; unassigned",MaterialKind.OLIGO);r=inp("reverse","native library indexed opposite primer; member/width unassigned",MaterialKind.OLIGO);pol=inp("pcr_mix","native indexing PCR mix; detailed chemistry deferred")
  final=second_cdna_scene();add_duplex(final,"expected library",list(FINAL_LIBRARY),"native expected library plus possible carried originals/copies")
  library=out("library","HDST native amplified library",final,MaterialKind.LIBRARY)

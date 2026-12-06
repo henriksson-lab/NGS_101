@@ -210,6 +210,20 @@
   "conclusion": "VASA-plate GEO mapping recovered with 384 exact barcodes. Published drop indexes are in Table S12. Inherited 2012 plate adapters and 2018 v3 bead scheme need original source review.",
   "bounded_checks": [
     {
+      "round": "post-7460",
+      "reviewer": "checkpoint_7460_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Actual RA3 ligate first-copy annealing and terminal primer boundaries",
+      "locations": "Salmen et al. 2022 published PMC9750877 Methods lines 388–392 and Supplementary Table 12 MOESM13 printed terminal primer families",
+      "findings": "Marked the RTP/ligated RNA annealing hold before adding reverse transcriptase in both workflows. The verified drop RTP contact remains on the actual source-derived state.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Neither printed drop terminal PCR footprint establishes a first contact on the modeled recovered strand; the far-end copied boundary and plate-specific detailed precursor remain open."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-7060",
       "reviewer": "checkpoint_7060_source_reader",
       "date": "2026-12-06",

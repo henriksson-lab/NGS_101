@@ -297,18 +297,24 @@ def graph_for(protocol: str) -> ProtocolGraph:
                        mod5="biotin")
     founder = graph.product("founding_cdna", "First STRT-PCR copy with its template",
                             MaterialKind.MOLECULAR, state=paired_view, chemical_state=preamp_state)
+    pcr_source = "Islam et al. 2011 published Methods, sample preparation, PMC3129258 line 1283"
+    carried_primer = graph.product("preamp_primer_carried","STRT-PCR primer carried within the same tube",
+                                   MaterialKind.OLIGO,state=preamp_primer.state)
+    carried_polymerase = graph.product("preamp_polymerase_carried","Advantage2 mix in the same tube",
+                                       MaterialKind.CATALYST)
     graph.react("copy_strt_primer", "Extend STRT-PCR on the switched template within preamplification",
                 StepKind.EXTENSION, ((clean, InputRole.TEMPLATE),
                                      (preamp_primer, InputRole.STRUCTURAL),
-                                     (polymerase, InputRole.CATALYST)), (founder,), geometry=founding)
+                                     (polymerase, InputRole.CATALYST)), (founder,carried_primer,carried_polymerase),
+                geometry=founding,source=pcr_source)
     graph.declare_reviewed_scope(("copy_strt_primer",), source + "; first-strand synthesis and PCR")
     amplified = graph.product("amplified_cdna", "biotinylated amplified cDNA",
                               MaterialKind.MOLECULAR, state=preamp_state)
     graph.react("preamp", "Amplify pooled cDNA: 20 cycles with the single STRT-PCR primer",
                 StepKind.PCR,
                 ((founder, InputRole.TEMPLATE),
-                 (preamp_primer, InputRole.STRUCTURAL),
-                 (polymerase, InputRole.CATALYST)), (amplified,),
+                 (carried_primer, InputRole.STRUCTURAL),
+                 (carried_polymerase, InputRole.CATALYST)), (amplified,),
                 geometry=PCRGeometry.symmetric(
                     preamp_state, primer, statement="The first copy makes the opposite SMART contact."))
     qc_template = graph.product("preamp_qc_aliquot", "5 µL cDNA aliquot for the sizing check",

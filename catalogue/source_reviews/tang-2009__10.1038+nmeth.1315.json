@@ -292,6 +292,18 @@
         "Exact aliquot volume, choice of cycle count and native SOLiD loading geometry remain open."
       ],
       "verification": "11 native checks, page build, pairing lint and diff check; no reads sampled."
+    },
+    {
+      "round": "7460",
+      "reviewer": "audit_7460_actual_first_copy",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical first copy and actual primer-bearing substrate",
+      "documents": 1,
+      "locations": "Published version-of-record PDF, Online Methods around lines 956–965",
+      "findings": "Added the computed source-UP1 primer contact only as a conditional view for a complete UP2 extension. The native heterogeneous second-strand input remains the actual PCR substrate. Native copied extent and the poly(dA) tail register remain open.",
+      "deferred": [
+        "Native copied extent and the poly(dA) tail register remain open."
+      ]
     }
   ]
 }

@@ -201,6 +201,18 @@
         "The exact period RAD4 original and historical C3POa commit/settings remain unassigned."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "7460",
+      "reviewer": "audit_7460_actual_first_copy",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical first copy and actual primer-bearing substrate",
+      "documents": 1,
+      "locations": "Published PMC6166824 Methods, Rolling circle amplification and post-T7 recovery",
+      "findings": "Tracked magnetic transfer of debranched concatemers into the final size selection. Residual beads remain separate. The amplification uses the separately recovered native cDNA circles. Individual random-hexamer sites and complete downstream commercial adapter contacts remain unresolved.",
+      "deferred": [
+        "Individual random-hexamer sites and complete downstream commercial adapter contacts remain unresolved."
+      ]
     }
   ],
   "checkpoint_5160_scope": "Read the original upstream method and distinguished the historical RAD4 stock comparator from the inherited cDNA stock.",

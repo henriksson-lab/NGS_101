@@ -4350,3 +4350,11 @@ Check whether the template is recovered single-stranded material, a
 first copying product, or an already amplified duplex. Assign contacts
 only where the selected source establishes the input and oligo. Keep
 partial or reference-only contacts explicit in the drawing.
+
+### Checkpoint 7480 source priorities
+
+Follow confirmed local primer contacts through the molecular copies
+they produce. Check that the copied strand, subsequent primer input,
+and sequencing features correspond to that same precursor. When a
+kit or earlier method supplies the sequence, record the exact revision
+and the scope of any inferred continuity.

@@ -107,6 +107,20 @@
   "conclusion": "Construction oligos are source-backed; custom run primer absence remains blocked.",
   "bounded_checks": [
     {
+      "round": "post-7460",
+      "reviewer": "checkpoint_7460_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Original STRT-PCR precursor and reagent continuity",
+      "locations": "Islam et al. 2011 published PMC3129258 Sample preparation lines 1279–1285",
+      "findings": "Retained the printed primer and polymerase in the same source tube after the verified founding copy. The separate QC withdrawal happens after bulk preamplification.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact output distribution and aliquot recovery remain open."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-10-16-breadth-first",
       "reviewer": "root",
       "date": "2026-10-16",

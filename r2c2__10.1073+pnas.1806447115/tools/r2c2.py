@@ -11,7 +11,7 @@ from circular import CircularizationGeometry, ClosedCircle
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from protocol_handoff import declare_input_origin
 from protocol_model import molecule, role
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
 
 TITLE = "R2C2 — rolling circle to concatemeric consensus"
@@ -299,15 +299,26 @@ def protocol_graph(*, human=False):
                 StepKind.DIGESTION,
                 ((retained_branched, InputRole.TEMPLATE), (t7, InputRole.CATALYST)),
                 (debranched,))
+    release_source = "Volden et al. 2018, PMC6166824 Methods, Rolling circle amplification"
+    recovered_debranched = graph.product("debranched_supernatant",
+                                         "Transferred supernatant containing debranched concatemers",
+                                         MaterialKind.MOLECULAR,state=debranched.state)
+    debranch_beads = graph.product("debranch_residual_beads", "Beads left after magnetic transfer",
+                                   MaterialKind.MOLECULAR)
+    graph.react("recover_debranched_supernatant", "Transfer the supernatant after T7 debranching",
+                StepKind.SPLIT,((debranched, InputRole.TEMPLATE),),
+                (recovered_debranched,debranch_beads),changes_molecule=False,source=release_source)
+    graph.mark_terminal(Terminal(debranch_beads.id, Disposition.UNRESOLVED,
+                                 "Residual bead-associated DNA fate is unassigned."))
     size_matrix = graph.input("size_selection", ">2-kb SPRI size-selection condition",
                               MaterialKind.SELECTION)
     long_concatemers = graph.product("long_concatemers", ">2-kb debranched concatemers",
-                                     MaterialKind.MOLECULAR, state=debranched.state)
+                                     MaterialKind.MOLECULAR, state=recovered_debranched.state)
     short_waste = graph.product("short_products", "short RCA and debranching products",
                                 MaterialKind.WASTE)
     graph.react("select_long", "Select debranched products above 2 kb",
                 StepKind.SELECTION,
-                ((debranched, InputRole.TEMPLATE), (size_matrix, InputRole.SELECTION)),
+                ((recovered_debranched, InputRole.TEMPLATE), (size_matrix, InputRole.SELECTION)),
                 (long_concatemers, short_waste))
     graph.discard(short_waste, "falls below the retained concatemer size range")
     if human:
@@ -360,7 +371,7 @@ def protocol_graph(*, human=False):
         "indexed_cdna", "dna_splint", "hifi_assembly", "assemble_circle",
         "exonucleases", "digest_linear", "circle_spri", "recover_circles", "allocate_rca",
         "random_hexamers", "phi29", "rolling_circle", "pool_rca",
-        "pre_debranch_selection", "select_before_debranch", "t7_endonuclease", "debranch", "size_selection",
+        "pre_debranch_selection", "select_before_debranch", "t7_endonuclease", "debranch", "recover_debranched_supernatant", "size_selection",
         "select_long"), SOURCE)
     if not human:
         graph.declare_reviewed_scope(("lsk108_end_prep", "lsk108_prepare"), kit_reference)
