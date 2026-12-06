@@ -4115,3 +4115,12 @@ to an output state. Review adjacent cases where only one arm or one
 molecular lineage survives workup. Keep a contact conditional when the
 published source establishes an oligo order but leaves its occurrence
 in the recovered template unresolved.
+
+### Checkpoint 6980 source priorities
+
+Prioritize source-bound publication holds where the exact missing
+original is now available or a documented source discrepancy can be
+resolved. Revisit the remaining local geometry only after confirming the
+source governs that sample and route. Record individual source and
+molecular questions when one hold covers several gaps. Check that the
+model and rendered reaction agree before changing catalogue status.

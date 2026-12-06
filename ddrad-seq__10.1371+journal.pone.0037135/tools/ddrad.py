@@ -42,10 +42,8 @@ I7_FEATURE = feature("sample_i7", "sample_index", "whitelist",
                      whitelist="published indexed PCR primer set")
 
 
-def pcr_p1_contact(template):
+def pcr_p1_contact(paired_end):
     # Check only the paired P1 interval of the actual forked input.
-    paired_end = Construct(template.strands["P1-to-P2"].segs[:4],
-                           name="Selected P1 end of the P1/P2 duplex")
     return PCRGeometry.single_contact(
         paired_end, PCRPrimer("PCR1", PCR1, anneal_nt=21), strand="bottom",
         statement="PCR1 pairs to the P1.2 arm of the selected P1/P2 molecule. "
@@ -240,7 +238,9 @@ def protocol_graph():
     size_rule=graph.input("size_rule","narrow size-selection interval",
                           MaterialKind.SELECTION)
     selected=graph.product("selected","Size-selected pool including representative P1/P2 fragments",
-                           MaterialKind.MOLECULAR,state=cleaned.state)
+                           MaterialKind.MOLECULAR,state=cleaned.state,
+                           chemical_state=Construct(cleaned.state.strands["P1-to-P2"].segs[:4],
+                                                    name="Selected paired P1 end of the P1/P2 duplex"))
     offsize=graph.product("offsize","Off-size ligation products",MaterialKind.WASTE)
     graph.react("size_select","Recover the intended fragment-size window",
                 StepKind.SELECTION,
@@ -258,7 +258,7 @@ def protocol_graph():
                 StepKind.PCR,
                 ((selected,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
                  (reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
-                (library,),geometry=pcr_p1_contact(selected.state))
+                (library,),geometry=pcr_p1_contact(selected.chemical_state))
     finish_source = 'Peterson et al., Analysis S1, PCR Amplification, steps 3–4'
     cleanup_beads = graph.input("post_pcr_beads", "AMPure XP, 1.5× beads to sample",
                                MaterialKind.SELECTION, source=finish_source)

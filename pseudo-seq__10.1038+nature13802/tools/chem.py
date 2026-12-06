@@ -202,13 +202,9 @@ def protocol_graph() -> ProtocolGraph:
                            state=PSEUDO_REV_STATE, source=PSEUDO_SOURCE)
     pol = graph.input("library_polymerase", "Phusion M0530", MaterialKind.CATALYST)
     amplified = graph.product("library_amplified", "Pseudo-seq PCR products", MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
-    circle_reference = Scene()
-    circle_reference.strand("circle traversal", list(closure.linear),
-                            label="One traversal of the single-stranded cDNA circle")
-    circle_reference.note("circle traversal", "The 3′ end returns to the 5′ end.")
     graph.react("library_pcr", "Amplify circularized cDNA with Phusion and printed indexed primers", StepKind.PCR,
                 ((circle, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL),
-                 (pol, InputRole.CATALYST)), (amplified,), geometry=PCRGeometry.unavailable(circle_reference,
+                 (pol, InputRole.CATALYST)), (amplified,), geometry=PCRGeometry.unavailable(circle.state,
                     reason="Exact PCR primers are printed. The initial landings and passage through "
                            "the two non-nucleotide spacers remain unassigned."))
     purified = _select(graph, "library_size", amplified, "Gel purify PCR products before sequencing",

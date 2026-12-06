@@ -32,6 +32,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6960",
+      "reviewer": "checkpoint_6960_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native RNA-library chemistry and conditional control copy chronology",
+      "locations": "Turchinovich et al., PMC4179956 Materials and Methods line 162 and published Supplementary Figure S5A",
+      "findings": "Confirmed that the reported RT aliquot enters one source PCR; its inferred selected copies are separate from physical transfers and exact geometry already follows the last paired-copy state.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "The control lane does not determine native RNA mixture occupancy, off-products, or read/index acquisition."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-6720",
       "reviewer": "checkpoint_6720_source_reader",
       "date": "2026-12-06",

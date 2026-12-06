@@ -250,7 +250,7 @@ def protocol_graph():
     ],name='Illumina RPIX kit reference')
     forward = g.input('pcr_f', rp1.name, K.OLIGO, state=rp1, source=ADAPTER_SOURCE, inferred=True)
     reverse = g.input('pcr_r', rpix.name, K.OLIGO, state=rpix, source=ADAPTER_SOURCE, inferred=True)
-    first = PrimerExtension(copied, rp1, len(rp1_contact),
+    first = PrimerExtension(cdna.chemical_state, rp1, len(rp1_contact),
                             'RP1 can anneal on the copied RA5 interval of a fully extended RTP product.')
     next_contact = PrimerExtension(
         first.product('Selected RP1-origin extension'), rpix, len(ra3),
@@ -266,9 +266,9 @@ def protocol_graph():
     x=op(g,'pcr',x,'INFERRED product — amplify the selected cDNA for 11–15 cycles',S.PCR,
          reagent='37.5 µL of PCR mixture containing TruSeq PML',
          structural=(forward,reverse),state=duplex)
-    for title, extension in (('RP1 contact on first-strand DNA',first),
-                             ('RPIX contact after a selected first copy',next_contact)):
-        g.annotate(DetailView('pcr','INFERRED — '+title,extension.statement+
+    for target, title, extension in ((cdna.id, 'RP1 contact on first-strand DNA', first),
+                                     ('pcr', 'RPIX contact after a selected first copy', next_contact)):
+        g.annotate(DetailView(target,'INFERRED — '+title,extension.statement+
                               ' Study-specific primer occupancy and index member remain open.',
                               state=extension.rows()))
     page = g.input('native_page_condition', 'Native 8% PAGE, target band guided by negative-control lane',

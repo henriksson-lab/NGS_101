@@ -62,18 +62,20 @@ def copied_reference(template=None):
 
 
 
-def sr_pcr_extension_view():
-    copied = copied_reference()
+def sr_pcr_extension_view(copied):
     return PrimerExtension(
         Construct(copied.strands['cdna'].segs, name='Representative full-length first copy'),
         Construct((Segment('Source SR PCR primer', SR_PCR),)),
         anneal_nt=21,
         statement='The 3′ end of the Table S11 SR primer is complementary to the copied 5′ adapter.')
 
-def conditional_indexed_contact():
+def conditional_indexed_contact(first_copy):
     """Vendor-family reference on the RT-primer region after an SR copy."""
     sc = Scene()
-    site = Segment('copied SR-RT site', revcomp(SR_RT), inferred=True)
+    copied_site = first_copy.top()[-len(SR_RT):]
+    if copied_site != revcomp(SR_RT):
+        raise ValueError('The selected SR copy must reach the original SR-RT site.')
+    site = Segment('copied SR-RT site', copied_site, inferred=True)
     sc.strand('SR-derived DNA', (
         role('previously copied cDNA; extent unassigned'),
         site,
@@ -170,10 +172,15 @@ def protocol_graph():
         g.declare_reviewed_scope((forward.id,reverse.id,mix.id,arm + '_measure_qpcr'),qc_source)
         x = pc
         mix=g.input(arm+'_longamp','Source12.5ul2xLongAmpTaqbulkstock',K.MOLECULAR);e=g.product(arm+'_pcr_enzyme','SamebulkLongAmpTaqcatalystcomponent',K.CATALYST);n=g.product(arm+'_pcr_nt','Samebulk molecular nucleotide substrate component',K.MOLECULAR);b=g.product(arm+'_pcr_buffer','Samebulkbuffercomponent',K.CONDITION);g.react(arm+'_pcr_components','Representoneactualbulkaddition,notthreeindependentstocks',S.GENERIC,((mix,R.TEMPLATE),),(e,n,b),changes_molecule=False)
+        first_copy = sr_pcr_extension_view(x.state).product('Conditional SR-derived first copy')
+        copied_duplex = Scene.duplex(
+            first_copy.segments, label='INFERRED — paired interval from the selected SR copy',
+            unpaired=tuple(part.name + "'" for part in first_copy if part.is_role_token()),
+        )
         op(arm+'_pcr','Source.625uleachSR/indexprimer+14.38ulPCRmix; prose15cyclespermissive/21restrictive versus adjacentchart12–15 retained',S.PCR,((e,R.CATALYST),(n,R.STRUCTURAL),(b,R.CONDITION),inp(arm+'_sr','Source SR forward primer from Supplementary Table S11',K.OLIGO,R.STRUCTURAL,
             state=Construct([Segment('SR PCR forward primer', SR_PCR)]),chemical_state={'source_ordering':SR_PCR_ORDER}),inp(arm+'_index','Sourceindexedprimer,wholeordering/indexunassigned',K.OLIGO,R.STRUCTURAL),
-            (cycle_choice,R.CONDITION)),PCRGeometry.unavailable(x.state,reason='The companion view checks the SR primer footprint on a representative full-length copy. The indexed primer and occupied native PCR contacts remain open.'))
-        clean(arm+'_gel','Source2.5percentlowmeltagarose90V90min/select160–200bp/MinElute13ul')
+            (cycle_choice,R.CONDITION)),PCRGeometry.unavailable(x.state,reason='The companion view checks the SR primer footprint on a representative full-length copy. The indexed primer and occupied native PCR contacts remain open.'), state=copied_duplex)
+        clean(arm+'_gel','Source2.5percentlowmeltagarose90V90min/select160–200bp/MinElute13ul', state=x.state)
         q = g.product(arm + '_qubit', 'Final Qubit aliquot', K.QC)
         retained = g.product(arm + '_retained_library', 'Library retained after final Qubit allocation',
                              K.MOLECULAR, state=x.state)
@@ -193,6 +200,7 @@ def render_page():
     from page import head, info
 
     graph = protocol_graph()
+    sr_extension = sr_pcr_extension_view(graph.materials['permissive_pcr_input'].state)
     return '\n'.join((
         head(TITLE), '<main class="wrap"><h1>' + TITLE + '</h1>',
         info('Private partial preview of the Extended poly(A) RNA preparation. '
@@ -211,9 +219,9 @@ def render_page():
         *(workflow_panel(workflow_from_protocol_graph(
             graph, arm + '_qc', stop_steps={arm + '_cdna_split'}))
           for arm in ('permissive', 'restrictive')),
-        panel(sr_pcr_extension_view().rows(),
+        panel(sr_extension.rows(),
               caption='INFERRED — SR forward primer on the copied 5′ adapter of a representative full-length cDNA'),
-        panel(conditional_indexed_contact().rows(),
+        panel(conditional_indexed_contact(sr_extension.product()).rows(),
               caption='INFERRED — conditional indexed-primer contact on an SR PCR copy'),
         '<p><a href="01_chem.html">Research notes and remaining source review</a></p></main>',
     ))

@@ -83,6 +83,20 @@
   "conclusion": "Core library oligos are published. Adapter 5′ chemical-state discrepancy is documented on the page; supplement inventory and second reader pending.",
   "bounded_checks": [
     {
+      "round": "post-6960",
+      "reviewer": "checkpoint_6960_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native RNA-derived circle consumed by library PCR",
+      "locations": "Carlile et al., PMC4224642 Methods lines 60–64",
+      "findings": "Use the actual circularized graph state as incoming PCR geometry rather than a detached linear traversal. The sealed ssDNA circle remains the PCR substrate.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "The initial primer occupancies and passage across the two non-nucleotide spacers remain unresolved."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-10-17-breadth-first-15",
       "reviewer": "root",
       "date": "2026-10-17",

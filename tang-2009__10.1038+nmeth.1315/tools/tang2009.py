@@ -124,18 +124,19 @@ def protocol_graph():
     g=ProtocolGraph("Tang 2009",authority=source)
     M,R,K=MaterialKind,InputRole,StepKind
     def inp(i,label,kind=M.CATALYST,state=None):return g.input(i,label,kind,state=state)
-    def prod(i,label,stage,kind=M.MOLECULAR):return g.product(i,label,kind,state=native_state(stage))
+    def prod(i,label,stage,kind=M.MOLECULAR,*,chemical_state=None):
+        return g.product(i,label,kind,state=native_state(stage),chemical_state=chemical_state)
     def cleanup(i,label,x):
         reagent=inp(i+"_selection",label+" recovery; exact chemistry unassigned",M.SELECTION)
-        y=g.product(i+"_retained",label+" retained mixture",x.kind,state=x.state)
+        y=g.product(i+"_retained",label+" retained mixture",x.kind,state=x.state,chemical_state=x.chemical_state)
         waste=g.product(i+"_waste","unretained fraction; class composition unassigned",M.WASTE)
         g.react(i,label,K.CLEANUP,((x,R.TEMPLATE),(reagent,R.SELECTION)),(y,waste));g.discard(waste,"physically unretained fraction; no complete RNA/oligo clearance asserted")
         return y
     def allocate(identifier, label, material, amount):
         aliquot = g.product(identifier + "_aliquot", amount, material.kind,
-                            state=material.state)
+                            state=material.state, chemical_state=material.chemical_state)
         remainder = g.product(identifier + "_remainder", "Remaining stock, if any",
-                              material.kind, state=material.state)
+                              material.kind, state=material.state, chemical_state=material.chemical_state)
         g.react(identifier, label, K.SPLIT, ((material, R.TEMPLATE),),
                 (aliquot, remainder), changes_molecule=False)
         g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
@@ -158,7 +159,8 @@ def protocol_graph():
     g.react("second_strand","Extend UP2 on poly(dA)-tailed cDNA",K.EXTENSION,((tail,R.TEMPLATE),(up2,R.STRUCTURAL),(pol,R.CATALYST)),(second,))
     pcr_up1=inp("pcr_up1","UP1 supplied for cDNA amplification after Exonuclease I",
                 M.OLIGO,up1.state)
-    amp=prod("cdna_amplified","20-cycle cDNA daughters plus residual originals","pcr")
+    amp=prod("cdna_amplified","20-cycle cDNA daughters plus residual originals","pcr",
+             chemical_state=amplified_cdna())
     g.react("cdna_pcr","UP1/UP2 PCR20cycles (95°C30s,67°C1min,72°C6min+6s/cycle)",K.PCR,((second,R.TEMPLATE),(pcr_up1,R.STRUCTURAL),(up2,R.STRUCTURAL),(pol,R.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(second.state,reason="Actual UP2-extended native strands, first-strand originals and residual RNA enter PCR; variable tail/landing positions are not assigned exact geometry."))
     recovered=cleanup("cdna_cleanup","Purify first PCR product",amp)
     blocked_input = allocate("allocate_blocked_pcr", "Draw a portion for blocked-primer PCR",
@@ -168,7 +170,7 @@ def protocol_graph():
     a1=inp("aup1","NH2-C6-UP1",M.OLIGO,astate);a2=inp("aup2","NH2-C6-UP2",M.OLIGO,bstate)
     blocked=prod("blocked","amine-primer-derived daughters; prior templates distinct","blocked")
     blocked_geometry = PCRGeometry.exact(
-        amplified_cdna(),
+        blocked_input.chemical_state,
         PCRPrimer("NH2-C6-UP2", AUP2, len(AUP2)),
         PCRPrimer("NH2-C6-UP1", AUP1, len(AUP1)),
         statement="Both full primers face inward on the representative purified PCR daughter. "

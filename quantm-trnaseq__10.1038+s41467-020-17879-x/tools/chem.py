@@ -10,13 +10,14 @@ class B:
     def stock(self,key,label,kind=K.MOLECULAR,role=R.STRUCTURAL,**kw):return(self.g.input(key,label,kind,**kw),role)
     def cat(self,key,label):return self.stock(key,label,K.CATALYST,R.CATALYST)
     def cond(self,key,label):return self.stock(key,label,K.CONDITION,R.CONDITION)
-    def op(self,key,label,kind=S.MAGIC,inputs=(),product='Actual source preparation; whole occupied substrates/products/side products and conversion unassembled',state=None,**kw):
-        y=self.g.product(key+'_product',product,K.MOLECULAR,state=state)
+    def op(self,key,label,kind=S.MAGIC,inputs=(),product='Actual source preparation; whole occupied substrates/products/side products and conversion unassembled',state=None,chemical_state=None,**kw):
+        y=self.g.product(key+'_product',product,K.MOLECULAR,state=state,chemical_state=chemical_state)
         if kind==S.MAGIC:kw.setdefault('reason','Positive source operation; whole occupied molecules, end distributions, detailed molecular products and conversion unassembled, not a source-absence claim.')
         if kind==S.GENERIC:kw['changes_molecule']=False
         self.g.react(key,label,kind,((self.x,R.TEMPLATE),)+tuple(inputs),(y,),**kw);self.x=y;return y
     def clean(self,key,label,inputs=()):
-        y=self.g.product(key+'_kept','Actual retained physical source fraction, carryover/recovery unassigned',K.MOLECULAR,state=self.x.state);w=self.g.product(key+'_waste','Actual excluded workup fraction',K.WASTE)
+        y=self.g.product(key+'_kept','Actual retained physical source fraction, carryover/recovery unassigned',K.MOLECULAR,
+                         state=self.x.state, chemical_state=self.x.chemical_state);w=self.g.product(key+'_waste','Actual excluded workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label))+tuple(inputs),(y,w));self.g.discard(w,'Actual source workup fraction excluded; no quantitative purification claim.');self.x=y;return y
     def aliquot(self,key,label,kept='Selected source aliquot',rest='Untransferred stock, amount/fate unassigned',qc=False):
         y=self.g.product(key+'_selected',kept,K.QC if qc else K.MOLECULAR,state=self.x.state);r=self.g.product(key+'_remainder',rest,K.MOLECULAR,state=self.x.state)
@@ -237,13 +238,13 @@ def protocol_graph():
                  b.stock('circ_atp','ATP supply in the named CircLigase reference; study dose unassigned',
                          source=CIRCLIGASE_REFERENCE, inferred=True),
                  b.cond('circle_conditions','CircLigase reaction conditions; study buffer and MnCl₂ assignment unresolved')),
-         state=circle_mixture,geometry=CircularizationGeometry.known(
+         state=circle_mixture, chemical_state=closed, geometry=CircularizationGeometry.known(
              'single-strand intramolecular ligation',
              statement='Figure 2e tracks the junction between the copied 3′ end and the degenerate 5′ RT-primer bases.'),
          product='CircLigase mixture with a representative closed cDNA and possible unclosed products')
     b.op('circle_heat_stop','Terminate the CircLigase reaction at 80°C for 20 min',
          S.THERMAL_TREATMENT, inputs=(b.cond('circle_stop_condition','Source heat termination'),),
-         state=circle_mixture, product='Heat-treated circularization mixture')
+         state=b.x.state, chemical_state=b.x.chemical_state, product='Heat-treated circularization mixture')
     b.clean('circle_precip','Sourceethanol/two75percentwashes/12.5ulwater',inputs=(b.stock('glycoblue_circle','ActualGlycoBluecarrier'),))
     pf=source_oligo(b,'pcr_forward','pcr_f');pr=source_oligo(b,'pcr_reverse','pcr_r')
     master=g.input('q5_master','ActualsourceNEBNextUltraIIQ5commercialmaster; detailedformulationunassembled',K.MOLECULAR)
@@ -258,7 +259,7 @@ def protocol_graph():
         f'handle. The indexed primer has a {len(reverse_contact)}-base 3′ match to a complementary '
         'copy of the other handle. That copy can follow the circular DNA arc in the reference '
         'without crossing iSp18. Actual first-copy extent and occupied products remain open.')
-    retained_rt_parts = body.segments[:4]
+    retained_rt_parts = b.x.chemical_state.linear.segments[:4]
     g.annotate(DetailView(b.x.id, 'Forward primer on the retained circular cDNA',
                           'The paired interval comes from the same RT-derived handle in the recovered circle. '
                           'The rest of the copying path is unresolved.',

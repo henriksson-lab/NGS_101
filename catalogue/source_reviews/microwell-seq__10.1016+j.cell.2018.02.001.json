@@ -131,6 +131,20 @@
   "conclusion": "First source pass and oligo scraper completed; independent second pass and unavailable linked evidence pending.",
   "bounded_checks": [
     {
+      "round": "post-6960",
+      "reviewer": "checkpoint_6960_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Four native washed-bead allocations, founding copies, and pooled WTA cDNA",
+      "locations": "Han et al., Cell STAR Methods pp. e3–e4, cDNA amplification and workup, text 2716–2730",
+      "findings": "Bind symmetric WTA geometry to the actual complementary daughter after the first copy and carry its resulting amplified duplex through pool and bead cleanup. The displayed duplex keeps its established strand orientation.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Geometry describes a derived selected duplex class; other cDNA populations are unresolved."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-6300",
       "reviewer": "checkpoint_6300_source_reader",
       "date": "2026-12-06",

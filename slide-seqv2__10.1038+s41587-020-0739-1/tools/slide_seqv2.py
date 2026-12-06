@@ -192,7 +192,7 @@ def protocol_graph():
                                           placeholder=True)]),
                               source=SOURCE+" Supplementary Table 6")
     second_pol=graph.input("second_polymerase","Klenow fragment (NEB M0210) in Maxima RT buffer "
-                           "with dNTPs, 37 °C 1 h, then three washes",MaterialKind.CATALYST)
+                           "with dNTPs, 37 °C 1 h",MaterialKind.CATALYST)
     native_second=preamp_second_strand()
     daughter_scene=Scene()
     daughter_scene.strand("Klenow daughter",list(native_second),label=native_second.name)
@@ -206,6 +206,18 @@ def protocol_graph():
                 StepKind.EXTENSION,
                 ((ss_beads,InputRole.TEMPLATE),(second_primer,InputRole.STRUCTURAL),
                  (second_pol,InputRole.CATALYST)),(duplex,))
+    wash_source = SOURCE + " Methods, Second Strand Synthesis and Library Amplification"
+    wash_buffer=graph.input("post_second_wash_buffer", "Wash Buffer after Klenow",
+                            MaterialKind.SELECTION, source=wash_source)
+    washed=graph.product("washed_second_strand", "Washed bead-associated cDNA before preamplification",
+                         MaterialKind.MOLECULAR,state=duplex.state,chemical_state=duplex.chemical_state)
+    wash_waste=graph.product("post_second_supernatant", "Removed post-Klenow wash fractions",
+                             MaterialKind.WASTE)
+    graph.react("wash_after_second_strand", "Wash and retain the second-strand bead pellet",
+                StepKind.CLEANUP, ((duplex,InputRole.TEMPLATE),(wash_buffer,InputRole.SELECTION)),
+                (washed,wash_waste), source=wash_source, changes_molecule=False)
+    graph.discard(wash_waste, "The removed source supernatant is separate from the retained bead pellet.")
+    graph.declare_reviewed_scope((wash_buffer.id,"wash_after_second_strand"),wash_source)
     tru_body=Construct([Segment("TruSeq PCR primer",TRUSEQ_PCR)],name="TruSeq PCR primer")
     sm_body=Construct([Segment("SMART PCR primer",SMART_PCR)],name="SMART PCR primer")
     fwd=graph.input("preamp_forward","TruSeq PCR primer stock",MaterialKind.OLIGO,state=tru_body,
@@ -221,7 +233,7 @@ def protocol_graph():
     preamp_pol=graph.input("preamp_polymerase","Terra PCR Direct polymerase mix (Takara 639270); "
                            "95 °C 3 min, 4 cycles (65 °C anneal), 9 cycles (67 °C anneal), 72 °C 5 min",
                            MaterialKind.CATALYST)
-    extension=PrimerExtension(native_second,tru_body,len(TRUSEQ_PCR),
+    extension=PrimerExtension(washed.chemical_state,tru_body,len(TRUSEQ_PCR),
         "After initial denaturation, the TruSeq primer can copy the dN-SMRT daughter "
         "from its complementary bead-derived site.")
     first_reference=extension.product("First TruSeq-primed PCR copy")
@@ -235,9 +247,15 @@ def protocol_graph():
     paired=graph.product("paired_preamp_input","Representative paired cDNA within preamplification",
                         MaterialKind.MOLECULAR,state=paired_view,chemical_state=first_reference)
     graph.react("preamp_first_copy","Copy a dN-SMRT daughter within the source PCR program",
-                StepKind.EXTENSION,((duplex,InputRole.TEMPLATE),(first_tru,InputRole.STRUCTURAL),
+                StepKind.EXTENSION,((washed,InputRole.TEMPLATE),(first_tru,InputRole.STRUCTURAL),
                 (preamp_pol,InputRole.CATALYST)),(paired,),geometry=extension)
-    geometry=PCRGeometry.exact(native_second,
+    founder=graph.product("paired_pcr_founder", "Paired PCR input viewed from the Klenow strand",
+                          MaterialKind.MOLECULAR, state=paired.state, chemical_state=washed.chemical_state)
+    graph.react("track_paired_pcr_founder", "Track the paired cDNA after the first PCR copy",
+                StepKind.GENERIC, ((paired,InputRole.TEMPLATE),), (founder,),
+                source=wash_source, changes_molecule=False)
+    graph.declare_reviewed_scope(("track_paired_pcr_founder",),wash_source)
+    geometry=PCRGeometry.exact(founder.chemical_state,
         PCRPrimer("SMART PCR primer",SMART_PCR,anneal_nt=len(SMART_PCR)),
         PCRPrimer("TruSeq PCR primer",TRUSEQ_PCR,anneal_nt=len(TRUSEQ_PCR)),
         statement="The SMART site comes from the source second-strand primer, and its "
@@ -249,7 +267,7 @@ def protocol_graph():
                             MaterialKind.MOLECULAR,state=product)
     graph.react("preamp","Amplify the paired cDNA within the source Terra PCR program",
                 StepKind.PCR,
-                ((paired,InputRole.TEMPLATE),(later_tru,InputRole.STRUCTURAL),
+                ((founder,InputRole.TEMPLATE),(later_tru,InputRole.STRUCTURAL),
                  (rev,InputRole.STRUCTURAL),(preamp_pol,InputRole.CATALYST)),
                 (amplified,),geometry=geometry)
     current = amplified

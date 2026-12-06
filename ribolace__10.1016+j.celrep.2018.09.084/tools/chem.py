@@ -132,8 +132,15 @@ def prepare_library(graph, footprints):
                           MaterialKind.OLIGO, source=SOURCE)
     polymerase = graph.input("library_polymerase", "Library PCR polymerase",
                              MaterialKind.CATALYST, inferred=True, source=LIBRARY_REFERENCE)
+    amplified_state = Scene.duplex(
+        [Segment("Unassigned left library arm", "X" * 8, placeholder=True),
+         Segment("Footprint-derived DNA", "X" * 14, placeholder=True),
+         Segment("Unassigned right library arm", "X" * 8, placeholder=True)],
+        label="INFERRED — selected PCR library duplex")
+    amplified_state.note("top", "Symbolic widths. Primer orders and native junctions remain unassigned.")
+    amplified_state.strand("companions", [role("Other PCR and original circular DNA populations")])
     amplified = graph.product("amplified_library", "Amplified footprint library and PCR companions",
-                              MaterialKind.MOLECULAR, inferred=True)
+                              MaterialKind.MOLECULAR, state=amplified_state, inferred=True)
     graph.react("library_amplification", "Amplify with a forward and an indexed reverse primer",
                 StepKind.PCR,
                 ((circles, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
@@ -214,15 +221,17 @@ def protocol_graph():
     graph.discard(remainder, "Outside the recovered RNA preparation.")
     amplified = prepare_library(graph, footprints)
     gel = graph.input("native_page", "8% native TBE polyacrylamide", MaterialKind.SELECTION)
+    selected_duplex = Scene.duplex(amplified.state.strands["top"].segs,
+                                   label="INFERRED — library duplex from the approximately 175 nt band")
     band = graph.product("selected_library_band", "Native PAGE band containing the selected library",
-                         MaterialKind.MOLECULAR)
+                         MaterialKind.MOLECULAR, state=selected_duplex, inferred=True)
     excluded = graph.product("gel_remainder", "Other gel fractions", MaterialKind.WASTE)
     graph.react("select_library", "Select the reported approximately 175 nt native PAGE band",
                 StepKind.SELECTION, ((amplified, InputRole.TEMPLATE), (gel, InputRole.SELECTION)),
                 (band, excluded), changes_molecule=False, source=SOURCE)
     graph.discard(excluded, "Only the selected band was recovered for downstream work.")
     selected = graph.product("selected_library", "Recovered approximately 175 nt library class",
-                             MaterialKind.LIBRARY)
+                             MaterialKind.LIBRARY, state=band.state, inferred=True)
     recovery = graph.input("native_page_recovery", "PAGE recovery workup; conditions unassigned",
                            MaterialKind.CONDITION, source=SOURCE)
     graph.react("recover_library", "Recover the selected DNA from the PAGE band",
@@ -302,5 +311,8 @@ def selftest():
           graph.steps["extract"].inputs[0].material, "released_footprints")
     check("Library preparation uses recovered footprint RNA",
           graph.steps["select_footprints"].inputs[0].material, "footprint_rna")
+    band = graph.materials["selected_library_band"].state
+    check("Recovered PAGE duplex survives the separate QC allocation",
+          graph.materials["footprint_sequencing_input"].state is band, True)
     check("Private preview has no publication marker", "data-protocol-complete=" in render_page(), False)
     check.report()

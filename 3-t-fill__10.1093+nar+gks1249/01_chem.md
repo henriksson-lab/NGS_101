@@ -134,3 +134,9 @@ role from Figure 1. The compatible legacy primer in Illumina document
 1000000002694 v01 has no verified identity match to the study’s
 named V2 reagent. The exact V2 sequence and native read-cycle mask
 remain unresolved.
+
+The modeled DNA carried off the capture wash retains the BioP5-derived
+arm and its 5′ biotin. End repair and A-tailing keep the same paired
+copy in the diagram. The PE2 contact view uses the P7-ligated strand
+from the actual pre-PCR aliquot. The full native PCR template and
+opposite ligation remain open.

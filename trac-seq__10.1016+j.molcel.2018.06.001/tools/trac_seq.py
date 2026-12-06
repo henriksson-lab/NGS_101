@@ -156,7 +156,7 @@ def inferred_library(g, rna):
         Segment('SR primer contact arm', sr_contact, inferred=True),
     ], name='NEBNext SR primer reference')
     first_contact = PrimerExtension(
-        cDNA_view, sr_primer, len(sr_contact),
+        cdna.state, sr_primer, len(sr_contact),
         'The v5.0 SR primer can extend a selected fully copied first strand. '
         'The primer has a terminal phosphorothioate bond.',
     )
@@ -188,7 +188,7 @@ def inferred_library(g, rna):
             geometry=PCRGeometry.unavailable(
                 cdna.state, reason='Kit lot, actual indexed primer and full PCR geometry remain unresolved.'))
     g.annotate(DetailView(
-        'pcr', 'INFERRED — conditional SR primer contact on first-strand cDNA',
+        cdna.id, 'INFERRED — conditional SR primer contact on first-strand cDNA',
         first_contact.statement + ' The 2018 study lot and index are unverified.',
         state=first_contact.rows(),
     ))

@@ -300,6 +300,20 @@
   "preliminary_history": "2026-10-28 task paused before completed source review. Preliminary pointers/fetches are not a separate independent reader or completed pass. Resumed2026-10-29 inspection scope is listed here.",
   "bounded_checks": [
     {
+      "round": "post-6960",
+      "reviewer": "checkpoint_6960_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native recovered linear cDNA allocation to PCR",
+      "locations": "Sugimoto et al., PMC4376666 Methods lines 170–174, PCR amplification of cDNA library",
+      "findings": "Make the withdrawal explicitly molecule-preserving and derive both outputs from the resuspended parent stock. Its local successive contacts stay conditional on the selected reopened cDNA.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "No complete native precursor population or additional gate closure established."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-6700",
       "reviewer": "checkpoint_6700_source_reader",
       "date": "2026-12-06",

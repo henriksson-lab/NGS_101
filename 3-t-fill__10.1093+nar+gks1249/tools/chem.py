@@ -43,11 +43,11 @@ def p7_adapter(index=MPX_01, member="01"):
 def p7_ligation(substrate, adapter):
     # The retained upper 3′ dA pairs with the adapter's dT. The printed
     # phosphate supplies the adapter-side 5′ end for this tracked strand.
-    insert, tail = substrate.strands["cDNA"].segs
+    *insert, tail = substrate.strands["cDNA"].segs
     adapter_top = adapter.strands["P7 top"].segs
     adapter_bottom = adapter.strands["P7 bottom"].segs
     sealed = Scene()
-    sealed.strand("joined", [insert, tail, *adapter_bottom],
+    sealed.strand("joined", [*insert, tail, *adapter_bottom], mod5=substrate.strands["cDNA"].mod5,
                   label="INFERRED dA to adapter 5′-phosphate junction")
     sealed.anneal("P7 top", adapter_top, to="joined",
                   pair=(adapter_top[-1].name, tail.name), label="P7 adapter top strand")
@@ -155,17 +155,18 @@ def retained_second_strand(first_strand):
     return sc
 
 
-def prepared_cdna(tailed=False):
-    insert = Segment("cDNA insert", "XXXX...XXXX", placeholder=True, note="Sequence and length vary")
-    top = [insert]
-    bottom = complement_segments(top)
+def prepared_cdna(substrate, *, tailed=False):
+    first_name, second_name = ("cDNA", "opposite cDNA") if tailed else ("first cDNA", "second cDNA")
+    first = substrate.strands[first_name]
+    second = substrate.strands[second_name]
+    top, bottom = list(first.segs), list(second.segs)
     if tailed:
         top.append(Segment("upper 3′ dA", "A", inferred=True))
         bottom.append(Segment("lower 3′ dA", "A", inferred=True))
     state = Scene()
-    state.strand("cDNA", top, label="Selected cDNA duplex")
+    state.strand("cDNA", top, label="Selected cDNA duplex", mod5=first.mod5)
     state.anneal("opposite cDNA", bottom, to="cDNA",
-                 pair=(bottom[0].name, insert.name))
+                 pair=(second.segs[-1].name, first.segs[0].name))
     if tailed:
         state.overhang("cDNA", top[-1].name, polarity="3-prime", owner="substrate")
         state.overhang("opposite cDNA", bottom[-1].name, polarity="3-prime", owner="substrate")
@@ -249,7 +250,7 @@ def protocol_graph():
     x=op(g,'second_strand',x,'INFERRED — synthesize the complementary cDNA strand with RNase H and DNA polymerase I',
          S.EXTENSION,reagent='RNase H, DNA polymerase I and dNTP buffer, 16 °C for 2.5 h',
          product='Biotinylated cDNA duplex plus other reaction material',
-         state=retained_second_strand(first.state))
+         state=retained_second_strand(x.state))
     x=clean(g,'second_clean',x,'0.8× AMPure, elute in 20 µL',retain_state=True)
     beads=g.input('beads','SourceM280streptavidin20ul',K.SELECTION)
     b=g.product('bound','Biotin-associated cDNA on beads with possible carryover',K.MOLECULAR,state=x.state)
@@ -259,11 +260,11 @@ def protocol_graph():
     x=clean(g,'capture_wash',b,'Two B&W washes and an EB wash',retain_state=True)
     x = op(g, 'end_repair', x, 'INFERRED — End repair yields a selected blunt cDNA duplex',
            S.END_REPAIR, reagent='Historical NEBNext DNA Sample Prep Master Mix Set 1',
-           product='End-repaired bead-associated cDNA', state=prepared_cdna())
+           product='End-repaired bead-associated cDNA', state=prepared_cdna(x.state))
     x = clean(g, 'end_wash', x, 'Wash beads twice with B&W and once with EB', retain_state=True)
     x = op(g, 'a_tail', x, 'INFERRED — Add opposing 3′ dA overhangs to the selected duplex',
            S.TAILING, reagent='Klenow exo-minus, NEBuffer 2 and dATP',
-           product='dA-tailed bead-associated cDNA', state=prepared_cdna(tailed=True))
+           product='dA-tailed bead-associated cDNA', state=prepared_cdna(x.state, tailed=True))
     x = clean(g, 'tail_wash', x, 'Wash the dA-tailed cDNA and resuspend beads in EB',
               retain_state=True)
     adapter_state = p7_adapter()
@@ -289,7 +290,7 @@ def protocol_graph():
         prod.id, 'PE Primer 2.0 contact on the selected P7-ligated strand',
         'The full primer pairs to the P7-derived region on the selected strand after denaturation. '
         'This local view does not assign both occupied contacts or the complete PCR product.',
-        state=pe2_contact(sealed_end)))
+        state=pe2_contact(prod.state)))
     g.annotate(DetailView(
         prod.id, 'INFERRED — PE Primer 1.0 on a copied P5 arm',
         'The full primer pairs with the complement of the printed RT-primer arm '
@@ -446,6 +447,10 @@ def selftest():
       (g.steps['rt_preanneal'].inputs[0].material, g.steps['rt'].inputs[0].material),
       ('rt_input', 'rt_primed'))
     c('PCRusesactual24ulaliquot',g.steps['pcr'].inputs[0].material,'pcr_beads')
+    end_repaired = g.materials[g.steps['end_repair'].outputs[0]].state.strands['cDNA']
+    tailed = g.materials[g.steps['a_tail'].outputs[0]].state.strands['cDNA']
+    c('A-tailing retains the same biotinylated cDNA',
+      (tailed.mod5, tailed.segs[:-1]), ('biotin', end_repaired.segs))
     c('Unusedbeadsremainunresolved',g.terminals['bead_remainder'].disposition,Disposition.UNRESOLVED)
     c('T-fill annealing follows buffer exchange on the clustered substrate',
       (g.steps['exchange_fill_buffer'].inputs[0].material,

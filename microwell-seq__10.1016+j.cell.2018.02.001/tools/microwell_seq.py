@@ -250,11 +250,11 @@ def protocol_graph() -> ProtocolGraph:
     paired_view = Scene.duplex(list(switched_strand),
                               label="INFERRED — representative first-copy duplex")
     geometry = PCRGeometry.symmetric(
-        switched_strand, PCRPrimer("TSO_PCR primer", rt.SMART_HANDLE, len(rt.SMART_HANDLE)),
+        daughter, PCRPrimer("TSO_PCR primer", rt.SMART_HANDLE, len(rt.SMART_HANDLE)),
         statement="The copied TSO site and the copied bead SMART site face inward on the paired cDNA.")
     wta_product = pcr_product(geometry, primer_body, primer_body,
                              name="Microwell-seq WTA product", whole_placeholders=True)
-    wta_state = Scene.duplex(list(wta_product))
+    wta_state = Scene.duplex(complement_segments(wta_product.segments))
     tube_suffixes = ("", "_tube2", "_tube3", "_tube4")
     aliquots = tuple(
         graph.product("wta_beads" + suffix, f"cDNA-bearing beads for WTA tube {tube}",
@@ -279,14 +279,16 @@ def protocol_graph() -> ProtocolGraph:
         graph.declare_reviewed_scope(("wta_first_copy" + suffix, "wta_pcr" + suffix), star)
         amplified_tubes.append(wta)
     pooled_wta = graph.product("pooled_wta", "Combined WTA products before cleanup",
-                               MaterialKind.MOLECULAR, state=wta_state, source=star)
+                               MaterialKind.MOLECULAR, state=wta_state,
+                               chemical_state=wta_product, source=star)
     graph.react("pool_wta", "Pool the WTA products from the four tubes", StepKind.POOL,
                 tuple((wta, InputRole.TEMPLATE) for wta in amplified_tubes), (pooled_wta,),
                 changes_molecule=False, source=star)
     wta_beads = graph.input("wta_cleanup_beads", "AMPure XP for pooled WTA cDNA",
                             MaterialKind.SELECTION, source=star)
     purified_wta = graph.product("purified_wta", "Purified WTA cDNA for tagmentation",
-                                 MaterialKind.MOLECULAR, state=pooled_wta.state, source=star)
+                                 MaterialKind.MOLECULAR, state=pooled_wta.state,
+                                 chemical_state=pooled_wta.chemical_state, source=star)
     wta_excluded = graph.product("wta_cleanup_excluded", "Excluded WTA cleanup fraction",
                                  MaterialKind.WASTE, source=star)
     graph.react("wta_cleanup", "Purify pooled WTA cDNA with AMPure XP",

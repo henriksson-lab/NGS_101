@@ -55,3 +55,9 @@ native PAGE band before DNA recovery and Bioanalyzer characterization. The
 private graph now shows the band and recovered stock as separate physical
 states. The elution procedure and Table S2 primer orders remain open.
 [Published article](https://www.pure.ed.ac.uk/ws/files/76585519/1_s2.0_S2211124718315444_main.pdf)
+
+The private model now follows the selected PCR duplex through native
+PAGE recovery and the Bioanalyzer allocation. Its arms and insert use
+symbolic widths. The original cites Table S2 for the primer orders.
+Publication still depends on that table and the native library and
+sequencing geometry.

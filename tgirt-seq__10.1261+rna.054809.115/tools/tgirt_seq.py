@@ -7,8 +7,8 @@ import illumina as il
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature, revcomp
-from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
+from pcr import PCRGeometry, PrimerExtension
+from protocol_graph import DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import molecule, role
 
 TITLE = 'TGIRT-seq — Qin 2016 RNA-adapter / cDNA-ligation method'
@@ -164,14 +164,21 @@ def protocol_graph():
     p7 = graph.input('p7_primer', 'original indexed P7 PCR primer; barcode unassigned', MaterialKind.OLIGO,
                       state=molecule('P7 indexed primer', P7_PARTS))
     polymerase = graph.input('pcr_polymerase', 'Phusion High-Fidelity DNA polymerase', MaterialKind.CATALYST)
+    first = PrimerExtension(Construct(cleaned.state.strands['cdna'].segs,
+                                      name='Recovered R2R–cDNA–R1R single strand'),
+                            p5.state, len(R1_SITE),
+                            'The P5 primer copies purified, R1R-ligated cDNA; the P7 arm can bind its complementary daughter.',
+                            template_mod3=cleaned.state.strands['cdna'].mod3)
+    graph.annotate(DetailView(cleaned.id, 'First P5-primed copy on the recovered strand',
+                              first.statement, state=first.rows()))
     amplified = graph.product('amplified', 'Unpurified amplified DNA',
                               MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
     graph.react('index_pcr', 'Amplify with original P5/indexed P7 primers (12 Phusion cycles)', StepKind.PCR,
                 ((cleaned, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL), (p7, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (amplified,),
-                geometry=PCRGeometry.exact(TWO_ADAPTER_CDNA,
-                    PCRPrimer('P7 primer known 3-prime annealing arm; index tail unassigned', il.TRUSEQ_READ2, anneal_nt=len(il.TRUSEQ_READ2)),
-                    PCRPrimer('source P5 PCR primer', P5_PRIMER, anneal_nt=len(R1_SITE)),
-                    statement='Both source-known annealing arms face inward on the R2R–cDNA–R1R template. The indexed P7 primer’s 5-prime barcode tail is not assigned.'))
+                geometry=PCRGeometry.unavailable(cleaned.state,
+                    reason='The incoming ligation product is single-stranded. The P5 contact is verified on '
+                           'that strand in the first-copy view; P7 needs the copied complement and its barcode '
+                           'tail is unassigned.'))
     beads = graph.input('ampure', 'AMPure XP beads', MaterialKind.SELECTION)
     library = graph.product('library', FINAL_LIBRARY.name, MaterialKind.LIBRARY,
                             state=amplified.state)

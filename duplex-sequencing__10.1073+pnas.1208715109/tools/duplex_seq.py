@@ -7,8 +7,8 @@ import illumina as il
 import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from protocol_graph import (DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceCoverage, SourceItem, StepKind, Terminal)
 
 TITLE = "Duplex Sequencing — complementary-strand consensus"
@@ -209,12 +209,12 @@ def protocol_graph():
                                           "Purified dA-tailed Y-adapter stock resuspended to 50 µM")
     ligase = g.input("ligase", "T4 DNA ligase", MaterialKind.CATALYST)
     tagged = g.product("tagged", "Original duplex with ligated Y adapters", MaterialKind.MOLECULAR,
-                       state=ligated_y_scene().rows())
+                       state=ligated_y_scene())
     g.react("ligate_tags", "Ligate dA adapters to dT-tailed fragment ends", StepKind.LIGATION,
             ((t_clean, InputRole.TEMPLATE), (adapter_stock, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)),
             (tagged,), geometry=ligation_geometry())
     tagged_clean = bead_cleanup(g, "ligation_cleanup", "Purify ligation with 0.8 volumes AMPure XP", tagged,
-                                "Purified adapter-ligated DNA", state=ligated_y_scene().rows())
+                                "Purified adapter-ligated DNA", state=tagged.state)
     pcr_template = g.product("pcr_template", "40 amol purified adapter-ligated DNA for PCR",
                              MaterialKind.MOLECULAR, state=tagged_clean.state)
     remainder = g.product("unallocated_library", "Any remaining adapter-ligated DNA",
@@ -227,12 +227,22 @@ def protocol_graph():
     reverse = g.input("pcr_reverse", "Source six-index PCR reverse primer", MaterialKind.OLIGO,
         state=Construct([Segment("P7", il.P7), Segment("six-position multiplexing index", "N" * 6,
                          placeholder=True, feature=SAMPLE_INDEX), Segment("source 23-base read2 arm", il.TRUSEQ_READ2[:23])]))
+    first = PrimerExtension(
+        Construct(pcr_template.state.strands["top"].segs, name="Original ligated Y-tag strand"),
+        reverse.state, 23,
+        statement="The source reverse primer copies an original Y-tag strand; the forward site "
+                  "becomes available on the daughter.")
+    g.annotate(DetailView(pcr_template.id, "First reverse-primer copy", first.statement, state=first.rows()))
+    g.annotate(DetailView(pcr_template.id, "Conditional copied duplex core",
+                          PCR_GEOMETRY.statement, state=PCR_GEOMETRY.rows()))
     kapa = g.input("kapa", "KAPA HiFi PCR polymerase", MaterialKind.CATALYST)
     library = g.product("library", FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=FINAL_LIBRARY)
     g.react("library_pcr", "PCR-copy the Y arms and amplify strand families (40 amol template, 18–20 cycles)", StepKind.PCR,
             ((pcr_template, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
              (reverse, InputRole.STRUCTURAL), (kapa, InputRole.CATALYST)),
-            (library,), geometry=PCR_GEOMETRY)
+            (library,), geometry=PCRGeometry.unavailable(
+                pcr_template.state, reason="The recovered native substrate is the Y-tagged duplex. "
+                "The reverse-primer first copy and later paired core are separate views."))
     g.sequence(library, SequencingPlan(
         library=FINAL_LIBRARY, primers=SEQ_PRIMERS,
         acquired_roles=("Read 1", "Read 2"),

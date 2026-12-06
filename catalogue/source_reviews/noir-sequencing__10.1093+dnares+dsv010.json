@@ -27,6 +27,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6960",
+      "reviewer": "checkpoint_6960_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native human Illumina library precursor after linear copy and workup",
+      "locations": "Kukita et al., PMC4535617 Methods lines 85–87 and published Supplementary Methods pp. 1–2 and Table S3",
+      "findings": "Confirmed that linear-copy products supply the retained template and Table S3 supports local conditional contacts. No evidence identifies whole native occupied precursor or promotes the inferred duplex.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Retain the other end and native Illumina acquisition questions."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-10-29-ngs-expansion-20",
       "reviewer": "bounded-source-model-pass",
       "date": "2026-10-29",

@@ -428,10 +428,13 @@ def protocol_graph():
     g.react('resuspend_cdna', 'Resuspend the precipitated cDNA pellet',
             S.GENERIC, ((prec, R.TEMPLATE), (water, R.CONDITION)), (stock_cdna,),
             changes_molecule=False, source=pcr_source)
-    allocation = g.product('pcr_allocation', '5 µL recovered cDNA for PCR', K.MOLECULAR, state=prec.state)
-    remainder = g.product('pcr_remainder', 'Remaining 6 µL cDNA stock', K.MOLECULAR, state=prec.state)
+    allocation = g.product('pcr_allocation', '5 µL recovered cDNA for PCR',
+                           K.MOLECULAR, state=stock_cdna.state)
+    remainder = g.product('pcr_remainder', 'Remaining 6 µL cDNA stock',
+                          K.MOLECULAR, state=stock_cdna.state)
     g.react('allocate_pcr', 'Allocate 5 µL from the 11 µL cDNA stock', S.SPLIT,
-            ((stock_cdna, R.TEMPLATE),), (allocation, remainder))
+            ((stock_cdna, R.TEMPLATE),), (allocation, remainder),
+            changes_molecule=False, source=pcr_source)
     g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED, 'The untransferred stock fate remains open.'))
     stock = g.input('solexa_mix', 'One 2.5 µL primer mix with P5Solexa and P3Solexa at 10 µM each',
                     K.MOLECULAR)

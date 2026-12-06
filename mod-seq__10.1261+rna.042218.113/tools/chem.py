@@ -9,9 +9,10 @@ from protocol_graph import (AnnotationSlot, DetailView, ProtocolGraph, MaterialK
 from protocol_views import render_annotations
 from pcr import PCRGeometry
 
-def clean(g,key,x,label,*, drawing=None, kind=K.MOLECULAR):
+def clean(g,key,x,label,*, drawing=None, kind=K.MOLECULAR, chemical_state=None):
     condition=g.input(key+'_condition',label,K.CONDITION)
-    kept=g.product(key+'_kept','Source recovered preparation; exact carryover unquantified',kind,state=drawing)
+    kept=g.product(key+'_kept','Source recovered preparation; exact carryover unquantified',kind,state=drawing,
+                   chemical_state=chemical_state)
     rest=g.product(key+'_rest','Actual physically separated workup fractions; no perfect molecular partition inferred',K.WASTE)
     g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(condition,R.CONDITION)),(kept,rest));g.discard(rest,'Actual source workup separation.');return kept
 
@@ -168,9 +169,9 @@ def reverse_primer():
     sc=Scene();sc.strand('corrected_reverse',[Segment('p7',P7),Segment('sampleindex','N'*6,placeholder=True,feature=feature('modseq.sample_index','sample_index','unknown')),Segment('correctedarm',CORRECTED_REVERSE_ARM)],label='corrected2019 reversePCR family; study index unassigned');return sc
 SOURCE_OLIGO_EXCEPTIONS={'reverse':CORRECTION+' No claim of absence; local main archived pre-correction value.'}
 
-def forward_circle_contact():
+def forward_circle_contact(circle=None):
     """Verified local pairing of the universal primer on the circle's first DNA block."""
-    first_block = rt_primer().nodes[0].sequence
+    first_block = (rt_primer() if circle is None else circle).nodes[0].sequence
     binding_nt = 20
     site = Segment('Circle primer site', first_block[-binding_nt:])
     footprint = Segment('Forward primer 3′ footprint', P5[-binding_nt:])
@@ -182,9 +183,9 @@ def forward_circle_contact():
                  pair=(footprint.name, site.name), unpaired=(tail.name,))
     return scene
 
-def reverse_first_copy_contact():
+def reverse_first_copy_contact(circle=None):
     """Local pairing conditional on a forward copy reaching the last DNA block."""
-    block = rt_primer().nodes[-1].sequence
+    block = (rt_primer().nodes[-1] if circle is None else circle.nodes[-2]).sequence
     contact_length = 20
     site = Segment('Copied reverse-primer site', revcomp(block[:contact_length]), inferred=True)
     footprint = Segment('Corrected reverse primer 3′ footprint',
@@ -280,20 +281,22 @@ def graph_for_control(control='dms'):
             S.AFFINITY_CAPTURE, ((annealed, R.TEMPLATE), (bead, R.SELECTION)),
             (kept, bound), source=depletion_source)
     g.discard(bound, 'The physically separated bead fraction leaves the library preparation.')
-    x=clean(g,'depletion_recover',kept,'Sourceethanolprecipitation ofremainingcDNA',drawing=kept.state)
-    pcr_input=g.product('pcr_input','1 µL of source circular cDNA preparation',K.MOLECULAR,state=x.state)
+    x=clean(g,'depletion_recover',kept,'Sourceethanolprecipitation ofremainingcDNA',
+            drawing=kept.state, chemical_state=kept.chemical_state)
+    pcr_input=g.product('pcr_input','1 µL of source circular cDNA preparation',K.MOLECULAR,state=x.state,
+                        chemical_state=x.chemical_state)
     remainder=g.product('pcr_remainder','Untransferred circular cDNA preparation',K.MOLECULAR)
     g.react('allocate_pcr','Take a circular cDNA aliquot for PCR',S.SPLIT,((x,R.TEMPLATE),),(pcr_input,remainder))
     g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'Outside the selected PCR aliquot.'))
     g.annotate(DetailView(pcr_input.id, 'Universal forward-primer contact on the circular cDNA',
                           'The 20-base 3′ contact lands in the first DNA block of the RT-primer backbone. '
-                          'This local view stops before the first C18 spacer.', state=forward_circle_contact()))
+                          'This local view stops before the first C18 spacer.', state=forward_circle_contact(pcr_input.chemical_state)))
     g.annotate(DetailView(
         pcr_input.id, 'INFERRED — indexed reverse-primer contact on a first copy',
         'The cited Ingolia, Brar et al. protocol uses the same spacer-bearing RT primer and corrected PCR arms. '
         'Forward copying proceeds around the circular closure toward this contact without needing to cross '
         'a C18 spacer. The model leaves the exact first-copy endpoint and complete amplicon open.',
-        state=reverse_first_copy_contact()))
+        state=reverse_first_copy_contact(pcr_input.chemical_state)))
     f=g.input('forward','SourceP5forwardPCRprimer',K.OLIGO,state=oligo_scene('forward',P5))
     r=g.input('reverse','Corrected2019 reversePCRfamily; exactsampleindexunassigned. '+CORRECTION,K.OLIGO,state=reverse_primer())
     pcr_source = ('Talkish et al. Methods, with published 2019 primer correction; '

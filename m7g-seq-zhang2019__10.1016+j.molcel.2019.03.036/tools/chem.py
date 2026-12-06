@@ -68,8 +68,10 @@ def cdna_state(*, adapted=False):
 def adapted_cdna():
     return cdna_state(adapted=True)
 
-def candidate_indexed_contact():
-    sc = adapted_cdna()
+def candidate_indexed_contact(retained):
+    sc = Scene()
+    strand = retained.strands['cDNA']
+    sc.strand('cDNA', strand.segs, label=strand.label, mod3=strand.mod3)
     tail = Segment('unpaired constant 5′ arm', P7)
     index = Segment('unassigned kit index', 'N' * 6, placeholder=True,
                     feature=feature('m7g.reference.index', 'sample_index', 'unknown'))
@@ -82,9 +84,10 @@ def candidate_indexed_contact():
     return sc
 
 
-def candidate_universal_contact():
+def candidate_universal_contact(retained):
     sc = Scene()
-    site = Segment('inferred RT-primer copy', revcomp(RT_PRIMER), inferred=True)
+    rt_primer = retained.strands['cDNA'].segs[0]
+    site = Segment('inferred RT-primer copy', revcomp(rt_primer.top), inferred=True)
     sc.strand('first copy', (Segment('copied cDNA interval', '[copy extent unassigned]',
                                     placeholder=True), site),
               label='First copy if extension reaches the RT-primer-derived region')
@@ -160,11 +163,11 @@ def protocol_graph():
     g.annotate(DetailView(
         x.id, 'Conditional indexed primer contact on the ligated cDNA',
         'NEB E7335 oligo-family reference; actual kit and sample index unassigned.',
-        state=candidate_indexed_contact()))
+        state=candidate_indexed_contact(x.state)))
     g.annotate(DetailView(
         x.id, 'INFERRED — conditional universal-primer contact on a first copy',
         'A complementary copy of the RT-primer-derived region is required before this contact can form.',
-        state=candidate_universal_contact()))
+        state=candidate_universal_contact(x.state)))
     op('pcr', 'Amplify with the named NEBNext universal and indexed primers', S.PCR,
        (inp('pcr_universal', 'NEBNext universal primer; exact order open', K.OLIGO, R.STRUCTURAL),
         inp('pcr_indexed', 'NEBNext indexed primer; exact order and member open', K.OLIGO, R.STRUCTURAL),
