@@ -8,7 +8,7 @@ import digital_spatial_tags as dsp
 from chemdraw import Scene
 from pcr import PCRGeometry
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
-                            SourceClaim, SourceDiscrepancy, StepKind)
+                            Disposition, SourceClaim, SourceDiscrepancy, StepKind, Terminal)
 
 
 TITLE = "GeoMx DSP — photocleaved spatial tags with NGS readout"
@@ -86,12 +86,24 @@ def protocol_graph():
                 StepKind.GENERIC,
                 ((tags,InputRole.TEMPLATE),(drydown,InputRole.CONDITION)),
                 (rehydrated,),changes_molecule=False)
-    i5=graph.input("i5_primer","well-specific GeoMx i5 Seq Code primer",
-                   MaterialKind.OLIGO,inferred=True,
-                   source=SOURCE+" (Seq Code bases proprietary)")
-    i7=graph.input("i7_primer","well-specific GeoMx i7 Seq Code primer",
-                   MaterialKind.OLIGO,inferred=True,
-                   source=SOURCE+" (Seq Code bases proprietary)")
+    aliquot=graph.product("seqcode_aspirate","Aspirate aliquot transferred from the AOI well",
+                          MaterialKind.MOLECULAR,state=rehydrated.state)
+    rest=graph.product("aspirate_remainder","Untransferred collection-well aspirate",
+                       MaterialKind.MOLECULAR,state=rehydrated.state)
+    graph.react("allocate_seqcode","Transfer the aspirate aliquot into the PCR plate",
+                StepKind.SPLIT,((rehydrated,InputRole.TEMPLATE),),(aliquot,rest),
+                changes_molecule=False,source=SOURCE)
+    graph.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,
+                                 "The readout guide does not assign a downstream fate here."))
+    primers=graph.input("seqcode_primer_well","Matching GeoMx Seq Code Primer Plate well",
+                        MaterialKind.MOLECULAR,source=SOURCE)
+    i5=graph.product("i5_primer","i5 Seq Code contribution from that well",
+                     MaterialKind.OLIGO,inferred=True)
+    i7=graph.product("i7_primer","i7 Seq Code contribution from that well",
+                     MaterialKind.OLIGO,inferred=True)
+    graph.react("seqcode_well_contents","Account for both Seq Code primers in the transferred well stock",
+                StepKind.GENERIC,((primers,InputRole.TEMPLATE),),(i5,i7),
+                changes_molecule=False,source=SOURCE)
     polymerase=graph.input("pcr_polymerase",
                            "GeoMx 5X PCR Master Mix (composition not disclosed; Table 6 "
                            "program begins with 37 °C 30 min UDG incubation, 50 °C 10 min "
@@ -101,10 +113,10 @@ def protocol_graph():
                             source=SOURCE+" (canonical TruSeq arms inferred)")
     graph.react("seqcode_pcr","UDG pre-incubation, then 18-cycle PCR with the AOI-specific unique-dual-index pair",
                 StepKind.PCR,
-                ((rehydrated,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),
+                ((aliquot,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),
                  (i7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
                 (amplified,),geometry=PCRGeometry.unavailable(
-                    seqcode_template(rehydrated.state),
+                    seqcode_template(aliquot.state),
                     reason="Manual Figure 2 identifies both terminal SPR regions on the incoming tag. Exact Seq Code sites and oligo sequences remain open."))
     peers=graph.input("other_rp_wells","PCR product aliquots from the other wells",
                       MaterialKind.MOLECULAR)
@@ -156,6 +168,7 @@ def protocol_graph():
     ))
     graph.declare_reviewed_scope((
         "tissue","probe","bind_probe","patterned_uv","photocleave",
-        "drydown_rehydration","rehydrate","i5_primer",
+        "drydown_rehydration","rehydrate","allocate_seqcode","seqcode_primer_well",
+        "seqcode_well_contents","i5_primer",
         "i7_primer","pcr_polymerase","seqcode_pcr","other_rp_wells","pool_wells",*cleanup_scope,"library"),SOURCE)
     return graph.require_publishable()

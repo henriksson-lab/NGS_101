@@ -243,8 +243,10 @@ def protocol_graph():
                 ((diluted, InputRole.TEMPLATE), (fwd, InputRole.STRUCTURAL),
                  (rev, InputRole.STRUCTURAL), (q5, InputRole.CATALYST)), (amplified,),
                 geometry=PCRGeometry.unavailable(
-                    diluted.state, reason="The published bench protocol specifies the UDI primer arms. The historical "
-                    "xGen adapter strands and the primer footprints on this ligated input remain open."))
+                    diluted.state, reason="Production uses the bottlenecked ligated stock. Quantification PCR "
+                    "products are separate and do not supply sites for the UDI primers. The cited arms "
+                    "define product ends; initial sites on the historical xGen adapter remain open."),
+                source=PE)
     first_recovery = _cleanup(graph, "post_pcr_first", "first 0.7x AMPure cleanup",
                               amplified, beads, amplified.state, kind=MaterialKind.LIBRARY)
     final = _cleanup(graph, "library", "second 0.7x AMPure cleanup",

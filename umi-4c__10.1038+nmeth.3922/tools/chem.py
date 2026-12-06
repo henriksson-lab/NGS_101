@@ -306,7 +306,8 @@ def protocol_graph() -> ProtocolGraph:
                 geometry=PCRGeometry.unavailable(
                     released.state, reason="Supplementary Table 4 supports the adapter-side sequence match. "
                     "The released strand is conditional on the related method's heat workup. "
-                    "Supplementary Table 1 reads start with the DS primer, leaving the first US site open."))
+                    "Supplementary Table 1 reads start with the second-round DS primer, so they do not establish the first-round US site."),
+                source=SUPPLEMENT)
     graph.annotate(DetailView(
         "nested_pcr1", "INFERRED — Universal Primer 2 on retained adapter strand 2",
         "Supplementary Table 4 gives a full 21-base match in the terminal arm on the retained strand "

@@ -312,8 +312,9 @@ def protocol_graph():
           StepKind.PCR,((filled,InputRole.TEMPLATE),*ports),(amp,residual),
           geometry=PCRGeometry.unavailable(
               filled.state,
-              reason="The native input is the mixed aliquot after the first hold. The representative "
-                     "paired footprint view is conditional on the selected target class."))
+              reason="Each selected target class has a representative paired footprint after the initial "
+                     "extension hold. The same aliquot also carries other molecules, and those "
+                     "local footprints do not establish which strands are occupied across the mixture."))
   peer_wells=g.input(prefix+"_peer_wells",f"Other indexed {prefix.upper()} wells in the same pool",
                      MaterialKind.MOLECULAR,source=SM)
   pool=g.product(prefix+"_pcr_pool",f"Pooled {prefix.upper()} PCR mixtures",

@@ -249,7 +249,7 @@ def protocol_graph():
  g.react('adaptase_complete','Inherited Adaptase37°C30min,95°C2min',StepKind.ADAPTER_ATTACHMENT,((ss,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(adaptase,InputRole.CATALYST)),(adapted,))
  f=g.input('pcr_forward','native2018-family P5 indexed PCR primer; member unassigned',MaterialKind.OLIGO);r=g.input('pcr_reverse','native2018-family P7 indexed PCR primer; member unassigned',MaterialKind.OLIGO);kapa=g.input('kapa','KAPA HiFi library PCR',MaterialKind.CATALYST)
  amp=g.product('library_amp','native indexed mixed-library pool',MaterialKind.LIBRARY,state=POST_PCR_STATE)
- g.react('library_pcr','Inherited2018 library amplification15cycles',StepKind.PCR,((adapted,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(kapa,InputRole.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(adapted.state,reason='Actual native ss Adaptase products of two molecule classes; selected primer members and adapter-site geometry unassigned.'))
+ g.react('library_pcr','Inherited2018 library amplification15cycles',StepKind.PCR,((adapted,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(kapa,InputRole.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(adapted.state,reason='The human-brain route inherits the 2018 single-strand Adaptase library preparation. The adapted genomic and transcript-derived copy classes both enter PCR. Exact adapter-site contacts and selected index members remain unassigned.'))
  paired_amp=g.input('paired_amp','Indexed library in the corresponding well of the other PCR plate',
                     MaterialKind.MOLECULAR)
  clean1=g.product('clean1','First recovered library pool',MaterialKind.LIBRARY,state=POST_PCR_STATE)

@@ -183,14 +183,25 @@ def protocol_graph():
     g.annotate(DetailView("adapter_ligation", "INFERRED — conditional TruSeq donor geometry",
         "This reference illustrates compatible end chemistry. It does not identify the study stock.",
         state=adapter_scene()))
-    p5=g.input("p5_primer","conditional TruSeq P5-side primer reference",MaterialKind.OLIGO,state=tuple(p5_primer()),inferred=True,source=inferred_source)
-    p7=g.input("indexed_p7_primer","conditional indexed P7 reference; index length unassigned",MaterialKind.OLIGO,state=tuple(indexed_p7_primer()),inferred=True,source=inferred_source)
+    p5 = g.input("p5_primer", "Source opposing PCR primer role; oligo unassigned",
+                 MaterialKind.OLIGO, source=source)
+    p7 = g.input("indexed_p7_primer", "Source indexed PCR primer role; oligo and index unassigned",
+                 MaterialKind.OLIGO, source=source)
     polymerase=g.input("pcr_polymerase","index PCR polymerase (formulation unassigned)",MaterialKind.CATALYST)
     amplified=g.product("indexed_amplicons","indexed amplified protected fragments (conditional arms)",MaterialKind.MOLECULAR,state=final_library(),inferred=True,source=inferred_source)
     g.react("indexed_pcr","Index-amplify adapter-ligated fragments:23 cycles",StepKind.PCR,
         ((ligated,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),(p7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(amplified,),
         geometry=PCRGeometry.unavailable(ligated.state,
-            reason="The study-specific universal adapters/indexed primers and their precursor sites are unassigned. Conditional final TruSeq sites are not evidence for the preceding PCR template."))
+            reason="The study-specific universal adapters/indexed primers and their precursor sites are unassigned. The retained adapter-ligated DNA has no base-resolved primer footprint."))
+    primer_reference = Scene()
+    primer_reference.strand("opposing reference", p5_primer(),
+                            label="INFERRED TruSeq P5-side compatibility reference")
+    primer_reference.strand("indexed reference", indexed_p7_primer(),
+                            label="INFERRED TruSeq indexed P7-side compatibility reference")
+    g.annotate(DetailView("indexed_pcr", "INFERRED — conditional TruSeq primer stocks",
+                          "The supplement names indexed PCR. These compatibility examples do not "
+                          "identify study oligo orders or occupy a verified site on its precursor.",
+                          state=primer_reference))
     selector=g.input("size_selection","E-gel160–300bp fraction",MaterialKind.SELECTION)
     library=g.product("library","size-selected scMNase library (conditional arms)",MaterialKind.LIBRARY,state=amplified.state,inferred=True,source=inferred_source)
     rejected=g.product("rejected_sizes","E-gel off-size DNA",MaterialKind.WASTE)

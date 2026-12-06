@@ -164,8 +164,9 @@ def protocol_graph():
                 (amplified,), source=ARTICLE,
                 geometry=PCRGeometry.unavailable(
                     recovered.state, reason="The recovered ligation is the study PCR template. "
-                    "The kit guide uses two primer roles. The selected oligo kit, adapter "
-                    "opening, occupied sites and index geometry remain unresolved."))
+                    "The NEB manual distinguishes oligo-kit-specific setup options. E7645S identifies the "
+                    "preparation kit but leaves the selected oligo kit, adapter opening, first contact "
+                    "and index geometry unresolved."))
     final_beads = graph.input("final_beads", "Post-PCR bead cleanup at 0.8:1",
                               MaterialKind.SELECTION, source=ARTICLE)
     library = graph.product("library", "Final cleaned Raji G4access DNA library",

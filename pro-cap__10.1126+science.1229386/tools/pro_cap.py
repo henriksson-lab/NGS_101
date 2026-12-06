@@ -304,7 +304,9 @@ def protocol_graph():
          (cycle_choice, InputRole.CONDITION)),(library,),
         geometry=PCRGeometry.unavailable(production.state,reason='The selected first strand carries '
             'the copied 5′ RNA adapter and directly supplies the production template. The trial assessment controls cycle choice. The original PRO-cap primer orders, occupied contacts '
-            'and selected indexing variant remain unassigned.'))
+            'and selected indexing variant remain unassigned. The carried primer is the RT primer; '
+            'the trial only supplies the cycle decision.'),
+        source=SOURCE)
     page = graph.input('page_selection','source PAGE library purification',MaterialKind.SELECTION)
     purified = graph.product('purified_library',final.name,MaterialKind.LIBRARY,state=final)
     excluded = graph.product('page_excluded','material outside selected PAGE library band',MaterialKind.WASTE)

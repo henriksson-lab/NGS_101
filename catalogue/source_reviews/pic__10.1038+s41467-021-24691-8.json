@@ -105,6 +105,18 @@
       "deferred": [
         "The original RT and IVT copy populations, exact occupied sequencing/indexing sites and historical procedural originals remain incomplete."
       ]
+    },
+    {
+      "round": "checkpoint-9340",
+      "reviewer": "checkpoint-9340-root",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Retained PCR precursor and local primer contact scope",
+      "locations": "Published PMC8292322 Methods line 172 and Supplementary Methods oligo table p. 7",
+      "findings": "Checked RNA PCR1 on the retained representative randomhexRT strand and derived the conditional RNA PCR2 contact from its selected first daughter. This replaces a detached regional PCR view.",
+      "deferred": [
+        "Exact fragment boundaries and whole amplicon remain open; the protocol remains disabled."
+      ]
     }
   ],
   "linked_information": {

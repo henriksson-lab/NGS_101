@@ -69,6 +69,8 @@ _TS_SEQ = ("TS branch: R1 28 cycles (8+4+8 cell barcode/linker + 8 UMI), i7 8 cy
            "cycles (insert), per Methods 'inDrops-2 (TS) sequencing library preparation'.")
 
 
+IVT_INDEX_FWD = "AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGA"
+TS_INDEX_FWD = IVT_INDEX_FWD + "CGCTCTTCCGATCT"
 TS_CDNA_FWD = "CTACACGACGCTCTTCCGATCT"
 TS_CDNA_REV = "AAGCAGTGGTATCAACGCAGAGT"
 TS_TSO_DNA = TS_CDNA_REV + "ACAT"
@@ -139,7 +141,7 @@ def oligos():
         "<b>IVT branch</b>",
         "V1 DNA stub primer 5′-/5Acryd/PC/CGATTGATCAACGTAATACGACTCACTATAGGGATACCATCTACACTCTTTCCCTACACGACGCTCTTCCG-3′",
         "PE2-N6 (2nd step RT primer) 5′-GTGACTGGAGTTCAGACGTGTGCTCTTCCGATCTNNNNNN-3′",
-        "PE1 (PCR primer) 5′-AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGA-3′",
+        f"PE1 (PCR primer) 5′-{IVT_INDEX_FWD}-3′",
         "PE2-Ind1 (indexing primer) 5′-CAAGCAGAAGACGGCATACGAGATCGTGATGTGACTGGAGTTC-3′ (Ind2–6 differ in the 6-nt index)",
         "<b>Template-switching branch</b>",
         "Full length RT primer (v2 design) 5′-CTACACGACGCTCTTCCGATCT[12345678]CATG[12345678]NNNNNNNNTTTTTTTTTTTTTTTTTTT-3′",
@@ -148,7 +150,7 @@ def oligos():
         "cDNA REV primer 5′-AAGCAGTGGTATCAACGCAGAGT-3′",
         f"Ligation FWD primer 5′-/5Phos/{TS_LIGATION_FWD}/3ddC/-3′",
         f"Ligation REV primer 5′-/5AmMC6/{TS_LIGATION_REV}-3′ (annealed with Ligation FWD)",
-        "Forward PCR index primer 5′-AATGATACGGCGACCACCGAGATCTACACTCTTTCCCTACACGACGCTCTTCCGATC*T-3′",
+        f"Forward PCR index primer 5′-{TS_INDEX_FWD[:-1]}*{TS_INDEX_FWD[-1]}-3′",
         "PE2-ind1 5′-CAAGCAGAAGACGGCATACGAGATCGTGATGTGACTGGAGTTCAGACGTG*T-3′ (* phosphorothioate; ind2–6 differ in the 6-nt index)",
     )
 
@@ -369,7 +371,8 @@ def protocol_graph() -> ProtocolGraph:
          ((ivt_cdna, InputRole.TEMPLATE), (cdna_beads, InputRole.SELECTION)),
          (purified_cdna, cdna_waste), changes_molecule=False)
     graph.discard(cdna_waste, "Removed during cDNA cleanup; class-specific recovery is unassigned.")
-    pe1 = inp("ivt_pe1", "PE1 PCR primer", MaterialKind.OLIGO)
+    pe1 = inp("ivt_pe1", "PE1 PCR primer", MaterialKind.OLIGO,
+              state=Construct([Segment("Published PE1 primer", IVT_INDEX_FWD)]))
     pe2ind = inp("ivt_pe2_ind", "PE2-Ind1–6 indexing primer", MaterialKind.OLIGO)
     kapa = inp("ivt_kapa", "KAPA HiFi HotStart PCR mix", MaterialKind.CATALYST)
     ivt_amp = graph.product("ivt_amplified", "inDrops-2 (IVT) sequencing library",
@@ -380,7 +383,8 @@ def protocol_graph() -> ProtocolGraph:
           (pe2ind, InputRole.STRUCTURAL), (kapa, InputRole.CATALYST)), (ivt_amp,),
          geometry=PCRGeometry.unavailable(
              purified_cdna.state, reason="Table S1 prints PE1 and PE2-Ind sequences; this role-level model "
-             "does not place them on drawn bases."))
+             "does not establish the PE1 footprint on the actual cleaned second-step cDNA; "
+             "the selected PE2-Ind member and both occupied contacts remain unresolved."))
     ivt_lib = select_library("ivt", ivt_amp)
     ivt_prepared = prepare_sequencing("ivt", ivt_lib, 1, 10, 11, "10 pM for the HiSeq2500 reference setup")
     phix = inp("ivt_phix", "PhiX Control v3 loading library (FC-110-3001)", MaterialKind.MOLECULAR,
@@ -578,7 +582,9 @@ def protocol_graph() -> ProtocolGraph:
          changes_molecule=False, source=ts_finish_source)
     graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
                                  "The study assigns no further use to the remainder."))
-    fidx = inp("ts_forward_index", "Forward PCR index primer", MaterialKind.OLIGO)
+    fidx = inp("ts_forward_index", "Forward PCR index primer", MaterialKind.OLIGO,
+               state=Construct([Segment("Published forward index primer", TS_INDEX_FWD)]),
+               chemical_state={"source_ordering": TS_INDEX_FWD[:-1] + "*" + TS_INDEX_FWD[-1]})
     ridx = inp("ts_pe2_ind", "PE2-ind1–6 indexing primer", MaterialKind.OLIGO)
     q5 = inp("ts_q5", "NEBNext Ultra II Q5 Master Mix", MaterialKind.CATALYST)
     ts_amp = graph.product("ts_indexed", "inDrops-2 (TS) sequencing library",

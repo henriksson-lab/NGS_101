@@ -94,7 +94,7 @@ def protocol_graph():
         kw={'changes_molecule':False} if kind==S.GENERIC else {}
         if kind==S.MAGIC:kw['reason']='Actual published component; full source-specific molecular transition unassembled.'
         if kind==S.LIGATION:kw['geometry']=AdapterLigationGeometry('unavailable','unavailable',(unknown_scene(),),'Source ligation operation known; full ends and sealed junction unassembled.')
-        if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(x.state, reason='Fig. 1A assigns PCR priming to the repeated adapter spacers. The exact dual-index primer registers remain open.')
+        if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(x.state, reason='Fig. 1A assigns PCR priming to repeated adapter spacers in the recovered single-stranded RCA concatemer. The study does not map the two dual-index primer registers on an actual retained copy.')
         y=g.product(key+'_product',product,K.MOLECULAR,state=x.state if kind==S.GENERIC and state is None else state);g.react(key,label,kind,inputs,(y,),**kw);x=y
     def clean(key,label):
         nonlocal x

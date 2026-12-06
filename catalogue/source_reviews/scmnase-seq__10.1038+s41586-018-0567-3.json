@@ -154,6 +154,18 @@
         "No ordered study adapter and no occupied ligation junction were assigned."
       ],
       "verification": "Focused cached and empty-source checks, production page build, pairing lint and chemistry passed."
+    },
+    {
+      "round": "checkpoint-9340",
+      "reviewer": "checkpoint-9340-root",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Retained PCR precursor and local primer contact scope",
+      "locations": "Published Lai et al. Supplementary Methods pp. 2–3, native chromatin library after universal adapter ligation",
+      "findings": "Drew the two study primer roles without assigning exact orders. Moved the existing TruSeq compatibility stocks to the source-qualified reference view, preserving the actual ligated precursor at PCR.",
+      "deferred": [
+        "Study-specific adapter and primer orders and native PCR footprints remain unassigned."
+      ]
     }
   ]
 }

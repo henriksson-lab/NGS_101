@@ -5291,3 +5291,10 @@ state with the source’s primer stock and expected copy. Record a checked
 local contact only on the indicated strand with support for extension.
 When a source establishes pairing alone or identifies only a kit family,
 retain the physical precursor and record what the evidence leaves open.
+
+### Checkpoint 9340 verify primer lineage at the unresolved PCR boundary
+
+Check how the selected strand and actual primer-bearing stock reach each
+source PCR. A local footprint must belong to a retained strand or a
+clearly labeled conditional copy. Clarify which events precede PCR and
+which occur inside it, particularly when a stock is added only once.

@@ -2,10 +2,10 @@
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import Scene,Segment,revcomp,feature, workflow_from_protocol_graph, workflow_panel
+from chemdraw import Construct, Scene,Segment,revcomp,feature, workflow_from_protocol_graph, workflow_panel
 from page import head, info
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem
-from pcr import PCRGeometry
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,Terminal,Disposition,SequencingPlan,SourceItem,DetailView
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from adapter_ligation import AdapterLigationGeometry,reported_adapter_end
 
 def op(g,key,x,label,kind=S.MAGIC,reagent='Source reagents; complete formulation/geometry not assembled'):
@@ -37,8 +37,31 @@ def assay(g, key, preparation, instrument, measurement):
     g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Analytical material outside the retained library.'))
     return retained
 
-def pcr(g,key,x,label,primers):
- ps=[g.input(key+'_p'+str(i),lab,K.OLIGO,state=state) for i,(lab,state) in enumerate(primers)];e=g.input(key+'_enzyme',label+' source catalyst',K.CATALYST);y=g.product(key+'_product','New DNA copies plus original DNA/free primers/reagents',K.MOLECULAR,state=amplicon_reference(),inferred=True);geom=PCRGeometry.unavailable(final_rt_reference(show_primers=True), reason='The regional contacts use the printed uncaged and randomhexRT sequences; whole aRNA fragment and amplicon remain open.');g.react(key,label,S.PCR,((x,R.TEMPLATE),*((p,R.STRUCTURAL) for p in ps),(e,R.CATALYST)),(y,),geometry=geom);return y
+def pcr(g, key, template, label):
+    forward = Construct([Segment('RNA PCR1', PCR1)], name='Source RNA PCR1')
+    reverse_stock = pcr_reverse()
+    reverse = Construct(reverse_stock.strands['RNA PCR primer2'].segs, name='Source RNA PCR2')
+    p1 = g.input(key + '_p0', forward.name, K.OLIGO, state=forward)
+    p2 = g.input(key + '_p1', reverse.name, K.OLIGO, state=reverse_stock, chemical_state=reverse)
+    enzyme = g.input(key + '_enzyme', label + ' source catalyst', K.CATALYST)
+    geometry = StrandPCRGeometry(
+        template.state, (PCRStrandContact('RT copy', p1.id, forward, len(pcr1_contact())),),
+        'INFERRED — RNA PCR1 can prime on the retained representative randomhexRT copy '
+        'when it extends through the uncaged primer-derived region.')
+    first_copy = geometry.bindings()[0].product('Conditional RNA PCR1-derived strand')
+    handle = RANDOM_HEX[:-6]
+    contact = next(PCR2[i:] for i in range(len(PCR2)) if handle.endswith(PCR2[i:]))
+    opposite = PrimerExtension(
+        first_copy, reverse, len(contact),
+        'RNA PCR2 pairs to the copied randomhexRT handle after the selected first extension.')
+    product = g.product(key + '_product', 'New DNA copies plus original DNA/free primers/reagents',
+                        K.MOLECULAR, state=amplicon_reference(), inferred=True)
+    g.react(key, label, S.PCR, ((template, R.TEMPLATE), (p1, R.STRUCTURAL),
+                               (p2, R.STRUCTURAL), (enzyme, R.CATALYST)),
+            (product,), geometry=geometry)
+    g.annotate(DetailView(key, 'INFERRED — RNA PCR2 on the selected first daughter',
+                          opposite.statement, state=opposite))
+    return product
 
 def oligo_scene(name,seq,mod5='',mod3=''):
  s=Scene();s.strand(name,[Segment(name,seq)],mod5=mod5,mod3=mod3);return s
@@ -74,36 +97,26 @@ class SourceCagedODN:
 def pcr_reverse():
  s=Scene();s.strand('RNA PCR primer2',[Segment('source P7',P7),Segment('source sequencer-index window','CGTGAT',feature=feature('pic_pcr_sample','sample_index','fixed')),Segment('source remainder','GTGACTGGAGTTCCTTGGCACCCGAGAATTCCA')]);return s
 
-def final_rt_reference(*, show_primers=False):
-    """Regional PCR-eligible copies from the fragmented aRNA preparation."""
-    forward = next(PCR1[i:] for i in range(len(PCR1)) if PCR1[i:] in CAGED_WRITTEN.upper())
-    handle = RANDOM_HEX[:-6]
-    reverse = next(PCR2[i:] for i in range(len(PCR2)) if handle.endswith(PCR2[i:]))
+def pcr1_contact():
+    before_umi = CAGED_WRITTEN.upper().split('NNNNNN', 1)[0]
+    return next(PCR1[i:] for i in range(len(PCR1)) if PCR1[i:] in before_umi)
+
+
+def final_rt_reference():
+    """Representative PCR-eligible copy from the fragmented aRNA preparation."""
     scene = Scene()
     scene.strand("RT copy", [
-        Segment("randomhexRT handle", handle),
+        Segment("randomhexRT handle", RANDOM_HEX[:-6]),
         Segment("randomhexRT N6", "N" * 6, placeholder=True),
         Segment("variable aRNA copy", "[aRNA copy]", placeholder=True),
-        Segment("copied uncaged primer region", revcomp(forward), inferred=True),
+        Segment("copied uncaged primer region", revcomp(pcr1_contact()), inferred=True),
     ], label="INFERRED eligible randomhexRT product")
-    if show_primers:
-        scene.anneal("RNA PCR1", [
-            Segment("PCR1 5′ tail", PCR1[:-len(forward)]),
-            Segment("PCR1 3′ contact", forward),
-        ], to="RT copy", pair=("PCR1 3′ contact", "copied uncaged primer region"),
-           unpaired=("PCR1 5′ tail",))
-        scene.strand("daughter", [Segment("complementary RT handle", revcomp(reverse), inferred=True)],
-                     label="INFERRED first-copy RT interval")
-        scene.anneal("RNA PCR2", [
-            Segment("PCR2 3′ contact", reverse),
-        ], to="daughter", pair=("PCR2 3′ contact", "complementary RT handle"),
-           label="RNA PCR2 terminal contact")
     return scene
 
 def amplicon_reference():
     # Selected product retains the inline identifiers and both observed contact regions.
     before_umi, after_umi = CAGED_WRITTEN.upper().split('NNNNNN', 1)
-    contact = next(PCR1[i:] for i in range(len(PCR1)) if PCR1[i:] in before_umi)
+    contact = pcr1_contact()
     spacer = before_umi.partition(contact)[2]
     barcode = after_umi[:6]
     return Scene.duplex([
@@ -152,7 +165,7 @@ def protocol_graph():
  x=allocated(g,'second_rt_allocation',x,'Source5ul aRNA eluate for randomhex RT')
  x=rt(g,'randomhex_rt',x,'Source randomhexRT250ng/dNTP65C5min then4C before SSII;25C10min/42C1h',oligo_scene('source randomhexRT',RANDOM_HEX),state=final_rt_reference())
  x=allocated(g,'pcr_allocation',x,'Source9ul RT product enters final PCR')
- x=pcr(g,'library_pcr',x,'Source RNA PCR1/2 primers1.8ul each10uM/22.5ulPhusionHFmastermix/9.9ulH2O;98C30s;11x98C10s/60C30s/72C30s;72C10min',(('Source RNA PCR1',oligo_scene('RNA PCR1',PCR1)),('Source RNA PCR2',pcr_reverse())))
+ x=pcr(g,'library_pcr',x,'Source RNA PCR1/2 primers1.8ul each10uM/22.5ulPhusionHFmastermix/9.9ulH2O;98C30s;11x98C10s/60C30s/72C30s;72C10min')
  x=cleanup(g,'library_size',x,'Source AMPureXP purification/size selection250–500bp; no perfect size threshold asserted')
  x=assay(g,'bioanalyzer_qc',x,'Agilent Bioanalyzer 2100 high-sensitivity DNA assay', 'Measured library fragment profile')
  x=assay(g,'quant_qc',x,'Clontech Library Quantification Kit', 'Measured library quantity')

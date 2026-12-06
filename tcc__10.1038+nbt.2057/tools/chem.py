@@ -87,8 +87,9 @@ def preparative_pcr(g, template):
     out = g.product("pcr_product", "PCR copies and template/reagent carryover", K.MOLECULAR)
     geometry = PCRGeometry.unavailable(
         template.state,
-        reason="The corrected TCC methods do not name a kit number or primer revision. "
-               "A separate compatible candidate is available from " + PE_REFERENCE + ".")
+        reason="The corrected Methods assign the washed C1 bead suspension and both Illumina PE "
+               "primers but leave the stock revision and occupied sites unassigned. The separate "
+               "candidate models a vendor-reference strand and its daughter, from " + PE_REFERENCE + ".")
     g.react("pcr", "Platinum Pfx amplification with both Illumina PE primers (printed 15-cycle profile)",
             S.PCR, ((template, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL),
                     (enzyme, R.CATALYST)), (out,), geometry=geometry)

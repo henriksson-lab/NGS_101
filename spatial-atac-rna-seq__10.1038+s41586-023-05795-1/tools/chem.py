@@ -12,7 +12,7 @@ from protocol_model import Drawing, role
 from protocol_graph import ProtocolGraph,MaterialKind as M,InputRole as I,StepKind as K,SequencingPlan,Terminal,Disposition
 from adapter_ligation import AdapterLigationGeometry
 from multimodal_spatial import HybridizationLigationRound
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRGeometry, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 import illumina as il
 import nextera as nx
 import seqprimers as sp
@@ -326,7 +326,15 @@ def protocol_graph():
  first_mixture.strand('bead originals',[role('original biotinylated cDNA/RNA and possible co-carried classes; remain on beads')],label='original bead-associated population retained through first5cycles')
  first=g.product('rna_first_mixture','first5cycle PCR mixture with original beads and free daughterDNA',M.MOLECULAR,state=first_mixture)
  rna_preamp_components = carry_pcr_components('rna_preamp', 'after five PCR cycles', opposite_components)
- g.react('rna_first_pcr','Continue amplification within the source five-cycle on-bead PCR',K.PCR,((two_copies,I.TEMPLATE),(bead_parent,I.TEMPLATE),*pcr_ports(opposite_components)),(first,*rna_preamp_components),geometry=PCRGeometry.unavailable(two_copies.state,reason='Both initiating contacts are shown separately in the selected ancestry. The representative mixture does not establish a complete paired duplex or all products before bead removal.'))
+ g.react('rna_first_pcr','Continue amplification within the source five-cycle on-bead PCR',K.PCR,((two_copies,I.TEMPLATE),(bead_parent,I.TEMPLATE),*pcr_ports(opposite_components)),(first,*rna_preamp_components),geometry=StrandPCRGeometry(
+  two_copies.state, (
+   PCRStrandContact('primer 2 copy',opposite_components[0].id,p1_reference,opposite.anneal_nt),
+   PCRStrandContact('primer 1 copy',opposite_components[1].id,p2_reference,extension.anneal_nt),
+  ),
+  'The carried primers pair locally to the opposite representative daughter strands. '
+  'The separate bead-associated population and paired whole-founder occupancy remain open.',
+  template_id=two_copies.id,
+ ),source=SOURCE)
  cdna=first
  bead_rule=inp('bead_removal_selection','Source removebeads after5PCRcycles',M.SELECTION)
  free=g.product('free_cdna','free daughterDNA inPCRsolution',M.MOLECULAR,state=rna_copies());beads=g.product('removed_beads','removed originalbiotinDNA/matrix and possibleco-carriedclasses',M.MOLECULAR,state=original_bound.state)

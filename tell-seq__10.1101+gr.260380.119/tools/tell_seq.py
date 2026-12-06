@@ -192,10 +192,10 @@ def protocol_graph():
                  (reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
                 (amplified,),geometry=PCRGeometry.unavailable(
                     washed.state,
-                    reason="Figure 1A establishes the second-transfer priming region. "
+                    reason="The wash retains bead-bound DNA after the second transfer shown in Figure 1A. "
                            "Figure 1B constrains the P7-side region to the bead side of "
                            "the retained barcode. Exact footprints and complete primer "
-                           "bodies remain unassigned."))
+                           "bodies remain unassigned."), source=SOURCE + " Fig. 1A–B and Library preparation Methods")
     assay = graph.product("qubit_aliquot", "Library aliquot for Qubit dsDNA BR quantification",
                           MaterialKind.QC)
     library = graph.product("library", "Retained quantified library for sequencing-pool contribution",

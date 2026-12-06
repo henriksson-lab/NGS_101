@@ -63,7 +63,7 @@ READ_SPECS={"Long-read receptor library":(sp.read_spec("Sequencing output",None,
 
 def oligos():return rage_seq_oligos()
 
-def _pcr(graph, ident, label, template, cycles, conc, reviewed):
+def _pcr(graph, ident, label, template, cycles, conc, *, starting_strand):
     fwd = graph.input(ident + "_r1", f"R1 primer ({conc})", MaterialKind.OLIGO,
                       state=Construct([Segment("R1 primer", R1_PRIMER)], name="R1 primer"))
     rev = graph.input(ident + "_tso", f"TSO primer ({conc})", MaterialKind.OLIGO,
@@ -74,7 +74,10 @@ def _pcr(graph, ident, label, template, cycles, conc, reviewed):
     graph.react(ident, f"PCR with TSO and R1 primers ({cycles})", StepKind.PCR,
                 ((template, InputRole.TEMPLATE), (fwd, InputRole.STRUCTURAL),
                  (rev, InputRole.STRUCTURAL), (pol, InputRole.CATALYST)), (out,),
-                geometry=PCRGeometry.unavailable(template.state,reason="Actual incoming source-amplified or bead-captured cDNA is retained. Printed reamplification primers define product-end references, not complete native input/first-cycle geometry."))
+                geometry=PCRGeometry.unavailable(
+                    template.state, reason=starting_strand + " The printed R1 and TSO primer ends "
+                    "do not establish occupied first-cycle sites on that recovered population."),
+                source="Published RAGE-Seq Methods, Targeted capture of antigen receptor transcripts")
     return out
 
 
@@ -171,7 +174,8 @@ def protocol_graph():
                 changes_molecule=False, source=expression_source)
     reviewed=()
     pre = _pcr(graph, "pre_capture_pcr", "re-amplified cDNA", receptor,
-               "5 cycles cell lines / 20 primary cells", "3 µM", reviewed)
+               "5 cycles cell lines / 20 primary cells", "3 µM",
+               starting_strand="The input is the reserved Chromium full-length cDNA fraction.")
     beads = graph.input("ampure", "AMPure XP beads", MaterialKind.SELECTION)
     cleaned = graph.product("pre_capture_clean", "Purified re-amplified receptor-branch cDNA stock",
                             MaterialKind.MOLECULAR, state=pre.state)
@@ -193,9 +197,11 @@ def protocol_graph():
                                  "The unallocated amount and fate are unreported."))
     graph.declare_reviewed_scope(("allocate_capture",), capture_source)
     c1 = _capture(graph, "capture1", "first-round captured receptor cDNA", capture_input, reviewed)
-    p1 = _pcr(graph, "post_capture1_pcr", "first-round enriched cDNA", c1, "5 cycles", "1 µM", reviewed)
+    p1 = _pcr(graph, "post_capture1_pcr", "first-round enriched cDNA", c1, "5 cycles", "1 µM",
+              starting_strand="The input is the first bead-selected hybrid-capture fraction.")
     c2 = _capture(graph, "capture2", "second-round captured receptor cDNA", p1, reviewed)
-    p2 = _pcr(graph, "post_capture2_pcr", "double-captured receptor cDNA (0.6–2 kb)", c2, "20 cycles", "1 µM", reviewed)
+    p2 = _pcr(graph, "post_capture2_pcr", "double-captured receptor cDNA (0.6–2 kb)", c2, "20 cycles", "1 µM",
+              starting_strand="The input is the second bead-selected hybrid-capture fraction.")
     long_library = lsk108_library(graph, p2)
     nanopore_source = "Singh et al. 2019, Nanopore sequencing, PMC6635368 JATS line 178"
     flowcell = graph.input("r941_flowcell", "Oxford Nanopore FLO-MIN106 for the represented LSK108 route",

@@ -137,8 +137,8 @@ def protocol_graph():
  beads=inp('streptavidin','DynabeadsC1;25°C45min',M.SELECTION);bound=prod('bound','beadboundbiotinRNA/cDNA hybrids pluspossibleofftargets','rt');unbound=g.product('unbound','removedcapturesupernatant',M.WASTE)
  g.react('capture','CapturebiotinylatedRNA/cDNA hybrids',K.AFFINITY_CAPTURE,((x,I.TEMPLATE),(beads,I.SELECTION)),(bound,unbound));g.discard(unbound,'Physicalunboundfraction; not a guaranteeofcompleteunmodifiedRNA exclusion.')
  x=clean('capture_washes','Five4MSHAPEwashes then twoPBSwashes',bound)
- rnase=inp('rnase_release','RNaseA/T1/H plusD-biotin;37°C30min',M.CATALYST);p3=inp('p3_primer','P3primer included in sourceelutionmix; concentrationdiscrepancy unresolved',M.OLIGO,Construct([Segment('P3',P3)]))
- x=op('digest_rna','DigestoriginalRNA oncapturedbeads; not physicaldisposal',K.DIGESTION,x,((rnase,I.CATALYST),(p3,I.STRUCTURAL)),native_state('released'))
+ rnase=inp('rnase_release','RNaseA/T1/H plusD-biotin;37°C30min',M.CATALYST);p3_elution=inp('p3_elution_primer','P3 primer aliquot in the source elution mix; concentration discrepancy unresolved',M.OLIGO,Construct([Segment('P3',P3)]))
+ x=op('digest_rna','DigestoriginalRNA oncapturedbeads; not physicaldisposal',K.DIGESTION,x,((rnase,I.CATALYST),(p3_elution,I.STRUCTURAL)),native_state('released'))
  heat=inp('dmso_heat','DMSO95°C4min; magneticbeadseparation',M.CONDITION)
  released=prod('released','elutedactualssDNA pluspossibleRNAhydrolysates','released');beadw=g.product('bead_waste','magnetically separatedbeads',M.WASTE)
  g.react('elute','DMSO/heat release and magnetictransferofsupernatant',K.STRAND_SEPARATION,((x,I.TEMPLATE),(heat,I.CONDITION)),(released,beadw));g.discard(beadw,'Sourcebeadseparation; cDNA-containing supernatant retained.')
@@ -146,7 +146,18 @@ def protocol_graph():
  cl=inp('circligase','CircLigaseII/Mn;60°C2h',M.CATALYST);circle=prod('circle','actual sourceinterruptedssDNA circle','circle')
  g.react('circle_closure','Circularize native5′P/3′OH cDNA',K.CIRCULARIZATION,((x,I.TEMPLATE),(cl,I.CATALYST)),(circle,),geometry=CircularizationGeometry.known('single-strand intramolecular ligation',statement='Sourceprimer5′P andactualRTcDNA3′OH; internalchemicalspacers remainonoriginalcircle.'))
  x=clean('circle_cleanup','ZymoDNA C&C5 sourceSSconditions',circle)
- p5 = inp('p5_primer', 'Source P5-Solexa primer', M.OLIGO, Construct([Segment('P5', P5)]))
+ pcr_source = "Flynn et al. published protocol, Steps 49 and 58–61"
+ primer_stock = g.input('pcr_solexa_primer_mix', 'Fresh forward and reverse Solexa PCR primer mix',
+                        M.MOLECULAR, source=pcr_source)
+ p5 = g.product('p5_primer', 'P5-Solexa component of the PCR mix', M.OLIGO,
+                state=Construct([Segment('P5', P5)]))
+ p3 = g.product('p3_primer', 'P3-Solexa component of the PCR mix', M.OLIGO,
+                state=Construct([Segment('P3', P3)]))
+ g.react('pcr_solexa_primer_components', 'Identify the two primer components in the PCR mix',
+         K.GENERIC, ((primer_stock,I.TEMPLATE),), (p5,p3), changes_molecule=False,
+         source=pcr_source)
+ g.declare_reviewed_scope(('p3_elution_primer', 'pcr_solexa_primer_mix',
+                           'pcr_solexa_primer_components'), pcr_source)
  pol = inp('phusion', 'Phusion HF PCR master mix', M.CATALYST)
  dye = inp('production_sybr', 'SYBR Green I in the productive amplification', M.CONDITION)
  lib = prod('pcr_library', 'PCR daughters plus native circles and other classes', 'library', M.LIBRARY)
