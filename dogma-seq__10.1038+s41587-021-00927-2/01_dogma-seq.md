@@ -107,3 +107,9 @@ High Sensitivity DNA chip on an Agilent Bioanalyzer 2100. The graph shows
 separate QC aliquots for each final library and retains the production
 material on its corresponding acquisition path. Assay volumes and run
 allocation remain unassigned.
+
+The preamplification view shows the Methods-specified ADT additive
+at its compatible contact on the copied TotalSeq-A handle. The cDNA
+amplification tracks two priming roles from the single named primer
+mix. The ADT index-PCR check verifies retention of the precursor's
+identifiers and the sample-index feature carried by the RPI-x primer.

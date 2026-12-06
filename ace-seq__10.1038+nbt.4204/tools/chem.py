@@ -122,17 +122,20 @@ def _conversion_graph(definition, final: Construct, primers: tuple) -> ProtocolG
                 ((recovered, InputRole.TEMPLATE), (adaptase, InputRole.CONDITION)),
                 (adapted,), source=SWIFT_MANUAL)
     extension_primer = graph.input('extension_primer', 'Truncated adapter 1 extension primer',
-                                  MaterialKind.OLIGO, source=SWIFT_MANUAL)
+                                  MaterialKind.OLIGO, source=SWIFT_MANUAL,
+                                  state=Construct([role('Truncated Adapter 1 primer region')]))
     extension_enzyme = graph.input('extension_enzyme', 'Swift extension enzyme',
                                   MaterialKind.CATALYST, source=SWIFT_MANUAL)
     insert = Segment('ACE-treated insert', 'XXXX', placeholder=True,
                      note='Representative internal duplex region; sequence, length and ends unassigned')
     copied_insert = complement_segments([insert])[0]
+    primer_region = role("Truncated Adapter 1 primer-derived 5′ region; occupied span unassigned")
     def extension_duplex():
         view = Scene()
         view.strand('original ACE-treated strand', (insert,))
-        view.anneal('new Adapter 1 extension strand', (copied_insert,),
-                    to='original ACE-treated strand', pair=(copied_insert.name, insert.name))
+        view.anneal('new Adapter 1 extension strand', (primer_region, copied_insert,),
+                    to='original ACE-treated strand', pair=(copied_insert.name, insert.name),
+                    unpaired=(primer_region.name,))
         return view
 
     copied_view = extension_duplex()

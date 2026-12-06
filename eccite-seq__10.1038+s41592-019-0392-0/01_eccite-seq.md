@@ -91,3 +91,9 @@ the protein-tag handle in both barcode-length examples. D7xx_s pairs
 to the corresponding part of the hashtag handle. These views retain
 the physical mixed input and the index-bearing tail. Complete native
 cDNA ends and the selected index remain unassigned.
+
+The native antibody-tag and hashtag examples show the first local
+reverse-primer copy. The modeled daughter retains the copied tag's
+identifier and gains the sample-index field carried by the source
+primer family. Other ends of the incoming mixed preparation and the
+selected sample index remain open.

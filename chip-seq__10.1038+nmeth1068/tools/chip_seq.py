@@ -10,7 +10,7 @@ from chromatin_epigenetics import antibody_enzyme_rows
 from adapter_ligation import AdapterLigationGeometry
 from endprep import dA_tailed_scene, repair_and_dA_tail
 from pcr import PCRGeometry, PrimerExtension
-from protocol_graph import (DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from protocol_graph import (DetailView, Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind)
 from protocol_model import molecule, role
 
@@ -280,34 +280,53 @@ def protocol_graph():
                                    (ligation_cleanup, InputRole.SELECTION)),
                 (recovered, ligation_excluded), source=ARTICLE)
     graph.discard(ligation_excluded, "Excluded during column recovery; composition unresolved")
+    aliquot_10 = graph.product("pcr_input_10", "Recovered adapter-ligated DNA for 10 cycles",
+                               MaterialKind.MOLECULAR,state=recovered.state)
+    aliquot_15 = graph.product("pcr_input_15", "Recovered adapter-ligated DNA for 15 cycles",
+                               MaterialKind.MOLECULAR,state=recovered.state)
+    graph.react("allocate_pcr", "Allocate separate 10- and 15-cycle PCR reactions",
+                StepKind.SPLIT, ((recovered, InputRole.TEMPLATE),), (aliquot_10, aliquot_15),
+                changes_molecule=False, source=ARTICLE)
+    reverse_ref, forward_ref = genomic_pcr_reference(recovered.state)
     primer1 = graph.input("pcr_primer_1_1", "PCR primer 1.1 (Illumina, part 1000537)",
-                          MaterialKind.OLIGO, source=ARTICLE)
+                          MaterialKind.OLIGO, state=forward_ref.primer, inferred=True, source=OLIGO_SOURCE)
     primer2 = graph.input("pcr_primer_2_1", "PCR primer 2.1 (Illumina, part 1000538)",
-                          MaterialKind.OLIGO, source=ARTICLE)
-    polymerase = graph.input("pcr_polymerase",
-                             "Phusion polymerase (Finnzymes); separate 10- and 15-cycle reactions",
+                          MaterialKind.OLIGO, state=reverse_ref.primer, inferred=True, source=OLIGO_SOURCE)
+    polymerase = graph.input("pcr_polymerase", "Phusion polymerase (Finnzymes)",
                              MaterialKind.CATALYST, source=ARTICLE)
-    amplified = graph.product("amplified_dna", "Adaptor-modified PCR products before purification",
-                              MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
-    graph.react("library_pcr", "Amplify with Genomic PCR primers 1.1 and 2.1",
-                StepKind.PCR,
-                ((recovered, InputRole.TEMPLATE), (primer1, InputRole.STRUCTURAL),
-                 (primer2, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
-                (amplified,), source=ARTICLE, geometry=PCRGeometry.unavailable(
-                    recovered.state,
-                    reason="Assignment of the vendor-reference oligos to the study stocks remains inferred. "
-                           "The computed initial contacts are shown in the reference views."))
     pcr_cleanup = graph.input("pcr_cleanup_medium", "QIAquick MinElute kit",
                               MaterialKind.SELECTION, source=ARTICLE)
-    library = graph.product("sequencing_library", FINAL_LIBRARY.name,
-                            MaterialKind.LIBRARY, state=FINAL_LIBRARY)
-    pcr_excluded = graph.product("pcr_cleanup_excluded", "Fractions excluded by MinElute",
+
+    def amplify_aliquot(template, cycles, *, suffix=""):
+        amplified = graph.product("amplified_dna" + suffix,
+                                  f"Adapter-modified product from the {cycles}-cycle reaction",
+                                  MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
+        pcr_id = "library_pcr" + suffix
+        graph.react(pcr_id, f"Amplify with Genomic PCR primers 1.1 and 2.1 ({cycles} cycles)",
+                    StepKind.PCR,
+                    ((template, InputRole.TEMPLATE), (primer1, InputRole.STRUCTURAL),
+                     (primer2, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
+                    (amplified,), source=ARTICLE, geometry=PCRGeometry.unavailable(
+                        template.state, reason="The guide lists the stocks; assignment of the legacy "
+                        "sequence listing to these aliquots remains inferred."))
+        retained = graph.product("sequencing_library" + suffix, FINAL_LIBRARY.name,
+                                 MaterialKind.LIBRARY, state=amplified.state)
+        excluded = graph.product("pcr_cleanup_excluded" + suffix, "Fractions excluded by MinElute",
                                  MaterialKind.WASTE, source=ARTICLE)
-    graph.react("pcr_cleanup", "Purify PCR products with MinElute",
-                StepKind.CLEANUP, ((amplified, InputRole.TEMPLATE),
-                                   (pcr_cleanup, InputRole.SELECTION)),
-                (library, pcr_excluded), source=ARTICLE)
-    graph.discard(pcr_excluded, "Excluded during column recovery; composition unresolved")
+        cleanup_id = "pcr_cleanup" + suffix
+        graph.react(cleanup_id, f"Purify the {cycles}-cycle product separately with MinElute",
+                    StepKind.CLEANUP, ((amplified, InputRole.TEMPLATE),
+                                       (pcr_cleanup, InputRole.SELECTION)),
+                    (retained, excluded), source=ARTICLE)
+        graph.discard(excluded, "Excluded during column recovery; composition unresolved")
+        graph.declare_reviewed_scope((pcr_id, cleanup_id, retained.id), ARTICLE)
+        return retained
+
+    library = amplify_aliquot(aliquot_10, 10)
+    alternative = amplify_aliquot(aliquot_15, 15, suffix="_15")
+    graph.mark_terminal(Terminal(alternative.id, Disposition.UNRESOLVED,
+                                 "The article reports both PCRs and does not identify which supplied sequencing."))
+    graph.declare_reviewed_scope(("allocate_pcr", aliquot_10.id, aliquot_15.id), ARTICLE)
     for extension in genomic_pcr_reference(ligated.state):
         graph.annotate(DetailView(
             ligated.id, "INFERRED — " + extension.primer.name + " contact",
@@ -320,7 +339,7 @@ def protocol_graph():
          SourceClaim("Illumina part 11257047 Rev. A (2007), gel purification and PCR sections",
                      "2% agarose gel after adapter ligation, excising 200 ± 25 bp; 18 PCR cycles.")),
         "The page follows the article: PAGE size selection of the ChIP DNA first, QIAquick after "
-        "ligation, then 10- or 15-cycle PCR. Guide details are used only for reagent compositions "
+        "ligation, then separate 10- and 15-cycle PCRs. Guide details are used only for reagent compositions "
         "the article leaves to the manufacturer's instructions.",
         "The article describes its own library steps and cites Illumina instructions only for the "
         "enzymatic reactions; it does not name the guide.",
@@ -328,7 +347,9 @@ def protocol_graph():
         "article does not say which of the 10- and 15-cycle products was sequenced."))
     graph.sequence(library, SequencingPlan(
         library=FINAL_LIBRARY, primers=tuple(SEQ_PRIMERS),
-        acquired_roles=("Read 1",), read_lengths={"Read 1": FINAL_READ_LENGTH}))
+        acquired_roles=("Read 1",), read_lengths={"Read 1": FINAL_READ_LENGTH},
+        limitation="The representative connection uses the 10-cycle branch. The article does not "
+                   "assign the sequenced material to either of its two PCR runs."))
     # Reviewed against Robertson et al. Supplementary Methods (ChIP DNA preparation).
     graph.declare_reviewed_scope((
         "cells", "formaldehyde", "crosslink", "sonication", "fragment",

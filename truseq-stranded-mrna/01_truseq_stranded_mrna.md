@@ -70,3 +70,9 @@ eluate into the PCR plate. The schematic now records the quench
 and the transfer as separate transitions and leaves the fate of
 any untransferred eluate unassigned.
 [Illumina reference guide](https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_truseq/truseqstrandedmrna/truseq-stranded-mrna-workflow-reference-1000000040498-00.pdf)
+
+
+The guide carries random-hexamer priming from the FPF fragmentation
+mixture into first-strand synthesis. Library enrichment uses the one
+named PPC cocktail. Its two priming roles share that stock, with the
+ordered strands and occupied sites unresolved.

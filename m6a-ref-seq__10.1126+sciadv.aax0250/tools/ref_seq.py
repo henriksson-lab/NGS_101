@@ -180,9 +180,12 @@ def add_library_boundary(graph, arm, recovered):
     qubit = graph.input(arm + '_qubit_assay', 'Qubit RNA HS Assay Kit', K.CONDITION,
                         source=SOURCE)
     concentration = graph.product(arm + '_rna_concentration', 'Measured RNA concentration', K.CONDITION)
+    assayed = graph.product(arm + '_qubit_assayed', 'RNA aliquot after concentration measurement',
+                            K.QC, state=qc.state)
     graph.react(arm + '_qubit_measure', 'Measure the concentration of the analytical RNA aliquot',
-                S.GENERIC, ((qc, R.TEMPLATE), (qubit, R.CONDITION)), (concentration,),
+                S.GENERIC, ((qc, R.TEMPLATE), (qubit, R.CONDITION)), (concentration, assayed),
                 changes_molecule=False, source=SOURCE)
+    graph.mark_terminal(Terminal(assayed.id, Disposition.QC, 'Assayed material remains outside the library input.'))
     graph.declare_reviewed_scope((qubit.id, arm + '_qubit_measure'), SOURCE)
 
     kit_rna = replace(measured, id=arm + '_kit_rna', label='10 ng fragmented RNA for NR801')
@@ -264,9 +267,17 @@ def add_library_boundary(graph, arm, recovered):
 
     retained = graph.product(arm + '_library', 'Gel-purified DNA library', K.LIBRARY)
     rejected = graph.product(arm + '_excluded', 'Material excluded by gel purification', K.WASTE)
-    gel = graph.input(arm + '_gel', '8% urea PAGE in 0.5× TBE', K.CONDITION)
-    graph.react(arm + '_purify_library', 'Purify library on the reported urea gel', S.CLEANUP,
-                ((library, R.TEMPLATE), (gel, R.CONDITION)), (retained, rejected))
+    gel = graph.input(arm + '_gel', '8% urea PAGE in 0.5× TBE', K.SELECTION)
+    band = graph.product(arm + '_selected_gel', 'Selected DNA-bearing region of the urea PAGE gel',
+                         K.MOLECULAR)
+    graph.react(arm + '_select_library_gel', 'Separate the retained library band on urea PAGE',
+                S.SELECTION, ((library, R.TEMPLATE), (gel, R.SELECTION)), (band, rejected),
+                changes_molecule=False, source=SOURCE)
+    spent_gel = graph.product(arm + '_spent_gel', 'Gel matrix remaining after library recovery', K.WASTE)
+    graph.react(arm + '_purify_library', 'Recover the sequencing library DNA from the selected gel',
+                S.CLEANUP, ((band, R.TEMPLATE),), (retained, spent_gel),
+                source=SOURCE)
+    graph.discard(spent_gel, 'Separated gel matrix. The study range and recovery workup remain open.')
     graph.discard(rejected, 'Excluded by gel purification; recovery and size range unassigned.')
     loading = graph.product(arm + '_loading', 'HiSeq X10 loading contribution', K.LIBRARY)
     stock = graph.product(arm + '_library_stock', 'Remaining purified library stock', K.LIBRARY)
@@ -282,7 +293,7 @@ def add_library_boundary(graph, arm, recovered):
     ))
     graph.declare_reviewed_scope(
         [arm + '_' + suffix for suffix in (
-            'qubit_allocation', 'kit_allocation', 'gel',
+            'qubit_allocation', 'kit_allocation', 'gel', 'select_library_gel',
             'purify_library', 'load_allocation', 'loading',
         )], SOURCE,
     )

@@ -82,3 +82,10 @@ then sampled for Bioanalyzer sizing and KAPA quantification before
 the remaining pool goes to NextSeq. The schematic now shows the
 physical contributions and analytical branches separately.
 [Published sequencing Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC5809388/)
+
+
+The standard plate method delegates the Nextera XT workup to the
+manufacturer. The regional adapter-bearing strand and other tagged
+classes remain in that mixture through neutralization and into PCR.
+Study-specific end occupancy and individual fragment recovery are
+unassigned.

@@ -4,8 +4,9 @@ import nextera as nx
 import seqprimers as sp
 from chemdraw import Construct, Row, Scene, Segment, duplex_rows, feature, oligo, revcomp
 from circular import CircularizationGeometry, ClosedCircle, rolling_circle
+from dataclasses import replace
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
-from protocol_graph import (AnnotationSlot, DetailView, Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph,
+from protocol_graph import (AnnotationSlot, DetailView, Disposition, Terminal, InputRole, MaterialKind, MolecularRelation, ProtocolGraph,
                             SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind)
 TITLE="scRICA-seq — RNA isoforms and chromatin accessibility"
 NOTES="01_scrica-seq.html"
@@ -161,28 +162,51 @@ def protocol_graph():
     exo_debris=g.product("exo_debris","ExoI hydrolysates",MaterialKind.MOLECULAR)
     g.react("exo1_rt","Digest with ExoI (37 °C 30 min, 80 °C 10 min)",StepKind.DIGESTION,((rt_purified,InputRole.TEMPLATE),(exo1,InputRole.CATALYST)),(exo_treated,exo_debris))
     g.mark_terminal(Terminal(exo_debris.id,Disposition.UNRESOLVED,"Chemical hydrolysis is not physical removal; class-specific recovery at subsequent beads unassigned."))
-    cdna_treated=g.product("cdna_treated","second 1x bead-recovered ss cDNA",MaterialKind.MOLECULAR,state=cdna.state)
+    cdna_treated=g.product("cdna_treated","second 1x bead-recovered ss cDNA",MaterialKind.MOLECULAR,
+                           state=cdna.state, chemical_state=LABELLED_CDNA)
     rt_second_waste=g.product("rt_second_waste","second RT cleanup supernatant/washes",MaterialKind.WASTE)
     g.react("purify_exo_rt","Purify ExoI-treated material with 1x AMPure XP",StepKind.CLEANUP,((exo_treated,InputRole.TEMPLATE),(rt_beads,InputRole.SELECTION)),(cdna_treated,rt_second_waste),changes_molecule=False)
     g.discard(rt_second_waste,"physical bead supernatant/washes")
-    oligo_primer=g.input("oligo_primer","printed oligo primer",MaterialKind.OLIGO,state=OLIGO_PRIMER)
-    ispcr_primer=g.input("ispcr_primer","printed TSO ISPCR primer",MaterialKind.OLIGO,state=TSO_ISPCR)
+    oligo_primer=g.input("oligo_primer","printed oligo primer",MaterialKind.OLIGO,state=Construct([Segment("oligo primer", OLIGO_PRIMER)]))
+    ispcr_primer=g.input("ispcr_primer","printed TSO ISPCR primer",MaterialKind.OLIGO,state=Construct([Segment("TSO ISPCR", TSO_ISPCR)]))
     cdna_polymerase=g.input("cdna_polymerase","KAPA HiFi HotStart ReadyMix",MaterialKind.CATALYST)
-    first = PrimerExtension(LABELLED_CDNA, Construct([Segment("TSO ISPCR",TSO_ISPCR)]),
-                            len(TSO_ISPCR), "The TSO ISPCR primer binds the copied TSO on representative first-strand cDNA.")
-    second = PrimerExtension(first.product(), Construct([Segment("oligo primer",OLIGO_PRIMER)]),
-                             len(OLIGO_PRIMER), "The oligo primer binds the newly copied oligo(dT) handle.")
-    duplex = second.product("Representative cDNA duplex before circularization")
+    first = PrimerExtension(cdna_treated.chemical_state, ispcr_primer.state, len(TSO_ISPCR),
+                            "TSO ISPCR binds the copied TSO on the representative recovered cDNA.")
+    first_copy = first.product("Representative first TSO ISPCR daughter")
+    copied = g.product("first_cdna_pcr_copy", first_copy.name, MaterialKind.MOLECULAR,
+                       state=_single(first_copy.segments, first_copy.name),
+                       chemical_state=first_copy, inferred=True)
+    g.react("copy_tso", "INFERRED within cDNA PCR — copy from TSO ISPCR", StepKind.EXTENSION,
+            ((cdna_treated,InputRole.TEMPLATE),(ispcr_primer,InputRole.STRUCTURAL),
+             (cdna_polymerase,InputRole.CATALYST)),(copied,),geometry=first,source=SOURCE)
+    second = PrimerExtension(first_copy, oligo_primer.state, len(OLIGO_PRIMER),
+                             "The oligo primer binds the newly copied oligo(dT) handle.")
+    duplex = second.product("Representative paired cDNA precursor")
+    def paired_parts(copy):
+        return [replace(part, top="N" * len(part), bottom=None)
+                if part.placeholder and not part.is_role_token() else part for part in copy]
+
+    pair = Scene()
+    pair.strand("oligo-primer daughter", paired_parts(duplex))
+    pair.anneal("TSO ISPCR daughter", paired_parts(first_copy), to="oligo-primer daughter",
+                pair=(first_copy.segments[0].name, duplex.segments[-1].name),
+                unpaired=tuple(part.name for part in first_copy if part.is_role_token()))
+    founded = g.product("paired_cdna_pcr_copy", duplex.name, MaterialKind.MOLECULAR,
+                        state=pair, chemical_state=duplex, inferred=True)
+    g.react("copy_oligo", "INFERRED within cDNA PCR — copy from the new oligo-primer site",
+            StepKind.EXTENSION,((copied,InputRole.TEMPLATE),(oligo_primer,InputRole.STRUCTURAL),
+                                (cdna_polymerase,InputRole.CATALYST)),(founded,),
+            geometry=second,source=SOURCE)
+    g.declare_reviewed_scope(("copy_tso", "copy_oligo", copied.id, founded.id), SOURCE)
     geometry = PCRGeometry.exact(
         duplex, PCRPrimer("oligo primer",OLIGO_PRIMER), PCRPrimer("TSO ISPCR",TSO_ISPCR),
-        statement="Both primers face inward on the representative duplex derived in two successive copies.")
-    for title,copying in (("TSO ISPCR on the switched cDNA",first),("Oligo primer on the copied handle",second)):
-        g.annotate(DetailView(cdna_treated.id,"INFERRED — "+title,
-                              copying.statement,state=copying.rows()))
-    g.annotate(DetailView(cdna_treated.id,"INFERRED — paired cDNA preamplification sites",
-                          geometry.statement,state=geometry.rows()))
-    labelled=g.product("labelled","amplified full-length cDNA labelled at both ends",MaterialKind.MOLECULAR,state=LABELLED_CDNA)
-    g.react("amplify_cdna","Amplify cDNA with oligo primer and TSO ISPCR primer (18-25 cycles)",StepKind.PCR,((cdna_treated,InputRole.TEMPLATE),(oligo_primer,InputRole.STRUCTURAL),(ispcr_primer,InputRole.STRUCTURAL),(cdna_polymerase,InputRole.CATALYST)),(labelled,),geometry=geometry)
+        statement="Both primers face inward after the two representative copies.")
+    labelled=g.product("labelled","amplified full-length cDNA labelled at both ends",MaterialKind.MOLECULAR,
+                       state=LABELLED_CDNA)
+    g.react("amplify_cdna","Amplify cDNA with oligo primer and TSO ISPCR primer (18-25 cycles)",StepKind.PCR,
+            ((founded,InputRole.TEMPLATE),(oligo_primer,InputRole.STRUCTURAL),
+             (ispcr_primer,InputRole.STRUCTURAL),(cdna_polymerase,InputRole.CATALYST)),(labelled,),
+            geometry=geometry, relations=(MolecularRelation.PCR_PRODUCT,))
     linker=g.input("linker","printed linker primer (reverse complement of the oligo(dT) handle followed by the TSO)",MaterialKind.OLIGO,state=LINKER)
     assembly_mix=g.input("assembly_mix","NEBuilder HiFi DNA Assembly Master Mix",MaterialKind.CATALYST)
     assembled=g.product("assembled","assembly mixture containing closed cDNA circles",MaterialKind.MOLECULAR,state=CIRCLE)

@@ -80,12 +80,19 @@ def repaired_fragment() -> Construct:
 def capture_primer(fmt: str) -> Construct:
     if fmt not in {"plate", "drop"}:
         raise ValueError("VASA format must be 'plate' or 'drop'")
+    ufi = seg("UFI", "N" * UFI_LEN, "umi", placeholder=True)
+    if fmt == "drop":
+        identifiers = [
+            seg("barcode 1", "N" * DROP_BARCODE_LEN, "cbc", placeholder=True, feature=DROP_BC1),
+            inferred("bead linker", "[proprietary bead linker]"),
+            seg("barcode 2", "N" * DROP_BARCODE_LEN, "cbc", placeholder=True, feature=DROP_BC2),
+            ufi,
+        ]
+    else:
+        identifiers = [ufi, seg("cell barcode", "N" * PLATE_BARCODE_LEN, "cbc", placeholder=True)]
     return Construct([
-        inferred(f"{fmt} barcode / T7 region", f"[{fmt} capture region]", "cbc"),
-        seg("UFI", "N" * UFI_LEN, "umi", placeholder=True),
-        seg("cell barcode", "N" * (PLATE_BARCODE_LEN if fmt == "plate" else DROP_BARCODE_LEN),
-            "cbc", placeholder=True),
-        seg("oligo-dT", "T" * 12, inferred=True),
+        inferred(f"{fmt} upstream T7 region", f"[{fmt} upstream capture region]"),
+        *identifiers, seg("oligo-dT", "T" * 12, inferred=True),
     ], name=f"VASA-{fmt} capture oligo (schematic)")
 
 
@@ -248,7 +255,7 @@ def protocol_graph() -> ProtocolGraph:
                       state=(seg("RA3", RA3, "r2"),))
     ligase = graph.input("rna_ligase", "RNA adapter ligase", MaterialKind.CATALYST)
     rtp = graph.input("rtp", "published RTP reverse-transcription primer",
-                      MaterialKind.OLIGO, state=tuple(rtp_segments()))
+                      MaterialKind.OLIGO, state=Construct(rtp_segments(), name="RTP"))
     pcr_polymerase = graph.input("pcr_polymerase", "library PCR polymerase",
                                  MaterialKind.CATALYST)
     branch_data = (
@@ -271,13 +278,16 @@ def protocol_graph() -> ProtocolGraph:
         capture = graph.input(f"{fmt}_capture_oligo", f"VASA-{fmt} capture oligo",
                               MaterialKind.OLIGO, state=capture_primer(fmt), inferred=True,
                               source=unresolved)
+        ivt_template_state = ivt_template(fmt)
+        first_view = Scene()
+        first_view.strand("first cDNA", list(ivt_template_state))
         first = graph.product(f"{fmt}_first_strand", f"VASA-{fmt} barcoded first-strand cDNA",
-                              MaterialKind.MOLECULAR, inferred=True, source=unresolved)
+                              MaterialKind.MOLECULAR, state=first_view,
+                              inferred=True, source=unresolved)
         graph.react(f"{fmt}_rt", f"Barcode and reverse-transcribe VASA-{fmt} RNA",
                     StepKind.REVERSE_TRANSCRIPTION,
                     ((branch_input, InputRole.TEMPLATE), (capture, InputRole.STRUCTURAL),
                      (rt, InputRole.CATALYST)), (first,), source=unresolved)
-        ivt_template_state = ivt_template(fmt)
         template = graph.product(f"{fmt}_ivt_template", ivt_template_state.name,
                                  MaterialKind.MOLECULAR, state=ivt_template_state,
                                  inferred=True, source=unresolved)
@@ -285,13 +295,19 @@ def protocol_graph() -> ProtocolGraph:
                     StepKind.EXTENSION,
                     ((first, InputRole.TEMPLATE), (ds_polymerase, InputRole.CATALYST)),
                     (template,), source=unresolved)
+        arna_reference = Construct(ivt_template_state.segments[1:],
+                                  name=f"Representative VASA-{fmt} aRNA, DNA alphabet")
+        arna_view = Scene()
+        arna_view.strand("aRNA", list(arna_reference), label=arna_reference.name)
         arna = graph.product(f"{fmt}_arna", f"VASA-{fmt} amplified RNA",
-                             MaterialKind.MOLECULAR)
+                             MaterialKind.MOLECULAR, state=arna_view,
+                             chemical_state=arna_reference, inferred=True)
         graph.react(f"{fmt}_ivt", f"T7-amplify the VASA-{fmt} template",
                     StepKind.TRANSCRIPTION,
                     ((template, InputRole.TEMPLATE), (t7, InputRole.CATALYST)), (arna,))
         depleted = graph.product(f"{fmt}_depleted", f"rRNA-depleted VASA-{fmt} aRNA",
-                                 MaterialKind.MOLECULAR)
+                                 MaterialKind.MOLECULAR, state=arna.state,
+                                 chemical_state=arna.chemical_state, inferred=True)
         rrna = graph.product(f"{fmt}_rrna_waste", f"digested VASA-{fmt} rRNA-derived aRNA",
                              MaterialKind.MOLECULAR)
         graph.react(f"{fmt}_depletion", f"Digest rRNA from VASA-{fmt} aRNA with hybridized probes",
@@ -299,39 +315,50 @@ def protocol_graph() -> ProtocolGraph:
                     ((arna, InputRole.TEMPLATE), (rnase_h, InputRole.CATALYST)),
                     (depleted, rrna))
         graph.mark_terminal(Terminal(rrna.id, Disposition.UNRESOLVED, "Digestion products pass through source-described DNase and AMPure cleanup, whose individual recovery states remain unrepresented."))
+        ligated_reference = ligated_arna()
+        if fmt == "drop":
+            ligated_reference = Construct([
+                *depleted.chemical_state, ligated_reference.segments[-1],
+            ], name="Representative barcoded VASA-drop aRNA with ligated RA3")
+        ligated_view = Scene()
+        ligated_view.strand("ligated aRNA", list(ligated_reference), mod3="SpC3",
+                            label=ligated_reference.name)
         ligated = graph.product(f"{fmt}_ra3_ligated", f"RA3-ligated VASA-{fmt} aRNA",
-                                MaterialKind.MOLECULAR, state=ligated_arna())
+                                MaterialKind.MOLECULAR, state=ligated_view,
+                                chemical_state=ligated_reference)
         graph.react(f"{fmt}_ra3_ligation", f"Ligate RA3 to VASA-{fmt} aRNA",
                     StepKind.LIGATION,
                     ((depleted, InputRole.TEMPLATE), (ra3, InputRole.STRUCTURAL),
                      (ligase, InputRole.CATALYST)), (ligated,), geometry=ra3_ligation_geometry())
         cdna_state = Scene()
+        copying = copied_cdna = None
         if fmt == "drop":
             copying = PrimerExtension(
-                ligated_arna(), Construct(rtp_segments(), name="RTP"),
+                ligated.chemical_state, rtp.state,
                 len(RA3), "The source-reported drop RTP anneals to RA3; the 5′ G overhangs.",
                 template_mod3="SpC3",
             )
-            cdna_state.strand("copied_cdna", list(copying.product()), label="RTP-extended cDNA")
+            copied_cdna = copying.product("Representative RTP-extended VASA-drop cDNA")
+            cdna_state.strand("copied_cdna", list(copied_cdna), label=copied_cdna.name)
         else:
             cdna_state.strand("plate_cdna", [
                 seg("Unassigned plate cDNA", "[plate cDNA and adapter boundaries]", placeholder=True),
             ], label="Plate cDNA; cited adapter and primer assignments unresolved")
         second = graph.product(f"{fmt}_second_cdna", f"RTP-primed VASA-{fmt} cDNA",
-                               MaterialKind.MOLECULAR, state=cdna_state)
+                               MaterialKind.MOLECULAR, state=cdna_state, chemical_state=copied_cdna)
         graph.react(f"{fmt}_second_rt", f"Reverse-transcribe VASA-{fmt} aRNA from RTP",
                     StepKind.REVERSE_TRANSCRIPTION,
                     ((ligated, InputRole.TEMPLATE), (rtp, InputRole.STRUCTURAL),
-                     (rt, InputRole.CATALYST)), (second,))
+                     (rt, InputRole.CATALYST)), (second,), geometry=copying)
         rnase_a = graph.input(f"{fmt}_rnase_a", "RNase A after second reverse transcription", MaterialKind.CATALYST)
-        dna_only = graph.product(f"{fmt}_rna_depleted_cdna", f"VASA-{fmt} cDNA after RNA digestion", MaterialKind.MOLECULAR, state=cdna_state)
+        dna_only = graph.product(f"{fmt}_rna_depleted_cdna", f"VASA-{fmt} cDNA after RNA digestion", MaterialKind.MOLECULAR, state=cdna_state, chemical_state=copied_cdna)
         graph.react(f"{fmt}_digest_rna", "Digest excess RNA before final PCR", StepKind.DIGESTION,
                     ((second, InputRole.TEMPLATE), (rnase_a, InputRole.CATALYST)), (dna_only,))
         recovery_source = "Published Methods, VASA-plate and VASA-drop downstream library preparation"
         beads = graph.input(f"{fmt}_post_rnase_beads", "AMPure XP for post-RNase cDNA recovery",
                             MaterialKind.SELECTION)
         recovered = graph.product(f"{fmt}_pcr_stock", "cDNA recovered in 20 µL water",
-                                  MaterialKind.MOLECULAR, state=cdna_state)
+                                  MaterialKind.MOLECULAR, state=cdna_state, chemical_state=copied_cdna)
         separated = graph.product(f"{fmt}_post_rnase_waste", "Physically separated bead cleanup fractions",
                                    MaterialKind.WASTE)
         graph.react(f"{fmt}_recover_cdna", "Purify after RNA digestion with a 1× bead cleanup",
@@ -339,9 +366,9 @@ def protocol_graph() -> ProtocolGraph:
                     (recovered, separated), source=recovery_source)
         graph.discard(separated, "Physical cleanup fractions; exact molecular recovery is unassigned.")
         aliquot = graph.product(f"{fmt}_pcr_aliquot", "10 µL of recovered cDNA for indexing PCR",
-                                 MaterialKind.MOLECULAR, state=cdna_state)
+                                 MaterialKind.MOLECULAR, state=cdna_state, chemical_state=copied_cdna)
         remainder = graph.product(f"{fmt}_pcr_remainder", "Remaining recovered cDNA",
-                                   MaterialKind.MOLECULAR, state=cdna_state)
+                                   MaterialKind.MOLECULAR, state=cdna_state, chemical_state=copied_cdna)
         graph.react(f"{fmt}_allocate_pcr", "Select half of the recovered cDNA for indexing",
                     StepKind.SPLIT, ((recovered, InputRole.TEMPLATE),), (aliquot, remainder),
                     changes_molecule=False, source=recovery_source)
@@ -349,10 +376,18 @@ def protocol_graph() -> ProtocolGraph:
                                      "Subsequent use of the other half remains open."))
         primers = graph.input(f"{fmt}_pcr_primers", f"VASA-{fmt} terminal PCR-primer set",
                               MaterialKind.MOLECULAR, inferred=True, source=unresolved)
+        forward_state = reverse_state = None
+        primer_source = unresolved
+        if fmt == "drop":
+            forward_state = drop_i5_primer("N" * INDEX_LEN)
+            reverse_state = drop_i7_primer("N" * INDEX_LEN)
+            primer_source = "Published Supplementary Table 12, VD_ILMN8 families with unassigned members"
         primer_forward = graph.product(f"{fmt}_pcr_forward", "Forward member of terminal PCR set",
-                                      MaterialKind.OLIGO, inferred=True, source=unresolved)
+                                      MaterialKind.OLIGO, state=forward_state,
+                                      inferred=fmt == "plate", source=primer_source)
         primer_reverse = graph.product(f"{fmt}_pcr_reverse", "Reverse member of terminal PCR set",
-                                      MaterialKind.OLIGO, inferred=True, source=unresolved)
+                                      MaterialKind.OLIGO, state=reverse_state,
+                                      inferred=fmt == "plate", source=primer_source)
         graph.react(f"{fmt}_pcr_components", "Identify the two roles in the terminal PCR set",
                     StepKind.GENERIC, ((primers, InputRole.TEMPLATE),),
                     (primer_forward, primer_reverse), changes_molecule=False)

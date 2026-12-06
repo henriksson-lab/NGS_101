@@ -405,3 +405,10 @@ this recovered stock into an explicit 10 µL PCR allocation. The VASA-drop
 aliquot carries the RTP-primed cDNA reference through both handoffs.
 Recovery of individual molecules, later use of the remaining stock and
 the occupied terminal primer sites remain open.
+
+
+The selected VASA-drop capture and amplified RNA views carry two
+distinct bead-barcode features and the UFI. The published RTP docks
+on RA3, and its modeled copy retains all three identifiers through
+RNA digestion, bead recovery and allocation to indexing PCR. The
+bead linker and final PCR contacts remain open.

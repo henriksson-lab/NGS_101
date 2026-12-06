@@ -70,7 +70,7 @@ def render_page():
              'The cleavage view includes a representative upstream product alongside the selected downstream fragment. '
              'Published Supplemental Figure S2B applies to the separate 18S rRNA assay.'),
         info('The dataset-linked protocol specifies a single 75-base insert read on NextSeq 500.'),
-        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        workflow_panel(workflow_from_protocol_graph(graph, 'trac_submission')),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '</main>',
     ))
@@ -216,7 +216,15 @@ def inferred_library(g, rna):
             S.GENERIC, ((size_qc, R.TEMPLATE), (size_method, R.CONDITION)), (size_profile,),
             changes_molecule=False, source=LIBRARY_SOURCE)
     g.mark_terminal(Terminal(size_profile.id, Disposition.QC, 'Separate analytical sizing result.'))
-    g.sequence(final, SequencingPlan(
+    instrument = g.input('trac_nextseq', 'Illumina NextSeq 500', K.CONDITION,
+                         source=LIBRARY_SOURCE)
+    submitted = g.product('trac_submission', 'Size-checked library at NextSeq acquisition',
+                          K.LIBRARY, state=final.state, inferred=True)
+    g.react('submit_trac_library', 'Submit the retained library for single-end acquisition',
+            S.GENERIC, ((final, R.TEMPLATE), (instrument, R.CONDITION)), (submitted,),
+            changes_molecule=False, source=LIBRARY_SOURCE)
+    g.declare_reviewed_scope((instrument.id, 'submit_trac_library', submitted.id), LIBRARY_SOURCE)
+    g.sequence(submitted, SequencingPlan(
         acquired_roles=('Read 1',),
         read_lengths={'Read 1': 75},
         limitation='The dataset-linked protocol specifies single-end 75 bp on NextSeq 500. '

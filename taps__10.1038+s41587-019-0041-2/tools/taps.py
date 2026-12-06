@@ -9,8 +9,8 @@ from base_conversion import BasePath
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Row, Scene, Segment, complement_segments, feature, revcomp
 from endprep import dA_tailed_scene, repair_and_dA_tail
-from pcr import PCRGeometry, PrimerExtension
-from protocol_graph import (Disposition, Terminal, DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from protocol_graph import (Disposition, Terminal, DetailView, InputRole, MaterialKind, MolecularRelation, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind)
 
 
@@ -229,10 +229,18 @@ def protocol_graph() -> ProtocolGraph:
             ((reduced, InputRole.TEMPLATE), (zymo, InputRole.SELECTION)), (reduced_clean, red_waste))
     g.discard(red_waste, "removed by spin-column purification")
 
-    fwd = g.input("library_forward_primer", "NEBNext universal PCR primer (sequence not printed)",
-                  MaterialKind.OLIGO, inferred=True)
-    rev = g.input("library_reverse_primer", "NEBNext index primer, e.g. Index Set 1 E7335S (sequence and index not printed)",
-                  MaterialKind.OLIGO, inferred=True)
+    index_feature = next(part.feature for part in FINAL_LIBRARY if part.feature)
+    forward_state = Construct([Segment("NEBNext universal", il.NEBNEXT_UNIVERSAL_PRIMER, inferred=True)])
+    reverse_state = Construct([
+        Segment("P7 arm", il.P7, inferred=True),
+        Segment("E7335 candidate index", "N" * 6, "cbc", placeholder=True,
+                inferred=True, feature=index_feature),
+        Segment("Common index-primer arm", il.TRUSEQ_READ2, inferred=True),
+    ])
+    fwd = g.input("library_forward_primer", "Candidate NEBNext universal primer",
+                  MaterialKind.OLIGO, state=forward_state, inferred=True)
+    rev = g.input("library_reverse_primer", "Candidate E7335 Set 1 primer with index unassigned",
+                  MaterialKind.OLIGO, state=reverse_state, inferred=True)
     pcr_source = "Published Supplementary Information, TAPS protocol, library amplification"
     mix = g.input("pcr_ready_mix", "KAPA HiFi HotStart Uracil+ ReadyMix (KK2801)",
                   MaterialKind.MOLECULAR, source=pcr_source)
@@ -243,27 +251,59 @@ def protocol_graph() -> ProtocolGraph:
     g.react("describe_ready_mix", "Identify polymerase and nucleotide components of the ReadyMix",
             StepKind.GENERIC, ((mix, InputRole.TEMPLATE),), (pol, nt),
             changes_molecule=False, source=pcr_source)
-    amplified = g.product("amplified", "amplified library (DHU copied as T)", MaterialKind.MOLECULAR,
-                          state=FINAL_LIBRARY)
-    g.react("library_pcr", "INFERRED — NEBNext P5/i7/P7 ends: amplify 5 cycles; DHU is copied as T", StepKind.PCR,
-            ((reduced_clean, InputRole.TEMPLATE), (fwd, InputRole.STRUCTURAL), (rev, InputRole.STRUCTURAL),
-             (pol, InputRole.CATALYST), (nt, InputRole.STRUCTURAL)), (amplified,),
-            geometry=PCRGeometry.unavailable(reduced_clean.state, reason=NEB_LIMIT))
     template = Construct(reduced_clean.state.strands["top"].segs,
-                         name="Representative converted strand with printed ligated adapters")
-    index_one = Construct([
-        Segment("P7 arm", il.P7, inferred=True),
-        Segment("E7335 Index 1", "CGTGAT", inferred=True,
-                feature=feature("taps_e7335_reference_i7", "sample_index", "fixed")),
-        Segment("Common index-primer arm", il.TRUSEQ_READ2, inferred=True,
-                note="NEB prints a phosphorothioate bond before the terminal T"),
-    ], name="Conditional E7335 Index 1 primer")
+                         name="Representative denatured TAPS-converted strand")
+    native_view = Scene()
+    native_view.strand("selected converted strand", list(template), label=template.name)
+    selected = g.product("denatured_pcr_strand", template.name, MaterialKind.MOLECULAR,
+                         state=native_view, chemical_state=template, inferred=True)
+    opposite = g.product("opposite_pcr_strand", "Other converted template strand",
+                         MaterialKind.MOLECULAR, inferred=True)
+    heat = g.input("pcr_denaturation", "Denaturation in the prescribed KAPA PCR program",
+                   MaterialKind.CONDITION, source=pcr_source)
+    g.react("pcr_denature", "Denature purified TAPS DNA within the library PCR",
+            StepKind.STRAND_SEPARATION, ((reduced_clean, InputRole.TEMPLATE),(heat, InputRole.CONDITION)),
+            (selected, opposite), source=pcr_source)
+    g.mark_terminal(Terminal(opposite.id, Disposition.UNRESOLVED,
+                             "Still in the same PCR. The graph follows one representative lineage."))
     contact = PrimerExtension(
-        template, index_one, 1 + len(ADAPTER_BOTTOM),
-        "The NEB E7335 Set 1 primer pairs across the printed short adapter and adjacent insert dA. "
-        "Index 1 supplies an example of the vendor primer body; the study primer member remains open.")
-    g.annotate(DetailView("library_pcr", "INFERRED — E7335 index-primer contact on the converted strand",
-                          contact.statement, state=contact.rows()))
+        template, reverse_state, 1 + len(ADAPTER_BOTTOM),
+        "The candidate Set 1 primer pairs across the printed short adapter and adjacent insert dA.")
+    first_copy = contact.product("Representative E7335-initiated first copy")
+    first_view = Scene()
+    first_view.strand("first copy", list(first_copy), label=first_copy.name)
+    copied = g.product("taps_first_copy", first_copy.name, MaterialKind.MOLECULAR,
+                       state=first_view, chemical_state=first_copy, inferred=True)
+    g.react("pcr_first_copy", "INFERRED within PCR — extend a candidate E7335 index primer",
+            StepKind.EXTENSION, ((selected, InputRole.TEMPLATE),(rev, InputRole.STRUCTURAL),
+                                 (pol, InputRole.CATALYST),(nt, InputRole.STRUCTURAL)),
+            (copied,), source=pcr_source, geometry=contact)
+    second = PrimerExtension(
+        first_copy, forward_state, len(ADAPTER_TOP),
+        "The candidate universal primer binds the complement of the printed long adapter.")
+    complete = second.product("Representative paired-founder library strand")
+    pair = Scene()
+    pair.strand("second copy", list(complete))
+    pair.anneal("first copy", list(first_copy), to="second copy",
+                pair=(first_copy.segments[0].name, complete.segments[-1].name))
+    founded = g.product("taps_paired_copy", complete.name, MaterialKind.MOLECULAR,
+                        state=pair, chemical_state=complete, inferred=True)
+    g.react("pcr_second_copy", "INFERRED within PCR — copy from the complementary long-adapter site",
+            StepKind.EXTENSION, ((copied, InputRole.TEMPLATE),(fwd, InputRole.STRUCTURAL),
+                                 (pol, InputRole.CATALYST),(nt, InputRole.STRUCTURAL)),
+            (founded,), source=pcr_source, geometry=second)
+    g.declare_reviewed_scope(("pcr_denature", "pcr_first_copy", "pcr_second_copy", heat.id, selected.id,
+                              copied.id, founded.id), pcr_source)
+    amplified = g.product("amplified", "Amplified library (DHU copied as T)", MaterialKind.MOLECULAR,
+                          state=complete, inferred=True)
+    g.react("library_pcr", "INFERRED — continue the 5-cycle PCR with the candidate primer family",
+            StepKind.PCR,
+            ((founded, InputRole.TEMPLATE),(fwd, InputRole.STRUCTURAL),(rev, InputRole.STRUCTURAL),
+             (pol, InputRole.CATALYST),(nt, InputRole.STRUCTURAL)), (amplified,),
+            geometry=PCRGeometry.exact(
+                complete, PCRPrimer("NEBNext universal", forward_state.top(), len(ADAPTER_TOP), inferred=True),
+                PCRPrimer("E7335 Set 1 primer", reverse_state.top(), len(il.TRUSEQ_READ2), inferred=True),
+                statement=NEB_LIMIT), relations=(MolecularRelation.PCR_PRODUCT,))
     final_beads = g.input("final_cleanup", "1X AMPure XP", MaterialKind.SELECTION)
     final = g.product("taps_library", "amplified TAPS sequencing library", MaterialKind.LIBRARY,
                       state=FINAL_LIBRARY)

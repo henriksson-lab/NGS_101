@@ -337,20 +337,15 @@ def protocol_graph() -> ProtocolGraph:
                 ((retained_wta, InputRole.TEMPLATE), (transposome, InputRole.STRUCTURAL),
                  (tn5, InputRole.CATALYST), (tagmentation_buffer, InputRole.CONDITION)),
                 (tagged, other))
-    graph.mark_terminal(Terminal(
-        other.id, Disposition.UNRESOLVED,
-        "Not removed by a represented separation: these fragments enter the library PCR, "
-        "where the P5-SMART primer is described as selectively priming the bead-specific "
-        "SMART sequence (Supplementary Table 1, note 4), so they are not exponentially "
-        "amplified; the final 0.6× SPRI does not select by end identity."))
     neutralization_buffer = graph.input("neutralization_buffer", "Nextera XT Neutralization Buffer",
                                         MaterialKind.CONDITION)
     neutralized = graph.product("neutralized_tagmented", "Neutralized tagmentation reaction",
-                                MaterialKind.MOLECULAR, state=tagged.state)
+                                MaterialKind.MOLECULAR, state=tagged.state,
+                                chemical_state=tagged.state)
     graph.react("neutralize_tagmentation", "Neutralize tagmentation before adding the PCR reagents",
                 StepKind.QUENCHING,
-                ((tagged, InputRole.TEMPLATE), (neutralization_buffer, InputRole.CONDITION)),
-                (neutralized,))
+                ((tagged, InputRole.TEMPLATE), (other, InputRole.TEMPLATE),
+                 (neutralization_buffer, InputRole.CONDITION)), (neutralized,))
     p5 = graph.input("p5_primer", "New-P5-SMART PCR hybrid oligo (Supplementary Table 1, oligo 4)",
                      MaterialKind.OLIGO, state=tuple(p5_hybrid()))
     p7_sequence = il.P7 + "N" * 8 + nx.S7
@@ -358,13 +353,14 @@ def protocol_graph() -> ProtocolGraph:
     library_pol = graph.input("library_polymerase", "Nextera PCR mix, 12 cycles (95/55/72 °C)",
                               MaterialKind.CATALYST)
     final = final_library()
-    library = graph.product("library", final.name, MaterialKind.LIBRARY, state=final)
+    library = graph.product("library", final.name + " with co-carried material",
+                            MaterialKind.LIBRARY, state=final)
     graph.react("library_pcr", "Select the bead-end fragment and add P5/P7",
                 StepKind.PCR,
                 ((neutralized, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
                  (p7, InputRole.STRUCTURAL), (library_pol, InputRole.CATALYST)), (library,),
                 geometry=PCRGeometry.exact(
-                    selected_tagmented_strand(), PCRPrimer("P5-SMART", P5_HYBRID, anneal_nt=len(SMART_PCR)+2),
+                    neutralized.chemical_state, PCRPrimer("P5-SMART", P5_HYBRID, anneal_nt=len(SMART_PCR)+2),
                     PCRPrimer("indexed N7", p7_sequence, anneal_nt=len(nx.S7)),
                     statement="Supplementary Table 1 prints the selective P5-SMART primer; the N70X family is Illumina's Nextera index primer."))
     clean = _cleanup(graph, reviewed, "library_spri", "Purify the library (0.6× SPRI)", library,

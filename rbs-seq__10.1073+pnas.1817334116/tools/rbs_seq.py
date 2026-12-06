@@ -493,7 +493,14 @@ def graph_for_sample(fraction='polyA',bs=True):
         ))
     g.sequence(final, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
                                     read_lengths={'Read 1': 101, 'Read 2': 101},
-                                    limitation='Published HiSeq 2000 PE101 with one lane per preparation. Historical library and index primer geometry remains unresolved.'))
+                                    read_uses={
+                                        'Read 1': 'Trim adapters and align to the standard and bisulfite reference',
+                                        'Read 2': 'Trim adapters and align to the standard and bisulfite reference',
+                                    },
+                                    limitation='Published HiSeq 2000 PE101 with one lane per preparation. '
+                                               'Reads assigned to selected small or repetitive RNA classes are '
+                                               'realigned to a representative custom reference. Historical '
+                                               'library and index primer geometry remains unresolved.'))
     g.declare_reviewed_scope(scope, SOURCE)
     g.add_source_item(SourceItem(
         'unreviewed_library_geometry', 'Historical library adapter, primer and read geometry',

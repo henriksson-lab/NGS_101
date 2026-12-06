@@ -15,7 +15,7 @@ from chemdraw import Construct, Scene, Segment, complement_segments, feature, re
 from pcr import PCRGeometry, PCRPrimer
 from adapter_ligation import AdapterLigationGeometry
 from endprep import dA_tailed_scene, repair_and_dA_tail
-from protocol_graph import (Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from protocol_graph import (DetailView, Disposition, Terminal, InputRole, MaterialKind, MolecularRelation, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind)
 from protocol_model import molecule, role
 
@@ -201,7 +201,7 @@ def oligos():
 
 
 def _endpoint(g, prefix, template, final, primers, reviewed, *, geometry, forward_state=None,
-              reverse_state=None, limitation=""):
+              reverse_state=None, limitation="", relations=()):
     forward = g.input(prefix + "_forward", prefix + " indexing forward primer", MaterialKind.OLIGO,
                       state=forward_state, inferred=forward_state is None)
     reverse = g.input(prefix + "_reverse", prefix + " indexing reverse primer", MaterialKind.OLIGO,
@@ -211,7 +211,7 @@ def _endpoint(g, prefix, template, final, primers, reviewed, *, geometry, forwar
                         MaterialKind.LIBRARY, state=final)
     g.react(prefix + "_pcr", "Index and amplify the " + prefix + " library", StepKind.PCR,
             ((template, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
-             (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (indexed,), geometry=geometry)
+             (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (indexed,), geometry=geometry, relations=relations)
     qc_source = ("Mimitou et al., published Methods, DOGMA-seq library preparation, "
                  "VOR text lines 3454–3456")
     assays = (
@@ -309,6 +309,12 @@ def protocol_graph():
             ((recovered, InputRole.TEMPLATE), (preamp_primers, InputRole.STRUCTURAL), (additive, InputRole.STRUCTURAL),
              (preamp_pol, InputRole.CATALYST)), (preamplified,),
             geometry=PCRGeometry.unavailable(recovered.state, reason="Commercial pre-amplification primers are not printed; the pool has several precursor types."))
+    additive_contact = PCRGeometry.single_contact(
+        adt_precursor(), PCRPrimer("ADT additive", additive.state.top(), len(additive.state)),
+        strand="top", statement="The Methods print the ADT additive. This contact uses the "
+        "copied TotalSeq-A handle in the representative preamplification substrate.")
+    g.annotate(DetailView(recovered.id, "INFERRED — ADT additive contact before preamplification",
+                          additive_contact.statement, state=additive_contact.rows()))
     cleanup = g.input("preamp_cleanup_supplies", "SPRIselect cleanup supplies, CG000338 Rev A §4.3",
                       MaterialKind.SELECTION)
     eluate = g.product("preamp_eluate", "Recovered mixed preamplification preparation in EB",
@@ -333,10 +339,15 @@ def protocol_graph():
     reviewed = ["cells", "antibodies", "stain", "lysis", "permeabilize", "transposome", "tn5", "tagment", "droplets",
                 "partition", "rna_bead_primer", "atac_bead_primer", "rt", "gem_incubation", "gem_recovery_agent", "recover_gem_phase", "silane", "silane_cleanup",
                 "preamp_primers", "adt_additive", "preamp_polymerase", "preamp", "preamp_cleanup_supplies", "purify_preamp", "allocate"]
-    cdna_primers = g.input("cdna_primers", "10x cDNA primer mix, forward component", MaterialKind.OLIGO, inferred=True,
-                           source=GUIDE + " (commercial primer sequences not printed)")
-    cdna_reverse = g.input("cdna_reverse", "10x cDNA primer mix, reverse component", MaterialKind.OLIGO, inferred=True,
-                           source=GUIDE + " (commercial primer sequences not printed)")
+    cdna_stock = g.input("cdna_primer_stock", "10x cDNA Primers PN-2000089",
+                         MaterialKind.MOLECULAR, source=GUIDE)
+    cdna_primers = g.product("cdna_primers", "Forward priming role in the cDNA primer stock",
+                             MaterialKind.OLIGO, inferred=True)
+    cdna_reverse = g.product("cdna_reverse", "Reverse priming role in the same cDNA primer stock",
+                             MaterialKind.OLIGO, inferred=True)
+    g.react("cdna_primer_roles", "Account for both priming roles in the supplied cDNA primer mix",
+            StepKind.GENERIC, ((cdna_stock, InputRole.TEMPLATE),),
+            (cdna_primers, cdna_reverse), changes_molecule=False, source=GUIDE)
     cdna_pol = g.input("cdna_polymerase", "cDNA amplification mix", MaterialKind.CATALYST)
     cdna = g.product("cdna", "amplified transcript cDNA", MaterialKind.MOLECULAR,
                      state=molecule("GEX cDNA", (role("cell barcode"), role("UMI"), role("transcript cDNA"))))
@@ -361,7 +372,7 @@ def protocol_graph():
     g.react("rna_ligate", "Ligate the GEX adaptor to the dA-tailed end", StepKind.LIGATION,
             ((tailed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
              (ligase, InputRole.CATALYST)), (adapted,), geometry=geometry)
-    reviewed.extend(("cdna_primers", "cdna_reverse", "cdna_polymerase", "amplify_cdna", "rna_fragmentation", "rna_fragment",
+    reviewed.extend(("cdna_primer_stock", "cdna_primer_roles", "cdna_primers", "cdna_reverse", "cdna_polymerase", "amplify_cdna", "rna_fragmentation", "rna_fragment",
                      "rna_adapter", "rna_ligase", "rna_ligate"))
     _endpoint(g, "rna", adapted, RNA, RNA_P, reviewed,
               geometry=PCRGeometry.unavailable(adapted.state, reason="CG000338 Rev A provides the finished library and names TT Set A. The precise historical primer sites remain unassigned."))
@@ -376,7 +387,7 @@ def protocol_graph():
                                        Segment("RPI-x arm", RPI_ARM, "r2")]),
               geometry=PCRGeometry.exact(adt.state, fwd, rev,
                                          statement="Methods/MOESM1 print SI-PCR and RPI-x (KAPA, 10 cycles); precursor uses the printed Multiome RNA bead primer."),
-              limitation=ADT_LIMITATION)
+              limitation=ADT_LIMITATION, relations=(MolecularRelation.PCR_PRODUCT,))
     g.annotate(SourceDiscrepancy(
         "rna_library", "Two 10x layouts give different GEX P5 flanks for TT Set A",
         (SourceClaim("CG000338 Rev A §7.5 and Appendix p. 79",

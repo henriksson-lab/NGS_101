@@ -151,9 +151,11 @@ def protocol_graph():
     g.discard(second_waste, "Physical second-capture supernatant and wash.")
     condition = reagent("fragmentation", "FPF: divalent-cation fragmentation and priming, Elution 2-Frag-Prime 94 °C 8 min", MaterialKind.CONDITION)
     fragmented = product("fragmented", "fragmented selected RNA", drawing=state("fragmented RNA", "variable selected RNA fragments"))
+    primer = product("rt_primer", "Random hexamer priming contribution carried with the FPF-treated RNA",
+                     kind=MaterialKind.OLIGO)
     react("fragment", "Fragment and prime during the second elution", StepKind.FRAGMENTATION,
-          ((selected, InputRole.TEMPLATE), (condition, InputRole.CONDITION)), (fragmented,))
-    primer = reagent("rt_primer", "random hexamer first-strand primers; ordered pool unassigned", MaterialKind.OLIGO)
+          ((selected, InputRole.TEMPLATE), (condition, InputRole.CONDITION)),
+          (fragmented, primer))
     rt = reagent("rt", "SuperScript II with FSA / Actinomycin D; selected listed option; 25 °C 10 min, 42 °C 15 min, 70 °C 15 min", MaterialKind.CATALYST)
     first = product("first", "first-strand cDNA / RNA mixture", drawing=state("first-strand mixture", "antisense first-strand cDNA with RNA template"))
     react("reverse_transcribe", "Random-prime first-strand cDNA synthesis", StepKind.REVERSE_TRANSCRIPTION,
@@ -198,8 +200,13 @@ def protocol_graph():
           changes_molecule=False)
     g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
                              "Any material outside the specified transfer has an unassigned fate."))
-    ppc = reagent("ppc", "PPC forward primer; ordered strand unassigned", MaterialKind.OLIGO)
-    ppc_reverse = reagent("ppc_reverse", "PPC reverse primer; ordered strand unassigned", MaterialKind.OLIGO)
+    ppc_stock = reagent("ppc_stock", "One PCR Primer Cocktail (PPC)", MaterialKind.MOLECULAR)
+    ppc = product("ppc", "Forward binding role within PPC", kind=MaterialKind.OLIGO)
+    ppc_reverse = product("ppc_reverse", "Opposite binding role within the same PPC",
+                          kind=MaterialKind.OLIGO)
+    react("describe_ppc", "Represent the two priming roles in the supplied cocktail",
+          StepKind.GENERIC, ((ppc_stock, InputRole.TEMPLATE),), (ppc, ppc_reverse),
+          changes_molecule=False)
     pmm = reagent("pmm", "PMM PCR Master Mix: polymerase does not incorporate past dUTP; 98 °C 30 s, cycles of 98 °C 10 s / 60 °C 30 s / 72 °C 30 s, 72 °C 5 min", MaterialKind.CATALYST)
     amplified = product("amplified", "PCR-enriched library", drawing=FINAL_LIBRARY)
     react("pcr", f"INFERRED — selectively enrich the CD reference in {PCR_CYCLES} PCR cycles", StepKind.PCR,

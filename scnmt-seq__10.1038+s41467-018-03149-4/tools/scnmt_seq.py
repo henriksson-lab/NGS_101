@@ -5,6 +5,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / 'lib')]
 from chemdraw import Construct, Scene, Segment, feature, revcomp
 from protocol_model import role
+import illumina as il
 from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import (DetailView, ProtocolGraph, MaterialKind, InputRole, StepKind,
                             SequencingPlan, Terminal, Disposition)
@@ -349,13 +350,18 @@ def protocol_graph():
     g.react('clean_second', 'Purify second-stage copies0.75×AMPure', StepKind.CLEANUP,
             ((second, InputRole.TEMPLATE), (ampure, InputRole.SELECTION)), (pre_pcr, waste_second))
     g.mark_terminal(Terminal(waste_second.id, Disposition.DISCARD, reason='Physical second-stage cleanup fraction.'))
-    pe1 = g.input('pe1', 'PE1.0 PCR primer; native strand unassigned', MaterialKind.OLIGO)
+    pe1 = g.input('pe1', 'PE1.0 primer named in scNMT; predecessor ordering shown',
+                  MaterialKind.OLIGO,
+                  state=Construct([Segment('Smallwood scBS-seq PE1.0 order', il.TRUSEQ_P5_FULL,
+                                           inferred=True)]),
+                  inferred=True,
+                  source='Smallwood et al. 2014, Single-Cell Library Preparation, PMC4117646 p. 6')
     itag = g.input('itag', 'iTAG PCR primer; family/member/width unassigned', MaterialKind.OLIGO)
     amplified_dna = g.product('dna_amplified', '14-cycle native DNA library amplicons', MaterialKind.LIBRARY, state=DNA_LIBRARY)
     g.react('dna_pcr', 'Amplify native copied DNA:14cycles with PE1.0+iTAG/KAPA', StepKind.PCR,
             ((pre_pcr, InputRole.TEMPLATE), (pe1, InputRole.STRUCTURAL),
              (itag, InputRole.STRUCTURAL), (kapa, InputRole.CATALYST)), (amplified_dna,),
-            geometry=PCRGeometry.unavailable(pre_pcr.state, reason='Actual copied DNA input; native6NF and PE1.0/iTAG strand geometry unassigned.'))
+            geometry=PCRGeometry.unavailable(pre_pcr.state, reason='The earlier scBS-seq PE1.0 order supplies a reference. The scNMT 6NF-derived entry sites and iTAG contact on the recovered copies remain open.'))
     dna_library = g.product('dna_library', DNA_LIBRARY.name, MaterialKind.LIBRARY, state=DNA_LIBRARY)
     final_waste = g.product('final_waste', '0.7×AMPure non-retained library fraction', MaterialKind.WASTE)
     g.react('final_dna_cleanup', 'Purify DNA library0.7×AMPure', StepKind.CLEANUP,

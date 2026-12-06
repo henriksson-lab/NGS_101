@@ -327,7 +327,12 @@ def protocol_graph():
          K.GENERIC, ((captured, I.TEMPLATE), (analyzer, I.CONDITION)), (submitted,),
          changes_molecule=False, source=run_source)
  g.declare_reviewed_scope((analyzer.id, "start_genome_analyzer", submitted.id), run_source)
- g.sequence(submitted, SequencingPlan(acquired_roles=("Read 1",), limitation=SEQUENCING_ENDING))
+ g.sequence(submitted, SequencingPlan(
+     acquired_roles=("Read 1",),
+     read_uses={"Read 1": "Map single-end reads and retain alignments with MAQ mapping score at least 30"},
+     limitation=SEQUENCING_ENDING + " The cited Skene procedure reports 37-base reads for "
+                "its own reference preparation. The CAP run and read-filter evidence are "
+                "kept separately from those predecessor settings."))
  g.declare_reviewed_scope((
      "genomic_dna", "sonication", "fragment", "repair", "repair_ends", "klenow", "a_tail", "tail_workup", "recover_tailed",
      "adapters", "ligase", "ligate", "cxxc_protein", "dnase", "clean_cxxc", "nickel",

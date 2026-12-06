@@ -97,3 +97,10 @@ wash, membrane removal, inverted-array bead recovery, and a second
 centrifugation of the collected suspension. The schematic now follows
 that material chain through the retained bead suspension used for RT.
 [Published article and supplements](https://doi.org/10.1038/nmeth.4179)
+
+
+The 2017 supplementary protocol adds NT to the tagmentation tube
+before adding the library PCR reagents. The selected bead-end
+fragment and other tagmented classes travel together into this PCR.
+The local primer geometry refers to the selected strand carried by
+that mixture, while the other fragments' recovery remains open.

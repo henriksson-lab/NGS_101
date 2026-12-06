@@ -6,6 +6,7 @@ import nextera as nx
 import rt
 import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, iupac_complement, revcomp
+from assembly_geometry import pcr_product
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (DetailView, Disposition, Terminal, AnnotationSlot, Highlight, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind)
@@ -270,7 +271,8 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.EXTENSION, ((recovered,InputRole.TEMPLATE),(smart,InputRole.STRUCTURAL),
                                      (preamp_pol,InputRole.CATALYST)),(first_wta,),geometry=smart_copy)
     amplified=graph.product("amplified_cdna","amplified S3 WTA cDNA",
-                            MaterialKind.MOLECULAR,state=Scene.duplex(list(first_wta_strand)))
+                            MaterialKind.MOLECULAR,state=Scene.duplex(list(first_wta_strand)),
+                            chemical_state=first_wta_strand)
     graph.react("preamp","Amplify the completed cDNA duplex (4 cycles plus 9–12 additional cycles total)",
                 StepKind.PCR,
                 ((first_wta,InputRole.TEMPLATE),(smart,InputRole.STRUCTURAL),
@@ -279,6 +281,21 @@ def protocol_graph() -> ProtocolGraph:
                     first_wta_strand,PCRPrimer("SMART PCR primer",rt.SMART_HANDLE),
                     statement="The Key Resources Table prints the SMART primer. The "
                               "representative WTA copy supplies both opposing sites."))
+    wta_input = amplified
+    wta_source = "Hughes et al. 2020, STAR Methods PCR Amplification"
+    for round_number, ratio in ((1, "0.6×"), (2, "0.8×")):
+        key = f"wta_spri_{round_number}"
+        beads = graph.input(key + "_beads", f"AMPure beads at {ratio}", MaterialKind.SELECTION)
+        recovered_wta = graph.product(key + "_kept", f"WTA products after {ratio} SPRI",
+                                      MaterialKind.MOLECULAR, state=wta_input.state,
+                                      chemical_state=wta_input.chemical_state)
+        removed_wta = graph.product(key + "_excluded", "Excluded SPRI fractions", MaterialKind.WASTE)
+        graph.react(key, f"Recover WTA cDNA by {ratio} SPRI", StepKind.CLEANUP,
+                    ((wta_input, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+                    (recovered_wta, removed_wta), changes_molecule=False, source=wta_source)
+        graph.discard(removed_wta, "Outside the retained WTA cDNA fraction.")
+        graph.declare_reviewed_scope((key, beads.id), wta_source)
+        wta_input = recovered_wta
     transposome=graph.input("transposome","Nextera transposome",MaterialKind.ADAPTER)
     tn5=graph.input("tn5","Tn5 transposase",MaterialKind.CATALYST)
     selected=selected_tagmented_strand()
@@ -286,28 +303,38 @@ def protocol_graph() -> ProtocolGraph:
     waste=graph.product("tagment_waste","tagmentation products without the bead end",
                         MaterialKind.MOLECULAR)
     graph.react("tagment","INFERRED — standard Nextera arms on tagmented cDNA",StepKind.TAGMENTATION,
-                ((amplified,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),
+                ((wta_input,InputRole.TEMPLATE),(transposome,InputRole.STRUCTURAL),
                  (tn5,InputRole.CATALYST)),(tagged,waste))
-    graph.mark_terminal(Terminal(
-        waste.id, Disposition.UNRESOLVED,
-        "Fragments lacking the bead handle are outside the selected amplification class. "
-        "Their recovery through purification is unassigned.",
-    ))
+    nt = graph.input("neutralization_buffer", "Nextera XT Buffer NT", MaterialKind.CONDITION)
+    neutralized = graph.product("neutralized_tagmented", "Neutralized tagmentation mixture",
+                                MaterialKind.MOLECULAR, state=tagged.state,
+                                chemical_state=selected)
+    graph.react("neutralize_tagmentation", "Neutralize the whole tagmentation mixture with Buffer NT",
+                StepKind.QUENCHING, ((tagged, InputRole.TEMPLATE), (waste, InputRole.TEMPLATE),
+                                     (nt, InputRole.CONDITION)), (neutralized,),
+                source="Hughes et al. 2020, STAR Methods Sequencing Library Preparation")
     p5=graph.input("p5_primer","P5-SMART selective primer",MaterialKind.OLIGO,
                    state=p5_primer(),source="Hughes et al. 2020 Key Resources, P5-SMART Hybrid Oligo (*A*C)")
     p7=graph.input("p7_primer","N7xx indexed primer",MaterialKind.OLIGO,
                    state=n7xx_primer(),source="Hughes et al. 2020 Sequencing Library Preparation: N700 family; official Illumina Nextera PCR arms")
     library_pol=graph.input("library_polymerase","library PCR polymerase",MaterialKind.CATALYST)
     final=final_library()
-    library=graph.product("library",final.name,MaterialKind.LIBRARY,state=final)
-    graph.react("library_pcr","INFERRED — 12-cycle library PCR selects bead-end/Nextera fragments",StepKind.PCR,
-                ((tagged,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),
-                 (p7,InputRole.STRUCTURAL),(library_pol,InputRole.CATALYST)),(library,),
-                geometry=PCRGeometry.exact(
-                    selected,PCRPrimer("P5-SMART",P5_HYBRID,
-                                       anneal_nt=len(rt.SMART_HANDLE)+len(BEAD_SUFFIX)),
-                    PCRPrimer("N7xx",il.P7+I7_INDEX_READ+nx.S7,anneal_nt=len(nx.S7)),
-                    statement="Hughes Key Resources prints P5-SMART; Methods names N700. The N7xx boundary uses the official Illumina Nextera PCR arm, with its eight-base member left unassigned."))
+    geometry = PCRGeometry.exact(
+        neutralized.chemical_state,
+        PCRPrimer("P5-SMART", p5.state.top(),
+                  anneal_nt=len(rt.SMART_HANDLE) + len(BEAD_SUFFIX)),
+        PCRPrimer("N7xx", p7.state.top(), anneal_nt=len(nx.S7)),
+        statement="Hughes Key Resources prints P5-SMART. The N7xx boundary uses the "
+                  "Illumina Nextera PCR arm and leaves the eight-base member unassigned.")
+    indexed = pcr_product(geometry, p5.state, p7.state, name=final.name, whole_placeholders=True)
+    if not PrimerExtension.matches_reference(indexed, final):
+        raise ValueError("The derived S3 product must retain the barcode, UMI and sample index")
+    library=graph.product("library", final.name + " with co-carried material", MaterialKind.LIBRARY,
+                          state=final, chemical_state=indexed)
+    graph.react("library_pcr","INFERRED — 12-cycle library PCR selects bead-end/Nextera fragments",
+                StepKind.PCR,
+                ((neutralized,InputRole.TEMPLATE),(p5,InputRole.STRUCTURAL),
+                 (p7,InputRole.STRUCTURAL),(library_pol,InputRole.CATALYST)),(library,), geometry=geometry)
     cleanup_targets = []
     for round_number, ratio in ((1, "0.6×"), (2, "0.8×")):
         key = f"library_spri_{round_number}"
@@ -366,7 +393,7 @@ def protocol_graph() -> ProtocolGraph:
         "alkali","te_wash","strip_rna","s3_randomer","klenow","random_second_strand","post_s3_wash",
         "post_s3_cleanup","washed_s3_duplex","post_s3_waste",
         "smart_primer","preamp_polymerase","wta_founder","wta_first_copy",
-        "preamp","transposome","tn5","tagment","p5_primer","p7_primer",
+        "preamp","transposome","tn5","tagment","neutralization_buffer","neutralize_tagmentation","p5_primer","p7_primer",
         "library_polymerase","library_pcr","library", *cleanup_targets),source)
     graph.annotate(SourceDiscrepancy(
         target="s3_randomer", title="Randomer length in the supplement",

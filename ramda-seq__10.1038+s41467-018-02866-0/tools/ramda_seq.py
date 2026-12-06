@@ -100,12 +100,20 @@ def protocol_graph():
     g.react('tagment','INFERRED adapter interval — tagment double-stranded RamDA cDNA',
             StepKind.TAGMENTATION,((recovered,InputRole.TEMPLATE),(loaded,InputRole.STRUCTURAL),
             (tn5,InputRole.CATALYST)),(tagged,other),source=XT_SOURCE)
-    g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,'Amplification compatibility is not physical removal; individual recovery through subsequent beads unassigned.'))
+    neutralization_source = ("Illumina Nextera XT guide 15031942 Rev C, Neutralize NTA. "
+                             "The study's precise guide revision and NT volume remain open.")
+    nt = g.input('xt_neutralization_buffer', 'Nextera XT Neutralize Tagment Buffer reference',
+                 MaterialKind.CONDITION, source=neutralization_source)
+    stopped = g.product('stopped_tagmentation', 'Nextera XT reaction after neutralization',
+                        MaterialKind.MOLECULAR, state=tagged.state)
+    g.react('neutralize_tagmentation', 'Neutralize the tagmentation mixture before index PCR',
+            StepKind.QUENCHING, ((tagged, InputRole.TEMPLATE), (other, InputRole.TEMPLATE),
+                                 (nt, InputRole.CONDITION)), (stopped,), source=neutralization_source)
     f=g.input('xt_forward','native XT indexing primer first binding role; member/strand unassigned',MaterialKind.OLIGO)
     r=g.input('xt_reverse','native XT indexing primer opposite binding role; member/strand unassigned',MaterialKind.OLIGO)
     pol=g.input('xt_pcr','kit PCR polymerase;13cycles standard plate',MaterialKind.CATALYST)
     amp=g.product('amplified_library','standard plate indexed library',MaterialKind.MOLECULAR,state=FINAL_LIBRARY,inferred=True)
-    g.react('index_pcr','INFERRED adapter interval — complete XT library in 13 cycles',StepKind.PCR,((tagged,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(tagged.state,reason='Actual pre-PCR tagged strands, not final duplex, enter PCR. The mosaic end is assigned regionally; historical PCR oligo members and exact first-cycle geometry remain open.'))
+    g.react('index_pcr','INFERRED adapter interval — complete XT library in 13 cycles',StepKind.PCR,((stopped,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(stopped.state,reason='Actual pre-PCR tagged strands, not final duplex, enter PCR. The mosaic end is assigned regionally; historical PCR oligo members and exact first-cycle geometry remain open.'))
     library=cleanup(g,'post_pcr',amp,'1.2×AMPureXP;24µlTE elution',library=True)
     qc_source = "Published Hayashi et al. Methods, Sequencing, PMC5809388 JATS line 202"
     sample_for_qc = g.product('multina_aliquot', 'Analytical aliquot for MultiNA DNA-12000',
@@ -151,5 +159,5 @@ def protocol_graph():
     g.sequence(retained_pool,SequencingPlan(library=FINAL_LIBRARY,acquired_roles=('Read 1',),read_lengths={'Read 1':76},limitation=SEQUENCING_ENDING))
     g.annotate(Highlight('rt_ramda','One coupled amplification reaction','Supplementary Note1 describes RT, DNaseI nicking and gp32-assisted strand displacement within the same reaction; graph ordering does not invent separate nicking/RT reagent additions. NativeRNA and nuclease products are not physically discarded by catalysis.'))
     g.annotate(Highlight('index_pcr','Other source variants remain separate','Advanced plate uses14PCRcycles, altered gp32/incubation and second-strand conditions; C1 is a separate IFC method. Neither is merged into this standard13cycle recipe. The printed C1 gDNA-digestion130°C wording is outside this selected variant and remains a deferred original-PDF check.'))
-    g.declare_reviewed_scope(('sample','initial_heat','denature','dnase','ercc','digest_gdna','first_nsr','oligo_dt','rt','gp32','rt_program','rt_ramda','second_nsr','klenow','second_strand','pre_tagment_selection','pre_tagment','xt_transposome','xt_tn5','tagment','xt_forward','xt_reverse','xt_pcr','index_pcr','post_pcr_selection','post_pcr','post_pcr_retained'),SOURCE)
+    g.declare_reviewed_scope(('sample','initial_heat','denature','dnase','ercc','digest_gdna','first_nsr','oligo_dt','rt','gp32','rt_program','rt_ramda','second_nsr','klenow','second_strand','pre_tagment_selection','pre_tagment','xt_transposome','xt_tn5','tagment','xt_neutralization_buffer','neutralize_tagmentation','xt_forward','xt_reverse','xt_pcr','index_pcr','post_pcr_selection','post_pcr','post_pcr_retained'),SOURCE)
     return g.require_publishable()

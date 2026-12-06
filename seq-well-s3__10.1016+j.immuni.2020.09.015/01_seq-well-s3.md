@@ -373,3 +373,10 @@ schematic now follows the retained library through both cleanups
 before sequencing. Recovery of fragments outside the selected
 bead-end amplification class remains unresolved.
 [Original STAR Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC7562821/)
+
+
+The amplified S3 DNA carries its barcode and UMI through the two
+reported WTA SPRI recoveries. Buffer NT then neutralizes the whole
+tagmentation mixture before the 12-cycle library PCR. The model
+checks that the representative product derived from the typed
+primers carries the cell barcode, UMI and unassigned N700 index.

@@ -332,6 +332,9 @@ def protocol_graph():
     dna_pol = g.input('dna_pol', 'scRRBS PCR polymerase; identity unassigned', MaterialKind.CATALYST)
     round1_state = duplex([role('native DNA PCR end A'), role('PCR-copied DNA: converted U positions yield T/A pairs'),
                            role('native DNA PCR end B')], 'first-round PCR DNA')
+    round1_state.strand(
+        "co-carried original", [role("Possible carried U-bearing original templates")],
+        label="Independent originals; further transfer unassigned")
     round1 = g.product('round1', 'first-round DNA amplicons; second-round handoff unassigned',
                        MaterialKind.MOLECULAR, state=round1_state)
     g.react('dna_pcr1', 'First methylome PCR:20 cycles', StepKind.PCR,
@@ -344,7 +347,12 @@ def protocol_graph():
                        "on this preparation."))
     second_f = g.input('second_f', 'second-round PCR primer A; relation to round1 primer unassigned', MaterialKind.OLIGO)
     second_r = g.input('second_r', 'second-round PCR primer B; relation to round1 primer unassigned', MaterialKind.OLIGO)
-    round2 = g.product('round2', 'second-round methylome amplicons', MaterialKind.MOLECULAR, state=DNA)
+    round2_state = duplex(list(DNA), "Second-round ordinary DNA library product")
+    round2_state.strand(
+        "co-carried reaction material", [role("Possible first-round DNA and original template carryover")],
+        label="Independent molecular populations")
+    round2 = g.product('round2', 'second-round methylome amplicons', MaterialKind.MOLECULAR,
+                       state=round2_state)
     g.react('dna_pcr2', 'Second methylome PCR:12 cycles; inter-round handling unassigned', StepKind.PCR,
             ((round1, InputRole.TEMPLATE), (second_f, InputRole.STRUCTURAL),
              (second_r, InputRole.STRUCTURAL), (dna_pol, InputRole.CATALYST)), (round2,),

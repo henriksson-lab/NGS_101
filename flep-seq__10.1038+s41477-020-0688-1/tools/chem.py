@@ -368,20 +368,36 @@ def protocol_graph():
     flow_cell = graph.input("minion_flow_cell", "MinION flow cell before buffer priming",
                             MaterialKind.CONDITION, source=ONT_REFERENCE)
     flush = graph.input("minion_flush", "Reference Flush Buffer with Flush Tether",
-                        MaterialKind.CONDITION, inferred=True, source=ONT_REFERENCE)
-    primed = graph.product("minion_primed", "Flow cell primed through the priming port",
+                        MaterialKind.MOLECULAR, inferred=True, source=ONT_REFERENCE)
+    first_flush = graph.product("minion_first_flush", "First 800 µL reference flush aliquot",
+                                MaterialKind.CONDITION, inferred=True)
+    second_flush = graph.product("minion_second_flush", "Second 200 µL reference flush aliquot",
+                                 MaterialKind.CONDITION, inferred=True)
+    graph.react("minion_flush_allocation", "INFERRED — allocate two portions of the same flush stock",
+                StepKind.SPLIT, ((flush, InputRole.TEMPLATE),), (first_flush, second_flush),
+                changes_molecule=False, source=ONT_REFERENCE)
+    first_primed = graph.product("minion_after_first_prime", "Flow cell after the first priming addition",
+                                 MaterialKind.CONDITION, inferred=True)
+    graph.react("minion_prime_first", "INFERRED — add the first flush through the priming port",
+                StepKind.GENERIC, ((flow_cell, InputRole.CONDITION), (first_flush, InputRole.CONDITION)),
+                (first_primed,), changes_molecule=False, source=ONT_REFERENCE)
+    primed = graph.product("minion_primed", "Flow cell after both additions through the priming port",
                            MaterialKind.CONDITION, inferred=True, source=ONT_REFERENCE)
-    graph.react("minion_prime", "INFERRED — prime the flow cell with two additions of flush mix",
-                StepKind.GENERIC, ((flow_cell, InputRole.CONDITION), (flush, InputRole.CONDITION)),
+    graph.react("minion_prime", "INFERRED — add the second flush before SpotON library loading",
+                StepKind.GENERIC, ((first_primed, InputRole.CONDITION), (second_flush, InputRole.CONDITION)),
                 (primed,), changes_molecule=False, source=ONT_REFERENCE)
+    graph.declare_reviewed_scope(("minion_flush_allocation", "minion_prime_first"), ONT_REFERENCE)
     loaded = graph.product("minion_loaded", "cDNA library on the MinION flow cell",
                            MaterialKind.LIBRARY, state=paired, inferred=True, source=ONT_REFERENCE)
     graph.react("minion_load", "INFERRED — transfer the cDNA library through the SpotON sample port",
                 StepKind.GENERIC, ((loading_mix, InputRole.TEMPLATE), (primed, InputRole.CONDITION)),
                 (loaded,), changes_molecule=False, source=ONT_REFERENCE)
     graph.sequence(loaded, SequencingPlan(
-        limitation="Study MinION sequencing of cDNA. Full motor-adapter geometry, "
-                   "study-specific loading conditions, flow-cell model and per-molecule read lengths remain open."))
+        acquired_roles=("Read 1",),
+        read_uses={"Read 1": "Map full-length cDNA and use the RNA 3′ adapter and poly(A) signal "
+                            "to distinguish elongating from polyadenylated transcripts"},
+        limitation="Study MinION sequencing of cDNA. Native read lengths vary. Full motor-adapter geometry, "
+                   "study-specific loading conditions and flow-cell model remain open."))
     graph.declare_reviewed_scope(("minion_end_prep_mix", "minion_end_prep", "minion_end_cleanup_beads",
                                  "minion_end_cleanup", "minion_amx", "minion_quick_ligase",
                                  "minion_ligation_buffer", "minion_adapter_ligation", "minion_library_beads",

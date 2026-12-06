@@ -2802,3 +2802,14 @@ them within the documented amplification program and distinguish a new
 single strand from the paired reference it can later produce. In the
 disabled lane, keep the exact historical kit, ordered oligo, or missing
 source section tied to the publication blocker.
+
+### Checkpoint 4500 source priorities
+
+Prioritize supported retained fractions whose displayed identifiers or end
+geometry are lost between a source-described preparation step and its
+sequencing submission. Preserve the actual source sample and read roles
+when a study acquires several mates or takes a separate QC aliquot.
+For short-product assays, check the source primer family and local contact
+for each native product class before assigning an entire PCR endpoint.
+Continue following directly cited originals needed to clear specific
+disabled-protocol publication blockers.

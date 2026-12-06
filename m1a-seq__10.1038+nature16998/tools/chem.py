@@ -217,7 +217,7 @@ def graph_for_branch(rearranged=True, *, elution_method='competitive'):
                               'cdna_user', 'open_cdna_adapter'), adapter_source)
     finish_source = 'E7530 manual v10.1 §§3.6–3.8 and E7335/E7500 oligo table; later kit-family comparator'
     water = g.input('enrichment_cleanup_water', 'Comparator nuclease-free dilution water',
-                    K.CONDITION, inferred=True)
+                    K.CONDITION, inferred=True, source=finish_source)
     diluted = g.product('enrichment_cleanup_input', 'Diluted opened-adapter cDNA before bead capture',
                         K.MOLECULAR, state=opened.state, inferred=True)
     g.react('enrichment_cleanup_dilution', 'INFERRED — bring the ligation mixture to 100 µL',
@@ -270,7 +270,8 @@ def graph_for_branch(rearranged=True, *, elution_method='competitive'):
             S.CLEANUP, ((amplified, R.TEMPLATE), (post_pcr_beads, R.SELECTION)), (library, waste),
             source=finish_source)
     g.discard(waste, 'Excluded by the comparator bead cleanup.')
-    g.declare_reviewed_scope(('enrichment_cleanup_beads', 'enrichment_cleanup', 'enrichment_forward',
+    g.declare_reviewed_scope((water.id, 'enrichment_cleanup_dilution', 'enrichment_cleanup_beads',
+                              'enrichment_cleanup', 'enrichment_forward',
                              'enrichment_reverse', 'enrichment_mix', 'library_prep',
                              'library_cleanup_beads', 'library_cleanup'), finish_source)
     loading_source = 'Associated accepted manuscript PMC4842015 m1A-seq Methods line 160'
@@ -291,11 +292,17 @@ def graph_for_branch(rearranged=True, *, elution_method='competitive'):
                       'revision, occupied primer and instrument cycle allocation remain open.')
     run_input = g.product('run_input', 'Cluster-prepared library entering single-read acquisition',
                           K.LIBRARY, state=loaded.state, inferred=loaded.inferred)
+    sbs = g.input('truseq_sbs_stock', 'TruSeq SBS Kit v3-HS named in the manuscript',
+                  K.CONDITION, source=loading_source)
+    sequencing_primers = g.input('truseq_sequencing_primer_kit',
+                                'TruSeq Multiplex Sequencing Primer Kit named in the manuscript',
+                                K.OLIGO, source=loading_source)
     g.react('submit_for_sequencing', 'Transfer the cluster-prepared library into acquisition',
-            S.GENERIC, ((loaded,R.TEMPLATE),), (run_input,), changes_molecule=False,
-            source=loading_source)
+            S.GENERIC, ((loaded,R.TEMPLATE), (sbs,R.CONDITION), (sequencing_primers,R.STRUCTURAL)),
+            (run_input,), changes_molecule=False, source=loading_source)
     g.sequence(run_input, SequencingPlan(acquired_roles=('Read 1',), limitation=run_limit))
-    g.declare_reviewed_scope(('cluster_loading', 'allocate_for_clustering', loaded.id, 'submit_for_sequencing', run_input.id), loading_source)
+    g.declare_reviewed_scope(('cluster_loading', 'allocate_for_clustering', loaded.id, sbs.id, sequencing_primers.id,
+                              'submit_for_sequencing', run_input.id), loading_source)
     g.declare_reviewed_scope(COMMON_SCOPE+LIBRARY_SCOPE+(REARRANGEMENT_SCOPE if rearranged else ()),SOURCE)
     g.add_source_item(SourceItem('pending_historical_kit','Historical NEBNext Ultra kit and complete adapter/read geometry','Associated AM Methods160; published SI Note2'))
     g.add_source_item(SourceItem('pending_vor','Final published Methods applicability','https://doi.org/10.1038/nature16998'))

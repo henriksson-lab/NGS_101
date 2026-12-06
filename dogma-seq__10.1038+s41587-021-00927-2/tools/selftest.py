@@ -4,6 +4,7 @@ import sys
 H=Path(__file__).resolve().parent; sys.path[:0]=[str(H),str(H.parents[1]/"lib")]
 import dogma_seq as M
 from checks import Check
+from chemistry_validation import check_graph, Status
 c = Check()
 c("three separately sequenced modalities", len(M.FINAL_LIBRARIES), 3)
 g = M.protocol_graph()
@@ -14,4 +15,8 @@ c("GEX ligation checks both cohesive 3′ ends",
   [("adapter", "3-prime"), ("substrate", "3-prime")])
 c("GEX indexing uses the drawn ligated precursor",
   g.steps["rna_pcr"].geometry.template is g.materials["rna_adapted"].state)
+c("ADT amplification retains the precursor and primer identifier annotations",
+  [claim.status for claim in check_graph(g)
+   if claim.target == "adt_pcr" and claim.question == M.MolecularRelation.PCR_PRODUCT.value],
+  [Status.CONDITIONAL])
 c.report()
