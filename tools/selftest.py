@@ -326,6 +326,44 @@ check.raises("an explicit path layout cannot hide a contributing branch reaction
              lambda: protocol_graph_panels(branch_graph, paths=(("library", ()),)))
 check.raises("an explicit path layout cannot omit the primary output",
              lambda: protocol_graph_panels(branch_graph, paths=(("a", ()), ("b", ()))))
+from presentation_audit import Presentation
+from chemdraw import workflow_from_protocol_graph
+
+decision_graph = ProtocolGraph("Analytical result feeding production", authority="test source")
+sample = decision_graph.input("sample", "Prepared DNA", MaterialKind.MOLECULAR, primary=True,
+                              state=Construct([Segment("fixture", "ACGT")]))
+bulk = decision_graph.product("bulk", "Retained DNA", MaterialKind.MOLECULAR, state=sample.state)
+aliquot = decision_graph.product("aliquot", "Withdrawn DNA", MaterialKind.MOLECULAR, state=sample.state)
+decision_graph.react("split", "Allocate separate aliquots", StepKind.SPLIT,
+                     ((sample, InputRole.TEMPLATE),), (bulk, aliquot), changes_molecule=False)
+standard = decision_graph.input("standard", "Reference threshold", MaterialKind.CONDITION)
+assayed = decision_graph.product("assayed", "Assayed aliquot", MaterialKind.QC)
+signal = decision_graph.product("signal", "Measured signal", MaterialKind.CONDITION)
+decision_graph.react("measure", "Measure the withdrawn aliquot", StepKind.GENERIC,
+                     ((aliquot, InputRole.ANALYTE),), (assayed, signal), changes_molecule=False)
+decision_graph.mark_terminal(Terminal(assayed.id, Disposition.QC, "Independent assayed material."))
+decision = decision_graph.product("decision", "Calculated adjustment", MaterialKind.CONDITION)
+decision_graph.react("calculate", "Compare the measured signal with the threshold", StepKind.GENERIC,
+                     ((signal, InputRole.CONDITION), (standard, InputRole.CONDITION)),
+                     (decision,), changes_molecule=False)
+library = decision_graph.product("library", "Production library", MaterialKind.LIBRARY, state=bulk.state)
+decision_graph.react("finish", "Finish the production library", StepKind.GENERIC,
+                     ((bulk, InputRole.TEMPLATE), (decision, InputRole.CONDITION)),
+                     (library,), changes_molecule=False)
+decision_graph.sequence(library, SequencingPlan(limitation="Test endpoint"))
+decision_graph.declare_reviewed_scope(("sample", "split", "standard", "measure", "calculate",
+                                       "finish", "library"), "test source")
+decision_page = Presentation()
+decision_page.feed(protocol_graph_panels(decision_graph))
+decision_page.close()
+check("derived-condition branches show the assay and calculation once",
+      [[group["label"] for group in diagram["groups"] if group["label"]]
+       for diagram in decision_page.diagrams if diagram["workflow"]],
+      [["Measure the withdrawn aliquot", "Compare the measured signal with the threshold"],
+       ["Allocate separate aliquots", "Finish the production library"]])
+check("derived-condition branches stay off the production template spine",
+      [reaction.action for reaction in workflow_from_protocol_graph(decision_graph, "library").reactions],
+      ["Allocate separate aliquots", "Finish the production library"])
 from types import SimpleNamespace
 from batch_page import (_render_page_sequencing, _render_separate_readouts,
                         _render_terminal_sequencing)

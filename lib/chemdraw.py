@@ -751,7 +751,7 @@ def _same_drawn_state(a, b) -> bool:
         return False
 
 
-def _display_spine(graph: ProtocolGraph, step, output: str) -> tuple[str, bool]:
+def _display_spine(graph: ProtocolGraph, step, output: str, *, optional=False) -> tuple[str | None, bool]:
     """Choose the input drawn as ``output``'s lineage through ``step``.
 
     The first template input is the default display spine.  A step such as a pooled
@@ -760,14 +760,22 @@ def _display_spine(graph: ProtocolGraph, step, output: str) -> tuple[str, bool]:
     display lineage. Returns the spine and whether this matching-state hint was used.
     This layout hint does not establish that the other templates did not contribute;
     their produced preparation lineages must remain visible.
-    An unchanged component view can draw its sole structural stock as the input.
+    An unchanged view can draw its sole structural stock or measured analyte as
+    the input. A calculation with only condition inputs follows one of them
+    for display while preserving the other condition dependencies.
     """
     templates = [p.material for p in step.inputs if p.role is InputRole.TEMPLATE]
     if not templates:
-        # A stock can be shown as the source of its component views.
-        if (step.kind is StepKind.GENERIC and not step.changes_molecule
-                and len(step.inputs) == 1 and step.inputs[0].role is InputRole.STRUCTURAL):
-            return step.inputs[0].material, False
+        if step.kind is StepKind.GENERIC and not step.changes_molecule:
+            analytes = [p.material for p in step.inputs if p.role is InputRole.ANALYTE]
+            if len(analytes) == 1:
+                return analytes[0], False
+            if len(step.inputs) == 1 and step.inputs[0].role is InputRole.STRUCTURAL:
+                return step.inputs[0].material, False
+            if step.inputs and all(p.role is InputRole.CONDITION for p in step.inputs):
+                return step.inputs[0].material, False
+        if optional:
+            return None, False
         raise ValueError(f"cannot draw step {step.id!r}: it has no template input")
     if len(templates) > 1:
         state = graph.materials[output].state
@@ -952,10 +960,11 @@ def protocol_graph_panels(graph: ProtocolGraph, cls: str = "long", *,
             steps = set()
             current = endpoint
             while (step := graph.producer_of(current)) is not None and step.id not in stop:
-                if not any(p.role is InputRole.TEMPLATE for p in step.inputs):
+                spine, _ = _display_spine(graph, step, current, optional=True)
+                if spine is None:
                     break
                 steps.add(step.id)
-                current, _ = _display_spine(graph, step, current)
+                current = spine
             return steps
 
         # Steps already drawn on this terminal's page section.  A precursor lineage is
@@ -968,18 +977,22 @@ def protocol_graph_panels(graph: ProtocolGraph, cls: str = "long", *,
             groups = []
             current = endpoint
             while (step := graph.producer_of(current)) is not None and step.id not in stop:
-                if not any(p.role is InputRole.TEMPLATE for p in step.inputs):
+                spine, _ = _display_spine(graph, step, current, optional=True)
+                if spine is None:
                     break
-                spine, _ = _display_spine(graph, step, current)
                 found = []
                 groups.append(found)
                 for port in step.inputs:
                     if port.material == spine or port.role not in {
                             InputRole.TEMPLATE, InputRole.STRUCTURAL,
-                            InputRole.ANALYTE, InputRole.SPIKE_IN}:
+                            InputRole.ANALYTE, InputRole.SPIKE_IN, InputRole.CONDITION}:
                         continue
-                    if (graph.producer_of(port.material) is None
-                            or port.material in rendered_precursors):
+                    producer = graph.producer_of(port.material)
+                    if producer is None or port.material in rendered_precursors:
+                        continue
+                    if port.role is InputRole.CONDITION and (
+                            producer.id in drawn
+                            or _display_spine(graph, producer, port.material, optional=True)[0] is None):
                         continue
                     rendered_precursors.add(port.material)
                     prior = frozenset(drawn)

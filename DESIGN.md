@@ -661,6 +661,10 @@ generic construct-changing transitions are not publishable. Rendering is derived
 native graph once a protocol has migrated; parallel sequencing outputs receive separate
 provenance paths. The graph renderer lists every non-sequencing terminal and draws its
 molecular state when present. When no state is available, the page says so explicitly.
+A produced condition that drives a displayed reaction has a separate provenance
+view when its producer is drawable. An assay result can control production
+while its analytical aliquot remains outside the production template path.
+The view starts at the most recent shared preparation already shown.
 The page author need not redeclare those branches as annotations. When the model validates
 distinct molecular off-product classes and can construct their states, represent each as
 a separate graph material. The sci-ATAC-seq 2018 T5/T5 and T7/T7 products use the same

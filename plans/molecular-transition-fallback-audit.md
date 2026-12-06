@@ -3684,3 +3684,18 @@ the analytical DNA outside the production lineage. Show that
 measurement and its input allocation without redrawing the shared
 preparation. Prioritize workflows with a verified decision edge and
 a hidden analytical reaction.
+
+The shared graph renderer now follows a produced condition to its
+precursor view. A synthetic graph verifies that a measurement and its
+calculation appear once, with the shared split drawn once and the
+production template path intact. Rebuilt inDrop v2 and scRepli-seq
+previews show their previously hidden diagnostic interpretations.
+
+### Checkpoint 6140 source priorities
+
+Prioritize analytical assays that are described on a public schematic
+but still have an unmodeled source-supported production decision.
+Trace explicit conditions for pooling, normalization or acceptance.
+When source evidence only establishes an independent QC measurement,
+keep the aliquot and result on that analytical branch without adding
+a production dependency.
