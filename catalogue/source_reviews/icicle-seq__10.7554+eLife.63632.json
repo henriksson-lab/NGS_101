@@ -265,6 +265,20 @@
   "conclusion": "Original Mulqueen 2019 predecessor recovered for the selected ICICLE scope. Independent linked-method checks still include its loading reference, the scATAC comparator guide and the TotalSeq-A product documentation.",
   "bounded_checks": [
     {
+      "round": "post-7500",
+      "reviewer": "checkpoint_7500_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Actual mixed stock split ahead of separate analytical PCRs",
+      "locations": "Swanson et al. eLife final Methods, ICICLE-seq library preparation line 718 and sequencing line 722",
+      "findings": "Both portions keep the physical mixture from the dual-sided cleanup. The 3:1 ratio allocates volumes to distinct downstream PCRs, whose source-qualified representative templates remain separate from the stock composition.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Opposite-lineage carryover fractions and exact analytical withdrawals remain unassigned."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-6340",
       "reviewer": "checkpoint_6340_source_reader",
       "date": "2026-12-06",

@@ -174,7 +174,7 @@ def protocol_graph():
     graph.react("allocate_post_chip_qc", "Sample post-ChIP DNA to estimate the Tn5 input",
                 StepKind.SPLIT, ((purified, InputRole.TEMPLATE),), (qc, capture_input),
                 changes_molecule=False)
-    quant_source = "Mumbach et al., Published Methods, Tn5 tagmentation of Post-ChIP DNA"
+    quant_source = "Mumbach et al., published Methods, Biotin Capture and Preparation for Illumina Sequencing"
     quantifier = graph.input("qubit_assay", "Qubit measurement of post-ChIP DNA",
                              MaterialKind.CONDITION, source=quant_source)
     assayed = graph.product("post_chip_measured_aliquot", "Measured Qubit sample", MaterialKind.QC)
@@ -226,10 +226,11 @@ def protocol_graph():
                 source=SOURCE)
     library = graph.product("amplified_library", FINAL_LIBRARY.name,
                             MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
-    graph.react("library_pcr", "Complete and index the tagmented contact library",
+    graph.react("library_pcr", "Index the tagmented contact library using the Qubit-guided conventional PCR route",
                 StepKind.PCR,
-                ((filled, InputRole.TEMPLATE), *pcr_mix),
-                (library,), geometry=PCRGeometry.exact(
+                ((filled, InputRole.TEMPLATE), *pcr_mix, (estimate, InputRole.CONDITION)),
+                (library,), reason="The published conventional PCR option bases cycle estimation on the post-ChIP DNA measurement. The off-bead SYBR qPCR option is a separate workflow. No sample-specific cycle count is assigned.",
+                geometry=PCRGeometry.exact(
                     GAP_FILLED_CONTACT,
                     PCRPrimer("Ad1_noMX", AD1, len(nx.READ1_PRIMER[:21])),
                     PCRPrimer("Ad2.1", AD2, len(nx.READ2_PRIMER[:21])),

@@ -269,6 +269,20 @@
   },
   "bounded_checks": [
     {
+      "round": "post-7500",
+      "reviewer": "checkpoint_7500_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native 10x original 3′ GEX v3 cDNA quality check",
+      "locations": "10x CG000183 Rev A Step 2.4 lines 3484–3494",
+      "findings": "Tracks the standard 1:10 dilution and 1 µL assay contribution on the analytical cDNA branch while production cDNA remains separate.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Low RNA input permits an undiluted analytical alternative; neither original withdrawal volume nor sample-specific yield is assigned."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-10-17-breadth-first-06",
       "reviewer": "root",
       "date": "2026-10-17",

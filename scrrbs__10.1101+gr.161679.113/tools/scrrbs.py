@@ -243,17 +243,27 @@ def protocol_graph():
             changes_molecule=False)
     sizing = g.input("fragment_analyzer", "Fragment Analyzer", M.CONDITION)
     sized = g.product("fragment_analyzer_assayed", "Assayed sizing material", M.QC)
+    size_result = g.product("fragment_analyzer_result", "Measured library size distribution", M.CONDITION)
     g.react("measure_library_size", "Measure library size distribution", K.GENERIC,
-            ((size_qc, I.TEMPLATE), (sizing, I.CONDITION)), (sized,), changes_molecule=False)
+            ((size_qc, I.TEMPLATE), (sizing, I.CONDITION)), (sized, size_result), changes_molecule=False)
     g.mark_terminal(Terminal(sized.id, Disposition.QC, "Used for Fragment Analyzer sizing."))
     quantification = g.input("library_qpcr_assay", "Agilent standard-curve qPCR assay", M.CONDITION)
     quantified = g.product("library_qpcr_assayed", "Assayed quantification material", M.QC)
+    quantity_result = g.product("library_qpcr_result", "Library quantity estimated by qPCR", M.CONDITION)
     g.react("measure_library_quantity", "Quantify the library by standard-curve qPCR", K.GENERIC,
-            ((quant_qc, I.TEMPLATE), (quantification, I.CONDITION)), (quantified,),
+            ((quant_qc, I.TEMPLATE), (quantification, I.CONDITION)), (quantified, quantity_result),
             changes_molecule=False,
             reason="Assay-level boundary only. The qPCR products and reaction chemistry are unassigned.")
     g.mark_terminal(Terminal(quantified.id, Disposition.QC, "Used for standard-curve qPCR."))
-    g.sequence(retained,SequencingPlan(acquired_roles=("Read 1", "Read 2"),
+    released = g.product("qc_released_library", "Quality-checked library presented for sequencing",
+                         M.LIBRARY, state=retained.state)
+    qc_source = "Guo et al., published Methods, Single-cell RRBS (PMC3847781, line 105)"
+    g.react("release_library_after_qc", "Present the retained library after size and quantity checks",
+            K.GENERIC, ((retained, I.TEMPLATE), (size_result, I.CONDITION),
+                        (quantity_result, I.CONDITION)), (released,), source=qc_source,
+            changes_molecule=False, reason="The source sequences quality-checked libraries. Acceptance thresholds and any normalization are unassigned.")
+    g.declare_reviewed_scope(("release_library_after_qc", released.id), qc_source)
+    g.sequence(released,SequencingPlan(acquired_roles=("Read 1", "Read 2"),
                                       read_uses={"Read 1": "include", "Read 2": "include"}, limitation=SEQUENCING_ENDING+" Lambda reads estimate conversion; sample-index member/width/readrole are unassigned."))
     g.declare_reviewed_scope(("cell","lysis","lambda","lyse","mspi","mspi_digest","klenow","nucleotides","end_prepare","a_tail","methylated_adapters","ligase","adapter_ligation","bisulfite","bisulfite_conversion","trna","column","column_bind","desulfonation_buffer","desulfonate","column_elution_buffer","column_recovery","forward","reverse","cx","library_pcr","between_rounds","second_forward","second_reverse","phusion","second_pcr","gel","size_selection","size_selected_library","allocate_final_qc","fragment_analyzer","measure_library_size","library_qpcr_assay","measure_library_quantity","library"),AUTHORITY)
     return g.require_publishable()

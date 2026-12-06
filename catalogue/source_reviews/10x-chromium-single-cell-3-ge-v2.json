@@ -444,13 +444,25 @@
       "date": "2026-12-06",
       "documents": 1,
       "scope": "Capped review of native analytical QC and whether its result controls a later physical operation.",
-      "locations": "10x original CG00052 Rev D \u00a73.7 and Appendix Post Library Construction Quantification.",
+      "locations": "10x original CG00052 Rev D §3.7 and Appendix Post Library Construction Quantification.",
       "findings": "The fragment-size trace contributes to qPCR concentration estimation used for clustering. The graph threads measured-size and concentration information into acquisition while ending the actual assayed aliquots separately. This final assay cannot determine prior production PCR.",
       "deferred": [
         "Actual cluster loading and measured values are user- or run-specific."
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "1 focused check; build, pairing lint and source schema"
+    },
+    {
+      "round": "7500",
+      "reviewer": "audit_7500_physical_allocation",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical stock allocation, recovery and distinct QC preparations",
+      "documents": 1,
+      "locations": "Exact manufacturer CG00052 Rev D §§3.7–3.8, Post Library Construction QC and Quantification",
+      "findings": "Separated preparation of the sizing dilution from withdrawal of the retained aliquot. The size estimate and qPCR materials stay independent of the production library. Scope covers the manufacturer v2 guide. Study-specific sample assignment and occupied native assay primers remain unresolved.",
+      "deferred": [
+        "Scope covers the manufacturer v2 guide. Study-specific sample assignment and occupied native assay primers remain unresolved."
+      ]
     }
   ],
   "checkpoint_4920_scope": "The measured purified cDNA yield informs the library index PCR cycle recommendation. This is separate from the final qPCR-based concentration estimate for clustering.",

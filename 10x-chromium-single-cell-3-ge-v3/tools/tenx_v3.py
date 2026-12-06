@@ -235,7 +235,8 @@ def protocol_graph():
     amplified = _cleanup(graph, reviewed, "cdna_spri", "cDNA SPRIselect cleanup (0.6X)",
                          amplified, "SPRIselect reagent, 0.6X", (SUPERNATANT,))
     cdna_source = "CG000183 Rev A §§2.3–2.4, 3.1 and 3.5."
-    cdna_qc = graph.product("cdna_sizing_sample", "Purified cDNA sample for sizing", MaterialKind.QC)
+    cdna_qc = graph.product("cdna_sizing_sample", "Purified cDNA withdrawal for sizing",
+                            MaterialKind.QC,state=amplified.state)
     cdna_remainder = graph.product("cdna_remainder", "Purified cDNA remaining in the stock",
                                    MaterialKind.MOLECULAR, state=amplified.state,
                                    chemical_state=amplified.chemical_state)
@@ -245,13 +246,22 @@ def protocol_graph():
     graph.react("allocate_cdna", "Separate the sizing sample and library input from the purified cDNA stock",
                 StepKind.SPLIT, ((amplified, InputRole.TEMPLATE),),
                 (cdna_for_library, cdna_qc, cdna_remainder), changes_molecule=False, source=cdna_source)
+    cdna_dilution = graph.input("cdna_qc_diluent", "Diluent for standard 1:10 cDNA QC sample",
+                                MaterialKind.CONDITION,source=cdna_source)
+    cdna_sized_input = graph.product("cdna_qc_prepared", "1 µL of 1:10 diluted cDNA for sizing",
+                                     MaterialKind.QC,state=cdna_qc.state)
+    graph.react("prepare_cdna_qc_sample", "Prepare only the analytical cDNA sample for sizing",
+                StepKind.GENERIC,((cdna_qc,InputRole.TEMPLATE),(cdna_dilution,InputRole.CONDITION)),
+                (cdna_sized_input,),changes_molecule=False,source=cdna_source,
+                reason="The guide permits an undiluted sample as an alternative for low-RNA-content cells.")
+    graph.declare_reviewed_scope((cdna_dilution.id,"prepare_cdna_qc_sample"),cdna_source)
     cdna_assay = graph.input("cdna_assay", "Agilent Bioanalyzer High Sensitivity chip",
                              MaterialKind.CONDITION)
     measured_cdna = graph.product("measured_cdna_sample", "Assayed cDNA sample", MaterialKind.QC)
     cycle_input = graph.product("index_cycle_input", "Measured cDNA yield for index-PCR cycle selection",
                                 MaterialKind.CONDITION)
     graph.react("quantify_cdna_for_indexing", "Measure cDNA yield for sample-index PCR",
-                StepKind.GENERIC, ((cdna_qc, InputRole.TEMPLATE), (cdna_assay, InputRole.CONDITION)),
+                StepKind.GENERIC, ((cdna_sized_input, InputRole.TEMPLATE), (cdna_assay, InputRole.CONDITION)),
                 (measured_cdna, cycle_input), changes_molecule=False, source=cdna_source)
     graph.mark_terminal(Terminal(measured_cdna.id, Disposition.QC,
                                  "The guide uses the yield of the carried-forward cDNA for its recommended cycle range."))

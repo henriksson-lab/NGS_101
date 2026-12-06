@@ -123,12 +123,24 @@ def protocol_graph():
                       MaterialKind.LIBRARY,state=library.state)
  graph.react("pool_libraries","Pool separately indexed single-cell libraries",StepKind.POOL,
              ((library,InputRole.TEMPLATE),(peers,InputRole.TEMPLATE)),(pooled,))
+ pool_source = "Chen et al., published Methods, single-cell Pi-ATAC library preparation (PMC6214962, line 222)"
+ minelute = graph.input("pooled_minelute", "Qiagen MinElute cleanup of the pooled wells",
+                        MaterialKind.SELECTION, source=pool_source)
+ cleaned_wells = graph.product("minelute_pool", "Pooled MinElute eluate in Qiagen EB",
+                               MaterialKind.LIBRARY,state=pooled.state)
+ removed_from_pool = graph.product("minelute_excluded", "Fractions not recovered from MinElute",
+                                   MaterialKind.WASTE)
+ graph.react("recover_minelute_pool", "Purify combined wells by MinElute before PAGE",
+             StepKind.CLEANUP, ((pooled,InputRole.TEMPLATE),(minelute,InputRole.SELECTION)),
+             (cleaned_wells, removed_from_pool), source=pool_source, changes_molecule=False)
+ graph.discard(removed_from_pool, "Outside the MinElute eluate. Molecular-class recovery remains unassigned.")
+ graph.declare_reviewed_scope((minelute.id, "recover_minelute_pool"), pool_source)
  gel=graph.input("gel_selection","6% PAGE and excision of DNA above 150 bp",MaterialKind.SELECTION)
  selected=graph.product("excised_library","Selected Pi-ATAC fragments in the excised gel",
                         MaterialKind.LIBRARY,state=library.state)
  excluded=graph.product("unselected_gel","Gel outside the excised interval",MaterialKind.WASTE)
  graph.react("select_gel","Excise the library interval above 150 bp",StepKind.SELECTION,
-             ((pooled,InputRole.TEMPLATE),(gel,InputRole.SELECTION)),(selected,excluded))
+             ((cleaned_wells,InputRole.TEMPLATE),(gel,InputRole.SELECTION)),(selected,excluded))
  graph.discard(excluded,"Outside the excised interval.")
  quant_source = ("Chen et al., published Methods, Pi-ATAC library purification, "
                  "quantification, and sequencing (PMC6214962, line 226)")

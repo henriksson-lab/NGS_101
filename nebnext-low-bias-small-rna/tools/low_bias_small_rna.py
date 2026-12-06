@@ -42,8 +42,15 @@ def sequence(g,current,endpoint):
  analyzer=g.input('library_qc_analyzer','TapeStation, Bioanalyzer or comparable fragment analyzer',
                   M.CONDITION,source=SOURCE+' §9')
  assessed=g.product('library_qc_result','Analytical size distribution and concentration',M.QC)
+ diluent=g.input('optional_qc_diluent','Dilution for the instrument range, where needed',
+                 M.CONDITION,source=SOURCE+' §9')
+ presented=g.product('presented_qc_sample','Analytical sample in the instrument range',M.QC,state=qc.state)
+ g.react('prepare_library_qc','Prepare the analytical sample for the instrument range',
+         K.GENERIC,((qc,I.TEMPLATE),(diluent,I.CONDITION)),(presented,),
+         changes_molecule=False,source=SOURCE+' §9',
+         reason='The manual advises dilution only when needed. The selected condition and dilution factor remain unassigned.')
  g.react('measure_library_qc','Assess size distribution and concentration',
-         K.GENERIC,((qc,I.TEMPLATE),(analyzer,I.CONDITION)),(assessed,),
+         K.GENERIC,((presented,I.TEMPLATE),(analyzer,I.CONDITION)),(assessed,),
          changes_molecule=False,source=SOURCE+' §9')
  g.mark_terminal(Terminal(
      assessed.id, Disposition.QC,
@@ -142,4 +149,4 @@ def protocol_graph():
  sequence(g,final,FINAL_LIBRARY)
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
-REVIEWED=('rna','heat','denature','adapter3','ligase3','ligate3','adapter_processing','process_adapter','adapter5','splint','ligase5','ligate5','generated_rt_primer','rt','rt_copy','rt_beads1','rt_first_bind','rt_second_bind_selection','rt_second_bind','forward','reverse','polymerase','pcr','post_first_beads','post_first_bind','post_second_bind_selection','post_second_bind','allocate_library_qc','library_qc_analyzer','measure_library_qc','library')
+REVIEWED=('rna','heat','denature','adapter3','ligase3','ligate3','adapter_processing','process_adapter','adapter5','splint','ligase5','ligate5','generated_rt_primer','rt','rt_copy','rt_beads1','rt_first_bind','rt_second_bind_selection','rt_second_bind','forward','reverse','polymerase','pcr','post_first_beads','post_first_bind','post_second_bind_selection','post_second_bind','allocate_library_qc','optional_qc_diluent','prepare_library_qc','library_qc_analyzer','measure_library_qc','library')

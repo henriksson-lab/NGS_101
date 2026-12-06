@@ -234,7 +234,36 @@ def protocol_graph() -> ProtocolGraph:
                 ((amplified, InputRole.TEMPLATE), (final_beads, InputRole.SELECTION)),
                 (library, final_waste))
     graph.discard(final_waste, "Removed in the final magnetic cleanup")
-    graph.sequence(library, SequencingPlan(
+    finishing_source = source + "; Online Methods, Single-cell Library Preparation"
+    size_sample = graph.product("library_size_sample", "Analytical library size sample",
+                                MaterialKind.MOLECULAR,state=library.state)
+    quant_sample = graph.product("library_quant_sample", "Analytical library concentration sample",
+                                 MaterialKind.MOLECULAR,state=library.state)
+    production = graph.product("library_production", "Retained indexed single-cell library",
+                               MaterialKind.LIBRARY,state=library.state)
+    graph.react("allocate_library_assays","Allocate analytical samples from the purified library",
+                StepKind.SPLIT,((library,InputRole.TEMPLATE),),(size_sample,quant_sample,production),
+                changes_molecule=False,source=finishing_source)
+    for assay, sample, method in (
+        ("size", size_sample, "Agilent Bioanalyzer High-Sensitivity DNA chip"),
+        ("concentration", quant_sample, "KAPA Library Quantification Kit for Illumina"),
+    ):
+        supplies = graph.input(assay+"_assay", method, MaterialKind.CONDITION,source=finishing_source)
+        result = graph.product(assay+"_measurement", "Assayed "+assay+" sample", MaterialKind.QC)
+        graph.react("measure_"+assay,"Measure library "+assay,StepKind.GENERIC,
+                    ((sample,InputRole.TEMPLATE),(supplies,InputRole.CONDITION)),(result,),
+                    changes_molecule=False,source=finishing_source)
+        graph.mark_terminal(Terminal(result.id,Disposition.QC,"Separate analytical material."))
+        graph.declare_reviewed_scope((supplies.id,"measure_"+assay),finishing_source)
+    peers = graph.input("peer_indexed_libraries","11–13 separately indexed single-cell libraries",
+                        MaterialKind.LIBRARY,source=finishing_source)
+    pool = graph.product("sequencing_pool","Pool of 12–14 single-cell libraries",MaterialKind.LIBRARY,
+                         state=production.state)
+    graph.react("pool_libraries","Pool indexed single-cell libraries before sequencing",StepKind.POOL,
+                ((production,InputRole.TEMPLATE),(peers,InputRole.TEMPLATE)),(pool,),
+                changes_molecule=False,source=finishing_source)
+    graph.declare_reviewed_scope(("allocate_library_assays",peers.id,"pool_libraries",pool.id),finishing_source)
+    graph.sequence(pool, SequencingPlan(
         library=final_library(), primers=tuple(SEQ_PRIMERS),
         acquired_roles=("Read 1", "Index 1 (i7)", "Read 2"),
         read_lengths={"Read 1": 100, "Read 2": 100},

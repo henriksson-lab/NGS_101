@@ -293,8 +293,16 @@ def protocol_graph():
     graph.react("allocate_tagment_qc", "Reserve a tagmentation size-check aliquot",
                 StepKind.SAMPLING, ((cleaned_tn5, InputRole.TEMPLATE), (qc_volume, InputRole.CONDITION)),
                 (qc, capture_input), changes_molecule=False)
-    graph.mark_terminal(Terminal(qc.id, Disposition.QC,
-                                 "Step 56 assays the sampled DNA on a High Sensitivity Bioanalyzer chip."))
+    chip = graph.input("tagment_size_chip", "High Sensitivity DNA Bioanalyzer chip",
+                       MaterialKind.CONDITION)
+    qc_result = graph.product("tagment_size_result", "Measured tagmentation fragment-size profile",
+                              MaterialKind.QC)
+    graph.react("measure_tagment_size", "Check fragment sizes in the withdrawn aliquot",
+                StepKind.GENERIC, ((qc,InputRole.TEMPLATE),(chip,InputRole.CONDITION)),
+                (qc_result,),changes_molecule=False)
+    graph.mark_terminal(Terminal(qc_result.id, Disposition.QC,
+                                 "Step 56 measures the sample separately from capture input."))
+    graph.declare_reviewed_scope((chip.id,"measure_tagment_size"),SOURCE+" Procedure step 56")
     streptavidin = graph.input("streptavidin", "M280 streptavidin beads, iBlock and sheared-genomic-DNA surface blocking; source B&W washes",
                                MaterialKind.SELECTION)
     captured = graph.product("captured_contact", "biotin-bridge-bearing tagmented fragments",

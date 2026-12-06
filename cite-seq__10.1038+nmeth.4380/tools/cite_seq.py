@@ -187,11 +187,26 @@ def protocol_graph():
     amp_pol=g.input("cdna_polymerase","10x cDNA amplification master mix",MaterialKind.CATALYST)
     amplified=g.product("amplified_pool","amplified cDNA with antibody-derived tags",MaterialKind.MOLECULAR,state=population("post-cDNA-PCR CITE-seq products",(role("amplified cDNA >300 bp; native ends unassigned"),),tuple(adt_precursor().segments)))
     g.react("amplify_cdna","Amplify cDNA for 10 cycles (manufacturer workflow)",StepKind.PCR,((cdna,InputRole.TEMPLATE),(copied,InputRole.TEMPLATE),(pool,InputRole.STRUCTURAL),(pool_r,InputRole.STRUCTURAL),(amp_pol,InputRole.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(population("incoming cDNA-PCR mixture",tuple(cdna.state.strands["molecule"].segs),tuple(copied.state.strands["molecule"].segs)),reason="CG000108 prints both primer sequences. The reverse primer requires a template-switch-derived end, whose occurrence on the antibody-tag copies remains unassigned."))
-    spri=g.input("spri_06x","0.6X SPRI",MaterialKind.CONDITION)
+    fractionation_source = "Stoeckius et al., published CITE-seq protocol, p. 4, post-amplification SPRI selection"
+    spri=g.input("spri_06x","0.6X SPRI beads",MaterialKind.SELECTION,source=fractionation_source)
     rna=g.product("rna_branch","bead-bound cDNA >300 bp",MaterialKind.MOLECULAR,state=molecule("post-PCR transcript fraction",(role("amplified transcript cDNA; native ends unassigned"),)))
     adt=g.product("adt_branch","supernatant ADTs ~180 bp",MaterialKind.MOLECULAR,state=population("short ADT fraction", tuple(adt_precursor().segments),
                                                    (role("potential partner strands and carryover species"),)))
-    g.react("split","Separate cDNA (beads) from ADTs (supernatant) with 0.6X SPRI",StepKind.SPLIT,((amplified,InputRole.TEMPLATE),(spri,InputRole.CONDITION)),(rna,adt),changes_molecule=False)
+    g.react("split","Retain cDNA on beads and collect ADTs in the supernatant",StepKind.SELECTION,
+            ((amplified,InputRole.TEMPLATE),(spri,InputRole.SELECTION)),(rna,adt),
+            changes_molecule=False,source=fractionation_source)
+    cdna_recovery_source = "Published CITE-seq protocol p. 4; 10x CG00052 Rev D §2.3, steps e–m"
+    wash = g.input("rna_bead_wash", "Ethanol washes followed by Buffer EB elution",
+                   MaterialKind.SELECTION)
+    recovered_cdna = g.product("rna_cdna_eluate", "Recovered transcript cDNA for fragmentation",
+                               MaterialKind.MOLECULAR, state=rna.state)
+    residue = g.product("rna_bead_residue", "Removed washes and residual beads",
+                        MaterialKind.WASTE)
+    g.react("recover_rna_cdna", "INFERRED v2 workup — wash the cDNA beads and transfer the eluate",
+            StepKind.CLEANUP, ((rna,InputRole.TEMPLATE),(wash,InputRole.SELECTION)),
+            (recovered_cdna,residue), changes_molecule=False, source=cdna_recovery_source)
+    g.discard(residue, "Physical wash and bead fractions after cDNA transfer.")
+    g.declare_reviewed_scope((wash.id,"recover_rna_cdna"),cdna_recovery_source)
     adt_clean = adt
     adt_cleanup_scope = []
     for repeat in (1, 2):
@@ -217,7 +232,7 @@ def protocol_graph():
     fragments=g.product("gex_fragments","Enzymatically fragmented cDNA before end preparation",
                         MaterialKind.MOLECULAR, inferred=True)
     g.react("gex_fragment","INFERRED — fragment the transcript cDNA enzymatically",StepKind.FRAGMENTATION,
-            ((rna,InputRole.TEMPLATE),(fragmentation,InputRole.CATALYST)),(fragments,),source=v2_source)
+            ((recovered_cdna,InputRole.TEMPLATE),(fragmentation,InputRole.CATALYST)),(fragments,),source=v2_source)
     transcript_insert = Construct([
         *v2.bead_oligo(), Segment("Selected cDNA fragment, bases unknown", "X" * 24, placeholder=True),
     ], name="Representative selected 10x v2 barcode-bearing cDNA fragment")

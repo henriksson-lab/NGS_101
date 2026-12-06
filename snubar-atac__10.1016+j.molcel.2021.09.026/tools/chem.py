@@ -230,15 +230,89 @@ def _local_graph(d, final, primers):
                 StepKind.HYBRIDIZATION,
                 ((tagged, InputRole.TEMPLATE), (snubar, InputRole.STRUCTURAL)),
                 (sample_tagged,))
+    pool_source = "Published SNuBar-ATAC STAR Methods, Tn5 tagmentation and oligonucleotide barcoding"
+    pbs_bsa = graph.input("sample_wash_buffer", "Chilled PBS with BSA",
+                          MaterialKind.CONDITION)
+    washed = graph.product("washed_sample_nuclei", "Sample-specific washed, tagged nuclei",
+                           MaterialKind.MOLECULAR,state=sample_tagged.state)
+    sample_waste = graph.product("sample_wash_waste", "Removed sample wash supernatants",
+                                 MaterialKind.WASTE)
+    graph.react("wash_tagged_sample", "Wash sample-specific tagged nuclei before pooling",
+                StepKind.CLEANUP, ((sample_tagged,InputRole.TEMPLATE),(pbs_bsa,InputRole.CONDITION)),
+                (washed,sample_waste),changes_molecule=False)
+    graph.discard(sample_waste,"The washed sample pellet is retained for pooling.")
+    peers = graph.input("other_washed_samples", "Independently tagged and washed sample nuclei",
+                        MaterialKind.MOLECULAR)
+    pooled = graph.product("pooled_sample_nuclei", "Pool of washed, independently tagged samples",
+                           MaterialKind.MOLECULAR,state=washed.state)
+    graph.react("pool_tagged_samples", "Pool the separately barcoded samples",
+                StepKind.POOL, ((washed,InputRole.TEMPLATE),(peers,InputRole.TEMPLATE)),
+                (pooled,),changes_molecule=False)
+    strainer = graph.input("sample_strainer", "20 µm filter", MaterialKind.SELECTION)
+    filtered = graph.product("filtered_sample_pool", "Filtered pooled nuclei",
+                             MaterialKind.MOLECULAR,state=pooled.state)
+    aggregates = graph.product("sample_pool_aggregates", "Excluded filter-retained material",
+                               MaterialKind.WASTE)
+    graph.react("filter_sample_pool", "Filter the nuclei pool",
+                StepKind.SELECTION, ((pooled,InputRole.TEMPLATE),(strainer,InputRole.SELECTION)),
+                (filtered,aggregates),changes_molecule=False)
+    graph.discard(aggregates,"Filter-retained material lies outside the nuclei stock.")
+    nuclei_buffer = graph.input("sample_nuclei_buffer", "10x Diluted Nuclei Buffer",
+                                MaterialKind.CONDITION)
+    prepared = graph.product("prepared_sample_pool", "Washed nuclei pool for count and loading",
+                             MaterialKind.MOLECULAR,state=filtered.state)
+    pool_waste = graph.product("sample_pool_waste", "Removed pooled wash supernatants",
+                               MaterialKind.WASTE)
+    graph.react("wash_sample_pool", "Wash and resuspend the filtered nuclei",
+                StepKind.CLEANUP, ((filtered,InputRole.TEMPLATE),(nuclei_buffer,InputRole.CONDITION)),
+                (prepared,pool_waste),changes_molecule=False)
+    graph.discard(pool_waste,"The source carries the resuspended nuclei forward.")
+    graph.declare_reviewed_scope((pbs_bsa.id,"wash_tagged_sample",peers.id,"pool_tagged_samples",
+                                  strainer.id,"filter_sample_pool",nuclei_buffer.id,
+                                  "wash_sample_pool"),pool_source)
+    count_input = graph.product("nuclei_count_sample", "Analytical nuclei count sample",
+                                MaterialKind.QC,state=prepared.state)
+    counted_stock = graph.product("nuclei_counted_stock",
+                                  "Nuclei retained for concentration adjustment",
+                                  MaterialKind.MOLECULAR,state=prepared.state)
+    graph.react("allocate_nuclei_count", "Allocate a separate sample for nuclei counting",
+                StepKind.SPLIT,((prepared,InputRole.TEMPLATE),),
+                (count_input,counted_stock),changes_molecule=False)
+    counter = graph.input("nuclei_counter", "Countess II automated cell counter",
+                          MaterialKind.CONDITION)
+    counted = graph.product("nuclei_count_result", "Nuclei concentration measurement",
+                            MaterialKind.CONDITION)
+    assayed = graph.product("nuclei_count_assayed", "Assayed nuclei fraction",MaterialKind.QC)
+    graph.react("measure_nuclei_count", "Measure concentration on the count sample",
+                StepKind.GENERIC,((count_input,InputRole.TEMPLATE),(counter,InputRole.CONDITION)),
+                (counted,assayed),changes_molecule=False)
+    graph.mark_terminal(Terminal(assayed.id,Disposition.QC,"Nuclei counted separately from loading stock."))
+    adjusted = graph.product("adjusted_nuclei_pool", "Concentration-adjusted nuclei pool",
+                             MaterialKind.MOLECULAR,state=counted_stock.state)
+    graph.react("adjust_nuclei_concentration", "Adjust the retained pool for capture",
+                StepKind.GENERIC,((counted_stock,InputRole.TEMPLATE),(counted,InputRole.CONDITION),
+                                  (nuclei_buffer,InputRole.CONDITION)),
+                (adjusted,),changes_molecule=False)
+    loading = graph.product("nuclei_loading_aliquot", "8 µL aliquot of adjusted nuclei",
+                            MaterialKind.MOLECULAR,state=adjusted.state)
+    reserve = graph.product("nuclei_loading_reserve", "Remaining adjusted nuclei stock",
+                            MaterialKind.MOLECULAR,state=adjusted.state)
+    graph.react("allocate_nuclei_loading", "Draw the source loading aliquot",
+                StepKind.SPLIT,((adjusted,InputRole.TEMPLATE),),
+                (loading,reserve),changes_molecule=False)
+    graph.mark_terminal(Terminal(reserve.id,Disposition.UNRESOLVED,"Amount and later use remain open."))
+    graph.declare_reviewed_scope(("allocate_nuclei_count",counter.id,"measure_nuclei_count",
+                                  "adjust_nuclei_concentration","allocate_nuclei_loading"),
+                                 pool_source+" and Single nuclei ATAC-seq library construction")
     droplets = graph.input("droplets", "10x single-cell ATAC droplet condition",
                            MaterialKind.CONDITION)
     barcoded = graph.product("barcoded", "partitioned sample-tagged nuclei",
                              MaterialKind.MOLECULAR,
                              state=sample_tagged.state)
     collisions = graph.product("collisions", "empty or ambiguous droplets", MaterialKind.MOLECULAR)
-    graph.react("partition", "Pool samples and partition nuclei into 10x droplets",
+    graph.react("partition", "Partition the recovered nuclei pool into 10x droplets",
                 StepKind.PARTITION,
-                ((sample_tagged, InputRole.TEMPLATE), (droplets, InputRole.CONDITION)),
+                ((loading, InputRole.TEMPLATE), (droplets, InputRole.CONDITION)),
                 (barcoded, collisions))
     graph.mark_terminal(Terminal(collisions.id, Disposition.UNRESOLVED,
         "Barcode ambiguity is a computational selection criterion; physical material is not shown to be removed here."))

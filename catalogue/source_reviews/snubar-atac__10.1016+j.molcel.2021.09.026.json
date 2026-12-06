@@ -235,13 +235,25 @@
       "date": "2026-12-06",
       "documents": 1,
       "scope": "Capped native analytical readout review, separating source acquisition from modeled primer footprints.",
-      "locations": "Published Supplemental Methods S1 step 10, mmc3 text lines 4694\u20134698.",
+      "locations": "Published Supplemental Methods S1 step 10, mmc3 text lines 4694–4698.",
       "findings": "The mixed ATAC/SBO NextSeq run explicitly acquires 50/8/16/50. Require all four ATAC roles, retain the two established SBO contacts, and keep the other two acquired SBO roles as unplaced.",
       "deferred": [
         "Exact SBO Index 1 and Read 2 primer placements."
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "7 focused checks and public build"
+    },
+    {
+      "round": "7500",
+      "reviewer": "audit_7500_physical_allocation",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical stock allocation, recovery and distinct QC preparations",
+      "documents": 1,
+      "locations": "Published PMC8611914 STAR Methods, Tn5 tagmentation and oligonucleotide barcoding, line 187",
+      "findings": "Separated recovery of individually tagged samples, physical pooling, filtration, concentration adjustment and the loading aliquot before partition. Other tagged samples are independent inputs. Sample-specific pool amounts and exact comparative kit assignments remain open.",
+      "deferred": [
+        "Sample-specific pool amounts and exact comparative kit assignments remain open."
+      ]
     }
   ],
   "checkpoint_5020_scope": "Disentangled the two cited 10x documents for ARC from the ATAC-only kit guide requirements. Keep original CG000209 Rev D and CG000365 Rev A pending."

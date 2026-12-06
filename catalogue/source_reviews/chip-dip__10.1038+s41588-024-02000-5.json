@@ -82,6 +82,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-7500",
+      "reviewer": "checkpoint_7500_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native chromatin aliquots after split-and-pool",
+      "locations": "Published PMC12136341 Methods line 209 and published MOESM1 pp. 13–14 extracted lines 515–529",
+      "findings": "Verified selected 0.05–4% bead portions supply individual crosslink reversal, DNA isolation and library PCR. Each PCR receives its own entire 21 µL eluate.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Actual fraction chosen for the selected representative preparation and any downstream pool allocation remain unresolved."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-10-30-ngs-expansion-36",
       "reviewer": "dna_owner_round36",
       "date": "2026-10-30",

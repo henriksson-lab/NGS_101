@@ -245,12 +245,41 @@ def protocol_graph() -> ProtocolGraph:
         ((capture, InputRole.TEMPLATE), (tether, InputRole.STRUCTURAL), (low_te, InputRole.CONDITION)), (duplex,), source=METHODS)
     # Explicit local display dimensions are schematic, not measured telomere lengths.
     end = TelomereEnd(repeat="TTAGGG", duplex_copies=3, overhang_copies=2, subtelomere_bases=16)
-    gdna = g.input("genomic_dna", "approximately 3 µg HMW genomic DNA, native chromosome termini",
+    gdna = g.input("genomic_dna", "Recovered HMW genomic DNA, native chromosome termini",
         MaterialKind.BIOLOGICAL, state=end.scene(), primary=True, source=METHODS + "; representative TTAGGG register and drawn lengths are schematic")
+    input_qc_source = ("Sanchez et al., published Methods, HMW DNA isolation and quantification "
+                       "and Telomere capture sequencing nanopore library preparation (PMC11189511, lines 138, 158)")
+    qc_sample = g.product("hmw_quantification_sample", "HMW DNA analytical sample", MaterialKind.QC,
+                          state=gdna.state)
+    hmw_stock = g.product("retained_hmw_dna", "HMW DNA stock retained for the capture preparation",
+                          MaterialKind.MOLECULAR, state=gdna.state)
+    g.react("allocate_hmw_quantification", "Separate the HMW DNA quantification sample",
+            StepKind.SPLIT, ((gdna, InputRole.TEMPLATE),), (qc_sample, hmw_stock),
+            source=input_qc_source, changes_molecule=False)
+    qubit = g.input("hmw_qubit", "Qubit BR dsDNA assay for recovered HMW DNA", MaterialKind.CONDITION,
+                     source=input_qc_source)
+    analyzed = g.product("hmw_quantification_analyzed", "Assayed HMW DNA sample", MaterialKind.QC)
+    estimate = g.product("hmw_dna_concentration", "Measured HMW genomic DNA concentration",
+                         MaterialKind.CONDITION)
+    g.react("measure_hmw_concentration", "Measure HMW DNA concentration using Qubit",
+            StepKind.GENERIC, ((qc_sample, InputRole.TEMPLATE),(qubit, InputRole.CONDITION)),
+            (analyzed, estimate), source=input_qc_source, changes_molecule=False)
+    g.mark_terminal(Terminal(analyzed.id, Disposition.QC, "Separate analytical sample. Volume unassigned."))
+    capture_input = g.product("hmw_capture_input", "Approximately 3 µg HMW DNA allocated for capture",
+                              MaterialKind.MOLECULAR, state=hmw_stock.state)
+    hmw_remainder = g.product("hmw_stock_remainder", "HMW DNA stock outside the capture allocation, if any",
+                              MaterialKind.MOLECULAR, state=hmw_stock.state)
+    g.react("allocate_hmw_capture", "Allocate the source-specified genomic DNA mass",
+            StepKind.SPLIT, ((hmw_stock, InputRole.TEMPLATE),(estimate, InputRole.CONDITION)),
+            (capture_input, hmw_remainder), source=input_qc_source, changes_molecule=False)
+    g.mark_terminal(Terminal(hmw_remainder.id, Disposition.UNRESOLVED,
+                             "The availability and fate of any unallocated stock are unassigned."))
+    g.declare_reviewed_scope(("allocate_hmw_quantification", qubit.id, "measure_hmw_concentration",
+                              "allocate_hmw_capture"), input_qc_source)
     hybrid = g.product("capture_hybrid", "INFERRED — representative capture register at native telomere",
         MaterialKind.MOLECULAR, state=_telomere_capture(), source=METHODS + "; annealing register is schematic")
     g.react("anneal_capture", "INFERRED — capture telomere arm annealed in one representative register",
-        StepKind.HYBRIDIZATION, ((gdna, InputRole.TEMPLATE), (duplex, InputRole.STRUCTURAL)), (hybrid,),
+        StepKind.HYBRIDIZATION, ((capture_input, InputRole.TEMPLATE), (duplex, InputRole.STRUCTURAL)), (hybrid,),
         source=METHODS, changes_molecule=False)
     ligase = g.input("capture_ligase", "4000 U T4 DNA ligase; rCutSmart + ATP, 100 µL", MaterialKind.CATALYST, source=METHODS)
     tagged = g.product("tagged", "capture-oligo-ligated chromosome ends; connectivity unresolved",

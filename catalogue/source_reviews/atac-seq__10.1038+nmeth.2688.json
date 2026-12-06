@@ -142,6 +142,20 @@
   "conclusion": "Located first pass only; independent pass 2 and inaccessible evidence remain open.",
   "bounded_checks": [
     {
+      "round": "post-7500",
+      "reviewer": "checkpoint_7500_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native bulk ATAC-seq analytical cycle-decision aliquot",
+      "locations": "Buenrostro et al. defining PMC3959825 PCR Methods line 77",
+      "findings": "Assigned the source 10 µL PCR cocktail and 0.6× SYBR Green specifically to the withdrawn aliquot, preserving the 45 µL continuing stock.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact sampled aliquot volume is not assigned by the checked passage."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-7260",
       "reviewer": "checkpoint_7260_source_reader",
       "date": "2026-12-06",

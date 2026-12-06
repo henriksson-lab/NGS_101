@@ -240,6 +240,18 @@
         "Exact switching register and selective library PCR on native TruePrep-tagmented material."
       ],
       "verification": "Graph validation, page build, pairing lint, seven source oligo checks and diff check passed."
+    },
+    {
+      "round": "7500",
+      "reviewer": "audit_7500_physical_allocation",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical stock allocation, recovery and distinct QC preparations",
+      "documents": 1,
+      "locations": "Published Cell version-of-record STAR Methods, Transposase fragmentation and selective PCR",
+      "findings": "Added the reported Bioanalyzer sizing operation on the separate aliquot of the recovered indexed stock. Exact run cycles and contribution of other internal-fragment classes remain unassigned.",
+      "deferred": [
+        "Exact run cycles and contribution of other internal-fragment classes remain unassigned."
+      ]
     }
   ]
 }

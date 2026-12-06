@@ -176,8 +176,10 @@ def protocol_graph() -> ProtocolGraph:
                             state=graph.materials["ad1_nomx"].state, inferred=True)
     assay_ad2 = graph.input("qpcr_ad2", "Ad2 in the analytical PCR cocktail", MaterialKind.OLIGO,
                             state=graph.materials["ad2_indexed"].state, inferred=True)
-    assay_mix = graph.input("qpcr_mix", "Analytical PCR cocktail", MaterialKind.CATALYST)
-    dye = graph.input("qpcr_dye", "SYBR Green in the analytical reaction", MaterialKind.CONDITION)
+    assay_mix = graph.input("qpcr_mix", "10 µL PCR cocktail for the withdrawn analytical aliquot",
+                            MaterialKind.CATALYST,source=source)
+    dye = graph.input("qpcr_dye", "SYBR Green at 0.6× in the analytical reaction",
+                      MaterialKind.CONDITION,source=source)
     qc = graph.product("qpcr_product", "Amplified analytical DNA", MaterialKind.QC,
                        state=aliquot.state)
     decision = graph.product("cycle_decision", "Additional production cycles derived from fluorescence",

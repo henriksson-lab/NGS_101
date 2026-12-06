@@ -176,6 +176,18 @@
         "Exact index-kit size, study members, PPC ordered bodies, native first copy and sequencing index acquisition."
       ],
       "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
+    },
+    {
+      "round": "7500",
+      "reviewer": "audit_7500_physical_allocation",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical stock allocation, recovery and distinct QC preparations",
+      "documents": 1,
+      "locations": "PMC5537732 published Procedure steps 55–56 and 70–71",
+      "findings": "Added fragment sizing on the documented tagmentation QC aliquot. Bridge capture still consumes the separate recovered production stock. Stage-specific size assessment does not establish exact native acquisition index assignments.",
+      "deferred": [
+        "Stage-specific size assessment does not establish exact native acquisition index assignments."
+      ]
     }
   ],
   "checkpoint_5200_scope": "Record the historical manufacturer original already referenced by the modeled indexing reaction. Verify native junction scope separately from commercial strand assignments.",

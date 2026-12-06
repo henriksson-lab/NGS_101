@@ -531,13 +531,25 @@
       "date": "2026-12-06",
       "documents": 1,
       "scope": "Capped native chromatin review of a custom sequencing table against its production graph endpoint and published run scope.",
-      "locations": "Defining Mulqueen et al. PMC8678206 Methods, s3-ATAC Library Generation (JATS line 128) and processing (JATS lines 141\u2013148).",
+      "locations": "Defining Mulqueen et al. PMC8678206 Methods, s3-ATAC Library Generation (JATS line 128) and processing (JATS lines 141–148).",
       "findings": "Render the selected sequencing-stock plan directly, including both index-extraction roles, inline extraction on Read 2, and the reported 85/10/10/85 cycle mask. The previous feature defaults happened to give the same four labels.",
       "deferred": [
         "Actual cell barcode and i5/i7 unit for each sample."
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "5 focused checks, public build and table comparison"
+    },
+    {
+      "round": "7500",
+      "reviewer": "audit_7500_physical_allocation",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical stock allocation, recovery and distinct QC preparations",
+      "documents": 1,
+      "locations": "Author s3-ATAC protocols.io guide steps 25–29, pooling through Qubit and loading",
+      "findings": "Verified separate retained pooled stock, Qubit aliquot and concentration-dependent sizing preparation. Existing graph already represents these separately. Exact native precursor and loading amounts beyond the selected guide scope remain open.",
+      "deferred": [
+        "Exact native precursor and loading amounts beyond the selected guide scope remain open."
+      ]
     }
   ]
 }

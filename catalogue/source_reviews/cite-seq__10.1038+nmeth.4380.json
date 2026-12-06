@@ -410,6 +410,20 @@
         "Exact FACS-validation ADT order and independently scoped review of the remaining image-rich materials."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-7480",
+      "reviewer": "root",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Published CITE-seq supplementary protocol July 2017, p. 4, post-amplification SPRI selection; 10x CG00052 Rev D §2.3 steps e–m.",
+      "oligo_scraper": "Ran the bundle scraper and read the selected route in the original.",
+      "findings": "Type the two retained fractions as bead selection. Route the bead fraction through the delegated v2 wash and physical eluate transfer before fragmentation.",
+      "deferred": [
+        "Recovery composition and exact native downstream ligation geometry remain open."
+      ],
+      "scope": "Bounded native analytical route and recovered-stock review.",
+      "verification": "Cached and empty-source focused suites passed. Normal preview and pairing lint passed."
     }
   ]
 }

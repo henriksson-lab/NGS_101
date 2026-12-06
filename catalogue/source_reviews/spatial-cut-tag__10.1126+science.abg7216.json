@@ -196,6 +196,20 @@
   "conclusion": "The 2022 defining Supplementary Materials DOCX has two located native measurement reviews. The historical processing repository remains unavailable; no missing-information claim is accepted.",
   "bounded_checks": [
     {
+      "round": "post-7500",
+      "reviewer": "checkpoint_7500_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native original spatial chromatin analytical stock",
+      "locations": "Deng et al. Science supplementary materials Library construction and sequencing lines 928–929",
+      "findings": "Verified the existing 5 µL preparation aliquot allocation before PCR and separate Bioanalyzer measurement from final cleaned library.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Amount and routing of unsampled lysate and exact Bioanalyzer and sequencing allocation are open."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-10-17-breadth-first-19",
       "reviewer": "root",
       "date": "2026-10-17",

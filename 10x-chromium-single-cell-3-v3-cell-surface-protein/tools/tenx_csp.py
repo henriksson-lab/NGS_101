@@ -249,12 +249,16 @@ def protocol_graph():
     g.declare_reviewed_scope((premix.id, "inventory_kapa_primers", standards.id, "kapa_calibration"),
                              kapa_source)
     pooling_source = "CG000185 Rev B, Sequencing, Library Pooling, p. 57."
+    pool_targets = g.input("library_pool_targets",
+                           "Cell counts and per-cell sequencing depth targets for the two libraries",
+                           MaterialKind.CONDITION, source=pooling_source)
     selected = g.product("selected_feature_contribution", "Measured feature-library contribution",
                          MaterialKind.LIBRARY, state=lib)
     remainder = g.product("feature_pool_remainder", "Feature library outside the selected pool, if any",
                           MaterialKind.LIBRARY)
     g.react("allocate_feature_for_pool", "Allocate the measured feature-library contribution",
-            StepKind.SPLIT, ((stock, InputRole.TEMPLATE), (concentration, InputRole.CONDITION)),
+            StepKind.SPLIT, ((stock, InputRole.TEMPLATE), (concentration, InputRole.CONDITION),
+                             (pool_targets, InputRole.CONDITION)),
             (selected, remainder), changes_molecule=False, source=pooling_source)
     g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED, "Amount and fate of the remainder are unassigned."))
     gene_library = g.input("gene_expression_library_for_pool",
@@ -269,15 +273,26 @@ def protocol_graph():
         limitation="The guide permits pooling with the Feature Barcode library only after "
                    "separate indexing. No particular gene-expression index member or library "
                    "composition is assigned in this Feature Barcode graph.")
+    gene_contribution = g.product("selected_gene_expression_contribution",
+                                  "Selected contribution from the separate 3′ Gene Expression library",
+                                  MaterialKind.LIBRARY)
+    gene_remainder = g.product("gene_expression_pool_remainder",
+                               "Gene Expression library outside the pool, if any", MaterialKind.LIBRARY)
+    g.react("allocate_gene_expression_for_pool", "Allocate the Gene Expression contribution separately",
+            StepKind.SPLIT, ((gene_library, InputRole.TEMPLATE), (pool_targets, InputRole.CONDITION)),
+            (gene_contribution, gene_remainder), changes_molecule=False, source=pooling_source)
+    g.mark_terminal(Terminal(gene_remainder.id, Disposition.UNRESOLVED,
+                             "The guide does not establish a fixed ratio or the amount or fate of any remainder."))
     sequencing_stock = g.product("library", "Illustrated Feature Barcode and Gene Expression sequencing pool",
                                  MaterialKind.LIBRARY, state=lib)
     g.react("pool_feature_and_gene_expression", "Combine selected Feature Barcode and Gene Expression libraries",
-            StepKind.POOL, ((selected, InputRole.TEMPLATE), (gene_library, InputRole.TEMPLATE)),
+            StepKind.POOL, ((selected, InputRole.TEMPLATE), (gene_contribution, InputRole.TEMPLATE)),
             (sequencing_stock,), changes_molecule=False, source=pooling_source,
             reason="Optional pooled route. Cell numbers and read-depth targets determine allocations.")
     g.declare_reviewed_scope(("allocate_feature_qc", "measure_feature_size", "feature_quantification_kit",
                               "measure_feature_concentration"), qc_source)
-    g.declare_reviewed_scope(("allocate_feature_for_pool", "gene_expression_library_for_pool",
+    g.declare_reviewed_scope((pool_targets.id, "allocate_feature_for_pool", "gene_expression_library_for_pool",
+                              "allocate_gene_expression_for_pool",
                               "pool_feature_and_gene_expression", sequencing_stock.id), pooling_source)
     g.sequence(sequencing_stock,SequencingPlan(library=lib,primers=tuple(SEQ_PRIMERS),
         acquired_roles=tuple(p.role for p in SEQ_PRIMERS),

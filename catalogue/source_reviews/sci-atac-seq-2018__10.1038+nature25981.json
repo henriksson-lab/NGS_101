@@ -328,6 +328,18 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "3 focused checks; build, pairing lint and direct dependency check"
+    },
+    {
+      "round": "7500",
+      "reviewer": "audit_7500_physical_allocation",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical stock allocation, recovery and distinct QC preparations",
+      "documents": 1,
+      "locations": "PMC5866720 published Methods, sample indexing, recovery and pooling",
+      "findings": "Verified pooling before four column allocations, recombining eluates and using measured library concentrations for equimolar pooling. Existing graph represents those physical decisions. Complete native transferred adapter geometry and per-variant occupancy remain unassigned.",
+      "deferred": [
+        "Complete native transferred adapter geometry and per-variant occupancy remain unassigned."
+      ]
     }
   ],
   "checkpoint_4980_scope": "The Illumina and Amini sources now have two located passes. The supplied NPM code and exact NextSeq index settings remain open."

@@ -4366,3 +4366,11 @@ production library through an analytical aliquot. Establish which
 inputs share a physical stock before declaring a split or pool.
 Check the source-defined material entering each endpoint, including
 aliquots, retained stock, and reactions that may share a kit name.
+
+### Checkpoint 7520 source priorities
+
+Trace production-library inputs back through recovery, especially
+where a published guide supplies an illustrative duplex or terminal
+sequence. Keep the illustration available for checking local contacts.
+Use the recovered study material for the reaction input and preserve
+the source boundary for any unassigned junction or library population.

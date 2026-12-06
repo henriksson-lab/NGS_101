@@ -158,6 +158,7 @@ def lsk108_library(graph, template):
 def protocol_graph():
     source=SOURCE
     graph = ProtocolGraph(TITLE, authority=source)
+    expression_source = "Singh et al. 2019, Droplet-based scRNA-Seq, PMC6635368 JATS line 166"
     cdna_state = _duplex(_amplicon("amplified 10x 3′ v2 full-length cDNA"))
     cdna = graph.input("cdna", "Chromium 3′ v2 full-length cDNA (2 extra amplification cycles)",
                        MaterialKind.MOLECULAR, state=cdna_state, primary=True)
@@ -165,9 +166,9 @@ def protocol_graph():
                                MaterialKind.MOLECULAR, state=cdna_state)
     receptor = graph.product("receptor_branch", "remaining cDNA for targeted capture",
                              MaterialKind.MOLECULAR, state=cdna_state)
-    graph.react("split", "Split expression and immune-receptor branches",
+    graph.react("split", "Take the expression-library aliquot and retain the remainder for capture",
                 StepKind.SPLIT, ((cdna, InputRole.TEMPLATE),), (expression, receptor),
-                changes_molecule=False)
+                changes_molecule=False, source=expression_source)
     reviewed=()
     pre = _pcr(graph, "pre_capture_pcr", "re-amplified cDNA", receptor,
                "5 cycles cell lines / 20 primary cells", "3 µM", reviewed)
@@ -267,7 +268,6 @@ def protocol_graph():
         "expression_ligate", "expression_index_forward", "expression_index_reverse",
         "expression_index_polymerase", "expression_index_pcr",
     ), guide)
-    expression_source = "Singh et al. 2019, Droplet-based scRNA-Seq, PMC6635368 JATS line 166"
     nextseq = graph.input("nextseq", "Illumina NextSeq 500 paired-end acquisition",
                           MaterialKind.CONDITION, source=expression_source)
     short_loaded = graph.product("expression_loaded", "Indexed expression library presented for acquisition",

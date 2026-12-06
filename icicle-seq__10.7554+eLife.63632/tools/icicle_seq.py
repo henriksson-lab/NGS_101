@@ -224,9 +224,13 @@ def protocol_graph():
  reviewed+=["gems","bead_oligo","f_bc","adt_rev_amp","q5","partition","gem_contents","unresolved_gems","gap_fill","gap_filled","barcode_pcr","barcoded"]
  rec,ids=_cleanup(g,"recover","Break GEMs with Recovery Agent; Dynabeads MyOne SILANE cleanup",barcoded,"Recovery Agent and SILANE beads","oil phase and barcoding reagents removed","recovered barcoded products");reviewed+=ids
  sized,ids=_cleanup(g,"size_select","Dual-sided 0.6×/2.0× SPRIselect",rec,"0.6×/2.0× SPRIselect","large DNA fragments and unused primers removed","size-selected barcoded products");reviewed+=ids
- atac_t=g.product("atac_branch","Selected ATAC representative in the larger aliquot",MaterialKind.MOLECULAR,state=atac_reference, inferred=True)
- adt_t=g.product("adt_branch","Selected ADT representative in the smaller aliquot",MaterialKind.MOLECULAR,state=adt_reference, inferred=True)
- g.react("split","Split 3:1 ATAC:ADT",StepKind.SPLIT,((sized,InputRole.TEMPLATE),),(atac_t,adt_t),changes_molecule=False)
+ atac_t=g.product("atac_branch","Larger mixed aliquot directed to ATAC PCR",
+                   MaterialKind.MOLECULAR,state=sized.state,chemical_state=atac_reference,inferred=True)
+ adt_t=g.product("adt_branch","Smaller mixed aliquot directed to ADT PCR",
+                  MaterialKind.MOLECULAR,state=sized.state,chemical_state=adt_reference,inferred=True)
+ g.react("split","Split the common preparation 3:1 for ATAC and ADT PCR",StepKind.SPLIT,
+         ((sized,InputRole.TEMPLATE),),(atac_t,adt_t),changes_molecule=False,
+         source="Swanson et al., ICICLE-seq library preparation, PMC8034981 line 718")
  reviewed+=["split","atac_branch","adt_branch"]
  # ATAC indexing: SI-P5-22 + Chromium i7 Multiplex Kit N Set A, Amp Mix, 7 cycles.
  p5=PCRPrimer("SI-P5-22",SI_P5_22,anneal_nt=len(F_BC_PRIMER))
@@ -244,7 +248,7 @@ def protocol_graph():
  atac_amp=g.product("atac_amplified","indexed ATAC amplicons",MaterialKind.MOLECULAR,state=ATAC)
  g.react("atac_pcr","ATAC index PCR: 98°C 45 s; 7 × (98/54/72°C)",StepKind.PCR,((atac_t,InputRole.TEMPLATE),(atac_f,InputRole.STRUCTURAL),(atac_r,InputRole.STRUCTURAL),(atac_pol,InputRole.CATALYST)),(atac_amp,),
      geometry=PCRGeometry.regional(
-         atac_t.state, p5, reverse_pool="Chromium i7 Multiplex Kit N Set A",
+         atac_t.chemical_state, p5, reverse_pool="Chromium i7 Multiplex Kit N Set A",
          reverse_region="Tn5ME-s7 R2N reverse complement",
          statement="Table 5 gives SI-P5-22 and identifies Tn5ME-s7 as compatible with Nextera i7 primers. "
                    "The SI-P5-22 footprint uses the inferred bead scaffold. CG000209 Rev B gives the stock 3′ partial Read 2N arm. The selected stock well and full occupied precursor remain open."))
@@ -286,7 +290,7 @@ def protocol_graph():
  adt_pol=g.input("adt_polymerase","KAPA HiFi HotStart ReadyMix",MaterialKind.CATALYST)
  adt_amp=g.product("adt_amplified","indexed ADT amplicons",MaterialKind.MOLECULAR,state=ADT)
  g.react("adt_pcr","ADT index PCR: 95°C 3 min; 15 × (95/60/72°C)",StepKind.PCR,((adt_t,InputRole.TEMPLATE),(adt_f,InputRole.STRUCTURAL),(adt_r,InputRole.STRUCTURAL),(adt_pol,InputRole.CATALYST)),(adt_amp,),
-     geometry=PCRGeometry.exact(adt_t.state,p5,i7,statement="Table 5 prints SI-P5-22 and ADT-i7; the precursor uses the inferred bead scaffold."))
+     geometry=PCRGeometry.exact(adt_t.chemical_state,p5,i7,statement="Table 5 prints SI-P5-22 and ADT-i7; the precursor uses the inferred bead scaffold."))
  adt_lib_state,ids=_cleanup(g,"adt_spri","1.2× SPRIselect",adt_amp,"1.2× SPRIselect","primers and small products removed",ADT.name,MaterialKind.LIBRARY,ADT)
  reviewed+=["adt_forward","adt_reverse","adt_polymerase","adt_pcr","adt_amplified",*ids]
  g.sequence(allocate_library_qc("adt", adt_lib_state),SequencingPlan(library=ADT,primers=ADT_P,acquired_roles=("Read 1",),

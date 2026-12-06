@@ -375,7 +375,14 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("allocate_size_qc", "Sample the eluate for Bioanalyzer size analysis",
                 StepKind.SPLIT, ((eluate, InputRole.TEMPLATE),), (size_sample, library),
                 changes_molecule=False, source=star)
-    graph.mark_terminal(Terminal(size_sample.id, Disposition.QC, "STAR Methods library size assay."))
+    analyzer = graph.input("indexed_size_analyzer", "Agilent 2100 Bioanalyzer",
+                           MaterialKind.CONDITION)
+    assayed = graph.product("indexed_size_result", "Assayed fragment-size distribution",
+                            MaterialKind.QC)
+    graph.react("measure_size_qc", "Measure size distribution on the separate aliquot",
+                StepKind.GENERIC, ((size_sample, InputRole.TEMPLATE), (analyzer, InputRole.CONDITION)),
+                (assayed,), changes_molecule=False,source=star)
+    graph.mark_terminal(Terminal(assayed.id, Disposition.QC, "STAR Methods library size assay."))
     graph.sequence(library, SequencingPlan(
         library=final, primers=SEQ_PRIMERS, acquired_roles=RUN_ROLES,
         read_uses={"Read 1": "extract", "Index 1 (i7)": "demultiplex",
@@ -392,5 +399,5 @@ def protocol_graph() -> ProtocolGraph:
         "rna", "reverse_transcriptase", "reverse_transcription", "tso",
         "template_switch", "exonuclease_i", "exo_i", "smart_primer", "pcr_polymerase", "allocate_wta",
         "pool_wta", "wta_cleanup_beads", "wta_cleanup", "tn5_adapter", "tn5", "tagmentation", "p5_primer", "p7_primer",
-        "library_pcr_mix", "library_pcr", "indexed_cleanup_beads", "indexed_cleanup", "allocate_size_qc", "library"), source)
+        "library_pcr_mix", "library_pcr", "indexed_cleanup_beads", "indexed_cleanup", "allocate_size_qc", "indexed_size_analyzer", "measure_size_qc", "library"), source)
     return graph.require_publishable()

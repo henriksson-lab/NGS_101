@@ -273,6 +273,20 @@
         "Exact acquired cycles and adapter morphology"
       ],
       "verification": "Five checks, normal public build, both sequencing outputs plus transition and sequence assertions, duplex lint, source registry and diff validation."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-7480",
+      "reviewer": "root",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Published Singh et al. PMC6635368 JATS lines 164–174, Droplet-based scRNA-Seq and Targeted capture.",
+      "oligo_scraper": "Ran the bundle scraper and read the selected route in the original.",
+      "findings": "Identify the source-defined expression aliquot and remaining full-length cDNA stock at the branch point.",
+      "deferred": [
+        "Exact historical Chromium kit revision and native targeted PCR contacts remain open."
+      ],
+      "scope": "Bounded native analytical route and recovered-stock review.",
+      "verification": "Cached and empty-source focused suites passed. Normal preview and pairing lint passed."
     }
   ],
   "checkpoint_5520_scope": "Downstream acquired native RNA/cDNA analytical readout only. Recorded historical v2 original while keeping ONT revision, capture-probe members and precise study allocation open.",
