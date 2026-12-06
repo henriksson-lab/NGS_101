@@ -425,6 +425,15 @@ def protocol_graph():
             reason="The published MDA primer is same-sense with the R-derived end on the "
                    "inferred F-strand circle. Its pairing partner, order of strand selection "
                    "and initiation of native DNB amplification remain unresolved.")
+    opposite = Segment("complementary R-derived window", LIBRARY_R[2:], inferred=True)
+    contact = Scene()
+    contact.strand("opposite window", [opposite], label="Hypothetical opposite-strand window")
+    contact.anneal("primer", [Segment("MDA primer", MDA_PRIMER)], to="opposite window",
+                   pair=("MDA primer", opposite.name), label="Printed MDA primer")
+    g.annotate(DetailView("form_dnbs", "INFERRED — MDA primer polarity",
+                          "The primer can pair to the complementary window. This regional "
+                          "check leaves the physical identity and topology of the primed native strand open.",
+                          state=contact))
     sequencer = g.input("sequencing_platform", "MGI DNBSEQ-Tx sequencing context",
                         MaterialKind.CONDITION)
     library = g.product("library", "Transcript-library DNB preparation for sequencing",

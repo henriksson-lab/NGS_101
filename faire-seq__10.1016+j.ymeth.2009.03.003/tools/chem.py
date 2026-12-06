@@ -235,14 +235,20 @@ def protocol_graph():
     g.discard(precipitation_waste, 'Removed after centrifugation')
     washed_pellet = cleanup(g, 'wash_pellet', 'Wash the pellet with ice-cold 70% ethanol',
                             pellet, pellet.state)
+    dryer = g.input('pellet_dryer', 'SpeedVac drying of the washed pellet', K.CONDITION)
+    dried_pellet = g.product('dried_faire_pellet', 'Dried precipitate before Tris addition',
+                             K.MOLECULAR, state=washed_pellet.state)
+    g.react('dry_pellet', 'Remove residual wash solvent in a SpeedVac',
+            S.GENERIC, ((washed_pellet, R.TEMPLATE), (dryer, R.CONDITION)),
+            (dried_pellet,), changes_molecule=False)
     tris = g.input('redissolve_buffer', '50 µL Tris-HCl, pH 7.5', K.CONDITION)
     recovered = g.product('resuspended_faire', 'Resuspended FAIRE material before RNase A',
                           K.MOLECULAR, state=washed_pellet.state)
-    g.react('resuspend_pellet', 'Dry the washed pellet in a SpeedVac and resuspend in Tris',
-            S.GENERIC, ((washed_pellet, R.TEMPLATE), (tris, R.CONDITION)),
+    g.react('resuspend_pellet', 'Resuspend the dried pellet in Tris',
+            S.GENERIC, ((dried_pellet, R.TEMPLATE), (tris, R.CONDITION)),
             (recovered,), changes_molecule=False)
     g.declare_reviewed_scope(('precipitation_salt', 'precipitation_carrier', 'wash_pellet_condition',
-                              'wash_pellet', 'redissolve_buffer', 'resuspend_pellet'),
+                              'wash_pellet', 'pellet_dryer', 'dry_pellet', 'redissolve_buffer', 'resuspend_pellet'),
                              'PMC2710428 Methods, DNA precipitation, JATS line 69')
     rnase = g.input('rnase', 'RNase A, 1h at 37C', K.CATALYST)
     digested = g.product('rnase_treated', 'DNA and RNA digestion products remain together', K.MOLECULAR, state=mixture(('DNA', (role('FAIRE genomic DNA'),)), ('RNA debris', (role('RNA digestion products; physically retained until next cleanup'),))))

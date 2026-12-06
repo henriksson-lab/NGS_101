@@ -142,3 +142,10 @@ the exact NextSeq stock suffix open and identifies K02420-L for the later
 platform route. The comparison leaves the individual oligo orders and
 terminal modifications unresolved.
 [Granted patent PDF, paragraphs 0047–0050](https://patentimages.storage.googleapis.com/ad/b3/24/5ec7dfb77143f3/CN105734053B.pdf#page=6)
+
+The NextSeq route now carries a representative amplified cDNA duplex
+through study-reported size selection, quantitation and storage. The
+paired poly(T)/poly(A) window derives from the preceding copied tail.
+The unknown primer-derived ends and fragment length remain symbolic.
+The later HiSeq and NovaSeq SMARTer routes do not inherit this
+ScriptSeq-derived intermediate.

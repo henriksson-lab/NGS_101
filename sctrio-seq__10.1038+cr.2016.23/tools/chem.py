@@ -238,8 +238,20 @@ def protocol_graph():
          (prepared,), source=end_source)
  g.declare_reviewed_scope((end_enzyme.id, end_buffer.id, "rna_end_prep"), end_source)
  kit=g.input("e7370","NEBNextUltraDNA E7370 native preparation; historical oligos/order unassigned",MaterialKind.CONDITION)
- native=g.product("rna_native","E7370-prepared cDNA before the library PCR",MaterialKind.MOLECULAR,state=populations("nativeE7370-prepared cDNA; end/strand geometry unassigned"))
- g.react("e7370_prepare","Native E7370 adapter joining and cleanup boundary before amplification",StepKind.MAGIC,((prepared,InputRole.TEMPLATE),(kit,InputRole.CONDITION)),(native,),reason="Defining2016 source names barcoding/amplification usingE7370. E7370 v4.0 illustrates a separate vendor reference; its June 2016 revision follows the study and does not identify the kit options used in the original preparation.")
+ joined=g.product("rna_joined","Candidate E7370 adapter-joined cDNA before bead workup",
+                  MaterialKind.MOLECULAR,state=populations("cDNA with candidate E7370 adapter regions; junction geometry unassigned"),inferred=True)
+ g.react("e7370_prepare","E7370 adapter joining and adapter-specific processing boundary",StepKind.MAGIC,((prepared,InputRole.TEMPLATE),(kit,InputRole.CONDITION)),(joined,),reason="Defining 2016 source names E7370. The v4.0 manual distinguishes ligation and adapter-specific opening, but does not identify which oligo set and processing applied to the study.")
+ workup_source="NEB E7370 v4.0, June 2016, §1.3A–B"
+ beads=g.input("rna_adapter_cleanup_beads","Reference AMPure XP for post-ligation cleanup",MaterialKind.SELECTION,
+               inferred=True,source=workup_source)
+ native=g.product("rna_native","Candidate adapter-bearing eluate for the library PCR",
+                   MaterialKind.MOLECULAR,state=joined.state,inferred=True)
+ removed=g.product("rna_adapter_cleanup_waste","Removed workup fractions",MaterialKind.WASTE,inferred=True)
+ g.react("rna_adapter_cleanup","INFERRED — recover adapter-bearing cDNA for indexing PCR",
+         StepKind.CLEANUP,((joined,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),(native,removed),
+         changes_molecule=False,source=workup_source)
+ g.discard(removed,"Reference cleanup removes physical fractions; composition and chosen size-selection route remain open.")
+ g.declare_reviewed_scope((beads.id,"rna_adapter_cleanup"),workup_source)
  rf=g.input("rna_forward","nativeE7370 PCR primerA",MaterialKind.OLIGO)
  rr=g.input("rna_reverse","nativeE7370 PCR primerB",MaterialKind.OLIGO)
  rp=g.input("rna_polymerase","nativeE7370 PCR polymerase",MaterialKind.CATALYST)

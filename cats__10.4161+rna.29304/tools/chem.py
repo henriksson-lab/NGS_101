@@ -62,7 +62,7 @@ def strand_scene(reference):
     return scene
 
 
-def pcr(g, precursor, reference):
+def pcr(g, precursor, reference, template):
     # Figure 2A and Methods use opposite names for the same two oligos.
     p5 = Construct([Segment("P5 arm", P5), Segment("TSO landing", TSO_BODY[:21])],
                    "P5 primer (Methods reverse)")
@@ -101,11 +101,16 @@ def pcr(g, precursor, reference):
     )
     product = g.product("pcr_product", "Amplified duplex class with reaction companions",
                         K.MOLECULAR, state=reference)
+    inputs = ((precursor, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL),
+              (enzyme, R.CATALYST), (nucleotides, R.STRUCTURAL), (buffer, R.CONDITION))
+    if template == "RNA":
+        figure = "Published Supplementary Figure S5A, C39R lane"
+        cycles = g.input("pcr_control_cycles", "17 PCR cycles in the C39R control lane",
+                         K.CONDITION, source=figure)
+        inputs += ((cycles, R.CONDITION),)
+        g.declare_reviewed_scope((cycles.id,), figure)
     g.react("pcr", "Accumulate indexed duplexes in the same source 100 µl PCR",
-            S.PCR,
-            ((precursor, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL),
-             (enzyme,R.CATALYST),(nucleotides,R.STRUCTURAL),(buffer,R.CONDITION)),
-            (product,),geometry=geometry)
+            S.PCR, inputs, (product,), geometry=geometry)
     return product
 
 
@@ -216,7 +221,7 @@ def graph_for_template(template,rt_aliquot=1):
          S.THERMAL_TREATMENT,((tailed_product,R.TEMPLATE),(heat,R.CONDITION)),(x,),
          changes_molecule=False,source=tail_source)
  g.declare_reviewed_scope((nucleotide.id,condition.id,heat.id,'terminate_tailing'),tail_source)
- primer = g.input('rt_primer', 'Anchored poly(dT) primer for the selected 1 ng input',
+ primer = g.input('rt_primer', 'Anchored poly(dT) primer at 100 nM for the selected 1 ng input',
                   K.OLIGO, state=dt_primer())
  preheat = g.input('primer_preheat', 'First-Strand RT buffer containing DMSO; 72 °C then 42 °C',
                    K.CONDITION)
@@ -257,7 +262,7 @@ def graph_for_template(template,rt_aliquot=1):
          ((stopped, R.TEMPLATE),), (used, rest))
  g.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED,
                           'Untransferred RT stock volume and fate are open.'))
- x=pcr(g, used, reference)
+ x=pcr(g, used, reference, template)
  column_source = 'CATS published Methods line 162; QIAquick Spin Handbook 03/2008, pp. 19–20'
  binding = g.input('column_buffer_pb', 'Kit-reference Buffer PB', K.CONDITION,
                    source=column_source, inferred=True)

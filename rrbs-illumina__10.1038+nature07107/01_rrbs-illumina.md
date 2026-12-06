@@ -179,3 +179,9 @@ unstained preparative size fraction from recovery with an Easy Clean spin
 filter. The diagram now carries one of the two stated size classes through
 these distinct operations. Its original 2008 adapter stock and occupied
 primer sites remain unassigned.
+
+The selected MEF acquisition declares Read 1 for sequence analysis.
+The model uses the verifier's defined read-use value, while the
+associated manuscript and sample metadata supply the reference and
+single-end context. The exact study adapter stock and loading primer
+remain open. [Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC2896277/)

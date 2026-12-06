@@ -86,3 +86,10 @@ Published Supplementary Table 1 gives the forward-labelled 5′ RNA adapter and 
 
 
 The Ambion AM1922 manual §§II.E–F accounts for the initial magnetic kit workup in the graph. The reference keeps the original unbound supernatant pending a recovery check, uses two washes with each solution, and recovers and resuspends the enriched RNA before fragmentation. Exact study revision, publication-version comparison, and the RT and PCR geometry are still open. [Poly(A)Purist MAG manual](https://tools.thermofisher.com/content/sfs/manuals/fm_1922.pdf)
+
+The associated manuscript Methods identify the GAIIx run. Both preview
+branches carry the selected library into that acquisition separately
+from PCR. The publisher page established article identity but did not
+provide accessible final Methods in this pass. The final-version
+comparison and occupied RT/PCR sites remain open.
+[Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC3560312/)

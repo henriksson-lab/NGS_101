@@ -390,7 +390,7 @@ def protocol_graph():
     g.sequence(submitted, SequencingPlan(
         library=FINAL_LIBRARY, limitation=SEQUENCING_UNAVAILABLE,
         read_lengths={'Read 1': 36}, acquired_roles=('Read 1',),
-        read_uses={'Read 1': 'Align to a bisulfite-converted MspI fragment reference'}))
+        read_uses={'Read 1': 'include'}))
     g.declare_reviewed_scope(('dna','mspi','cut','digest','select_condition','select_dna','select_waste','select','repair','ended','end_processing','end_cleanup_condition','end_cleanup_dna','end_cleanup_waste','end_cleanup','adapter','ligation_kit','ligated','ligate','ligation_cleanup_condition','ligation_cleanup_dna','ligation_cleanup_waste','ligation_cleanup','bisulfite','converted','conversion','forward','reverse','pcr_condition','amplified','pcr','pcr_cleanup_condition','pcr_cleanup_dna','pcr_cleanup_waste','pcr_cleanup','final_condition','final_dna','final_waste','final'), g.authority)
     g.declare_reviewed_scope(
         ('end_extract_condition', 'end_extract_dna', 'end_extract_waste', 'end_extract'),

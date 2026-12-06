@@ -156,6 +156,19 @@
       ],
       "verification": "8 local checks, source guard, private build/duplex lint, focused pairing and hold checks, source review validator and diff check",
       "oligo_scraper": "Scanned cached defining bundle (zero hits); paired bases are derived from complementarity in the selected genomic examples."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4240",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "reaction input",
+      "locations": "Kelly PMC3514679 nucleosome footprinting JATS 119 and sequencing JATS 123; GSM1001125",
+      "findings": "Show the shared incubation condition separately from the successive enzyme additions; render selected HiSeq acquisition",
+      "deferred": [
+        "Miranda full isolation procedure and publisher supplement inaccessible; historical oligos and mask unassigned"
+      ],
+      "verification": "8 checks, private build and pairing"
     }
   ],
   "local_validation": {

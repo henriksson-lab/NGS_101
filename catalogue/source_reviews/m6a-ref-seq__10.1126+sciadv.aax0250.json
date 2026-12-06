@@ -174,6 +174,19 @@
         "Loaded read primers and cycle mask"
       ],
       "verification": "Seven local checks, source guard, private build and pairing. Source item keeps graph unpublishable."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4240",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "workup",
+      "locations": "Zhang m6A-REF-seq PMC6609220 library construction JATS 169; vendor NR801 7.1 search comparator",
+      "findings": "Separate the source EDTA FTO quench from the common reheating and preserve treated RNA history",
+      "deferred": [
+        "Exact study NR801 revision, oligo and assembly geometry unresolved; NR811 is a distinct product"
+      ],
+      "verification": "7 checks, private build and pairing"
     }
   ],
   "superseded_sources": [

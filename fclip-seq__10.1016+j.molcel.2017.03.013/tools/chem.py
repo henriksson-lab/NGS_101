@@ -237,7 +237,16 @@ def protocol_graph():
                               "Author deposit GSM2459873 lists a 5′ motif on read 1 and a 3′ motif "
                               "on read 2 before paired-read merging. These are processing intervals; "
                               "the physical read starts and loaded primers remain open.", state=trim_view))
-    graph.sequence(library, SequencingPlan(
+    acquisition = "Author sample GSM2459873 and SRA run SRR5179103"
+    sequencer = graph.input("hiseq_2500", "HiSeq 2500 paired-read acquisition context",
+                            MaterialKind.CONDITION, source=acquisition)
+    submitted = graph.product("library_submitted", "Recovered fCLIP library at sequencing",
+                              MaterialKind.LIBRARY, state=library.state)
+    graph.react("submit_library", "Submit the recovered library for sequencing", StepKind.GENERIC,
+                ((library, InputRole.TEMPLATE),(sequencer, InputRole.CONDITION)),
+                (submitted,), changes_molecule=False, source=acquisition)
+    graph.declare_reviewed_scope((sequencer.id, "submit_library", submitted.id), acquisition)
+    graph.sequence(submitted, SequencingPlan(
         acquired_roles=("Read 1", "Read 2"),
         read_lengths={"Read 1": 151, "Read 2": 151},
         limitation="Matched GSM2459873 / SRR5179103 records two 151-base archived reads on "
@@ -271,7 +280,7 @@ def render_page():
         info("Private preview of HEK293T fCLIP-seq using the matched sample record. "
              "Table S5 supplies the ordered stocks. The inferred primer contacts and indexed duplex describe selected template copies."),
         f'<p><a href="{TABLE_S5}">Published Table S5</a></p>',
-        workflow_panel(workflow_from_protocol_graph(graph, "library_eluate")),
+        workflow_panel(workflow_from_protocol_graph(graph, "library_submitted")),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         info("The sample record reports paired-end HiSeq 2500 sequencing. "
              "Read lengths and primer placement remain open."),
@@ -296,6 +305,6 @@ def selftest():
     check("Gel recovery consumes the selected band",
           graph.steps["recover_library"].inputs[0].material, "selected_library_band")
     check("Gel-purified library is the reported sequencing input",
-          graph.terminals["library_eluate"].disposition, Disposition.SEQUENCING)
+          graph.terminals["library_submitted"].disposition, Disposition.SEQUENCING)
     check("Private preview has no publication marker", "data-protocol-complete=" in render_page(), False)
     check.report()

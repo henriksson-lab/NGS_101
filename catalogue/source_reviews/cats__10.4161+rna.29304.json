@@ -48,6 +48,19 @@
         "Pool preparation timing and details"
       ],
       "verification": "Nine local checks, private build and pairing"
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4240",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "reaction input",
+      "locations": "PMC4179956 JATS 162 and Supplementary Figure S5A original panel",
+      "findings": "C39R lane anchors 17 PCR cycles and 100 nM anchored RT primer",
+      "deferred": [
+        "Gel interval, pooling timing and read-cycle allocation remain open"
+      ],
+      "verification": "9 checks, private build and pairing"
     }
   ],
   "linked_information": {

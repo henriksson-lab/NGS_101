@@ -162,3 +162,10 @@ for Sequel II through the SMRTbell Template Prep Kit 1.0-SPv3. This
 secondary route remains in the notes pending its exact checklist. The
 shared source-cited PCR-cycle optimization and historical SMARTer kit
 assignments remain open.
+
+The pilot PCR, cycle-choice aliquot, gel recovery and TA cloning now
+carry the same representative duplex state through the physical QC
+branch. Its ends remain unresolved. The source identifies the shared
+cycle-optimization guide as PacBio PN 101-070-200 Version 05. Searches
+located citations to that edition but yielded no reviewable original.
+[Defining typeset Methods](https://xialab.scau.edu.cn/_upload/article/files/9b/0a/3727c75c40dc9523d930fc087600/7b0b450c-5f31-4585-8985-816ca5f4effd.pdf)

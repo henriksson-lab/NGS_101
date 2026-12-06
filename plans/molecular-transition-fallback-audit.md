@@ -2676,3 +2676,14 @@ modelling an inherited operation. Keep the public fallback lane focused on
 reactions where new evidence can establish a substrate, a local contact
 or a physical product. A verified sequencing handoff can clarify a route
 while leaving the unresolved molecular step open.
+
+### Checkpoint 4280 source priorities
+
+Use the rendered presentation audit alongside the direct fallback scan.
+The current built-page ranking surfaces public analytical workflows
+including ARM-seq, POINT, ChOR-seq and Smart-3SEQ. For each selected page,
+check whether a visible reaction omits a source-established molecule,
+junction or change in topology. When the reaction graph already contains
+that evidence, correct its presentation at that step. Continue the
+exact-original lane for disabled entries where retrieval or review can
+resolve a specific publication blocker.

@@ -156,7 +156,13 @@ def protocol_graph():
     g.react('modify','Acylate flexible original RNA 2′ hydroxyls',K.CHEMICAL_CONVERSION,((plus,I.TEMPLATE),(condition,I.CONDITION)),(modified,))
     recovery=inp('modified_recovery','source recovered modified RNA; detailed recovery chemistry not reconstructed')
     recovered=g.product('recovered_rna','recovered modified RNA',M.MOLECULAR,state=modified.state)
-    g.react('recover_modified','Recover modified RNA before RT',K.MAGIC,((modified,I.TEMPLATE),(recovery,I.CONDITION)),(recovered,),reason='SI says recovered modified RNA; cited modification protocol details remain outside this source cap. No purification reagent or purity is invented.')
+    unrecovered=g.product('modification_recovery_remainder','Remainder of the modification mixture',
+                          M.MOLECULAR)
+    g.react('recover_modified','Recover modified RNA before RT',K.CLEANUP,
+            ((modified,I.TEMPLATE),(recovery,I.CONDITION)),(recovered,unrecovered),
+            changes_molecule=False)
+    g.mark_terminal(Terminal(unrecovered.id,Disposition.UNRESOLVED,
+                             'The SI does not identify the recovery route or composition and fate of the remainder.'))
     te=inp('recovery_te','Source half-strength TE resuspension buffer')
     resuspended=g.product('resuspended_rna','Recovered modified RNA in half-strength TE',
                           M.MOLECULAR,state=recovered.state)

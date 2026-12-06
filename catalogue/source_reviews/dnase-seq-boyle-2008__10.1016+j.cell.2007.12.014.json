@@ -11,8 +11,8 @@
       "pass_1": {
         "reviewer": "expansion_dna_round05",
         "date": "2026-10-28",
-        "locations": "Author manuscript identity1003\u20131006; initial Results library; Experimental Procedures1303 and sequencing1307\u20131309",
-        "finding": "Exact Solexa modified oligos, MmeI\u2192streptavidin\u2192linkerII\u2192PCR/PAGE and20bp readout; distinct454 andarray branches."
+        "locations": "Author manuscript identity1003–1006; initial Results library; Experimental Procedures1303 and sequencing1307–1309",
+        "finding": "Exact Solexa modified oligos, MmeI→streptavidin→linkerII→PCR/PAGE and20bp readout; distinct454 andarray branches."
       }
     },
     {
@@ -29,7 +29,7 @@
       "locator": "https://boylelab.org/pubs/Cell_2008_Boyle.pdf#page=10",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Cell 132, pp. 311\u2013322, final printed version. Page 320, Experimental Procedures, Preparation of DNase I-Treated DNA and High-Throughput Sequencing and Data Analysis. Figure 1 and Supplemental Data statement checked."
+      "inspection_scope": "Cell 132, pp. 311–322, final printed version. Page 320, Experimental Procedures, Preparation of DNase I-Treated DNA and High-Throughput Sequencing and Data Analysis. Figure 1 and Supplemental Data statement checked."
     },
     {
       "id": "mpss_predecessor",
@@ -38,11 +38,11 @@
       "availability": "read",
       "relevance": "not_relevant",
       "reason": "Boyle Introduction cites the previous MPSS route as historical context. Boyle Experimental Procedures give a separate Solexa route and direct readers to their own supplement.",
-      "source_version": "Genome Research 16(1), 123\u2013131 (2006), published version",
+      "source_version": "Genome Research 16(1), 123–131 (2006), published version",
       "pass_1": {
         "reviewer": "checkpoint_2680_source_reader",
         "date": "2026-12-05",
-        "locations": "Crawford 2006 p. 129, Preparation of DNase I\u2013treated DNA and Massively parallel signature sequencing; Boyle 2008 pp. 311 and 320, Introduction and Experimental Procedures",
+        "locations": "Crawford 2006 p. 129, Preparation of DNase I–treated DNA and Massively parallel signature sequencing; Boyle 2008 pp. 311 and 320, Introduction and Experimental Procedures",
         "finding": "The earlier workflow corroborates the MmeI two-base end class. Its distinct linkers and MPSS finishing do not supply Solexa oligos or establish that Boyle used the same end preparation."
       }
     },
@@ -81,8 +81,8 @@
       "date": "2026-10-28",
       "documents": 1,
       "scope": "Bounded defining-original and chemistry-supplement pass; no family recipe import.",
-      "locations": "Author manuscript identity1003\u20131006; initial Results library; Experimental Procedures1303 and sequencing1307\u20131309",
-      "findings": "Exact Solexa modified oligos, MmeI\u2192streptavidin\u2192linkerII\u2192PCR/PAGE and20bp readout; distinct454 andarray branches.",
+      "locations": "Author manuscript identity1003–1006; initial Results library; Experimental Procedures1303 and sequencing1307–1309",
+      "findings": "Exact Solexa modified oligos, MmeI→streptavidin→linkerII→PCR/PAGE and20bp readout; distinct454 andarray branches.",
       "deferred": [
         "Relevant original chemistry supplement: nuclei digestion/end preparation, MmeI offsets/end geometry, ligation conditions and workups.",
         "Complete publisher version, historical direct predecessor scope and independent reader.",
@@ -120,6 +120,19 @@
       ],
       "oligo_scraper": "Ran on available external bundle; checked the printed oligos directly in the final Cell article.",
       "verification": "Nine graph and source tests, preview build, pairing lint and source-review checker."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4240",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "reaction input",
+      "locations": "Boyle Cell p. 320 Experimental Procedures; PMC2669738 line 1303; GSM252783",
+      "findings": "Make the printed sequencing oligo an explicit input to the selected Solexa handoff",
+      "deferred": [
+        "NIHMS106456 supplemental PDF body and run geometry unresolved"
+      ],
+      "verification": "9 checks, private build and pairing"
     }
   ],
   "checkpoint_3420": {

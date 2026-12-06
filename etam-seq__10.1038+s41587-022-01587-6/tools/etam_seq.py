@@ -188,7 +188,7 @@ def graph_for_control(control):
     g.react('wash','Actual source bead washing; soluble material not automatically waste before separation',StepKind.CLEANUP,
             ((changed,InputRole.TEMPLATE),),(washed,reject));g.discard(reject,'Physical wash fractions');scope+=['wash']
     primer=g.input('rt_primer','source RT primer',MaterialKind.OLIGO,state=Construct([Segment('RT primer',RT_PRIMER)]))
-    anneal_heat = g.input('rt_anneal_heat', 'Source primer annealing condition', MaterialKind.CONDITION)
+    anneal_heat = g.input('rt_anneal_heat', 'Source annealing at 70 °C for 2 minutes', MaterialKind.CONDITION)
     primed = g.product('primed_rna', 'RNA with annealed RT primer', MaterialKind.MOLECULAR,
                        state=rt_duplex(), chemical_state=state)
     g.react('anneal_rt_primer', 'Anneal primer to the RNA-linked DNA adapter',
@@ -238,6 +238,8 @@ def graph_for_control(control):
     adapter = g.input('cdna_adapter', '5′-phosphorylated, 3′-C3-blocked cDNA adapter',
                       MaterialKind.ADAPTER, state=adapter_scene)
     ligase = g.input('cdna_ligase', 'Source T4 RNA ligase', MaterialKind.CATALYST)
+    ligation_incubation = g.input('cdna_ligation_incubation', 'Source 25 °C overnight',
+                                  MaterialKind.CONDITION)
     ligated_scene = Scene()
     ligated_scene.strand('cDNA', (*CDNA_FIRST_STRAND, *CDNA_ADAPTER_SEGMENTS),
                          label='Adapter-ligated first-strand cDNA', mod3='C3 block')
@@ -251,7 +253,8 @@ def graph_for_control(control):
     g.react('ligate_cdna_adapter', 'Ligate the cDNA 3′ end to the phosphorylated adapter',
             StepKind.LIGATION,
             ((purified, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
-             (ligase, InputRole.CATALYST)), (ligated,), geometry=geometry)
+             (ligase, InputRole.CATALYST), (ligation_incubation, InputRole.CONDITION)),
+            (ligated,), geometry=geometry)
     cleaned = g.product('clean_adapted_cdna', 'Purified adapter-ligated cDNA',
                         MaterialKind.MOLECULAR, state=ligated.state)
     post_waste = g.product('postligation_waste', 'Post-ligation cleanup fractions', MaterialKind.WASTE)
@@ -336,7 +339,7 @@ def graph_for_control(control):
                                  'still require review.'))
     scope += ['rt_primer', 'rt_anneal_heat', 'anneal_rt_primer', 'rt', 'rt_dntp',
               'rt_buffer', 'rt_rnaseout', 'reverse_transcribe', 'sds_elution', 'sds_heat', 'release_cdna', 'dna_cleanup', 'clean_cdna',
-              'cdna_adapter', 'cdna_ligase', 'ligate_cdna_adapter', 'clean_adapted_cdna_step',
+              'cdna_adapter', 'cdna_ligase', 'cdna_ligation_incubation', 'ligate_cdna_adapter', 'clean_adapted_cdna_step',
               'pcr_index_mix', 'pcr_index_components', 'pcr_forward', 'pcr_reverse',
               'library_cycle_program',
               'pcr_q5', 'pcr_nucleotides', 'library_pcr',

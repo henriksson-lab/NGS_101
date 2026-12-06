@@ -120,8 +120,17 @@ def protocol_graph():
             history = history.demethylation_treatment()
         treated = g.product(name + '_treated', 'FTO-treated RNA' if exposed else 'Minus-FTO matched-buffer RNA',
                             K.MOLECULAR, state=history.rows(), chemical_state=history)
-        g.react(name + '_pretreat', 'Source 3 h at room temperature; EDTA quench' if exposed else 'Source matched reaction mixture without FTO protein',
+        g.react(name + '_pretreat', 'Source 3 h at room temperature' if exposed else 'Source matched reaction mixture without FTO protein',
                 S.CHEMICAL_CONVERSION if exposed else S.THERMAL_TREATMENT, inputs, (treated,))
+        if exposed:
+            edta = g.input('plus_fto_edta', 'EDTA for the source FTO reaction stop', K.CONDITION)
+            stopped = g.product('plus_fto_stopped', 'EDTA-quenched FTO reaction mixture',
+                                K.MOLECULAR, state=treated.state, chemical_state=history)
+            g.react('plus_stop_fto', 'Stop the FTO incubation before the second heating',
+                    S.QUENCHING, ((treated, R.TEMPLATE), (edta, R.CONDITION)),
+                    (stopped,), changes_molecule=False)
+            treated = stopped
+            reviewed.extend((edta.id, 'plus_stop_fto'))
         heat = g.input(name + '_heat', '85°C for 5 min, ice for 2 min', K.CONDITION)
         heated = g.product(name + '_heated', 'Heat-treated RNA and carried pretreatment mixture', K.MOLECULAR,
                            state=history.rows(), chemical_state=history)

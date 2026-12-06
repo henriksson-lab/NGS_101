@@ -60,3 +60,11 @@ MmeI cleavage geometry. The displayed compatible adapter dinucleotide
 is derived from that overhang. The historical adapter body and PCR
 occupancy remain open. The distal MmeI product stays in the digest
 until gel selection and is absent from the retained ligation input.
+
+The selected MmeI-tag product now marks both covalent ligation
+junctions. The opposite-strand junction lies two bases from the
+first, following the source-checked stagger and the compatible
+degenerate adapter member. The exact full adapter and final PCR
+orders remain open. The publisher listing establishes the final
+article identity, and its available supplementary diagram remains
+the basis of the local end model. [Defining article](https://doi.org/10.1038/nbt1417)

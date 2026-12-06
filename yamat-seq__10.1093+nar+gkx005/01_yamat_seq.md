@@ -74,3 +74,6 @@ occupancy remain unassigned.
 ## Sequencing handoff and clone confirmation
 
 The article’s cDNA amplification and Illumina sequencing section specifies gel-purified cDNA, a separate clone confirmation and single-read HiSeq 2500 sequencing after PhiX library clustering. The sequencing handoff leaves the amount and cluster-preparation details unresolved.
+
+
+The defining cDNA amplification Methods describe native PAGE and purification of the mature-tRNA amplicon region. The model now separates the excised slice from the recovered cDNA fed to HiSeq or the separate confirmation branch. The extraction chemistry remains open.

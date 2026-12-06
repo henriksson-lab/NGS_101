@@ -137,3 +137,6 @@ sample volumes and the treated/control pooling schedule remain open.
 ## Modified RNA before reverse transcription
 
 The 2011 Supporting Information explicitly places half-strength TE resuspension after modified-RNA recovery and before primer extension. The recovery itself still depends on the cited Mortimer and Weeks procedure. Its original supplement was inaccessible in this pass.
+
+
+The Supplementary Information separates recovery of the modified RNA from TE resuspension. The graph carries the recovered and remaining fractions separately and leaves the recovery chemistry and fate of the remainder unresolved.

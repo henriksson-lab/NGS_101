@@ -142,6 +142,9 @@ def _ligated_tag_scene():
     overhang = _tag_overhang()
     sc = Scene.duplex([*_tag_core(), overhang, adapter], label="representative ligated tag")
     sc.junction("top", overhang.name, adapter.name, "3′ adapter junction")
+    core_tag = _tag_core()[-1]
+    sc.junction("bottom", core_tag.name + "'", overhang.name + "'",
+                "Opposite-strand junction at the stagger")
     sc.strand("other", [role("unligated tag, excess adapters and remaining ligation components")])
     sc.blank("other")
     return sc

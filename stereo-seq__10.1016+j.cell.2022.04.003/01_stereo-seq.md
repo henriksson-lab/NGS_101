@@ -125,3 +125,6 @@ the PCR product, with its own aliquot and downstream cleanup details.
 
 
 The published STAR Methods distinguish transcript-library DNB generation from sequencing on the MGI DNBSEQ-Tx. The workflow preserves that handoff. The source does not establish how the published amplification primer initiates on the selected native template.
+
+
+The printed MDA primer pairs with the complementary window from library R. The local pairing detail is conditional and does not assign that opposite strand as the native circle or an occupied initiation site.

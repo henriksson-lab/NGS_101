@@ -343,7 +343,13 @@ def graph_for_direction(direction='reverse'):
             'forward 5′ RNA adapter if reverse transcription reaches that end. The actual '
             'RT-stock assignment and the second PCR contact remain open.',precursor))
     lib=g.product('library','Sourcephysical3READSDNAsequencingpreparation;fulltemplategeometryunassembled',K.LIBRARY);g.react('identity','Sourcefinalpreparationidentity',S.GENERIC,((y,R.TEMPLATE),),(lib,),changes_molecule=False)
-    g.sequence(lib,SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1': 72},
+    machine = g.input('gaiix', 'Illumina Genome Analyzer GAIIx', K.CONDITION)
+    loaded = g.product('sequencing_input', '3′READS library submitted for single-end acquisition',
+                       K.LIBRARY, state=lib.state)
+    g.react('submit_library', 'Send the selected 3′READS library to GAIIx',
+            S.GENERIC, ((lib,R.TEMPLATE),(machine,R.CONDITION)), (loaded,), changes_molecule=False)
+    g.declare_reviewed_scope((machine.id,'submit_library',loaded.id), SOURCE)
+    g.sequence(loaded,SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1': 72},
                                  limitation='AssociatedmainGAIIx1x72nt;publishedTable1forward/reverseinventoriesretainedbutcompleteRT/PCRlandingunassembled. SourceN4israndomfragmentidentifier/clusteringaid;PASSclassificationdoesnotphysicallyselectperfectpolyAsites.'))
     g.declare_reviewed_scope((
         'total_rna', 'poly_a_reagent', 'poly_a', 'poly_a_recovery_condition',

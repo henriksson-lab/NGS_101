@@ -54,3 +54,6 @@ unallocated cDNA separate. [Published Methods](https://pmc.ncbi.nlm.nih.gov/arti
 ## PromethION flow-cell handoff
 
 The original Methods identify FLO-PRO002 loading after library construction and cite ONT guide ACDE_9110_v110_revC_10Nov2020. The November 2020 Rev T MinION PDF and current vendor Rev W page are distinct revisions and do not establish the Rev C PromethION library construction. This pass resolves the reported flow-cell handoff.
+
+
+The published ONT Methods identify independent LAP-CAP cDNA and a prepared SQK-LSK110 sequencing library. The prepared state now carries a separate unplaced adapter context. The exact Rev C PromethION manual and native junction remain unresolved.

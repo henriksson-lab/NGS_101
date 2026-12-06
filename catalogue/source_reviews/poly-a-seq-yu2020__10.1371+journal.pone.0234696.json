@@ -288,7 +288,7 @@
       "pass_1": {
         "reviewer": "bounded_checkpoint_4020",
         "date": "2026-12-06",
-        "locations": "Embodiments 2\u20133, lines 191\u2013198, and claim 1",
+        "locations": "Embodiments 2–3, lines 191–198, and claim 1",
         "finding": "Related GnomeGen and ScriptSeq NextSeq route documents ethanol recovery after adaptor ligation. This supports a labeled comparison step; the exact workup and orders of the published 2020 preparation remain open."
       },
       "pass_2": null
@@ -344,6 +344,20 @@
       ],
       "scope": "Common native-end boundary only; separate instrumental branches preserved. No public reads, full publication or accepted absence finding.",
       "verification": "Seven module tests, five direct branch/precursor checks, private selected render pairing lint, docs and source schema check."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4240",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "NextSeq PCR daughter and physical library lineage",
+      "locations": "Published Yu et al. PMC7297374 Materials and Methods (library preparation), Results lines 124–132; ScriptSeq EPILIT329 Rev C Fig. 1 and §§3.C–E",
+      "findings": "Carry a representative copied-tail duplex from the documented PCR through size selection, quantitation and storage. The primer-derived ends and fragment length remain symbolic; the other kit routes are unchanged.",
+      "deferred": [
+        "Historical GnomeGen and exact ScriptSeq sample-specific primer identities",
+        "SMARTer route and actual selection window"
+      ],
+      "verification": "Eight local checks, private build and pairing"
     }
   ],
   "implementation_review": {

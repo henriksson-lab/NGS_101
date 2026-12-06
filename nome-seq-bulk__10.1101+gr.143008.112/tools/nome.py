@@ -146,17 +146,19 @@ def protocol_graph():
     g.mark_terminal(Terminal(residual.id, Disposition.UNRESOLVED,
                              'The separated material has no assigned downstream role.'))
     g.declare_reviewed_scope(('extract_nuclei', 'nuclei_pellet_conditions'), geo_methods)
-    enzyme1 = g.input('enzyme_first', '200U M.CviPI,37°C7.5min; first source dose', K.CATALYST)
+    enzyme1 = g.input('enzyme_first', '200 U M.CviPI in the first source dose', K.CATALYST)
+    incubation = g.input('footprint_incubation', '37 °C for 7.5 min in each of the two incubations',
+                         K.CONDITION, source=SOURCE)
     sam1 = g.input('sam_first', 'SAM methyl donor, first source dose; concentration unreviewed', K.MOLECULAR)
     first = g.product('first', 'First-dose chromatin mixture; accessibility/methylation fractions unassigned', K.MOLECULAR)
     g.react('mark_first', 'First methyltransferase incubation', S.CHEMICAL_CONVERSION,
-            ((nuclei, R.TEMPLATE), (enzyme1, R.CATALYST), (sam1, R.STRUCTURAL)), (first,))
-    enzyme2 = g.input('enzyme_boost', 'Additional100U M.CviPI,37°C7.5min', K.CATALYST)
+            ((nuclei, R.TEMPLATE), (enzyme1, R.CATALYST), (sam1, R.STRUCTURAL), (incubation, R.CONDITION)), (first,))
+    enzyme2 = g.input('enzyme_boost', 'Additional 100 U M.CviPI in the source boost', K.CATALYST)
     sam2 = g.input('sam_boost', 'Fresh SAM methyl donor at boost; concentration unreviewed', K.MOLECULAR)
     marked = g.product('marked', 'Boosted chromatin mixture; both newly marked and unmarked classes persist', K.MOLECULAR,
                        state=reference_scene('marked'))
     g.react('mark_boost', 'Source fresh enzyme/SAM boost', S.CHEMICAL_CONVERSION,
-            ((first, R.TEMPLATE), (enzyme2, R.CATALYST), (sam2, R.STRUCTURAL)), (marked,))
+            ((first, R.TEMPLATE), (enzyme2, R.CATALYST), (sam2, R.STRUCTURAL), (incubation, R.CONDITION)), (marked,))
     quench = g.input('stop_reagent', 'Source reaction stop; exact reagent/procedure unreviewed', K.CONDITION)
     stopped = g.product('stopped', 'Stopped source nuclear methylation reaction', K.MOLECULAR, state=marked.state)
     g.react('stop', 'Stop reaction before extracting DNA', S.QUENCHING,
@@ -328,7 +330,7 @@ def protocol_graph():
     g.declare_reviewed_scope(('imr90_acquisition', loaded.id), acquisition_source)
     g.sequence(loaded, SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1':READ1_CYCLES},
                                      limitation='The defining Methods report HiSeq 2000 single-end 76 for IMR90. The matching GSM1001125 record links SRX186031 with HiSeq 2000 single-end runs SRR567398–SRR567410, whose reported average spot lengths are 95 or 105 bases. These archives leave the original cycle mask and primer assignments unresolved. GBM runs remain separate.'))
-    g.declare_reviewed_scope(('cells','isolation_conditions','isolate_nuclei','nuclei','enzyme_first','sam_first','mark_first','enzyme_boost','sam_boost','mark_boost','stop_reagent','stop',
+    g.declare_reviewed_scope(('cells','isolation_conditions','isolate_nuclei','nuclei','enzyme_first','footprint_incubation','sam_first','mark_first','enzyme_boost','sam_boost','mark_boost','stop_reagent','stop',
                              'extraction','extract','library_input_mass','allocate_library_input','fragmentation','fragment','repair_enzyme','repair','adapters','ligation_reagents',
                              'ligate','bisulfite','convert','forward','reverse','pcr_condition','pcr','library',
                              'clustered_library'), SOURCE)
@@ -351,7 +353,7 @@ def render_page():
                  'The sequence drawing leaves the fragment length symbolic. '
                  'INFERRED — the Zymo reference shows in-column desulphonation before the recovered '
                  'DNA enters PCR. Study kit edition and historical library geometry remain open.') +
-            workflow_panel(workflow_from_protocol_graph(protocol_graph(), 'clustered_library')) +
+            workflow_panel(workflow_from_protocol_graph(protocol_graph(), 'imr90_acquisition_library')) +
             info('The 2011 Illumina genomic DNA oligo letter specifies a Read 1 primer body. '
                  'The local reference uses its complementary template footprint. The study '
                  'primer, matching stock and exact landing remain open.') +

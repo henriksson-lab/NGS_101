@@ -331,7 +331,7 @@ def protocol_graph():
     replaced_buffer = g.product('replaced_priming_buffer', 'Displaced original cBot priming buffer',
                                 K.WASTE)
     g.react('exchange_fill_buffer', 'Replace the cBot priming buffer with the T-fill solution',
-            S.CLEANUP, ((x,R.TEMPLATE),(fill_buffer,R.CONDITION)),
+            S.CLEANUP, ((x,R.TEMPLATE),(fill_stock,R.STRUCTURAL)),
             (primer_environment,replaced_buffer), source=fill_source, changes_molecule=False)
     g.discard(replaced_buffer, 'The study replaces this buffer before primer alignment.')
     primed = g.product('fill_primed', 'Cluster preparation with sequencing primer aligned '
@@ -344,13 +344,21 @@ def protocol_graph():
             S.HYBRIDIZATION, ((primer_environment, R.TEMPLATE), (sequencing_primer, R.STRUCTURAL),
                               (fill_buffer, R.CONDITION), (priming_conditions, R.CONDITION)),
             (primed,), source=fill_source)
-    lib = g.product('library', 'Surface-bound clusters after local poly(A)-directed dT fill-in',
-                    K.LIBRARY, state=conditional_fill_contact(filled=True), inferred=True)
+    filled = g.product('filled_clusters', 'Surface-bound clusters after local poly(A)-directed dT fill-in',
+                    K.MOLECULAR, state=conditional_fill_contact(filled=True), inferred=True)
     g.react('t_fill', 'INFERRED — show unlabeled extension through the poly(A) tract',
             S.EXTENSION, ((primed, R.TEMPLATE), (dttp, R.STRUCTURAL),
                           (phusion_fill, R.CATALYST), (taq_fill, R.CATALYST),
                           (fill_buffer, R.CONDITION), (priming_conditions, R.CONDITION)),
-            (lib,), source=fill_source)
+            (filled,), source=fill_source)
+    hiseq = g.input('hiseq_context', 'Source HiSeq 2000 acquisition', K.CONDITION,
+                    source=fill_source)
+    lib = g.product('library', 'Filled clusters entering paired-end acquisition',
+                    K.LIBRARY, state=filled.state, inferred=True)
+    g.react('transfer_hiseq', 'Start HiSeq acquisition from the T-filled clusters',
+            S.GENERIC, ((filled,R.TEMPLATE),(hiseq,R.CONDITION)), (lib,),
+            changes_molecule=False, source=fill_source)
+    g.declare_reviewed_scope((hiseq.id, 'transfer_hiseq'), fill_source)
     g.declare_reviewed_scope(("rt_dntps", "rt_preanneal_conditions", "rt_preanneal", "rt_conditions"), rt_source)
     g.declare_reviewed_scope(
         ('fill_solution', 'fill_components', 'exchange_fill_buffer', 'fill_anneal', 't_fill'),

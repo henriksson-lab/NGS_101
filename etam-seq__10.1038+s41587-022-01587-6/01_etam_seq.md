@@ -215,3 +215,9 @@ six-base molecular identifier. This leaves the historical ordered index
 primers, occupied study contacts and final Methods unresolved. The publisher
 article URL identifies the version of record but its detailed Methods were
 inaccessible in this pass.
+
+The associated manuscript's library Methods give the annealing hold
+and a separate overnight incubation for cDNA adapter ligation. The
+preview records those conditions on their own steps without assigning
+a historical stock revision. The final publisher Methods were
+inaccessible in this pass. [Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC10625715/)

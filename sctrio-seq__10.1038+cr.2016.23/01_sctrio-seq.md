@@ -114,3 +114,6 @@ specifies 5′ phosphorylation and opposite 3′ dA overhangs on repaired DNA.
 The graph shows those ends as a conditional vendor intermediate. The
 manual follows the study's publication, so it leaves the exact historical
 adapter option, cleanup route, and primer contacts open.
+
+
+NEB E7370 v4.0 §1.3 describes AMPure recovery after adapter ligation and adapter-specific processing. The displayed kit reference now separates this physical workup before index PCR. The source does not establish which historical E7370 options applied.

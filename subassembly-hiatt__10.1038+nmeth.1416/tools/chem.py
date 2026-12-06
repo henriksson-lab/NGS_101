@@ -267,7 +267,7 @@ REVIEWED_TARGETS += tuple(
 def render_page():
     g=protocol_graph()
     return '\n'.join([head(TITLE),'<main class="wrap"><h1>'+TITLE+'</h1>',info(LIMIT),'<p><a href="01_subassembly.html">Research notes</a></p>',
-        ''.join(workflow_panel(workflow_from_protocol_graph(g,e)) for e in ('ad1_final_cleanup_kept','ad2_final_cleanup_kept','merging_library')),panel(native_tag_scene().rows(),caption='Native-fragment identifier component,not an added random barcode'),'</main>'])
+        ''.join(workflow_panel(workflow_from_protocol_graph(g,e)) for e in ('ad1_paired_acquisition', 'ad2_paired_acquisition', 'merging_library')),panel(native_tag_scene().rows(),caption='Native-fragment identifier component,not an added random barcode'),'</main>'])
 
 def selftest():
     from checks import Check

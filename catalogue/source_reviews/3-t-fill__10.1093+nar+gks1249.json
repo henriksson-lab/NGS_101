@@ -237,6 +237,20 @@
       ],
       "verification": "11 module checks, 5 source oligo checks, private build/duplex lint, focused graph checks, source review validator and diff check",
       "oligo_scraper": "Scanned cached defining bundle and verified the primer body and 5′ biotin against the actual published File009 page."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4240",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "On-cluster T-fill solution exchange and paired-end acquisition",
+      "locations": "Published PMC3597643 Figure 1 and Methods line 56; prior reviewed Illumina adapter sequence guide 1000000002694 v01 p. 33",
+      "findings": "The original calls for the complete T-fill solution at cBot buffer exchange. Preserve that stock and its molecular contributions through priming and dT extension and distinguish the HiSeq handoff. A targeted search located the generic genomic sequencing primer but no verified V2 identity match.",
+      "deferred": [
+        "Exact study Genomic DNA Sequencing primer V2 sequence and occupied template",
+        "Physical acquisition mask"
+      ],
+      "verification": "Eleven local checks, private build and pairing"
     }
   ],
   "implementation_review": {

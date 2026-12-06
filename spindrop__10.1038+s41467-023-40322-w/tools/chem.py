@@ -135,11 +135,36 @@ def protocol_graph() -> ProtocolGraph:
                 (recovered, separated), changes_molecule=False, source=recovery_source)
     graph.discard(separated, "Excluded by droplet breaking and recovery; molecular carryover remains unassigned.")
     graph.declare_reviewed_scope((break_mix.id, "recover_first_strand"), recovery_source)
+    duplex_source = "Zilionis et al. (2017), Nature Protocols, steps 138–140"
+    second_strand_mix = graph.input("reference_second_strand_mix",
+        "Reference NEBNext mRNA second-strand enzyme mixture",
+        MaterialKind.CATALYST, inferred=True, source=duplex_source)
+    second_strand_buffer = graph.input("reference_second_strand_buffer",
+        "Second-strand synthesis buffer from the same reference module",
+        MaterialKind.CONDITION, inferred=True, source=duplex_source)
+    paired = Scene()
+    paired.strand("first cDNA strand", [*BEAD_PRIMER, role("captured transcript cDNA")],
+                  label="INFERRED — representative first cDNA strand")
+    copied_tract = Segment("reference second-strand oligo(dA) tract", revcomp(CAPTURE_TRACT.top),
+                           inferred=True)
+    paired.anneal("second-strand window", [copied_tract], to="first cDNA strand",
+                  pair=(copied_tract.name, CAPTURE_TRACT.name),
+                  label="INFERRED — local second-strand window")
+    duplex = graph.product("reference_second_strand", "Representative double-stranded cDNA",
+                            MaterialKind.MOLECULAR, state=paired, inferred=True)
+    graph.react("synthesize_reference_second_strand",
+                "INFERRED inherited inDrop — synthesize the complementary cDNA strand",
+                StepKind.EXTENSION, ((recovered, InputRole.TEMPLATE),
+                                     (second_strand_mix, InputRole.CATALYST),
+                                     (second_strand_buffer, InputRole.CONDITION)),
+                (duplex,), source=duplex_source)
+    graph.declare_reviewed_scope((second_strand_mix.id, second_strand_buffer.id,
+                                  "synthesize_reference_second_strand"), duplex_source)
     library = graph.product("library_library", "spinDrop inDrop-v3 sequencing library", MaterialKind.LIBRARY, state=final)
     graph.react("library_unmodelled", "Inherited inDrop library preparation after reverse transcription", StepKind.MAGIC,
-                ((recovered, InputRole.TEMPLATE),), (library,),
+                ((duplex, InputRole.TEMPLATE),), (library,),
                 reason="Published PMC10409775 Methods, Picoinjection of RT mix (line 293), delegates downstream preparation to inDrop. "
-                       "Second-strand synthesis, IVT, later RNA/cDNA transformations, adapter assembly and final PCR are not yet mapped for this v3 implementation. "
+                       "IVT, later RNA/cDNA transformations, adapter assembly and final PCR are not yet mapped for this v3 implementation. "
                        "This is a model/source-review boundary; it is not evidence that those methods were unpublished.")
     graph.sequence(library, SequencingPlan(library=final,
         acquired_roles=("Read 1", "Index 1 (i7)", "Index 2 (i5)", "Read 2"), read_lengths=READ_LENGTHS,

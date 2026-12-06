@@ -118,3 +118,9 @@ the 25–160 nt RNA band is excised and then purified before the 3′ adapter
 ligation. The private trace now separates these physical operations
 and carries only the recovered fraction forward. The defining article
 Methods and native indexed-library geometry remain source obligations.
+
+The recovered gel eluate now reaches an explicit HiSeq 2500 submission
+step sourced to the matched HEK293T run. The two archived mate lengths
+do not establish the acquisition mask or primer occupancy. The exact
+2017 STAR Methods remained inaccessible via the publisher route.
+[Matched author sample](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2459873)

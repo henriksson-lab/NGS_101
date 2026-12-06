@@ -271,7 +271,18 @@ def protocol_graph_for(mode='nextseq'):
                       state=scene("forward primer", "[study forward primer]"))
         rev = g.input("pcr_r", "Study reverse PCR primer, identity unresolved", K.OLIGO,
                       state=scene("reverse primer", "[study reverse primer]"))
-        amplified = g.product("pcr_product", "Amplified cDNA and PCR companions", K.MOLECULAR)
+        reference = [
+            Segment("unassigned library end on the RT-primer side", "X" * 8,
+                    placeholder=True, inferred=True),
+            Segment("copied terminal poly(T) window", revcomp(TAIL_WINDOW), inferred=True),
+            Segment("remaining poly(T) and copied transcript interval", "X" * 16,
+                    placeholder=True, inferred=True),
+            Segment("unassigned library end on the ScriptSeq tag side", "X" * 8,
+                    placeholder=True, inferred=True),
+        ]
+        duplex = Scene.duplex(reference, label="INFERRED — representative amplified cDNA duplex")
+        amplified = g.product("pcr_product", "Amplified cDNA duplex class and PCR companions",
+                              K.MOLECULAR, state=duplex, inferred=True)
         g.react("pcr", "Amplify the purified cDNA (18 cycles)", S.PCR,
                 ((x, R.TEMPLATE), (mix, R.CATALYST), (fwd, R.STRUCTURAL), (rev, R.STRUCTURAL)),
                 (amplified,),
@@ -284,7 +295,7 @@ def protocol_graph_for(mode='nextseq'):
         window = g.input('size_condition', 'Reported PCR-product selection windows: 250–350 bp or 300–500 bp',
                          K.SELECTION)
         selected = g.product('size_kept', 'Recovered PCR library for the selected sample',
-                             K.MOLECULAR)
+                             K.MOLECULAR, state=x.state, inferred=True)
         excluded = g.product('size_waste', 'Material outside the applied size window', K.WASTE)
         g.react('size', 'Recover a PCR fraction using the reported size windows', S.SELECTION,
                 ((x, R.TEMPLATE), (window, R.SELECTION)), (selected, excluded),
@@ -308,8 +319,10 @@ def protocol_graph_for(mode='nextseq'):
                reason=("The historical kit uses indexed PCR and cleanup downstream of its own "
                        "first-strand cDNA. Their exact study application and order remain open "
                        "after the adapted second-strand step."))
-    if mode=='nextseq':x=op(g,'storage',x,'Sourcepurifiedlibraryminus80Cstorageuntiluse',S.THERMAL_TREATMENT,reagent='Sourceminus80Cstoragecondition',product='StoredphysicalNextSeqlibrarypreparation;no molecularchangeorlossassigned')
-    lib=g.product('library','SourcephysicalPoly(A)-seqDNApreparation;kitends/readprimersunassembled',K.LIBRARY)
+    if mode=='nextseq':x=op(g,'storage',x,'Store the source library at −80 °C until use',S.THERMAL_TREATMENT,
+        reagent='Source −80 °C storage condition',product='Stored NextSeq library preparation',state=x.state)
+    lib=g.product('library','Source Poly(A)-seq library with unassigned ends and sequencing primers',
+                  K.LIBRARY,state=x.state)
     g.react('identity','Physicalsequencinginterface',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     instrument, lengths = ACQUISITIONS[mode]
     archive = (
@@ -325,7 +338,7 @@ def protocol_graph_for(mode='nextseq'):
     )
     g.sequence(lib, SequencingPlan(
         acquired_roles=tuple(lengths), read_lengths=lengths,
-        read_uses={'Read 1': 'Measure poly(A) length and align the upstream sequence'} if mode == 'nextseq' else {},
+        read_uses={'Read 1': 'include'} if mode == 'nextseq' else {},
         limitation=f'Published {instrument} acquisition. Exact primers and acquired index roles remain open. '
                    'Poly(A) calls come from reading the complementary DNA. Analysis filters occur after acquisition.' + archive))
     g.add_source_item(SourceItem('pending','HistoricalGnomeGen/ScriptSeqv2/SMARTeroriginals;fulljunctions/spikepreparation/actualsamplewindow/readgeometry','Selectedpublishedsourceonly;notabsence.'));return g

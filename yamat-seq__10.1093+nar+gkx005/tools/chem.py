@@ -189,13 +189,20 @@ def protocol_graph():
              ((first,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(pol,R.CATALYST)),(amplified,residual),
              geometry=PCRGeometry.unavailable(first.state,reason='The inspected defining Methods names the library kit primers without assigning native member sequences or first-strand boundaries; assay-control RT-PCR primers are not substituted.'))
     gel=g.input('gel','8% native PAGE; excise mature-tRNA amplified region',M.SELECTION)
+    selected=g.product('selected_gel_slice','Excised native-PAGE slice carrying mature-tRNA amplicons',
+                       M.MOLECULAR,state=amplified.state,inferred=True)
     purified=g.product('purified','INFERRED — gel-purified mature-tRNA PCR products',
                        M.MOLECULAR,state=amplified.state,inferred=True)
     library=g.product('library','INFERRED — native-PAGE-purified mature-tRNA library',M.LIBRARY,state=amplified.state,inferred=True)
     outside=g.product('gel_remainder','material outside excised native-PAGE region',M.WASTE)
     residual_after=g.product('residual_after_selection','residual-template recovery through selected slice unresolved',M.MOLECULAR,state=residual.state)
-    g.react('page','Gel-purify mature-tRNA amplified region',K.SELECTION,
-             ((amplified,R.TEMPLATE),(residual,R.TEMPLATE),(gel,R.SELECTION)),(purified,outside,residual_after))
+    g.react('page','Excise the mature-tRNA amplicon region from native PAGE',K.SELECTION,
+             ((amplified,R.TEMPLATE),(residual,R.TEMPLATE),(gel,R.SELECTION)),(selected,outside,residual_after))
+    extraction=g.input('extract_page_slice','Source gel-slice recovery; extraction chemistry unassigned',M.SELECTION)
+    slice_remains=g.product('extracted_gel_remains','Remaining gel and non-recovered material',M.WASTE)
+    g.react('recover_page_slice','Recover DNA from the excised native-PAGE slice',K.CLEANUP,
+             ((selected,R.TEMPLATE),(extraction,R.SELECTION)),(purified,slice_remains),changes_molecule=False)
+    g.discard(slice_remains,'Outside recovered cDNA; exact extraction and recovery remain unassigned.')
     g.discard(outside,'outside physically selected gel region; no assignment of a specific RNA class solely from gel selection')
     g.mark_terminal(Terminal(residual_after.id,Disposition.UNRESOLVED,'Source does not assign component-specific recovery of original RNA/cDNA templates.'))
     clone_input=g.product('clone_input','Gel-purified material for clone-based confirmation',
@@ -217,5 +224,5 @@ def protocol_graph():
             ((library,R.TEMPLATE),(run,R.CONDITION)),(loaded,),changes_molecule=False)
     g.sequence(loaded,SequencingPlan(acquired_roles=ACQUIRED_ROLES,read_lengths=READ_LENGTHS,limitation=SEQUENCING_ENDING))
     g.declare_reviewed_scope(('trna','alkaline','deacylate','ethanol','precipitate','adapter','annealing','anneal',
-                              'rnl2','seal','allocate_rt','rtp','rtp_annealing_condition','anneal_rtp','ssiii','rt_dntps','rt','forward','reverse','pml','pcr','gel','page','allocate_clone_check','strataclone','confirm_clone','hiseq_context','transfer_to_hiseq','sequencing_handoff'),SOURCE)
+                              'rnl2','seal','allocate_rt','rtp','rtp_annealing_condition','anneal_rtp','ssiii','rt_dntps','rt','forward','reverse','pml','pcr','gel','page','extract_page_slice','recover_page_slice','allocate_clone_check','strataclone','confirm_clone','hiseq_context','transfer_to_hiseq','sequencing_handoff'),SOURCE)
     return g.require_publishable()

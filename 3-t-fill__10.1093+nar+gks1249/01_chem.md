@@ -125,3 +125,12 @@ The published anchored RT primer ends in VN. On the representative opposite stra
 ### Checkpoint 3860 source follow-up
 
 The defining 3′T-fill reaction assigns primer alignment and dT extension to the same five-minute cBot priming incubation. Both consecutive views now share its one condition. The historical Genomic DNA Sequencing primer V2 stock and native occupancy remain unassigned. [Published 3′T-fill reaction](https://pmc.ncbi.nlm.nih.gov/articles/PMC3597643/)
+
+The published cBot method replaces the priming buffer with the complete
+T-fill solution. The graph shows that stock at the exchange and tracks
+its components into the shared priming and extension incubation. The
+filled clusters proceed to HiSeq 2000, with the paired-end barcode
+role from Figure 1. The compatible legacy primer in Illumina document
+1000000002694 v01 has no verified identity match to the study’s
+named V2 reagent. The exact V2 sequence and native read-cycle mask
+remain unresolved.

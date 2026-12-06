@@ -91,6 +91,19 @@
       ],
       "oligo_scraper": "/tmp/subassembly-hiatt-checkpoint-oligos.txt, six candidate sequences; source oligo guard also checked twelve exact inputs.",
       "verification": "14/14 focused checks, private build, pairing lint and source guard passed. Explicit unassembled_source publication issue remains."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4240",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "rendering",
+      "locations": "Published Supplementary Protocol 2 step 16 and Table 4",
+      "findings": "Show both native tag and breakpoint primer inputs by rendering the actual paired acquisition terminals",
+      "deferred": [
+        "PMC NIHMS185279 equivalence and native primer occupancy remain open"
+      ],
+      "verification": "14 checks, private build and pairing"
     }
   ],
   "linked_information": {

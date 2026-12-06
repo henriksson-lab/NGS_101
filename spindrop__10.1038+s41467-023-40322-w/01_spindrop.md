@@ -63,3 +63,6 @@ after RT to inDrop. Zilionis et al. (2017), Introduction and droplet
 breaking, describe pooling the still separately barcoded cDNA by breaking
 droplets. The graph shows this as a conditional recovery step before
 the remaining v3 construction boundary.
+
+
+The cited inDrop protocol, steps 138–140, separates cDNA recovery from second-strand synthesis. The graph shows the local copied oligo(dT) window as an inferred comparator. Occupied primer contacts and the precise spinDrop v3 chemistry are unresolved.
