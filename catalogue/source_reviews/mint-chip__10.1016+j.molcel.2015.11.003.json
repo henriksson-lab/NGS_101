@@ -94,7 +94,12 @@
         "locations": "Publisher mmc1, Table S2 lines 381–422 and source cache manifest.",
         "finding": "The custom RT primer and four distinct PCR orders are printed, with sample and assay index footnotes. The gated associated-manuscript supplement remains a separate route."
       },
-      "pass_2": null
+      "pass_2": {
+        "reviewer": "checkpoint_8780_independent_source_review",
+        "date": "2026-12-06",
+        "locations": "Published Molecular Cell mmc1 Table S2, extracted lines 381–425; defining associated JATS Library construction lines 166–168.",
+        "finding": "Table S2 assigns the first barcode family to the T7 adapter and the second to reverse PCR2. The manuscript puts the second identifier in PCR2 after recovery from PCR1. The source supports the family identities and separation of the two stages. Selected assay and pool members and full sequencer primer geometry remain open."
+      }
     }
   ],
   "bounded_checks": [

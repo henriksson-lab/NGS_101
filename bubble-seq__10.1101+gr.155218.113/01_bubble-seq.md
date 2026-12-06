@@ -98,3 +98,14 @@ No reads were sampled.
 ## Source follow-up
 
 Published Methods identify pooled origin clone DNA for a selected biological preparation. The graph shows the selected clone contribution and peer clone-library DNA entering a physical pool before the library preparation boundary. B1 and B2 remain independent. The publisher supplemental index did not open on this review. A cached archive inventory contained image members and did not provide a second methods document. The study’s exact Illumina library stock and read-primer geometry remain open.
+
+## Second B1 technical lane
+
+GEO GSM949927 links SRX151595 to SRR504314. NCBI RunInfo reports a
+mean of 43 deposited bases and specifies single-end Genome Analyzer IIx,
+consistent with the ENA run summary. The selected B1 stock was sequenced
+in separate lanes. The paper combines the two read sets during analysis.
+The experiment-level mean leaves the original cycles and individual read
+lengths open. No reads were sampled.
+
+[NCBI RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX151595)

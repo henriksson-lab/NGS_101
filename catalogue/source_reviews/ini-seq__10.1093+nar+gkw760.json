@@ -27,6 +27,14 @@
         "locations": "FigureS1–S8legends and TableS1identity/experimental use; TableS1is validationqPCR, not library adapters",
         "finding": "Selected source identity and scope read; unrelated biological results not used for chemistry."
       }
+    },
+    {
+      "id": "ena_ini_run_comparison",
+      "role": "other",
+      "locator": "https://www.ebi.ac.uk/ena/browser/view/PRJEB12207",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "ENA project run report: ERR1195479 and ERR1195480 are single-end Genome Analyzer IIx, and ERR1195481 is single-end HiSeq 2000. Individual IP assignments are not identified by the report. No reads sampled."
     }
   ],
   "linked_information": {

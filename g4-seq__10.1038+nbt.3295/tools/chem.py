@@ -157,9 +157,10 @@ def graph_for_condition(condition='Na++PDS'):
         'reprime_reagent', 'reprime',
     ), 'Published MOESM31–33 scripts and Online Methods, first-read preparation and turnaround.')
     g.add_source_item(SourceItem('kit_geometry','Study-specific TruSeq revision and complete genomic library geometry','Cambridge author manuscript, Online Methods p. 12, Genomic library preparation.'))
-    g.add_source_item(SourceItem('unreviewed_scripts','Original sequencing scripts and complete physical read geometry',
+    g.add_source_item(SourceItem('unreviewed_scripts','Physical primer geometry underlying inspected MOESM31–33 scripts',
         'MOESM31–33 acquisition and primer actions inspected. The exact sequences, relation of the HP102 '
-        'channel designation to its contents, and physical primer coordinates remain open.'))
+        'channel designation to its contents, and physical primer coordinates remain open. '
+        'A study-specific TruSeq revision or loading record is needed for those assignments.'))
     return g
 
 def protocol_graph():return graph_for_condition()

@@ -2,7 +2,7 @@
 
 Residue markers are qualitative source states, not an atom map or yield model.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
@@ -368,11 +368,16 @@ def protocol_graph():
     g.react('q5_components','Componentrepresentationofactualmasterstock, notindependentfreshadditions',S.GENERIC,((master,R.TEMPLATE),),(enz,nts,buf),changes_molecule=False)
     pf=g.input('neb_universal','Source1ulNEBuniversalprimer; wholebodyunassembled',K.OLIGO)
     pr=g.input('neb_index','Source1ulNEBindexprimer; wholebody/indexchoiceunassembled',K.OLIGO)
+    fragment_barcode = next(
+        part for part in x.state.strands['cDNA'].segs if part.feature is not None)
     amplified = Scene.duplex(
-        [Segment('Amplified cDNA with unassigned study index and terminal sequences',
-                 'XXXXXXXX', placeholder=True)],
-        label='Selected preparative PCR duplex',
+        [Segment('Unassigned amplified cDNA and outer arm', 'XXXXXXXX', placeholder=True),
+         replace(fragment_barcode, inferred=True),
+         Segment('Unassigned distal amplification arm', 'XXXXXXXX', placeholder=True)],
+        label='INFERRED — tracked barcode-bearing preparative PCR subclass',
     )
+    amplified.note('top', 'The source fragment barcode is retained in this selected class. '
+                         'Its run placement, outer primer arms and sample index remain open.')
     op('pcr','Amplify the selected cDNA with the primer stocks listed in ESI 10f',S.PCR,
        ((enz,R.CATALYST),(nts,R.STRUCTURAL),(buf,R.CONDITION),(pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(cycles,R.CONDITION)),
        state=amplified,

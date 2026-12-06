@@ -102,3 +102,13 @@ endpoints. The input endpoint uses the single-end layout in the deposited
 run. The IP endpoint records reported HiSeq 2000 acquisition with its
 layout unassigned. The exact kit lot, primer contacts and cycle and index
 settings remain open.
+
+## Kit end reference and archive scope
+
+The private preview now shows the opposed 3′ dA tails for the historical
+kit reference next to each of the independent input and IP library boundaries.
+The study kit edition and occupied adapter remain open. The project archive
+also reports a single-end HiSeq 2000 run, ERR1195481, alongside the Genome
+Analyzer IIx runs. The run summary leaves the IP replicate assignments open.
+
+[ENA study](https://www.ebi.ac.uk/ena/browser/view/PRJEB12207)

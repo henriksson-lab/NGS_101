@@ -225,9 +225,14 @@ def variant_graph(variant):
     user=inp('user','USER enzyme37C30min');x=op('user_digest',x,'Remove dU-containing primer regions with USER;cleavage products remain',S.DIGESTION,((user,R.CATALYST),))
     frag=inp('fragmentase','Source double-stranded DNA fragmentase')
     bsa=inp('fragmentase_bsa','Actual BSA supplied before fragmentase',K.MOLECULAR)
+    fragments = Scene.duplex([Segment('Double-stranded fragment interior', 'N' * 24, placeholder=True)],
+                             label='Selected fragment of the long PCR product')
+    fragments.note('top', 'Both breakpoints and end structures are unassigned.')
     x=op('random_break',x,'Fragment the USER-treated preparation',S.FRAGMENTATION,
-         ((frag,R.CATALYST),(bsa,R.STRUCTURAL)))
-    stop=inp('edta','0.5MEDTA quench',K.CONDITION);x=op('stop_fragmentase',x,'Quench fragmentase',S.QUENCHING,((stop,R.CONDITION),));x=clean('fragment_cleanup',x,'0.8×AMPure cleanup')
+         ((frag,R.CATALYST),(bsa,R.STRUCTURAL)), state=fragments)
+    stop=inp('edta','0.5MEDTA quench',K.CONDITION)
+    x=op('stop_fragmentase',x,'Quench fragmentase',S.QUENCHING,((stop,R.CONDITION),), state=x.state)
+    x=clean('fragment_cleanup',x,'0.8×AMPure cleanup')
     ecoli=inp('ecoli_ligase','E.coliDNAligase20C20min');x=op('nick_repair',x,'Source E.coliDNA ligase treatment',S.NICK_SEALING,((ecoli,R.CATALYST),))
     fill=inp('biotin_fill_reagents','T4 DNA polymerase and Klenow')
     biotin_dctp=inp('biotin_dctp','Source biotin-dCTP molecular supply',K.MOLECULAR)

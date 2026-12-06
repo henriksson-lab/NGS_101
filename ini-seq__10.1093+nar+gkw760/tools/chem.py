@@ -6,8 +6,9 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
-from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
+from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, DetailView, SourceItem, SequencingPlan
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
+from endprep import EndPreparedDuplex, dA_tailed_scene
 from pcr import PCRGeometry
 from page import head, info
 
@@ -184,6 +185,12 @@ def protocol_graph():
     g.react('recover_eluates', 'Carry both elutions into the IP DNA workup', S.POOL,
             tuple((eluate, R.TEMPLATE) for eluate in eluates), (current,),
             changes_molecule=False)
+    guide = ('Illumina ChIP-Seq Sample Prep Guide 11257047 Rev. A, pp. 7–9')
+    kit_insert = Construct((Segment('Unknown insert bases', 'X' * 24, placeholder=True),))
+    reference_end = dA_tailed_scene(
+        EndPreparedDuplex(kit_insert, overhang_inferred=True),
+        label='INFERRED — legacy kit dA-tailed duplex reference',
+    )
     # Recovery includes the actual source aqueous extraction and precipitation, not assumed molecular disappearance.
     for ident,branch in (('ip',current),('input',control)):
         recovered=cleanup(g,ident+'_organic','Source phenol/chloroform extraction of '+ident+'DNA',branch,unassembled('source '+ident+' DNA; residual tag/protein/RNA recovery unquantified'))
@@ -191,6 +198,13 @@ def protocol_graph():
         kit=g.input(ident+'_kit','Aggregate actual Illumina ChIP-seq kit reagent allocations; historical version, packaging/stock count and full operations unreviewed; no invented single premix',K.MOLECULAR)
         library=g.product('library' if ident=='ip' else 'input_library','source '+ident+' HiSeq2000 library roles',K.LIBRARY,state=unassembled('source '+ident+' ChIP-kit-derived library; exact ends/PCR/run/index geometry unassembled'))
         g.react(ident+'_library_boundary','Named historical kit boundary for '+ident+'DNA',S.MAGIC,((recovered,R.TEMPLATE),(kit,R.STRUCTURAL)),(library,),reason='The study names the historical Illumina ChIP-seq sample-prep family without identifying its release or oligo orders. Supplementary locus/probe sequences support validation and do not assign primers to the selected sequencing library.')
+        g.annotate(DetailView(
+            ident + '_library_boundary',
+            'INFERRED — historical ChIP-seq kit end reference',
+            guide + ' describes blunt phosphorylation and opposed 3′ dA tails before ligation '
+            'to a 3′ dT adapter. Study kit edition and occupied termini remain unassigned.',
+            state=reference_end,
+        ))
         if ident == 'input':
             g.sequence(library, SequencingPlan(
                 acquired_roles=('Read 1',),
@@ -204,8 +218,9 @@ def protocol_graph():
                 acquisition='unspecified',
                 limitation='The published Methods report HiSeq 2000 for sequencing overall. '
                            'PRJEB12207 also contains ERR1195480/ERX1268793, whose archive metadata '
-                           'names Genome Analyzer IIx and a single-end layout; the visible record '
-                           'does not identify the IP replicate. The IP-A/IP-B assignment, '
+                           'names Genome Analyzer IIx and a single-end layout. ERR1195481/ERX1268794 names '
+                           'HiSeq 2000 and a single-end layout. The archive run summary '
+                           'does not identify each IP replicate. The IP-A/IP-B assignment, '
                            'physical library ends and occupied primers remain open.',
             ))
     # Literal independently reviewed source inventory. The two branch labels are

@@ -190,6 +190,14 @@ def protocol_graph():
     product_view = Scene()
     product_view.strand("ligated", [insert_end, junction_base, adapter_arm],
                         label="INFERRED — cDNA-to-adapter strand in the named legacy PE reference")
+    partner = tailed_clean.state.strands["bottom"].segs
+    product_view.anneal("retained cDNA partner", partner, to="ligated",
+                        pair=(partner[0].name, insert_end.name),
+                        unpaired=(partner[-1].name,),
+                        label="INFERRED — paired genomic cDNA context of the selected junction")
+    product_view.overhang("retained cDNA partner", partner[-1].name,
+                          polarity="3-prime", owner="substrate",
+                          text="Opposite cDNA 3′ dA in this one-junction view")
     product_view.junction("ligated", junction_base.name, adapter_arm.name,
                           "Conditional cDNA-to-adapter junction")
     adapted = graph.product(

@@ -271,5 +271,8 @@ def protocol_graph():
                               'pre_ligase', 'pre_ligated', 'pre_ligate', 'post_polish_mix',
                               'post_polished', 'post_end_repair', 'post_adapter', 'post_ligase'),
                              PREPARATION_SOURCE)
-    g.add_source_item(SourceItem('supplemental_methods','Detailed published Supplemental Methods and oligonucleotides','Main Methods explicitly assigns recipes and oligos to the published source at ' + SUPPLEMENT))
+    g.add_source_item(SourceItem('supplemental_methods','Detailed published Supplemental Methods and oligonucleotides','Main Methods explicitly assigns recipes and oligos to the published source at '
+                                  + SUPPLEMENT + '. The current publisher and legacy Genome Research routes '
+                                  'did not return the supplement. Its yeast library recipes must be checked '
+                                  'before assigning enzyme identity or the primer contacts.'))
     return g

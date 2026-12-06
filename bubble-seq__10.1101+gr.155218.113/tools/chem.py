@@ -188,7 +188,7 @@ def protocol_graph():
             ((clones, R.TEMPLATE), (peer_clones, R.TEMPLATE)), (pooled,),
             changes_molecule=False, source=pooling_source)
     g.declare_reviewed_scope((peer_clones.id, 'pool'), pooling_source)
-    kit=g.input('ngs_reagents','actual origin-library NGS construction pending SupplementalMethods; do not substitute adjacent cDNA GenomeAnalyzerIIx paragraph',K.CONDITION)
+    kit=g.input('ngs_reagents','Origin-library construction kit and version remain unassigned',K.CONDITION)
     library=g.product('library','source IlluminaGenomeAnalyzerII origin-DNA sequencing library',K.LIBRARY,state=BubblePopulation('library'))
     g.react('ngs_boundary','Unassembled genomic NGS preparation boundary',S.MAGIC,((pooled,R.TEMPLATE),(kit,R.CONDITION)),(library,),reason='Primary source establishes NGS readout; actual origin-DNA NGS preparation is deferred, not imported from RNA-seq or vendor overview.')
     lane_source = 'Published Genome Research article, sequencing of GM06990 origin libraries'
@@ -212,9 +212,10 @@ def protocol_graph():
         acquired_roles=('Read 1',),
         read_uses={'Read 1': 'include'},
         limitation='The technical BubbleSeq2 record GSM949927 links SRX151595 and reports '
-                   'single-end Genome Analyzer IIx sequencing. B1A and B1B are combined during '
-                   'analysis after separate lane acquisitions. The second lane’s deposited length, '
-                   'exact instrument cycles, index acquisition and primer geometry remain open. '
+                   'single-end Genome Analyzer IIx run SRR504314 with a reported mean length '
+                   'of 43 deposited bases. B1A and B1B are combined during '
+                   'analysis after separate lane acquisitions. The exact deposited length distribution, '
+                   'instrument cycles, index acquisition and primer geometry remain open. '
                    'The B2 sample came from a separate origin-trapping experiment.'))
     g.declare_reviewed_scope((lane.id, 'allocate_b1_lane', loaded.id, second_lane.id), lane_source)
 

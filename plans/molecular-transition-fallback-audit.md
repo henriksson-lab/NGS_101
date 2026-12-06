@@ -5049,3 +5049,11 @@ original can resolve a required reaction sequence or narrow a declared
 limitation. Check the visible sequence gate alongside the graph’s source
 and terminal requirements. Retain the publication hold where any of
 those requirements remain open. Record the next specific evidence target.
+
+### Checkpoint 8780 prioritize the shortest supported path to publication
+
+Among disabled entries with visible sequence in a reaction, prioritize
+graphs with few remaining publication errors and a concrete evidence
+target. Validate the coverage behind each error before changing any
+requirement. Keep a separate source-recovery lane for entries whose
+defining supplement can unlock the visible sequence gate.

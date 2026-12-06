@@ -141,11 +141,20 @@ def protocol_graph():
     op('pk','SourceproteinaseK55C30min, referenced buffer207; one30min selected here, no extra second digestion inferred',S.DEPROTEINIZATION,(inp('pk_enzyme','SourceProteinaseK'),))
     clean('elute','Source save flowthrough/RNAcleanconcentrator; residual bead fraction physical',
           state=selected_adapter_template)
-    primer=g.input('rt_primer','Source1ul2uM '+RT_PRIMER,K.OLIGO,chemical_state={'source_ordering':RT_PRIMER})
+    rt_primer_view = Scene()
+    rt_primer_view.strand('RT primer', [Segment('Published RT primer', RT_PRIMER)])
+    primer = g.input('rt_primer', 'Source1ul2uM ' + RT_PRIMER, K.OLIGO,
+                     state=rt_primer_view, chemical_state={'source_ordering': RT_PRIMER})
     op('rt_anneal', 'Anneal the RT primer to the RNA-linked adapter', S.HYBRIDIZATION,
        ((primer, R.STRUCTURAL), cond('rt_anneal_conditions', 'Source heat and rapid cooling')),
        product='Local RT-primer duplex on adapter-bearing RNA', state=rt_duplex(x.state))
-    t=g.product('rt_template','Same-tube RNA component with its selected primer contact',K.MOLECULAR,state=x.state);p=g.product('retained_rt_primer','Same-tube retained RT primer',K.OLIGO);g.react('rt_components','Same-tube components, not fractions/new stock',S.GENERIC,((x,R.TEMPLATE),),(t,p),changes_molecule=False);x=t
+    t = g.product('rt_template', 'Same-tube RNA component with its selected primer contact',
+                  K.MOLECULAR, state=x.state)
+    p = g.product('retained_rt_primer', 'Same-tube retained RT primer',
+                  K.OLIGO, state=primer.state, chemical_state=primer.chemical_state)
+    g.react('rt_components', 'Identify the same RNA and primer retained in one tube',
+            S.GENERIC, ((x, R.TEMPLATE),), (t, p), changes_molecule=False)
+    x = t
     op('rt','Copy the recovered RNA with recombinant HIV RT at 37 °C for 1 hour',
        S.REVERSE_TRANSCRIPTION,
        ((p,R.STRUCTURAL),inp('hiv_rt','Source recombinant HIV RT, 1–2 µL'),

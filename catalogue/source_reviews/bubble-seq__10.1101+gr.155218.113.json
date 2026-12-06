@@ -53,6 +53,14 @@
         "finding": "The inspected methods explain reference-based replication timing and origin calls; they do not supply a stage-specific library reagent or finishing procedure in those sections."
       },
       "pass_2": null
+    },
+    {
+      "id": "sra_b1_second_lane",
+      "role": "other",
+      "locator": "https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=SRX151595",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Official SRX151595 RunInfo and ENA run summary identify single-end Genome Analyzer IIx run SRR504314 and a mean deposited length of 43 bases. No raw reads analyzed."
     }
   ],
   "linked_information": {
@@ -65,7 +73,7 @@
     }
   },
   "missing_claims": [],
-  "conclusion": "Bounded publication hold retained. Original required supporting_methods remains uncovered: Actual publisher SupplementalMethods and directly named RI/trapping/cloning originals. The four-step graph contains only opaque RI/trapping/cloning/NGS boundaries and no sequencing terminal or independent source inventory. Defining main names real genomic origin libraries but delegates RI trapping and does not establish a locally reviewed genomic NGS construction. Its adjacent Illumina cDNA paragraph is a different assay. Cached supplementary ZIP contains named article figures, not the missing bench-method original; that ZIP cannot fulfill supporting_methods.",
+  "conclusion": "Publication hold retained. The private model follows the native genomic origin-library preparations through separate readout lanes and uses the reviewed EcoRI/pGem7 local reference. The publisher supplement was inspected for analytical methods. Actual genomic NGS construction, including the applicable manufacturer guide and oligos, remains open. The adjacent cDNA preparation has separate scope.",
   "bounded_checks": [
     {
       "round": "post-6840",

@@ -78,11 +78,13 @@ KIT_SCOPE = (
 
 
 
-def _extension_duplex(*, ligated=False):
+def _extension_duplex(*, ligated=False, incoming=None):
     """Regional geometry, with symbolic lengths for the insert, tail and primer contact."""
     window = Segment("representative paired mouse genomic interval", "X" * 18, placeholder=True)
     tail_window = Segment("Adaptase tail window", "XXXX", placeholder=True)
     genomic_end = role("genomic 5′ boundary; exact end unassigned")
+    if incoming is not None:
+        genomic_end, window, tail_window, _ = incoming.strands['recovered genomic strand'].segs
     prefix = (SECOND_STUB, genomic_end) if ligated else (genomic_end,)
     scene = Scene()
     scene.strand("recovered genomic strand", (*prefix, window, tail_window, EXTENSION_CONTACT),
@@ -141,7 +143,7 @@ def swift_library(g, template):
                       K.ADAPTER, state=adapter_view, source=KIT_SOURCE)
     ligase = g.input('ligation_enzyme', 'Swift Ligation Enzyme B3', K.CATALYST, source=KIT_SOURCE)
     ligated = g.product('ligate_second_product', 'DNA bearing both truncated adapter regions',
-                        K.MOLECULAR, state=_extension_duplex(ligated=True))
+                        K.MOLECULAR, state=_extension_duplex(ligated=True, incoming=ready.state))
     g.react('ligate_second', 'Attach the second truncated adapter at the 5′ end',
             S.LIGATION, ((ready, R.TEMPLATE), (adapter, R.STRUCTURAL), (ligase, R.CATALYST)), (ligated,),
             geometry=AdapterLigationGeometry.unavailable(
