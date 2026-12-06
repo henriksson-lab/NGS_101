@@ -305,6 +305,13 @@ def protocol_graph() -> ProtocolGraph:
     smart = graph.input("smart_pcr_primer", "SMART PCR primer", MaterialKind.OLIGO,
                         state=smart_pcr_primer(), source=proto + ", p. 2")
     kapa_rm = graph.input("kapa_readymix", "2x KAPA HiFi HotStart ReadyMix", MaterialKind.CATALYST, source=proto)
+    pcr_water = graph.input("smart_pcr_water", "Water added to the 50 µL cDNA PCR preparation",
+                            MaterialKind.CONDITION, source=proto)
+    carried_smart = graph.product("carried_smart_primer", "SMART primer in the same reaction",
+                                  MaterialKind.OLIGO, state=smart.state)
+    carried_mix = graph.product("carried_smart_readymix", "Readymix in the same reaction",
+                                MaterialKind.CATALYST)
+    graph.declare_reviewed_scope((pcr_water.id,), proto + ", cDNA amplification")
     first_copy = FIRST_SMART_COPY.product("SMART-primed copy of bead-bound cDNA")
     first_pcr_copy = graph.product(
         "first_pcr_copy", "first SMART-primed strands in the cDNA PCR tube",
@@ -316,15 +323,15 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("first_smart_copy", "First SMART extension within the cDNA PCR",
                 StepKind.EXTENSION,
                 ((eluted, InputRole.TEMPLATE), (smart, InputRole.STRUCTURAL),
-                 (kapa_rm, InputRole.CATALYST)),
-                (first_pcr_copy, original_beads),
+                 (kapa_rm, InputRole.CATALYST), (pcr_water, InputRole.CONDITION)),
+                (first_pcr_copy, original_beads, carried_smart, carried_mix),
                 geometry=FIRST_SMART_COPY, source=PUBLISHED_METHODS)
     amplified = graph.product("amplified_cdna", "SMART-amplified cDNA with beads", MaterialKind.MOLECULAR, source=proto,
                               state=molecule("amplified cDNA", (role("bead PCR handle (SMART-primed; inferred)", inferred=True), role("cell barcode"), role("UMI"),
                                                                 role("poly(T)"), role("cDNA"), role("SMART handle"))))
     graph.react("cdna_pcr", "Continue the same SMART PCR (total: 4 cycles at 65 °C anneal + 15–19 cycles at 67 °C)", StepKind.PCR,
                 ((first_pcr_copy, InputRole.TEMPLATE), (original_beads, InputRole.TEMPLATE),
-                 (smart, InputRole.STRUCTURAL), (kapa_rm, InputRole.CATALYST)),
+                 (carried_smart, InputRole.STRUCTURAL), (carried_mix, InputRole.CATALYST)),
                 (amplified,), source=proto,
                 geometry=PCRGeometry.unavailable(
                     first_pcr_copy.state, symmetric_species=True,

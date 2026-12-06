@@ -21,7 +21,7 @@ from chemdraw import Construct, MolecularState, Scene, Workflow, feature, revcom
 from circular import circularize_ssdna
 from circular import CircularizationGeometry
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
 
@@ -306,12 +306,19 @@ def protocol_graph():
     library = graph.product("library", FINAL_LIBRARY.name, MaterialKind.LIBRARY,
                             state=FINAL_LIBRARY, inferred=True)
     template = pcr_template()
+    founder = PrimerExtension(
+        opened.state, fwd.state, len(RT_LEFT),
+        "The later same-laboratory P5 primer has a 3′ contact on the modeled BamHI-opened cDNA. "
+        "This is a sequence reference. The original study primer occupancy remains open.")
     graph.react("library_pcr", "PCR-amplify the linearized cDNA (18–21 cycles)", StepKind.PCR,
                 ((opened, InputRole.TEMPLATE), (fwd, InputRole.STRUCTURAL),
                  (rev, InputRole.STRUCTURAL), (pol, InputRole.CATALYST)), (library,),
                 geometry=PCRGeometry.unavailable(
                     opened.state, reason="BamHI opens the single-stranded cDNA. Opposed primer contacts "
-                    "belong to a later duplex reference after a founding copy."))
+                    "belong to a later duplex reference after a founding copy. The P5 reference "
+                    "contact on the opened strand is shown separately."))
+    graph.annotate(DetailView("library_pcr", "INFERRED — P5 reference contact on opened cDNA",
+                              founder.statement, state=founder.rows()))
     reference = PCRGeometry.exact(
         template, PCRPrimer("P5 Solexa", P5_SOLEXA, anneal_nt=len(revcomp(RT_LEFT))),
         PCRPrimer("P3 Solexa", P3_SOLEXA),

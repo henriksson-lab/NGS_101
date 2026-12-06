@@ -138,10 +138,16 @@ def _olink_graph(source: str) -> ProtocolGraph:
             (bound,), changes_molecule=False)
 
     # The source adds a single mixture before extension and the subsequent PCR1 cycles.
-    polymerase = g.input("extension_polymerase", "Polymerase from the Olink PCR1 mix",
-                         MaterialKind.CATALYST)
-    pcr1_f = g.input("pcr1_f", "Universal PCR1 forward primer", MaterialKind.OLIGO)
-    pcr1_r = g.input("pcr1_r", "Universal PCR1 reverse primer", MaterialKind.OLIGO)
+    pcr1_mix = g.input("pcr1_mix", "Combined Olink PCR1 mix", MaterialKind.MOLECULAR)
+    polymerase = g.product("extension_polymerase", "Polymerase in the Olink PCR1 mix",
+                           MaterialKind.CATALYST)
+    pcr1_f = g.product("pcr1_f", "Universal PCR1 forward primer", MaterialKind.OLIGO)
+    pcr1_r = g.product("pcr1_r", "Universal PCR1 reverse primer", MaterialKind.OLIGO)
+    components = g.product("pcr1_components", "PCR1 solution, enhancer and water in the same mix",
+                           MaterialKind.MOLECULAR)
+    g.react("pcr1_mix_inventory", "Identify co-present PCR1 mix contributions",
+            StepKind.GENERIC, ((pcr1_mix, InputRole.TEMPLATE),),
+            (polymerase, pcr1_f, pcr1_r, components), changes_molecule=False, source=source)
     reporter = g.product("reporter", "Proximity-extension reporter",
                          MaterialKind.MOLECULAR, state=reporter_precursor())
     carried_f = g.product("pcr1_carried_f", "Forward primer already present in the PCR1 reaction",
@@ -150,14 +156,15 @@ def _olink_graph(source: str) -> ProtocolGraph:
                           MaterialKind.OLIGO)
     carried_pol = g.product("pcr1_carried_polymerase", "PCR1 enzyme already present after extension",
                             MaterialKind.CATALYST)
+    carried_components = g.product("pcr1_carried_components", components.label, components.kind)
     background = g.product("extension_background", "Possible free or nonproductive probe material",
                            MaterialKind.MOLECULAR, inferred=True)
     g.react("extend", "Extend across the hybridized probe arms",
             StepKind.EXTENSION,
             ((bound, InputRole.TEMPLATE), (unbound, InputRole.TEMPLATE),
              (pcr1_f, InputRole.STRUCTURAL), (pcr1_r, InputRole.STRUCTURAL),
-             (polymerase, InputRole.CATALYST)),
-            (reporter, carried_f, carried_r, carried_pol, background))
+             (polymerase, InputRole.CATALYST), (components, InputRole.STRUCTURAL)),
+            (reporter, carried_f, carried_r, carried_pol, carried_components, background))
 
     preamp = g.product("preamp", "25-cycle preamplified PEA reporters",
                        MaterialKind.MOLECULAR, state=pcr1_duplex(reporter.state))
@@ -167,7 +174,7 @@ def _olink_graph(source: str) -> ProtocolGraph:
             StepKind.PCR,
             ((reporter, InputRole.TEMPLATE), (background, InputRole.TEMPLATE),
              (carried_f, InputRole.STRUCTURAL), (carried_r, InputRole.STRUCTURAL),
-             (carried_pol, InputRole.CATALYST)),
+             (carried_pol, InputRole.CATALYST), (carried_components, InputRole.STRUCTURAL)),
             (preamp, residual), geometry=PCRGeometry.unavailable(
                 reporter.state, reason="The original specifies the common forward and reverse regions. "
                                        "The first template is the retained proximity-extension reporter amid background probes. "
@@ -232,7 +239,7 @@ def _olink_graph(source: str) -> ProtocolGraph:
         {"Read 1": "extract_and_demultiplex"}))
     g.declare_reviewed_scope((
         "sample", "antibody_probes", "probe_oligos", "bind", "hybridize_probes",
-        "extension_polymerase", "extend", "pcr1_f", "pcr1_r",
+        "pcr1_mix", "pcr1_mix_inventory", "extend",
         "pcr1", "block_pooling", "other_block_products", "pool_blocks", "pcr2_f", "pcr2_r",
         "pcr2_enzyme", "pcr2", "library", "immuno_incubation", "panel_pooling",
         "panel_pool", "other_indexed_samples", "pool_panel", "ampure", "purified_library", "bead_supernatant",

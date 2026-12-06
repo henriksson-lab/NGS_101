@@ -93,12 +93,26 @@ def protocol_graph():
     g.discard(unbound,'The linked author protocol removes the pull-down supernatant.')
     b.x=bound
     b.clean('bound_wash','Wash and retain the adapter-bearing DNA on streptavidin beads')
+    pcr_source = LIBRARY_SOURCE + ' Steps 54–55, indexing and PCR master mix.'
+    enzyme_stock = g.input('pcr_enzyme_stock', 'Author-protocol Enzyme R4', K.CATALYST, source=pcr_source)
+    reagent_stock = g.input('pcr_reagent_stock', 'Author-protocol Reagent R2', K.MOLECULAR, source=pcr_source)
+    buffer_stock = g.input('pcr_buffer_stock', 'Author-protocol Buffer R3', K.CONDITION, source=pcr_source)
+    diluent = g.input('pcr_diluent', 'Low-EDTA TE for the indexing PCR premix', K.CONDITION, source=pcr_source)
+    mix = g.product('pcr_mix', 'Prepared 25 µL indexing PCR master mix', K.MOLECULAR)
+    g.react('prepare_pcr_mix','Assemble the indexing PCR master mix', S.GENERIC,
+            ((reagent_stock,R.TEMPLATE),(enzyme_stock,R.CATALYST),(buffer_stock,R.CONDITION),
+             (diluent,R.CONDITION)),(mix,),changes_molecule=False,source=pcr_source)
+    enzyme = g.product('pcr_enzyme','R4 activity in the indexing PCR premix',K.CATALYST)
+    reagent = g.product('pcr_reagent','R2 contribution in the indexing PCR premix',K.MOLECULAR)
+    buffer = g.product('pcr_buffer','R3 and low-EDTA TE in the indexing PCR premix',K.CONDITION)
+    g.react('pcr_mix_inventory','Identify co-present PCR master mix contributions',S.GENERIC,
+            ((mix,R.TEMPLATE),),(enzyme,reagent,buffer),changes_molecule=False,source=pcr_source)
+    g.declare_reviewed_scope((enzyme_stock.id,reagent_stock.id,buffer_stock.id,diluent.id,
+                              'prepare_pcr_mix','pcr_mix_inventory'),pcr_source)
     b.op('amplify', 'Amplify the washed bead-associated DNA', S.PCR, (
         b.stock('index_d50x', 'Selected Index D50X primer', K.OLIGO, R.STRUCTURAL),
         b.stock('index_d7xx', 'Selected Index D7XX primer', K.OLIGO, R.STRUCTURAL),
-        b.stock('pcr_enzyme', 'Author-protocol Enzyme R4'),
-        b.stock('pcr_reagent', 'Author-protocol Reagent R2', K.MOLECULAR, R.STRUCTURAL),
-        b.cond('pcr_buffer', 'Author-protocol Buffer R3 and low-EDTA TE'),
+        (enzyme,R.CATALYST), (reagent,R.STRUCTURAL), (buffer,R.CONDITION),
     ), geometry=PCRGeometry.unavailable(
         b.x.state, reason='The study primer members, contacts and exact bead allocation remain open.'),
         product='Amplified library mixture',

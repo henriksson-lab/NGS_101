@@ -297,8 +297,17 @@ def protocol_graph() -> ProtocolGraph:
                 changes_molecule=False, source=source + ", Procedure step 36")
     graph.declare_reviewed_scope((primer_stock.id, "nextflex_primer_components"),
                                  source + ", Procedure step 36")
-    polymerase = add_input("uracil_tolerant_polymerase", "KAPA HiFi uracil+ Readymix",
-                           MaterialKind.CATALYST)
+    mastermix = add_input("uracil_tolerant_mix", "KAPA HiFi uracil+ Readymix",
+                          MaterialKind.MOLECULAR)
+    polymerase = graph.product("uracil_tolerant_polymerase", "Polymerase activity in the Readymix",
+                               MaterialKind.CATALYST)
+    other_components = graph.product("uracil_tolerant_mix_components", "Other components in the Readymix",
+                                     MaterialKind.MOLECULAR)
+    graph.react("uracil_tolerant_mix_inventory", "Identify the components supplied by one Readymix",
+                StepKind.GENERIC, ((mastermix, InputRole.TEMPLATE),), (polymerase, other_components),
+                changes_molecule=False, source=source + ", Procedure step 36")
+    graph.declare_reviewed_scope((mastermix.id, "uracil_tolerant_mix_inventory"),
+                                 source + ", Procedure step 36")
     amplified = Material("amplified_library", "MethylC-seq PCR products and reaction companions",
                          MaterialKind.MOLECULAR, state=FINAL_LIBRARY, source=source)
     graph.add_step(Step(
@@ -306,7 +315,8 @@ def protocol_graph() -> ProtocolGraph:
         (Input(recovered.id, InputRole.TEMPLATE),
          Input(forward.id, InputRole.STRUCTURAL),
          Input(reverse.id, InputRole.STRUCTURAL),
-         Input(polymerase.id, InputRole.CATALYST)),
+         Input(polymerase.id, InputRole.CATALYST),
+         Input(other_components.id, InputRole.STRUCTURAL)),
         (amplified.id,), geometry=PCRGeometry.unavailable(
             recovered.state,
             reason="The recovered uracil-bearing DNA retains the protected index installed before "

@@ -198,8 +198,6 @@ def protocol_graph():
     eb = g.input('epitect_elution', 'EpiTect membrane wash and elution solutions',
                  MaterialKind.CONDITION, source=epitect)
     pcr_source = DETAIL + '; printed p. 1849, Steps 32–34'
-    pcr_supplies = g.input('library_pcr_supplies', 'Source reagent inventory for separate library PCRs',
-                           MaterialKind.MOLECULAR, source=pcr_source)
     mass = g.input('pcr_template_volume', '2 µl converted DNA per 50 µl PCR',
                    MaterialKind.CONDITION, source=pcr_source)
     cycles = g.input('pcr_cycles', '12–15 cycles: 95°C 30 s / 60°C 20 s / 72°C 45 s', MaterialKind.CONDITION)
@@ -254,18 +252,22 @@ def protocol_graph():
                             MaterialKind.OLIGO, inferred=True)
         reverse = g.product(branch + '_pcr_reverse', 'Reverse contribution in this TruSeq cocktail',
                             MaterialKind.OLIGO, inferred=True)
-        polymerase = g.product(branch + '_pfuturbo_cx', 'Agilent PfuTurbo Cx polymerase for this reaction',
-                              MaterialKind.CATALYST)
-        dntps = g.product(branch + '_pcr_dntps', '2 µl of 10 mM dNTP stock for this reaction',
-                         MaterialKind.MOLECULAR)
-        buffer = g.product(branch + '_pcr_buffer_water', '5 µl of 10× Pfu buffer and 38.5 µl water',
-                          MaterialKind.CONDITION)
-        components = (forward, reverse, polymerase, dntps, buffer)
-        prepare = branch + '_prepare_pcr_reagents'
-        g.react(prepare, 'Prepare this PCR with its own 1.5 µl TruSeq primer cocktail',
-                StepKind.GENERIC, ((pcr_supplies, InputRole.TEMPLATE),),
-                components, changes_molecule=False, source=pcr_source)
-        g.declare_reviewed_scope((prepare, *(stock.id for stock in components)), pcr_source)
+        primer_mix = g.input(branch + '_pcr_primer_mix', '1.5 µl of TruSeq PCR primer cocktail',
+                            MaterialKind.MOLECULAR, source=pcr_source)
+        polymerase = g.input(branch + '_pfuturbo_cx', 'Agilent PfuTurbo Cx polymerase for this reaction',
+                            MaterialKind.CATALYST, source=pcr_source)
+        dntps = g.input(branch + '_pcr_dntps', '2 µl of 10 mM dNTP stock for this reaction',
+                       MaterialKind.MOLECULAR, source=pcr_source)
+        buffer = g.input(branch + '_pcr_buffer', '5 µl of 10× Pfu buffer',
+                         MaterialKind.CONDITION, source=pcr_source)
+        water = g.input(branch + '_pcr_water', '38.5 µl of separately added Milli-Q water',
+                        MaterialKind.CONDITION, source=pcr_source)
+        inventory = branch + '_pcr_primer_inventory'
+        g.react(inventory, 'Identify the two primer roles in this TruSeq cocktail',
+                StepKind.GENERIC, ((primer_mix, InputRole.TEMPLATE),),
+                (forward, reverse), changes_molecule=False, source=pcr_source)
+        g.declare_reviewed_scope((inventory, primer_mix.id, polymerase.id, dntps.id,
+                                  buffer.id, water.id), pcr_source)
         amplified = g.product(branch + '_amplified',
                               branch + ' PCR mixture with genomic library and possible control products',
                               MaterialKind.MOLECULAR, state=final)
@@ -273,7 +275,7 @@ def protocol_graph():
                 ((pcr_input, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
                  (dntps, InputRole.STRUCTURAL), (buffer, InputRole.CONDITION),
-                 (cycles, InputRole.CONDITION)), (amplified,),
+                 (water, InputRole.CONDITION), (cycles, InputRole.CONDITION)), (amplified,),
                 geometry=PCRGeometry.unavailable(pcr_input.state,
                     reason='The retained converted DNA includes genomic and control classes. '
                            'Selected primer orders, occupied DNA ends and index remain unassigned.'))
@@ -322,7 +324,7 @@ def protocol_graph():
         'truseq_end_repair', 'truseq_a_tail_mix', 'truseq_tail', 'truseq_ligase',
         'native_library_prep', 'step9_beads',
         'step9_wash', 'step9_cleanup', 'reserve_bs_aliquot', 'digestion_control', 'spike_digestion_control', 'p6_column', 'exchange_buffer',
-        'naoh', 'denature', 'perruthenate', 'oxidize', 'recover_oxidized', 'bisulfite', 'library_pcr_supplies', 'pcr_template_volume',
+        'naoh', 'denature', 'perruthenate', 'oxidize', 'recover_oxidized', 'bisulfite', 'pcr_template_volume',
         'pcr_cycles', 'post_pcr_beads', 'oxbs_bisulfite', 'bs_bisulfite',
         'oxbs_pcr', 'bs_pcr', 'oxbs_cleanup', 'bs_cleanup', 'oxbs_library', 'bs_library'), DETAIL + '; defining 2012 main article; 2013 Supplementary Fig. 1b')
     return g.require_publishable()

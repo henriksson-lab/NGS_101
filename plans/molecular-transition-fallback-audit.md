@@ -5428,3 +5428,10 @@ primer orders and native contacts remain open.
 Give each separately amplified fraction its own reagent allocation. Derive
 representative PCR products from the retained template and record unresolved
 stock identity where the publication and manufacturer assign different names.
+
+### Checkpoint 9740 distinguish reference primer contacts and named reaction stocks
+
+Use the retained strand to calculate a conditional contact when the source
+identifies a plausible primer family. Record separately added reagents and
+co-present primer roles according to the recipe, with independent allocations
+for matched branches.

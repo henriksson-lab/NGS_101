@@ -52,15 +52,19 @@ def split(graph, key, material, labels):
     return outputs
 
 
-def pcr_inputs(graph, key, primers):
+def pcr_inputs(graph, key, primers, polymerase):
     stocks = [graph.input(f'{key}_p{i}', name, K.OLIGO, state=state)
               for i, (name, state) in enumerate(primers)]
-    enzyme = graph.input(key + '_enzyme', 'Polymerase and PCR mix', K.CATALYST)
+    enzyme = graph.input(key + '_enzyme', polymerase, K.CATALYST)
     return (*((primer, R.STRUCTURAL) for primer in stocks), (enzyme, R.CATALYST))
 
 
-def pcr(graph, key, material, label, primers, product_state, geometry=None):
-    inputs = pcr_inputs(graph, key, primers)
+def pcr(graph, key, material, label, primers, product_state, program, geometry=None):
+    inputs = pcr_inputs(graph, key, primers, 'Platinum Taq HiFi DNA polymerase')
+    amplification_source = "Published DNA microscopy STAR Methods, Library preparation, p. e3"
+    conditions = graph.input(key + "_conditions", program,
+                             K.CONDITION, source=amplification_source)
+    graph.declare_reviewed_scope((conditions.id,), amplification_source)
     product = graph.product(key + '_product', 'Amplified DNA with PCR mixture', K.MOLECULAR,
                             state=product_state)
     geometry = geometry or PCRGeometry.unavailable(
@@ -69,8 +73,8 @@ def pcr(graph, key, material, label, primers, product_state, geometry=None):
                'operational primer placement and product lengths are unresolved.',
     )
     graph.react(key, label, S.PCR,
-                ((material, R.TEMPLATE), *inputs),
-                (product,), geometry=geometry)
+                ((material, R.TEMPLATE), *inputs, (conditions, R.CONDITION)),
+                (product,), geometry=geometry, source=amplification_source)
     return product
 
 
@@ -405,7 +409,7 @@ def protocol_graph():
                            state=overlap_precursor_scene(geometry, 'beacon'), chemical_state=geometry.left)
     target = graph.product('target_copy', 'Target copy in the gel', K.MOLECULAR,
                            state=overlap_precursor_scene(geometry, 'target'), chemical_state=geometry.right)
-    inputs = pcr_inputs(graph, 'in_situ_overlap', amplification_primers())
+    inputs = pcr_inputs(graph, 'in_situ_overlap', amplification_primers(), 'Platinum Taq DNA polymerase')
     gel_polymerase = graph.product('overlap_carried_polymerase', 'Polymerase in the same gel reaction',
                                   K.CATALYST)
     graph.react('in_situ_overlap', 'Copy tagged cDNA in the gel', S.PCR,
@@ -442,7 +446,8 @@ def protocol_graph():
                                  'The absolute PCR allocation volume is unassigned.'))
     recovered = pcr(graph, 'interference_pcr', pcr_input,
                     'Re-amplify existing joins for 20 cycles with the two interference oligos',
-                    recovery_primers(), library_scene('recovered', pcr_input.chemical_state))
+                    recovery_primers(), library_scene('recovered', pcr_input.chemical_state),
+                    'Initial denaturation followed by 20 cycles of denaturation and extension')
     eluate = cleanup(graph, 'ampure2', recovered, 'Clean up at 0.65× AMPure XP and elute in 40 µl Tris')
     pcr_input, remainder = split(graph, 'barcode_allocation', eluate,
                                  ('10 µl eluate used in indexing PCR', '30 µl untransferred eluate'))
@@ -450,7 +455,9 @@ def protocol_graph():
     indexed = pcr(graph, 'barcode_pcr', pcr_input, 'Amplify with the final adapters and sample index', (
         ('for-ill-sbs3', oligo_scene('for-ill-sbs3', P5[:-4] + TRUSEQ_READ1)),
         ('rev-ill-X', unknown('Sample-specific 8-nt index and full primer unresolved')),
-    ), library_scene('indexed', joined), geometry=barcoding_geometry(pcr_input.state))
+    ), library_scene('indexed', joined),
+        'Five cycles with annealing followed by one to five denaturation and extension cycles',
+        geometry=barcoding_geometry(pcr_input.state))
     recovered = cleanup(graph, 'ampure_final', indexed, 'Clean up the final library at 0.7× AMPure XP')
     return finish(graph, recovered)
 

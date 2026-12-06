@@ -367,7 +367,9 @@ def protocol_graph():
  recovered = g.product('recovered_indexed_dna', 'Indexed DNA after final bead cleanup',
                        K.MOLECULAR, state=library_state, chemical_state=index_metadata)
  amplicons=g.product('library_amplicons','Indexed DNA before the final bead cleanup',K.MOLECULAR,state=library_state, chemical_state=index_metadata)
- g.react('pcr','Source 11–13 cycle indexed PCR; both molecular classes proceed to sequencing',S.PCR,((cleaned,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(polymerase,R.CATALYST),(nts,R.STRUCTURAL),(conditions,R.CONDITION)),(amplicons,),geometry=PCRGeometry.unavailable(cleaned.state,reason='Both adapter-2-ligated classes remain in the PCR input. Exact primer orders and binding sites await the SI Appendix.'))
+ program=g.input('indexed_pcr_program','11–13 cycles for the indexed library PCR',K.CONDITION,source=GEO_METHOD)
+ g.react('pcr','Amplify both adapter-2-ligated classes for sequencing',S.PCR,((cleaned,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(polymerase,R.CATALYST),(nts,R.STRUCTURAL),(conditions,R.CONDITION),(program,R.CONDITION)),(amplicons,),geometry=PCRGeometry.unavailable(cleaned.state,reason='Both adapter-2-ligated classes remain in the PCR input. Exact primer orders and binding sites await the SI Appendix.'),source=GEO_METHOD)
+ g.declare_reviewed_scope((program.id,),GEO_METHOD)
  after_waste=g.product('after_pcr_waste','Unretained cleanup material; composition unassigned',K.WASTE)
  g.react('clean_after_pcr','Recover indexed DNA with HighPrep PCR beads',S.CLEANUP,
          ((amplicons,R.TEMPLATE),(beads,R.SELECTION)),(recovered,after_waste),

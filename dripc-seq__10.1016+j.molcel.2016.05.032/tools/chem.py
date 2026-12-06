@@ -178,9 +178,13 @@ def protocol_graph():
     measurement_source = "Sanz et al. 2016, Experimental Procedures, PMC4955522 line 137"
     enrichment = g.product("enrichment_measurement", "Measured comparison of control loci",
                            MaterialKind.CONDITION)
+    assayed_cdna = g.product("assayed_qc_cdna", "Analytical cDNA reaction after locus comparison",
+                             MaterialKind.QC)
     g.react("measure_enrichment", "Compare positive and negative loci by qPCR", StepKind.GENERIC,
             ((qc, InputRole.TEMPLATE), (assay, InputRole.CONDITION)),
-            (enrichment,), changes_molecule=False, source=measurement_source)
+            (enrichment, assayed_cdna), changes_molecule=False, source=measurement_source)
+    g.mark_terminal(Terminal(assayed_cdna.id, Disposition.QC,
+                             "Separate analytical reaction. The measurement informs library preparation."))
     g.declare_reviewed_scope((assay.id, "measure_enrichment"), measurement_source)
     sonication = g.input("sonication", "sonication to approximately 200 bp", MaterialKind.CONDITION)
     sheared = g.product("sheared_cdna", "sonicated marked cDNA", MaterialKind.MOLECULAR, state=duplex.state)

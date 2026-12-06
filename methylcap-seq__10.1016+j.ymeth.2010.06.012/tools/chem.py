@@ -197,6 +197,8 @@ def protocol_graph():
                               inferred=True, source=OLIGO_REFERENCE)
         pcr_enzyme = graph.input(name + '_pcr_enzyme', 'Guide Phusion polymerase',
                                  MaterialKind.CATALYST, source=KIT_GUIDE)
+        pcr_program = graph.input(name + '_pcr_program', '14 cycles for the selected gel band',
+                                   MaterialKind.CONDITION, source=SOURCE)
         amplified_region = Scene.duplex([
             Segment('Copied genomic fragment and unassigned primer-derived ends',
                     'XXXXXXXX', placeholder=True),
@@ -205,7 +207,8 @@ def protocol_graph():
                                   MaterialKind.MOLECULAR, state=amplified_region)
         graph.react(name + '_pcr', 'Amplify the selected library for the study’s 14 cycles',
                     StepKind.PCR, ((gel, InputRole.TEMPLATE), (primer1, InputRole.STRUCTURAL),
-                                   (primer2, InputRole.STRUCTURAL), (pcr_enzyme, InputRole.CATALYST)),
+                                   (primer2, InputRole.STRUCTURAL), (pcr_enzyme, InputRole.CATALYST),
+                                   (pcr_program, InputRole.CONDITION)),
                     (amplified,), geometry=PCRGeometry.unavailable(
                         gel.state, reason='The retained 300 bp gel-band material supplies the library PCR template. '
                         'Guide primer 2.1 has a conditional contact on the legacy reference strand. '

@@ -320,11 +320,20 @@ def protocol_graph():
     additive = g.input("adt_additive", "1 µl 0.2 µM ADT additive CCTTGGCACCCGAGAATT*C*C", MaterialKind.OLIGO,
                        state=Construct([Segment("ADT additive (two 3′ phosphorothioates)", ADT_ADDITIVE)]),
                        source=SOURCE + " (Methods step 4.1 modification)")
-    preamp_pol = g.input("preamp_polymerase", "pre-amplification mix", MaterialKind.CATALYST)
+    preamp_mix = g.input("native_preamp_mix", "Pre-Amp Mix, separate from Pre-Amp Primers",
+                         MaterialKind.MOLECULAR, source=GUIDE + ", §4.1")
+    preamp_pol = g.product("preamp_polymerase", "Polymerase activity in the supplied Pre-Amp Mix",
+                           MaterialKind.CATALYST)
+    preamp_components = g.product("preamp_mix_components", "Other components of the same Pre-Amp Mix",
+                                  MaterialKind.MOLECULAR)
+    g.react("preamp_mix_inventory", "Identify the components supplied by one Pre-Amp Mix",
+            StepKind.GENERIC, ((preamp_mix, InputRole.TEMPLATE),),
+            (preamp_pol, preamp_components), changes_molecule=False, source=GUIDE + ", §4.1")
+    g.declare_reviewed_scope((preamp_mix.id, "preamp_mix_inventory"), GUIDE + ", §4.1")
     preamplified = g.product("preamplified", "Mixed post-PCR preparation", MaterialKind.MOLECULAR, state=pool)
     g.react("preamp", "Pre-amplify with spiked ADT additive", StepKind.PCR,
             ((recovered, InputRole.TEMPLATE), (preamp_primers, InputRole.STRUCTURAL), (additive, InputRole.STRUCTURAL),
-             (preamp_pol, InputRole.CATALYST)), (preamplified,),
+             (preamp_pol, InputRole.CATALYST), (preamp_components, InputRole.STRUCTURAL)), (preamplified,),
             geometry=PCRGeometry.unavailable(recovered.state, reason="Commercial pre-amplification primers are not printed; the pool has several precursor types."))
     tag_strand = Construct(adt_precursor().segments,
                            name="Representative captured TotalSeq-A cDNA strand before preamplification")

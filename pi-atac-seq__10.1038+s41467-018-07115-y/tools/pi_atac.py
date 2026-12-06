@@ -96,9 +96,19 @@ def protocol_graph():
                 inferred=True,source=inferred_source)
  i7=graph.input("i7_primer","well-specific i7 barcoding primer",MaterialKind.OLIGO,
                 inferred=True,source=inferred_source)
- gap_pol = graph.input("gap_fill_polymerase", "Polymerase in the NEBNext High Fidelity PCR Master Mix",
-                       MaterialKind.CATALYST)
- pcr_inputs = ((i5, InputRole.STRUCTURAL), (i7, InputRole.STRUCTURAL), (gap_pol, InputRole.CATALYST))
+ mix = graph.input("gap_fill_mix", "25 µL 2× NEBNext High Fidelity PCR Master Mix",
+                   MaterialKind.MOLECULAR)
+ gap_pol = graph.product("gap_fill_polymerase", "Polymerase in the NEBNext Master Mix",
+                         MaterialKind.CATALYST)
+ other_mix = graph.product("gap_fill_mix_components", "Other components of the same Master Mix",
+                           MaterialKind.MOLECULAR)
+ mix_source = "Chen et al., published single-cell Pi-ATAC library preparation, PMC6214962 line 222"
+ graph.react("gap_fill_mix_inventory", "Identify co-present Master Mix contributions",
+             StepKind.GENERIC, ((mix, InputRole.TEMPLATE),), (gap_pol, other_mix),
+             changes_molecule=False, source=mix_source)
+ graph.declare_reviewed_scope((mix.id, "gap_fill_mix_inventory"), mix_source)
+ pcr_inputs = ((i5, InputRole.STRUCTURAL), (i7, InputRole.STRUCTURAL),
+               (gap_pol, InputRole.CATALYST), (other_mix, InputRole.STRUCTURAL))
  carried = tuple(
      (graph.product("after_gap_fill_" + reagent.id, reagent.label, reagent.kind,
                     state=reagent.state), role)

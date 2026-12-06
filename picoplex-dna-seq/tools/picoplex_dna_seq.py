@@ -111,7 +111,22 @@ def _picoplex_graph(source: str) -> ProtocolGraph:
     g.react("index_stock_components", "Identify the two primer contributions from one selected well",
             StepKind.GENERIC, ((index_stock,InputRole.TEMPLATE),), (i5,i7),
             changes_molecule=False)
-    pcr = g.input("pcr_enzyme", "Amplification Buffer + Amplification Enzyme", MaterialKind.CATALYST)
+    buffer = g.input("pcr_buffer", "Amplification Buffer", MaterialKind.MOLECULAR)
+    water = g.input("pcr_water", "Nuclease-free water for the amplification mixture",
+                    MaterialKind.CONDITION)
+    pcr = g.input("pcr_enzyme", "Amplification Enzyme", MaterialKind.CATALYST)
+    mix = g.product("amplification_mix", "Prepared Amplification Master Mix",
+                    MaterialKind.MOLECULAR)
+    g.react("assemble_amplification_mix", "Prepare the amplification master mix",
+            StepKind.GENERIC, ((buffer, InputRole.TEMPLATE), (water, InputRole.CONDITION),
+                               (pcr, InputRole.CATALYST)), (mix,), changes_molecule=False)
+    derived_enzyme = g.product("amplification_mix_enzyme", "Enzyme in the prepared mixture",
+                               MaterialKind.CATALYST)
+    derived_mix = g.product("amplification_mix_components", "Buffer and diluent in the prepared mixture",
+                            MaterialKind.MOLECULAR)
+    g.react("amplification_mix_inventory", "Identify co-present amplification mix contributions",
+            StepKind.GENERIC, ((mix, InputRole.TEMPLATE),), (derived_enzyme, derived_mix),
+            changes_molecule=False)
     pcr_cycling = g.input("pcr_cycling",
                           "same tube, 50 µL (optional EvaGreen/fluorescein): 95 °C 4 min; "
                           "4 × (95 °C 20 s, 63 °C 25 s, 72 °C 40 s); "
@@ -123,7 +138,8 @@ def _picoplex_graph(source: str) -> ProtocolGraph:
     g.react("index_pcr", "INFERRED strand placement — amplify and install the dual indexes (example well A1)",
             StepKind.PCR,
             ((preamp, InputRole.TEMPLATE), (i5, InputRole.STRUCTURAL),
-             (i7, InputRole.STRUCTURAL), (pcr, InputRole.CATALYST),
+             (i7, InputRole.STRUCTURAL), (derived_enzyme, InputRole.CATALYST),
+             (derived_mix, InputRole.STRUCTURAL),
              (pcr_cycling, InputRole.CONDITION)), (library,),
             geometry=PCRGeometry.unavailable(
                 preamp.state,
@@ -202,7 +218,8 @@ def _picoplex_graph(source: str) -> ProtocolGraph:
     g.declare_reviewed_scope((
         "cell", "lysis_reagent", "lyse", "quasi_random_primers", "preamp_enzyme",
         "preamp_cycling", "preamp", "preamp_product", "index_stock", "index_stock_components", "i5_primer", "i7_primer",
-        "pcr_enzyme", "pcr_cycling", "index_pcr", "library", "pool", "pooled_libraries",
+        "pcr_enzyme", "pcr_buffer", "pcr_water", "assemble_amplification_mix",
+        "amplification_mix_inventory", "pcr_cycling", "index_pcr", "library", "pool", "pooled_libraries",
         "other_libraries", "ampure", "ampure_cleanup", "purified_pool"), source)
     return g.require_publishable()
 

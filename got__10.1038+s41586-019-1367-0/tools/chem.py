@@ -202,10 +202,19 @@ def protocol_graph():
  g.react('allocate','Physically allocate genotyping aliquot and transcriptome remainder',K.SPLIT,((amp,I.TEMPLATE),),(genotype,expression))
  native_expression_library(g, expression)
  reamp=g.product('reamplified','3′v2 extra3–4cycle copies plusoriginals',M.MOLECULAR,state=native_state('extra amplified copies'))
- kapa = g.input("kapa", "KAPA HiFi HotStart ReadyMix", M.CATALYST)
+ reamp_source = SOURCE + " 3′ v2 GoT aliquot reamplification"
+ kapa = g.input("kapa", "KAPA HiFi HotStart ReadyMix for the genotyping aliquot",
+                M.MOLECULAR, source=reamp_source)
+ reamp_pol = g.product("reamp_kapa_polymerase", "Polymerase activity in the ReadyMix", M.CATALYST)
+ reamp_components = g.product("reamp_kapa_components", "Other components of the same ReadyMix", M.MOLECULAR)
+ g.react("reamp_kapa_inventory", "Identify the components supplied by one ReadyMix",
+         K.GENERIC, ((kapa, I.TEMPLATE),), (reamp_pol, reamp_components),
+         changes_molecule=False, source=reamp_source)
+ g.declare_reviewed_scope((kapa.id, "reamp_kapa_inventory"), reamp_source)
  g.react("reamp", "Amplify the 3′ v2 genotyping aliquot for 3–4 additional cycles",
          K.PCR, ((genotype, I.TEMPLATE), (forward, I.STRUCTURAL),
-                 (reverse, I.STRUCTURAL), (kapa, I.CATALYST)), (reamp,),
+                 (reverse, I.STRUCTURAL), (reamp_pol, I.CATALYST),
+                 (reamp_components, I.STRUCTURAL)), (reamp,),
          geometry=PCRGeometry.unavailable(genotype.state, reason="The study reuses the 10x "
                                           "primer mix. Native duplex species and first-cycle geometry remain unassigned."))
  x=recover(g,'reamp_cleanup',reamp,'Source cleanup after3′v2 aliquot reamplification; exact ratio unassigned')
@@ -228,4 +237,4 @@ def protocol_graph():
                  '3 µL genotyping aliquot is taken later, after amplification and cleanup. The '
                  'selected guide revision and complete incoming first-strand geometry remain unassigned.'))
  return manual_scope(g)
-REVIEWED=('first_cdna','native_amp_kit','native_amp_boundary','native_cleanup_selection','native_cleanup','allocate','kapa','reamp','reamp_cleanup_selection','reamp_cleanup','si_pcr','locus_primer','target_pol','target_pcr','target_cleanup_selection','target_cleanup','p5','rpi','index_pcr','genotype_library_retain','genotype_library')
+REVIEWED=('first_cdna','native_amp_kit','native_amp_boundary','native_cleanup_selection','native_cleanup','allocate','reamp','reamp_cleanup_selection','reamp_cleanup','si_pcr','locus_primer','target_pol','target_pcr','target_cleanup_selection','target_cleanup','p5','rpi','index_pcr','genotype_library_retain','genotype_library')

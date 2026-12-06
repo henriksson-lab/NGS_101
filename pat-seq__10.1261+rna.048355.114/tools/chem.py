@@ -353,7 +353,14 @@ def protocol_graph():
     f = oligo(g, "universal", "Published universal primer", UNIVERSAL)
     index = g.input("index_primer", "ScriptSeq Index PCR reverse primer, member unresolved",
                     K.OLIGO, state=scriptseq_index_primer())
-    polymerase = g.input("pcr_reagent", "AmpliTaq Gold 360 master mix", K.CATALYST)
+    mix = g.input("pcr_reagent", "AmpliTaq Gold 360 master mix", K.MOLECULAR)
+    polymerase = g.product("pcr_polymerase", "Polymerase in the AmpliTaq Gold 360 master mix",
+                           K.CATALYST)
+    components = g.product("pcr_mix_components", "Other components of the same master mix",
+                           K.MOLECULAR)
+    g.react("pcr_mix_inventory", "Identify co-present master mix contributions",
+            S.GENERIC, ((mix, R.TEMPLATE),), (polymerase, components),
+            changes_molecule=False, source=pcr_source)
     dilution = g.input("pcr_dilution", "37 µL water added to the published 100 µL PCR mix", K.CONDITION)
     pcr_program = g.input("pcr_program", "Supplemental Methods Step 7 thermal programme",
                           K.CONDITION)
@@ -365,7 +372,8 @@ def protocol_graph():
     x = g.product("pcr_product", "Indexed PCR products with reaction companions",
                   K.MOLECULAR, state=amplicon, inferred=True)
     g.react("pcr", "Amplify and index the size-selected cDNA (16 cycles)", S.PCR,
-            ((production, R.TEMPLATE), (polymerase, R.CATALYST), (dilution, R.CONDITION),
+            ((production, R.TEMPLATE), (polymerase, R.CATALYST),
+             (components, R.STRUCTURAL), (dilution, R.CONDITION),
              (f, R.STRUCTURAL), (index, R.STRUCTURAL), (pcr_program, R.CONDITION)), (x,),
             geometry=PCRGeometry.unavailable(
                 production.state,
@@ -454,7 +462,7 @@ def protocol_graph():
         'page_elution_condition', 'page_elution', 'page_precipitation_condition', 'page_precipitation',
     ), 'Published Supplemental Methods Steps 1–6, Reagent list, and main Methods p. 1507')
     g.declare_reviewed_scope((
-        'aliquot', 'universal', 'pcr_reagent', 'pcr_dilution', 'pcr_program', 'pcr', 'agarose', 'agarose_assay_gel',
+        'aliquot', 'universal', 'pcr_reagent', 'pcr_mix_inventory', 'pcr_dilution', 'pcr_program', 'pcr', 'agarose', 'agarose_assay_gel',
         'measure_agarose', 'other_libraries', 'pool', 'facility_cleanup_condition',
         'facility_cleanup', 'quantify', 'facility_quantification_method', 'measure_cleaned_pool', 'library',
     ), 'Published Supplemental Methods Step 7 and main Methods p. 1507')

@@ -307,6 +307,20 @@ def protocol_graph():
             'and selected indexing variant remain unassigned. The carried primer is the RT primer; '
             'the trial only supplies the cycle decision.'),
         source=SOURCE)
+    v15_primer2 = Construct((
+        Segment('Illumina Small RNA PCR Primer 2',
+                'AATGATACGGCGACCACCGACAGGTTCAGAGTTCTACAGTCCGA', inferred=True),
+    ))
+    first_pcr_copy = PrimerExtension(
+        Construct(production.state.strands['cDNA'].segs,
+                  name='Retained representative PRO-cap first strand'),
+        v15_primer2, 21,
+        'The v1.5 PCR Primer 2 reference pairs with the copied 5′ RNA adapter '
+        'in the retained first strand. The vendor reference and sample kit name '
+        'leave original primer occupancy and the full pair unresolved.',
+    )
+    graph.annotate(DetailView('library_pcr', 'INFERRED — conditional v1.5 PCR Primer 2 contact',
+                              first_pcr_copy.statement, state=first_pcr_copy))
     page = graph.input('page_selection','source PAGE library purification',MaterialKind.SELECTION)
     purified = graph.product('purified_library',final.name,MaterialKind.LIBRARY,state=final)
     excluded = graph.product('page_excluded','material outside selected PAGE library band',MaterialKind.WASTE)
