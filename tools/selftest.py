@@ -1070,6 +1070,30 @@ check("checked named strands preserve unresolved whole PCR",
       [Status.ESTABLISHED, Status.ESTABLISHED, Status.UNRESOLVED])
 check("local PCR binding view retains both actual input strands",
       strand_binding.rows()[:len(strands.rows())], strands.rows())
+from circular import circularize_ssdna
+from pcr import CircularPrimerBinding
+
+circle_input = Construct([Segment("head", "AACC"), Segment("tail", "GT")])
+closed_input = circularize_ssdna(circle_input, five_prime_phosphate=True)
+across_seal = Construct([Segment("primer across the closure", "TTAC")])
+circle_binding = CircularPrimerBinding(closed_input, across_seal, 4)
+check("circular contact pairs a footprint across the covalent closure",
+      tuple("".join(part.top for part in group) for group in circle_binding.paired_segments()),
+      ("GT", "AA"))
+check.raises("circular contact rejects a footprint absent from the closed strand",
+             lambda: CircularPrimerBinding(closed_input, founder_primer, 6).paired_segments())
+extra_template = strand_graph.input("companion", "continuing second template",
+                                    MaterialKind.MOLECULAR, state=closed_input, inferred=True)
+mixture_product = strand_graph.product("mixture_amplified", "mixture library", MaterialKind.LIBRARY)
+mixture_ports = (*strand_ports, (extra_template, InputRole.TEMPLATE))
+check.raises("local contacts in a PCR mixture must name their template",
+             lambda: strand_graph.react("mixture_pcr", "Amplify", StepKind.PCR,
+                                        mixture_ports, (mixture_product,), geometry=strand_binding))
+strand_graph.react("mixture_pcr", "Amplify", StepKind.PCR, mixture_ports, (mixture_product,),
+                   geometry=replace(strand_binding, template_id=strand_template.id))
+check("a separate inferred PCR template does not alter a contact on the named template",
+      next(c.status for c in check_chemistry(strand_graph) if c.target == "mixture_pcr"
+           and c.question == "forward contact on founder"), Status.ESTABLISHED)
 from end_combinations import validate_groups
 
 extended_end_primers = tuple(

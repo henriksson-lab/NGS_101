@@ -15,7 +15,7 @@ from circular import ClosedCircle, RCAProduct, rolling_circle
 from assembly_geometry import StrandRetention, BridgedAssembly, OverlapExtension, UnresolvedOverlapExtension, ActivatedEndTransfer, DuplexEndState, LinearFivePrimeAssembly, CircularOverlapReference, DuplexPartition, strands as cohesive_strands
 from cohesive_assembly import CircularCohesiveAssembly, CohesiveFragment
 from end_combinations import EndCombinationGeometry, LoadedEndPool, validate_groups
-from pcr import PCRGeometry, PrimerExtension, StrandPCRGeometry
+from pcr import CircularPrimerBinding, PCRGeometry, PrimerExtension, StrandPCRGeometry
 from protocol_graph import (InputRole, MaterialKind, MolecularRelation,
                             ProtocolGraph, StepKind)
 from restriction import Digest, FilledDigest
@@ -683,15 +683,16 @@ def check_graph(graph: ProtocolGraph) -> tuple[Claim, ...]:
         if isinstance(step.geometry, StrandPCRGeometry):
             geometry = step.geometry
             try:
-                geometry.validate_inputs(graph, step)
-                inferred_template = any(
-                    graph.materials[port.material].inferred for port in step.inputs
-                    if port.role is InputRole.TEMPLATE)
-                for contact, extension in zip(geometry.contacts, geometry.extensions(), strict=True):
-                    start, end = extension.site()
+                template = geometry.validate_inputs(graph, step)
+                for contact, binding in zip(geometry.contacts, geometry.bindings(), strict=True):
+                    if isinstance(binding, CircularPrimerBinding):
+                        uncertain_site = any(part.inferred for group in binding.paired_segments()
+                                             for part in group)
+                    else:
+                        uncertain_site = _uncertain_construct_window(binding.template, *binding.site())
                     primer = contact.primer
-                    conditional = (inferred_template or graph.materials[contact.primer_id].inferred
-                                   or _uncertain_construct_window(extension.template, start, end)
+                    conditional = (template.inferred or graph.materials[contact.primer_id].inferred
+                                   or uncertain_site
                                    or _uncertain_construct_window(
                                        primer, len(primer) - contact.anneal_nt, len(primer)))
                     claims.append(Claim(

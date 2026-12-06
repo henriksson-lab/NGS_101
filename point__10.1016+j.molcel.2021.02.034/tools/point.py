@@ -389,13 +389,13 @@ def seq_graph():
              (polymerase, R.CATALYST)), (library,), source=VENDOR,
             geometry=PCRGeometry.unavailable(
                 precursor_region, reason="The indicated strand is a regional view of the PCR precursor. "
-                                         "Ordered primer stocks, binding geometry and exact indexes remain open."))
+                                         "The E7335 copy series applies only to the guide reference. Native ordered primer stocks, binding geometry and exact indexes remain open."))
     g.annotate(DetailView(precursor.id, "INFERRED — E7335 physical primer orders",
                           primer_source + ". These are guide references; native stock identity is open.",
                           state=primer_views))
-    g.annotate(DetailView(precursor.id, "INFERRED — E7335 index-primer contact after USER",
+    g.annotate(DetailView("kit_pcr", "INFERRED — E7335 index-primer contact after USER",
                           first_contact.statement, state=first_contact.rows()))
-    g.annotate(DetailView(precursor.id, "INFERRED — E7335 universal-primer contact on a copy",
+    g.annotate(DetailView("kit_pcr", "INFERRED — E7335 universal-primer contact on a copy",
                           second_contact.statement, state=second_contact.rows()))
     cleanup_source = ("NEB E7760S Instruction Manual v1.0, April 2017, "
                       "§§ 1.10, 2.13, 3.13, 4.9 and 5.9; study cleanup amounts unassigned.")

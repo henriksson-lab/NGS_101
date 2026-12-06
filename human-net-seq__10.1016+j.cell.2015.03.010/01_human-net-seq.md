@@ -87,3 +87,8 @@ The directly cited 2012 NET-seq protocol, *Purify DNA from gel*, steps 60–68, 
 
 The published human NET-seq protocol from Mayer and Churchman (2016), steps 103–104, identifies the Qubit dsDNA HS and Agilent Bioanalyzer high-sensitivity DNA assays. The graph follows independent aliquots to the concentration and size measurements as reference details for the endpoint QC reported in the 2015 article. The exact 2015 Table S1 and study-specific forward PCR primer remain open.
 [Published protocol, steps 103–104](https://www.cecerelab.com/_files/ugd/594009_0ee2a1fe68094ad6bf1afdbf5d1724e9.pdf)
+
+The production PCR checks the inherited oNTI231 contact on the retained
+closed cDNA. This checks local pairing while preserving the covalent
+closure. The selected forward-primer site and copying through the
+spacers remain open.

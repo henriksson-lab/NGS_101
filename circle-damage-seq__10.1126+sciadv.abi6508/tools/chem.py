@@ -77,6 +77,8 @@ def opened_adapter_region():
                  label="Printed left flank of the excised dU")
     scene.strand("right flank", [Segment("printed 3′ adapter flank, T variant", right)],
                  label="Printed right flank of the excised dU, T variant")
+    scene.strand("fragment context", [role("Lesion-opened genomic DNA with adapter-derived arms")],
+                 label="Regional views above do not establish which arms remain paired on the fragment")
     scene.note("right flank", "Regional adapter view based on NEB manual v6.1 Figure 1. Occupied arm pairing and C-ended product remain open.")
     return scene
 
@@ -117,7 +119,7 @@ def protocol_graph():
                           'Genomic endpoints and molecule-specific closure remain open.',
             )
         if kind==S.LIGATION:kw['geometry']=adapter_end_geometry(x.state)
-        if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(x.state,reason='The Methods identify the i5 and i7 primer classes, but the selected kit, exact primers and occupied sites remain open.')
+        if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(x.state,reason='PCR consumes the selected 300–1000 bp USER-treated library eluate. The printed adapter flanks below are local evidence from that precursor. The Methods identify the i5/i7 primer classes, but the oligo set and occupied sites remain open.')
         y=g.product(key+'_product',product,K.MOLECULAR,state=state);g.react(key,label,kind,inputs,(y,),**kw);x=y
     def clean(key,label):
         nonlocal x

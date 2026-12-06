@@ -163,8 +163,18 @@ def protocol_graph():
   target=g.product(prefix+'_pcr_input',label+'ss cDNA target after RNaseH',MaterialKind.MOLECULAR,state=ss)
   debris=g.product(prefix+'_rna_debris','Remaining nucleic acids and RNA hydrolysis products in the RNase H-treated mixture',MaterialKind.MOLECULAR)
   g.react(prefix+'_remove_rna','Hydrolyse templateRNA with RNaseH',StepKind.DIGESTION,((cdna,InputRole.TEMPLATE),(rnas,InputRole.TEMPLATE),(rt_other,InputRole.TEMPLATE),(rnase,InputRole.CATALYST)),(target,debris))
-  f=g.input(prefix+'_pcr_forward','common SOLiD P1 PCR primer;2009RevC guide',MaterialKind.OLIGO,state=P1)
-  r=g.input(prefix+'_pcr_reverse','SOLiD reverse-primer set member unassigned;kit6nt barcode',MaterialKind.OLIGO)
+  pcr_stock_source = "Published PARS Supplementary Methods, lines 125–128"
+  primer_inventory = g.input(prefix+'_library_primer_inventory', 'SOLiD library PCR kit primer inventory',
+                             MaterialKind.MOLECULAR, source=pcr_stock_source)
+  f = g.product(prefix+'_pcr_forward', 'Common SOLiD P1 PCR primer', MaterialKind.OLIGO,
+                state=P1, source='SOLiD Small RNA Expression Kit 4399434 Rev C, Appendix A')
+  r = g.product(prefix+'_pcr_reverse', 'Indexed reverse primer from the same kit; member unassigned',
+                MaterialKind.OLIGO)
+  g.react(prefix+'_library_primer_components', 'Identify the two library PCR primer roles',
+          StepKind.GENERIC, ((primer_inventory, InputRole.TEMPLATE),), (f, r),
+          changes_molecule=False, source=pcr_stock_source)
+  g.declare_reviewed_scope((primer_inventory.id, prefix+'_library_primer_components'),
+                           pcr_stock_source)
   pol=g.input(prefix+'_polymerase','source kit PCR;18–20rounds',MaterialKind.CATALYST)
   final=endpoint(label)
   lib=g.product(prefix+'_pcr_library',label+' amplified SOLiD library',MaterialKind.LIBRARY,state=final)

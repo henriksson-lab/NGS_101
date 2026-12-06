@@ -121,7 +121,7 @@ def _finish(g,x,prefix,ng):
  b.op(prefix + '_library_finish', 'INFERRED — amplify and index the first-strand preparation',
       ((pcr_f, R.STRUCTURAL), (pcr_r, R.STRUCTURAL), (polymerase, R.CATALYST)),
       kind=S.PCR, state=indexed, source=vendor,
-      geometry=PCRGeometry.unavailable(b.x.state, reason='Exact primer order, occupied contacts and study index are open.'))
+      geometry=PCRGeometry.unavailable(b.x.state, reason='The recovered first-strand preparation is represented with the named kit guide. Exact primer orders, first-copy sites and study index remain open.'))
  b.clean(prefix + '_pcr_cleanup', 'INFERRED — recover amplified cDNA after bead cleanup',
          ports=((beads[2], R.SELECTION),))
  g.declare_reviewed_scope(tuple(prefix + '_' + item for item in (

@@ -6,10 +6,10 @@ import seqprimers as sp
 from adapter_ligation import reported_adapter_end
 from chemdraw import Construct, Scene, Segment, feature, revcomp
 from circular import CircularizationGeometry, circularize_ssdna
-from pcr import PCRGeometry
+from pcr import PCRStrandContact, StrandPCRGeometry
 from protocol_model import role
 from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
-                            StepKind, Highlight, DetailView, Disposition, Terminal)
+                            StepKind, Highlight, Disposition, Terminal)
 
 TITLE = "Human NET-seq — nascent RNA 3′ ends"
 NOTES = "01_human-net-seq.html"
@@ -71,28 +71,6 @@ def final_library() -> tuple[Construct, tuple]:
 FINAL_LIBRARY, SEQ_PRIMERS = final_library()
 FINAL_CAPTION = ("The custom primer reads the six-base molecular barcode first, followed immediately by cDNA copied from the nascent RNA 3′ end.")
 SEQUENCING_INTRO = ("oLSC006 is the published custom sequencing primer. The run is single-read; its first genomic base marks the engaged polymerase.")
-
-def reverse_primer_region(circle, primer: Construct) -> Scene:
-    """Check the inherited oligo on its local site in the 2015 circle."""
-    site = revcomp(primer.top())
-    start = circle.sequence.index(site)
-    if circle.sequence.find(site, start + 1) != -1 or start + len(site) > len(RT_PRIMER_5):
-        raise ValueError("NET-seq reverse primer must match one site in the RT primer tract")
-    scene = Scene()
-    nascent_copy = tuple(circle.linear)[-1]
-    scene.strand("circle tract", [
-        nascent_copy,
-        Segment("closure-adjacent bases", circle.sequence[:start]),
-        Segment("reverse-primer site", site),
-    ], label="Local view across the cDNA circle seal")
-    scene.junction("circle tract", nascent_copy.name, "closure-adjacent bases",
-                   "Circularized original cDNA ends")
-    scene.anneal("reverse primer", primer.segments, to="circle tract",
-                 pair=(primer.segments[-1].name, "reverse-primer site"),
-                 label="Inherited oNTI231 compatibility")
-    scene.arrow("reverse primer", "extension toward circle closure")
-    return scene
-
 
 def linker_state():
     scene = Scene()
@@ -233,7 +211,9 @@ def protocol_graph():
     forward=graph.input("index_forward","index-forward PCR strand — actual 2015 ordered member unassigned",
                         MaterialKind.OLIGO, source=SOURCE+" (ordered strand unassigned in this model)")
     reverse=graph.input("reverse_primer","published NET-seq reverse PCR primer",
-                        MaterialKind.OLIGO, state=Construct([Segment("reverse PCR primer", REVERSE_PCR)], name="oNTI231"))
+                        MaterialKind.OLIGO, state=Construct(
+                            [Segment("reverse PCR primer", REVERSE_PCR, inferred=True)],
+                            name="oNTI231"), inferred=True)
     polymerase=graph.input("pcr_polymerase","Phusion DNA polymerase (inherited 2012 method)",MaterialKind.CATALYST)
     amplified=graph.product("amplified",
                             "PCR mixture with amplified NET-seq target and possible primer-derived products",
@@ -242,11 +222,14 @@ def protocol_graph():
                                    MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
     library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,
                           state=FINAL_LIBRARY, source=SOURCE+" (outer PCR arm unassigned)")
-    graph.react("library_pcr","Amplify and index the depleted circles",StepKind.PCR,
+    graph.react("library_pcr","INFERRED contact — amplify and index the depleted circles",StepKind.PCR,
                 ((depleted,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
                  (reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
-                (amplified,),geometry=PCRGeometry.unavailable(
-                    depleted.state, reason="The inherited reverse primer has a checked local site. The selected forward strand and its native site remain unassigned."))
+                (amplified,),geometry=StrandPCRGeometry(
+                    depleted.state,
+                    (PCRStrandContact("circle", reverse.id, reverse.state, len(REVERSE_PCR)),),
+                    "The inherited oNTI231 contact is compatible with the closed human cDNA. "
+                    "The selected forward strand, its native site and reciprocal copying remain open."))
     final_gel=graph.input("final_gel", "post-PCR PAGE selection in the inherited 2012 procedure", MaterialKind.SELECTION)
     rejected_pcr=graph.product("rejected_pcr", "gel-excluded PCR products, including primer carryover when present", MaterialKind.WASTE)
     graph.react("select_library", "Excise the informative PCR band; avoid primer-carryover bands", StepKind.SELECTION,
@@ -291,9 +274,6 @@ def protocol_graph():
                     changes_molecule=False, source=qc_source)
         graph.mark_terminal(Terminal(measured.id, Disposition.QC, "Analytical measurement."))
         graph.declare_reviewed_scope((assay.id, key + "_measure"), qc_source)
-    graph.annotate(DetailView("library_pcr", "INFERRED — inherited reverse-primer site",
-        "The inherited oNTI231 pairs with the human RT primer tract and points across the circle seal. The cDNA supplies the template in that direction. A complete reciprocal copy through the internal spacers or a native site for the selected 2015 forward primer remains unassigned.",
-        state=reverse_primer_region(depleted.state, reverse.state)))
     graph.annotate(Highlight("library_pcr", "Predecessor primers and background are version-specific",
         "The 2011 yeast precursor figure shows reading into the insert from the RNA 3′ linker-derived side. "
         "That precursor uses the same oLSC006 sequencing primer but reports a "

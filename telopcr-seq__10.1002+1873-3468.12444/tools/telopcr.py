@@ -8,7 +8,7 @@ from chemdraw import Construct, Scene, Segment, oligo, revcomp
 from dumbbell import (Dumbbell, dumbbell_rows, smrtbell_circuit,
                       smrtbell_sequencing_plan)
 from endprep import EndPreparedDuplex, dA_tailed_scene, ligation_product_scene
-from pcr import PCRGeometry
+from pcr import PCRStrandContact, StrandPCRGeometry
 from protocol_graph import (DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph,
                             SourceClaim, SourceDiscrepancy, StepKind, Terminal)
 from telomere import TelomereEnd
@@ -125,9 +125,11 @@ def protocol_graph():
         "subtelomere_primer", "chromosome-end-specific subtelomere PCR primer",
         MaterialKind.OLIGO, state=(SUBTELOMERIC_PRIMER_1, SUBTELOMERIC_PRIMER_2),
         source=SOURCE + " (Materials and Methods)")
+    anchor_order = Construct([Segment("anchor PCR primer", ANCHOR_PCR_PRIMER, "r3")],
+                             name="Shared terminal-anchor PCR primer")
     anchor_primer = graph.input(
         "anchor_primer", "shared terminal-anchor PCR primer", MaterialKind.OLIGO,
-        state=ANCHOR_PCR_PRIMER, source=SOURCE + " (Materials and Methods)")
+        state=anchor_order, source=SOURCE + " (Materials and Methods)")
     polymerase = graph.input(
         "pcr_polymerase",
         "Taq (Roche, 5% DMSO; primer 1), iProof GC buffer (primer 2) or LongAmp Taq 2X; 45 cycles, 2 µL ligation per 50 µL",
@@ -144,9 +146,11 @@ def protocol_graph():
     graph.mark_terminal(Terminal(reserve.id, Disposition.UNRESOLVED,
                                  "Untransferred amount and subsequent fate are unassigned."))
     amplicons = []
-    geometry = PCRGeometry.unavailable(
-        anchored.state, reason="The anchor-primer landing on the tagged strand is shown above. "
-                               "Full paired PCR geometry requires the chromosome-specific subtelomeric site.")
+    geometry = StrandPCRGeometry(
+        anchored.state,
+        (PCRStrandContact("G-rich strand", anchor_primer.id, anchor_order, len(ANCHOR)),),
+        "The source anchor primer contacts the ligated anchor on the denatured G-rich strand. "
+        "The chromosome-specific subtelomeric site and paired product remain unresolved.")
     for index, template in enumerate(templates, 1):
         suffix = "" if index == 1 else f"_{index}"
         product = graph.product("amplicon"+suffix, f"TeloPCR reaction {index}",

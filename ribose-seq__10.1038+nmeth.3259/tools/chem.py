@@ -194,6 +194,13 @@ def protocol_graph():
                        pcr2_extension.statement, state=pcr2_extension.rows()))
  g.annotate(DetailView('pcr', 'INFERRED — PCR.1 binds the conditional PCR.2 copy',
                        pcr1_extension.statement, state=pcr1_extension.rows()))
+ daughter = Scene()
+ daughter.strand('PCR.2 daughter', list(pcr2_extension.product()),
+                 label='INFERRED — new linear PCR.2 copy, schematic interval')
+ g.annotate(DetailView('pcr', 'INFERRED — first linear daughter from the circular template',
+                       'PCR.1 can use the copied distal interval if the first strand reaches it. '
+                       'The shown linear boundaries are a reference window, not native copy endpoints.',
+                       state=daughter))
  page_aliquot=g.product('page_aliquot','Analytical aliquot for6%PAGE confirmation; amount unassigned',K.QC,state=amplified.state)
  retained_pcr=g.product('retained_pcr','PCR material retained for library purification',K.MOLECULAR,state=amplified.state)
  g.react('split_page','Reserve analytical PAGE aliquot and retain library material',S.SPLIT,((amplified,R.TEMPLATE),),(page_aliquot,retained_pcr),changes_molecule=False)

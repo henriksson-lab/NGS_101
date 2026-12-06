@@ -3,7 +3,7 @@ from types import SimpleNamespace
 from chemdraw import Construct, Scene, Segment, complement_segments, revcomp, panel
 from protocol_model import role
 from circular import CircularizationGeometry
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_graph import Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind
 import seqprimers as sp
 import stlfr_chem as S
@@ -148,7 +148,15 @@ def protocol_graph():
     amplicon=selected_amplified_copy(current.state,p1.state,p2.state)
     amplified=g.product('amplified','source co-barcoded PCR products',MaterialKind.MOLECULAR,state=amplicon)
     originals=g.product('originals','bead-tethered originals/RNAbridge/blockedBranchB and other unassigned polymers',MaterialKind.MOLECULAR,state=current.state)
-    g.react('pcr','Amplify actual native3′branch-ligated lineage withPCR1/PCR2',StepKind.PCR,((current,InputRole.TEMPLATE),(p1,InputRole.STRUCTURAL),(p2,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amplified,originals),geometry=PCRGeometry.unavailable(current.state,reason='PCR2 can bind the full covalent BranchT end after denaturation. PCR1 can bind the copied bead-side common region. Genomic break and gap geometry and the actual sequence of first-cycle events remain unassigned.'))
+    g.react('pcr', 'Amplify the retained branch-ligated DNA with PCR1 and PCR2',
+            StepKind.PCR, ((current, InputRole.TEMPLATE), (p1, InputRole.STRUCTURAL),
+                           (p2, InputRole.STRUCTURAL), (pol, InputRole.CATALYST)),
+            (amplified, originals), geometry=StrandPCRGeometry(
+                current.state, (PCRStrandContact('barcoded', p2.id, p2.state, len(S.PCR2)),),
+                'PCR2 can pair to BranchT on the covalent barcoded strand after denaturation. '
+                'PCR1 pairs on a complementary daughter. Native gaps, the complete first-cycle '
+                'order and occupied product geometry remain unresolved.',
+            ))
     g.mark_terminal(Terminal(originals.id,Disposition.UNRESOLVED,'PCRcopies do not establish disposal ofbiotin-tethered originals orblocked/ribose strands; physical recovery unassigned.'))
     amplified=wash(g,'pcr_cleanup',amplified,'Originalstep81→59–60:AgencourtXPpurification; source no barcode-ambiguity rejection')
     circle=g.product('native_circle','reportedBGIcircle; native strand/closure geometry unassigned',MaterialKind.MOLECULAR,state=native_readout_state('BGIcircle'))

@@ -243,7 +243,7 @@ def protocol_graph():
         amplified=product('amplified',final.name, state=final,inferred=True,source=SOURCE+'; dated manufacturer reference assignment remains conditional')
         step('pcr',f'INFERRED — amplify using the dated platform reference; {PCR_CYCLES} source PCR cycles',StepKind.PCR,
              ((clean,InputRole.TEMPLATE),(p1,InputRole.STRUCTURAL),(p2,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(amplified,),
-             geometry=PCRGeometry.unavailable(clean.state,reason='The final vendor architecture is source-positive, but actual study ordering primers, selected members and exact annealing geometry remain unassigned; no source absence is accepted.'))
+             geometry=PCRGeometry.unavailable(clean.state,reason='The dated guide places PCR after recovery of the random-primed duplex. The guide supports the finished architecture; exact oligo orders, selected members and occupied sites of the study precursor remain open.'))
         post_cleanup=add('post_pcr_cleanup','dated guide post-PCR magnetic purification',MaterialKind.SELECTION)
         library=product('library_before_qc',final.name,kind=MaterialKind.LIBRARY,state=final,inferred=True,source=SOURCE+'; dated guide assignment remains conditional')
         post_waste=product('post_pcr_waste','non-retained PCR cleanup fraction',kind=MaterialKind.WASTE)

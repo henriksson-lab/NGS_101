@@ -401,14 +401,51 @@ def protocol_graph():
             ((duplex, InputRole.TEMPLATE), (dp5, InputRole.STRUCTURAL),
              (dp3, InputRole.STRUCTURAL), (hifi, InputRole.CATALYST)), (pre,),
             geometry=geometry, relations=(MolecularRelation.PCR_PRODUCT,))
-    dsn_prep=g.input("dsn_preparation", "1.8×SPRI; ES-1 80–100ng, skip150–350gel;98°C2min then68°C5h reannealing", MaterialKind.CONDITION)
-    dsn=g.input("dsn", "DSN1U/µl2µl;68°C25min, stopsolution and1.8×SPRI", MaterialKind.CATALYST)
-    surviving=g.product("dsn_survivors", "ES-1 surviving cDNA population after DSN; native ss/ds ends unassigned", MaterialKind.MOLECULAR,
-        state=molecule("actual post-DSN candidates", (role("remaining cDNA species; duplex extent and surviving PCR ends unassigned"),)))
-    hydrolysed=g.product("dsn_hydrolysates", "DSN-derived DNA products; cleanup partition unassigned", MaterialKind.MOLECULAR)
-    g.react("dsn_deplete", "ES-1: reanneal and digest rapidly forming abundant duplexes with DSN", StepKind.DIGESTION,
-        ((pre,InputRole.TEMPLATE),(dsn_prep,InputRole.CONDITION),(dsn,InputRole.CATALYST)),(surviving,hydrolysed))
-    g.mark_terminal(Terminal(hydrolysed.id, Disposition.UNRESOLVED, "DSN hydrolysis does not establish quantitative physical exclusion through the source1.8×SPRI cleanup."))
+    dsn_source = "Nguyen et al. 2016, DSN approach (ES-1), PMC4931010 lines 203–205"
+    pre_cleanup = g.input("dsn_pre_cleanup", "1.8× SPRISelect before DSN", MaterialKind.SELECTION)
+    pre_dsn = g.product("dsn_preamp_eluate", "Recovered preamplified DNA for DSN",
+                        MaterialKind.MOLECULAR, state=pre.state)
+    initial_rejects = g.product("dsn_pre_cleanup_rejects", "Pre-DSN bead cleanup fractions",
+                                MaterialKind.WASTE)
+    g.react("recover_pre_dsn", "Recover the preamplified DNA by SPRISelect",
+            StepKind.CLEANUP, ((pre, InputRole.TEMPLATE), (pre_cleanup, InputRole.SELECTION)),
+            (pre_dsn, initial_rejects), source=dsn_source)
+    g.discard(initial_rejects, "Outside the selected preamplified DNA eluate.")
+    dsn_prep = g.input("dsn_preparation", "ES-1: reanneal the eluate for DSN without pre-DSN gel selection",
+                       MaterialKind.CONDITION)
+    dsn = g.input("dsn", "Duplex-specific nuclease", MaterialKind.CATALYST)
+    digested = g.product(
+        "dsn_digest_mixture", "Digest mixture with remaining DNA and hydrolysis products",
+        MaterialKind.MOLECULAR, state=molecule("Post-DSN digest", (
+            role("Remaining cDNA species with unresolved ends"),
+            role("Co-present DNA hydrolysis products"),
+        )),
+    )
+    g.react("dsn_deplete", "ES-1: reanneal and digest rapidly forming duplexes",
+            StepKind.DIGESTION, ((pre_dsn, InputRole.TEMPLATE), (dsn_prep, InputRole.CONDITION),
+                                 (dsn, InputRole.CATALYST)), (digested,), source=dsn_source)
+    stop = g.input("dsn_stop_solution", "Source DSN stop solution and transfer to ice",
+                   MaterialKind.CONDITION)
+    stopped = g.product("dsn_stopped", "Stopped DSN reaction mixture", MaterialKind.MOLECULAR,
+                        state=digested.state)
+    g.react("stop_dsn", "Stop the DSN reaction before bead purification", StepKind.QUENCHING,
+            ((digested, InputRole.TEMPLATE), (stop, InputRole.CONDITION)), (stopped,),
+            changes_molecule=False, source=dsn_source)
+    beads = g.input("post_dsn_beads", "1.8× SPRISelect after DSN", MaterialKind.SELECTION)
+    surviving = g.product(
+        "dsn_survivors", "Recovered post-DSN DNA submitted to PE-primer PCR",
+        MaterialKind.MOLECULAR, state=molecule("Recovered post-DSN DNA", (
+            role("Recovered cDNA classes with unresolved pairing and PCR ends"),
+        )),
+    )
+    rejects = g.product("dsn_cleanup_rejects", "Material outside the retained post-DSN eluate",
+                        MaterialKind.WASTE)
+    g.react("recover_post_dsn", "Purify stopped DSN reaction with SPRISelect",
+            StepKind.CLEANUP, ((stopped, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+            (surviving, rejects), source=dsn_source)
+    g.discard(rejects, "Physical cleanup fractions. Their class composition remains unassigned.")
+    g.declare_reviewed_scope(("dsn_pre_cleanup", "recover_pre_dsn", "dsn_stop_solution",
+                              "stop_dsn", "post_dsn_beads", "recover_post_dsn"), dsn_source)
     pe1 = g.input("pe1", "Illumina PE PCR Forward Primer 1.0", MaterialKind.OLIGO,
                   state=mc.PE1)
     pe2 = g.input("pe2", "Illumina PE PCR Reverse Primer 2.0", MaterialKind.OLIGO,

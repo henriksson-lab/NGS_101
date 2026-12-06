@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from typing import Protocol, Sequence
 
 import seqprimers
+from circular import ClosedCircle
 from chemdraw import (ArrowVisual, Construct, Row, Scene, Segment, SpanVisual, StrandVisual,
                       is_real_dna, iupac_complement, revcomp, strand_row)
 
@@ -362,12 +363,66 @@ class PCRStrandContact:
 
 
 @dataclass(frozen=True)
-class StrandPCRGeometry:
-    """Local contacts on drawn strands of a PCR input with unresolved full geometry."""
+class CircularPrimerBinding:
+    """An exact primer footprint on a closed DNA strand, without a copying claim."""
 
-    template: Scene
+    template: ClosedCircle
+    primer: Construct
+    anneal_nt: int
+
+    def paired_segments(self) -> tuple[tuple[Segment, ...], tuple[Segment, ...]]:
+        from assembly_geometry import dna_window
+
+        circle = self.template.linear
+        if not 0 < self.anneal_nt <= min(len(circle), len(self.primer)):
+            raise ValueError("circular PCR contact needs a footprint fitting both inputs")
+        _, paired, _ = PrimerExtension._split(
+            self.primer, len(self.primer) - self.anneal_nt, len(self.primer))
+        primer_site = "".join(part.top.upper() for part in paired)
+        if set(primer_site) - set("ACGT"):
+            raise ValueError("circular PCR contact needs explicit primer bases")
+        site = revcomp(primer_site)
+        sequence = "".join("?" * len(part) if part.placeholder else part.top.upper()
+                           for part in circle)
+        around = sequence + sequence[:self.anneal_nt - 1]
+        hits = [start for start in range(len(circle)) if around.startswith(site, start)]
+        if len(hits) != 1:
+            raise ValueError("circular PCR primer must have one exact site on the closed strand")
+        start, = hits
+        end = start + self.anneal_nt
+        first = dna_window(circle, start, min(end, len(circle)), prefix="site / ",
+                           whole_placeholders=True)
+        second = ()
+        if end > len(circle):
+            second = dna_window(circle, 0, end - len(circle), prefix="site across closure / ",
+                                whole_placeholders=True)
+        if any(part.placeholder for part in (*first, *second)):
+            raise ValueError("circular PCR contact cannot pair with an unknown interval")
+        return tuple(first), tuple(second)
+
+    def rows(self) -> list[Row]:
+        first, second = self.paired_segments()
+        tail, paired, _ = PrimerExtension._split(
+            self.primer, len(self.primer) - self.anneal_nt, len(self.primer))
+        scene = Scene()
+        scene.strand("circle site", [*first, *second], mod5="…", mod3="…",
+                     label="Local site on the closed strand")
+        if second:
+            scene.junction("circle site", first[-1].name, second[0].name, "Circle closure")
+        scene.anneal("primer", [*tail, *paired], to="circle site",
+                     pair=(paired[-1].name, first[0].name), label=self.primer.name,
+                     unpaired=tuple(part.name for part in tail))
+        return scene.rows()
+
+
+@dataclass(frozen=True)
+class StrandPCRGeometry:
+    """Local contacts on actual PCR inputs with unresolved full geometry."""
+
+    template: Scene | ClosedCircle
     contacts: tuple[PCRStrandContact, ...]
     statement: str
+    template_id: str = ""
 
     availability = "strand_contacts"
 
@@ -375,27 +430,40 @@ class StrandPCRGeometry:
         assignments = {(contact.strand, contact.primer_id) for contact in self.contacts}
         if not assignments or len(assignments) != len(self.contacts) or not self.statement.strip():
             raise ValueError("PCR strand geometry needs distinct contacts and a source scope")
-        self.extensions()
+        self.bindings()
 
-    def extensions(self) -> tuple[PrimerExtension, ...]:
-        extensions = []
+    def bindings(self) -> tuple[PrimerExtension | CircularPrimerBinding, ...]:
+        bindings = []
         for contact in self.contacts:
+            if isinstance(self.template, ClosedCircle):
+                if contact.strand != "circle":
+                    raise ValueError("a closed PCR input has one strand named circle")
+                binding = CircularPrimerBinding(self.template, contact.primer, contact.anneal_nt)
+                binding.paired_segments()
+                bindings.append(binding)
+                continue
             strand = self.template.strands.get(contact.strand)
             if strand is None:
                 raise ValueError(f"unknown PCR template strand {contact.strand!r}")
-            extensions.append(PrimerExtension(
+            bindings.append(PrimerExtension(
                 Construct(strand.segs, name=strand.label or contact.strand),
                 contact.primer, contact.anneal_nt, self.statement,
                 template_mod3=strand.mod3,
             ))
-        return tuple(extensions)
+        return tuple(bindings)
 
-    def validate_inputs(self, graph, step) -> None:
+    def validate_inputs(self, graph, step):
         from protocol_graph import InputRole, MaterialKind
 
-        templates = [graph.materials[port.material] for port in step.inputs
-                     if port.role is InputRole.TEMPLATE]
-        if len(templates) != 1 or templates[0].state is not self.template:
+        templates = {port.material: graph.materials[port.material]
+                     for port in step.inputs if port.role is InputRole.TEMPLATE}
+        if self.template_id:
+            template = templates.get(self.template_id)
+        elif len(templates) == 1:
+            template, = templates.values()
+        else:
+            raise ValueError("PCR strand contacts need a named template input in a mixture")
+        if template is None or template.state is not self.template:
             raise ValueError("PCR strand contacts require the actual displayed template input")
         primers = {port.material: graph.materials[port.material] for port in step.inputs
                    if port.role is InputRole.STRUCTURAL
@@ -405,11 +473,12 @@ class StrandPCRGeometry:
             if primer is None or not PrimerExtension.matches_reference(
                     PrimerExtension._reference(primer), contact.primer):
                 raise ValueError(f"PCR strand contact needs matching primer input {contact.primer_id!r}")
-        self.extensions()
+        self.bindings()
+        return template
 
     def rows(self) -> list[Row]:
         rows = list(self.template.rows())
-        for contact, extension in zip(self.contacts, self.extensions(), strict=True):
+        for contact, binding in zip(self.contacts, self.bindings(), strict=True):
             rows.append(Row(chunks=[(f"Contact on {contact.strand}", None, False)]))
-            rows.extend(extension.rows())
+            rows.extend(binding.rows())
         return rows

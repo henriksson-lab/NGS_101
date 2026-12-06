@@ -216,19 +216,23 @@ def protocol_graph():
     clean=graph.product("clean_circle","purified ssDNA circle target",MaterialKind.MOLECULAR,state=circle.state)
     wash=graph.product("circle_wash","column flowthrough and wash fractions",MaterialKind.WASTE)
     graph.react("purify_circle","Purify circles before qPCR-monitored amplification",StepKind.CLEANUP,((circle,InputRole.TEMPLATE),(column,InputRole.SELECTION)),(clean,wash));graph.discard(wash,"Physically separated source column fractions.")
-    f=graph.input("library_forward","Flynn2016 P5Solexa primer",MaterialKind.OLIGO,state=P5)
-    r=graph.input("library_reverse","Flynn2016 P3Solexa primer",MaterialKind.OLIGO,state=P3)
+    pcr_source = "Flynn et al. 2016, cited library preparation, steps 59–61"
+    f = graph.input("library_forward", "Flynn 2016 P5-Solexa primer", MaterialKind.OLIGO,
+                    state=Construct([Segment("P5-Solexa", P5)]), source=pcr_source)
+    r = graph.input("library_reverse", "Flynn 2016 P3-Solexa primer", MaterialKind.OLIGO,
+                    state=Construct([Segment("P3-Solexa", P3)]), source=pcr_source)
     pol=graph.input("library_polymerase","PhusionHF/SYBRGreen;source qPCR-monitoredcycles",MaterialKind.CATALYST)
     library=graph.product("library_library","source-limited expected2016 PCR library",MaterialKind.LIBRARY,state=FINAL_LIBRARY)
     graph.react("library_pcr","Amplify actual ss-circle target with inherited primer pair",StepKind.PCR,((clean,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(library,),geometry=PCRGeometry.unavailable(clean.state,reason="Actual spacer-containing ss-circle is the template. Native first-copy/recopy/primer-bounded arc remains unconstructed model work; source primers do not justify a completed duplex input or copying through non-nucleotide spacers."))
     # Both geometry and primer come from the selected circle and declared stock.
     rt_body = next(part.top for part in clean.state.strands['circle'].segs
                    if part.name == '2016 RT body')
+    primer = f.state.top()
     footprint_length = max(n for n in range(1, len(rt_body) + 1)
-                           if rt_body.startswith(revcomp(f.state[-n:])))
+                           if rt_body.startswith(revcomp(primer[-n:])))
     body = Segment('RT-body contact window', rt_body[:footprint_length], inferred=True)
-    paired = Segment('P5-Solexa 3′ contact', f.state[-footprint_length:], inferred=True)
-    tail = Segment('Unpaired P5-Solexa tail', f.state[:-footprint_length], inferred=True)
+    paired = Segment('P5-Solexa 3′ contact', primer[-footprint_length:], inferred=True)
+    tail = Segment('Unpaired P5-Solexa tail', primer[:-footprint_length], inferred=True)
     local_contact = Scene()
     local_contact.strand('circle window', (body,))
     local_contact.anneal('P5-Solexa', (tail, paired), to='circle window',

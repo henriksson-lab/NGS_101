@@ -4692,3 +4692,14 @@ views. DMS-MaPseq and human NET-seq have concrete local evidence to check
 first. Keep vendor examples and conditional precursor reconstructions in
 their reference views. Continue the production PCR queue with new
 protocols that meet the same evidence standard.
+
+### Checkpoint 8080 circular and multi-template PCR inputs
+
+Prioritize source-qualified contacts that are still detached because the
+actual precursor is a closed circle or the reaction carries several
+template classes. Check whether each modeled contact belongs to a
+specific physical input and whether it crosses the circular closure or
+a spacer. Preserve the closed state and shared primer stock. Compare
+human NET-seq, Rend-seq and DM-tRNA-seq as candidate cases. Continue the
+production PCR queue with newly reviewed protocols and retain explicit
+holds for unresolved native stocks or sites.

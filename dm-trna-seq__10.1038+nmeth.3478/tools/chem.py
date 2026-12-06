@@ -4,7 +4,7 @@ from __future__ import annotations
 from chemdraw import Construct, Scene, Segment, feature, revcomp
 from circular import CircularizationGeometry
 import illumina as il
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import closed_circle, molecule, role
 
@@ -210,9 +210,15 @@ def protocol_graph():
                 ((indexed, InputRole.TEMPLATE), (recovered, InputRole.TEMPLATE),
                  (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (library,),
-                geometry=PCRGeometry.unavailable(indexed.state,
-                    reason='The local indexed copy retains an overhang. The selected index and complete '
-                           'later duplex are unassigned, and original circles can remain in the tube.'))
+                geometry=StrandPCRGeometry(
+                    indexed.state,
+                    (PCRStrandContact('indexed reverse copy', forward.id, forward.state,
+                                      len(forward_body)),
+                     PCRStrandContact('first forward copy', reverse.id, reverse.state,
+                                      len(REVERSE_ANNEAL))),
+                    'The contacts are checked on the two copied strands. Original circles '
+                    'remain a separate template input; later products and the selected index remain open.',
+                    template_id=indexed.id))
     graph.sequence(library, SequencingPlan(library=FINAL_LIBRARY, limitation=SEQUENCING_UNAVAILABLE))
     graph.declare_reviewed_scope(tuple(graph.steps) + tuple(graph.materials), graph.authority)
     return graph.require_publishable()

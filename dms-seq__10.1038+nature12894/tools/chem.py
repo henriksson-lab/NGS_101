@@ -194,7 +194,14 @@ def protocol_graph() -> ProtocolGraph:
     forward = graph.input("library_forward", "DMS-seq library forward PCR primer (member unassigned)", MaterialKind.OLIGO)
     reverse = graph.input("library_reverse", "DMS-seq library reverse PCR primer (indexing unassigned)", MaterialKind.OLIGO)
     polymerase = graph.input("library_polymerase", "DMS-seq library PCR mix (identity unassigned)", MaterialKind.CATALYST)
-    library = graph.product("library_library", "DMS-seq Illumina sequencing library", MaterialKind.LIBRARY, state=FINAL_LIBRARY)
+    product = Scene.duplex(
+        [Segment("Adapter-bounded PCR product with unresolved sequence", "N" * 24,
+                 placeholder=True)],
+        label="New amplified duplex class from circular cDNA (schematic width)",
+    )
+    product.note("top", "PCR adds Illumina-compatible ends; actual arm lengths and insert are unassigned.")
+    library = graph.product("library_library", "DMS-seq Illumina sequencing library",
+                            MaterialKind.LIBRARY, state=product)
     graph.react("library_pcr", "Introduce Illumina sequencing adapters by 8–10 PCR cycles", StepKind.PCR,
                 ((circle, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL),
                  (polymerase, InputRole.CATALYST)), (library,), geometry=PCRGeometry.unavailable(circle.state,

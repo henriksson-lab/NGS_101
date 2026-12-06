@@ -355,8 +355,10 @@ distinction does not waive source checks or establish that information is absent
   only. Keep the full PCR unresolved until both sites and the relevant product
   relation can be verified. For a single strand or asymmetric founder
   scene, use `StrandPCRGeometry` with the actual template state, named
-  strands and structural primer inputs. Its verified contacts leave the
-  full PCR unresolved.
+  strands and structural primer inputs. For a closed circle, use the
+  strand name `circle` and preserve the closed material. If several
+  templates continue in the PCR, name the material carrying the contact.
+  The local checks leave the full PCR unresolved.
 - **Component inventories preserve the source stock.** Use an unchanged generic
   step for co-present views of one supply. Keep formulation and allocation
   limits visible. For unresolved physical operations, keep the specific evidence

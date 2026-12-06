@@ -95,3 +95,7 @@ The published indexed reverse primer makes the next modeled copy from
 the first circle-derived strand. Its local 3′ contact is checked and the
 copy retains the unassigned sample-index feature. The complete native
 duplex and selected barcode remain open.
+
+The continued PCR checks both primer contacts on the copied strands.
+Original circles remain a separate template input. Which other products
+form and which indexed member was selected remain open.

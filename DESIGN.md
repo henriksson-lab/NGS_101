@@ -1020,7 +1020,10 @@ evidence supports no usable contact.
 Strand-contact geometry checks local initiating contacts against named strands
 in the actual incoming scene. The primer for each contact must be a structural
 input to the PCR. This supports single-stranded and asymmetric founders
-without requiring a completed duplex or assigning a full amplicon.
+without requiring a completed duplex or assigning a full amplicon. A closed
+circle can carry a footprint across its closure. The check pairs only the
+supported site and makes no strand traversal claim. A reaction with several
+template inputs names the material carrying the checked contacts.
 
 **Why.** PCR defines which part of a molecule survives and which adapter tails are added.
 A finished amplicon by itself cannot distinguish those choices or reveal an incorrectly

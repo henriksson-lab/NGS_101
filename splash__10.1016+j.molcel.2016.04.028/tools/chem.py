@@ -364,7 +364,8 @@ def protocol_graph():
                     circle.state,
                     reason="Actual modified circular ss-cDNA is the input. The references show "
                            "conditional universal-primer pairing on the circle and indexed-primer "
-                           "pairing on its copy. Fig. S2F fixes the paired intervals drawn after PCR. "
+                           "pairing on its copy. Fig. S2F supports the post-PCR paired intervals. "
+                           "Those product intervals do not establish an initial circle contact. "
                            "First-copy extent, occupied sites and selected index remain unresolved."))
     graph.mark_terminal(Terminal(pcr_residual.id,Disposition.UNRESOLVED,'PCR does not establish destruction/removal of the modified originalcircle or off-target products. Native class recovery at final gel selection remains unassigned.'))
     graph.annotate(SourceDiscrepancy(
