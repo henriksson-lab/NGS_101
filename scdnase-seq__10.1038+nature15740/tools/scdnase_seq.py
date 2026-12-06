@@ -8,7 +8,7 @@ from __future__ import annotations
 from protocol_graph import DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import closed_circle, role
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
-from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
+from adapter_ligation import AdapterLigationGeometry
 import illumina as il
 import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, feature
@@ -58,7 +58,7 @@ def adapter_scene() -> Scene:
     sc.anneal("top", adapter_top(), to="bottom", pair=("stem", "stem complement"),
               label="5'-phosphorylated strand", mod5="p",
               unpaired=("unpaired Read 2 arm",))
-    sc.mark("bottom", "3' T", "ligation overhang")
+    sc.overhang("bottom", "3' T", polarity="3-prime", text="ligation overhang")
     return sc
 
 
@@ -203,8 +203,7 @@ def protocol_graph():
         source=source+"; inferred representative target only; carrier products unresolved")
     g.react("adapter_ligation","Ligate the Multiplexing adapter",StepKind.LIGATION,
         ((tailed,InputRole.TEMPLATE),(adapters,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),
-        (ligated,),geometry=reported_adapter_end("Multiplexing adapter",kind="cohesive",polarity="3-prime",
-            terminal_sequence="T",substrate_scenes=(a_tailed_fragment_scene(),),
+        (ligated,),geometry=AdapterLigationGeometry.known("cohesive", tailed.state, adapters.state,
             statement="Vendor obsolete Multiplexing oligos have a3′T strand for the source-qualified end-preparation reference."))
     p5=g.input("p5_primer","Multiplexing PCR Primer1.0",MaterialKind.OLIGO,state=tuple(p5_primer()))
     p7=g.input("indexed_p7_primer","Multiplexing indexed primer architecture (six-base index)",MaterialKind.OLIGO,state=tuple(indexed_p7_primer()))

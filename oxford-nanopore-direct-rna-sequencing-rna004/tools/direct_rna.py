@@ -65,10 +65,16 @@ def protocol_graph():
             changes_molecule=False)
     rt = g.input("rt", "Induro reverse transcriptase in reaction buffer", MaterialKind.CATALYST)
     dntps = g.input("rt_dntps", "dNTPs in the reverse-transcription mix", MaterialKind.MOLECULAR)
-    hybrid_view = Scene()
-    hybrid_view.strand("adapted native RNA", [molecular_role("RNA body"), POLY_A_WINDOW,
-                                            molecular_role("RTA; attachment details unassigned")])
-    hybrid_view.strand("stabilizing cDNA", [molecular_role("cDNA; copied span unassigned")], rev=True)
+    def native_hybrid_view(*, rla_attached=False):
+        view = Scene()
+        view.strand("adapted native RNA", [molecular_role("RNA body"), POLY_A_WINDOW,
+                                          molecular_role("RTA; attachment details unassigned")])
+        view.strand("stabilizing cDNA", [molecular_role("cDNA; copied span unassigned")], rev=True)
+        if rla_attached:
+            view.note("adapted native RNA", "RLA is ligated to the prepared hybrid; receiving strand and exact junction unassigned.")
+        return view
+
+    hybrid_view = native_hybrid_view()
     hybrid = g.product("hybrid", "native RNA with stabilizing cDNA",
                        MaterialKind.MOLECULAR, state=hybrid_view)
     g.react("reverse_transcribe", "Synthesize the stabilizing cDNA, 60 °C 30 min then 70 °C 10 min",
@@ -91,7 +97,7 @@ def protocol_graph():
     ligase2 = g.input("rla_ligase", "T4 DNA ligase (2M U/ml) in NEBNext Quick Ligation buffer",
                       MaterialKind.CATALYST)
     ligated = g.product("ligated", "RLA-ligated RNA–cDNA hybrid", MaterialKind.MOLECULAR,
-                        state=FINAL_LIBRARY, inferred=True, source=SOURCE)
+                        state=native_hybrid_view(rla_attached=True), inferred=True, source=SOURCE)
     g.react("ligate_rla", "Ligate RLA to the RNA–cDNA hybrid, 10 min room temperature",
             StepKind.LIGATION,
             ((rt_clean, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),

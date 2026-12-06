@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
+from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Row, Scene, Segment, annotation_rows, oligo, revcomp, strand_row
 from dumbbell import (Dumbbell, dumbbell_rows, smrtbell_hairpin_geometry,
                       smrtbell_sequencing_plan)
@@ -32,7 +33,7 @@ CAVEAT = ("PacBio's February 2019 training document identifies the Overhang Adap
           "onto the unbarcoded adapter; the rest of the Overhang Adapter v3 hairpin remains schematic. " + PRIMER_EVIDENCE)
 
 INSERT = Construct([Segment("long genomic insert", "X" * 48, placeholder=True)],
-                   name="10 kb to >30 kb insert")
+                   name="long genomic insert of unassigned exact length")
 END_PREP = repair_and_dA_tail(INSERT)
 HAIRPIN = "N" * 18
 SMRTBELL = Dumbbell(INSERT, HAIRPIN, HAIRPIN, name="SMRTbell 2.0 library",
@@ -122,10 +123,10 @@ def protocol_graph():
                   state=INSERT, primary=True)
     repair = g.input("repair", "overhang-removal, damage-repair and end-prep enzymes",
                      MaterialKind.CATALYST)
+    end_view = dA_tailed_scene(END_PREP, label="Long insert with opposed 3′ dA ends")
+    end_view.note("top", "Schematic insert width; ligation-ready 5′ phosphorylation inferred.")
     tailed = g.product("tailed", "repaired dA-tailed long DNA",
-                       MaterialKind.MOLECULAR,
-                       state=dA_tailed_scene(END_PREP, label="Long insert with opposed 3′ dA ends"),
-                       chemical_state=END_PREP)
+                       MaterialKind.MOLECULAR, state=end_view, chemical_state=END_PREP)
     g.react("end_prep", "Remove overhangs, repair damage and dA-tail",
             StepKind.END_REPAIR,
             ((dna, InputRole.TEMPLATE), (repair, InputRole.CATALYST)), (tailed,))
@@ -134,12 +135,14 @@ def protocol_graph():
                        source=SOURCE + " (T overhang known; body bases proprietary)")
     ligase = g.input("ligase", "SMRTbell ligase", MaterialKind.CATALYST)
     closed = g.product("closed", "closed SMRTbell molecules", MaterialKind.MOLECULAR,
-                       state=FINAL_LIBRARY, inferred=True,
+                       state=tuple(dumbbell_rows(SMRTBELL)), inferred=True,
                        source=SOURCE + " (hairpin bases proprietary)")
     g.react("ligate", "Ligate a hairpin to each dA-tailed insert end",
             StepKind.LIGATION,
             ((tailed, InputRole.TEMPLATE), (hairpins, InputRole.STRUCTURAL),
-             (ligase, InputRole.CATALYST)), (closed,), geometry=HAIRPIN_END)
+             (ligase, InputRole.CATALYST)), (closed,),
+            geometry=AdapterLigationGeometry.known(
+                "cohesive", tailed.state, *HAIRPIN_END.scenes, statement=HAIRPIN_END.statement))
     beads = g.input("ampure", "0.45× AMPure PB beads", MaterialKind.SELECTION)
     pellet = g.product("bound_beads", "Bead fraction retained after magnetic separation",
                        MaterialKind.MOLECULAR,state=closed.state,inferred=True)

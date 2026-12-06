@@ -72,8 +72,8 @@ SEQUENCING_UNAVAILABLE = ("PacBio 102-359-000 Rev08 section 5 anneals the Standa
                           "HiFi output derived by circular consensus from repeated polymerase passes.")
 FINAL_CAPTION = "The full-length cDNA is closed by two hairpins for repeated polymerase passes."
 TAILED_CDNA = dA_tailed_scene(
-    EndPreparedDuplex(INSERT, five_prime_phosphate=False, three_prime_overhang="A"),
-    label="repaired cDNA")
+    EndPreparedDuplex(INSERT, five_prime_phosphate=None, three_prime_overhang="A"),
+    label="repaired cDNA; exact insert length and 5′ groups unassigned")
 KIT_INSERT = "https://www.pacb.com/wp-content/uploads/Insert-SMRTbell-prep-kit-3.0.pdf"
 HAIRPIN_END = reported_adapter_end(
     "SMRTbell hairpin 102-167-800", kind="cohesive", polarity="3-prime",
@@ -203,7 +203,7 @@ def protocol_graph():
                   "kit 3.0; ≥100 ng per sample; equal-mass pooling up to 500 ng is "
                   "not drawn as a separate step.")
     input_beads = g.input("spk3_input_beads", "1.3X SMRTbell beads for Rev08 amplicon input cleanup", MaterialKind.CONDITION)
-    spk3_input = g.product("spk3_input", "barcoded cDNA after Rev08 input cleanup", MaterialKind.MOLECULAR, state=INSERT)
+    spk3_input = g.product("spk3_input", "barcoded cDNA after Rev08 input cleanup", MaterialKind.MOLECULAR, state=amplified_clean.state)
     _bead_cleanup(g, "spk3_input_cleanup", "Clean up amplicon input before Rev08 repair", amplified_clean, input_beads, spk3_input,
                   "102-359-000 Rev08 section1.5: 1.3X bead cleanup before section2 repair/A-tailing.")
     end_mix = g.input("end_mix", "Repair buffer, End repair mix and DNA repair mix",
@@ -229,7 +229,7 @@ def protocol_graph():
     lig_beads = g.input("lig_beads", "1.3X SMRTbell cleanup beads (post-ligation)",
                         MaterialKind.CONDITION)
     closed_clean = g.product("closed_clean", "purified ligation products",
-                             MaterialKind.MOLECULAR, state=tuple(SMRTBELL_ROWS), inferred=True,
+                             MaterialKind.MOLECULAR, state=closed.state, inferred=True,
                              source=SOURCE + " (hairpin bases not verified in inspected sources)")
     _bead_cleanup(g, "lig_cleanup", "Purify ligation with 1.3X beads", closed, lig_beads,
                   closed_clean, "102-359-000 Rev08 section 3: 124 µL beads to 95 µL, "

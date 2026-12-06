@@ -167,7 +167,7 @@ def protocol_graph():
             ((annealed, InputRole.TEMPLATE), (crta, InputRole.STRUCTURAL),
              (t3, InputRole.CATALYST)), (ligated,),
             geometry=AdapterLigationGeometry.known(
-                "splinted", reaction_state("annealed"),
+                "splinted", annealed.state,
                 statement=("Rev F places CRTA poly(T) at the terminal RNA poly(A), "
                            "then digests the bottom strand before RTP binding. The "
                            "published RTP anneals at the retained CRTA 3′ region and "
@@ -266,7 +266,7 @@ def protocol_graph():
     ampure2 = g.input("ampure_pcr", "AMPure XP beads (140 µl to the 204 µl pool), 80% ethanol washes",
                       MaterialKind.SELECTION)
     pcr_clean = g.product("pcr_purified", "purified amplified cDNA in 15 µl EB",
-                          MaterialKind.MOLECULAR, state=amplified_state(digested=True), inferred=True)
+                          MaterialKind.MOLECULAR, state=exo_done.state, inferred=True)
     pcr_waste = g.product("ampure_pcr_supernatant", "AMPure supernatant and ethanol washes",
                           MaterialKind.WASTE)
     g.react("purify_pcr", "Pool the four PCRs and purify on AMPure XP beads", StepKind.CLEANUP,
@@ -275,15 +275,17 @@ def protocol_graph():
     g.discard(pcr_waste, "removed with the bead supernatant and washes")
     take50 = g.input("take50", "50fmol amplified cDNA in11µlEB", MaterialKind.CONDITION)
     selected = g.product("selected50", "50fmol for adapter addition", MaterialKind.MOLECULAR,
-                         state=amplified_state(digested=True), inferred=True)
+                         state=pcr_clean.state, inferred=True)
     excess = g.product("excess_cdna", "amplified cDNA exceeding50fmol if present", MaterialKind.MOLECULAR,
-                       state=amplified_state(digested=True), inferred=True)
+                       state=pcr_clean.state, inferred=True)
     g.react("sample50", "Take50fmol for adapter addition", StepKind.SAMPLING,
             ((pcr_clean,InputRole.TEMPLATE),(take50,InputRole.CONDITION)), (selected,excess), changes_molecule=False)
     g.mark_terminal(Terminal(excess.id,Disposition.STORED,"Source permits freezing excess amplified cDNA for another run."))
     rapid = g.input("rapid_adapter", "Rapid Adapter (RA), diluted in Adapter Buffer (ADB)",
                     MaterialKind.ADAPTER, inferred=True,
-                    source=SOURCE + f" (published RA top strand {RAPID_ADAPTER}; motor assembly unverified in inspected sources)")
+                    state=single("Later Rapid Adapter reference top strand",
+                                 [Segment("RA top", RAPID_ADAPTER, inferred=True)]),
+                    source=SOURCE + " (later Rapid Adapter DNA component; motor assembly unverified)")
     library = g.product("library", "motor-adapted amplified-cDNA library",
                         MaterialKind.LIBRARY, state=amplified_state(adapted=True, digested=True), inferred=True,
                         source=SOURCE + " (complete motor-bearing assembly unverified in inspected sources)")

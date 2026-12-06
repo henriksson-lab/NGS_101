@@ -22,9 +22,9 @@ sys.path.insert(0, str(ROOT / "lib"))
 sys.path.insert(0, str(ROOT))
 
 from checks import Check, run_common  # noqa: E402
-from adapter_ligation import cohesive_duplex  # noqa: E402
+from adapter_ligation import AdapterLigationGeometry, cohesive_duplex  # noqa: E402
 from endprep import blunt_duplex_scene, dA_tail_only, dA_tailed_scene  # noqa: E402
-from chemdraw import Construct, Row, Segment, oligo, panel, protocol_graph_panels, revcomp  # noqa: E402
+from chemdraw import Construct, Row, Scene, Segment, oligo, panel, protocol_graph_panels, revcomp  # noqa: E402
 from mdrender import render, rewrite_link, slug  # noqa: E402
 from protocol_graph import (AnnotationSlot, DetailView, Disposition, Highlight,
                             Input, InputRole, Material, MaterialKind, MolecularRelation,
@@ -413,6 +413,24 @@ check("blunt and dA-tailed duplex views preserve paired unknown length and indep
       ((), "p", "", "A", "A", "", None))
 check("cohesive ends are derived from cut coordinates",
       (ECORI.overhang, MSPI.overhang), ("AATT", "CG"))
+adapter_contact = Scene()
+adapter_contact.strand("adapter", [Segment("dT overhang", "T")])
+adapter_contact.overhang("adapter", "dT overhang", polarity="3-prime")
+for substrate_bases, placeholder, polarity, expected in (
+    ("A", False, "3-prime", True),
+    ("A", False, "5-prime", False),
+    ("C", False, "3-prime", False),
+    ("N", True, "3-prime", None),
+):
+    substrate_contact = Scene()
+    substrate_contact.strand("substrate", [
+        Segment("substrate overhang", substrate_bases, placeholder=placeholder)])
+    substrate_contact.overhang("substrate", "substrate overhang", polarity=polarity,
+                               owner="substrate")
+    geometry = AdapterLigationGeometry.known("cohesive", substrate_contact, adapter_contact,
+                                             statement="Example local contact")
+    check(f"Marked cohesive ends compare bases and polarity ({substrate_bases}, {polarity})",
+          geometry.cohesive_end_compatibility(), expected)
 check.raises("a mismatched adapter overhang is rejected at construction",
              lambda: ECORI.adapter_end("CG"))
 sticky = cohesive_duplex("round", "TTCGGCTTGGTTGCGCTTGGTTGC",
@@ -723,7 +741,6 @@ for acquisition, roles, should_warn in (
 magic.sequencing[library.id] = SequencingPlan(limitation="Primer sites are unavailable")
 
 check.section("independent molecular claims")
-from chemdraw import Construct, Scene  # noqa: E402
 from chemdraw import workflow_from_protocol_graph  # noqa: E402
 from circular import CircularizationGeometry, circularize_ssdna, rolling_circle  # noqa: E402
 

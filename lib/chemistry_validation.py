@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from enum import Enum
 
 from chemdraw import Construct, Scene, bases_pair, revcomp
+from adapter_ligation import AdapterLigationGeometry
 from circular import ClosedCircle, RCAProduct, rolling_circle
 from assembly_geometry import StrandRetention, BridgedAssembly, OverlapExtension, UnresolvedOverlapExtension, ActivatedEndTransfer, DuplexEndState, LinearFivePrimeAssembly, CircularOverlapReference, DuplexPartition, strands as cohesive_strands
 from cohesive_assembly import CircularCohesiveAssembly, CohesiveFragment
@@ -48,6 +49,11 @@ def warnings(graph: ProtocolGraph) -> tuple[ValidationWarning, ...]:
     """Explicit gaps and failed or uncheckable claims for the audit and page."""
     found = [ValidationWarning(step.id, step.reason) for step in graph.steps.values()
              if step.kind is StepKind.MAGIC]
+    for step in graph.steps.values():
+        if (isinstance(step.geometry, AdapterLigationGeometry)
+                and step.geometry.cohesive_end_compatibility() is False):
+            found.append(ValidationWarning(
+                step.id, "The displayed adapter and substrate cohesive ends do not pair."))
     for material_id, plan in graph.sequencing.items():
         if plan.read_lengths and not plan.required_roles and not plan.acquisition_unspecified:
             found.append(ValidationWarning(

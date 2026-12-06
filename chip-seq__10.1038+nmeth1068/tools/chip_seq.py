@@ -73,7 +73,7 @@ def adapter_scene() -> Scene:
     return sc
 
 
-CHIP_INSERT = seg("ChIP-enriched DNA", "X" * 36, placeholder=True)
+CHIP_INSERT = seg("ChIP-enriched DNA", "XXX...XXX", placeholder=True)
 
 
 def tailed_scene() -> Scene:
@@ -123,7 +123,7 @@ def final_library() -> Construct:
     lib = Construct([
         seg("P5 / PCR primer 1.1", il.P5, "p5", inferred=True),
         seg("Read 1 remainder", il.TRUSEQ_READ1[4:], "r1", inferred=True),
-        seg("ChIP-enriched DNA", "X" * 36, placeholder=True),
+        seg("ChIP-enriched DNA", "XXX...XXX", placeholder=True),
         seg("dA junction", "A"),
         seg("Genomic adapter / PCR primer 2.1 arm", GENOMIC_ADAPTER_TOP, "p7", inferred=True),
     ], name="2007 ChIP-seq library")
@@ -265,7 +265,7 @@ def protocol_graph():
                 ((tailed, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST)), (ligated,), source=ARTICLE,
                 geometry=AdapterLigationGeometry.known(
-                    "cohesive", adapter_scene(), tailed.state,
+                    "cohesive", adapter.state, tailed.state,
                     statement=("The article ligates Illumina adapters to single adenine-tailed DNA; the 2007 Illumina "
                                "guide states that the adapters carry a single 3′ T overhang that pairs with the "
                                "fragment's 3′ dA. " + ADAPTER_INFERENCE + ".")))

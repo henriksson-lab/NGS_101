@@ -60,14 +60,6 @@ def adapter_scene(which, *, selective=False):
                 text='Source ordering: four-base 5′ end; not a UMI')
     return sc
 
-def ligation_geometry():
-    return AdapterLigationGeometry.known(
-        'cohesive', adapter_scene(1), adapter_scene(2),
-        statement=('TableS5 source adapter orders and overview2.1 support the four-base '
-                   '5′ adapter ends. Figure1 caption instead says3′; both are recorded. '
-                   'Genomic junction identities, terminal phosphorylation and complete '
-                   'sealed products remain unassembled.'))
-
 def primer_scene(name):
     sc = Scene()
     if name == 'index':
@@ -163,7 +155,11 @@ def protocol_graph():
     operate('ligate', 'Source cohesive adapter ligation4C6–12h', S.LIGATION,
             ((a1, R.STRUCTURAL), (a2, R.STRUCTURAL), (atp, R.STRUCTURAL), (ligase, R.CATALYST),
              condition('ligation_temperature', '4C6–12h; annealing/end phosphorylation not added by assumption')),
-            geometry=ligation_geometry())
+            geometry=AdapterLigationGeometry.known(
+                'cohesive', digest_stock.state, a1.state, a2.state,
+                statement='Table S5 and overview 2.1 support the four-base 5′ adapter ends. '
+                          'The Figure 1 caption instead says 3′. Genomic overhang identities, '
+                          'terminal phosphorylation and complete sealed products remain unassigned.'))
     split('pcr1_allocation', 'Actual7ul ligation mixture selected for20ul PCR1',
           'Untransferred ligation mixture; calculated13ul if source15−5+10ul allocations are exhaustive')
     programme = '98C5s/60C20s/72C10s cycles; final72C5min'

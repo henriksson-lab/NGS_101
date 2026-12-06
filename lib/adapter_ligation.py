@@ -134,6 +134,35 @@ class AdapterLigationGeometry:
         sc.note("adapter end", reason)
         return cls("unavailable", "unavailable", (sc,), reason)
 
+    def cohesive_end_compatibility(self) -> bool | None:
+        """Check marked cohesive ends without making a claim about covalent sealing."""
+        if self.kind != "cohesive":
+            return None
+        ends = {"adapter": [], "substrate": []}
+        for scene in self.scenes:
+            for end in scene.overhangs:
+                segments = scene.strands[end.strand].segs
+                names = [segment.name for segment in segments]
+                first, last = sorted((names.index(end.first), names.index(end.last)))
+                span = segments[first:last + 1]
+                sequence = "".join(segment.top for segment in span).upper()
+                if (not sequence or set(sequence) - set("ACGT")
+                        or any(segment.placeholder for segment in span)):
+                    sequence = None
+                ends[end.owner].append((end.polarity, sequence))
+        if not ends["adapter"] or not ends["substrate"]:
+            return None
+        unresolved = False
+        for adapter_polarity, adapter_sequence in ends["adapter"]:
+            for substrate_polarity, substrate_sequence in ends["substrate"]:
+                if adapter_polarity != substrate_polarity:
+                    continue
+                if adapter_sequence is None or substrate_sequence is None:
+                    unresolved = True
+                elif adapter_sequence == revcomp(substrate_sequence):
+                    return True
+        return None if unresolved else False
+
     def rows(self):
         rows = []
         for i, sc in enumerate(self.scenes):

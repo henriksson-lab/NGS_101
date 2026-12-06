@@ -118,15 +118,12 @@ class CappingOligo:
 PAGE_FILE = "tif-seq.html"
 
 
-def cap_ligation(graph, template, adapter, cap_oligo):
-    donor = cap_oligo.scene()
+def cap_ligation(graph, template, adapter):
+    donor = adapter.state
     donor.ligation_end("capping", "RNA block", kind="single-strand", polarity="3-prime",
                        owner="adapter", text="RNA 3′ OH")
-    transcript = Segment("Formerly capped transcript", "X" * 24, placeholder=True)
-    target = Scene()
-    target.strand("target", [transcript], label="Decapped RNA", mod5="phosphate")
-    target.ligation_end("target", transcript.name, kind="single-strand", polarity="5-prime",
-                        owner="substrate", text="TAP-exposed RNA 5′ P")
+    target = template.state
+    transcript, = target.strands["target"].segs
     sealed = Scene()
     sealed.strand("target", [*donor.strands["capping"].segs, transcript],
                   label="Representative mixed-oligo-tagged transcript")
@@ -238,11 +235,18 @@ def protocol_graph():
     x = g.input('total_rna', 'Source DNA-free total yeast RNA plus capped/polyadenylated spike-ins', K.MOLECULAR, primary=True)
     x = op(g, 'sap', x, 'SAP dephosphorylates non-capped RNA37C30min', S.DEPHOSPHORYLATION, reagent='Shrimp alkaline phosphatase/RNase inhibitor', product='RNA classes with exposed noncapped ends dephosphorylated; capped RNA retained; no purity claim')
     x = clean(g, 'sap_clean', x, 'Double phenol extraction/ethanol precipitation')
-    x = op(g, 'tap', x, 'TAP decapping37C1h', S.END_REPAIR, reagent='Tobacco acid pyrophosphatase', product='Formerly capped RNA5prime phosphate classes plus original RNA/cleavage/reagent remnants')
+    decapped = Scene()
+    transcript = Segment("Formerly capped transcript", "[RNA body]", placeholder=True)
+    decapped.strand("target", [transcript], label="Selected decapped RNA class", mod5="phosphate")
+    decapped.ligation_end("target", transcript.name, kind="single-strand", polarity="5-prime",
+                          owner="substrate", text="TAP-exposed RNA 5′ P")
+    x = op(g, 'tap', x, 'TAP decapping37C1h', S.END_REPAIR, reagent='Tobacco acid pyrophosphatase',
+           product='Formerly capped RNA5prime phosphate classes plus original RNA/cleavage/reagent remnants',
+           state=decapped)
     x = clean(g, 'tap_clean', x, 'Phenol:chloroform extraction/ethanol precipitation')
     cap_oligo = CappingOligo()
     cap = g.input('cap_oligo', 'Published Table2 dCdAdCdTdCdTrGrArGrCrArArUrArCrC', K.ADAPTER, state=cap_oligo.scene(), chemical_state=cap_oligo)
-    x = cap_ligation(g, x, cap, cap_oligo)
+    x = cap_ligation(g, x, cap)
     x = clean(g, 'rna_column', x, 'RNeasy column purification')
     x = assess_rna_integrity(g, x)
     a = g.product('aliquot_a', 'Separate RNA aliquot for A barcode branch', K.MOLECULAR)
@@ -366,9 +370,9 @@ def protocol_graph():
            product='End-prepared DNA retained on the streptavidin beads',
            state=scene('End-prepared DNA', '[bead-associated duplex; native termini unresolved]'))
     tail_source = 'Pelechano et al. 2014, TIF-seq protocol, steps 75–87 and Table 1'
-    insert = Construct([Segment('Captured cDNA junction fragment', 'X' * 24, placeholder=True,
+    insert = Construct([Segment('Captured cDNA junction fragment', 'XXXX...XXXX', placeholder=True,
                                 inferred=True)])
-    tail_geometry = dA_tailed_scene(EndPreparedDuplex(insert, five_prime_phosphate=False,
+    tail_geometry = dA_tailed_scene(EndPreparedDuplex(insert, five_prime_phosphates=(None, None),
                                                       overhang_inferred=True),
                                     label='INFERRED — dA-tailed bead-associated duplex')
     enzyme = g.input('nebnext_da_enzyme', 'Reference Klenow fragment exo−', K.CATALYST,
@@ -419,7 +423,7 @@ def protocol_graph():
                         K.MOLECULAR, state=product, inferred=True)
     g.react('nebnext', 'INFERRED — ligate the reference forked adapters to captured DNA', S.LIGATION,
             ((x, R.TEMPLATE), (forked_adapter, R.STRUCTURAL), (ligase, R.CATALYST)), (adapted,),
-            geometry=AdapterLigationGeometry.known('cohesive', fork, tail_geometry,
+            geometry=AdapterLigationGeometry.known('cohesive', x.state, forked_adapter.state,
                 statement='The selected Table 2 adapter has a 3′ T complementary to the dA-tailed '
                           'DNA in the later workflow. The study native fragment and sealing remain open.'),
             source=tail_source)

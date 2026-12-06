@@ -46,7 +46,12 @@
       "locator": "Barski et al Cell 2007 doi:10.1016/j.cell.2007.05.009",
       "availability": "read",
       "relevance": "relevant",
-      "pass_2": null,
+      "pass_2": {
+        "reviewer": "bounded-end-interface-audit-5880",
+        "date": "2026-12-06",
+        "locations": "Published Cell Experimental Procedures pp. 835–836, ChIP and Template Preparation for Sequencing Analysis",
+        "finding": "The original specifies PNK/Klenow repair and a Taq-produced 3′ dA before ligation of Solexa adapters. Lai Supplementary Methods uses the predecessor for adapter ligation. The predecessor establishes the interface class and does not resolve exact adapter orders."
+      },
       "discovered_from": "supp_methods",
       "original": "https://www.researchgate.net/publication/6320903_High-Resolution_Profiling_of_Histone_Methylations_in_the_Human_Genome",
       "pass_1": {

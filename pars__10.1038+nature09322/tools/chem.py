@@ -37,27 +37,16 @@ def rna_scene(label,*,five=False,three=False,mod5='',mod3=''):
  if three:sc.junction('RNA',p[-2].name,p[-1].name,'RNA ligation')
  return sc
 
-def mix_a_end(*, rna_five_prime):
-    """Show the covalent end pair without assigning Mix A's hybridization footprint."""
+def mix_a_adapter(*, rna_five_prime):
+    """The inferred covalent end of the unresolved Mix A structure."""
     donor = role("Mix A ligating strand; bases unassigned")
-    target = role("Selected RNA end")
-    donor_polarity = "3-prime" if rna_five_prime else "5-prime"
-    target_polarity = "5-prime" if rna_five_prime else "3-prime"
     scene = Scene()
-    scene.strand("donor", [donor], label="Mix A adapter",
+    scene.strand("donor", [donor], label="Inferred Mix A ligating strand",
                  mod3="OH" if rna_five_prime else "", mod5="" if rna_five_prime else "P")
-    scene.strand("target", [target], label="Cleavage-selected RNA",
-                 mod5="P" if rna_five_prime else "", mod3="" if rna_five_prime else "OH")
-    scene.ligation_end("donor", donor.name, kind="single-strand", polarity=donor_polarity,
-                       owner="adapter", text="Inferred ligating terminus")
-    scene.ligation_end("target", target.name, kind="single-strand", polarity=target_polarity,
-                       owner="substrate", text="Source RNA terminus")
-    statement = ("The first ligation selects RNA 5′ P and requires the adapter-side 3′ OH."
-                 if rna_five_prime else
-                 "The second ligation follows phosphatase and uses RNA 3′ OH with adapter-side 5′ P.")
-    return AdapterLigationGeometry.known(
-        "single-strand", scene,
-        statement=statement + " The Mix A annealing register and exact strand bases are unresolved.")
+    scene.ligation_end("donor", donor.name, kind="single-strand",
+                       polarity="3-prime" if rna_five_prime else "5-prime", owner="adapter",
+                       text="Inferred ligating terminus")
+    return scene
 
 
 def protocol_graph():
@@ -99,6 +88,8 @@ def protocol_graph():
   g.react(prefix+'_digest','Probe '+label+'-sensitive RNA positions',StepKind.DIGESTION,((template,InputRole.TEMPLATE),(enzyme,InputRole.CATALYST)),(cut,))
   buffer=g.input(prefix+'_alkaline','alkaline hydrolysis buffer;95°C3min',MaterialKind.CONDITION)
   fragstate=rna_scene(label+' cleavage5′P-retaining fragment;3′P/cyclicP heterogeneous',mod5='P',mod3='P/cyclicP; heterogeneous')
+  fragstate.ligation_end("RNA", fragstate.strands["RNA"].segs[0].name, kind="single-strand",
+                         polarity="5-prime", owner="substrate", text="Nuclease-generated 5′ P")
   fragstate.strand('randomOH',[role('random-fragmentation-only5′OH products')],label='independent non-cleavage-selected population',mod5='OH',mod3='P/cyclicP; heterogeneous')
   fragmented=g.product(prefix+'_fragmented',label+' alkaline-fragmented RNA populations',MaterialKind.MOLECULAR,state=fragstate)
   g.react(prefix+'_fragment','Alkaline-fragment probed RNA before adapter ligation',StepKind.FRAGMENTATION,((cut,InputRole.TEMPLATE),(buffer,InputRole.CONDITION)),(fragmented,))
@@ -130,19 +121,30 @@ def protocol_graph():
   g.declare_reviewed_scope(tuple(prefix + suffix for suffix in (
       '_gel_water', '_gel_recovery', '_precipitation_ethanol', '_precipitate_rna')),
       'Published Supplementary Methods, SOLiD library construction, text lines 99–103')
-  mix=g.input(prefix+'_mixa','SOLiD SmallRNAExpressionKit AdapterMixA; selected species/ends unassigned',MaterialKind.ADAPTER)
+  mix=g.input(prefix+'_mixa','SOLiD SmallRNAExpressionKit AdapterMixA; selected species/ends unassigned',
+              MaterialKind.ADAPTER,state=mix_a_adapter(rna_five_prime=True),inferred=True)
   ligase=g.input(prefix+'_ligase','kit ligation enzyme mix;16°Covernight',MaterialKind.CATALYST)
   first=g.product(prefix+'_five_ligated',label+'5′adapter-ligated cleavage-target RNA',MaterialKind.MOLECULAR,state=rna_scene(label+' cleavage-defined RNA',five=True,mod3='P/cyclicP; heterogeneous'))
   other=g.product(prefix+'_unligated','unligated RNA including5′OH fragmentation products',MaterialKind.MOLECULAR)
-  g.react(prefix+'_ligate5','Select nuclease-created5′P by first MixA ligation',StepKind.LIGATION,((selected,InputRole.TEMPLATE),(mix,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(first,other),geometry=mix_a_end(rna_five_prime=True))
+  g.react(prefix+'_ligate5','Select nuclease-created5′P by first MixA ligation',StepKind.LIGATION,((selected,InputRole.TEMPLATE),(mix,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(first,other),geometry=AdapterLigationGeometry.known(
+              "single-strand", selected.state, mix.state,
+              statement="The source selects nuclease-derived RNA 5′ phosphate. The adapter-side "
+                        "3′ OH is inferred; Mix A bases and annealing register remain open."))
   phosph=g.input(prefix+'_phosphatase','AntarcticPhosphatase;37°C1h,65°C7min',MaterialKind.CATALYST)
   dephos=g.product(prefix+'_dephosphorylated',label+'5′adapted RNA with3′OH',MaterialKind.MOLECULAR,state=rna_scene(label+' cleavage-defined RNA',five=True,mod3='OH'))
+  dephos.state.ligation_end("RNA", dephos.state.strands["RNA"].segs[-1].name,
+                           kind="single-strand", polarity="3-prime", owner="substrate",
+                           text="Phosphatase-generated 3′ OH")
   other_dephos=g.product(prefix+'_other_dephos',label+' co-present RNA outside the 5′-adapted class after phosphatase treatment',MaterialKind.MOLECULAR)
   g.react(prefix+'_dephosphorylate','Remove terminal phosphate after selective5′ligation',StepKind.DEPHOSPHORYLATION,((first,InputRole.TEMPLATE),(other,InputRole.TEMPLATE),(phosph,InputRole.CATALYST)),(dephos,other_dephos))
-  more=g.input(prefix+'_second_mixa','re-added source AdapterMixA plusligation system;16°C6h',MaterialKind.ADAPTER)
+  more=g.input(prefix+'_second_mixa','re-added source AdapterMixA plusligation system;16°C6h',
+               MaterialKind.ADAPTER,state=mix_a_adapter(rna_five_prime=False),inferred=True)
   dual=g.product(prefix+'_adapted',label+'dual-adapter RNA targets',MaterialKind.MOLECULAR,state=rna_scene(label+' cleavage-defined RNA',five=True,three=True))
   second_mix=g.product(prefix+'_second_mix',label+' RNA outside the tracked dual-adapter class',MaterialKind.MOLECULAR)
-  g.react(prefix+'_ligate3','Re-add MixA for second3′adapter ligation',StepKind.LIGATION,((dephos,InputRole.TEMPLATE),(other_dephos,InputRole.TEMPLATE),(more,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(dual,second_mix),geometry=mix_a_end(rna_five_prime=False))
+  g.react(prefix+'_ligate3','Re-add MixA for second3′adapter ligation',StepKind.LIGATION,((dephos,InputRole.TEMPLATE),(other_dephos,InputRole.TEMPLATE),(more,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(dual,second_mix),geometry=AdapterLigationGeometry.known(
+              "single-strand", dephos.state, more.state,
+              statement="The phosphatase product supplies the RNA 3′ hydroxyl. The adapter-side "
+                        "5′ phosphate is inferred; Mix A bases and annealing register remain open."))
   rtprimer=g.input(prefix+'_rt_primer','source kit RT primer; native sequence/landing unassigned',MaterialKind.OLIGO)
   rt=g.input(prefix+'_array_script','ArrayScript reverse transcriptase',MaterialKind.CATALYST)
   ss=molecule(label+' actual ss first-strand cDNA',(role('kit RT primer'),role('adapter-derived copy beyond RT site; extent unassigned'),role(label+' cleavage-defined cDNA'),role('copied5′adapter')))

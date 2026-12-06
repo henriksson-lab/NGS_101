@@ -8,7 +8,7 @@ from chemdraw import Construct, Scene, Segment, workflow_from_protocol_graph, wo
 from adapter_ligation import AdapterLigationGeometry
 from illumina import TRUSEQ_P5_FULL, TRUSEQ_READ1
 from pcr import PCRGeometry
-from endprep import EndPreparedDuplex, dA_tailed_scene
+from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from page import head, info
 from protocol_graph import AnnotationSlot, DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, StepKind, Terminal
 from protocol_model import molecule, role
@@ -41,18 +41,19 @@ def legacy_adapter_view():
     return scene
 
 
-def legacy_sealed_end(insert, adapter):
+def legacy_sealed_end(substrate, adapter):
     phosphorylated, fork = adapter.strands['phosphorylated strand'].segs
     opposite_fork, opposite_stem, overhang = adapter.strands['dT strand'].segs
-    terminal_a = Segment('Insert terminal dA', 'A', inferred=True)
+    *insert, terminal_a = substrate.strands['top'].segs
+    opposite_insert = substrate.strands['bottom'].segs[:-1]
     view = Scene()
     view.strand('insert-to-adapter', (*insert, terminal_a, phosphorylated, fork),
                 label='INFERRED — one sealed legacy-adapter junction')
-    view.anneal('adapter-to-insert', (opposite_fork, opposite_stem, overhang, *insert),
-                to='insert-to-adapter', pair=(insert.segments[0].name, insert.segments[0].name),
+    view.anneal('adapter-to-insert', (opposite_fork, opposite_stem, overhang, *opposite_insert),
+                to='insert-to-adapter', pair=(opposite_insert[0].name, insert[0].name),
                 unpaired=(opposite_fork.name,), label='Selected opposite strand')
     view.junction('insert-to-adapter', terminal_a.name, phosphorylated.name, 'ligation')
-    view.junction('adapter-to-insert', overhang.name, insert.segments[0].name, 'ligation')
+    view.junction('adapter-to-insert', overhang.name, opposite_insert[0].name, 'ligation')
     return view
 
 
@@ -125,7 +126,7 @@ def protocol_graph():
         repair = graph.input(name + "_repair_reagents", "IP-102-1001 end-repair enzymes",
                              MaterialKind.CATALYST, source=KIT_GUIDE)
         blunt = graph.product(name + "_blunt", f"Representative blunt {label} duplex",
-                              MaterialKind.MOLECULAR, state=Scene.duplex(list(insert), mod5="p"),
+                              MaterialKind.MOLECULAR, state=blunt_duplex_scene(insert, five_prime_phosphates=(True, True)),
                               inferred=True, source=KIT_GUIDE)
         graph.react(name + "_repair", f"INFERRED — prepare blunt {label} duplex ends",
                     StepKind.END_REPAIR,
@@ -172,7 +173,7 @@ def protocol_graph():
                               inferred=True, source=OLIGO_REFERENCE)
         ligase = graph.input(name + '_ligase', 'Kit DNA ligase', MaterialKind.CATALYST,
                              source=KIT_GUIDE)
-        precursor = legacy_sealed_end(insert, adapter.state)
+        precursor = legacy_sealed_end(ligation_input.state, adapter.state)
         adapted = graph.product(name + '_adapted', f'Adapter-bearing {label} preparation',
                                 MaterialKind.MOLECULAR, state=precursor, inferred=True)
         graph.react(name + '_ligation', 'INFERRED — attach the historical kit adapter',

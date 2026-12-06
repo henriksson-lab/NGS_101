@@ -8,6 +8,7 @@ from chemdraw import Scene, Segment, Construct, complement_segments, feature, re
 from protocol_model import role, molecule
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SourceItem, SequencingPlan
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
+from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from pcr import PCRGeometry
 from page import head, info
 
@@ -163,22 +164,20 @@ class NOMePopulation:
             sc.note('genomic', 'GCG stays present on the physical library molecule. '
                                'Only provenance assignment is excluded in downstream analysis.')
         elif self.stage in {'end_repaired', 'end_prepared'}:
-            insert = Segment('genomic duplex', 'N' * 24, placeholder=True,
-                             note=mark_scope + '; individual marks remain unassigned')
-            parts = [insert]
-            free_end = ()
+            insert = Construct([Segment(
+                'genomic duplex', 'XXX...XXX', placeholder=True,
+                note=mark_scope + '; individual marks remain unassigned')])
             if self.stage == 'end_prepared':
-                tail = Segment('representative 3′ dA tail', 'A', inferred=True)
-                parts.append(tail)
-                free_end = (tail.name,)
-            sc.strand('genomic', parts, label='representative genomic strand', mod5='p')
-            sc.anneal('reciprocal', parts, to='genomic', pair=(insert.name, insert.name),
-                      unpaired=free_end, label='reciprocal genomic strand', mod5='p')
+                sc = dA_tailed_scene(EndPreparedDuplex(insert, overhang_inferred=True),
+                                     label='Representative genomic duplex with opposed 3′ dA')
+            else:
+                sc = blunt_duplex_scene(insert, label='Representative repaired genomic duplex',
+                                        five_prime_phosphates=(True, True))
         elif self.stage == 'library':
-            insert = Segment("Native genomic duplex window", "N" * 24, placeholder=True,
+            insert = Segment("Native genomic duplex window", "XXX...XXX", placeholder=True,
                              note=mark_scope + "; individual marks remain unassigned")
             tail = Segment("Genomic dA paired with adapter dT", "A", inferred=True)
-            leader = Segment("Paired leader window", "XXXX", placeholder=True)
+            leader = Segment("Paired leader window", "XXX...XXX", placeholder=True)
             sc = Scene.duplex((insert, tail, leader), label="INFERRED — local sealed leader junction")
             sc.junction("top", tail.name, leader.name, "Genomic 3′ dA to leader 5′ end")
             sc.junction("bottom", insert.name + "'", tail.name + "'", "Leader 3′ dT to genomic 5′ end")
@@ -262,7 +261,7 @@ def protocol_graph():
     library=g.product('ligated','source leader/motor adaptor-ligated methylated DNA',
                       K.LIBRARY,state=NOMePopulation('library'), inferred=True, source=AMX_CONTACT_SOURCE)
     geometry=AdapterLigationGeometry.known(
-        'cohesive', current.state.scene(), donor_scene,
+        'cohesive', current.state.scene(), donor.state,
         statement='The selected genomic DNA has 3′ dA ends. The Oxford Nanopore AMX 1D example '
                   'identifies a complementary dT overhang in SQK-LSK108. Only the local inferred '
                   'contact is assigned. Full adapter orders and study kit revision remain open.',

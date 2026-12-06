@@ -40,7 +40,11 @@ SECOND_STRAND_PRIMER = 'TATAGCGGCCGC' + TRUSEQ_P5_FULL
 
 
 def native_rna_scene():
-    s=Scene();s.strand('rna',[Segment('Source native5P RNA subset within totalRNA mixture','[RNA body unassembled]',placeholder=True)],mod5='P');return s
+    s = Scene()
+    rna = Segment("Native 5′P RNA body", "[RNA body unassembled]", placeholder=True)
+    s.strand("rna", [rna], mod5="P", label="Selected native 5′P RNA class")
+    s.ligation_end("rna", rna.name, kind="single-strand", polarity="5-prime", owner="substrate")
+    return s
 
 def adapter_segments():
     return (
@@ -56,6 +60,8 @@ def source_oligo_scene():
     scene = Scene()
     scene.strand('source_oligo', adapter_segments(), mod3='OH (inferred)',
                  label='Deposited rP5_RND hybrid oligo')
+    scene.ligation_end("source_oligo", "Printed RNA UMI window", kind="single-strand",
+                       polarity="3-prime", owner="adapter")
     return scene
 
 
@@ -82,18 +88,11 @@ def protocol_graph():
     b=B.__new__(B);b.g=g;b.x=start
     oligo = g.input('barcode_oligo', 'Deposited rP5_RND molecular-barcode oligo',
                     K.OLIGO, state=source_oligo_scene(), source=GEO)
-    rna_region = Segment("Native 5′P RNA body", "[RNA body]", placeholder=True)
-    adapter_parts = oligo.state.strands['source_oligo'].segs
+    rna_region, = start.state.strands["rna"].segs
+    adapter_parts = oligo.state.strands["source_oligo"].segs
     adapter_region = adapter_parts[-1]
-    ends = Scene()
-    ends.strand("ligatable RNA", [rna_region], mod5="P")
-    ends.strand("barcode oligo", adapter_parts, mod3="OH (inferred)")
-    ends.ligation_end("ligatable RNA", rna_region.name, kind="single-strand",
-                      polarity="5-prime", owner="substrate")
-    ends.ligation_end("barcode oligo", adapter_region.name, kind="single-strand",
-                      polarity="3-prime", owner="adapter")
     geometry = AdapterLigationGeometry.known(
-        "single-strand", ends,
+        "single-strand", start.state, oligo.state,
         statement="Figure 1A assigns the native RNA 5′ phosphate to the ligating end. "
                   "The complementary oligo 3′ hydroxyl is inferred from bond polarity. "
                   "The deposited order prints a DNA handle and terminal RNA barcode block.")
@@ -171,12 +170,12 @@ def protocol_graph():
     bound=g.product('streptavidin_bound','Bead-retained cDNA preparation with biotin from BioNotI-P5-PET',K.MOLECULAR,state=b.x.state);flow=g.product('streptavidin_other','Actualnonretainedcapturefraction, fateunassigned',K.MOLECULAR)
     g.react('streptavidin_capture','Source streptavidincapture ofcDNAcontainingnative5prime-ligatedoligo',S.AFFINITY_CAPTURE,((b.x,R.TEMPLATE),b.stock('streptavidin_preparation','Actualsource streptavidinselectionpreparation; support/formulation/doseunassembled',K.SELECTION,R.SELECTION)),(bound,flow));g.mark_terminal(Terminal(flow.id,Disposition.UNRESOLVED,'Source nonretainedcapturefraction notreturnedtoproduction byassumption.'));b.x=bound
     b.clean('bound_cdna_wash', 'Wash the bead-bound cDNA before library preparation')
-    insert = Segment('Unassigned cDNA duplex interval', 'XXXXXXXX', placeholder=True)
+    insert = Segment('Unassigned cDNA duplex interval', 'XXXX...XXXX', placeholder=True)
     blunt = Scene.duplex([insert], label='Representative blunt end-repaired cDNA')
     b.op('end_repair', 'INFERRED — blunt ends after repair of bead-bound library DNA', S.END_REPAIR,
          (b.stock('end_repair_mix', 'NEBNext DNA Library Prep Master Mix end-repair reagents'),),
          product='Selected end-repaired bead-bound duplex', state=blunt, inferred=True)
-    tailed = dA_tailed_scene(EndPreparedDuplex(Construct([insert]), five_prime_phosphate=False,
+    tailed = dA_tailed_scene(EndPreparedDuplex(Construct([insert]), five_prime_phosphates=(None, None),
                                              overhang_inferred=True),
                              label='Representative dA-tailed cDNA')
     b.op('add_a', 'INFERRED — opposing 3′ dA overhangs after A addition', S.TAILING,
@@ -188,7 +187,7 @@ def protocol_graph():
          (adapter, b.stock('library_ligase', 'NEBNext adapter ligation reagents')),
          geometry=AdapterLigationGeometry.unavailable(
              'The sample records on-bead ligation of the annealed common adapter. Its exact duplex '
-             'end and the sealed junction remain open.', unknown_scene()))
+             'end and the sealed junction remain open.', b.x.state))
     # The later author Table 1 orders are a comparison for the GEO stock names.
     paired_body = Segment('Later P7MPX forward paired body', TRUSEQ_READ2[:-1])
     terminal_t = Segment('Later phosphorothioate-linked dT', TRUSEQ_READ2[-1:])

@@ -189,20 +189,21 @@ def protocol_graph():
     graph.react("repair3", "Remove hydrolysis-derived 3′ phosphate", StepKind.DEPHOSPHORYLATION,
                 ((decapped, InputRole.TEMPLATE), (pnk_low, InputRole.CATALYST)), (oh,))
     pnk_high = graph.input("pnk_high", "PNK with raised pH and ATP", MaterialKind.CATALYST)
-    p = graph.product("five_prime_p", "RNA with ligation-ready 5′-phosphate/3′-OH", MaterialKind.MOLECULAR,
-                      state=_state("end-repaired RNA", "5′ phosphate", "RNA fragment", "3′ hydroxyl"))
+    repaired_view = Scene()
+    repaired_view.strand("substrate", [RNA_INSERT], label="PNK-treated RNA", mod5="P", mod3="OH")
+    repaired_view.ligation_end("substrate", RNA_INSERT.name, kind="single-strand",
+                               polarity="5-prime", owner="substrate", text="5′ phosphate")
+    p = graph.product("five_prime_p", "RNA with ligation-ready 5′-phosphate/3′-OH",
+                      MaterialKind.MOLECULAR, state=repaired_view)
     graph.react("repair5", "Add RNA 5′ phosphate", StepKind.PHOSPHORYLATION,
                 ((oh, InputRole.TEMPLATE), (pnk_high, InputRole.CATALYST)), (p,))
     ready = _extract(graph, "repair_extract", p, "Extract and precipitate end-repaired RNA")
-    geometry5 = Scene()
-    geometry5.strand("adapter", [ADAPTER_5_RNA], label="Historical 5′ adapter, inferred body")
-    geometry5.strand("substrate", [RNA_INSERT], label="PNK-treated RNA", mod5="P", mod3="OH")
-    geometry5.ligation_end("adapter", ADAPTER_5_RNA.name, kind="single-strand",
-                           polarity="3-prime", owner="adapter", text="3′ OH")
-    geometry5.ligation_end("substrate", RNA_INSERT.name, kind="single-strand",
-                           polarity="5-prime", owner="substrate", text="5′ phosphate")
+    adapter5_view = Scene()
+    adapter5_view.strand("adapter", [ADAPTER_5_RNA], label="Historical 5′ adapter, inferred body", mod3="OH")
+    adapter5_view.ligation_end("adapter", ADAPTER_5_RNA.name, kind="single-strand",
+                              polarity="3-prime", owner="adapter", text="3′ OH")
     adapter5 = graph.input("adapter5", "5′ adapter, historical Illumina Small RNA Isolation Kit",
-                           MaterialKind.ADAPTER)
+                           MaterialKind.ADAPTER, state=adapter5_view)
     ligase5 = graph.input("ligase5", "T4 RNA ligase-1 with source PEG mix", MaterialKind.CATALYST)
     adapted5 = molecule("5′-adapted RNA", (ADAPTER_5_RNA, RNA_INSERT),
                         junctions=((ADAPTER_5_RNA.name, RNA_INSERT.name, "ligation"),))
@@ -214,7 +215,7 @@ def protocol_graph():
     graph.react("ligate5", "INFERRED — historical 5′ adapter body at the first ligation", StepKind.LIGATION,
                 ((ready, InputRole.TEMPLATE), (adapter5, InputRole.STRUCTURAL), (ligase5, InputRole.CATALYST)),
                 (ligated5,), geometry=AdapterLigationGeometry.known(
-                    "single-strand", geometry5,
+                    "single-strand", ready.state, adapter5.state,
                     statement="T4 RNA ligase joins the adapter 3′ hydroxyl to the prepared RNA 5′ phosphate. "
                               "The donor body is assigned by historical kit inference; its distal end is unassigned."))
     second = _capture_elute(graph, "second", ligated5)

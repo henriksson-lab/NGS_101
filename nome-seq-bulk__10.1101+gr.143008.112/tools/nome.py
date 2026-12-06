@@ -11,11 +11,11 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, complement_segments, panel, workflow_from_protocol_graph, workflow_panel
 from illumina import TRUSEQ_READ1
-from endprep import EndPreparedDuplex, dA_tailed_scene
+from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from page import head, info
 from pcr import PCRGeometry
 from protocol_graph import (ProtocolGraph, MaterialKind as K, InputRole as R,
-                            StepKind as S, Disposition, SequencingPlan, SourceCoverage, SourceItem, Terminal)
+                            StepKind as S, DetailView, Disposition, SequencingPlan, SourceCoverage, SourceItem, Terminal)
 
 PAGE_FILE = 'nome-seq.html'
 SOURCE = ('Kelly et al.2012 DOI10.1101/gr.143008.112; published PMC3514679 '
@@ -186,42 +186,30 @@ def protocol_graph():
             ((allocated, R.TEMPLATE), (fragmenter, R.CONDITION)), (fragments,))
     end_repair_reference = 'Epicentre End-It DNA End-Repair Kit EPILIT153 Rev. A, p. 1, conditional comparison'
     repair = g.input('repair_enzyme', 'Epicentre end-repair reagent; exact historical stock unassigned', K.CATALYST)
-    insert = Construct([Segment('Genomic duplex interval', 'XXXXXXXX', placeholder=True,
+    insert = Construct([Segment('Genomic duplex interval', 'XXX...XXX', placeholder=True,
                                 inferred=True)])
-    repaired_view = Scene.duplex(
-        list(insert),
-        label='INFERRED — representative blunt duplex after Epicentre end repair',
-        mod5='phosphate', mod3='OH')
+    repaired_view = blunt_duplex_scene(
+        insert, label='INFERRED — representative blunt duplex after Epicentre end repair',
+        five_prime_phosphates=(True, True))
     repaired = g.product('repaired', 'End-repaired DNA with reference blunt geometry',
                          K.MOLECULAR, state=repaired_view, inferred=True)
     g.react('repair', 'INFERRED ends — repair the genomic fragments', S.END_REPAIR,
             ((fragments, R.TEMPLATE), (repair, R.CATALYST)), (repaired,),
             source=SOURCE + '; ' + end_repair_reference)
-    tail_enzyme = g.input('reference_tail_enzyme', 'Reference Klenow exonuclease-minus',
-                          K.CATALYST, inferred=True, source=LISTER_TAIL_REFERENCE)
-    d_atp = g.input('reference_tail_datp', 'Reference dATP for terminal adenylation',
-                    K.MOLECULAR, inferred=True, source=LISTER_TAIL_REFERENCE)
-    tailed = g.product(
-        'reference_tailed', 'Conditional 3′ dA-tailed reference duplex', K.MOLECULAR,
-        state=dA_tailed_scene(
-            EndPreparedDuplex(insert, five_prime_phosphate=True, three_prime_overhang='A'),
-            label='INFERRED — legacy MethylC-seq tailing reference'),
-        inferred=True)
-    g.react('reference_a_tail', 'INFERRED reference — add opposing 3′ dA overhangs',
-            S.TAILING,
-            ((repaired, R.TEMPLATE), (tail_enzyme, R.CATALYST), (d_atp, R.STRUCTURAL)),
-            (tailed,), source=LISTER_TAIL_REFERENCE)
-    g.declare_reviewed_scope(
-        ('reference_tail_enzyme', 'reference_tail_datp', 'reference_a_tail'),
-        LISTER_TAIL_REFERENCE)
     adapters = g.input('adapters', 'Illumina ME-100-0010 methylated adapters named in GSM1001125; oligo orders unassembled', K.ADAPTER)
     ligase = g.input('ligation_reagents', 'Source ligation formulation; historical linked-original details unreviewed', K.CONDITION)
     ligated = g.product('ligated', 'Methylated adapter-bearing genomic DNA; possible other molecular classes unquantified',
                         K.MOLECULAR, state=reference_scene('marked', adapted=True))
     ligation_source = SOURCE + '; Library construction and sequencing, lines 121–123'
     g.react('ligate', 'Ligate methylated adapters BEFORE bisulfite conversion', S.LIGATION,
-            ((tailed, R.TEMPLATE), (adapters, R.STRUCTURAL), (ligase, R.CONDITION)), (ligated,),
-            geometry=unknown_ligation(tailed.state), source=ligation_source)
+            ((repaired, R.TEMPLATE), (adapters, R.STRUCTURAL), (ligase, R.CONDITION)), (ligated,),
+            geometry=unknown_ligation(repaired.state), source=ligation_source)
+    g.annotate(DetailView(
+        'ligate', 'INFERRED — reference dA-tail route',
+        LISTER_TAIL_REFERENCE + '. Whether the selected NOMe-seq preparation used this tailing '
+        'step and a compatible adapter end remains open.',
+        dA_tailed_scene(EndPreparedDuplex(insert, overhang_inferred=True),
+                        label='INFERRED — legacy MethylC-seq comparison')))
     bisulfite = g.input('bisulfite', 'Zymo EZ DNA Methylation conversion reagent named for NOMe-seq',
                        K.CONDITION, source=ligation_source)
     g.add_source_item(SourceItem(

@@ -3542,3 +3542,19 @@ unresolved. Check that the diagram uses the actual retained substrate,
 that the displayed contacts agree with the declared bases and polarity,
 and that formation of a covalent junction is supported separately.
 Retain an explicit source limit when only one reagent end is known.
+
+The chemistry audit now flags incompatible marked cohesive ends. It
+compares the drawn strand polarity and complementary bases. It leaves
+contacts unresolved when sequence evidence is incomplete and does not
+use base pairing as evidence of covalent sealing.
+
+### Checkpoint 5900 source priorities
+
+Review the ligation-ready panels where the two end classes are known
+but the displayed substrate comes from a separate reference. Start with
+native analytical routes whose current graph already carries the
+prepared stock across cleanup or allocation. Match the panel to that
+stock and distinguish compatible annealing from a source-supported
+sealed junction. Use any cohesive-end warning to inspect the specific
+marked span, then resolve the source or representation issue that
+caused it.

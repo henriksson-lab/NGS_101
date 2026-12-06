@@ -129,10 +129,10 @@ def protocol_graph():
     g.declare_reviewed_scope(
         ('crosslinked_chromatin', 'chip_sonication', 'shear_chromatin',
          'chip_resin', 'capture_chromatin'), chip_method)
-    x=op(g,'polish',x,'Sourceon-resinDNApolishing',S.END_REPAIR,reagent='ExactchemistrySIenzyme/endsunreviewed',catalyst=True)
+    x=op(g,'polish',x,'Sourceon-resinDNApolishing',S.END_REPAIR,reagent='ExactchemistrySIenzyme/endsunreviewed',catalyst=True, state=scene('Polished DNA retained on immunoprecipitation resin; exact ligating ends unassigned'))
     a=g.input('p2_adapter','SourceoriginalSOLiDP2adapterfamily;exactsequence/modifications/endgeometryunreviewed',K.OLIGO);cat=g.input('p2_ligase','Sourceadapterligationcatalyticconditionsunreviewed',K.CATALYST);y=g.product('p2_product','P2-bearingchromatinDNAplusunligatedDNA/freeP2/resin/reactioncompanions',K.MOLECULAR)
     g.react('p2_ligate','Sourceon-resinP2adapterligation',S.LIGATION,((x,R.TEMPLATE),(a,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=adapter_boundary(
-        scene('polished on-resin DNA'),
+        x.state,
         'The source places P2 ligation on polished DNA before resection. The P2 end structure remains open.'))
     x=op(g,'lambda',y,'INFERRED — λ exonuclease resects opposing 5′ strands toward crosslink barriers',S.DIGESTION,reagent='Sourcelambdaexonuclease;stopdistribution/yieldnotpredicted',catalyst=True,product='Selected resected DNA plus digestion products, unresected DNA and reaction companions',
          state=resection_reference())

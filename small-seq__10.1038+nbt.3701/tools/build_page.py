@@ -253,7 +253,9 @@ def step_mask() -> str:
 
 
 def step_lig3() -> str:
-    geometry, product = sm.rna_ligation(add_ra5=False)
+    graph = sm.protocol_graph()
+    geometry = graph.steps["ligate_3p"].geometry
+    product = graph.materials["ligated_3p"].state
     p = panel([*geometry.rows(), *product.rows()], cls="long",
         caption="(3) T4 RNA ligase 2 truncated KQ, 8% PEG8000, 30 C for 6 h then 4 C "
                 "overnight. No ATP in the reaction. The adapter's rApp is the donor; the "
@@ -309,7 +311,9 @@ def step_digest() -> str:
 
 
 def step_lig5() -> str:
-    geometry, product = sm.rna_ligation(add_ra5=True)
+    graph = sm.protocol_graph()
+    geometry = graph.steps["ligate_5p"].geometry
+    product = graph.materials["doubly_ligated"].state
     p = panel([*geometry.rows(), *product.rows()], cls="long",
         caption="(5) T4 RNA ligase 1 with ATP, 37 C for 1 h. RA5's 5' end is blocked, its "
                 "3'-OH is free, and the acceptor needs a 5'-phosphate.")

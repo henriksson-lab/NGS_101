@@ -143,10 +143,11 @@ def protocol_graph():
                  population('adapter-ligated insert', adapted=True).rows()))
  geometry = reported_adapter_end(
      'EM-seq adaptor E7165AVIAL', kind='cohesive', polarity='3-prime',
-     terminal_sequence='T', inferred=True,
+     terminal_sequence='T', inferred=True, substrate_scenes=(tailed_scenes[0],),
      statement=('E8015 Figure 1 and §§1.2–1.3 describe direct addition of EM-seq '
                 'adaptor to repaired, dA-tailed DNA. The kit inventory identifies '
-                'E7165AVIAL. A compatible 3′ dT end is inferred; the exact strands, '
+                'E7165AVIAL. The incoming sample panel is the same dA-tailed view carried '
+                'in the reaction mixture. A compatible 3′ dT end is inferred; the exact strands, '
                 'activation and cytosine protection remain unassigned.'))
  g.react('ligate', 'INFERRED — Seal cohesive EM adaptor junctions §1.3', K.LIGATION,
          ((tailed, I.TEMPLATE), (adapter, I.STRUCTURAL), (ligase, I.CATALYST)),

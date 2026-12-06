@@ -8,11 +8,11 @@ from __future__ import annotations
 from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import role
 from pcr import PCRGeometry
-from adapter_ligation import reported_adapter_end
+from adapter_ligation import AdapterLigationGeometry
 import illumina as il
 import seqprimers as sp
 from chemdraw import Construct, Scene, Segment, feature
-from endprep import EndPreparedDuplex, dA_tailed_scene
+from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 
 PCR_CYCLES = 23
 SIZE_SELECTION_BP = (160, 300)
@@ -29,13 +29,13 @@ def inferred(name: str, top: str, tag: str | None = None, **kw) -> Segment:
 
 def digested_fragment_scene() -> Scene:
     """Representative nucleosome-protected fragment left by MNase."""
-    return Scene.duplex([seg("MNase-protected genomic fragment", "X" * 44,
+    return Scene.duplex([seg("MNase-protected genomic fragment", "XXX...XXX",
                              placeholder=True)], label="protected DNA")
 
 
 def a_tailed_fragment_scene() -> Scene:
     """End-repaired fragment with one unpaired 3'-A at each end."""
-    core = Construct([inferred("end-repaired fragment", "X" * 40, placeholder=True)])
+    core = Construct([inferred("end-repaired fragment", "XXX...XXX", placeholder=True)])
     return dA_tailed_scene(EndPreparedDuplex(core,five_prime_phosphate=True,three_prime_overhang="A",overhang_inferred=True), label="fragment")
 
 
@@ -61,24 +61,23 @@ def adapter_scene() -> Scene:
     sc.anneal("top", adapter_top(), to="bottom", pair=("stem", "stem complement"),
               label="5'-phosphorylated strand", mod5="p",
               unpaired=("unpaired Read 2 arm",))
-    sc.mark("bottom", "3' T", "ligation overhang")
+    sc.ligation_end("bottom", "3' T", kind="cohesive", polarity="3-prime", owner="adapter")
     return sc
 
 
-def universal_adapter_geometry():
-    return reported_adapter_end(
-        "universal adapter", kind="cohesive", polarity="3-prime", terminal_sequence="T",
-        substrate_scenes=(a_tailed_fragment_scene(),), inferred=True,
+def universal_adapter_geometry(adapter, substrate):
+    return AdapterLigationGeometry.known(
+        "cohesive", adapter, substrate,
         statement="INFERRED — the Lai supplement cites Barski et al. for adaptor ligation. "
-                  "Their end repair and 3′ dA tail support this inferred complementary donor "
-                  "3′ dT, while exact donor arm bases and terminal modifications remain unresolved.",
+                  "Their end repair and 3′ dA tail support this complementary donor "
+                  "3′ dT view. The TruSeq arm bases and terminal modifications are conditional.",
     )
 
 
 def ligated_fragment_scene():
     left_arm = inferred("5′ adapter arm", "[5′ arm]", placeholder=True)
     join_t = inferred("adapter-derived T", "T")
-    core = seg("MNase-protected genomic DNA", "X" * 40, placeholder=True)
+    core = seg("MNase-protected genomic DNA", "XXX...XXX", placeholder=True)
     join_a = inferred("insert-derived A", "A")
     right_arm = inferred("3′ adapter arm", "[3′ arm]", placeholder=True)
     parts = [left_arm, join_t, core, join_a, right_arm]
@@ -157,8 +156,9 @@ def protocol_graph():
     g.discard(supernatant, "Excluded from the precipitated DNA used for library preparation.")
     repair=g.input("end_repair_mix","PNK/Klenow end repair, inherited from the cited procedure",
                    MaterialKind.CATALYST,inferred=True,source=inferred_source)
-    polished=Scene.duplex([seg("protected DNA", "X" * 40, placeholder=True)],
-                         label="Representative blunt end-repaired duplex")
+    polished=blunt_duplex_scene(Construct([seg("protected DNA", "XXX...XXX", placeholder=True)]),
+                         label="Representative blunt end-repaired duplex",
+                         five_prime_phosphates=(True, True))
     repaired=g.product("repaired_fragments","Blunt protected DNA in the cited procedure",
                        MaterialKind.MOLECULAR,state=polished,inferred=True,source=inferred_source)
     g.react("end_prepare","INFERRED — polish the fragment ends in the cited workflow",StepKind.END_REPAIR,
@@ -176,7 +176,7 @@ def protocol_graph():
         state=ligated_fragment_scene(), inferred=True, source=inferred_source)
     g.react("adapter_ligation","INFERRED — ligate the source-type universal adapters",StepKind.LIGATION,
         ((tailed,InputRole.TEMPLATE),(adapters,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(ligated,),
-        geometry=universal_adapter_geometry(), source=inferred_source)
+        geometry=universal_adapter_geometry(adapters.state, tailed.state), source=inferred_source)
     p5=g.input("p5_primer","conditional TruSeq P5-side primer reference",MaterialKind.OLIGO,state=tuple(p5_primer()),inferred=True,source=inferred_source)
     p7=g.input("indexed_p7_primer","conditional indexed P7 reference; index length unassigned",MaterialKind.OLIGO,state=tuple(indexed_p7_primer()),inferred=True,source=inferred_source)
     polymerase=g.input("pcr_polymerase","index PCR polymerase (formulation unassigned)",MaterialKind.CATALYST)

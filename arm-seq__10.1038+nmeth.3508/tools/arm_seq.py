@@ -50,21 +50,14 @@ def adapter_primed_rna(*, five_prime=False):
     return scene
 
 
-def ligation_geometry(*, five_prime=False):
+def ligation_adapter(*, five_prime=False):
+    segment = ADAPTER_5 if five_prime else ADAPTER_3
     scene = Scene()
-    if five_prime:
-        scene.strand("substrate", [RNA, ADAPTER_3], label="3′-adapted RNA", mod5="P", mod3="NH2")
-        scene.strand("adapter", [ADAPTER_5], label="5′ RNA adapter")
-        scene.ligation_end("substrate", RNA.name, kind="single-strand", polarity="5-prime", owner="substrate")
-        scene.ligation_end("adapter", ADAPTER_5.name, kind="single-strand", polarity="3-prime", owner="adapter")
-        statement = "The kit requires a 5′ monophosphate on the RNA and a 3′ hydroxyl on the 5′ RNA adapter."
-    else:
-        scene.strand("substrate", [RNA], label="Ligation-compatible RNA", mod3="OH")
-        scene.strand("adapter", [ADAPTER_3], label="Activated kit 3′ adapter", mod5="rApp", mod3="NH2")
-        scene.ligation_end("substrate", RNA.name, kind="single-strand", polarity="3-prime", owner="substrate")
-        scene.ligation_end("adapter", ADAPTER_3.name, kind="single-strand", polarity="5-prime", owner="adapter")
-        statement = "The 5′ adenylated kit adapter joins a compatible RNA 3′ hydroxyl; its 3′ amine blocks extension."
-    return AdapterLigationGeometry.known("single-strand", scene, statement=statement)
+    scene.strand("adapter", [segment], label="INFERRED — kit-family RNA adapter",
+                 mod5="" if five_prime else "rApp", mod3="OH" if five_prime else "NH2")
+    scene.ligation_end("adapter", segment.name, kind="single-strand",
+                       polarity="3-prime" if five_prime else "5-prime", owner="adapter")
+    return scene
 
 
 def protocol_graph():
@@ -110,20 +103,29 @@ def protocol_graph():
         g.react(prefix+'dnase_allocate','Actual 25→10µg allocation; nominal15µg untransferred stock',StepKind.SPLIT,((template,InputRole.TEMPLATE),),(selected,stock));g.mark_terminal(Terminal(stock.id,Disposition.UNRESOLVED,'Untransferred source RNA stock, no disposal or recovery yield inferred'));template=selected
         op('dnase','Actual DNase I treatment of10µg RNA allocation',StepKind.DIGESTION,(reagent('dnase_enzyme','Actual source DNase I',MaterialKind.CATALYST,InputRole.CATALYST),))
         cleanup('dnase_cleanup','Actual post-DNase column cleanup',(reagent('dnase_column','Actual source RNA column cleanup materials',MaterialKind.SELECTION,InputRole.SELECTION),))
-        one=g.product(prefix+'kit_input','Actual 1 µg RNA allocation for historical NEBNext Small RNA Library Prep Kit for Illumina',MaterialKind.MOLECULAR)
+        eligible = Scene()
+        eligible.strand("RNA", [RNA], label="INFERRED — selected RNA with ligatable ends", mod5="P", mod3="OH")
+        eligible.ligation_end("RNA", RNA.name, kind="single-strand", polarity="3-prime", owner="substrate")
+        one=g.product(prefix+'kit_input','Actual 1 µg RNA allocation for historical NEBNext Small RNA Library Prep Kit for Illumina',
+                      MaterialKind.MOLECULAR,state=eligible,inferred=True)
         rest=g.product(prefix+'post_dnase_stock','Untransferred post-DNase RNA stock; nominal9µg before unassigned cleanup losses, actual recovered mass unassigned',MaterialKind.MOLECULAR)
         g.react(prefix+'kit_allocate','Allocate actual1µg kit input; preserve remaining RNA stock without inventing yield',StepKind.SPLIT,((template,InputRole.TEMPLATE),),(one,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Source stock remainder, no false exact recovery mass'));template=one
         adapter3 = g.input(prefix + "kit_adapter3", "Inferred NEBNext 3′ SR adapter, 5′ rApp and 3′ amine",
-                           MaterialKind.ADAPTER, source=KIT_AUTHORITY, inferred=True)
+                           MaterialKind.ADAPTER, state=ligation_adapter(), source=KIT_AUTHORITY, inferred=True)
         ligase3 = g.input(prefix + "kit_ligase3", "NEBNext 3′ ligation enzyme mix", MaterialKind.CATALYST)
+        joined = molecule("3′-adapted RNA", (RNA, ADAPTER_3),
+                          junctions=((RNA.name, ADAPTER_3.name, "3′ adapter ligation"),))
+        joined.strands["molecule"].mod5 = eligible.strands["RNA"].mod5
+        joined.strands["molecule"].mod3 = adapter3.state.strands["adapter"].mod3
         ligated3 = g.product(prefix + "kit_ligated3", "RNA bearing the NEBNext 3′ adapter with excess adapter present",
-                             MaterialKind.MOLECULAR, state=molecule(
-                                 "3′-adapted RNA", (RNA, ADAPTER_3),
-                                 junctions=((RNA.name, ADAPTER_3.name, "3′ adapter ligation"),)))
+                             MaterialKind.MOLECULAR, state=joined)
         g.react(prefix + "kit_ligate3", "INFERRED — ligate the NEBNext 3′ adapter to compatible RNA",
                 StepKind.LIGATION, ((one, InputRole.TEMPLATE), (adapter3, InputRole.STRUCTURAL),
                                     (ligase3, InputRole.CATALYST)), (ligated3,),
-                geometry=ligation_geometry(), source=KIT_AUTHORITY)
+                geometry=AdapterLigationGeometry.known(
+                    "single-strand", one.state, adapter3.state,
+                    statement="The inferred adenylated adapter joins the accessible RNA 3′ hydroxyl. "
+                              "The distal adapter amine remains on the joined strand."), source=KIT_AUTHORITY)
         primer = g.input(prefix + "kit_rt_primer", "Inferred NEBNext SR RT primer",
                          MaterialKind.OLIGO, state=Construct([RT_PRIMER]), inferred=True, source=KIT_AUTHORITY)
         primed = g.product(prefix + "kit_primed", "Primer-bound adapted RNA with blocked free adapter",
@@ -131,15 +133,20 @@ def protocol_graph():
         g.react(prefix + "kit_prime", "INFERRED — anneal RT primer and block excess 3′ adapter",
                 StepKind.HYBRIDIZATION, ((ligated3, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL)),
                 (primed,), source=KIT_AUTHORITY)
+        primed.state.ligation_end("ligated RNA", RNA.name, kind="single-strand",
+                                  polarity="5-prime", owner="substrate")
         adapter5 = g.input(prefix + "kit_adapter5", "Historical NEBNext 5′ RNA adapter, ordered strand open",
-                           MaterialKind.ADAPTER)
+                           MaterialKind.ADAPTER, state=ligation_adapter(five_prime=True), inferred=True)
         ligase5 = g.input(prefix + "kit_ligase5", "NEBNext 5′ ligation enzyme mix", MaterialKind.CATALYST)
         ligated5 = g.product(prefix + "kit_ligated5", "Doubly adapted, RT-primed RNA mixture",
                              MaterialKind.MOLECULAR, state=adapter_primed_rna(five_prime=True))
         g.react(prefix + "kit_ligate5", "Ligate the 5′ RNA adapter to compatible 5′ monophosphate RNA",
                 StepKind.LIGATION, ((primed, InputRole.TEMPLATE), (adapter5, InputRole.STRUCTURAL),
                                     (ligase5, InputRole.CATALYST)), (ligated5,),
-                geometry=ligation_geometry(five_prime=True), source=KIT_AUTHORITY)
+                geometry=AdapterLigationGeometry.known(
+                    "single-strand", primed.state, adapter5.state,
+                    statement="The kit-family 5′ adapter hydroxyl joins the eligible RNA 5′ monophosphate. "
+                              "The exact 2015 donor oligo remains open."), source=KIT_AUTHORITY)
         rt = g.input(prefix + "kit_rt_enzyme", "NEBNext kit reverse transcriptase, exact formulation open",
                      MaterialKind.CATALYST)
         cdna_parts = (RT_PRIMER, role("RNA-derived cDNA"), role("Copy of 5′ RNA adapter"))

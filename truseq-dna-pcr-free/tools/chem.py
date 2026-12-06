@@ -14,7 +14,8 @@ SUMMARY = 'Covaris shearing, end repair, two-sided size selection, dA-tailing an
 CAVEAT = ('The workflow is v00; the separately selected CD adapter sequence reference is v22. '
           'This reconstruction does not identify a 2017 kit lot or a sample well. '
           'The eight-base physical index windows do not specify acquired index cycles. '
-          'The sealed product retains two forks; flow-cell copying is outside this preparation graph.')
+          'INFERRED — the productive sealed class retains two forks from the selected CD reference. '
+          'Native insert bases, exact length and 5′ end groups remain unassigned. Flow-cell copying is outside this preparation graph.')
 FINAL_LIBRARY = None
 SEQ_PRIMERS = ()
 SEQUENCING_ENDING = ('The guide quantifies cluster-capable molecules by qPCR. Sequencing primer landing '
@@ -53,10 +54,10 @@ def insert_scene(label):
     return Scene.duplex([Segment('insert', 'N'*36, placeholder=True)], label=label)
 
 
-def forked_product():
+def forked_product(insert):
     u, i = arms('top ')
     bu, bi = arms('bottom ')
-    body = Segment('genomic insert', 'N'*36, placeholder=True)
+    body = insert.segments[0]
     other = complement_segments([body])[0]
     top = [*u, body, Segment('top insert 3A', 'A'), *i]
     bottom = [*bu, other, Segment('bottom insert 3A', 'A'), *bi]
@@ -107,16 +108,17 @@ def protocol_graph():
                        'diluted SPB', 'oversized fragments remain on discarded beads')
     selected = recover('lower_cutoff', 'Retain DNA bound to undiluted SPB; wash and elute', smaller, blunt.state,
                         'undiluted SPB', 'small fragments in discarded supernatant and wash fractions')
-    prep = EndPreparedDuplex(Construct([Segment('insert','N'*36,placeholder=True)]),
-                             five_prime_phosphate=True, three_prime_overhang='A')
-    tailed = change('tail', 'Add complementary 3′ dA ends', K.TAILING, selected, dA_tailed_scene(prep),
+    prep = EndPreparedDuplex(Construct(blunt.state.strands['top'].segs),
+                             five_prime_phosphate=None, three_prime_overhang='A')
+    tailed = change('tail', 'Add complementary 3′ dA ends', K.TAILING, selected, dA_tailed_scene(prep, label='v00 opposed 3′ dA; exact insert length unassigned'),
                     [('atl', 'ATL/ATL2 with CTA', M.CATALYST, R.CATALYST)])
     adapter = g.input('adapter', 'v22 CD reference adapter; sample well unassigned', M.ADAPTER, state=adapter_scene())
     ligase = g.input('ligase', 'LIG2 with CTL', M.CATALYST)
-    sealed = g.product('sealed', 'double-ended sealed product retaining forked arms', M.MOLECULAR, state=forked_product())
+    sealed = g.product('sealed', 'INFERRED — productive double-ended ligation class retaining both forks', M.MOLECULAR, state=forked_product(prep.insert),
+                       inferred=True, source=SOURCE)
     other_products = g.product('nonclustering_products', 'DNA lacking two productive adapter ends; source-noted nonclustering fraction', M.MOLECULAR)
-    geometry = AdapterLigationGeometry.known('cohesive', dA_tailed_scene(prep), adapter.state,
-                   statement='v00: adapter 3′ dT pairs with insert 3′ dA; v22 CD arms explicitly selected.')
+    geometry = AdapterLigationGeometry.known('cohesive', tailed.state, adapter.state,
+                   statement='v00 specifies complementary adapter 3′ dT and insert 3′ dA, then ligation. The inferred two-end product uses v22 CD arms as a separate reference; exact sample indexes and 2017 kit lot remain unassigned.')
     g.react('ligate', 'Ligate at 30 °C for 10 minutes', K.LIGATION,
              ((tailed,R.TEMPLATE),(adapter,R.STRUCTURAL),(ligase,R.CATALYST)), (sealed,other_products), geometry=geometry)
     stl = g.input('stl', 'Stop Ligation Buffer', M.CONDITION)

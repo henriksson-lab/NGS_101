@@ -203,35 +203,19 @@ def ligated_rna(insert_nt: int = TYPICAL_MIRNA_NT) -> Construct:
                      name="ligated small RNA")
 
 
-def rna_ligation(*, add_ra5: bool):
-    """Build the ligation-ready ends and the joined strand from the same parts."""
-    rna = small_rna_segment(TYPICAL_MIRNA_NT)
-    ra3 = ra3_segment()
-    ready = Scene()
-    if add_ra5:
-        left, right = ra5_parts(), [rna, ra3]
-        ready.strand("RA5 adapter", left, mod5="NH2", mod3="OH")
-        ready.strand("RA3-ligated RNA", right, mod5="phosphate", mod3="ddC")
-        adapter = ("RA5 adapter", "CA", "3-prime", "RA5 3′ hydroxyl")
-        substrate = ("RA3-ligated RNA", "small RNA", "5-prime", "RNA 5′ phosphate")
-        statement = "RNA ligase 1 joins the RNA 5′ phosphate to the RA5 3′ hydroxyl."
-    else:
-        left, right = [rna], [ra3]
-        ready.strand("RA3 adapter", right, mod5="rApp", mod3="ddC")
-        ready.strand("small RNA", left, mod3="OH")
-        adapter = ("RA3 adapter", "RA3", "5-prime", "RA3 5′ preadenylated end")
-        substrate = ("small RNA", "small RNA", "3-prime", "RNA 3′ hydroxyl")
-        statement = "Truncated RNA ligase 2 joins the RA3 5′ end to an accessible RNA 3′ hydroxyl."
-    for owner, (strand, segment, polarity, label) in (
-        ("adapter", adapter), ("substrate", substrate),
-    ):
-        ready.ligation_end(strand, segment, kind="single-strand", polarity=polarity,
-                           owner=owner, text=label)
+def rna_ligation(substrate: Scene, adapter: Scene, *, add_ra5: bool):
+    """Join the source-qualified input strands and retain their distal end modifications."""
+    substrate_strand, = substrate.strands.values()
+    adapter_strand, = adapter.strands.values()
+    left, right = (adapter_strand, substrate_strand) if add_ra5 else (substrate_strand, adapter_strand)
+    statement = ("RNA ligase 1 joins the RNA 5′ phosphate to the RA5 3′ hydroxyl."
+                 if add_ra5 else
+                 "Truncated RNA ligase 2 joins the RA3 5′ end to an accessible RNA 3′ hydroxyl.")
     joined = Scene()
-    joined.strand("ligated RNA", [*left, *right], mod5="NH2" if add_ra5 else "", mod3="ddC")
-    joined.junction("ligated RNA", left[-1].name, right[0].name, "new phosphodiester bond")
+    joined.strand("ligated RNA", [*left.segs, *right.segs], mod5=left.mod5, mod3=right.mod3)
+    joined.junction("ligated RNA", left.segs[-1].name, right.segs[0].name, "new phosphodiester bond")
     joined.labels("ligated RNA")
-    return AdapterLigationGeometry.known("single-strand", ready, statement=statement), joined
+    return AdapterLigationGeometry.known("single-strand", adapter, substrate, statement=statement), joined
 
 
 def free_ra3_rtp_duplex() -> Scene:
@@ -329,14 +313,27 @@ def protocol_graph():
                     MaterialKind.BIOLOGICAL,primary=True)
     mask=graph.input("rrna_mask","3′-biotinylated 5.8S rRNA masking oligo",
                      MaterialKind.OLIGO)
+    accessible = Scene()
+    rna_region = small_rna_segment(TYPICAL_MIRNA_NT)
+    accessible.strand("small RNA", [rna_region], mod5="phosphate", mod3="OH",
+                      label="Selected RNA class with accessible 3′ OH and native 5′ P")
+    accessible.ligation_end("small RNA", rna_region.name, kind="single-strand",
+                             polarity="3-prime", owner="substrate")
     masked=graph.product("masked_rna","RNA with the 5.8S 3′ end occluded",
-                         MaterialKind.MOLECULAR)
+                         MaterialKind.MOLECULAR, state=accessible)
     graph.react("mask_rrna","Hybridize the masking oligo to 5.8S rRNA",
                 StepKind.HYBRIDIZATION,
                 ((rna,InputRole.TEMPLATE),(mask,InputRole.STRUCTURAL)),(masked,))
-    ra3=graph.input("ra3","pre-adenylated, 3′-blocked RA3 adapter",MaterialKind.ADAPTER)
+    ra3_view = Scene()
+    ra3_view.strand("RA3", [ra3_segment()], mod5="rApp", mod3="ddC")
+    ra3_view.ligation_end("RA3", "RA3", kind="single-strand", polarity="5-prime", owner="adapter")
+    ra3=graph.input("ra3","pre-adenylated, 3′-blocked RA3 adapter",MaterialKind.ADAPTER,
+                    state=ra3_view)
     rnl2=graph.input("rnl2","T4 RNA ligase 2 truncated KQ",MaterialKind.CATALYST)
-    ra3_geometry, joined_ra3 = rna_ligation(add_ra5=False)
+    ra3_geometry, joined_ra3 = rna_ligation(masked.state, ra3.state, add_ra5=False)
+    joined_ra3.note("ligated RNA", "Selected subset with the native RNA 5′ phosphate required for RA5.")
+    joined_ra3.ligation_end("ligated RNA", rna_region.name, kind="single-strand",
+                            polarity="5-prime", owner="substrate")
     lig3=graph.product("ligated_3p","RA3-ligated small RNA",MaterialKind.MOLECULAR,
                        state=joined_ra3)
     free_ra3=graph.product("free_ra3","unligated RA3 adapter",MaterialKind.MOLECULAR)
@@ -359,9 +356,12 @@ def protocol_graph():
                 ((deadenylated,InputRole.TEMPLATE),(lambda_exo,InputRole.CATALYST)),
                 (adapter_waste,))
     graph.discard(adapter_waste,"unligated 3′ adapter is enzymatically destroyed")
-    ra5=graph.input("ra5","UMI-bearing RA5 adapter",MaterialKind.ADAPTER)
+    ra5_view = Scene()
+    ra5_view.strand("RA5", ra5_parts(), mod5="NH2", mod3="OH")
+    ra5_view.ligation_end("RA5", "CA", kind="single-strand", polarity="3-prime", owner="adapter")
+    ra5=graph.input("ra5","UMI-bearing RA5 adapter",MaterialKind.ADAPTER, state=ra5_view)
     rnl1=graph.input("rnl1","T4 RNA ligase 1",MaterialKind.CATALYST)
-    ra5_geometry, joined_ra5 = rna_ligation(add_ra5=True)
+    ra5_geometry, joined_ra5 = rna_ligation(lig3.state, ra5.state, add_ra5=True)
     doubly=graph.product("doubly_ligated","RA5/RA3-ligated small RNA",MaterialKind.MOLECULAR,
                          state=joined_ra5, chemical_state=ligated_rna())
     graph.react("ligate_5p","Ligate the UMI-bearing RA5 adapter",StepKind.LIGATION,
