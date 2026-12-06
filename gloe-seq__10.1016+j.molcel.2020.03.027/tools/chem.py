@@ -5,7 +5,7 @@ HERE=Path(__file__).resolve().parent
 sys.path[:0]=[str(HERE),str(HERE.parents[1]/'lib')]
 import illumina as il
 import seqprimers as sp
-from chemdraw import Construct, Scene, Segment, feature, oligo, revcomp
+from chemdraw import Construct, Scene, Segment, feature, oligo, revcomp, complement_segments
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import Disposition, MolecularRelation, InputRole as R, MaterialKind as K, ProtocolGraph, SequencingPlan, StepKind as S, Terminal
@@ -51,6 +51,20 @@ def proximal_geometry():
  sc.ligation_end('substrate','terminal genomic bases',kind='splinted',polarity='3-prime',owner='substrate')
  sc.ligation_end('proximal','adapter annealing core',kind='splinted',polarity='5-prime',owner='adapter')
  return AdapterLigationGeometry.known('splinted',sc,statement='MethodsS1 p4, y23-28; FigureS1A: six-base random splinter, 3-NH2 block and 5-phosphorylated proximal adapter.')
+
+def a_tailed_distal_end():
+ # Figure S1A marks the A used at the distal junction; this view tracks that end.
+ core=(Segment('3790-derived region',SECOND,inferred=True),
+       Segment('genomic duplex (length schematic)','N'*20,placeholder=True,inferred=True))
+ adenine=Segment('distal 3′ dA','A')
+ partners=complement_segments(core)
+ sc=Scene()
+ sc.strand('substrate',(*core,adenine),label='3790-initiated strand')
+ sc.anneal('partner',(*partners,Segment('3899 terminal T tract',PROXIMAL[len(SECOND):],inferred=True)),
+           to='substrate',pair=(partners[0].name,core[-1].name),label='paired captured strand')
+ sc.ligation_end('substrate',adenine.name,kind='cohesive',polarity='3-prime',owner='substrate')
+ return sc
+
 
 def distal_geometry():
  sc=Scene()
@@ -133,16 +147,19 @@ def protocol_graph():
  g.mark_terminal(Terminal(other_bead_suspension.id,Disposition.UNRESOLVED,
                           'The source does not assign the detailed fate of the remainder of this suspension.'))
  endprep=g.input('endprep','NEBNext UltraII EndPrep; 20 C 30 min / 65 C 30 min',K.CATALYST)
+ tailed_end=a_tailed_distal_end()
  polished=g.product('polished','End-polished and A-tailed duplex with original AMPure beads',
-                    K.MOLECULAR,state=molecule('end-prepped DNA',(role('3790-derived genomic duplex with distal 3-prime A overhang'),)))
+                    K.MOLECULAR,state=tailed_end,inferred=True)
  g.react('end_repair','Polish and A-tail in the original AMPure suspension',S.END_REPAIR,
          ((polishing_input,R.TEMPLATE),(endprep,R.CATALYST)),(polished,))
- distal=g.input('distal_adapter','annealed distal adapter3791/3792; T-overhang',K.ADAPTER,state=distal_geometry().scenes[0])
+ adapter_end=distal_geometry()
+ distal=g.input('distal_adapter','annealed distal adapter3791/3792; T-overhang',K.ADAPTER,state=adapter_end.scenes[0])
  mix=g.input('ligation_mix','NEBNext UltraII Ligation Master Mix and enhancer; 20 C 20 min',K.CATALYST)
  preamp=g.product('preamp','INFERRED — distal-adapter-ligated DNA with original AMPure beads',
                   K.MOLECULAR,state=TEMPLATE,inferred=True)
  g.react('distal_ligation','INFERRED — ligate distal adapter at A/T cohesive junction',S.LIGATION,
-         ((polished,R.TEMPLATE),(distal,R.STRUCTURAL),(mix,R.CATALYST)),(preamp,),geometry=distal_geometry())
+         ((polished,R.TEMPLATE),(distal,R.STRUCTURAL),(mix,R.CATALYST)),(preamp,),geometry=AdapterLigationGeometry.known(
+             'cohesive',tailed_end,*adapter_end.scenes,statement=adapter_end.statement))
  salt_peg=g.input('pre_pcr_cleanup_condition','Salt, PEG and water for DNA rebinding to the carried beads',
                   K.CONDITION)
  initial_eluate=g.product('first_pre_pcr_eluate','DNA eluted after rebinding to original beads',
@@ -171,7 +188,7 @@ def protocol_graph():
  p7=g.input('p7','P7 six-base indexed primer family',K.OLIGO,state=Construct([Segment('P7 prefix',il.P7),Segment('six-base index','N'*6,placeholder=True,feature=SAMPLE_INDEX),Segment('P7 annealing arm',P7_ARM)]))
  q5=g.input('q5','Q5 DNA polymerase; eight cycles',K.CATALYST)
  amplified=g.product('amplified','INFERRED — amplified single-index GLOE library',K.MOLECULAR,state=FINAL_LIBRARY,inferred=True)
- g.react('pcr','INFERRED — P5/P7 PCR; source eight cycles',S.PCR,((pcr_input,R.TEMPLATE),(p5,R.STRUCTURAL),(p7,R.STRUCTURAL),(q5,R.CATALYST)),(amplified,),geometry=PCRGeometry.exact(TEMPLATE,PCRPrimer('P5',P5,anneal_nt=len(SECOND)),PCRPrimer('P7 family',P7,anneal_nt=len(DISTAL1)),statement='MethodsS1 p4, steps47-49; endpoint derived from printed primer extensions.'),relations=(MolecularRelation.PCR_PRODUCT,))
+ g.react('pcr','INFERRED — P5/P7 PCR; source eight cycles',S.PCR,((pcr_input,R.TEMPLATE),(p5,R.STRUCTURAL),(p7,R.STRUCTURAL),(q5,R.CATALYST)),(amplified,),geometry=PCRGeometry.exact(pcr_input.state,PCRPrimer('P5',P5,anneal_nt=len(SECOND)),PCRPrimer('P7 family',P7,anneal_nt=len(DISTAL1)),statement='MethodsS1 p4, steps47-49; endpoint derived from printed primer extensions.'),relations=(MolecularRelation.PCR_PRODUCT,))
  recovered=amplified
  final_workup=[]
  for repeat in (1, 2):

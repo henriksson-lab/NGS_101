@@ -123,3 +123,14 @@ ligated fragment entering its RT2 heat-and-cool step. The RT2 contact
 is computed on that fragment’s adapter handle, and the same previously
 added primer enters the subsequent AffinityScript reaction. The two
 enrichment primer contacts still occur on their respective DNA copies.
+
+
+## Enrichment input and primer stock
+
+In the published Nature Protocols procedure, Steps 53–54 take a separate
+RT2 cDNA aliquot for QC2 and transfer 11.5 µL of RT2 cDNA to enrichment PCR.
+The remaining cDNA is an optional backup. The reagent setup describes one
+working mix containing both enrichment primers. Each modeled copy uses the
+primer that binds its own template, with both primer species supplied from
+that mix. The inline pool barcode, well barcode and UMI remain part of the
+copied library. [Nature Protocols, Reagent setup and Steps 53–54](https://doi.org/10.1038/s41596-019-0164-4)

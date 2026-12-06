@@ -319,15 +319,15 @@ def protocol_graph():
     extracted = clean(g, 'circle_organic_extract', stopped,
                       'Recover circular DNA by phenol–chloroform extraction')
     pellet = clean(g, 'circle_clean', extracted, 'Precipitate recovered circular DNA with ethanol')
-    elution_buffer = g.input('circle_elution_buffer', 'EB for resuspending circular DNA',
+    elution_buffer = g.input('circle_elution_buffer', '130 µL EB for resuspending circular DNA',
                              K.CONDITION)
     suspension = g.product('circle_suspension', 'Resuspended circular cDNA before sonication',
                              K.MOLECULAR, state=circles.state)
     g.react('resuspend_circles', 'Resuspend the purified circular DNA in EB',
             S.GENERIC, ((pellet, R.TEMPLATE), (elution_buffer, R.CONDITION)),
             (suspension,), changes_molecule=False)
-    x = op(g, 'sonicate', suspension, 'Fragment resuspended circles by Covaris sonication',
-           S.FRAGMENTATION, reagent='Source sonication conditions',
+    x = op(g, 'sonicate', suspension, 'Fragment resuspended circles by Covaris S220 sonication',
+           S.FRAGMENTATION, reagent='Covaris S220, 4 min, 20% duty cycle, intensity 5, 200 cycles per burst',
            product='Junction-bearing biotin fragments and other physical DNA fragments')
     ampure = g.input('fragment_cleanup_beads', 'AMPure XP for recovery of fragmented circular cDNA',
                      K.SELECTION, source=SOURCE)
@@ -344,7 +344,7 @@ def protocol_graph():
     g.discard(used_ampure, 'Only the recovered liquid proceeds to streptavidin capture.')
     g.declare_reviewed_scope(('fragment_cleanup_beads', 'fragment_bind',
                               'fragment_elution_buffer', 'fragment_elution'), SOURCE)
-    beads = g.input('beads', 'Streptavidin Dynabeads M-280', K.SELECTION)
+    beads = g.input('beads', '20 µL streptavidin Dynabeads M-280 stock', K.SELECTION)
     bound = g.product('bound', 'Bead-bound DNA fraction with unquantified carryover', K.MOLECULAR,
                       state=scene('Captured DNA', '[biotin-bearing DNA fragments retained on streptavidin beads]'))
     unbound = g.product('unbound', 'Physical unbound capture fraction', K.WASTE)

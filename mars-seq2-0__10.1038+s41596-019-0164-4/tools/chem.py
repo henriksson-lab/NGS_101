@@ -238,11 +238,30 @@ def protocol_graph():
            tuple(rt2_state().rows()), chemical_state=RT2_COPY)
  g.declare_reviewed_scope(("rt2_heat", "rt2_prepare", "rt2_dntps", "rt2_buffer"), rt2_source)
  copied=clean("rt2_cleanup","1.5×SPRI RT2cDNA recovery",copied)
- f=inp("pcr_forward","source P5/Read 1 enrichment oligo",MaterialKind.OLIGO,P5_PRIMER)
- r=inp("pcr_reverse","source P7/Read 2 enrichment oligo",MaterialKind.OLIGO,P7_PRIMER)
+ enrichment_source = "MARS-seq2.0 reagent setup, Enrichment primers, and Steps 53–54"
+ qc2 = out("rt2_qc", "RT2 cDNA aliquot diluted for QC2", copied.state,
+           MaterialKind.QC, copied.chemical_state)
+ enrichment_input = out("enrichment_input", "RT2 cDNA aliquot for enrichment", copied.state,
+                        chemical_state=copied.chemical_state)
+ backup = out("rt2_backup", "Remaining RT2 cDNA, optionally stored at −20 °C",
+              copied.state, chemical_state=copied.chemical_state)
+ g.react("allocate_rt2", "Take 1.2 µL for QC2 and 11.5 µL for enrichment PCR",
+         StepKind.SPLIT, ((copied, InputRole.TEMPLATE),), (qc2, enrichment_input, backup),
+         changes_molecule=False, source=enrichment_source)
+ g.mark_terminal(Terminal(qc2.id, Disposition.QC, "Independent Box 1 QC2 aliquot."))
+ g.mark_terminal(Terminal(backup.id, Disposition.UNRESOLVED, "Optional backup; actual storage unassigned."))
+ primer_mix = inp("enrichment_primers", "One 25 µM enrichment primer working mix",
+                  MaterialKind.MOLECULAR)
+ f=out("pcr_forward","source P5/Read 1 enrichment oligo",P5_PRIMER,MaterialKind.OLIGO)
+ r=out("pcr_reverse","source P7/Read 2 enrichment oligo",P7_PRIMER,MaterialKind.OLIGO)
+ g.react("enrichment_components", "Identify the two primer species in the same enrichment mix",
+         StepKind.GENERIC, ((primer_mix, InputRole.TEMPLATE),), (f, r),
+         changes_molecule=False, source=enrichment_source)
+ g.declare_reviewed_scope(("allocate_rt2", "enrichment_input", "enrichment_primers",
+                           "enrichment_components"), enrichment_source)
  pol=inp("pcr_mix","KAPA HiFi; example 14 cycles, 2 at 57 °C and 12 at 65 °C")
  first=op("pcr_copy_rt1","Copy from the RT1-derived end within the enrichment PCR",
-          StepKind.EXTENSION,((copied,InputRole.TEMPLATE),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),
+          StepKind.EXTENSION,((enrichment_input,InputRole.TEMPLATE),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),
           tuple(rt2_state(P7_COPY).rows()),geometry=FIRST_COPY,chemical_state=P7_COPY)
  paired=op("pcr_copy_rt2","Copy from the newly available RT2-derived site in the same PCR",
            StepKind.EXTENSION,((first,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),

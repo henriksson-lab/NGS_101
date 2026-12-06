@@ -288,11 +288,11 @@ Segment by segment:
 | cDNA insert | from the poly(A) site toward the 5' end of the mRNA, antisense on this strand | variable |
 | `nextera.ME_RC` | `CTGTCTCTTATACACATCT` | 19 |
 | `nextera.S7_RC` | `CCGAGCCCACGAGAC` | 15 |
-| i7 (as reverse complement of the N7xx index) | `<i7'>` | 8 |
+| i7 (reverse complement of the main preparation's Nextera_N701 index) | `TAAGGCGA` | 8 |
 | `illumina.P7_RC` | `ATCTCGTATGCCGTCTTCTGCTTG` | 24 |
 
 The 5' end is exactly `illumina.P5` + the Custom Read 1 primer, and the 3' end exactly
-`nextera.ME_RC` + `nextera.S7_RC` + 8 index bases + `illumina.P7_RC`. 🟡 *(computed from
+`nextera.ME_RC` + `nextera.S7_RC` + the reverse complement of the N701 index + `illumina.P7_RC`. 🟡 *(computed from
 Cell Table S6 and the `lib/` constants; Drop-seq publishes no drawn library structure.
 A SeqA library carries `ACGT` instead of `AC`.)*
 

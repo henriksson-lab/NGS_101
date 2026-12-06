@@ -164,10 +164,14 @@ def v1_retained_arna():
             *retained, var("antisense mRNA", 19, "X", "r1")]
 
 
+def v1_retained_rna_parts() -> list[Segment]:
+    return [replace(part, top=part.top.replace("T", "U")) if not part.placeholder else part
+            for part in v1_retained_arna()]
+
+
 def v1_ligated_arna_scene():
-    parts = [replace(part, top=part.top.replace("T", "U")) if not part.placeholder else part
-             for part in v1_retained_arna()]
     scene = Scene()
+    parts = v1_retained_rna_parts()
     scene.strand("ligated aRNA", [*parts, seg("ligated RLO DNA", RLO, "r2")],
                  mod3="C3", label="selected PE1-bearing aRNA with its DNA ligation oligo")
     scene.junction("ligated aRNA", "antisense mRNA", "ligated RLO DNA", "sealed aRNA–RLO junction")
@@ -272,8 +276,15 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
                      "SuperScript III reverse transcriptase (in-drop RT/lysis mix)" if v1
                      else "reverse transcriptase", MaterialKind.CATALYST,
                      source=SI_DROPLET if v1 else None)
+    first_strand_view = None
+    if v1:
+        first_strand_view = Scene()
+        first_strand_view.strand(
+            "first-strand cDNA",
+            [*bead.state, var("antisense mRNA", 19, "X", "r1")],
+            label="representative bead-barcoded cDNA")
     first = graph.product("barcoded_cdna", "bead-barcoded first-strand cDNA",
-                          MaterialKind.MOLECULAR)
+                          MaterialKind.MOLECULAR, state=first_strand_view)
     rt_label = ("In-drop RT from released T19V primers (50 °C 2 h, 70 °C 15 min), "
                 "then demulsify aliquots with perfluorooctanol" if protocol == V1 else
                 "Reverse-transcribe mRNA from released T19V primers")
@@ -299,7 +310,7 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
         spin = graph.input("post_demulsification_spin", "4 °C, 15 min, 14,000 × g",
                            MaterialKind.CONDITION, source=SI_LIBRARY)
         clarified = graph.product("clarified_cdna", "Clarified aqueous cDNA fraction",
-                                  MaterialKind.MOLECULAR, source=SI_LIBRARY)
+                                  MaterialKind.MOLECULAR, state=first.state, source=SI_LIBRARY)
         debris = graph.product("cell_debris_and_gels", "Pelleted cell debris and gels",
                                MaterialKind.WASTE, source=SI_LIBRARY)
         graph.react("clarify_droplets", "Pellet cell debris and gels from the broken-droplet aqueous phase",
@@ -313,7 +324,7 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
                             MaterialKind.CATALYST, source=SI_LIBRARY)
         treated = graph.product("exo_treated_cdna",
                                 "ExoI/HinFI-treated cDNA with digested primers and primer dimers",
-                                MaterialKind.MOLECULAR, source=SI_LIBRARY)
+                                MaterialKind.MOLECULAR, state=clarified.state, source=SI_LIBRARY)
         graph.react("exo_hinfi",
                     "Treat clarified cDNA with ExoI and 10 U HinFI",
                     StepKind.DIGESTION,
@@ -322,7 +333,7 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
         spri = graph.input("spri_beads", "SPRI beads", MaterialKind.SELECTION,
                            source=SI_LIBRARY)
         purified = graph.product("purified_cdna", "SPRI-purified first-strand cDNA",
-                                 MaterialKind.MOLECULAR, source=SI_LIBRARY)
+                                 MaterialKind.MOLECULAR, state=treated.state, source=SI_LIBRARY)
         spri_waste = graph.product("spri_waste", "SPRI supernatant with digestion products",
                                    MaterialKind.WASTE)
         graph.react("spri_after_exo", "SPRI purification", StepKind.CLEANUP,
@@ -384,8 +395,11 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
                                     MaterialKind.CONDITION)
         # Supplemental Information "DNA-Library Preparation": SPRI, RNA fragmentation,
         # SPRI, SAP treatment (added before ligation), primer ligation, RT, enrichment PCR.
+        fragment_view = Scene()
+        fragment_view.strand("fragmented aRNA", v1_retained_rna_parts(),
+                             label="representative PE1-bearing aRNA fragment")
         fragmented = graph.product("fragmented_arna", "fragmented antisense RNA",
-                                   MaterialKind.MOLECULAR, source=boundary)
+                                   MaterialKind.MOLECULAR, source=boundary, state=fragment_view)
         graph.react("fragment", "Fragment the amplified antisense RNA",
                     StepKind.FRAGMENTATION,
                     ((selected_arna, InputRole.TEMPLATE), (fragmentation, InputRole.CONDITION)),
@@ -394,7 +408,7 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
         sap = graph.input("sap", "Shrimp Alkaline Phosphatase", MaterialKind.CATALYST,
                           source=SI_LIBRARY)
         dephos = graph.product("dephosphorylated_arna", "SAP-treated fragmented aRNA",
-                               MaterialKind.MOLECULAR, source=SI_LIBRARY)
+                               MaterialKind.MOLECULAR, source=SI_LIBRARY, state=fragmented.state)
         graph.react("sap_treatment",
                     "Treat with Shrimp Alkaline Phosphatase for 30 min before primer ligation "
                     "(purpose not stated)", StepKind.DEPHOSPHORYLATION,

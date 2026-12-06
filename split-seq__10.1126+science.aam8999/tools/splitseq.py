@@ -38,6 +38,7 @@ MICRO_I7 = "GATCTG"                          # BC_0076 / TSBC07
 MICRO_LIBRARY_REV = il.P7 + MICRO_I7 + il.TRUSEQ_READ2
 SPLIT_LIBRARY_FWD = "AATGATACGGCGACCACCGAGATCTACACTAGATCGCTCGTCGGCAGCGTCAGATGTGTATAAGAGACAG"  # BC_0118
 SPLIT_LIBRARY_REV = "CAAGCAGAAGACGGCATACGAGATGATCTGGTGACTGGAGTTCAGACGTGTGCTCTTCCGATCT"  # BC_0076
+SPLIT_I7 = SPLIT_LIBRARY_REV[len(il.P7):-len(il.TRUSEQ_READ2)]
 SPLIT_LINK2 = "CGAATGCTCTGGCCTCTCAAGCACGTGGAT"  # BC_0215
 SPLIT_LINK3 = "AGTCGTACGCCGATGCGAAACATCGGCCAC"  # BC_0060
 MICRO_SEQ_PRIMERS = (sp.TRUSEQ["R1"], sp.TRUSEQ["I1"], sp.TRUSEQ["R2"])
@@ -46,6 +47,9 @@ BC1_FEATURE=feature("cell_barcode_round1","cell_barcode","combinatorial",group="
 BC2_FEATURE=feature("cell_barcode_round2","cell_barcode","combinatorial",group="cell_barcode",part="ligation round 2")
 BC3_FEATURE=feature("cell_barcode_round3","cell_barcode","combinatorial",group="cell_barcode",part="ligation round 3")
 UMI_FEATURE=feature("umi","umi","random")
+SPLIT_I7_FEATURE = feature(
+    "split_seq_sublibrary_i7", "sample_index", "whitelist",
+    whitelist="TSBC07-TSBC14 in Supplementary Table S12")
 FEATURES={"barcode 1":BC1_FEATURE,"barcode 2":BC2_FEATURE,"barcode 3":BC3_FEATURE,"UMI":UMI_FEATURE}
 
 def _s(name, top, tag=None, **kw):
@@ -209,7 +213,11 @@ def final_boundary(protocol: str) -> Construct:
         return final
     return Construct([_s("unpublished left library arm", "[LEFT ARM]", inferred=True,
                          placeholder=True), *inner,
-                      _s("unpublished indexed right arm", "[RIGHT ARM + i7]", inferred=True,
+                      _s("unresolved right handle boundary", "[RIGHT HANDLE]", inferred=True,
+                         placeholder=True),
+                      _s("TSBC07 reverse complement", revcomp(SPLIT_I7), "cbc",
+                         inferred=True, feature=SPLIT_I7_FEATURE),
+                      _s("unresolved outer right arm", "[OUTER ARM]", inferred=True,
                          placeholder=True)], name=f"{protocol} final library boundary")
 
 def _validate():
@@ -444,8 +452,16 @@ def graph_for(protocol: str):
                     state=Construct([_s("BC_0027" if exact_micro else "BC_0118",fwd_seq)]),
                     source=source+(" Supplementary Table S3" if exact_micro
                                    else " Supplementary Table S12"))
+    if exact_micro:
+        reverse_parts = [_s("BC_0076 / TSBC07", rev_seq)]
+    else:
+        reverse_parts = [
+            _s("P7", rev_seq[:len(il.P7)], "p7"),
+            _s("TSBC07", SPLIT_I7, "cbc", feature=SPLIT_I7_FEATURE),
+            _s("Read 2 handle", rev_seq[-len(il.TRUSEQ_READ2):], "r2"),
+        ]
     rev=graph.input("pcr_reverse","indexed library PCR reverse primer",MaterialKind.OLIGO,
-                    state=Construct([_s("BC_0076 / TSBC07",rev_seq)]),
+                    state=Construct(reverse_parts, name="BC_0076 / TSBC07"),
                     source=source+(" Supplementary Table S3" if exact_micro
                                    else " Supplementary Table S12"))
     pol=graph.input("pcr_polymerase","library PCR polymerase",MaterialKind.CATALYST)

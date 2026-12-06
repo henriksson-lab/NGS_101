@@ -79,3 +79,8 @@ scope without changing the source GLOE wash or copying step.
 ## Source follow-up
 
 Published Methods S1 step 50 uses a Qubit fluorometer with dsDNA reagents to measure library concentration and prepare a 4 nM pool. The graph now represents measurement on the analytical aliquot and carries its concentration result into pooling separately from the retained DNA. Exact instrument read cycles and the study-specific index choices remain outside this revision.
+
+Figure S1A places the distal 3′ dA on the strand initiated by primer 3790.
+The ligation input shows the paired genomic region and this single-base
+overhang alongside the 3791 T-overhang adapter. The genomic bases and the
+length shown for that region are schematic.

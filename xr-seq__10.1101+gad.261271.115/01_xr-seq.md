@@ -53,3 +53,9 @@ insect-cell expression system. The model preserves the source-stated
 6-4PP activity and leaves the exact protein and expression-stock provenance
 open. [XR-seq Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4421983/)
 [Selby and Sancar 2012](https://doi.org/10.1021/bi201536w)
+
+The repaired ligation product enters PCR as a single strand carrying A3F's
+3′ Spacer-C3. In the inferred founding path, RPIn first supplies the sample
+index while copying that strand. RP1 copies the resulting A5F complement and
+adds P5. Copying that new strand with RPIn produces the fully paired library
+reference. These are parts of the published PCR program.

@@ -614,3 +614,10 @@ before ExoI/HinFI treatment. The graph now follows the clarified cDNA
 fraction into digestion and separates the cell debris and gel pellet.
 This is an explicit inDrop modification of the delegated library method.
 The extent of cDNA carryover into the pellet remains unassigned.
+
+The representative first strand carries both bead barcodes and the UMI
+through clarification, ExoI/HinFI treatment and SPRI recovery. The selected
+PE1-bearing aRNA fragment retains the same identifier features through the
+post-fragmentation SPRI and SAP treatment. The supplement specifies the
+workup order; the drawing follows one retained lineage with an unassigned
+fragment boundary and carryover.

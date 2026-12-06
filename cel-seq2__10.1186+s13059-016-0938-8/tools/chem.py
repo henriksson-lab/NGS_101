@@ -372,13 +372,14 @@ def protocol_graph() -> ProtocolGraph:
     forward = graph.input("pcr_forward", "Illumina RP1 library-PCR primer",
                           MaterialKind.OLIGO, state=RP1, source=VENDOR_SOURCE,
                           chemical_state=Construct([Segment("RP1", RP1)], name="Illumina RP1"))
+    indexed_primer = Construct([
+        Segment("P7", il.P7),
+        Segment("RPI1 index", RPI1_INDEX, feature=LIBRARY_INDEX),
+        Segment("RPI1 priming arm", RPI1[len(il.P7) + len(RPI1_INDEX):]),
+    ], name="Illumina RPI1")
     reverse = graph.input("pcr_reverse", "Illumina indexed RPI1 library-PCR primer",
-                          MaterialKind.OLIGO, state=RPI1, source=VENDOR_SOURCE,
-                          chemical_state=Construct([
-                              Segment("P7", il.P7),
-                              Segment("RPI1 index", RPI1_INDEX, feature=LIBRARY_INDEX),
-                              Segment("RPI1 priming arm", RPI1[len(il.P7) + len(RPI1_INDEX):]),
-                          ], name="Illumina RPI1"))
+                          MaterialKind.OLIGO, state=indexed_primer, source=VENDOR_SOURCE,
+                          chemical_state=indexed_primer)
     polymerase = graph.input(
         "pcr_polymerase",
         "Phusion High-Fidelity PCR Master Mix with HF buffer (11 cycles; up to 15)",

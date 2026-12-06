@@ -2740,3 +2740,15 @@ publication gate.
 Run the normal builders and focused suites for any other protocol
 that imports a changed molecular-state helper. Preserve that caller’s
 source scope and input/output contract.
+
+### Checkpoint 4400 source priorities
+
+Check whether exact PCR product claims preserve the position and identity of
+each structured sample index, cell barcode and UMI supplied by a primer
+or retained template interval. The current shared relation checks base
+strings. Use existing product declarations to identify where a stronger
+claim can be enforced and where an index assignment needs source review.
+Check the failing chemistry diagnostics against the previous revision
+before assigning regressions. For blocked protocols, prefer newly accessible
+historical manuals, oligo tables or source versions with a direct route to
+the outstanding publication requirement.

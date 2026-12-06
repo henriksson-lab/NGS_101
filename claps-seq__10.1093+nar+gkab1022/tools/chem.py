@@ -215,7 +215,16 @@ def protocol_graph():
     clean('release_ethanol','Sourceethanolprecipitationandrecovery',state=released_view)
     op('ligate2','Source40pmolAd2/InstantStickendLigaseM0370L4Covernight',S.LIGATION,((prepared[2],R.STRUCTURAL),inp('sticky_ligase','SourceInstantStickendLigaseMasterMix')),AdapterLigationGeometry.known('splinted',ad2_end(),statement='SourceAD2fullfixedduplex/N5splintfamily; selected complementary member/targetbases conditional andwhole sealedproductunassembled.'), state=ad2_product())
     clean('ad2_clean','Source0.8xFragSelectbeadpurification',state=x.state)
-    qc=g.product('ligation_qc','Source2percentligatedDNAforlibraryqualitycheck',K.MOLECULAR);prod=g.product('production','Source98percentligatedDNAforproductionPCR',K.MOLECULAR,state=x.state);g.react('qc_split','Source2percentQC/restproduction',S.SPLIT,((x,R.TEMPLATE),),(qc,prod));g.mark_terminal(Terminal(qc.id,Disposition.QC,'SourceQCnotreturned; noanalyticalcyclecountimported.'));x=prod
+    qc_source = 'Published CLAPS-seq Methods, second adaptor ligation, PMC8643665 line 121'
+    qc = g.product('ligation_qc', 'Ligation product allocated for library quality assessment',
+                   K.QC, state=x.state)
+    prod = g.product('production', 'Remaining ligation product retained for production PCR',
+                     K.MOLECULAR, state=x.state)
+    g.react('qc_split', 'Separate the analytical aliquot from the production ligation stock',
+            S.SPLIT, ((x, R.TEMPLATE),), (qc, prod), changes_molecule=False, source=qc_source)
+    g.mark_terminal(Terminal(qc.id, Disposition.QC, 'Assay details and fate after assessment remain open.'))
+    g.declare_reviewed_scope(('qc_split',), qc_source)
+    x = prod
     op(
         'pcr', 'Amplify the ligated production fraction with NEBNext multiplex oligos',
         S.PCR, (

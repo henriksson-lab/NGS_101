@@ -100,7 +100,18 @@ def protocol_graph():
     aliquot('aqueous','Source400ulaqueoustransfer','Source400ulaqueousfraction','Untransferredaqueousfraction;totalvolume/recoveryunassigned')
     clean('post_ip_chloroform','Source400ulchloroform/2min18400g/supernatanttransfer')
     clean('precipitate','Source20ugglycogen-assistedethanolprecipitation48h')
-    op('shear','SourceCovarisS2fragmentation~300bp',S.FRAGMENTATION,'150ul1xTE;4C/intensity5/duty10percent/200cyclesburst/140s','SonicatedDNAclasses containingselectedbisulfiteconversions plusothernucleicacids/remnants')
+    fragmentation_source = 'Published eLife v2 Methods, DNA library preparation, lines 584–588'
+    te = g.input('fragmentation_te', '1× TE for resuspending recovered DNA', K.CONDITION,
+                 source=fragmentation_source)
+    suspension = g.product('fragmentation_suspension', 'Resuspended bisulfite-treated DNA', K.MOLECULAR)
+    g.react('resuspend_for_shear', 'Resuspend recovered DNA before sonication', S.GENERIC,
+            ((x, R.TEMPLATE), (te, R.CONDITION)), (suspension,), changes_molecule=False,
+            source=fragmentation_source)
+    x = suspension
+    op('shear', 'Fragment the resuspended DNA with a Covaris S2', S.FRAGMENTATION,
+       'Source Covaris S2 sonication programme',
+       'Sonicated DNA centred near 300 bp, including selected bisulfite conversions')
+    g.declare_reviewed_scope((te.id, 'resuspend_for_shear'), fragmentation_source)
     prepamp_reference = 'Zymo D5455/D5456 Pico Methyl-Seq manual v1.2.0, §2; study kit revision open.'
     prep_primer = g.input('prepamp_primer', 'PrepAmp random primer stock', K.OLIGO,
                           source=prepamp_reference)

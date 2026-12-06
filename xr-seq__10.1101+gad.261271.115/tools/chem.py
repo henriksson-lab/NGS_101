@@ -6,8 +6,8 @@ HERE=Path(__file__).resolve().parent
 sys.path[:0]=[str(HERE),str(HERE.parents[1]/'lib')]
 import illumina as il
 import seqprimers as sp
-from chemdraw import Construct,Scene,Segment,feature,oligo,revcomp,complement_segments
-from pcr import PCRGeometry,PCRPrimer
+from chemdraw import Construct,Scene,Segment,feature,oligo,revcomp
+from pcr import PCRGeometry,PCRPrimer,PrimerExtension
 from adapter_ligation import AdapterLigationGeometry
 from protocol_graph import InputRole as R,MaterialKind as K,StepKind as S,ProtocolGraph,SequencingPlan,Terminal,Disposition,MolecularRelation
 from protocol_model import molecule,role
@@ -27,13 +27,29 @@ INDEX=feature('xr_i7','sample_index','unknown')
 FORWARD=Construct([Segment('RP1',RP1)])
 REVERSE=Construct([Segment('P7',il.P7),Segment('six-base sample index','N'*6,'cbc',placeholder=True,feature=INDEX),Segment('RPIn annealing arm',RPIN_ARM)])
 TEMPLATE=Construct([Segment('A5F',A5F,'r1'),role('photorepaired excised DNA; genomic sequence unassigned'),Segment('A3F',A3F,'r2')],name='INFERRED — repaired adapter-ligated template')
-GEOMETRY=PCRGeometry.exact(TEMPLATE,PCRPrimer('RP1',RP1,21),PCRPrimer('RPIn',REVERSE.top(),len(A3F)),statement='Published exact PCR polymers and A5F/A3F assembly; index member unassigned.')
-# Preserve the entire unbounded genomic role semantically. Shared dna_window
-# intentionally refuses coordinate slicing of prose roles; neither primer cuts it.
-assert GEOMETRY.forward_hit.end<=len(A5F)
-assert GEOMETRY.reverse_hit.start>=len(A5F)+len(TEMPLATE.segments[1])
-_AMP=Construct((*FORWARD,Segment('retained A5F suffix',A5F[GEOMETRY.forward_hit.end:]),TEMPLATE.segments[1],Segment('retained A3F prefix',A3F[:GEOMETRY.reverse_hit.start-len(A5F)-len(TEMPLATE.segments[1])]),*complement_segments(tuple(REVERSE))),name='INFERRED — XR PCR reference')
-FINAL_LIBRARY=Construct(tuple(replace(s,inferred=True,top=s.top.upper() if s.feature is not None else s.top) for s in _AMP),name='INFERRED — indexed XR reference library')
+REVERSE_COPY=PrimerExtension(TEMPLATE,REVERSE,len(A3F),
+    'Published A3F and RPIn sequences; RPIn first pairs to the adapter-ligated single strand.',
+    template_mod3='SpacerC3')
+INDEXED_STRAND=REVERSE_COPY.product('INFERRED — RPIn-initiated strand')
+FORWARD_COPY=PrimerExtension(INDEXED_STRAND,FORWARD,21,
+    'The published RP1 3′ arm pairs to the A5F complement copied in the first extension.')
+FINAL_LIBRARY=Construct(tuple(replace(part,inferred=True) for part in FORWARD_COPY.product()),
+    name='INFERRED — indexed XR reference library')
+DUPLEX_COPY=PrimerExtension(FINAL_LIBRARY,REVERSE,len(A3F),
+    'An RPIn-initiated copy of the RP1 strand supplies the complement of the new P5 arm.')
+FOUNDER_BOTTOM=DUPLEX_COPY.product('INFERRED — full RPIn-initiated complement')
+GEOMETRY=PCRGeometry.exact(FOUNDER_BOTTOM,PCRPrimer('RPIn',REVERSE.top(),len(A3F)),
+    PCRPrimer('RP1',RP1,21),
+    statement='Subsequent amplification of the RP1/RPIn-derived duplex; selected index member unassigned.')
+
+
+def single_strand(construct, *, mod3=''):
+ sc=Scene()
+ sc.strand('dna',tuple(construct),label=construct.name,mod3=mod3)
+ return sc
+
+
+REPAIRED_STRAND=single_strand(TEMPLATE,mod3='SpacerC3')
 FINAL_CAPTION='INFERRED — PCR reference derived from full source primers and retained template interval; source sample index member and genomic sequence remain unassigned.'
 CAVEAT += (' The XR-seq Methods label the 6-4PP reagent with E. coli, while the '
            '<a href="https://doi.org/10.1021/bi201536w">cited preparation study</a> describes '
@@ -42,7 +58,7 @@ CAVEAT += (' The XR-seq Methods label the 6-4PP reagent with E. coli, while the 
 SEQ_PRIMERS=()
 SEQUENCING_UNAVAILABLE='Source HiSeq2000 single-end50; acquired index mask and exact loaded sequencing primers remain unassigned. Source-known PCR primers are not automatically treated as run primers.'
 SEQUENCING_ENDING='Source collects1x50 reads; adapter-trimmed inserts report the repair-excised strand. Sequencing measures repair products rather than all genomic photolesions.'
-READ_SPECS=(sp.read_spec('Read 1',50,'excised repair oligonucleotide and possible flanking adapter read-through','include'),sp.read_spec('Index 1 (i7)','unassigned','six-base molecular index; selected member and acquired cycles unassigned','undetermined'))
+READ_SPECS=(sp.read_spec('Read 1',50,'excised repair oligonucleotide and possible flanking adapter read-through','include'),sp.read_spec('Index 1 (i7)','unassigned','six-base sample index; selected member and acquired cycles unassigned','undetermined'))
 
 def adapter_pool():
  sc=Scene()
@@ -87,7 +103,8 @@ def protocol_graph():
  g.react('tf_capture','Capture TFIIH-associated excision oligomers',S.AFFINITY_CAPTURE,((soluble,R.TEMPLATE),(tf,R.SELECTION)),(bound,unbound));g.discard(unbound,'Source capture/washing physically separates unretained material.')
  def recover(prefix,template,label,*,state=None,kind=K.MOLECULAR):
   cond=g.input(prefix+'_condition',label,K.CONDITION)
-  retained=g.product(prefix+'_dna','recovered DNA',kind,state=template.state if state is None else state)
+  retained=g.product(prefix+'_dna','recovered DNA',kind,state=template.state if state is None else state,
+                     chemical_state=template.chemical_state if state is None else None)
   waste=g.product(prefix+'_waste','removed purification fractions',K.WASTE)
   g.react(prefix,label,S.EXTRACTION,((template,R.TEMPLATE),(cond,R.CONDITION)),(retained,waste));g.discard(waste,'Source recovery removes separated fractions; no perfect recovery asserted.')
   return retained
@@ -98,7 +115,7 @@ def protocol_graph():
  current=recover('rna_cleanup',treated,'PCI/G50filtration/ethanol recovery',state=molecule('purified excision products',(role('UV-damaged excised DNA,unassigned sequence'),)))
  adapters=g.input('adapters','preannealed5-end and3-end splinted DNA adapters',K.ADAPTER,state=adapter_pool())
  ligase=g.input('ligase','T4DNA ligaseHC,PEG8000,overnight16C',K.CATALYST)
- ligated=g.product('ligated','INFERRED — adapter-ligated damaged excision oligomers',K.MOLECULAR,state=Construct((Segment('A5F',A5F),role('excised DNA containing CPD or6-4PP'),Segment('A3F',A3F)),name='INFERRED — ligated damaged strand'),inferred=True)
+ ligated=g.product('ligated','INFERRED — adapter-ligated damaged excision oligomers',K.MOLECULAR,state=single_strand(Construct((Segment('A5F',A5F),role('excised DNA containing CPD or6-4PP'),Segment('A3F',A3F)),name='INFERRED — ligated damaged strand'),mod3='SpacerC3'),inferred=True)
  g.react('ligate','INFERRED — ligate two end-specific splinted adapters',S.LIGATION,((current,R.TEMPLATE),(adapters,R.STRUCTURAL),(ligase,R.CATALYST)),(ligated,),geometry=ligation_geometry())
  current=recover('ligation_cleanup',ligated,'PCI extraction and ethanol precipitation')
  cpd_ab=g.input('cpd_antibody','anti-CPD antibody; source-linked IP procedure',K.SELECTION)
@@ -126,21 +143,36 @@ def protocol_graph():
                           ('pp',pp,'1.25pmol 6-4PP photolyase; expression provenance unresolved')]:
   photo=g.input(prefix+'_photolyase',enzyme,K.CATALYST)
   light=g.input(prefix+'_light','366nm18mW/cm2,2h on ice,sourcePLR buffer',K.CONDITION)
-  repaired=g.product(prefix+'_repaired','INFERRED — photorepaired adapter-ligated oligomers',K.MOLECULAR,state=TEMPLATE,inferred=True)
+  repaired=g.product(prefix+'_repaired','INFERRED — photorepaired adapter-ligated oligomers',K.MOLECULAR,state=REPAIRED_STRAND,chemical_state=TEMPLATE,inferred=True)
   g.react(prefix+'_photorepair','INFERRED — lesion-specific photorepair before PCR',S.CHEMICAL_CONVERSION,((dna,R.TEMPLATE),(photo,R.CATALYST),(light,R.CONDITION)),(repaired,))
   qc_cond=g.input(prefix+'_qc_condition','1% repaired sample for quality check',K.CONDITION)
-  qc=g.product(prefix+'_qc','repaired sample QC aliquot',K.QC,state=TEMPLATE)
-  retained=g.product(prefix+'_for_pcr','remaining repaired material',K.MOLECULAR,state=TEMPLATE)
+  qc=g.product(prefix+'_qc','repaired sample QC aliquot',K.QC,state=REPAIRED_STRAND)
+  retained=g.product(prefix+'_for_pcr','remaining repaired material',K.MOLECULAR,state=REPAIRED_STRAND,chemical_state=TEMPLATE)
   g.react(prefix+'_qc_split','Reserve1% repaired material for QC',S.SPLIT,((repaired,R.TEMPLATE),(qc_cond,R.CONDITION)),(qc,retained));g.mark_terminal(Terminal(qc.id,Disposition.QC,'Source allows unrepaired or repaired aliquotQC; graph represents repaired-aliquot choice.'))
   purified=recover(prefix+'_repair_cleanup',retained,'PCI extraction/ethanol precipitation after photorepair')
-  amplified=g.product(prefix+'_amplified','INFERRED — indexed XR PCR reference',K.MOLECULAR,state=FINAL_LIBRARY,inferred=True)
+  amplified=g.product(prefix+'_amplified','INFERRED — indexed XR PCR reference',K.MOLECULAR,
+                      state=FINAL_LIBRARY,chemical_state=FOUNDER_BOTTOM,inferred=True)
   cycle_label='15 cycles for both NHF1 CPD replicates' if prefix=='cpd' else '11 or 10 cycles for NHF1 6-4PP replicates 1 and 2'
   cycles=g.input(prefix+'_pcr_cycles',cycle_label+' (Supplemental Table 5)',K.CONDITION)
-  g.react(prefix+'_pcr','INFERRED — source RP1/RPIn KAPA amplification',S.PCR,
-          ((purified,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),
-           (polymerase,R.CATALYST),(nucleotides,R.STRUCTURAL),(pcr_buffer,R.CONDITION),
-           (cycles,R.CONDITION)),(amplified,),geometry=GEOMETRY,
-          relations=(MolecularRelation.PCR_PRODUCT,))
+  # These founding copies occur within the same source PCR program.
+  common=((polymerase,R.CATALYST),(nucleotides,R.STRUCTURAL),(pcr_buffer,R.CONDITION),(cycles,R.CONDITION))
+  indexed=g.product(prefix+'_indexed_strand','INFERRED — first copy bearing RPIn index',K.MOLECULAR,
+                    state=single_strand(INDEXED_STRAND),chemical_state=INDEXED_STRAND,inferred=True)
+  g.react(prefix+'_rp_in_copy','INFERRED — RPIn copies the single-stranded ligation product',S.EXTENSION,
+          ((purified,R.TEMPLATE),(reverse,R.STRUCTURAL),*common),(indexed,),geometry=REVERSE_COPY)
+  second_copy=g.product(prefix+'_rp1_strand','INFERRED — RP1 strand with full adapter arms',K.MOLECULAR,
+                        state=single_strand(FINAL_LIBRARY),chemical_state=FINAL_LIBRARY,inferred=True)
+  g.react(prefix+'_rp1_copy','INFERRED — RP1 copies the first indexed strand',S.EXTENSION,
+          ((indexed,R.TEMPLATE),(forward,R.STRUCTURAL),*common),(second_copy,),geometry=FORWARD_COPY)
+  founder=g.product(prefix+'_founder','INFERRED — fully copied indexed duplex reference',K.MOLECULAR,
+                    state=FINAL_LIBRARY,chemical_state=FOUNDER_BOTTOM,inferred=True)
+  g.react(prefix+'_duplex_copy','INFERRED — RPIn copies the RP1 strand through the new P5 arm',S.EXTENSION,
+          ((second_copy,R.TEMPLATE),(reverse,R.STRUCTURAL),*common),(founder,),geometry=DUPLEX_COPY)
+  g.declare_reviewed_scope(tuple(prefix+suffix for suffix in
+      ('_indexed_strand','_rp_in_copy','_rp1_strand','_rp1_copy','_founder','_duplex_copy')),g.authority)
+  g.react(prefix+'_pcr','INFERRED — amplify the founder within the same KAPA PCR',S.PCR,
+          ((founder,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),*common),
+          (amplified,),geometry=GEOMETRY,relations=(MolecularRelation.PCR_PRODUCT,))
   # The source runs preparative PAGE on the recovered PCR product.
   extracted=recover(prefix+'_post_pcr_cleanup',amplified,'Recover PCR products by source phenol–chloroform and ethanol workup')
   gel=g.input(prefix+'_gel_condition','10% native PAGE and excision of the 130–155 nt band',K.SELECTION)

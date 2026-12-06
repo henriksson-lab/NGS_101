@@ -17,6 +17,7 @@ TSO_DNA=rt.SMART_HANDLE+"ACAT"
 CELL_BARCODE=feature("cell_barcode","cell_barcode","whitelist",whitelist="10x-chromium-3prime-v3")
 UMI_FEATURE=feature("umi","umi","random")
 SAMPLE_INDEX=feature("sample_index_i7","sample_index","unknown")
+INDEX_LENGTH = 8
 FEATURES={"cell barcode":CELL_BARCODE,"UMI":UMI_FEATURE,"i7 reverse complement":SAMPLE_INDEX}
 def seg(name,top,tag=None,**kw):
     kw.setdefault("feature",FEATURES.get(name)); return Segment(name=name,top=top,tag=tag,**kw)
@@ -50,7 +51,7 @@ def read2_adapter_end():
 SEQ_PRIMERS=(sp.TRUSEQ["R1"],sp.TRUSEQ["I1"],sp.TRUSEQ["R2"])
 READ_LENGTHS={"Read 1":28,"Index 1 (i7)":8,"Read 2":91}
 def final_library(insert_nt=36):
-    lib=Construct([seg("P5",il.P5,"p5"),seg("Read 1 arm",il.TRUSEQ_READ1[4:],"r1"),seg("cell barcode","B"*16,"cbc",placeholder=True),seg("UMI","U"*12,"umi",placeholder=True),seg("poly(dT)30","T"*30),seg("cDNA insert","X"*insert_nt,placeholder=True),seg("dA junction","A"),seg("Index 1 / Read 2 arm",il.INDEX1_PRIMER,"r2"),seg("i7 reverse complement","I"*8,"cbc",placeholder=True),seg("P7 reverse complement",il.P7_RC,"p7")],name="10x 3' v3 library")
+    lib=Construct([seg("P5",il.P5,"p5"),seg("Read 1 arm",il.TRUSEQ_READ1[4:],"r1"),seg("cell barcode","B"*16,"cbc",placeholder=True),seg("UMI","U"*12,"umi",placeholder=True),seg("poly(dT)30","T"*30),seg("cDNA insert","X"*insert_nt,placeholder=True),seg("dA junction","A"),seg("Index 1 / Read 2 arm",il.INDEX1_PRIMER,"r2"),seg("i7 reverse complement","I"*INDEX_LENGTH,"cbc",placeholder=True),seg("P7 reverse complement",il.P7_RC,"p7")],name="10x 3' v3 library")
     problems=sp.verify(lib,SEQ_PRIMERS,required_roles=("Read 1","Index 1 (i7)","Read 2"))
     if problems: raise ValueError("invalid v3 library: "+"; ".join(problems))
     return lib
@@ -74,7 +75,7 @@ def index_primers():
     return (PCRPrimer("sample-index forward primer", il.NEBNEXT_UNIVERSAL_PRIMER[:49],
                       anneal_nt=13),
             PCRPrimer("sample-index reverse primer",
-                      il.P7+"N"*8+il.TRUSEQ_READ2[:21]))
+                      il.P7+"N"*INDEX_LENGTH+il.TRUSEQ_READ2[:21]))
 
 
 def pre_index_library(insert_nt=36):
@@ -118,8 +119,19 @@ def _source_pcr(g, reviewed, prefix, label, template, product_state, primers, *,
     forward, reverse=primers
     f=g.input(prefix+"_forward", forward.name, MaterialKind.OLIGO,
               state=Construct([Segment(forward.name, forward.sequence)]))
+    if library:
+        index_start = len(il.P7)
+        index_end = index_start + INDEX_LENGTH
+        reverse_parts = [
+            Segment("P7", reverse.sequence[:index_start], "p7"),
+            Segment("Sample i7 index", reverse.sequence[index_start:index_end], "cbc",
+                    placeholder=True, feature=SAMPLE_INDEX),
+            Segment("Partial Read 2", reverse.sequence[index_end:], "r2"),
+        ]
+    else:
+        reverse_parts = [Segment(reverse.name, reverse.sequence)]
     r=g.input(prefix+"_reverse", reverse.name, MaterialKind.OLIGO,
-              state=Construct([Segment(reverse.name, reverse.sequence)]))
+              state=Construct(reverse_parts, name=reverse.name))
     polymerase=g.input(prefix+"_polymerase", label+" polymerase", MaterialKind.CATALYST)
     product=g.product("index_pcr_product" if library else "amplified", label+" product",
                       MaterialKind.MOLECULAR, state=product_state)

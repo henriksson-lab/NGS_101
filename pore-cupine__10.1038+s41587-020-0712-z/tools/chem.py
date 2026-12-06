@@ -65,11 +65,6 @@ class B:
     def clean(self,key,label):
         y=self.g.product(key+'_kept','Actual retained physical source fraction, carryover/recovery unassigned',K.MOLECULAR);w=self.g.product(key+'_waste','Actual excluded workup fraction',K.WASTE)
         self.g.react(key,label,S.CLEANUP,((self.x,R.TEMPLATE),self.cond(key+'_condition',label)),(y,w));self.g.discard(w,'Actual source workup fraction excluded; no quantitative purification claim.');self.x=y;return y
-    def aliquot(self,key,label,kept='Selected source aliquot',rest='Untransferred stock, amount/fate unassigned',qc=False):
-        y=self.g.product(key+'_selected',kept,K.QC if qc else K.MOLECULAR);r=self.g.product(key+'_remainder',rest,K.MOLECULAR)
-        self.g.react(key,label,S.SPLIT,((self.x,R.TEMPLATE),),(y,r))
-        if qc:self.g.mark_terminal(Terminal(y.id,Disposition.QC,kept));self.x=r;return r
-        self.g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,rest));self.x=y;return y
 
 
 AUTHORITY='Published main Nature HTML abstract/ExtendedData4 caption; actual author/publisher corrections read. Full main Methods uninspected; Supplementary Table 3 establishes the standalone Tetrahymena adapter. Narrow in-vitro TetrahymenaRNA5min branch only, no full kit or successor equivalence.'
@@ -120,9 +115,17 @@ def protocol_graph():
          product='Motor-associated native RNA library preparation', changes_molecule=False,
          source=MOTOR_SOURCE)
     g.declare_reviewed_scope(('native_finish','motor','associate_motor'), MOTOR_SOURCE)
-    b.aliquot('loading','Source selected native-RNA sequencing allocation; amount unassigned')
-    lib=g.product('library','Source selected modified native-RNA nanopore library; whole molecular geometry unassembled',K.LIBRARY)
-    g.react('load','Actual selected native-RNA sequencing stock',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False)
+    lib = g.product('library', 'Native RNA library fraction allocated for sequencing', K.LIBRARY,
+                    inferred=True)
+    remainder = g.product('loading_remainder', 'Unassigned remainder of the motor-associated stock',
+                          K.MOLECULAR, inferred=True)
+    acquisition_source = 'Published Extended Data Fig. 4f–i caption'
+    g.react('loading', 'INFERRED — allocate motor-associated RNA to native sequencing',
+            S.SPLIT, ((b.x, R.TEMPLATE),), (lib, remainder), changes_molecule=False,
+            source=acquisition_source)
+    g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                             'Loading amount and subsequent fate of any retained material are open.'))
+    g.declare_reviewed_scope(('loading',), acquisition_source)
     g.sequence(lib,SequencingPlan(acquired_roles=('Read 1',), limitation='Published main abstract/ExtendedData4 native long-read RNA sequencing. Source bioinformatic length>50percent annotated transcript and100modified/200unmodified read thresholds are computational filters, not physical RNA size selection. The deposited Tetrahymena NAI comparison (SRX8237438, SRR11676513) reports one native-RNA read per sequenced molecule on MinION; the record does not identify exposure duration. Exact flow cell, motor junction and read landing remain open.'))
     g.add_source_item(SourceItem(
         'tetrahymena_adapter_role', 'Published Supplementary Table 3, Oligo A and Oligo B Tetrahymena',

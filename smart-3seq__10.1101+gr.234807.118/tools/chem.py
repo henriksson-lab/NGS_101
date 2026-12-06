@@ -1,4 +1,4 @@
-"""Private source-qualified partial preparation; no complete molecular/absence claim."""
+"""Source-qualified Smart-3SEQ reference-RNA preparation."""
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
@@ -7,6 +7,10 @@ from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKi
 from pcr import PCRGeometry, PCRPrimer
 from protocol_model import role
 from illumina import P5,P7,TRUSEQ_READ1,TRUSEQ_READ2
+
+PAGE_FILE = "smart-3seq.html"
+TITLE = "Smart-3SEQ"
+
 class B:
     def __init__(self,title,authority,label,kind=K.MOLECULAR):
         self.g=ProtocolGraph(title,authority=authority,representation='published_instance');self.x=self.g.input('source',label,kind,primary=True)
@@ -76,16 +80,28 @@ def anchored_first_primer():
     return view
 
 
-def second_scene():
-    s=Scene();s.strand('tso',[Segment('source DNA handle',SECOND_PREFIX),Segment('source random molecularUMI','N'*5,placeholder=True,feature=feature('smart3seq.umi','umi','random')),Segment('source terminalrG3','GGG',note='Three source riboguanosines, not moleculeUMI')],mod5='biotin');return s
-
-def p7_scene():
-    s=Scene();s.strand('primer',[Segment('source P7',P7),Segment('source i7 six class','N'*6,placeholder=True,feature=feature('smart3seq.i7','sample_index','unknown')),Segment('source reverse readtail',TRUSEQ_READ2)]);return s
-
-PAGE_FILE = 'smart-3seq.html'
-TITLE = 'Smart-3SEQ — 3′ transcript counting'
 UMI = feature('smart3seq.umi', 'umi', 'random')
 INDEX = feature('smart3seq.i7', 'sample_index', 'unknown')
+
+
+def second_scene():
+    s = Scene()
+    s.strand('tso', [
+        Segment('source DNA handle', SECOND_PREFIX),
+        Segment('source random molecular UMI', 'N' * 5, placeholder=True, feature=UMI),
+        Segment('source terminal rG3', 'GGG', note='Three source riboguanosines'),
+    ], mod5='biotin')
+    return s
+
+
+def p7_scene():
+    s = Scene()
+    s.strand('primer', [
+        Segment('source P7', P7),
+        Segment('source i7 interval', 'N' * 6, placeholder=True, feature=INDEX),
+        Segment('source reverse read tail', TRUSEQ_READ2),
+    ])
+    return s
 
 
 def cDNA_template():
@@ -187,11 +203,12 @@ def protocol_graph():
             '10 µL DNA Storage Buffer, 30 s before returning to the magnet',
             'Transferred sequencing-ready library supernatant', 'Residual magnetic bead pellet')
     sizing_source = 'Published Smart-3SEQ Methods, Library preparation and sequencing, JATS line 142'
-    size_aliquot = g.product('tapestation_aliquot', 'Analytical material for fragment profile', K.QC)
+    size_aliquot = g.product('tapestation_aliquot', 'Analytical material for fragment profile',
+                             K.QC, state=b.x.state)
     retained_for_quant = g.product('tapestation_remainder', 'Library retained for quantification',
                                    K.MOLECULAR, state=b.x.state)
     g.react('tapestation', 'Allocate a separate library aliquot for sizing',
-            S.SPLIT, ((b.x, R.TEMPLATE),), (size_aliquot, retained_for_quant), source=sizing_source)
+            S.SPLIT, ((b.x, R.TEMPLATE),), (size_aliquot, retained_for_quant), source=sizing_source, changes_molecule=False)
     instrument = g.input('tapestation_instrument', 'Agilent 2200 TapeStation High Sensitivity D1000 kit',
                          K.CONDITION, source=sizing_source)
     profile = g.product('tapestation_selected', 'Measured analytical fragment profile', K.QC)

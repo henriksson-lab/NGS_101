@@ -339,7 +339,8 @@ def _transition(graph: ProtocolGraph, step,
         if not isinstance(geom,PCRGeometry) or geom.availability!='exact':
             return Claim(target,relation.value,Status.UNRESOLVED,'exact primer-binding geometry required')
         templates=[_chemical(graph.materials[p.material]) for p in step.inputs if p.role is InputRole.TEMPLATE]
-        oligos=[_chemical(graph.materials[p.material]) for p in step.inputs if p.role is InputRole.STRUCTURAL]
+        oligos=[_chemical(graph.materials[p.material]) for p in step.inputs
+                if p.role is InputRole.STRUCTURAL and graph.materials[p.material].kind is MaterialKind.OLIGO]
         if geom.amplicon_id and geom.amplicon_id not in step.outputs:
             return Claim(target,relation.value,Status.CONTRADICTORY,'declared amplicon is not an output of this PCR')
         output_ids=(geom.amplicon_id,) if geom.amplicon_id else step.outputs

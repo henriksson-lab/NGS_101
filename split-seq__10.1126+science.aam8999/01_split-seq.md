@@ -187,6 +187,11 @@ prints BC_0062 and BC_0108. 🟢
   no 5' phosphate in the table. BC_0027 (58 nt) = `illumina.P5` + `TRUSEQ_READ1[4:]`
   (the two share `ACAC`) = `illumina.NEBNEXT_UNIVERSAL_PRIMER`.
 
+The SPLiT-seq graph identifies the six-base TSBC07 index in the
+Table S12 primer and carries its reverse complement into the inferred
+representative library boundary. The native PCR contacts, complete arm
+geometry and full set of sublibrary primer assignments remain open.
+
 **Index orientation.** The i7 is written in the primer as the reverse complement of what
 the Index-1 read reports: TSBC07…TSBC14 read as `CAGATC ACTTGA GATCAG TAGCTT GGCTAC
 CTTGTA AGTCAA AGTTCC`. The `TSBC07–14` names and these reads look like TruSeq LT indices

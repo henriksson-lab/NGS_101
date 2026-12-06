@@ -37,7 +37,8 @@ from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
 
 CELL_BARCODE = feature("cell_barcode", "cell_barcode", "random")
 UMI_FEATURE = feature("umi", "umi", "random")
-I7_FEATURE = feature("sample_index_i7", "sample_index", "unknown")
+I7_FEATURE = feature("sample_index_i7", "sample_index", "fixed",
+                     note="Nextera_N701 is the member specified for the main library route.")
 FEATURES = {"cell barcode": CELL_BARCODE, "UMI": UMI_FEATURE,
             "i7 reverse complement": I7_FEATURE}
 READ_LENGTHS = {"Read 1": 20, "Index 1 (i7)": 8, "Read 2": 50}
@@ -85,7 +86,7 @@ def p5_hybrid() -> list[Segment]:
 
 
 def n701() -> list[Segment]:
-    return [seg("P7",il.P7,"p7"),seg("N701 i7",N701_I7,"cbc"),seg("s7",nx.S7,"s7")]
+    return [seg("P7",il.P7,"p7"),seg("N701 i7",N701_I7,"cbc",feature=I7_FEATURE),seg("s7",nx.S7,"s7")]
 
 
 def custom_r1(variant: str=DRAWN_BEAD) -> str:
@@ -135,7 +136,7 @@ def seq_primers(variant: str=DRAWN_BEAD):
 def final_library(insert_nt: int=34,variant: str=DRAWN_BEAD) -> Construct:
     selected=selected_tagmented_strand(insert_nt,variant)
     lib=Construct([seg("P5",il.P5,"p5"),seg("spacer",SPACER,"r1"),*list(selected),
-                   seg("i7 reverse complement","I"*8,"cbc",placeholder=True),
+                   seg("i7 reverse complement",revcomp(N701_I7),"cbc"),
                    seg("P7 reverse complement",il.P7_RC,"p7")],name=f"Drop-seq library ({variant} bead)")
     for p in seq_primers(variant):
         if sp.locate(lib,p) is None: raise ValueError(f"{p.name} does not land on {lib.name}")
@@ -329,7 +330,7 @@ def protocol_graph() -> ProtocolGraph:
     graph.declare_reviewed_scope(("tagment_stop_buffer", "stop_tagmentation"), stop_source)
     p5=graph.input("p5_primer","P5-TSO_Hybrid (200 nM)",MaterialKind.OLIGO,
                    state=tuple(p5_hybrid()),source=source)
-    p7=graph.input("p7_primer","Nextera_N701 (200 nM; N702/N703 when multiplexed)",MaterialKind.OLIGO,
+    p7=graph.input("p7_primer","Nextera_N701 (200 nM, main preparation)",MaterialKind.OLIGO,
                    state=tuple(n701()),source=source)
     polymerase=graph.input("library_polymerase","Nextera XT PCR mix",MaterialKind.CATALYST)
     final=final_library(variant=variant)
@@ -345,7 +346,7 @@ def protocol_graph() -> ProtocolGraph:
                 geometry=PCRGeometry.exact(
                     selected,PCRPrimer("P5-TSO_Hybrid",p5_sequence,
                                        anneal_nt=len(rt.SMART_HANDLE)+len(BEAD_CONSTANT["SeqB"])),
-                    PCRPrimer("Nextera N70X",il.P7+"N"*8+nx.S7,anneal_nt=len(nx.S7)),
+                    PCRPrimer("Nextera N701",il.P7+N701_I7+nx.S7,anneal_nt=len(nx.S7)),
                     statement="Cell 2015 Table S6 prints P5-TSO_Hybrid and Nextera_N701-N703; the hybrid's 3' AC matches the bead end, so only bead-end fragments with an s7 end amplify exponentially."))
     indexed_partner = graph.input("indexed_partner", "Companion indexed 600 pg tagmentation reaction",
                                   MaterialKind.MOLECULAR, state=indexed.state)

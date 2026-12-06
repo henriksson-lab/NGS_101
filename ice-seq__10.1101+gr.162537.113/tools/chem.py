@@ -120,10 +120,33 @@ def protocol_graph():
                           MaterialKind.CONDITION, InputRole.CONDITION),), authority=stop_source)
     recovered = prep_step("recover_rna", "Recover RNA by ethanol precipitation", stopped, StepKind.CLEANUP,
                            (("ethanol", "Ethanol precipitation conditions", MaterialKind.CONDITION, InputRole.CONDITION),))
-    first = prep_step("first_strand", "Reverse-transcribe the fragmented RNA", recovered,
-                      StepKind.REVERSE_TRANSCRIPTION, (
-                          ("primer", "Random primer", MaterialKind.OLIGO, InputRole.STRUCTURAL),
-                          ("enzyme", "First-strand reverse transcriptase", MaterialKind.CATALYST, InputRole.CATALYST)))
+    primed = prep_step("anneal_random_primer", "Heat RNA with random primer and chill on ice",
+                       recovered, StepKind.HYBRIDIZATION, (
+                           ("primer", "Random primer", MaterialKind.OLIGO, InputRole.STRUCTURAL),
+                           ("program", "65 °C incubation and ice chill", MaterialKind.CONDITION, InputRole.CONDITION)),
+                       authority=stop_source)
+    prepared = prep_step("prepare_first_strand", "Add first-strand reagents before the enzyme",
+                         primed, StepKind.GENERIC, (
+                             ("buffer", "First-strand buffer and DTT", MaterialKind.CONDITION, InputRole.CONDITION),
+                             ("dntp", "dNTPs for first-strand synthesis", MaterialKind.MOLECULAR, InputRole.STRUCTURAL),
+                             ("inhibitor", "RNaseOUT", MaterialKind.CONDITION, InputRole.CONDITION)),
+                         authority=stop_source, changes_molecule=False)
+    rna_template = graph.product("first_strand_template", "Primed RNA component of the reaction",
+                                 MaterialKind.MOLECULAR)
+    retained_primer = graph.product("retained_random_primer", "Previously added random primer",
+                                    MaterialKind.OLIGO)
+    graph.react("first_strand_inventory", "Track the RNA and primer in the same reaction",
+                StepKind.GENERIC, ((prepared, InputRole.TEMPLATE),),
+                (rna_template, retained_primer), changes_molecule=False, source=stop_source)
+    enzyme = graph.input("first_strand_enzyme", "SuperScript III", MaterialKind.CATALYST,
+                         source=stop_source)
+    first = graph.product("first_strand_product", "First-strand cDNA reaction",
+                          MaterialKind.MOLECULAR)
+    graph.react("first_strand", "Reverse-transcribe the primed RNA with SuperScript III",
+                StepKind.REVERSE_TRANSCRIPTION,
+                ((rna_template, InputRole.TEMPLATE), (retained_primer, InputRole.STRUCTURAL),
+                 (enzyme, InputRole.CATALYST)), (first,), source=stop_source)
+    prep_scope.extend(("first_strand_inventory", enzyme.id, "first_strand"))
     heated = prep_step("finish_first_strand", "Heat the first-strand reaction at 70 °C before second-strand reagents",
                        first, StepKind.THERMAL_TREATMENT,
                        (("heat", "70 °C for 15 minutes followed by 4 °C hold",
