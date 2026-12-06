@@ -20,6 +20,22 @@
       "inspection_scope": "Li et al. associated NIH author manuscript, material requirements and Basic Protocol steps 23–26, plus Illumina HiSeq 2000 15011190 v03 pp. iii–iv and run setup p. 31.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "wiley_original_preview",
+      "role": "defining",
+      "locator": "https://currentprotocols.onlinelibrary.wiley.com/doi/abs/10.1002/0471142727.mb0413s98",
+      "source_version": "Wiley Current Protocols vol. 98, 2012, Unit 4.13; publisher preview only",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source1",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5360",
+        "date": "2026-12-06",
+        "locations": "Wiley version-of-record identity and issue page; associated author manuscript sequencing discussion",
+        "finding": "Wiley confirms edition, date and bibliographic identity of the author manuscript. The publisher preview exposes no historical stripping edition or original run mask. The separate modified RASL chemistry cannot supply those settings for this original."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -79,6 +95,20 @@
       ],
       "oligo_scraper": "Ran the defining cache scraper. Unavailable cache text remains a retrieval limitation, not evidence of absence.",
       "verification": "15 focused checks pass; publication graph blocked; no local renderer"
+    },
+    {
+      "round": "post-5360",
+      "reviewer": "bounded-source-review-5360",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Wiley version-of-record identity and issue page; associated author manuscript sequencing discussion",
+      "findings": "Wiley confirms edition, date and bibliographic identity of the author manuscript. The publisher preview exposes no historical stripping edition or original run mask. The separate modified RASL chemistry cannot supply those settings for this original.",
+      "deferred": [
+        "Get Wiley full text and verify the actual linked Illumina document or exact instrument run documentation."
+      ],
+      "verification": "all 15 checks passed; no private renderer; publication graph blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "linked_information": {

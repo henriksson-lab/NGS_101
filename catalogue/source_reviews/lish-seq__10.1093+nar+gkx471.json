@@ -8,7 +8,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC5737328.1/PMC5737328.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Published Methods76\u2013112; identity/title/DOI; Plus-slide/LCM/Illumina/ONT boundaries.",
+      "inspection_scope": "Published Methods76–112; identity/title/DOI; Plus-slide/LCM/Illumina/ONT boundaries.",
       "pass_1": null,
       "pass_2": null
     },
@@ -30,7 +30,7 @@
       "date": "2026-10-30",
       "documents": 2,
       "scope": "Plus-slideimmune-panel preparation and representativeprobeRNA2 inventory only.",
-      "locations": "MainMethods76\u2013112;SIp6/p7hRPS19_2/p11.",
+      "locations": "MainMethods76–112;SIp6/p7hRPS19_2/p11.",
       "findings": "Actual RNA2/5P probe chemistry retained; sourceOF same-sense tail conflicts with opposed preamp geometry. IndexP7 tail is opposed; no silent source repair. Actualreleasedfraction/pellet/preampaliquot/pool/2columns tracked.",
       "deferred": [
         "Reference11 probe design and historical manufacturer originals",
@@ -51,6 +51,20 @@
         "Predecessor Supplementary Table S5 Primer3 settings and the historical column/polymerase instructions.",
         "Native preamp orientation, indexing precursor and panel occupancy."
       ]
+    },
+    {
+      "round": "post-5360",
+      "reviewer": "bounded-source-review-5360",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "LISH published Materials and Methods, LISH-seq library preparation; published Additional Table S3 Custom_Read1_SP and i5_SP rows",
+      "findings": "The two custom NextSeq sequencing primers are now explicit inputs to submission of the selected native human reporter library. The source assigns a 50-cycle single base read and computational removal of ten terminal bases. Full index masks and occupied sites remain open.",
+      "deferred": [
+        "Resolve the published outside-forward-primer orientation and matched historical index-read setup."
+      ],
+      "verification": "all 17 checks passed; no private renderer; publication graph blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "linked_information": {

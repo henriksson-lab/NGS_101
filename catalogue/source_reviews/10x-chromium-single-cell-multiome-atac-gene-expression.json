@@ -19,7 +19,15 @@
         "date": "2026-10-15",
         "locations": "CG000338 Rev G Appendix pp. 80-81, extracted lines 5887-5940",
         "finding": "The original Sequences appendix prints both gel-bead oligos and exact constant ATAC/GEX final-library layouts; reagent-list silence does not imply these are absent. Only distinct internal reagent identities may remain undisclosed."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5360",
+          "date": "2026-12-06",
+          "locations": "CG000338 Rev G §§5.3, 7.7 and Appendix Post Library Construction Quantification pp. 76–78",
+          "finding": "Sizing and concentration use distinct samples. The Appendix explicitly dilutes a two-microliter aliquot in deionized water before qPCR and the standards are assayed separately."
+        }
+      ]
     },
     {
       "id": "guide_rev_b_f",
@@ -153,5 +161,6 @@
     "source": "10x CG000338 Revision G §§5.3 and 7.7, p. 71 Library Pooling, and Appendix Post Library Construction Quantification.",
     "finding": "Each indexed branch now separates its source-specified fragment sizing aliquot and 2 µL KAPA qPCR portion from retained sequencing stock. Acquisition plans record the applicable pooling rules without assigning a particular pool membership or loading fraction.",
     "scope": "Downstream manufacturer workflow only. No sequencing reads sampled."
-  }
+  },
+  "checkpoint_5360_scope": "Expose the independently diluted QC sample for each detected library class. Exact bridge stock and analytical outcomes remain unassigned."
 }

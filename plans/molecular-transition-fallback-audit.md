@@ -3234,3 +3234,12 @@ source-oligo mismatch, check the exact registered document and cache
 identity before modifying the molecule. Focus the disabled lane with
 specific original PDFs or unresolved reaction checks that can be tested
 against the publication gate.
+
+### Checkpoint 5380 source priorities
+
+Prioritize source-dependent transitions still rendered as a generic or
+unresolved step. Recover the exact cited procedure where possible and
+replace each supported portion with the explicit operation, its inputs,
+and its outputs. Keep analytical withdrawals and molecular pools
+separate. Record the precise dependency that remains open when a
+published figure or accessible extract covers only part of the route.

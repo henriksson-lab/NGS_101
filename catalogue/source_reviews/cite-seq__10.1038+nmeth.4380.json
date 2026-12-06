@@ -382,6 +382,20 @@
         "Exact full CD8a handle mapping and scope of remaining image-rich attachments."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-06-source-curation-5360",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Defining PMC5669064 native CD8a FACS Methods lines 154–158; published MOESM1 Supplementary Fig. 3c–e lines 45–55 and native 13-antibody table lines 203–212.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical nucleic acid and affinity-tag library handoffs.",
+      "findings": "The native validation sorts a common stained population, then compares separate flow and CITE-seq aliquots from each pool. The shared RPA-T8 clone establishes target identity. The CD8a entry in the 13-antibody table identifies a different panel scope and provides no complete handle-bearing order for the validation aliquots.",
+      "deferred": [
+        "Exact FACS-validation ADT order and independently scoped review of the remaining image-rich materials."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }

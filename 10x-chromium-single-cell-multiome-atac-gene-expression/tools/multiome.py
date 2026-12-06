@@ -329,13 +329,21 @@ def protocol_graph():
                 changes_molecule=False, source=source)
         g.mark_terminal(Terminal(sizing.id, Disposition.QC,
             "The Bioanalyzer High Sensitivity trace provides the average fragment size."))
+        water = g.input(prefix + "_quantification_diluent", "Deionized water for analytical dilution",
+                        MaterialKind.CONDITION, source=source)
+        diluted = g.product(prefix + "_diluted_quantification_sample", "Diluted library aliquot for KAPA qPCR",
+                            MaterialKind.QC, state=assay.state)
+        dilute_step = prefix + "_dilute_quantification_sample"
+        g.react(dilute_step, "Dilute the withdrawn library sample for the quantification range",
+                StepKind.GENERIC, ((assay, InputRole.TEMPLATE), (water, InputRole.CONDITION)),
+                (diluted,), changes_molecule=False, source=source)
         amplified_qc = g.product(f"{prefix}_kapa_qpcr_product", "Amplified analytical aliquot",
-                                 MaterialKind.MOLECULAR, state=assay.state)
+                                 MaterialKind.MOLECULAR, state=diluted.state)
         g.react(f"{prefix}_library_quantification_pcr", "Amplify the separate library aliquot for quantification",
-                StepKind.PCR, ((assay, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
+                StepKind.PCR, ((diluted, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
                                (p7, InputRole.STRUCTURAL), (master_mix, InputRole.CATALYST)),
                 (amplified_qc,), geometry=PCRGeometry.exact(
-                    assay.state, PCRPrimer("KAPA Primer 1", p5_sequence),
+                    diluted.state, PCRPrimer("KAPA Primer 1", p5_sequence),
                     PCRPrimer("KAPA Primer 2", p7_sequence),
                     statement="Both KK4824 primer components match the represented P5 and P7 ends."),
                 relations=(MolecularRelation.PCR_PRODUCT,),
@@ -346,7 +354,7 @@ def protocol_graph():
                 (measured,), changes_molecule=False, source=source)
         g.mark_terminal(Terminal(measured.id, Disposition.QC, "Independent analytical material."))
         g.declare_reviewed_scope((f"{prefix}_library_quantification_pcr", f"{prefix}_measure_library_concentration",
-                                  step, retained.id), source)
+                                  step, retained.id, water.id, dilute_step), source)
         return retained
 
     cdna_cleanup_source = "CG000338 Rev G §§6.2–6.3 and §7.1"

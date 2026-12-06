@@ -516,7 +516,15 @@ def protocol_graph():
                    MaterialKind.MOLECULAR,state=preamp.state)
     g.react("allocate_preamp_qc","Reserve 1 µL of eluate for quantification",StepKind.SPLIT,
             ((preamp,InputRole.TEMPLATE),),(qc,prep),changes_molecule=False)
-    g.mark_terminal(Terminal(qc.id,Disposition.QC,"Analytical quantification aliquot outside both library branches."))
+    quantity_source = "Zhu et al., Published Methods, TdT-tailing and pre-amplification and 2nd adaptor tagging"
+    estimate = g.product("preamp_quantity", "Preamplified DNA amount for mass-based reagent allocation",
+                         MaterialKind.CONDITION)
+    g.react("measure_preamp", "Quantify the separate retained aliquot", StepKind.GENERIC,
+            ((qc, InputRole.TEMPLATE),), (estimate,), changes_molecule=False,
+            source=quantity_source,
+            reason="The source gives the sampled volume and downstream amount basis. "
+                   "It does not specify the quantification instrument here.")
+    g.declare_reviewed_scope(("measure_preamp", estimate.id), quantity_source)
     ra=g.product("rna_aliquot","RNA-preparation aliquot; both modalities retained",MaterialKind.MOLECULAR,state=prep.state)
     aa=g.product("atac_aliquot","ATAC-preparation aliquot; both modalities retained",MaterialKind.MOLECULAR,state=prep.state)
     g.react("split","Divide the remaining 33 µL between DNA and RNA library preparations",StepKind.SPLIT,
@@ -526,13 +534,13 @@ def protocol_graph():
         state=Scene();state.strand("target",[role(prefix+" target molecule not cut at opposite-modality site; native ends unassigned")],label="surviving target architecture")
         state.strand("cut_other",[role("restriction-cleaved opposite-modality fragments; not physically purified by nuclease")],label="independent cleavage-product population")
         cut=g.product(prefix+"_cut","digested mixed "+prefix+" preparation",MaterialKind.MOLECULAR,state=state)
-        g.react(prefix+"_digest","Digest opposite modality with "+enzyme,StepKind.DIGESTION,((template,InputRole.TEMPLATE),(re,InputRole.CATALYST)),(cut,))
+        g.react(prefix+"_digest","Digest opposite modality with "+enzyme,StepKind.DIGESTION,((template,InputRole.TEMPLATE),(re,InputRole.CATALYST),(estimate,InputRole.CONDITION)),(cut,))
         cut=cleanup(g,prefix+"_restriction_cleanup",cut,"sourceQIAquickPCRpurification;30µl0.1×EB")
         adapter=g.input(prefix+"_p5_adapter","source Tn5-P5; exact loadedadapter composition unassigned (Table1 prints AdaptorA without assigning this load)",MaterialKind.ADAPTER)
         tn=g.input(prefix+"_tn5","Tn5-P5;37°C30min",MaterialKind.CATALYST)
         tagged=g.product(prefix+"_tagged","actual pre-index tagmented mixed "+prefix+" preparation",MaterialKind.MOLECULAR,state=retagmented_state(prefix,state))
         other=g.product(prefix+"_other_ends","other Tn5 end classes",MaterialKind.MOLECULAR)
-        g.react(prefix+"_tagment","Retagment source preparation withTn5-P5",StepKind.TAGMENTATION,((cut,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(tn,InputRole.CATALYST)),(tagged,other));g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,"Nonamplifiable end classes are not asserted physically removed; source cleanup recovery unassigned."))
+        g.react(prefix+"_tagment","Retagment source preparation withTn5-P5",StepKind.TAGMENTATION,((cut,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(tn,InputRole.CATALYST),(estimate,InputRole.CONDITION)),(tagged,other));g.mark_terminal(Terminal(other.id,Disposition.UNRESOLVED,"Nonamplifiable end classes are not asserted physically removed; source cleanup recovery unassigned."))
         tagged=cleanup(g,prefix+"_tagment_cleanup",tagged,"QIAquickPCRpurification;30µl0.1×EB")
         f=g.input(prefix+"_n5","source N5XX8N index primer",MaterialKind.OLIGO,state=Construct([Segment("P5",il.P5),Segment("i5","N"*8,placeholder=True,feature=I5_FEATURE),Segment("S5",nx.S5)]))
         r=g.input(prefix+"_p7","source P7XX6N index primer; printed32nt Read2arm",MaterialKind.OLIGO,state=Construct([Segment("P7",il.P7),Segment("i7","N"*6,placeholder=True,feature=I7_FEATURE),Segment("source Read2arm",il.TRUSEQ_READ2[:-1])]))

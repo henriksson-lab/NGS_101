@@ -25,6 +25,22 @@
         "locations": "PubMed PMID 42379044 published abstract; split probes, hydrogel anchoring, X/Y PCR and mouse tissue application.",
         "finding": "The selected mouse-region ligated reporter preparation supplies PCR that installs spatial X/Y indexes. Full physical recovery and exact geometry remain open."
       }
+    },
+    {
+      "id": "publisher_preview_data_statement",
+      "role": "defining",
+      "locator": "https://www.sciencedirect.com/science/article/pii/S0956566326006056",
+      "source_version": "Published Biosensors and Bioelectronics 311 article 118973 preview, Data availability only beyond abstract",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "needed0",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5360",
+        "date": "2026-12-06",
+        "locations": "ScienceDirect publisher preview, abstract and Data availability",
+        "finding": "The publisher preview confirms a request-only data availability statement. It does not expose a matching run or the native mouse reporter recovery and indexing Methods. Recorded the procedural and data-access scope separately."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -56,6 +72,20 @@
       ],
       "oligo_scraper": "Ran on external cache after standard retrieval; files unavailable. No absence inference or exact source claim.",
       "verification": "4 focused tests, private build, pairing lint, docs and scope review. No sequence assembled."
+    },
+    {
+      "round": "post-5360",
+      "reviewer": "bounded-source-review-5360",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "ScienceDirect publisher preview, abstract and Data availability",
+      "findings": "The publisher preview confirms a request-only data availability statement. It does not expose a matching run or the native mouse reporter recovery and indexing Methods. Recorded the procedural and data-access scope separately.",
+      "deferred": [
+        "Obtain full Methods and identified chemistry supplements, then seek exact matching accession or authorized data provision."
+      ],
+      "verification": "all 4 checks passed; visible sequence unverified or blocked; publication graph unverified or blocked",
+      "oligo_scraper": "Ran the scraper against the defining bundle. It had no readable source documents, so no sequence was assigned from the extraction."
     }
   ],
   "pass_1": null,

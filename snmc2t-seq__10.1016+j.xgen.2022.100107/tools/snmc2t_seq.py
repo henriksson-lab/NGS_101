@@ -234,11 +234,22 @@ def protocol_graph():
  qc=g.product('qubit_qc','Qubit dsDNA BR concentration assay sample',MaterialKind.QC)
  g.react('quantify_pool','Sample the column pool for Qubit quantification',StepKind.SPLIT,
          ((clean3,InputRole.TEMPLATE),),(measured,qc),changes_molecule=False)
- g.mark_terminal(Terminal(qc.id,Disposition.QC,'Analytical sample outside the sequencing pool.'))
+ qc_source = 'Luo et al. (2022), Bisulfite conversion and library preparation; cited snmC-seq2 Supplementary Methods Step 26'
+ assay = g.input('qubit_assay', 'Qubit dsDNA BR concentration assay', MaterialKind.CONDITION,
+                 source=qc_source)
+ assayed = g.product('assayed_pool_sample', 'Measured analytical Qubit sample', MaterialKind.QC)
+ concentration = g.product('column_pool_concentration', 'Measured concentration for normalization',
+                           MaterialKind.CONDITION)
+ g.react('measure_column_pool', 'Measure the Qubit sample and calculate pool concentration',
+         StepKind.GENERIC, ((qc, InputRole.TEMPLATE), (assay, InputRole.CONDITION)),
+         (assayed, concentration), changes_molecule=False, source=qc_source)
+ g.mark_terminal(Terminal(assayed.id, Disposition.QC, 'Analytical material outside the sequencing pool.'))
+ g.declare_reviewed_scope((assay.id, 'measure_column_pool'), qc_source)
  siblings=g.input('other_measured_pools','Other column pools after Qubit measurement',MaterialKind.MOLECULAR)
  library=g.product('library',FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=POST_PCR_STATE)
  g.react('pool_sequencing','Normalize the column pools and combine for sequencing',StepKind.POOL,
-         ((measured,InputRole.TEMPLATE),(siblings,InputRole.TEMPLATE)),(library,))
+         ((measured, InputRole.TEMPLATE), (siblings, InputRole.TEMPLATE),
+          (concentration, InputRole.CONDITION)), (library,))
  g.sequence(library,SequencingPlan(library=FINAL_LIBRARY,primers=(),read_lengths={'Read 1':150,'Read 2':150},limitation='Brain nuclear NovaSeq6000 S4 PE150; native sequencing primer/index allocation unassigned. RNA/DNA partitioning by mCH is computational.'))
  g.declare_reviewed_scope(('nucleus','rt_primers','rt','methyl_dctp','reverse_transcribe','first','tso','template_switch','switched','ispcr','kapa2g','cdna_pcr','amplified','udg','udg_treat','treated','bisulfite','convert','converted','binding','bind_converted','desulfonation_buffer','desulfonate','wash_elute','recover_bs','recovered','random_primer','denature','denature_originals','denatured','klenow','random_prime','primed','exo','rsap','exo_rsap','exo_treated','other_reactions','pool_eight','pooled','spri','purify_primed','purified','adapt_heat','denature_copies','ss_copies','adaptase','adapter','adaptase_complete','adapted','pcr_forward','pcr_reverse','kapa','library_pcr','library_amp','paired_amp','cleanup1','clean1','paired_eluate','cleanup2','clean2',
                            'other_column_wells','pool_column','cleanup3','quantify_pool',

@@ -252,6 +252,21 @@
         "finding": "Earlier figure caption corroborates enhanced capture comparison; sequence definitions are in preprint Methods."
       },
       "note": "Superseded preprint (catalogue identity re-anchored to the published article on 2026-10-17, DESIGN.md 2026-10-16 published-version-first); retained as history, not active evidence; earlier passes recorded below are historical."
+    },
+    {
+      "id": "domcke_2020_three_level_sci_atac",
+      "role": "predecessor",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://doi.org/10.1126/science.aba7612",
+      "discovered_from": "published",
+      "reason": "Direct ref. 2 for the separately described three-level comparison. The relative N5 and N7 ligation order is locally changed in sciPlex-ATAC3.",
+      "pass_1": {
+        "reviewer": "checkpoint 5360 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Published PMC10696879 lines 131–133 and 199–209; Domcke original DOI 10.1126/science.aba7612, PMC7785298 Methods line 209.",
+        "finding": "Registered the exact reference 2 for the separate three-level comparison route. The Domcke original joins N5 first and N7 second, while sciPlex-ATAC3 explicitly orders N7 then N5. The published two-level selected model supplies its own indexed tagmentation and does not inherit these three-level ligations."
+      }
     }
   ],
   "linked_information": {
@@ -338,6 +353,20 @@
       "findings": "Recovered both formerly unavailable predecessors. The RNA paper establishes ssDNA sample-hash labeling as a design predecessor, and the 2015 ATAC original establishes split-pool tagmentation and second-well indexing as a separate antecedent. The published sciPlex-ATAC Methods specify their own capture oligo, molecular UMI and well-specific identifier.",
       "deferred": [
         "Independent original-scope readings and exact linkage of selected experiment hash/index assignments."
+      ],
+      "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-06-source-curation-5360",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Published PMC10696879 lines 131–133 and 199–209; Domcke original DOI 10.1126/science.aba7612, PMC7785298 Methods line 209.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical nucleic acid and affinity-tag library handoffs.",
+      "findings": "Registered the exact reference 2 for the separate three-level comparison route. The Domcke original joins N5 first and N7 second, while sciPlex-ATAC3 explicitly orders N7 then N5. The published two-level selected model supplies its own indexed tagmentation and does not inherit these three-level ligations.",
+      "deferred": [
+        "Independent original-scope read and selected three-level example index members. The sequenced two-level hash-cycle assignment remains unresolved."
       ],
       "verification": "Source review schema validated."
     }

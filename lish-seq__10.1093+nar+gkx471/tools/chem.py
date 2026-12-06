@@ -160,8 +160,21 @@ def protocol_graph():
         wash(key, f'QIAquick cleanup {pass_number}: bind, wash and recover the eluate',
              (matrix,))
     split('load_aliquot','Actualsequencerloadingallocation; volumeunassigned','SourceNextSeq500loadingaliquot','Untransferredpooledlibrarystock; fateunassigned')
-    lib=g.product('library','SelectedPlus-slideLISHIlluminapreparation',K.LIBRARY);g.react('load','SourceNextSeq500single-end50cycles/customR1/customi5',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
-    g.sequence(lib,SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1': 50}, limitation='SourceNextSeq500SE50/dual8mer; customR1 '+CUSTOM_R1+' andcustomi5 '+CUSTOM_I5+'. Full primerlanding/runmask/preampgeometry unresolved. Source40nttarget-derivedreporters/trim3prime10 readbases; mismatchedligation~5percent filtering is computational, not physical purification. HiSeq2500/LCM/ONTalternatives not merged.'))
+    load_source = 'Published Methods, LISH-seq; Additional Table S3, Custom_Read1_SP and i5_SP.'
+    read1 = inp('nextseq_read1', 'NextSeq custom Read 1 primer', K.OLIGO, R.STRUCTURAL,
+                state=source_primer(CUSTOM_R1), source=load_source)
+    i5 = inp('nextseq_i5', 'NextSeq custom i5 sequencing primer', K.OLIGO, R.STRUCTURAL,
+             state=source_primer(CUSTOM_I5), source=load_source)
+    lib = g.product('library', 'Selected Plus-slide LISH Illumina preparation', K.LIBRARY)
+    g.react('load', 'Submit the recovered library and custom primers to NextSeq 500', S.GENERIC,
+            ((x, R.TEMPLATE), read1, i5), (lib,), changes_molecule=False, source=load_source)
+    g.sequence(lib, SequencingPlan(
+        acquired_roles=('Read 1',), read_lengths={'Read 1': 50},
+        read_uses={'Read 1': 'Trim the final ten bases to retain the reporter interval'},
+        limitation='The published library has two eight-base indexes. The complete instrument '
+                   'index cycle mask, primer landing and pre-amplification geometry remain open. '
+                   'Reporter mismatch filtering is computational.'))
+
     g.add_source_item(SourceItem('discrepancy','PublishedTableS1hRPS19_2 righttail equals printedTableS3OF; opposed preamp orientation unresolved. No silently corrected source primer.',AUTHORITY));return g
 
 def selftest():

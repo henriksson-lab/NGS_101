@@ -328,7 +328,22 @@ def protocol_graph():
             ((size_input, R), (spri, InputRole.SELECTION)), (dna_lib, dna_rej),
             changes_molecule=False)
     g.discard(dna_rej, "excluded by double-sided SPRI selection")
-    g.sequence(dna_lib, SequencingPlan(limitation=SEQUENCING_ENDING))
+    def reserve_final_qc(key, library, protocol_step):
+        qc_source = f"Published ChAIR Supplementary Information Step {protocol_step}"
+        concentration = g.product(key + "_final_qubit_sample", "Final library aliquot for Qubit",
+                                  MaterialKind.QC, state=library.state)
+        sizing = g.product(key + "_final_bioanalyzer_sample", "Final library aliquot for Bioanalyzer",
+                           MaterialKind.QC, state=library.state)
+        retained = g.product(key + "_sequencing_stock", library.label,
+                             MaterialKind.LIBRARY, state=library.state)
+        g.react(key + "_allocate_final_qc", "Withdraw separate aliquots for final library QC",
+                StepKind.SPLIT, ((library, R),), (concentration, sizing, retained),
+                changes_molecule=False, source=qc_source)
+        g.mark_terminal(Terminal(concentration.id, Disposition.QC, "Independent Qubit concentration sample."))
+        g.mark_terminal(Terminal(sizing.id, Disposition.QC, "Independent Bioanalyzer sizing sample."))
+        return retained
+
+    g.sequence(reserve_final_qc("dna", dna_lib, 73), SequencingPlan(limitation=SEQUENCING_ENDING))
 
     cdna_clean = g.product("cdna_clean", "1.8× SPRI-purified cDNA component", M, state=molecule("cDNA component", (role("GEX cell barcode"), role("molecular UMI"), role("cDNA"))))
     cdna_rej = g.product("cdna_sup_rejects", "1.8× SPRI supernatant", MaterialKind.WASTE)
@@ -420,7 +435,7 @@ def protocol_graph():
                           "Recover 32 µL of eluate from the second bead-bound fraction at 0.8× SPRI",
                           indexed_sup, sequence_ready=True,
                           waste_label="Second SPRI supernatant and bead washes")
-    g.sequence(rna_lib, SequencingPlan(limitation=SEQUENCING_ENDING))
+    g.sequence(reserve_final_qc("rna", rna_lib, 82), SequencingPlan(limitation=SEQUENCING_ENDING))
 
     g.annotate(SourceDiscrepancy(
         "permeabilize", "Permeabilization time differs between Methods and protocol",

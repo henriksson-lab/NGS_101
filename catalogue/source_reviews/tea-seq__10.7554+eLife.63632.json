@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "Original PMC8034981 JATS Methods lines 702-763 and embedded oligo table around line 505; full-bundle oligo scraper checked",
         "finding": "Independent reading confirms custom poly(T)/Nextera Tn5 complexing, ICICLE 10x 3′ GEM branch, and TEA 10x Multiome ATAC/GEX plus TotalSeq-A ADT. Methods explicitly use the Supplementary file 5 SI-PCR-Oligo and ADT-i7 and cite CG000338 Rev A and protocols.io."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5360",
+          "date": "2026-12-06",
+          "locations": "Published eLife v2 Methods, native TEA-seq library preparation and sequencing lines 718–740",
+          "finding": "Three indexed modalities each undergo source-described SPRI recovery followed by analytical qPCR and Bioanalyzer sizing. The different recovery choices belong to the separate production libraries."
+        }
+      ]
     },
     {
       "id": "supp1",
@@ -266,6 +274,21 @@
         "locations": "Defining PMC8034981 TEA Methods lines 745–771 and Supplementary File 6. BioLegend TotalSeq format guide 07-0136-04 p. 2, Table 1.",
         "finding": "The named analytical antibody family is TotalSeq-A. The manufacturer comparator assigns its poly(A) capture architecture separately from B and C; it does not identify a study's complete loaded Read 2 and Index 1 sequencing oligos. The experiment retains its locally printed ADT-specific amplification and indexing."
       }
+    },
+    {
+      "id": "kapa_kk4844",
+      "role": "vendor",
+      "locator": "https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Library-Quantification-Kit-for-Illumina.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Exact named Illumina quantification kit SKU; source limited to analytical assay.",
+      "discovered_from": "swanson2021",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5360",
+        "date": "2026-12-06",
+        "locations": "Original Roche KR0405 v8.17 catalogue table and Product Description",
+        "finding": "KK4844 contains Bio-Rad format master mix, primer mix and independent quantification standards. The study also names its CFX96 instrument."
+      }
     }
   ],
   "linked_information": {
@@ -377,5 +400,6 @@
       ],
       "verification": "Source review schema validated."
     }
-  ]
+  ],
+  "checkpoint_5360_scope": "Show separate final bead recoveries and withdraw concentration and sizing samples for each library. Study-specific analytical amounts and pooling allocations remain open."
 }

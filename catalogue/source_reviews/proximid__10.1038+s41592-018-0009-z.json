@@ -8,7 +8,7 @@
       "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-018-0009-z/MediaObjects/41592_2018_9_MOESM1_ESM.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Published SI1identity/Fig1\u20138 captions: analysis/network/FISHvalidationcontext, notorderedNGSpreparation.",
+      "inspection_scope": "Published SI1identity/Fig1–8 captions: analysis/network/FISHvalidationcontext, notorderedNGSpreparation.",
       "cached_original": "s41592-018-0009-z_41592_2018_9_MOESM1_ESM.pdf"
     },
     {
@@ -36,7 +36,7 @@
       "locator": "https://www.hubrecht.eu/app/uploads/2017/11/NATURE_METHODS2018.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Published DOI and complete Methods, PDF pp. 8\u20139, Cell preparation, CEL-Seq library preparation and Data Availability; refs. 20 and 38.",
+      "inspection_scope": "Published DOI and complete Methods, PDF pp. 8–9, Cell preparation, CEL-Seq library preparation and Data Availability; refs. 20 and 38.",
       "pass_1": null,
       "pass_2": null
     },
@@ -46,8 +46,40 @@
       "locator": "https://doi.org/10.1016/j.cels.2016.09.002",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Author-hosted Hubrecht printed Cell Systems PDF, page e2, STAR Methods single-cell sorting and CEL-Seq2 library preparation paragraphs; 384-well downstream processing applicable, pancreas input and 75\u00d775 run not inherited.",
+      "inspection_scope": "Author-hosted Hubrecht printed Cell Systems PDF, page e2, STAR Methods single-cell sorting and CEL-Seq2 library preparation paragraphs; 384-well downstream processing applicable, pancreas input and 75×75 run not inherited.",
       "pass_1": null,
+      "pass_2": null
+    },
+    {
+      "id": "hashimshony_celseq2_original",
+      "role": "predecessor",
+      "locator": "https://link.springer.com/article/10.1186/s13059-016-0938-8",
+      "source_version": "Hashimshony et al. 2016, DOI 10.1186/s13059-016-0938-8",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "muraro_2016",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5360",
+        "date": "2026-12-06",
+        "locations": "Hashimshony CEL-Seq2 published Fig. 1 and primer design; original ProximID GEO GSM2772974",
+        "finding": "The cited CEL-Seq2 original establishes overall reaction architecture. Muraro-derived local barcode widths differ from the predecessor. Sorted crypt example GSM2772974 specifies NextSeq500 and paired 75 bp but its sample status does not establish that setting for the selected proximity-cell preparations."
+      },
+      "pass_2": null
+    },
+    {
+      "id": "geo_sorted_crypt_gsm2772974",
+      "role": "linked_material",
+      "locator": "https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM2772974",
+      "source_version": "GSM2772974 sorted single cells, GK5a-M2-5, native mouse intestinal crypts",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published_hubrecht",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5360",
+        "date": "2026-12-06",
+        "locations": "Hashimshony CEL-Seq2 published Fig. 1 and primer design; original ProximID GEO GSM2772974",
+        "finding": "The cited CEL-Seq2 original establishes overall reaction architecture. Muraro-derived local barcode widths differ from the predecessor. Sorted crypt example GSM2772974 specifies NextSeq500 and paired 75 bp but its sample status does not establish that setting for the selected proximity-cell preparations."
+      },
       "pass_2": null
     }
   ],
@@ -57,8 +89,8 @@
       "reviewer": "bounded-source-model-pass",
       "date": "2026-10-30",
       "documents": 3,
-      "scope": "Published finalNaturemain identity/abstractpreview; publishedSI1Fig1\u20138 analysis/FISHvalidationcaptions; publishedSI2reportingsummary p1samplecounts/blinding and reagentcontext. No centraldissociation/cellassignment/library recipe verified.",
-      "locations": "Published SI1identity/Fig1\u20138 captions: analysis/network/FISHvalidationcontext, notorderedNGSpreparation.; Published finalNatureidentity/abstract read; fullMethods blockedbysubscriptionpreview.; Published reportingsummary p1samplecounts/blinding confirms mouth-pickingdoublets/triplets; remainingmaterial/animal/studycontext. Coresequencingprotocolnotverified.",
+      "scope": "Published finalNaturemain identity/abstractpreview; publishedSI1Fig1–8 analysis/FISHvalidationcaptions; publishedSI2reportingsummary p1samplecounts/blinding and reagentcontext. No centraldissociation/cellassignment/library recipe verified.",
+      "locations": "Published SI1identity/Fig1–8 captions: analysis/network/FISHvalidationcontext, notorderedNGSpreparation.; Published finalNatureidentity/abstract read; fullMethods blockedbysubscriptionpreview.; Published reportingsummary p1samplecounts/blinding confirms mouth-pickingdoublets/triplets; remainingmaterial/animal/studycontext. Coresequencingprotocolnotverified.",
       "findings": "Published ProximIDidentity/abstract and reportingsummary confirm mouth-picking interacting doublet/tripletstructures, but core sequencing preparation remains blocked by mainarticle subscriptionpreview; no graph or countable completed preparation curation.",
       "deferred": [
         "Actualfullpublishedmain requiredforcentralpartialdissociation/individual-cellassignment/librarypreparation; abstractandanalysisSIalone insufficientforcollection.",
@@ -74,14 +106,28 @@
       "date": "2026-12-03",
       "documents": 2,
       "scope": "Published full Methods and directly cited Muraro intestinal 384-well library route.",
-      "locations": "Hubrecht-hosted published ProximID PDF pp. 8\u20139; cited Muraro author-hosted PDF p. e2.",
+      "locations": "Hubrecht-hosted published ProximID PDF pp. 8–9; cited Muraro author-hosted PDF p. e2.",
       "findings": "Recovered full published Methods. Added private intestinal 384-well graph with delegated 24 dT capture region; well/cell and molecular identifiers remain distinct. ProximID does not assign one instrument and read mask to this branch.",
       "deferred": [
-        "Original Gr\u00fcn et al. nature14966 and its supplementary primer table for the separate tube route.",
+        "Original Grün et al. nature14966 and its supplementary primer table for the separate tube route.",
         "Hashimshony CEL-Seq2 and applicable historical Illumina TruSeq small RNA primer originals; study-specific barcode assignments, downstream library junctions and run configuration. No public reads sampled."
       ],
       "oligo_scraper": "Cached defining-source bundle scanned, delegated primer properties checked directly in Muraro STAR Methods.",
       "verification": "Protocol test, private build, sequence and pairing checks, note build, source audit and diff check."
+    },
+    {
+      "round": "post-5360",
+      "reviewer": "bounded-source-review-5360",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Hashimshony CEL-Seq2 published Fig. 1 and primer design; original ProximID GEO GSM2772974",
+      "findings": "The cited CEL-Seq2 original establishes overall reaction architecture. Muraro-derived local barcode widths differ from the predecessor. Sorted crypt example GSM2772974 specifies NextSeq500 and paired 75 bp but its sample status does not establish that setting for the selected proximity-cell preparations.",
+      "deferred": [
+        "Identify the specific proximity intestinal library run and exact kit oligo orders."
+      ],
+      "verification": "all 2 checks passed; visible sequence passes; publication graph unverified or blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "pass_1": null,

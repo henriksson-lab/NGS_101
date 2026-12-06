@@ -88,9 +88,32 @@ def protocol_graph():
          K.REVERSE_TRANSCRIPTION,
          ((tagged,I.TEMPLATE),(rt,I.STRUCTURAL),(tso,I.STRUCTURAL),(rt_enzyme,I.CATALYST)),
          (first,), source=SOURCE)
- shared=g.input('native_shared_processing','published pooling/redistribution/commonpreamp and recovery specification unread',M.CONDITION)
- prepared=g.product('native_prepared','INFERRED native mixed precursor before branch-specific finishing',M.MOLECULAR,state=mixed_state('native processing boundary'),inferred=True)
- g.react('native_common_boundary','INFERRED — native common processing/recovery boundary',K.MAGIC,((first,I.TEMPLATE),(shared,I.CONDITION)),(prepared,),reason='Published common processing order and actual primer/reagent assignments are unverified; sourcepositive IS/P2/connector components do not establish their execution sequence.')
+ shared = g.input('native_shared_processing', 'Common redistribution and release conditions; details open',
+                  M.CONDITION)
+ released = g.product('released_common_material', 'Mixed source material before preamplification',
+                      M.MOLECULAR,state=mixed_state('pre-amplification input'),inferred=True)
+ g.react('native_common_boundary','INFERRED — native redistribution and release boundary',K.MAGIC,
+         ((first,I.TEMPLATE),(shared,I.CONDITION)),(released,),
+         reason='The author procedure names redistribution and release. Their complete preparation and recovery remain open.')
+ preamp_source = 'Xiong et al. 2021 Extended Data Fig. 3a, K562 comparison; Supplementary Table 1'
+ is_primer = g.input('preamp_is', 'IS cDNA preamplification primer', M.OLIGO,
+                     state=Construct([Segment('IS', OLIGOS[3][1])]), source=preamp_source)
+ p2_primer = g.input('preamp_p2', 'P2 cDNA preamplification primer', M.OLIGO,
+                     state=Construct([Segment('P2', OLIGOS[4][1])]), source=preamp_source)
+ preamp_mix = g.input('preamp_mix', 'Preamplification polymerase contribution; formulation open',
+                      M.CATALYST)
+ prepared_state = mixed_state('possible carried precursor classes')
+ prepared_state.strand('cDNA products', [role('IS/P2-amplified cDNA; exact product strands open')],
+                       label='Reported cDNA preamplification product class')
+ prepared = g.product('native_prepared', 'Mixture after the reported cDNA preamplification',
+                      M.MOLECULAR,state=prepared_state,inferred=True)
+ g.react('cdna_preamp','Preamplify cDNA with IS and P2 in the published comparison',K.PCR,
+         ((released,I.TEMPLATE),(is_primer,I.STRUCTURAL),(p2_primer,I.STRUCTURAL),
+          (preamp_mix,I.CATALYST)),(prepared,),source=preamp_source,
+         geometry=PCRGeometry.unavailable(released.state,
+             reason='The K562 comparison identifies both primer orders and an optional later '
+                    'DNA preamplification. The actual first copies, recovery and branch allocation remain open.'))
+ g.declare_reviewed_scope((is_primer.id,p2_primer.id,preamp_mix.id,'cdna_preamp'),preamp_source)
  aliquot=g.input('aliquot_condition','conditional branch allocation reference; actual physical allocation/amounts/recovery unassigned',M.CONDITION)
  dna=g.product('dna_aliquot','conditional mixed native input class for chromatin finishing',M.MOLECULAR,state=prepared.state);rna=g.product('rna_aliquot','conditional mixed native input class for RNA finishing',M.MOLECULAR,state=prepared.state)
  g.react('branch_inputs','INFERRED — unknown native branch allocation relation; no physical split asserted',K.MAGIC,((prepared,I.TEMPLATE),(aliquot,I.CONDITION)),(dna,rna),reason='Published branch allocation/preparation was not inspected. These are conditional input-class references retaining both modalities, not evidence of a physical aliquot split or modality purification.')

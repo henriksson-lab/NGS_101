@@ -94,6 +94,20 @@
   "conclusion": "Original Supplementary Table 2 prints representative family members; full branch mapping awaits other original supplements and predecessor.",
   "bounded_checks": [
     {
+      "round": "2026-12-06-molecular-transition-post-5340",
+      "reviewer": "central_curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Zhu et al. published JATS lines 141–145, TdT-tailing and pre-amplification and 2nd adaptor tagging.",
+      "oligo_scraper": "Ran cached study bundle scraper. No new oligo assignment.",
+      "scope": "Bounded review of preamplification and production handoffs. No public reads sampled.",
+      "findings": "Represent the preamplification assay result as a separate concentration or amount estimate that informs the mass-based restriction and retagmentation reagent allocations. Keep the 33 µL production split independent of the analytical sample.",
+      "deferred": [
+        "Study values, quantification instrument and the amount dispensed into each modality tube remain unassigned."
+      ],
+      "verification": "17 focused checks, build and duplex lint pass"
+    },
+    {
       "round": "2026-10-17-breadth-first-14",
       "reviewer": "root",
       "date": "2026-10-17",

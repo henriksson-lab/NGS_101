@@ -67,7 +67,8 @@ geometry remain unresolved. [Published Methods](https://pmc.ncbi.nlm.nih.gov/art
 The defining Paired-seq Methods (PMC7231560, lines 141 and 145) reserves
 1 µL of the 34 µL preamplification eluate for quantification and divides
 the remaining 33 µL for DNA and RNA library construction. The diagram
-keeps the analytical aliquot outside both production branches. Both
+keeps the analytical aliquot outside both production branches and uses its
+amount estimate for the restriction and retagmentation reagent allocations. Both
 preparative aliquots still contain both molecular classes until their
 respective restriction treatments.
 

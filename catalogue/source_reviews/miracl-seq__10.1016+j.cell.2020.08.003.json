@@ -118,10 +118,17 @@
     {
       "id": "cell2020_table_s1",
       "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8358727/bin/NIHMS1728589-supplement-Table_S1.xlsx",
-      "availability": "unavailable",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S0092867420309946-mmc1.xlsx",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Original Cell supplementary item is PMC download-gated; chemistry relevance cannot be excluded without inspection."
+      "reason": "Original published sample preparation metadata referenced by STAR Methods.",
+      "prior_retrieval_locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8358727/bin/NIHMS1728589-supplement-Table_S1.xlsx",
+      "pass_1": {
+        "reviewer": "checkpoint 5360 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Published Table S1 workbook, Samples sheet headings and preparation register.",
+        "finding": "Original published sample preparation metadata referenced by STAR Methods."
+      }
     },
     {
       "id": "cell2020_table_s2",
@@ -158,10 +165,17 @@
     {
       "id": "cell2020_table_s6",
       "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8358727/bin/NIHMS1728589-supplement-Table_S6.xlsx",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Original Cell supplementary item is PMC download-gated; chemistry relevance cannot be excluded without inspection."
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S0092867420309946-mmc6.pdf",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Estimated multiplet/recovery analysis; no library chemistry delegated.",
+      "prior_retrieval_locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8358727/bin/NIHMS1728589-supplement-Table_S6.xlsx",
+      "pass_1": {
+        "reviewer": "checkpoint 5360 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Published Table S6 PDF, title and expected single nucleus and multiplet table.",
+        "finding": "Estimated multiplet/recovery analysis; no library chemistry delegated."
+      }
     }
   ],
   "linked_information": {
@@ -204,6 +218,20 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 1 check passes; page builds; pairing 0 problems; chemistry 0 established/0 conditional/5 unresolved/0 contradictory with kit_processing MAGIC warning; source guard 0 exact checked, 0 failed, 3 inputs without exact states; Markdown built; review schema checked"
+    },
+    {
+      "round": "2026-12-06-source-curation-5360",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Defining PMC8358727 STAR Methods lines 1073–1085 and Table S6 legend around 1895–1905. Published originals mmc1 Table S1 and mmc6 Table S6, exact publisher manifest.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical nucleic acid and affinity-tag library handoffs.",
+      "findings": "Recovered Tables S1 and S6 from the publisher bundle. S1 provides the actual preparation register referenced for the sample suspension. S6 provides estimated recovery and multiplet counts, a downstream analysis table rather than a reagent or molecular handoff. The article delegates droplet library operations to v2 and separately names NextSeq 500.",
+      "deferred": [
+        "Independent checks of the recovered tables, remaining original figure/table reads and exact study sequencing settings."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }

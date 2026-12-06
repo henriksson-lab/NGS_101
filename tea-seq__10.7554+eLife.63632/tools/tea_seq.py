@@ -9,7 +9,7 @@ from chemdraw import Construct, Row, Scene, Segment, complement_segments, featur
 from endprep import dA_tailed_scene, repair_and_dA_tail
 from pcr import PCRGeometry, PCRPrimer
 from adapter_ligation import AdapterLigationGeometry
-from protocol_graph import DetailView, InputRole, MaterialKind, MolecularRelation, ProtocolGraph, SequencingPlan, StepKind
+from protocol_graph import DetailView, Disposition, InputRole, MaterialKind, MolecularRelation, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from protocol_model import molecule, role
 CELL=feature("tea_cell","cell_barcode","whitelist",whitelist="10x Multiome bead barcode")
 RNA_I5=feature("tea_rna_i5","sample_index","unknown")
@@ -182,17 +182,40 @@ def gex_index_geometry(reference):
 
 
 def _index_library(g,prefix,template,final,primers,lengths,reviewed,*,geometry,
-                   forward_state=None,reverse_state=None,limitation="",conditions="",relations=()):
+                   forward_state=None,reverse_state=None,limitation="",conditions="",cleanup="",relations=()):
     """Declare this protocol's indexing step with explicit endpoint and geometry."""
     forward=g.input(prefix+"_forward",prefix+" indexing forward primer",MaterialKind.OLIGO,
                     state=forward_state,inferred=forward_state is None)
     reverse=g.input(prefix+"_reverse",prefix+" indexing reverse primer",MaterialKind.OLIGO,
                     state=reverse_state,inferred=reverse_state is None)
     polymerase=g.input(prefix+"_polymerase",prefix+" indexing polymerase",MaterialKind.CATALYST)
-    final_material=g.product(prefix+"_library",final.name,MaterialKind.LIBRARY,state=final)
+    amplified = g.product(prefix + "_indexed_products", "Indexed " + prefix + " PCR products",
+                          MaterialKind.MOLECULAR, state=final)
     g.react(prefix+"_pcr","Index and amplify the "+prefix+" library"+(" ("+conditions+")" if conditions else ""),StepKind.PCR,
         ((template,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
-         (reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(final_material,),geometry=geometry,relations=relations)
+         (reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(amplified,),geometry=geometry,relations=relations)
+    cleanup_source = "Swanson et al., published TEA-seq library preparation and sequencing Methods"
+    beads = g.input(prefix + "_final_spri", cleanup, MaterialKind.SELECTION, source=cleanup_source)
+    purified = g.product(prefix + "_purified_library", "Cleaned indexed " + prefix + " library",
+                         MaterialKind.MOLECULAR, state=final)
+    waste = g.product(prefix + "_final_spri_waste", "Unretained SPRIselect fractions", MaterialKind.WASTE)
+    cleanup_step = prefix + "_clean_indexed_library"
+    g.react(cleanup_step, "Recover the indexed library by SPRIselect", StepKind.CLEANUP,
+            ((amplified, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (purified, waste),
+            changes_molecule=False, source=cleanup_source)
+    g.discard(waste, "Outside the retained library fraction.")
+    final_material = g.product(prefix + "_library", final.name, MaterialKind.LIBRARY, state=final)
+    quant = g.product(prefix + "_quant_sample", "Aliquot for KAPA KK4844 qPCR", MaterialKind.QC,
+                      state=final)
+    sizing = g.product(prefix + "_sizing_sample", "Aliquot for Bioanalyzer High Sensitivity DNA",
+                        MaterialKind.QC, state=final)
+    allocate = prefix + "_allocate_final_qc"
+    g.react(allocate, "Allocate concentration and sizing samples and retain the sequencing library",
+            StepKind.SPLIT, ((purified, InputRole.TEMPLATE),), (quant, sizing, final_material),
+            changes_molecule=False, source=cleanup_source)
+    g.mark_terminal(Terminal(quant.id, Disposition.QC, "Independent analytical qPCR sample."))
+    g.mark_terminal(Terminal(sizing.id, Disposition.QC, "Independent analytical sizing sample."))
+    g.declare_reviewed_scope((beads.id, cleanup_step, allocate), cleanup_source)
     g.sequence(final_material,SequencingPlan(library=final,primers=tuple(primers),
         acquired_roles=tuple(lengths),read_lengths=lengths,limitation=limitation))
     reviewed.extend((forward.id,reverse.id,polymerase.id,prefix+"_pcr",final_material.id))
@@ -342,15 +365,15 @@ def protocol_graph():
  g.annotate(DetailView(gex_input.id, "INFERRED — paired GEX index-PCR footprints",
                        gex_geometry.statement, state=gex_geometry.rows()))
  _index_library(g,"rna",gex_input,RNA,SEQ_PRIMERS,READ_LENGTHS["RNA library"],reviewed,
-     conditions="Dual Index TT Set A, 14 cycles; 0.6×/0.8× SPRI",
+     conditions="Dual Index TT Set A, 14 cycles", cleanup="0.6×/0.8× SPRIselect",
      geometry=gex_geometry)
  _index_library(g,"atac",atac,ATAC,ATAC_P,READ_LENGTHS["ATAC library"],reviewed,
-     conditions="SI-PCR Primer B + Sample Index Plate N Set A, 9 cycles; 0.6×/1.6× SPRI",
+     conditions="SI-PCR Primer B + Sample Index Plate N Set A, 9 cycles", cleanup="0.6×/1.6× SPRIselect",
      geometry=PCRGeometry.unavailable(atac.state,reason="The completed ATAC product is printed in CG000338 Rev A; the barcoded pre-index duplex and selected sample-index primer pair are not yet assembled in this graph."))
  adt_forward=PCRPrimer("SI-PCR-Oligo",ADT_P5_PRIMER,anneal_nt=13)
  adt_reverse=PCRPrimer("ADT-i7 primer",il.P7+"N"*8+ADT_I7_ARM,anneal_nt=len(ADT_CAPTURE))
  _index_library(g,"adt",copied,ADT,ADT_P,READ_LENGTHS["Antibody-tag library"],reviewed,
-     conditions="KAPA HiFi, 15 cycles; 1.6× SPRI",
+     conditions="KAPA HiFi, 15 cycles", cleanup="1.6× SPRIselect",
      forward_state=Construct([Segment(adt_forward.name,adt_forward.sequence)]),
      reverse_state=Construct([Segment("P7",il.P7),Segment("i7 index","N"*8,placeholder=True,feature=ADT_I7),Segment("ADT binding arm",ADT_I7_ARM)]),
      geometry=PCRGeometry.exact(copied.state,adt_forward,adt_reverse,

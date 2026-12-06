@@ -8,7 +8,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC11658833.1/PMC11658833.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Published main Methods198/214\u2013240, design110/178/180; selected RAG3.0 explicitly including oligo-dT, DASH and IVT.",
+      "inspection_scope": "Published main Methods198/214–240, design110/178/180; selected RAG3.0 explicitly including oligo-dT, DASH and IVT.",
       "pass_1": null,
       "pass_2": null
     },
@@ -31,6 +31,22 @@
       "inspection_scope": "Whole27guide rows18S/28S; guide targeting sequences do not define whole sgRNA/scaffold assembly.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "picelli_reference_53",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1101/gr.177881.114",
+      "source_version": "Picelli et al. Genome Research 2014 24:2033–2040, DOI 10.1101/gr.177881.114",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "selected_0",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5360",
+        "date": "2026-12-06",
+        "locations": "RAG-seq Methods, Tn5 transposome assembly and reference 53; Picelli et al. 2014 published assembly and application sections",
+        "finding": "The delegated original provides transposome assembly context, but RAG-seq specifies its own T7-Tn5B duplex and hybrid library context. Updated the native graph’s source note to separate known assembly provenance from open loaded composition and hybrid geometry."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -40,7 +56,7 @@
       "date": "2026-10-30",
       "documents": 3,
       "scope": "Published selected preparation branch only; capped pass closed before modelling.",
-      "locations": "Published main Methods198/214\u2013240, design110/178/180; selected RAG3.0 explicitly including oligo-dT, DASH and IVT.; Original whole oligo table and rich-text runs: T30 subscript, underlined six NSR positions, P7 index8, 5Phos ME-rev.; Whole27guide rows18S/28S; guide targeting sequences do not define whole sgRNA/scaffold assembly.",
+      "locations": "Published main Methods198/214–240, design110/178/180; selected RAG3.0 explicitly including oligo-dT, DASH and IVT.; Original whole oligo table and rich-text runs: T30 subscript, underlined six NSR positions, P7 index8, 5Phos ME-rev.; Whole27guide rows18S/28S; guide targeting sequences do not define whole sgRNA/scaffold assembly.",
       "findings": "Positive distinct wet preparation, whole modified oligo scope and actual physical allocations are documented in protocol note; full products/read landings unassembled.",
       "deferred": [
         "Directly cited historical precursor/vendor originals and full molecular contexts outside selected scope"
@@ -53,7 +69,7 @@
       "date": "2026-12-03",
       "documents": 2,
       "scope": "Local conventional mouse RAG-seq3.0 downstream second RT and final PCR only; no RNA targeting/reagent engineering or public sequencing reads.",
-      "locations": "Published PMC11658833 Methods Second RT/PCR lines 232\u2013234, Figure 3F and mouse sample discussion lines 162\u2013168; published original Supplementary Table S2 (whole P5, eight-position P7 index, T7-Tn5-MEB).",
+      "locations": "Published PMC11658833 Methods Second RT/PCR lines 232–234, Figure 3F and mouse sample discussion lines 162–168; published original Supplementary Table S2 (whole P5, eight-position P7 index, T7-Tn5-MEB).",
       "oligo_scraper": "Published source bundle rescanned, then verified all end and primer facts directly in main Methods and Table S2.",
       "findings": "The final RT uses full P5 and copies an IVT-derived T7-proximal adapter region. The structured representative ssDNA supports a 21-base first P7 footprint, then a 60-base P5 site after complementary copying in the same PCR. Copied-end/product reference and sample-index feature now track through cleanup, aliquots and library. Mouse transcriptome inserts remain symbolic.",
       "deferred": [
@@ -61,6 +77,20 @@
         "Whole occupied molecules, actual index sample allocation and read acquisition"
       ],
       "verification": "14 local tests, direct precursor/21/60 footprints and index checks, chemistry, source guard, Markdown, schema and diff."
+    },
+    {
+      "round": "post-5360",
+      "reviewer": "bounded-source-review-5360",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "RAG-seq Methods, Tn5 transposome assembly and reference 53; Picelli et al. 2014 published assembly and application sections",
+      "findings": "The delegated original provides transposome assembly context, but RAG-seq specifies its own T7-Tn5B duplex and hybrid library context. Updated the native graph’s source note to separate known assembly provenance from open loaded composition and hybrid geometry.",
+      "deferred": [
+        "Resolve physical occupied hybrid and transfer geometry, and match the actual mouse library cycle and index settings."
+      ],
+      "verification": "all 14 checks passed; no private renderer; publication graph blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "linked_information": {

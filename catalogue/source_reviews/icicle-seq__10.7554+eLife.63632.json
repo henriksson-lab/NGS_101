@@ -26,6 +26,12 @@
           "date": "2026-12-06",
           "locations": "Published Methods, ICICLE-seq library preparation and sequencing lines 714–724.",
           "finding": "KAPA qPCR quantification and Bioanalyzer library QC operate on analytical material before NovaSeq acquisition. These are not dependent on the scATAC comparator’s commercial workflow."
+        },
+        {
+          "reviewer": "bounded-precursor-source-check-5360",
+          "date": "2026-12-06",
+          "locations": "Published eLife v2 Methods, ICICLE-seq sequencing lines 694–696",
+          "finding": "The study gives independent KAPA qPCR and Bioanalyzer assays and identifies a custom acquisition read primer. The assays characterize final libraries separately."
         }
       ]
     },
@@ -198,6 +204,21 @@
       "availability": "unavailable",
       "relevance": "relevant",
       "reason": "Source-specific TotalSeq-A tag/constant sequence manual not yet checked."
+    },
+    {
+      "id": "kapa_kk4844",
+      "role": "vendor",
+      "locator": "https://rochesequencingstore.com/wp-content/uploads/2017/10/KAPA-Library-Quantification-Kit-for-Illumina.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Exact named Illumina quantification kit SKU; source limited to analytical assay.",
+      "discovered_from": "swanson2021",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5360",
+        "date": "2026-12-06",
+        "locations": "Original Roche KR0405 v8.17 catalogue table and Product Description",
+        "finding": "Vendor identity confirms the CFX-compatible KK4844 assay family documented in the article. Its standards and QC primers do not supply a historical multiplex index or custom acquisition stock."
+      }
     }
   ],
   "linked_information": {
@@ -270,5 +291,6 @@
       ],
       "verification": "Source review schema validated."
     }
-  ]
+  ],
+  "checkpoint_5360_scope": "Confirm vendor assay as separate from production and native sequencing. The cited older 10x ATAC guide belongs to the standalone scATAC comparator."
 }

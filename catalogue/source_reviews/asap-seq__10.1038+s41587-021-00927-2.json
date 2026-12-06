@@ -215,6 +215,20 @@
         "Exact TSA P5 order and contact. Rev A is a reference for the commercial branch; the publication reports v1 and v1.1 uses without assigning one revision to every sample."
       ],
       "verification": "Compared current graph with the listed originals. Full review schema validated."
+    },
+    {
+      "round": "2026-12-06-source-curation-5360",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Defining PMC8763625 native ASAP Methods lines 231–242, local CG000209 Rev A comparison §3.1/§3.2 and step table.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical nucleic acid and affinity-tag library handoffs.",
+      "findings": "The paper supplies separate native tag inputs from the silane eluate reserve and material recovered from the SPRI supernatant. It permits individual use or combining for the tag assay. Those are child-specific material fates around two manufacturer cleanup stages, distinct from the kit's regular ATAC branch.",
+      "deferred": [
+        "Exact cited CG000168 Rev D and CG000209 Rev D original guide bodies and definitive study-specific tag membership."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }

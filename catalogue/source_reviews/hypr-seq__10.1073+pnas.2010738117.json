@@ -8,7 +8,7 @@
       "locator": "https://pubmed.ncbi.nlm.nih.gov/33376219/",
       "availability": "read",
       "relevance": "not_relevant",
-      "inspection_scope": "administrative identity; Published PNAS primaryHTML Design250\u2013283/Experimental285\u2013304/Computational310\u2013320, plus PubMed33376219 identity. SI Appendix access failed; no claim originalSIread. Root critical review model/accounting only because independent primarysource access failed.",
+      "inspection_scope": "administrative identity; Published PNAS primaryHTML Design250–283/Experimental285–304/Computational310–320, plus PubMed33376219 identity. SI Appendix access failed; no claim originalSIread. Root critical review model/accounting only because independent primarysource access failed.",
       "reason": "Identity-only administrative original, counted before chemistry reading; not chemistry evidence or an absence audit."
     },
     {
@@ -17,7 +17,7 @@
       "locator": "https://www.pnas.org/doi/full/10.1073/pnas.2010738117",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "selected published primaryHTML; Published PNAS primaryHTML Design250\u2013283/Experimental285\u2013304/Computational310\u2013320, plus PubMed33376219 identity. SI Appendix access failed; no claim originalSIread. Root critical review model/accounting only because independent primarysource access failed."
+      "inspection_scope": "selected published primaryHTML; Published PNAS primaryHTML Design250–283/Experimental285–304/Computational310–320, plus PubMed33376219 identity. SI Appendix access failed; no claim originalSIread. Root critical review model/accounting only because independent primarysource access failed."
     },
     {
       "id": "unavailable_si1",
@@ -42,6 +42,18 @@
       "availability": "unavailable",
       "relevance": "relevant",
       "reason": "The declared fetcher downloaded an export whose printed revision could not be verified as the cited v1. The response was retained as invalid outside the repository and supplied no reviewed procedure or attachments."
+    },
+    {
+      "id": "dataset_s3_indexing_workbook",
+      "role": "supplement",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/7776864/bin/pnas.2010738117.sd03.xlsx",
+      "source_version": "HyPR-seq published Dataset S3 pnas.2010738117.sd03.xlsx",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "discovered_from": "source2",
+      "pass_1": null,
+      "pass_2": null,
+      "reason": "The exact PMC attachment endpoint did not return a readable workbook in the checked route."
     }
   ],
   "bounded_checks": [
@@ -50,8 +62,8 @@
       "reviewer": "bounded-source-model-pass",
       "date": "2026-10-30",
       "documents": 2,
-      "scope": "Published PNAS primaryHTML Design250\u2013283/Experimental285\u2013304/Computational310\u2013320, plus PubMed33376219 identity. SI Appendix access failed; no claim originalSIread. Root critical review model/accounting only because independent primarysource access failed.",
-      "locations": "Published PNAS primaryHTML Design250\u2013283/Experimental285\u2013304/Computational310\u2013320, plus PubMed33376219 identity. SI Appendix access failed; no claim originalSIread. Root critical review model/accounting only because independent primarysource access failed.",
+      "scope": "Published PNAS primaryHTML Design250–283/Experimental285–304/Computational310–320, plus PubMed33376219 identity. SI Appendix access failed; no claim originalSIread. Root critical review model/accounting only because independent primarysource access failed.",
+      "locations": "Published PNAS primaryHTML Design250–283/Experimental285–304/Computational310–320, plus PubMed33376219 identity. SI Appendix access failed; no claim originalSIread. Root critical review model/accounting only because independent primarysource access failed.",
       "findings": "Positive preparation boundary, source-owned private partial graph and physicalfates preserved. No unverified family constructor inheritance.",
       "deferred": [
         "Whole source-specific molecular/end/read geometry",
@@ -67,7 +79,7 @@
       "documents": 1,
       "locations": "Defining PNAS article Results (first section and Figure 1A caption), probe Design Methods (B1H1, complete readout and both initiator sequences), Experimental Protocol reporter ligation, and Data Availability reference 48.",
       "oligo_scraper": "The local scraper still reports no cached oligo-bearing original for this slug. The browser-readable PNAS Methods provided the actual source sequences used for the checked register.",
-      "findings": "Consecutive 18-, 16- and 15-base complementary sites on B1H1 establish the position of the 3\u2032 initiator, the 5\u2032 initiator and the readout's 3\u2032 end. The regional geometry carries the nicked complex through the wash and seals readout 3\u2032 hydroxyl to initiator 5\u2032 phosphate into the DNA reporter. The target-specific homology remains symbolic.",
+      "findings": "Consecutive 18-, 16- and 15-base complementary sites on B1H1 establish the position of the 3′ initiator, the 5′ initiator and the readout's 3′ end. The regional geometry carries the nicked complex through the wash and seals readout 3′ hydroxyl to initiator 5′ phosphate into the DNA reporter. The target-specific homology remains symbolic.",
       "deferred": [
         "Original PNAS SI Appendix, also listed by PMC; the direct PNAS and PMC PDF endpoints remain inaccessible",
         "The cited 2020 HyPR protocol, which resolves to protocols.io hypr-protocol-3byl42pq2vo5/v1 without readable procedure text",
@@ -75,6 +87,20 @@
       ],
       "scope": "Bounded repair in the private preparation graph. No complete publication or accepted missing-information claim.",
       "verification": "Nine focused checks pass. The local article-only transcription test still skips because cached XML is absent. Regional diagrams, source-review schema and whitespace checked."
+    },
+    {
+      "round": "post-5360",
+      "reviewer": "bounded-source-review-5360",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Broad published Methods p. 7 emulsion input and PMC published Supplementary Material index and exact Dataset S3 link",
+      "findings": "The Methods cite Dataset S3 for the soluble indexing primer. The article’s attachment index identifies pnas.2010738117.sd03.xlsx. The exact workbook endpoint did not return a readable original. The soluble stock and occupied droplet product remain unresolved.",
+      "deferred": [
+        "Acquire the cited exact Dataset S3 and protocol revision v1 before assigning soluble-index and occupied product identities."
+      ],
+      "verification": "all 9 checks passed (1 skipped); no private renderer; publication graph blocked",
+      "oligo_scraper": "Ran the scraper against the defining bundle. It had no readable source documents, so no sequence was assigned from the extraction."
     }
   ],
   "linked_information": {

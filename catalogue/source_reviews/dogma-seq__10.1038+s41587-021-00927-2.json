@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "Original PMC8763625 JATS lines 114-124, 230-242 (ASAP) and 252-260 (DOGMA); original bundle primer scraper hits checked at line 234 and 256",
         "finding": "Independently confirmed BOA/BOB 3′ inverted-dT bridges and cited 10x CG000168 Rev D/CG000209 Rev D for ASAP, and exact CG000338 Rev A plus ADT additive/SI-PCR/RPI-x for DOGMA."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5360",
+          "date": "2026-12-06",
+          "locations": "Published final article PDF Methods, native DOGMA final library quantification and indexing paragraphs around PDF text lines 3447–3456",
+          "finding": "Final library quantification uses Qubit and an independent High Sensitivity DNA trace. The reported instrument measurements do not assign sample weights or individual assay volumes."
+        }
+      ]
     },
     {
       "id": "publisher_protocol",
@@ -123,7 +131,15 @@
         "date": "2026-10-16",
         "locations": "Official CG000338 Rev A local PDF text in ReDeeM source bundle, Sequences Appendix lines 5632-5685; checked paper-era identity on guide header/revision",
         "finding": "Original Rev A prints Multiome gel bead RNA primer Read1–N16 barcode–N12 UMI–T30VN and ATAC primer P5–N16–CGCGTCTG, plus finished ATAC and GEX library shells. It supports the kit scaffold; it does not enumerate bead barcode members or each selected antibody tag."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5360",
+          "date": "2026-12-06",
+          "locations": "Original CG000338 Rev A, title page and GEX/ATAC sequencing appendix",
+          "finding": "Historical manufacturer guide identifies shared barcode architecture and native GEX/ATAC preparation. The published DOGMA antibody-tag modifications remain separately source-owned."
+        }
+      ]
     },
     {
       "id": "antibody_vendor",
@@ -201,5 +217,6 @@
       ],
       "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
     }
-  ]
+  ],
+  "checkpoint_5360_scope": "Verify actual native final-library analytical roles and historical Multiome scaffold without assigning reagent sequences to a study lot."
 }

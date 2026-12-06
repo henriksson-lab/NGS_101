@@ -81,6 +81,12 @@
         "date": "2026-12-06",
         "locations": "Published article PMC12955729 Methods lines 175–188. Published MOESM1, dated 9.30.2024, steps 69–73, 76–82 (text lines 315–365).",
         "finding": "The publisher supplement independently identifies the post-index DNA recovery, intervening Qubit/Bioanalyzer QC, and 48 µL allocation from the 50 µL recovery. Added the physical split and 2 µL EB to the graph while leaving the assay-specific volumes and remaining stock fate unresolved. The RNA precursor QC is a separate stage."
+      },
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5360",
+        "date": "2026-12-06",
+        "locations": "Original MOESM1 detailed protocol, Steps 69–73, 76–77 and 81–82",
+        "finding": "The early DNA measurement before 48 µL allocation and the early cDNA measurement are distinct from final ChAIR-DNA and ChAIR-RNA quality controls. Both final libraries have independently assessed concentration and fragment profile."
       }
     }
   ],
@@ -169,5 +175,6 @@
       ],
       "verification": "Source review schema validated. Targeted ChAIR self-test and schematic build passed."
     }
-  ]
+  ],
+  "checkpoint_5360_scope": "Show separate samples of each final library for Qubit and Bioanalyzer. Keep the final stock distinct without transferring assay amounts."
 }

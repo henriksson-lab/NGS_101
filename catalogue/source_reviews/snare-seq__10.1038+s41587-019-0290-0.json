@@ -93,7 +93,12 @@
         "locations": "Original published Cell Elsevier mmc1 PDF, Preparation of Drop-Seq cDNA Library for Sequencing, text lines 145–166 and Table S6.",
         "finding": "Published original explicitly reports kit family, modifications to its primer mix and post-PCR workup. SNARE delegates RNA cDNA sequencing library preparation; it has distinct acquisition settings. The gated NIHMS binary is a separate mirror."
       },
-      "pass_2": null,
+      "pass_2": {
+        "reviewer": "checkpoint 5360 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Exact published original mmc1 Preparation of Drop-Seq cDNA Library for Sequencing, text 145–166.",
+        "finding": "The original replaces the kit-supplied PCR oligos with locally identified primers on the cDNA workflow. The later NextSeq acquisition belongs to Macosko's experiment."
+      },
       "discovered_from": "dropseq",
       "reason": "Publication original held in the Drop-seq bundle under a registered matching manifest checksum; not the AAM attachment."
     },
@@ -109,7 +114,12 @@
         "locations": "Original Illumina Nextera XT guide 15031942 Rev. C cover, tagmentation/PCR/cleanup sections, cached in SCRB-seq bundle; compare native SNARE Methods and cited Macosko Cell Elsevier mmc1.",
         "finding": "Period vendor guide supports the referenced generic Nextera XT operation order. The defining SNARE Methods specify HiSeq 2500 for both independently prepared libraries and their distinct reads. The exact study kit guide revision is unassigned."
       },
-      "pass_2": null,
+      "pass_2": {
+        "reviewer": "checkpoint 5360 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Exact vendor original 15031942 Rev C, indexed PCR master mix and primer tables lines 1220–1245.",
+        "finding": "The vendor route supplies reference PCR stocks, while the Drop-seq delegate supplies explicitly substituted oligos. The guide is a period comparator and the SNARE study revision remains unassigned."
+      },
       "discovered_from": "paper",
       "reason": "Verified period vendor original; the actual SNARE laboratory revision remains unassigned."
     }
@@ -136,7 +146,7 @@
       "evidence": "Original oligo workbook explicitly prints those exact modified oligos; remaining linked chemistry documents are open."
     }
   ],
-  "conclusion": "Two independent readers checked the 2019 defining article, original oligo Table S4, misreferenced result Table S3 and Drop-seq main predecessor. The page correctly discloses the published S3/S4 cross-reference error and uses S4 bases. Drop-seq extended methods and historical Nextera XT guide remain unavailable, and sample-specific index selection is unresolved; no absence claim is accepted.",
+  "conclusion": "The original article, published S3/S4 supplements and Drop-seq main and extended methods have two independent reviews. The exact period Nextera XT guide was also independently checked. The published cross-reference discrepancy is retained. The study guide revision and sample-specific index selection remain open; no absence claim is accepted.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-19",
@@ -197,6 +207,20 @@
         "Actual RNA tagmented first-copy contacts and selected study primer orders; the chromatin PCR indexing pair cannot fill that gap."
       ],
       "verification": "Compared current graph with the listed originals. Full review schema validated."
+    },
+    {
+      "round": "2026-12-06-source-curation-5360",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Defining PMC6893138 library Methods lines 69–76; Macosko published Cell mmc1 PDF text 145–166; Illumina Nextera XT 15031942 Rev C indexed PCR section lines 1220–1245.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical nucleic acid and affinity-tag library handoffs.",
+      "findings": "Independently confirmed that the explicit Nextera XT predecessor applies to the enriched cDNA half. The original Drop-seq supplement separately specifies substituted PCR oligos and a NextSeq run. The vendor guide supplies kit defaults; the native SNARE chromatin half has a separately indexed preparation and SNARE specifies its own sequencing.",
+      "deferred": [
+        "Run identifiers, assignment of study-specific members and actual Nextera XT guide revision remain open. The two originals described in the stale conclusion have been independently read."
+      ],
+      "verification": "Source review schema validated."
     }
   ],
   "checkpoint_3480": {

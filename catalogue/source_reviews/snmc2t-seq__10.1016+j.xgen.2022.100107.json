@@ -32,6 +32,12 @@
           "date": "2026-12-06",
           "locations": "Published PMC9004682, Key Resources line 205, native reverse transcription and cDNA amplification lines 542–550, ref. 18 at line 966",
           "finding": "The cited Smart-seq2 supplies methodological background, while the article specifies local methyl-dCTP and native primer modifications and proceeds into bisulfite chemistry."
+        },
+        {
+          "reviewer": "bounded-precursor-source-check-5360",
+          "date": "2026-12-06",
+          "locations": "Published PMC9004682, Bisulfite conversion and library preparation line 554",
+          "finding": "Defining native multimodal study delegates core library finishing to snmC-seq2, with local volume changes to the earlier conversion process."
         }
       ]
     },
@@ -285,6 +291,12 @@
         "date": "2026-12-06",
         "locations": "Published Luo et al. 2018 PMC6147798 JATS lines 151–153 and MOESM1 Supplementary Methods lines 912, 1182–1211",
         "finding": "Read the delegated native library preparation and supplementary Adaptase/Index PCR sequence. Reagent family and inherited order are known; no selected nuclear index members or native Adaptase pairing resolved."
+      },
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5360",
+        "date": "2026-12-06",
+        "locations": "Published Luo et al. 2018 MOESM1 Supplementary Methods Steps 22–26",
+        "finding": "Column eluates are cleaned and measured using Qubit dsDNA BR before normalizing the native sequencing pool. The printed tube unit does not identify a withdrawn assay sample volume."
       }
     },
     {
@@ -384,5 +396,6 @@
     }
   ],
   "checkpoint_5020_scope": "Verified exact published predecessor for the nuclear-library finish. The separate Smart-seq2 delegation and native member/end assignments stay open.",
-  "checkpoint_5200_scope": "Verify exact 2013 methodological predecessor and applied native substitutions. Leave later bisulfite precursor contacts within their own evidence boundary."
+  "checkpoint_5200_scope": "Verify exact 2013 methodological predecessor and applied native substitutions. Leave later bisulfite precursor contacts within their own evidence boundary.",
+  "checkpoint_5360_scope": "Represent the quantitative observation feeding normalization and the measured aliquot outside the library pool. Keep individual sample values and historical indexing unresolved."
 }

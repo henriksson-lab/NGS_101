@@ -303,6 +303,20 @@
         "NativefirstcyclePCRgeometry, conditionalbead-derivedcontinuation and selectedprotospacer remain explicitboundaries."
       ],
       "verification": "All14ECCsourcechecks and constructorinvariant pass; page/currentchemistry0contradictions; parentfinalfocused/site checks on stablecode."
+    },
+    {
+      "round": "2026-12-06-source-curation-5360",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Published ECCITE MOESM3 March 2019, native RNA/protein tag fractionation, around lines 115–126. Historical CG000086 Rev K contents and §3 cDNA amplification/cleanup.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical nucleic acid and affinity-tag library handoffs.",
+      "findings": "The published ECCITE supplement establishes the native cDNA bead fraction and separately retained antibody/sample tag supernatant. Rev K confirms the normal cDNA purification stage is the relevant manufacturer operation, while the tag route and saved material are the child method's addition. This checkpoint considers native RNA, protein and sample-tag readouts.",
+      "deferred": [
+        "Exact study guide revision and applicable cited conjugation originals still need source checks; existing Rev K read stays a version-qualified comparator."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }

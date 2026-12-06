@@ -63,6 +63,16 @@
       "availability": "read",
       "relevance": "not_relevant",
       "reason": "Other local workbook sheets are results/barcode-count tables; oligo table is MOESM3."
+    },
+    {
+      "id": "luo_pex_1300_v1",
+      "role": "linked_material",
+      "discovered_from": "paper",
+      "locator": "https://www.protocols.io/view/cotech-for-single-cell-joint-detection-of-transcri-14egn9krzl5d/v1",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "source_version": "10.21203/rs.3.pex-1300/v1, 2021-05-10",
+      "reason": "The indexed importer exposes identity and procedure headings. Direct DOI and public PDF routes did not expose the original attachment in this pass."
     }
   ],
   "linked_information": {
@@ -89,6 +99,21 @@
   ],
   "conclusion": "Publisher Extended Data Fig. 1 and Supplementary Table 1 support acquisition and oligo composition. Full journal Methods and remaining preparation obligations are open.",
   "bounded_checks": [
+    {
+      "round": "2026-12-06-molecular-transition-post-5340",
+      "reviewer": "central_curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Xiong et al. published Extended Data Fig. 3a, K562 preamplification comparison; original Supplementary Table 1, IS/P2 rows; Luo et al. dated protocol v1 indexed procedure headings.",
+      "oligo_scraper": "Ran cached study bundle scraper. No new oligo assignment.",
+      "scope": "Bounded review of preamplification and production handoffs. No public reads sampled.",
+      "findings": "Track source-reported IS/P2 cDNA preamplification as its own PCR with both exact primer inputs. The redistribution and release procedure, occupancy and branch allocation stay open. The figure also identifies the optional follow-on DNA preamplification in the comparison.",
+      "deferred": [
+        "The detailed Protocol Exchange attachment and full defining Methods remain to be inspected.",
+        "Exact native first-cycle geometries, physical modality allocation and the additional DNA preamp branch remain open."
+      ],
+      "verification": "12 focused checks, build and duplex lint pass"
+    },
     {
       "round": "2026-10-17-breadth-first-08",
       "reviewer": "root",
