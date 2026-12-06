@@ -239,9 +239,14 @@ def protocol_graph():
                       unpaired=("P7", "i7 sample index"), label="First i7 copy")
     copied = g.product("index_first_copy","First copy made within the index PCR",
                        MaterialKind.MOLECULAR,state=first_pair,chemical_state=copied_reference)
+    pcr_source = authority + " Step 4.1 and Appendix, Sample Index PCR"
+    carried_f = g.product("index_forward_carried",primer_b.label,primer_b.kind,state=primer_b.state)
+    carried_r = g.product("index_reverse_carried",i7_primer.label,i7_primer.kind,state=i7_primer.state)
+    carried_amp = g.product("index_amp_carried",amp.label,amp.kind)
     g.react("index_copy","Make the first i7 copy within the Sample Index PCR",StepKind.EXTENSION,
-            ((recovered,InputRole.TEMPLATE),(i7_primer,InputRole.STRUCTURAL),
-             (amp,InputRole.CATALYST)),(copied,),geometry=index_copy)
+            ((recovered,InputRole.TEMPLATE),(primer_b,InputRole.STRUCTURAL),
+             (i7_primer,InputRole.STRUCTURAL),(amp,InputRole.CATALYST)),
+            (copied,carried_f,carried_r,carried_amp),geometry=index_copy,source=pcr_source)
     geometry=PCRGeometry.exact(
         copied_reference,
         PCRPrimer("i7 Sample Index N primer",i7_primer.state.top(),anneal_nt=len(nx.S7)),
@@ -249,8 +254,8 @@ def protocol_graph():
         statement="The first i7 copy supplies the previously absent complement of the bead P5 end. "
                   "SI-PCR Primer B uses that new site during continued amplification.")
     g.react("index_pcr","Complete the indexed library in the same PCR",StepKind.PCR,
-            ((copied,InputRole.TEMPLATE),(primer_b,InputRole.STRUCTURAL),
-             (i7_primer,InputRole.STRUCTURAL),(amp,InputRole.CATALYST)),(library,),geometry=geometry)
+            ((copied,InputRole.TEMPLATE),(carried_f,InputRole.STRUCTURAL),
+             (carried_r,InputRole.STRUCTURAL),(carried_amp,InputRole.CATALYST)),(library,),geometry=geometry)
     reviewed.extend(("index_pcr_forward","index_pcr_reverse","index_pcr_polymerase","index_copy","index_pcr"))
     selection_source = authority + " Section 4.2, Post Sample Index Double Sided Size Selection."
     first_beads = g.input("size_selection_first_beads", "SPRIselect for the first cut",

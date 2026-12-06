@@ -326,8 +326,19 @@ def protocol_graph() -> ProtocolGraph:
                                "revision, ordered oligos and exact USER substrate remain open.")))
     guide_scope = "NEBNext Ultra E7370 v9.1, Figure 1 and adaptor ligation/cleanup sections"
     user_enzyme = graph.input("user_enzyme", "Guide USER Enzyme", MaterialKind.CATALYST)
+    opened_state = Scene()
+    core = Segment("LIANTI duplex interior", "XXX...XXX", placeholder=True)
+    opened_state.strand("retained DNA", [Segment("left adaptor-derived end",
+        "[opened adaptor end]", placeholder=True, inferred=True), core,
+        Segment("right adaptor-derived end", "[opened adaptor end]", placeholder=True, inferred=True)],
+        label="INFERRED — adapter-bearing DNA after guide-reference USER treatment")
+    opposite = complement_segments([core])[0]
+    opened_state.anneal("retained complement", [opposite], to="retained DNA",
+                         pair=(opposite.name, core.name))
+    opened_state.note("retained DNA", "The guide treatment opens the adaptor. The original study "
+                      "does not establish the resulting terminal sequences or exact USER substrate.")
     processed = graph.product("user_processed", "Guide-reference opened adaptor preparation",
-                              MaterialKind.MOLECULAR, state=opened.state, inferred=True, source=guide_scope)
+                              MaterialKind.MOLECULAR, state=opened_state, inferred=True, source=guide_scope)
     graph.react("open_adapter_loop", "INFERRED — open the uracil-containing adaptor loop",
                 StepKind.DIGESTION,
                 ((opened, InputRole.TEMPLATE), (user_enzyme, InputRole.CATALYST)),
@@ -380,8 +391,9 @@ def protocol_graph() -> ProtocolGraph:
     graph.discard(residual, 'Only the cleared eluate continues to sequencing.')
     graph.declare_reviewed_scope(('pcr_cleanup_beads', 'capture_pcr_library',
                                   'pcr_elution_buffer', 'elute_pcr_library'), post_pcr_scope)
+
     graph.sequence(library,SequencingPlan(
-        library=final, primers=tuple(SEQ_PRIMERS), acquisition="unspecified",
+        acquisition="unspecified",
         limitation="The inspected main article and Figure1 establish amplified DNA ready for library preparation. The inventors’ BJ example names NEBNext Ultra and paired HiSeq 2500. Exact study-specific kit revision, indexing and acquisition remain unassigned pending the original SOM. Drawn TruSeq arms and identifier widths are reference assumptions, not source absence or an acquired run."))
     graph.declare_reviewed_scope((
         "genome","hairpin_transposon","tn5","tagment","gap_fill_polymerase",

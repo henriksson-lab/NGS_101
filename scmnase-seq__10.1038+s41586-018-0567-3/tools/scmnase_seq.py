@@ -5,7 +5,7 @@ The delegated ligation procedure supports the end class. Exact study adapter str
 """
 from __future__ import annotations
 
-from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
+from protocol_graph import DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import role
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
@@ -63,15 +63,6 @@ def adapter_scene() -> Scene:
               unpaired=("unpaired Read 2 arm",))
     sc.ligation_end("bottom", "3' T", kind="cohesive", polarity="3-prime", owner="adapter")
     return sc
-
-
-def universal_adapter_geometry(adapter, substrate):
-    return AdapterLigationGeometry.known(
-        "cohesive", adapter, substrate,
-        statement="INFERRED — the Lai supplement cites Barski et al. for adaptor ligation. "
-                  "Their end repair and 3′ dA tail support this complementary donor "
-                  "3′ dT view. The TruSeq arm bases and terminal modifications are conditional.",
-    )
 
 
 def ligated_fragment_scene():
@@ -176,7 +167,12 @@ def protocol_graph():
         state=ligated_fragment_scene(), inferred=True, source=inferred_source)
     g.react("adapter_ligation","INFERRED — ligate the source-type universal adapters",StepKind.LIGATION,
         ((tailed,InputRole.TEMPLATE),(adapters,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),(ligated,),
-        geometry=universal_adapter_geometry(adapters.state, tailed.state), source=inferred_source)
+        geometry=AdapterLigationGeometry.unavailable(
+            "The cited workflow supports an inferred dA/dT end class. The exact ordered study adapter and "
+            "occupied junction remain unresolved.", tailed.state), source=inferred_source)
+    g.annotate(DetailView("adapter_ligation", "INFERRED — conditional TruSeq donor geometry",
+        "This reference illustrates compatible end chemistry. It does not identify the study stock.",
+        state=adapter_scene()))
     p5=g.input("p5_primer","conditional TruSeq P5-side primer reference",MaterialKind.OLIGO,state=tuple(p5_primer()),inferred=True,source=inferred_source)
     p7=g.input("indexed_p7_primer","conditional indexed P7 reference; index length unassigned",MaterialKind.OLIGO,state=tuple(indexed_p7_primer()),inferred=True,source=inferred_source)
     polymerase=g.input("pcr_polymerase","index PCR polymerase (formulation unassigned)",MaterialKind.CATALYST)
@@ -191,7 +187,7 @@ def protocol_graph():
     g.react("size_select","Select160–300bp library fragments by E-gel",StepKind.SELECTION,
         ((amplified,InputRole.TEMPLATE),(selector,InputRole.SELECTION)),(library,rejected))
     g.discard(rejected,"off-size E-gel fractions are not recovered")
-    g.sequence(library,SequencingPlan(library=final_library(),acquired_roles=("Read 1","Read 2"),
+    g.sequence(library,SequencingPlan(acquired_roles=("Read 1","Read 2"),
         read_uses={"Read 1":"include","Read 2":"include"},
         limitation="Supplementary Methods specify paired-end HiSeq 2500. Run lengths/index acquisition and study adapters remain unassigned; exact reference sites do not establish an experimental run mask."))
     g.declare_reviewed_scope(("cell","nuclease","digest","proteinase_k","stop_buffer","stop_digest","dna_extraction","extract_dna","dna_precipitant","recover_dna",

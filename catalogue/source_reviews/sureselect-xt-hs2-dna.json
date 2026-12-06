@@ -207,6 +207,18 @@
         "Position of inferred terminal T relative to both non-MBC read-start bases",
         "Fast-Hyb and MBC-free alternative routes"
       ]
+    },
+    {
+      "round": "7520",
+      "reviewer": "audit_7520_recovered_vs_reference",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical recovery and conditional guide geometry",
+      "documents": 1,
+      "locations": "Agilent G9957-90000 Chapter 4 steps 4–5, pages 38–40",
+      "findings": "Separated capture supernatant removal, the two documented washing stages and resuspension of the preserved target-bearing beads. The resuspended stock now enters post-capture PCR. The kit primer mix identifies only functional roles. Exact occupied contacts and selected native library assembly remain unresolved.",
+      "deferred": [
+        "The kit primer mix identifies only functional roles. Exact occupied contacts and selected native library assembly remain unresolved."
+      ]
     }
   ],
   "checkpoint_6260_acquisition_check": {

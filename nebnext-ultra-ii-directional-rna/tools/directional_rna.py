@@ -36,7 +36,7 @@ def pcr(g,key,template,state,label,forward,reverse,polymerase,symmetric=False):
  return product
 
 def sequence(g,current,endpoint):
- lib=g.product('library','source-qualified sequencing library',M.LIBRARY,state=endpoint)
+ lib=g.product('library','source-qualified sequencing library',M.LIBRARY,state=current.state)
  g.react('retain_library','Retain recovered library for sequencing',K.GENERIC,((current,I.TEMPLATE),),(lib,),changes_molecule=False)
  g.sequence(lib,SequencingPlan(library=endpoint,limitation=SEQUENCING_UNAVAILABLE))
  return lib
@@ -193,7 +193,13 @@ def protocol_graph():
  final=g.product('library_stock','Library stock retained after QC sampling',M.MOLECULAR,state=eluate.state)
  g.react('sample_library_qc','Take a separate Bioanalyzer aliquot (§4.10.1)',K.SPLIT,
          ((eluate,I.TEMPLATE),),(assay,final),changes_molecule=False)
- g.mark_terminal(Terminal(assay.id,Disposition.QC,'Separate analytical aliquot for DNA 1000 or High Sensitivity chip.'))
+ qc_source='NEB E7760/E7765 manual v7.0_4/25, §4.10'
+ chip=g.input('qc_chip','Agilent DNA 1000 or High Sensitivity chip',M.CONDITION)
+ readout=g.product('qc_readout','Assayed library size profile',M.QC)
+ g.react('measure_library_qc','Assess size distribution on the withdrawn library sample',
+         K.GENERIC,((assay,I.TEMPLATE),(chip,I.CONDITION)),(readout,),changes_molecule=False)
+ g.mark_terminal(Terminal(readout.id,Disposition.QC,'Independent analytical aliquot.'))
+ g.declare_reviewed_scope((chip.id,'measure_library_qc'),qc_source)
  sequence(g,final,FINAL_LIBRARY)
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()

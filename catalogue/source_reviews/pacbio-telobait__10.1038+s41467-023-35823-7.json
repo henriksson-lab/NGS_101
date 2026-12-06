@@ -139,6 +139,18 @@
       ],
       "scope": "Capped conditional reference handoff for ordinary mammalian telomere libraries. No public reads sampled and no absent-information claim accepted.",
       "verification": "Local self-test and page build, pairing lint, source oligo guard, Markdown build and review schema."
+    },
+    {
+      "round": "7520",
+      "reviewer": "audit_7520_recovered_vs_reference",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical recovery and conditional guide geometry",
+      "documents": 1,
+      "locations": "Published PMC9845338 Methods line 224, EcoRI release and 0.45× AMPure PB recovery",
+      "findings": "Verified the native purified EcoRI-released stock is the material handed to SMRTbell Express Template Prep 2.0. The v05 guide overhang treatment remains an inferred example. Study kit revision, actual treatment of the EcoRI overhang and exact hairpin primer site remain open.",
+      "deferred": [
+        "Study kit revision, actual treatment of the EcoRI overhang and exact hairpin primer site remain open."
+      ]
     }
   ],
   "checkpoint_5420_scope": "Native human telomere library. Kept the named kit family distinct from an unverified checklist revision and primer SKU.",

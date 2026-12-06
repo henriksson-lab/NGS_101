@@ -214,6 +214,20 @@
       ],
       "verification": "Native tests and schematic builds passed; pairing clean; zero chemistry contradictions.",
       "oligo_scraper": "Ran the cached bundle scraper with a 12-hit display limit. This pass makes no sequence edits."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-7500",
+      "reviewer": "root",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Robertson et al. 2007 published PDF p. 656, Illumina library construction and sequencing.",
+      "oligo_scraper": "Ran the bundle scraper and read the selected route in the original.",
+      "findings": "Show the reported dilution on the analytical aliquot before the DNA 1000 and NanoDrop measurements. Preserve the separate retained library stock for cluster generation.",
+      "deferred": [
+        "The original leaves the sequenced 10- versus 15-cycle product unassigned. Exact primer contacts remain conditional."
+      ],
+      "scope": "Bounded native analytical route and recovered-stock review.",
+      "verification": "Cached and empty-source focused suites passed. Normal preview and pairing lint passed."
     }
   ],
   "checkpoint_6080_material_check": {

@@ -266,17 +266,26 @@ def _ovation_graph(source: str) -> ProtocolGraph:
     sequencing_source = source + " Materials and methods, Sequencing (PMC3185437 JATS line 64)"
     other = g.input("other_ovation_libraries", "Other Ovation-system cDNA libraries from the same series",
                     MaterialKind.LIBRARY, source=sequencing_source)
+    ovation_contribution = g.product("selected_ovation_contribution",
+                                    "Selected contribution from the recovered Ovation library",
+                                    MaterialKind.LIBRARY, state=library.state)
+    residual_stock = g.product("ovation_library_outside_pool", "Ovation library stock outside the pool, if any",
+                               MaterialKind.LIBRARY, state=library.state)
+    g.react("select_ovation_contribution", "Allocate the recovered study library contribution to the Ovation pool",
+            StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (ovation_contribution, residual_stock),
+            changes_molecule=False, source=sequencing_source)
+    g.mark_terminal(Terminal(residual_stock.id, Disposition.UNRESOLVED,
+                             "Amounts and fate of stock outside the reported pool are unassigned."))
     pooled = g.product("ovation_pool", "Ovation library pool for Genome Analyzer IIx",
                        MaterialKind.LIBRARY, state=library.state)
     g.react("pool_ovation_libraries", "Pool Ovation libraries at the reported equal concentrations",
-            StepKind.POOL, ((library, InputRole.TEMPLATE), (other, InputRole.TEMPLATE)),
+            StepKind.POOL, ((ovation_contribution, InputRole.TEMPLATE), (other, InputRole.TEMPLATE)),
             (pooled,), changes_molecule=False, source=sequencing_source)
-    g.declare_reviewed_scope((other.id, "pool_ovation_libraries", pooled.id), sequencing_source)
+    g.declare_reviewed_scope((other.id, "select_ovation_contribution", "pool_ovation_libraries", pooled.id), sequencing_source)
     g.sequence(pooled, SequencingPlan(
-        OVATION_LIBRARY, OVATION_PRIMERS,
-        ("Read 1", "Read 2"),
-        {"Read 1": 50, "Read 2": 50},
-        {"Read 1": "include", "Read 2": "include"},
+        acquired_roles=("Read 1", "Read 2"),
+        read_lengths={"Read 1": 50, "Read 2": 50},
+        read_uses={"Read 1": "include", "Read 2": "include"},
         limitation="Published paired 2×50; native primer sites and barcode acquisition unassigned."))
     g.annotate(SourceDiscrepancy(
         "second_strand", "The article describes second-strand synthesis in two ways",

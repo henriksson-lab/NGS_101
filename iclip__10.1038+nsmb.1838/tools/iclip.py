@@ -260,7 +260,22 @@ def protocol_graph():
     g.mark_terminal(Terminal(upper.id, Disposition.UNRESOLVED,
                              'The source also recovers and processes H2 separately. The displayed route follows L2.'))
     glycogen=g.input('gel_glycogen','Source0.5µlglycogen recovery carrier',K.MOLECULAR)
-    cdna=clean('gel_recovery',sized,'Published literal400 mlTE gel crush/SpinX/ethanol; unit unresolved;12µlresuspension',glycogen)
+    gel_source = SOURCE + ' Supplementary Methods, cDNA size selection and recovery, pp. 3–4.'
+    crushed = condition('gel_crush_buffer', 'Published literal 400 ml TE for gel crush; unit unresolved')
+    gel_slurry = g.product('l2_gel_extract', 'L2 gel slurry after crush and incubation',
+                           K.MOLECULAR, state=sized.state)
+    g.react('crush_l2_gel', 'Crush and incubate the selected L2 gel slice in TE',
+            S.GENERIC, ((sized,R.TEMPLATE),(crushed,R.CONDITION)), (gel_slurry,),
+            changes_molecule=False, source=gel_source)
+    spinx = g.input('gel_spinx', 'Prepared SpinX column with glass-wool prefilters', K.SELECTION)
+    eluate = g.product('l2_spinx_filtrate', 'L2 cDNA-bearing filtrate', K.MOLECULAR, state=gel_slurry.state)
+    solids = g.product('l2_spinx_reject', 'Residual gel and filter material', K.WASTE)
+    g.react('clear_l2_extract', 'Transfer the supernatant and recover the SpinX filtrate',
+            S.EXTRACTION, ((gel_slurry,R.TEMPLATE),(spinx,R.SELECTION)), (eluate,solids),
+            changes_molecule=False, source=gel_source)
+    g.discard(solids, 'Excluded from the liquid that enters cDNA precipitation.')
+    cdna=clean('gel_recovery',eluate,'Precipitate recovered filtrate and resuspend L2 cDNA in 12µL',glycogen)
+    g.declare_reviewed_scope((crushed.id, 'crush_l2_gel', spinx.id, 'clear_l2_extract'), gel_source)
     lig2=g.input('circligase','Source0.75µlCircLigaseII+MnCl2;60C1h',K.CATALYST)
     closed=circularize_ssdna(linear_cdna(),five_prime_phosphate=True)
     circle=g.product('cdna_circle','INFERRED — replicate-1 cDNA circle; complete primer retained',K.MOLECULAR,state=tuple(closed.rows()),chemical_state=closed,inferred=True)

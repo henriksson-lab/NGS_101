@@ -108,6 +108,20 @@
   "conclusion": "The published C10 oligo orders and name discrepancy are documented. The model checks one selected RNA–adapter geometry; native occupancy, the motor-adapter junction and the full linked-source review remain open.",
   "bounded_checks": [
     {
+      "round": "post-7520",
+      "reviewer": "checkpoint_7520_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native RNA after ligation, supportive RT and motor-adapter handoff",
+      "locations": "Drexler et al. published PMC7060811 Methods line 176 and Key Resources line 764",
+      "findings": "Verified RT uses ligated RNA, supportive cDNA remains co-present during RNA sequencing, and the prepared native stock undergoes a cleanup before motor-adapter addition.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Distribution of exact RNA001 or RNA002 stock across samples and absolute occupied adapter orientation remain unassigned."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-10-28-ngs-expansion-04",
       "reviewer": "rna_round04_reader",
       "date": "2026-10-28",

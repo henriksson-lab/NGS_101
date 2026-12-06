@@ -90,6 +90,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-7520",
+      "reviewer": "checkpoint_7520_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native recovered RNA delegated directional library",
+      "locations": "Barbieri et al. 2020 final PMC7702699 standard fastGRO Methods line 129 and Key Resources lines 590–594",
+      "findings": "Verified recovered column RNA supplies the actual named E7760S family; guide-derived junction, recovery and PCR remain explicitly conditional.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Study lot and guide revision and chosen indexed primer members remain open."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-7160",
       "reviewer": "checkpoint_7160_source_reader",
       "date": "2026-12-06",

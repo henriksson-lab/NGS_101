@@ -249,6 +249,17 @@ def protocol_graph():
         "with its 5′ phosphate. The distal inverted dT remains.",
         state=sealed3))
     third = _capture_elute(graph, "third", ligated3)
+    rt_source = "Core, Waterfall and Lis 2008 published SOM, Reverse transcription and amplification, lines 699–709"
+    rt_input = graph.product("rt_input","Adapter-ligated RNA for the represented RT tube",
+                             MaterialKind.MOLECULAR,state=third.state)
+    companion = graph.product("parallel_rt_input","Sibling RNA contribution to the second RT tube",
+                              MaterialKind.MOLECULAR,state=third.state)
+    graph.react("allocate_rt","Distribute the recovered ligated RNA to two RT reactions",
+                StepKind.SPLIT,((third,InputRole.TEMPLATE),),(rt_input,companion),
+                changes_molecule=False,source=rt_source)
+    graph.mark_terminal(Terminal(companion.id,Disposition.UNRESOLVED,
+                                 "A parallel RT tube is described. The combination point with the represented tube is unassigned."))
+    graph.declare_reviewed_scope(("allocate_rt",),rt_source)
     rt_primer = graph.input("rt_primer", "RT primer, historical Illumina Small RNA Isolation Kit", MaterialKind.OLIGO)
     rtase = graph.input("rtase", "SuperScript III reverse transcriptase", MaterialKind.CATALYST)
     cdna_parts = (role("3′ adapter-derived end"), role("Nascent-RNA-derived cDNA"), ADAPTER_5_CDNA)
@@ -257,8 +268,8 @@ def protocol_graph():
     rt_state.strand("rna", (ADAPTER_5_RNA, RNA_INSERT, ADAPTER_3_RNA), label="RNA template")
     cdna = graph.product("cdna", "RNA/cDNA after reverse transcription", MaterialKind.MOLECULAR,
                          state=rt_state)
-    graph.react("reverse_transcribe", "Reverse-transcribe in two separate 10-µL reactions", StepKind.REVERSE_TRANSCRIPTION,
-                ((third, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL), (rtase, InputRole.CATALYST)), (cdna,))
+    graph.react("reverse_transcribe", "Reverse-transcribe the represented 10 µL reaction", StepKind.REVERSE_TRANSCRIPTION,
+                ((rt_input, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL), (rtase, InputRole.CATALYST)), (cdna,))
     rnases = graph.input("rnases", "RNase cocktail and RNase H", MaterialKind.CATALYST)
     template = graph.product("pcr_template", "cDNA after RNA digestion", MaterialKind.MOLECULAR,
                              state=molecule("cDNA after RNA digestion", cdna_parts))
@@ -267,7 +278,7 @@ def protocol_graph():
     forward = graph.input("pcr_forward", "PCR forward primer specified by historical Illumina kit", MaterialKind.OLIGO)
     reverse = graph.input("pcr_reverse", "PCR reverse primer specified by historical Illumina kit", MaterialKind.OLIGO)
     phusion = graph.input("phusion", "Phusion high-fidelity DNA polymerase", MaterialKind.CATALYST)
-    amplified = graph.product("amplified", "amplified cDNA library pool", MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
+    amplified = graph.product("amplified", "amplified cDNA library", MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
     graph.react("pcr", "Amplify the source library for 15 cycles", StepKind.PCR,
                 ((template, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL),
                  (phusion, InputRole.CATALYST)), (amplified,), geometry=PCRGeometry.unavailable(template.state,

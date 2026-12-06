@@ -81,6 +81,20 @@
   "conclusion": "Both readers checked 10x original vendor Rev A and later Rev G guide appendices and Set A index CSV; published architecture and listed sample indexes are recoverable. No missing-information claim was accepted.",
   "bounded_checks": [
     {
+      "round": "post-7520",
+      "reviewer": "checkpoint_7520_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Original Chromium Single Cell ATAC Rev A Sample Index PCR",
+      "locations": "10x CG000168 Rev A Step 4.1 lines 2566–2618 and Appendix lines 3399–3424",
+      "findings": "Both primer stocks and Amp Mix now enter before the checked first copy and carry into continuing PCR. The drawn oligo remains one representative member of its four-member well.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Assigned sample index members and relative abundance among co-amplified classes remain open."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-7120",
       "reviewer": "checkpoint_7120_source_reader",
       "date": "2026-12-06",

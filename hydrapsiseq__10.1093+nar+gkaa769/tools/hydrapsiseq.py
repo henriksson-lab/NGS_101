@@ -7,7 +7,7 @@ from chemdraw import Scene, Segment,MolecularState,Workflow,workflow_panel
 from protocol_model import role
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
-from protocol_graph import ProtocolGraph, MaterialKind, InputRole, StepKind, Terminal, Disposition, SequencingPlan
+from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, MaterialKind, InputRole, StepKind, Terminal, Disposition, SequencingPlan
 SOURCE='Marchand et al. 2020 doi:10.1093/nar/gkaa769, published Methods and Supplementary Figure S1'
 BOUNDARY=('The historical NEBNext Small RNA Library kit revision and study-specific adapter, RT, PCR and read geometry remain open. Historical NEB family manuals support a conditional adapter, reverse transcription and amplification route.')
 PAGE_FILE='hydrapsiseq.html'
@@ -207,7 +207,13 @@ def protocol_graph():
     g.react('kit_3prime_ligation','INFERRED — ligate the 3′ adapter to the repaired RNA',
             StepKind.LIGATION,((extract,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),
                               (ligase,InputRole.CATALYST)),(joined,),source=guide + "; " + SR_OLIGO_REFERENCE,
-            geometry=three_prime_ligation_reference())
+            geometry=AdapterLigationGeometry.unavailable(
+                "The recovered RNA fragment has a free 3′ hydroxyl. The study does not "
+                "identify the exact kit edition, donor sequence or occupied junction.",
+                extract.state))
+    ref = three_prime_ligation_reference()
+    g.annotate(DetailView("kit_3prime_ligation", "INFERRED — conditional NEB SR donor contact",
+                          ref.statement, state=ref.scenes[0]))
     primed = g.product('kit_rt_primer_annealed','RNA–adapter mixture after addition of the RT primer',
                        MaterialKind.MOLECULAR,state=three_prime_ligation_product(primed=True),inferred=True)
     carried_primer = g.product('kit_carried_rt_primer', 'RT primer retained from the annealing addition',
@@ -321,7 +327,7 @@ def render_page():
       '<p class="research-notes"><a href="01_hydrapsiseq.html">Research notes</a></p>',info('<a href="https://doi.org/10.1093/nar/gkaa769">Published HydraPsiSeq Methods and SupplementaryFigureS1</a>'),
       info('INFERRED — molecular events are illustrated around yeast 18S U98 using the sequence printed in Figure 1C/D. The example represents a selected cleavage event at an unmodified site.'),
       '<h2>Preparation, molecule by molecule</h2>',workflow_panel(walkthrough(g)),
-      '<h2>Read chemical cleavage protection</h2>',
+      AnnotationSlot.AFTER_WORKFLOW, '<h2>Read chemical cleavage protection</h2>',
       '<p>Hydrazine acts on susceptible U residues; subsequent aniline treatment breaks the RNA chain at abasic sites. Pseudouridine is relatively protected. The selected cleavage event removes the central U and produces an upstream3′phosphate and downstream5′phosphate. ATP-freePNK removes the3′phosphate while retaining the downstream5′phosphate.</p>',
       panel(CleavageEvent().scene().rows(),caption='One source-described U-cleavage event, not a deterministic RNA population or a Ψ cleavage prediction. The illustrated local U98 context comes from Figure 1C/D. Distal fragment ends and conversion fractions remain unassigned.'),
       '<h2>Keep molecular debris until physical recovery</h2>',

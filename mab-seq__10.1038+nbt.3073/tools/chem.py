@@ -197,7 +197,12 @@ def protocol_graph():
                           'The assayed material is separate from the retained production stock.'))
  amp=g.product('amplified','scaled-up PCR products',K.MOLECULAR,state=indexed_duplex())
  g.react('final_pcr','INFERRED geometry — scaled-up PCR at qPCR-determined cycle count',S.PCR,((retained,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(kapa,R.CATALYST),(kapa_nt,R.STRUCTURAL),(kapa_buffer,R.CONDITION),(cycles,R.CONDITION)),(amp,),geometry=candidate_geometry('amplified'))
- library=cleanup('final_cleanup',amp,'1.2xAMPure final cleanup',kind=K.LIBRARY)
+ end_a = role('study library end A, member unassigned')
+ end_b = role('study library end B, member unassigned')
+ native_library = Scene.duplex([end_a, Segment('paired bisulfite-derived insert', 'XXX...XXX', placeholder=True), end_b],
+                              label='Native library class surviving AMPure cleanup',
+                              unpaired=(end_a.name + "'", end_b.name + "'"))
+ library=cleanup('final_cleanup',amp,'1.2xAMPure final cleanup',state=native_library,kind=K.LIBRARY)
  loading=g.product('loading_aliquot','Selected sequencing loading aliquot; volume unassigned',K.LIBRARY,state=library.state)
  remaining=g.product('library_remainder','Untransferred purified library stock; amount unassigned',K.LIBRARY,state=library.state)
  g.react('select_loading','Select sequencing loading aliquot',S.SPLIT,((library,R.TEMPLATE),),(loading,remaining),changes_molecule=False)
@@ -211,7 +216,7 @@ def protocol_graph():
          changes_molecule=False,source=acquisition_source)
  g.declare_reviewed_scope((platform.id,'load_library',loaded.id),acquisition_source)
  g.sequence(loaded,SequencingPlan(
-     library=FINAL_LIBRARY, acquired_roles=('Read 1',),
+     acquired_roles=('Read 1',),
      read_uses={'Read 1': 'Trim low-quality bases and adapter sequence, then align'},
      limitation=SEQUENCING_UNAVAILABLE))
  g.declare_reviewed_scope(('first_index_extension','first_universal_extension','round1_sam','round2_sam','kapa_components','select_loading','loading_aliquot','library_remainder','dna','lambda','repaired','endprep','repair','adapters','ligation_mix','ligated','ligate','adapter_cleanup_condition','adapter_cleanup_dna','adapter_cleanup_waste','adapter_cleanup','msssi','round1_conditions','protected1','methylate1','round1_purify_condition','round1_purify_dna','round1_purify_waste','round1_purify','round2_conditions','protected2','methylate2','round2_purify_condition','round2_purify_dna','round2_purify_waste','round2_purify','bisulfite_condition','converted','bisulfite','universal_primer','index_primer','kapa','preamplified','preamp','split_condition','qpcr_aliquot','retained_preamp','split_qpcr','measure_final_pcr_cycles','final_cycle_choice','amplified','final_pcr','final_cleanup_condition','final_cleanup_dna','final_cleanup_waste','final_cleanup'),g.authority)

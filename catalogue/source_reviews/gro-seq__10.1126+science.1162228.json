@@ -247,6 +247,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-7520",
+      "reviewer": "checkpoint_7520_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Original native RNA-ligate distribution to RT tubes",
+      "locations": "Core, Waterfall and Lis 2008 published SOM Reverse transcription and amplification lines 699–709",
+      "findings": "Separated the two actual RT input portions after affinity recovery, retaining the representative PCR path without calling the endpoint a known pool.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "The source does not identify a combination point between the two RT tubes or resolve primer occupancy."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-7160",
       "reviewer": "checkpoint_7160_source_reader",
       "date": "2026-12-06",

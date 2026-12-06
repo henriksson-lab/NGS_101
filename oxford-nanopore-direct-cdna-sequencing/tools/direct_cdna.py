@@ -7,7 +7,7 @@ from adapter_ligation import reported_adapter_end
 from chemdraw import Construct, Scene, Segment, oligo
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from nanopore_library import motor_library, motor_sequencing_plan, role
-from protocol_graph import Disposition, InputRole, MaterialKind, ProtocolGraph, StepKind, Terminal
+from protocol_graph import DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, StepKind, Terminal
 from protocol_model import molecule, role as molecular_role
 
 TITLE = "Oxford Nanopore Direct cDNA Sequencing — SQK-DCS109"
@@ -161,15 +161,24 @@ def protocol_graph():
 
     end_mix = g.input("end_prep_mix", "NEBNext Ultra II End Prep enzyme mix and buffer",
                       MaterialKind.CATALYST)
-    tailed = g.product("tailed", "end-repaired dA-tailed duplex cDNA", MaterialKind.MOLECULAR,
-                       state=dA_tailed_scene(EndPreparedDuplex(
-                           CDNA, five_prime_phosphate=None, three_prime_overhang="A",
-                           overhang_inferred=False), label="end-prepared cDNA"), inferred=True)
+    end_prep_molecule = EndPreparedDuplex(
+        Construct([Segment("Native duplex cDNA; exact ends and length unassigned",
+                           "XXXXXXXX", placeholder=True)]),
+        five_prime_phosphate=None, three_prime_overhang="A", overhang_inferred=False,
+    )
+    tailed = g.product("tailed", "End-repaired dA-tailed duplex cDNA", MaterialKind.MOLECULAR,
+                       state=dA_tailed_scene(end_prep_molecule,label="End-prepared native cDNA"))
     g.react("end_prep",
-            "INFERRED — show VNP region after end repair and dA tailing (20 °C, 5 min; 65 °C, 5 min)",
+            "End repair and dA-tail recovered cDNA (20 °C, 5 min; 65 °C, 5 min)",
             StepKind.END_REPAIR,
             ((prep_cdna, InputRole.TEMPLATE), (end_mix, InputRole.CATALYST)),
             (tailed,), source=VENDOR_PROTOCOL)
+    vnp_reference = EndPreparedDuplex(CDNA, five_prime_phosphate=None, three_prime_overhang="A",
+                                      overhang_inferred=False)
+    g.annotate(DetailView(tailed.id, "INFERRED — end-prepared cDNA with the adapted VNP region",
+                          "This reference assumes the historical kit used the VNP order printed for "
+                          "the separate adapted protocol.",
+                          state=dA_tailed_scene(vnp_reference,label="Conditional VNP reference")))
     clean_tailed = _cleanup(g, "clean_end", tailed, "60 µL", "two 70% ethanol washes",
                             "30 µL water", source=VENDOR_PROTOCOL)
     adapter = g.input("adapter", "SQK-DCS109 Adapter Mix; motor-loaded dT end",

@@ -12,14 +12,15 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / "lib")]
 import scmnase_seq as S
 import seqprimers as sp
 from chemdraw import Scene, annotation_rows, oligo, panel, protocol_graph_panels
-from protocol_views import sequencing_limitation
+from protocol_views import render_annotations, sequencing_limitation
+from protocol_graph import AnnotationSlot
 from page import head, info, table
 
 OUT = HERE.parent / "scmnase-seq.html"
 
 
 def sequencing(plan) -> str:
-    lib = plan.library
+    lib = S.final_library()
     rows = []
     for primer in S.SEQ_PRIMERS:
         hit = sp.locate(lib, primer)
@@ -63,8 +64,7 @@ def render() -> str:
         panel(S.a_tailed_fragment_scene().rows(), cls="small",
               caption="INFERRED — the dA-tail intermediate follows the cited Barski end preparation."),
         '<h3>(3) INFERRED &mdash; ligate the forked adapter</h3>',
-        panel(S.adapter_scene().rows(), cls="small",
-              caption="INFERRED — the illustrative TruSeq fork has a 12-bp stem. The ligation model assigns only the inferred 3′ dT donor end."),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '<h3>(4) Amplify with indexed primers and size-select</h3>',
         panel([*Scene.duplex(list(lib), label="library",unpaired=("i7 reverse complement'",)).rows(), *annotation_rows(lib)],
               cls="small", caption="INFERRED — PCR-completed scMNase-seq library, P5 to P7'. The i7 sample index identifies the cell."),

@@ -104,7 +104,7 @@ def render() -> str:
              f'<a href="{L.NEB_GUIDE_URL}">NEB E7370 v9.1 guide</a> (kit-family reference).'),
         oligos(), '<h2>Library construction</h2>',
         protocol_graph_panels(graph, cls="long"),
-        sp.section(plan.library, plan.primers,
+        sp.section(L.final_library(), L.SEQ_PRIMERS,
                    acquisition_unspecified=plan.acquisition_unspecified,
                    intro="INFERRED reference sites only — the actual kit revision, index widths, physical primers and acquired run remain open pending original SOM review."),
         '</div>'

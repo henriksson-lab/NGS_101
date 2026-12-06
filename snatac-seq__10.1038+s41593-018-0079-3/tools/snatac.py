@@ -173,9 +173,11 @@ def protocol_graph() -> ProtocolGraph:
     sorter=graph.input("pcr_well_sort","sort 25 nuclei per PCR well, combinatorial second indexing",MaterialKind.SELECTION)
     wells=graph.product("pcr_wells","25 round-1-indexed nuclei per PCR well",MaterialKind.MOLECULAR)
     excluded=graph.product("excluded_events","events excluded by the sorting gate",MaterialKind.WASTE)
+    sorted_i7 = graph.product("sort_well_i7","i7 primer present in the destination well",
+                              MaterialKind.OLIGO,state=i7.state)
     graph.react("sort","Sort 25 nuclei into each second-index PCR well",StepKind.SELECTION,
                 ((pooled, InputRole.TEMPLATE), (sorter, InputRole.SELECTION), (i7, InputRole.STRUCTURAL)),
-                (wells, excluded), source=pcr_source)
+                (wells, excluded, sorted_i7), source=pcr_source)
     graph.discard(excluded,"events excluded by the sorting gate are excluded")
     i5 = graph.input("i5_primer", "Second-round i5 primer added after SDS quenching",
                      MaterialKind.OLIGO, state=Construct(p5_index_primer()))
@@ -200,18 +202,21 @@ def protocol_graph() -> ProtocolGraph:
     tagged = tagged_fragment()
     filled = graph.product("gap_filled", "Representative gap-filled A-to-B tagmentation fragments",
                            MaterialKind.MOLECULAR, state=tagged)
+    carried_i5 = graph.product("pcr_carried_i5",i5.label,MaterialKind.OLIGO,state=i5.state)
+    carried_i7 = graph.product("pcr_carried_i7",i7.label,MaterialKind.OLIGO,state=sorted_i7.state)
+    carried_mix = graph.product("pcr_carried_mix",gap_pol.label,MaterialKind.CATALYST)
     graph.react("gap_fill", "Fill the transposition gaps during the opening 72 °C hold",
                 StepKind.EXTENSION,
                 ((quenched, InputRole.TEMPLATE), (i5, InputRole.STRUCTURAL),
-                 (i7, InputRole.STRUCTURAL), (gap_pol, InputRole.CATALYST)),
-                (filled,), source=pcr_source)
+                 (sorted_i7, InputRole.STRUCTURAL), (gap_pol, InputRole.CATALYST)),
+                (filled,carried_i5,carried_i7,carried_mix), source=pcr_source)
     forward = tuple(i5.state)
     reverse = tuple(i7.state)
     final=final_library()
     amplified=graph.product("amplified_wells","Indexed PCR products in their wells",MaterialKind.MOLECULAR,state=final)
     graph.react("indexed_pcr","Add second i5/i7 barcode pair: 11 PCR cycles (main); 13 for species mix",StepKind.PCR,
-                ((filled,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),
-                 (i7,InputRole.STRUCTURAL),(gap_pol,InputRole.CATALYST)),(amplified,),
+                ((filled,InputRole.TEMPLATE),(carried_i5,InputRole.STRUCTURAL),
+                 (carried_i7,InputRole.STRUCTURAL),(carried_mix,InputRole.CATALYST)),(amplified,),
                 geometry=PCRGeometry.exact(
                     tagged,
                     PCRPrimer("i5 PCR primer", "".join(segment.top for segment in forward), len(nx.S5)),

@@ -130,6 +130,18 @@
       ],
       "scope": "Independent implementation review only; no new source original, absence acceptance or historical status upgrade.",
       "verification": "Independently ran vendor suites4/4/4, XTpage rebuild, all3pairing0, sourceguard0checked0failed8unassigned0exemptions, chemistry0established8conditional34unresolved0contradictory. Record schema/whitespace checked after append."
+    },
+    {
+      "round": "7520",
+      "reviewer": "audit_7520_recovered_vs_reference",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical recovery and conditional guide geometry",
+      "documents": 1,
+      "locations": "NEB E7760/E7765 v7.0 April 2025 §§4.9–4.10",
+      "findings": "Preserved the PCR eluate state at production handoff and made Bioanalyzer sizing a separate analytical operation on the withdrawn aliquot. Exact selected E7335 first-cycle contacts and actual sequencing execution remain unassigned.",
+      "deferred": [
+        "Exact selected E7335 first-cycle contacts and actual sequencing execution remain unassigned."
+      ]
     }
   ],
   "checkpoint_5100_scope": "Represented separate enhancer stock for selected Section 4 recipe and registered the specific companion chosen by this graph."

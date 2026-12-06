@@ -168,6 +168,18 @@
       ],
       "scope": "Visible S1 annealing reaction and directly cited ligation predecessor. Source-review closure remains blocked by the historical kit dependency.",
       "verification": "Native suite 101 checks passed; 2 visible sequence steps; pairing lint 0 problems; source guard 7 exact sequences checked, 0 failed."
+    },
+    {
+      "round": "7520",
+      "reviewer": "audit_7520_recovered_vs_reference",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical recovery and conditional guide geometry",
+      "documents": 1,
+      "locations": "Published PMC11189484 Methods line 169, telorette preparation through AMII adapter ligation",
+      "findings": "Verified the source’s recovered S1-annealed 0.5× bead eluate reaches AMII ligation. The native local ligation model retains the inferred comparator geometry separately from unknown complete assembly. Exact SQK-NBD111 revision and complete AMII motor and junction occupancy remain unresolved.",
+      "deferred": [
+        "Exact SQK-NBD111 revision and complete AMII motor and junction occupancy remain unresolved."
+      ]
     }
   ],
   "checkpoint_5420_scope": "Native human telomere library. Added the assigned flow-cell loading handoff. Exact historical AMII ligation kit guide remains unavailable and related chemistry stays open.",

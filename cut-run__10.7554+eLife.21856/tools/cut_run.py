@@ -265,6 +265,19 @@ def protocol_graph() -> ProtocolGraph:
                     statement="The cited KAPA Hyper Prep protocol specifies a duplex adapter "
                               "with a 3′ dT overhang complementary to the insert 3′ dA. "
                               "The inferred product shows one seal. The full stock and opposite backbone remain open."))
+    post_ligation_source = "KAPA Hyper Prep KR0961 v2.15, Post-ligation Cleanup; conditional kit workup"
+    post_ligation = graph.input("post_ligation_workup","Reference SPRI post-ligation cleanup supply",
+                                MaterialKind.SELECTION,source=post_ligation_source,inferred=True)
+    retained_precursor = graph.product("retained_ligation_precursor","Conditional cleaned ligation product for PCR",
+                                       MaterialKind.MOLECULAR,state=ligated.state,inferred=True)
+    ligation_reject = graph.product("post_ligation_reject","Reference cleanup reject fractions",
+                                    MaterialKind.WASTE)
+    graph.react("recover_ligation_precursor","INFERRED — recover the ligated precursor before amplification",
+                StepKind.CLEANUP,((ligated,InputRole.TEMPLATE),(post_ligation,InputRole.SELECTION)),
+                (retained_precursor,ligation_reject),changes_molecule=False,source=post_ligation_source,
+                reason="The guide lists a post-ligation cleanup before amplification. Study-specific bead ratio and recovery remain unassigned.")
+    graph.discard(ligation_reject,"Excluded in this reference workup.")
+    graph.declare_reviewed_scope((post_ligation.id,"recover_ligation_precursor"),post_ligation_source)
     primer_source = "KAPA Hyper Prep KR0961, Library Amplification; conditional kit workup"
     primer_mix = graph.input("library_primer_mix", "KAPA Library Amplification Primer Mix reference",
                              MaterialKind.MOLECULAR, inferred=True, source=primer_source)
@@ -279,8 +292,8 @@ def protocol_graph() -> ProtocolGraph:
     polymerase=graph.input("library_polymerase","KAPA DNA polymerase library preparation kit",MaterialKind.CATALYST)
     library=graph.product("cut_run_library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY)
     graph.react("library_pcr",f"INFERRED Read 1 interval — amplify the soluble-branch library ({LIBRARY_MIN_PCR_CYCLES} or more cycles; no size-selection)",StepKind.PCR,
-                ((ligated,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),(reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(library,),
-                geometry=PCRGeometry.unavailable(ligated.state,
+                ((retained_precursor,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),(reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(library,),
+                geometry=PCRGeometry.unavailable(retained_precursor.state,
                     reason="The cited adapter families share the depicted interval in their amplified library products. The exact ordered PCR primers and first-copy pairing remain open."))
     cleanup_source = "KAPA Hyper Prep KR0961 v5.16, section 5, conditional workup"
     cleanup = graph.input("kit_pcr_cleanup", "Reference 1× bead cleanup, ethanol washes and aqueous elution",

@@ -324,6 +324,20 @@
       ],
       "scope": "Original PRO-cap 5′ ligation and linked GEO/vendor evidence. No confirmed absence or broader kit-equivalence conclusion.",
       "verification": "5 local checks passed; 3 visible sequence-bearing steps; pairing 0 issues; source guard checked one exact sequence with 0 failures."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-7500",
+      "reviewer": "root",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Kwak et al. Science published supplement, PRO-seq and PRO-cap library preparation, lines 135–148.",
+      "oligo_scraper": "Ran the bundle scraper and read the selected route in the original.",
+      "findings": "Carry the first strand and possible excess RT primer together into the separate trial aliquot. Keep the trial primer roles open and retain the actual production remainder.",
+      "deferred": [
+        "The exact historical RT and trial-PCR primer orders and occupied contacts remain unresolved."
+      ],
+      "scope": "Bounded native analytical route and recovered-stock review.",
+      "verification": "Cached and empty-source focused suites passed. Normal preview and pairing lint passed."
     }
   ]
 }

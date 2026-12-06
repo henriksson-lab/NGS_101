@@ -230,11 +230,35 @@ def protocol_graph():
                             MaterialKind.MOLECULAR, state=capture_template, source=capture_source)
     unbound=graph.product("unbound","unbound off-target library molecules",
                           MaterialKind.WASTE)
-    graph.react("capture","Capture bait-bound molecules (30 min, room temperature) and wash off unbound library",
+    graph.react("capture","Capture bait-bound molecules (30 min, room temperature)",
                 StepKind.AFFINITY_CAPTURE,
                 ((hybridized,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),
                 (captured,unbound))
-    graph.discard(unbound,"unbound molecules are removed with the supernatant and stringent washes")
+    graph.discard(unbound,"The capture supernatant is removed on the magnet.")
+    bead_stock = captured
+    wash_targets = []
+    for key, label in (
+        ("capture_wash1", "Wash captured beads with SureSelect Wash Buffer 1"),
+        ("capture_wash2", "Wash captured beads six times with prewarmed SureSelect Wash Buffer 2"),
+    ):
+        wash_buffer = graph.input(key+"_buffer", label, MaterialKind.CONDITION)
+        washed = graph.product(key+"_retained", "Bead-associated target preparation after washing",
+                               MaterialKind.MOLECULAR,state=bead_stock.state)
+        wash_waste = graph.product(key+"_discarded", "Removed wash supernatant", MaterialKind.WASTE)
+        graph.react(key,label,StepKind.CLEANUP,
+                    ((bead_stock,InputRole.TEMPLATE),(wash_buffer,InputRole.CONDITION)),
+                    (washed,wash_waste),changes_molecule=False)
+        graph.discard(wash_waste,"The washed magnetic beads proceed to the next step.")
+        wash_targets.extend((wash_buffer.id,key))
+        bead_stock = washed
+    water = graph.input("capture_resuspension_water", "Nuclease-free water for bead resuspension",
+                        MaterialKind.CONDITION)
+    capture_pcr_input = graph.product("capture_pcr_input", "Washed target-bearing beads resuspended for PCR",
+                                      MaterialKind.MOLECULAR,state=bead_stock.state)
+    graph.react("resuspend_capture_beads","Resuspend the washed beads for post-capture PCR",
+                StepKind.GENERIC,((bead_stock,InputRole.TEMPLATE),(water,InputRole.CONDITION)),
+                (capture_pcr_input,),changes_molecule=False)
+    graph.declare_reviewed_scope((*wash_targets,water.id,"resuspend_capture_beads"),capture_source)
     # The kit supplies one "Post-Capture Primer Mix"; its two end-specific members are
     # implied by exponential amplification of both library ends, not listed by Agilent.
     post_mix = graph.input("post_capture_primer_mix", "SureSelect Post-Capture Primer Mix",
@@ -254,11 +278,11 @@ def protocol_graph():
     spent_beads=graph.product("spent_streptavidin_beads","streptavidin beads with bound probe",
                               MaterialKind.WASTE)
     graph.react("postcapture_pcr","Amplify the captured library on the beads (98 °C 2 min; 10–16 cycles by probe size; 72 °C 5 min)",StepKind.PCR,
-                ((captured,InputRole.TEMPLATE),(post_f,InputRole.STRUCTURAL),
+                ((capture_pcr_input,InputRole.TEMPLATE),(post_f,InputRole.STRUCTURAL),
                  (post_r,InputRole.STRUCTURAL),
                  (polymerase,InputRole.CATALYST)),
                 (pcr_mixture,),geometry=PCRGeometry.unavailable(
-                    captured.state, reason="The incoming selected DNA is bead-associated. "
+                    capture_pcr_input.state, reason="The incoming selected DNA is bead-associated. "
                     "The manual identifies the primer mix without disclosing its oligo sequences."))
     graph.react("remove_postcapture_beads", "Separate on a magnet and transfer the supernatant to a fresh tube",
                 StepKind.CLEANUP, ((pcr_mixture, InputRole.TEMPLATE),),

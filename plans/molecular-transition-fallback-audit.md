@@ -4374,3 +4374,11 @@ where a published guide supplies an illustrative duplex or terminal
 sequence. Keep the illustration available for checking local contacts.
 Use the recovered study material for the reaction input and preserve
 the source boundary for any unassigned junction or library population.
+
+### Checkpoint 7540 source priorities
+
+Review unresolved ligation geometries where one local end may be
+recoverable from the defining source or an applicable kit guide.
+Check donor and acceptor stocks independently. Show the supported end
+or contact at the reaction and retain uncertainty for the full stock
+and sealed product where the evidence leaves them open.

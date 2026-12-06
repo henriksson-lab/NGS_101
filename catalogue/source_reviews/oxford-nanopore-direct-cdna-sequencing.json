@@ -171,6 +171,18 @@
       ],
       "scope": "Historical unbarcoded Rev L RNA-input workflow. Prepared-cDNA entry noted; no successor recipe or native barcode variant imported.",
       "verification": "Native construction suite, HTML build, pairing lint and presentation gate pass; 8 visible sequence-bearing steps. Exact VNP sequence and 5′ phosphorylation manually matched to published Begik JATS, independent of the source guard’s inferred-oligo exclusion."
+    },
+    {
+      "round": "7520",
+      "reviewer": "audit_7520_recovered_vs_reference",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical recovery and conditional guide geometry",
+      "documents": 1,
+      "locations": "ONT CHTD_500 Rev AV historical SQK-DCS109 section, lines 1072–1074",
+      "findings": "Separated the native dA-ended cDNA entering adapter ligation from the conditional VNP-containing illustration. The historical vendor chemistry chapter establishes compatible termini without the VNP order. The exact Rev L PDF route was inaccessible on this pass. Packaging equivalence of the adapted VNP and complete motor-adapter geometry remain open.",
+      "deferred": [
+        "The exact Rev L PDF route was inaccessible on this pass. Packaging equivalence of the adapted VNP and complete motor-adapter geometry remain open."
+      ]
     }
   ],
   "open_model_questions": [

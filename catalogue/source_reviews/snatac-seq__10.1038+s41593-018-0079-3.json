@@ -152,6 +152,20 @@
   "conclusion": "Two independent readings of available article, published oligo table, figures, preprint and sci-ATAC predecessor. Amini oligo-origin original and alternate PMC supplement mirror remain blocked.",
   "bounded_checks": [
     {
+      "round": "post-7520",
+      "reviewer": "checkpoint_7520_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native tissue combinatorial second-index well custody",
+      "locations": "Preissl et al. final PMC5862073 Combinatorial ATAC-seq Methods line 164",
+      "findings": "i7 enters with destination sort buffer and remains in the same well through gap fill and PCR; i5 and master mix enter at the later source stage.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact individual sample identifier combinations remain unassigned."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-7260",
       "reviewer": "checkpoint_7260_source_reader",
       "date": "2026-12-06",

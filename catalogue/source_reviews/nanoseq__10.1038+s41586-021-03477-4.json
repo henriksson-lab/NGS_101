@@ -175,6 +175,18 @@
         "Competing contacts on the native pre-index ligated ends and reagent revision in use remain unassigned."
       ],
       "verification": "2 native checks, graph lineage, page build and pairing lint; no reads sampled."
+    },
+    {
+      "round": "7520",
+      "reviewer": "audit_7520_recovered_vs_reference",
+      "date": "2026-12-06",
+      "scope": "Rendered native analytical recovery and conditional guide geometry",
+      "documents": 1,
+      "locations": "Nature author manuscript, library preparation and analytical NanoPCR Methods",
+      "findings": "Verified analytical qPCR receives a separately diluted native material aliquot rather than the inferred completed production duplex. The published NanoPCR ordering conflict remains tracked. Native NanoPCR occupied primer sites and complete end geometry remain unresolved.",
+      "deferred": [
+        "Native NanoPCR occupied primer sites and complete end geometry remain unresolved."
+      ]
     }
   ],
   "checkpoint_5720_scope": "Added both confirmed mate lengths to the plan and removed unresolved index cycles from the acquired-read table while retaining verified barcode handling.",

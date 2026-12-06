@@ -243,8 +243,14 @@ def protocol_graph():
     )
     graph.annotate(DetailView('reverse_transcribe', 'INFERRED — conditional v1.5 RT contact',
                               reference_copy.statement, state=reference_copy))
-    trial = graph.product('trial_pcr_aliquot', 'RT product removed for trial amplification',
-                          MaterialKind.MOLECULAR, state=cdna.state, inferred=True)
+    trial_mixture = Scene()
+    trial_mixture.strand('trial first strand', cdna.state.segments,
+                         label='Representative first-strand DNA in the trial aliquot')
+    trial_mixture.strand('possible excess primer', [
+        role('Co-carried unincorporated RT primer; role in trial PCR unassigned'),
+    ])
+    trial = graph.product('trial_pcr_aliquot', 'RT mixture aliquot removed for trial amplification',
+                          MaterialKind.MOLECULAR, state=trial_mixture, inferred=True)
     production = graph.product(
         'production_rt_remainder', 'RT product retained for library PCR',
         MaterialKind.MOLECULAR, state=cdna.state, inferred=True,
