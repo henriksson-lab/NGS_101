@@ -604,6 +604,18 @@
         "Independent original-scope read of the Longbow documentation. Exact historical MASseq_0.0.2 FASTA and bounds references and the other named direct targets in pending_link_checks."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "7700",
+      "reviewer": "audit_7700_verified_adapter_donor",
+      "date": "2026-12-06",
+      "scope": "Native analytical donor custody and adapter ligation evidence",
+      "documents": 1,
+      "locations": "PacBio 103-238-700 Rev09 August 2026, checklist §5.1 Kinnex array formation",
+      "findings": "Confirmed separate barcoded terminal adapter stock after selection of the pooled amplified cDNA. Kept terminal barcode identity distinct from digest-generated cohesive ends. Exact overhang sequence and polarity, sealed junctions and actual length-class occupancy remain unassigned.",
+      "deferred": [
+        "Exact overhang sequence and polarity, sealed junctions and actual length-class occupancy remain unassigned."
+      ]
     }
   ]
 }

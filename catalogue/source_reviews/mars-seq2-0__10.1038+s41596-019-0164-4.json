@@ -146,6 +146,20 @@
   "conclusion": "The published protocol and author technical procedure establish final QC and the no-index NextSeq run. The formerly unavailable Tanay landing is recovered. Its individual linked originals still require scope checks.",
   "bounded_checks": [
     {
+      "round": "post-7700",
+      "reviewer": "checkpoint_7700_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Actual plate-adapter joining end on fragmented native aRNA",
+      "locations": "Published Nature Protocols p. 1849 “Barcoded ligation adaptor” and steps 44–49",
+      "findings": "Marked the actual plate-adapter donor 5′ phosphate as supported single-strand end and reused the reaction’s co-present adapter and RNA drawings",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Fragmentation-product RNA end distribution and occupied joining fraction remain unresolved"
+      ],
+      "verification": "Cached and empty selftests, builder and pairing lint"
+    },
+    {
       "round": "post-7480",
       "reviewer": "checkpoint_7480_source_reader",
       "date": "2026-12-06",

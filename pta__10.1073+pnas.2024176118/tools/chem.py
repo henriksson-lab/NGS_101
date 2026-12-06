@@ -4,12 +4,12 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
 import seqprimers as sp
-from adapter_ligation import AdapterLigationGeometry
+from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from chemdraw import Construct, Scene, Segment, revcomp, feature
 from illumina import P5, P7
 from pcr import PCRGeometry
-from protocol_graph import (InputRole as I, MaterialKind as M,
+from protocol_graph import (DetailView, InputRole as I, MaterialKind as M,
                             ProtocolGraph, SequencingPlan, StepKind as K, Terminal, Disposition)
 
 TITLE = "PTA — primary template-directed whole-genome amplification"
@@ -124,6 +124,17 @@ def protocol_graph():
                 "The defining Methods identify the KAPA-prepared PTA population and IDT UDI stock. "
                 "Blocked-end allocation, stock strands and sealed junctions remain open.",
                 prepared.state, adapters.state))
+    guide_contact = reported_adapter_end(
+        "KAPA-compatible adapter end", kind="cohesive", polarity="3-prime", terminal_sequence="T",
+        substrate_scenes=(prepared.state,),
+        statement="KAPA HyperPlus KR1145 v5.19, p. 2, specifies a dTMP overhang "
+                  "for adapters used with its standard dA-tailed duplex substrate.")
+    g.annotate(DetailView(
+        "adapter_ligation", "Conditional KAPA ligation contact",
+        "The guide specifies this local contact for compatible duplexes. The paper names "
+        "IDT UDI adapters without the ordered strands or product code, and does not establish "
+        "which recovered PTA termini were converted or sealed. The guide geometry is a separate reference.",
+        state=guide_contact.scenes[0]))
     forward = g.input("pcr_forward", "native library PCR forward primer; ordered strand unassigned", M.OLIGO)
     reverse = g.input("pcr_reverse", "native library PCR reverse primer; ordered strand unassigned", M.OLIGO)
     polymerase = g.input("pcr_polymerase", "native library PCR mix", M.CATALYST)

@@ -200,6 +200,18 @@
       "deferred": [
         "Selected vendor transposase adapters and later occupied library ends remain unassigned."
       ]
+    },
+    {
+      "round": "7700",
+      "reviewer": "audit_7700_verified_adapter_donor",
+      "date": "2026-12-06",
+      "scope": "Native analytical donor custody and adapter ligation evidence",
+      "documents": 3,
+      "locations": "Published PMC12955729 GEX construction; Chromium Multiome CG000338 Rev G p. 19; same-part reference CG000317 Rev B p. 70",
+      "findings": "Attached the conditional dT tip directly to the guide-named PN-2000094 stock used in ligation while retaining the separate recovered end-prepared cDNA. Full study adapter and native seals are unassigned, and the same-part reference remains conditional.",
+      "deferred": [
+        "Full study adapter and native seals are unassigned, and the same-part reference remains conditional."
+      ]
     }
   ],
   "checkpoint_5360_scope": "Show separate samples of each final library for Qubit and Bioanalyzer. Keep the final stock distinct without transferring assay amounts."

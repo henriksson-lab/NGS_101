@@ -57,7 +57,7 @@ No public reads were sampled.
 
 The published Methods allocate 30 µL of amplified cDNA to the short-read
 library, or 35 µL for the tumor sample. The remainder goes to targeted
-capture. Chromium 3′ v2 guide CG00052 Rev E describes fragmentation and
+capture. Chromium 3′ v2 guide CG00052 Rev D, steps 3.1–3.3, describes fragmentation and
 end preparation, double-sided SPRI size selection, adaptor ligation,
 post-ligation cleanup, sample-index PCR and final size selection. The
 expression branch now follows that order as a guide reference. The study's

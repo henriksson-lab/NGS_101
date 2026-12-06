@@ -185,12 +185,17 @@ def protocol_graph():
          inputs=(b.stock('kit_end_mix', 'Ultra II End Prep Enzyme Mix', K.CATALYST, R.CATALYST),
                  b.cond('kit_end_buffer', 'Ultra II End Prep Reaction Buffer')),
          product='Reference cDNA duplex with opposing 3′ dA overhangs', state=tailed, source=finish_source)
+    adapter_source = 'Published fastGRO Key Resources, NEBNext Ultra II Directional RNA E7760S'
+    adapter = g.input('kit_adapter', 'Adapter contribution from the named E7760S library kit',
+                      K.ADAPTER, source=adapter_source)
     b.op('kit_ligate', 'INFERRED — ligate the NEBNext hairpin adapters', S.LIGATION,
-         inputs=(b.stock('kit_adapter', 'NEBNext dU hairpin adapter family', K.ADAPTER),
+         inputs=((adapter, R.STRUCTURAL),
                  b.stock('kit_ligation_mix', 'Ultra II Ligation Master Mix', K.CATALYST, R.CATALYST),
                  b.cond('kit_ligation_enhancer', 'NEBNext Ligation Enhancer')),
          product='Reference adapter-ligated duplex with a representative junction', state=joined,
-         geometry=AdapterLigationGeometry.unavailable('The study adapter revision and whole occupied junctions remain open.', tailed),
+         geometry=AdapterLigationGeometry.unavailable(
+             'E7760S identifies the study kit. The drawn dA:dT contact comes from the current '
+             'family comparator. The exact study adapter revision and occupied junctions remain open.', tailed),
          source=finish_source)
     opened_view = Scene.duplex((
         Segment("Opened adapter arm", "X" * 12, placeholder=True, inferred=True),

@@ -90,6 +90,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-7700",
+      "reviewer": "checkpoint_7700_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native run-on downstream terminal library ligation",
+      "locations": "Published PMC7702699 Key Resources line 590 and downstream Methods; cached NEB E7760/E7765 v7.0_4/25, §§4.5–4.9",
+      "findings": "Distinguished exact study SKU E7760S from the current vendor family comparator used for the drawn ligation geometry",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Historical study donor revision and occupied junctions; retained unavailable geometry"
+      ],
+      "verification": "Cached and empty selftests, builder and pairing lint"
+    },
+    {
       "round": "post-7520",
       "reviewer": "checkpoint_7520_source_reader",
       "date": "2026-12-06",

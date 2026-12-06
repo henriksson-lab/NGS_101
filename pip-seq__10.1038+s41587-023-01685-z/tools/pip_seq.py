@@ -198,9 +198,12 @@ def protocol_graph() -> ProtocolGraph:
                     "remain unassigned.",
                     annealed_seed.state, barcode_cassettes.state, splints.state),
                 source=unresolved)
+    tail_view = Scene()
+    tail_view.strand("capture tail", capture_tail_segments(), label="UMI and poly(T) donor region")
+    tail_view.note("capture tail", "Only the published 3′ region is drawn. The 5′ ligating end is unresolved.")
     capture_tail = graph.input(
         "capture_tail", "Prototype capture-tail donor, known 3′ region",
-        MaterialKind.ADAPTER, state=Construct(capture_tail_segments(), name="UMI and poly(T) donor region"),
+        MaterialKind.ADAPTER, state=tail_view,
         source=source,
     )
     ligation_mix = graph.product(
@@ -213,7 +216,8 @@ def protocol_graph() -> ProtocolGraph:
                  (splints, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)), (ligation_mix,),
                 geometry=AdapterLigationGeometry.unavailable(
                     "The published UMI–poly(T) region is shown. Its ligating end and "
-                    "occupied splint register on the fourth barcode remain unassigned.", splints.state),
+                    "occupied splint register on the fourth barcode remain unassigned.",
+                    capture_tail.state, splints.state),
                 source=source)
     wash = graph.input("barcode_workup", "TET bead washes after heat inactivation and pooling",
                        MaterialKind.CONDITION)

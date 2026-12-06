@@ -283,22 +283,30 @@ def protocol_graph():
     hybridized_view.strand("associated capture oligo", list(capture_oligo()), mod5="p",
                            label="Associated capture oligo; pairing position unresolved")
     hybridized = g.product(
-        "hybridized_capture", "Capture oligo hybridized on the decoded DNB",
+        "hybridized_capture", "Decoded DNB with a local capture-oligo association",
         MaterialKind.MOLECULAR, state=hybridized_view,
+    )
+    seated_capture = g.product(
+        "seated_capture_oligo", "The 5′-phosphorylated capture oligo already in the hybrid",
+        MaterialKind.ADAPTER, state=capture_view, source=SOURCE,
     )
     g.react("hybridize_capture", "Hybridize the capture oligo to decoded DNBs",
             StepKind.HYBRIDIZATION,
-            ((dnb, InputRole.TEMPLATE), (capture, InputRole.STRUCTURAL)), (hybridized,),
-            reason="Cell STAR Methods specifies hybridization in 5× SSC before adding T4 ligase.")
+            ((dnb, InputRole.TEMPLATE), (capture, InputRole.STRUCTURAL)),
+            (hybridized, seated_capture),
+            reason="Cell STAR Methods place hybridization before adding ligase. The structural "
+                   "component labels the oligo already in this mixture.")
+    g.declare_reviewed_scope((seated_capture.id,), SOURCE)
     ligase = g.input("surface_ligase", "T4 DNA ligase", MaterialKind.CATALYST)
     surface = g.product("capture_surface", "CID–MID–poly(dT) capture array", MaterialKind.MOLECULAR,
                         state=capture_surface_product(), inferred=True, source=SOURCE)
     g.react("extend_surface", "Ligate capture oligo to decoded DNB", StepKind.LIGATION,
-            ((hybridized, InputRole.TEMPLATE), (capture, InputRole.STRUCTURAL),
+            ((hybridized, InputRole.TEMPLATE), (seated_capture, InputRole.STRUCTURAL),
              (ligase, InputRole.CATALYST)),
             (surface,), geometry=AdapterLigationGeometry.unavailable(
                 "The template is the surface-associated hybrid before sealing. The capture oligo "
-                "is shown with its 5′ phosphate. The exposed surface strand and occupied nick "
+                "supplies its 5′ phosphate from the prior hybridization, with no second oligo addition. "
+                "The exposed surface strand and occupied nick "
                 "register remain open.", hybridized.state))
     rna = g.input("tissue_rna", "Polyadenylated RNA of a methanol-fixed 10-µm cryosection", MaterialKind.MOLECULAR)
     pepsin = g.input("pepsin", "0.1% pepsin in 0.01 M HCl, 37 °C 12 min", MaterialKind.CONDITION)

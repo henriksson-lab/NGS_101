@@ -317,17 +317,21 @@ def seq_graph():
                           "The E7335 oligo manual and workflow support this local dA/dT contact. "
                           "The panel omits the distal hairpin and leaves the study adapter member unresolved.",
                           state=contact))
+    adapter_view = Scene()
+    adapter_view.strand("NEBNext adapter stock", [
+        role("Unresolved distal hairpin"),
+        Segment("E7337A reference stem", NEBNEXT_HAIRPIN_MODEL.right_stem, inferred=True),
+        Segment("E7337A reference dT", NEBNEXT_HAIRPIN_MODEL.overhang_3, inferred=True),
+    ], label="INFERRED — conditional terminal arm of the NEBNext stock")
     adapter = g.input("kit_adapter", "Separate NEBNext adapter addition; study order unassigned",
-                      K.ADAPTER, source=VENDOR)
+                      K.ADAPTER, state=adapter_view, inferred=True, source=VENDOR)
     diluent = g.input("kit_adapter_diluent", "Reference adapter dilution buffer",
                       K.CONDITION, inferred=True, source=VENDOR)
     diluted = g.product("kit_diluted_adapter", "Prepared diluted NEBNext adapter contribution",
-                        K.ADAPTER, inferred=True, source=VENDOR)
+                        K.ADAPTER, state=adapter.state, inferred=True, source=VENDOR)
     g.react("kit_adapter_dilution", "INFERRED — dilute the separately supplied adapter before ligation",
             S.GENERIC, ((adapter, R.TEMPLATE), (diluent, R.CONDITION)), (diluted,),
             changes_molecule=False, source=VENDOR)
-    adapter_view = Scene()
-    adapter_view.strand("adapter", [role("NEBNext adapter; historical member unresolved")])
     ligated_view = Scene.duplex((
         Segment("Ligated adapter with USER-sensitive hairpin", "X" * 12, placeholder=True, inferred=True),
         *end_insert.segments,
@@ -340,7 +344,7 @@ def seq_graph():
                          (ligation_mix, R.CATALYST), (enhancer, R.CONDITION)), (ligated,),
             source=VENDOR, geometry=AdapterLigationGeometry.unavailable(
                 "The guide identifies the adapter family and order of operations. Native adapter "
-                "member, contact and closed junction remain unresolved.", tailed, adapter_view))
+                "member, contact and closed junction remain unresolved.", ready.state, diluted.state))
     precursor_region = Scene()
     precursor_region.strand("cDNA precursor", [
         READ1_INTERVAL, role("nascent RNA-derived cDNA and junctions"), role("opposite adapter arm"),

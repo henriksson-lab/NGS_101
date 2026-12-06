@@ -161,7 +161,8 @@ def protocol_graph():
     g.react("tail_duplex","INFERRED — create the two dA ligation ends",StepKind.TAILING,
         ((repaired,InputRole.TEMPLATE),(tailing,InputRole.CATALYST)),(tailed,),source=inferred_source)
     g.declare_reviewed_scope((tailing.id, "tail_duplex", repaired.id), inferred_source)
-    adapters=g.input("adapters","universal adapters (TruSeq reference only)",MaterialKind.ADAPTER,state=adapter_scene(),inferred=True,source=inferred_source)
+    adapters=g.input("adapters","Source universal adapters; ordered oligos unresolved",
+                     MaterialKind.ADAPTER, source=source)
     ligase=g.input("ligase","DNA ligase for cited universal-adapter method",MaterialKind.CATALYST)
     ligated=g.product("ligated_fragments","universal-adapter-ligated protected DNA",MaterialKind.MOLECULAR,
         state=ligated_fragment_scene(), inferred=True, source=inferred_source)

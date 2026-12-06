@@ -121,6 +121,20 @@
   "conclusion": "First original-source reading only. Linked-source coverage and an independent second reading are required before any absence can be accepted.",
   "bounded_checks": [
     {
+      "round": "post-7700",
+      "reviewer": "checkpoint_7700_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Ordinary transcript capture-tailed prototype bead analytical route",
+      "locations": "Published PMC10635830 Methods “Prototype barcode bead fabrication”, extracted 255",
+      "findings": "Rendered the already declared UMI/poly(T) donor region as the actual input in the unavailable ligation geometry",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Prototype donor 5′ end and occupied splint register; prior precedent uses different seed"
+      ],
+      "verification": "Cached and empty selftests, builder and pairing lint"
+    },
+    {
       "round": "post-7080",
       "reviewer": "checkpoint_7080_source_reader",
       "date": "2026-12-06",

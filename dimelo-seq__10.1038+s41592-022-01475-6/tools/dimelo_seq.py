@@ -120,8 +120,12 @@ def protocol_graph():
     adapter=graph.input("ont_adapter","SQK-LSK110 motor-loaded Adapter Mix F",
                         MaterialKind.ADAPTER, state=adapter_view, inferred=True,
                         source=ADAPTER_SOURCE)
-    ligase=graph.input("adapter_ligase","NEBNext Quick Ligation Module (E6056S), half-volume 50 µl reaction, 1 h",
+    ligase=graph.input("adapter_ligase","Quick T4 DNA Ligase from NEBNext module E6056S",
                        MaterialKind.CATALYST,source=PROTOCOLSIO+"; "+METHODS)
+    buffer_source = "Delegated ONT SQK-LSK110 genomic DNA guide, §5 Adapter ligation and clean-up"
+    ligation_buffer = graph.input("ligation_buffer", "ONT Ligation Buffer (LNB)",
+                                  MaterialKind.CONDITION, inferred=True, source=buffer_source)
+    graph.declare_reviewed_scope((ligation_buffer.id,), buffer_source)
     library=graph.product("library","motor-adapted marked native-DNA library",
                           MaterialKind.LIBRARY, state=adapted_library())
     geometry=AdapterLigationGeometry.unavailable(
@@ -130,7 +134,8 @@ def protocol_graph():
     graph.react("attach_motor_adapter","INFERRED adapter interval — ligate the SQK-LSK110 motor adapter",
                 StepKind.LIGATION,
                 ((ligation_ready,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),
-                 (ligase,InputRole.CATALYST)),(library,),geometry=geometry)
+                 (ligase,InputRole.CATALYST),(ligation_buffer,InputRole.CONDITION)),
+                (library,),geometry=geometry, source=METHODS+"; "+buffer_source)
     lfb=graph.input("lfb_wash","centrifugal pelleting with two LFB washes",MaterialKind.SELECTION,source=METHODS)
     library_clean=graph.product("library_clean","pelleted adapted library, resuspended in EB (48 h at 4 °C)",MaterialKind.LIBRARY,
                                 state=library.state)

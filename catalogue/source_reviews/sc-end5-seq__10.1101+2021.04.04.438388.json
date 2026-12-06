@@ -211,6 +211,18 @@
       ],
       "scope": "Bounded native analytical route and first-copy review.",
       "verification": "Cached and empty-source focused suites passed. Normal preview and pairing lint passed."
+    },
+    {
+      "round": "7700",
+      "reviewer": "audit_7700_verified_adapter_donor",
+      "date": "2026-12-06",
+      "scope": "Native analytical donor custody and adapter ligation evidence",
+      "documents": 2,
+      "locations": "Moody et al. v2 native GEX continuation and 10x CG000086 Rev K §6.3 and Appendix GEX adaptor ligation",
+      "findings": "Added the guide-specific Adaptor Mix PN 220026 as a separate conditional donor after both retained GEX end-preparation branches. Both reactions display actual retained stock and the named comparator separately. Native adapter strands, selected historical kit revision and sealed junctions remain unassigned.",
+      "deferred": [
+        "Native adapter strands, selected historical kit revision and sealed junctions remain unassigned."
+      ]
     }
   ],
   "checkpoint_5340_scope": "Record which initial-kit details remain historically unresolved after comparing the official GEX path. No later full recipe transfer."

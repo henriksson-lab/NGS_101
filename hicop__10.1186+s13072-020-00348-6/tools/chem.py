@@ -53,10 +53,11 @@ def finishing_scene(stage):
  else:
   top, bottom = body, other
  scene = Scene()
- scene.strand("top", top, label=f"INFERRED — {stage} contact-bearing example")
+ end_mark = "p" if stage in {"repaired", "tailed"} else ""
+ scene.strand("top", top, mod5=end_mark, label=f"INFERRED — {stage} contact-bearing example")
  scene.anneal("bottom", bottom, to="top", pair=(other[1].name, core.name),
               unpaired=tuple(part.name for part in bottom if part.is_role_token()),
-              label="opposing strand")
+              label="opposing strand", mod5=end_mark)
  if stage == "ligated":
   scene.note("top", "Adapter end classes are schematic. Strand pairing at those ends is unassigned.")
  if stage == "tailed":
@@ -70,8 +71,11 @@ def intended_atail_scene():
  return finishing_scene("tailed")
 
 
-def adapter_geometry(substrate=None):
- return AdapterLigationGeometry('unavailable','unavailable',(substrate or intended_atail_scene(),),'Source dA-tailing establishes intended substrate3A class; actual occupied fragment/adapter bodies and junction geometry unassembled in this selected declaration. No source-absence claim.')
+def adapter_geometry(substrate, stock):
+ return AdapterLigationGeometry.unavailable(
+     "The delegated Rao end preparation establishes a compatible 5′-phosphorylated, "
+     "opposed 3′ dA class. HiCoP reports adapter addition after that stage. "
+     "The exact HiCoP stock and sealed junction remain open.", substrate, stock)
 
 AUTHORITY='Published2020 PMC7329539 mainMethods141–143/Results67–71 and actualFig1PDFp2/Fig3p5; publishedMOESM1DOCXcaptions/roles. Sourcequalified HiCoP contact/column route only, not CoP-only Tn5/HiSeq or unpublished/preprint defaults.'
 
@@ -151,7 +155,9 @@ def protocol_graph():
  b.x = tailed
  b.clean("tail_wash", "Magnetically recover the dA-tailed bead-associated DNA and wash",
          state=tailed.state)
- ad = g.input("adapters", "HiCoP adapter family; exact members unassigned", K.ADAPTER)
+ stock = Scene()
+ stock.strand("HiCoP adapter", [role("Ordered adapter strands and terminal chemistry unassigned")])
+ ad = g.input("adapters", "HiCoP adapter family; exact members unassigned", K.ADAPTER, state=stock)
  ligation = g.input("adapter_ligation_supplies", "HiCoP adapter joining supplies",
                     K.MOLECULAR)
  ligated_scene = finishing_scene("ligated")
@@ -159,7 +165,7 @@ def protocol_graph():
                      K.MOLECULAR, state=ligated_scene)
  g.react("adapter_ligation", "Add adapters to the prepared DNA fragments", S.LIGATION,
          ((b.x, R.TEMPLATE), (ad, R.STRUCTURAL), (ligation, R.STRUCTURAL)),
-         (ligated,), geometry=adapter_geometry(b.x.state))
+         (ligated,), geometry=adapter_geometry(b.x.state, ad.state))
  b.x = ligated
  pcr=g.input('pcr_supplies','ActualPCRaggregateinventory;stocknumber/packagingunassigned',K.MOLECULAR)
  f=g.product('pcr_forward','ActualIlluminaprimerforwardfunctionalclass;body/role/indexlayoutunassembled',K.OLIGO);r=g.product('pcr_reverse','ActualIlluminaprimerreversefunctionalclass;body/role/indexlayoutunassembled',K.OLIGO);cat=g.product('pcr_enzyme','ActualPCRpolymeraseclassfromsourcesupplies;identityunassigned',K.CATALYST);nt=g.product('pcr_nt','ActualPCRnucleotideclassfromsourcesupplies;dosesunassigned',K.MOLECULAR);buff=g.product('pcr_other','OtheractualPCRsupplies;packagingunassembled',K.MOLECULAR)

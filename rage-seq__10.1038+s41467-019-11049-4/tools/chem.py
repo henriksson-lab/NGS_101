@@ -207,7 +207,7 @@ def protocol_graph():
                 (long_loaded,), changes_molecule=False, source=nanopore_source)
     graph.declare_reviewed_scope((flowcell.id, "load_nanopore", long_loaded.id), nanopore_source)
     graph.sequence(long_loaded, SequencingPlan(library=LONG_LIBRARY,acquisition="unspecified",limitation="SourceMinION1D:R9.4.1FLO-MIN106,threecell-lineR9.5.1FLO-MIN107; Albacore2.2.7. HistoricalONTadapter/motor/endassembly bounded."))
-    guide = "10x Chromium Single Cell 3′ Reagent Kits v2, CG00052 Rev E, steps 3.1–3.6"
+    guide = "10x Chromium Single Cell 3′ Reagent Kits v2, CG00052 Rev D, steps 3.1–3.6"
 
     def expression_cleanup(key, label, material, *, state=None, library_id=None):
         beads = graph.input(key + "_beads", "Reference SPRIselect allocation", MaterialKind.SELECTION)
@@ -225,7 +225,7 @@ def protocol_graph():
     enzymes = graph.input("expression_frag_enzymes", "Reference fragmentation and end-prep enzyme blend",
                           MaterialKind.CATALYST, inferred=True)
     interior = Segment("cDNA insert interval", "X" * 24, placeholder=True)
-    fragment_state = dA_tailed_scene(EndPreparedDuplex(Construct([interior]), overhang_inferred=True))
+    fragment_state = dA_tailed_scene(EndPreparedDuplex(Construct([interior]), five_prime_phosphate=None, overhang_inferred=True))
     fragments = graph.product("expression_fragments", "Reference fragmented, end-prepared cDNA",
                               MaterialKind.MOLECULAR, state=fragment_state, inferred=True)
     graph.react("expression_fragment", "INFERRED — Fragment cDNA, repair its ends and add dA",
@@ -233,8 +233,10 @@ def protocol_graph():
                 (fragments,), source=guide)
     selected = expression_cleanup("expression_size_select", "Select the fragmented cDNA by double-sided SPRI",
                                   fragments, state=fragment_state)
-    adapter = graph.input("expression_adapter", "Reference Chromium v2 adaptor mix",
-                          MaterialKind.ADAPTER, inferred=True)
+    adapter_stock = Scene()
+    adapter_stock.strand("Adaptor Mix", [role("ordered adaptor strands and ends unassigned")])
+    adapter = graph.input("expression_adapter", "Reference Chromium v2 Adaptor Mix",
+                          MaterialKind.ADAPTER, state=adapter_stock, source=guide, inferred=True)
     ligase = graph.input("expression_ligase", "Reference DNA ligase", MaterialKind.CATALYST, inferred=True)
     ligated_state = Scene()
     ligated_state.strand("ligated fragment", [role("Adaptor-bearing expression cDNA; native ends open")])
@@ -244,7 +246,9 @@ def protocol_graph():
                 StepKind.LIGATION, ((selected, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
                                     (ligase, InputRole.CATALYST)),
                 (ligated,), source=guide, geometry=AdapterLigationGeometry.unavailable(
-                    "The stock strands and occupied junctions remain unassigned.", fragment_state))
+                    "CG00052 Rev D step 3.3 names the Adaptor Mix added to the retained post-selection "
+                    "cDNA. The installed stock strands and occupied junctions remain unassigned.",
+                    selected.state, adapter.state))
     precursor = expression_cleanup("expression_ligation_cleanup", "Recover adaptor-ligated cDNA", ligated,
                                    state=ligated_state)
     forward = graph.input("expression_index_forward", "Reference SI-PCR primer",

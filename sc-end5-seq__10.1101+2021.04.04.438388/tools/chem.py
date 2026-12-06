@@ -191,7 +191,11 @@ def protocol_graph() -> ProtocolGraph:
             return retained
 
         selected = clean_gex(prefix+"_gex_size_selection",prepared,"INFERRED — size-select the end-prepared cDNA")
-        adapter = graph.input(prefix+"_gex_adapter","5′ GEX adapter stock; native strands unassigned",MaterialKind.ADAPTER)
+        adapter_view = Scene()
+        adapter_view.strand("5′ GEX kit adapter", [role("Guide Adaptor Mix PN 220026; native strands unassigned")])
+        adapter = graph.input(prefix + "_gex_adapter", "5′ GEX Adaptor Mix PN 220026 reference",
+                              MaterialKind.ADAPTER, state=adapter_view, inferred=True,
+                              source=construction_source)
         ligase = graph.input(prefix+"_gex_ligase","5′ GEX ligation mix",MaterialKind.CATALYST)
         ligated_state = Construct((role("Adapter-ligated transcript cDNA with unresolved junctions"),))
         ligated = graph.product(prefix+"_gex_ligated","Adapter-ligated cDNA",MaterialKind.MOLECULAR,
@@ -199,8 +203,10 @@ def protocol_graph() -> ProtocolGraph:
         graph.react(prefix+"_gex_ligation","INFERRED — ligate the GEX library adapter",StepKind.LIGATION,
                     ((selected,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),
                     (ligated,),geometry=AdapterLigationGeometry.unavailable(
-                        "The kit-family guide describes ligation; native strands and their junction remain open.",
-                        selected.state),source=construction_source)
+                        "Rev K §6.3 identifies the Adaptor Mix after selection of the end-prepared cDNA. "
+                        "The reference stock and retained cDNA are separate inputs. Native adapter "
+                        "strands and the sealed junction remain open.",
+                        selected.state, adapter.state), source=construction_source)
         clean_ligated = clean_gex(prefix+"_gex_ligation_cleanup",ligated,"INFERRED — recover the ligated cDNA")
         index = graph.input(prefix+"_i7_primer","i7 sample-index primer; selected well unresolved",MaterialKind.OLIGO)
         opposing = graph.input(prefix+"_opposing_primer","Opposing GEX PCR primer; native order unresolved",MaterialKind.OLIGO)

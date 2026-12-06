@@ -424,8 +424,10 @@ def protocol_graph():
     selected = gex_cleanup("gex_end_prep_cleanup", "Elute the second bead-bound fraction at 0.8× SPRI",
                            end_prep_sup, waste_label="Second SPRI supernatant and bead washes")
     adapter_stock = Scene()
-    adapter_stock.strand("Rev G adapter stock", (role("Stock strands and ends unassigned"),),
-                         label="Adaptor Oligos, PN-2000094 in the guide")
+    adapter_stock.strand("Rev G adapter stock", (
+        role("Distal stock structure unresolved"),
+        Segment("Same-part reference 3′ dT", "T", inferred=True),
+    ), label="Adaptor Oligos PN-2000094, conditional terminal reference")
     adapter = g.input("gex_adapter", "GEX adaptor oligo stock", MaterialKind.ADAPTER,
                       state=adapter_stock, source=gex_source)
     ligase = g.input("gex_ligase", "GEX DNA ligase", MaterialKind.CATALYST, source=gex_source)
@@ -440,7 +442,8 @@ def protocol_graph():
             ((selected, R), (adapter, InputRole.STRUCTURAL), (ligase, C)), (adapted,),
             geometry=AdapterLigationGeometry.unavailable(
                 "The Rev G p. 19 diagram places the Read 2-side tract before sample-index PCR. "
-                "Exact study adapter strands, receiving ends and sealed junctions remain open.",
+                "CG000317 Rev B p. 70 provides a conditional dT tip for the same part number "
+                "shown on this stock. Study adapter strands and the sealed junction remain open.",
                 selected.state, adapter_stock), source=gex_source)
     comparison = dA_tailed_scene(selected.chemical_state)
     comparison.anneal("reference dT tip", [Segment("Adapter 3′ dT", "T", inferred=True)],

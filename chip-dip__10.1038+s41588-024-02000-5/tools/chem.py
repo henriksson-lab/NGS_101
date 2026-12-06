@@ -150,10 +150,10 @@ def protocol_graph():
     b.clean('tail_stop', 'Wash the quenched beads twice with fresh PBSt', state=b.x.state)
     dpm_contact = dA_tailed_scene(repair_and_dA_tail(Construct((insert,))),
                                  label='Representative dA-tailed genomic duplex')
-    dpm_terminal = Segment('DPM bottom terminal base', 'T')
+    dpm_terminal = Segment('Conditional DPM contact base', 'T', inferred=True)
     dpm_contact.anneal('DPM contact', [dpm_terminal], to='top',
                        pair=(dpm_terminal.name, 'top 3-prime dA'),
-                       label='Reported DPM terminal contact')
+                       label='INFERRED — DPM terminal contact')
     dpm = Scene()
     dpm.strand('DPM stock reference', [
         Segment('DPMBot6_1-A1 example identifier', 'TGGGTGTT', inferred=True,
@@ -167,8 +167,9 @@ def protocol_graph():
         b.stock('dpm_ligase', 'Ligase activity of the DPM reaction'),
         b.stock('dpm_blockers', 'Biotin and Protein G', K.MOLECULAR, R.STRUCTURAL),
     ), geometry=AdapterLigationGeometry.unavailable(
-        'The study pipeline documents a DPM bottom-tag interval ending in T that pairs '
-        'with the genomic 3′ dA. The source reports acquisition of a common sticky end. '
+        'The authors’ pipeline documents a DPM bottom-tag motif ending in T. '
+        'The source reports DPM introduction of a common sticky end after dA-tailing. '
+        'A complementary dT is shown only in a conditional contact view. '
         'The complete DPM stock strands and occupied junction remain open.', b.x.state, dpm),
         state=molecule('DPM-tagged genomic DNA', (role('genomic fragment'), role('common sticky end'))))
     tags = molecule('Odd, Even and Terminal tag stocks', (role('round-specific strands and ends unassigned'),))
@@ -292,8 +293,9 @@ def protocol_graph():
         slot=AnnotationSlot.BEFORE_WORKFLOW))
     g.annotate(DetailView(
         'dpm_tag', 'Local DPM contact at one genomic end',
-        'The study pipeline describes a bottom-tag interval ending in the T that pairs '
-        'with genomic 3′ dA. The diagram shows that contact alone. The remainder of '
+        'The study pipeline describes a bottom-tag motif ending in T. The conditional view '
+        'shows how a donor with terminal dT could contact the genomic 3′ dA. The motif '
+        'does not establish the ordered donor terminus. The remainder of '
         'the ordered adapter and the covalent junction are unresolved.',
         state=dpm_contact))
     g.annotate(DetailView(

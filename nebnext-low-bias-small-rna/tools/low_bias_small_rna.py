@@ -82,7 +82,10 @@ def rna_state(adapters=0):
  if adapters>=1:parts.append(role('native3-prime adapter; strand/end chemistry unassigned'))
  if adapters>=2:parts.insert(0,role('native5-prime adapter; randomized-splint junction unassigned'))
  sc=ss('source RNA substrate',parts)
- if not adapters:sc.strands['molecule'].mod3='OH'
+ if not adapters:
+  sc.strands['molecule'].mod3='OH'
+  sc.ligation_end('molecule','native smallRNA insert',kind='single-strand',
+                  polarity='3-prime',owner='substrate',text='Eligible RNA 3′ hydroxyl')
  if adapters<2:
   sc.strands['molecule'].mod5='p'
  if adapters==1:

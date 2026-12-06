@@ -162,18 +162,21 @@ def protocol_graph():
     g.react("select_size","Size-select the sonicated material",StepKind.SELECTION,
         ((fragmented,InputRole.TEMPLATE),(size_rule,InputRole.SELECTION)),(selected,off_size),changes_molecule=False)
     g.discard(off_size,"material outside the recovered size fraction is not retained; numeric cutoffs are unassigned")
+    library_source = "Ginno et al. 2012, Genome-wide R-loop profiling, PMC3319272 JATS line 113"
     adapter_view = Scene()
     adapter_view.strand("Illumina adaptor stock", [role("barcoded adaptor strands and ends unassigned")])
     adapters=g.input("library_adapters","2012 Illumina barcoded adaptors",
-        MaterialKind.ADAPTER,state=adapter_view)
+        MaterialKind.ADAPTER,state=adapter_view,source=library_source)
     ligase=g.input("dna_ligase","adaptor-ligation activity (enzyme formulation unassigned)",MaterialKind.CATALYST)
     library=g.product("sequencing_library","2012 DRIP-seq DNA-fragment sequencing library",
         MaterialKind.LIBRARY,state=unknown_library())
     g.react("adapter_ligation","Ligate the source-named barcoded Illumina adaptors",StepKind.LIGATION,
         ((selected,InputRole.TEMPLATE),(adapters,InputRole.STRUCTURAL),(ligase,InputRole.CATALYST)),
-        (library,),geometry=AdapterLigationGeometry.unavailable(
-            "The Methods name the barcoded adaptors after size selection. Co-captured RNA may still be present. The processed DNA ends, "
-            "adaptor strands and sealed junction remain open.", selected.state, adapters.state))
+        (library,),source=library_source,geometry=AdapterLigationGeometry.unavailable(
+            "The Methods identify barcoded Illumina adaptors and carry the selected sonicated "
+            "material into ligation. The earlier digestion sites do not identify the later "
+            "ligation-ready ends. The exact adaptor stock, RNA carryover and sealed junction remain open.",
+            selected.state, adapters.state))
     g.sequence(library,SequencingPlan(limitation=SEQUENCING_INTRO))
     g.annotate(Highlight("restriction_digest", "Representative EcoRI substrate and cut end",
         "EcoRI is one of the source's five enzymes. The input shows the intact GAATTC recognition duplex outside the RNA:DNA hybrid. Its cleavage produces the illustrated 5′ AATT overhang. Its genomic locus and survival during later sonication are unassigned."))

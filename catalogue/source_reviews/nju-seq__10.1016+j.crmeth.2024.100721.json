@@ -109,6 +109,18 @@
         "Exact profiling acquisition recipe and study-specific historical oligo identities."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "7700",
+      "reviewer": "audit_7700_verified_adapter_donor",
+      "date": "2026-12-06",
+      "scope": "Native analytical donor custody and adapter ligation evidence",
+      "documents": 1,
+      "locations": "Published Cell Reports Methods PMC10985248, Figure 1C and STAR Methods line 508",
+      "findings": "Marked the printed 5′-phosphorylated RNA donor and selected recipient 3′ end on the native HeLa tail-ligation reaction, preserving its distal 3′ phosphate. Recipient 3′ group, actual ligation stock and complete sealed junction remain unassigned. The update covers the donor and recipient polarity only.",
+      "deferred": [
+        "Recipient 3′ group, actual ligation stock and complete sealed junction remain unassigned. The update covers the donor and recipient polarity only."
+      ]
     }
   ],
   "linked_information": {

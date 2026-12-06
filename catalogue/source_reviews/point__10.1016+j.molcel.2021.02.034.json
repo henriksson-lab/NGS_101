@@ -225,6 +225,18 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
       "verification": "Source-review schema and diff check; no graph changes"
+    },
+    {
+      "round": "7700",
+      "reviewer": "audit_7700_verified_adapter_donor",
+      "date": "2026-12-06",
+      "scope": "Native analytical donor custody and adapter ligation evidence",
+      "documents": 2,
+      "locations": "Published PMC8122139 Key Resources and POINT-seq Library preparation; NEB E7760/E7765 v7.0 April 2025 ligation section",
+      "findings": "Preserved the previously source-qualified E7337A terminal-arm comparator across the adapter dilution and into the native analytical ligation. The exact study-era guide could not be reopened this round. The 2017 original and selected study-era adapter membership and junction remain open; the 2025 guide does not establish historical equivalence.",
+      "deferred": [
+        "The 2017 original and selected study-era adapter membership and junction remain open; the 2025 guide does not establish historical equivalence."
+      ]
     }
   ],
   "superseded_sources": [

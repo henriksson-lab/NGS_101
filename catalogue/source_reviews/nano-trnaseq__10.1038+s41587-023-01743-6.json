@@ -69,6 +69,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-7700",
+      "reviewer": "checkpoint_7700_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native yeast RNA002 motor-adapter handoff",
+      "locations": "Published PMC10791586 Fig. 1b and Methods line 206",
+      "findings": "Confirmed the prepared RTA substrate and fresh RMX contribution; retained the inferred local contact and unavailable occupied adapter geometry",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact RNA002 RMX study edition, paired arm and joining register"
+      ],
+      "verification": "Cached and empty selftests"
+    },
+    {
       "round": "2026-10-30-ngs-expansion-39",
       "reviewer": "targeted_owner_round39",
       "date": "2026-10-30",

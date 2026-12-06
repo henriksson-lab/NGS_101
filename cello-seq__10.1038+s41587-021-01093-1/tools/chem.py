@@ -171,7 +171,7 @@ def _cleaned_amplicon_view() -> Scene:
 
 def _end_prepared_amplicon_view() -> Scene:
     return dA_tailed_scene(
-        EndPreparedDuplex(AMP, five_prime_phosphate=False, overhang_inferred=True),
+        EndPreparedDuplex(AMP, five_prime_phosphate=None, overhang_inferred=True),
         label="INFERRED end-prepared PCR amplicon",
     )
 
@@ -187,8 +187,9 @@ def _ont_stock_view() -> Scene:
 def _ont_ligation_geometry(amplicon: Scene, stock: Scene) -> AdapterLigationGeometry:
     return AdapterLigationGeometry.unavailable(
         "The selected mouse two-cell blastomere branch uses SQK-LSK109. The dA ends "
-        "represent the compatible kit-family end-prep product. "
-        "The study-specific preparation, receiving strand and sealed junction remain open.",
+        "represent a compatible kit-family end-prep product. The associated SQK-LSK109 Lambda Control "
+        "guide identifies the AMX addition after end preparation, while the named control substrate "
+        "does not establish the study’s actual phosphorylation state, receiving strand or sealed junction.",
         amplicon, stock,
     )
 

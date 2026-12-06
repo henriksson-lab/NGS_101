@@ -18,7 +18,15 @@ def tail_inventory():
     sc=Scene();sc.strand('polyA_ssRNA',[Segment('source_RNA_tail',TAIL,note='LiteralpAGCUAAAAAAAAAAAAp;RNApolymerandbothterminalpmarksretained')],mod5='P',mod3='P');return sc
 
 def end_inventory():
-    sc=tail_inventory();sc.strand('fragment',[Segment('source_fragment','[fragmented RNA end unassembled]',placeholder=True)],label='Fragment3endstateunassembled;noassumed3OH/endhealing');return sc
+    sc = tail_inventory()
+    sc.strand('fragment', [role('Selected recipient RNA; end chemistry unresolved')],
+              label='Selected fragment for 3′ tail ligation')
+    sc.ligation_end('polyA_ssRNA', 'source_RNA_tail', kind='single-strand',
+                    polarity='5-prime', owner='adapter', text='Reported 5′-phosphorylated donor')
+    sc.ligation_end('fragment', 'Selected recipient RNA; end chemistry unresolved',
+                    kind='single-strand', polarity='3-prime', owner='substrate',
+                    text='Selected fragment 3′ end')
+    return sc
 
 
 NEB_E7580_OLIGOS = (
@@ -153,7 +161,11 @@ def protocol_graph():
             b=g.input(key(k+'_condition'),label,K.CONDITION);y=g.product(key(k+'_kept'),kept_label,kept_kind);w=g.product(key(k+'_waste'),'Actualsourcewash/gelunretainedfraction',K.WASTE);g.react(key(k),label,S.CLEANUP,((start,R.TEMPLATE),(b,R.CONDITION)),(y,w));g.discard(w,'Physicalworkupnotperfectmolecularseparation');start=y
         tail=g.input(key('tail'),'Source3ul25uMpolyA-ssRNAadaptor',K.ADAPTER,state=tail_inventory(),chemical_state={'polymer':'RNA','five_prime':'P','three_prime':'P','written':TAIL_WRITTEN,'scope':'Bothliteralpmarksretained;completefragmentendhandling/MgRentrygeometryunassembled'})
         c=g.input(key('tail_ligation_stock'),'Source16Covernightligation;exactcatalystidentity/cofactorstockunassembled',K.CATALYST);y=g.product(key('tailed'),'Sourcetail-ligatedandunligatedRNAclasses;wholejunction/endprocessingunassembled',K.MOLECULAR)
-        geom=AdapterLigationGeometry('unavailable','unavailable',(end_inventory(),),'SourcepolyA-ssRNAtail5P/3Pmarksprinted;fullfragment3end,ligationreactionandphosphatehandlingunassembled;notasourceabsenceclaim.')
+        geom = AdapterLigationGeometry.known(
+            'single-strand', end_inventory(),
+            statement='Figure 1C places ligation at the selected fragment 3′ end. Methods '
+                      'print the RNA donor with 5′ and 3′ phosphates. Recipient end chemistry, '
+                      'catalyst assignment and the full sealed junction remain open.')
         g.react(key('tail_ligate'),'SourcepolyA-ssRNAadaptorligationbeforeMgR',S.LIGATION,((start,R.TEMPLATE),(tail,R.STRUCTURAL),(c,R.CATALYST)),(y,),geometry=geom);start=y
         if arm=='tr':
             c=g.input(key('mgr'),'SourceMgR30ug/60ul20mMTris8/100mMKCl/.01mMZnCl2',K.CATALYST);kind=S.DIGESTION;role=R.CATALYST

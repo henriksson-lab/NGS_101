@@ -140,6 +140,20 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "2 focused checks, public build and rendered table comparison"
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-7680",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Lai et al. published MOESM1 pp. 2–3, Generation of scMNase-seq libraries lines 39–46",
+      "oligo_scraper": "Protocol source-bundle oligo scraper ran before source inspection.",
+      "scope": "Published native analytical adapter input and joining-end evidence",
+      "findings": "The actual universal adapter input now carries the reported identity only. The inferred TruSeq donor remains a separate conditional reference beside both substrate ends.",
+      "deferred": [
+        "No ordered study adapter and no occupied ligation junction were assigned."
+      ],
+      "verification": "Focused cached and empty-source checks, production page build, pairing lint and chemistry passed."
     }
   ]
 }

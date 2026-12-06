@@ -448,6 +448,18 @@
       "deferred": [
         "The selected native strand, initiation primer geometry and exact DNB preparation remain open. Chip reagent fabrication was outside scope."
       ]
+    },
+    {
+      "round": "7700",
+      "reviewer": "audit_7700_verified_adapter_donor",
+      "date": "2026-12-06",
+      "scope": "Native analytical donor custody and adapter ligation evidence",
+      "documents": 2,
+      "locations": "Published Cell STAR Methods, DNB chip preparation; MOSTA stereo.seq protocol capture-oligo ordering",
+      "findings": "Carried the already hybridized phosphorylated capture oligo into ligation and removed the duplicate stock edge. The native occupied DNB nick remains unresolved. Native DNB strand, molecular nick register and arrays with the intended sealed junction remain unassigned.",
+      "deferred": [
+        "Native DNB strand, molecular nick register and arrays with the intended sealed junction remain unassigned."
+      ]
     }
   ],
   "checkpoint_5080_scope": "Added declared transcript read roles without assigning exact cycle counts or molecular primer geometry beyond the documented source."

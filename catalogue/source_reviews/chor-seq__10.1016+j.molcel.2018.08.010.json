@@ -64,6 +64,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-7700",
+      "reviewer": "checkpoint_7700_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native ChIP DNA indexed PentAdapters ligation",
+      "locations": "Published PMC6202308 Key Resources line 353 and Methods line 393",
+      "findings": "Confirmed the actual study stock SKU and kept the existing dA:dT contact as a reference conditional on the adapter end",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact historical PentAdapters 310 donor duplex and sealed register"
+      ],
+      "verification": "Cached and empty selftests"
+    },
+    {
       "round": "post-7100",
       "reviewer": "checkpoint_7100_source_reader",
       "date": "2026-12-06",

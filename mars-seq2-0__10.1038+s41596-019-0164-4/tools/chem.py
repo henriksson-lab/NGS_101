@@ -127,6 +127,8 @@ def rt_parts():
 def adapter_parts(): return [Segment("ordered pool barcode",POOL,"cbc",feature=INDEX),Segment("adapter random bases","N"*RANDOM_NT,placeholder=True),Segment("ligation/RT2 handle",LIG,"r1")]
 def adapter_state():
  sc=Scene();sc.strand("adapter",adapter_parts(),mod5="p",mod3=ADAPTER_MOD3,label="DNA donor; source5′phosphate and3′C3block")
+ sc.ligation_end("adapter", adapter_parts()[0].name, kind="single-strand",
+                 polarity="5-prime", text="Published ligating 5′ phosphate")
  return sc
 def rt2_head():
  if IS_MARS2: return [Segment("native RT2",RT2,"r1"),*rc_parts(adapter_parts()[:2])]
@@ -236,7 +238,10 @@ def protocol_graph():
                            (atp,InputRole.STRUCTURAL)),
          (mixed_ligase,mixed_atp,mixed_conditions),changes_molecule=False,source=ligation_source)
  g.declare_reviewed_scope(("ligation_atp","ligation_buffer","assemble_ligation_mix"),ligation_source)
- geom=AdapterLigationGeometry("unavailable","unavailable",(adapter_state(),),"Source-positive DNA donor5′phosphate/3′C3block; complete facing fragmented-RNA end geometry remains unassigned, without inferring a ligation-ready3′OH population.")
+ geom=AdapterLigationGeometry.known(
+     "single-strand", prepared_adapter.state, anneal_mix.state,
+     statement="The published plate adapter joins through its 5′ phosphate. The facing "
+               "RNA end distribution after fragmentation and recovery remains unresolved.")
  arna=op("ligate_pool_adapter","Ligate native pool-adapter DNA to fragmented RNA",StepKind.LIGATION,
          ((anneal_mix,InputRole.TEMPLATE),(prepared_adapter,InputRole.STRUCTURAL),
           (mixed_ligase,InputRole.CATALYST),(mixed_atp,InputRole.STRUCTURAL),

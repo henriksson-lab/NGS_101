@@ -652,6 +652,20 @@
   "conclusion": "The product's cited scope and existing original checks are current. Exact commercial LB adaptor/splint strand identities remain unassigned in the model. The patents disclose experimental examples whose assignment to this commercial kit is unsupported.",
   "bounded_checks": [
     {
+      "round": "post-7700",
+      "reviewer": "checkpoint_7700_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "NEBNext E3420 native enriched small RNA adapter ligation",
+      "locations": "NEB E3420 v2.0_5/26 p. 2 Overview and Fig. 1 inspected in PDF; §§2 and 4",
+      "findings": "Marked eligible substrate 3′ hydroxyl on the actual first-ligation input, alongside existing 5′ phosphate marker on the second substrate",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Native adapter joining chemistry and occupied splint register, including generated RT-primer connectivity"
+      ],
+      "verification": "Cached and empty selftests, builder and pairing lint"
+    },
+    {
       "round": "2026-12-03-publication-gate",
       "reviewer": "curation",
       "date": "2026-12-03",

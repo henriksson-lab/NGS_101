@@ -11,7 +11,8 @@ geometry = graph.steps["adapter_ligation"].geometry
 fragment, = geometry.scenes
 adapter = next(view.state for view in graph.annotations if view.target == "adapter_ligation")
 c = Check()
-c("Source stock stays distinct from the donor reference", geometry.availability, "unavailable")
+c("Source stock stays distinct from the donor reference",
+  (geometry.availability, graph.materials["adapters"].state), ("unavailable", None))
 c("Source-type ligation uses one inferred 3′ dT donor end",
   [(end.polarity, adapter.strands[end.strand].segs[-1].top,
     adapter.strands[end.strand].segs[-1].inferred) for end in adapter.ligation_ends],

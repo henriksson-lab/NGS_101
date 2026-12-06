@@ -265,6 +265,14 @@
         "finding": "Later preparation distinguishes native-barcode multiplexing from the long-fragment LSK110 route. Option B explicitly withdraws an analytical sample from final elution before load. This is a separate protocol reference; exact 2022 QC routing and adapter identities remain open."
       },
       "pass_2": null
+    },
+    {
+      "id": "ont_lsk110_genomic_guide",
+      "role": "vendor",
+      "locator": "https://nanoporetech.com/document/genomic-dna-by-ligation-sqk-lsk110/",
+      "availability": "read",
+      "relevance": "relevant",
+      "inspection_scope": "Delegated SQK-LSK110 genomic DNA guide section 5. Identifies LNB as distinct from the AMX-F and Quick T4 DNA Ligase stocks. Study Methods set their own reaction volume, incubation and cleanup."
     }
   ],
   "linked_information": {
@@ -334,6 +342,20 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "4 focused checks and public build"
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-7680",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Altemose et al. PMC9189060 library preparation lines 214–218; author protocols.io v2 step 14.7; delegated ONT SQK-LSK110 genomic DNA guide §5",
+      "oligo_scraper": "Protocol source-bundle oligo scraper ran before source inspection.",
+      "scope": "Published native analytical adapter input and joining-end evidence",
+      "findings": "Declared LNB as a distinct inferred contribution from the delegated LSK110 procedure. The stock remains separate from the Quick T4 DNA Ligase and Adapter Mix F inputs.",
+      "deferred": [
+        "Exact Adapter Mix F termini, selected polymer junction and motor linkage remain open."
+      ],
+      "verification": "Focused cached and empty-source checks, production page build, pairing lint and chemistry passed."
     }
   ]
 }
