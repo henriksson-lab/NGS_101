@@ -345,5 +345,11 @@
     }
   ],
   "checkpoint_5720_scope": "Verified that the graph emits two 75-base mates and the shared rendered fallback does not list unresolved indexes.",
-  "checkpoint_5820_scope": "Verified visible separate XhoI insert and kit-repair states without promoting a conditional library to exact molecular geometry."
+  "checkpoint_5820_scope": "Verified visible separate XhoI insert and kit-repair states without promoting a conditional library to exact molecular geometry.",
+  "checkpoint_6380_mapped_readout": {
+    "source_scope": "Biernacka et al. 2018 defining JATS article.xml Methods lines 135–139, native yeast analytical readout.",
+    "assessment": "Both 75-base mates are acquired. The table no longer lists an apparent molecular traversal for each; it describes tag removal and selection of proximal-tagged reads for mapping.",
+    "open": "Mate-specific tag order and study index geometry remain unassigned.",
+    "verification": "Focused selftest, protocol build and rendered readout inspection passed."
+  }
 }

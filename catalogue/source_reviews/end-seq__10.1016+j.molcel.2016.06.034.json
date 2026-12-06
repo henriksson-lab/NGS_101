@@ -130,5 +130,11 @@
       ],
       "verification": "4 source checks, graph/page build and pairing passed."
     }
-  ]
+  ],
+  "checkpoint_6380_mapped_readout": {
+    "source_scope": "Canela et al. 2016 PMC6299834 Methods lines 161 and 173, native mouse analytical reads.",
+    "assessment": "Sequencing table reports Read 1 at the processed end, strand after direct alignment, and labels the proximal barcode selection as scoped to the BLESS comparator.",
+    "open": "Original overhang chemistry is erased by blunting; selected index acquisition remains open.",
+    "verification": "Focused selftest, protocol build and rendered readout inspection passed."
+  }
 }

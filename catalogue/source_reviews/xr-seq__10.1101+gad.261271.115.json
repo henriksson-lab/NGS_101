@@ -136,5 +136,11 @@
       "oligo_scraper": "Ran the defining source bundle scraper. No additional primer order assignments.",
       "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
     }
-  ]
+  ],
+  "checkpoint_6380_mapped_readout": {
+    "source_scope": "Hu et al. 2015 PMC4421983 Fig. 3A line 96 and Methods sequencing analysis lines 184–188, native human genomic readout.",
+    "assessment": "Readout identifies 50 bases as acquisition, excision-fragment length as the trimmed interval, and plus/minus as mapped track assignment.",
+    "open": "Selected index acquisition and exact loaded sequencing primer remain unassigned.",
+    "verification": "Focused selftest, protocol build and rendered readout inspection passed."
+  }
 }

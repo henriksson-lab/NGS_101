@@ -61,8 +61,9 @@ FINAL_CAPTION = (
 SEQUENCING_INTRO = ""
 SEQUENCING_ENDING = ("The original study obtained 33-base reads on the Illumina 1G Genome Analyzer, "
                      "sequencing from the 5′ end of fragmented BrU-containing RNA. The read 5′ coordinate "
-                     "was used as the polymerase-position measurement. Iterative computational 3′ trimming "
-                     "to a minimum of 29 bases and removal of rRNA alignments do not change the physical library. "
+                     "was used as the polymerase-position measurement. Only reads lacking a unique alignment "
+                     "were retried after trimming one base at a time from the 3′ end, down to 29 bases. "
+                     "This preserved the 5′ coordinate. Reads aligning to rRNA were excluded. "
                      "Exact historical sequencing-primer binding sites remain unassigned.")
 SEQUENCING_UNAVAILABLE = ""
 

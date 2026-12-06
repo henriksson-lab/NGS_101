@@ -535,6 +535,20 @@
       ],
       "verification": "3 checks, 3 guarded oligos, built page and pairing",
       "oligo_scraper": "Scoped source bundle scraper ran; whole primer references checked against the original workbook"
+    },
+    {
+      "round": "6380",
+      "reviewer": "checkpoint_6380_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native readout review of acquired orientation and length versus mapped evidence and coordinates.",
+      "locations": "Defining Mulqueen et al. PMC8678206, s3-WGS Methods and analysis across library types, JATS lines 129\u2013144 and 154.",
+      "findings": "Distinguish the calculated Read 2 genomic entry at cycle 29 from the unassigned exact trimming mask. State the reported cell-identifier assignment before paired genomic alignment and preserve the source-described acquired roles.",
+      "deferred": [
+        "Exact s3-WGS Read 2 processing clip and sample-specific barcode members."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "3 focused checks, public build and rendered readout comparison"
     }
   ],
   "checkpoint_6300_renderer_check": {

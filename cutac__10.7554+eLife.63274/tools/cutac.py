@@ -59,11 +59,18 @@ FINAL_LIBRARY = Construct((Segment('P5', il.P5, 'p5', inferred=True),
 FINAL_CAPTION = 'INFERRED — conditional in-house A/B branch and permitted barcoded-i5/Buenrostro-i7 family. The source also allows universal i5 and commercial pAG–Tn5; no sample-specific primer assignment or commercial oligo identity is implied.'
 SEQ_PRIMERS = ()
 SEQUENCING_ENDING = 'The original article reports paired-end sequencing on an Illumina HiSeq2500 Turbo flow cell; read lengths and index acquisition are unassigned. The represented PCR primer family contains an 8-base i7 index and includes barcoded and universal i5 options.'
-SEQUENCING_UNAVAILABLE = 'The article reports paired-end sequencing on an Illumina HiSeq 2500 two-lane Turbo flow cell. Exact study cycle counts, loaded sequencing primers and index orientation remain unresolved. The 60-base threshold in Data processing determines which GEO reads undergo adapter trimming.'
+SEQUENCING_UNAVAILABLE = 'The article reports paired-end sequencing on an Illumina HiSeq 2500 two-lane Turbo flow cell. Exact study cycle counts, loaded sequencing primers and index orientation remain unresolved. The 60-base threshold concerns adapter trimming of the GEO datasets.'
+READ_USES = {"Read 1": "include", "Read 2": "include"}
 READ_SPECS = (
-    sp.read_spec('Read 1', 'not reported', 'accessible genomic DNA', 'include'),
-    sp.read_spec('Read 2', 'not reported', 'opposite end of accessible genomic DNA', 'include'),
+    sp.read_spec("Read 1", "not reported", "One end of an accessible genomic fragment", READ_USES["Read 1"]),
+    sp.read_spec("Read 2", "not reported", "Opposite end of the same fragment", READ_USES["Read 2"]),
 )
+READ_SPECS_NOTE = (
+    "The study reports end-to-end alignment of the two mates as a concordant fragment. "
+    "The 10–700-base bounds apply to aligned fragment spans. Adapter trimming at the "
+    "60-base threshold applies to the downloaded comparison datasets."
+)
+
 
 def pcr_geometry():
     return PCRGeometry.exact(PREAMP_TEMPLATE,
@@ -255,7 +262,7 @@ def protocol_graph():
     graph.declare_reviewed_scope((other.id,"pool_libraries",pool_beads.id,"recover_pool",
                                   platform.id,"load_pool",loaded.id),finishing_source)
     graph.sequence(loaded, SequencingPlan(library=FINAL_LIBRARY,
-        acquired_roles=('Read 1', 'Read 2'), limitation=SEQUENCING_UNAVAILABLE))
+        acquired_roles=tuple(READ_USES), read_uses=READ_USES, limitation=SEQUENCING_UNAVAILABLE))
     graph.declare_reviewed_scope(('qc_sample_volume', 'sample_library_qc', retained.id), graph.authority)
     graph.declare_reviewed_scope(
         ('target_chromatin', 'tagment', 'release_dna', 'gap_fill', 'pcr', 'cleanup_library', 'cells', 'primary_antibody', 'secondary_antibody', 'loaded_adapter_pool', 'pa_tn5', 'targeted_cells', 'unbound_reagents', 'magnesium', 'gapped_ab', 'same_end_possibilities', 'taps_wash', 'washed_beads', 'tagmentation_liquid', 'taps_edta_wash', 'sds_release', 'released_dna', 'pcr_mix', 'gap_filled', 'barcoded_i5', 'barcoded_i7', 'library', 'spri_cleanup', 'sequencing_library', 'pcr_cleanup_wash'), graph.authority)

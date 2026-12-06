@@ -697,6 +697,20 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "2 focused checks; build, pairing lint and source schema"
+    },
+    {
+      "round": "6380",
+      "reviewer": "checkpoint_6380_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native readout review of acquired orientation and length versus mapped evidence and coordinates.",
+      "locations": "Defining Kara et al. PMC8021198, UMI deduplication and A note on read polarity, JATS lines 265 and 273.",
+      "findings": "Keep both source single-end acquisition choices. Identify the first informative genomic base after UMI and T removal as the complement of the captured strand's last base 5\u2032 of the break, with no analysis inversion for TrAEL versus the documented GLOE convention.",
+      "deferred": [
+        "Exact native index allocation and run-primer sites."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "2 focused checks, public build and rendered readout comparison"
     }
   ],
   "checkpoint_4920_scope": "The publication names the analyzers and reagent products for both the test and final library. The NEBNext E7335S example is not enough to assign a specific physical index primer to the study. KAPA v8.17 establishes KK4835 kit identity only.",

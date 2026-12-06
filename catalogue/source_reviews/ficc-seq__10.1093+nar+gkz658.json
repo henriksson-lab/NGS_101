@@ -54,6 +54,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6380",
+      "reviewer": "checkpoint_6380_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "native iCount alignment and peak coordinate",
+      "locations": "Defining PMC6821191 JATS line 90 and published Supplementary Methods line 4",
+      "findings": "Separate 50-cycle acquisition from UMI deduplication, removal of adapters and sample barcodes, and crosslink inference from unique alignments.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "No fixed crosslink offset, exact sample code or loaded primer site inferred."
+      ],
+      "verification": "Local suite, graph and public preview"
+    },
+    {
       "round": "2026-10-30-ngs-expansion-41",
       "reviewer": "targeted_owner_round41",
       "date": "2026-10-30",

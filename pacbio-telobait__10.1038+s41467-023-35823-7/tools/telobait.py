@@ -9,7 +9,7 @@ from chemdraw import (Construct,Row,Scene,Segment,complement_segments,feature,
 from dumbbell import (Dumbbell,dumbbell_rows,smrtbell_circuit,
                       smrtbell_hairpin_geometry,smrtbell_sequencing_plan)
 from endprep import dA_tailed_scene,repair_and_dA_tail
-from protocol_graph import (InputRole,MaterialKind,ProtocolGraph,SourceClaim,
+from protocol_graph import (AnnotationSlot,Highlight,InputRole,MaterialKind,ProtocolGraph,SourceClaim,
                             SourceDiscrepancy,StepKind)
 from telomere import AffinityCapture,TelomereEnd
 from restriction import RSAI,HINFI,ECORI
@@ -201,6 +201,14 @@ def protocol_graph():
     graph.sequence(library,smrtbell_sequencing_plan(
         SMRTBELL,circuit,
         limitation="The source names PacBio primer/polymerase entry but does not print the proprietary hairpin primer-site bases."))
+    graph.annotate(Highlight(
+        library.id, "Telobait anchors the telomere interval in a HiFi read",
+        "Telomap searches for the capture oligo near the 3′ end in either read orientation. "
+        "In the resulting telomere orientation, the measured interval starts at the first "
+        "tandem telomeric repeat and ends before the capture oligo. Chromosome-end assignment "
+        "uses mapped subtelomeric consensus from groups of HiFi reads.",
+        AnnotationSlot.SEQUENCING,
+    ))
     graph.annotate(SourceDiscrepancy(
         "gap_fill","Published order of gap filling and streptavidin capture differs",
         (SourceClaim("Results, Telomere enrichment using telobaits (PMC9845338 JATS line 128)",

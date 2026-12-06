@@ -141,5 +141,11 @@
       "verification": "Local self-test and page build, pairing lint, source oligo guard, Markdown build and review schema."
     }
   ],
-  "checkpoint_5420_scope": "Native human telomere library. Kept the named kit family distinct from an unverified checklist revision and primer SKU."
+  "checkpoint_5420_scope": "Native human telomere library. Kept the named kit family distinct from an unverified checklist revision and primer SKU.",
+  "checkpoint_6380_mapped_readout": {
+    "source_scope": "Tham et al. 2023 PMC9845338 Methods, Telobait enriched PacBio HiFi data line 232, native human analytical scope.",
+    "assessment": "Documents orientation by capture-oligo search, the telomere interval between first tandem repeat and oligo, and chromosome-end assignment from aligned subtelomeric consensus.",
+    "open": "Measured interval and chromosome-end group are derived from HiFi reads; proprietary sequencing-primer geometry remains unknown.",
+    "verification": "Focused selftest, protocol build and rendered readout inspection passed."
+  }
 }

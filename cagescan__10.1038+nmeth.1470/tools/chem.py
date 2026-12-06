@@ -295,7 +295,10 @@ def protocol_graph():
                                   "ga2_reverse_primer", "configure_ga2_primers", "ga2_ready_library"), sequencing_source)
     graph.sequence(ready, SequencingPlan(library=FINAL_LIBRARY, acquired_roles=ACQUIRED_ROLES,
                    read_uses={"Read 1": "extract_then_include", "Read 2": "include"},
-                   limitation=SEQUENCING_UNAVAILABLE + " Genome Analyzer II final sequencing concentration was 10 pM."))
+                   limitation=SEQUENCING_UNAVAILABLE + " Genome Analyzer II final sequencing concentration was 10 pM. "
+                              "The analysis connects a cap-proximal alignment to a random-primed downstream "
+                              "alignment. Properly paired mappings define that interval and identical mapped "
+                              "pairs are collapsed. Transcript 3′ ends remain unresolved."))
     graph.annotate(SourceDiscrepancy("semi_pcr", "Apparent primer concentration unit issue in the source",
                     (SourceClaim("Online Methods printed p.17, CAGEscan cDNA amplification", "100 mM semi-suppressive primers"),
                      SourceClaim("Online Methods printed p.17, adapter-PCR pilot", "200 mM final PCR primers; nearby dNTPs are printed as 200 µM")),

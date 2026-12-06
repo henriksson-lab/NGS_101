@@ -67,8 +67,11 @@ FINAL_CAPTION = "Derived from the original RT and PCR primers; footprint sequenc
 SEQ_PRIMERS = ()
 READ_SPECS = (sp.read_spec("Read 1", "unassigned", "RNA-sense footprint and poly(A) tract in the analyzed 36-base read",
                            "include"),)
-SEQUENCING_ENDING = ("The supplement analyzes 36-base reads from the Illumina Genome Analyzer 2. The instrument cycle count is not stated. "
-                     "Reads start with the captured RNA fragment and continue into the poly(A) tract.")
+SEQUENCING_ENDING = (
+    "The supplement analyzes 36-base reads from the Illumina Genome Analyzer 2. The acquired cycle count "
+    "is unassigned. The first 21 bases seed the alignment, which is extended through captured "
+    "RNA sequence. Genomic A bases next to the added poly(A) tail can make the inferred fragment end ambiguous."
+)
 SEQUENCING_UNAVAILABLE = (
     "Custom primer oNT1202, 5′-" + READ_PRIMER + "-3′, has a one-base discrepancy with "
     "the computed full site. The study’s exact physical primer landing is unresolved.")

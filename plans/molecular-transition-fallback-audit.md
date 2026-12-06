@@ -3806,3 +3806,11 @@ read through clipping, reverse-complementing and mate merging to
 the reported mapped interval. Fix consequential read labels and
 keep the acquired lengths, processed windows and physical library
 coordinates distinct.
+
+### Checkpoint 6400 source priorities
+
+Return to molecular-state fallbacks. Prioritize a verified end repair,
+tailing or ligation operation whose diagram hides known duplex or
+overhang geometry behind an opaque state. Preserve the unknown insert
+and reagent details. Follow the actual retained state into the next
+reaction and verify pairing and the corresponding graph gate.

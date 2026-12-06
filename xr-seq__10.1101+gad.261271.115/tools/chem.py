@@ -57,8 +57,12 @@ CAVEAT += (' The XR-seq Methods label the 6-4PP reagent with E. coli, while the 
            'protein and expression-stock provenance open.')
 SEQ_PRIMERS=()
 SEQUENCING_UNAVAILABLE='Source HiSeq2000 single-end50; acquired index mask and exact loaded sequencing primers remain unassigned. Source-known PCR primers are not automatically treated as run primers.'
-SEQUENCING_ENDING='Source collects1x50 reads; adapter-trimmed inserts report the repair-excised strand. Sequencing measures repair products rather than all genomic photolesions.'
-READ_SPECS=(sp.read_spec('Read 1',50,'excised repair oligonucleotide and possible flanking adapter read-through','include'),sp.read_spec('Index 1 (i7)','unassigned','six-base sample index; selected member and acquired cycles unassigned','undetermined'))
+SEQUENCING_ENDING = (
+    "HiSeq acquires one 50-base Read 1. Removing flanking adapter sequence reveals the excised "
+    "repair oligonucleotide and determines its insert length. The plus and minus tracks derive "
+    "from alignment of those trimmed reads to hg19 and subsequent splitting by mapped strand."
+)
+READ_SPECS=(sp.read_spec('Read 1', 50, 'Excised repair oligonucleotide with flanking adapter read-through. Length and strand shown in analysis come from trimming and mapping.', 'include'),sp.read_spec('Index 1 (i7)','unassigned','six-base sample index; selected member and acquired cycles unassigned','undetermined'))
 
 def adapter_pool():
  sc=Scene()
@@ -221,7 +225,8 @@ def protocol_graph():
          changes_molecule=False,source=acquisition_source)
  g.declare_reviewed_scope((platform.id,'load_nhf1',loaded.id),acquisition_source)
  g.sequence(loaded,SequencingPlan(library=FINAL_LIBRARY,limitation=SEQUENCING_UNAVAILABLE,
-                               read_lengths={'Read 1':50},acquired_roles=('Read 1',)))
+                               read_lengths={'Read 1':50}, acquired_roles=('Read 1',),
+                               read_uses={'Read 1': 'include'}))
  finishing_scope.extend(('cpd_nhf1_companion','pp_nhf1_companion','pool_nhf1','nhf1_lane_pool'))
  g.declare_reviewed_scope(('cells','lysis_condition','soluble','pellet','lysis','tfiih_capture','tf_bound','tf_unbound','tf_capture','tf_elution_condition','tf_elution_dna','tf_elution_waste','tf_elution','rnase','rnase_treated','digest_rna','rna_cleanup_condition','rna_cleanup_dna','rna_cleanup_waste','rna_cleanup','adapters','splint_hybridization','anneal_adapters','splinted_excision_oligomers','ligase','ligated','ligate','ligation_cleanup_condition','ligation_cleanup_dna','ligation_cleanup_waste','ligation_cleanup','cpd_antibody','cpd_selected','cpd_flowthrough','cpd_capture','pp_antibody','pp_selected','pp_flowthrough','pp_capture','rp1','rpin','kapa','cpd_photolyase','cpd_light','cpd_repaired','cpd_photorepair','cpd_qc_condition','cpd_qc','cpd_for_pcr','cpd_qc_split','cpd_repair_cleanup_condition','cpd_repair_cleanup_dna','cpd_repair_cleanup_waste','cpd_repair_cleanup','cpd_amplified','cpd_pcr_cycles','cpd_pcr','pp_photolyase','pp_light','pp_repaired','pp_photorepair','pp_qc_condition','pp_qc','pp_for_pcr','pp_qc_split','pp_repair_cleanup_condition','pp_repair_cleanup_dna','pp_repair_cleanup_waste','pp_repair_cleanup','pp_amplified','pp_pcr_cycles','pp_pcr',*finishing_scope),g.authority)
  return g.require_publishable()

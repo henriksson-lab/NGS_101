@@ -107,6 +107,20 @@
         "Cited Meyer 2012 adapter precedent and historical Illumina source full revision, not inherited in this narrow pass"
       ],
       "oligo_scraper": "Bundle scrape ran and reported 14 hits in two representations; verified exact indicated oligos in the defining source."
+    },
+    {
+      "round": "6380",
+      "reviewer": "checkpoint_6380_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native readout review of acquired orientation and length versus mapped evidence and coordinates.",
+      "locations": "Defining Petryk et al. PMC4729899, sequencing and replication fork directionality JATS lines 156\u2013166.",
+      "findings": "Separate the acquired 51-base custom Read 1 from the post-adapter-trimming longer-than-10-base alignment threshold. State Crick versus Watson contributions to rightward versus leftward fork counts. Keep physical i7 width distinct from index acquisition cycles.",
+      "deferred": [
+        "Exact executed index mask and acquisition of Index 2."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "3 focused checks, public build and rendered readout comparison"
     }
   ]
 }

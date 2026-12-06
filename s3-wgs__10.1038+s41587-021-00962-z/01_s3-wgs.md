@@ -239,8 +239,10 @@ Read content 🟡 (computed by walking the primers along the construct above):
 | Index 2 (i5) | `nextera.INDEX2_PRIMER` (ME′ + s5′) | `CCTTAAGA` for `PCR_A_i5_A` on forward-strand instruments, its reverse complement `TCTTAAGG` on reverse-complement (NextSeq 500) chemistry |
 | Read 2 | `illumina.TRUSEQ_READ2` | **Tn5 barcode (8) + T + ME (19)**, then genomic DNA from cycle 29 |
 
-So read 2 carries the level-1 barcode in its first 8 cycles and loses 28 cycles to
-barcode + ME. Upstream s3-ATAC lists the same four primer sequences and the same 8-nt
+Read 2 carries the level-1 barcode in its first eight cycles, and the model places
+the first genomic base at cycle 29. This is the molecule’s read entry coordinate.
+The published processing section reports assignment to a cell identifier followed by
+paired alignment; it does not specify a 28-cycle clipping instruction. Upstream s3-ATAC lists the same four primer sequences and the same 8-nt
 Tn5 barcode at the start of read 2 — agrees.
 
 ## 6. Checking upstream (scg_lib_structs) against the paper

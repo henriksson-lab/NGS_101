@@ -381,6 +381,7 @@ def _protocol_graph(final, primers) -> ProtocolGraph:
     graph.sequence(selected, SequencingPlan(
         final, tuple(primers), ("Read 1", "Read 2"), {},
         {"Read 1": "include", "Read 2": "include"},
+        unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),
         limitation="GSM4977255 GM12878 HiCAR replicate 1 links SRX9690617/SRR19355492, "
                    "with paired DNBSEQ-T7 acquisition averaging 200 bases per spot. "
                    "Read 1 maps the CviQI-side contact mate. Read 2 maps the Tn5 side "
@@ -435,7 +436,7 @@ def get():
         FINAL_CAPTION="<inf>INFERRED — compatible endpoint using later-source primer arms; exact 2022 oligo assignment remains unresolved.</inf> The hybrid library has a TruSeq entry on the interacting-partner side and a Nextera entry on the accessible-anchor side. The HiCAR7–splint junction remains between those genomic regions; bracketed genomic regions vary in length.",
         SEQ_PRIMERS=primers,
         READ_LENGTHS={},
-        SEQUENCING_INTRO="Read 1 enters the CviQI-cut interacting genomic partner from the TruSeq side. Read 2 enters the Tn5-tagged accessible anchor from the Nextera mosaic end. The two index reads identify the library; there is no molecule-level UMI. Exact study acquisition cycles remain unresolved in this bounded review; index lengths in the inferred molecule do not establish acquired cycle counts.",
+        SEQUENCING_INTRO="Read 1 enters the CviQI-cut interacting genomic partner from the TruSeq side. Read 2 enters the Tn5-tagged accessible anchor from the Nextera mosaic end. The paired mates support contact mapping. Unique mapped Read 2 alignments are also processed separately for the one-dimensional accessibility track. The compatible reference includes sample-index components; actual index acquisition and mate cycle counts are unassigned.",
         SEQUENCING_ENDING="",
         SEQUENCING_UNAVAILABLE="",
     )

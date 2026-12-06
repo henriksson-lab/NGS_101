@@ -115,6 +115,20 @@
   "conclusion": "Selected POINT-seq source-qualified preparation is eligible; exact kit chemistry/read geometry and otherbranch producers remain unassembled. No accepted missing-information claim.",
   "bounded_checks": [
     {
+      "round": "post-6380",
+      "reviewer": "checkpoint_6380_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "paired mapped mates and POINT-5 coordinate",
+      "locations": "Defining PMC8122139 JATS lines 513–517",
+      "findings": "Declare inclusion of both POINT-seq mates. Publish the processed 10 nt threshold and scope first-mate 5′ coordinate and direction to the separate POINT-5 route.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact cycles, index members and primer landing remain open."
+      ],
+      "verification": "Local suite, graph and public preview"
+    },
+    {
       "round": "2026-12-03-publication-gate",
       "reviewer": "curation",
       "date": "2026-12-03",

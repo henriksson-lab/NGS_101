@@ -256,5 +256,11 @@
     "source_scope": "Defining published Online Methods printed pp. 17–18, CAGEscan cDNA amplification and CAGEscan cDNA sequencing.",
     "assessment": "Connected the first pilot result to semi-suppressive production PCR. Kept the adapter stage at the same reported program as its pilot and scoped the ND-1000-derived concentration adjustment.",
     "open": "Exact selected first-stage cycle count and the material used for ND-1000 remain unassigned."
+  },
+  "checkpoint_6380": {
+    "sources_checked": "Original CAGEscan Online Methods, Paired-end sequence analysis lines 224–235; PMC2906222 Results lines 135–137; defining bundle scraper rerun.",
+    "corrections": "Describe the mapped interval linking a cap-proximal alignment and a random-primed downstream alignment. Proper pairing and duplicate collapsing are downstream analysis steps.",
+    "deferred": "Transcript 3′ ends, native primer contacts and exact acquisition cycles remain unresolved.",
+    "verification": "6 tests and public build passed."
   }
 }

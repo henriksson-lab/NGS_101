@@ -152,5 +152,11 @@
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "1 focused check and public build; pairing and oligo guards"
     }
-  ]
+  ],
+  "checkpoint_6380_mapped_readout": {
+    "source_scope": "Wei et al. 2022 PMC8934281, HiCAR 1D open chromatin peak processing and figure captions, native H1/GM12878 libraries.",
+    "assessment": "Unique mapped Read 2 is identified as the derived accessibility input. The public readout no longer asserts acquired indexes from the inferred compatible library.",
+    "open": "Both index acquisitions and exact per-mate cycles remain unassigned.",
+    "verification": "Focused selftest, protocol build and rendered readout inspection passed."
+  }
 }

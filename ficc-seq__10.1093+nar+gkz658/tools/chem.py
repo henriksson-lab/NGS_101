@@ -213,7 +213,7 @@ def protocol_graph():
     b.clean('library_precip','Source40ulNaOAc/1mlEtOH/overnightminus20/pellet/wash/resuspend20ul',inputs=(b.stock('library_glycogen','Actual1ulglycogencarrier'),))
     b.aliquot('loading','ActualHiSeq4000loadingallocation; amountunassigned')
     lib=g.product('library','SourceFICCSeqDNAsequencinglibraryclass; wholemolecules/readlandingunassembled',K.LIBRARY);g.react('load','SourceHiSeq4000singleend50cycles',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1':50}, read_uses={'Read 1':'extract_then_include'},
-        limitation='The published Supplementary Methods specify 50 single-end instrument cycles. The inline random UMI and sample code are extracted during processing. Exact code and primer landing remain unassigned.'))
+        limitation='The published Supplementary Methods specify 50 single-end instrument cycles. iCount uses the inline random UMI to remove PCR duplicates and strips adapter and sample barcode sequences before mapping. Unique alignments support inferred crosslink positions and cluster counts. Exact sample code and primer landing remain unassigned.'))
     g.cover_source_item(SourceCoverage('catalytic_trap','modelled','fu_exposure'))
     g.cover_source_item(SourceCoverage('source_units','modelled','cdna_extract'))
     g.declare_reviewed_scope(REVIEWED_TRAP,'Published PMC6821191 main52/56/78 and SupplementaryMethods FICC opening: endogenous HEK293/5FU, actual prepared antibody bead capture, not mutant/UV/iCLIP comparison.')

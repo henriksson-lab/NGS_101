@@ -169,5 +169,11 @@
     }
   ],
   "checkpoint_5120_scope": "Registered specific historical vendor assay and instrument obligations. The original custom primer mismatch and actual Genome Analyzer II workflows remain open.",
-  "checkpoint_5780_scope": "Removed inferred fixed instrument cycles and retained the 36-base analyzed span and 21-base seed as processing evidence."
+  "checkpoint_5780_scope": "Removed inferred fixed instrument cycles and retained the 36-base analyzed span and 21-base seed as processing evidence.",
+  "checkpoint_6380": {
+    "sources_checked": "Ingolia et al. Science Supplementary Online Material, Alignment of Sequences lines 179–225; defining bundle scraper rerun.",
+    "corrections": "Show the 21-base alignment seed and extension through the captured fragment within the analyzed 36-base read. Indicate where the genomic A end and added poly(A) tail cannot be resolved.",
+    "deferred": "Acquired cycle count and exact physical primer landing remain open.",
+    "verification": "1 source check and public build passed."
+  }
 }

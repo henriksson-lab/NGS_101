@@ -64,7 +64,12 @@ def selected_amplicon(native, forward, reverse):
 
 
 FINAL_CAPTION="Adapter orientation preserves whether the captured Okazaki fragment came from the Watson or Crick strand."
-SEQUENCING_INTRO="The source specifies the A1 Watson oligo as a custom sequencing primer; the six-base sample index is read with the standard TruSeq Index 1 primer."
+SEQUENCING_INTRO = (
+    "The source reports a 51-base single-end acquisition using the A1 Watson oligo as "
+    "custom Read 1 primer. The library encodes a six-base sample index. After adapter "
+    "trimming, reads longer than 10 bases are eligible for alignment. Crick-mapped reads "
+    "count toward rightward forks and Watson-mapped reads toward leftward forks."
+)
 ACQUIRED_ROLES=("Read 1","Index 1 (i7)")
 READ_LENGTHS={"Read 1":51}
 READ_USES={"Read 1":"include","Index 1 (i7)":"demultiplex"}
@@ -202,6 +207,7 @@ def protocol_graph():
     graph.sequence(library,SequencingPlan(
         library=FINAL_LIBRARY,primers=SEQ_PRIMERS,
         acquired_roles=ACQUIRED_ROLES, read_lengths=READ_LENGTHS,
-        read_uses=READ_USES))
+        read_uses=READ_USES, unassigned_roles=("Index 2 (i5)",),
+        limitation="The six-base i7 describes the physical index. The index-read mask is unconfirmed."))
     graph.declare_reviewed_scope(tuple(reviewed),source)
     return graph.require_publishable()

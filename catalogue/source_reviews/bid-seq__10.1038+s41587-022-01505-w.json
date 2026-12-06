@@ -305,6 +305,20 @@
   "conclusion": "One capped source-reading/model pass. Notes status; graph partial; no confirmed missing-information claim, second pass or completed read plan.",
   "bounded_checks": [
     {
+      "round": "post-6380",
+      "reviewer": "checkpoint_6380_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "native input and treated read filtering",
+      "locations": "Defining PMC10017504 JATS library and analysis Methods lines 233–237 and 281",
+      "findings": "Each SE100 readout includes sequence after deduplication and end-barcode removal. The page identifies the 20 nt filter and BAM reference-strand split.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "No independent molecular UMI role assigned to the trimmed bases. Primer landing and index acquisition open."
+      ],
+      "verification": "Local suite, graph and public preview"
+    },
+    {
       "round": "2026-10-28-ngs-expansion-05",
       "reviewer": "rna_round05_reader",
       "date": "2026-10-28",

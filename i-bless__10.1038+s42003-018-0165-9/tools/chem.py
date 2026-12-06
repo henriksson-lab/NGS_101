@@ -6,6 +6,7 @@ from pcr import PCRGeometry
 from protocol_graph import Disposition, Terminal, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
 from protocol_model import molecule, role
 from topology import HairpinTopology
+import seqprimers as sp
 
 BLESS_PROXIMAL = "TACTACCTCGAGAGTTACGCTAGGGATAACAGGGTAATATAGTTTTTTTCTATATTACCCTGTTATCCCTAGCGTAACTCTCGAGGTAGTA"
 
@@ -63,8 +64,17 @@ CAVEAT = "The published i-BLESS hairpins and insert-PCR primers are shown exactl
 FINAL_CAPTION = 'Representative retained proximal and distal tags. ThruPLEX arms and read orientation relative to the tags remain open.'
 READ_LENGTHS = {'Read 1': 75, 'Read 2': 75}
 ACQUIRED_ROLES = ('Read 1', 'Read 2')
+READ_SPECS = tuple(
+    sp.ReadContent(role, str(READ_LENGTHS[role]), "Native tag position and orientation are unassigned.",
+                   "Remove tags and map proximal-tagged reads")
+    for role in ACQUIRED_ROLES
+)
 SEQUENCING_INTRO = 'The defining study reports paired 75-base reads on HiSeq 2500/4000.'
-SEQUENCING_ENDING = SEQUENCING_INTRO
+SEQUENCING_ENDING = (
+    SEQUENCING_INTRO + " iSeq removes proximal and distal tags, selects the proximal-tagged reads "
+    "for break-end mapping, and uses its quality report to choose downstream tail clipping. "
+    "The tag determines the reported break end independently of the unassigned mate-to-tag geometry."
+)
 SEQUENCING_UNAVAILABLE = 'Exact study-specific primer-binding geometry, index configuration and technical index-cycle mask remain unassigned; computational tag removal does not establish these physical details.'
 FINAL_LIBRARY = Construct([
     role("unassembled ThruPLEX end", inferred=True),
@@ -243,7 +253,10 @@ def protocol_graph():
                 geometry=PCRGeometry.unavailable(kit_ligated.state,
                     reason="Conditional September 2016 guide reference; study index product/member, whole primer identities and binding geometry remain unassigned."))
     graph.sequence(library, SequencingPlan(library=FINAL_LIBRARY, acquired_roles=ACQUIRED_ROLES,
-                    read_lengths=READ_LENGTHS, limitation=SEQUENCING_UNAVAILABLE))
+                    read_lengths=READ_LENGTHS,
+                    read_uses={role: "Remove tags and map proximal-tagged reads"
+                               for role in ACQUIRED_ROLES},
+                    limitation=SEQUENCING_UNAVAILABLE))
     graph.declare_reviewed_scope((
         "sample", "deproteinization_condition", "immobilize", "proximal_repair", "repair_breaks",
         "proximal_adapter", "proximal_ligase", "ligate_proximal", "sonication", "initial_sonication",

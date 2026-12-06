@@ -60,7 +60,7 @@ ACQUIRED_ROLES=("Read 1",)
 READ_SPECS=(sp.read_spec("Read 1", "acquired cycles unassigned",
     "Deposited GRO-cap experiments declare single-end HiSeq 2000 acquisition; mapped reads are trimmed to 30 bases.",
     "include"),)
-SEQUENCING_ENDING="GEO-linked SRA experiments SRX682016–SRX682019 declare single-end Illumina HiSeq 2000 acquisition. The 30-base mapped/trimmed length is not an acquired cycle count."
+SEQUENCING_ENDING="GEO-linked SRA experiments SRX682016–SRX682019 declare single-end Illumina HiSeq 2000 acquisition. Read 1 was trimmed to 30 bases before alignment. TSS prediction uses mapped GRO-cap data summarized in fixed 10-base intervals. Acquired cycle count remains unassigned."
 
 
 def _ligate_named_adapter(graph, prefix, template, position, sequence, reviewed):
@@ -234,6 +234,7 @@ def _runon_cap_graph(d: Definition, final: Construct) -> ProtocolGraph:
                 (library, excluded), source=completion_source)
     graph.discard(excluded, 'Outside the recovered sequencing library.')
     graph.sequence(library, SequencingPlan(library=final, primers=(), acquired_roles=ACQUIRED_ROLES,
+                                          read_uses={"Read 1": "include"},
                                           limitation=SEQUENCING_UNAVAILABLE))
     graph.annotate(SourceDiscrepancy(
         target="ra3_ligation",title="Deposited protocol volume units differ from the original paper",

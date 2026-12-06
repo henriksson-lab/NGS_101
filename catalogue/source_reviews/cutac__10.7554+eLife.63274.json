@@ -348,6 +348,20 @@
         "Exact study normalization inputs and acquisition configuration remain open."
       ],
       "verification": "5 native checks, page build, pairing lint and diff check; no reads sampled."
+    },
+    {
+      "round": "6380",
+      "reviewer": "checkpoint_6380_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Capped native readout review of acquired orientation and length versus mapped evidence and coordinates.",
+      "locations": "Defining Henikoff et al. eLife.63274 v2, sequencing and Data processing and analysis, JATS lines 312\u2013319.",
+      "findings": "Retain the source's paired mates and unknown acquisition widths. Scope the 60-base trimming threshold to comparison GEO data and the 10\u2013700-base limits to concordant alignment fragment spans.",
+      "deferred": [
+        "Exact native read mask and loaded primers."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "5 focused checks, public build and rendered readout comparison"
     }
   ],
   "checkpoint_3440": {

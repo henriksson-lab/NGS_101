@@ -265,6 +265,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6380",
+      "reviewer": "checkpoint_6380_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "native mapped TSS coordinate",
+      "locations": "Original Science 1229386 Supporting Online Material lines 172–176 and 364–367",
+      "findings": "Public caption distinguishes sequenced orientation from the aligned 5′ coordinate used to call initiation.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact acquisition cycles and loaded primers remain open."
+      ],
+      "verification": "Local suite, graph and public preview"
+    },
+    {
       "round": "2026-12-06-molecular-transition-post-5260",
       "reviewer": "central_curation",
       "date": "2026-12-06",

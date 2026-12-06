@@ -20,7 +20,7 @@ SUMMARY = "Native DNA ends are blunted and trapped in agarose with a biotinylate
 PCR_CYCLES = 16
 SHOW_READ_CONTENT = False
 READ_SPECS = (
-    sp.read_spec("Read 1", "50 (HiSeq 2500) or 75 (NextSeq 500)", "Processed break-derived genomic end", "include"),
+    sp.read_spec("Read 1", "50 (HiSeq 2500) or 75 (NextSeq 500)", "The first retained base is at the processed break end. Strand is assigned by alignment of the single-end read.", "include"),
     sp.read_spec("Index 1 (i7)", "unassigned", "Acquisition unassigned", "undetermined"),
     sp.read_spec("Index 2 (i5)", "unassigned", "Acquisition unassigned", "undetermined"),
     sp.ReadContent("Read 2", "—", "not acquired", "No — not sequenced"),
@@ -57,7 +57,13 @@ SEQ_PRIMERS = (sp.TRUSEQ["R1"],)
 if sp.verify(FINAL_LIBRARY, SEQ_PRIMERS, required_roles=("Read 1",)):
     raise ValueError("source-retained END-seq Read1 site does not land")
 FINAL_CAPTION = "Source-retained USER arms flank the processed DSB-to-sonication insert. PCR-added outer ends and index architecture remain unassigned; no canonical dual-index shell is supplied."
-SEQUENCING_INTRO = "The source reports50-base HiSeq2500 or75-base NextSeq500 single-end runs. A compatible Read1 reference lands in the source-retained adaptor1 arm; exact physical sequencing reagent and acquired index cycles remain unassigned."
+SEQUENCING_INTRO = (
+    "The source reports 50-base HiSeq 2500 or 75-base NextSeq 500 single-end runs. "
+    "A compatible Read 1 reference lands in the source-retained adaptor 1 arm. "
+    "The END-seq reads are aligned directly. The proximal-adapter barcode filter described "
+    "in the analysis belongs to the BLESS comparator. The mapped strand reports the "
+    "processed break end after blunting. Exact loaded sequencing reagent and index cycles remain unassigned."
+)
 SEQUENCING_ENDING = ""
 SEQUENCING_UNAVAILABLE = "Index architecture/width and acquired index cycles remain unassigned; alternative biological read lengths are source-reported, not merged into one run."
 
@@ -220,6 +226,7 @@ def protocol_graph():
                     opened.state,reason="Actual USER-opened retained-arm DNA enters PCR. The source names TruSeq index adapters but exact physical primer members, footprints and cleavage termini remain unassigned."))
     graph.sequence(library,SequencingPlan(library=FINAL_LIBRARY,
                                           primers=tuple(SEQ_PRIMERS), acquired_roles=("Read 1",),
+                                          read_uses={"Read 1": "include"},
                                           unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"), limitation="The original reports alternative50-base HiSeq2500 and75-base NextSeq500 single-end runs; exact index-cycle recipe is unassigned. Reference primer geometry does not assign actual loaded oligos."))
     graph.declare_reviewed_scope((
         "genomic_dna","deproteinization_condition","deproteinize","repair_enzymes",

@@ -720,6 +720,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6380",
+      "reviewer": "checkpoint_6380_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "mapped GRO-cap length and TSS intervals",
+      "locations": "Defining PMC4254663 JATS Mapping and TSS preprocessing lines 548–565",
+      "findings": "Retain typed Read 1 and declare its inclusion. The page separates aggregate 10-base TSS analysis intervals from the 30-base trimming applied before alignment.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Original acquired cycles and historical loaded sequencing oligos remain unresolved."
+      ],
+      "verification": "Local suite, graph and public preview"
+    },
+    {
       "round": "2026-10-17-breadth-first-10",
       "reviewer": "root",
       "date": "2026-10-17",

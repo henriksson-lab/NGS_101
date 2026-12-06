@@ -31,7 +31,20 @@ FINAL_CAPTION='One pool of independent DNA and RNA-derived molecules; RNA/DNA id
 SEQUENCING_INTRO='Selected brain nuclear finish: NovaSeq6000 S4 PE150. Index cycle allocation remains unassigned.'
 SEQUENCING_ENDING=SEQUENCING_INTRO
 SHOW_READ_CONTENT=False
-READ_SPECS=(sp.read_spec('Read 1',150,'Mixed genomic-DNA/RNA-derived sequence with inline identifier/priming region; exact native cycle offsets unassigned','extract_then_include'),sp.read_spec('Read 2',150,'Mixed genomic-DNA/RNA-derived sequence; modalities partitioned computationally by mCH','include'),sp.read_spec('Index 1 (i7)','unassigned','Native pool index acquisition unassigned','undetermined'),sp.read_spec('Index 2 (i5)','unassigned','Native pool index acquisition unassigned','undetermined'))
+READ_LENGTHS = {"Read 1": 150, "Read 2": 150}
+READ_USES = dict.fromkeys(READ_LENGTHS, "include")
+READ_SPECS = (
+    *(sp.read_spec(role, length, "Genomic or transcript-derived sequence in the shared pool",
+                   READ_USES[role]) for role, length in READ_LENGTHS.items()),
+    sp.read_spec("Index 1 (i7)", "unassigned", "Native index acquisition unassigned", "undetermined"),
+    sp.read_spec("Index 2 (i5)", "unassigned", "Native index acquisition unassigned", "undetermined"),
+)
+READ_SPECS_NOTE = (
+    "After common demultiplexing and read QC, Bismark maps the methylome view and STAR maps "
+    "the transcriptome view. Read-level non-CG methylation filters assign the two views. Both "
+    "come from the same paired acquisition. Native identifier cycle offsets remain unassigned."
+)
+
 def oligos():
  yield '<b>Brain dT30VN_4</b> — 5′-/5SpC3/'+DT30VN+'-3′'
  yield '<b>N6_2</b> — 5′-/5SpC3/'+N6+'-3′'
@@ -250,8 +263,8 @@ def protocol_graph():
  g.react('pool_sequencing','Normalize the column pools and combine for sequencing',StepKind.POOL,
          ((measured, InputRole.TEMPLATE), (siblings, InputRole.TEMPLATE),
           (concentration, InputRole.CONDITION)), (library,))
- g.sequence(library,SequencingPlan(library=FINAL_LIBRARY, acquired_roles=('Read 1', 'Read 2'),
-                                   read_lengths={'Read 1': 150, 'Read 2': 150}, limitation='Brain nuclear NovaSeq6000 S4 PE150; native sequencing primer/index allocation unassigned. RNA/DNA partitioning by mCH is computational.'))
+ g.sequence(library,SequencingPlan(library=FINAL_LIBRARY, acquired_roles=tuple(READ_LENGTHS),
+                                   read_lengths=READ_LENGTHS, read_uses=READ_USES, limitation='Brain nuclear NovaSeq6000 S4 PE150; native sequencing primer/index allocation unassigned. RNA/DNA partitioning by mCH is computational.'))
  g.declare_reviewed_scope(('nucleus','rt_primers','rt','methyl_dctp','reverse_transcribe','first','tso','template_switch','switched','ispcr','kapa2g','cdna_pcr','amplified','udg','udg_treat','treated','bisulfite','convert','converted','binding','bind_converted','desulfonation_buffer','desulfonate','wash_elute','recover_bs','recovered','random_primer','denature','denature_originals','denatured','klenow','random_prime','primed','exo','rsap','exo_rsap','exo_treated','other_reactions','pool_eight','pooled','spri','purify_primed','purified','adapt_heat','denature_copies','ss_copies','adaptase','adapter','adaptase_complete','adapted','pcr_forward','pcr_reverse','kapa','library_pcr','library_amp','paired_amp','cleanup1','clean1','paired_eluate','cleanup2','clean2',
                            'other_column_wells','pool_column','cleanup3','quantify_pool',
                            'other_measured_pools','pool_sequencing','library'),SOURCE)

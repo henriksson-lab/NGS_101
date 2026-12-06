@@ -26,7 +26,7 @@ FINAL_LIBRARY = Construct((role('original Illumina library end; architecture una
                           name='original 2013 PRO-cap role-level endpoint')
 FINAL_CAPTION = 'Original 2013 library roles only. The complete historical adapter/primer architecture and index width are unassigned; later comparator oligos are not asserted as historical reagents.'
 SEQ_PRIMERS = ()
-SEQUENCING_ENDING = 'Original SOM uses the 5-prime ends of non-reverse-complemented PRO-cap reads to locate initiation sites. GenomeAnalyzer 2/HiSeq 2000 are named; acquired cycles and loaded primers are unassigned.'
+SEQUENCING_ENDING = 'Original SOM maps PRO-cap reads in the sequenced orientation and calls initiation from the aligned 5′ coordinate. This coordinate is derived after mapping. GenomeAnalyzer 2/HiSeq 2000 are named; acquired cycles and loaded primers are unassigned.'
 SEQUENCING_UNAVAILABLE = 'A complete original 2013 loaded sequencing-primer set and corresponding library geometry have not been declared in this model.'
 READ_SPECS = (sp.read_spec('Read 1','unassigned','nascent-RNA sense 5-prime boundary; initiation coordinate','include'),)
 

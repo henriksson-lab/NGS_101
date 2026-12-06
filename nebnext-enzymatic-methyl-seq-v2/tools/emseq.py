@@ -10,7 +10,13 @@ SEQ_PRIMERS=()
 ACQUIRED_ROLES=()
 SEQUENCING_INTRO=''
 SEQUENCING_UNAVAILABLE='Native complete primer/adapter strands and selected run are unassigned in this bounded source pass.'
-SEQUENCING_ENDING='Illumina-compatible source kit endpoint; complete native primer geometry is unassigned.'
+SEQUENCING_ENDING=(
+    "The kit manual reports Read 1 and Read 2 adapter-trimming motifs in FASTQ orientation. "
+    "Complete native primer geometry is unassigned. The LV UDI guide supplies forward and "
+    "reverse-complement i5 forms for different instrument and reagent workflows. "
+    "The example i5 form remains a component illustration because the selected kit example "
+    "has no assigned run or demultiplexing configuration."
+)
 CAVEAT='Unassigned native adapter/primer regions are role tokens. Trim motifs constrain read-through sequence; they do not determine complete kit strands, ends or index placement. Recommendations are distinguished from an acquired run.'
 CAVEAT += (" The E7165AVIAL 3′ dT end and sealed nick boundaries are inferred from "
            "direct ligation to the E8015 dA-tailed substrate. Stem footprint, complete "

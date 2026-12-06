@@ -247,6 +247,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6380",
+      "reviewer": "checkpoint_6380_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "conditional 3′ retry trimming",
+      "locations": "Published PMC2833333 JATS lines 30–34 and original Supporting Online Material lines 715–728",
+      "findings": "Preserve the acquired 33-base read. Describe the minimum 29-base 3′ retry only for reads lacking a unique alignment, preserving the 5′ coordinate.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Historical loaded sequencing oligos remain unresolved."
+      ],
+      "verification": "Local suite, graph and public preview"
+    },
+    {
       "round": "2026-10-17-breadth-first-11",
       "reviewer": "root",
       "date": "2026-10-17",

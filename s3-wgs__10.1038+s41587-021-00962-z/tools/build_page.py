@@ -113,7 +113,12 @@ def render() -> str:
         protocol_graph_panels(graph, cls="long"),
         sp.section(plan.library, plan.primers,
                    intro="The protocol uses stock Nextera Read 1 / Index 2 and stock TruSeq "
-                         "Read 2 / Index 1 primers.",
+                         "Read 2 / Index 1 primers. The first eight Read 2 cycles carry "
+                         "the Tn5 barcode on the illustrated molecule. A fixed T and 19-base "
+                         "mosaic end precede genomic sequence at cycle 29. This is a molecular "
+                         "entry coordinate; the original processing section does not specify a "
+                         "fixed Read 2 clipping length. It describes building the cell identifier "
+                         "before paired genomic alignment.",
                    required_roles=plan.acquired_roles, read_lengths=plan.read_lengths,
                    read_uses=plan.read_uses),
         '</div>'

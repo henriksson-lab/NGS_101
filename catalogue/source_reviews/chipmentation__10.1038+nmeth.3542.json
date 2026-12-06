@@ -327,6 +327,20 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "3 focused checks and public build; pairing and oligo guards"
+    },
+    {
+      "round": "6380",
+      "reviewer": "checkpoint_6380_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped native readout review of acquired orientation and length versus mapped evidence and coordinates.",
+      "locations": "Defining Schmidl et al. PMC4589892 data processing JATS line 84; defining Supplementary Table 2 entries 23, 24 and 26.",
+      "findings": "Scope the 50-cycle single-read table to the selected K562 H3K4me1 replicate 1 deposit, separate the table's two 100-base paired runs, and explain +4/\u22125 mapped 5\u2032 shifts as coordinate estimates rather than read clipping.",
+      "deferred": [
+        "Exact native run index mask and primer placements."
+      ],
+      "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
+      "verification": "3 focused checks, public build and rendered readout comparison"
     }
   ],
   "checkpoint_5200_scope": "Preserve the native bead-bound branch and do not transfer the commercial full-library recipe or claim a verified historical loaded adapter.",

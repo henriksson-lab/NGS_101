@@ -153,5 +153,11 @@
     "assessment": "Typed the reference run as unspecified and disclosed the paired-end examples as user choices. No example is assigned as a performed acquisition.",
     "open": "The manual supplies no executed run or one required cycle count.",
     "verification": "Focused script and schematic build passed."
+  },
+  "checkpoint_6380_mapped_readout": {
+    "source_scope": "NEB E8015 manual v2.0_7/26 lines 149–151 and section 1.11; LV UDI guide v2.0_6/26 instrument workflow notes lines 140–146 and Table 3.1.",
+    "assessment": "The page distinguishes trimmed read-through sequence, platform-specific i5 workflow orientation, and the manufacturer’s non-selected read examples.",
+    "open": "Neither source selects an acquired run, i5 orientation convention or complete primer geometry for the library example.",
+    "verification": "Focused selftest, protocol build and rendered readout inspection passed."
   }
 }
