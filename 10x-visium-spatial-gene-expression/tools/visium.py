@@ -160,7 +160,8 @@ def _index_amplification(graph, native, forward, reverse, polymerase):
                 ((full_i7, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)), (indexed,),
                 geometry=PCRGeometry.exact(
-                    full_i5.chemical_state, PCRPrimer(forward.label, forward.state.top(), 13),
+                    Construct(full_i7.state.strands["top"].segs, name="Derived indexed duplex top strand"),
+                    PCRPrimer(forward.label, forward.state.top(), 13),
                     PCRPrimer(reverse.label, reverse.state.top(), len(INDEX_I7_SUFFIX)),
                     statement=location + " supports inward primer binding on the derived indexed duplex."))
     graph.annotate(DetailView(short_copy.id, "First copy from the short adapter strand",

@@ -6,7 +6,7 @@ from dataclasses import replace
 from chemdraw import (Construct, MolecularState, Row, Scene, Segment, Workflow,
                       complement_segments, duplex_rows, feature)
 from illumina import P5, TRUSEQ_SMALL_RNA_RA3
-from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_graph import (DetailView, Highlight, InputRole, MaterialKind, ProtocolGraph,
                             SourceClaim, SourceDiscrepancy, StepKind, SequencingPlan, Disposition, Terminal)
 
@@ -310,13 +310,19 @@ def protocol_graph():
     p2_product = g.product(
         "p2_product", "P2-amplified genomic products", MaterialKind.MOLECULAR,
         state=common_population(pcr_product=GDNA_AMPLICON))
-    p2_geometry = PCRGeometry.symmetric(
+    p2_reference = PCRGeometry.symmetric(
         GDNA_AMPLICON, PCRPrimer("P2", P2, len(P2)),
         statement="The published P2 primer faces inward at both ends of the inferred "
                   "Ad-2/Ad-2 genomic class. The mixed aliquot also contains transcript-derived material.")
     g.annotate(DetailView(
         dna.id, "INFERRED — P2 sites on the representative genomic amplicon",
-        p2_geometry.statement, state=p2_geometry.rows()))
+        p2_reference.statement, state=p2_reference.rows()))
+    p2_geometry = StrandPCRGeometry(
+        dna.state,
+        (PCRStrandContact("genome population", p2_forward.id, p2_forward.state, len(P2)),),
+        "The source P2 primer contacts the representative genome-derived strand in the retained mixture. "
+        "Opposite-strand occupancy and the co-present transcript material remain unresolved.",
+        symmetric_species=True)
     g.react(
         "p2_pcr", "Amplify the genome aliquot with P2 (21 cycles)", StepKind.PCR,
         ((dna, InputRole.TEMPLATE), (p2_forward, InputRole.STRUCTURAL),

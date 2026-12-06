@@ -287,9 +287,10 @@ def protocol_graph():
                 S.EXTENSION, ((x, R.TEMPLATE), *pcr_reagents),
                 (descendant,),geometry=extension)
         x=descendant
-    entry_start=representative.span('entry')[0]
-    entry_end=representative.top().upper().index(revcomp(S7),entry_start+len(S5))+len(S7)
-    core=Construct(dna_window(representative,entry_start,entry_end,prefix="",whole_placeholders=True),
+    retained_copy = x.chemical_state
+    entry_start = retained_copy.span('entry')[0]
+    entry_end = retained_copy.top().upper().index(revcomp(S7), entry_start + len(S5)) + len(S7)
+    core = Construct(dna_window(retained_copy, entry_start, entry_end, prefix="", whole_placeholders=True),
                    name='Local paired PCR core between the protected anchors')
     amp=g.product('amp','PCR descendants plus converted templates and reaction companions',
                   K.LIBRARY, state=state, inferred=True)

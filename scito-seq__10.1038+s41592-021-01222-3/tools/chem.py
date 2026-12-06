@@ -2,8 +2,8 @@ from types import SimpleNamespace
 from chemdraw import Scene, Construct, Segment, complement_segments, feature, revcomp
 import illumina
 from multimodal_protocols import Definition
-from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, StrandPCRGeometry
+from protocol_graph import (DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, StepKind, Terminal)
 from protocol_model import chain, molecule, role
 import seqprimers as sp
@@ -194,7 +194,15 @@ def _scito_graph(d, final):
     graph.react("feature_preamp", "INFERRED conserved ends — amplify feature tags before indexing",
                 StepKind.PCR, ((captured, InputRole.TEMPLATE), (pre_forward, InputRole.STRUCTURAL),
                                (pre_reverse, InputRole.STRUCTURAL), (pre_mix, InputRole.CATALYST)),
-                (amplified,), geometry=FEATURE_PREAMP)
+                (amplified,), geometry=StrandPCRGeometry(
+                    captured.state,
+                    (PCRStrandContact("copied_tag", pre_reverse.id, pre_reverse.state,
+                                      len(FEATURE_PREAMP_REV)),),
+                    "The conserved reverse primer contacts the bead-derived copy. The opposite "
+                    "forward contact requires a daughter carrying the complementary Read 1 arm."),
+                source=source + "; Feature Barcoding workflow, 10x CG000185 Rev D step 2.2")
+    graph.annotate(DetailView("feature_preamp", "INFERRED — paired feature contacts after copying",
+                              FEATURE_PREAMP.statement, state=FEATURE_PREAMP.rows()))
     forward = graph.input("feature_forward", "Feature SI Primers 2", MaterialKind.OLIGO,
                           state=Construct([Segment("feature indexing forward", FEATURE_INDEX_FWD)]))
     reverse = graph.input("feature_reverse", "Chromium i7 sample-index primer", MaterialKind.OLIGO,

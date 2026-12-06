@@ -9,7 +9,7 @@ from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, revcomp
 import illumina as il
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from protocol_graph import (DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             SourceClaim, SourceDiscrepancy, StepKind)
 from protocol_model import molecule, role
 import seqprimers as sp
@@ -46,7 +46,8 @@ PCR = PCRGeometry.exact(
     RT_TEMPLATE, PCRPrimer("v1.5 forward PCR primer", V15_FORWARD, len(V15_FORWARD) - len(V15_FORWARD_TAIL)),
     PCRPrimer("v1.5 reverse PCR primer", V15_RT_PRIMER, len(V15_RT_PRIMER)),
     statement="Both cited methods use v1.5. The forward primer adds the flow-cell "
-              "extension, while the reverse primer already matches the copied adapter end.              The geometry shows the duplex after the first cDNA-copying cycle.")
+              "extension, while the reverse primer already matches the copied adapter end. "
+              "The geometry shows the duplex after the first cDNA-copying cycle.")
 FINAL_CAPTION = ('Each RNase footprint or control branch gives a separate DSN-normalized '
                  'library. The v1.5 construct is reconstructed from the cited methods and vendor guide.')
 SEQ_PRIMERS = ()
@@ -206,7 +207,11 @@ def protocol_graph():
         g.react(f"{p}_libprep_step", "INFERRED v1.5 amplification — copy and amplify the cDNA",
                 StepKind.PCR, ((copied, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                                (rtprimer, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
-                (raw,), geometry=PCR)
+                (raw,), geometry=PCRGeometry.unavailable(
+                    copied.state, reason="Reverse transcription yields a first-strand cDNA. "
+                    "The opposed v1.5 primer contacts are a reference for the duplex after the first copy."))
+        g.annotate(DetailView(f"{p}_libprep_step", "INFERRED — v1.5 primer contacts after the first copy",
+                              PCR.statement, state=PCR.rows()))
         reviewed.extend((forward.id, polymerase.id))
         dsn = g.input(f"{p}_dsn", "Illumina DSN normalization: 100 ng library denatured 95 °C, "
                       "re-annealed 5 h 68 °C, 2 µL DSN enzyme (1 U/µL)", MaterialKind.CATALYST)

@@ -370,10 +370,17 @@ def protocol_graph():
     graph.react("rna_index_pcr","Complete and index the RNA library",StepKind.PCR,
                 ((neutralized,InputRole.TEMPLATE),(rna_i5,InputRole.STRUCTURAL),
                  (rna_i7,InputRole.STRUCTURAL),(index_pol,InputRole.CATALYST)),(rna_lib,),
-                geometry=PCRGeometry.exact(
-                    tagmented_pair("s5","s7","cDNA"),
-                    *rna_primers,
-                    statement="Canonical Nextera s5 and s7 entry sites establish the primer footprints; cDNA insert bases vary."))
+                geometry=PCRGeometry.unavailable(
+                    neutralized.state,
+                    reason="The actual RNA-library precursor is the neutralized transposition "
+                           "product. Filled duplex capture and complete first-cycle geometry are "
+                           "not established for this route."))
+    filled_reference = PCRGeometry.exact(
+        tagmented_pair("s5", "s7", "cDNA"), *rna_primers,
+        statement="Canonical Nextera footprints on the selected class after gap filling.")
+    graph.annotate(DetailView(
+        'rna_index_pcr', 'INFERRED — RNA-library primer sites after gap filling',
+        filled_reference.statement, state=filled_reference.rows()))
     graph.sequence(rna_lib, SequencingPlan(
         library=rna_final, primers=SEQ_PRIMERS, acquired_roles=("Read 1", "Read 2"),
         read_lengths={"Read 1": 101, "Read 2": 101},

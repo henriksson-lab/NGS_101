@@ -972,6 +972,18 @@
         "Actual individual assay result and final loading amount remain open."
       ],
       "verification": "Original comparison and scraper; no reads sampled."
+    },
+    {
+      "scope": "Native host sequencing-library preparation from released twice-tagmented DNA to index PCR",
+      "locations": "Published nano-CT Methods Single-cell indexing and library prep, PMC10264246 lines 199–207; linked CG000209 Appendix A1 and separate protocols.io v2 step 53",
+      "findings": "The production PCR consumes the retained twice-tagmented mixture, whose end-completion state is unresolved. Both computed primer footprints are shown in an explicitly conditional reference view. The archived protocol-program discrepancy remains visible.",
+      "deferred": [
+        "Exact post-MeB gap state, timing of end completion, and occupied native PCR contacts."
+      ],
+      "documents": 3,
+      "round": "checkpoint-9140",
+      "reviewer": "checkpoint-9140-root",
+      "date": "2026-12-06"
     }
   ],
   "checkpoint_5380_scope": "Reconfirm readout and quantitative stage scope without reviewing upstream reagent engineering or examining sequence reads."

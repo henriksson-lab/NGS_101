@@ -387,7 +387,8 @@ def protocol_graph() -> ProtocolGraph:
     geometry = PCRGeometry.exact(
         sense_for_indexing, PCRPrimer("PE2", PE2_PCR, anneal_nt=18),
         PCRPrimer("PE1 index 1", PE1_INDEX1, anneal_nt=16),
-        statement="PE2 and PE1 face inward over the paired tag-retaining cDNA.")
+        statement="The two local contacts project the sense strand of the paired diagnostic cDNA. "
+                  "They face inward on the representative paired product within the analytical PCR.")
     amplicon = pcr_product(geometry, forward_oligo, reverse_oligo,
                            name="Representative inDrop v2 index 1 library", whole_placeholders=True)
     dye = graph.input("diagnostic_evagreen", "EvaGreen reporter for the diagnostic reaction",

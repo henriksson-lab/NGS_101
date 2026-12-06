@@ -375,7 +375,7 @@ def _index_pcr_geometry(g, key, template, ad1, p7, polymerase):
     paired = Scene.duplex(list(reference), label=reference.name)
     paired.strand("companions", [role("Other end classes in the same PCR preparation")])
     filled = g.product(key+"_filled", "Mixed preparation after the initial hold",
-                       MaterialKind.MOLECULAR, state=paired, inferred=True)
+                       MaterialKind.MOLECULAR, state=paired, chemical_state=reference, inferred=True)
     g.react(key+"_initial_hold", "INFERRED — fill selected ends during the initial 72 °C hold",
             StepKind.EXTENSION, ((template, InputRole.TEMPLATE), (ad1, InputRole.STRUCTURAL),
                                  (p7, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),

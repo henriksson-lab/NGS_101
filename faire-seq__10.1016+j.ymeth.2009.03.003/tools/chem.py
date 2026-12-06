@@ -435,7 +435,7 @@ def protocol_graph():
             ((daughter,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),
              (pfu,R.CATALYST),(dntps,R.STRUCTURAL),(buffer,R.CONDITION)),
             (library,), geometry=PCRGeometry.exact(
-                FINAL_LIBRARY,
+                daughter.chemical_state,
                 PCRPrimer('Genomic primer 1.1',TRUSEQ_P5_FULL,len(TRUSEQ_P5_FULL)),
                 PCRPrimer('Genomic primer 2.1',REVERSE_PRIMER,len(REVERSE_PRIMER)),
                 statement='Both whole primers pair on the representative daughter. '

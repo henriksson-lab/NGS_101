@@ -7,7 +7,7 @@ from chemdraw import Construct,Scene,Segment,complement_segments,feature,revcomp
 from protocol_graph import (AnnotationSlot, Disposition, Highlight, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind, Terminal)
 from protocol_model import molecule, role
-from pcr import PCRGeometry, PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, StrandPCRGeometry
 from adapter_ligation import AdapterLigationGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
 
@@ -107,8 +107,11 @@ def protocol_graph():
     recovery_source = TABLE_2B + ", Protocol Steps 1.5 and 4.1 (flanking molecular states)"
     recovery = graph.input("gem_recovery", "GEM recovery conditions unassigned for the 2017 workflow",
                            MaterialKind.CONDITION, inferred=True, source=recovery_source)
+    first_template = Scene()
+    first_template.strand("first cDNA strand", tuple(switched.state),
+                          label="Recovered reverse-transcript product")
     recovered = graph.product("recovered", "Recovered barcoded cDNA for amplification",
-                              MaterialKind.MOLECULAR, state=switched.state,
+                              MaterialKind.MOLECULAR, state=first_template,
                               inferred=True, source=recovery_source)
     graph.react("recover", "INFERRED — recover barcoded cDNA from GEMs for amplification",
                 StepKind.EXTRACTION,
@@ -128,9 +131,11 @@ def protocol_graph():
     graph.react("preamp", "Amplify cDNA between Partial Read 1 and the Non-Poly(dT) handle", StepKind.PCR,
                 ((recovered, InputRole.TEMPLATE), (pf, InputRole.STRUCTURAL),
                  (pr, InputRole.STRUCTURAL), (pol, InputRole.CATALYST)), (amplified,),
-                geometry=PCRGeometry.exact(amplified_cdna(),
-                    PCRPrimer("Partial Read 1", CDNA_FORWARD), PCRPrimer("Non-Poly(dT)", CDNA_REVERSE),
-                    statement=TABLE_2B + ", Protocol 4.1 prints both cDNA Primer Mix oligos; they flank the bead end and the RT-primer handle."))
+                geometry=StrandPCRGeometry(
+                    recovered.state,
+                    (PCRStrandContact("first cDNA strand", pf.id, pf.state, len(CDNA_FORWARD)),),
+                    TABLE_2B + ", Protocol 4.1: Partial Read 1 pairs on the recovered first strand. "
+                    "The Non-Poly(dT) primer contacts the complementary daughter."))
     gex_stock = graph.product("gex_cdna_input", "Amplified cDNA routed to 5′ GEX library construction",
                               MaterialKind.MOLECULAR, state=amplified.state)
     graph.react("select_gex_route", "Use the amplified-cDNA route for 5′ Gene Expression",
@@ -185,7 +190,7 @@ def protocol_graph():
     graph.react("index_pcr", "Select the bead-derived end and add P5, i7 and P7", StepKind.PCR,
                 ((adapted, InputRole.TEMPLATE), (index_f, InputRole.STRUCTURAL),
                  (index_r, InputRole.STRUCTURAL), (index_pol, InputRole.CATALYST)), (library,),
-                geometry=PCRGeometry.exact(ligation_product(),
+                geometry=PCRGeometry.exact(adapted.state,
                     PCRPrimer("P5 - Partial Read 1", INDEX_FORWARD, anneal_nt=13),
                     PCRPrimer("P7 - Sample Index - Partial Read 2", INDEX_REVERSE, anneal_nt=21),
                     statement=TABLE_2B + ", Protocol 6.5: the P5 primer's 3' 13 nt anneal to Partial Read 1 and the P7 primer's 3' 21 nt to the ligated adaptor (computed from the printed oligos)."))

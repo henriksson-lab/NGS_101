@@ -149,7 +149,7 @@ def library_pcr_geometry(opened):
         duplex, Construct([Segment("universal PCR primer", f)]), universal_nt,
         "Representative reciprocal copy within the same PCR.",
     ).product("Representative indexed library copy")
-    return geometry, product
+    return first_copy, geometry, product
 
 
 def protocol_graph():
@@ -277,16 +277,31 @@ def protocol_graph():
     g.react('postcut_resuspend', 'Air-dry and resuspend the pellet in water', S.GENERIC,
             ((x, R.TEMPLATE), (water, R.CONDITION)), (dissolved,), changes_molecule=False)
     x = dissolved
-    pcr_geometry, amplified = library_pcr_geometry(x.state)
+    first_extension, pcr_geometry, amplified = library_pcr_geometry(x.state)
     f=g.input('forward','SourceNexprimerUterminalPSbond',K.OLIGO,state=Construct([Segment('sourceprimerU',il.NEBNEXT_UNIVERSAL_PRIMER)]),chemical_state=PSPrimer(il.NEBNEXT_UNIVERSAL_PRIMER,len(il.NEBNEXT_UNIVERSAL_PRIMER)-2));r=g.input('reverse','SourceB01primercomponentterminalPSbond;notstudysampleassignment',K.OLIGO,state=reverse_primer(),chemical_state=PSPrimer(il.P7+'CGTGAT'+il.TRUSEQ_READ2,len(il.P7+'CGTGAT'+il.TRUSEQ_READ2)-2));cat=g.input('phusion','Phusion DNA polymerase',K.CATALYST)
     pcr_source = 'He et al. published Supplementary Protocol, PCR Library amplification'
     buffer = g.input('pcr_phusion_buffer', 'Phusion reaction buffer', K.CONDITION, source=pcr_source)
     nucleotides = g.input('pcr_dntps', 'Separate deoxynucleotide mix for amplification',
                          K.MOLECULAR, source=pcr_source)
     g.declare_reviewed_scope((buffer.id, nucleotides.id), pcr_source)
-    xout=g.product('pcr_product','Source15–18cyclePCRcopiesplusoriginalDNA/cutoligoremnants/unextendedprimers,reagents;fullproductgeometryunassembled',K.MOLECULAR,state=amplified)
-    g.react('pcr','PublishedSIPhusion15–18cycles;notuniversallyAM18',S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST),
-             (buffer,R.CONDITION),(nucleotides,R.STRUCTURAL)),(xout,),geometry=pcr_geometry)
+    pcr_supplies = ((f, R.STRUCTURAL), (r, R.STRUCTURAL), (cat, R.CATALYST),
+                    (buffer, R.CONDITION), (nucleotides, R.STRUCTURAL))
+    first_view = Scene()
+    first_view.strand("retained opened strand", x.state.segments,
+                      label="Retained BamHI-opened template")
+    first_view.strand("new B01 daughter", pcr_geometry.template.segments,
+                      label="INFERRED selected B01 first copy")
+    first_copy = g.product('pcr_first_copy', 'Same PCR with the selected first daughter and original template',
+                           K.MOLECULAR, state=first_view, chemical_state=pcr_geometry.template,
+                           source=pcr_source, inferred=True)
+    g.react('pcr_initiation', 'INFERRED — make the first B01-primed copy in the PCR',
+            S.EXTENSION, ((x, R.TEMPLATE), *pcr_supplies), (first_copy,),
+            source=pcr_source, reason=first_extension.statement)
+    xout = g.product('pcr_product', 'Amplified copies with unassigned retained reaction components',
+                     K.MOLECULAR, state=amplified)
+    g.react('pcr', 'Amplify in the same Phusion PCR (published program: 15–18 cycles)',
+            S.PCR, ((first_copy, R.TEMPLATE), *pcr_supplies), (xout,),
+            geometry=pcr_geometry, source=pcr_source)
     selected_gel = cleanup(g, 'gel', xout, 'Excise the target region from the 2% agarose gel',
                            state=xout.state)
     dissolution = g.input('dissolve_gel_stock', 'Buffer QG and isopropanol', K.CONDITION)
@@ -344,7 +359,7 @@ def protocol_graph():
         'circle', 'cut_oligo', 'anneal_cut', 'bamhi_stock', 'bamhi',
         'postcut_ethanol_condition', 'postcut_ethanol', 'postcut_wash_condition',
         'postcut_wash', 'postcut_resuspend_stock', 'postcut_resuspend', 'forward', 'reverse', 'phusion',
-        'pcr', 'gel_condition', 'gel', 'dissolve_gel_stock', 'dissolve_gel',
+        'pcr_initiation', 'pcr', 'gel_condition', 'gel', 'dissolve_gel_stock', 'dissolve_gel',
         'minelute_bind_condition', 'minelute_bind', 'minelute_wash_condition', 'minelute_wash',
         'minelute_elute_condition', 'minelute_elute', 'bioanalyzer', 'bioanalyzer_instrument', 'assess_library', 'library_identity', 'library',
     ), SOURCE)
@@ -393,6 +408,8 @@ def selftest():
     c('Fill-in wash preserves the inferred filled strand',
       g.materials['wash_fill_kept'].state is g.materials['fill_product'].state, True)
     c('sourceqPCRdoesnotfeedcircle',g.steps['denature'].inputs[0].material,'library_11ul')
+    c('PCR geometry uses the copy made from the reopened strand in the same tube',
+      g.steps['pcr'].geometry.template is g.materials['pcr_first_copy'].chemical_state, True)
     c('cutdebrisreachessourceethanolcleanup',g.steps['postcut_ethanol'].inputs[0].material,'bamhi_product')
     c('noRNA-templateassumptionfromiCLIPancestry','reverse_transcription' not in g.steps,True)
     c('Selected publication scope passes the graph gate',g.publication_problems(),[])

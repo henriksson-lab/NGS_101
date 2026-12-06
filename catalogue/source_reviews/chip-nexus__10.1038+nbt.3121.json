@@ -291,6 +291,18 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "11 focused checks and public build"
+    },
+    {
+      "scope": "Selected reopened chromatin library strand through the first primed copy in the same PCR",
+      "locations": "Published Supplementary Protocol MOESM434, PCR Library amplification and oligo table; source B01, universal primer and cut oligo sections",
+      "findings": "The source describes one Phusion PCR. An inferred B01-primed substep derives a daughter directly from the retained reopened strand, and the reciprocal footprint takes that daughter as its molecular input. Original templates remain co-present.",
+      "deferred": [
+        "Additional product classes, native genomic interval and alternative occupied ends."
+      ],
+      "documents": 1,
+      "round": "checkpoint-9140",
+      "reviewer": "checkpoint-9140-root",
+      "date": "2026-12-06"
     }
   ],
   "independent_implementation_review": {

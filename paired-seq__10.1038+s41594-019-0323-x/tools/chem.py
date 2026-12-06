@@ -271,7 +271,8 @@ def _founding_preamp(pf: Construct, pr: Construct):
                         unpaired=tuple(part.name for part in opposite if part.is_role_token()))
         geometries[kind] = PCRGeometry.exact(
             duplex, PCRPrimer("PA-R", PA_R, len(PA_R)), PCRPrimer("PA-F", PA_F, len(PA_F)),
-            statement=f"Both Table 1 primers face inward on the founding {kind} duplex.")
+            statement=f"Both Table 1 primers face inward on the {kind} founding duplex "
+                      "projected from the mixed PCR substrate. Occupancy of other molecules is unassigned.")
         if kind == "ATAC":
             atac_contacts = first, second
     products.strand(

@@ -69,9 +69,9 @@ FINAL_LIBRARY = SECOND_COPY.product("representative Set 1 indexed MAB-seq librar
 FINAL_CAPTION = "INFERRED — the vendor Set 1 primer example yields this compatible indexed molecule."
 
 
-def candidate_geometry(amplicon_id):
+def candidate_geometry(template, amplicon_id):
  return PCRGeometry.exact(
-    FINAL_LIBRARY,
+    template,
     PCRPrimer("candidate universal primer", SECOND_COPY.primer.top(), len(ADAPTER_F), inferred=True),
     PCRPrimer("candidate Index 1 primer", FIRST_COPY.primer.top(), len(ADAPTER_R) + 1, inferred=True),
     statement="INFERRED — compatible vendor Set 1 example. The exact study-era primer versions "
@@ -192,14 +192,16 @@ def protocol_graph():
  g.react("first_universal_extension","INFERRED — universal-primer extension within the same preamplification",
          S.EXTENSION,((first_copy,R.TEMPLATE),(forward,R.STRUCTURAL),(kapa,R.CATALYST),
                       (kapa_nt,R.STRUCTURAL)),(second,first_retained),geometry=SECOND_COPY,source=SET1_MANUAL)
- pre=g.product('preamplified','five-cycle preamplified DNA',K.MOLECULAR,state=indexed_duplex())
+ pre=g.product('preamplified','five-cycle preamplified DNA',K.MOLECULAR,state=indexed_duplex(),
+               chemical_state=second.chemical_state)
  g.react('preamp','Continue the same KAPA Uracil+ preamplification (five cycles total)',S.PCR,
          ((second,R.TEMPLATE),(original,R.TEMPLATE),(first_retained,R.TEMPLATE),
           (forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(kapa,R.CATALYST),(kapa_nt,R.STRUCTURAL),
-          (kapa_buffer,R.CONDITION)),(pre,),geometry=candidate_geometry("preamplified"))
+          (kapa_buffer,R.CONDITION)),(pre,),geometry=candidate_geometry(second.chemical_state, "preamplified"))
  split=g.input('split_condition','reserve analytical aliquot for qPCR cycle determination',K.CONDITION)
  qc=g.product('qpcr_aliquot','aliquot for qPCR',K.QC,state=pre.state)
- retained=g.product('retained_preamp','retained material for scaled-up final PCR',K.MOLECULAR,state=pre.state)
+ retained=g.product('retained_preamp','retained material for scaled-up final PCR',K.MOLECULAR,state=pre.state,
+                    chemical_state=pre.chemical_state)
  g.react('split_qpcr','Reserve qPCR aliquot; retain library material',S.SPLIT,((pre,R.TEMPLATE),(split,R.CONDITION)),(qc,retained))
  cycles=g.product('final_cycle_choice','qPCR-determined cycle choice for the production PCR',K.CONDITION)
  consumed_qc=g.product('qpcr_assayed','Assayed material from the analytical qPCR aliquot',K.QC)
@@ -209,7 +211,7 @@ def protocol_graph():
  g.mark_terminal(Terminal(consumed_qc.id,Disposition.QC,
                           'The assayed material is separate from the retained production stock.'))
  amp=g.product('amplified','scaled-up PCR products',K.MOLECULAR,state=indexed_duplex())
- g.react('final_pcr','INFERRED geometry — scaled-up PCR at qPCR-determined cycle count',S.PCR,((retained,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(kapa,R.CATALYST),(kapa_nt,R.STRUCTURAL),(kapa_buffer,R.CONDITION),(cycles,R.CONDITION)),(amp,),geometry=candidate_geometry('amplified'))
+ g.react('final_pcr','INFERRED geometry — scaled-up PCR at qPCR-determined cycle count',S.PCR,((retained,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(kapa,R.CATALYST),(kapa_nt,R.STRUCTURAL),(kapa_buffer,R.CONDITION),(cycles,R.CONDITION)),(amp,),geometry=candidate_geometry(retained.chemical_state, 'amplified'))
  end_a = role('study library end A, member unassigned')
  end_b = role('study library end B, member unassigned')
  native_library = Scene.duplex([end_a, Segment('paired bisulfite-derived insert', 'XXX...XXX', placeholder=True), end_b],

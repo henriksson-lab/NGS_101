@@ -11,7 +11,7 @@ import nextera as nx
 import seqprimers as sp
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
-                            SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind,
+                            SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind, DetailView,
                             Terminal)
 from protocol_model import molecule, role
 
@@ -232,15 +232,19 @@ def protocol_graph():
     unselected = g.product("unselected_fragments",
                            "candidate fragments without a capture-tag end (internal Tn5 fragments)",
                            MaterialKind.MOLECULAR, inferred=True)
+    contact_reference = PCRGeometry.exact(
+        tes_template,
+        PCRPrimer("P5 index primer", P5_OUTER + "N" * 8 + P5_INNER, len(CAPTURE_TAG)),
+        PCRPrimer("P7 index primer", P7_OUTER + "N" * 8 + P7_INNER, len(P7_INNER)),
+        statement="The source capture tag and inferred S7 arm can face inward on a filled TES fragment.")
     g.react("end_capture_pcr", "One end-capture index PCR amplifies both cDNA ends", StepKind.PCR,
             ((tagmented, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL), (p7, InputRole.STRUCTURAL),
              (polymerase, InputRole.CATALYST)), (captured, unselected), source=METHODS,
-            geometry=PCRGeometry.exact(
-                tes_template,
-                PCRPrimer("P5 index primer", P5_OUTER + "N" * 8 + P5_INNER, len(CAPTURE_TAG)),
-                PCRPrimer("P7 index primer", P7_OUTER + "N" * 8 + P7_INNER, len(P7_INNER)),
-                statement="INFERRED — the capture tag and S7 are present before indexing. "
-                          "Flow-cell and index tails are added by PCR; the TSS end shares the sites."))
+            geometry=PCRGeometry.unavailable(
+                tagmented.state, reason="Methods supply the two primers. The physical incoming "
+                "mixture still has unassigned mosaic-end occupancy and fill-in state."))
+    g.annotate(DetailView("end_capture_pcr", "INFERRED — paired contacts on a filled TES fragment",
+                          contact_reference.statement, state=contact_reference.rows()))
     g.mark_terminal(Terminal("unselected_fragments", Disposition.UNRESOLVED,
                              "Derived candidate: no capture-tag site for the P5 index primer, so not exponentially "
                              "amplified; the 200–300 bp selection is the only separation described."))

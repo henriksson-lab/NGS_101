@@ -22,7 +22,7 @@ from circular import circularize_ssdna
 from circular import CircularizationGeometry
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from protocol_graph import (DetailView, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
 
 TITLE = "miCLIP — single-nucleotide m6A/m6Am mapping"
@@ -309,10 +309,15 @@ def protocol_graph():
     graph.react("library_pcr", "PCR-amplify the linearized cDNA (18–21 cycles)", StepKind.PCR,
                 ((opened, InputRole.TEMPLATE), (fwd, InputRole.STRUCTURAL),
                  (rev, InputRole.STRUCTURAL), (pol, InputRole.CATALYST)), (library,),
-                geometry=PCRGeometry.exact(
-                    template, PCRPrimer("P5 Solexa", P5_SOLEXA, anneal_nt=len(revcomp(RT_LEFT))),
-                    PCRPrimer("P3 Solexa", P3_SOLEXA),
-                    statement="INFERRED — P5 Solexa 3′ end pairs with the RT-primer arm and P3 Solexa 3′ end with the L3 copy (2017 oligos)."))
+                geometry=PCRGeometry.unavailable(
+                    opened.state, reason="BamHI opens the single-stranded cDNA. Opposed primer contacts "
+                    "belong to a later duplex reference after a founding copy."))
+    reference = PCRGeometry.exact(
+        template, PCRPrimer("P5 Solexa", P5_SOLEXA, anneal_nt=len(revcomp(RT_LEFT))),
+        PCRPrimer("P3 Solexa", P3_SOLEXA),
+        statement="The 2017 oligos support these contacts on the corresponding copied duplex.")
+    graph.annotate(DetailView("library_pcr", "INFERRED — primer contacts on the later duplex",
+                              reference.statement, state=reference.rows()))
     graph.sequence(library, SequencingPlan(library=FINAL_LIBRARY,
                                            primers=tuple(SEQ_PRIMERS),
                                            read_lengths=READ_LENGTHS))

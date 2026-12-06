@@ -224,7 +224,7 @@ def protocol_graph():
     g.react("amplify_cid", "PCR-amplify the CID template (12 cycles)", StepKind.PCR,
             ((clean_cid, InputRole.TEMPLATE), (dnb_f, InputRole.STRUCTURAL), (dnb_r, InputRole.STRUCTURAL),
              (chip_pol, InputRole.CATALYST)), (amplified_cid,),
-            geometry=PCRGeometry.exact(chip_linear_template(), PCRPrimer("DNB library F", DNB_F, anneal_nt=len(DNB_F)),
+            geometry=PCRGeometry.exact(clean_cid.state, PCRPrimer("DNB library F", DNB_F, anneal_nt=len(DNB_F)),
                                        PCRPrimer("DNB library R", DNB_R, anneal_nt=len(DNB_R)),
                                        statement="Key Resources Table DNB library F/R match the oligo1 5′ end and the oligo2 3′ end; Methods give 12 cycles and AMPure cleanup. The primer pairing to these printed oligos is computed."))
     cid_pcr_beads = g.input("cid_pcr_beads", "AMPure XP for the separate post-PCR cleanup",

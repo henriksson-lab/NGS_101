@@ -11,7 +11,7 @@ from batch_ngs import seg
 from chemdraw import Construct, MolecularState, Scene, Segment, Workflow, feature, oligo, revcomp
 from pcr import PCRGeometry, PCRPrimer
 from tagmentation import loaded_tn5_adapter
-from protocol_graph import (AnnotationSlot, Disposition, InputRole, MaterialKind, ProtocolGraph,
+from protocol_graph import (AnnotationSlot, DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind, Terminal)
 from protocol_model import molecule, role
 
@@ -198,13 +198,15 @@ def workflow():
     w.react("Anneal MeB to Tn5_Rev and load standard Tn5",
             loaded(meb_parts(), "MeB mosaic end", "MeB-only Tn5").rows(),
             name="MeB-only transposome")
+    mixture = second_tagmentation_mixture()
     w.react("Tagment the linear products with MeB-only Tn5",
-            second_tagmentation_mixture().rows(),
+            mixture.rows(),
             name="Twice-tagmented DNA mixture",
             note="The second transfer produces a DNA mixture. The duplex used to calculate PCR sites "
                  "represents the end-competent class after end completion.")
-    geometry = pcr_geometry()
-    w.pcr("Amplify with the 10x scATAC SI-PCR reagents", geometry,
+    w.pcr("Amplify with the 10x scATAC SI-PCR reagents",
+          PCRGeometry.unavailable(mixture,
+                                  reason="End completion and native primer occupancy remain unresolved."),
           Scene.duplex(list(FINAL_LIBRARY), label="nano-CT sequencing library").rows(),
           name="nano-CT sequencing library")
     return w
@@ -334,7 +336,15 @@ def protocol_graph():
                 StepKind.PCR,
                 ((pcr_template, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
-                (library,), geometry=pcr_geometry())
+                (library,), geometry=PCRGeometry.unavailable(
+                    pcr_template.state, reason="The recovered twice-tagmented mixture does not establish "
+                                               "the precise end-completion state or occupied PCR sites."))
+    graph.annotate(DetailView(
+        "library_pcr", "INFERRED — SI-PCR contacts on an end-completed reference",
+        "This view uses a candidate with both termini completed. The defining source does not establish "
+        "the physical state of every twice-tagmented molecule or when the remaining ends are completed.",
+        pcr_geometry(),
+    ))
     first_beads = graph.input("first_size_selection_beads", "SPRIselect for 0.4× selection",
                              MaterialKind.SELECTION, source=ATAC_GUIDE + " Step 4.2")
     supernatant = graph.product("first_size_selection_supernatant",

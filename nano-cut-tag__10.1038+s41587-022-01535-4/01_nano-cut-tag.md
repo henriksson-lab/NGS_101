@@ -22,7 +22,7 @@ Defining paper: Bartosovic et al., *Nature Biotechnology* (2023), [doi:10.1038/s
 - 🟢 The page lists the source's full BcdA/B/C × 0N–3N adapter family. The
   public reaction graph draws the representative BcdB_0N/H3K27ac branch; the other
   members differ only in the modality barcode and variable sequencing stagger.
-- 🟢 The linked 10x Chromium Next GEM Single Cell ATAC v1.1 guide CG000209 Rev G, Appendix A1 (lines 3729–3829 in the extracted copy), prints the gel-bead P5–N16–partial Read1N oligo and SI-PCR primer scaffolds. The cell barcode and sample index are variable windows. The model now locates both SI-PCR sites: the forward primer binds the P5 end, and the reverse primer binds the 15-base partial Read2N arm while carrying P7 and the sample index as a 5′ tail. The index placeholder does not assign an experimental plate member.
+- 🟢 The linked 10x Chromium Next GEM Single Cell ATAC v1.1 guide CG000209 Rev G, Appendix A1 (lines 3729–3829 in the extracted copy), prints the gel-bead P5–N16–partial Read1N oligo and SI-PCR primer scaffolds. The cell barcode and sample index are variable windows. On the inferred end-completed reference, the forward primer binds the P5 end, and the reverse primer binds the 15-base partial Read2N arm while carrying P7 and the sample index as a 5′ tail. The index placeholder does not assign an experimental plate member.
 - 🟢 The author protocol's optional-barcode citation to Amini et al. 2014
   (doi:10.1038/ng.3119) leads to its original Supplementary Table 4. Rows 9–11
   print the same P5 adapter scaffold and first three eight-base barcodes as the
@@ -100,7 +100,7 @@ Defining paper: Bartosovic et al., *Nature Biotechnology* (2023), [doi:10.1038/s
 
 ### Post-MeB template and final PCR program
 
-The published Methods carry the MeB reaction through Zymo column purification directly to sample-index PCR. The precursor now represents the recovered DNA mixture. The primer binding calculation uses an inferred end-competent duplex class. The exact gap state after MeB transfer and timing of end completion remain unresolved.
+The published Methods carry the MeB reaction through Zymo column purification directly to sample-index PCR. The precursor now represents the recovered DNA mixture. The separate primer-binding view uses an inferred end-completed duplex. Native occupancy in the recovered mixture remains unresolved. The exact gap state after MeB transfer and timing of end completion remain unresolved.
 
 The published Methods and the referenced 10x CG000209 Rev F Step 4.1 list an initial 98 °C denaturation. The authors' protocols.io v2 step 53 lists a preceding five-minute 72 °C hold and 13 cycles. The graph follows the published 11–15-cycle route.
 

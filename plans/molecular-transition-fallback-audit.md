@@ -5209,3 +5209,12 @@ obligations. One graph item can cover several missing requirements.
 Work first where a specific original can resolve the model or readout,
 then rebuild and check the full publication conditions before changing
 catalogue status.
+
+### Checkpoint 9140 verify PCR geometry against retained precursors
+
+The graph scan flagged 56 protocols in which a declared PCR footprint
+uses a state object separate from the retained molecular input. Inspect
+each selected reaction to distinguish a valid projection of a retained
+strand from a footprint taken from an expected product or comparator.
+Derive supported contacts from the actual precursor. Keep separate
+reference views conditional where native occupancy remains unresolved.

@@ -10,7 +10,7 @@ from types import SimpleNamespace
 from chemdraw import Construct, MolecularState, Scene, Segment, feature, revcomp
 import seqprimers as sp
 from pcr import PCRGeometry, PCRPrimer
-from protocol_graph import (Disposition, Highlight, InputRole, MaterialKind, ProtocolGraph,
+from protocol_graph import (DetailView, Disposition, Highlight, InputRole, MaterialKind, ProtocolGraph,
                             SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind,
                             Terminal)
 from protocol_model import chain, molecule, role
@@ -322,6 +322,10 @@ def protocol_graph():
             ((cleared, InputRole.TEMPLATE), (amp, InputRole.STRUCTURAL),
              (hotstart, InputRole.CATALYST)), (preamp,), source=METHODS + " line 215",
             geometry=geometries[1])
+    g.annotate(DetailView("preamplify", "INFERRED — common primer contacts on the selected cDNA",
+                          "The active cDNA geometry is one projection of the retained mixed "
+                          "preparation. The original DNA and residual digest products remain "
+                          "separate physical companions.", state=geometries[1].rows()))
 
     ampure = g.input("ampure_1", "AMPure XP beads", MaterialKind.SELECTION)
     purified = g.product("purified_preamp", "purified preamplified product (diluted to 0.1 ng/µl)",

@@ -317,7 +317,9 @@ def protocol_graph():
                   "of the prior amplification end.",
     )
     graph.annotate(DetailView("library_pcr", "INFERRED — conditional primer-facing precursor",
-                              conditional.statement, state=conditional))
+                              conditional.statement + " This comparison requires both ends on the "
+                              "same retained post-DSN molecule, which the Methods do not establish.",
+                              state=conditional))
     graph.sequence(library, SequencingPlan(
         library=FINAL_LIBRARY, primers=SEQ_PRIMERS,
         acquired_roles=tuple(p.role for p in SEQ_PRIMERS),
