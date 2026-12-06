@@ -77,9 +77,10 @@
       "id": "rosenberg2018",
       "role": "predecessor",
       "locator": "https://doi.org/10.1126/science.aam8999",
-      "availability": "available",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Article reference14 explicitly supports similarity of multiplexing strategy. Original not followed in capped pass; no oligo or enzyme inheritance."
+      "reason": "Verified indexing-strategy antecedent for the single-cell analogy. No ACT-seq bulk reagent or library assignment inherits from this comparator.",
+      "inspection_scope": "ACT-seq published JATS lines 59 and 101; DOI-matched Rosenberg et al. 2018 accepted manuscript PMC7643870, introductory section lines 58 and 70 and Figure 1A caption."
     },
     {
       "id": "cusanovich2015",
@@ -173,6 +174,19 @@
       "deferred": [
         "Protocol Exchange published version 10.1038/protex.2019.026, exact original still open",
         "Rosenberg 2018 indexing analogy and historical Illumina guide"
+      ]
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4700",
+      "reviewer": "primary-curator",
+      "date": "2026-12-06",
+      "scope": "Bounded delegated-source and native acquisition check",
+      "locations": "ACT-seq published JATS lines 59 and 101; DOI-matched Rosenberg et al. 2018 accepted manuscript PMC7643870, introductory section lines 58 and 70 and Figure 1A caption.",
+      "findings": "ACT-seq cites SPLiT-seq for the single-cell indexing strategy. The predecessor establishes a split-pool indexing analogy, with different molecules being tagged. It supplies no primer or transposase chemistry for the represented bulk ACT-seq route.",
+      "documents": 2,
+      "oligo_scraper": "Ran local source primer scanner and checked original source scope.",
+      "deferred": [
+        "Exact Protocol Exchange original 10.1038/protex.2019.026 and matching historical Illumina guide revision"
       ]
     }
   ]

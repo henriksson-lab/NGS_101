@@ -14,7 +14,15 @@
         "locations": "Original local publisher PDF, Handa et al. Nature Protocols 2020, pp. 3353–3354 steps 50–62 and 73–84.",
         "finding": "Step 62 calls for a separate analytical gel sample before optional pool and size selection. The protocol is the authority for the selected 51-cycle demonstration."
       },
-      "original": "https://doi.org/10.1038/s41596-020-0375-8"
+      "original": "https://doi.org/10.1038/s41596-020-0375-8",
+      "additional_passes": [
+        {
+          "reviewer": "bounded-source-review-4720",
+          "date": "2026-12-06",
+          "locations": "Original publisher VOR PDF s41596-020-0375-8, Procedures steps 62 and 82–84, text lines 1916–1924 and 1973–1989. Author Correction 2023 paragraphs on Fig. 2c.",
+          "finding": "The publisher distinguishes the early analytical gel, final Bioanalyzer and qPCR allocations, then usual independent PhiX sequencing spike-in. Original correction concerns a microscopy panel and does not change library QC."
+        }
+      ]
     },
     {
       "id": "supp_methods",

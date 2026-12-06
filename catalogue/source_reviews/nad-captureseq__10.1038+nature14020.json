@@ -287,6 +287,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
       "verification": "5 focused checks pass; local build and pairing pass; visible-sequence gate passes; graph remains blocked"
+    },
+    {
+      "round": "post-4720",
+      "reviewer": "checkpoint_4720_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for the disabled native analytical route.",
+      "locations": "Cahová et al. defining article Figure 1; Winz et al. 2017 Supplementary Notes, Calculation of cycle numbers for final PCR, lines 118–126",
+      "findings": "Distinguish the follow-on protocol’s diagnostic PCR aliquots from the final PCR on concentrated ligation material. This closes the disposition of that later supplement section and does not assign those workups or allocations to the 2015 experiment.",
+      "deferred": [
+        "Full 2015 defining Methods and full 2017 protocol main procedure, 2015 library orders and the meaning and allocation of adapter B N5."
+      ],
+      "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
+      "verification": "5 focused checks and private build pass; visible sequence passes; publication graph blocked"
     }
   ],
   "independent_component_recheck": {

@@ -234,6 +234,19 @@
         "Study kit revision, distal modifications, 3′ adapter and primer assignments."
       ],
       "verification": "Seven local checks passed. The page builds and passes the visible-sequence gate and pairing lint."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4720",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "historical ligation and RT reagents",
+      "locations": "Science 1162228 original SOM lines 692–710",
+      "findings": "Original SOM assigns the Illumina Small RNA Isolation Kit to both ligations and RT, with separate post-ligation immunorecovery. A later published implementation does not assign the historical reagent.",
+      "deferred": [
+        "Historical kit revision and exact occupied adapters and RT/PCR oligos."
+      ],
+      "verification": "Original comparison and bundle scraper; no reads sampled."
     }
   ]
 }

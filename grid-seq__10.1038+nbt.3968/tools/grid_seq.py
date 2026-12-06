@@ -10,7 +10,7 @@ from adapter_ligation import AdapterLigationGeometry
 from batch_ngs import seg
 from chemdraw import Construct, MolecularState, Scene, Workflow, complement_segments, feature, revcomp
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from protocol_graph import (Disposition, InputRole, Terminal, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind)
 from rna_dna_bridge import BivalentRNADNABridge
 
@@ -414,10 +414,19 @@ def protocol_graph():
                             state=FINAL_LIBRARY)
     pcr_waste = graph.product("pcr_gel_waste", "primers and off-size PCR products",
                               MaterialKind.WASTE)
-    graph.react("select_194bp", "Gel-recover the 194-bp library", StepKind.SELECTION,
-                ((amplified, InputRole.TEMPLATE), (gel10, InputRole.SELECTION)),
-                (library, pcr_waste), changes_molecule=False)
-    graph.discard(pcr_waste, "outside the recovered 194-bp band")
+    expected_negative = graph.input("parallel_negative_control",
+                                    "Parallel library-preparation negative control",
+                                    MaterialKind.MOLECULAR, source=SOURCE)
+    negative_result = graph.product("negative_control_gel_result",
+                                    "Check absence of a comparable target band in the control lane",
+                                    MaterialKind.QC)
+    graph.react("select_194bp", "Gel-recover the 194-bp library while checking the parallel negative-control lane",
+                StepKind.SELECTION, ((amplified, InputRole.TEMPLATE), (gel10, InputRole.SELECTION),
+                                     (expected_negative, InputRole.TEMPLATE)),
+                (library, pcr_waste, negative_result), changes_molecule=False)
+    graph.discard(pcr_waste, "Outside the recovered 194-bp band.")
+    graph.mark_terminal(Terminal(negative_result.id, Disposition.QC,
+                                 "Parallel analytical control outside the sequenced library."))
     graph.sequence(library, SequencingPlan(library=FINAL_LIBRARY,
                                            primers=tuple(SEQ_PRIMERS),
                                            read_lengths=READ_LENGTHS))

@@ -236,6 +236,17 @@
         "finding": "Named kit uses cellulose-bound oligo(dT)25 capture followed by washing and elution. The particular source edition and operative settings remain unassigned."
       },
       "pass_2": null
+    },
+    {
+      "id": "illumina_small_rna_v15_reve",
+      "role": "vendor",
+      "locator": "https://support.illumina.com/content/dam/illumina-support/documents/documentation/chemistry_documentation/samplepreps_legacy/SmallRNAv1.5_SamplePrep_Guide_15002615_E.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Illumina Small RNA v1.5 Sample Preparation Guide, 15002615 Rev. E, September 2010",
+      "inspection_scope": "Published RBS-seq SI pp. 5–6; Illumina Small RNA v1.5 Rev. E pp. 3, 13–19 and guide-linked vendor oligo table document 1000000002694 v22. Identify the relevant historical guide and independently confirm the vendor-listed v1.5 3′ adapter order. The guide uses the standard SRA RT primer, GX1/GX2 and single-read acquisition. RBS-seq describes barcoded RT, separate PCR and HiSeq PE101, so the reference primer models remain conditional.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -318,6 +329,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
       "verification": "13 focused checks, build and pairing pass; visible-sequence gate passes; graph remains blocked"
+    },
+    {
+      "round": "post-4720",
+      "reviewer": "checkpoint_4720_source_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Capped source provenance review for the disabled native analytical route.",
+      "locations": "Published RBS-seq SI pp. 5–6; Illumina Small RNA v1.5 Rev. E pp. 3, 13–19 and guide-linked vendor oligo table document 1000000002694 v22",
+      "findings": "Identify the relevant historical guide and independently confirm the vendor-listed v1.5 3′ adapter order. The guide uses the standard SRA RT primer, GX1/GX2 and single-read acquisition. RBS-seq describes barcoded RT, separate PCR and HiSeq PE101, so the reference primer models remain conditional.",
+      "deferred": [
+        "Exact study barcoded RT and PCR orders, occupied paired-end sequencing primer sites and original SuperScript II instructions."
+      ],
+      "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
+      "verification": "13 focused checks and private build pass; visible sequence passes; publication graph blocked"
     }
   ],
   "unlinked_page_adjudication": {

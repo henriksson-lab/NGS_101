@@ -46,6 +46,12 @@
           "date": "2026-12-06",
           "locations": "Publisher Supplementary Information Figure 2, pp. 10–11 and caption; defining published library construction Methods.",
           "finding": "Figure 2 shows computational classification by Cell Ranger and zipcode counts in its experiment. The selected tumor preparation’s Methods puts Bioanalyzer and qPCR before composition of the physical zipcode/cDNA pool."
+        },
+        {
+          "reviewer": "bounded-source-review-4720",
+          "date": "2026-12-06",
+          "locations": "Published MOESM1 original PDF Supplementary Figure 8 and caption, text lines 1798–1841, compared with AAM supplement title.",
+          "finding": "The published figure demonstrates combinatorial spatial labels by fluorescence. It supplies no acquisition mask or primer occupancy evidence for the tumor v3 RNA and zipcode libraries."
         }
       ]
     },
@@ -289,7 +295,7 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/7891292/bin/NIHMS1664825-supplement-Supplementary_Figure_8.pdf",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant",
+      "reason": "AAM supplement download remains gated. The corresponding titled figure was read in publisher MOESM1 (source_2); the AAM binary remains unverified.",
       "discovered_from": "source_5",
       "pass_1": null,
       "pass_2": null

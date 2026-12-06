@@ -319,6 +319,17 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Caltech DOI deposit and workbook checksum matched. Sheet1 RNA sequencing rows 16–19 specify RiL-19, AR17, 3Tr3 and PCR enrichers. The selected reference verifies the AR17 footprint; the ac4C-seq study did not assign these orders in the reviewed Methods."
+    },
+    {
+      "id": "gamage_2021_native_human",
+      "role": "detailed_protocol",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9103714/",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Gamage et al. Nature Protocols 16:2286–2307 (2021), doi:10.1038/s41596-021-00501-9, author manuscript PMC9103714",
+      "inspection_scope": "Defining published PMC8130014 library Methods; linked PMC9103714 Library preparation and sequencing, Steps 53–66 and human HeLa Figure 4. Read the DOI-matched detailed follow-up for native human RNA: the final cleaned cDNA library is distinct from its concentration measurement, optional sizing and platform-dependent submission aliquot. Published follow-up NextSeq/NovaSeq paired-end ranges describe that follow-up procedure and do not assign sample-specific cycles to the 2020 study.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -335,11 +346,11 @@
   "pending_linked_targets": [
     {
       "locator": "https://doi.org/10.1038/s41586-020-2418-2",
-      "scope": "Actual defining/detailed original; identity/edition/procedure reconciliation pending before inheritance"
+      "scope": "Study-specific procedure reconciliation remains open despite identified originals"
     },
     {
       "locator": "https://doi.org/10.1038/s41596-021-00501-9",
-      "scope": "Actual defining/detailed original; identity/edition/procedure reconciliation pending before inheritance"
+      "scope": "Study-specific procedure reconciliation remains open despite identified originals"
     }
   ],
   "open_questions": [
@@ -374,6 +385,20 @@
         "Final Methods scope and exact ligated adapter and library primer geometry"
       ],
       "verification": "7 checks, build and pairing, visible-sequence gate passes, publication gate remains blocked"
+    },
+    {
+      "round": "post-4720",
+      "reviewer": "checkpoint_4720_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for the disabled native analytical route.",
+      "locations": "Defining published PMC8130014 library Methods; linked PMC9103714 Library preparation and sequencing, Steps 53–66 and human HeLa Figure 4",
+      "findings": "Read the DOI-matched detailed follow-up for native human RNA: the final cleaned cDNA library is distinct from its concentration measurement, optional sizing and platform-dependent submission aliquot. Published follow-up NextSeq/NovaSeq paired-end ranges describe that follow-up procedure and do not assign sample-specific cycles to the 2020 study.",
+      "deferred": [
+        "Reconcile local study adapter and RT orders, native cleanup steps and per-sample run assignments with the 2020 source."
+      ],
+      "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
+      "verification": "7 focused checks and private build pass; visible sequence passes; publication graph blocked"
     }
   ],
   "unlinked_page_adjudication": {

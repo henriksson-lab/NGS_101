@@ -76,15 +76,21 @@
     {
       "id": "sci_atac_predecessor",
       "role": "predecessor",
-      "locator": "Cusanovich et al. sci-ATAC 2015 doi:10.1126/science.aab1601; local PMC4836442 original; supplement manual",
-      "availability": "unavailable",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4836442/ and original NIHMS776051 supplementary methods PDF",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Original main article is local but its supplementary methods and Table S2 are gated in the manifest.",
+      "reason": "The previously gated Supplementary Materials PDF is held with matching publisher accession and manifest. Method ancestry does not authorize inheriting sample-specific oligos.",
       "pass_2": {
         "reviewer": "audit_s_z",
         "date": "2026-10-16",
         "locations": "Local original sci-ATAC PMC4836442 JATS lines 37–45, 251–255; scraper run",
         "finding": "Cited combinatorial indexing predecessor loads barcoded Tn5 in first 96-well round, pools nuclei and uses second indexing; no CoBATCH-specific bases from this source."
+      },
+      "pass_1": {
+        "reviewer": "bounded-source-review-4720",
+        "date": "2026-12-06",
+        "locations": "Cusanovich et al. Science PMC4836442 JATS and registered original Supplementary Materials PDF pp. 2–3, text lines 34–62, held in the sci-ATAC bundle.",
+        "finding": "Predecessor supplement independently confirms the two rounds, custom MiSeq use and changes to its own index family. Those historical settings do not establish the CoBATCH paired-end acquisition primers or barcode fields."
       }
     },
     {

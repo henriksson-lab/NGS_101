@@ -246,9 +246,9 @@ def protocol_graph():
  graph.sequence(retained,SequencingPlan(
      library=FINAL_LIBRARY,primers=SEQ_PRIMERS,
      acquired_roles=("Read 1","Index 1 (i7)","Index 2 (i5)","Read 2"),
-     limitation="The study portal lists slide-DNA-seq, slide-RNA-seq, snRNA-seq and scWGS "
-                "sample series separately. Only the spatial DNA series is represented here; "
-                "portal metadata does not validate the paired library ends.",
+     limitation="Published Supplementary Table 2 and the study portal identify the spatial DNA sample "
+                "series separately from slide-RNA-seq, snRNA-seq and scWGS. This acquisition applies to "
+                "the spatial DNA series. Sample metadata identify the series; primer geometry remains inferred.",
      read_lengths=READ_LENGTHS,
      read_uses={"Read 1":"include","Read 2":"include",
                 "Index 1 (i7)":"demultiplex","Index 2 (i5)":"extract"}))

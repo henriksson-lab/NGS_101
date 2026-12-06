@@ -2917,3 +2917,12 @@ reagents or sequence assignments. Update the source record with the exact
 scope of that inheritance. Where sources report a run but leave the read
 mask open, preserve the known instrument and handoff without deriving
 acquired cycles from primer widths or trimmed reads.
+
+### Checkpoint 4740 source priorities
+
+Prioritize disabled entries with a verified visible sequence and a named
+remaining graph or source blocker. Identify the exact operation whose
+inputs, product or fate need evidence. Prefer an original that can close
+that gap over another read of an already checked summary. Verify the
+physical path through the graph and the publication gates before a
+catalogue status change.

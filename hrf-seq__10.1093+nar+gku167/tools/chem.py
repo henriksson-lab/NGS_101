@@ -218,6 +218,6 @@ def protocol_graph():
             changes_molecule=False,source=finishing_source)
     g.declare_reviewed_scope((beads.id,"purify_pcr",other.id,"pool_libraries",platform.id,
                               "load_library",loaded.id),finishing_source)
-    g.sequence(loaded,SequencingPlan(library=FINAL_LIBRARY,primers=SEQ_PRIMERS,acquired_roles=ACQUIRED_ROLES,read_lengths=READ_LENGTHS,read_uses=READ_USES,limitation="Methods establish paired100. Six-base sample-index sequence comes from TableS1; exact index-read acquisition is not separately specified."))
+    g.sequence(loaded,SequencingPlan(library=FINAL_LIBRARY,primers=SEQ_PRIMERS,acquired_roles=ACQUIRED_ROLES,read_lengths=READ_LENGTHS,read_uses=READ_USES,limitation="Methods specify an Illumina HiSeq 2 × 100 paired-end run. Table S1 supplies the six-base sample index; exact index-read acquisition remains unassigned."))
     g.declare_reviewed_scope(("input","split","fenton","cleave","ethanol","recover_probed","rt_primer","rt_enzyme","rt","rt_cleanup","rt_recovery","adapter","ligase","ligate","ligation_beads","ligation_cleanup","library_forward","library_reverse","library_polymerase","pcr_first_copy","pcr_reverse_copy","pcr_complete_duplex","library_pcr","library_size_selection","library_cleanup","library_library"),SOURCE)
     return g.require_publishable()

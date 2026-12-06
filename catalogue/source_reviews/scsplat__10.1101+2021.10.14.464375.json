@@ -71,7 +71,6 @@
         "locations": "NAR version of record p. 2, Adapter annealing and Library construction",
         "finding": "The earlier source prints the same 3-prime ss1 adapter pair and uses two ligations plus differently specified PCR oligos. Only the matching ss1 sequence context applies to the scSPLAT adapter check."
       }
-
     },
     {
       "id": "preprint_data_1",
@@ -283,6 +282,19 @@
         "Historical Zymo and linked low-volume conversion instructions"
       ],
       "verification": "Source transcription suite, public page build and pairing, model footprint/strand checks, source guard, chemistry, notes and source schema."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4720",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "modified ss1 pair provenance",
+      "locations": "Published successor DOI 10.1038/s41598-022-09798-2, PMC8986790 Methods 131 and MOESM1 Table S1",
+      "findings": "The published route names original SPLAT for adapter sequence ancestry with modified terminal blocks. The printed ss1b ordering controls the model despite the separate ss2b label, already flagged in the schematic.",
+      "deferred": [
+        "Unexplained ss2b label, exact selected NEBNext dual-index stock and occupied primer sites."
+      ],
+      "verification": "Original comparison and bundle scraper; no reads sampled."
     }
   ]
 }

@@ -255,6 +255,17 @@
         "finding": "Matched HeLa mRNA IP/input replicate B runs SRR2086046 and SRR2086047 are HiSeq 2000, single-end with 50 mean deposited bases per spot. Cycle allocation and molecular primer geometry are not established."
       },
       "pass_2": null
+    },
+    {
+      "id": "dominissini_2013_library",
+      "role": "predecessor",
+      "locator": "https://www.academia.edu/5541949/Nprot",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Dominissini et al. Nature Protocols 8:176–189 (2013), doi:10.1038/nprot.2012.148, mirrored typeset text",
+      "inspection_scope": "Defining Nature author manuscript m1A-seq subsection and ref. 51; cited protocol pp. 178 and 182–183, Procedure steps 13–28. Read the cited predecessor’s immunoprecipitation, competitive elution and library sections. Its kit procedure begins at first-strand synthesis after IP, and describes 36-cycle GAIIx acquisition. The defining m1A paper specifies its own antibody handling, library kit choices and acquisition; the precursor kit and run do not establish the study geometry.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -372,6 +383,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
       "verification": "6 focused checks pass; local build and pairing pass; visible-sequence gate passes; graph remains blocked"
+    },
+    {
+      "round": "post-4720",
+      "reviewer": "checkpoint_4720_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for the disabled native analytical route.",
+      "locations": "Defining Nature author manuscript m1A-seq subsection and ref. 51; cited protocol pp. 178 and 182–183, Procedure steps 13–28",
+      "findings": "Read the cited predecessor’s immunoprecipitation, competitive elution and library sections. Its kit procedure begins at first-strand synthesis after IP, and describes 36-cycle GAIIx acquisition. The defining m1A paper specifies its own antibody handling, library kit choices and acquisition; the precursor kit and run do not establish the study geometry.",
+      "deferred": [
+        "Exact historical m1A-study NEBNext and TruSeq revisions, read cycle assignment and both occupied primer sites."
+      ],
+      "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
+      "verification": "6 focused checks and private build pass; visible sequence passes; publication graph blocked"
     }
   ],
   "checkpoint_3500": {

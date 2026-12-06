@@ -217,6 +217,19 @@
       ],
       "oligo_scraper": "Ran the defining source bundle scraper. No additional primer order assignments.",
       "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4700",
+      "reviewer": "primary-curator",
+      "date": "2026-12-06",
+      "scope": "Bounded delegated-source and native acquisition check",
+      "locations": "Published HRF-seq PMC4005689 JATS Methods, Sequencing library preparation line 40; tested exact chapter DOI and adjacent methods reference.",
+      "findings": "The defining work specifies an Illumina HiSeq paired-end 100-base run following physical size selection and cleanup. This locally establishes the instrument and both reads. Index-read acquisition and further details of the cited cDNA ligation chapter remain open.",
+      "documents": 1,
+      "oligo_scraper": "Ran local source primer scanner and checked original source scope.",
+      "deferred": [
+        "Exact original cDNA ligation chapter and Fenton predecessor; index-read acquisition"
+      ]
     }
   ]
 }

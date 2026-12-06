@@ -1023,6 +1023,19 @@
       ],
       "scope": "Independent implementation-only critical review using released protocol declarations and parent-supplied frozen source scope. No original documents inspected; automated source suites/guards run. Does not supply an independent original-source absence pass, change historical status, or accept missing-information claims.",
       "verification": "Source suite2pass; pagebuild; chemistry36steps0contradictions; pairing0; guard0exact0failed5unassigned across3; diffcheckpass."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4720",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "native library kit precedence",
+      "locations": "Published Nature Methods MOESM254 Fig. 1c, cited PMC3215028 Library Preparation line 1232",
+      "findings": "Figure specifies TruSeq after dA tailing and recovery. The cited older method names PE-930-1001 with cleanup exceptions, which does not establish a matching ordered adapter set.",
+      "deferred": [
+        "Henikoff original supplement inaccessible per source record; selected TruSeq orders and study indexes remain open."
+      ],
+      "verification": "Original comparison and bundle scraper; no reads sampled."
     }
   ],
   "reb1_sample_run_review": {

@@ -359,7 +359,27 @@ def _local_graph(d, final, primers):
                 (selected, flowthrough), changes_molecule=False, source=proc + "73–81")
     graph.discard(flowthrough, "Removed while the selected library is recovered in the eluate.")
     graph.declare_reviewed_scope((column.id,"recover_selected_library"),proc + "73–81")
-    graph.sequence(selected, SequencingPlan(
+    quant_scope = proc + "82–84"
+    size_assay = graph.product("final_size_assay", "Library aliquot for Bioanalyzer", MaterialKind.QC)
+    qpcr_assay = graph.product("final_concentration_assay", "Library aliquot for concentration qPCR",
+                               MaterialKind.QC)
+    retained = graph.product("retained_chil_library", "Size-selected library retained after QC sampling",
+                             MaterialKind.LIBRARY, state=selected.state)
+    graph.react("allocate_final_qc", "Sample the recovered library for size and concentration",
+                StepKind.SPLIT, ((selected, InputRole.TEMPLATE),), (size_assay, qpcr_assay, retained),
+                changes_molecule=False, source=quant_scope)
+    graph.mark_terminal(Terminal(size_assay.id, Disposition.QC, "Post-selection Bioanalyzer assay."))
+    graph.mark_terminal(Terminal(qpcr_assay.id, Disposition.QC, "Post-selection concentration qPCR."))
+    phix = graph.input("sequencing_phix", "Independent PhiX sequencing spike-in", MaterialKind.LIBRARY,
+                       source=quant_scope)
+    sequencing_pool = graph.product("sequencing_pool", "ChIL library with the usual PhiX control",
+                                    MaterialKind.LIBRARY, state=retained.state)
+    graph.react("add_sequencing_phix", "Add the PhiX control for the selected acquisition route",
+                StepKind.POOL, ((retained, InputRole.TEMPLATE), (phix, InputRole.TEMPLATE)),
+                (sequencing_pool,), changes_molecule=False, source=quant_scope)
+    graph.declare_reviewed_scope(("allocate_final_qc", "sequencing_phix", "add_sequencing_phix",
+                                  "sequencing_pool"), quant_scope)
+    graph.sequence(sequencing_pool, SequencingPlan(
         library=final, primers=tuple(primers),
         acquired_roles=("Read 1", "Index 1 (i7)"),
         read_lengths={"Read 1": 51}, limitation="Canonical Nextera sequencing sites are a compatible reference on the source-primer/probe-derived endpoint; the template-switch region outside the checked primer site remains unresolved. Index1 is acquired for demultiplexing, with no acquired cycle count assigned."))

@@ -402,6 +402,17 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "Mirror of Invitrogen E-Gel SizeSelect 2% Quick Reference MAN0006812, Rev. 11 April 2012, title and collection well instructions. Corroborated with Thermo Fisher manufacturer FAQ. Actual cassette lot and unreported cleanup conditions unassigned."
+    },
+    {
+      "id": "lefrancois_2009_multiplex",
+      "role": "predecessor",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2656530/",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Lefrançois et al. BMC Genomics 10:37 (2009), 10.1186/1471-2164-10-37",
+      "inspection_scope": "Published TIF-seq Supplementary Information p. 28 and refs. 37–38; Lefrançois et al. Figure 1 and barcoded library design. Correct the multiplexing citation in the prior action item to Supplementary Information ref. 37. The cited yeast ChIP study put an inline four-base library identifier at the start of the read. The TIF-seq supplement cites this design while describing its own barcoded forked adapters, so the exact ChIP barcode orders and read layout remain outside the TIF route.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -421,7 +432,7 @@
       "scope": "Published final main original not inspected; selected AM main retains explicit version qualification."
     },
     {
-      "locator": "TIF-seq original reference29 oligo-capping predecessor and reference38 multiplexed library preparation",
+      "locator": "TIF-seq oligo-capping predecessor and exact study adapter orders following the inspected Supplementary Information ref. 37 (Lefrançois et al.)",
       "scope": "Direct cited method originals deferred; no inherited full chemistry."
     }
   ],
@@ -437,7 +448,7 @@
       "findings": "Source-positive private selected AM-qualified main preparation plus published SI exact oligos; final-main applicability/full end/primer/barcode-feature geometry unassembled.",
       "deferred": [
         "https://doi.org/10.1038/nature12121 \u2014 Published final main original not inspected; selected AM main retains explicit version qualification.",
-        "TIF-seq original reference29 oligo-capping predecessor and reference38 multiplexed library preparation \u2014 Direct cited method originals deferred; no inherited full chemistry."
+        "TIF-seq oligo-capping predecessor and exact study adapter orders following the inspected Supplementary Information ref. 37 (Lefrançois et al.) \u2014 Direct cited method originals deferred; no inherited full chemistry."
       ],
       "oligo_scraper": "Mandatorywholebundle scraper; adoptedmodifiedoligosverifiedintext and renderedoriginals. Noemptyhitabsence claim.",
       "verification": "31localchecks TIF10/FLAM11/PAL10pass. Sourceguard10exactchecked0failed1independentlyapproved iso_tso-onlytextmatchingexemption/9unassembledinputs across3graphs. Chemistry77steps/81unresolved0contradictory; scoped partial declarations only."
@@ -455,6 +466,20 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
       "verification": "10 focused checks pass; local build and pairing pass; visible-sequence gate passes; graph remains blocked"
+    },
+    {
+      "round": "post-4720",
+      "reviewer": "checkpoint_4720_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for the disabled native analytical route.",
+      "locations": "Published TIF-seq Supplementary Information p. 28 and refs. 37–38; Lefrançois et al. Figure 1 and barcoded library design",
+      "findings": "Correct the multiplexing citation in the prior action item to Supplementary Information ref. 37. The cited yeast ChIP study put an inline four-base library identifier at the start of the read. The TIF-seq supplement cites this design while describing its own barcoded forked adapters, so the exact ChIP barcode orders and read layout remain outside the TIF route.",
+      "deferred": [
+        "Exact study forked adapter orders, assignments and sequencing primer occupancies. Review the separately cited oligo-capping original."
+      ],
+      "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
+      "verification": "10 focused checks and private build pass; visible sequence passes; publication graph blocked"
     }
   ],
   "implementation_review": {

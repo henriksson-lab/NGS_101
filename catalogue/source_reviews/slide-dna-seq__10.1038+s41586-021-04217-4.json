@@ -106,7 +106,15 @@
         "locations": "Publisher Supplementary Table 2 workbook, Samples lines 1–13, Library statistics lines 14–25, Array statistics lines 26–35",
         "finding": "Lists DNA, RNA and 4x variant sample IDs and read/array metrics; no oligo bases, primer modifications, step geometry or read-cycle scheme. The 4x variant is explicitly listed, matching Supplementary Methods §1.5."
       },
-      "reason": "Supplementary Table 2 is the study sample inventory and library/array performance statistics, not a reagent, oligo, reaction or cycle recipe; it cannot support missing-sequence claims."
+      "reason": "Supplementary Table 2 is the study sample inventory and library/array performance statistics, not a reagent, oligo, reaction or cycle recipe; it cannot support missing-sequence claims.",
+      "additional_passes": [
+        {
+          "reviewer": "bounded-source-review-4720",
+          "date": "2026-12-06",
+          "locations": "Published s41586-021-04217-4 MOESM4 original workbook, Sample IDs worksheet rows 1–8; defining JATS supplementary material captions for Tables 2 and 4.",
+          "finding": "The Samples worksheet directly distinguishes slide-DNA-seq from the separate slide-RNA-seq, snRNA-seq and scWGS series. IDs support applicability, without establishing oligo sequence or occupied primer sites."
+        }
+      ]
     },
     {
       "id": "source_6",
@@ -155,7 +163,7 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/9301586/bin/NIHMS1820300-supplement-1820300_Sup_Tab_2.xlsx",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "PMC supplementary file; PMC download gate (not in the PMC Cloud bucket: licence TDM); the publisher's ESM files were fetched, so probably redundant",
+      "reason": "AAM Supplementary Table 2 download remains gated. The publisher Samples workbook was read as MOESM4 (source_5); the earlier binary remains unverified.",
       "discovered_from": "source_6",
       "pass_1": null,
       "pass_2": null

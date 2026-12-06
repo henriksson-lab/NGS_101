@@ -249,7 +249,9 @@
       "scope": "Bounded repair of visible nicking and labeling in the mammalian route.",
       "locations": "Defining Results and Methods, GEO GSM2579632 sample metadata for R0626S, and NEB R0626 product specification.",
       "findings": "Shows a representative CCA duplex, a nick on one strand, and the regional possibility of incorporating biotin-labeled bases. The footprint and occupancy remain unassigned.",
-      "deferred": ["Historical library kit and adapter oligos, USER applicability, and primer sites."],
+      "deferred": [
+        "Historical library kit and adapter oligos, USER applicability, and primer sites."
+      ],
       "verification": "Normal page build, all five local checks, pairing lint, and visible-sequence gate passed."
     },
     {
@@ -293,6 +295,19 @@
       ],
       "scope": "Independent implementation-only critical review using released protocol declarations and parent-supplied frozen source scope. No original documents inspected; automated source suites/guards run. Does not supply an independent original-source absence pass, change historical status, or accept missing-information claims.",
       "verification": "Source suite5pass; pagebuild; chemistry13steps0contradictions; pairing0; guard0exact0failed5unassigned across3; diffcheckpass."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4720",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "post-ligation capture boundary",
+      "locations": "Published PMC5488340 Methods 166–170; source-recorded E7370 manual Version 9.1_1/23 identity",
+      "findings": "Defining native route captures its ligated fragments directly. The later manual cannot authorize importing conditional USER or assign its separately selected oligo kit.",
+      "deferred": [
+        "Historical E7370S adapter and PCR stock identity and native primer pairing."
+      ],
+      "verification": "Original comparison and bundle scraper; no reads sampled."
     }
   ]
 }

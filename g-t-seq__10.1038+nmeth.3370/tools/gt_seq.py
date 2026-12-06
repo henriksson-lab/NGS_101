@@ -222,7 +222,7 @@ def protocol_graph():
     wwaste=g.product("wga_cleanup_waste","WGAAMPure supernatant/washes",MaterialKind.WASTE)
     g.react("wga_cleanup","Purify WGA product with1:1AMPure",StepKind.CLEANUP,((wga,InputRole.TEMPLATE),(wbeads,InputRole.SELECTION)),(wclean,wwaste),changes_molecule=False,source=source)
     g.discard(wwaste,"sourcephysicalAMPure purification")
-    guide = ('Illumina Nextera XT Sample Preparation Guide 15031942 Rev. C, '
+    guide = ('Illumina Nextera XT Sample Preparation Guide 15031942 Rev. C (October 2012), '
              'Tagmentation of Input DNA, PCR Amplification and PCR Clean-Up')
     for prefix, template, final in (("rna", rclean, RNA), ("dna", wclean, DNA)):
         allocation_scope = source + "; Online Methods, Library preparation and sequencing"

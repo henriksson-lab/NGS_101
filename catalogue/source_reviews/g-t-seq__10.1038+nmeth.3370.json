@@ -156,10 +156,16 @@
     {
       "id": "nextera_xt_historical",
       "role": "vendor",
-      "locator": "Contemporaneous Illumina Nextera XT kit protocol and index oligo tables, invoked in Macaulay 2015 Online Methods lines 621–623",
-      "availability": "unavailable",
+      "locator": "https://hahana.soest.hawaii.edu/cmoreserver/summercourse/2015/documents/Metagenomics_06-22/nextera_xt_sample_preparation_guide_15031942_c.pdf",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "The historical vendor guide and the particular index set used in the 2015 experiment have not yet been independently checked."
+      "reason": "Manifest-registered original manufacturer PDF in the SCRB-seq source bundle. Historical reference; exact experimental revision open.",
+      "pass_1": {
+        "reviewer": "bounded-source-review-4720",
+        "date": "2026-12-06",
+        "locations": "Original manufacturer PDF, part 15031942 Rev. C, printed October 2012 cover, sections Tagmentation, PCR Amplification, PCR Clean-Up and Indexing Appendix; checked against Macaulay 2015 Online Methods.",
+        "finding": "The period manufacturer original supports the delegated sequence of library operations and the relevant kit primer families. The 2015 Methods do not establish this as the study-specific revision or select a concrete study index member."
+      }
     },
     {
       "id": "wga_kit_historical",

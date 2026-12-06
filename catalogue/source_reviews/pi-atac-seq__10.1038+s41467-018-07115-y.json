@@ -855,6 +855,19 @@
         "Exact study Ad1/Ad2 ordering strands, plate assignments and adapter lot."
       ],
       "verification": "Four direct source and graph checks, page build, pairing lint and diff check passed."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4720",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "index primer assignments",
+      "locations": "Published PMC6214962 Methods 200–204; original protocol and predecessor already recorded in local source record",
+      "findings": "The article links its preparation protocol, and the recorded developer protocol identifies separate primer roles. Predecessor primer families do not map Pi-ATAC wells and cannot resolve the native study panel.",
+      "deferred": [
+        "Exact study per-well oligos and acquired index mask remain open."
+      ],
+      "verification": "Original comparison and bundle scraper; no reads sampled."
     }
   ]
 }
