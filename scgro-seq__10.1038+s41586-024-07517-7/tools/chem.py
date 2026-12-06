@@ -218,8 +218,16 @@ def protocol_graph():
                 source=dash_source)
     graph.declare_reviewed_scope(('dash_assembly_conditions', 'assemble_dash', 'dash_complex'),
                                  dash_source)
+    final_source = "Published scGRO-seq Methods, PCR amplification and NGS; Supplementary Table 9"
+    final_q5 = graph.input('final_q5_master_mix', 'NEBNext Ultra II Q5 2× master mix for final PCR',
+                           MaterialKind.CATALYST, source=final_source)
+    final_forward = graph.input('final_index_forward', 'Forward contribution of final unique dual-index primers',
+                                MaterialKind.OLIGO, source=final_source)
+    final_reverse = graph.input('final_index_reverse', 'Reverse contribution of final unique dual-index primers',
+                                MaterialKind.OLIGO, source=final_source)
+    graph.declare_reviewed_scope((final_q5.id, final_forward.id, final_reverse.id), final_source)
     library = graph.product('library', 'native scGRO-seq library', MaterialKind.LIBRARY, state=native_state('indexed'))
-    graph.react('library_pcr', 'Final indexedPCR ofmixed DASHedmolecules:Table9sixcycles, sourceMethodstwo-step terminology', StepKind.PCR, ((dash_library, InputRole.TEMPLATE), (cut_empty, InputRole.TEMPLATE), (fwd_primer, InputRole.STRUCTURAL), (rev_primer, InputRole.STRUCTURAL), (q5, InputRole.CATALYST)), (library,), geometry=PCRGeometry.unavailable(pcr_input(dash_library.state, cut_empty.state), reason='Actual mixed post-DASH population; first-cycle/fullnativeprimer geometry unassigned.'))
+    graph.react('library_pcr', 'Final indexedPCR ofmixed DASHedmolecules:Table9sixcycles, sourceMethodstwo-step terminology', StepKind.PCR, ((dash_library, InputRole.TEMPLATE), (cut_empty, InputRole.TEMPLATE), (final_forward, InputRole.STRUCTURAL), (final_reverse, InputRole.STRUCTURAL), (final_q5, InputRole.CATALYST)), (library,), geometry=PCRGeometry.unavailable(pcr_input(dash_library.state, cut_empty.state), reason='Actual mixed post-DASH population; first-cycle/fullnativeprimer geometry unassigned.'))
     acquisition_source = "Published scGRO-seq Methods, PCR amplification and NGS"
     flow_cells = graph.input('novaseq_sp100', 'Illumina NovaSeq SP100 flow cells',
                              MaterialKind.CONDITION, source=acquisition_source)

@@ -428,7 +428,7 @@ def protocol_graph() -> ProtocolGraph:
     reverse = graph.input("pcr_reverse", "barcoded Illumina R; printed right-arm junction unresolved",
                           MaterialKind.OLIGO)
     polymerase = graph.input("pcr_polymerase", "KAPA Hi-Fi library-PCR master mix",
-                             MaterialKind.CATALYST)
+                             MaterialKind.MOLECULAR)
     pcr_source = source + " Supplementary Protocol §§12.16 and 13.1–13.3"
     aliquots = tuple(graph.product(f"library_pcr_input_{n}", f"Bead suspension aliquot for tube {n}",
                                    MaterialKind.MOLECULAR, state=captured.state)
@@ -436,6 +436,24 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("allocate_bead_pcrs", "Allocate the resuspended beads among three library PCRs",
                 StepKind.SPLIT, ((captured, InputRole.TEMPLATE),), aliquots,
                 changes_molecule=False, source=pcr_source)
+    water = graph.input("pcr_water", "Water for library PCR", MaterialKind.MOLECULAR)
+    supplies = []
+    for stock, kind, role, label, volume in (
+        (forward, MaterialKind.OLIGO, InputRole.STRUCTURAL, "forward primer", 4),
+        (reverse, MaterialKind.OLIGO, InputRole.STRUCTURAL, "barcoded reverse primer", 4),
+        (polymerase, MaterialKind.CATALYST, InputRole.CATALYST, "KAPA Hi-Fi master mix", 40),
+        (water, MaterialKind.CONDITION, InputRole.CONDITION, "water", 22),
+    ):
+        portions = tuple(graph.product(
+            f"{stock.id}_{n}", f"{volume} µl {label} for tube {n}", kind, state=stock.state)
+            for n in (1, 2, 3))
+        step_id = f"allocate_{stock.id}"
+        graph.react(step_id, f"Dispense {label} separately into three reactions", StepKind.SPLIT,
+                    ((stock, InputRole.TEMPLATE),), portions,
+                    changes_molecule=False, source=pcr_source)
+        graph.declare_reviewed_scope((step_id,), pcr_source)
+        supplies.append(tuple((portion, role) for portion in portions))
+    tube_inputs = tuple(zip(*supplies))
     libraries = []
     for n, aliquot in enumerate(aliquots, start=1):
         product_id = "library" if n == 1 else f"library_{n}"
@@ -443,8 +461,7 @@ def protocol_graph() -> ProtocolGraph:
                                 MaterialKind.LIBRARY, state=final)
         pcr_id = "library_pcr" if n == 1 else f"library_pcr_{n}"
         graph.react(pcr_id, f"Amplify the bead suspension in tube {n}",
-                    StepKind.PCR, ((aliquot, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
-                                   (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
+                    StepKind.PCR, ((aliquot, InputRole.TEMPLATE), *tube_inputs[n-1]),
                     (library,), source=pcr_source, geometry=PCRGeometry.unavailable(
                         aliquot.state, reason="Complete native bead-bound contacts remain unresolved."))
         libraries.append(library)
@@ -453,7 +470,7 @@ def protocol_graph() -> ProtocolGraph:
     graph.react("pool_library_pcrs", "Pool the three library PCR products", StepKind.POOL,
                 tuple((library, InputRole.TEMPLATE) for library in libraries), (pooled,),
                 changes_molecule=False, source=pcr_source)
-    graph.declare_reviewed_scope(("allocate_bead_pcrs", "library_pcr_2", "library_pcr_3"), pcr_source)
+    graph.declare_reviewed_scope(("allocate_bead_pcrs", "pcr_water", "library_pcr_2", "library_pcr_3"), pcr_source)
     cleanup = graph.input("post_pcr_beads", "AMPure beads and binding buffer",
                           MaterialKind.SELECTION)
     initial = graph.product("initial_library_bead_fraction", "PCR pool retained on washed AMPure beads",

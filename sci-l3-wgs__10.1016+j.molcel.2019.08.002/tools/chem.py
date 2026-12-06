@@ -220,8 +220,12 @@ def protocol_graph():
                 'Figure 1B supports A-tailing followed by symmetric adapter ligation. '
                 'The actual stock strand order and sealed junctions remain open.', tailed, adapter_stock))
     x = precursor
-    op('pcr','Sourceminimal3PCRcycles forWGSsequencingadaptors',S.PCR,'HistoricalNEBNextUltraII amplificationcomponent','SourceNGSlibrarycopies; cellbarcode/IVTtranscriptUMImeaningretained',('Historicalkitforwardprimeridentityunassembled','Historicalkitreverseprimeridentityunassembled'))
-    library=g.product('library','Source sequencing preparation; exact full-library geometry remains unassembled',K.LIBRARY)
+    copied_window = ligated.strands['selected library strand'].segs[1]
+    pcr_duplex = Scene.duplex([copied_window], label='Selected WGS amplicon duplex interval')
+    pcr_duplex.note('top', 'The copied genomic window derives from the ligated precursor. '
+                           'The exact PCR arm sequences and ends remain open.')
+    op('pcr','Sourceminimal3PCRcycles forWGSsequencingadaptors',S.PCR,'HistoricalNEBNextUltraII amplificationcomponent','SourceNGSlibrarycopies; cellbarcode/IVTtranscriptUMImeaningretained',('Historicalkitforwardprimeridentityunassembled','Historicalkitreverseprimeridentityunassembled'),state=pcr_duplex)
+    library=g.product('library','Source sequencing preparation; exact full-library geometry remains unassembled',K.LIBRARY,state=x.state)
     g.react('loading','Physical source loading preparation',S.GENERIC,((x,R.TEMPLATE),),(library,),changes_molecule=False)
     g.sequence(library, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),

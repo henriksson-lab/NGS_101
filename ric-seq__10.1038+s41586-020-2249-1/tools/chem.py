@@ -299,13 +299,42 @@ def protocol_graph():
                           MaterialKind.OLIGO,state=PE1)
     reverse = graph.input("library_reverse", "Index primer 1–12 (Supplementary Table 9)",
                           MaterialKind.OLIGO,state=index_inventory())
-    polymerase = graph.input("library_polymerase", "Platinum Pfx DNA polymerase, 11–13 cycles (GEO extract protocol)", MaterialKind.CATALYST)
-    surviving=graph.product("user_surviving","surviving first-strand targets after USER",MaterialKind.MOLECULAR,state=dna_scene(adapted=True,surviving=True))
-    user_debris=graph.product("user_debris","degraded uracil-strand products",MaterialKind.MOLECULAR)
-    graph.react("user_digest","USER phase within PCR incubation: digest dU strand37°C15min",StepKind.DIGESTION,((adapted_clean,InputRole.TEMPLATE),(user,InputRole.CATALYST)),(surviving,user_debris))
-    graph.mark_terminal(Terminal(user_debris.id,Disposition.UNRESOLVED,"Hydrolysed dU-strand products remain molecular; subsequent gel recovery is not mapped molecule by molecule."))
-    amplified=graph.product("library_amplified","PCR-amplified RIC-seq library",MaterialKind.MOLECULAR,state=final)
-    graph.react("library_pcr","Amplify surviving first-strand targets11–13cycles",StepKind.PCR,((surviving,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),(reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(surviving.state,reason="Actual postUSER first-strand target population, not finished library.2020Table9 primers are known, but native Y-end/first-copy geometry remains unassigned; later2021 adapters are not substituted."))
+    pcr_source = "Cai et al. 2020, Methods: Paired-end library construction"
+    polymerase = graph.input("library_polymerase", "Platinum Pfx DNA polymerase",
+                             MaterialKind.CATALYST, source=pcr_source)
+    magnesium = graph.input("library_pcr_magnesium", "Separately added magnesium sulfate",
+                            MaterialKind.MOLECULAR, source=pcr_source)
+    buffer = graph.input("library_pcr_buffer", "Separately added Pfx buffer",
+                         MaterialKind.CONDITION, source=pcr_source)
+    nucleotides = graph.input("library_pcr_dntps", "Separately added dNTPs",
+                              MaterialKind.MOLECULAR, source=pcr_source)
+    same_tube = (
+        (forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL),
+        (polymerase, InputRole.CATALYST), (magnesium, InputRole.STRUCTURAL),
+        (buffer, InputRole.CONDITION), (nucleotides, InputRole.STRUCTURAL),
+    )
+    carried = tuple(
+        (graph.product(material.id + "_carried", material.label + " in the same PCR tube",
+                       material.kind, state=material.state), role)
+        for material, role in same_tube
+    )
+    surviving = graph.product("user_surviving", "Surviving first-strand targets after USER",
+                              MaterialKind.MOLECULAR, state=dna_scene(adapted=True, surviving=True))
+    user_debris = graph.product("user_debris", "Degraded uracil-strand products", MaterialKind.MOLECULAR)
+    graph.react("user_digest", "Digest the dU strand in the assembled PCR mixture",
+                StepKind.DIGESTION,
+                ((adapted_clean, InputRole.TEMPLATE), (user, InputRole.CATALYST), *same_tube),
+                (surviving, user_debris, *(material for material, _ in carried)), source=pcr_source)
+    graph.mark_terminal(Terminal(user_debris.id, Disposition.UNRESOLVED,
+        "Hydrolysed dU-strand products remain molecular; subsequent gel recovery is not mapped molecule by molecule."))
+    amplified = graph.product("library_amplified", "PCR-amplified RIC-seq library",
+                              MaterialKind.MOLECULAR, state=final)
+    graph.react("library_pcr", "Amplify surviving first-strand targets for 11–13 cycles",
+                StepKind.PCR, ((surviving, InputRole.TEMPLATE), *carried), (amplified,),
+                geometry=PCRGeometry.unavailable(surviving.state,
+                    reason="The original 2020 primer pair is specified. Native Y-end and first-copy "
+                           "geometry remain unassigned."), source=pcr_source)
+    graph.declare_reviewed_scope((magnesium.id, buffer.id, nucleotides.id), pcr_source)
     gel = graph.input("gel", "agarose gel, 200–450 bp products, MinElute Gel Extraction (Qiagen 28606) "
                       "(Cai 2020 Methods; ED Fig. 1b,c)",
                       MaterialKind.SELECTION)

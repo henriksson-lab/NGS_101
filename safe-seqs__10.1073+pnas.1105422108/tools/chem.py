@@ -161,8 +161,14 @@ def safe_seqs_graph(authority: str, final: Construct, primers) -> ProtocolGraph:
                              MaterialKind.OLIGO)
     opposing = graph.input("opposing_primer", "UID assignment amplification, rev (tag-CTNNB1 arm)",
                            MaterialKind.OLIGO)
-    assignment_pol = graph.input("assignment_polymerase", "Phusion Hot Start II (2 U, 1x HF buffer)",
+    assignment_pol = graph.input("assignment_polymerase", "Phusion Hot Start II (2 U)",
                                  MaterialKind.CATALYST)
+    assignment_source = authority + " Supplementary Methods, UID assignment PCR"
+    assignment_buffer = graph.input("assignment_hf_buffer", "Phusion HF buffer (1× final)",
+                                    MaterialKind.CONDITION, source=assignment_source)
+    assignment_dntps = graph.input("assignment_dntps", "dNTPs (0.25 mM)",
+                                   MaterialKind.MOLECULAR, source=assignment_source)
+    graph.declare_reviewed_scope((assignment_buffer.id, assignment_dntps.id), assignment_source)
     family = family_template()
     assigned = graph.product("uid_assigned", "UID-tagged CTNNB1 fragments",
                              MaterialKind.MOLECULAR, state=family)
@@ -171,7 +177,8 @@ def safe_seqs_graph(authority: str, final: Construct, primers) -> ProtocolGraph:
                 StepKind.PCR,
                 ((target, InputRole.TEMPLATE), (uid_primer, InputRole.STRUCTURAL),
                  (opposing, InputRole.STRUCTURAL),
-                 (assignment_pol, InputRole.CATALYST)), (assigned,),
+                 (assignment_pol, InputRole.CATALYST), (assignment_buffer, InputRole.CONDITION),
+                 (assignment_dntps, InputRole.STRUCTURAL)), (assigned,),
                 geometry=PCRGeometry.unavailable(
                     assignment_scene(), reason="The target-specific starting duplex is only locally represented."))
     exoi = graph.input("exonuclease_i", "Exonuclease I (60 U, Enzymatics)",

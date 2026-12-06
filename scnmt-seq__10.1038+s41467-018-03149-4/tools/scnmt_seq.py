@@ -205,14 +205,22 @@ def protocol_graph():
     ispcr = g.input('ispcr', 'ISPCR primer from the cited Smart-seq2 methods',
                     MaterialKind.OLIGO, state=Construct([Segment('ISPCR', ISPCR)]),
                     source='Picelli 2013 Online Methods and Picelli 2014 Reagent Setup')
-    rna_kapa = g.input('rna_kapa', 'KAPA HiFi HotStart ReadyMix for cDNA preamplification',
-                       MaterialKind.CATALYST, source=SOURCE)
+    rna_kapa = g.input('rna_kapa', '11 µL of 2× KAPA HiFi HotStart ReadyMix for cDNA preamplification',
+                       MaterialKind.MOLECULAR, source=SOURCE)
+    rna_polymerase = g.product('rna_kapa_polymerase', 'Polymerase in the RNA-branch ReadyMix',
+                               MaterialKind.CATALYST)
+    rna_mix_components = g.product('rna_kapa_components', 'Other components of the same ReadyMix',
+                                   MaterialKind.MOLECULAR)
+    g.react('rna_kapa_inventory', 'Identify co-present RNA preamplification ReadyMix contributions',
+            StepKind.GENERIC, ((rna_kapa, InputRole.TEMPLATE),),
+            (rna_polymerase, rna_mix_components), changes_molecule=False, source=SOURCE)
     cdna_state = duplex([role('native ISPCR end A'), role('transcript-derived cDNA'),
                         role('native ISPCR end B')], 'cDNA PCR product')
     amplified = g.product('rna_amplified', '18-cycle cDNA amplicons', MaterialKind.MOLECULAR, state=cdna_state)
     rna_residual = g.product('rna_residual', 'RNA and nonamplified reaction products; partition unassigned', MaterialKind.MOLECULAR)
     g.react('preamp_rna', 'Amplify switched cDNA:18cycles with ISPCR/KAPA', StepKind.PCR,
-            ((switched, InputRole.TEMPLATE), (ispcr, InputRole.STRUCTURAL), (rna_kapa, InputRole.CATALYST)),
+            ((switched, InputRole.TEMPLATE), (ispcr, InputRole.STRUCTURAL),
+             (rna_polymerase, InputRole.CATALYST), (rna_mix_components, InputRole.STRUCTURAL)),
             (amplified, rna_residual), geometry=PCRGeometry.unavailable(switched.state,
                reason='Actual switched single-strand cDNA mixture; native ISPCR binding geometry unassigned.', symmetric_species=True))
     first_contact, second_contact = ispcr_extensions()
@@ -374,11 +382,32 @@ def protocol_graph():
                   source='Smallwood et al. 2014, Single-Cell Library Preparation, PMC4117646 p. 6')
     itag = g.input('itag', 'iTAG PCR primer; family/member/width unassigned', MaterialKind.OLIGO)
     dna_kapa = g.input('dna_kapa', 'KAPA HiFi ReadyMix for DNA indexing PCR',
-                       MaterialKind.CATALYST, source=SOURCE)
+                       MaterialKind.MOLECULAR, source=SOURCE)
+    dna_premix = g.product('dna_pcr_premix', '50 µL PCR premix containing 1× ReadyMix and both primers',
+                          MaterialKind.MOLECULAR)
+    g.react('prepare_dna_premix', 'Combine ReadyMix with PE1.0 and iTAG primers',
+            StepKind.GENERIC, ((dna_kapa, InputRole.TEMPLATE),
+                               (pe1, InputRole.STRUCTURAL), (itag, InputRole.STRUCTURAL)),
+            (dna_premix,), changes_molecule=False, source=SOURCE)
+    premix_pe1 = g.product('premix_pe1', 'PE1.0 in the prepared DNA premix',
+                           MaterialKind.OLIGO, state=pe1.state, inferred=pe1.inferred)
+    premix_itag = g.product('premix_itag', 'iTAG in the prepared DNA premix',
+                            MaterialKind.OLIGO)
+    dna_polymerase = g.product('dna_kapa_polymerase', 'Polymerase in the DNA premix',
+                               MaterialKind.CATALYST)
+    dna_mix_components = g.product('dna_kapa_components', 'Other components of the DNA premix',
+                                   MaterialKind.MOLECULAR)
+    g.react('dna_premix_inventory', 'Identify co-present DNA PCR premix contributions',
+            StepKind.GENERIC, ((dna_premix, InputRole.TEMPLATE),),
+            (premix_pe1, premix_itag, dna_polymerase, dna_mix_components),
+            changes_molecule=False, source=SOURCE)
+    g.declare_reviewed_scope(('rna_kapa_inventory', 'prepare_dna_premix', 'dna_premix_inventory'),
+                             SOURCE)
     amplified_dna = g.product('dna_amplified', '14-cycle native DNA library amplicons', MaterialKind.LIBRARY, state=DNA_LIBRARY)
     g.react('dna_pcr', 'Amplify native copied DNA:14cycles with PE1.0+iTAG/KAPA', StepKind.PCR,
-            ((pre_pcr, InputRole.TEMPLATE), (pe1, InputRole.STRUCTURAL),
-             (itag, InputRole.STRUCTURAL), (dna_kapa, InputRole.CATALYST)), (amplified_dna,),
+            ((pre_pcr, InputRole.TEMPLATE), (premix_pe1, InputRole.STRUCTURAL),
+             (premix_itag, InputRole.STRUCTURAL), (dna_polymerase, InputRole.CATALYST),
+             (dna_mix_components, InputRole.STRUCTURAL)), (amplified_dna,),
             geometry=PCRGeometry.unavailable(pre_pcr.state, reason='The earlier scBS-seq PE1.0 order supplies a reference. The scNMT 6NF-derived entry sites and iTAG contact on the recovered copies remain open.'))
     dna_library = g.product('dna_library', DNA_LIBRARY.name, MaterialKind.LIBRARY, state=DNA_LIBRARY)
     final_waste = g.product('final_waste', '0.7×AMPure non-retained library fraction', MaterialKind.WASTE)

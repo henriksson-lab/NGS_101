@@ -237,11 +237,16 @@ def protein_graph(protein_present=True):
                                       (rt, R.CATALYST)), (input_rt,), source=input_scope)
     input_index = g.input('input_index', 'Independent RPI contribution for the input RNA library',
                           K.OLIGO, state=indexed_pcr_primer())
+    input_forward = g.input('input_forward', 'Independent RP1 contribution for the input RNA library',
+                            K.OLIGO, state=f.state, source=input_scope)
+    input_polymerase = g.input('input_polymerase', 'Phusion contribution for the input RNA library',
+                                K.CATALYST, source=input_scope)
+    g.declare_reviewed_scope((input_forward.id, input_polymerase.id), input_scope)
     input_amp = g.product('input_indexed_cdna', 'Input-control indexed PCR products', K.MOLECULAR,
                           state=indexed_duplex)
     g.react('input_pcr', 'Amplify and index the input RNA cDNA independently', S.PCR,
-            ((input_rt, R.TEMPLATE), (f, R.STRUCTURAL), (input_index, R.STRUCTURAL),
-             (pcr_mix, R.CATALYST)), (input_amp,), geometry=PCRGeometry.unavailable(
+            ((input_rt, R.TEMPLATE), (input_forward, R.STRUCTURAL), (input_index, R.STRUCTURAL),
+             (input_polymerase, R.CATALYST)), (input_amp,), geometry=PCRGeometry.unavailable(
                 input_rt.state, reason='The conditional primer family contacts are shared. '
                                       'The native input cDNA and its index member remain unassigned.'),
             source=input_scope)

@@ -5388,3 +5388,10 @@ Follow the selected circular or linear template into PCR. Where a guide
 describes a common reagent premix and separate sample and calibration wells,
 trace the distinct aliquots from that premix while keeping the guide scope
 explicit.
+
+### Checkpoint 9620 follow same-well and branch-specific PCR inputs
+
+Follow the selected eluate through initial extension and into cycling.
+Show the primer and enzyme supplies that stay in the well. Where a source
+uses different stock preparation on separate assay branches, retain that
+difference in the graph.

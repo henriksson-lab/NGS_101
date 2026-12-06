@@ -308,8 +308,17 @@ def protocol_graph():
     atac_amp=g.product("atac_amplified","10–16-cycle universal/barcode-primer PCR product",MaterialKind.MOLECULAR,state=ATAC,inferred=True,source=endpoint_src)
     u=g.input("atac_universal","ATAC universal primer, sequence unresolved",MaterialKind.OLIGO,inferred=True,source=endpoint_src)
     b=g.input("atac_barcode","ATAC barcode primer, sequence unresolved",MaterialKind.OLIGO,inferred=True,source=endpoint_src)
-    neb2=g.input("atac_final_polymerase","NEBNext High-Fidelity 2x PCR Master Mix",MaterialKind.CATALYST)
-    g.react("atac_final_pcr","Amplify 10–16 more cycles with 20 µM universal and barcode primers (15 for one cell)",StepKind.PCR,((atac_pre,InputRole.TEMPLATE),(u,InputRole.STRUCTURAL),(b,InputRole.STRUCTURAL),(neb2,InputRole.CATALYST)),(atac_amp,),
+    stock = g.input("atac_final_master_mix", "25 µl NEBNext High-Fidelity 2× PCR Master Mix",
+                    MaterialKind.MOLECULAR, source=SOURCE_METHODS)
+    neb2 = g.product("atac_final_polymerase", "Polymerase in the supplied master mix",
+                     MaterialKind.CATALYST)
+    mix_components = g.product("atac_final_mix_components", "Other components of the same master mix",
+                               MaterialKind.MOLECULAR)
+    g.react("atac_final_mix_inventory", "Identify co-present master mix contributions",
+            StepKind.GENERIC, ((stock,InputRole.TEMPLATE),), (neb2,mix_components),
+            changes_molecule=False, source=SOURCE_METHODS)
+    g.declare_reviewed_scope((stock.id, "atac_final_mix_inventory"), SOURCE_METHODS)
+    g.react("atac_final_pcr","Amplify 10–16 more cycles with 20 µM universal and barcode primers (15 for one cell)",StepKind.PCR,((atac_pre,InputRole.TEMPLATE),(u,InputRole.STRUCTURAL),(b,InputRole.STRUCTURAL),(neb2,InputRole.CATALYST),(mix_components,InputRole.STRUCTURAL)),(atac_amp,),
             geometry=PCRGeometry.unavailable(atac_pre.state,reason="The source names the universal "
                 "and barcode primers. Exact primers, occupied sites and added tails remain unresolved."))
     atac_linear=g.product("atac_linear","size-selected ATAC library before BGISEQ conversion",MaterialKind.MOLECULAR,state=ATAC,inferred=True,source=endpoint_src)

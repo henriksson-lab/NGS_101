@@ -228,15 +228,36 @@ def protocol_graph():
     twaste = g.product("tn5_waste", "candidate non-library tagmentation products", MaterialKind.MOLECULAR)
     g.react("tagment", "Tagment each well with Tn5", StepKind.TAGMENTATION, ((lysed, InputRole.TEMPLATE), (transposome, InputRole.STRUCTURAL), (tn5, InputRole.CATALYST)), (tagged, twaste))
     src_t1 = SOURCE + " Supplementary Table 1"
-    common = g.input("preamp_common", "Common primer N7-PreA (Supplementary Table 1)", MaterialKind.OLIGO, state=Construct([Segment("N7-PreA", COMMON_PRIMER)], name="N7-PreA"), source=src_t1)
-    dna_pre = g.input("preamp_dna", "DNA primer N5-PreA (Supplementary Table 1)", MaterialKind.OLIGO, state=Construct([Segment("N5-PreA", DNA_PRIMER)], name="N5-PreA"), source=src_t1)
-    rna_pre = g.input("preamp_rna", "RNA primer A5-PreA (Supplementary Table 1)", MaterialKind.OLIGO, state=Construct([Segment("A5-PreA", RNA_PRIMER)], name="A5-PreA"), source=src_t1)
-    pre_pol = g.input("preamp_polymerase", "Q5 High-Fidelity 2× Master Mix; 72 °C 5 min, 12–14 cycles (65 °C anneal)", MaterialKind.CATALYST)
+    pre_source = SOURCE + " Methods, Preamplification; Supplementary Table 1"
+    primer_mix = g.input("preamp_primer_mix", "0.5 µl three-primer premix",
+                         MaterialKind.MOLECULAR, source=pre_source)
+    common = g.product("preamp_common", "Common primer N7-PreA", MaterialKind.OLIGO,
+                       state=Construct([Segment("N7-PreA", COMMON_PRIMER)]), source=src_t1)
+    dna_pre = g.product("preamp_dna", "DNA primer N5-PreA", MaterialKind.OLIGO,
+                        state=Construct([Segment("N5-PreA", DNA_PRIMER)]), source=src_t1)
+    rna_pre = g.product("preamp_rna", "RNA primer A5-PreA", MaterialKind.OLIGO,
+                        state=Construct([Segment("A5-PreA", RNA_PRIMER)]), source=src_t1)
+    g.react("preamp_primer_inventory", "Identify the three oligos in one premix",
+            StepKind.GENERIC, ((primer_mix, InputRole.TEMPLATE),), (common, dna_pre, rna_pre),
+            changes_molecule=False, source=pre_source)
+    q5 = g.input("preamp_q5_mix", "12.5 µl Q5 High-Fidelity 2× Master Mix (M0492L)",
+                 MaterialKind.MOLECULAR, source=pre_source)
+    pre_pol = g.product("preamp_polymerase", "Polymerase in the Q5 mix", MaterialKind.CATALYST)
+    q5_components = g.product("preamp_q5_components", "Other components of the same Q5 mix",
+                              MaterialKind.MOLECULAR)
+    g.react("preamp_q5_inventory", "Identify co-present master mix contributions",
+            StepKind.GENERIC, ((q5, InputRole.TEMPLATE),), (pre_pol, q5_components),
+            changes_molecule=False, source=pre_source)
+    program = g.input("preamp_program", "72 °C 5 min, then 12–14 cycles with 65 °C annealing",
+                      MaterialKind.CONDITION, source=pre_source)
+    g.declare_reviewed_scope((primer_mix.id, q5.id, program.id, "preamp_primer_inventory",
+                              "preamp_q5_inventory"), pre_source)
     pre_state = population(copied=True, ds=True, contact=True, carrier=True, tagged=True, preamp=True)
     pre = g.product("preamplified", "pre-amplified single-cell library", MaterialKind.MOLECULAR, state=pre_state)
     excess=g.product("excess_preamp_primers","Unincorporated N7-PreA, N5-PreA and A5-PreA",
                      MaterialKind.MOLECULAR)
-    g.react("preamplify", "Pre-amplify each well with the three-primer mix", StepKind.PCR, ((tagged, InputRole.TEMPLATE), (twaste, InputRole.TEMPLATE), (common, InputRole.STRUCTURAL), (dna_pre, InputRole.STRUCTURAL), (rna_pre, InputRole.STRUCTURAL), (pre_pol, InputRole.CATALYST)), (pre, excess),
+    g.react("preamplify", "Pre-amplify each well with the three-primer mix", StepKind.PCR, ((tagged, InputRole.TEMPLATE), (twaste, InputRole.TEMPLATE), (common, InputRole.STRUCTURAL), (dna_pre, InputRole.STRUCTURAL), (rna_pre, InputRole.STRUCTURAL), (pre_pol, InputRole.CATALYST),
+            (q5_components, InputRole.STRUCTURAL), (program, InputRole.CONDITION)), (pre, excess),
             geometry=PCRGeometry.unavailable(tagged.state, reason="Extended Data Fig. 1a shows intended N5-PreA/N7-PreA and A5-PreA/N7-PreA pairs in one well. The native tagged landing duplexes before the first PCR extension remain unassigned."))
     exo = g.input("exo_i", "Exonuclease I 2 µl of 5 U/µl, 37 °C 60 min, 80 °C 20 min", MaterialKind.CATALYST)
     cleaned = g.product("exo_treated", "pre-amplified library with excess primers degraded", MaterialKind.MOLECULAR, state=pre_state)

@@ -301,15 +301,29 @@ def saferseqs_graph(authority: str, final: Construct, limitation: str, *,
     lib_primer2 = graph.input("library_primer_2", "Library amplification primer #2 (2 µM)",
                               MaterialKind.OLIGO, source=primer_source,
                               state=Construct([Segment("Library primer #2", LIBRARY_PRIMER_2)]))
-    polymerase = graph.input("nested_polymerase", "NEBNext Ultra II Q5 Master Mix",
-                             MaterialKind.CATALYST)
+    pcr_source = "PMC8627329 Methods, Library preparation and Anchored hemi-nested PCR"
+    def q5_contributions(key, reaction):
+        stock = graph.input(key + "_q5_stock", "NEBNext Ultra II Q5 Master Mix for " + reaction,
+                            MaterialKind.MOLECULAR, source=pcr_source)
+        enzyme = graph.product(key + "_q5_enzyme", "Q5 activity in the supplied master mix",
+                               MaterialKind.CATALYST)
+        components = graph.product(key + "_q5_components", "Other components of the same master mix",
+                                   MaterialKind.MOLECULAR)
+        inventory = key + "_q5_inventory"
+        graph.react(inventory, "Identify co-present master mix contributions",
+                    StepKind.GENERIC, ((stock, InputRole.TEMPLATE),), (enzyme, components),
+                    changes_molecule=False, source=pcr_source)
+        graph.declare_reviewed_scope((stock.id, inventory), pcr_source)
+        return (enzyme, InputRole.CATALYST), (components, InputRole.STRUCTURAL)
+
+    library_mix = q5_contributions("library", "library amplification")
     amplified = graph.product("amplified_library", "redundant copies of both original strands",
                               MaterialKind.MOLECULAR, state=sealed.state)
     graph.react("library_pcr", "Library PCR: 5, 7 or 11 cycles (98 °C 10 s, 65 °C 75 s)",
                 StepKind.PCR,
                 ((sealed, InputRole.TEMPLATE), (lib_primer1, InputRole.STRUCTURAL),
                  (lib_primer2, InputRole.STRUCTURAL),
-                 (polymerase, InputRole.CATALYST)), (amplified,),
+                 *library_mix), (amplified,),
                 geometry=PCRGeometry.unavailable(
                     sealed.state, reason="The retained sealed duplex carries the local copied UID. "
                     "The model leaves the opposite end and complete primer footprints unresolved."))
@@ -326,9 +340,9 @@ def saferseqs_graph(authority: str, final: Construct, limitation: str, *,
     graph.discard(nonretained, "Outside the eluate taken into strand-specific PCR.")
     graph.declare_reviewed_scope((post_pcr_beads.id, "recover_library_pcr"), recovery_source)
     watson = graph.product("watson_template", "library aliquot for the Watson-specific PCR",
-                           MaterialKind.MOLECULAR, state=sealed.state)
+                           MaterialKind.MOLECULAR, state=recovered.state)
     crick = graph.product("crick_template", "library aliquot for the Crick-specific PCR",
-                          MaterialKind.MOLECULAR, state=sealed.state)
+                          MaterialKind.MOLECULAR, state=recovered.state)
     graph.react("orient", "Partition into Watson- and Crick-specific enrichments",
                 StepKind.SPLIT, ((recovered, InputRole.TEMPLATE),), (watson, crick),
                 changes_molecule=False)
@@ -336,7 +350,7 @@ def saferseqs_graph(authority: str, final: Construct, limitation: str, *,
                 "dephosphorylate", "uid_adapter",
                 "three_prime_ligase", "ligate_uid", "extension_polymerase", "udg", "copy_uid",
                 "five_prime_adapter", "five_prime_ligase", "ligate_five_prime",
-                "library_primer_1", "library_primer_2", "library_pcr", "orient", "nested_polymerase"]
+                "library_primer_1", "library_primer_2", "library_pcr", "orient"]
     gsp1 = graph.input("gsp1", "GSP1 primer (same for both strands; Supplementary Table 5)",
                        MaterialKind.OLIGO, source=authority + " Supplementary Tables 5 and 7")
     reviewed.append(gsp1.id)
@@ -351,7 +365,8 @@ def saferseqs_graph(authority: str, final: Construct, limitation: str, *,
                     + prefix.title() + " GSP1 anchor, 19 cycles",
                     StepKind.PCR,
                     ((template, InputRole.TEMPLATE), (gsp1, InputRole.STRUCTURAL),
-                     (anchor, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
+                     (anchor, InputRole.STRUCTURAL),
+                     *q5_contributions(prefix + "_gsp1", prefix.title() + " GSP1 PCR")),
                     (first,), geometry=PCRGeometry.unavailable(template.state, reason=limitation))
         second_template = graph.product(prefix + "_gsp1_transfer",
                                         prefix.title() + " 1% first-round PCR aliquot for round two",
@@ -374,7 +389,8 @@ def saferseqs_graph(authority: str, final: Construct, limitation: str, *,
         graph.react(prefix + "_pcr", prefix.title() + " second-round PCR on 1% of round one: GSP2 + anchor/indexing primer, 17 cycles",
                     StepKind.PCR,
                     ((second_template, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
-                     (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
+                     (reverse, InputRole.STRUCTURAL),
+                     *q5_contributions(prefix + "_gsp2", prefix.title() + " GSP2 PCR")),
                     (library,), geometry=PCRGeometry.unavailable(second_template.state, reason=limitation))
         graph.sequence(library, SequencingPlan(
             library=library_state if seq_primers else None, primers=seq_primers,

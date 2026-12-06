@@ -235,11 +235,24 @@ def protocol_graph() -> ProtocolGraph:
                 ((rna5, InputRole.TEMPLATE), (rna5, InputRole.SELF_PRIMER), (rt, InputRole.CATALYST)), (cdna,))
     forward = graph.input("library_forward", "E7330S forward library primer (unassigned)", MaterialKind.OLIGO, source=M16)
     reverse = graph.input("library_reverse", "E7330S indexing primer (member/index length unassigned)", MaterialKind.OLIGO, source=M16)
-    pol = graph.input("library_polymerase", "E7330S PCR enzyme component (unassigned)", MaterialKind.CATALYST, source=M16)
+    pcr_reference = "NEB E7330S/L manual v9.0_07/25, §5.1; reference configuration"
+    stock = graph.input("library_pcr_mix", "LongAmp Taq 2× Master Mix in the vendor reference",
+                        MaterialKind.MOLECULAR, inferred=True, source=pcr_reference)
+    pol = graph.product("library_polymerase", "Polymerase in the reference master mix",
+                        MaterialKind.CATALYST, inferred=True)
+    other = graph.product("library_pcr_mix_components", "Other components of the same reference master mix",
+                          MaterialKind.MOLECULAR, inferred=True)
+    graph.react("library_pcr_mix_roles", "INFERRED — identify co-present master mix roles",
+                StepKind.GENERIC, ((stock, InputRole.TEMPLATE),), (pol, other),
+                changes_molecule=False, source=pcr_reference)
+    water = graph.input("library_pcr_water", "Separately added water in the vendor reference",
+                        MaterialKind.CONDITION, inferred=True, source=pcr_reference)
+    graph.declare_reviewed_scope((stock.id, "library_pcr_mix_roles", water.id), pcr_reference)
     library = graph.product("library_pre_run", "RiboMethSeq Illumina library family", MaterialKind.MOLECULAR, state=FINAL_LIBRARY)
     graph.react("library_pcr", "Amplify the endpoint-preserving library using the selected kit", StepKind.PCR,
                 ((cdna, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL),
-                 (pol, InputRole.CATALYST)), (library,), geometry=PCRGeometry.unavailable(cdna.state,
+                 (pol, InputRole.CATALYST), (other, InputRole.STRUCTURAL), (water, InputRole.CONDITION)),
+                (library,), geometry=PCRGeometry.unavailable(cdna.state,
                     reason="The selected E7330S vendor primer members and exact adapter/cDNA geometry remain "
                            "unassigned. RNA end preservation is the source readout contract, not an exact PCR proof."))
     graph.annotate(DetailView(

@@ -175,8 +175,13 @@ def protocol_graph():
     tn5 = graph.input("pilot_tn5", "Tn5 for the delegated two-level workflow", MaterialKind.CATALYST)
     tagmentation_adapter = graph.input("pilot_tn5_adapter", "Tn5-loaded adaptor contribution",
                                        MaterialKind.ADAPTER)
+    tagged_interval = Scene.duplex(
+        [Segment("cDNA insert interval", "X" * 24, placeholder=True, inferred=True)],
+        label="INFERRED — representative duplex interval within tagmented cDNA")
+    tagged_interval.note("top", "Local cDNA interval only. Inserted adapter sequences, strand "
+                                "ends and occupied PCR contacts are unassigned.")
     tagged = graph.product("pilot_tagged_duplexes", "Tagmented cDNA in the second-round wells",
-                           MaterialKind.MOLECULAR)
+                           MaterialKind.MOLECULAR, state=tagged_interval, inferred=True)
     graph.react("tagment_pilot_cdna", "Tagment the duplex cDNA within each second-round well",
                 StepKind.TAGMENTATION, ((duplexes, InputRole.TEMPLATE), (tn5, InputRole.CATALYST),
                                        (tagmentation_adapter, InputRole.STRUCTURAL)), (tagged,),
@@ -184,7 +189,7 @@ def protocol_graph():
     lysis = graph.input("pilot_lysis_conditions", "Pre-PCR lysis conditions of the delegated route",
                         MaterialKind.CONDITION)
     lysed = graph.product("pilot_cdna_lysate", "Tagmented material released from nuclei",
-                          MaterialKind.MOLECULAR)
+                          MaterialKind.MOLECULAR, state=tagged.state, inferred=True)
     graph.react("lyse_second_round_nuclei", "Release tagmented cDNA from nuclei",
                 StepKind.PERMEABILIZATION, ((tagged, InputRole.TEMPLATE), (lysis, InputRole.CONDITION)),
                 (lysed,), source=pilot_predecessor)

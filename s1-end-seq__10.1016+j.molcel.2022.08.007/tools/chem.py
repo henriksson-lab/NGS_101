@@ -111,14 +111,17 @@ def protocol_graph():
     reverse=g.product('end_p7','Source indexed primer contribution; index order unassigned',K.OLIGO)
     g.react('end_pcr_primers','Track primer components of the same END-seq PCR preparation',
             S.GENERIC,((mix,R.TEMPLATE),),(forward,reverse),changes_molecule=False)
+    _, retained_insert, _ = b.x.state.strands['top'].segs
     amplified = Scene.duplex([
         Segment('Primer-completed arm A', 'N' * 8, placeholder=True),
-        Segment('Representative genomic insert', 'N' * 24, placeholder=True),
+        retained_insert,
         Segment('Primer-completed arm B', 'N' * 8, placeholder=True),
     ], label='Selected sequencing-library duplex')
     b.op('end_finish','INFERRED — amplify the hairpin-opened DNA with TruSeq primers',
          S.PCR, ((forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),
-                 b.stock('end_pcr_polymerase','PCR polymerase; study-specific identity unassigned')),
+                 b.stock('end_pcr_polymerase','PCR polymerase; study-specific identity unassigned'),
+                 b.cond('end_pcr_program', 'Original END-seq reference: 16 amplification cycles; '
+                        'study program unassigned')),
          geometry=PCRGeometry.unavailable(opened,reason='The source delegates to END-seq, which '
              'amplifies after USER opening. Native primer pairing and the study index remain open.'),
          state=amplified,source=END_FINISH)

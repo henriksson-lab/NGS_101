@@ -209,13 +209,37 @@ def protocol_graph() -> ProtocolGraph:
                         selected.state, adapter.state), source=construction_source)
         clean_ligated = clean_gex(prefix+"_gex_ligation_cleanup",ligated,"INFERRED — recover the ligated cDNA")
         index = graph.input(prefix+"_i7_primer","i7 sample-index primer; selected well unresolved",MaterialKind.OLIGO)
-        opposing = graph.input(prefix+"_opposing_primer","Opposing GEX PCR primer; native order unresolved",MaterialKind.OLIGO)
-        pol = graph.input(prefix+"_index_polymerase","GEX sample-index PCR mix",MaterialKind.CATALYST)
+        si = graph.input(prefix + "_si_stock", "Guide SI-PCR Primer (PN-220111)",
+                         MaterialKind.OLIGO, inferred=True, source=construction_source)
+        stock = graph.input(prefix + "_index_master_mix", "Guide Amplification Master Mix (PN-220125)",
+                            MaterialKind.MOLECULAR, inferred=True, source=construction_source)
+        water = graph.input(prefix + "_index_water", "Guide nuclease-free water",
+                            MaterialKind.MOLECULAR, inferred=True, source=construction_source)
+        premix = graph.product(prefix + "_index_premix", "Guide prepared sample-index PCR mix",
+                               MaterialKind.MOLECULAR, inferred=True)
+        graph.react(prefix + "_prepare_index_mix", "INFERRED — prepare the index PCR mix",
+                    StepKind.GENERIC, ((stock, InputRole.TEMPLATE), (si, InputRole.STRUCTURAL),
+                                       (water, InputRole.STRUCTURAL)), (premix,),
+                    changes_molecule=False, source=construction_source)
+        opposing = graph.product(prefix + "_opposing_primer", "SI-PCR primer in the prepared mix",
+                                 MaterialKind.OLIGO, inferred=True)
+        pol = graph.product(prefix + "_index_polymerase", "Polymerase in the prepared mix",
+                            MaterialKind.CATALYST, inferred=True)
+        mix_components = graph.product(prefix + "_index_mix_components",
+                                       "Other components and water in the prepared mix",
+                                       MaterialKind.MOLECULAR, inferred=True)
+        graph.react(prefix + "_index_mix_inventory", "INFERRED — identify PCR mix contributions",
+                    StepKind.GENERIC, ((premix, InputRole.TEMPLATE),),
+                    (opposing, pol, mix_components), changes_molecule=False,
+                    source=construction_source)
+        graph.declare_reviewed_scope((si.id, stock.id, water.id, prefix + "_prepare_index_mix",
+                                      prefix + "_index_mix_inventory"), construction_source)
         indexed = graph.product(prefix + "_indexed", label + " i7-assigned PCR product",
                                 MaterialKind.MOLECULAR, state=final)
         graph.react(prefix+"_gex_index_pcr","INFERRED — index-amplify the ligated GEX library",StepKind.PCR,
                     ((clean_ligated,InputRole.TEMPLATE),(index,InputRole.STRUCTURAL),
-                     (opposing,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(indexed,),
+                     (opposing,InputRole.STRUCTURAL),(pol,InputRole.CATALYST),
+                     (mix_components,InputRole.STRUCTURAL)),(indexed,),
                     geometry=PCRGeometry.unavailable(clean_ligated.state,
                         reason="Native junctions and indexed-primer binding sites are unresolved."),
                     source=construction_source)

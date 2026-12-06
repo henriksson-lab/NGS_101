@@ -116,16 +116,21 @@ def protocol_graph():
     )
     extended = graph.product("initial_extension_dna", "The same mixture after the initial extension",
                              MaterialKind.MOLECULAR, state=initial_extension_state)
+    carried_reagents = tuple(
+        (graph.product(reagent.id + "_carried", reagent.label + " carried in the same PCR mixture",
+                       reagent.kind, state=reagent.state), role)
+        for reagent, role in index_reagents
+    )
     graph.react("initial_extension", "Initial 72 °C hold in the assembled Nextera PCR mixture",
                 StepKind.EXTENSION, ((neutralized, InputRole.TEMPLATE), *index_reagents),
-                (extended,), source=SOURCE)
+                (extended, *(reagent for reagent, _ in carried_reagents)), source=SOURCE)
     indexed_duplex = Scene.duplex([
         Segment("Indexed native cDNA duplex; end sequences unresolved", "XXXXXXXX", placeholder=True)
     ])
     amplified = graph.product("indexed_dna", "Indexed DNA and PCR companions",
                               MaterialKind.MOLECULAR, state=indexed_duplex)
     graph.react("pcr", "Continue thermal cycling in the same PCR mixture",
-                StepKind.PCR, ((extended, InputRole.TEMPLATE), *index_reagents),
+                StepKind.PCR, ((extended, InputRole.TEMPLATE), *carried_reagents),
                 (amplified,), geometry=PCRGeometry.unavailable(
                     extended.state,
                     reason="The Methods identify the primer classes and cycle schedule. "

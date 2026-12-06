@@ -181,10 +181,35 @@ def protocol_graph():
  g.mark_terminal(Terminal(retained_eluate.id,Disposition.UNRESOLVED,
                          "The defining supplement does not assign a downstream fate to the residual eluate."))
  g.declare_reviewed_scope(("allocate_index_pcr",pcr_input.id,retained_eluate.id),allocation_source)
- f=inp("p5","indexedP5primer; ordered full strand/member unassigned",MaterialKind.OLIGO);r=inp("p7","indexedP7primer; ordered full strand/member unassigned",MaterialKind.OLIGO);pol=inp("pcr_mix","NEBNextHiFi;75°C3min then18cycles98/66/72°C1minextension")
- tagged=op("initial_extension","Native75°C3min pre-cycle extension; completion/gaps bounded",StepKind.EXTENSION,((pcr_input,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),copies(False,True))
+ f=inp("p5","2 µL indexed P5 primer; full order and member unassigned",MaterialKind.OLIGO)
+ r=inp("p7","2 µL indexed P7 primer; full order and member unassigned",MaterialKind.OLIGO)
+ mix=inp("pcr_mix","20 µL NEBNext High-Fidelity master mix (M0541L)",MaterialKind.MOLECULAR)
+ initial_enzyme=out("pcr_initial_enzyme","Polymerase in the NEBNext master mix",kind=MaterialKind.CATALYST)
+ initial_components=out("pcr_initial_components","Other components of the same master mix")
+ g.react("pcr_mix_inventory","Identify co-present master mix contributions",StepKind.GENERIC,
+         ((mix,InputRole.TEMPLATE),),(initial_enzyme,initial_components),
+         changes_molecule=False,source=allocation_source)
+ extended=out("initial_extension_out","Tagged DNA after the initial extension; fill tracts unassigned",
+              pcr_input.state)
+ carried_f=out("p5_in_well","P5 primer carried into cycling",kind=MaterialKind.OLIGO)
+ carried_r=out("p7_in_well","P7 primer carried into cycling",kind=MaterialKind.OLIGO)
+ enzyme=out("pcr_enzyme_in_well","Polymerase carried into cycling",kind=MaterialKind.CATALYST)
+ components=out("pcr_components_in_well","Other master mix components carried into cycling")
+ g.react("initial_extension","Extend the tagged eluate at 75 °C for 3 minutes",
+         StepKind.EXTENSION,((pcr_input,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),
+                             (r,InputRole.STRUCTURAL),(initial_enzyme,InputRole.CATALYST),
+                             (initial_components,InputRole.STRUCTURAL)),
+         (extended,carried_f,carried_r,enzyme,components), source=allocation_source)
+ program=inp("pcr_program","18 cycles at 98/66/72 °C with 1-minute extension",MaterialKind.CONDITION)
+ g.declare_reviewed_scope(("pcr_mix_inventory",program.id),allocation_source)
  amp=out("amplified","perPCRwell indexed transcript/hash libraries",library_state(),MaterialKind.LIBRARY)
- g.react("pcr","INFERRED native-end layout—PCR actual recovered native copied/tagged populations",StepKind.PCR,((tagged,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(tagged.state,reason="Actual native copied/tagged mixture supplied, not final duplexes. RTprimer/customn7/fullindexprimer geometry and firstcycle strand boundaries remain unassigned."))
+ g.react("pcr","INFERRED — amplify the extended tagged populations in the same well",StepKind.PCR,
+         ((extended,InputRole.TEMPLATE),(carried_f,InputRole.STRUCTURAL),
+          (carried_r,InputRole.STRUCTURAL),(enzyme,InputRole.CATALYST),
+          (components,InputRole.STRUCTURAL),(program,InputRole.CONDITION)),(amp,),
+         geometry=PCRGeometry.unavailable(extended.state,reason="The same well carries the "
+             "extended tagged preparation and reagents into cycling. The RT primer, custom n7 "
+             "adapter, full index primer orders and native first-copy boundaries remain open."))
  peerlibs=inp("peer_pcr_wells","other independently indexedPCRwelllibraries",MaterialKind.LIBRARY,library_state())
  pool=out("pooled_libraries","physically pooledPCRwell libraries",library_state(),MaterialKind.LIBRARY)
  g.react("pool_pcr","Pool actual PCRwell libraries",StepKind.POOL,((amp,InputRole.TEMPLATE),(peerlibs,InputRole.TEMPLATE)),(pool,),changes_molecule=False)
