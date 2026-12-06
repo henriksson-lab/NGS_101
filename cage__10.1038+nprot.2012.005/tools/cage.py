@@ -171,11 +171,20 @@ def _five_prime_geometry() -> AdapterLigationGeometry:
         statement="Table 1 prints a 3′-phosphate-blocked N6/GN5 upper strand and a 5′-phosphorylated, 3′-amino-blocked lower strand; the random upper tail splints the lower 5′ phosphate beside the cDNA 3′-OH.")
 
 
+def _released_first_strand() -> Construct:
+    return Construct((
+        Segment("RT-primer EcoP15I handle", RT_ECOP[:15], "r1"),
+        Segment("RT-primer N15", RT_ECOP[15:], placeholder=True),
+        Segment("captured cDNA", "X" * 36, placeholder=True),
+    ), name="Recovered cap-selected first cDNA")
+
+
 def _five_prime_product() -> Scene:
     sc = Scene()
-    sc.strand("ligated cDNA", [Segment("captured cDNA", "C" * 28, placeholder=True),
-                                Segment("lower-linker-derived handle", FIVE_LOWER, "r1")],
-              label="5′-linker-ligated cDNA")
+    sc.strand("ligated cDNA", [
+        *_released_first_strand(),
+        Segment("lower-linker-derived handle", FIVE_LOWER, "r1"),
+    ], label="5′-linker-ligated cDNA")
     sc.junction("ligated cDNA", "captured cDNA", "lower-linker-derived handle",
                 "splinted ssDNA ligation")
     sc.labels("ligated cDNA")
@@ -294,7 +303,7 @@ def protocol_graph():
     naoh=graph.input("naoh_release","50 mM NaOH, then Tris neutralization; AMPure XP",
                      MaterialKind.CONDITION)
     released=graph.product("ss_cdna","released cap-selected single-strand cDNA",
-                           MaterialKind.MOLECULAR)
+                           MaterialKind.MOLECULAR,state=_released_first_strand())
     bead_rna=graph.product("bead_rna","beads with biotinylated RNA",MaterialKind.WASTE)
     graph.react("release_cdna","Release cap-selected cDNA from the beads with alkali",
                 StepKind.STRAND_SEPARATION,
@@ -346,9 +355,15 @@ def protocol_graph():
     second_copy = PrimerExtension(
         recovered.chemical_state, second_primer.state, len(SECOND_STRAND_PRIMER),
         "The printed 2nd SOL primer pairs with the lower-linker-derived handle on the recovered cDNA.")
+    copied_strand = second_copy.product("Source-qualified second CAGE strand")
+    duplex_scene = Scene()
+    duplex_scene.strand("second CAGE strand", list(copied_strand), mod5="biotin")
+    first_parts = list(recovered.chemical_state)
+    duplex_scene.anneal("original first cDNA",first_parts,to="second CAGE strand",
+                        pair=(first_parts[0].name,copied_strand.segments[-1].name))
+    duplex_scene.labels("second CAGE strand")
     duplex=graph.product("duplex","double-stranded CAGE construct",MaterialKind.MOLECULAR,
-                         state=tuple(_second_strand_scene().rows()),
-                         chemical_state=second_copy.product("Source-qualified second CAGE strand"))
+                         state=duplex_scene,chemical_state=copied_strand)
     graph.react("second_strand","Synthesize the second CAGE strand",StepKind.EXTENSION,
                 ((recovered,InputRole.TEMPLATE),(second_primer,InputRole.STRUCTURAL),
                  (polymerase,InputRole.CATALYST)),(duplex,),geometry=second_copy)

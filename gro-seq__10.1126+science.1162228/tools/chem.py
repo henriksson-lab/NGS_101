@@ -271,8 +271,11 @@ def protocol_graph():
     graph.react("reverse_transcribe", "Reverse-transcribe the represented 10 µL reaction", StepKind.REVERSE_TRANSCRIPTION,
                 ((rt_input, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL), (rtase, InputRole.CATALYST)), (cdna,))
     rnases = graph.input("rnases", "RNase cocktail and RNase H", MaterialKind.CATALYST)
-    template = graph.product("pcr_template", "cDNA after RNA digestion", MaterialKind.MOLECULAR,
-                             state=molecule("cDNA after RNA digestion", cdna_parts))
+    pcr_preparation = molecule("Selected cDNA after RNA digestion", cdna_parts)
+    pcr_preparation.strand("RNA digest", [role("possible co-carried RNA digestion products")],
+                           label="Hydrolyzed RNA products. Physical separation is unassigned.")
+    template = graph.product("pcr_template", "cDNA reaction preparation after RNA digestion",
+                             MaterialKind.MOLECULAR, state=pcr_preparation)
     graph.react("digest_rna", "Digest RNA before PCR", StepKind.DIGESTION,
                 ((cdna, InputRole.TEMPLATE), (rnases, InputRole.CATALYST)), (template,))
     forward = graph.input("pcr_forward", "PCR forward primer specified by historical Illumina kit", MaterialKind.OLIGO)

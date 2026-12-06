@@ -121,6 +121,20 @@
   "conclusion": "First located reading only. No absence accepted; source gaps and independent second pass remain open.",
   "bounded_checks": [
     {
+      "round": "post-7580",
+      "reviewer": "checkpoint_7580_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native linker-bearing first cDNA and reciprocal copied EcoP15I interval",
+      "locations": "Takahashi et al. published PMC4094379 Steps 35–36 lines 643–667 and Table 1 lines 1334 and 1495",
+      "findings": "Retained the source RT-N15-EcoP primer terminus and its explicit complement in the actual 2nd SOL product. The duplex now draws the verified new copy against the first strand that supplied it.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Native cDNA core remains symbolic and selected barcode is representative."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-7460",
       "reviewer": "checkpoint_7460_source_reader",
       "date": "2026-12-06",

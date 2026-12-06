@@ -349,6 +349,20 @@
       ],
       "verification": "Scoped source-review schema check; publication status unchanged.",
       "oligo_scraper": "Original primer bundle checked in this round."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-7560",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Hashimshony et al. original supplement mmc4 primer 1 and IVT sections",
+      "oligo_scraper": "Protocol source-bundle oligo scraper reviewed.",
+      "scope": "Native analytical RNA copied interval and strand identity",
+      "findings": "The IVT panel aligns RNA to the copied interval, identifies each retained DNA strand and represents the V/B ambiguity through RT2. Possible carryover remains separate.",
+      "deferred": [
+        "Native RA3/RTP/RP1/RPIX stock geometry and partitions remain open."
+      ],
+      "verification": "Nine cached tests, eight empty-source tests with one expected skip, page build, pairing, chemistry and source transcription passed."
     }
   ],
   "conclusion_update": "2026-10-17 (agent-K-second-reader): the detailed 9-page supplement (mmc4) is now retrieved from the publisher CDN and read by two readers. Review status changed from blocked to in_progress: the supplement barrier is resolved and the remaining action is ordinary retrieval and reading of the 2012 TruSeq Small RNA kit guide. The conclusion above is kept as the earlier state.",

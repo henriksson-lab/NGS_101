@@ -116,24 +116,25 @@ def protocol_graph():
  processed=g.product('processed','ligated RNA after enzyme processing',M.MOLECULAR,state=three.state)
  debris=g.product('processed_adapter','enzymatically processed excess adapter products',M.MOLECULAR)
  g.react('process_adapter','Enzymatically process excess adapter §3',K.DIGESTION,((three,I.TEMPLATE),(free,I.TEMPLATE),(nuc,I.CATALYST)),(processed,debris))
- g.mark_terminal(Terminal(debris.id,Disposition.UNRESOLVED,'Enzymatic processing is not physical removal. Class-specific recovery through later two-stage beads remains unassigned.'))
  a5=g.input('adapter5','nativeLB5-prime adapter',M.ADAPTER,
             state=ss('native 5′ adapter',(role('commercial adapter; pairing register unresolved'),)))
  splint=g.input('splint','native randomized ligation splint; strand unassigned',M.OLIGO,
                 state=ss('separate randomized splint',(role('randomized splint; length and register unresolved'),)))
  l5=g.input('ligase5','LB5-prime ligase/enhancer/ATP:37C30min',M.CATALYST)
  dual=g.product('dual','both adapters on target RNA',M.MOLECULAR,state=rna_state(2))
+ carried_debris=g.product('adapter_products_after_ligation','Processed excess adapter products remain in the ligation mixture',M.MOLECULAR)
  generated=g.product('generated_rt_primer','3-adapter-derived native RT priming component; free/tethered topology unassigned',M.OLIGO,state=ss('native priming component; topology unassigned',(role('3-adapter-derived RT priming moiety; chemistry/connectivity unassigned'),)))
- g.react('ligate5','Ligate5-prime adapter and enzymatically generate RT primer §4/Fig1',K.LIGATION,((processed,I.TEMPLATE),(a5,I.STRUCTURAL),(splint,I.STRUCTURAL),(l5,I.CATALYST)),(dual,generated),geometry=AdapterLigationGeometry('unavailable','unavailable',(processed.state,a5.state,splint.state),
+ g.react('ligate5','Ligate5-prime adapter and enzymatically generate RT primer §4/Fig1',K.LIGATION,((processed,I.TEMPLATE),(debris,I.TEMPLATE),(a5,I.STRUCTURAL),(splint,I.STRUCTURAL),(l5,I.CATALYST)),(dual,generated,carried_debris),geometry=AdapterLigationGeometry('unavailable','unavailable',(processed.state,a5.state,splint.state),
      'The input RNA bearing the 3′ adapter, 5′ adapter and randomized splint are shown. '
      'The occupied splint register and generated RT primer connectivity remain unresolved.'))
  rt=g.input('rt','LBRTEnzymeMix/buffer/DTT:42C15min/70C10min',M.CATALYST)
  copied=g.product('copied','native RNA/ss-cDNA reaction',M.MOLECULAR,state=cdna_state())
- g.react('rt_copy','Reverse-transcribe from generated native RT primer §5',K.REVERSE_TRANSCRIPTION,((dual,I.TEMPLATE),(generated,I.STRUCTURAL),(rt,I.CATALYST)),(copied,))
+ rt_debris=g.product('adapter_products_after_rt','Adapter-product fraction carried into the first bead separation',M.MOLECULAR)
+ g.react('rt_copy','Reverse-transcribe from generated native RT primer §5',K.REVERSE_TRANSCRIPTION,((dual,I.TEMPLATE),(carried_debris,I.TEMPLATE),(generated,I.STRUCTURAL),(rt,I.CATALYST)),(copied,rt_debris))
  beads1=g.input('rt_beads1','§6.2 53µl1X beads',M.SELECTION)
  short=g.product('rt_supernatant','retained cDNA-containing supernatant',M.MOLECULAR,state=copied.state)
  large=g.product('large_rt','discarded first-bind large-fragment beads',M.WASTE)
- g.react('rt_first_bind','Bind large products; retain supernatant §6.6',K.SELECTION,((copied,I.TEMPLATE),(beads1,I.SELECTION)),(short,large),changes_molecule=False)
+ g.react('rt_first_bind','Bind large products; retain supernatant §6.6',K.SELECTION,((copied,I.TEMPLATE),(rt_debris,I.TEMPLATE),(beads1,I.SELECTION)),(short,large),changes_molecule=False)
  g.discard(large,'Physically discarded first beads carrying unwanted large fragments.')
  selected=recover(g,'rt_second_bind',short,'§6.7–6.17 add53µl1X beads+40µl isopropanol; retain boundcDNA; discard supernatant/washes')
  f=g.input('forward','LVUDI forward; selectedwell/nativeMay2026width/strand unassigned',M.OLIGO)

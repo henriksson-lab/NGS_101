@@ -121,6 +121,20 @@
   "conclusion": "First source pass only; independent second reading and unchecked linked material remain pending.",
   "bounded_checks": [
     {
+      "round": "post-7580",
+      "reviewer": "checkpoint_7580_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native well-index graft and carried mixed template PCR",
+      "locations": "Hochgerner et al. final PMC5703850 Table 1 lines 138–142 and indexed PCR Methods line 166",
+      "findings": "Keeps both primers, polymerase and separate nucleotide supplies across verified well-index graft and first indexed PCR. Preserves the existing bound on P1A occupancy in the mixed primer reaction.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact P1A occupancy and P2 contact across the later stub–barcode boundary remain unresolved."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-10-17-breadth-first-19",
       "reviewer": "root",
       "date": "2026-10-17",

@@ -63,14 +63,19 @@ def protocol_graph() -> ProtocolGraph:
         (indexed, InputRole.STRUCTURAL), (p1a, InputRole.STRUCTURAL),
         (polymerase, InputRole.CATALYST), (dntp, InputRole.STRUCTURAL),
     )
+    carried_reagents = tuple(
+        (graph.product("carried_"+material.id,material.label,material.kind,
+                       state=material.state,chemical_state=material.chemical_state),role_)
+        for material,role_ in reagents
+    )
     graph.react("graft_well_index", "Graft P5 and the well index at the TSO end",
-                StepKind.EXTENSION, ((switched, InputRole.TEMPLATE), *reagents), (grafted,),
-                geometry=founding)
+                StepKind.EXTENSION, ((switched, InputRole.TEMPLATE), *reagents),
+                (grafted,*(material for material,_ in carried_reagents)),geometry=founding)
     amplified = graph.product("amplified_cdna", "well-indexed amplified cDNA",
                               MaterialKind.MOLECULAR, state=indexed_state)
     graph.react("indexed_pcr", "Amplify with P1A in the well-indexed primer mixture",
                 StepKind.PCR,
-                ((grafted, InputRole.TEMPLATE), *reagents), (amplified,),
+                ((grafted, InputRole.TEMPLATE), *carried_reagents), (amplified,),
                 geometry=PCRGeometry.unavailable(
                     grafted.state, reason="P1A contacts are checked on the well-index-grafted "
                                           "reference. Occupancy in the two-primer reaction remains open."))

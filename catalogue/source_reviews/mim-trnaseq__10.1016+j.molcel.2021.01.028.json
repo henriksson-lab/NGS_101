@@ -252,6 +252,18 @@
       ],
       "scope": "One local conventional tRNA-sequencing precursor; no public reads, assay enhancements or complete route claims.",
       "verification": "Ten local tests, five direct graph and chemistry checks, notes/page build, pairing lint and source schema check."
+    },
+    {
+      "round": "7580",
+      "reviewer": "audit_7580_rna_copy_custody",
+      "date": "2026-12-06",
+      "scope": "Native analytical RNA copied intervals, polarity and reaction custody",
+      "documents": 1,
+      "locations": "Molecular Cell PMC8062790 STAR Methods, Reverse transcription and cDNA circularization and library construction PCR",
+      "findings": "Confirmed native RNA hydrolysis and physical cDNA recovery are separate operations and that the circle preserves the ordered RT primer spacer. Complete native tRNA sequences and remote amplification registers remain unassigned.",
+      "deferred": [
+        "Complete native tRNA sequences and remote amplification registers remain unassigned."
+      ]
     }
   ],
   "checkpoint_5300_scope": "Confirm vendor lookup is an edition and chemistry comparator, not sufficient documentary resolution of the named historical study stock."

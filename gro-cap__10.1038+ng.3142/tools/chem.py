@@ -187,19 +187,20 @@ def _runon_cap_graph(d: Definition, final: Construct) -> ProtocolGraph:
                 ((enriched3, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL), (rt_enzyme, InputRole.CATALYST)),
                 (hybrid,), source=completion_source)
     rnases = graph.input('library_rnases', 'RNase cocktail and RNase H', MaterialKind.CATALYST, source=completion_source)
-    cdna = graph.product('library_rna_free_cdna', 'cDNA after RNA-template digestion', MaterialKind.MOLECULAR,
-                         state=molecule('INFERRED — RNA-free first-strand cDNA', first_strand_parts()), inferred=True)
-    digested_rna = graph.product('library_digested_rna', 'RNA digestion products in the PCR preparation',
-                                 MaterialKind.MOLECULAR)
+    pcr_preparation = molecule('INFERRED — selected cDNA after RNA digestion', first_strand_parts())
+    pcr_preparation.strand('RNA digest', [role('possible co-carried RNA digestion products')],
+                           label='RNA digestion products. Physical separation is unassigned.')
+    cdna = graph.product('library_rna_free_cdna', 'cDNA-containing mixture after RNA-template digestion',
+                         MaterialKind.MOLECULAR, state=pcr_preparation, inferred=True)
     graph.react('library_digest_rna', 'Digest the RNA template before PCR', StepKind.DIGESTION,
                 ((hybrid, InputRole.TEMPLATE), (rnases, InputRole.CATALYST)),
-                (cdna, digested_rna), source=completion_source)
+                (cdna,), source=completion_source)
     forward = graph.input('library_pcr_forward', 'Illumina kit PCR forward primer; historical strand unassigned', MaterialKind.OLIGO, source=completion_source)
     reverse = graph.input('library_pcr_reverse', 'Illumina kit PCR reverse primer; index assignment unresolved', MaterialKind.OLIGO, source=completion_source)
     phusion = graph.input('library_pcr_polymerase', 'Phusion high-fidelity DNA polymerase', MaterialKind.CATALYST, source=completion_source)
     amplified = graph.product('library_amplified', 'PCR-amplified cDNA before PAGE', MaterialKind.MOLECULAR, state=final)
     graph.react('library_pcr', f'Amplify {PCR_CYCLES} cycles with the inherited kit PCR primers', StepKind.PCR,
-                ((cdna, InputRole.TEMPLATE), (digested_rna, InputRole.TEMPLATE),
+                ((cdna, InputRole.TEMPLATE),
                  (forward, InputRole.STRUCTURAL), (reverse, InputRole.STRUCTURAL),
                  (phusion, InputRole.CATALYST)),
                 (amplified,), source=completion_source, geometry=PCRGeometry.unavailable(

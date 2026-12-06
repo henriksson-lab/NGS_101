@@ -107,6 +107,20 @@
   "conclusion": "Construction oligos are source-backed; custom run primer absence remains blocked.",
   "bounded_checks": [
     {
+      "round": "post-7580",
+      "reviewer": "checkpoint_7580_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native original copied TSO and founding PCR",
+      "locations": "Islam et al. final PMC3129258 Sample preparation lines 1277–1285",
+      "findings": "Verified the founding copy binds the TSO-side handle of the recovered switched strand, retains its source strand as a separate backbone and carries same-tube reagents to cycling.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Experimental distribution of retained originals and other bead-associated DNA remains unresolved."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-7460",
       "reviewer": "checkpoint_7460_source_reader",
       "date": "2026-12-06",

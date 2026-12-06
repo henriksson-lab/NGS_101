@@ -181,8 +181,15 @@ def protocol_graph():
                 changes_molecule=False, source=SOURCE)
     graph.mark_terminal(Terminal(semi_remnant.id, Disposition.QC, "Analytical pilot material."))
     polymerase = graph.input("semi_pcr_enzyme", "TaKaRa Ex Taq HS", MaterialKind.CATALYST)
+    founding_view = Scene()
+    founding_view.strand("forward daughter",list(second_strand),label="New semi-suppressive forward copy")
+    founding_view.anneal("first cDNA",list(reference),to="forward daughter",
+                          pair=(reference.segments[-1].name,second_strand.segments[0].name),
+                          label="Retained source first-strand template",
+                          unpaired=tuple(part.name for part in reference if part.is_role_token()))
     founding = graph.product("semi_copy", "Representative first forward-created duplex",
-                             MaterialKind.MOLECULAR, state=second_strand, inferred=True)
+                             MaterialKind.MOLECULAR, state=founding_view,
+                             chemical_state=second_strand,inferred=True)
     graph.react("make_semi_copy", "INFERRED — founding copy in the same semi-suppressive PCR",
                 StepKind.EXTENSION,
                 ((production1, InputRole.TEMPLATE), (semi_f, InputRole.STRUCTURAL),

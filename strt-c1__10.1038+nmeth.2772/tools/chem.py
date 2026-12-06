@@ -57,6 +57,10 @@ def protocol_graph() -> ProtocolGraph:
     cycling_state = reciprocal_copy.product("STRT-C1 representative cycling strand")
     cycling_view = Scene()
     cycling_view.strand("reciprocal PCR copy", list(cycling_state), label=cycling_state.name, mod5="biotin")
+    cycling_view.anneal("first daughter", list(founder_state), to="reciprocal PCR copy",
+                        pair=(founder_state.segments[-1].name,cycling_state.segments[0].name),
+                        label="First daughter retained in the representative duplex",mod5="biotin",
+                        shift=1,unpaired=tuple(part.name for part in founder_state if part.is_role_token()))
     cycling = graph.product("preamp_cycling_template", cycling_state.name, MaterialKind.MOLECULAR,
                              state=cycling_view, chemical_state=cycling_state)
     graph.react("make_preamp_reciprocal_copy", "INFERRED within preamplification — copy the first daughter",

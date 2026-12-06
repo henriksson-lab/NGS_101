@@ -4390,3 +4390,22 @@ physical recovery. Where the source fixes strand orientation, a
 phosphate, or an overhang, carry that feature into the actual
 ligation-ready state. Keep unknown insert bases symbolic and retain
 separate states for closed junctions and unreacted ends.
+
+### Checkpoint 7580 source priorities
+
+Check copied intervals and strand names in native analytical RNA
+workflows. Verify where the copy starts and stops and distinguish
+molecular ambiguity from an unknown sequence. Keep released products,
+the retained template and possible carryover separately identifiable.
+Use the cited original to distinguish an actual joined or paired
+precursor from a reference drawing.
+
+### Checkpoint 7600 source priorities
+
+Prioritize disabled protocols with relevant originals marked available
+or unread in the source-review inventory. Confirm the local original and
+its applicability to the specific publication hold. Inspect defining and
+delegated sources before public-read analysis. Recheck the visible
+reaction sequence, endpoint, and site inclusion before changing status.
+Record when the available document addresses a different route or leaves
+the publication hold open.

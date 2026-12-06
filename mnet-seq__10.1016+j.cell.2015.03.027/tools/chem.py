@@ -189,9 +189,22 @@ def protocol_graph():
             geometry=ra5_ligation_ready(linked3.state, adapter5.state))
     rtprimer=g.input("rt_primer","kit RNA RT primer; selected ordered strand unassigned",MaterialKind.OLIGO)
     rt=g.input("rt_enzyme","kit reverse transcriptase; actual 2015 identity unassigned",MaterialKind.CATALYST)
-    cdna=g.product("cdna",CDNA.name,MaterialKind.MOLECULAR,state=CDNA)
-    g.react("reverse_transcribe","Reverse-transcribe the two-adapter RNA",StepKind.REVERSE_TRANSCRIPTION,
-            ((linked5,InputRole.TEMPLATE),(rtprimer,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(cdna,))
+    rt_source = "Illumina TruSeq Small RNA guide 15004197 Rev. C, Perform Reverse Transcription pp. 23–24"
+    primed = g.product("primed_two_adapter_rna", "Two-adapter RNA in the primer annealing preparation",
+                       MaterialKind.MOLECULAR, state=linked5.state, inferred=True)
+    carried = g.product("carried_rt_primer", "RTP already added to the same tube; ordered strand unassigned",
+                        MaterialKind.OLIGO, inferred=True)
+    g.react("anneal_rtp", "Anneal the supplied RTP before adding the RT mixture",
+            StepKind.HYBRIDIZATION, ((linked5,InputRole.TEMPLATE),(rtprimer,InputRole.STRUCTURAL)),
+            (primed,carried), source=rt_source)
+    g.declare_reviewed_scope(("anneal_rtp",),rt_source)
+    rt_preparation = Scene()
+    rt_preparation.strand("cDNA", CDNA.segments, label="INFERRED — first strand from dual-adapted RNA")
+    rt_preparation.strand("RNA template", linked5.state.strands["molecule"].segs,
+                          label="Co-carried RNA. Pairing after RT remains unassigned.")
+    cdna=g.product("cdna",CDNA.name,MaterialKind.MOLECULAR,state=rt_preparation)
+    g.react("reverse_transcribe","Reverse-transcribe the primed RNA in the same tube",StepKind.REVERSE_TRANSCRIPTION,
+            ((primed,InputRole.TEMPLATE),(carried,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(cdna,))
     rp1=g.input("pcr_forward","kit RP1-family PCR primer; selected strand unassigned",MaterialKind.OLIGO)
     rpi=g.input("pcr_index","kit RPI-family PCR primer; selected member unassigned",MaterialKind.OLIGO)
     polymerase=g.input("pcr_enzyme","kit PCR mixture; actual 2015 formulation unassigned",MaterialKind.CATALYST)
@@ -200,7 +213,7 @@ def protocol_graph():
     library=g.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY)
     g.react("library_pcr","Amplify and index the cDNA using the source-named kit",StepKind.PCR,
             ((cdna,InputRole.TEMPLATE),(rp1,InputRole.STRUCTURAL),(rpi,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(amplified,),
-            geometry=PCRGeometry.unavailable(CDNA,reason="Actual 2015 PCR strands and binding geometry are unassembled; named manufacturer-family primers are positive references, not a selected sample-member assignment."))
+            geometry=PCRGeometry.unavailable(cdna.state,reason="Actual 2015 PCR strands and binding geometry are unassembled; named manufacturer-family primers are positive references, not a selected sample-member assignment."))
     gel_source = "Illumina TruSeq Small RNA guide 15004197 Rev. C, Purify cDNA Construct"
     gel=g.input("library_gel","TruSeq-family gel purification and cDNA elution",
                 MaterialKind.SELECTION,source=gel_source)
@@ -299,7 +312,7 @@ def walkthrough(graph):
         'Its leading G is shown outside the resolved interval. Actual study primer '
         'revision, complete adapter ends and occupancy remain unassigned.')
     add('9 · Reverse-transcribe the adapter-bearing RNA',
-        role_scene(graph.materials['cdna'].state, 'INFERRED — source-derived first-strand cDNA'),
+        graph.materials['cdna'].state,
         'INFERRED — retained adapter-copy interval and unresolved RNA-derived sequence',
         'The named kit converts the RNA to first-strand cDNA before amplification. '
         'The adapter-family copy is a reference for the selected 2015 workflow.')

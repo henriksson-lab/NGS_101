@@ -159,9 +159,11 @@ def _pre_pcr_template():
                      name="PRO-seq first-strand cDNA")
 
 
-def _pre_pcr_scene(strand):
+def _pre_pcr_scene(strand, template):
     sc = Scene()
-    sc.strand("cDNA", tuple(strand), label=strand.name)
+    sc.strand("cDNA", tuple(strand), label="Selected first strand copied through VRA5")
+    sc.strand("RNA template", template.strands["RNA"].segs,
+              label="Co-carried dual-adapter RNA. Pairing after RT is unassigned.")
     return sc
 
 
@@ -311,7 +313,7 @@ def protocol_graph():
     rt=graph.input("reverse_transcriptase","reverse transcriptase",MaterialKind.CATALYST)
     rt_copy = _pre_pcr_template()
     cdna=graph.product("cdna","RP1-primed first-strand cDNA",MaterialKind.MOLECULAR,
-                       state=_pre_pcr_scene(rt_copy), chemical_state=rt_copy)
+                       state=_pre_pcr_scene(rt_copy, third.state), chemical_state=rt_copy)
     excess_rp1 = graph.product("excess_rp1", "Unincorporated RP1 in the RT reaction",
                                MaterialKind.OLIGO, state=rp1.state)
     primed = graph.product("rp1_bound_rna", "Dual-adapter RNA with RP1 at VRA3",
@@ -325,7 +327,8 @@ def protocol_graph():
                 StepKind.REVERSE_TRANSCRIPTION,
                 ((primed, InputRole.TEMPLATE), (bound_rp1, InputRole.STRUCTURAL),
                  (rt, InputRole.CATALYST)), (cdna,))
-    rpi=graph.input("rpi","later 2016 RPI-n comparator; original selected oligo unassigned",MaterialKind.OLIGO, state=Construct([Segment("RPI 2016 comparator",RPI,placeholder=True,inferred=True)]))
+    rpi=graph.input("rpi","Original RPI-index primer; ordered member unassigned",
+                    MaterialKind.OLIGO, source=SOURCE)
     pcr_polymerase=graph.input("pcr_polymerase","Phusion polymerase (original 2013 SOM)",
                                MaterialKind.CATALYST)
     library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,
@@ -382,7 +385,7 @@ def protocol_graph():
                 ((production, InputRole.TEMPLATE), (carried_rp1, InputRole.STRUCTURAL),
                  (rpi, InputRole.STRUCTURAL), (pcr_polymerase, InputRole.CATALYST),
                  (cycles, InputRole.CONDITION)), (library,), geometry=PCRGeometry.unavailable(
-                    production.state, reason="The input is first-strand cDNA. The occupied early-cycle "
+                    production.state, reason="First-strand cDNA is the productive template within the retained RT preparation. The occupied early-cycle "
                                              "duplex and selected original RPI-index order are unresolved."))
     page = graph.input('page_selection', 'original PAGE library size purification', MaterialKind.SELECTION)
     selected = graph.product('page_library', FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=FINAL_LIBRARY, inferred=True)

@@ -7,7 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 
-from chemdraw import Construct, Scene, Segment, feature, revcomp
+from chemdraw import Construct, Scene, Segment, complement_segments, feature, iupac_complement, revcomp
 import illumina as il
 import seqprimers as sp
 from adapter_ligation import AdapterLigationGeometry
@@ -79,6 +79,10 @@ def var(name: str, n: int, letter: str, tag: str | None = None,
     return seg(name, letter * n, tag, placeholder=True, inferred=inferred)
 
 
+def anchor(base: str, *, inferred: bool = False) -> Segment:
+    return seg(base, base, bottom=iupac_complement(base), placeholder=True, inferred=inferred)
+
+
 def bead_primer(bc1_len: int = 8, *, inferred: bool = False) -> Construct:
     if bc1_len not in (8, 9, 10, 11):
         raise ValueError("inDrop barcode 1 must be 8-11 nt")
@@ -87,7 +91,7 @@ def bead_primer(bc1_len: int = 8, *, inferred: bool = False) -> Construct:
         seg("middle", MID, inferred=inferred), seg("PE1", PE1, "r2", inferred=inferred),
         var("barcode 1'", bc1_len, "A", "cbc", inferred), seg("W1", W1, "r3", inferred=inferred),
         var("barcode 2'", BC2_LEN, "B", "cbc", inferred), var("UMI", UMI_LEN, "N", "umi", inferred),
-        seg("T19", "T" * DT_LEN, inferred=inferred), var("V", 1, "V", None, inferred),
+        seg("T19", "T" * DT_LEN, inferred=inferred), anchor("V", inferred=inferred),
     ], name="finished inDrop bead primer")
 
 
@@ -125,7 +129,7 @@ def v1_library(bc1_len: int = V1_BC1_LEN) -> Construct:
         seg("Read 1 site", V1_READ1_SITE, "r1"),
         var("barcode 1'", bc1_len, "A", "cbc"), seg("W1", W1, "r3"),
         var("barcode 2'", BC2_LEN, "B", "cbc"), var("UMI", UMI_LEN, "N", "umi"),
-        seg("T19", "T" * DT_LEN), var("V", 1, "V", None),
+        seg("T19", "T" * DT_LEN), anchor("V"),
         var("antisense mRNA", 19, "X", "r1"), seg("RLO", RLO, "r2"),
         seg("RT2 / PCR primer 2 extension", V1_RT2_EXTENSION, "r2"),
         seg("P7'", il.P7_RC, "p7"),
@@ -138,7 +142,7 @@ def v1_plate_oligos(bc1_len: int = V1_BC1_LEN) -> tuple[Construct, Construct]:
     """Cell 2015 Table S5 barcode templates (W1*-bc1-PE1*, T19V*-UMI-bc2-W1*)."""
     return (Construct([seg("W1*", W1_STAR, "r3"), var("barcode 1", bc1_len, "A", "cbc"),
                        seg("PE1*", revcomp(PE1), "r2")], name="barcode 1 template"),
-            Construct([var("B", 1, "B"), seg("A19", "A" * DT_LEN),
+            Construct([anchor("B"), seg("A19", "A" * DT_LEN),
                        var("UMI", UMI_LEN, "N", "umi"), var("barcode 2", BC2_LEN, "B", "cbc"),
                        seg("W1*", W1_STAR, "r3")], name="barcode 2/UMI template"))
 
@@ -158,7 +162,13 @@ def rlo_ligation_scene() -> Scene:
 
 
 def ivt_template_view(coding):
-    return Scene.duplex(list(coding), label="Double-stranded promoter-bearing cDNA")
+    parts = list(coding)
+    view = Scene()
+    view.strand("top", parts, label="First-strand cDNA, T7 coding strand")
+    view.anneal("bottom", complement_segments(parts), to="top",
+                pair=(parts[0].name + "'", parts[0].name),
+                label="Second-strand DNA, T7 template strand")
+    return view
 
 
 def released_arna_view(coding):
@@ -168,7 +178,7 @@ def released_arna_view(coding):
     if initial != "GGG":
         raise ValueError("The selected inDrop transcription start must match its T7 promoter")
     released = [seg("Initial transcribed GGG", initial, "tso"), *(
-        replace(part, top=part.top.replace("T", "U")) if not part.placeholder else part
+        replace(part, top=part.top if part.placeholder else part.top.replace("T", "U"), bottom=None)
         for part in coding_parts[promoter_index + 1:]
     )]
     view = Scene()
@@ -185,7 +195,7 @@ def v1_retained_arna():
 
 
 def v1_retained_rna_parts() -> list[Segment]:
-    return [replace(part, top=part.top.replace("T", "U")) if not part.placeholder else part
+    return [replace(part, top=part.top if part.placeholder else part.top.replace("T", "U"), bottom=None)
             for part in v1_retained_arna()]
 
 
@@ -201,9 +211,14 @@ def v1_ligated_arna_scene():
 def v1_second_strand():
     # The 16-base RT2 suffix pairs to the RLO end. The other four bases
     # are part of the ordered RT primer, not copied from the RLO.
-    copied = [replace(part, name="copied " + part.name, top=revcomp(part.top))
-              if not part.placeholder else replace(part, name="copied " + part.name)
-              for part in reversed(v1_retained_arna())]
+    copied = []
+    for part in reversed(v1_retained_arna()):
+        if part.name == "V":
+            copied.append(replace(anchor("B"), name="copied V"))
+        elif part.placeholder:
+            copied.append(replace(part, name="copied " + part.name))
+        else:
+            copied.append(replace(part, name="copied " + part.name, top=revcomp(part.top)))
     return Construct([
         seg("incorporated RT2", V1_RT2, "r2"),
         seg("copied remainder of RLO", revcomp(RLO[:-16]), "r2"),
@@ -215,7 +230,7 @@ def v2_library(bc1_len: int = 8) -> Construct:
     if bc1_len not in (8, 9, 10, 11): raise ValueError("barcode 1 must be 8-11 nt")
     con = Construct([
         seg("P5", il.P5, "p5"), seg("GGTC", "GGTC", "r1"), seg("PE2", PE2, "r1"),
-        var("sense mRNA", 19, "X", "r1"), seg("A19", "A" * DT_LEN), var("B", 1, "B"),
+        var("sense mRNA", 19, "X", "r1"), seg("A19", "A" * DT_LEN), anchor("B"),
         var("UMI", UMI_LEN, "N", "umi"), var("barcode 2", BC2_LEN, "B", "cbc"),
         seg("W1*", W1_STAR, "r3"), var("barcode 1", bc1_len, "A", "cbc"),
         seg("PE1*", revcomp(PE1), "r2"), var("i7 read", 6, "I", "cbc"),

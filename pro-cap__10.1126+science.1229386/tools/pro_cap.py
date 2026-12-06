@@ -217,10 +217,15 @@ def protocol_graph():
     rt = graph.input('reverse_transcriptase', 'source reverse-transcription enzyme', MaterialKind.CATALYST)
     copied_adapter = Segment('Copied 5′ RNA adapter',
                              revcomp(ADAPTER_5.top.replace('U', 'T')), inferred=True)
-    cdna = graph.product('cdna', 'reverse-transcribed PRO-cap RNA', MaterialKind.MOLECULAR,
-        state=Construct((role('original primer-derived region unassigned'),
-                         role('reverse-transcribed nascent RNA'), copied_adapter),
-                        name='Selected first-strand cDNA reaching the 5′ RNA adapter'), inferred=True)
+    copied_strand = Construct((role('original primer-derived region unassigned'),
+                              role('reverse-transcribed nascent RNA'), copied_adapter),
+                             name='Selected first strand reaching the 5′ RNA adapter')
+    rt_preparation = Scene()
+    rt_preparation.strand('cDNA', copied_strand.segments, label=copied_strand.name)
+    rt_preparation.strand('RNA template', enriched5.state.strands['ligated RNA'].segs,
+                          label='Co-carried adapter-bearing RNA. Occupancy after RT is unassigned.')
+    cdna = graph.product('cdna', 'PRO-cap first-strand RT preparation', MaterialKind.MOLECULAR,
+                         state=rt_preparation, inferred=True)
     excess_rt_primer = graph.product(
         'excess_rt_primer', 'Unincorporated RT primer remaining in the RT reaction',
         MaterialKind.OLIGO)
@@ -244,8 +249,10 @@ def protocol_graph():
     graph.annotate(DetailView('reverse_transcribe', 'INFERRED — conditional v1.5 RT contact',
                               reference_copy.statement, state=reference_copy))
     trial_mixture = Scene()
-    trial_mixture.strand('trial first strand', cdna.state.segments,
+    trial_mixture.strand('trial first strand', copied_strand.segments,
                          label='Representative first-strand DNA in the trial aliquot')
+    trial_mixture.strand('carried RNA', rt_preparation.strands['RNA template'].segs,
+                         label='Co-carried RNA in the trial aliquot. Its fate is unassigned.')
     trial_mixture.strand('possible excess primer', [
         role('Co-carried unincorporated RT primer; role in trial PCR unassigned'),
     ])

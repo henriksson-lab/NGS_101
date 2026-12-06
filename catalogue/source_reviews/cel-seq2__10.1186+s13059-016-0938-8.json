@@ -388,6 +388,20 @@
         "Exact 2016 study-era SKU/revision and per-library RPIX assignments. This is the native RNA substitute for the BAsE-Seq assignment."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-7560",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Hashimshony et al. original Additional file 4 primer table line 51 and second-strand, cDNA cleanup, IVT and ExoSAP lines 197–244",
+      "oligo_scraper": "Protocol source-bundle oligo scraper reviewed.",
+      "scope": "Native analytical RNA copied interval and strand identity",
+      "findings": "Labels the actual coding and template DNA strands separately. Shows source primer V and its computed B complement and calls the released unknown insert RNA.",
+      "deferred": [
+        "Partition of residual RNA, primers and DNA across magnetic recoveries remains unassigned."
+      ],
+      "verification": "Cached and empty-source focused suites, schematic build, pairing and scoped chemistry passed."
     }
   ],
   "checkpoint_3480": {

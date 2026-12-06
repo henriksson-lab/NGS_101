@@ -479,6 +479,18 @@
       "deferred": [
         "The scope does not assign physical recovery of all RNA or unoccupied primer classes."
       ]
+    },
+    {
+      "round": "7580",
+      "reviewer": "audit_7580_rna_copy_custody",
+      "date": "2026-12-06",
+      "scope": "Native analytical RNA copied intervals, polarity and reaction custody",
+      "documents": 1,
+      "locations": "Nature Protocols s41596-018-0049-y, First PCR rationale and RT/PCR steps 19–24",
+      "findings": "Carried ligated input RNA as a separate population in the RT pool transferred into PCR. The actual RP1 copy still uses the first-strand cDNA. The RNA remaining through amplification and the composition of nonselected molecular classes are unassigned.",
+      "deferred": [
+        "The RNA remaining through amplification and the composition of nonselected molecular classes are unassigned."
+      ]
     }
   ]
 }

@@ -723,6 +723,18 @@
         "Commercial E3420 LB adaptor/splint physical strand identity remains a model question and no kit-specific original currently supplies it."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "7580",
+      "reviewer": "audit_7580_rna_copy_custody",
+      "date": "2026-12-06",
+      "scope": "Native analytical RNA copied intervals, polarity and reaction custody",
+      "documents": 1,
+      "locations": "NEB E3420 manual §§3–6, excess-adapter processing through first bead selection",
+      "findings": "Carried enzymatically processed excess adapter products alongside ligation and RT mixtures until the first physical bead separation. Partition of each adapter-product class and generated RT primer connectivity remain unassigned.",
+      "deferred": [
+        "Partition of each adapter-product class and generated RT primer connectivity remain unassigned."
+      ]
     }
   ],
   "checkpoint_5100_scope": "Scoped optional dilution to the analytical sample; sizing and concentration remain separate from production and from the read-length recommendation."

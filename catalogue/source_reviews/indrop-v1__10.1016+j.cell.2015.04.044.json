@@ -195,6 +195,18 @@
       ],
       "scope": "Original inDrop v1 ordinary transcript library. Catalogue same-display-name v2 has a distinct DOI and graph; no v2 edits, public reads or accepted absence finding.",
       "verification": "Two local source tests, five direct graph and chemistry checks, notes/page build, pairing lint and source schema check."
+    },
+    {
+      "round": "7580",
+      "reviewer": "audit_7580_rna_copy_custody",
+      "date": "2026-12-06",
+      "scope": "Native analytical RNA copied intervals, polarity and reaction custody",
+      "documents": 1,
+      "locations": "Cell 2015 mmc1, Table S5, BHM barcoding and DNA-library preparation",
+      "findings": "Distinguished T7 coding/template DNA and computed B at the DNA copy of V without treating barcode placeholders as bases. Released RNA has no inherited DNA complement. Actual RNA fragment boundaries and per-study insert sequences remain unassigned.",
+      "deferred": [
+        "Actual RNA fragment boundaries and per-study insert sequences remain unassigned."
+      ]
     }
   ]
 }

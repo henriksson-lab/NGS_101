@@ -132,12 +132,16 @@ def protocol_graph():
                 ((rna,InputRole.TEMPLATE),(linker,InputRole.STRUCTURAL),
                  (ligase,InputRole.CATALYST)),(linked,),geometry=geometry)
     alkali=graph.input("alkaline_hydrolysis","partial alkaline hydrolysis",MaterialKind.CONDITION)
-    fragmented=graph.product("fragmented_rna","fragmented linker-bearing RNA",MaterialKind.MOLECULAR)
+    fragments=Construct((role("fragmented native RNA; unknown upstream break"),
+                         *linked_state.segments[1:]),name="Selected linker-bearing RNA class")
+    fragmented=graph.product("fragmented_rna","fragmented linker-bearing RNA",MaterialKind.MOLECULAR,
+                             state=fragments)
     graph.react("fragment_rna","Partially hydrolyze linker-ligated RNA",StepKind.FRAGMENTATION,
                 ((linked,InputRole.TEMPLATE),(alkali,InputRole.CONDITION)),(fragmented,))
     rna_size_rule=graph.input("rna_size_rule","35-to-100-nt RNA gel-selection rule",
                               MaterialKind.SELECTION)
-    selected_rna=graph.product("selected_rna","35-to-100-nt linker-bearing RNA",MaterialKind.MOLECULAR)
+    selected_rna=graph.product("selected_rna","35-to-100-nt linker-bearing RNA",MaterialKind.MOLECULAR,
+                               state=fragmented.state)
     rejected_rna=graph.product("rejected_rna_sizes","off-size RNA fragments",MaterialKind.WASTE)
     graph.react("select_rna","Gel-select linker-bearing RNA fragments",StepKind.SELECTION,
                 ((fragmented,InputRole.TEMPLATE),(rna_size_rule,InputRole.SELECTION)),
@@ -146,19 +150,27 @@ def protocol_graph():
     rt_primer=graph.input("rt_primer","published NET-seq reverse-transcription primer oLSC007 (1.9 uM final, lowered from 10.9 uM)",
                           MaterialKind.OLIGO, state=rt_state())
     rt=graph.input("reverse_transcriptase","SuperScript III (inherited 2012 method)",MaterialKind.CATALYST)
-    cdna=graph.product("cdna","linker-primed first-strand cDNA",MaterialKind.MOLECULAR,
-                       state=CIRCLE.linear)
+    rt_mixture = Scene()
+    rt_mixture.strand("cDNA", tuple(CIRCLE.linear), label="Linker-primed first strand")
+    rt_mixture.strand("RNA template", fragments.segments,
+                      label="Retained linker-bearing RNA. Pairing register and mispriming are unassigned.")
+    cdna=graph.product("cdna","RT preparation containing cDNA and RNA",MaterialKind.MOLECULAR,
+                       state=rt_mixture)
     graph.react("reverse_transcribe","Copy linker-ligated nascent RNA",StepKind.REVERSE_TRANSCRIPTION,
                 ((selected_rna,InputRole.TEMPLATE),(rt_primer,InputRole.STRUCTURAL),
                  (rt,InputRole.CATALYST)),(cdna,))
     rna_removal=graph.input("rna_removal", "NaOH hydrolysis after RT", MaterialKind.CONDITION)
-    hydrolysate=graph.product("clean_cdna", "cDNA in the alkaline hydrolysate", MaterialKind.MOLECULAR, state=CIRCLE.linear)
+    hydrolyzed = Scene()
+    hydrolyzed.strand("cDNA", tuple(CIRCLE.linear), label="First strand after RNA hydrolysis")
+    hydrolyzed.strand("RNA hydrolysis products", [role("co-carried RNA fragments and residual linker")],
+                      label="Alkaline reaction products. Molecular composition is unassigned.")
+    hydrolysate=graph.product("clean_cdna", "cDNA in the alkaline hydrolysate", MaterialKind.MOLECULAR, state=hydrolyzed)
     graph.react("remove_rna", "Hydrolyze RNA after reverse transcription", StepKind.CHEMICAL_CONVERSION,
                 ((cdna,InputRole.TEMPLATE),(rna_removal,InputRole.CONDITION)), (hydrolysate,))
     neutralizer = graph.input("cdna_neutralizer", "HCl neutralization followed by cooling",
                               MaterialKind.CONDITION)
     clean_cdna = graph.product("neutralized_cdna", "Neutralized cDNA mixture for gel selection",
-                               MaterialKind.MOLECULAR, state=CIRCLE.linear)
+                               MaterialKind.MOLECULAR, state=hydrolysate.state)
     graph.react("neutralize_cdna", "Neutralize the hydrolysate before gel selection",
                 StepKind.QUENCHING, ((hydrolysate, InputRole.TEMPLATE), (neutralizer, InputRole.CONDITION)),
                 (clean_cdna,), changes_molecule=False)

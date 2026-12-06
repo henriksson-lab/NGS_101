@@ -176,6 +176,20 @@
   "conclusion": "Original paper, detailed protocol, figure ZIP and later ENCODE implementation have two independent reads. Original 40-member Supplementary File 1 and author thesis copy of Table 25B.11.1 remain inaccessible; exact family and sample assignments stay blocked.",
   "bounded_checks": [
     {
+      "round": "post-7580",
+      "reviewer": "checkpoint_7580_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native cap-selected first cDNA and two founder contacts",
+      "locations": "Batut and Gingeras published detailed PMC4372803 cap trapping lines 600–624 and PCR lines 626–650",
+      "findings": "Rechecked the first founder uses AMPure-recovered first cDNA and the second uses the daughter with copied RT-handle overlap. The original source interval and later SBS8 extension stay distinct.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Companion first-strand populations and precise library yields remain unassigned."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-7400",
       "reviewer": "checkpoint_7400_source_reader",
       "date": "2026-12-06",

@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] /
 import celseq as C
 import seqprimers as sp
 import illumina as il
-from chemdraw import (Construct, Scene, Segment, complement_segments, feature,
+from chemdraw import (Construct, Scene, Segment, complement_segments, feature, iupac_complement,
                       oligo, panel, protocol_graph_panels, revcomp, strand_row)
 from page import head, info, table
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
@@ -51,8 +51,8 @@ def released_arna(coding: Construct, *, fragmented=False) -> Scene:
     if initial != C.T7_TRANSCRIBED_G:
         raise ValueError("The CEL-Seq2 transcription start no longer matches the coding promoter")
     parts = [Segment("Transcribed initial GGG", initial, "t7"), *(
-        replace(part, name="copied poly(U)" if part.name == "oligo-dT" else part.name,
-                top=part.top.replace("T", "U"))
+        replace(part, name={"oligo-dT": "copied poly(U)", "cDNA": "antisense RNA insert"}.get(
+                    part.name, part.name), top=part.top.replace("T", "U"), bottom=None)
         for part in coding_parts[promoter_index + 1:]
     )]
     view = Scene()
@@ -216,7 +216,12 @@ def protocol_graph() -> ProtocolGraph:
                        MaterialKind.BIOLOGICAL)
     rt_enzyme = graph.input("reverse_transcriptase", "SuperScript II (42 °C, 1 h)",
                             MaterialKind.CATALYST)
-    first_copy = C.double_stranded_cdna(protocol, design)
+    first_copy = Construct([
+        replace(part, bottom=iupac_complement(part.top),
+                note="V represents A, C or G. B is its complementary DNA code.")
+        if part.name == "V anchor" else part
+        for part in C.double_stranded_cdna(protocol, design)
+    ], name=f"{protocol} first-strand cDNA")
     first_view = Scene()
     first_view.strand("barcoded cDNA", list(first_copy), label="First cDNA with uncopied T7 primer end")
     transcript = first_copy.segments[-1]
@@ -255,7 +260,13 @@ def protocol_graph() -> ProtocolGraph:
         "second_strand_enzymes",
         "E. coli DNA polymerase I, E. coli DNA ligase and RNase H (16 °C, 2 h)",
         MaterialKind.CATALYST)
-    duplex_view = Scene.duplex(list(first_copy), label="Selected well-barcoded T7 DNA template")
+    duplex_view = Scene()
+    coding_parts = list(first_copy)
+    first_name = coding_parts[0].name
+    duplex_view.strand("top", coding_parts, label="First-strand cDNA, T7 coding strand")
+    duplex_view.anneal("bottom", complement_segments(coding_parts), to="top",
+                       pair=(first_name + "'", first_name),
+                       label="Second-strand cDNA, T7 template strand")
     duplex_view.strand("ERCC duplexes", [
         Segment("Independent ERCC-derived promoter-bearing duplexes", "[ERCC duplex population]",
                 placeholder=True),

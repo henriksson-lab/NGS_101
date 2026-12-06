@@ -169,6 +169,18 @@
         "Independent scope reads of both recovered resources and actual historical kit revision, primer loading and sample-specific index assignment."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "7580",
+      "reviewer": "audit_7580_rna_copy_custody",
+      "date": "2026-12-06",
+      "scope": "Native analytical RNA copied intervals, polarity and reaction custody",
+      "documents": 1,
+      "locations": "NAR gkx005, Y-adapter ligation and cDNA amplification Methods, Figure 1",
+      "findings": "Confirmed retained ligated tRNA, source-designated RTP and actual RT-to-PCR ordering. Existing conditional kit contact remains bounded to its published scope. Study-specific Illumina stock revision and native tRNA bodies remain unassigned.",
+      "deferred": [
+        "Study-specific Illumina stock revision and native tRNA bodies remain unassigned."
+      ]
     }
   ]
 }

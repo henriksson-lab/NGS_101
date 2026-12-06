@@ -244,6 +244,18 @@
         "Exact randomer register, experimental index member and full product spectrum."
       ],
       "verification": "One source test, graph/page build, pairing lint and diff check passed."
+    },
+    {
+      "round": "7580",
+      "reviewer": "audit_7580_rna_copy_custody",
+      "date": "2026-12-06",
+      "scope": "Native analytical RNA copied intervals, polarity and reaction custody",
+      "documents": 1,
+      "locations": "Nature Protocols nprot.2016.154 Fig. 3, T19V bead design and steps 139–154",
+      "findings": "Verified and corrected shared IVT strand labels and the V/B complement of the displayed final DNA copy. Fragment selection and native insert lengths are not assigned to a single molecule.",
+      "deferred": [
+        "Fragment selection and native insert lengths are not assigned to a single molecule."
+      ]
     }
   ],
   "checkpoint_6100": {
