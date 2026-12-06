@@ -242,7 +242,7 @@ def protocol_graph():
          geometry=PCRGeometry.unavailable(
              b.x.state,
              reason='The washed beads supply captured DNA with study-indexed adapter regions. '
-                    'The inferred P5/P7 outer intervals belong to the copied product view. '
+                    'The inferred P5/P7 outer intervals are derived on the copy, while original bead-bound DNA remains in suspension. '
                     'Native SKU 310 end structure and occupied contacts for the KAPA '
                     'primers on the bead-bound precursor remain open. ' + PCR_SOURCE),
          state=pcr_suspension)

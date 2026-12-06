@@ -3,7 +3,7 @@ from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, Workflow
 from circular import CircularizationGeometry, circularize_ssdna
 from pcr import PCRGeometry
-from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind
+from protocol_graph import InputRole, MaterialKind, ProtocolGraph, SequencingPlan, StepKind, Terminal, Disposition
 from protocol_model import chain, molecule, role
 
 DMS_LINKER = Segment("microRNA cloning linker-1", "CTGTAGGCACCATCAAT", "r2")
@@ -185,12 +185,24 @@ def protocol_graph() -> ProtocolGraph:
                 ((purified, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL), (enzyme, InputRole.CATALYST)), (cdna,))
     short = _gel(graph, "cdna_size", cdna, "Gel select truncated cDNA 25–50 nt above RT-primer size",
                   cdna_state, "cDNA outside the selected stop-product band")
+    recovery = graph.input("cdna_recovery_condition", "Recovery from the selected cDNA gel band",
+                           MaterialKind.SELECTION, source=DMS_METHODS)
+    recovered = graph.product("recovered_stop_cdna", "Extracted truncated cDNA for circularization",
+                              MaterialKind.MOLECULAR, state=short.state)
+    residual = graph.product("cdna_band_remainder", "Gel and residual material outside the recovered cDNA",
+                             MaterialKind.MOLECULAR)
+    graph.react("recover_stop_cdna", "Extract the selected stop products from the excised gel",
+                StepKind.CLEANUP, ((short, InputRole.TEMPLATE), (recovery, InputRole.SELECTION)),
+                (recovered, residual), changes_molecule=False, source=DMS_METHODS)
+    graph.mark_terminal(Terminal(residual.id, Disposition.UNRESOLVED,
+                                 "Detailed recovery chemistry and excluded component fates remain open."))
+    strand = recovered.state.strands["cdna"]
     circ = graph.input("circle_enzyme", "CircLigase (Epicentre)", MaterialKind.CATALYST, source=DMS_METHODS)
     circle = graph.product("circle_product", "covalently closed DMS-stop cDNA",
                             MaterialKind.MOLECULAR,
-                            state=circularize_ssdna(Construct(cdna_parts), five_prime_phosphate=True))
+                            state=circularize_ssdna(Construct(strand.segs), five_prime_phosphate=strand.mod5 == "P"))
     graph.react("circle", "Join the selected first strand’s 3′ OH and 5′ phosphate", StepKind.CIRCULARIZATION,
-                ((short, InputRole.TEMPLATE), (circ, InputRole.CATALYST)), (circle,),
+                ((recovered, InputRole.TEMPLATE), (circ, InputRole.CATALYST)), (circle,),
                 geometry=CircularizationGeometry.known("single-strand intramolecular ligation",
                     statement="Rouskin Figure 1a and Library Generation show direct closure of the selected "
                     "first strand with CircLigase. The cited Ingolia Reagents and Steps 45–46 identify the "
@@ -221,6 +233,6 @@ def protocol_graph() -> ProtocolGraph:
         "rna_size_elution_buffer", "rna_size_elute", "rna_size_precipitation_reagents", "rna_size_precipitate",
         "repair_enzyme", "repair", "ligate_adapter", "ligate_ligase", "ligate", "ligation_gel_gel", "ligation_gel",
         "ligation_gel_elution_buffer", "ligation_gel_elute", "ligation_gel_precipitation_reagents", "ligation_gel_precipitate",
-        "rt_primer", "rt_enzyme", "rt", "cdna_size_gel", "cdna_size", "circle_enzyme", "circle", "library_forward", "library_reverse",
+        "rt_primer", "rt_enzyme", "rt", "cdna_size_gel", "cdna_size", "cdna_recovery_condition", "recover_stop_cdna", "circle_enzyme", "circle", "library_forward", "library_reverse",
         "library_polymerase", "library_pcr", "library_library"), DMS_METHODS)
     return graph.require_publishable()

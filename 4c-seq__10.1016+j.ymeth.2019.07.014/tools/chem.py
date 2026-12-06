@@ -184,11 +184,22 @@ def protocol_graph():
     ampclean=g.product('first_clean','purified first-PCR amplicon',MaterialKind.MOLECULAR,state=FIRST_AMPLICON,inferred=True)
     pw=g.product('first_pcr_wash','first-PCR cleanup wash material',MaterialKind.WASTE)
     g.react('cleanup_first_pcr','Clean first-PCR products',StepKind.CLEANUP,((cleanup_aliquot,InputRole.TEMPLATE),(ampure,InputRole.SELECTION)),(ampclean,pw));g.discard(pw,'Source Section 5.2 performs AMPure cleanup; no selective removal of every byproduct asserted.')
+    second_pcr_source = g.authority + ", Section 5.2, Step 4"
+    second_input = g.product('second_pcr_input', '5 µL purified first-PCR product for second PCR',
+                             MaterialKind.MOLECULAR, state=ampclean.state, inferred=True)
+    purified_remainder = g.product('first_clean_remainder', 'Untransferred purified first-PCR product',
+                                   MaterialKind.MOLECULAR, state=ampclean.state, inferred=True)
+    g.react('allocate_second_pcr', 'Withdraw purified first-PCR product for the second PCR',
+            StepKind.SPLIT, ((ampclean,InputRole.TEMPLATE),), (second_input,purified_remainder),
+            changes_molecule=False, source=second_pcr_source)
+    g.mark_terminal(Terminal(purified_remainder.id, Disposition.UNRESOLVED,
+                             'The remaining purified material has no assigned use in Section 5.2.'))
+    g.declare_reviewed_scope(('allocate_second_pcr',), second_pcr_source)
     f2=g.input('forward2','source universal second-PCR forward',MaterialKind.OLIGO,state=FORWARD2_OLIGO,inferred=True)
     r2=g.input('reverse2','source index 1–12 second-PCR reverse family',MaterialKind.OLIGO,state=REVERSE2,inferred=True)
     lib=g.product('library',FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY,inferred=True)
-    geom=PCRGeometry.exact(ampclean.state,PCRPrimer('second forward',FORWARD2,anneal_nt=len(READING_TAIL)),PCRPrimer('second reverse family',REVERSE2.top(),anneal_nt=20),statement='Source universal tails/Table 1; exact inward binding recomputed on locus-unassigned first amplicon, selected index unknown.')
-    g.react('second_pcr','INFERRED — source second PCR completes representative index 1–12 library',StepKind.PCR,((ampclean,InputRole.TEMPLATE),(f2,InputRole.STRUCTURAL),(r2,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(lib,),geometry=geom)
+    geom=PCRGeometry.exact(second_input.state,PCRPrimer('second forward',FORWARD2,anneal_nt=len(READING_TAIL)),PCRPrimer('second reverse family',REVERSE2.top(),anneal_nt=20),statement='Source universal tails/Table 1; exact inward binding recomputed on locus-unassigned first amplicon, selected index unknown.')
+    g.react('second_pcr','INFERRED — source second PCR completes representative index 1–12 library',StepKind.PCR,((second_input,InputRole.TEMPLATE),(f2,InputRole.STRUCTURAL),(r2,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(lib,),geometry=geom)
     column=g.input('final_cleanup','source QIAquick PCR purification',MaterialKind.SELECTION)
     out=g.product('purified_library',FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY,inferred=True)
     cw=g.product('final_wash','column flow-through/washes',MaterialKind.WASTE)

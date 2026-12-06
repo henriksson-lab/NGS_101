@@ -396,9 +396,9 @@ def protocol_graph():
                 ((recovered, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
                  (p7, InputRole.STRUCTURAL), (pcr_mix, InputRole.CATALYST)), (library,),
                 geometry=PCRGeometry.unavailable(
-                    recovered.state, reason="The guide describes PCR enrichment, but the BLESS paper does "
-                    "not specify its use or cycles. The cocktail orders and actual first-cycle "
-                    "contacts remain unresolved."), source=TRUSEQ_V2_GUIDE)
+                    recovered.state, reason="The recovered TruSeq-reference ligation is downstream of the source-defined "
+                    "P1/P3 amplification and XhoI workup. The guide supports enrichment at this stage, "
+                    "while study-specific PCR use, orders, cycle count and first contacts remain open."), source=TRUSEQ_V2_GUIDE)
     graph.declare_reviewed_scope((
         "truseq_end_mix", "truseq_repair", "truseq_a_tail_mix", "truseq_tail",
         "truseq_adapter", "truseq_ligase", "truseq_ligate", "truseq_primers",

@@ -1,12 +1,13 @@
 """Original Ion Torrent emRiboSeq; RNaseH2 capture, no borrowed Illumina endpoint."""
+from copy import deepcopy
 from pathlib import Path
 import sys
 HERE=Path(__file__).resolve().parent
 sys.path[:0]=[str(HERE),str(HERE.parents[1]/'lib')]
 from chemdraw import Construct,Scene,Segment,oligo,revcomp,complement_segments
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry
-from protocol_graph import ProtocolGraph,InputRole as R,MaterialKind as K,StepKind as S,SequencingPlan,Terminal,Disposition
+from pcr import PCRGeometry, PrimerExtension
+from protocol_graph import ProtocolGraph,InputRole as R,MaterialKind as K,StepKind as S,SequencingPlan,Terminal,Disposition,DetailView,AnnotationSlot
 from protocol_model import molecule,role
 import seqprimers as sp
 PAGE_FILE='emriboseq.html';TITLE='emRiboSeq — original Ion Torrent RNaseH2 end capture';NOTES='01_emriboseq.html'
@@ -90,26 +91,16 @@ def captured_scene(*,splint=False):
  return sc
 
 
-def primer_binding():
- site=revcomp(PRIMER_A);start=A_TOP.find(site)
- if start<0 or start+len(site)!=len(A_TOP):raise ValueError('Primer A must land at the source A-top outer end')
- sc=Scene();sc.strand('parent',[Segment('trP1top',TRP1_TOP),role('captured genomic interval',inferred=True),
-                               Segment('A inner bases',A_TOP[:start]),Segment('A priming site',site)],
-                       mod3='dideoxy',label='INFERRED — released template strand')
- sc.anneal('primer',[Segment('source primer A',PRIMER_A)],to='parent',pair=('source primer A','A priming site'),
-           label='Primer A; extension toward genomic DNA')
- return sc
-
-
-def second_strand_scene():
- # This relation checks sequence copying, not the occupied initial ligation.
- if not revcomp(A_TOP).startswith(PRIMER_A):raise ValueError('New strand must begin with the actual primer A')
- sc=Scene();sc.strand('parent',list(CAPTURED),label='INFERRED — retained template',mod3='dideoxy')
- sc.junction('parent', CAPTURED.segments[1].name, 'covalentA-top',
-             'Retained genomic/A-top bond on the parent')
- copied=complement_segments(list(CAPTURED))
- sc.anneal('copy',copied,to='parent',pair=("covalentA-top'",'covalentA-top'),
-           unpaired=tuple(x.name for x in copied if x.is_role_token()),label='INFERRED — newly synthesized complement')
+def second_strand_scene(retained, extension):
+ sc=deepcopy(retained)
+ parent=retained.strands['captured']
+ copied=list(extension.product())
+ adapter_end=parent.segs[-1]
+ first_paired=copied[0]
+ shift=extension.site()[0]-extension.template.span(adapter_end.name)[0]
+ sc.anneal('copy',copied,to='captured',pair=(first_paired.name,adapter_end.name),
+           shift=shift,unpaired=tuple(x.name for x in copied if x.is_role_token()),
+           label='INFERRED — newly synthesized primer A complement')
  return sc
 
 
@@ -190,11 +181,19 @@ def protocol_graph():
  current=clean('release_cleanup',released,'ethanolprecipitationofreleasedssDNA')
  primer=g.input('primer_a','sourceprimerA',K.OLIGO,state=Construct([Segment('primerA',PRIMER_A)]))
  pol,flash_nt,flash_buffer=inventory(g,'phusion','Actual Phusion FLASH High-Fidelity PCR Master Mix for second-strand synthesis; amount unassigned','Nucleotides copresent in the same actual prepared Phusion FLASH stock')
+ strand=current.state.strands['captured']
+ extension=PrimerExtension(
+     Construct(strand.segs,name='Retained A-top-ligated DNA'),
+     primer.state,len(PRIMER_A),
+     'The published primer A pairs within retained A-top and extends toward genomic DNA.',
+     template_mod3=strand.mod3)
  copied=g.product('copied','INFERRED — second-strand duplex',K.MOLECULAR,
-                  state=second_strand_scene(),inferred=True,
+                  state=second_strand_scene(current.state,extension),inferred=True,
                   chemical_state={'original_strand_3prime':'A-top dideoxy block',
                                   'new_strand_5prime':'primer A order defines the start'})
  g.react('second_strand','INFERRED — primerAsecondstrandsynthesis,nopre-sequencingPCRseries',S.EXTENSION,((current,R.TEMPLATE),(primer,R.STRUCTURAL),(pol,R.CATALYST),(flash_nt,R.STRUCTURAL),(flash_buffer,R.CONDITION)),(copied,))
+ g.annotate(DetailView('second_strand', 'INFERRED — primer A on the retained captured strand',
+                       extension.statement, state=extension))
  current=clean('gel',copied,'2% E-Gel EX 200–300bp selection')
  qc_source = 'PMC4374164 Methods, line 155'
  aliquot = g.product('bioanalyzer_qc_selected', 'Analytical size-selected library aliquot',
@@ -235,10 +234,10 @@ def render_page():
  return assemble_page(g,(head(TITLE),'<main class="wrap" data-protocol-complete="true"><h1>'+TITLE+'</h1><p>'+SUMMARY+'</p><p>'+SOURCE+' · <a href="01_emriboseq.html">Research note and source boundaries</a></p>',
  caveat('<strong>INFERRED — strand assembly and genomic context.</strong> This page follows the associated accepted manuscript, not a fully verified final-version recipe. The printed original Ion adapters are retained; captured genomic sequence, complete strand assembly and run primers remain unassigned. Random N6 is splint degeneracy, not a UMI. No library-PCR series is inserted before second-strand synthesis; platform OneTouch emPCR remains separate.'),
  WorkflowSection('Preparation, molecule by molecule'),
+ AnnotationSlot.AFTER_WORKFLOW,
  '<h2>Library quality and quantity check</h2>',
  workflow_panel(workflow_from_protocol_graph(
      g, 'library_qc_measured', stop_steps={'bioanalyzer_qc'})),
- '<h2>Conditional primer contact</h2>',panel(primer_binding().rows(),caption='INFERRED — local primer A footprint at the source A-top outer end'),
  '<h2>Known adapter geometry</h2>',panel(trp1_scene().rows(),caption='Source printed trP1 pair: terminal T and blocked bottom C retained; the terminal C outside the maximal paired core is not silently removed'),panel(a_scene().rows(),caption='Source A adapter and noncovalent biotinylated random splint; whole occupied genomic binding context remains inferred'),
  '<h2>Read setup and interpretation</h2><p>Published Supplementary Table 2 identifies Ion Torrent PGM 318 and Proton PI chips. The retained library goes through OneTouch emulsion PCR before chip sequencing. Exact flow/read-length configuration, emPCR primer bodies and loaded run primers remain unassembled. The source maps a ribonucleotide one base upstream and on the opposite strand from the read 5′ end; that coordinate is distinct from the captured upstream DNA 3′OH. The downstream ribonucleotide is not assigned to the captured fragment’s terminus.</p>',
  '<h2>Source scope</h2><p>The original trP1 bottom strand contains a blocked terminal base outside its maximal exact duplex. This page keeps that printed base and its separate unpaired position. Modifications on the original adapter/template are not copied onto newly synthesized DNA. The <a href="'+RNASE_H2_PREPARATION+'">cited RNase H2 preparation</a> identifies a purified human heterotrimer. The emRiboSeq manuscript supplies its library digestion and heat inactivation. The full methods of the 2015 Nature article remain under review. The later <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4876909/">Ding et al. protocol</a> describes a separate aliquot for verification PCR and a Bioanalyzer check before OneTouch (steps 79–84). Those later QC details remain a reference because the accepted study manuscript directly identifies Bioanalyzer QC without assigning that verification PCR to the selected preparation.</p>',
@@ -258,7 +257,7 @@ def selftest():
  c('Original captured3prime block retained through cleanup',g.materials['release_cleanup_retained'].chemical_state,g.materials['captured'].chemical_state)
  copied_strands=g.materials['em_pcr_input_selected'].state.strands
  c('Only the original strand retains its 3′ block through the OneTouch allocation',
-   (copied_strands['parent'].mod3,copied_strands['copy'].mod3),('dideoxy',''))
+   (copied_strands['captured'].mod3,copied_strands['copy'].mod3),('dideoxy',''))
  c('Bioanalyzer allocation excluded from production',g.terminals['library_qc_measured'].disposition,Disposition.QC)
  c('PlatformPCR gets actual selected library portion',g.steps['emulsion_pcr'].inputs[0].material,'em_pcr_input_selected')
  c('OneTouch NT class is explicit',any(i.material=='ion_mix_nts'for i in g.steps['emulsion_pcr'].inputs),True)

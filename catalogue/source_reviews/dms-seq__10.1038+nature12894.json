@@ -158,6 +158,18 @@
         "Exact DMS-specific use of precursor oligos and the HiSeq 2000 acquisition reagent revision remain unresolved. The failed supplemental bundle is not an absence finding."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "checkpoint-9480",
+      "reviewer": "checkpoint-9480-root",
+      "date": "2026-12-07",
+      "documents": 1,
+      "scope": "Actual template recovered before amplification and source-qualified copying",
+      "locations": "Published PMC3966492 Methods lines 50–58, gel recovery of truncated RT products and circularization",
+      "findings": "Added recovery of the selected cDNA band before circularization and derived the circle from the retained strand and phosphate state.",
+      "deferred": [
+        "Exact DMS library RT and PCR oligo orders and occupied circular-template sites remain open."
+      ]
     }
   ]
 }

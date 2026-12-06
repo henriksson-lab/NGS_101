@@ -351,15 +351,17 @@ def source_ligation(g, ident, label, template, adapter, *, geometry, state=None)
     return out
 
 def source_pcr(g,ident,label,template):
-    forward=g.input(ident+'_forward','source first PCR primer; precise indexed order variant/run assignment unreviewed',K.OLIGO,state=molecule('first PCR primer',(role('source primer; exact study-specific identity unassigned'),)))
-    reverse=g.input(ident+'_reverse','source second PCR primer; precise indexed order variant/run assignment unreviewed',K.OLIGO,state=molecule('second PCR primer',(role('source primer; exact study-specific identity unassigned'),)))
+    forward=g.input(ident+'_forward','TruSeq first PCR primer role; exact indexed member unassigned',K.OLIGO,state=molecule('first PCR primer',(role('source primer; exact study-specific identity unassigned'),)))
+    reverse=g.input(ident+'_reverse','TruSeq second PCR primer role; exact indexed member unassigned',K.OLIGO,state=molecule('second PCR primer',(role('source primer; exact study-specific identity unassigned'),)))
     mix = g.input(ident + '_master_mix', 'Phusion High-Fidelity PCR Master Mix (NEB M0530)',
                   K.MOLECULAR, source=g.authority)
     polymerase = g.product(ident + '_enzyme', 'Polymerase contribution in the named Phusion mix',
                           K.CATALYST)
+    remaining_mix = g.product(ident + '_master_mix_remainder',
+                              'Other contributions of the named Phusion master mix', K.MOLECULAR)
     g.react(ident + '_master_mix_roles', 'Identify the polymerase in the supplied Phusion mix',
-            S.GENERIC, ((mix, R.TEMPLATE),), (polymerase,), changes_molecule=False,
+            S.GENERIC, ((mix, R.TEMPLATE),), (polymerase, remaining_mix), changes_molecule=False,
             source=g.authority)
     out=g.product(ident+'_product',label,K.LIBRARY,state=downstream_state('source amplicon library roles; primer landing and exact end geometry unassembled'))
-    g.react(ident,label,S.PCR,((template,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(polymerase,R.CATALYST)),(out,),geometry=PCRGeometry.unavailable(template.state,reason='Source PCR known; exact selected primer identities and full library geometry unreviewed.'))
+    g.react(ident,label,S.PCR,((template,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(polymerase,R.CATALYST),(remaining_mix,R.STRUCTURAL)),(out,),geometry=PCRGeometry.unavailable(template.state,reason='Source PCR known; the selected TruSeq primer orders and full library geometry unreviewed.'))
     return out

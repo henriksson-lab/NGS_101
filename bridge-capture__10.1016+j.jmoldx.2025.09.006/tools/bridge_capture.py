@@ -17,8 +17,9 @@ TITLE = "Bridge Capture — human colorectal DNA"
 PAPER = "https://doi.org/10.1016/j.jmoldx.2025.09.006"
 SOURCE = "Adamusová et al. (2026), Figure 1A–B, library preparation Methods and Results"
 PATENT = "US11486003B2, description of Figure 2B, limited to the two gap templates"
-PCR_LIMIT = ("The study names dual indexing after monomerization. The kit's actual "
-             "primer sequences, monomer terminal bases and primer contacts remain unassigned.")
+PCR_LIMIT = ("The PCR input is the restriction-released copy of the human capture unit. "
+             "Its bridge-derived ends and probe-carried primer regions remain unresolved "
+             "at base level, so the dual-index primer footprints cannot be located.")
 
 
 def probe(name):
@@ -107,7 +108,7 @@ def protocol_graph():
     g.react("index", "Add sequencing adapters and sample indexes to the released units", S.PCR,
             ((monomers, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
              (pcr_pol, R.CATALYST)), (indexed,),
-            geometry=PCRGeometry.unavailable(monomer_view, reason=PCR_LIMIT))
+            geometry=PCRGeometry.unavailable(monomers.state, reason=PCR_LIMIT), source=SOURCE)
     beads = g.input("beads", "0.9× AMPure XP cleanup", K.SELECTION)
     library = g.product("library", "Purified Bridge Capture library", K.LIBRARY)
     cleanup_waste = g.product("cleanup_waste", "Material removed by bead cleanup", K.WASTE)

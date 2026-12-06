@@ -295,9 +295,10 @@ def _local_graph(d, final, primers):
                  (rpi, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
                 (pcr,), source=PCR_ORIGINAL,
                 geometry=PCRGeometry.unavailable(
-                    cdna.state, reason="Actual first-strand cDNA enters PCR. The vendor RP1 and "
-                                       "RPI contacts are conditional; native occupied sites and "
-                                       "the chosen RPI member remain open."))
+                    cdna.state, reason="The transferred RT mixture contains first-strand cDNA. "
+                                       "The vendor RP1 reference depends on a complete RA5-derived interval, "
+                                       "and the RPI reference uses its daughter. Study occupancy and the chosen "
+                                       "RPI member remain open."))
     first_copy, opposite_copy = _conditional_pcr_contacts(cdna.state)
     graph.annotate(DetailView(
         "pcr", "INFERRED — RP1 on a complete RA5-derived first strand",

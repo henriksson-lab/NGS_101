@@ -227,6 +227,25 @@ def protocol_graph():
     graph.react("pool_rpe_pcr", "Combine both RPE PCR products", StepKind.POOL,
                 tuple((product, InputRole.TEMPLATE) for product in products), (pooled,))
     amplified = spri_cleanup(graph, pooled, "rpe_pcr_cleanup", "Purify the combined RPE PCR product")
+    index_source = source + "; BD Rhapsody WTA alpha guide, Performing WTA Index PCR, steps 1 and 4"
+    diluted = graph.product("diluted_rpe", "RPE PCR product after guide-reference concentration adjustment",
+                            MaterialKind.MOLECULAR, state=amplified.state, inferred=True)
+    diluent = graph.input("rpe_index_diluent", "Teknova DNA Suspension Buffer, when dilution is required",
+                          MaterialKind.CONDITION, source=index_source)
+    graph.react("dilute_rpe_for_index_pcr", "INFERRED — adjust the recovered RPE product concentration if required",
+                StepKind.GENERIC, ((amplified, InputRole.TEMPLATE), (diluent, InputRole.CONDITION)),
+                (diluted,), changes_molecule=False, source=index_source)
+    index_template = graph.product("rpe_index_template", "10 µL of concentration-adjusted RPE product for index PCR",
+                                   MaterialKind.MOLECULAR, state=diluted.state, inferred=True)
+    remainder = graph.product("rpe_index_remainder", "Any RPE product outside the PCR aliquot",
+                              MaterialKind.MOLECULAR, state=diluted.state, inferred=True)
+    graph.react("allocate_rpe_index_template", "INFERRED — transfer the guide-specified RPE aliquot",
+                StepKind.SPLIT, ((diluted, InputRole.TEMPLATE),), (index_template, remainder),
+                changes_molecule=False, source=index_source)
+    graph.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
+                                 "The guide does not establish a downstream fate here."))
+    graph.declare_reviewed_scope((diluent.id, "dilute_rpe_for_index_pcr",
+                                  "allocate_rpe_index_template"), index_source)
     library_forward=graph.input("library_forward","library forward primer (bases unverified)",
                                 MaterialKind.OLIGO,inferred=True,
                                 source=source+" (sequence unresolved)")
@@ -239,10 +258,10 @@ def protocol_graph():
     library=graph.product("library",final.name,MaterialKind.LIBRARY,state=final,
                           inferred=True,source=source+" (outer arms unresolved)")
     graph.react("library_pcr","INFERRED — Add the indexed sequencing-library arms",StepKind.PCR,
-                ((amplified,InputRole.TEMPLATE),(library_forward,InputRole.STRUCTURAL),
+                ((index_template,InputRole.TEMPLATE),(library_forward,InputRole.STRUCTURAL),
                  (library_reverse,InputRole.STRUCTURAL),(library_pol,InputRole.CATALYST)),
                 (library,),geometry=PCRGeometry.unavailable(
-                    amplified.state,reason="Library primers act on the purified RPE PCR product. Exact sites remain unresolved."))
+                    index_template.state, reason="The guide transfers an aliquot after concentration adjustment when needed. Study-specific orders and occupied contacts remain unresolved."))
     graph.sequence(library,SequencingPlan(
         acquired_roles=("Read 1","Index 1 (i7)","Read 2"),
         read_lengths={"Read 1":101,"Read 2":101},

@@ -181,6 +181,18 @@
         "Previously deferred reference 60 RNase H2 preparation and other upstream vendor originals remain open"
       ],
       "oligo_scraper": "Bundle scrape ran and reported 10 sequences in two files. Verified the source trP1, A adapter and primer A from manuscript Methods line 159."
+    },
+    {
+      "round": "checkpoint-9480",
+      "reviewer": "checkpoint-9480-root",
+      "date": "2026-12-07",
+      "documents": 1,
+      "scope": "Actual template recovered before amplification and source-qualified copying",
+      "locations": "Accepted manuscript PMC4374164 Methods lines 153–159, strand release, primer A second-strand synthesis and OneTouch",
+      "findings": "Computed primer A pairing and the second strand from the actual retained A-top-ligated DNA. Reused the checked contact at that step and preserved the original distal block.",
+      "deferred": [
+        "Occupied OneTouch PCR sites and actual bead primer orders remain open."
+      ]
     }
   ],
   "publication_preparation_recheck": {

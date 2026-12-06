@@ -197,7 +197,9 @@ def protocol_graph():
                 ((x, R.TEMPLATE), (ends[0], R.STRUCTURAL), (ends[1], R.STRUCTURAL),
                  (mix, R.CATALYST)), (product,),
                 geometry=PCRGeometry.unavailable(
-                    x.state, reason='The primer orders and study-specific landing sites are open.'),
+                    x.state, reason=('These primers encounter the recovered library-tagging copies. ' if key != 'index_pcr'
+                                     else 'Index PCR receives the column-recovered LibraryAmp products. ')
+                                    + 'Exact study orders and occupied contacts remain open.'),
                 source=kit_reference)
         if index_view is not None:
             g.annotate(DetailView(key, 'INFERRED — vendor index reference',

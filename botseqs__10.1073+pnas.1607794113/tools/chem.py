@@ -216,15 +216,23 @@ def protocol_graph():
     graph.react("reference_split","Retain an optional matched-WGS aliquot before bottleneck dilution",StepKind.SPLIT,
         ((adapted,InputRole.TEMPLATE),(split_condition,InputRole.CONDITION)),(bot_aliquot,reference),changes_molecule=False,
         source="PNAS SI Whole-genome sequencing; main article describes same DNA or same library references")
-    wgs_forward=graph.input("wgs_forward","forward component of TruSeq PCR Primer Cocktail (member unassigned)",MaterialKind.OLIGO)
-    wgs_reverse=graph.input("wgs_reverse","reverse component of TruSeq PCR Primer Cocktail (member unassigned)",MaterialKind.OLIGO)
+    wgs_primer_source = "Published BotSeqS SI, Whole-genome sequencing"
+    wgs_primers = graph.input("wgs_primer_cocktail", "TruSeq PCR Primer Cocktail",
+                              MaterialKind.MOLECULAR, source=wgs_primer_source)
+    wgs_forward=graph.product("wgs_forward","Forward component of the TruSeq cocktail",MaterialKind.OLIGO)
+    wgs_reverse=graph.product("wgs_reverse","Reverse component of the same TruSeq cocktail",MaterialKind.OLIGO)
+    graph.react("wgs_primer_inventory", "Identify the two primer roles in the supplied TruSeq cocktail",
+                StepKind.GENERIC, ((wgs_primers, InputRole.TEMPLATE),),
+                (wgs_forward, wgs_reverse), changes_molecule=False, source=wgs_primer_source)
+    graph.declare_reviewed_scope((wgs_primers.id, "wgs_primer_inventory"), wgs_primer_source)
     wgs_mix=graph.input("wgs_polymerase","TruSeq PCR Master Mix per manufacturer instructions",MaterialKind.CATALYST)
     wgs_amp=graph.product("wgs_amplified","matched-WGS PCR product",MaterialKind.MOLECULAR,state=library)
     graph.react("wgs_pcr","Amplify the retained matched-WGS aliquot",StepKind.PCR,
         ((reference,InputRole.TEMPLATE),(wgs_forward,InputRole.STRUCTURAL),(wgs_reverse,InputRole.STRUCTURAL),
          (wgs_mix,InputRole.CATALYST)),(wgs_amp,),geometry=PCRGeometry.unavailable(reference.state,
-            reason="SI names the TruSeq PCR Primer Cocktail/Master Mix; selected vendor primer members "
-                   "and native study-specific adapter geometry are unassigned."))
+            reason="This aliquot is taken from the adapter-ligated stock before dilution. "
+                   "The cocktail is source-named; selected vendor primer members and native "
+                   "adapter geometry are unassigned."), source=wgs_primer_source)
     wgs_beads=graph.input("wgs_beads","1.0× AMPure XP for WGS PCR cleanup",MaterialKind.SELECTION)
     wgs_library=graph.product("wgs_library","matched-WGS reference library (where prepared)",MaterialKind.LIBRARY,state=library)
     wgs_waste=graph.product("wgs_waste","WGS cleanup supernatant",MaterialKind.WASTE)

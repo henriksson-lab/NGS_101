@@ -99,7 +99,7 @@ def unknown_pcr(g,key,x,label,reagent):
             ((x, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL), (cat, R.CATALYST)),
             (y,), geometry=PCRGeometry.unavailable(
                 x.state, reason='The production PCR receives P1-ligated DNA. The earlier '
-                'P2-primed copy precedes P1 ligation and cannot establish the productive '
+                'P2-primed daughter is carried through P1 ligation; its earlier P2 contact does not establish a productive '
                 'PCR contact or the order of the library primers.'))
     return y
 

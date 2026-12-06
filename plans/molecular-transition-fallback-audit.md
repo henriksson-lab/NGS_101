@@ -5340,3 +5340,10 @@ Match the reported primers to the actual recovered DNA strands. Check
 partial contacts on the indicated strand, or label a reference window
 conditional when the native strand or reagent is unassigned. Keep any
 unresolved product or polymerase context on its own reaction.
+
+### Checkpoint 9480 distinguish verified contacts across distinct library branches
+
+Review the remaining PCR cases using the actual branch-specific template
+and reagent stock. Compute local contacts only from a supported input.
+Keep the sequence and precursor gaps explicit where the source establishes
+a reaction but leaves the native stock or binding site open.

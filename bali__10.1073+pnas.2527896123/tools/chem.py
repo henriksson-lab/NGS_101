@@ -153,7 +153,7 @@ def protocol_graph():
              (qr, R.STRUCTURAL), (qe, R.CATALYST), (qn, R.STRUCTURAL),
              (qb, R.CONDITION), (qd, R.STRUCTURAL)), (qout,),
             geometry=PCRGeometry.unavailable(
-                g.materials['qpcr_input_allocated'].state, reason='A012 matches a copied spatial-index arm in the separate conditional reference.'))
+                g.materials['qpcr_input_allocated'].state, reason='The A012 analytical reaction receives its own recovered lysate aliquot. The reference contact is on a conditional complementary copy and leaves first-strand occupancy unresolved.'))
     assay = g.product('qpcr_readout', 'Analytical qPCR measurement', K.QC)
     cycles = g.product('pcr_cycle_choice', 'Production cycle count selected from the qPCR curve', K.CONDITION)
     g.react('qpcr_cycle_choice', 'Use the measured signal to set production cycles',

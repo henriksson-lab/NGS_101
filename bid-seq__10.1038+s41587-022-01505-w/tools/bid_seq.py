@@ -265,8 +265,8 @@ def protocol_graph():
                              'Historical PCR primer bodies and occupancy remain open.')
         c.op('pcr','Actual 15-cycle production PCR',S.PCR,
              pcr_supplies(c)+((forward,R.STRUCTURAL),(reverse,R.STRUCTURAL)),
-             geometry=PCRGeometry.unavailable(selected.state,reason='The selected single-strand '
-                 'cDNA has a conditional contact with the E7300 v5.0 SR primer order, p. 18. '
+             geometry=PCRGeometry.unavailable(selected.state,reason='The retained 4 µL cDNA aliquot has a conditional SR primer contact '
+                 'with the E7300 v5.0 order, p. 18. '
                  'The Methods name the NEB SR primer and a NEBNext index family but do not '
                  'give the historical primer bodies or selected index. The opposite site belongs '
                  'to a reciprocal DNA copy and complete products remain open.'),

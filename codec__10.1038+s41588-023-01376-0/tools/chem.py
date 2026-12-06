@@ -283,10 +283,17 @@ def _local_graph(d, final, primers):
     reviewed = ["duplex", "covaris", "shear", "end_repair_enzyme", "end_repair",
                 "pre_ligation_ampure", "pre_ligation_cleanup", "codec_adapter", "ligase",
                 "ligate", "strand_polymerase", "link_duplex", "extension_ampure", "extension_cleanup"]
-    amplification_primers = graph.input("amplification_primers", "xGen Library Amplification Primer Mix (IDT 1077677)", MaterialKind.OLIGO,
-                                        source="Bae et al. 2023 CODEC Methods")
-    amplification_partner = graph.input("amplification_partner", "xGen Library Amplification Primer Mix partner (IDT 1077677)", MaterialKind.OLIGO,
-                                        source="Bae et al. 2023 CODEC Methods; ordered strands unassigned")
+    primer_source = "Bae et al. 2023 CODEC Methods, IDT 1077677"
+    primer_mix = graph.input("amplification_primer_mix", "xGen Library Amplification Primer Mix",
+                             MaterialKind.MOLECULAR, source=primer_source)
+    amplification_primers = graph.product("amplification_primers", "Forward primer from the xGen mix",
+                                           MaterialKind.OLIGO, source=primer_source)
+    amplification_partner = graph.product("amplification_partner", "Reverse primer from the same xGen mix",
+                                           MaterialKind.OLIGO, source=primer_source)
+    graph.react("amplification_primer_inventory", "Identify the two primer roles in the supplied xGen mix",
+                StepKind.GENERIC, ((primer_mix, InputRole.TEMPLATE),),
+                (amplification_primers, amplification_partner), changes_molecule=False,
+                source=primer_source)
     pcr_enzyme = graph.input("pcr_enzyme", "KAPA HiFi HotStart ReadyMix (KAPA Library Amplification manual, 2 min extension)", MaterialKind.CATALYST,
                              source="Bae et al. 2023 CODEC Methods; Roche 07958935001")
     amplified = graph.product("amplified", "amplified CODEC library before cleanup", MaterialKind.MOLECULAR, state=final)
@@ -294,7 +301,9 @@ def _local_graph(d, final, primers):
                 ((linked_clean, InputRole.TEMPLATE), (amplification_primers, InputRole.STRUCTURAL),
                  (amplification_partner, InputRole.STRUCTURAL), (pcr_enzyme, InputRole.CATALYST)), (amplified,),
                 geometry=PCRGeometry.unavailable(linked_clean.state,
-                    reason="The model has not assigned the ordered xGen 1077677 primer strands or a contiguous post-extension amplicon; the original CODEC Methods names the commercial mix. This is undeclared model data, not accepted source absence."))
+                    reason="The bead-recovered, strand-displaced linked product is the substrate. "
+                           "The ordered xGen primer strands and their occupied sites on this "
+                           "post-extension preparation remain unresolved."), source=primer_source)
     library = amplified
     post_cleanup_scope = []
     for repeat, recovered_id in ((1, "first_pcr_eluate"), (2, "library")):
@@ -347,7 +356,7 @@ def _local_graph(d, final, primers):
                     acquired_roles=("Read 1", "Read 2"),
                     read_lengths={"Read 1":166,"Read 2":166},
                     read_uses={"Read 1":"extract_then_include", "Read 2":"extract_then_include"}))
-    reviewed.extend(("deadenylase", "amplification_primers", "amplification_partner", "pcr_enzyme", "library_pcr", "amplified",
+    reviewed.extend(("deadenylase", "amplification_primer_mix", "amplification_primer_inventory", "amplification_primers", "amplification_partner", "pcr_enzyme", "library_pcr", "amplified",
                      *post_cleanup_scope, "library"))
     graph.annotate(Highlight(target="library", title="Representative adapter set and sequencing run",
         explanation="Supplementary Table 5 prints eight matched four-oligo sets; this page displays set 1. Extended Data Fig. 1f and Supplementary Text also describe NNNA/NNNT read-start variants; the fixed three-position UMI model applies to set 1. The original Methods reports NovaSeq 6000 paired 166- or 260-cycle CODEC runs; the read spans shown select the 166-cycle option. Supplementary Table 1 (Key NGS metrics) assigns the 166-base CODEC WGS entries to NovaSeq S4 and includes a 260-base NovaSeq SP comparison. Sample indices are inline within Read 1/Read 2, rather than separately acquired index reads. The concatenated endpoint remains a region-level model, not a source-printed contiguous strand.",
