@@ -9,7 +9,6 @@ from protocol_model import role, molecule
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, DetailView, SourceItem, SequencingPlan
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from endprep import EndPreparedDuplex, dA_tailed_scene
-from pcr import PCRGeometry
 from page import head, info
 
 def mixture(*species):
@@ -80,14 +79,6 @@ def ligate(g,ident,label,x,adapter_label):
     out=g.product(ident+'_product',label,K.MOLECULAR,state=unassembled('source adapter-ligated product roles; no exact sealed junction claimed'))
     geometry=AdapterLigationGeometry('unavailable','unavailable',(adapter_scene,), 'Historical exact end/junction assembly remains unreviewed; no source-absence claim.')
     g.react(ident,label,S.LIGATION,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(enzyme,R.CATALYST)),(out,),geometry=geometry)
-    return out
-
-def amplify(g,ident,label,x,primer_label):
-    f=g.input(ident+'_forward',primer_label+' forward member; exact member unassigned',K.OLIGO,state=molecule('forward primer',(role('source primer identity unassembled'),)))
-    r=g.input(ident+'_reverse',primer_label+' reverse member; exact member unassigned',K.OLIGO,state=molecule('reverse primer',(role('source primer identity unassembled'),)))
-    enzyme=g.input(ident+'_enzyme','source Q5DNApolymerase',K.CATALYST)
-    out=g.product(ident+'_product',label,K.LIBRARY,state=unassembled('source amplified library and residual original templates/cleaved species; no molecular deletion assigned to PCR'))
-    g.react(ident,label,S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(enzyme,R.CATALYST)),(out,),geometry=PCRGeometry.unavailable(x.state,reason='Exact original adapters/primer/member/strand geometry unassembled.'))
     return out
 
 PAGE_FILE='ini-seq.html'

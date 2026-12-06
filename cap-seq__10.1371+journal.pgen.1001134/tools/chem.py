@@ -262,9 +262,10 @@ def protocol_graph():
           (conditions, I.CONDITION), (cycle_program, I.CONDITION)), (amplified,),
          geometry=PCRGeometry.unavailable(recovered.state,
                                           reason="The recovered CAP adapter DNA is the PCR template. "
-                                                 "The conditional legacy PE primer views leave both "
-                                                 "contacts on that native template and the exact "
-                                                 "primer orders open."))
+                                                 "The legacy PE Primer 2 contact requires the sealed dA-adapter junction. "
+                                                 "Primer 1 is shown on a complementary daughter. "
+                                                 "The study stocks and native occupancy remain open."),
+         source=source)
  g.annotate(DetailView("library_pcr", "INFERRED — legacy PE PCR Primer 1.0 contact",
              "This is the conditional site on a complementary copy of the vendor's PE Read 1 adapter strand.",
              state=pe_primer_contact("PE PCR Primer 1.0", il.TRUSEQ_P5_FULL, revcomp(il.TRUSEQ_READ1))))

@@ -149,7 +149,7 @@ def protocol_graph():
          ((pol, R.CATALYST), (nt, R.STRUCTURAL), (buf, R.CONDITION),
           (f, R.STRUCTURAL), (r, R.STRUCTURAL)),
          geometry=PCRGeometry.unavailable(
-             b.x.state, reason='The source specifies eight PCR cycles. Study primer orders, '
+             b.x.state, reason='The selected adapter-bearing concatemer eluate supplies this PCR. Study primer orders, '
              'species counts and native active contacts remain open.'),
          state=amplified)
 

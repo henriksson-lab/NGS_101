@@ -236,7 +236,7 @@ def protocol_graph():
             ((x, R.TEMPLATE), (forward, R.STRUCTURAL), (index_primer, R.STRUCTURAL),
              (enzyme, R.CATALYST), (dntps, R.STRUCTURAL), (buffer, R.CONDITION), (water, R.CONDITION)),
             (amplified,), source=pcr_source, geometry=PCRGeometry.unavailable(
-                x.state, reason='Both conditional contacts require that the cDNA copied the adapter region. '
+                x.state, reason='PCR uses the recovered IVT-derived cDNA. The conditional RP1/RPIx contacts require that this cDNA retained the requisite copied adapter regions. '
                                 'The study RPIx member and the allocation of the reported 2 µL '
                                 'of 10 µM RP1/RPIx remain open.'))
     daughter = second.product('Conditional RPI1 daughter')

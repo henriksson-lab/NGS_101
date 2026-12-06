@@ -326,8 +326,9 @@ def protocol_graph():
                     (qc_conditions, R.CONDITION), (pcr, R.CONDITION), (pcr_enzyme, R.CATALYST),
                     (pcr_nt, R.STRUCTURAL), (pcr_buffer, R.CONDITION)),
             (qc_products,), geometry=PCRGeometry.unavailable(
-                analytical.state, reason='The source names primer 1.1 and primer 2.1; '
-                                         'occupied contacts on the study aliquot remain open.'))
+                analytical.state, reason='The source names primers 1.1 and 2.1 for cycle selection '
+                                         'on the separate converted aliquot. Their occupied registers on '
+                                         'the protected adapter strands remain open.'))
     selected_cycles = g.product('selected_pcr_cycles', 'Preparative cycle count selected by the assay; reported range 18–24',
                                 K.CONDITION)
     measured = g.product('assessed_titration_products', 'Analyzed PCR products from the analytical aliquot',

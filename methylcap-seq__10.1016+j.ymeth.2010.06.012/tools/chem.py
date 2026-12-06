@@ -208,8 +208,9 @@ def protocol_graph():
                                    (primer2, InputRole.STRUCTURAL), (pcr_enzyme, InputRole.CATALYST)),
                     (amplified,), geometry=PCRGeometry.unavailable(
                         gel.state, reason='The retained 300 bp gel-band material supplies the library PCR template. '
-                        'The legacy kit shows complete primer references. Study-lot identity and occupied '
-                        'sites remain open. The separate P5/P7 qPCR assesses library generation.'),
+                        'Guide primer 2.1 has a conditional contact on the legacy reference strand. '
+                        'The study lot and that register on the retained gel-band strands remain '
+                        'unassigned. Separate P5/P7 qPCR assesses library generation.'),
                     source=SOURCE + '; primer stock roles from ' + KIT_GUIDE)
         reference = legacy_reverse_primer_contact(precursor)
         graph.annotate(DetailView(name + '_pcr', f'INFERRED — {label} legacy primer 2.1 contact',

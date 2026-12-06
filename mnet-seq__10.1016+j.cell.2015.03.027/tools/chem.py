@@ -1,4 +1,5 @@
 """mNET-seq2015 owns its capture route and unassigned library states."""
+from dataclasses import replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/"lib"))
@@ -45,7 +46,6 @@ PROTECTED_INSERT = role("variable protected RNA")
 LINKED3 = Construct((PROTECTED_INSERT, RA3), name="3′-adapter-ligated RNA")
 RA5_STOCK = role("RA5 stock; exact sequence unassigned")
 LIGATED = Construct((RA5_STOCK, *LINKED3.segments), name="two-adapter RNA")
-CDNA=state("first-strand cDNA","unassembled adapter-derived cDNA tract","variable RNA-derived cDNA","unassembled opposite adapter-derived tract")
 FINAL_LIBRARY=Construct([role("unassigned outer adapter/primer region"),
                          role("variable protected-RNA-derived interval"),
                          role("unassigned sample-index region",molecular_feature=feature("sample_index","sample_index","unknown")),
@@ -190,23 +190,29 @@ def protocol_graph():
             ((linked3,InputRole.TEMPLATE),(adapter5,InputRole.STRUCTURAL),(ligase5,InputRole.CATALYST)),(linked5,),
             geometry=ra5_ligation_ready(linked3.state, adapter5.state))
     kit_contact = kit_rt_contact(linked5.state)
-    rtprimer = g.input("rt_primer", "kit RNA RT primer; selected ordered strand unassigned",
-                       MaterialKind.OLIGO)
+    rt_reference = Construct(kit_contact.strands["RTP"].segs, name="Conditional kit-family RTP")
+    rtprimer = g.input("rt_primer", "Kit RNA RT primer; selected ordered strand unassigned",
+                       MaterialKind.OLIGO, state=rt_reference, inferred=True)
     rt=g.input("rt_enzyme","kit reverse transcriptase; actual 2015 identity unassigned",MaterialKind.CATALYST)
     rt_source = "Illumina TruSeq Small RNA guide 15004197 Rev. C, Perform Reverse Transcription pp. 23–24"
     primed = g.product("primed_two_adapter_rna", "Two-adapter RNA in the primer annealing preparation",
                        MaterialKind.MOLECULAR, state=kit_contact, inferred=True)
     carried = g.product("carried_rt_primer", "RTP already added to the same tube; ordered strand unassigned",
-                        MaterialKind.OLIGO, inferred=True)
+                        MaterialKind.OLIGO, state=rtprimer.state, inferred=True)
     g.react("anneal_rtp", "Anneal the supplied RTP before adding the RT mixture",
             StepKind.HYBRIDIZATION, ((linked5,InputRole.TEMPLATE),(rtprimer,InputRole.STRUCTURAL)),
             (primed,carried), source=rt_source)
     g.declare_reviewed_scope(("anneal_rtp",),rt_source)
+    rt_copy = PrimerExtension(
+        Construct(primed.state.strands["adapter-ligated RNA"].segs),
+        carried.state, len(RA3.top), "Conditional kit-family RTP contact on the retained RA3 region."
+    ).product("Conditional first strand from dual-adapted RNA")
     rt_preparation = Scene()
-    rt_preparation.strand("cDNA", CDNA.segments, label="INFERRED — first strand from dual-adapted RNA")
+    rt_preparation.strand("cDNA", [replace(part, inferred=True) for part in rt_copy],
+                          label="INFERRED — representative first-strand cDNA")
     rt_preparation.strand("RNA template", linked5.state.strands["molecule"].segs,
                           label="Co-carried RNA. Pairing after RT remains unassigned.")
-    cdna=g.product("cdna",CDNA.name,MaterialKind.MOLECULAR,state=rt_preparation)
+    cdna=g.product("cdna",rt_copy.name,MaterialKind.MOLECULAR,state=rt_preparation,inferred=True)
     g.react("reverse_transcribe","Reverse-transcribe the primed RNA in the same tube",StepKind.REVERSE_TRANSCRIPTION,
             ((primed,InputRole.TEMPLATE),(carried,InputRole.STRUCTURAL),(rt,InputRole.CATALYST)),(cdna,))
     rp1=g.input("pcr_forward","kit RP1-family PCR primer; selected strand unassigned",MaterialKind.OLIGO)
@@ -220,7 +226,7 @@ def protocol_graph():
             geometry=PCRGeometry.unavailable(cdna.state,reason="Actual 2015 PCR strands and binding geometry are unassembled; named manufacturer-family primers are positive references, not a selected sample-member assignment."))
     ra5_contact = il.TRUSEQ_SMALL_RNA_RA5[:21]
     reference = Construct((
-        *CDNA.segments[:2],
+        *cdna.state.strands["cDNA"].segs[:-1],
         Segment("Complementary kit-family RA5", revcomp(il.TRUSEQ_SMALL_RNA_RA5),
                 inferred=True),
     ), name="Conditional kit-family first-strand cDNA")

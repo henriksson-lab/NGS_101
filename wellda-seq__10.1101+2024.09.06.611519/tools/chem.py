@@ -282,16 +282,22 @@ def protocol_graph() -> ProtocolGraph:
     atac_template, dna_template = atac_gap_filled(), dna_gap_filled()
     gap_filled = g.product("gap_filled", "gap-filled ATAC and DNA fragments", MaterialKind.MOLECULAR,
                            state=mixed_duplexes(atac_template, dna_template))
+    carried = tuple(
+        g.product(stock.id + "_carried", stock.label + " in the same well after gap fill",
+                  stock.kind, state=stock.state)
+        for stock in (s5, n7, gapfill_pol)
+    )
     react("gap_fill", "Dispense both primer pairs and fill the Tn5 gaps at 72.1 °C for 8 minutes", StepKind.EXTENSION,
           ((dual, InputRole.TEMPLATE), (neutral, InputRole.CONDITION),
            (s5, InputRole.STRUCTURAL), (n7, InputRole.STRUCTURAL), (gapfill_pol, InputRole.CATALYST)),
-          (gap_filled,))
+          (gap_filled, *carried))
 
     coindexed = g.product("coindexed", "well-barcoded ATAC and DNA products", MaterialKind.MOLECULAR,
                           state=mixed_duplexes(atac_library(), dna_coindexed()))
     react("chip_pcr", "On-chip co-enrichment PCR, 12 cycles, four primers per well", StepKind.PCR,
           ((gap_filled, InputRole.TEMPLATE),
-           (s5, InputRole.STRUCTURAL), (n7, InputRole.STRUCTURAL), (gapfill_pol, InputRole.CATALYST)),
+           (carried[0], InputRole.STRUCTURAL), (carried[1], InputRole.STRUCTURAL),
+           (carried[2], InputRole.CATALYST)),
           (coindexed,), geometry=PCRGeometry.unavailable(
               gap_filled.state, reason="Both published primer pairs are mapped separately below. The full mixed PCR "
               "also allows other end combinations whose product structures and recoveries remain unassigned."))

@@ -245,6 +245,18 @@
         "Independent original-scope reread of the recovered RT procedure and historical Bentley acquisition reference remain open."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "checkpoint-9380",
+      "reviewer": "checkpoint-9380-root",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Retained first strand and candidate first-copy contacts",
+      "locations": "Published Lucks et al. Supporting Information pp. 1–2, adapter ligation, cleanup and amplification",
+      "findings": "Derived candidate PE 2.0 and PE 1.0 contacts from the actual retained ligated and C3-blocked strand and its conditional daughter, and placed them at the PCR step.",
+      "deferred": [
+        "Study-specific PCR primer orders and occupied contacts remain unresolved."
+      ]
     }
   ]
 }

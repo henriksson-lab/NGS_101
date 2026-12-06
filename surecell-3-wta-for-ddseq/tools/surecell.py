@@ -181,19 +181,15 @@ def protocol_graph() -> ProtocolGraph:
                    source=source+" (sequence unresolved)")
     polymerase=graph.input("pcr_polymerase","Tagmentation PCR Mix (TPM)",MaterialKind.CATALYST)
     final=selected_fragment()
-    amplified=graph.product("amplified_library","amplified bead-end library",MaterialKind.MOLECULAR,
+    amplified=graph.product("amplified_library","Amplified bead-end products with possible co-present unamplified fragments",MaterialKind.MOLECULAR,
                             state=final,inferred=True,source=source+" (all adapter sequences unresolved)")
-    unselected=graph.product("unselected_fragments","tagmented fragments lacking the TPP1-selected bead end",
-                             MaterialKind.MOLECULAR)
     graph.react("library_pcr","Select bead-end fragments with TPP1 and N7xx (15 cycles)",
                 StepKind.PCR,
                 ((stopped,InputRole.TEMPLATE),(tpp1,InputRole.STRUCTURAL),
-                 (n7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(amplified,unselected),
+                 (n7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(amplified,),
                 source=f"{guide}, Amplify Tagmented cDNA (LA program)",
                 geometry=PCRGeometry.unavailable(
                     stopped.state,reason="The guide names TPP1 and N7xx. The native stagger, complementary arm and both primer footprints remain unassigned."))
-    graph.mark_terminal(Terminal(unselected.id,Disposition.UNRESOLVED,
-        "Not exponentially amplified by TPP1/N7xx; the guide describes no physical removal, so their fate in the cleaned library is not assigned."))
     once=graph.product("once_cleaned_library","library after the first SPB clean-up",MaterialKind.MOLECULAR,
                        state=final,inferred=True,source=source+" (all adapter sequences unresolved)")
     library=graph.product("library",final.name,MaterialKind.LIBRARY,state=final,

@@ -8,7 +8,7 @@ from chemdraw import Scene, Segment, feature, workflow_from_protocol_graph, work
 from page import head, info
 from pcr import PCRGeometry
 from protocol_graph import (InputRole as R, MaterialKind as K, ProtocolGraph,
-                            SequencingPlan, SourceItem, StepKind as S)
+                            Disposition, SequencingPlan, SourceItem, StepKind as S, Terminal)
 
 TITLE = 'pairSEQ — endogenous TCR sequencing from human blood'
 PAGE_FILE = 'pairseq.html'
@@ -53,6 +53,15 @@ def protocol_graph():
     graph.react('spri_cleanup', 'Purify first-PCR products before indexing', S.CLEANUP,
                 ((product, R.TEMPLATE), (beads, R.SELECTION)), (cleaned, removed), changes_molecule=False)
     graph.discard(removed, 'Material outside the retained first-PCR product.')
+    index_input = graph.product('index_input', 'Aliquot of purified amplicons from this well',
+                                K.MOLECULAR, state=cleaned.state)
+    reserve = graph.product('untransferred_amplicons', 'Untransferred first-PCR product',
+                            K.MOLECULAR, state=cleaned.state)
+    graph.react('allocate_index_pcr', 'Withdraw the aliquot for the second PCR', S.SPLIT,
+                ((cleaned, R.TEMPLATE),), (index_input, reserve), changes_molecule=False,
+                source=SOURCE)
+    graph.mark_terminal(Terminal(reserve.id, Disposition.UNRESOLVED,
+                                 'The original Methods do not assign a downstream use.'))
     left = graph.input('index_forward', 'Forward well-indexed Illumina adapter primer', K.OLIGO)
     right = graph.input('index_reverse', 'Reverse well-indexed Illumina adapter primer', K.OLIGO)
     well_state = Scene.duplex([
@@ -67,8 +76,8 @@ def protocol_graph():
     indexed = graph.product('indexed_well', 'Adapter-bearing duplexes with an 8-base well tag at each end',
                             K.LIBRARY, state=well_state, inferred=True)
     graph.react('index_pcr', 'Add adapter and well-barcode sequences by second PCR', S.PCR,
-                ((cleaned, R.TEMPLATE), (left, R.STRUCTURAL), (right, R.STRUCTURAL)), (indexed,),
-                geometry=PCRGeometry.unavailable(cleaned.state, reason=INDEXES))
+                ((index_input, R.TEMPLATE), (left, R.STRUCTURAL), (right, R.STRUCTURAL)), (indexed,),
+                geometry=PCRGeometry.unavailable(index_input.state, reason=INDEXES))
     others = graph.input('other_indexed_wells', 'Independently prepared and indexed libraries from other wells',
                          K.LIBRARY, primary=True)
     pool = graph.product('plate_pool', 'Pooled indexed libraries from the plate', K.LIBRARY)
@@ -101,8 +110,9 @@ def selftest():
 
     graph = protocol_graph()
     check = Check()
-    check('Second PCR consumes purified product from the same well',
-          graph.steps['index_pcr'].inputs[0].material, 'cleaned_product')
+    check('Second PCR consumes the aliquot from the purified product of this well',
+          (graph.steps['allocate_index_pcr'].inputs[0].material,
+           graph.steps['index_pcr'].inputs[0].material), ('cleaned_product', 'index_input'))
     check('Wells meet only after indexing',
           graph.steps['pool_wells'].inputs[0].material, 'indexed_well')
     check.report()

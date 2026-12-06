@@ -262,7 +262,7 @@ def protocol_graph():
     op('pcr','SourceNEBprimerPCR, cycleschosenbyqPCR; conditionsunassigned',S.PCR,
        ((pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(pe,R.CATALYST),(pn,R.STRUCTURAL),
         (pc,R.CONDITION),(cycles,R.CONDITION)), state=copied_view,
-       geometry=PCRGeometry.unavailable(x.state,reason='The representative Table S1 precursor has two known arm sequences on one strand. Exact NEB primer stocks, landing sites and full amplification products remain unassigned.'))
+       geometry=PCRGeometry.unavailable(x.state,reason='The retained post-ligation cDNA supplies the production PCR after the analytical aliquot is removed. Table S1 supports the arm classes in the single-strand reference. The NEB primer orders and first-copy contact remain unassigned.'))
     clean('library_clean','SelectedsourceNEBNextSamplePurificationBeads; lowmeltingagarosealternativeexcluded',state=x.state)
     loaded=g.product('loading_fraction','Actualsequencerloadingfraction; amountunassigned',K.MOLECULAR,state=x.state)
     rest=g.product('retained_stock','Untransferredlibrarystock; fateunassigned',K.MOLECULAR,state=x.state)

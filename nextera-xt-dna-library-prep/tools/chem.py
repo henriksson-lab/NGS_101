@@ -29,7 +29,7 @@ def pcr(g,key,template,state,label,forward,reverse,polymerase,symmetric=False):
  residual=g.product(key+'_residual','original-template and other co-carried molecular classes; recovery unassigned',M.MOLECULAR,state=template.state)
  inputs=[(template,I.TEMPLATE),(forward,I.STRUCTURAL),(polymerase,I.CATALYST)]
  if reverse is not None:inputs.insert(2,(reverse,I.STRUCTURAL))
- g.react(key,label,K.PCR,inputs,(product,residual),geometry=PCRGeometry.unavailable(template.state,reason='Actual incoming native precursor is shown; first-cycle/end geometry remains unvalidated. Completed library is a separate output.',symmetric_species=symmetric))
+ g.react(key,label,K.PCR,inputs,(product,residual),geometry=PCRGeometry.unavailable(template.state,reason='PCR continues on the material after the 72 °C hold with the same mix. Its universal overhangs do not establish both complete 3′ primer sites or a paired founder.',symmetric_species=symmetric))
  g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'PCR does not chemically erase original templates or physically purify co-carried polymers; later recovery is unassigned.'))
  return product
 
@@ -100,8 +100,12 @@ def protocol_graph():
  p7=g.input('p7','selected XT/v2 index primer; native strand/placement unassigned;8base code',M.OLIGO)
  npm=g.input('npm','NPM PCR master mix',M.CATALYST)
  extended=g.product('extended','native initial72C-extension material; extent unassigned',M.MOLECULAR,state=partial_state(True))
- g.react('initial_extension','Initial72C3min source PCR-program hold; gap size/completion mechanism unassigned',K.EXTENSION,((neutral,I.TEMPLATE),(p5,I.STRUCTURAL),(p7,I.STRUCTURAL),(npm,I.CATALYST)),(extended,))
- daughter=pcr(g,'index_pcr',extended,daughter_state(),'INFERRED — representative N701 index after PCR (95 °C 30 s; 12 cycles at 95/55/72 °C for 10/30/30 s; 72 °C 5 min)',p5,p7,npm)
+ carried = tuple(
+  g.product(stock.id+'_carried',stock.label+' carried after the initial hold',stock.kind,state=stock.state)
+  for stock in (p5,p7,npm)
+ )
+ g.react('initial_extension','Initial72C3min source PCR-program hold; gap size/completion mechanism unassigned',K.EXTENSION,((neutral,I.TEMPLATE),(p5,I.STRUCTURAL),(p7,I.STRUCTURAL),(npm,I.CATALYST)),(extended,*carried),source=SOURCE)
+ daughter=pcr(g,'index_pcr',extended,daughter_state(),'INFERRED — representative N701 index after PCR (95 °C 30 s; 12 cycles at 95/55/72 °C for 10/30/30 s; 72 °C 5 min)',*carried)
  clean=recover(g,'pcr_cleanup',daughter,'StandardDNA:50µl supernatant+30µlIPB; discard supernatant; two80%EtOH washes; elute52.5µlRSB and transfer50µl')
  qc=g.product('qc_aliquot','1 µl undiluted cleaned double-stranded library',M.QC,state=clean.state)
  normalization_stock=g.product('normalization_stock','Cleaned library remaining after QC sampling',M.MOLECULAR,state=clean.state)

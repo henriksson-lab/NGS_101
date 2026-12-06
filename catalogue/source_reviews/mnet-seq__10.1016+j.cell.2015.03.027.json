@@ -462,6 +462,18 @@
         "Independent reader for Dye scope and the named Wuarin–Schibler 1994 fractionation Methods. Exact historical kit/end chemistry remains open."
       ],
       "verification": "Source review schema validated."
+    },
+    {
+      "round": "checkpoint-9380",
+      "reviewer": "checkpoint-9380-root",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Retained first strand and candidate first-copy contacts",
+      "locations": "Published Nojima et al. Cell 2015 mmc2 RNA-Seq Methods text lines 2257–2264; Illumina 15004197 Rev C RT and PCR instructions",
+      "findings": "Derived representative first-strand DNA from the carried conditional RNA RT primer and selected RNA. Reused the retained cDNA for the later conditional RP1 comparison.",
+      "deferred": [
+        "Exact 2015 RTP and RP1/RPI oligo orders, distal adapter sequence and actual occupancy remain open."
+      ]
     }
   ],
   "checkpoint_5140_scope": "Registered the upstream fractionation chain and the remaining native-specific source obligation. Do not equate complete inherited fractionation with availability of an abstract.",

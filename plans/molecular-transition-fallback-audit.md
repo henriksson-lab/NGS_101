@@ -5306,3 +5306,10 @@ each unresolved PCR. Where the source supports an initiating footprint,
 check it on the retained strand and keep later contacts conditional
 until the relevant copy is established. Where only the reagent name is
 known, keep the exact order and binding position open.
+
+### Checkpoint 9380 verify first-copy boundaries in sequential PCR
+
+Trace the actual intermediate between local first-copy views and later
+amplification. Check the primer footprint when the retained strand and
+stock order permit it. Record the point at which actual product extent,
+primer occupancy, or indexing remains unresolved.

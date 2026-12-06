@@ -345,11 +345,17 @@ def protocol_graph():
                        state=precursor, inferred=True, source=ATAC_KIT)
     _cleanup(g,"silane","Dynabeads SILANE purification",heat_treated,purified,"SILANE supernatant and washes")
 
-    i5=g.input("truseq_i5","Truseq-i5 index primer (well-unique)",O,state=tuple(truseq_i5_index_primer()))
-    i7w=g.input("nextera_i7_well","Nextare-i7 index primer (well-unique)",O,state=tuple(nextera_i7_index_primer()))
-    p5=g.input("p5_primer","P5 primer",O,state=(seg("P5 primer",P5_PRIMER,"p5"),))
-    tso=g.input("partial_tso","Partial TSO (Methods: Partial TSO/IS)",O,state=(seg("Partial TSO",PARTIAL_TSO,"tso"),))
-    q5=g.input("q5","NEBNext Ultra II Q5 Master Mix",MaterialKind.CATALYST)
+    mix_source = "Published Methods, post-indexing PCR for both modalities; Table 7"
+    well_pcr_mix = g.input("well_index_pcr_mix", "Well-specific combined index PCR stock",
+                           MaterialKind.MOLECULAR, source=mix_source)
+    i5=g.product("truseq_i5","Truseq-i5 index primer (well-unique)",O,state=tuple(truseq_i5_index_primer()))
+    i7w=g.product("nextera_i7_well","Nextare-i7 index primer (well-unique)",O,state=tuple(nextera_i7_index_primer()))
+    p5=g.product("p5_primer","P5 primer",O,state=(seg("P5 primer",P5_PRIMER,"p5"),))
+    tso=g.product("partial_tso","Partial TSO (Methods: Partial TSO/IS)",O,state=(seg("Partial TSO",PARTIAL_TSO,"tso"),))
+    q5=g.product("q5","NEBNext Ultra II Q5 Master Mix",MaterialKind.CATALYST)
+    g.react("well_index_pcr_components", "Identify contributions of one well-specific PCR mix",
+            StepKind.GENERIC, ((well_pcr_mix,InputRole.TEMPLATE),), (i5,i7w,p5,tso,q5),
+            changes_molecule=False, source=mix_source)
     indexed=g.product("well_indexed","well-indexed cDNA and ATAC products",MaterialKind.MOLECULAR,
                       inferred=True,source=KIT)
     g.react("well_pcr","Well-index PCR for both modalities (72 °C 5 min, 98 °C 3 min, 7 × 98 °C 20 s / "

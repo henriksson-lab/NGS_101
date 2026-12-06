@@ -1,9 +1,9 @@
 """Protocol-owned source, oligos, molecular workflow and reaction graph."""
 from adapter_ligation import AdapterLigationGeometry
-from chemdraw import Construct, Segment, Scene, feature, panel
+from chemdraw import Construct, Segment, Scene, feature
 import illumina as il
 from pcr import PCRGeometry, PrimerExtension
-from protocol_graph import InputRole as I, MaterialKind as M, ProtocolGraph, SequencingPlan, StepKind as K, Terminal, Disposition
+from protocol_graph import InputRole as I, MaterialKind as M, ProtocolGraph, SequencingPlan, StepKind as K, Terminal, Disposition, DetailView
 from protocol_model import role
 import seqprimers as sp
 
@@ -106,15 +106,15 @@ def native(stage):
     return sc
 
 
-def compatible_pe_copies():
-    native = Construct([*cdna_parts(), Segment('Ligated A_adapter_b', SHAPE_A_B)],
-                       name='Representative adapter-ligated cDNA')
+def compatible_pe_copies(retained):
+    strand = retained.strands['native_cDNA']
+    native = Construct(strand.segs, name='Retained adapter-ligated cDNA')
     first = PrimerExtension(
         native,
         Construct([Segment('PE PCR Primer 2.0', il.PE_PCR_PRIMER_2, inferred=True)],
                   name='Candidate PE PCR Primer 2.0'),
         len(il.PE_PCR_PRIMER_2), 'Candidate PE PCR Primer 2.0 pairs to A_adapter_b.',
-        template_mod3='C3 spacer',
+        template_mod3=strand.mod3,
     )
     second = PrimerExtension(
         first.product('Candidate PE 2.0 first copy'),
@@ -123,17 +123,6 @@ def compatible_pe_copies():
         len(il.TRUSEQ_P5_FULL), 'Candidate PE PCR Primer 1.0 pairs to copied A_adapter_t.',
     )
     return first, second
-
-
-_FIRST_PE_COPY, _SECOND_PE_COPY = compatible_pe_copies()
-TOPOLOGY_PANELS = (
-    ('Candidate initial PE2 copying',
-     panel(_FIRST_PE_COPY.rows(),
-           caption='INFERRED — the Illumina PE 2.0 primer is compatible with the printed A_adapter_b sequence.')),
-    ('Candidate subsequent PE1 copying',
-     panel(_SECOND_PE_COPY.rows(),
-           caption='INFERRED — the Illumina PE 1.0 primer pairs on the copied A_adapter_t sequence.')),
-)
 
 
 def protocol_graph():
@@ -199,6 +188,11 @@ def protocol_graph():
     pol=inp('pcr_catalyst','PCR catalyst; identity deferred to cited procedure',M.CATALYST)
     library=g.product('library','amplified DNA and native residual mixture',M.LIBRARY,state=native('library'))
     g.react('library_pcr','Amplify ligated ssDNA in the reported 9- or 12-cycle preparations',K.PCR,((x,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(pol,I.CATALYST)),(library,),geometry=PCRGeometry.unavailable(x.state,reason='The reaction receives native ssDNA with a terminal C3 spacer and residual classes. Ingolia ref. 5 uses a distinct primer pair on relinearized ribosome-profiling cDNA. The standard paired-end contacts shown here are candidates for the SHAPE adapters. Study primer orders and first-cycle assembly remain unassigned.'))
+    first_copy, second_copy = compatible_pe_copies(x.state)
+    g.annotate(DetailView('library_pcr', 'INFERRED — candidate PE 2.0 contact',
+                          first_copy.statement, state=first_copy))
+    g.annotate(DetailView('library_pcr', 'INFERRED — candidate PE 1.0 contact on the selected daughter',
+                          second_copy.statement, state=second_copy))
     x=clean('library_cleanup','AMPure XP post-PCR cleanup; no size selection',library)
     assay = g.product('bioanalyzer_aliquot', 'Analytical library sample for Bioanalyzer 2100',
                       M.QC, state=x.state)
