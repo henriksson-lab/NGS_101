@@ -81,6 +81,20 @@
   "conclusion": "Both readers checked 10x original vendor Rev A and later Rev G guide appendices and Set A index CSV; published architecture and listed sample indexes are recoverable. No missing-information claim was accepted.",
   "bounded_checks": [
     {
+      "round": "post-7120",
+      "reviewer": "checkpoint_7120_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native measured pool contribution and remaining library stock",
+      "locations": "10x CG000168 Rev A Sequencing, Library Pooling p. 41",
+      "findings": "Carry the retained indexed molecule into both the pool allocation and its possible reserve. The pool view uses the selected contribution as its parent.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Actual volume and fate of stock outside the pool are unassigned."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-10-17-breadth-first-06",
       "reviewer": "root",
       "date": "2026-10-17",

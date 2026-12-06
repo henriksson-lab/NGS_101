@@ -136,6 +136,25 @@ def oligos():
  yield 'RT primer:5′-/5Phos/'+RT_HANDLE+RT_UMI+'/iBiodT/'+RT_POLYT+'-3′'
  yield 'Template switch primer:5′-'+TSO_WRITTEN+'-3′;terminal rG/rG/LNA-G'
 
+
+def _measure_final_library(g, key, stock, library, allocation_step):
+    source = "Published spatial ATAC–RNA library Methods, PMC10076218 JATS line 284"
+    aliquot = g.product(key + '_bioanalyzer', 'Analytical library aliquot for Bioanalyzer',
+                        M.QC, state=stock.state)
+    analyzer = g.input(key + '_bioanalyzer_chip', 'Agilent Bioanalyzer High Sensitivity chip',
+                       M.CONDITION, source=source)
+    measured = g.product(key + '_bioanalyzer_measured', 'Analyzed library-size and concentration aliquot',
+                         M.QC)
+    g.react(allocation_step, 'Withdraw a separate analytical library aliquot',
+            K.SPLIT, ((stock, I.TEMPLATE),), (library, aliquot),
+            changes_molecule=False, source=source)
+    measure_step = key + '_measure_final_library'
+    g.react(measure_step, 'Measure library size distribution and concentration',
+            K.GENERIC, ((aliquot, I.TEMPLATE), (analyzer, I.CONDITION)), (measured,),
+            changes_molecule=False, source=source)
+    g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Analyzed material stays out of the sequencing stock.'))
+    g.declare_reviewed_scope((analyzer.id, measure_step), source)
+
 def protocol_graph():
  g=ProtocolGraph(TITLE,authority=SOURCE)
  def inp(key,label,kind=M.CONDITION,state=None,inferred=False):return g.input(key,label,kind,state=state,inferred=inferred,source=SOURCE)
@@ -219,7 +238,7 @@ def protocol_graph():
   dna=amp('dna_additional','INFERRED amplify45µl mainfraction tosourceqPCR-selected cyclecount',rest,dna_copies(),p5,p7,pol,conditions=(threshold,))
  dna=recover('dna_final_cleanup','1.3×AMPureXP' if CUTTAG else '1×AMPureXP',dna)
  library=g.product('dna_library','INFERRED representative nativeDNA library',M.LIBRARY,state=dna.state,inferred=True)
- g.react('retain_dna','RetainDNA library',K.GENERIC,((dna,I.TEMPLATE),),(library,),changes_molecule=False)
+ _measure_final_library(g, 'dna', dna, library, 'retain_dna')
  g.sequence(library,SequencingPlan(library=DNA_REFERENCE,primers=DNA_READ_PRIMERS,acquired_roles=('Read 1','Read 2'),unassigned_roles=('Index 1 (i7)', 'Index 2 (i5)'),read_lengths={'Read 1':150,'Read 2':150},read_uses={'Read 1':'include','Read 2':'extract_then_include'},limitation='INFERRED N501/N701 compatible-standard-primer reference. Native study primer/index member, loaded sequencing-primer identities and first-cycle gap completion remain unverified; sourcePE150known, native indexacquisition unassigned.'))
  cdna=recover('bound_wash','TwoB&W/Tween washes thenTris/Tween',cdna)
  tso=inp('tso','physical sourceTSO withterminalrGrG+G',M.OLIGO,ss('modifiedTSO',[Segment('TSO',TSO_DNA,note='terminalRNA/RNA/LNA-G; modificationsnotcopied')]))
@@ -275,7 +294,7 @@ def protocol_graph():
  fp=inp('rna_index_p5','sourceP5PCRprimer orderedstrandunassigned',M.OLIGO);rp=inp('rna_index_p7','sourceindexedP7PCRprimer orderedstrandunassigned',M.OLIGO);npm=inp('npm','sourcePCRmix;12cycle programme begins95°C30s; no extra72°Cprehold imposed',M.CATALYST)
  tagged=amp('rna_index_pcr','Native12cycleRNA-library PCR',tagged,rna_tagged('indexedRNA-librarydaughterDNA'),fp,rp,npm);tagged=recover('rna_final_cleanup','0.7×AMPureXP',tagged)
  lib=g.product('rna_library','native RNA-derived library;exactorderedendsunassigned',M.LIBRARY,state=tagged.state)
- g.react('retain_rna','RetainRNA library',K.GENERIC,((tagged,I.TEMPLATE),),(lib,),changes_molecule=False)
+ _measure_final_library(g, 'rna', tagged, lib, 'retain_rna')
  g.sequence(lib,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':150,'Read 2':150},read_uses={'Read 1':'include','Read 2':'extract'},limitation='SourcePE150;RNARead1maps transcript-derivedDNA,Read2parses spatialA/BandUMI wherepresent. Native finalorderedP5/P7, strand-specificprimerlanding and indexacquisition remainunassigned.'))
  reviewed=list(REVIEWED_SHARED)
  reviewed+=list(REVIEWED_CUT if CUTTAG else REVIEWED_ATAC)

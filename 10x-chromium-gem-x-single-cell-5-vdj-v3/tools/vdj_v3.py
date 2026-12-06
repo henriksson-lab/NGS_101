@@ -127,7 +127,7 @@ def cdna_pcr_geometry(template):
 
 
 def _source_pcr(g, prefix, template, product_state, reviewed, *, label, geometry,
-                library=False, primers=None):
+                library=False, primers=None, conditions=()):
     """Declare the primers of this guide's PCR from its source-qualified geometry.
 
     The regional V(D)J reverse pool has no invented exact transcript coordinate.
@@ -149,7 +149,8 @@ def _source_pcr(g, prefix, template, product_state, reviewed, *, label, geometry
                       state=product_state)
     g.react(prefix,label,StepKind.PCR,
             ((template,InputRole.TEMPLATE),(forward,InputRole.STRUCTURAL),
-             (reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),
+             (reverse,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST),
+             *((condition, InputRole.CONDITION) for condition in conditions)),
             (product,),geometry=geometry)
     reviewed.extend((forward.id,reverse.id,polymerase.id,prefix))
     return product
@@ -211,12 +212,46 @@ def protocol_graph() -> ProtocolGraph:
                        label="Outer V(D)J PCR with Mix 1",geometry=CHEM.vdj_pcr(inner=False))
     inner=_source_pcr(g,"inner_vdj_pcr",outer,CHEM.vdj_amplicon(),reviewed,
                        label="Inner V(D)J PCR with Mix 2",geometry=CHEM.vdj_pcr(inner=True))
+    workup = "CG000734 Rev A §§3.4–3.5 and 4.1, V(D)J aliquots and QC"
+    selection = g.input("amplicon_selection_beads", "SPRIselect two-cut workup",
+                        MaterialKind.SELECTION, source=workup)
+    purified_amplicons = g.product("purified_vdj_amplicons", "40 µL recovered V(D)J amplicon stock",
+                                    MaterialKind.MOLECULAR, state=inner.state)
+    removed_amplicons = g.product("removed_amplicon_fractions", "Excluded size-selection fractions",
+                                   MaterialKind.WASTE)
+    g.react("recover_vdj_amplicons", "Recover the guide-selected V(D)J size fraction",
+            StepKind.SELECTION, ((inner, InputRole.TEMPLATE), (selection, InputRole.SELECTION)),
+            (purified_amplicons, removed_amplicons), changes_molecule=False, source=workup)
+    g.discard(removed_amplicons, "Excluded by the two-cut size selection.")
+    assay_input = g.product("amplicon_qc_input", "1 µL V(D)J amplicon assay aliquot",
+                            MaterialKind.QC, state=purified_amplicons.state)
+    production = g.product("vdj_production_input", "10 µL V(D)J amplicons for fragmentation",
+                           MaterialKind.MOLECULAR, state=purified_amplicons.state)
+    reserve = g.product("vdj_amplicon_reserve", "Remaining purified V(D)J stock",
+                        MaterialKind.MOLECULAR, state=purified_amplicons.state)
+    g.react("allocate_vdj_amplicons", "Allocate separate V(D)J assay and production aliquots",
+            StepKind.SPLIT, ((purified_amplicons, InputRole.TEMPLATE),),
+            (assay_input, production, reserve), changes_molecule=False, source=workup)
+    g.mark_terminal(Terminal(reserve.id, Disposition.STORED,
+                             "Guide permits storage for additional V(D)J library construction."))
+    assay_chip = g.input("amplicon_qc_chip", "Agilent Bioanalyzer High Sensitivity chip",
+                         MaterialKind.CONDITION, source=workup)
+    assayed = g.product("vdj_amplicon_trace", "Analytical V(D)J sample and electropherogram",
+                        MaterialKind.QC)
+    cycle_basis = g.product("vdj_index_cycle_basis", "Estimated V(D)J mass in the 10 µL production input",
+                            MaterialKind.CONDITION)
+    g.react("measure_vdj_amplicons", "Estimate the carried-forward amplicon mass for index-PCR cycles",
+            StepKind.GENERIC, ((assay_input, InputRole.TEMPLATE), (assay_chip, InputRole.CONDITION)),
+            (assayed, cycle_basis), changes_molecule=False, source=workup)
+    g.mark_terminal(Terminal(assayed.id, Disposition.QC, "Independent analytical aliquot."))
+    g.declare_reviewed_scope((selection.id, "recover_vdj_amplicons", "allocate_vdj_amplicons",
+                              assay_chip.id, "measure_vdj_amplicons"), workup)
     fragmentase=g.input("fragmentase","V(D)J amplicon fragmentation enzyme",
                         MaterialKind.CATALYST)
     fragments=g.product("fragments","fragmented barcode-bearing V(D)J amplicons",
                         MaterialKind.MOLECULAR)
     g.react("fragment","Fragment nested V(D)J amplicons",StepKind.FRAGMENTATION,
-            ((inner,InputRole.TEMPLATE),(fragmentase,InputRole.CATALYST)),(fragments,))
+            ((production,InputRole.TEMPLATE),(fragmentase,InputRole.CATALYST)),(fragments,))
     end_mix=g.input("end_mix","end-repair and dA-tailing enzymes",MaterialKind.CATALYST)
     tailed=g.product("tailed","end-repaired dA-tailed V(D)J fragments",
                      MaterialKind.MOLECULAR)
@@ -256,7 +291,7 @@ def protocol_graph() -> ProtocolGraph:
                      "read2_adapter","ligase","ligate", beads.id, "post_ligation_cleanup"))
     library=_source_pcr(g,"index_pcr",cleaned,CHEM.final_library(),reviewed,
                          label="Select the barcode-bearing fragment by dual-index PCR",
-                         library=True,geometry=CHEM.index_pcr())
+                         library=True, geometry=CHEM.index_pcr(), conditions=(cycle_basis,))
     reviewed.append(library.id)
     final = CHEM.final_library()
     cleanup_source = "CG000734 Rev A §4.5, Post Sample Index PCR Cleanup."

@@ -34,7 +34,7 @@ def pcr(g,key,template,forward,reverse,label,conditions,*,state=None,geometry=No
 def aliquot(g,key,material,label):
     selected=g.product(key+'_selected',label,K.MOLECULAR,state=material.state)
     remainder=g.product(key+'_remainder','Untransferred '+key+' material',K.MOLECULAR,state=material.state)
-    g.react(key,label,S.SPLIT,((material,R.TEMPLATE),),(selected,remainder))
+    g.react(key,label,S.SPLIT,((material,R.TEMPLATE),),(selected,remainder),changes_molecule=False)
     g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'The source specifies an aliquot; remaining reaction material is not claimed discarded.'))
     return selected
 SOURCE='https://doi.org/10.1038/nbt.2938; Online Methods, PCR primer design, Supplementary Figure1'
@@ -106,11 +106,14 @@ def protocol_graph():
         ((cdna,R.TEMPLATE),(v,R.STRUCTURAL),(r,R.STRUCTURAL),
          (phenotype_f,R.STRUCTURAL),(phenotype_r,R.STRUCTURAL),(rt,R.CATALYST)),(first,),
         geometry=PCRGeometry.unavailable(unknown_template('cell transcript targets'),reason='Multiplex target/primer-pool geometry is unassigned.'))
-    tcr=g.product('tcr_aliquot','1µl first-PCR aliquot for TCR nestedPCR',K.MOLECULAR)
+    tcr=g.product('tcr_aliquot','1 µL first-PCR aliquot for nested TCR PCR',
+                  K.MOLECULAR,state=first.state,inferred=first.inferred)
     pheno=g.product('phenotype_aliquot','Separate1µl first-PCR aliquot for phenotype nestedPCR',
                     K.MOLECULAR,state=first.state,inferred=True)
-    remainder=g.product('first_remainder','Untransferred first-PCR material',K.MOLECULAR)
-    g.react('branch','Transfer separate aliquots to TCR and phenotype reactions',S.SPLIT,((first,R.TEMPLATE),),(tcr,pheno,remainder))
+    remainder=g.product('first_remainder','Untransferred first-PCR material',
+                        K.MOLECULAR,state=first.state,inferred=first.inferred)
+    g.react('branch','Transfer separate aliquots of the same first-PCR mixture for selective nested PCR',
+            S.SPLIT,((first,R.TEMPLATE),),(tcr,pheno,remainder),changes_molecule=False)
     g.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,'First reaction is20µl; source transfers1µl per branch, without specifying remainder fate.'))
     t_geometry = barcoding_geometry(False)
     p_geometry = barcoding_geometry(True)
@@ -129,7 +132,8 @@ def protocol_graph():
     tcr_share = aliquot(g, 'tcr_pool_transfer', t3, 'TCR aliquot for equal-volume pooling')
     phenotype_share = aliquot(g, 'phenotype_pool_transfer', p3, 'Phenotype aliquot for equal-volume pooling')
     g.react('pool', 'Combine equal-volume aliquots of separate branch products', S.POOL,
-            ((tcr_share, R.TEMPLATE), (phenotype_share, R.TEMPLATE)), (pool,))
+            ((tcr_share, R.TEMPLATE), (phenotype_share, R.TEMPLATE)), (pool,),
+            changes_molecule=False)
 
     lib=clean(g,'gel',pool,'Pooled TCR/phenotype MiSeq library','1.2% agarose gel; excise350–380bp; QIAquick gel extraction',K.LIBRARY)
     g.sequence(lib,SequencingPlan(acquired_roles=('Read 1','Read 2'),limitation='Source specifies MiSeq paired-end. Exact run-cycle allocation and final primer coordinates are deferred.'))

@@ -170,7 +170,16 @@ def protocol_graph():
             reason='The intermediate physical fraction and bead-transfer schedule remain unresolved.')
     g.discard(excluded, 'Excluded by the two selections; exact boundaries and partition remain open.')
     b.x = kept
-    lib=g.product('joint_library','Actualsinglecontact/accessibilityspatialDNA library; no physicalATACversusHiClibrarysplit',K.LIBRARY);g.react('load','SourceIlluminaXplus2x150paired-end',S.GENERIC,((b.x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(acquired_roles=("Read 1", "Read 2"), read_lengths={"Read 1": 150, "Read 2": 150},read_uses={'Read 1': 'Retained independently as the pipeline genomic Read 3.',
+    load_source = 'Published spatial ATAC–Hi-C library Methods, PMC13645645 JATS line 279'
+    platform = g.input('xplus_instrument', 'Illumina X Plus sequencer',
+                       K.CONDITION, source=load_source)
+    lib = g.product('joint_library', 'Single spatial DNA library for contact and accessibility analysis',
+                    K.LIBRARY, state=kept.state)
+    g.react('load', 'Submit the recovered joint library for Illumina X Plus sequencing', S.GENERIC,
+            ((kept, R.TEMPLATE), (platform, R.CONDITION)), (lib,),
+            changes_molecule=False, source=load_source)
+    g.declare_reviewed_scope((platform.id,), load_source)
+    g.sequence(lib,SequencingPlan(acquired_roles=("Read 1", "Read 2"), read_lengths={"Read 1": 150, "Read 2": 150},read_uses={'Read 1': 'Retained independently as the pipeline genomic Read 3.',
                    'Read 2': 'After trimming and linker filtering, positions 23–30 and 61–68 supply '
                              'the barcode. Positions 118 onward supply the genomic output.'},
         limitation='The published library acquisition and authors’ preprocessing use two 150-base '

@@ -320,7 +320,7 @@ def protocol_graph():
     contribution = g.product("selected_pool_contribution", "Selected contribution from this indexed library",
                              MaterialKind.LIBRARY, state=stock.state)
     reserve = g.product("library_stock_reserve", "Indexed library outside the selected pool, if any",
-                        MaterialKind.LIBRARY)
+                        MaterialKind.LIBRARY, state=stock.state)
     g.react("allocate_pool_contribution", "Allocate the measured library contribution to the pool",
             StepKind.SPLIT, ((stock, InputRole.TEMPLATE), (concentration, InputRole.CONDITION)),
             (contribution, reserve), changes_molecule=False, source=sequencing_source)
@@ -328,7 +328,7 @@ def protocol_graph():
     peers = g.input("peer_atac_libraries", "Separate Single Cell ATAC libraries for a compatible pool",
                     MaterialKind.LIBRARY, source=sequencing_source)
     pooled = g.product("pooled_atac_library", "Representative pool containing compatible ATAC libraries",
-                       MaterialKind.LIBRARY, state=stock.state)
+                       MaterialKind.LIBRARY, state=contribution.state)
     g.react("pool_atac_libraries", "Combine selected Single Cell ATAC library contributions",
             StepKind.POOL, ((contribution, InputRole.TEMPLATE), (peers, InputRole.TEMPLATE)),
             (pooled,), changes_molecule=False, source=sequencing_source,

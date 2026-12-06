@@ -324,8 +324,17 @@ def protocol_graph():
                 StepKind.SAMPLING,
                 ((bulk_library, InputRole.TEMPLATE), (qc_allocation, InputRole.CONDITION)),
                 (retained, qc), changes_molecule=False)
-    graph.mark_terminal(Terminal(qc.id, Disposition.QC,
-        "Bulk STAR Methods report Qubit quantification before NextSeq sequencing."))
+    qc_source = "Gopalan et al. 2021, STAR Methods, Bulk multi-CUT&Tag"
+    qubit = graph.input("bulk_qubit_assay", "Qubit dsDNA HS Assay Kit",
+                        MaterialKind.CONDITION, source=qc_source)
+    measured = graph.product("bulk_qubit_measurement", "Bulk library concentration",
+                             MaterialKind.QC)
+    graph.react("bulk_measure_qc", "Quantify the analytical aliquot by Qubit",
+                StepKind.GENERIC, ((qc, InputRole.TEMPLATE), (qubit, InputRole.CONDITION)),
+                (measured,), changes_molecule=False, source=qc_source)
+    graph.mark_terminal(Terminal(measured.id, Disposition.QC,
+        "Qubit measures a separate portion before sequencing."))
+    graph.declare_reviewed_scope(("bulk_qubit_assay", "bulk_measure_qc"), qc_source)
     graph.sequence(retained, SequencingPlan(
         library=FINAL_LIBRARY, primers=tuple(SEQ_PRIMERS),
         acquired_roles=tuple(p.role for p in SEQ_PRIMERS), read_lengths=READ_LENGTHS,

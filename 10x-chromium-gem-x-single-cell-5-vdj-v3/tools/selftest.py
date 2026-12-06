@@ -17,7 +17,11 @@ if have(check, source, label="catalog-linked cDNA primer transcription"):
     for primer in vdj_v3.CDNA_PRIMERS:
         check("CG000331 Rev E PN-2000089 " + primer.name,
               "5’" + "-" + primer.sequence + "-3’" in block)
-# Exercise the complete local declaration; import-time constructors alone do not
-# cover the source-owned graph assembly.
-vdj_v3.protocol_graph()
+graph = vdj_v3.protocol_graph()
+check("fragmentation uses the selected purified production aliquot",
+      graph.steps["fragment"].inputs[0].material, "vdj_production_input")
+check("the separate amplicon assay informs index PCR without supplying its DNA template",
+      tuple(port.role for port in graph.steps["index_pcr"].inputs
+            if port.material == "vdj_index_cycle_basis"),
+      (vdj_v3.InputRole.CONDITION,))
 check.report()

@@ -83,6 +83,20 @@
   "conclusion": "Independent review found the omitted Sequences appendix and a Rev B P5 discrepancy; page now displays latter. No proprietary-component absence accepted.",
   "bounded_checks": [
     {
+      "round": "post-7120",
+      "reviewer": "checkpoint_7120_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native modality-specific sizing and quantification outputs",
+      "locations": "10x CG000338 Rev G §§5.3 and 7.7 and Sequencing, text 3796–3803, 5005–5010, 5184–5191 and 5292–5299",
+      "findings": "Create a distinct measured fragment-size output for each modality and feed each one to its own KAPA concentration calculation. Keep separate retained production stocks.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Actual sample fragment size and loading concentration depend on the measured traces."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-10-17-breadth-first-06",
       "reviewer": "root",
       "date": "2026-10-17",

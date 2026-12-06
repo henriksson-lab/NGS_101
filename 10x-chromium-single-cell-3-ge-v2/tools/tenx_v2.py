@@ -277,14 +277,15 @@ def protocol_graph():
     amplified = _cleanup(graph, reviewed, "cdna_spri", "Post cDNA amplification SPRIselect cleanup (0.6X)",
                          amplified, "SPRIselect reagent, 0.6X", (SUPERNATANT,))
     cdna_source = "CG00052 Rev D §§2.3–2.4, 3.1 and 3.5."
-    cdna_qc = graph.product("cdna_sizing_sample", "Purified cDNA sample for sizing", MaterialKind.QC)
+    cdna_qc = graph.product("cdna_sizing_sample", "1 µL purified cDNA for sizing and yield estimation",
+                            MaterialKind.QC, state=amplified.state)
     cdna_remainder = graph.product("cdna_remainder", "Purified cDNA remaining in the stock",
                                    MaterialKind.MOLECULAR, state=amplified.state,
                                    chemical_state=amplified.chemical_state)
-    cdna_for_library = graph.product("cdna_for_library", "Purified cDNA transferred for library preparation",
+    cdna_for_library = graph.product("cdna_for_library", "35 µL purified cDNA transferred for library preparation",
                                      MaterialKind.MOLECULAR, state=amplified.state,
                                      chemical_state=amplified.chemical_state)
-    graph.react("allocate_cdna", "Separate the sizing sample and library input from the purified cDNA stock",
+    graph.react("allocate_cdna", "Separate the sizing sample and production input from the 40 µL cDNA stock",
                 StepKind.SPLIT, ((amplified, InputRole.TEMPLATE),),
                 (cdna_for_library, cdna_qc, cdna_remainder), changes_molecule=False, source=cdna_source)
     cdna_assay = graph.input("cdna_assay", "Agilent Bioanalyzer High Sensitivity chip",
@@ -404,7 +405,7 @@ def protocol_graph():
                 (measured_qpcr, estimate), changes_molecule=False, source=qc_source)
     graph.mark_terminal(Terminal(measured_qpcr.id, Disposition.QC, "Independent analytical material."))
     library = graph.product("library", "Quantified indexed v2 library for sequencing",
-                            MaterialKind.LIBRARY, state=final)
+                            MaterialKind.LIBRARY, state=retained.state)
     graph.react("prepare_acquisition", "Allocate retained DNA using the clustering concentration estimate",
                 StepKind.GENERIC, ((retained, InputRole.TEMPLATE), (estimate, InputRole.CONDITION)),
                 (library,), changes_molecule=False, source=qc_source)

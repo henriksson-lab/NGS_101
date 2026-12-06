@@ -131,12 +131,24 @@ def protocol_graph():
                 geometry=PCRGeometry.exact(amplified_cdna(),
                     PCRPrimer("Partial Read 1", CDNA_FORWARD), PCRPrimer("Non-Poly(dT)", CDNA_REVERSE),
                     statement=TABLE_2B + ", Protocol 4.1 prints both cDNA Primer Mix oligos; they flank the bead end and the RT-primer handle."))
+    gex_stock = graph.product("gex_cdna_input", "Amplified cDNA routed to 5′ GEX library construction",
+                              MaterialKind.MOLECULAR, state=amplified.state)
+    graph.react("select_gex_route", "Use the amplified-cDNA route for 5′ Gene Expression",
+                StepKind.GENERIC, ((amplified, InputRole.TEMPLATE),), (gex_stock,),
+                changes_molecule=False, source=TABLE_2B)
+    graph.declare_reviewed_scope(("select_gex_route", gex_stock.id), TABLE_2B)
+    graph.annotate(Highlight(
+        gex_stock.id, "Gene expression uses amplified cDNA directly",
+        "Figure 4 shows that amplified cDNA can separately supply receptor enrichment. "
+        "The selected Table 2B route uses amplified cDNA before receptor enrichment. "
+        "The technical note gives no fixed allocation or amount for this handoff.",
+    ))
     fragmentase = graph.input("fragmentase", "enzymatic fragmentation (enzyme not named in CG000109)",
                               MaterialKind.CATALYST)
     fragments = graph.product("fragments", "fragmented cDNA (bead-end, internal and handle-end pieces)",
                               MaterialKind.MOLECULAR)
     graph.react("fragment", "Enzymatically fragment amplified cDNA", StepKind.FRAGMENTATION,
-                ((amplified, InputRole.TEMPLATE), (fragmentase, InputRole.CATALYST)), (fragments,))
+                ((gex_stock, InputRole.TEMPLATE), (fragmentase, InputRole.CATALYST)), (fragments,))
     end_mix = graph.input("end_mix", "end-repair and A-tailing enzymes", MaterialKind.CATALYST)
     representative = Construct(
         [*bead_tso(), seg("5-prime cDNA insert", "X" * 38, placeholder=True)],

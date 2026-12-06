@@ -334,8 +334,17 @@ def protocol_graph():
         g.react(step, "Allocate library material for sizing and quantification", StepKind.SPLIT,
                 ((selected, InputRole.TEMPLATE),), (sizing, assay, retained),
                 changes_molecule=False, source=source)
-        g.mark_terminal(Terminal(sizing.id, Disposition.QC,
-            "The Bioanalyzer High Sensitivity trace provides the average fragment size."))
+        instrument = g.input(prefix + "_sizing_instrument", "Agilent Bioanalyzer High Sensitivity chip",
+                             MaterialKind.CONDITION, source=source)
+        analyzed = g.product(prefix + "_sizing_analyzed", "Analyzed fragment-size aliquot",
+                             MaterialKind.QC)
+        average_size = g.product(prefix + "_average_fragment_size", "Average fragment size from the trace",
+                                 MaterialKind.CONDITION)
+        sizing_step = prefix + "_measure_fragment_size"
+        g.react(sizing_step, "Measure average fragment size for KAPA calculation",
+                StepKind.GENERIC, ((sizing, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
+                (analyzed, average_size), changes_molecule=False, source=source)
+        g.mark_terminal(Terminal(analyzed.id, Disposition.QC, "Independent analytical material."))
         water = g.input(prefix + "_quantification_diluent", "Deionized water for analytical dilution",
                         MaterialKind.CONDITION, source=source)
         diluted = g.product(prefix + "_diluted_quantification_sample", "Diluted library aliquot for KAPA qPCR",
@@ -357,11 +366,12 @@ def protocol_graph():
                 source=source)
         measured = g.product(f"{prefix}_kapa_measured_qc", "Analyzed KAPA qPCR aliquot", MaterialKind.QC)
         g.react(f"{prefix}_measure_library_concentration", "Estimate concentration against the separate standard curve",
-                StepKind.GENERIC, ((amplified_qc, InputRole.TEMPLATE), (standard_curve, InputRole.CONDITION)),
+                StepKind.GENERIC, ((amplified_qc, InputRole.TEMPLATE), (standard_curve, InputRole.CONDITION),
+                                   (average_size, InputRole.CONDITION)),
                 (measured,), changes_molecule=False, source=source)
         g.mark_terminal(Terminal(measured.id, Disposition.QC, "Independent analytical material."))
         g.declare_reviewed_scope((f"{prefix}_library_quantification_pcr", f"{prefix}_measure_library_concentration",
-                                  step, retained.id, water.id, dilute_step), source)
+                                  step, retained.id, instrument.id, sizing_step, water.id, dilute_step), source)
         return retained
 
     cdna_cleanup_source = "CG000338 Rev G §§6.2–6.3 and §7.1"

@@ -265,6 +265,20 @@
   "conclusion": "The defining 2023 source assigns complete spatial barcode and oligo families. The original DBiT-seq and CUT&Tag predecessor sources are now available and read for their distinct contributions. Their independent scoped passes and other linked-source obligations remain open.",
   "bounded_checks": [
     {
+      "round": "post-7120",
+      "reviewer": "checkpoint_7120_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native final DNA and cDNA-derived QC versus sequencing stock",
+      "locations": "Zhang et al., published PMC10076218 spatial CUT&Tag–RNA Methods lines 286–292",
+      "findings": "Expose the separate Bioanalyzer measurements after allocation. The independent retained production siblings feed sequencing without adding an earlier decision qPCR to the CUT&Tag route.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Analytical allocation amounts and actual measured concentration remain unassigned."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-10-17-breadth-first-19",
       "reviewer": "root",
       "date": "2026-10-17",

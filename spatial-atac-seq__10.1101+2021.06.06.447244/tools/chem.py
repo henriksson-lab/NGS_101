@@ -353,7 +353,23 @@ def protocol_graph() -> ProtocolGraph:
             ((amplified, InputRole.TEMPLATE), (beads, InputRole.SELECTION)), (lib, sup),
             changes_molecule=False)
     g.discard(sup, "supernatant removed from the magnet-held beads")
-    g.sequence(lib, SequencingPlan(
+    qc_source = "Deng et al. 2022, Methods, library construction and sequencing"
+    chip = g.input("bioanalyzer_chip", "Agilent Bioanalyzer High Sensitivity Chip",
+                   MaterialKind.CONDITION, source=qc_source)
+    qc = g.product("bioanalyzer_aliquot", "Library aliquot for size and concentration QC",
+                   MaterialKind.QC, state=lib.state)
+    retained = g.product("sequencing_library", "Indexed library retained for sequencing",
+                         MaterialKind.LIBRARY, state=lib.state)
+    g.react("final_qc_allocation", "Withdraw a final library aliquot for Bioanalyzer QC",
+            StepKind.SPLIT, ((lib, InputRole.TEMPLATE),), (retained, qc),
+            changes_molecule=False, source=qc_source)
+    result = g.product("bioanalyzer_result", "Measured library size and concentration", MaterialKind.QC)
+    g.react("final_qc_measurement", "Measure size distribution and concentration on the Bioanalyzer",
+            StepKind.GENERIC, ((qc, InputRole.TEMPLATE), (chip, InputRole.CONDITION)),
+            (result,), changes_molecule=False, source=qc_source)
+    g.mark_terminal(Terminal(result.id, Disposition.QC, "Separate analytical sample; volume unreported."))
+    g.declare_reviewed_scope(("bioanalyzer_chip", "final_qc_allocation", "final_qc_measurement", "sequencing_library"), qc_source)
+    g.sequence(retained, SequencingPlan(
         library=FINAL_LIBRARY, primers=SEQ_PRIMERS,
         acquired_roles=tuple(p.role for p in SEQ_PRIMERS), read_lengths=READ_LENGTHS,
         read_uses={"Read 1": "extract_then_include", "Index 1 (i7)": "demultiplex",

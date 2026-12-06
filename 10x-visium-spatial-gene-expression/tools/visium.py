@@ -351,13 +351,20 @@ def protocol_graph():
             StepKind.GENERIC, ((sizing, InputRole.TEMPLATE), (fragment_assay, InputRole.CONDITION)),
             (sized, fragment_size), source=qc_source, changes_molecule=False)
     g.mark_terminal(Terminal(sized.id, Disposition.QC, "Independent analytical aliquot."))
+    diluent = g.input("library_quantification_water", "Deionized water for analytical dilution",
+                      MaterialKind.CONDITION, source=qc_source)
+    diluted = g.product("diluted_library_quantification_sample", "Diluted library aliquot for KAPA qPCR",
+                        MaterialKind.QC, state=assay.state)
+    g.react("dilute_library_quantification", "Dilute the withdrawn sample for the KAPA reference range",
+            StepKind.GENERIC, ((assay, InputRole.TEMPLATE), (diluent, InputRole.CONDITION)),
+            (diluted,), changes_molecule=False, source=qc_source)
     amplified_qc = g.product("kapa_qpcr_product", "Amplified analytical aliquot",
-                             MaterialKind.MOLECULAR, state=assay.state)
+                             MaterialKind.MOLECULAR, state=diluted.state)
     g.react("library_quantification_pcr", "Amplify the separate library aliquot for quantification",
-            StepKind.PCR, ((assay, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
+            StepKind.PCR, ((diluted, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
                            (p7, InputRole.STRUCTURAL), (master_mix, InputRole.CATALYST)),
             (amplified_qc,), geometry=PCRGeometry.exact(
-                assay.state, PCRPrimer("KAPA Primer 1", p5_sequence),
+                diluted.state, PCRPrimer("KAPA Primer 1", p5_sequence),
                 PCRPrimer("KAPA Primer 2", p7_sequence),
                 statement="Both KK4824 primer components match the represented P5 and P7 ends."),
             relations=(MolecularRelation.PCR_PRODUCT,),
@@ -373,7 +380,7 @@ def protocol_graph():
                          "The retained indexed library remains separate from the analyzed aliquots."))
     g.declare_reviewed_scope(("library_quantification_pcr", "measure_library_concentration",
                               "final_library_qc", "measure_final_fragment_size", fragment_assay.id,
-                              retained.id), qc_source)
+                              retained.id, diluent.id, "dilute_library_quantification"), qc_source)
     g.sequence(retained, SequencingPlan(library=FINAL_LIBRARY, primers=SEQ_PRIMERS,
         acquired_roles=tuple(p.role for p in SEQ_PRIMERS), read_lengths=READ_LENGTHS,
         limitation="Rev F permits pools based on tissue-covered spots and required per-spot read depth. "

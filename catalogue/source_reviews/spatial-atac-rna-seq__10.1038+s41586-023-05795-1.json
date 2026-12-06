@@ -244,6 +244,20 @@
   "conclusion": "The 2023 original publishes full oligo and spatial barcode tables; missing claims about these are false. Full linked-source coverage and second independent pass remain outstanding.",
   "bounded_checks": [
     {
+      "round": "post-7120",
+      "reviewer": "checkpoint_7120_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native DNA and cDNA-derived post-library analytical samples",
+      "locations": "Zhang et al., published PMC10076218 spatial ATAC–RNA Methods lines 278–284",
+      "findings": "Add distinct final Bioanalyzer aliquots and measured products from each retained library. Keep them separate from the earlier qPCR that chooses production DNA cycles.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Sample withdrawal volume and final concentration are unassigned."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-6340",
       "reviewer": "checkpoint_6340_source_reader",
       "date": "2026-12-06",

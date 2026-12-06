@@ -125,7 +125,23 @@ def protocol_graph():
  x=wash('dnase_wash','SourceTAPS wash afterDNaseStop',x)
  strainer=inp('strainers','two20µm strainers300g10min',M.SELECTION);passed=g.product('passed','strainer flowthrough nuclei',M.MOLECULAR,state=x.state);ret=g.product('strainer_retained','physically retained clumps/material',M.WASTE)
  g.react('strain','Pass nuclei through strainers',K.SELECTION,((x,I.TEMPLATE),(strainer,I.SELECTION)),(passed,ret));g.discard(ret,'Physical retained fraction; not computational cellQC.')
- dispenser=inp('icell8','DAPI/ICELL8SecondDiluent;857nuclei/µl,640µl dispense');x=op('dispense','Dispense nuclei intoICELL8 nanowells',K.GENERIC,passed,((dispenser,I.CONDITION),),passed.state)
+ staining=inp('count_staining','DAPI and ICELL8 Second Diluent')
+ stained=op('prepare_count','Prepare nuclei for counting',K.GENERIC,passed,((staining,I.CONDITION),),passed.state)
+ production=g.product('untested_nuclei','Retained nuclei for chip preparation',M.MOLECULAR,state=stained.state)
+ sample=g.product('count_sample','Analytical nuclei sample for cell counting',M.QC,state=stained.state)
+ g.react('allocate_count','Withdraw an analytical nuclei sample',K.SPLIT,((stained,I.TEMPLATE),),
+         (production,sample),changes_molecule=False)
+ counter=inp('countess','Countess 3 cell counter')
+ measured=g.product('nuclei_concentration','Measured nuclei concentration',M.CONDITION)
+ g.react('count_nuclei','Measure nuclei concentration',K.GENERIC,
+         ((sample,I.TEMPLATE),(counter,I.CONDITION)),(measured,),changes_molecule=False)
+ dispenser=inp('icell8','Nuclei adjusted to 857 nuclei/µL; 640 µL dispensed')
+ normalized=op('adjust_concentration','Adjust retained nuclei concentration using the count',K.GENERIC,
+               production,((measured,I.CONDITION),(dispenser,I.CONDITION)),production.state)
+ x=op('dispense','Dispense adjusted nuclei into ICELL8 nanowells',K.GENERIC,normalized,(),normalized.state)
+ g.declare_reviewed_scope(('count_staining','prepare_count','allocate_count','countess','count_nuclei',
+                           'adjust_concentration'),
+                          'Meers et al., Methods, Single-cell MulTI-Tag')
  sds=inp('sds','source microwellSDSdenaturation; conditions delegatedref62');x=op('release','SDS release native taggedDNA',K.DEPROTEINIZATION,x,((sds,I.CONDITION),),population('native released actualPCRprecursor',3,True))
  tr=inp('triton','source microwellTritonX100 neutralization');x=op('neutralize','Neutralize SDS',K.CHEMICAL_CONVERSION,x,((tr,I.CONDITION),),x.state)
  f=inp('i5_primer','source sci_Ad1.1_TAGATCGC example;72family',M.OLIGO,SCI_AD1_1);r=inp('i7_primer','source sci_Ad2.1_TAAGGCGA example;72family',M.OLIGO,SCI_AD2_1);pol=inp('polymerase','KAPA HiFi PCR mix, directly cited Janssens et al. 2021 single-cell CUT&Tag',M.CATALYST)

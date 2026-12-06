@@ -282,8 +282,15 @@ def protocol_graph():
                         K.LIBRARY, state=final.state, inferred=True)
     g.react('barcode_library_allocate', 'Allocate an analytical aliquot and retain the barcode library',
             S.SPLIT, ((final, R.TEMPLATE),), (qa, loading))
-    g.mark_terminal(Terminal(qa.id, Disposition.QC,
-                             'Published SI step 38: Bioanalyzer concentration measurement at 1:5 dilution.'))
+    qa_source = "McGinnis et al. 2019, Supplementary Information, step 38"
+    chip = g.input('barcode_bioanalyzer_chip', 'Bioanalyzer High Sensitivity DNA chip',
+                   K.CONDITION, source=qa_source)
+    measurement = g.product('barcode_library_measurement', 'Measured barcode library concentration', K.QC)
+    g.react('barcode_library_measure', 'Measure an analytical library aliquot at 1:5 dilution',
+            S.GENERIC, ((qa, R.TEMPLATE), (chip, R.CONDITION)), (measurement,),
+            changes_molecule=False, source=qa_source)
+    g.mark_terminal(Terminal(measurement.id, Disposition.QC, 'Analytical material stays separate.'))
+    g.declare_reviewed_scope(('barcode_bioanalyzer_chip', 'barcode_library_measure'), qa_source)
     g.sequence(loading, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         limitation='The published analysis uses the first 16 bases of Read 1 for the cell barcode '

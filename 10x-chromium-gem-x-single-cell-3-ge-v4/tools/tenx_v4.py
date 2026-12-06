@@ -192,11 +192,12 @@ def protocol_graph():
                            "Recover indexed library from the second bead cut (§3.6)", "library",
                            "dual-index GEX library", kind=MaterialKind.LIBRARY, state=final)
     qc_source = authority + " §3.7 and Appendix, Post Library Construction Quantification using KAPA qPCR."
-    size_sample = graph.product("library_size_sample", "Aliquot for library fragment sizing", MaterialKind.MOLECULAR)
+    size_sample = graph.product("library_size_sample", "Aliquot for library fragment sizing",
+                                MaterialKind.MOLECULAR, state=library.state)
     quant_sample = graph.product("library_quant_sample", "2 µL library stock for KAPA qPCR dilution",
-                                 MaterialKind.MOLECULAR, state=final)
+                                 MaterialKind.MOLECULAR, state=library.state)
     stock = graph.product("library_after_qc", "Retained indexed GEX library stock",
-                          MaterialKind.LIBRARY, state=final)
+                          MaterialKind.LIBRARY, state=library.state)
     graph.react("allocate_library_qc", "Allocate separate sizing and quantification aliquots",
                 StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (size_sample, quant_sample, stock),
                 changes_molecule=False, source=qc_source)
@@ -256,9 +257,9 @@ def protocol_graph():
                              kapa_source)
     pooling_source = authority + " §4, Sequencing, Library Pooling."
     contribution = graph.product("selected_ge_contribution", "Measured GEX library contribution selected for loading",
-                                 MaterialKind.LIBRARY, state=final)
+                                 MaterialKind.LIBRARY, state=stock.state)
     reserve = graph.product("unallocated_ge_library", "Indexed library stock outside the selected pool, if any",
-                            MaterialKind.LIBRARY)
+                            MaterialKind.LIBRARY, state=stock.state)
     graph.react("allocate_loading_library", "Allocate the measured library contribution",
                 StepKind.SPLIT, ((stock, InputRole.TEMPLATE), (concentration, InputRole.CONDITION)),
                 (contribution, reserve), changes_molecule=False, source=pooling_source)
@@ -266,7 +267,7 @@ def protocol_graph():
     other_libraries = graph.input("other_indexed_ge_libraries", "Separate libraries with distinct index pairs",
                                   MaterialKind.LIBRARY, source=pooling_source)
     pooled = graph.product("ge_sequencing_pool", "Illustrated pooled sequencing preparation",
-                           MaterialKind.LIBRARY, state=final)
+                           MaterialKind.LIBRARY, state=contribution.state)
     graph.react("pool_ge_libraries", "Combine selected contributions for pooled sequencing",
                 StepKind.POOL, ((contribution, InputRole.TEMPLATE), (other_libraries, InputRole.TEMPLATE)),
                 (pooled,), changes_molecule=False, source=pooling_source,

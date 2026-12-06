@@ -208,7 +208,17 @@ def protocol_graph():
     graph.react("allocate_cdna", "Allocate the 55 µl cDNA eluate to QC and Covaris shearing",
                 StepKind.SPLIT, ((cleaned, InputRole.TEMPLATE),),
                 (cdna_qc, shear_input, unused_cdna), changes_molecule=False)
-    graph.mark_terminal(Terminal(cdna_qc.id, Disposition.QC, "CG00026 Rev B §3.5."))
+    sizing_source = "CG00026 Rev B §§3.5 and 4.1, cDNA QC and Covaris input"
+    sizing_chip = graph.input("cdna_sizing_chip", "Agilent Bioanalyzer High Sensitivity chip",
+                             MaterialKind.CONDITION, source=sizing_source)
+    trace = graph.product("cdna_quality_trace", "Qualitative amplified-cDNA trace",
+                          MaterialKind.QC)
+    graph.react("assess_cdna_quality", "Assess the separate amplified-cDNA aliquot",
+                StepKind.GENERIC, ((cdna_qc, InputRole.TEMPLATE), (sizing_chip, InputRole.CONDITION)),
+                (trace,), changes_molecule=False, source=sizing_source)
+    graph.mark_terminal(Terminal(trace.id, Disposition.QC,
+                                 "Qualitative cDNA check. Covaris uses the separately specified production transfer."))
+    graph.declare_reviewed_scope((sizing_chip.id, "assess_cdna_quality"), sizing_source)
     graph.mark_terminal(Terminal(unused_cdna.id, Disposition.UNRESOLVED,
                                  "CG00026 Rev B gives no further transfer for this remainder."))
     shearing = graph.input("covaris", "Covaris M220 acoustic shearing (~200 bp target)",

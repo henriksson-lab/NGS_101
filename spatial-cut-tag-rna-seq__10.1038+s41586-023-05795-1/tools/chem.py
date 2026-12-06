@@ -135,6 +135,25 @@ def oligos():
  yield 'RT primer:5′-/5Phos/'+RT_HANDLE+RT_UMI+'/iBiodT/'+RT_POLYT+'-3′'
  yield 'Template switch primer:5′-'+TSO_WRITTEN+'-3′;terminal rG/rG/LNA-G'
 
+
+def _measure_final_library(g, key, stock, library, allocation_step):
+    source = "Published spatial CUT&Tag–RNA library Methods, PMC10076218 JATS line 292"
+    aliquot = g.product(key + '_bioanalyzer', 'Analytical library aliquot for Bioanalyzer',
+                        M.QC, state=stock.state)
+    analyzer = g.input(key + '_bioanalyzer_chip', 'Agilent Bioanalyzer High Sensitivity chip',
+                       M.CONDITION, source=source)
+    measured = g.product(key + '_bioanalyzer_measured', 'Analyzed library-size and concentration aliquot',
+                         M.QC)
+    g.react(allocation_step, 'Withdraw a separate analytical library aliquot',
+            K.SPLIT, ((stock, I.TEMPLATE),), (library, aliquot),
+            changes_molecule=False, source=source)
+    measure_step = key + '_measure_final_library'
+    g.react(measure_step, 'Measure library size distribution and concentration',
+            K.GENERIC, ((aliquot, I.TEMPLATE), (analyzer, I.CONDITION)), (measured,),
+            changes_molecule=False, source=source)
+    g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Analyzed material stays out of the sequencing stock.'))
+    g.declare_reviewed_scope((analyzer.id, measure_step), source)
+
 def protocol_graph():
  g=ProtocolGraph(TITLE,authority=SOURCE)
  def inp(key,label,kind=M.CONDITION,state=None,inferred=False):return g.input(key,label,kind,state=state,inferred=inferred,source=SOURCE)
@@ -209,12 +228,7 @@ def protocol_graph():
   dna=amp('dna_additional','INFERRED amplify45µl mainfraction tosourceqPCR-selected cyclecount',rest,dna_copies(),p5,p7,pol,conditions=(threshold,))
  dna=recover('dna_final_cleanup','1.3×AMPureXP' if CUTTAG else '1×AMPureXP',dna)
  library=g.product('dna_library','INFERRED representative nativeDNA library',M.LIBRARY,state=dna.state,inferred=True)
- dna_qc = g.product('dna_bioanalyzer', 'Analytical DNA library sample for Bioanalyzer',
-                           M.QC, state=dna.state)
- g.react('allocate_dna_qc', 'Allocate an analytical DNA library sample',
-             K.SPLIT, ((dna, I.TEMPLATE),), (library, dna_qc), changes_molecule=False)
- g.mark_terminal(Terminal(dna_qc.id, Disposition.QC,
-                          'Agilent Bioanalyzer High Sensitivity Chip measures library size distribution and concentration. The source does not specify the QC allocation volume.'))
+ _measure_final_library(g, 'dna', dna, library, 'allocate_dna_qc')
  g.sequence(library,SequencingPlan(library=DNA_REFERENCE,primers=DNA_READ_PRIMERS,acquired_roles=('Read 1','Read 2'),unassigned_roles=('Index 1 (i7)', 'Index 2 (i5)'),read_lengths={'Read 1':150,'Read 2':150},read_uses={'Read 1': 'include', 'Read 2': 'extract_then_include'},
                       limitation='Illumina NovaSeq 6000 PE150. The paper describes joint CUT&Tag and ATAC reformatting. '
                                  'The released ATAC code splits acquired Read 2 into a genomic suffix and a spatial barcode read. INFERRED N501/N701 compatible-standard-primer reference. Native study primer/index member, loaded sequencing-primer identities and first-cycle gap completion remain unverified; sourcePE150known, native indexacquisition unassigned.'))
@@ -282,12 +296,7 @@ def protocol_graph():
  fp=inp('rna_index_p5','sourceP5PCRprimer orderedstrandunassigned',M.OLIGO);rp=inp('rna_index_p7','sourceindexedP7PCRprimer orderedstrandunassigned',M.OLIGO);npm=inp('npm','sourcePCRmix;12cycle programme begins95°C30s; no extra72°Cprehold imposed',M.CATALYST)
  tagged=amp('rna_index_pcr','Native12cycleRNA-library PCR',tagged,rna_tagged('indexedRNA-librarydaughterDNA'),fp,rp,npm);tagged=recover('rna_final_cleanup','0.7×AMPureXP',tagged)
  lib=g.product('rna_library','native RNA-derived library;exactorderedendsunassigned',M.LIBRARY,state=tagged.state)
- rna_qc = g.product('rna_bioanalyzer', 'Analytical RNA library sample for Bioanalyzer',
-                           M.QC, state=tagged.state)
- g.react('allocate_rna_qc', 'Allocate an analytical RNA library sample',
-             K.SPLIT, ((tagged, I.TEMPLATE),), (lib, rna_qc), changes_molecule=False)
- g.mark_terminal(Terminal(rna_qc.id, Disposition.QC,
-                          'Agilent Bioanalyzer High Sensitivity Chip measures library size distribution and concentration. The source does not specify the QC allocation volume.'))
+ _measure_final_library(g, 'rna', tagged, lib, 'allocate_rna_qc')
  g.sequence(lib,SequencingPlan(acquired_roles=('Read 1','Read 2'),read_lengths={'Read 1':150,'Read 2':150},read_uses={'Read 1': 'include', 'Read 2': 'extract'},
                       limitation='Illumina NovaSeq 6000 PE150. RNA preprocessing aligns processed Read 1 and extracts A/B coordinates and the UMI from acquired Read 2. Native ordered P5/P7 ends, physical run-primer contacts and index acquisition remain unassigned.'))
  reviewed=list(REVIEWED_SHARED)

@@ -152,11 +152,11 @@ def protocol_graph() -> ProtocolGraph:
             StepKind.GENERIC, ((qc_sample, InputRole.TEMPLATE), (chip, InputRole.CONDITION)),
             (trace, estimate), changes_molecule=False, source=handoff_source)
     g.mark_terminal(Terminal(trace.id, Disposition.QC, "Independent analytical aliquot."))
-    vdj_input = g.product("vdj_construction_input", "Selected V(D)J input for library construction",
+    vdj_input = g.product("vdj_construction_input", "Measured V(D)J stock contribution for library construction",
                           MaterialKind.MOLECULAR, state=vdj_stock.state)
     vdj_reserve = g.product("vdj_amplicon_remainder", "V(D)J stock outside the selected input",
                             MaterialKind.MOLECULAR, state=vdj_stock.state)
-    g.react("allocate_vdj_construction_input", "Use the measured concentration to allocate up to 50 ng",
+    g.react("allocate_vdj_construction_input", "Allocate up to 50 ng of the measured stock, capped at 20 µL",
             StepKind.SPLIT, ((vdj_stock, InputRole.TEMPLATE), (estimate, InputRole.CONDITION)),
             (vdj_input, vdj_reserve), changes_molecule=False, source=handoff_source)
     g.mark_terminal(Terminal(vdj_reserve.id, Disposition.UNRESOLVED,
@@ -165,11 +165,20 @@ def protocol_graph() -> ProtocolGraph:
         selection.id, "select_vdj_amplicons", "split_vdj_amplicon_qc", chip.id,
         "measure_vdj_amplicon", "allocate_vdj_construction_input",
     ), handoff_source)
+    normalization_source = "10x CG000331 Rev F §4.1, sample volume for fragmentation"
+    water = g.input("vdj_normalization_water", "Nuclease-free water if stock contribution is below 20 µL",
+                    MaterialKind.CONDITION, source=normalization_source)
+    adjusted = g.product("vdj_fragmentation_input", "20 µL capped and volume-adjusted V(D)J input",
+                         MaterialKind.MOLECULAR, state=vdj_input.state)
+    g.react("adjust_vdj_input", "Bring a smaller stock contribution to 20 µL before fragmentation",
+            StepKind.GENERIC, ((vdj_input, InputRole.TEMPLATE), (water, InputRole.CONDITION)),
+            (adjusted,), changes_molecule=False, source=normalization_source)
+    g.declare_reviewed_scope((water.id, "adjust_vdj_input"), normalization_source)
     fragmentase=g.input("fragmentase","Fragmentation Enzyme",MaterialKind.CATALYST)
     fragments=g.product("fragments","fragmented barcode-bearing V(D)J amplicons",
                         MaterialKind.MOLECULAR)
     g.react("fragment","Fragment nested V(D)J amplicons",StepKind.FRAGMENTATION,
-            ((vdj_input,InputRole.TEMPLATE),(fragmentase,InputRole.CATALYST)),(fragments,))
+            ((adjusted,InputRole.TEMPLATE),(fragmentase,InputRole.CATALYST)),(fragments,))
     end_mix=g.input("end_mix","Fragmentation Enzyme/Buffer end repair and A-tailing",MaterialKind.CATALYST)
     representative = Construct(
         [*list(inner.state)[:5], role("variable V(D)J fragment")],

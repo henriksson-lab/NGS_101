@@ -125,6 +125,20 @@
   "conclusion": "The official Rev F guide establishes the Visium construct. Two independent readers verified the original 10x TT Set A JSON with all 96 i7/i5 pairs; a chosen well remains experiment-specific. Official Space Ranger docs locate the 4,992-spot inclusion list and per-slide layout, but the actual bundle files and a run serial remain uninspected. No absence is accepted.",
   "bounded_checks": [
     {
+      "round": "post-7120",
+      "reviewer": "checkpoint_7120_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native post-library analytical dilution versus production stock",
+      "locations": "10x CG000239 Rev F §4.7 and Appendix Post Library Construction Quantification, text 4419–4428 and 4828–4853",
+      "findings": "Represent water dilution of the withdrawn library sample before KAPA analytical PCR. The retained library remains separate from the dilution and assay products.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "The source requires range-dependent dilution rather than a fixed factor."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-10-17-breadth-first-06",
       "reviewer": "root",
       "date": "2026-10-17",

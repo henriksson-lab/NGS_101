@@ -304,11 +304,12 @@ def protocol_graph():
                        kind=MaterialKind.LIBRARY, kept_id="size_selected_library",
                        kept_label="size-selected indexed v3 library")
     qc_source = "CG000183 Rev A §3.7 and Appendix, Post Library Construction Quantification."
-    sizing = graph.product("sizing_aliquot", "Analytical sample for fragment sizing", MaterialKind.QC)
+    sizing = graph.product("sizing_aliquot", "Analytical sample for fragment sizing",
+                            MaterialKind.QC, state=library.state)
     quantification = graph.product("quantification_aliquot", "Separate 2 µL library stock for qPCR dilution",
-                                   MaterialKind.MOLECULAR, state=final, inferred=True)
+                                   MaterialKind.MOLECULAR, state=library.state, inferred=True)
     retained = graph.product("retained_library", "Indexed library retained for sequencing",
-                             MaterialKind.LIBRARY, state=final)
+                             MaterialKind.LIBRARY, state=library.state)
     graph.react("allocate_final_qc", "Withdraw size and concentration samples from the indexed library",
                 StepKind.SPLIT, ((library, InputRole.TEMPLATE),), (retained, sizing, quantification),
                 changes_molecule=False, source=qc_source)
@@ -344,7 +345,7 @@ def protocol_graph():
                 changes_molecule=False, source=qc_source)
     graph.mark_terminal(Terminal(measured_standards.id, Disposition.QC, "Independent reference wells."))
     amplified_qpcr = graph.product("amplified_qpcr", "Amplified analytical aliquot",
-                                   MaterialKind.MOLECULAR, state=final, inferred=True)
+                                   MaterialKind.MOLECULAR, state=quantification.state, inferred=True)
     graph.react("amplify_library_qpcr", "Amplify the separate completed-library aliquot",
                 StepKind.PCR, ((quantification, InputRole.TEMPLATE), (p5, InputRole.STRUCTURAL),
                                (p7, InputRole.STRUCTURAL), (master_mix, InputRole.CATALYST)),
@@ -363,14 +364,20 @@ def protocol_graph():
                                    (profile, InputRole.CONDITION)),
                 (measured_qpcr, estimate), changes_molecule=False, source=qc_source)
     graph.mark_terminal(Terminal(measured_qpcr.id, Disposition.QC, "Independent analytical material."))
-    library = graph.product("library", "Quantified indexed v3 library for sequencing",
-                            MaterialKind.LIBRARY, state=final)
+    sequencing_source = "CG000183 Rev A §4, Library Loading and Library Pooling."
+    library = graph.product("library", "Quantified indexed v3 library contribution for sequencing",
+                            MaterialKind.LIBRARY, state=retained.state)
+    reserve = graph.product("library_not_loaded", "Possible library remaining after loading allocation",
+                            MaterialKind.LIBRARY, state=retained.state)
     graph.react("prepare_acquisition", "Allocate retained DNA using the clustering concentration estimate",
-                StepKind.GENERIC, ((retained, InputRole.TEMPLATE), (estimate, InputRole.CONDITION)),
-                (library,), changes_molecule=False, source=qc_source)
+                StepKind.SPLIT, ((retained, InputRole.TEMPLATE), (estimate, InputRole.CONDITION)),
+                (library, reserve), changes_molecule=False, source=sequencing_source,
+                reason="The representative run follows the selected library contribution. The guide permits pooling with libraries that have different indexes.")
+    graph.mark_terminal(Terminal(reserve.id, Disposition.UNRESOLVED,
+                                 "Residual volume and fate depend on the selected run."))
     graph.declare_reviewed_scope(("allocate_final_qc", chip.id, "measure_size", "kapa_calibration",
-                                  "amplify_library_qpcr", "quantify_library",
-                                  "prepare_acquisition", library.id), qc_source)
+                                  "amplify_library_qpcr", "quantify_library"), qc_source)
+    graph.declare_reviewed_scope(("prepare_acquisition", library.id), sequencing_source)
     graph.declare_reviewed_scope((premix.id, master_mix.id, standards.id, "inventory_kapa_primers"),
                                  kapa_source)
     graph.sequence(library, SequencingPlan(library=final, primers=SEQ_PRIMERS,
