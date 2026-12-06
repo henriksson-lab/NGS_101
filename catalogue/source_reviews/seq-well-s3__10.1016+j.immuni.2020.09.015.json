@@ -19,7 +19,15 @@
         "date": "2026-10-15",
         "locations": "j.immuni.2020.09.015_PMC7562821.xml.txt lines 428–446, 597",
         "finding": "Original article Key Resources table itself prints modified TSO, P5-SMART hybrid and custom Read1 oligos. Line 597 points to its extensive supplement and the lab website."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5780",
+          "date": "2026-12-06",
+          "locations": "Published PMC7562821 PBMC optimization NextSeq and sample demultiplexing Methods line 513",
+          "finding": "The study identifies a 75-cycle kit, a custom Read 1 primer, a 12-base cell barcode and eight-base UMI in Read 1, and Nextera N700 sample demultiplexing. These statements do not assign each read the recommended cycle count."
+        }
+      ]
     },
     {
       "id": "master_protocol",
@@ -45,6 +53,12 @@
           "date": "2026-12-06",
           "locations": "Original published Document S1 pp. 23–24 and native PBMC optimization STAR Methods sequencing paragraph in defining JATS around text line 513.",
           "finding": "The defining PBMC workflow separately supplies the custom Read 1 primer when presenting the measured library to the NextSeq. The original source reports a NextSeq 500 instrument and separately identifies the 550 v2 sequencer kit."
+        },
+        {
+          "reviewer": "bounded-precursor-source-check-5780",
+          "date": "2026-12-06",
+          "locations": "Published Document S1, Sequencing pp. 24–25, converted lines 3934–3949",
+          "finding": "The guide specifies a recommended 20/8/50 MiSeq/NextSeq configuration, with an alternate bead-lot-dependent 21-base Read 1 and distinct NovaSeq settings."
         }
       ]
     },
@@ -521,5 +535,6 @@
       "locator": "https://support.illumina.com/content/dam/illumina-support/documents/documentation/system_documentation/nextseq/nextseqcustom-primers-guide-15057456-01.pdf",
       "scope": "Author-cited NextSeq custom-primer guide, exact 15057456-01. Later v03 has a distinct revision."
     }
-  ]
+  ],
+  "checkpoint_5780_scope": "Kept the reference read-content diagram with recommended cycle counts explicitly labeled and removed fixed PBMC acquisition lengths from the graph."
 }

@@ -63,7 +63,15 @@
         "reviewer": "fisseq_ribo_recovery",
         "date": "2026-10-16",
         "finding": "Independent locator search verified the PMC and publisher entries. Neither yielded a readable original supplement; the PMC Cloud JATS listing contains no attached supplement."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5780",
+          "date": "2026-12-06",
+          "locations": "Original 2009 Science Supporting Online Material, Sequencing and Alignment of Sequences pp. 4–5",
+          "finding": "The acquisition section names Genome Analyzer 2 and a custom sequencing primer without specifying cycles. The alignment section reconstructs the analyzed 36-base sequence from the footprint and variable poly(A) tail after seeding with 21 bases."
+        }
+      ]
     },
     {
       "id": "2012_supp",
@@ -160,5 +168,6 @@
       "documents": 1
     }
   ],
-  "checkpoint_5120_scope": "Registered specific historical vendor assay and instrument obligations. The original custom primer mismatch and actual Genome Analyzer II workflows remain open."
+  "checkpoint_5120_scope": "Registered specific historical vendor assay and instrument obligations. The original custom primer mismatch and actual Genome Analyzer II workflows remain open.",
+  "checkpoint_5780_scope": "Removed inferred fixed instrument cycles and retained the 36-base analyzed span and 21-base seed as processing evidence."
 }

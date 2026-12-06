@@ -33,7 +33,12 @@
         "locations": "Genome Research article PMC7370886, library construction Methods line 180",
         "finding": "The published analytical acquisitions used two 146-base insert reads, an 18-cycle molecular-barcode Index 1 and an eight-cycle sample Index 2."
       },
-      "pass_2": null,
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5780",
+        "date": "2026-12-06",
+        "locations": "Published PMC7370886 library construction and primary processing lines 180–184",
+        "finding": "Both 146-cycle mates and 18- and eight-cycle index reads are directly reported for the published acquisition. Barcode correction occurs afterward."
+      },
       "reason": "Fetched 2026-10-17 from PMC Cloud (CC BY-NC); read in the 2026-10-17-breadth-first-20 bounded check only, so no independent two-pass record yet.",
       "discovered_from": "author_preprint"
     },
@@ -99,7 +104,15 @@
         "date": "2026-12-06",
         "locations": "UST C01K002 Rev. B sections 4–6 and appendix, printed pp. 5–7 and 9–10",
         "finding": "MiSeq and NovaSeq use grafted P5 for Index 2, while a multiplexed NextSeq indexed acquisition requires its own custom primer. Single-sample runs may omit Index 2 in the vendor guidance."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5780",
+          "date": "2026-12-06",
+          "locations": "UST C01K002 Rev. B sections 5–6, example sample sheet and recommendations",
+          "finding": "Recommendations permit other settings and omitting Index 2 for a single-sample case. These vendor variants do not change the published acquisition."
+        }
+      ]
     }
   ],
   "linked_information": {
@@ -159,5 +172,6 @@
       "verification": "Protocol suite, page, independent pairing lint, source guard, review schema and diff whitespace."
     }
   ],
-  "checkpoint_5720_scope": "Retained all four published acquisition rows and separated platform-specific primer requirements from the optional single-sample guide route."
+  "checkpoint_5720_scope": "Retained all four published acquisition rows and separated platform-specific primer requirements from the optional single-sample guide route.",
+  "checkpoint_5780_scope": "Confirmed all four exact counts reflect the published run rather than only physical barcode widths."
 }

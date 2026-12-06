@@ -27,8 +27,8 @@ CAVEAT=("The 2015 mNET-seq route shows the inferred RA3 junction using the kit-f
 SEQ_PRIMERS=()
 ACQUIRED_ROLES=("Read 1","Read 2")
 READ_LENGTHS={}
-READ_SPECS=(sp.read_spec("Read 1",None,"RNA strand direction; exact molecular primer site and cycles unassigned","include"),
-            sp.read_spec("Read 2",None,"first base gives the RNA 3′ end; cycles unassigned","include"),
+READ_SPECS=(sp.read_spec("Read 1",None,"Align the pair and use Read 1 to assign RNA strand direction.","include"),
+            sp.read_spec("Read 2",None,"After paired alignment, retain the first nucleotide of Read 2 as the RNA 3′ end.","include"),
             sp.read_spec("Index 1 (i7)",None,"selected acquisition and index member unassigned","undetermined"),
             sp.read_spec("Index 2 (i5)",None,"acquisition unassigned","undetermined"))
 SEQUENCING_ENDING="The defining source reports paired sequencing on HiSeq 2000/2500. Read 2 starts at the informative RNA 3′ end; Read 1 supplies strand direction."
@@ -220,8 +220,11 @@ def protocol_graph():
             StepKind.GENERIC, ((library, InputRole.TEMPLATE), (platform, InputRole.CONDITION)),
             (loaded,), changes_molecule=False, source=acquisition_source)
     g.declare_reviewed_scope((platform.id, "load_library", loaded.id), acquisition_source)
-    g.sequence(loaded,SequencingPlan(library=FINAL_LIBRARY,primers=(),acquired_roles=ACQUIRED_ROLES,
-                                     limitation=SEQUENCING_UNAVAILABLE))
+    g.sequence(loaded, SequencingPlan(
+        library=FINAL_LIBRARY, acquired_roles=ACQUIRED_ROLES,
+        read_uses={"Read 1": "Align the pair and assign RNA strand direction.",
+                   "Read 2": "After paired alignment, retain the first nucleotide as the RNA 3′ end."},
+        limitation=SEQUENCING_UNAVAILABLE + " The processed one-base signal does not fix acquisition cycles."))
     g.annotate(Highlight("phosphorylate","On-bead kinase preserves the informative end",
         "The 2015 source explicitly uses T4 PNK 3′ phosphatase minus plus ATP before RNA extraction. The Pol II-protected RNA 3′ hydroxyl is retained. "
         "No generic RNA end-repair or 3′ dephosphorylation step is substituted."))

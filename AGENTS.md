@@ -384,6 +384,8 @@ distinction does not waive source checks or establish that information is absent
   When an exact primer plan has confirmed reads and other roles with unresolved acquisition,
   declare those other roles in `SequencingPlan.unassigned_roles`. Keep observed run cycles
   separate from physical barcode lengths and compatible kit settings.
+  Use `read_length_basis` when the declared counts come from a source minimum or
+  recommendation. Preserve processed read lengths in the read handling description.
 - **Identifier meaning is structured data.** Attach a `chemdraw.feature(...)` to every
   barcode, sample index and UMI segment. Do not infer meaning from `cbc`/`umi` colours,
   placeholder letters or prose names. Preserve feature identity through transforms and

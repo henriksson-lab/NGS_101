@@ -130,7 +130,7 @@ PCR2_ANNEAL_C, PCR2_CYCLES = 67, 13             # [green] Step 31, cycles 2-14
 PCR1_PRIMERS = ("RP1", "RTP (leftover from the digestion step)")   # [green]
 PCR2_PRIMERS = ("RP1", "SRX index primer")                         # [green]
 
-READ_LEN = 51                                   # [green] Step 38, "a single read of 51 bp"
+MIN_READ_LEN = 51  # [green] Step 38 recommends a single read of 51 bp or longer.
 TRIM_5P = RA5_UMI_LEN + len(RA5_LINKER)         # 10 nt removed before mapping [green]
 SMALLRNA_MAX_NT = 40                            # [green] maxRlen, "40 bp or shorter"
 PRECURSOR_MIN_NT = 41                           # [green] minRlen, reads of maximum length
@@ -550,9 +550,9 @@ def protocol_graph():
     graph.sequence(loading_pool,SequencingPlan(
         library=final,primers=(SEQ_PRIMERS[0], SEQ_PRIMERS[3]),
         acquired_roles=("Read 1",), unassigned_roles=("Index 1 (i7)", "Index 2 (i5)"),
-        read_lengths={"Read 1":READ_LEN},
+        read_uses={"Read 1": "extract_then_include"},
         limitation="The model establishes the physical SRX barcode and the UMI-first Read 1 entry site. "
-                   "The displayed Read 1 length is the Step 38 minimum of 51 bases. "
+                   "Step 38 gives a minimum of 51 bases; the executed Read 1 cycle count remains unassigned. "
                    "Index acquisition and the loaded instrument Read 1 oligo remain unassigned."))
     graph.declare_reviewed_scope(("single_cell_rna","rrna_mask","mask_rrna","ra3","rnl2",
       "ligate_3p","rtp","deadenylase","deadenylate","lambda_exonuclease",

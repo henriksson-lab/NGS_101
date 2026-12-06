@@ -77,7 +77,8 @@ class PrimerBindingSection:
                              show_read_content=self.show_read_content,
                              unplaced_reads=plan.unplaced_reads,
                              acquisition_unspecified=plan.acquisition_unspecified,
-                             unassigned_roles=plan.unassigned_roles)
+                             unassigned_roles=plan.unassigned_roles,
+                             read_length_basis=plan.read_length_basis)
                 + sequencing_limitation(plan)
                 + self.after_html)
 

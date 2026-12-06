@@ -537,20 +537,27 @@ def read_contents(lib: Construct, primers,
     return out
 
 
+def _cycle_label(cycles: str, basis: str) -> str:
+    return f"{cycles} ({basis})" if basis and cycles.isdecimal() else cycles
+
+
 def read_content_table(lib: Construct, primers,
                        read_lengths: dict[str, int] | None = None,
                        read_uses: dict[str, str] | None = None,
                        acquired_roles=None, *, unplaced_reads=(),
-                       acquisition_unspecified: bool = False, unassigned_roles=()) -> str:
+                       acquisition_unspecified: bool = False, unassigned_roles=(),
+                       read_length_basis: str = "") -> str:
     """Render the four standard run reads, including roles that are not acquired."""
     rows = read_contents(lib, tuple(primers), read_lengths, read_uses, acquired_roles,
                          unplaced_reads=unplaced_reads,
                          acquisition_unspecified=acquisition_unspecified,
                          unassigned_roles=unassigned_roles)
+    labels = [_cycle_label(row.cycles, read_length_basis)
+              if row.read in (read_lengths or {}) else row.cycles for row in rows]
     body = "\n".join(
-        f"<tr><td>{html.escape(x.read)}</td><td>{html.escape(x.cycles)}</td>"
+        f"<tr><td>{html.escape(x.read)}</td><td>{html.escape(label)}</td>"
         f"<td>{html.escape(x.content)}</td><td>{html.escape(x.handling)}</td></tr>"
-        for x in rows)
+        for x, label in zip(rows, labels))
     extra = ""
     if unplaced_reads:
         extra += (" Rows marked as acquired without a represented priming site are "
@@ -664,7 +671,7 @@ def ensure_read_content(page_html: str, reason: str) -> str:
 def unresolved_read_content_table(lib: Construct | None, reason: str,
                                   read_lengths: dict[str, int] | None = None,
                                   acquired_roles=None, *, declared_only: bool = False,
-                                  read_uses=None) -> str:
+                                  read_uses=None, read_length_basis: str = "") -> str:
     """Honest fallback when exact read-entry geometry is unavailable.
 
     When a final construct exists, content is summarized from structured molecular
@@ -710,7 +717,8 @@ def unresolved_read_content_table(lib: Construct | None, reason: str,
         rows = []
         for role in acquired:
             handling = read_uses.get(role, "undetermined")
-            rows.append(ReadContent(role, str(read_lengths.get(role, "unassigned")),
+            cycles = _cycle_label(str(read_lengths.get(role, "unassigned")), read_length_basis)
+            rows.append(ReadContent(role, cycles,
                                     summary, READ_USES.get(handling, handling)))
     elif acquired:
         unknown = set(acquired) - set(ROLES)
@@ -787,7 +795,8 @@ def section(lib: Construct, primers, heading: str = "Sequencing primers",
             read_uses: dict[str, str] | None = None,
             content_primers=None,
             show_read_content: bool = True, *, unplaced_reads=(),
-            acquisition_unspecified: bool = False, unassigned_roles=()) -> str:
+            acquisition_unspecified: bool = False, unassigned_roles=(),
+            read_length_basis: str = "") -> str:
     """Render primers and reads; ``required_roles`` is also the set actually acquired.
 
     ``content_primers`` selects the loaded primer when ``primers`` deliberately includes
@@ -829,6 +838,8 @@ def section(lib: Construct, primers, heading: str = "Sequencing primers",
             role: cycles for role, cycles in read_lengths.items() if role not in unassigned_roles
         })
         if spans:
+            length_description = (f"the {read_length_basis} cycle count" if read_length_basis
+                                  else "declared run length")
             body = "\n".join(
                 f"<tr><td>{html.escape(x.read)}</td><td>{x.cycles}</td>"
                 f"<td>{html.escape(x.feature.label)}</td>"
@@ -837,7 +848,7 @@ def section(lib: Construct, primers, heading: str = "Sequencing primers",
             )
             feature_table = ("\n<h3>Identifier cycles</h3>\n"
                 "<p><info>Cycle ranges are computed from the final construct, primer "
-                "landing direction and declared run length.</info></p>\n"
+                f"landing direction and {length_description}.</info></p>\n"
                 "<div class=\"tw\"><table><tr><th>Read</th><th>Cycles</th>"
                 "<th>Role</th><th>Region</th><th>Encoding</th></tr>\n" + body
                 + "\n</table></div>\n")
@@ -847,7 +858,8 @@ def section(lib: Construct, primers, heading: str = "Sequencing primers",
                                                         else required_roles),
                                         unplaced_reads=unplaced_reads,
                                         acquisition_unspecified=acquisition_unspecified,
-                                        unassigned_roles=unassigned_roles)
+                                        unassigned_roles=unassigned_roles,
+                                        read_length_basis=read_length_basis)
                      if show_read_content else "")
     return (f"<h2>{html.escape(heading)}</h2>\n{intro_html}"
             "<p><info>Sequences come from <code>lib/</code>; the landing site and the first "

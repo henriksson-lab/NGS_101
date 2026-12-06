@@ -242,6 +242,8 @@ class SequencingPlan:
     site is not represented on ``library``.
     ``unassigned_roles`` identifies the roles whose acquisition remains unknown on an
     otherwise declared exact-primer plan.
+    ``read_length_basis`` qualifies cycle counts that come from a source minimum or
+    a recommended run recipe.
     """
 
     library: Any = None
@@ -253,6 +255,7 @@ class SequencingPlan:
     acquisition: str = "declared"
     unplaced_reads: tuple[Any, ...] = ()
     unassigned_roles: tuple[str, ...] = ()
+    read_length_basis: str = ""
 
     def __post_init__(self) -> None:
         exact = self.library is not None and bool(self.primers)
@@ -260,6 +263,10 @@ class SequencingPlan:
             raise ValueError("sequencing plan needs exact primer geometry or a limitation")
         if self.primers and self.library is None:
             raise ValueError("sequencing primers need a final library")
+        if self.read_length_basis not in {"", "minimum", "recommended"}:
+            raise ValueError("read length basis must be minimum, recommended, or empty")
+        if self.read_length_basis and not self.read_lengths:
+            raise ValueError("a read length basis needs cycle counts")
         if len(set(self.acquired_roles)) != len(self.acquired_roles):
             raise ValueError("acquired sequencing roles must be unique")
         if self.acquisition not in {"declared", "unspecified"}:

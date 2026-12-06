@@ -16,7 +16,14 @@ READ_LENGTHS=None
 SEQUENCING_INTRO='Source SE50 generally; sperm-head libraries useSE75. Sample-specific index acquisition/width and exact historical sequencing-primer sites remain unassigned.'
 SEQUENCING_ENDING=SEQUENCING_INTRO
 SEQUENCING_UNAVAILABLE='Native E7330S kit end/junction and primer-binding geometry have not been reconstructed for the2021 version.'
-READ_SPECS=(sp.read_spec('Read 1','50;75 for sperm heads','small-RNA sequence after kit adapter; exact site unassigned','include'),sp.read_spec('Index 1 (i7)',None,'Acquisition and selected index species/width unassigned','undetermined'),sp.read_spec('Index 2 (i5)',None,'Presence/acquisition unassigned for historical kit branch','undetermined'))
+READ_SPECS = (
+    sp.read_spec("Read 1", "50 (BGI) or 75 (UC San Diego sperm-head libraries)",
+                 "Small-RNA sequence after kit adapter; exact entry site unassigned", "include"),
+    sp.read_spec("Index 1 (i7)", None, "Acquisition and selected index species/width unassigned", "undetermined"),
+    sp.read_spec("Index 2 (i5)", None, "Presence and acquisition unassigned for the historical kit", "undetermined"),
+)
+READ_SPECS_NOTE = ("The paper reports two sample-specific run strategies. The graph describes their "
+                   "shared read role and leaves a single cycle count unassigned.")
 FINAL_LIBRARY=Construct([role('E7330S flow-cell/read end; historical bases unassigned'),role('15–45nt small-RNA-derived DNA'),role('opposite E7330S end; sample index placement unassigned',molecular_feature=feature('pandora_sample','sample_index','unknown'))],name='PANDORA source-limited historical E7330S endpoint')
 FINAL_CAPTION='Expected kit endpoint only; actual first-strand cDNA is the PCR input. No2025 index sequence or width is assigned.'
 SR3_BASES = 'AGATCGGAAGAGCACACGTCT'

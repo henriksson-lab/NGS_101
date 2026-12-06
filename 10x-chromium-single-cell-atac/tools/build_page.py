@@ -46,13 +46,14 @@ def construction() -> str:
        caption="Final dual-index Nextera library: cell barcode in the i5 position and an 8-nt sample index in i7 (each Set A well is a mix of four index words, so the index is shown as a placeholder).")}'''
 
 
-def sequencing() -> str:
-    lib = C.final_library()
+def sequencing(graph) -> str:
+    plan, = graph.sequencing.values()
     return sp.section(
-        lib, C.SEQ_PRIMERS, heading="Sequencing",
-        intro=("Read 1 and Read 2 cover accessible genomic DNA; Index 1 carries the "
-               "sample index and Index 2 carries the 10x cell barcode."),
-        read_lengths=C.READ_LENGTHS, show_read_content=True)
+        plan.library, plan.primers, heading="Sequencing",
+        intro=("Read 1 and Read 2 cover accessible genomic DNA. Index 1 carries the "
+               "sample index and Index 2 carries the 10x cell barcode. " + plan.limitation),
+        required_roles=plan.required_roles, read_lengths=plan.read_lengths,
+        read_uses=plan.read_uses, read_length_basis=plan.read_length_basis)
 
 
 def main() -> None:
@@ -65,7 +66,7 @@ def main() -> None:
              '(s5/s5, s7/s7) tagmentation products are drawn as candidate classes with an '
              'unassigned physical fate.'),
         '<h2>Reaction workflow</h2>', protocol_graph_panels(graph, cls="long"),
-        oligos(), construction(), sequencing(), '</div>'])
+        oligos(), construction(), sequencing(graph), '</div>'])
     OUT.write_text(page, encoding="utf-8")
     print(f"wrote {OUT}  ({OUT.stat().st_size:,} bytes)")
 

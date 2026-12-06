@@ -287,6 +287,7 @@ def protocol_graph():
                                   "prepare_ga2_load", "loaded_cagescan_pool", "ga2_forward_primer",
                                   "ga2_reverse_primer", "configure_ga2_primers", "ga2_ready_library"), sequencing_source)
     graph.sequence(ready, SequencingPlan(library=FINAL_LIBRARY, acquired_roles=ACQUIRED_ROLES,
+                   read_uses={"Read 1": "extract_then_include", "Read 2": "include"},
                    limitation=SEQUENCING_UNAVAILABLE + " Genome Analyzer II final sequencing concentration was 10 pM."))
     graph.annotate(SourceDiscrepancy("semi_pcr", "Apparent primer concentration unit issue in the source",
                     (SourceClaim("Online Methods printed p.17, CAGEscan cDNA amplification", "100 mM semi-suppressive primers"),

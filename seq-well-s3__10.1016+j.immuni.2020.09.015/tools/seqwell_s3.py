@@ -143,6 +143,7 @@ SEQ_PRIMERS = (
     sp.NEXTERA["I1"], sp.NEXTERA["R2"],
 )
 RUN_ROLES = ("Read 1", "Index 1 (i7)", "Read 2")
+RECOMMENDED_NEXTSEQ_CYCLES = {"Read 1": 20, "Index 1 (i7)": 8, "Read 2": 50}
 UNASSIGNED_INDEX_ROLES = ("Index 2 (i5)",)
 
 
@@ -412,7 +413,6 @@ def protocol_graph() -> ProtocolGraph:
                 changes_molecule=False, source=load_source)
     graph.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED, "Untransferred amount and fate are unspecified."))
     graph.declare_reviewed_scope((target.id, "allocate_loading", loaded.id), load_source)
-    lengths={"Read 1":20,"Index 1 (i7)":8,"Read 2":50}
     custom_read1 = graph.input("custom_read1_stock", "Separately supplied Seq-Well S3 Read 1 primer",
                                MaterialKind.OLIGO, state=Construct([seg("Custom Read 1", CUSTOM_R1)]),
                                source=load_source)
@@ -424,12 +424,13 @@ def protocol_graph() -> ProtocolGraph:
     graph.declare_reviewed_scope(("custom_read1_stock", "configure_custom_read1", "configured_nextseq_library"),
                                   load_source)
     graph.sequence(configured,SequencingPlan(
-        library=final,primers=SEQ_PRIMERS,acquired_roles=RUN_ROLES,read_lengths=lengths,
+        library=final,primers=SEQ_PRIMERS,acquired_roles=RUN_ROLES,
         unassigned_roles=UNASSIGNED_INDEX_ROLES,
         read_uses={"Read 1":"extract","Index 1 (i7)":"demultiplex","Read 2":"include"},
         limitation="The PBMC optimization Methods report a NextSeq 500 instrument and separately "
                    "name NextSeq 550 v2 sequencing kits. The method specifies the custom Read 1 "
-                   "primer and Nextera N700 sample indices; the actual index member is unassigned."))
+                   "primer and Nextera N700 sample indices. The instrument kit is rated for 75 cycles. "
+                   "The exact per-read cycle counts and index member are unassigned for these PBMC runs."))
     graph.declare_reviewed_scope((
         "cells","barcoded_beads","membrane","partition_capture","reverse_transcriptase",
         "reverse_transcribe","tso","template_switch","exonuclease_i","exonuclease_cleanup",
@@ -493,6 +494,6 @@ def protocol_graph() -> ProtocolGraph:
         slot=AnnotationSlot.INTRO))
     graph.annotate(Highlight(
         target="library", title="Displayed read configuration and Nextera context",
-        explanation="The displayed 20/8/50 Read 1/Index 1/Read 2 configuration is the June 2019 author guide p. 24 MiSeq/NextSeq option and the 2023 chapter section 3.14 option. The 2019 guide separately lists NovaSeq Read 2 50–80 cycles, optional Index 2, and bead-lot-dependent 21-cycle Read 1. Those variants are not assigned to this single-index construct. The inferred Nextera right arm uses the official vendor family context; the historical kit revision and N700 member remain unassigned.",
+        explanation="The displayed reference 20/8/50 Read 1/Index 1/Read 2 configuration is recommended in the published Document S1, the June 2019 author guide p. 24 and the 2023 chapter section 3.14. The PBMC Methods name a 75-cycle kit without stating the exact allocation to the three reads. The 2019 guide separately lists NovaSeq Read 2 50–80 cycles, optional Index 2, and bead-lot-dependent 21-cycle Read 1. Those variants are not assigned to this single-index construct. The inferred Nextera right arm uses the official vendor family context; the historical kit revision and N700 member remain unassigned.",
         slot=AnnotationSlot.AFTER_WORKFLOW))
     return graph.require_publishable()

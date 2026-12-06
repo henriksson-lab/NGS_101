@@ -30,7 +30,12 @@
         "locations": "Published Supplementary Methods DOCX, text line 4, completed cDNA library PCR, final gel recovery and acquisition.",
         "finding": "The final native RNA-derived DNA library is recovered from the gel and enters HiSeq 4000 single-end 50-cycle acquisition. UMI-based and sample demultiplexing rules do not supply physical sequencing-primer landing."
       },
-      "pass_2": null
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5780",
+        "date": "2026-12-06",
+        "locations": "Published Supplementary Methods original DOCX, final sentence of FICC-Seq library readout",
+        "finding": "The native endogenous library was sequenced single end for 50 instrument cycles on HiSeq 4000. The inline random and sample code windows are read processing content rather than separate acquisitions."
+      }
     },
     {
       "id": "konig_2010_uv_iclip_comparator",
@@ -170,5 +175,6 @@
       "limits": "Not complete reaction validation or full linked-source/absence audit."
     }
   ],
-  "checkpoint_4900_scope": "The existing recovered library and acquisition agree with the inspected source. Other supplement dependencies and a separately recorded independent pass remain open."
+  "checkpoint_4900_scope": "The existing recovered library and acquisition agree with the inspected source. Other supplement dependencies and a separately recorded independent pass remain open.",
+  "checkpoint_5780_scope": "Kept the confirmed instrument cycles and stated inline barcode extraction in the plan for the selected native readout."
 }

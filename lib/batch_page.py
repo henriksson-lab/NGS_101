@@ -104,7 +104,8 @@ def _exact(plan) -> bool:
 
 
 def _acquisition_fields(plan):
-    return plan.acquisition, plan.acquired_roles, plan.read_lengths, plan.read_uses
+    return (plan.acquisition, plan.acquired_roles, plan.read_lengths, plan.read_uses,
+            plan.read_length_basis)
 
 
 def _render_separate_readouts(m, plans) -> bool:
@@ -172,7 +173,7 @@ def _render_terminal_sequencing(m, graph, plans, parts, annotations):
                 state if isinstance(state, Construct) else None,
                 plan.limitation, read_lengths=plan.read_lengths,
                 acquired_roles=plan.acquired_roles, declared_only=True,
-                read_uses=plan.read_uses))
+                read_uses=plan.read_uses, read_length_basis=plan.read_length_basis))
             continue
         caption = next((captions[i] for i in ids if i in captions), None)
         if caption is None:
@@ -193,7 +194,8 @@ def _render_terminal_sequencing(m, graph, plans, parts, annotations):
                                 read_uses=plan.read_uses or None,
                                 unplaced_reads=plan.unplaced_reads,
                                 acquisition_unspecified=plan.acquisition_unspecified,
-                                unassigned_roles=plan.unassigned_roles))
+                                unassigned_roles=plan.unassigned_roles,
+                                read_length_basis=plan.read_length_basis))
         limitation = sequencing_limitation(plan)
         if limitation:
             parts.append(limitation)
@@ -251,7 +253,8 @@ def _render_page_sequencing(m, graph, plans, parts, annotations):
                                 show_read_content=show_read_content,
                                 unplaced_reads=unplaced,
                                 acquisition_unspecified=acquisition_unspecified,
-                                unassigned_roles=plan.unassigned_roles if exact_plan else ()))
+                                unassigned_roles=plan.unassigned_roles if exact_plan else (),
+                                read_length_basis=plan.read_length_basis if plan else ""))
         if not show_read_content:
             specs = getattr(m, "READ_SPECS", ())
             if not specs:
@@ -293,7 +296,7 @@ def _render_page_sequencing(m, graph, plans, parts, annotations):
             parts.append(sp.unresolved_read_content_table(
                 lib, reason, read_lengths=readout.read_lengths,
                 acquired_roles=readout.acquired_roles, declared_only=True,
-                read_uses=readout.read_uses))
+                read_uses=readout.read_uses, read_length_basis=readout.read_length_basis))
         else:
             parts.append(sp.unresolved_read_content_table(
                 lib, unavailable or "the exact sequencing-primer site is not represented",

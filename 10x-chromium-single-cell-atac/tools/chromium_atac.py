@@ -337,8 +337,12 @@ def protocol_graph():
                               "kapa_quantification_kit", "measure_library_concentration"), qc_source)
     g.declare_reviewed_scope(("allocate_pool_contribution", "peer_atac_libraries", "pool_atac_libraries", pooled.id), sequencing_source)
     g.sequence(pooled, SequencingPlan(library=final_library(), primers=SEQ_PRIMERS,
-        acquired_roles=tuple(p.role for p in SEQ_PRIMERS), read_lengths=READ_LENGTHS,
-        limitation="Guide-recommended acquisition. Instrument, loading concentration and pool proportions depend on the selected run."))
+        acquired_roles=tuple(p.role for p in SEQ_PRIMERS), read_lengths=READ_LENGTHS, read_length_basis="recommended",
+        read_uses={"Read 1": "include", "Read 2": "include",
+                   "Index 1 (i7)": "demultiplex", "Index 2 (i5)": "extract"},
+        limitation="CG000168 Rev A Step 6 recommends 50/8/16/50 cycles. These are "
+                   "standalone Single Cell ATAC v1 settings. The instrument, loading "
+                   "concentration and actual run mask remain unassigned."))
     reviewed.append(library.id)
     g.declare_reviewed_scope(reviewed,authority)
     return g.require_publishable()

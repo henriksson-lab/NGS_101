@@ -550,8 +550,9 @@ def render_page() -> str:
                                  PrimerBindingSection(
                                      "hiseq_submission", "Library sequencing",
                                      "Sequencing primers: SMART-seq2",
-                                     """Read 1 and both index reads use the stock Nextera
-            sequencing primers (43-base reads after demultiplexing with i7+i5 indexes, Online Methods; acquired cycle counts unspecified). Primer positions and the first bases read are shown below.""",
+                                     "The HiSeq 2000 run acquired Read 1 and both Nextera index reads. "
+                                     "Online Methods and the deposit report 43-base single reads after "
+                                     "demultiplexing. The actual instrument cycle counts remain unassigned.",
                                      info("The i5 + i7 index pair identifies the source well.")
                                      + source_section() + '</div>')])
 

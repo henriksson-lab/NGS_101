@@ -59,7 +59,7 @@ FINAL_LIBRARY = Construct((Segment('P5', il.P5, 'p5', inferred=True),
 FINAL_CAPTION = 'INFERRED — conditional in-house A/B branch and permitted barcoded-i5/Buenrostro-i7 family. The source also allows universal i5 and commercial pAG–Tn5; no sample-specific primer assignment or commercial oligo identity is implied.'
 SEQ_PRIMERS = ()
 SEQUENCING_ENDING = 'The original article reports paired-end sequencing on an Illumina HiSeq2500 Turbo flow cell; read lengths and index acquisition are unassigned. The represented PCR primer family contains an 8-base i7 index and includes barcoded and universal i5 options.'
-SEQUENCING_UNAVAILABLE = 'The article reports paired-end sequencing on an Illumina HiSeq 2500 two-lane Turbo flow cell. Exact study cycle counts, loaded sequencing primers and index orientation remain unresolved.'
+SEQUENCING_UNAVAILABLE = 'The article reports paired-end sequencing on an Illumina HiSeq 2500 two-lane Turbo flow cell. Exact study cycle counts, loaded sequencing primers and index orientation remain unresolved. The 60-base threshold in Data processing determines which GEO reads undergo adapter trimming.'
 READ_SPECS = (
     sp.read_spec('Read 1', 'not reported', 'accessible genomic DNA', 'include'),
     sp.read_spec('Read 2', 'not reported', 'opposite end of accessible genomic DNA', 'include'),

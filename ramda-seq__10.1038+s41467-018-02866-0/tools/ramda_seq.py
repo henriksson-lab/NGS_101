@@ -25,9 +25,12 @@ FINAL_LIBRARY = Construct([
 ], name="standard plate RamDA library")
 SEQ_PRIMERS=()
 FINAL_CAPTION="INFERRED native XT end roles — standard plate RamDA library; barcode/index arrangements and physical primer sites unassigned."
-SEQUENCING_ENDING="Published standard plate libraries were pooled200fmol/well and sequenced single-read76cycles on NextSeq500. Exact physical read/index sites and index acquisition/cycles remain unassigned in this source scope."
+SEQUENCING_ENDING = ("The standard plate pool was sequenced on NextSeq 500 using a 76-cycle single read. "
+                     "Exact read and index entry sites and technical index acquisition remain unassigned.")
 READ_SPECS = (sp.read_spec("Read 1", 76, "cDNA fragment; physical entry site unassigned", "include"),)
-READ_SPECS_NOTE = "Index acquisition and cycle counts for the selected run remain unassigned."
+READ_SPECS_NOTE = ("The 76 cycles are from the published NextSeq 500 run. The separate HiSeq 2500 "
+                   "101-cycle paired-end run applies to bulk comparator libraries. Technical index "
+                   "acquisition and cycle counts remain unassigned for the selected plate pool.")
 
 
 def oligos():

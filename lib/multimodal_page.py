@@ -7,7 +7,7 @@ from chemdraw import (duplex_rows, panel, protocol_graph_panels,
                       workflow_from_sections, workflow_panel)
 from page import head, info
 from protocol_graph import AnnotationSlot
-from protocol_views import render_annotations, handoff_section
+from protocol_views import render_annotations, handoff_section, sequencing_limitation
 
 
 def render(m) -> str:
@@ -89,8 +89,11 @@ def render(m) -> str:
                                  unplaced_reads=plan.unplaced_reads if exact_plan else (),
                                  acquisition_unspecified=bool(exact_plan and
                                                               plan.acquisition_unspecified),
-                                 unassigned_roles=plan.unassigned_roles if exact_plan else ()))
-        if limitation:
+                                 unassigned_roles=plan.unassigned_roles if exact_plan else (),
+                                 read_length_basis=plan.read_length_basis if plan else ""))
+        if exact_plan and plan.limitation:
+            parts.append(sequencing_limitation(plan))
+        elif limitation:
             parts.append(sp.unavailable_diagram(library, limitation))
         if specs:
             notes = getattr(m, "READ_SPECS_NOTE", {})

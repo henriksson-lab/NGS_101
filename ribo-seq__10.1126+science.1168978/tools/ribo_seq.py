@@ -65,9 +65,9 @@ SECOND_COPY = PrimerExtension(
 COMPLEMENT = SECOND_COPY.product("Complement of the first PCR copy")
 FINAL_CAPTION = "Derived from the original RT and PCR primers; footprint sequence varies."
 SEQ_PRIMERS = ()
-READ_SPECS = (sp.read_spec("Read 1", 36, "RNA-sense footprint followed by the poly(A)-derived tract",
+READ_SPECS = (sp.read_spec("Read 1", "unassigned", "RNA-sense footprint and poly(A) tract in the analyzed 36-base read",
                            "include"),)
-SEQUENCING_ENDING = ("The supplement describes 36-base analysis on the Illumina Genome Analyzer 2. "
+SEQUENCING_ENDING = ("The supplement analyzes 36-base reads from the Illumina Genome Analyzer 2. The instrument cycle count is not stated. "
                      "Reads start with the captured RNA fragment and continue into the poly(A) tract.")
 SEQUENCING_UNAVAILABLE = (
     "Custom primer oNT1202, 5′-" + READ_PRIMER + "-3′, has a one-base discrepancy with "
@@ -242,7 +242,7 @@ def protocol_graph():
                 StepKind.GENERIC,((loading,InputRole.TEMPLATE),(ga2_input,InputRole.CONDITION)),
                 (loaded,),changes_molecule=False)
     graph.sequence(loaded, SequencingPlan(library=FINAL_LIBRARY,acquired_roles=("Read 1",),
-                                          read_lengths={"Read 1": 36}, read_uses={"Read 1": "include"},
+                                          read_uses={"Read 1": "include"},
                                           limitation=SEQUENCING_ENDING))
     graph.declare_reviewed_scope(("translated_mrna", "nuclease", "digest", "size_selection",
                                   "monosome_selection", "select_monosomes", "pnk", "dephosphorylate",

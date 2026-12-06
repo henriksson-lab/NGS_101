@@ -477,7 +477,7 @@ def scene_read1() -> Scene:
     sc.anneal("read 1 primer", [seg("RA5", sm.READ1_SITE, "r1")], to="bottom",
               pair=("RA5", "RA5'"), label="")
     sc.arrow("read 1 primer", "read 1")
-    sc.footer("|" + "-" * (sm.READ_LEN - 2) + f"| {sm.READ_LEN} bp single read", "bottom", "UMI'")
+    sc.footer("|" + "-" * (sm.MIN_READ_LEN - 2) + f"| {sm.MIN_READ_LEN} bp minimum shown", "bottom", "UMI'")
     sc.labels("top")
     return sc
 
@@ -490,7 +490,7 @@ def sequencing(plan) -> str:
             + info(f"""The 2018 detailed protocol's adapter-ligation section places the
             UMI before CA and the RNA insert. Steps 37–38 refer instrument operation to
             the manufacturer's protocol and recommend a single read of at least
-            {sm.READ_LEN} bases. Supplementary Table 1 prints the complete SRX index
+            {sm.MIN_READ_LEN} bases. Supplementary Table 1 prints the complete SRX index
             primers and the physical eight-base indexes. Index acquisition is unassigned.
             The binding calculations below
             establish compatibility with the declared library; they do not establish which
@@ -501,11 +501,12 @@ def sequencing(plan) -> str:
             Read 1 reports {sm.RA5_UMI_LEN} UMI bases and {len(sm.RA5_LINKER)} CA bases
             before the insert.""",
             required_roles=plan.required_roles, content_primers=plan.primers,
-            read_lengths=plan.read_lengths, unassigned_roles=plan.unassigned_roles)
+            read_lengths=plan.read_lengths, read_uses=plan.read_uses,
+            unassigned_roles=plan.unassigned_roles)
             + "<h3>Read processing</h3>\n"
             + table(["Step", "What happens"],
-                    [[f"{sm.READ_LEN}-bp single read",
-                      f"&ldquo;a single read of {sm.READ_LEN} bp or longer&rdquo;"],
+                    [[f"single-read minimum of {sm.MIN_READ_LEN} bp",
+                      f"&ldquo;a single read of {sm.MIN_READ_LEN} bp or longer&rdquo;"],
                      [f"trim {sm.TRIM_5P} nt",
                       f"{sm.RA5_UMI_LEN}-nt UMI moved to the read name "
                       f"(<code>--bc-pattern=NNNNNNNN</code>), then "
@@ -517,15 +518,15 @@ def sequencing(plan) -> str:
                              "than 3 nt at the 3' end, are discarded"],
                      [f"call a small RNA",
                       f"{sm.SMALLRNA_MIN_NT}&ndash;{sm.SMALLRNA_MAX_NT} nt; reads at the "
-                      f"maximum length ({sm.PRECURSOR_MIN_NT} bp for a {sm.READ_LEN}-bp "
+                      f"maximum length ({sm.PRECURSOR_MIN_NT} bp for a {sm.MIN_READ_LEN}-bp "
                       f"run) are set aside as possible precursors"],
                      ["deduplicate",
                       "UMI-tools adjacency method, Hamming distance &ge; 2"],
                      ["assign",
                       "miRBase &rarr; GtRNAdb &rarr; Gencode, hierarchically; multimappers "
                       "split evenly across annotated loci"]])
-            + info(f"""&#9989; The arithmetic checks out both ways: a {sm.READ_LEN}-bp read
-            less {sm.TRIM_5P}&nbsp;nt leaves {sm.READ_LEN - sm.TRIM_5P}&nbsp;bp, and the
+            + info(f"""&#9989; A read at the {sm.MIN_READ_LEN}-bp minimum
+            less {sm.TRIM_5P}&nbsp;nt leaves {sm.MIN_READ_LEN - sm.TRIM_5P}&nbsp;bp, and the
             paper's own worked example of a 76-bp read leaves {76 - sm.TRIM_5P}&nbsp;bp.""")
             + "</div>")
 

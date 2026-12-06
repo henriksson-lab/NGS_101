@@ -336,7 +336,8 @@ _render_terminal_sequencing(
     SimpleNamespace(TITLE="mixed read plans"), mixed_graph,
     [(["known"], SequencingPlan(library=known_insert_lib, primers=(sp.TRUSEQ["R1"],),
                               acquired_roles=("Read 1",), read_lengths={"Read 1":100},
-                              unassigned_roles=("Index 1 (i7)",))),
+                              unassigned_roles=("Index 1 (i7)",),
+                              read_length_basis="recommended")),
      (["unknown"], SequencingPlan(
          acquisition="unspecified", read_lengths={"Read 2": 127},
          limitation="Branch-specific primer identity unresolved"))],
@@ -345,7 +346,7 @@ mixed_html = "\n".join(mixed_parts)
 check("exact readout shows unassigned index acquisition separately from omitted reads",
       ("<td>Index 1 (i7)</td><td>—</td><td>acquisition unassigned</td>" in mixed_html,
        "<td>Index 2 (i5)</td><td>—</td><td>not acquired</td>" in mixed_html,
-       "<td>Read 1</td><td>100</td>" in mixed_html), (True, True, True))
+       "<td>Read 1</td><td>100 (recommended)</td>" in mixed_html), (True, True, True))
 check.raises("an unassigned sequencing role cannot also be acquired",
              lambda: SequencingPlan(
                  library=known_insert_lib, primers=(sp.TRUSEQ["R1"],),
@@ -364,12 +365,13 @@ _render_page_sequencing(
                     READ_LENGTHS={"Read 2": 127}),
     mixed_graph,
     [(["unknown"], SequencingPlan(acquired_roles=("Polymerase read",),
+                                  read_lengths={"Polymerase read": 25}, read_length_basis="minimum",
                                   read_uses={"Polymerase read": "include"},
                                   limitation="Read boundaries remain unassigned."))],
     single_parts, lambda slot: None)
 single_html = "\n".join(single_parts)
 check("single-endpoint fallback retains a platform role from the graph",
-      ("<td>Polymerase read</td><td>unassigned</td>" in single_html,
+      ("<td>Polymerase read</td><td>25 (minimum)</td>" in single_html,
        "Yes — include in sequence analysis" in single_html,
        "not acquired" in single_html, "127" in single_html), (True, True, False, False))
 partial_plans = [

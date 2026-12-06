@@ -46,6 +46,12 @@
           "date": "2026-12-06",
           "locations": "Published eLife v2, Library preparations paragraph 313 and Figure 3 legend paragraph 123",
           "finding": "The original gives the HiSeq 2500 two-lane Turbo platform and confirms paired-end experimental readout. Indexed amplification stock choices do not establish which index reads were acquired for the modeled library."
+        },
+        {
+          "reviewer": "bounded-precursor-source-check-5780",
+          "date": "2026-12-06",
+          "locations": "Published eLife v2 library preparation and Data processing lines 313–317",
+          "finding": "The paper specifies a HiSeq 2500 two-lane Turbo run and paired-end analysis. The 60-base threshold determines whether GEO reads undergo cutadapt processing and does not specify native instrument cycles."
         }
       ]
     },
@@ -350,5 +356,6 @@
     "finding": "The model now separates the paper’s 2 µL capillary electrophoresis aliquot from the indexed library retained for the sequencing pool. The paired insert reads remain explicit with no study-wide cycle assignments; step 52 PE25 is a recommendation/example."
   },
   "checkpoint_5380_scope": "Carry the concentration estimate into pooling. Preserve exact missing pool allocation and acquired cycle counts.",
-  "checkpoint_5720_scope": "Kept two acquired mates and moved conditional index-family information outside the acquisition table."
+  "checkpoint_5720_scope": "Kept two acquired mates and moved conditional index-family information outside the acquisition table.",
+  "checkpoint_5780_scope": "Kept exact acquisition cycles unassigned and clarified the processing threshold in the sequencing limitation."
 }

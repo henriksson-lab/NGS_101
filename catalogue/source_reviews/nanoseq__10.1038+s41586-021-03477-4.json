@@ -26,6 +26,12 @@
           "date": "2026-12-06",
           "locations": "Associated author manuscript, library sequencing lines 1590–1591 and processing lines 1618–1622",
           "finding": "The native HpyCH4V library has two 150-base reads and a three-base duplex-barcode contribution at each end. The optional spacer changes the processing diagram, not the identity of the acquired mates. UDI index cycles remain unspecified."
+        },
+        {
+          "reviewer": "bounded-precursor-source-check-5780",
+          "date": "2026-12-06",
+          "locations": "Associated author manuscript library sequencing lines 1590–1591 and preprocessing lines 1618–1624",
+          "finding": "Paired 150-base instrument reads precede extraction of the three-base random barcode and clipping of remaining adapter sequence. The optional spacer is a different product option and does not change the stated acquisition length."
         }
       ]
     },
@@ -171,5 +177,6 @@
       "verification": "2 native checks, graph lineage, page build and pairing lint; no reads sampled."
     }
   ],
-  "checkpoint_5720_scope": "Added both confirmed mate lengths to the plan and removed unresolved index cycles from the acquired-read table while retaining verified barcode handling."
+  "checkpoint_5720_scope": "Added both confirmed mate lengths to the plan and removed unresolved index cycles from the acquired-read table while retaining verified barcode handling.",
+  "checkpoint_5780_scope": "Clarified raw mate length versus processed insert length in public sequencing text. Native index cycle counts remain unresolved."
 }

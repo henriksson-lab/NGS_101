@@ -150,12 +150,13 @@ _protein_issues = sp.verify(PROTEIN_LIB, PROTEIN_PRIMERS,
                             required_roles=tuple(p.role for p in PROTEIN_PRIMERS))
 if _protein_issues:
     raise ValueError("Flex protein library primer geometry: " + "; ".join(_protein_issues))
+READ2_SCOPE = "CG000674 Rev C recommends 90 cycles for Read 2 and requires at least 76 bases."
 FINAL_LIBRARIES=(("Final probe-derived gene-expression library", LIB, PRIMERS,
                   "INFERRED — The shell follows CG000674 Rev C Appendix p. 85; the 50-nt probe insert, probe barcode, GEM barcode, UMI and selected 10-base indexes are placeholders.",
-                  "TruSeq Read 1 and the Small RNA Read 2 (Read 2S) site derived from the printed library constant."),
+                  "TruSeq Read 1 and the Small RNA Read 2 (Read 2S) site derived from the printed library constant. " + READ2_SCOPE),
                  ("Final antibody-derived protein-expression library", PROTEIN_LIB, PROTEIN_PRIMERS,
                   "INFERRED — The guide prints this shell and the antibody oligo pattern, but the AB8 and N15 barcode values and selected 10-base indexes are reagent- or run-dependent.",
-                  "TruSeq Read 1 and Nextera Read 2 primer sites are computed on the separate protein library."))
+                  "TruSeq Read 1 and Nextera Read 2 primer sites are computed on the separate protein library. " + READ2_SCOPE))
 
 def gel_bead_primer():
     return Construct([seg("partial Read1T",il.TRUSEQ_READ1[-22:],"r1"),
@@ -427,9 +428,8 @@ def protocol_graph():
                                   step, retained.id), source)
         return retained
 
-    pooling = ("Rev C recommends 28/10/10/90 cycles for both libraries, with a 76-base minimum "
-               "for Read 2. It permits pooling based on cell numbers "
-               "and required per-cell depth. Samples sharing an index require separate lanes.")
+    pooling = (READ2_SCOPE + " Rev C permits pooling based on cell numbers and "
+               "required per-cell depth. Samples sharing an index require separate lanes.")
 
     ge_product=g.product("flex_pcr_product","TS-indexed gene-expression PCR product",MaterialKind.MOLECULAR,state=LIB)
     g.react("flex_pcr","Sample Index PCR with Dual Index TS SetA (§4.1)",StepKind.PCR,
@@ -444,7 +444,7 @@ def protocol_graph():
     g.discard(ge_waste,"supernatant and ethanol washes removed in §4.2")
     ge_stock = reserve_library_qc("flex_ge", ge_library, "gene-expression", "4.3")
     g.sequence(ge_stock,SequencingPlan(library=LIB,primers=PRIMERS,
-        acquired_roles=tuple(p.role for p in PRIMERS),read_lengths=READ_LENGTHS, read_uses=READ_USES, limitation=pooling))
+        acquired_roles=tuple(p.role for p in PRIMERS),read_lengths=READ_LENGTHS, read_length_basis="recommended", read_uses=READ_USES, limitation=pooling))
     # Protein PCR has its own TN primer identities and distinct Nextera Read2 arm.
     pr_f=g.input("flex_protein_forward","Dual Index TN SetA i5 primer (physical sequence unassigned)",MaterialKind.OLIGO)
     pr_r=g.input("flex_protein_reverse","Dual Index TN SetA i7 primer (physical sequence unassigned)",MaterialKind.OLIGO)
@@ -462,7 +462,7 @@ def protocol_graph():
     g.discard(pr_waste,"supernatant and ethanol washes removed in §5.2")
     pr_stock = reserve_library_qc("flex_pr", pr_library, "protein-expression", "5.3")
     g.sequence(pr_stock,SequencingPlan(library=PROTEIN_LIB,primers=PROTEIN_PRIMERS,
-        acquired_roles=tuple(p.role for p in PROTEIN_PRIMERS),read_lengths=READ_LENGTHS, read_uses=READ_USES, limitation=pooling))
+        acquired_roles=tuple(p.role for p in PROTEIN_PRIMERS),read_lengths=READ_LENGTHS, read_length_basis="recommended", read_uses=READ_USES, limitation=pooling))
     reviewed.extend(("gem_recovery","recover_gems","preamp_primer_pool","describe_preamp_primer_pool",
         "preamp_forward_role","preamp_reverse_role","preamp_polymerase","preamp_pcr",
         "preamp_cleanup","preamp_cleanup_step","aliquot_rule","index_aliquots","flex_forward","flex_reverse","flex_polymerase","flex_pcr","flex_spri","flex_cleanup","flex_library",

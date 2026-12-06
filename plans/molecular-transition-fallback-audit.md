@@ -3479,3 +3479,17 @@ flagged in the acquisition audit. Keep the study's observed run
 settings separate from reference sizing and read processing, and check
 which display or analysis depends on the fixed value before changing
 it. Retain the source wording when a single observed count is unresolved.
+
+The graph can now qualify cycle counts from a source minimum or
+recommendation, and graph-based read tables display that qualification.
+Raw counts remain unassigned when the only number describes trimming,
+alignment, or the physical barcode.
+
+### Checkpoint 5800 source priorities
+
+Return to disabled protocols with multiple unresolved PCR or ligation
+steps and available original documents. Start with the endogenous
+profiling routes in SPOTS, SPATIAL Hi-C/RNA, Excision-seq, and SMART-seq-total.
+For each entry, identify the specific precursor or end model that the
+source can improve before editing. Check linked procedural references
+for that operation and preserve individual blockers for publication.

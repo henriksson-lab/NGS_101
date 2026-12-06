@@ -18,10 +18,13 @@ SUMMARY="Single-cell and unmethylated lambda DNA are MspI-digested, filled and A
 CAVEAT="Native adaptor strands, protection positions, index member/width, library primers, first-cycle geometry and transfer between PCR rounds remain unassigned in this bounded scope. Original U-bearing DNA and methylated adaptor molecules are distinct from ordinary PCR daughters. No canonical TruSeq fork or six-base index is substituted; component-specific column and gel recovery remains unresolved."
 FINAL_LIBRARY=None
 SEQ_PRIMERS=()
-SEQUENCING_ENDING="Source paired-end HiSeq2000 sequencing; native primer sites, read lengths and index acquisition remain unassigned."
+SEQUENCING_ENDING = ("The 2013 single-cell libraries used paired-end HiSeq 2000 sequencing. "
+                     "Adapter and quality trimming shortened the reads before alignment. "
+                     "Native primer sites, raw cycle counts and index acquisition remain unassigned.")
 READ_SPECS=(sp.read_spec("Read 1",None,"Bisulfite-derived mouse or lambda genomic DNA; methylation readout C/T versus G/A depends on strand","include"),sp.read_spec("Read 2",None,"Opposite end of same source paired-end library","include"))
-READ_SPECS_NOTE = ("The libraries carry a ligated sample index. Its acquisition, read role and cycle count "
-                   "remain unassigned.")
+READ_SPECS_NOTE = ("The paired FASTQ reads were trimmed before alignment. The 2013 source and selected "
+                   "mESC sample metadata leave the raw mate cycle counts unassigned. "
+                   "The ligated sample index's acquisition, read role and cycle count remain unassigned.")
 INDEX=feature("library_sample_index","sample_index","unknown",group="single_cell_library",note="Source indexed adaptor; native coordinate, member, width and acquired read role unassigned")
 LAMBDA_MSPI_WINDOW = "CCGGGCTTCGCTCACTGTTCAGGCCGG"  # NC_001416.1, 760–786 inclusive
 

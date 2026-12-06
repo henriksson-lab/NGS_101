@@ -115,8 +115,8 @@ check("the UMI starts at offset 55, immediately after P5 + RA5",
 check("sequencing starts from the UMI, so 10 nt are trimmed before mapping",
       sm.TRIM_5P, 10)
 check("a 51-bp read leaves 41 bp, the paper's own figure",
-      sm.READ_LEN - sm.TRIM_5P, 41)
-check("...and 41 is the precursor cut-off", sm.READ_LEN - sm.TRIM_5P, sm.PRECURSOR_MIN_NT)
+      sm.MIN_READ_LEN - sm.TRIM_5P, 41)
+check("...and 41 is the precursor cut-off", sm.MIN_READ_LEN - sm.TRIM_5P, sm.PRECURSOR_MIN_NT)
 check("a small RNA is anything shorter than that", sm.SMALLRNA_MAX_NT + 1,
       sm.PRECURSOR_MIN_NT)
 check("the paper's worked 76-bp example gives 66 bp, as stated", 76 - sm.TRIM_5P, 66)

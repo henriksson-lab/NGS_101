@@ -273,9 +273,12 @@ def protocol_graph():
                                   "pool_ge_libraries", pooled.id), pooling_source)
     graph.sequence(pooled, SequencingPlan(library=final, primers=SEQ_PRIMERS,
                    acquired_roles=tuple(p.role for p in SEQ_PRIMERS),
-                   read_lengths={"Read 1":28,"Index 1 (i7)":10,"Index 2 (i5)":10,"Read 2":90},
-                   limitation="Guide-recommended acquisition. The selected instrument, pool allocations "
-                              "and loading concentration depend on the run."))
+                   read_lengths={"Read 1":28,"Index 1 (i7)":10,"Index 2 (i5)":10,"Read 2":90}, read_length_basis="recommended",
+                   read_uses={"Read 1": "extract", "Read 2": "include",
+                              "Index 1 (i7)": "demultiplex", "Index 2 (i5)": "demultiplex"},
+                   limitation="CG000731 Rev A recommends 28/10/10/90 cycles. The separate "
+                              "minimum of 20,000 read pairs per cell is a sequencing-depth "
+                              "target. The executed instrument and cycle settings are unassigned."))
     graph.declare_reviewed_scope(["cells", "gems", "partition", "rt_primer", "rt", "reverse_transcribe",
         "tso", "template_switch", "gem_recovery", "recover", "dynabeads_cleanup", "dynabeads_cleanup_beads", "preamp_forward", "preamp_reverse",
         "preamp_polymerase", "preamp", "cdna_cleanup", "cdna_cleanup_beads", "allocate_cdna", "fragmentase", "end_prep",

@@ -35,7 +35,8 @@ SEQUENCING_MECHANISM = "nanopore_motor"
 SEQUENCING_ENDING = "There is no synthesis sequencing primer. A motor in the ligated sequencing adapter presents one strand of the PCR-free duplex cDNA to the pore. The adapter-ligated end enters first."
 SEQUENCING_UNAVAILABLE = ("The historical brochure describes a variable-length, PCR-free cDNA "
                           "read. A pore measures one DNA strand at a time. SQK-DCS109 adapter bases "
-                          "and the complete motor-bearing assembly remain unassigned.")
+                          "and the complete motor-bearing assembly remain unassigned. "
+                          "The kit brochure does not specify a fixed cycle count or an instance run.")
 FINAL_CAPTION = "The motor-bearing dT adapter is ligated to dA-tailed PCR-free duplex cDNA."
 ADAPTER_END = reported_adapter_end(
     "SQK-DCS109 sequencing adapter", kind="cohesive", polarity="3-prime",

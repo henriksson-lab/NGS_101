@@ -16,7 +16,11 @@ READ_LENGTHS=None
 SEQUENCING_INTRO='Both V1 and S1 libraries undergo source SOLiD emulsionPCR/bead deposition. SupplementaryMethods reports35–50bp sequences generated; analysis truncates to35bp. Index acquisition/color-space run-cycle allocation is unassigned.'
 SEQUENCING_ENDING=SEQUENCING_INTRO
 SEQUENCING_UNAVAILABLE='Native MixA sequencing entry/primer sites and instrument cycle chemistry are not reconstructed.'
-READ_SPECS=(sp.read_spec('Read 1','35–50bp generated;35bp used for mapping','nuclease-cleavage-defined RNA start; source2009 reverse-primer barcode6nt, selected member/acquisition unassigned; color-space cycle geometry unassigned','include'),)
+READ_SPECS = (sp.read_spec("Read 1", None, "Nuclease-cleavage-defined RNA start; 35–50-base "
+                           "sequences generated and truncated to 35 bases before unique mapping", "include"),)
+READ_SPECS_NOTE = ("The V1 and S1 libraries share this readout. Instrument ligation-cycle allocation "
+                   "and index acquisition remain unassigned. The historical reverse-primer barcode "
+                   "has six bases; the study member remains unassigned.")
 
 def endpoint(branch):
  return Construct([Segment('source common SOLiD P1 PCR end',P1),role(branch+' cleavage-defined DNA; insert geometry unassigned'),role('SOLiD P2 primer-derived end; six-base barcode location/member unassigned',molecular_feature=feature('pars_'+branch.lower()+'_index','sample_index','unknown'))],name=branch+' PARS source-limited SOLiD endpoint')
