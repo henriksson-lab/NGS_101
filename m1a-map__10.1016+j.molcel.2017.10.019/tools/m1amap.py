@@ -168,7 +168,8 @@ def protocol_graph():
           ((for_ip, R.TEMPLATE), (antibody, R.SELECTION)), (enriched, unbound)); g.discard(unbound, 'Physical IP partition, not perfect modification selection')
     minus = g.product('minus_rna', 'Source IP RNA without demethylase treatment', K.MOLECULAR)
     plus = g.product('plus_rna', 'IP RNA allocated to AlkB treatment; source10ng', K.MOLECULAR)
-    react('allocate_demethylase', 'Represent minus/plus demethylase preparations', S.SPLIT, ((enriched, R.TEMPLATE),), (minus, plus))
+    react('allocate_demethylase', 'Represent minus/plus demethylase preparations', S.SPLIT,
+          ((enriched, R.TEMPLATE),), (minus, plus), changes_molecule=False)
     alkb = inp('alkb', 'Source ΔN11 AlkB0.4pmol;20µL/MESpH6.5/FeII/alphaKG/ascorbate/RNase inhibitor,37°C2h', K.CATALYST)
     cofactors=inp('alkb_cofactors','Actual main-MAP Fe(II)283µM/alpha-ketoglutarate300µM/ascorbate2mM/RNaseinhibitor0.4Uµl contributions; stock packaging unassigned',K.MOLECULAR)
     alkb_buffer=inp('alkb_buffer','Actual50mMMESpH6.5/20µlreaction; source37°C2h',K.CONDITION)
@@ -182,11 +183,17 @@ def protocol_graph():
 
     for group, template in [('input', input_rna), ('minus', minus), ('plus', treated)]:
         def key(name): return group + '_' + name
-        pnk = inp(key('pnk'), 'Source PNK3′dephosphorylation37°C1h; heat-inactivate65°C20min', K.CATALYST)
+        pnk = inp(key('pnk'), 'Source PNK for 3′ dephosphorylation at 37 °C for 1 hour', K.CATALYST)
         repaired = g.product(key('repaired'), 'Source end-treated RNA population; selected ligatable 3′-OH fragment shown', K.MOLECULAR, state=rna_end_scene())
         react(key('dephosphorylate'), 'Source RNA3′end dephosphorylation', S.DEPHOSPHORYLATION,
               ((template, R.TEMPLATE), (pnk, R.CATALYST)), (repaired,))
-        repaired = cleanup(key('repaired_clean'), repaired, 'Ethanol-recovered RNA', 'Source ethanol precipitation after PNK heat inactivation')
+        pnk_heat = inp(key('pnk_stop_heat'), '65 °C for 20 minutes', K.CONDITION)
+        stopped = g.product(key('pnk_stopped'), 'End-treated RNA with heat-inactivated PNK',
+                            K.MOLECULAR, state=repaired.state)
+        react(key('stop_pnk'), 'Heat-inactivate PNK before ethanol recovery', S.THERMAL_TREATMENT,
+              ((repaired, R.TEMPLATE), (pnk_heat, R.CONDITION)), (stopped,), changes_molecule=False)
+        repaired = cleanup(key('repaired_clean'), stopped, 'Ethanol-recovered RNA',
+                           'Source ethanol precipitation after PNK heat inactivation')
         rna_linker_scene = adapter_scene('rna', group)
         rna_linker_scene.ligation_end('adapter', 'RiL19 source body', kind='single-strand',
                                      polarity='5-prime', text='Adenylated 5′ donor')
@@ -275,6 +282,7 @@ def protocol_graph():
                           'Recover library DNA from the selected gel fraction', kind=K.LIBRARY,
                           state=band.state)
         g.sequence(library, SequencingPlan(acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1':READ_LENGTH, 'Read 2':READ_LENGTH},
+                                         read_uses={'Read 1':'include', 'Read 2':'extract_then_include'},
                                          limitation='Associated manuscript reports HiSeqX10 PE150. Methods268–272 computationally trim the first10bases of Read2 as the random barcode. The standard Read 2 contact on the conditional duplex agrees with this barcode start. Actual run primer stocks and index acquisition remain unassembled.'))
     g.declare_reviewed_scope(COMMON_TARGETS,SOURCE)
     for prefix in ('input_','minus_','plus_'):g.declare_reviewed_scope(tuple(prefix+k for k in LIBRARY_TARGETS),SOURCE)
@@ -285,7 +293,7 @@ def protocol_graph():
 
 # Curator-written inventory for the main-MAP route; not collected from graph builders.
 COMMON_TARGETS=tuple("""polya_rna fragmentation fragment allocate_input antibody ip allocate_demethylase alkb alkb_cofactors alkb_buffer demethylate edta quench_alkb demethylated_clean_procedure demethylated_clean_cleanup""".split())
-LIBRARY_TARGETS=tuple("""pnk dephosphorylate repaired_clean_procedure repaired_clean_cleanup rna_linker ligase2 rna_ligation deadenylase deadenylate recj digest_adapter adapter_digest_heat stop_adapter_digest rna_clean_procedure rna_clean_cleanup rt_primer rt_heat rt_denature tgirt rt_nts rt_dtt rt_inhibitor rt_buffer reverse_transcribe exoi digest_primer cdna_clean_procedure cdna_clean_cleanup cdna_adapter ligase1 cdna_ligation adapted_clean_procedure adapted_clean_cleanup pcr_f pcr_r pcr_mix pcr_mix_inventory pcr_polymerase pcr_nts pcr_buffer pcr library_gel select_library_band library_procedure library_cleanup library""".split())
+LIBRARY_TARGETS=tuple("""pnk dephosphorylate pnk_stop_heat stop_pnk repaired_clean_procedure repaired_clean_cleanup rna_linker ligase2 rna_ligation deadenylase deadenylate recj digest_adapter adapter_digest_heat stop_adapter_digest rna_clean_procedure rna_clean_cleanup rt_primer rt_heat rt_denature tgirt rt_nts rt_dtt rt_inhibitor rt_buffer reverse_transcribe exoi digest_primer cdna_clean_procedure cdna_clean_cleanup cdna_adapter ligase1 cdna_ligation adapted_clean_procedure adapted_clean_cleanup pcr_f pcr_r pcr_mix pcr_mix_inventory pcr_polymerase pcr_nts pcr_buffer pcr library_gel select_library_band library_procedure library_cleanup library""".split())
 
 def render_page():
     g = protocol_graph()

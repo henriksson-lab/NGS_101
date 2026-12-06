@@ -166,3 +166,7 @@ The November 2010 protocol reserves 3 µL of assembled RT mixture before adding 
 ### Checkpoint 4040 source follow-up
 
 The rendered publisher slide MOESM36 contains only the MicroRNA targeting figure, with seed-match classes and conservation plots. The library graph instead follows the November 2010 protocol’s Steps 5b–5c, where phenol–chloroform extraction and precipitation yield a kinase-treated RNA pellet before the 5′ adapter is added. Only the stated Step 5c ligase buffer is identified as ATP-containing. Native PCR and full acquisition contacts remain open. [Publisher slide](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fnature09616/MediaObjects/41586_2011_BFnature09616_MOESM36_ESM.ppt) [Lab protocol](https://bartellab.wi.mit.edu/protocols/3PSeqProtocol.pdf)
+
+### Checkpoint 4300 source follow-up
+
+The November 2010 3P-seq protocol prints both Solexa PCR primers and specifies ethanol recovery and preparative gel selection. The representative duplex already computed from the conditional first strand now remains visible at both recoveries and at the selected library handoff. Native reaction occupancy and whole library geometry remain open.

@@ -246,3 +246,6 @@ They agree with the first and second readings above; no condition changed.
   100 + 16 + 8 + 100) and the bulk ATAC libraries (Vazyme TD501, N5/N7 index primers,
   nine cycles, DNBSEQ-T7 PE150) are comparison assays, not SPATAC-seq, and are not drawn.
 - Still open: the conversion of the P5/P7 library for DNBSEQ-T7 / MGISEQ-2000 runs.
+
+
+The representative tagged fragment remains visible during the first and second pooling and redistribution steps. The subsequent ligations therefore begin from a view of the barcode structure already present in those nuclei.

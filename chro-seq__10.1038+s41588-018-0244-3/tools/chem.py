@@ -1,4 +1,5 @@
 """Source-owned ChRO-seq route; leChRO and adapter variants are explicit boundaries."""
+from copy import deepcopy
 from types import SimpleNamespace
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import revcomp, Construct, Scene, Segment
@@ -108,17 +109,22 @@ def _rna_product(*, ligated5=False, phosphorylated5=False):
     return sc
 
 
-def rna_adapter_end_geometry(end):
+def rna_adapter_end_geometry(end, *, substrate=None):
     """Regional acceptor and donor roles for the inherited RNA ligations."""
     adapter_is_donor = end == "3′"
-    scene = Scene()
-    scene.strand("nascent RNA", [role("captured run-on RNA")],
-                 mod3="OH" if adapter_is_donor else "",
-                 mod5="" if adapter_is_donor else "phosphate")
-    adapter = Segment("VRA3", VRA3, inferred=True) if adapter_is_donor else role("study adapter body")
+    if adapter_is_donor:
+        scene = Scene()
+        name = "nascent RNA"
+        scene.strand(name, [role("captured run-on RNA")], mod3="OH")
+        adapter = Segment("VRA3", VRA3, inferred=True)
+    else:
+        scene = deepcopy(substrate)
+        name = "ligated RNA"
+        adapter = role("study 5′ adapter body")
+    boundary = scene.strands[name].segs[-1 if adapter_is_donor else 0]
     scene.strand("adapter", [adapter], mod5="inferred phosphate" if adapter_is_donor else "",
                  mod3="inverted dT" if adapter_is_donor else "inferred OH")
-    scene.ligation_end("nascent RNA", "captured run-on RNA", kind="single-strand",
+    scene.ligation_end(name, boundary.name, kind="single-strand",
                        polarity="3-prime" if adapter_is_donor else "5-prime", owner="substrate")
     scene.ligation_end("adapter", adapter.name, kind="single-strand",
                        polarity="5-prime" if adapter_is_donor else "3-prime")
@@ -206,7 +212,7 @@ def protocol_graph():
                             state=_rna_product(ligated5=True))
     graph.react("ligate5", "Ligate the 5′ RNA adapter", StepKind.LIGATION,
                 ((ready, InputRole.TEMPLATE), (adapter5, InputRole.STRUCTURAL), (ligase5, InputRole.CATALYST)),
-                (ligated5,), geometry=rna_adapter_end_geometry("5′"))
+                (ligated5,), geometry=rna_adapter_end_geometry("5′", substrate=ready.state))
     third = _capture_release(graph, "third", ligated5)
     rt_primer = graph.input("rt_primer", "study adapter-complementary RT primer", MaterialKind.OLIGO)
     rtase = graph.input("rtase", "reverse transcription reagent, source 18080-044", MaterialKind.CATALYST)
@@ -329,7 +335,7 @@ def protocol_graph():
                                   "quantify_reference_library", sizing_result.id), sizing_source)
     graph.sequence(retained, SequencingPlan(
         library=FINAL_LIBRARY, acquired_roles=("Read 1",),
-        read_uses={"Read 1": "Map the read 5′ end to locate the nascent RNA 3′ end"},
+        read_uses={"Read 1": "include"},
         limitation=SEQUENCING_ENDING))
     graph.annotate(Highlight("hydrolyse", "ChRO and leChRO are different source branches",
                             "leChRO is length-extension ChRO: RNase cocktail replaces inhibitor during initial isolation and post-run-on hydrolysis is omitted. It is not a linear-amplification branch."))

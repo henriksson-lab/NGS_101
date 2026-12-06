@@ -2697,3 +2697,13 @@ orientation, end structure or independent molecular contributors. Keep
 the immediate precursor in the geometry declaration. Carry the selected
 region through physical recovery and allocation where those operations
 leave it unchanged. Keep following exact originals for disabled entries.
+
+### Checkpoint 4320 source priorities
+
+Inspect regional and single-contact PCR declarations in public analytical
+graphs, including CAGEscan, FICC-seq and scM&T-seq. Compare each geometry
+template with the incoming material after copying and recovery. If source
+evidence supports the contact on a representative native product, carry
+that representation from its producing step into PCR. Keep a contact
+that is supported only on a vendor or predecessor example in a
+conditional reference view. Continue the exact-original lane separately.

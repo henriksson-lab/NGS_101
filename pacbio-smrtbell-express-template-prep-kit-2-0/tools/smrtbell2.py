@@ -123,7 +123,9 @@ def protocol_graph():
     repair = g.input("repair", "overhang-removal, damage-repair and end-prep enzymes",
                      MaterialKind.CATALYST)
     tailed = g.product("tailed", "repaired dA-tailed long DNA",
-                       MaterialKind.MOLECULAR, state=END_PREP)
+                       MaterialKind.MOLECULAR,
+                       state=dA_tailed_scene(END_PREP, label="Long insert with opposed 3′ dA ends"),
+                       chemical_state=END_PREP)
     g.react("end_prep", "Remove overhangs, repair damage and dA-tail",
             StepKind.END_REPAIR,
             ((dna, InputRole.TEMPLATE), (repair, InputRole.CATALYST)), (tailed,))
@@ -152,7 +154,7 @@ def protocol_graph():
     wash_elute = g.input("wash_elute_condition", "Ethanol washes and 11 µL Elution Buffer",
                           MaterialKind.CONDITION)
     library = g.product("library", "Purified SMRTbell library for the route without further size selection",
-                        MaterialKind.LIBRARY,state=FINAL_LIBRARY,inferred=True,
+                        MaterialKind.LIBRARY,state=pellet.state,inferred=True,
                         source=SOURCE + " (hairpin bases proprietary)")
     waste = g.product("beads_and_washes", "Removed ethanol and spent beads", MaterialKind.WASTE)
     g.react("wash_elute", "Wash beads and transfer the SMRTbell eluate", StepKind.CLEANUP,
@@ -161,7 +163,8 @@ def protocol_graph():
             source="Procedure 101-693-800 v01 p. 15 steps 8–12.")
     g.discard(waste,"Discarded wash fractions and spent beads. Molecular recovery is unassigned.")
     concentration_source = "PacBio Express 2.0 large-insert gDNA training, DNA Quantification"
-    aliquot = g.product("library_quant_aliquot","Separate SMRTbell concentration aliquot",MaterialKind.QC)
+    aliquot = g.product("library_quant_aliquot", "Separate SMRTbell concentration aliquot",
+                       MaterialKind.QC, state=library.state, inferred=True)
     retained = g.product("library_for_annealing","Purified SMRTbell stock for primer annealing",
                          MaterialKind.LIBRARY,state=library.state,inferred=True)
     g.react("allocate_library_quant","Reserve a reference concentration aliquot",StepKind.SPLIT,

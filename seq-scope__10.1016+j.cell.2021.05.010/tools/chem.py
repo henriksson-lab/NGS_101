@@ -242,7 +242,7 @@ def _local_graph():
     naoh3 = graph.input("naoh_elute", "2× 30 µL 0.1 N NaOH, 5 min per elution",
                         MaterialKind.CONDITION)
     eluted = graph.product("eluted", "eluted second strand", MaterialKind.MOLECULAR,
-                           state=native("eluted"))
+                           state=native("eluted"), chemical_state=eluted_reference())
     surface = graph.product("surface_left", "array-anchored first-strand cDNA", MaterialKind.WASTE, state=native("first"))
     graph.react("elute_second_strand", "Elute the second strand with NaOH",
                 StepKind.STRAND_SEPARATION,
@@ -251,7 +251,7 @@ def _local_graph():
     neutralizer = graph.input("elution_neutralizer", "Potassium acetate and water for neutralization and volume adjustment",
                               MaterialKind.CONDITION)
     neutralized = graph.product("neutralized_eluate", "Neutralized second-strand eluate for bead cleanup",
-                                 MaterialKind.MOLECULAR, state=eluted.state)
+                                 MaterialKind.MOLECULAR, state=eluted.state, chemical_state=eluted.chemical_state)
     graph.react("neutralize_eluate", "Neutralize the pooled second-strand eluate and adjust its volume",
                 StepKind.GENERIC,
                 ((eluted, InputRole.TEMPLATE), (neutralizer, InputRole.CONDITION)),
@@ -261,13 +261,13 @@ def _local_graph():
     purified = _cleanup(graph, r, "ampure_18", "AMPure XP 1.8× cleanup", neutralized,
                         "AMPure XP 1.8×, 40 µL elution", "purified second strand",
                         "AMPure supernatant", "not bound by the beads",
-                        state=eluted.state.rows(), chemical_state=eluted_reference())
+                        state=neutralized.state.rows(), chemical_state=neutralized.chemical_state)
     kapa = graph.input("kapa_pcr1", "KAPA HiFi HotStart ReadyMix, 13–15 cycles", MaterialKind.CATALYST)
     f1 = graph.input("pcr1_forward", "first-round forward primer (3′ phosphorothioates)",
                      MaterialKind.OLIGO, state=exact["pcr1_forward"])
     r1 = graph.input("pcr1_reverse", "first-round reverse primer (3′ phosphorothioates)",
                      MaterialKind.OLIGO, state=exact["pcr1_reverse"])
-    first = PrimerExtension(eluted_reference(), f1.state, len(sc.PCR1_FORWARD),
+    first = PrimerExtension(purified.chemical_state, f1.state, len(sc.PCR1_FORWARD),
                             "The first forward primer binds the copied TR1 site on the eluted N9 strand.")
     forward_copy = first.product("Representative PCR1 forward copy")
     forward_scene = Scene()

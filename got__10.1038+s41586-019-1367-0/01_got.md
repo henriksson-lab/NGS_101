@@ -113,3 +113,8 @@ CG000108 Rev A Fig. 4 shows the local dA/dT adapter junction.
 The expression branch shows these operations as a conditional 3′ v2
 reference. The complete pre-index duplex, study index well and occupied
 primer sites remain unassigned.
+
+The selected target PCR product and the recovered input to index PCR
+now share the same representative duplex. The regional RPI-X contact is
+checked directly on that recovered state. The P5generic contact and
+complete native target-product boundaries remain open.

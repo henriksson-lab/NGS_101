@@ -122,3 +122,6 @@ for the K562 workflow. The defining paper leaves the K562 transfer
 volumes and exact workup assignment unresolved. Its reference 33
 does not identify the automated methods source.
 [Tan et al., STAR Methods](https://sunneyxielab.org/data/publications/2021/tan2021cell.pdf#page=22)
+
+
+The original amplified plate enters −20 °C storage before withdrawal of the well contributions. The stored molecular state retains the Tru2-completed cDNA population.

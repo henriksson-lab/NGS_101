@@ -147,13 +147,15 @@ def rna_to_cdna(t,key,control=False):
     primed = t.g.product(key+'_prime_product','RNA with co-present primer and nucleotide mixture',K.MOLECULAR)
     primer = t.g.product(key+'_primed_hexamer','Random hexamer already present in the primed mixture',
                          K.OLIGO,state=n6)
+    carried_nucleotides = t.g.product(key+'_primed_nucleotides',
+                                     'dNTPs already added to the priming mixture', K.MOLECULAR)
     t.g.react(key+'_prime','Add hexamers and dNTPs, heat 65 °C for 5 min, then chill on ice',
-              S.HYBRIDIZATION,((t.x,R.TEMPLATE),hexamer,nucleotides),(primed,primer))
+              S.HYBRIDIZATION,((t.x,R.TEMPLATE),hexamer,nucleotides),(primed,primer,carried_nucleotides))
     t.x=primed
     t.op(key+'_rt','Copy random-primed RNA with SuperScript III at 25 °C for 10 min, then 50 °C for 50 min',
          kind=S.REVERSE_TRANSCRIPTION,
          state=molecular_class('hybrid'),
-         ports=((primer,R.STRUCTURAL),t.stock(key+'_ssiii','1 µL of 200 U/µL SuperScript III'),
+         ports=((primer,R.STRUCTURAL),(carried_nucleotides,R.STRUCTURAL),t.stock(key+'_ssiii','1 µL of 200 U/µL SuperScript III'),
                 t.stock(key+'_rnaseout','1 µL of 40 U/µL RNaseOUT',K.MOLECULAR,R.STRUCTURAL),
                 t.stock(key+'_rt_other','4 µL water, 3 µL 10× RT buffer, 4 µL of 25 mM MgCl₂ and 2 µL of 0.1 M DTT',
                         K.MOLECULAR,R.STRUCTURAL)))

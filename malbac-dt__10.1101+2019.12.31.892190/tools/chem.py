@@ -116,12 +116,21 @@ def protocol_graph():
         recovered = g.product(key + '_recovered', 'cDNA recovered for the source kit',
                               MaterialKind.MOLECULAR, state=finished.state, inferred=key == 'automated')
         if key == 'original':
+            cold = g.input('original_storage_temperature', '−20 °C plate storage',
+                           MaterialKind.CONDITION)
+            stored = g.product('original_stored', 'Tru2-completed cDNA retained in the plate',
+                               MaterialKind.MOLECULAR, state=finished.state)
+            g.react('original_store', 'Store the amplified plate before preparing libraries',
+                    StepKind.THERMAL_TREATMENT,
+                    ((finished, InputRole.TEMPLATE), (cold, InputRole.CONDITION)),
+                    (stored,), changes_molecule=False)
+            g.declare_reviewed_scope(('original_storage_temperature', 'original_store'), SOURCE)
             contribution = g.product('original_well_contribution', 'One 1 µL original-plate well aliquot',
                                      MaterialKind.MOLECULAR, state=finished.state)
             remainder = g.product('original_well_remainder', 'Untransferred stock in the selected original well',
                                   MaterialKind.MOLECULAR, state=finished.state)
             g.react('original_pool_allocate', 'Withdraw 1 µL from the original-plate well',
-                    StepKind.SPLIT, ((finished, InputRole.TEMPLATE),), (contribution, remainder),
+                    StepKind.SPLIT, ((stored, InputRole.TEMPLATE),), (contribution, remainder),
                     changes_molecule=False)
             g.mark_terminal(Terminal(remainder.id, Disposition.UNRESOLVED,
                                      'Well stock outside the transferred aliquot.'))

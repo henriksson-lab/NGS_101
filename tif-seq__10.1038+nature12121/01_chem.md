@@ -105,3 +105,7 @@ The later TIF-seq protocol specifies bead-associated end repair, then Klenow exo
 
 Published Supplementary Table 2 gives the mp1 duplex's 3′ terminal T and opposite 5′ phosphate. The later author protocol uses those same oligo orders after dA tailing. The two orientations of the reference adapter now join to an unknown-base junction duplex with explicit 3′ A/T contacts and unpaired outer arms. The subsequent bead cleanup retains that selected molecular class. Native sealing, stock assignment and primer contacts remain open.
 [Detailed protocol, Table 1 and steps 81–94](https://pmc.ncbi.nlm.nih.gov/articles/PMC4111111/)
+
+### Checkpoint 4300 source follow-up
+
+The final Methods on p. 6 describe paired-end HiSeq sequencing. The terminal graph step now identifies the transfer of the selected library into that acquisition, with both reported transcript-end reads assigned to sequence analysis. The native primer and fixed control geometry remain unresolved.

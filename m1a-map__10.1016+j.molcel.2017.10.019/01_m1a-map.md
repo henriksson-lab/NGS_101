@@ -92,3 +92,7 @@ The main Library Construction Methods purify all three amplified
 libraries on an 8% TBE gel before HiSeq X Ten acquisition. Each branch
 now retains its own duplex through selection and DNA recovery. Native
 cut limits and extraction conditions remain unassigned.
+
+### Checkpoint 4300 source follow-up
+
+The associated manuscript m1A-MAP Methods explicitly heat-inactivate PNK before ethanol recovery. All three preview branches now show the separate inactivation while carrying forward the dephosphorylated RNA view. The 2016 m1A-ID-seq supplement was consulted for the cited IP context. It describes the enrichment control and points to Online Methods, which remain inaccessible for the operative study conditions.

@@ -396,7 +396,15 @@ def protocol_graph():
     enzyme = g.input("pcr_reagent", "Phusion Hot Start DNA polymerase", K.CATALYST, source=finishing_source)
     nucleotides = g.input("pcr_dntps", "PCR dNTP stock", K.MOLECULAR, source=finishing_source)
     buffer = g.input("pcr_buffer", "Phusion PCR buffer", K.CONDITION, source=finishing_source)
-    amplified = g.product("pcr_product", "Amplified DNA library with unassigned full boundaries", K.MOLECULAR)
+    conditional_copy = reverse_extension.product("Conditional full PCR copy")
+    duplex_parts = [
+        Segment(part.name, "N" * 12, placeholder=True, inferred=True)
+        if part.placeholder else part
+        for part in conditional_copy
+    ]
+    duplex_view = Scene.duplex(duplex_parts, label="Conditional full PCR duplex")
+    amplified = g.product("pcr_product", "Amplified DNA library with a conditional representative duplex",
+                          K.MOLECULAR, state=duplex_view, inferred=True)
     g.react("pcr", "Amplify the cDNA library with the named Solexa primers", S.PCR,
             ((x, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
              (enzyme, R.CATALYST), (nucleotides, R.STRUCTURAL), (buffer, R.CONDITION)),
@@ -405,29 +413,23 @@ def protocol_graph():
                 x.state, reason="The recovered cDNA includes the RT primer. The extent of "
                                 "5′ adapter copying and actual PCR occupancy remain open. Both verified footprints are conditional."))
     x = amplified
-    x = clean(g, "finishing_pcr_precipitation", x, "Precipitate amplified DNA with ethanol")
+    x = clean(g, "finishing_pcr_precipitation", x, "Precipitate amplified DNA with ethanol", state=x.state)
     gel = g.input("finishing_pcr_gel", "2% agarose gel with SYBR Gold visualization",
                   K.SELECTION, source=finishing_source)
     selected = g.product("finishing_pcr_gel_band", "Excised interval containing 150–375 bp DNA",
-                         K.MOLECULAR)
+                         K.MOLECULAR, state=x.state)
     excluded = g.product("finishing_pcr_gel_excluded", "Gel outside the excised interval", K.WASTE)
     g.react("select_finishing_pcr_band", "Select the reported 150–375 bp DNA interval",
             S.SELECTION, ((x, R.TEMPLATE), (gel, R.SELECTION)), (selected, excluded),
             changes_molecule=False, source=finishing_source)
     g.discard(excluded, "Outside the selected library interval.")
-    x = clean(g, "finishing_gel", selected, "Recover selected DNA using the MinElute gel kit")
+    x = clean(g, "finishing_gel", selected, "Recover selected DNA using the MinElute gel kit", state=selected.state)
     from protocol_graph import SourceCoverage
     g.add_source_item(SourceItem(
         "finishing_sources", finishing_source, "Solexa finishing oligo identities and orders.",
     ))
     g.cover_source_item(SourceCoverage("finishing_sources", "modelled", "pcr",
         "Both verified PCR oligo orders are explicit inputs. The native template and occupied contacts remain a separate required source item."))
-    conditional_copy = reverse_extension.product("Conditional full PCR copy")
-    duplex_parts = [
-        Segment(part.name, "N" * 12, placeholder=True, inferred=True)
-        if part.placeholder else part
-        for part in conditional_copy
-    ]
     g.annotate(DetailView(
         x.id, 'INFERRED — both primer-derived ends on a conditional PCR product',
         'This duplex follows two successive extensions from a first strand that copied both adapter '
@@ -435,7 +437,7 @@ def protocol_graph():
         'is unassigned.',
         state=Scene.duplex(duplex_parts, label='Conditional full PCR duplex').rows(),
     ))
-    lib=g.product('library','Source3P-seqDNAsequencinglibrary;fullgeometryunassembled',K.LIBRARY);g.react('identity','Sourcefinallibraryidentity',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
+    lib=g.product('library','Source3P-seqDNAsequencinglibrary;fullgeometryunassembled',K.LIBRARY,state=x.state);g.react('identity','Sourcefinallibraryidentity',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     paired_seq = revcomp(TRUSEQ_READ1)
     daughter_sequence = forward_daughter.top()
     primer_start = daughter_sequence.index(paired_seq)

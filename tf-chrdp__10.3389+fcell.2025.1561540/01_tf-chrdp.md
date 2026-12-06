@@ -69,3 +69,6 @@ the EDTA stop, cleanup and allocations into tagmentation. The selected
 view leaves residual RNA, occupancy, phosphate state and the actual
 distribution of cDNA ends open.
 [Published Methods 3.15–3.18](https://doi.org/10.3389/fcell.2025.1561540) · [Second Strand Buffer guide](https://documents.thermofisher.com/TFS-Assets/LSG/manuals/10812014_Second_Strand_Buffer_man.pdf) · [NEB M0203](https://www.neb.com/en-us/products/m0203-t4-dna-polymerase)
+
+
+The random hexamers and nucleotides added before heating remain in the same priming mixture for first-strand synthesis. Neither appears as a fresh RT addition.

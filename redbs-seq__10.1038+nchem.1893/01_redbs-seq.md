@@ -54,3 +54,6 @@ sites occupied on the bisulfite-treated genomic library remain open.
 ### Historical TruSeq contact
 
 Supplementary Experimental Methods p. 5 identifies the TruSeq kit, 1:10 adapter dilution, and final AMPure XP purification after processing the separately prepared, spike-in-containing MspI digests. Illumina's July 2012 guide 15026486 Rev. C (LS pp. 63–70, HS pp. 99–106) supplies a conditional kit-family description for both displayed preparations. It shows end repair to blunt DNA, AMPure recovery, one 3′ dA per end, and ligation to complementary adapter 3′ dT. The study does not identify a kit edition, LS/HS branch, exact adapter member, or complete junction. The schematic uses the study's downstream workflow after ligation and retains its separate controls and post-bisulfite amplification scope. [Illumina guide](https://support.illumina.com/downloads/truseq_dna_sample_preparation_guide_15026486.html)
+
+
+The reduction and bisulfite states retain symbolic adapter-bearing ends around the selected genomic base classes. Precise historical adapter sequences and their response to treatment remain unassigned.

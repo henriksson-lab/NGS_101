@@ -490,3 +490,5 @@ Bounded source scope: CG000108 Rev A technical note full text (188 lines), espec
 Remaining work: Exact transcript-dependent fragmentation/end-preparation product states and molecular reaction relations remain unresolved; Later revisions and optional sequencing variants not re-read.
 
 Draw the representative barcode-bearing end-repaired duplex with opposing 3′ dA overhangs and retain it through size selection into adapter ligation. Actual fragment boundaries, 5′ phosphorylation and complete ligated mixture remain unresolved.
+
+The selected barcode-bearing duplex body from fragmentation is carried forward into end preparation. The fragment view leaves the initial cleaved termini unresolved, while the subsequent state shows the source-described dA overhangs.

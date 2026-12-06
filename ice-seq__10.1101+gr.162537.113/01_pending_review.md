@@ -58,3 +58,7 @@ Both 300-bp preparations now pass from an excised gel slice through
 a separate QIAquick recovery. The defining Supplementary Methods describe
 QIAquick before PCR and repeat the same recovery after PCR. The first
 eluate feeds PCR. The second feeds library QC and acquisition.
+
+### Checkpoint 4300 source follow-up
+
+The published Methods, “Illumina sequencing,” identify paired acquisition on Genome Analyzer II. The untreated preview now shows the production library separately from the Bioanalyzer aliquot and carries its conditional duplex through the instrument handoff. The exact study adapter and primer assignments remain open.

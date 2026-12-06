@@ -53,10 +53,11 @@ def finish(g, x, label, limitation):
     lib = g.product('library', label, K.LIBRARY, state=x.state)
     g.react('library_identity', 'Physical library interface; complete molecular state unassembled', S.GENERIC, ((x, R.TEMPLATE),), (lib,), changes_molecule=False)
     g.sequence(lib, SequencingPlan(acquired_roles=('Read 1',), read_lengths={'Read 1': 36},
-                                  read_uses={'Read 1': 'Sequence the RNA-derived insert after tail extension.'},
+                                  read_uses={'Read 1': 'include'},
                                   limitation=limitation +
-                                  ' The published flow cell undergoes three additional cleavage cycles '
-                                  'before the separate fluorescence measurement.'))
+                                  ' The same flow cell undergoes three additional cleavage cycles before the '
+                                  'wash, block and background image. Subsequent streptavidin binding and '
+                                  'imaging measure incorporated biotin separately from base acquisition.'))
     g.add_source_item(SourceItem('pending', 'Historical exact kit, substrate and sequencing geometry', 'Private partial graph; no full source audit or accepted absence.'))
     return g
 
@@ -425,6 +426,11 @@ def render_page():
              'a compatible legacy Read 1 primer and symbolic tail copying. Exact occupied '
              'flow-cell primer layouts remain unresolved.'),
         workflow_panel(workflow_from_protocol_graph(protocol_graph(), 'library')),
+        '<h2>Sequencing and tail-length measurement</h2>',
+        info('The Genome Analyzer II records 36 cycles of insert sequence. Three additional '
+             'cleavage cycles remove residual sequencing fluorophores before washing, blocking '
+             'and background imaging. Streptavidin binding and fluorescence imaging on that '
+             'same flow cell measure the incorporated biotin associated with the tail copy.'),
         panel(conditional_full_first_strand().rows(),
               caption='INFERRED — copy of the complete printed mixed 5′ adapter if first-strand synthesis reaches its end.'),
         '</main>',

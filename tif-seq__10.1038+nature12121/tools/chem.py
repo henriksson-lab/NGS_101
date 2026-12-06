@@ -73,13 +73,13 @@ def assess_rna_integrity(g, rna):
 
 def finish(g, x, label, limitation):
     lib = g.product('library', label, K.LIBRARY)
-    g.react('library_identity', 'Physical library interface; complete molecular state unassembled', S.GENERIC, ((x, R.TEMPLATE),), (lib,), changes_molecule=False)
+    g.react('library_identity', 'Transfer the recovered library to the HiSeq paired-end route', S.GENERIC, ((x, R.TEMPLATE),), (lib,), changes_molecule=False)
     g.sequence(lib, SequencingPlan(
         acquired_roles=('Read 1', 'Read 2'),
         read_lengths={'Read 1': 105, 'Read 2': 105},
         read_uses={
-            'Read 1': 'Use the pair to recover and map the original transcript ends',
-            'Read 2': 'Use the pair to recover and map the original transcript ends',
+            'Read 1': 'include',
+            'Read 2': 'include',
         },
         limitation=limitation))
     g.add_source_item(SourceItem('pending', 'Historical exact kit, substrate and sequencing geometry; fixed A/B inline-control feature spans unassembled', 'Private partial graph; no full source audit or accepted absence.'))

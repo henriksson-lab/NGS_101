@@ -379,6 +379,19 @@
       ],
       "scope": "Capped defining-source pass only; no full chemistry validation or accepted missing-information claim.",
       "verification": "local suite 7/7 pass; page builds; pairing 0 problems; chemistry 0 established/0 conditional/19 unresolved/0 contradictory; source guard 0 exact checked, 0 failed, 5 inputs without exact states (role-level adapters/primers); Markdown built; review schema checked"
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4280",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "5′ ligation geometry after the native 3′ adapter and 5′ phosphorylation",
+      "locations": "Chu et al. published PDF ChRO-seq library preparation lines 2086–2113; original Mahat PRO-seq Oligonucleotides Table 1",
+      "findings": "Use the recovered phosphorylated RNA with the prior VRA3 junction and 3′ protection as the depicted acceptor for 5′ ligation. Preserve the source-selected adapter uncertainty.",
+      "deferred": [
+        "Native 5′ adapter order and exact RT/PCR footprints"
+      ],
+      "verification": "Nine focused checks including acceptor state continuity, public build and pairing"
     }
   ]
 }

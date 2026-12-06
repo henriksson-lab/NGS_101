@@ -114,3 +114,7 @@ The recovered version of record prints separate RNA and DNA segments of the 5′
 ### Checkpoint 3860 source follow-up
 
 The recovered version of record prints the trace RNA and marks the position of its internal ³²P label with an asterisk. The source RNA is now shown as a distinct stock in the standard-addition step. It serves the reported preparation monitor independently of the two tail-length calibration mixes. Its actual recovery remains unquantified. [Published PAL-seq Methods](https://bartellab.wi.mit.edu/publication_reprints/Subtelny_Nature2014.pdf)
+
+### Checkpoint 4300 source follow-up
+
+The publisher PDF Methods, “PAL-seq,” distinguishes the 36 SBS acquisition cycles from three subsequent cleavage cycles on the same flow cell. The preview now identifies the wash, block and background image before streptavidin fluorescence measurement. Occupied primer contacts and complete historical flow-cell geometry remain open.

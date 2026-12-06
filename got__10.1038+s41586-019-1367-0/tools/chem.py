@@ -61,19 +61,25 @@ STAGGER='CACCCGAGAATTCCA'
 CALR='GCAGCAGAGAAACAAATGAAGGAC'
 def native_state(stage):
  return population(('cDNA',(role('native10x endA; '+stage),role('cellbarcode lineage',molecular_feature=CELL),role('nativeUMI width unassigned',molecular_feature=UMI),role('native target-bearing cDNA'),role('native10x endB')),'actual '+stage+' DNA class'),('residual',(role('possible originalRNA, originalssDNA, primers and non-target products; partition unresolved'),),'independent carried native populations'))
-def targeted(indexed=False):
- parts=((Segment('P5generic',P5) if indexed else role('native SI-PCR-derived end; exactstrand unassigned')),role('native partialRead1 sequence/identifier geometry unassigned'),role('cellbarcode',molecular_feature=CELL),role('UMI',molecular_feature=UMI),role('variant-containing nativecDNA'),Segment('selected zero-base-stagger handle reverse complement',revcomp(STAGGER)))
- if indexed:parts=(*parts,Segment('sample index','N'*8,placeholder=True,feature=INDEX),Segment('P7 reverse complement',revcomp(illumina.P7)))
- return mol('expected linear PCR daughter; junction/pairedstrand geometry unassigned',*parts)
-def indexing_geometry():
-    # Orient the duplex along the locus-specific daughter that carries the RPI handle.
-    template = Construct([
+def targeted_duplex():
+    return Construct([
         Segment("incorporated zero-stagger handle", STAGGER, "r2", inferred=True),
         role("variant-containing cDNA"),
         role("UMI", molecular_feature=UMI),
         role("cell barcode", molecular_feature=CELL),
         role("native SI-PCR-derived end"),
     ], name="INFERRED selected targeted PCR duplex")
+
+
+def indexed_target_reference(precursor):
+    intervals = complement_segments(list(precursor))
+    return mol("INFERRED — selected indexed daughter; full ends remain open",
+               Segment("P5generic", P5), *intervals,
+               Segment("sample index", "N" * 8, placeholder=True, feature=INDEX),
+               Segment("P7 reverse complement", revcomp(illumina.P7)))
+
+
+def indexing_geometry(template):
     rpi = PCRPrimer("RPI-X", illumina.P7 + "N" * 8 + RPI, len(STAGGER))
     return PCRGeometry.regional(
         template, rpi, reverse_pool="P5generic",
@@ -83,7 +89,7 @@ def indexing_geometry():
                   "The native 10x/SI-PCR-derived footprint remains unassigned.")
 
 
-SEQUENCING_ENDING='Selected linear3′v2 GoT: sourceRead1=26,Read2=98or130,index=8; source expression allocation follows unread native10x recipe.'
+SEQUENCING_ENDING='Selected linear3′v2 GoT: sourceRead1=26,Read2=98or130,index=8; expression allocation follows a conditional Chromium 3′ v2 guide reference.'
 CAVEAT+=' CircularGoT is a separate native experiment: targetPCR#1 (optional SF3B1 pre-enrichment),1.3XSPRI,USERII37C1h/65C10min,T4ligation16Covernight/70C15min,lambdaexonuclease37C30min/65C20min,1.3XSPRI;PCR#2 repeats those recoveries/conversion/ligation/digestion;PCR#3 linearizes,SPRI thenP5/RPIindexPCR andPE150MiSeq. Gibson variant substitutes complementary handles/KAPAHiFiReadyMix and50C1hGibson assembly for the U-overhang closure. Lambda digestion makes molecular products; laterSPRI is physical recovery. Native circular junction/topology/ordered source-disputed primer assignment is outside selectedlinear graph. Methods assigns PCR2Fw AGGUCAGTCU/Rv AGACUGACCU; Table5 reverses those labels. MethodsPCR1Rv lacks Table5terminalPS (…CCGATC*T). No molecular choice is asserted for the undrawn circular variants.'
 READ_SPECS=(sp.read_spec('Read 1',26,'Native3′v2 cellbarcode+UMI; selected native individual widths unassigned','extract'),sp.read_spec('Read 2','98 or130','targeted variant','include'),sp.read_spec('Index 1 (i7)',8,'sourceRPI library index','demultiplex'))
 def oligos():
@@ -206,11 +212,12 @@ def protocol_graph():
  f=g.input('si_pcr','nativeSI-PCR forward; actual ordered strand unassigned',M.OLIGO)
  v=g.input('locus_primer','selected zero-stagger CALR reverse',M.OLIGO,state=STAGGER+CALR)
  pol=g.input('target_pol','native target-PCR reagents; CALR10cycles example; expression-dependent calibration',M.CATALYST)
- x=pcr(g,'target_pcr',x,targeted(),'Enrich actual native CALR-bearing cDNA withSI-PCR andtarget reverse',f,v,pol)
+ x=pcr(g,'target_pcr',x,targeted_duplex(),'Enrich actual native CALR-bearing cDNA with SI-PCR and target reverse',f,v,pol)
  x=recover(g,'target_cleanup',x,'SourceSPRI recovery removes unincorporated-primer fraction; complete depletion notasserted')
  fp=g.input('p5','sourceP5generic',M.OLIGO,state=P5)
  rp=g.input('rpi','sourceRPI-X; selected8baseindex member unassigned',M.OLIGO,state=mol('RPI-X',Segment('P7',illumina.P7),Segment('index','N'*8,placeholder=True,feature=INDEX),Segment('RPI3prime',RPI)))
- x=pcr(g,'index_pcr',x,targeted(True),'Second sourcePCR completesP7/index; cyclecount unassigned',fp,rp,pol,geometry=indexing_geometry())
+ x=pcr(g,'index_pcr',x,indexed_target_reference(x.state),'Second source PCR completes P7/index; cycle count unassigned',
+       fp,rp,pol,geometry=indexing_geometry(x.state))
  finish(g,x,'genotype_library','native linearGoT genotyping library',{'acquired_roles':('Read 1','Read 2','Index 1 (i7)'),'read_lengths':{'Read 1':26,'Index 1 (i7)':8}})
  declare_input_origin(g,'first_cdna',protocol='10x-chromium-single-cell-3-ge-v2',stage='Recovered first-strand cDNA after emulsion breakage, before bulk amplification',page='10x-3prime-v2.html',source='Nam et al. 2019, associated author manuscript PMC6782071 Methods, GoT 3′ v2 (text196).',limitation='The inspected associated author manuscript names 3′ v2 recovered cDNA; final-publication equivalence is not established here. Exact guide revision and complete native first-strand/end compatibility with the linked reference model are not established; its state is not silently imported.')
  return manual_scope(g)

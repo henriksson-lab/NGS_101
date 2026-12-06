@@ -60,3 +60,6 @@ and ethanol precipitation before base hydrolysis. Neutralization and
 P-30 desalting follow hydrolysis before the first streptavidin capture.
 The PRO-seq model now follows the retained RNA through these separate
 operations. [Original supplementary methods](https://www.cecerelab.com/_files/ugd/594009_926d2d49ebf94caa8e6cf707c2f4846a.pdf#page=2)
+
+
+Production amplification takes the retained first-strand cDNA and carried RP1. The calculated primer pairing for the later RPI-n comparator appears as a reference view. Early-cycle duplex occupancy and the original indexed oligo remain unresolved.

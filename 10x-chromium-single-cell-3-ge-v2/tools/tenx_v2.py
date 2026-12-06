@@ -264,12 +264,15 @@ def protocol_graph():
     amplified = _cleanup(graph, reviewed, "cdna_spri", "Post cDNA amplification SPRIselect cleanup (0.6X)",
                          amplified, "SPRIselect reagent, 0.6X", (SUPERNATANT,))
     fragmentase = graph.input("fragmentase", "CG00052 Rev D Step 3.1 Fragmentation Enzyme Blend", MaterialKind.CATALYST)
-    fragments = graph.product("fragments", "fragmented barcode-bearing cDNA", MaterialKind.MOLECULAR)
+    representative = Construct([*bead_oligo(), seg("cDNA insert", "X" * 36, placeholder=True)],
+                               name="Representative barcode-bearing cDNA fragment")
+    fragment_body = Scene.duplex(list(representative), label="Representative fragment body")
+    fragment_body.note("top", "Cleaved termini before end preparation are unresolved.")
+    fragments = graph.product("fragments", "fragmented barcode-bearing cDNA",
+                              MaterialKind.MOLECULAR, state=fragment_body)
     graph.react("fragment", "Fragment amplified cDNA", StepKind.FRAGMENTATION,
                 ((amplified, InputRole.TEMPLATE), (fragmentase, InputRole.CATALYST)), (fragments,))
     end_mix = graph.input("end_mix", "CG00052 Rev D Step 3.1 end-repair and dA-tailing mix", MaterialKind.CATALYST)
-    representative = Construct([*bead_oligo(), seg("cDNA insert", "X" * 36, placeholder=True)],
-                               name="Representative barcode-bearing cDNA fragment")
     tail_geometry = dA_tailed_scene(
         EndPreparedDuplex(representative, five_prime_phosphate=False),
         label="End-repaired barcode-bearing fragment")

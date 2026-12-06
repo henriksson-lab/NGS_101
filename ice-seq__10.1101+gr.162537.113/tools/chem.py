@@ -206,7 +206,12 @@ def protocol_graph():
                 StepKind.GENERIC, ((qc_aliquot, InputRole.TEMPLATE), (dna_1000, InputRole.CONDITION)),
                 (qc_checked,), changes_molecule=False)
     graph.mark_terminal(Terminal(qc_checked.id, Disposition.QC, "Material allocated to library assessment."))
-    graph.sequence(sequencing_stock, SequencingPlan(
+    sequenced = graph.product("acquisition_input", "Selected library for paired Genome Analyzer II sequencing",
+                              MaterialKind.LIBRARY, state=sequencing_stock.state)
+    graph.react("acquisition", "Submit the selected library for paired-end Genome Analyzer II sequencing",
+                StepKind.GENERIC, ((sequencing_stock, InputRole.TEMPLATE),), (sequenced,),
+                changes_molecule=False)
+    graph.sequence(sequenced, SequencingPlan(
         acquired_roles=("Read 1", "Read 2"),
         read_lengths={"Read 1": 75, "Read 2": 75},
         limitation="Published Genome Analyzer II paired-end acquisition. The exact study library "
@@ -215,7 +220,7 @@ def protocol_graph():
     graph.declare_reviewed_scope(
         ("before_pcr_gel", "before_pcr", "forward", "reverse", "pcr_polymerase",
          "amplify", "after_pcr_gel", "after_pcr", "after_pcr_eluate", "allocate_bioanalyzer", "dna_1000", "measure_bioanalyzer",
-         "sequencing_stock"),
+         "sequencing_stock", "acquisition", "acquisition_input"),
         SOURCE,
     )
     graph.add_source_item(SourceItem("geometry", "Exact adapter, primer and paired-end read geometry",
@@ -231,7 +236,7 @@ def render_page():
         info("Private preview of the untreated human-brain branch from RNA fragmentation through both library gel recoveries."),
         info("The study uses 20 amplification cycles. The cited Illumina v3.6 reference describes 15 cycles."),
         info("INFERRED — the displayed legacy PE amplicon is a reference. Both study reads were 75 nt."),
-        workflow_panel(workflow_from_protocol_graph(graph, "sequencing_stock")),
+        workflow_panel(workflow_from_protocol_graph(graph, "acquisition_input")),
         sp.diagram(graph.materials["pcr_product"].state, (
             sp.SeqPrimer("Read 1", "Legacy PE Read 1", TRUSEQ_READ1, "Illumina legacy PE oligo table"),
             sp.SeqPrimer("Read 2", "Legacy PE Read 2", PE_READ2_PRIMER, "Illumina legacy PE oligo table"),

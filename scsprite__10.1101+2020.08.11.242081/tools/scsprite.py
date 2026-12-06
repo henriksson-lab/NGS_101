@@ -339,13 +339,36 @@ def protocol_graph():
  graph.react("reverse_crosslinks","Reverse crosslinks and release tagged DNA",
              StepKind.DEPROTEINIZATION,
              ((washed_six_tagged,InputRole.TEMPLATE),(reversal,InputRole.CONDITION)),(released,))
+ recovery_source = PUBLISHED + ", Library preparation."
+ aqueous = graph.product("reversal_liquid", "DNA-bearing reversal liquid from one representative tube",
+                         MaterialKind.MOLECULAR, state=released.state)
+ bead_residue = graph.product("reversal_beads", "Beads retained for the water rinse",
+                              MaterialKind.MOLECULAR)
+ graph.react("collect_reversal_liquid", "Transfer the reversal liquid from magnet-held beads",
+             StepKind.SPLIT, ((released, InputRole.TEMPLATE),), (aqueous, bead_residue),
+             source=recovery_source, changes_molecule=False)
+ rinse = graph.input("reversal_rinse_water", "Water rinse of the same bead tube",
+                     MaterialKind.CONDITION, source=recovery_source)
+ rinse_liquid = graph.product("reversal_rinse", "DNA-bearing bead rinse from the same tube",
+                               MaterialKind.MOLECULAR, state=released.state)
+ spent_beads = graph.product("spent_reversal_beads", "Beads remaining after the rinse",
+                             MaterialKind.WASTE)
+ graph.react("recover_bead_rinse", "Rinse the original beads and collect the rinse liquid",
+             StepKind.CLEANUP,
+             ((bead_residue, InputRole.TEMPLATE), (rinse, InputRole.CONDITION)),
+             (rinse_liquid, spent_beads), source=recovery_source, changes_molecule=False)
+ graph.discard(spent_beads, "The recovered liquids enter column purification separately from the beads.")
+ combined = graph.product("combined_reversal_liquids", "Reversal liquid and rinse from the same tube",
+                          MaterialKind.MOLECULAR, state=released.state)
+ graph.react("pool_reversal_liquids", "Combine each reversal liquid with its own bead rinse",
+             StepKind.POOL,
+             ((aqueous, InputRole.TEMPLATE), (rinse_liquid, InputRole.TEMPLATE)),
+             (combined,), source=recovery_source, changes_molecule=False)
  column=graph.input("zymo_column","Zymo Clean & Concentrator-5 (5× binding buffer), elute 12 µl",MaterialKind.SELECTION)
- precursor = Scene()
- precursor.strand("six-tag DNA", [Segment("six-tag DNA", "[native strand and terminal order unresolved]", placeholder=True)])
- purified=graph.product("purified_tagged_dna","column-purified six-tag DNA",MaterialKind.MOLECULAR,state=precursor)
+ purified=graph.product("purified_tagged_dna","column-purified six-tag DNA",MaterialKind.MOLECULAR,state=combined.state)
  column_waste=graph.product("column_waste","column flow-through and washes",MaterialKind.WASTE)
  graph.react("column_cleanup","Purify DNA on Zymo columns",StepKind.CLEANUP,
-             ((released,InputRole.TEMPLATE),(column,InputRole.SELECTION)),(purified,column_waste))
+             ((combined,InputRole.TEMPLATE),(column,InputRole.SELECTION)),(purified,column_waste))
  graph.discard(column_waste,"removed by the spin column")
  forward=graph.input("pcr_forward","indexed Illumina primer (sequence not assembled)",MaterialKind.OLIGO)
  reverse=graph.input("pcr_reverse","indexed Illumina primer partner (sequence not assembled)",MaterialKind.OLIGO)

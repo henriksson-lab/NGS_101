@@ -30,7 +30,12 @@ class RedState:
   values={'input':INITIAL,'reduced':('C','5mC','5hmC','5hmC'),'red_bisulfite':('U','5mC','CMS','CMS'),'bs_bisulfite':('U','5mC','CMS','U')}[self.stage]
   sc=Scene()
   for n,(old,new) in enumerate(zip(INITIAL,values)):
-   sc.strand(str(n),[role('genomicflank'),Segment('physicalbase '+new,'U' if new=='U' else 'C'),role('genomicflank')],label=old+' startingbaseclass')
+   sc.strand(str(n), [role('adapter-bearing end, sequence unassigned', inferred=True),
+                      role('genomic flank'),
+                      Segment('physical base '+new, 'U' if new=='U' else 'C'),
+                      role('genomic flank'),
+                      role('opposite adapter-bearing end, sequence unassigned', inferred=True)],
+             label=old+' starting-base class')
    sc.note(str(n),'Physicalproduct:'+new+(';reported'+('T' if new=='U' else 'C') if 'bisulfite' in self.stage else '')+';source idealizedpath,notquantitativeyield')
   if self.carryover:sc.note('0','Separatepreparationcomponents:'+self.carryover+';notcovalentlypartofDNA.')
   return sc.rows()

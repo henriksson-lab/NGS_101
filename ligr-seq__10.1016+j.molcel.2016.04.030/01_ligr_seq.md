@@ -90,3 +90,5 @@ and complete native copying/ligation/recovery proof.
 ### Final bead cleanup, gel selection and size verification
 
 The [defining Supplemental Experimental Procedures, Library Preparation](https://doi.org/10.1016/j.molcel.2016.04.030) describe AMPure cleanup of the PCR product, selection of products above 200 nt on PAGE, and Bioanalyzer verification. The graph now treats these as separate operations. It retains the printed bead ratio without assigning a cutoff to the ambiguous SPRI size wording.
+
+The second-strand view retains the first strand and separates the copied contribution with its universal primer sequence. The exact register remains unassigned. The indexed amplicon view continues through the PAGE-selected library and sequencing allocation.

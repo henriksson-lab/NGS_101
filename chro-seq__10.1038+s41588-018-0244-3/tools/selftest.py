@@ -49,4 +49,11 @@ if have(check, sheet, label="Original sample-specific UMI assignments"):
     examples = ("UMU94-13_leChr", "GBM-88-04_Chr", "PDX-88-04_P57")
     check("public UMI examples are actually marked in original Table1",
           all(name in marked and name in annotation for name in examples))
+graph = chem.protocol_graph()
+ready = graph.materials['ready5'].state.strands['ligated RNA']
+geometry_view = graph.steps['ligate5'].geometry.scenes[0]
+presented = geometry_view.strands['ligated RNA']
+check("5′ ligation retains the actual RNA precursor and its 3′ adapter",
+      (presented.segs, presented.mod5, presented.mod3),
+      (ready.segs, ready.mod5, ready.mod3))
 check.report()

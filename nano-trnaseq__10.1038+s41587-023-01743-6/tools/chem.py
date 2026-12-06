@@ -233,14 +233,26 @@ def protocol_graph():
     g.react('padding_allocation', 'Take actual padding contribution; stock total/remainder unassigned', S.SPLIT,
             ((pad, R.TEMPLATE),), (pad_used, pad_rest))
     g.mark_terminal(Terminal(pad_rest.id, Disposition.UNRESOLVED, 'Unused adapter stock; fate unassigned'))
+    padded = Scene()
+    padded_parts = [
+        Segment("5′ RNA padding", bases("rna5"), inferred=True,
+                note="Representative terminal N is unresolved"),
+        role("native mature tRNA with NCCA end", inferred=True),
+        Segment("3′ RNA:DNA padding", bases("rna3"), inferred=True,
+                note="RNA proximal segment and terminal DNA adenosines"),
+    ]
+    padded.strand("padded RNA", padded_parts,
+                  label="Inferred productive padding class; local seals remain unresolved")
     op('padding_ligate', 'Source50ul/20percentPEG8000/1xRnl2buffer/4ul6mgmlRnl2/1ulRNasin;RT2h',
        ((pad_used, R.STRUCTURAL), inp('rnl2', 'Actual4ul6mgml in-houseT4RNAligase2', K.CATALYST, R.CATALYST),
         inp('rnl2_conditions', 'Actual20percent PEG8000/1xRnl2buffer; stock packaging unassigned'),
         inp('padding_ligation_rnasin','Actual fresh1ul RNasin protein contribution to padding ligation',K.MOLECULAR,R.STRUCTURAL)),
-       kind=S.LIGATION, product='Source dual-end padded native tRNA class plus free/partly ligated/off-products; whole junctions unassembled',
+       kind=S.LIGATION, state=padded,
+       product='Source dual-end padded native tRNA class plus free/partly ligated/off-products; whole junctions unassembled',
        geometry=AdapterLigationGeometry.known('splinted', padding_scene(),
                   statement='Known adapter duplex and RNA3 5P donor. RNA5 5end and whole occupied tRNA ends/junctions not established by this local view.'))
-    clean('padding_cleanup', 'Source2xRNACleanXP/RT15min/70percentEtOH; water elution10min')
+    clean('padding_cleanup', 'Source2xRNACleanXP/RT15min/70percentEtOH; water elution10min',
+          recovered_state=x.state)
     aliquot('padded_qc', 'Actual RNAHSQubit aliquot; volume unassigned', qc=True)
     aliquot('padded_input', 'Actual200ng padded tRNA selected; remaining stock not silently consumed')
     a, b = oligo('rta_a'), oligo('rta_b')

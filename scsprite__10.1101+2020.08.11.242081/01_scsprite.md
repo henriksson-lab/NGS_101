@@ -190,3 +190,6 @@ The sequencing-library Methods place EvaGreen and Q5 master mix in the 14-cycle 
 ## Source follow-up
 
 The published scSPRITE Library preparation Methods (PMC11588347 JATS line 189) specify fourfold dilution of amplified libraries before running the E-gel. Library DNA now passes through an explicit concentration adjustment before preparative selection and recovery. Dilution volumes are open.
+
+
+Library preparation now shows transfer of the reversal liquid from magnet-held beads, a separate water rinse, and recombination of liquids from the same tube before column purification. The recovered material retains the six-tag DNA class with its unresolved terminal junction.

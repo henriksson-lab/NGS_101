@@ -95,3 +95,5 @@ cluster amplification and strand preparation remain unresolved.
 
 
 The pooled second-strand eluate is neutralized with potassium acetate and adjusted with water before magnetic-bead cleanup (PMC8238917, STAR Methods JATS lines 273–275). The graph preserves the eluted strand through this change of solution conditions.
+
+The eluted N9-primed strand stays the same through neutralization and AMPure recovery. The first PCR extension now takes its template directly from that purified intermediate.

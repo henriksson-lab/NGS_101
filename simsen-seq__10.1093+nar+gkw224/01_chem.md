@@ -54,3 +54,7 @@ historical sequencing setup remain open. No reads were sampled.
 ### Common first read across the full-run schedules
 
 The published Sequencing Methods state 150 bases for full runs sequenced in either single-end or paired-end mode on MiSeq or HiSeq 2500. Read 1 therefore has source-backed length in both schedules. The exact mode of the representative TP_2 pool and the acquired index cycles remain open. The low-depth MiSeq Nano check is a separate route. [Published Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4914102/)
+
+### Checkpoint 4300 source follow-up
+
+The published Sequencing Methods state that the full libraries were multiplexed per lane. The preview preserves the visible selected TP_2 duplex as one contribution to this pool and at subsequent allocation. The individual pool members and acquired index cycles remain open.

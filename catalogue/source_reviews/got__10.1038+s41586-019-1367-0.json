@@ -202,6 +202,20 @@
         "Native complete pre-index duplex and actual primer occupancy"
       ],
       "verification": "Focused suite, source-oligo guard, public build and pairing"
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4280",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Regional primer landing on the recovered genotype-branch PCR precursor",
+      "locations": "Nam et al. associated manuscript PMC6782071 Methods line 196 and original Supplementary Table 5, RPI-X and zero-stagger rows",
+      "findings": "The recovered first PCR product now carries the same representative duplex used by the regional index-PCR check. The indexed illustration derives its retained intervals from that precursor rather than a separate drawing.",
+      "deferred": [
+        "Native P5generic landing and full native duplex geometry",
+        "Study-specific index"
+      ],
+      "verification": "Four focused checks including precursor object identity, public build and pairing"
     }
   ]
 }

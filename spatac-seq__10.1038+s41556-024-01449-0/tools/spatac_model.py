@@ -301,11 +301,11 @@ def protocol_graph(insert_name: str, *, authority: str, prepare_nuclei,
                 (tagged_b,waste_b))
     graph.discard(waste_a,WASTE_REASON)
     graph.discard(waste_b,WASTE_REASON)
-    pool1=graph.product("round1_pool","pooled round-1-barcoded nuclei",MaterialKind.MOLECULAR)
+    pool1=graph.product("round1_pool","pooled round-1-barcoded nuclei",MaterialKind.MOLECULAR,state=tagged_a.state)
     graph.react("round1_pooling","Pool round-1 tagmentation wells",StepKind.POOL,
                 ((tagged_a,InputRole.TEMPLATE),(tagged_b,InputRole.TEMPLATE)),(pool1,))
-    r2a=graph.product("round2_well_a","representative round-2 well A nuclei",MaterialKind.MOLECULAR)
-    r2b=graph.product("round2_well_b","representative round-2 well B nuclei",MaterialKind.MOLECULAR)
+    r2a=graph.product("round2_well_a","representative round-2 well A nuclei",MaterialKind.MOLECULAR,state=pool1.state)
+    r2b=graph.product("round2_well_b","representative round-2 well B nuclei",MaterialKind.MOLECULAR,state=pool1.state)
     graph.react("round2_split","Redistribute nuclei across round-2 ligation wells",StepKind.SPLIT,
                 ((pool1,InputRole.TEMPLATE),),(r2a,r2b))
     oligo2=graph.input("round2_oligo","round-2 barcode oligo and splint",MaterialKind.ADAPTER)
@@ -327,11 +327,11 @@ def protocol_graph(insert_name: str, *, authority: str, prepare_nuclei,
                     ((template,InputRole.TEMPLATE),(oligo2,InputRole.STRUCTURAL),
                      (ligase,InputRole.CATALYST),(ligation_mix,InputRole.CONDITION)),(out,),
                     geometry=geometry2,source=METHODS_LIGATION)
-    pool2=graph.product("round2_pool","pooled two-round-barcoded nuclei",MaterialKind.MOLECULAR)
+    pool2=graph.product("round2_pool","pooled two-round-barcoded nuclei",MaterialKind.MOLECULAR,state=out2a.state)
     graph.react("round2_pooling","Pool round-2 ligation wells",StepKind.POOL,
                 ((out2a,InputRole.TEMPLATE),(out2b,InputRole.TEMPLATE)),(pool2,))
-    r3a=graph.product("round3_well_a","representative round-3 well A nuclei",MaterialKind.MOLECULAR)
-    r3b=graph.product("round3_well_b","representative round-3 well B nuclei",MaterialKind.MOLECULAR)
+    r3a=graph.product("round3_well_a","representative round-3 well A nuclei",MaterialKind.MOLECULAR,state=pool2.state)
+    r3b=graph.product("round3_well_b","representative round-3 well B nuclei",MaterialKind.MOLECULAR,state=pool2.state)
     graph.react("round3_split","Redistribute nuclei across round-3 ligation wells",StepKind.SPLIT,
                 ((pool2,InputRole.TEMPLATE),),(r3a,r3b))
     oligo3=graph.input("round3_oligo","round-3 barcode oligo and splint",MaterialKind.ADAPTER)
@@ -377,7 +377,7 @@ def protocol_graph(insert_name: str, *, authority: str, prepare_nuclei,
                      (lysis,InputRole.CONDITION),(program,InputRole.CONDITION)),(out,),
                     source=METHODS_PCR,
                     geometry=PCRGeometry.exact(
-                        pcr_template,
+                        template.state,
                         PCRPrimer("i5 primer-1", I5_PRIMER_1, len(ROUND2_PRIMER_TAIL)),
                         PCRPrimer("i7 primer-1", I7_PRIMER_1, len(nx.S7)),
                         statement="Representative Supplementary Table 1 primers bind the round-2 tail and opposite round-3 S7 site."))

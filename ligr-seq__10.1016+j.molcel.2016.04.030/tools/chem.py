@@ -200,10 +200,13 @@ def protocol_graph():
                             MaterialKind.OLIGO)
     rt = graph.input("rt_enzyme", "SMARTer reverse transcriptase that adds non-templated nucleotides",
                      MaterialKind.CATALYST)
+    first_parts = (
+        role("first-strand 5′ universal sequence"),
+        role("chimera cDNA"),
+        role("added 3′ nucleotides"),
+    )
     first = graph.product("first_strand", "first-strand cDNA with universal 5-prime sequence and added 3-prime nucleotides",
-                          MaterialKind.MOLECULAR, state=molecule("first-strand cDNA", (
-                              role("universal sequence"), role("chimera cDNA"),
-                              role("non-templated nucleotides"))))
+                          MaterialKind.MOLECULAR, state=molecule("first-strand cDNA", first_parts))
     residual_rna = graph.product("rt_rna", "RNA templates after RT; fate unassigned", MaterialKind.MOLECULAR, state=reversed_chimera.state)
     graph.react("reverse_transcribe", "First-strand cDNA synthesis", StepKind.REVERSE_TRANSCRIPTION,
                 ((reversed_chimera, InputRole.TEMPLATE), (rt_primer, InputRole.STRUCTURAL),
@@ -212,9 +215,16 @@ def protocol_graph():
 
     forward = graph.input("universal_forward", "SMARTer universal forward primer annealing to the added nucleotides (sequence not printed)",
                           MaterialKind.OLIGO)
-    ds_parts = (role("universal forward sequence"), role("chimera cDNA"), role("universal sequence"))
+    second_strand = Scene()
+    second_strand.strand("first cDNA", list(first.state.strands["molecule"].segs),
+                         label="First strand retained after synthesis")
+    second_strand.strand("second cDNA", [
+        role("universal forward primer sequence", inferred=True),
+        role("copy of the chimera cDNA", inferred=True),
+        role("copy of the first-strand universal region", inferred=True),
+    ], label="Second-strand contribution; precise register unassigned")
     double = graph.product("ds_cdna", "double-stranded SMARTer cDNA", MaterialKind.MOLECULAR,
-                           state=Scene.duplex(ds_parts, unpaired=tuple(x.name + "'" for x in ds_parts)))
+                           state=second_strand)
     graph.react("second_strand", "Second-strand synthesis from the universal forward primer",
                 StepKind.TEMPLATE_SWITCHING,
                 ((first, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL), (rt, InputRole.CATALYST)),
@@ -254,13 +264,13 @@ def protocol_graph():
     gel = graph.input("page_select", "6% TBE PAGE; excise products above 200 nt",
                       MaterialKind.SELECTION)
     selected_library = graph.product("page_library", "Recovered PAGE-selected LIGR-seq DNA",
-                                     MaterialKind.MOLECULAR,state=FINAL_LIBRARY)
+                                     MaterialKind.MOLECULAR,state=cleaned_pcr.state)
     short = graph.product("short_products", "Gel material outside the collected interval", MaterialKind.WASTE)
     graph.react("size_select", "INFERRED ends — select the PAGE interval above 200 nt", StepKind.SELECTION,
                 ((cleaned_pcr,InputRole.TEMPLATE),(gel,InputRole.SELECTION)),
                 (selected_library,short),changes_molecule=False)
     graph.discard(short,"Left outside the excised gel interval.")
-    library = graph.product("library", "LIGR-seq sequencing library", MaterialKind.LIBRARY,state=FINAL_LIBRARY)
+    library = graph.product("library", "LIGR-seq sequencing library", MaterialKind.LIBRARY,state=selected_library.state)
     assay = graph.product("final_bioanalyzer", "Bioanalyzer library size verification", MaterialKind.QC)
     graph.react("allocate_final_qc", "Separate a final library size-check aliquot",
                 StepKind.SPLIT,((selected_library,InputRole.TEMPLATE),),(library,assay),

@@ -9,7 +9,7 @@ from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, feature, revcomp
 from pcr import PCRGeometry, PCRPrimer
 from protocol_model import role
-from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
+from protocol_graph import (DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
                             StepKind, Terminal)
 
 TITLE = "PRO-seq — precision nuclear run-on sequencing"
@@ -314,8 +314,8 @@ def protocol_graph():
                                MaterialKind.CATALYST)
     library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,
                           state=FINAL_LIBRARY)
-    geometry=PCRGeometry.exact(
-        _pre_pcr_template(),PCRPrimer("RP1",RP1),PCRPrimer("RPI-n",RPI),
+    reference_geometry=PCRGeometry.exact(
+        cdna.state,PCRPrimer("RP1",RP1),PCRPrimer("RPI-n",RPI),
         statement="Original 2013 SOM prints RP1; later 2016 Table 1 prints the RPI-n comparator family and their opposing sites.")
     trial = graph.product("trial_cdna", "Withdrawn trial-PCR cDNA", MaterialKind.MOLECULAR,
                           state=cdna.state)
@@ -348,11 +348,15 @@ def protocol_graph():
                 StepKind.GENERIC, ((products, InputRole.TEMPLATE),), (assay, cycles),
                 changes_molecule=False)
     graph.mark_terminal(Terminal(assay.id, Disposition.QC, "Trial products stay separate."))
-    graph.react("library_pcr", "INFERRED — 12–18-cycle library PCR with excess RP1 and later RPI-n comparator",
+    graph.annotate(DetailView(production.id, "INFERRED — later RPI-n reference pairing",
+                              reference_geometry.statement, state=reference_geometry.rows()))
+    graph.react("library_pcr", "Amplify the production cDNA with carried RP1 and an RPI-index primer",
                 StepKind.PCR,
                 ((production, InputRole.TEMPLATE), (carried_rp1, InputRole.STRUCTURAL),
                  (rpi, InputRole.STRUCTURAL), (pcr_polymerase, InputRole.CATALYST),
-                 (cycles, InputRole.CONDITION)), (library,), geometry=geometry)
+                 (cycles, InputRole.CONDITION)), (library,), geometry=PCRGeometry.unavailable(
+                    production.state, reason="The input is first-strand cDNA. The occupied early-cycle "
+                                             "duplex and selected original RPI-index order are unresolved."))
     page = graph.input('page_selection', 'original PAGE library size purification', MaterialKind.SELECTION)
     selected = graph.product('page_library', FINAL_LIBRARY.name, MaterialKind.LIBRARY, state=FINAL_LIBRARY, inferred=True)
     excluded = graph.product('page_excluded', 'material outside excised library band', MaterialKind.WASTE)

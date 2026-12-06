@@ -91,3 +91,5 @@ occupied ligation geometry remain distinct from that readout.
 ### Flow cell handoff
 
 The Nano-tRNAseq Methods specify the final water/RRB mix and delegate FLO-MIN106 quality control, priming, and loading to SQK-RNA002. ONT DRS_9080_v2_revR (14 Aug 2019) documents the pore check and distinguishes the two priming-port additions of Flush Buffer plus Flush Tether from transfer of the prepared library through the SpotON sample port. The historical guide provides reference volumes. The study does not identify a revision or a measured loading volume. [Historical SQK-RNA002 instructions](https://crtp.ccr.cancer.gov/wp-content/uploads/fsgc-protocols/direct-rna-sequencing-sqk-rna002-DRS_9080_v2_revR_14Aug2019-minion.pdf.pdf)
+
+The productive padded-tRNA class now stays visible through cleanup and the QC and input allocations preceding RTA ligation. The native tRNA sequence and individual padding junctions remain unresolved.

@@ -12,4 +12,9 @@ if have(c,s):
  c('sourceP5generic',(M.P5).lower() in text,True)
  c('sourceRPIprimer',(__import__('illumina').P7+'XXXXXXXX'+M.RPI).lower() in text,True)
  c('selectedCALRreverse',(M.CALR).lower() in text,True)
+graph = M.protocol_graph()
+index_pcr = graph.steps['index_pcr']
+precursor = graph.materials[index_pcr.inputs[0].material]
+c('Index PCR checks the actual recovered target duplex',
+  index_pcr.geometry.template is precursor.state, True)
 c.report()

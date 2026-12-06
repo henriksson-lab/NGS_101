@@ -176,25 +176,29 @@ def _rapid_finish(graph, concatemers):
     graph.react("rapid_mix_components", "Track the two contributions of the FRA stock",
                 StepKind.GENERIC, ((stock, InputRole.TEMPLATE),), (transposase, loaded_arms),
                 source=RAD_SOURCE, changes_molecule=False)
+    tagged_parts = (
+        role("transposase adapter attachment region", inferred=True),
+        role("contiguous interval of the repeated B-cell cDNA and splint", inferred=True),
+    )
+    tagged_state = molecule("Representative tagged fragment", tagged_parts)
     prepared = graph.product(
         "rapid_tagged_concatemer", "RAD004 transposase-tagged B-cell concatemer fragment",
         MaterialKind.MOLECULAR, inferred=True, source=RAD_SOURCE,
-        state=molecule("Representative tagged fragment", (
-            role("transposase adapter attachment region", inferred=True),
-            role("contiguous interval of the repeated B-cell cDNA and splint", inferred=True),
-        )))
+        state=tagged_state)
     graph.react("rapid_tag", "INFERRED — fragment and tag the concatemer with RAD004",
                 StepKind.TAGMENTATION,
                 ((concatemers, InputRole.TEMPLATE), (transposase, InputRole.CATALYST),
                  (loaded_arms, InputRole.STRUCTURAL)), (prepared,), source=RAD_SOURCE)
     rapid_adapter = graph.input("rapid_adapter", "RAD004 Rapid Adapter (RAP) with loaded motor",
                                MaterialKind.ADAPTER, source=RAD_SOURCE)
+    motor_ready = Scene()
+    motor_ready.strand("tagged fragment", list(prepared.state.strands["molecule"].segs),
+                       label="Representative tagged B-cell concatemer fragment")
+    motor_ready.strand("motor adapter", [role("RAP motor-bearing adapter", inferred=True)],
+                       label="Associated RAP; attachment geometry unassigned")
     library = graph.product(
         "sequencing_library", "RAD004 B-cell R2C2 library", MaterialKind.LIBRARY,
-        state=molecule("Motor-ready B-cell library", (
-            role("RAP motor leader; exact attachment interface unassigned", inferred=True),
-            role("tagged human B-cell concatemer fragment", inferred=True),
-        )), inferred=True, source=RAD_SOURCE)
+        state=motor_ready, inferred=True, source=RAD_SOURCE)
     graph.react("rapid_attach", "INFERRED — attach RAP to the transposase adapter",
                 StepKind.ADAPTER_ATTACHMENT,
                 ((prepared, InputRole.TEMPLATE), (rapid_adapter, InputRole.STRUCTURAL)),

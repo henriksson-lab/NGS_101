@@ -166,7 +166,7 @@ def protocol_graph():
     peers = g.input('other_samples', 'Other prepared libraries for full-run lane multiplexing; '
                     'batch membership and normalization procedure unassigned', K.LIBRARY)
     x = o.join('pool', (x, peers), 'Multiplex the full-run libraries per lane',
-               kind=S.POOL, outkind=K.LIBRARY)
+               kind=S.POOL, outkind=K.LIBRARY, state=x.state)
     loading, _ = o.split('loading', x, 'Selected full-run pool contribution for sequencing',
                          'Remainder of the pool; allocation and fate unspecified')
     return finish(g, loading, 'Full-production sequencing was on MiSeq or HiSeq 2500 in single- '
