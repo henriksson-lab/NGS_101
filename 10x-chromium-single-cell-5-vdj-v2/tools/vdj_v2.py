@@ -8,7 +8,7 @@ sys.path[:0] = [str(HERE.parents[1] / "10x-chromium-single-cell-5-vdj" / "tools"
 
 from vdj_common import CDNA_FORWARD, CDNA_REVERSE, VDJ_FORWARD, VDJChemistry
 import illumina
-from chemdraw import Construct, Segment
+from chemdraw import Construct, Scene, Segment
 from pcr import PCRGeometry, PCRPrimer
 from protocol_graph import Disposition, InputRole, MaterialKind, MolecularRelation, ProtocolGraph, SequencingPlan, StepKind, Terminal
 from endprep import EndPreparedDuplex, dA_tailed_scene
@@ -190,20 +190,25 @@ def protocol_graph() -> ProtocolGraph:
     g.react("end_prep","End-repair and dA-tail V(D)J fragments",StepKind.END_REPAIR,
             ((fragments,InputRole.TEMPLATE),(end_mix,InputRole.CATALYST)),(tailed,))
     adapter=g.input("read2_adapter","Adaptor Oligos PN-2000094",MaterialKind.ADAPTER,
-                    state=CHEM.adapter_scene(),source=APPENDIX+", Protocol Step 4.2")
+                    state=ligation_ready_adapter(),source=APPENDIX+", Protocol Step 4.2")
     ligase=g.input("ligase","DNA Ligase",MaterialKind.CATALYST)
+    linked = CHEM.pre_index_library()
+    sealed = Scene()
+    sealed.strand("selected ligated strand", tuple(linked), label="Representative adaptor-ligated strand")
+    sealed.junction("selected ligated strand", "dA junction", "Index 1 / Read 2 arm",
+                    "Selected fragment–adaptor bond")
     adapted=g.product("adapted","adapter-ligated barcode-bearing V(D)J fragments",
-                      MaterialKind.MOLECULAR,state=CHEM.pre_index_library())
+                      MaterialKind.MOLECULAR,state=sealed,chemical_state=linked)
     g.react("ligate","Ligate the Read-2 adaptor",StepKind.LIGATION,
             ((tailed,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),
              (ligase,InputRole.CATALYST)),(adapted,),
-            geometry=AdapterLigationGeometry.known("cohesive",ligation_ready_adapter(),
+            geometry=AdapterLigationGeometry.known("cohesive",tailed.state,adapter.state,
                 statement=APPENDIX+", Protocol Step 4.2 prints the 33-nt top strand paired over 12 nt by 3'-TCTAGCCTTCTCG-5', leaving a single 3'-T; 5' phosphorylation is not stated."))
     reviewed.extend(("fragmentase","fragment","end_mix","end_prep",
                      "read2_adapter","ligase","ligate"))
     def spri(ident, material, label, kind):
         beads = g.input(ident + "_beads", "0.8X SPRIselect", MaterialKind.SELECTION)
-        retained = g.product(ident + "_retained", label, kind, state=material.state)
+        retained = g.product(ident + "_retained", label, kind, state=material.state, chemical_state=material.chemical_state)
         waste = g.product(ident + "_waste", "Removed supernatant and ethanol washes",
                           MaterialKind.WASTE)
         g.react(ident, label, StepKind.CLEANUP,

@@ -102,15 +102,13 @@ def linker_reagent():
     sc = Scene()
     sc.strand("adapter", [DMS_LINKER, DMS_BLOCK], label="microRNA cloning linker-1",
               mod5="rApp", mod3="ddC (blocked)")
+    sc.ligation_end("adapter", DMS_LINKER.name, kind="single-strand", polarity="5-prime",
+                    owner="adapter")
     return sc
 
 
-def dms_ligation_geometry():
-    sc = linker_reagent()
-    sc.strand("RNA", [role("PNK-treated RNA fragment")], label="RNA acceptor", mod3="OH")
-    sc.ligation_end("adapter", DMS_LINKER.name, kind="single-strand", polarity="5-prime",
-                    owner="adapter", text="5′ preadenylated donor; RNA 3′ OH acceptor")
-    return AdapterLigationGeometry.known("single-strand", sc,
+def dms_ligation_geometry(donor, acceptor):
+    return AdapterLigationGeometry.known("single-strand", donor, acceptor,
         statement="Rouskin2014 Library Generation: 3′ dephosphorylation then ligation to /5rApp/ linker-1 "
                   "with Rnl2tr K227Q; linker terminates in /3ddC/.")
 
@@ -153,20 +151,24 @@ def protocol_graph() -> ProtocolGraph:
     selected = _recover_rna_band(graph, "rna_size", rna_band)
     pnk = graph.input("repair_enzyme", "T4 PNK in 1× PNK buffer, 37 °C 1 h, no ATP addition specified",
                        MaterialKind.CATALYST, source=DMS_METHODS)
+    rna = role("modified RNA fragment")
+    ready = Scene()
+    ready.strand("RNA", [rna], label="Representative RNA acceptor", mod3="OH")
+    ready.ligation_end("RNA", rna.name, kind="single-strand", polarity="3-prime", owner="substrate")
     repaired = graph.product("repair_product", "3′-dephosphorylated modified RNA", MaterialKind.MOLECULAR,
-                             state=molecule("RNA acceptor", (role("modified RNA fragment"), role("3′ OH"))))
+                             state=ready)
     graph.react("repair", "Remove fragmentation-derived RNA 3′ phosphates", StepKind.DEPHOSPHORYLATION,
                 ((selected, InputRole.TEMPLATE), (pnk, InputRole.CATALYST)), (repaired,))
     adapter = graph.input("ligate_adapter", "1 µg /5rApp/ linker-1 /3ddC/", MaterialKind.ADAPTER,
                            state=linker_reagent(), source=DMS_METHODS)
     ligase = graph.input("ligate_ligase", "T4 RNA ligase 2 truncated K227Q; DTT, PEG, ligase2 buffer; RT 1.5 h",
                           MaterialKind.CATALYST, source=DMS_METHODS)
-    tagged_state = molecule("linker-tagged RNA", (role("modified RNA fragment"), DMS_LINKER, DMS_BLOCK),
+    tagged_state = molecule("linker-tagged RNA", (rna, *adapter.state.strands["adapter"].segs),
                             junctions=(("modified RNA fragment", DMS_LINKER.name, "RNA-linker ligation"),))
     tagged = graph.product("ligate_product", "linker-ligated DMS RNA", MaterialKind.MOLECULAR, state=tagged_state)
     graph.react("ligate", "Ligate preadenylated linker to the RNA 3′ OH", StepKind.LIGATION,
                 ((repaired, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)),
-                (tagged,), geometry=dms_ligation_geometry())
+                (tagged,), geometry=dms_ligation_geometry(adapter.state, repaired.state))
     tagged_band = _gel(graph, "ligation_gel", tagged, "10% TBU PAGE: select linker-ligated RNA",
                        tagged_state, "unligated excess linker and RNA outside the recovered band")
     purified = _recover_rna_band(graph, "ligation_gel", tagged_band)

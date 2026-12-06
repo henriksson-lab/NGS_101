@@ -5253,3 +5253,10 @@ bonds only on products of the step that seals them. When a later view
 projects just one end, retain the earlier bond where it is visible and
 label the projection locally. Keep unknown terminal geometry on the
 particular stock or junction that remains unresolved.
+
+### Checkpoint 9240 carry sealed products into the first downstream step
+
+For each remaining candidate, inspect the first cleanup or other consumer
+of the joined material as well as the ligation. Preserve the supported
+junction in the retained fraction. If the readout depends on a region
+outside that local view, keep the separate evidence limit on that region.

@@ -125,7 +125,7 @@ def protocol_graph():
     ready.ligation_end("cdna", CDNA.name, kind="single-strand", polarity="3-prime", owner="substrate")
     ready.ligation_end("adapter", UMI.name, kind="single-strand", polarity="5-prime", owner="adapter")
     geometry = AdapterLigationGeometry.known(
-        "single-strand", ready, statement="Ligate the donor 5′ phosphate to the compatible cDNA 3′ hydroxyl.")
+        "single-strand", purified.state, ready, statement="Ligate the donor 5′ phosphate to the compatible cDNA 3′ hydroxyl.")
     product_state = strand("UMI adapter on the cDNA 3′ end", (RT_ARM, CDNA, UMI, ADAPTER), mod3="SpC3")
     product_state.junction("strand", CDNA.name, UMI.name, text="sealed cDNA–adapter junction")
     joined = graph.product("ligated_cdna", "cDNA with a covalently attached UMI adapter",

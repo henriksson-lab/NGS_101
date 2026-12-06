@@ -77,7 +77,7 @@ def capture_ligation_geometry(adapter, substrate=None):
     sc.ligation_end('adapter', rna_arm.name, kind='splinted', polarity='5-prime',
                     owner='adapter', text='Adapter RNA 5′ phosphate')
     return AdapterLigationGeometry.known(
-        'splinted', sc, statement='Representative terminal poly(A) register on the printed DNA splint. '
+        'splinted', substrate, sc, statement='Representative terminal poly(A) register on the printed DNA splint. '
         'Full native tails and the occupied fraction remain variable.',
     )
 
@@ -147,9 +147,9 @@ def protocol_graph():
                     K.MOLECULAR, state=sealed, inferred=True)
     g.react('splint_ligate','SourcepolyAendsplintligation',S.LIGATION,((x,R.TEMPLATE),(adapter,R.STRUCTURAL),(splint,R.STRUCTURAL),(enzyme,R.CATALYST)),(mix,),geometry=capture_ligation_geometry(a, x.state))
     extracted = clean(g, 'ligation_phenol_extract', mix,
-                      'Recover the RNA fraction by phenol extraction')
+                      'Recover the RNA fraction by phenol extraction', state=mix.state)
     x = clean(g, 'ligation_workup', extracted,
-              'Precipitate recovered RNA before partial RNase T1 digestion')
+              'Precipitate recovered RNA before partial RNase T1 digestion', state=extracted.state)
     x=op(g,'t1',x,'SourcepartialRNaseT122C20min',S.DIGESTION,reagent='SourceRNaseT1cutsafterG',catalyst=True,product='Adapter-bearing3terminalRNAfragmentsplusotherRNApieces/splint/adapter/remnants;nodigestiondiscard')
     primary_methods = "Jan et al., 3P-Seq Libraries"
     beads = g.input('capture_beads', 'Dynabeads M-280 streptavidin', K.SELECTION)
@@ -202,7 +202,8 @@ def protocol_graph():
     ready = Scene()
     ready.strand("released RNA", rna_regions, mod5="OH", mod3="OH",
                  label="Selected released 3P substrate with a terminal adenylate")
-    ready.ligation_end("released RNA", terminal_a.name, kind="single-strand", polarity="3-prime")
+    ready.ligation_end("released RNA", terminal_a.name, kind="single-strand", polarity="3-prime",
+                       owner="substrate")
     released = g.product("released", "Collected RNA including the terminal-A 3P class",
                          K.MOLECULAR, state=ready)
     remain = g.product("bead_residue", "Bead-associated mixed adapter, primer and RNA remnants",

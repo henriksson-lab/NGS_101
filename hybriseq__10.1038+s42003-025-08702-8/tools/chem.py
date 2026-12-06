@@ -33,10 +33,11 @@ def barcode_scene(n):
     s.ligation_end('barcode','bc_prefix',kind='splinted',polarity='5-prime',owner='adapter',text='SourcePNK5P donor; linker3P blocks its own3end, partialacceptorcontextunassembled')
     return s
 
-def barcode_join(n):
+def barcode_join(n, retained):
     donor = BC1 if n == 1 else BC2
     linker = LINK1 if n == 1 else LINK2
-    recipient = RIGHT if n == 1 else BC1
+    recipient_key = "selected reporter" if n == 1 else "reporter"
+    recipient = "".join(part.top for part in retained.strands[recipient_key].segs)
     stem = 15
     ready = Scene()
     ready.strand('linker', [Segment('donor splint arm', linker[:stem]),
@@ -101,7 +102,7 @@ def protocol_graph(*, gel_purification=True):
     for n in (1,2):
         adapters=inp('round'+str(n)+'_adapters','Source96wellprepared5Pbarcode/linkerplate,2.31ul5.4uMperwell; drawnfamilycomponent,fullpooldistributionunassembled',K.ADAPTER,R.STRUCTURAL,state=barcode_scene(n),chemical_state={'representative_A1':BC1 if n==1 else BC2,'linker_3P':LINK1 if n==1 else LINK2,'cell_barcode_nt':7,'source_linker_geometry':'barcode_scene('+str(n)+') localfamilyinterface,notwholeplatemixture'})
         prep=inp('round'+str(n)+'_preparation','Source ligation and quench preparations; well allocation unresolved',K.MOLECULAR,R.STRUCTURAL)
-        ready, joined = barcode_join(n)
+        ready, joined = barcode_join(n, x.state)
         op('round'+str(n),'Partition and ligate the current round barcode before quenching',
            S.MAGIC,(adapters,prep,),state=joined)
         g.annotate(DetailView(x.id, f'INFERRED — round {n} A1 ligation input',

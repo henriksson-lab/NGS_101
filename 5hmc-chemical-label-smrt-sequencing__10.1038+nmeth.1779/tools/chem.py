@@ -103,7 +103,7 @@ def protocol_graph():
                      owner='substrate')
     end.ligation_end('hairpin end', 'inferred dT', kind='cohesive', polarity='3-prime')
     geometry = AdapterLigationGeometry.known(
-        'cohesive', end, statement='Representative A:T pair derived from the one-base '
+        'cohesive', x.state, end, statement='Representative A:T pair derived from the one-base '
         '3′ dA and complementary hairpin overhang illustrated by the cited predecessor.')
     adapter_tip = Scene()
     adapter_tip.strand('conditional genomic hairpin end', [

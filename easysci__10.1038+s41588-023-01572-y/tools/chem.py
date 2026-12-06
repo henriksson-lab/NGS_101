@@ -118,14 +118,17 @@ SEQUENCING_UNAVAILABLE = ("The source gives run lengths but names no sequencing-
                           "handles is a derivation, so no binding oligo is asserted.")
 
 
-def ligation_geometry() -> AdapterLigationGeometry:
+def ligation_geometry(acceptor=None, primer=None, splint=None) -> AdapterLigationGeometry:
+    acceptor = _cdna_head() if acceptor is None else acceptor
+    primer = _p5_side() if primer is None else primer
+    splint = LIGATION_SPLINT if splint is None else splint
     sc = Scene()
-    sc.strand("ligation primer", _p5_side(), label="barcoded ligation primer (3′-OH)")
-    sc.anneal("splint", [Segment("adapter: RT-handle arm", LIGATION_SPLINT[:18], "r1"),
-                         Segment("adapter: ligation-arm pair", LIGATION_SPLINT[18:], "r1")],
+    sc.strand("ligation primer", primer, label="barcoded ligation primer (3′-OH)")
+    sc.anneal("splint", [Segment("adapter: RT-handle arm", splint[:18], "r1"),
+                         Segment("adapter: ligation-arm pair", splint[18:], "r1")],
               to="ligation primer", pair=("adapter: ligation-arm pair", "ligation-primer arm"),
               label="Ligation Adaptor Primer (all phosphorothioate)", mod3="/3ddC/")
-    sc.anneal("cDNA", _cdna_head(), to="splint",
+    sc.anneal("cDNA", acceptor, to="splint",
               pair=("RT primer handle (5′-Phos)", "adapter: RT-handle arm"),
               label="first-strand cDNA (5′-Phos RT primer)", above=True,
               unpaired=("8-nt UMI", "10-nt RT-well barcode",
@@ -211,7 +214,7 @@ def protocol_graph() -> ProtocolGraph:
                 (redistributed, collisions), changes_molecule=False)
     graph.discard(collisions, "does not provide an interpretable combinatorial cell identity")
     lig_primer = graph.input("ligation_barcode", "barcoded ligation primer (Table 18)",
-                             MaterialKind.ADAPTER)
+                             MaterialKind.ADAPTER, state=Construct(_p5_side(), name="Ligation primer family"))
     splint = graph.input("ligation_splint", "Ligation Adaptor Primer (phosphorothioate, /3ddC/)",
                          MaterialKind.OLIGO,
                          state=Construct([Segment("Ligation Adaptor Primer", LIGATION_SPLINT)],
@@ -226,7 +229,8 @@ def protocol_graph() -> ProtocolGraph:
                 StepKind.LIGATION,
                 ((redistributed, InputRole.TEMPLATE), (lig_primer, InputRole.STRUCTURAL),
                  (splint, InputRole.STRUCTURAL), (ligase, InputRole.CATALYST)), (indexed,),
-                geometry=ligation_geometry())
+                geometry=ligation_geometry(redistributed.state.strands["molecule"].segs,
+                                           lig_primer.state.segments, splint.state.top()))
     second_mix = graph.input("second_strand_polymerase",
                              "NEBNext Ultra II Non-Directional RNA Second Strand Synthesis Module",
                              MaterialKind.CATALYST)

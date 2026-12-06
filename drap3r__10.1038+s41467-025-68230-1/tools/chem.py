@@ -72,7 +72,7 @@ def b_scene():
     return scene
 
 
-def adapter_scene(with_rna=False, *, sealed=False, copied=False):
+def adapter_scene(with_rna=False, *, sealed=False, copied=False, retained=None):
     a_parts = [Segment("A paired stem", STEM), Segment("A 3′ arm", A[len(STEM):])]
     rna_end = [Segment("RNA terminal context", "NN", placeholder=True, inferred=True),
                Segment("RNA poly(U) footprint", "UUUU", inferred=True)]
@@ -83,6 +83,11 @@ def adapter_scene(with_rna=False, *, sealed=False, copied=False):
         rna_end.insert(0, Segment("Adjacent RNA region", "N" * 12, placeholder=True))
         b_segments.append(Segment("Copied cDNA interval", "N" * 12, placeholder=True,
                                   inferred=True))
+    if retained is not None:
+        ready = deepcopy(retained)
+        ready.anneal("rna", rna_end, to="b", pair=("RNA terminal context", "B terminal N2"),
+                     mod3="OH", label="INFERRED — compatible end of the selected native RNA")
+        return ready
     scene = Scene()
     top = rna_end + a_parts if sealed else a_parts
     scene.strand("a", top, mod5="" if sealed else "P",
@@ -153,7 +158,7 @@ def protocol_graph():
     b.op("first_ligation", "INFERRED — ligate Oligo A to the selected RNA 3′ end",
          S.LIGATION, ((adapter, R.STRUCTURAL), (enz, R.CATALYST), (other, R.STRUCTURAL)),
          geometry=AdapterLigationGeometry.known(
-             "splinted", adapter_scene(with_rna=True),
+             "splinted", adapter_scene(retained=adapter.state),
              statement="The ordered Oligo B-TN capture tract aligns a selected poly(U) RNA 3′ end with Oligo A's 5′ phosphate."),
          state=adapter_scene(sealed=True),
          product="Selected RNA–Oligo A ligation product; substrate distributions remain open")

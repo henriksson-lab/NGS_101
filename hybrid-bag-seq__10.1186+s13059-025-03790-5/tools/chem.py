@@ -268,7 +268,7 @@ def _bag_graph(spec):
                  (enzyme, InputRole.CATALYST)), (tagged,), geometry=ligation_geometry)
     naoh = graph.input("naoh_denaturation", "NaOH/Brij-35 denaturation (3 washes) then Tris/NaCl/EDTA/Tween neutralization",
                        MaterialKind.CONDITION)
-    dna_parts = joined_scene.strands["joined"].segs
+    dna_parts = tagged.state.strands["joined"].segs
     retained = Scene()
     retained.strand("dna", dna_parts, label="INFERRED — gel-retained DNA-derived strand, local interval")
     retained.junction("dna", dna_parts[-2].name, dna_parts[-1].name,

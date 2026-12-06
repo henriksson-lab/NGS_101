@@ -85,24 +85,25 @@ def rna_library():
 
 
 
-def rna_ligation(prepared):
+def rna_adapter_scene():
     long = Segment("TruSeq Read 2 arm", ADAPTER_LONG, "r2", inferred=True)
     stem = Segment("short adapter stem", ADAPTER_STEM_COMPLEMENT, "r2", inferred=True)
     tip = Segment("adapter dT", "T", inferred=True)
-    da = Segment("dA junction", prepared.three_prime_overhang, inferred=True)
     scene = Scene()
     scene.strand("long", [long], label="PN-2000094 long strand")
     scene.anneal("short", [stem, tip], to="long", pair=(stem.name, long.name),
                  label="PN-2000094 short strand")
     scene.ligation_end("short", tip.name, kind="cohesive", polarity="3-prime",
                        text="3′ dT overhang")
-    scene.anneal("fragment", [Segment("cDNA flank", "X" * 10, placeholder=True), da],
-                 to="short", pair=(da.name, tip.name), above=True,
-                 label="Representative prepared cDNA end")
-    scene.ligation_end("fragment", da.name, kind="cohesive", polarity="3-prime",
-                       owner="substrate", text="3′ dA")
+    return scene
+
+
+def rna_ligation(prepared, donor, recipient):
+    long, = donor.strands["long"].segs
+    stem, tip = donor.strands["short"].segs
+    da = Segment("dA junction", prepared.three_prime_overhang, inferred=True)
     geometry = AdapterLigationGeometry.known(
-        "cohesive", scene,
+        "cohesive", donor, recipient,
         statement="CG000338 Rev A §7.3 names PN-2000094; CG000317 Rev E p. 72 "
                   "prints the same-part adaptor and a matching ligation product. "
                   "The DOGMA-seq pairing is inferred by part number.")
@@ -383,9 +384,9 @@ def protocol_graph():
     g.react("rna_fragment", "Fragment, end-repair and A-tail cDNA", StepKind.FRAGMENTATION,
             ((cdna, InputRole.TEMPLATE), (frag, InputRole.CATALYST)), (tailed,))
     adapter = g.input("rna_adapter", "10x Adaptor Oligos PN-2000094", MaterialKind.ADAPTER,
-                      source="CG000338 Rev A §7.3; same-part strands in CG000317 Rev E p. 72")
+                      state=rna_adapter_scene(), inferred=True, source="CG000338 Rev A §7.3; same-part strands in CG000317 Rev E p. 72")
     ligase = g.input("rna_ligase", "DNA ligase", MaterialKind.CATALYST)
-    geometry, sealed = rna_ligation(prepared)
+    geometry, sealed = rna_ligation(prepared, adapter.state, tailed.state)
     adapted = g.product("rna_adapted", "adaptor-ligated barcode-retaining GEX fragment",
                         MaterialKind.MOLECULAR, state=sealed, inferred=True)
     g.react("rna_ligate", "Ligate the GEX adaptor to the dA-tailed end", StepKind.LIGATION,

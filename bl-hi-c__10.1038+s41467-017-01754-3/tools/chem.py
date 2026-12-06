@@ -147,9 +147,25 @@ def protocol_graph():
     blunt, tailed = end_preparation_views('Genomic fragment')
     x=op(g,'haeiii',x,'SourceHaeIII100U37C2–16h',S.DIGESTION,reagent='SourceHaeIII/buffer',catalyst=True,product='Source blunt genomic fragments plus uncut/crosslinked DNA and enzyme retained',state=blunt)
     x=op(g,'a_tail',x,'INFERRED — opposing 3′ dA ends after Klenow tailing',S.TAILING,reagent='dATP and Klenow exo−, 37 °C for 40 min',catalyst=True,product='Selected3A-tailed genomic ends plus unprocessed blunt DNA and companions',state=tailed,inferred=True)
-    bridge=BiotinBridge();linker=g.input('s2_bridge','SourceS2 duplex;both5P/internalbiotin-dT;19ntperbackbone/18pairedcore/terminal3T;notbarcode',K.ADAPTER,state=bridge.scene(),chemical_state=bridge);cat=g.input('s2_ligase','SourceT4DNA ligase',K.CATALYST);y=g.product('ligated','Selectedgenomic–S2–genomic contact molecules plus one-sided/freeS2,uncut/otherDNA and ligase; completejunctionunassembled',K.MOLECULAR)
-    g.react('s2_ligate','SourcecontinuousS2/T4ligation16C4h;kinetictwo-joins not twoinventedreactions',S.LIGATION,((x,R.TEMPLATE),(linker,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=s2_end_geometry(bridge))
-    x=cleanup(g,'postligation_pellet',y,'Source3500g5min4C pellet retained/remove supernatant')
+    bridge=BiotinBridge()
+    linker=g.input('s2_bridge','SourceS2 duplex; both 5′ P and internal biotin-dT',
+                   K.ADAPTER,state=bridge.scene(),chemical_state=bridge)
+    cat=g.input('s2_ligase','Source T4 DNA ligase',K.CATALYST)
+    fragment_end = x.state.strands['top'].segs
+    linker_end = linker.state.strands['s2_f'].segs
+    sealed = Scene()
+    sealed.strand('local joined strand', (*fragment_end, *linker_end),
+                  label='INFERRED — selected genomic DNA–S2 strand')
+    sealed.junction('local joined strand', fragment_end[-1].name, linker_end[0].name,
+                    'Fragment 3′ hydroxyl to S2 5′ phosphate')
+    y=g.product('ligated','Contact preparation containing a selected local S2 seal',
+                K.MOLECULAR,state=sealed,inferred=True)
+    s2_geometry = s2_end_geometry(bridge)
+    g.react('s2_ligate','Source continuous S2/T4 ligation',S.LIGATION,
+            ((x,R.TEMPLATE),(linker,R.STRUCTURAL),(cat,R.CATALYST)),(y,),
+            geometry=AdapterLigationGeometry.known(
+                s2_geometry.kind, x.state, *s2_geometry.scenes, statement=s2_geometry.statement))
+    x=cleanup(g,'postligation_pellet',y,'Source centrifugation and pellet retention',state=y.state)
     x=op(g,'exo',x,'Sourcelambdaexonuclease/ExoI37C1h',S.DIGESTION,reagent='Sourcelambdaexonuclease/ExoI',catalyst=True,product='ContactDNA plus unprocessedDNA and free-linker digestion debris; no debris disappears before extraction')
     x=op(g,'proteinase',x,'SourcePK/SDS55Catleast2h;NaCl68C2h',S.DEPROTEINIZATION,reagent='SourceProteinaseK/SDS/NaCl',catalyst=True,product='DNA and proteolytic fragments/crosslink remnants until physical extraction')
     x=cleanup(g,'partition_pci',x,'Separate and retain the aqueous phase after phenol–chloroform–isoamyl alcohol in the MaXtract tube')

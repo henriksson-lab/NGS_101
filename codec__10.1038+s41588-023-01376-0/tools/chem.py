@@ -245,7 +245,7 @@ def _local_graph(d, final, primers):
                 ((repaired, InputRole.TEMPLATE), (adapter, InputRole.STRUCTURAL),
                  (ligase, InputRole.CATALYST), (deadenylase, InputRole.CATALYST)), (adapted, blank, double),
                 geometry=AdapterLigationGeometry.known(
-                    "cohesive",
+                    "cohesive", repaired.state, adapter.state,
                     *reported_adapter_end(
                         "LD4-adap5-1 arm", kind="cohesive", polarity="3-prime",
                         terminal_sequence="T", body_sequence=CODEC_ADAP5_1[:-1],

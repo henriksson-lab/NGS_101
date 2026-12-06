@@ -139,6 +139,7 @@ def protocol_graph():
                          MaterialKind.MOLECULAR, state=linker_ligation_product())
     geometry=reported_adapter_end(
         "linker-2",kind="single-strand",polarity="5-prime",terminal_sequence=LINKER,
+        substrate_scenes=(dephosphorylated.state,),
         statement="Supplementary Table S1 prints 5rApp/core/3ddC; Methods ligates this single-stranded adapter to RNA 3′ hydroxyls. The ddC is a terminal C beyond the core RT-primer binding site.")
     graph.react("ligate_linker","Ligate preadenylated linker-2",StepKind.LIGATION,
                 ((dephosphorylated,InputRole.TEMPLATE),(linker,InputRole.STRUCTURAL),
@@ -151,7 +152,7 @@ def protocol_graph():
                 ((linked,InputRole.TEMPLATE),(deadenylase,InputRole.CATALYST),(recj,InputRole.CATALYST)),(cleaned,linker_fragments))
     graph.mark_terminal(Terminal(linker_fragments.id,Disposition.UNRESOLVED,reason="Recovery of each digested linker fragment is not represented."))
     ribozero=graph.input("ribozero","RiboZero rRNA-depletion reagent",MaterialKind.SELECTION)
-    depleted=graph.product("rrna_depleted","rRNA-depleted linker-ligated RNA",MaterialKind.MOLECULAR,state=linked.state)
+    depleted=graph.product("rrna_depleted","rRNA-depleted linker-ligated RNA",MaterialKind.MOLECULAR,state=cleaned.state)
     rrna=graph.product("rrna_fraction","rRNA-depletion fraction",MaterialKind.MOLECULAR)
     graph.react("deplete_rrna","Deplete rRNA with RiboZero before RT",StepKind.SELECTION,
                 ((cleaned,InputRole.TEMPLATE),(ribozero,InputRole.SELECTION)),(depleted,rrna))

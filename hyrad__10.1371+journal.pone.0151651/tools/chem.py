@@ -60,12 +60,13 @@ def p2_tail_window():
     return scene
 
 
-def target_ligation_product():
+def target_ligation_product(blunted):
     arm, barcode = segments('P1.1')
+    genomic = blunted.strands["top"].segs
     scene = Scene()
-    scene.strand('joined',[arm,barcode,Segment('target DNA','[target DNA]',placeholder=True)],
+    scene.strand('joined',[arm, barcode, *genomic],
                  label='INFERRED selected P1-to-target strand')
-    scene.junction('joined',barcode.name,'target DNA','P1 3′ hydroxyl to target 5′ phosphate')
+    scene.junction('joined',barcode.name, genomic[0].name, 'P1 3′ hydroxyl to target 5′ phosphate')
     return scene
 
 
@@ -218,7 +219,7 @@ def protocol_graph():
     op('blunt','SourceT4polymeraseblunting12C15min',blunt,kind=S.END_REPAIR,product='Source5P/blunt-treatedDNAclassplusotherclasses; whole5Pdistribution/productstrandsunassembled',state=blunt_target)
     clean('blunt_clean','Source2xAMPure/elute10ulTris',state=x.state)
     tp1=anneal('target_p1','P1.1','P1.2','shotgun_p1')
-    op('target_ligate','Source20ul/10DNA/1ul25uMP1/400UT4ligase16Covernight',((tp1,R.STRUCTURAL),inp('target_ligase','Actualfresh400UT4DNAligase',K.CATALYST,R.CATALYST),inp('target_lig_buffer','Actual1xT4ligasebuffer')),kind=S.LIGATION,state=target_ligation_product(),geometry=AdapterLigationGeometry.known('blunt',x.state,tp1.state,statement='Source5P-treatedbluntDNArecipientandlocallypairedP1endclass; adapterchemicalendmods/fullsealedproductunassembled.'))
+    op('target_ligate','Source20ul/10DNA/1ul25uMP1/400UT4ligase16Covernight',((tp1,R.STRUCTURAL),inp('target_ligase','Actualfresh400UT4DNAligase',K.CATALYST,R.CATALYST),inp('target_lig_buffer','Actual1xT4ligasebuffer')),kind=S.LIGATION,state=target_ligation_product(x.state),geometry=AdapterLigationGeometry.known('blunt',x.state,tp1.state,statement='Source5P-treatedbluntDNArecipientandlocallypairedP1endclass; adapterchemicalendmods/fullsealedproductunassembled.'))
     clean('target_lig_clean', 'Purify ligated target DNA with 1× AMPure', state=x.state)
     reference = target_pcr_reference()
     filled = Scene.duplex(list(reference.template),

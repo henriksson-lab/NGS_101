@@ -1,5 +1,6 @@
 """ChIP-nexus library preparation from the published bead-bound chromatin handoff."""
 from dataclasses import dataclass, replace
+from copy import deepcopy
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
@@ -174,7 +175,7 @@ def protocol_graph():
     ligated_view = adapter_ligated_end(fragment, duplex.state)
     y = g.product('ligated', 'Selected ligated genomic end plus reaction companions',
                   K.MOLECULAR, state=ligated_view, inferred=True)
-    ready = adapter_duplex()
+    ready = deepcopy(duplex.state)
     ready.anneal("prepared DNA", [Segment("genomic flank", "[DNA]", placeholder=True),
                                   Segment("inferred dA", "A", inferred=True)],
                  to="b", pair=("inferred dA", "source3primeT"),
@@ -189,7 +190,7 @@ def protocol_graph():
             S.LIGATION, ((x, R.TEMPLATE), (duplex, R.STRUCTURAL), (lig, R.CATALYST)),
             (y,), geometry=geom)
     x = cleanup(g, 'wash_ligate', y, 'Wash A–D and Tris pH 8 after ligation',
-                state=ligated_view)
+                state=y.state)
     precursor, circle, bound_window, linearized = selected_relinearization()
     source_fill = 'Published Supplementary Protocol 1, Part C: 5′ overhang fill-in'
     polymerase = g.input('fill_stock', 'Source exonuclease-minus Klenow', K.CATALYST)

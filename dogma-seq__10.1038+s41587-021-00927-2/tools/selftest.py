@@ -9,10 +9,10 @@ c = Check()
 c("three separately sequenced modalities", len(M.FINAL_LIBRARIES), 3)
 g = M.protocol_graph()
 ligation = g.steps["rna_ligate"]
-c("GEX ligation checks both cohesive 3′ ends",
+c("GEX ligation uses the adapter tip and both retained duplex overhangs",
   [(end.owner, end.polarity) for scene in ligation.geometry.scenes
    for end in scene.ligation_ends],
-  [("adapter", "3-prime"), ("substrate", "3-prime")])
+  [("adapter", "3-prime"), ("substrate", "3-prime"), ("substrate", "3-prime")])
 gex_pcr = g.steps["rna_pcr"]
 c("GEX indexing consumes the recovered post-ligation eluate",
   gex_pcr.inputs[0].material, "rna_postligation_eluate")

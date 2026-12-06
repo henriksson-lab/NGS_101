@@ -263,16 +263,28 @@ def protocol_graph() -> ProtocolGraph:
     g.react("fragment","Fragment nested V(D)J amplicons",StepKind.FRAGMENTATION,
             ((production,InputRole.TEMPLATE),(fragmentase,InputRole.CATALYST)),(fragments,))
     end_mix=g.input("end_mix","end-repair and dA-tailing enzymes",MaterialKind.CATALYST)
+    end_view = Scene()
+    end_view.strand("fragment", (role("V(D)J fragment body"), Segment("3′ dA", "A")),
+                    mod3="OH", label="Selected A-tailed fragment")
+    end_view.overhang("fragment", "3′ dA", polarity="3-prime", owner="substrate")
     tailed=g.product("tailed","end-repaired dA-tailed V(D)J fragments",
-                     MaterialKind.MOLECULAR)
+                     MaterialKind.MOLECULAR,state=end_view)
     g.react("end_prep","End-repair and dA-tail V(D)J fragments",StepKind.END_REPAIR,
             ((fragments,InputRole.TEMPLATE),(end_mix,InputRole.CATALYST)),(tailed,))
     adapter=g.input("read2_adapter","Read 2 adaptor in Ligation Mix PN-2001109 (not printed)",
                     MaterialKind.ADAPTER,state=CHEM.adapter_scene(),inferred=True,
                     source=authority+" (adaptor structure inferred from CG000331 Rev E PN-2000094)")
     ligase=g.input("ligase","adapter ligase",MaterialKind.CATALYST)
+    linked = CHEM.pre_index_library()
+    sealed = Scene()
+    sealed.strand("selected ligated strand",
+                  tuple(replace(s, inferred=True) if s.name == "Index 1 / Read 2 arm" else s
+                        for s in linked),
+                  label="INFERRED — representative adaptor-ligated strand")
+    sealed.junction("selected ligated strand", "dA junction", "Index 1 / Read 2 arm",
+                    "Fragment–adaptor bond in the conditional reference")
     adapted=g.product("adapted","adapter-ligated barcode-bearing V(D)J fragments",
-                      MaterialKind.MOLECULAR,state=CHEM.pre_index_library())
+                      MaterialKind.MOLECULAR,state=sealed,chemical_state=linked,inferred=True)
     ready = Scene()
     ready.strand("fragment", [role("V(D)J fragment body"), Segment("3′ dA", "A")])
     ready.anneal("adaptor", [role("Read 2 adaptor body"),
@@ -285,12 +297,13 @@ def protocol_graph() -> ProtocolGraph:
     g.react("ligate", "INFERRED local A:T pairing for Read 2 adaptor ligation", StepKind.LIGATION,
             ((tailed,InputRole.TEMPLATE),(adapter,InputRole.STRUCTURAL),
              (ligase,InputRole.CATALYST)),(adapted,),geometry=AdapterLigationGeometry.known(
-                 "cohesive", ready, statement="Steps 4.1 and 4.2 specify A-tailing followed by "
+                 "cohesive", tailed.state, ready, statement="Steps 4.1 and 4.2 specify A-tailing followed by "
                  "ligation. This representative complementary end leaves the exact "
                  "PN-2001109 adaptor body and native geometry open."))
     beads = g.input("post_ligation_beads", "SPRIselect cleanup stock", MaterialKind.SELECTION)
     cleaned = g.product("cleaned_adapted", "30 μl post-ligation eluate entering index PCR",
-                        MaterialKind.MOLECULAR, state=adapted.state)
+                        MaterialKind.MOLECULAR, state=adapted.state,
+                        chemical_state=adapted.chemical_state, inferred=adapted.inferred)
     removed = g.product("post_ligation_removed", "Removed supernatant, washes and residual beads",
                         MaterialKind.WASTE)
     g.react("post_ligation_cleanup", "Clean the ligation mixture and transfer the eluate",

@@ -207,6 +207,18 @@
       "deferred": [
         "Actual RNA fragment boundaries and per-study insert sequences remain unassigned."
       ]
+    },
+    {
+      "round": "checkpoint-9240",
+      "reviewer": "checkpoint-9240-root",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Retained first ligation inputs and next consumer",
+      "locations": "Published Cell supplement mmc1 Table S5 lines 487–495 and DNA-Library Preparation lines 724–736",
+      "findings": "Drew the contact and sealed RLO product from the retained SAP-treated RNA and the printed phosphorylated, blocked donor. The second RT copy is derived from the joined RNA and its attached donor.",
+      "deferred": [
+        "Kept the disclosed local donor and selected fragment; full fragment-length distribution and delegated ligation conditions were outside this pass."
+      ]
     }
   ]
 }

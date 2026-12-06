@@ -82,7 +82,10 @@ def short_adapter_precursor(*, filled):
         "P7-side 7-nt molecular barcode",
     )]
     if filled:
-        return Scene.duplex([p5, *core, p7], label="INFERRED filled short-adapter library")
+        scene = Scene.duplex([p5, *core, p7], label="INFERRED filled short-adapter library")
+        scene.junction("top", core[0].name, core[1].name, "Retained P5-side adapter join")
+        scene.junction("bottom", core[1].name+"'", core[2].name+"'", "Retained P7-side adapter join")
+        return scene
     scene = Scene()
     scene.strand("top", [p5, *core], label="INFERRED representative ligated strand")
     bottom = complement_segments([*core, p7])

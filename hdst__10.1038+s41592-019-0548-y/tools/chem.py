@@ -48,14 +48,24 @@ def capture_parts(stage=3,released=False):
 def bead_scene(stage=3):
  sc=Scene();sc.strand("bead DNA",capture_parts(stage),mod5="AmC6 covalent bead linkage",label="one capture DNA; independently randomized UMI per molecule")
  return sc
-def round2_ligation_geometry():
- sc=bead_scene(1)
- bridge2=B12[7:]
- sc.anneal("Bridge1′Bridge2′ splint", [Segment("Bridge2′",revcomp(bridge2)),Segment("Bridge1′",revcomp(B12[:7]))],
-           to="bead DNA",pair=("Bridge1′","bridge1"),label="complementary 14-base helper")
- donor=[Segment("bridge2",bridge2),identity_parts()[2],role("bridge3; partition within source bridge3+4 unassigned")]
- sc.anneal("pool2 donor",donor,to="Bridge1′Bridge2′ splint",pair=("bridge2","Bridge2′"),
-           above=True,mod5="p",label="5′-phosphorylated pool2 donor")
+def round2_donor_scene():
+ sc=Scene()
+ donor=[Segment("bridge2",B12[7:]),identity_parts()[2],
+        role("bridge3; partition within source bridge3+4 unassigned")]
+ sc.strand("pool2 donor",donor,mod5="p",label="5′-phosphorylated pool2 donor")
+ return sc
+
+def round2_ligation_geometry(substrate, stock, helper):
+ sc=deepcopy(substrate)
+ helper_part=helper.segments[0]
+ bridge2=stock.strands["pool2 donor"].segs[0]
+ helper_parts=[replace(helper_part,name="Bridge2′",top=helper_part.top[:len(bridge2.top)]),
+               replace(helper_part,name="Bridge1′",top=helper_part.top[len(bridge2.top):])]
+ sc.anneal("Bridge1′Bridge2′ splint",helper_parts,to="bead DNA",
+           pair=("Bridge1′","bridge1"),label="complementary 14-base helper")
+ donor=stock.strands["pool2 donor"]
+ sc.anneal("pool2 donor",donor.segs,to="Bridge1′Bridge2′ splint",pair=("bridge2","Bridge2′"),
+           above=True,mod5=donor.mod5,label=donor.label)
  sc.ligation_end("pool2 donor","bridge2",kind="splinted",polarity="5-prime",owner="adapter",
                  text="5′ phosphate adjacent to the bead-linked Bridge1 3′ end")
  return AdapterLigationGeometry.known("splinted",sc,statement="HDST Bead production states Bridge1 is 7 bases, the complementary splint is 14 bases and the donor is 5′ phosphorylated. The printed joined bridge fixes the nick after base 7.")
@@ -100,15 +110,19 @@ def oligos():return ("Precursor as source-written: "+PRECURSOR_WRITTEN,"Ligated 
 def protocol_graph():
  g=ProtocolGraph(TITLE,authority=SOURCE);inp,out,op,clean=tools(g)
  bead=g.input("bead","AmC6-linked precursor-bearing silica beads",MaterialKind.BIOLOGICAL,state=bead_scene(1),primary=True)
- donor2=inp("donor2","5′phosphorylated Bridge2-pool2-Bridge3",MaterialKind.ADAPTER)
+ donor2=inp("donor2","5′phosphorylated Bridge2-pool2-Bridge3",MaterialKind.ADAPTER,round2_donor_scene())
  helper2_part = Segment("Derived Bridge1′Bridge2′ helper", revcomp(B12), inferred=True)
  helper2=inp("helper2","Complementary 14-base Bridge1′Bridge2′ splint",
              MaterialKind.OLIGO,Construct([helper2_part]))
  lig=inp("ligase","T4DNA ligase")
- joined2 = bead_scene(2)
+ joined2 = Scene()
+ precursor = bead.state.strands["bead DNA"]
+ donor_parts = donor2.state.strands["pool2 donor"].segs
+ joined2.strand("bead DNA",[*precursor.segs,*donor_parts],mod5=precursor.mod5,label=precursor.label)
+ joined2.junction("bead DNA","bridge1","bridge2","sealed Bridge1–Bridge2 bond")
  joined2.strand("round 2 helper", [helper2_part],
                 label="Independent positioning oligo; post-ligation association unassigned")
- bead=op("ligate_round2","Split/pool and splint-ligate barcode2",StepKind.LIGATION,((bead,InputRole.TEMPLATE),(donor2,InputRole.STRUCTURAL),(helper2,InputRole.STRUCTURAL),(lig,InputRole.CATALYST)),joined2,geometry=round2_ligation_geometry())
+ bead=op("ligate_round2","Split/pool and splint-ligate barcode2",StepKind.LIGATION,((bead,InputRole.TEMPLATE),(donor2,InputRole.STRUCTURAL),(helper2,InputRole.STRUCTURAL),(lig,InputRole.CATALYST)),joined2,geometry=round2_ligation_geometry(bead.state,donor2.state,helper2.state))
  donor3=inp("donor3","5′phosphorylated Bridge4-pool3-UMI5-dT20VN",MaterialKind.ADAPTER)
  helper3_part = Segment("Derived Bridge3′Bridge4′ helper", revcomp(B34), inferred=True)
  helper3=inp("helper3","Complementary Bridge3′Bridge4′ helper; split unassigned",

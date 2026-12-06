@@ -1,5 +1,6 @@
 """Protocol-owned source-limited model; no finished-publication marker."""
 from dataclasses import dataclass
+from copy import deepcopy
 from pathlib import Path
 import sys
 HERE = Path(__file__).resolve().parent
@@ -253,17 +254,18 @@ def protocol_graph():
     bio=g.input('biotin_bridge','10µM source internally biotinylated T-bridge',K.ADAPTER,state=bridge())
     block=g.input('blunt_blocker','20µM source nonbiotin blunt blocker; not an index',K.ADAPTER,state=bridge(True))
     lig=g.input('bridge_ligase','25U T4DNA ligase in Rapid ligation buffer;1h room temperature',K.CATALYST)
-    bridged=g.product('bridged','bridge-bearing and blocker/other genomic populations',K.MOLECULAR,state=ChromatinState('bridged'))
-    g.react('bridge_ligation','Ligate T-bridge; source blunt blocker handles residual non-A-tailed fragments',S.LIGATION,((ready,R.TEMPLATE),(bio,R.STRUCTURAL),(block,R.STRUCTURAL),(lig,R.CATALYST)),(bridged,),geometry=AdapterLigationGeometry.known(
-        'cohesive', ready.state.scene(), bio.state, block.state,
-        statement='The bridge has a complementary 3′ dT at the ligating end. The nonbiotin blocker has a blunt ligating end for residual blunt fragments. Exact sealing states remain unresolved.'))
+    selected_seal = ChromatinState('bridged').scene()
     bridge_arm = Segment('Bridge bottom-strand polymer', BIO_BOTTOM, inferred=True)
     genomic_arm = Segment('Genomic DNA strand', 'X' * 24, placeholder=True)
-    selected_seal = Scene()
     selected_seal.strand('bridge and genomic strand', [bridge_arm, genomic_arm],
                          label='INFERRED — one sealed bridge-to-genomic DNA strand')
     selected_seal.junction('bridge and genomic strand', bridge_arm.name, genomic_arm.name,
                            'Bridge 3′ end to genomic 5′ end')
+    bridged=g.product('bridged','bridge-bearing and blocker/other genomic populations',
+                      K.MOLECULAR,state=selected_seal,inferred=True)
+    g.react('bridge_ligation','Ligate T-bridge; source blunt blocker handles residual non-A-tailed fragments',S.LIGATION,((ready,R.TEMPLATE),(bio,R.STRUCTURAL),(block,R.STRUCTURAL),(lig,R.CATALYST)),(bridged,),geometry=AdapterLigationGeometry.known(
+        'cohesive', ready.state.scene(), bio.state, block.state,
+        statement='The bridge has a complementary 3′ dT at the ligating end. The nonbiotin blocker has a blunt ligating end for residual blunt fragments. Exact sealing states remain unresolved.'))
     g.annotate(DetailView('bridge_ligation', 'INFERRED — selected bridge strand after sealing',
                           'The Table 23 bottom-strand 3′ dT can seal to the opposing genomic '
                           '5′ end at the prepared A/T contact. The opposite strand and the later '
@@ -273,13 +275,9 @@ def protocol_graph():
                               'PMC4281301 Methods lines 130–132, and Supplementary Table 23')
     pnk = g.input('phosphorylate_reagent', 'Source T4 PNK in ligation buffer',
                    K.CATALYST, source=phosphorylation_source)
-    phosphorylated_view = ready.state.scene()
-    phosphorylated_view.strand(
-        'selected exposed bridge end',
-        [Segment('Respective exposed bridge end', BIO_BOTTOM, inferred=True)],
-        label='INFERRED — representative accessible bridge end after PNK',
-        mod5='p')
-    phosphorylated_view.note('selected exposed bridge end',
+    phosphorylated_view = deepcopy(ready.state)
+    phosphorylated_view.strands['bridge and genomic strand'].mod5 = 'p'
+    phosphorylated_view.note('bridge and genomic strand',
                              'One accessible 5′ end is shown. End occupancy and complete population conversion remain unresolved.')
     phosphorylated = g.product('phosphorylated', 'End-phosphorylated bridge-bearing population',
                                K.MOLECULAR,state=phosphorylated_view, inferred=True)

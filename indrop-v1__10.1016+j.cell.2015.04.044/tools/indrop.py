@@ -147,16 +147,23 @@ def v1_plate_oligos(bc1_len: int = V1_BC1_LEN) -> tuple[Construct, Construct]:
                        seg("W1*", W1_STAR, "r3")], name="barcode 2/UMI template"))
 
 
-def rlo_ligation_scene() -> Scene:
-    """Fragmented aRNA 3' end beside the printed 5'-phosphorylated, 3'-C3-blocked RLO."""
+def rlo_stock_scene() -> Scene:
     sc = Scene()
-    sc.strand("aRNA", [Segment("aRNA fragment", "X" * 20, placeholder=True)],
-              label="fragmented antisense RNA")
-    sc.strand("RLO", [Segment("RLO", RLO, "r2")], label="RLO (/5Phos/ … /3SpC3/)",
-              at=26, mod5="p", mod3="C3")
-    sc.ligation_end("aRNA", "aRNA fragment", kind="single-strand", polarity="3-prime",
+    sc.strand("RLO", [seg("RLO", RLO, "r2")], label="RLO (/5Phos/ … /3SpC3/)",
+              mod5="p", mod3="C3")
+    return sc
+
+
+def rlo_ligation_scene(substrate: Scene, stock: Scene) -> Scene:
+    """Local contact of the retained fragment and the blocked RLO stock."""
+    acceptor = substrate.strands["fragmented aRNA"]
+    donor = stock.strands["RLO"]
+    sc = Scene()
+    sc.strand("aRNA", acceptor.segs, label=acceptor.label, mod3="OH")
+    sc.strand("RLO", donor.segs, label=donor.label, mod5=donor.mod5, mod3=donor.mod3)
+    sc.ligation_end("aRNA", acceptor.segs[-1].name, kind="single-strand", polarity="3-prime",
                     owner="substrate", text="aRNA 3′-OH")
-    sc.ligation_end("RLO", "RLO", kind="single-strand", polarity="5-prime",
+    sc.ligation_end("RLO", donor.segs[0].name, kind="single-strand", polarity="5-prime",
                     owner="adapter", text="5′-phosphate RLO end")
     return sc
 
@@ -199,20 +206,22 @@ def v1_retained_rna_parts() -> list[Segment]:
             for part in v1_retained_arna()]
 
 
-def v1_ligated_arna_scene():
+def v1_ligated_arna_scene(substrate: Scene, stock: Scene):
     scene = Scene()
-    parts = v1_retained_rna_parts()
-    scene.strand("ligated aRNA", [*parts, seg("ligated RLO DNA", RLO, "r2")],
-                 mod3="C3", label="selected PE1-bearing aRNA with its DNA ligation oligo")
-    scene.junction("ligated aRNA", "antisense mRNA", "ligated RLO DNA", "sealed aRNA–RLO junction")
+    parts = substrate.strands["fragmented aRNA"].segs
+    donor = stock.strands["RLO"]
+    scene.strand("ligated aRNA", [*parts, *donor.segs],
+                 mod3=donor.mod3, label="selected PE1-bearing aRNA with its DNA ligation oligo")
+    scene.junction("ligated aRNA", parts[-1].name, donor.segs[0].name, "sealed aRNA–RLO junction")
     return scene
 
 
-def v1_second_strand():
+def v1_second_strand(ligated: Scene):
     # The 16-base RT2 suffix pairs to the RLO end. The other four bases
     # are part of the ordered RT primer, not copied from the RLO.
     copied = []
-    for part in reversed(v1_retained_arna()):
+    *rna_parts, donor = ligated.strands["ligated aRNA"].segs
+    for part in reversed(rna_parts):
         if part.name == "V":
             copied.append(replace(anchor("B"), name="copied V"))
         elif part.placeholder:
@@ -221,7 +230,7 @@ def v1_second_strand():
             copied.append(replace(part, name="copied " + part.name, top=revcomp(part.top)))
     return Construct([
         seg("incorporated RT2", V1_RT2, "r2"),
-        seg("copied remainder of RLO", revcomp(RLO[:-16]), "r2"),
+        seg("copied remainder of RLO", revcomp(donor.top[:-16]), "r2"),
         *copied,
     ], name="inDrop v1 second-RT single strand")
 
@@ -471,24 +480,23 @@ def protocol_graph(protocol: str) -> ProtocolGraph:
                     source=SI_LIBRARY)
         fragmented = dephos
         rlo = graph.input("rlo", "RNA ligation oligo " + V1_RLO_WRITTEN, MaterialKind.ADAPTER,
-                          source=boundary, state=Construct([seg("RLO", RLO, "r2")],
-                                                           name="RNA ligation oligo"))
+                          source=boundary, state=rlo_stock_scene())
         ligase = graph.input("rna_ligase", "RNA ligase", MaterialKind.CATALYST)
         ligated = graph.product("rlo_ligated_arna", "RLO-ligated aRNA fragments",
-                                MaterialKind.MOLECULAR, source=boundary, state=v1_ligated_arna_scene())
+                                MaterialKind.MOLECULAR, source=boundary, state=v1_ligated_arna_scene(fragmented.state, rlo.state))
         graph.react("rlo_ligation", "Ligate the blocked RLO to fragmented aRNA",
                     StepKind.LIGATION,
                     ((fragmented, InputRole.TEMPLATE), (rlo, InputRole.STRUCTURAL),
                      (ligase, InputRole.CATALYST)), (ligated,),
                     geometry=AdapterLigationGeometry.known(
-                        "single-strand", rlo_ligation_scene(),
+                        "single-strand", rlo_ligation_scene(fragmented.state, rlo.state),
                         statement="Cell 2015 Table S5 prints the RNA ligation oligo with a 5′ phosphate and a 3′ C3 spacer; the phosphate is the ligation donor for the aRNA 3′ end, and the C3 spacer blocks further ligation at the RLO 3′ end (blocking role inferred). The ligase and conditions follow the cited CEL-Seq/MARS-seq protocol and are not printed."))
         conversion_primer = graph.input("second_rt_primer", "2nd RT primer", MaterialKind.OLIGO,
                                         source=boundary,
                                         state=Construct([seg("2nd RT primer", V1_RT2, "r2")],
                                                         name="2nd RT primer"))
         converted = graph.product("second_cdna", "second-round cDNA", MaterialKind.MOLECULAR,
-                                  source=boundary, state=v1_second_strand())
+                                  source=boundary, state=v1_second_strand(ligated.state))
         graph.react("second_rt", "Reverse-transcribe from the ligated RLO",
                     StepKind.REVERSE_TRANSCRIPTION,
                     ((ligated, InputRole.TEMPLATE), (conversion_primer, InputRole.STRUCTURAL),
