@@ -44,7 +44,8 @@
       "pass_1": null,
       "pass_2": null,
       "reason": "Current standard get_sources retry: PMC preparing-download gate; actual PMCCloud listing contains only3 accessible manuscript objects; registered EuropePMC exact NIHMS supplement mirror403 and Science DOI/suppl landing403. Actual final author PDF links historical sciencemag357/6352/661/suppl/DC1. Relevant final SOM still unrecovered; route barrier, not source absence. Registered final-PDF historical DC1 URL also403. Specific supplementary-workbook DOI found as a bibliographic discovery pointer returns404; original workbook identity/location remains unresolved, not proven absent. Additionalregistered canonicalPMC articles/PMC5894354/bin path404; directScience SOM/workbookcandidatepaths403. Candidate SOM filename is notvalidatedoriginalidentity; actualNIHMS956226 remainsidentifiedsource. This round retried the exact NIHMS956226 PDF URL; it remains inaccessible. The 2017 Science publisher main article PDF does not contain its separate supplemental methods.",
-      "discovered_from": "paper"
+      "discovered_from": "paper",
+      "inspection_scope": "Published Cao et al. Science article mirrored at cole-trapnell-lab.github.io, PDF p. 8 supplementary locator, and Science supporting-material URL. Confirmed that the author mirror ends with the original supplemental link and contains no appended methods. The Science attachment route does not return the PDF."
     },
     {
       "id": "author_preprint",
@@ -473,6 +474,18 @@
       "findings": "Verified the selected preprint-qualified input is plate-transferred recovered tagmented material. Its first extension precedes the two-site PCR diagram. Existing source qualification retained. The published description differs at lysis/pooling. The final procedural supplement remains unresolved for exact equivalence.",
       "deferred": [
         "The published description differs at lysis/pooling. The final procedural supplement remains unresolved for exact equivalence."
+      ]
+    },
+    {
+      "round": "7960",
+      "reviewer": "audit_7960_native_supplement_identity",
+      "date": "2026-12-06",
+      "scope": "Native analytical directly cited unavailable supplement identity and procedural applicability",
+      "documents": 2,
+      "locations": "Published Cao et al. Science article mirrored at cole-trapnell-lab.github.io, PDF p. 8 supplementary locator, and Science supporting-material URL",
+      "findings": "Confirmed that the author mirror ends with the original supplemental link and contains no appended methods. The Science attachment route does not return the PDF.",
+      "deferred": [
+        "The canonical NIHMS956226 supplement and the exact native 2017 supplemental barcode data remain inaccessible. The later 2019 source cannot replace them."
       ]
     }
   ],

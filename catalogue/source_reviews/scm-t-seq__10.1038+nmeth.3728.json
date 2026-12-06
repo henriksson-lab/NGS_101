@@ -136,12 +136,18 @@
       "id": "scbs_full_methods",
       "role": "supplement",
       "locator": "Smallwood PMC4117646 source bundle NIHMS59406-supplement-1.doc (18 MB local binary Word file), plus original JATS and Springer MOESM643 PDF",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "checkpoint_7960_native_sources",
+        "date": "2026-12-06",
+        "locations": "NIHMS59406-supplement-1.doc embedded plates and terminal caption; publisher nmeth.3035 MOESM643 PDF, Supplementary Figures 1, 2 and 13",
+        "finding": "The original Word plates expose analytical results rather than the intended supplementary library Methods. The cited scBS-seq lab procedure remains governed by its defining Methods and scM&T-specific substitutions."
+      },
       "pass_2": null,
       "discovered_from": "scbsseq",
-      "reason": "Manifest-verified NIHMS59406-supplement-1.doc, 14 pages according to document metadata. Catdoc extracted only the Supplementary Figure 13 caption, and isolated LibreOffice export did not create an output. The remaining pages have not been independently inspected."
+      "reason": "The recovered plates cover diagnostic mapping, size profiles, coverage summaries and comparison outputs. They supply no additional native scM&T library chemistry. This inspection does not establish exact Word/PDF equivalence.",
+      "inspection_scope": "Original cached Word document NIHMS59406-supplement-1.doc: analyzed 13 embedded JPEG plates recovered from the original binary, the caption exposed by catdoc, and publisher MOESM643 matching captions for Supplementary Figures 1, 2 and 13."
     }
   ],
   "linked_information": {

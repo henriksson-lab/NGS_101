@@ -148,5 +148,11 @@
     "assessment": "Checks the PE2.0 3′ portion directly on the retained adapter-bearing strand used for both trial and production PCR.",
     "open": "Period compatibility does not identify occupied study molecules or establish PE1.0 availability on a complete first copy.",
     "verification": "Focused selftest and private workflow rendering passed."
+  },
+  "checkpoint_7960_supporting_online_material": {
+    "source_scope": "Science 2009 article DOI 10.1126/science.1181369 Supporting Online Material, author-hosted PDF linked in the source register. Opened the DOI-matched cover and Biotin pull-down and Paired End sequencing, extracted lines 73–81.",
+    "assessment": "The original supplement was readable at the author-hosted route in this pass. It names the adapter family and PCR primer products and distinguishes trial from retained production bead stock, purification and the comparison aliquots. These source-backed roles already appear in the graph.",
+    "open": "Exact adapter oligo orders, occupied ligation junctions and complete acquisition geometry remain unresolved. The separate publisher and PMC download routes did not return this PDF body.",
+    "verification": "No molecular or publication-status change. Rebuilt and tested the existing native graph and checked the source-record schema."
   }
 }

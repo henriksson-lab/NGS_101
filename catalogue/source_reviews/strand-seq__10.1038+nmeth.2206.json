@@ -67,7 +67,8 @@
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "PMC download gate; may duplicate Springer files but not verified."
+      "reason": "PMC download gate; may duplicate Springer files but not verified.",
+      "inspection_scope": "Original NIHMS51847 supplement endpoint, exact published article mirrored at ERIBA Figure 1c, and local publisher MOESM304 PDF. Canonical PMC supplement still inaccessible. Publisher figure identifies the six-base barcode; the declared seven-cycle custom index read is stated in Online Methods. The available Springer supplemental figures have their own locators."
     },
     {
       "id": "historical_illumina",
@@ -133,13 +134,25 @@
       "date": "2026-12-06",
       "documents": 2,
       "scope": "Capped native analytical readout review, separating source acquisition from modeled primer footprints.",
-      "locations": "Published Strand-seq nmeth.2206 associated PMC3580294 Illumina sequencing JATS lines 124\u2013126; 2007\u20132012 Illumina Adapter Sequences, Paired End DNA, PE PCR Primer 1.0.",
+      "locations": "Published Strand-seq nmeth.2206 associated PMC3580294 Illumina sequencing JATS lines 124–126; 2007–2012 Illumina Adapter Sequences, Paired End DNA, PE PCR Primer 1.0.",
       "findings": "The selected acquisition explicitly uses paired 76-base reads and a seven-base intermediate custom read for the six-base barcode. Declare the three source-established roles, keeping barcode width distinct from index acquisition.",
       "deferred": [
         "Exact native sample barcode member per sequenced library."
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "1 focused check and public build. Retrieved the registered 2007–2012 Illumina Adapter Sequences original; local text line 667 identifies PE PCR Primer 1.0. Source oligo guard checked one order with zero failures."
+    },
+    {
+      "round": "7960",
+      "reviewer": "audit_7960_native_supplement_identity",
+      "date": "2026-12-06",
+      "scope": "Native analytical directly cited unavailable supplement identity and procedural applicability",
+      "documents": 3,
+      "locations": "Original NIHMS51847 supplement endpoint, exact published article mirrored at ERIBA Figure 1c, and local publisher MOESM304 PDF",
+      "findings": "Canonical PMC supplement still inaccessible. Publisher figure identifies the six-base barcode; the declared seven-cycle custom index read is stated in Online Methods. The available Springer supplemental figures have their own locators.",
+      "deferred": [
+        "Exact NIHMS supplement contents and relation to each Springer supplement remain unverified."
+      ]
     }
   ]
 }

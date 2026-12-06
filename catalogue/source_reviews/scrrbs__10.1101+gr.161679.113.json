@@ -49,7 +49,8 @@
       "relevance": "relevant",
       "reason": "The original Methods line 109 cites Supplemental Table 5 for a separate nested-PCR assay, but the full publisher supplement is unavailable and may contain other chemistry details; absence of library oligos cannot be certified from it.",
       "pass_2": null,
-      "discovered_from": "article"
+      "discovered_from": "article",
+      "inspection_scope": "Guo et al. Genome Research issue PDF p. 2135 supplementary locator and archived PMC3847781 supplementary ZIP member list. Confirmed the canonical publisher supplement landing route fails and the cached archive ZIP holds only figures and main Table 1 images. Its inventory does not include the named Supplemental Table 5."
     },
     {
       "id": "gu2011",
@@ -161,6 +162,18 @@
         "Full published body of the 2015 detailed successor doi:10.1038/nprot.2015.039."
       ],
       "verification": "The page built, four local self-checks passed, the sequence gate passed, and pairing lint found zero violations."
+    },
+    {
+      "round": "7960",
+      "reviewer": "audit_7960_native_supplement_identity",
+      "date": "2026-12-06",
+      "scope": "Native analytical directly cited unavailable supplement identity and procedural applicability",
+      "documents": 2,
+      "locations": "Guo et al. Genome Research issue PDF p. 2135 supplementary locator and archived PMC3847781 supplementary ZIP member list",
+      "findings": "Confirmed the canonical publisher supplement landing route fails and the cached archive ZIP holds only figures and main Table 1 images. Its inventory does not include the named Supplemental Table 5.",
+      "deferred": [
+        "The original nested-PCR assay table remains unread. Its role is orthogonal validation, with exact study-specific production adapter assignment handled separately."
+      ]
     }
   ],
   "checkpoint_6080_material_check": {

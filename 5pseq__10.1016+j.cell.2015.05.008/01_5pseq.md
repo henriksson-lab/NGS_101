@@ -6,13 +6,13 @@
 
 🟢 Source-positive5PSeq starts50–100µgDNA-freetotalRNA, **directRNA5′PligationwithoutCIP/TAP**, thenpoly(A)enrichment(orrRNAdepletionalternative), RNAfragmentation/randomhexamerRT, streptavidincaptureofcDNAcontainingthe5′ligatedoligo, andIlluminalibraryproduction. This fragment/randomRT/capture route differs fromPAREoligodT/MmeIshort-tagpreparation; sharednative5′Ppopulation alone isnot thedistinction. No exactfragmentreagent/ligase/oligodose/vendorreadoutrecipe isborrowed.
 
-🟢 Figure1A says5′RNAisligatedtoa **DNA/RNAoligocontainingamolecularbarcode**; main141 explicitlycollapsesreadsusingrandombarcodes. Meaning is a randommoleculeUMI, butlength/wholebody/sugarpartition/biotinplacement/readspan areunassembled. RandomhexamersareRTprimingclasses, notadditionalUMIs. SourcecDNAstreptavidincapturedoesnotaloneestablishwhicholigo/strandcarriesbiotin, so thatmolecularlocationremainsunassigned.
+🟢 Figure1A says5′RNAisligatedtoa **DNA/RNAoligocontainingamolecularbarcode**; main141 explicitlycollapsesreadsusingrandombarcodes. This is a random molecular UMI. The associated manuscript alone leaves the oligo composition and read span open. Published Table S2 resolves the oligo order, sugar placement and biotin position below. RandomhexamersareRTprimingclasses, notadditionalUMIs.
 
-🟡 Figure 1A and Methods lines 135–137 support the regional 3′-to-5′ join between the barcode-bearing DNA/RNA oligo and the native RNA 5′ phosphate. The model marks the bond and retains the molecular barcode on the oligo segment. The oligo's 3′ hydroxyl is inferred from bond polarity. Complete oligo sequence, sugar placement, biotin location and occupancy remain unassigned. The subsequent RNA fragmentation is a separate typed step after poly(A) enrichment, with mechanism, conditions and exact fragment ends unassigned. Source5′capcontrol firstusesCIPthenTAP; composite5′cap+5′PcontrolomitsCIPandusesTAP. Theseare separatecontrolbranches, not extraenzymesinthenative5PSeqproduction. Random-fragment/rephosphorylatedRNAcontrolsandCHX/ribosomefractionapplicationbranches also remainseparate.
+🟡 Figure 1A and Methods lines 135–137 support the regional 3′-to-5′ join between the barcode-bearing DNA/RNA oligo and the native RNA 5′ phosphate. The model marks the bond and retains the molecular barcode on the oligo segment. The oligo's 3′ hydroxyl is inferred from bond polarity. Native occupancy remains unassigned. The subsequent RNA fragmentation is a separate typed step after poly(A) enrichment, with mechanism, conditions and exact fragment ends unassigned. Source5′capcontrol firstusesCIPthenTAP; composite5′cap+5′PcontrolomitsCIPandusesTAP. Theseare separatecontrolbranches, not extraenzymesinthenative5PSeqproduction. Random-fragment/rephosphorylatedRNAcontrolsandCHX/ribosomefractionapplicationbranches also remainseparate.
 
 🟢 17ntupstreamstopcodoncoverage and3ntperiodicity areanalysisofexonucleolyticRNAdecayends, notRNase-generated28ntRPFproduction or proofthat everyselectedmoleculewasribosomebound. No mandatorytranslationinhibitororRNaseIfootprintingstep isinserted. PrimarysourceNGSreadmode/cycle/indexvalues remainunassembled.
 
-🟡 Needed: actualSupplementalInformation/detailedprocedureandprimeroriginals fromthissamearticle. Manifest/JATSnames`NIHMS688997-supplement-1.pdf`…`-5.pdf`,`-6.docx`,`-7.xls`, buttheircontentroles areunverified. RequestsrecordtheactualnamedURLandthismappingquestion; no guessedpublisherpath/claimthateverySIischemistry. Directlylinkedauthor5PSeqsite isordinaryunread, notcalledinaccessiblewithoutretrieval. No acceptedabsenceaudit or publiccompleteprotocol.
+🟡 Earlier source inventory, before the publisher supplement was recovered. Manifest/JATSnames`NIHMS688997-supplement-1.pdf`…`-5.pdf`,`-6.docx`,`-7.xls`, buttheircontentroles areunverified. RequestsrecordtheactualnamedURLandthismappingquestion; no guessedpublisherpath/claimthateverySIischemistry. Directlylinkedauthor5PSeqsite isordinaryunread, notcalledinaccessiblewithoutretrieval. No acceptedabsenceaudit or publiccompleteprotocol.
 
 
 🟡 The local private partial graph instantiates only the primary poly(A)-enrichment route after native5P ligation. TotalRNA remains a mixture; the drawn5P molecule is one source substrate class, not all input molecules. Captured cDNA and nonretained fractions remain distinct with unknown recovery. Randomhexamer primers carry no UMI feature; the unlocated randommolecule feature stays on the sourceDNA/RNAoligo chemical metadata. Independent prepared cap-control stocks have unresolved common-sample allocation; capCIP→TAP and compositeTAPwithoutCIP stay outside native production. Controls' downstream libraries, library loading allocations and whole final molecules are not fabricated.
@@ -69,3 +69,14 @@ representative end classes and leave recovery and later control-library
 geometry unresolved.
 
 The native yeast preparation now distinguishes post-PCR HighPrep size selection from a generic cleanup. A retained 300–500 bp class proceeds to the production aliquot, with excluded fractions remaining outside sequencing. [Author-deposited preparation](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1541704)
+
+### Recovered published Supplemental Information
+
+Published Table S2 confirms the 8-base RNA UMI and identifies the
+two P7MPX common-adapter strands. The model pairs those orders and
+shows their compatible 3′ dT at a representative dA-tailed junction.
+The procedure calls the indexed PCR primer PE2_MTX. The table
+lists the corresponding twelve-member family as PE2_MPX. The
+model shows the shared structure and leaves the sample index and
+occupied PCR contacts unassigned.
+[Cell Supplemental Information](https://ars.els-cdn.com/content/image/1-s2.0-S0092867415005565-mmc1.pdf)

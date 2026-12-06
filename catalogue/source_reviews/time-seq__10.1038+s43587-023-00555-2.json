@@ -225,7 +225,8 @@
       "discovered_from": "original",
       "reason": "Original NIH manuscript JATS lines 313–317 links Supplementary Note: Detailed Supplementary Methods; the PMC route is gated in MANIFEST.tsv and direct browser open failed. Publisher MOESM1 (methods) or MOESM3 (cost Table 1) appears to correspond, but byte/version equivalence has not been independently verified.",
       "pass_1": null,
-      "pass_2": null
+      "pass_2": null,
+      "inspection_scope": "Exact PMC11332592 NIHMS2011027 supplemental-note and table endpoints and original Springer MOESM1 PDF title blocks. Both exact manuscript attachment URLs remain inaccessible. Confirmed the accessible published note is explicitly titled Detailed Supplementary Methods and is the existing authority for the selected downstream library scope."
     },
     {
       "id": "pmc_manuscript_table1",
@@ -236,7 +237,8 @@
       "discovered_from": "original",
       "reason": "Original NIH manuscript JATS lines 313–317 links Supplementary Table 1; the PMC route is gated in MANIFEST.tsv and direct browser open failed. Publisher MOESM1 (methods) or MOESM3 (cost Table 1) appears to correspond, but byte/version equivalence has not been independently verified.",
       "pass_1": null,
-      "pass_2": null
+      "pass_2": null,
+      "inspection_scope": "Exact PMC11332592 NIHMS2011027 supplemental-note and table endpoints and original Springer MOESM1 PDF title blocks. Both exact manuscript attachment URLs remain inaccessible. Confirmed the accessible published note is explicitly titled Detailed Supplementary Methods and is the existing authority for the selected downstream library scope."
     }
   ],
   "linked_information": {
@@ -342,6 +344,18 @@
       ],
       "scope": "Bounded molecular transition review of the displayed amplification path.",
       "verification": "3 checks, build and pairing passed; source guard 6 checked, 0 failed"
+    },
+    {
+      "round": "7960",
+      "reviewer": "audit_7960_native_supplement_identity",
+      "date": "2026-12-06",
+      "scope": "Native analytical directly cited unavailable supplement identity and procedural applicability",
+      "documents": 3,
+      "locations": "Exact PMC11332592 NIHMS2011027 supplemental-note and table endpoints and original Springer MOESM1 PDF title blocks",
+      "findings": "Both exact manuscript attachment URLs remain inaccessible. Confirmed the accessible published note is explicitly titled Detailed Supplementary Methods and is the existing authority for the selected downstream library scope.",
+      "deferred": [
+        "The gated manuscript note and workbook remain distinct sources. Content equivalence remains unverified."
+      ]
     }
   ],
   "checkpoint_6080_material_check": {

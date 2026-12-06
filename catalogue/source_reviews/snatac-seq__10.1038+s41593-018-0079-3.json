@@ -103,10 +103,10 @@
     {
       "id": "pmc_mirrors",
       "role": "supplement",
-      "locator": "PMC NIHMS supplemental Table 5 and text/figures download routes",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5862073/bin/NIHMS950173-supplement-Supplemental_table_5.xlsx",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "PMC instance routes remain gated; publisher MOESM5 is on disk, but alternate files were not checked for identity.",
+      "reason": "JATS supplementary entry SD1 explicitly identifies this file as Supplemental Table 5. The PMC delivery did not expose the workbook; publisher MOESM5 provides the study table with PCR and tagmentation oligo sheets and custom sequencing primer rows. This resolves the original Table 5 role without assuming byte identity or dispositions of the separately listed PDF figures.",
       "pass_2": null,
       "discovered_from": "article"
     },

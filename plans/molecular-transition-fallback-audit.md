@@ -4628,3 +4628,14 @@ no preview with both checks clear. A single graph requirement can
 cover several independent source and assembly gaps. Inspect its
 actual scope and resolve the parts supported by the defining route,
 with a current source record for anything still blocking publication.
+
+### Checkpoint 7960 source priorities
+
+Prioritize inaccessible supplements with a specific unresolved library
+step. The Boyle supplement was recoverable from the publisher's article
+asset even though the manuscript attachment remained inaccessible.
+Check whether the publisher or official archive provides an exact
+original for other blocked steps. Confirm the paper identity and
+attachment scope before updating the graph or source record. A
+different revision or a results-only supplement leaves any remaining
+procedural requirement open.

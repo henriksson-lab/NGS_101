@@ -80,12 +80,12 @@
     {
       "id": "pmc_supp_methods",
       "role": "supplement",
-      "locator": "PMC7669735 NIHMS1632906 supplement-1 through supplement-5 PDFs",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/7669735/bin/NIHMS1632906-supplement-1.pdf",
       "availability": "unavailable",
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "PMC gated; possible detailed published methods beyond local JATS."
+      "reason": "Defining JATS maps supplement 1 to Figure S1, whose panel A is the relevant RNA and ATAC library architecture. Supplements 2–5 are separate results figures. The PMC asset and attempted Cell CDN figure route did not expose the actual Figure S1 in this pass. The STAR Methods and separately reviewed Cell Table S1 remain available."
     },
     {
       "id": "pmc_supp_tables",

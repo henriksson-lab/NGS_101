@@ -22,26 +22,31 @@
     {
       "id": "source_2",
       "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/3p-seq__10.1038+nature09616/(manual) nature09616_supp_NIHMS249209-supplement-3.html",
+      "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3057491.1/NIHMS249209-supplement-3.html",
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC3057491.1/NIHMS249209-supplement-3.html",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "pass_1": null,
+      "availability": "read",
+      "relevance": "not_relevant",
+      "pass_1": {
+        "reviewer": "bounded-source-review-7960",
+        "date": "2026-12-06",
+        "locations": "PMC JATS SD3 resource and exact official archive HTML, displayMirtronInfo/displayTable and opening annotation records; compared to publisher MOESM40 HTML member.",
+        "finding": "Both versions display mirtron annotations and read summaries. The archived original independently verifies the downstream analysis scope. No library procedure is drawn from it."
+      },
       "pass_2": null,
-      "source_version": "Publishedoriginaloractualuninspectedmanifesttarget",
-      "reason": "supplementary file (PMC Cloud); no article content (73 characters of text); the publisher's ESM files were fetched, so probably redundant"
+      "source_version": "PMC3057491.1 JATS SD3, NIHMS249209 supplement 3 HTML",
+      "reason": "The archived original is a JavaScript mirtron result display. Sparse plain-text extraction did not establish file loss. Its raw and stripped hashes differ from the publisher HTML; identity and scope were checked on the actual archive response."
     },
     {
       "id": "source_3",
       "role": "supplement",
-      "locator": "/husky/henriksson/NGS101_papers/sources/3p-seq__10.1038+nature09616/(manual) nature09616_supp_NIHMS249209-supplement-3__7615c76bc32c.html",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/3057491/bin/NIHMS249209-supplement-3.html",
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/3057491/bin/NIHMS249209-supplement-3.html",
       "availability": "unavailable",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": null,
       "pass_2": null,
-      "source_version": "Publishedoriginaloractualuninspectedmanifesttarget",
-      "reason": "PMC supplementary file; host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after host cool-down after reCAPTCHA challenge page (5.7 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (5.7 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (5.9 h left; not requested) (5.5 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (5.6 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (6.0 h left; not requested) (5.6 h left; not requested) (6.0 h left; not requested); the publisher's ESM files were fetched, so probably redundant"
+      "source_version": "PMC3057491.1 JATS SD3, NIHMS249209 supplement 3 HTML",
+      "reason": "The PMC delivery route is gated. Its JATS SD3 attachment identity is the same named manuscript supplement inspected through the official Cloud record source_2. Publisher and Cloud byte equivalence is not asserted."
     },
     {
       "id": "source_4",

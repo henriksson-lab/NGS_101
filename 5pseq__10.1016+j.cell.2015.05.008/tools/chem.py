@@ -2,9 +2,9 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, complement_segments, feature, revcomp, workflow_from_protocol_graph, workflow_panel
-from illumina import TRUSEQ_P5_FULL, TRUSEQ_READ2
+from illumina import P7, TRUSEQ_P5_FULL, TRUSEQ_READ2
 from endprep import EndPreparedDuplex, dA_tailed_scene
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView,AnnotationSlot
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView,AnnotationSlot,SourceDiscrepancy,SourceClaim
 from protocol_views import render_annotations
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
@@ -33,6 +33,7 @@ AUTHORITY='One already selected associatedAMNIHMS688997/PMC4461875 main51/135–
 
 PAGE_FILE = '5pseq.html'
 GEO = 'https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1541704'
+TABLE_S2 = 'Pelechano et al. 2015 Cell Supplemental Experimental Procedures and Table S2'
 ADAPTER_DNA = 'CTTTCCCTACACGACGCTCTTCCGAT'
 ADAPTER_RNA = 'CU'
 PRINTED_RANDOM_BASES = 8
@@ -181,41 +182,52 @@ def protocol_graph():
     b.op('add_a', 'INFERRED — opposing 3′ dA overhangs after A addition', S.TAILING,
          (b.stock('tailing_mix', 'NEBNext A-addition reagents'),),
          product='Selected A-tailed bead-bound duplex', state=tailed, inferred=True)
-    adapter = b.stock('common_adapter', 'Annealed P7MPX_linker_for and P7MPX_linker_rev stock',
-                      K.ADAPTER, R.STRUCTURAL)
-    adapted = Scene.duplex([insert], label='Selected duplex interval of the bead-associated library')
-    adapted.note('top', 'The recovered class includes the common adapter. Exact adapter termini and the junction remain open.')
+    paired_body = Segment('P7MPX forward paired body', TRUSEQ_READ2[:-1])
+    terminal_t = Segment('P7MPX terminal dT', TRUSEQ_READ2[-1:],
+                         note='Phosphorothioate bond to the preceding base')
+    reverse_body = Segment('P7MPX reverse body', revcomp(paired_body.top))
+    adapter_view = Scene()
+    adapter_view.strand('P7MPX forward', [paired_body, terminal_t], label='Published P7MPX_linker_for')
+    adapter_view.anneal('P7MPX reverse', [reverse_body], to='P7MPX forward',
+                        pair=(reverse_body.name, paired_body.name), mod5='Phos', mod3='AmC7')
+    adapter_view.overhang('P7MPX forward', terminal_t.name, polarity='3-prime', owner='adapter')
+    adapter = b.stock('common_adapter', 'Annealed P7MPX linker pair from Table S2',
+                      K.ADAPTER, R.STRUCTURAL, state=adapter_view, source=TABLE_S2)
+    adapted = Scene()
+    opposite_insert, = complement_segments((insert,))
+    added_a = Segment('Genomic-side dA', 'A', inferred=True)
+    adapted.strand('forward side', [paired_body, terminal_t, insert],
+                   label='INFERRED — representative sealed adapter junction')
+    adapted.anneal('reverse side', [opposite_insert, added_a, reverse_body], to='forward side',
+                   pair=(reverse_body.name, paired_body.name), mod3='AmC7')
+    adapted.junction('forward side', terminal_t.name, insert.name, 'Representative ligation junction')
+    adapted.junction('reverse side', added_a.name, reverse_body.name, 'Representative ligation junction')
     b.op('library_ligation', 'Ligate the common adapter on the beads', S.LIGATION,
          (adapter, b.stock('library_ligase', 'NEBNext adapter ligation reagents')),
          state=adapted, inferred=True,
-         geometry=AdapterLigationGeometry.unavailable(
-             'The sample records on-bead ligation of the annealed common adapter. Its exact duplex '
-             'end and the sealed junction remain open.', b.x.state))
-    # The later author Table 1 orders are a comparison for the GEO stock names.
-    paired_body = Segment('Later P7MPX forward paired body', TRUSEQ_READ2[:-1])
-    terminal_t = Segment('Later phosphorothioate-linked dT', TRUSEQ_READ2[-1:])
-    reverse_body = Segment('Later reverse phosphorylated body', 'GATCGGAAGAGCACACGTCTGAACTCCAGTCAC')
-    view = Scene()
-    view.strand('P7MPX forward', [paired_body, terminal_t], label='Later author protocol, Table 1')
-    view.anneal('P7MPX reverse', [reverse_body], to='P7MPX forward',
-                pair=(reverse_body.name, paired_body.name), mod5='Phos', mod3='AmC7')
-    g.annotate(DetailView('library_ligation', 'Later author P7MPX adapter reference',
-                          'The later protocol’s reagent setup repeats P7MPX_linker_for, while its '
-                          'Table 1 prints distinct forward and reverse orders. The deposited native '
-                          'sample names a forward/reverse pair. This reference uses the two Table 1 '
-                          'orders, which pair and expose a forward 3′ dT. The native stock sequence '
-                          'and sealed junction remain open.',
-                          state=view))
+         geometry=AdapterLigationGeometry.known(
+             'cohesive', tailed, adapter_view,
+             statement='The published forward and reverse oligos pair and expose a 3′ dT. '
+                       'The illustrated junction uses one complementary dA end; native occupancy is unassigned.'))
     b.clean('post_ligation', 'Wash beads after common adapter ligation')
-    fwd = b.stock('library_pe1', 'PE1.0 amplification primer', K.OLIGO, R.STRUCTURAL)
-    rev = b.stock('library_pe2', 'Indexed PE2_MTX amplification primer', K.OLIGO, R.STRUCTURAL)
+    pe1 = Segment('PE1.0', TRUSEQ_P5_FULL[1:],
+                  note='Published Table S2; terminal phosphorothioate bond')
+    sample_index = Segment('PE2_MPX sample index', 'N' * 6, placeholder=True,
+                           feature=feature('fivepseq.sample', 'sample_index', 'fixed'),
+                           note='Table S2 lists twelve members; the chosen member is unassigned.')
+    pe2 = Construct([Segment('PE2_MPX P7 arm', P7), sample_index,
+                     Segment('PE2_MPX common 3′ arm', TRUSEQ_READ2,
+                             note='Published Table S2; terminal phosphorothioate bond')],
+                    name='Table S2 PE2_MPX primer family')
+    fwd = b.stock('library_pe1', 'Published PE1.0 amplification primer', K.OLIGO, R.STRUCTURAL,
+                  state=Construct([pe1]), source=TABLE_S2)
+    rev = b.stock('library_pe2', 'Published PE2_MPX primer family', K.OLIGO, R.STRUCTURAL,
+                  state=pe2, source=TABLE_S2)
     b.op('library_pcr', 'Amplify the washed bead preparation (15–18 cycles)', S.PCR,
          (fwd, rev, b.stock('library_phusion', 'Phusion High-Fidelity PCR Master Mix with HF buffer')),
          geometry=PCRGeometry.unavailable(
-             b.x.state, reason='The deposited sample names the two PCR inputs. '
-             'Complete orders, index member and sites on the bead-bound precursor remain open.'))
-    later_table = 'Pelechano et al. 2016, PMC4732566 Table 1 and step 68'
-    pe1 = Segment('Later Table 1 PE1.0 footprint', TRUSEQ_P5_FULL, inferred=True)
+             b.x.state, reason='Table S2 establishes PE1.0 and the PE2_MPX primer family. '
+             'The selected index member and occupied sites on the bead-bound precursor remain open.'))
     p5_copy = Segment('Complementary copy of the biotin-primer P5 arm',
                       revcomp(SECOND_STRAND_PRIMER[-len(pe1.top):]), inferred=True)
     pe1_reference = Scene()
@@ -223,10 +235,17 @@ def protocol_graph():
     pe1_reference.anneal('PE1.0', (pe1,), to='P5 copy', pair=(pe1.name, p5_copy.name))
     g.annotate(DetailView(
         'library_pcr', 'INFERRED — PE1.0 contact if the full P5 arm has been copied',
-        later_table + ' identifies the PE1.0 order. The deposited BioNotI-P5-PET primer '
+        TABLE_S2 + ' identifies the PE1.0 order. BioNotI-P5-PET '
         'introduces the P5 arm. A full complementary copy can bind PE1.0, but its '
         'presence in the native bead-bound first-cycle input remains unresolved.',
         state=pe1_reference))
+    g.annotate(SourceDiscrepancy(
+        'library_pcr', 'Indexed PCR primer names differ',
+        (SourceClaim('Published Supplemental Experimental Procedures', 'PE2_MTX'),
+         SourceClaim('Published Table S2', 'PE2_MPX_01 through PE2_MPX_12')),
+        'Use the ordered PE2_MPX family from Table S2.',
+        'Both source locations describe the indexed primer paired with PE1.0.',
+        'The specific member used for the selected sample remains unassigned.'))
     size_source = 'Author-deposited S. cerevisiae GSM1541704 in GSE63120, extraction protocol'
     beads = g.input('library_size_selection_condition', 'HighPrep beads for the 300–500 bp library',
                     K.SELECTION, source=size_source)
@@ -275,7 +294,7 @@ def protocol_graph():
         g.declare_reviewed_scope((name+'_rna', name+'_tap', name+'_tap_stock'), control_source)
         g.mark_terminal(Terminal(b.x.id, Disposition.UNRESOLVED,
                                  'Separate control preparation. Its later library is outside this view.'))
-    g.add_source_item(SourceItem('identifier_and_fate_scope','AssociatedAMFig1Acaption385DNA/RNAoligowithmolecularbarcode andmain141randombarcodecollapse establishmoleculeUMImeaning only.','Deposited oligo order and biotin-bearing primer are scoped to GSM1541704. The full study library geometry and original supplements remain open.'));return g
+    g.add_source_item(SourceItem('identifier_and_fate_scope','AssociatedAMFig1Acaption385DNA/RNAoligowithmolecularbarcode andmain141randombarcodecollapse establishmoleculeUMImeaning only.','Deposited oligo order and biotin-bearing primer are scoped to GSM1541704. Published Table S2 now establishes the ordered oligos. The full study library geometry and sample index assignments remain open.'));return g
 
 
 def render_page():
@@ -286,9 +305,9 @@ def render_page():
     return '\n'.join((
         head(title), '<main class="wrap"><h1>' + title + '</h1>',
         '<p><a href="01_5pseq.html">Research notes</a></p>',
-        info('Private diagram of the source native 5′ phosphate route. The deposited '
-             'rP5_RND order contains eight variable RNA bases. Exact finishing oligos '
-             'and acquisition remain open.'),
+        info('Private diagram of the native 5′ phosphate route. Published Table S2 '
+             'shows the rP5_RND order, common adapter pair and PCR primer family. '
+             'The sample index member and full acquisition remain open.'),
         workflow_panel(workflow_from_protocol_graph(graph, 'native_library')),
         render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
         '<h2>Separate 5′ end controls</h2>',

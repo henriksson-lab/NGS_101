@@ -91,7 +91,8 @@
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Linked from original Broad Single Cell Portal SCP354 page as published Science supporting materials; get_sources returned HTTP 403, alternate science.org DOI/suppl endpoint also Cloudflare 403. Could differ from preprint table."
+      "reason": "Linked from original Broad Single Cell Portal SCP354 page as published Science supporting materials; get_sources returned HTTP 403, alternate science.org DOI/suppl endpoint also Cloudflare 403. Could differ from preprint table.",
+      "inspection_scope": "Science aaw1219 publisher supplement endpoint and Broad author-linked SCP354 original landing. Science supplement redirects to a Cookie Absent page. The author deposit still points to the original old-host supplement. The associated manuscript DOCX supplies a distinct source version."
     },
     {
       "id": "illumina_xt_15031942_rev_e_comparator",
@@ -310,6 +311,18 @@
       "findings": "Made the measured final-library concentration available to dilution via an analytical result from a separate aliquot, while the production stock stays on its own path. Exact native N700 member and occupied early-cycle contacts remain open.",
       "deferred": [
         "Exact native N700 member and occupied early-cycle contacts remain open."
+      ]
+    },
+    {
+      "round": "7960",
+      "reviewer": "audit_7960_native_supplement_identity",
+      "date": "2026-12-06",
+      "scope": "Native analytical directly cited unavailable supplement identity and procedural applicability",
+      "documents": 2,
+      "locations": "Science aaw1219 publisher supplement endpoint and Broad author-linked SCP354 original landing",
+      "findings": "Science supplement redirects to a Cookie Absent page. The author deposit still points to the original old-host supplement. The associated manuscript DOCX supplies a distinct source version.",
+      "deferred": [
+        "Original Science Methods and all table identity comparisons remain open. No read files were sampled."
       ]
     }
   ]

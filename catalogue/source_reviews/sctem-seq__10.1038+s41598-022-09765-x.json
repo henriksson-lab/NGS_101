@@ -93,7 +93,7 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8986802/bin/41598_2022_9765_MOESM1_ESM.docx",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Relevant supplementary DOCX is missing due source-fetch size/access gate."
+      "reason": "PMC, publisher-standard Springer asset URL and PMC Cloud object route did not expose the original DOCX. Final Library preparation Methods points to this attachment for Figure S2A, the first-generation PCR and subsequent indexing architecture. Separately available MOESM2 Tables S1/S2 report actual oligo rows and do not replace the figure."
     },
     {
       "id": "smartseq2",

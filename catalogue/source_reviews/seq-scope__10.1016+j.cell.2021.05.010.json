@@ -54,7 +54,7 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8238917/bin/NIHMS1704034-supplement-1.pdf",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "PMC download gate; supplement not yet read or ruled out."
+      "reason": "Defining JATS SD1 and the Figure S1 caption identify panel B as the native 2nd-Seq library workflow. The PMC instance attachment and attempted Cell PDF asset routes did not expose the plate. The separately retrieved publisher CSV/XLSX attachments are marker and analysis data and do not substitute for the chemistry diagram."
     },
     {
       "id": "published_supp_2",
@@ -147,9 +147,16 @@
       "id": "published_supp_12",
       "role": "supplement",
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/8238917/bin/NIHMS1704034-supplement-12.xlsx",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "PMC download gate; supplement not yet read or ruled out."
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Publisher CDN Table S5 is available in the verified manifest. The workbook has four figure-named sheets and cell-type marker lists as described in the defining JATS SD12 label. It does not specify native 2nd-Seq chemistry.",
+      "original": "https://ars.els-cdn.com/content/image/1-s2.0-S0092867421006279-mmc5.xlsx",
+      "pass_1": {
+        "reviewer": "checkpoint_7960_native_sources",
+        "date": "2026-12-06",
+        "locations": "Published Cell mmc5 XLSX, four sheet labels and header/category rows; defining PMC8238917 JATS SD12 caption",
+        "finding": "The exact publisher version contains cell-type marker names for spatial figures. The distinct unavailable Figure S1 B remains the target for the chemistry diagram."
+      }
     },
     {
       "id": "preprint_data_1",

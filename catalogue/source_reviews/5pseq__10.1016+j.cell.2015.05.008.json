@@ -3,6 +3,20 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "published_cell_mmc1",
+      "role": "supplement",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S0092867415005565-mmc1.pdf",
+      "source_version": "Cell volume 161 published Supplemental Information; PII S0092867415005565",
+      "pass_1": {
+        "reviewer": "bounded-source-review-7960",
+        "date": "2026-12-06",
+        "locations": "Supplemental Experimental Procedures, Library Construction, and Table S2, rendered PDF p. 7",
+        "finding": "The edition maps rP5_RND and BioNotI–P5–PET to the native route, confirms the two common adapter strands and identifies PE1.0 and twelve indexed PE2_MPX orders. The Methods spelling MTX differs from the MPX row labels. Sample-specific index assignment remains open."
+      }
+    },
+    {
       "id": "source_0",
       "role": "defining",
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC4461875.1/PMC4461875.1.xml",

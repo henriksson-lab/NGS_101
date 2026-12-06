@@ -51,10 +51,10 @@
     {
       "id": "published_supp",
       "role": "supplement",
-      "locator": "Science 2020 NIHMS1652075 manuscript_supplementary.pdf",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/7785298/bin/NIHMS1652075-supplement-manuscript_supplementary.pdf",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "Original publisher/PMC supplement is gated in family MANIFEST; mirrored Table S7 is available but full method supplement not checked.",
+      "reason": "The final article PDF hosted by the authors, Online Materials and Methods, confirms that full supplementary materials and protocols.io are distinct sources. Neither the PMC instance attachment nor the attempted Science supplementary delivery route provided the procedure PDF in this pass. Table S7 and the protocols.io original remain separately inspected.",
       "pass_2": null,
       "discovered_from": "paper"
     },
