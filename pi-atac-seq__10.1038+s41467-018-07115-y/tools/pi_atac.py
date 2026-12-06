@@ -99,11 +99,17 @@ def protocol_graph():
  gap_pol = graph.input("gap_fill_polymerase", "Polymerase in the NEBNext High Fidelity PCR Master Mix",
                        MaterialKind.CATALYST)
  pcr_inputs = ((i5, InputRole.STRUCTURAL), (i7, InputRole.STRUCTURAL), (gap_pol, InputRole.CATALYST))
+ carried = tuple(
+     (graph.product("after_gap_fill_" + reagent.id, reagent.label, reagent.kind,
+                    state=reagent.state), role)
+     for reagent, role in pcr_inputs
+ )
  filled_body=gap_filled_reference()
  filled=graph.product("gap_filled","representative gap-filled tagmented fragment",MaterialKind.MOLECULAR,
                       state=Scene.duplex(list(filled_body)),chemical_state=filled_body,inferred=True)
  graph.react("gap_fill","INFERRED — fill transposition gaps during the 72 °C opening PCR hold",StepKind.EXTENSION,
-             ((released,InputRole.TEMPLATE), *pcr_inputs),(filled,))
+             ((released,InputRole.TEMPLATE), *pcr_inputs),
+             (filled, *(reagent for reagent, _ in carried)))
  final=final_library(insert_nt=24+2*nx.TAGMENTATION_GAP)
  reference=PCRGeometry.exact(filled_body,
      PCRPrimer("Buenrostro Ad1.1 reference",AD1_REFERENCE,anneal_nt=AD1_FOOTPRINT,inferred=True),
@@ -112,7 +118,7 @@ def protocol_graph():
  library=graph.product("library",final.name,MaterialKind.LIBRARY,state=final,
                        inferred=True,source=inferred_source)
  graph.react("indexed_pcr","Amplify with well-specific barcoding primers: 20 cycles",StepKind.PCR,
-             ((filled,InputRole.TEMPLATE), *pcr_inputs),(library,),
+             ((filled,InputRole.TEMPLATE), *carried),(library,),
              geometry=PCRGeometry.unavailable(
                  filled.state, reason='The opening hold acts on the released DNA. The exact '
                  'well-specific primer orders and occupied sites remain unresolved.'))

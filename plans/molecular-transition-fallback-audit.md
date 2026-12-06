@@ -5298,3 +5298,11 @@ Check how the selected strand and actual primer-bearing stock reach each
 source PCR. A local footprint must belong to a retained strand or a
 clearly labeled conditional copy. Clarify which events precede PCR and
 which occur inside it, particularly when a stock is added only once.
+
+### Checkpoint 9360 check which stock supplies the first PCR copy
+
+Follow the selected molecule and the actual primer-bearing reagent into
+each unresolved PCR. Where the source supports an initiating footprint,
+check it on the retained strand and keep later contacts conditional
+until the relevant copy is established. Where only the reagent name is
+known, keep the exact order and binding position open.

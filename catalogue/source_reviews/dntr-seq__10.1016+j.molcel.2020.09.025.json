@@ -158,6 +158,18 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "4 focused checks; private build and pairing lint; graph lacks sequenced terminal"
+    },
+    {
+      "round": "checkpoint-9360",
+      "reviewer": "checkpoint-9360-root",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "PCR reagent carry-through and retained strand contact",
+      "locations": "Published DNTR-seq STAR Methods baseline RNA route and author protocols.io V.2 pp. 10–11, cDNA preamplification recipe",
+      "findings": "Carried IS_PCR, KAPA and nucleotides from the prepared mix through the exonuclease hold into PCR. Supplied the retained post-hold cDNA class to the geometry.",
+      "deferred": [
+        "Native post-hold strands and occupied primer sites remain open. The V.2 comparison does not revise the published cycle programme."
+      ]
     }
   ],
   "linked_information": {

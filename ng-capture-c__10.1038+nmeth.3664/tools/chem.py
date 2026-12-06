@@ -233,10 +233,6 @@ def protocol_graph() -> ProtocolGraph:
     beads = graph.input("streptavidin_beads",
                         "M270 streptavidin beads with SeqCap EZ wash buffers (47 °C stringent washes)",
                         MaterialKind.SELECTION)
-    lm_polymerase = graph.input(
-        "post_capture_pcr_mix",
-        "SeqCap EZ Post-Capture LM-PCR master mix (18 cycles) or KAPA mix from SeqCap EZ accessory kit v2 (14 cycles)",
-        MaterialKind.CATALYST)
     lm_forward = graph.input("post_capture_primer_1", "SeqCap EZ Post LM-PCR oligo, first of pair (sequence not printed)",
                              MaterialKind.OLIGO)
     lm_reverse = graph.input("post_capture_primer_2", "SeqCap EZ Post LM-PCR oligo, second of pair (sequence not printed)",
@@ -299,6 +295,11 @@ def protocol_graph() -> ProtocolGraph:
         graph.declare_reviewed_scope((*wash_scope, water.id, resuspend), source)
         bound = suspended
         last = n == 2
+        lm_polymerase = graph.input(
+            f"round{n}_post_capture_pcr_mix",
+            "SeqCap EZ Post-Capture LM-PCR master mix or KAPA accessory kit v2 mix",
+            MaterialKind.CATALYST, source=source)
+        graph.declare_reviewed_scope((lm_polymerase.id,), source)
         amplified = graph.product(
             f"capture_round{n}_amplified", f"Round-{n} PCR mixture with amplified and residual material",
             MaterialKind.MOLECULAR, state=final)
@@ -311,8 +312,9 @@ def protocol_graph() -> ProtocolGraph:
                      (lm_polymerase, InputRole.CATALYST)), (amplified,),
                     geometry=PCRGeometry.unavailable(
                         bound.state, reason=(
-                            "Figure 1a identifies the P5 and P7 adapter regions used for PCR from beads. "
-                            "The exact SeqCap primer oligos and footprints on those regions remain unassigned.")))
+                            "The resuspended washed beads are the selected template for this round. "
+                            "The supplement names the Post LM-PCR oligos without resolving their orders "
+                            "or occupied registers on the captured library.")))
         cleanup_id = f"post_capture_cleanup_{n}"
         cleanup_beads = graph.input(cleanup_id + "_beads", "AMPure XP", MaterialKind.SELECTION)
         recovered = graph.product("sequencing_library" if last else "first_capture_eluate",
@@ -350,7 +352,7 @@ def protocol_graph() -> ProtocolGraph:
         model_choice="The model encodes no fold-enrichment value; the two capture rounds are drawn without a yield claim.",
         evidence="Both values are printed in the open-access accepted manuscript; the paywalled publisher version of the main text was not inspected.",
         uncertainty="Which maximum belongs to which experiment, and whether the published version harmonizes the numbers, is unresolved."))
-    graph.declare_reviewed_scope(("fixed_chromatin","primary_restriction_enzyme","primary_digest","proximity_ligase","proximity_ligation","crosslink_reversal","reverse_crosslinks","sonication","sonicate","end_repair_enzymes","end_repair","a_tailing_enzyme","da_tail","illumina_adapters","adapter_ligase","adapter_ligation","pcr_polymerase","index_forward_primer","index_reverse_primer","index_pcr","streptavidin_beads","post_capture_pcr_mix","post_capture_primer_1","post_capture_primer_2","capture_oligo_round1","hybridization_blockers_round1","capture_hybridization_round1","capture_round1_step","post_capture_pcr_round1","capture_oligo_round2","hybridization_blockers_round2","capture_hybridization_round2","capture_round2_step","post_capture_pcr_round2","sequencing_library"),source)
+    graph.declare_reviewed_scope(("fixed_chromatin","primary_restriction_enzyme","primary_digest","proximity_ligase","proximity_ligation","crosslink_reversal","reverse_crosslinks","sonication","sonicate","end_repair_enzymes","end_repair","a_tailing_enzyme","da_tail","illumina_adapters","adapter_ligase","adapter_ligation","pcr_polymerase","index_forward_primer","index_reverse_primer","index_pcr","streptavidin_beads","post_capture_primer_1","post_capture_primer_2","capture_oligo_round1","hybridization_blockers_round1","capture_hybridization_round1","capture_round1_step","post_capture_pcr_round1","capture_oligo_round2","hybridization_blockers_round2","capture_hybridization_round2","capture_round2_step","post_capture_pcr_round2","sequencing_library"),source)
     return graph.require_publishable()
 
 

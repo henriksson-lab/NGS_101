@@ -92,14 +92,14 @@ def i7_primer() -> Construct:
         seg("Read 2 arm", il.TRUSEQ_READ2, "r2")], name="NEBNext i701; terminal *T")
 
 
-def indexing_contacts() -> Scene:
+def indexing_contacts(opened: OpenedDumbbell = OPENED_LIBRARY) -> Scene:
     """Check contacts on a USER-opened strand and its inferred copy."""
-    target = END_PREP.three_prime_overhang + OPENED.left_arm
+    target = END_PREP.three_prime_overhang + opened.right.left_arm
     p7, index, arm = i7_primer().segments
     contact = arm.top[-len(target):]
     scene = Scene()
     scene.strand("USER-opened strand", [
-        seg("insert", "X" * 42, placeholder=True),
+        *opened.closed.insert,
         seg("insert dA + USER-opened Read 2 arm", target, "r2"),
     ])
     scene.anneal("i701", [
@@ -108,7 +108,7 @@ def indexing_contacts() -> Scene:
     ], to="USER-opened strand", pair=("terminal junction contact", "insert dA + USER-opened Read 2 arm"), unpaired=("P7", "i701", "unpaired Read 2 extension"))
     p5, index, arm = i5_primer().segments
     scene.strand("Copied arm", [
-        seg("copied Read 1 arm", revcomp(OPENED.right_arm), "r1", inferred=True),
+        seg("copied Read 1 arm", revcomp(opened.left.right_arm), "r1", inferred=True),
     ], label="INFERRED copy of opposite opened arm")
     scene.anneal("i501", [p5, index, arm], to="Copied arm",
                  pair=("Read 1 arm", "copied Read 1 arm"), unpaired=("P5", "i501"))
@@ -204,11 +204,13 @@ def protocol_graph():
                  (i7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(amplified,),
                 geometry=PCRGeometry.unavailable(
                     opened.state, reason="The recovered USER-opened library enters this reaction. "
-                    "The complete founding-cycle duplex remains unresolved."))
+                    "i701 contacts the opened strand across the dA junction. The i501 example "
+                    "is on a copied arm; the complete founding-cycle duplex remains unresolved."),
+                source=SOURCE)
     graph.annotate(DetailView("index_pcr", "INFERRED — native-arm and copied-arm contacts",
                               "i701 crosses the dA junction on the representative opened strand. "
                               "The i501 reference requires a copy of the opposite opened arm.",
-                              state=indexing_contacts()))
+                              state=indexing_contacts(opened.state)))
     library=_cleanup(graph,reviewed,"pcr_cleanup","Clean up the PCR reaction (0.9X beads, elute 0.1X TE)",
                      amplified,"0.9X SPRIselect or NEBNext Sample Purification Beads",
                      "PCR supernatant (primers and small products)",final.name,

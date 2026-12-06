@@ -201,8 +201,8 @@ def protocol_graph():
         Segment('Adapter-bearing amplified DNA; bases and ends unresolved', '[Adapter-bearing amplified DNA; bases and ends unresolved]', placeholder=True)
     ], label='Paired amplified CC-seq DNA',
         unpaired=("Adapter-bearing amplified DNA; bases and ends unresolved'",)), geometry=PCRGeometry.unavailable(
-        b.x.state, reason='The Methods identify the primer roles and the 15 μL template aliquot. '
-        'The exact primer sequences, paired positions and complete library remain unassembled.'))
+        b.x.state, reason='The retained 15 μL P5-ligated stock enters the enrichment PCR. '
+        'The named P5/P7 primer roles do not resolve exact orders or founding footprints on that stock.'))
     b.op('pcr_dilution', 'Dilute the amplified library with 50 μL of 10 mM Tris-HCl',
          S.GENERIC, (b.cond('pcr_dilution_buffer', '10 mM Tris-HCl'),), state=b.x.state)
     b.clean('pcr_clean', 'Isolate amplified DNA with AMPure XP at 84:100 beads to input '

@@ -278,7 +278,10 @@ def protocol_graph():
                  (i7, InputRole.STRUCTURAL), (pcr_mix, InputRole.CATALYST)), (amplified,),
                 geometry=PCRGeometry.unavailable(
                     stopped.state,
-                    reason="The guide gives primer roles. The study's loaded ends and actual contacts are open."),
+                    reason="This input is the neutralized tagmentation preparation from the selected "
+                           f"{prefix.upper()} branch. The Nextera XT guide identifies index-primer roles, "
+                           "but the original transposase-loaded strands and selected primer orders "
+                           "do not establish occupied sites in this preparation."),
                 source=source + "; " + guide)
         beads = g.input(prefix + "_xt_cleanup_beads", "Post-PCR bead cleanup", MaterialKind.SELECTION, source=guide)
         library = g.product(prefix + "_library", "Individually indexed " + prefix + " library",

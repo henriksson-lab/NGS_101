@@ -262,7 +262,9 @@ def protocol_graph():
     g.react("preamp_pcr", "Amplify both modalities in the same program for seven cycles",
             StepKind.PCR, ((filled, InputRole.TEMPLATE), *remaining), (preamp,),
             geometry=PCRGeometry.unavailable(filled.state,
-                reason="Rev G names PN-2000271 as one stock; individual primer identities and locations remain unassigned."))
+                reason="The filled ATAC and cDNA molecules share one reaction. Rev G identifies "
+                       "one carried PN-2000271 stock; branch-specific primer identities and sites remain open."),
+            source="CG000338 Rev G §4.1, Pre-amplification PCR")
     atac=g.product("atac_branch","40 µl pre-amplified aliquot for ATAC",MaterialKind.MOLECULAR,state=preamp.state)
     rna=g.product("rna_branch","35 µl pre-amplified aliquot for cDNA amplification",MaterialKind.MOLECULAR,state=preamp.state)
     split_source = "CG000338 Rev G Step 4 overview and §§5.1 and 6.1"
@@ -277,7 +279,9 @@ def protocol_graph():
                           "cdna_forward", "cdna_reverse", "Step 6.1")
     camp=g.input("cdna_amp","Amp Mix PN-2000047",MaterialKind.CATALYST)
     cdna=g.product("cdna","amplified cell-barcoded cDNA",MaterialKind.MOLECULAR,state=molecule("Multiome cDNA",(role("cell barcode"),role("UMI"),role("cDNA"))))
-    g.react("cdna_amplification","Amplify barcoded cDNA",StepKind.PCR,((rna,InputRole.TEMPLATE),(cf,InputRole.STRUCTURAL),(cr,InputRole.STRUCTURAL),(camp,InputRole.CATALYST)),(cdna,),geometry=PCRGeometry.unavailable(rna.state,reason="cDNA Primers PN-2000089 are named but not printed in CG000338 Rev G."))
+    g.react("cdna_amplification","Amplify barcoded cDNA",StepKind.PCR,((rna,InputRole.TEMPLATE),(cf,InputRole.STRUCTURAL),(cr,InputRole.STRUCTURAL),(camp,InputRole.CATALYST)),(cdna,),geometry=PCRGeometry.unavailable(rna.state,reason="The allocated cDNA preparation carries products of shared pre-amplification. "
+                   "Rev G names PN-2000089 but does not establish ordered primer ends and contacts "
+                   "on that cDNA population."),source="CG000338 Rev G §6.1")
     def double_sided_selection(prefix, material_label, sample, section, second_cut, output_kind):
         source = f"CG000338 Rev G §{section}, double-sided SPRIselect"
         first = g.input(prefix + "_first_beads", "SPRIselect, first 0.6× cut",

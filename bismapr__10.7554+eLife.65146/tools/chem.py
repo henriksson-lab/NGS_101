@@ -132,14 +132,20 @@ def amplify(g, x):
             (mixture,), changes_molecule=False, source=source)
     treated = g.product('udg_product', 'Selected adapter-bearing template and uracil excision products in one PCR mixture',
                         K.MOLECULAR, state=HybridPopulation('udg', mixture.state.strands['top'].segs[0]))
+    carried = tuple(
+        (g.product(stock.id + '_carried', stock.label + ' carried in the same PCR mixture',
+                   stock.kind, state=stock.state), port)
+        for stock, port in native_pcr_ports
+    )
     g.react('udg', 'Excise uracil from marked DNA and adapter hairpins within the PCR mixture',
-            S.DIGESTION, ((mixture, R.TEMPLATE), (udg, R.CATALYST)), (treated,), source=source)
+            S.DIGESTION, ((mixture, R.TEMPLATE), (udg, R.CATALYST)),
+            (treated, *(stock for stock, _ in carried)), source=source)
     out = g.product('pcr_product', 'Source dual-indexed DNA library and remaining reaction species',
                     K.LIBRARY, state=unassembled('amplified library and residual original templates/cleaved species'))
     g.react('pcr', 'Amplify with the Q5 and barcode primers already present',
-            S.PCR, ((treated, R.TEMPLATE), *native_pcr_ports), (out,),
-            geometry=PCRGeometry.unavailable(treated.state, reason='The historical adapter and '
-                                            'primer geometry are unassembled.'), source=source)
+            S.PCR, ((treated, R.TEMPLATE), *carried), (out,),
+            geometry=PCRGeometry.unavailable(treated.state, reason='The same reaction carries UDG-treated DNA, Q5 and the earlier barcode pair. '
+                                            'The historical adapter arms and exact 3′ primer sites remain open.'), source=source)
     g.declare_reviewed_scope(('assemble_pcr_mixture',), source)
     return out
 

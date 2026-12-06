@@ -303,7 +303,9 @@ def graph_for_branch(branch='vivo',trim=True):
     ], label='Selected amplified DNA duplex')
     library=g.product('pcr_product','Actual source amplified DNA library and reaction companions; complete assembly unreviewed',
                       K.LIBRARY,state=amplified_duplex)
-    g.react('pcr_boundary','Source library PCR on circularized cDNA',S.PCR,((stopped,R.TEMPLATE),(pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(pe,R.CATALYST),(pn,R.STRUCTURAL),(pb,R.CONDITION)),(library,),geometry=PCRGeometry.unavailable(stopped.state, reason='PCR consumes the heat-stopped circularization mixture. The targeted PCR described at the cited reference does not resolve the circular-library primer geometry.'))
+    g.react('pcr_boundary','Source library PCR on circularized cDNA',S.PCR,((stopped,R.TEMPLATE),(pf,R.STRUCTURAL),(pr,R.STRUCTURAL),(pe,R.CATALYST),(pn,R.STRUCTURAL),(pb,R.CONDITION)),(library,),geometry=PCRGeometry.unavailable(stopped.state, reason='The heat-stopped circularization mixture enters PCR directly. The selected closed cDNA and '
+                    'any linear carryover have unresolved primer sites. The cited targeted PCR does not identify this library pair.'),
+            source='Published SHARC-exo Methods, cDNA circularization and library generation')
     size_source = 'Published SHARC-exo Methods, cDNA circularization and library generation'
     gel = g.input('library_native_gel', '6% native TBE gel', K.SELECTION)
     selected_band = g.product('library_gel_band', 'Excised library gel region at 175 bp and above',

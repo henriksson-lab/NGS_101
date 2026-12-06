@@ -170,30 +170,39 @@ def protocol_graph():
     preamp_source = rna_source + '; author protocols.io V.2, Oligonucleotides, cross-checks IS_PCR order'
     primer_view = Scene()
     primer_view.strand('IS_PCR', [Segment('Published IS_PCR', 'AAGCAGTGGTATCAACGCAGAGT')])
-    primer = graph.input('mrna_is_pcr', 'IS_PCR primer species', MaterialKind.OLIGO,
-                         state=primer_view, source=preamp_source)
-    mix = graph.input('mrna_preamp_mix', 'KAPA HiFi HotStart ReadyMix plus lambda exonuclease',
+    mix = graph.input('mrna_preamp_mix', 'KAPA HiFi HotStart ReadyMix, IS_PCR primer and lambda exonuclease',
                       MaterialKind.MOLECULAR, source=rna_source)
+    primer = graph.product('mrna_is_pcr', 'IS_PCR primer species from the preamplification mix',
+                           MaterialKind.OLIGO, state=primer_view, source=preamp_source)
     polymerase = graph.product('mrna_preamp_pol', 'KAPA polymerase from the preamplification mix',
                                MaterialKind.CATALYST)
     dntps = graph.product('mrna_preamp_nt', 'Nucleotides from the same ReadyMix', MaterialKind.MOLECULAR)
     exonuclease = graph.product('mrna_preamp_exo', 'Lambda exonuclease from the same reaction mix',
                                 MaterialKind.CATALYST)
     graph.react('identify_preamp_components', 'Identify the constituents of the preamplification mix',
-                StepKind.GENERIC, ((mix, InputRole.TEMPLATE),), (polymerase, dntps, exonuclease),
-                changes_molecule=False, source=rna_source)
+                StepKind.GENERIC, ((mix, InputRole.TEMPLATE),), (polymerase, dntps, exonuclease, primer),
+                changes_molecule=False, source=preamp_source)
+    precursor = Scene()
+    precursor.strand('cDNA', [Segment('Cytosolic cDNA', '[cDNA; terminal order unassigned]', placeholder=True)],
+                     label='Cytosolic cDNA after the lambda exonuclease hold')
     incubated = graph.product('mrna_exo_product', 'cDNA preparation after the lambda exonuclease hold',
-                              MaterialKind.MOLECULAR)
+                              MaterialKind.MOLECULAR, state=precursor)
+    held_polymerase = graph.product('mrna_held_preamp_pol', 'Co-present KAPA polymerase', polymerase.kind)
+    held_dntps = graph.product('mrna_held_preamp_nt', 'Co-present nucleotides', dntps.kind)
+    held_primer = graph.product('mrna_held_is_pcr', 'Co-present IS_PCR primer', primer.kind,
+                                state=primer.state)
     graph.react('mrna_exonuclease_hold', 'Hold the preamplification mixture with lambda exonuclease',
-                StepKind.DIGESTION, ((stopped, InputRole.TEMPLATE), (exonuclease, InputRole.CATALYST)),
-                (incubated,), source=rna_source)
+                StepKind.DIGESTION, ((stopped, InputRole.TEMPLATE), (exonuclease, InputRole.CATALYST),
+                                      (polymerase, InputRole.CATALYST), (dntps, InputRole.STRUCTURAL),
+                                      (primer, InputRole.STRUCTURAL)),
+                (incubated, held_polymerase, held_dntps, held_primer), source=preamp_source)
     preamplified = graph.product('mrna_preamplified', 'Preamplified cDNA for bead cleanup',
                                  MaterialKind.MOLECULAR)
     graph.react('mrna_preamplification', 'Preamplify cDNA using 21 cycles and one IS_PCR species',
-                StepKind.PCR, ((incubated, InputRole.TEMPLATE), (primer, InputRole.STRUCTURAL),
-                               (polymerase, InputRole.CATALYST), (dntps, InputRole.STRUCTURAL)),
+                StepKind.PCR, ((incubated, InputRole.TEMPLATE), (held_primer, InputRole.STRUCTURAL),
+                               (held_polymerase, InputRole.CATALYST), (held_dntps, InputRole.STRUCTURAL)),
                 (preamplified,), geometry=PCRGeometry.unavailable(
-                    Scene(), symmetric_species=True, reason='The selected native cDNA terminal '
+                    incubated.state, symmetric_species=True, reason='The selected native cDNA terminal '
                     'products and occupied primer sites after exonuclease treatment remain open.'),
                 source=rna_source)
     stock = preamplified

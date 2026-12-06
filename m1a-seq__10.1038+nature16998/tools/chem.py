@@ -267,7 +267,7 @@ def graph_for_branch(rearranged=True, *, elution_method='competitive'):
             S.PCR, ((precursor, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
                     (enzyme, R.CATALYST)), (amplified,),
             geometry=PCRGeometry.unavailable(precursor.state,
-                reason='The comparator supplies primer classes. Native occupied adapter and primer sites remain open.'),
+                reason='The published kit assignment is to first-strand synthesis. This enrichment uses a comparator recovery and primer inventory. The reference first contact and daughter contact do not establish native primer sites.'),
             source=finish_source)
     index_arm = Construct([Segment('Fixed 3′ arm of the indexed PCR primer', TRUSEQ_READ2)],
                           name='Vendor index-primer contact arm')

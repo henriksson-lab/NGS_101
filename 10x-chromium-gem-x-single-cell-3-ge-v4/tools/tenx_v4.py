@@ -209,7 +209,10 @@ def protocol_graph():
     graph.react("index_pcr", "Select the barcode-bearing end and add sample indexes (98/54/72 °C, 5–16 total cycles by cDNA input; §3.5)", StepKind.PCR,
                 ((ligated, InputRole.TEMPLATE), (index_f, InputRole.STRUCTURAL), (index_r, InputRole.STRUCTURAL),
                  (index_pol, InputRole.CATALYST)), (indexed,), geometry=PCRGeometry.unavailable(ligated.state,
-                    reason="The TT table supplies index pairs, not full physical PCR oligos; exact primer geometry is not declared."))
+                    reason="The recovered adapter-ligated cDNA enters this reaction with retained cell "
+                           "barcode and UMI. The TT table establishes sample-index pairs. Full ordered "
+                           "primers and their occupied sites on this precursor remain unresolved."),
+                source="CG000731 Rev B §3.5, Sample Index PCR")
     library = double_sided(graph, indexed, "library_size_selection",
                            "Recover indexed library from the second bead cut (§3.6)", "library",
                            "dual-index GEX library", kind=MaterialKind.LIBRARY, state=final)

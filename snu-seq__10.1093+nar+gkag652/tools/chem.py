@@ -243,12 +243,30 @@ def protocol_graph():
         step('purify_ds','Purify DNA before PCR',StepKind.CLEANUP,
              ((ds,InputRole.TEMPLATE),(cleanup,InputRole.SELECTION)),(clean,waste))
         g.discard(waste,'Non-retained fraction is removed during the source-described bead purification; exact molecular composition is unassigned.')
-        p1=add('pcr_forward','kit PCR forward reagent; ordered strand unassigned',MaterialKind.OLIGO)
-        p2=add('pcr_reverse','kit PCR reverse/index reagent; selected ordered member unassigned',MaterialKind.OLIGO)
-        polymerase=add('pcr_mix',f'kit PCR mix; 2026 source selects {PCR_CYCLES} cycles',MaterialKind.CATALYST)
+        pcr_stock_components = ()
+        if prefix == "fwd":
+            pcr_source = "Lexogen 015UG009V0260 QuantSeq FWD guide, steps 25–28; conditional edition"
+            premix = add('pcr_premix', 'PCR Mix for the FWD single-i7 comparator',
+                         MaterialKind.MOLECULAR)
+            p1 = product('pcr_forward', 'Forward primer contribution of the FWD PCR Mix',
+                         kind=MaterialKind.OLIGO)
+            remainder = product('pcr_premix_remainder', 'Other contributions of the same PCR Mix',
+                                kind=MaterialKind.MOLECULAR)
+            pcr_stock_components = ((remainder,InputRole.STRUCTURAL),)
+            step('pcr_premix_components', 'Identify the primer contribution of the FWD PCR Mix',
+                 StepKind.GENERIC, ((premix,InputRole.TEMPLATE),), (p1,remainder),
+                 changes_molecule=False, source=pcr_source)
+            p2 = add('pcr_reverse', 'Separate Lexogen 6 nt i7 well stock; selected member unassigned',
+                     MaterialKind.OLIGO)
+            polymerase = add('pcr_mix', 'Lexogen Enzyme Mix 3 for the FWD comparator',
+                             MaterialKind.CATALYST)
+        else:
+            p1=add('pcr_forward','kit PCR forward reagent; ordered strand unassigned',MaterialKind.OLIGO)
+            p2=add('pcr_reverse','kit PCR reverse/index reagent; selected ordered member unassigned',MaterialKind.OLIGO)
+            polymerase=add('pcr_mix',f'kit PCR mix; 2026 source selects {PCR_CYCLES} cycles',MaterialKind.CATALYST)
         amplified=product('amplified',final.name, state=final,inferred=True,source=SOURCE+'; dated manufacturer reference assignment remains conditional')
         step('pcr',f'INFERRED — amplify using the dated platform reference; {PCR_CYCLES} source PCR cycles',StepKind.PCR,
-             ((clean,InputRole.TEMPLATE),(p1,InputRole.STRUCTURAL),(p2,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(amplified,),
+             ((clean,InputRole.TEMPLATE),(p1,InputRole.STRUCTURAL),(p2,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST),*pcr_stock_components),(amplified,),
              geometry=PCRGeometry.unavailable(clean.state,reason='The dated guide places PCR after recovery of the random-primed duplex. The guide supports the finished architecture; exact oligo orders, selected members and occupied sites of the study precursor remain open.'))
         post_cleanup=add('post_pcr_cleanup','dated guide post-PCR magnetic purification',MaterialKind.SELECTION)
         library=product('library_before_qc',final.name,kind=MaterialKind.LIBRARY,state=final,inferred=True,source=SOURCE+'; dated guide assignment remains conditional')

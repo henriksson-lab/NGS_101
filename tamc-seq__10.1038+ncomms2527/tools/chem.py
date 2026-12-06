@@ -75,8 +75,8 @@ def legacy_adapter_contact():
 
 
 def unknown_pcr(g,key,x,label,reagent):
-    f=g.input(key+'_f','Sourceforwardindexingprimerfamily; memberandfullbodyunreviewed',K.OLIGO);r=g.input(key+'_r','Sourcereverseindexingprimerfamily; memberandfullbodyunreviewed',K.OLIGO);cat=g.input(key+'_enzyme',reagent,K.CATALYST);y=g.product(key+'_product','SourcePCRcopiesplusoriginaltemplates/unextendedprimersandreactionremnants; exactbackbonesunassembled',K.MOLECULAR)
-    g.react(key,label,S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=PCRGeometry.unavailable(x.state, reason='The gel-purified preparation contains adapter-bearing duplexes. Exact historical adapter strands and PCR primer contacts remain open.'));return y
+    f=g.input(key+'_f','Historical genomic library forward PCR role; order unassigned',K.OLIGO);r=g.input(key+'_r','Historical genomic library reverse PCR role; order unassigned',K.OLIGO);cat=g.input(key+'_enzyme',reagent,K.CATALYST);y=g.product(key+'_product','SourcePCRcopiesplusoriginaltemplates/unextendedprimersandreactionremnants; exactbackbonesunassembled',K.MOLECULAR)
+    g.react(key,label,S.PCR,((x,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST)),(y,),geometry=PCRGeometry.unavailable(x.state, reason='The 200–350 bp gel-selected ligation fraction supplies PCR. The source does not identify a PCR primer order or an index-bearing primer. The inferred local adapter view does not locate a founding contact.'));return y
 
 SOURCE='AssociatedPMC3679896 Methods136–156/Fig1 andpublishedSI MOESM327S14lines481–493; DOI10.1038/ncomms2527. SourcegenomicTAmCcaptureandHiScanSE51route.'
 @dataclass(frozen=True)

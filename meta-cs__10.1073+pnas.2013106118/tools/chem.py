@@ -78,7 +78,7 @@ def protocol_graph():
         kw={}
         if kind==S.MAGIC:kw['reason']='Actual published component; full source-specific molecular transition unassembled.'
         if kind==S.LIGATION:kw['geometry']=AdapterLigationGeometry('unavailable','unavailable',(unknown_scene(),),'Source ligation operation known; full ends and sealed junction unassembled.')
-        if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(x.state, reason='The Fig. 1C Adp1/Adp2 arms are shown on the representative incoming templates. Exact NEB kit primer variants and binding registers remain open.')
+        if kind==S.PCR:kw['geometry']=PCRGeometry.unavailable(x.state, reason='The PCR mix enters the retained ExoI-treated second-tagging preparation. Fig. 1C establishes the representative Adp1/Adp2 arm classes, while the named NEB oligo kit options leave the selected orders and founding contacts unassigned.')
         y=g.product(key+'_product',product,K.MOLECULAR,state=state);g.react(key,label,kind,inputs,(y,),**kw);x=y
     def clean(key,label):
         nonlocal x

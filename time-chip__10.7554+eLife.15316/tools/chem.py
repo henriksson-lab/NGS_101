@@ -160,7 +160,7 @@ def protocol_graph():
          S.PCR,((adapted,R.TEMPLATE),(universal,R.STRUCTURAL),(indexed,R.STRUCTURAL),
                 (polymerase,R.CATALYST),(nucleotides,R.STRUCTURAL),(buffer,R.CONDITION),
                 (monitoring,R.STRUCTURAL),(reference_dye,R.STRUCTURAL)),(amplified,),
-         geometry=PCRGeometry.unavailable(adapted.state,reason='Ordered primers, actual index and occupied sites remain open.'),
+         geometry=PCRGeometry.unavailable(adapted.state,reason='The cited amplification consumes the recovered adaptor-ligated preparation. Applied to time-ChIP, the historical primer orders, selected index, occupied sites and spike-in timing remain unresolved.'),
          source=bowman)
  recovered=cleanup(g,'bowman_pcr_cleanup',amplified,'Bowman 1.0× SPRI recovery after amplification')
  library=g.product('library','Source time-ChIP library containing spike-in DNA',K.LIBRARY)

@@ -2,7 +2,7 @@
 from chemdraw import Construct, Scene, Segment, revcomp, feature, oligo
 from protocol_model import role
 from protocol_graph import ProtocolGraph,MaterialKind as M,InputRole as I,StepKind as K,SequencingPlan,Terminal,Disposition
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 from adapter_ligation import reported_adapter_end
 FINAL_LIBRARY=None
 SEQ_PRIMERS=()
@@ -23,13 +23,15 @@ def op(g,key,x,label,kind,state,reagent,port=I.CATALYST):
  out=g.product(key+'_out',label,M.MOLECULAR,state=state)
  g.react(key,label,kind,((x,I.TEMPLATE),(reagent,port)),(out,),**({'changes_molecule':False} if kind in (K.GENERIC,K.QUENCHING) else {}))
  return out
-def pcr(g,key,x,label,state,f,v,enzyme):
+def pcr(g,key,x,label,state,f,v,enzyme,*,geometry=None):
  out=g.product(key+'_out',label+' with co-carried material',
                M.MOLECULAR,state=state)
+ if geometry is None:
+  geometry=PCRGeometry.unavailable(
+      x.state,reason='The recovered asymmetric mixture includes daughter and original molecules. '
+      'Both source primer orders are known. Their occupied sites on this input remain unassigned.')
  g.react(key,label,K.PCR,((x,I.TEMPLATE),(f,I.STRUCTURAL),(v,I.STRUCTURAL),(enzyme,I.CATALYST)),(out,),
-         geometry=PCRGeometry.unavailable(
-             x.state,reason='The incoming native molecular population supplies the PCR template. '
-             'Native first-cycle contacts and recovery of original templates remain unassigned.'))
+         geometry=geometry)
  return out
 from endprep import EndPreparedDuplex,dA_tailed_scene
 TITLE='ScISOr-seq2 — native LAP-CAP cDNA and separate long-read preparations'
@@ -54,10 +56,28 @@ def cdna(stage='native input',captured=False,probe_present=True):
   sc.note('sourceA','Native cDNA/probe/blocker mixture; bead association occurs at actualcapture operation; native denatured/hybridgeometry unassigned' if probe_present else 'Blocked nativecDNA plusindependent blockers; no exomeprobe orcapturebead added yet')
  return sc
 
-def enriched(g,prefix,source,f,v,pol):
+def amplification_stocks(g,key,*,single=False):
+ source='Joglekar et al., published PMC11156538 Methods lines 210–216'
+ forward=Construct([Segment('PartialRead1',PARTIAL_READ1)],name='PartialRead1')
+ f=g.product(key+'_partial_r1',forward.name,M.OLIGO,state=forward,source=source)
+ v=None
+ if not single:
+  reverse=Construct([Segment('PartialTSO',PARTIAL_TSO)],name='PartialTSO')
+  v=g.product(key+'_partial_tso',reverse.name,M.OLIGO,state=reverse,source=source)
+ pol=g.product(key+'_polymerase','KAPA HiFi HotStart ReadyMix for this reaction',M.CATALYST,source=source)
+ outputs=tuple(stock for stock in (f,v,pol) if stock is not None)
+ stock=g.materials['amplification_supplies']
+ g.react(key+'_stocks','Identify primer and ReadyMix contributions for this reaction',
+         K.GENERIC,((stock,I.TEMPLATE),),outputs,changes_molecule=False,source=source)
+ g.declare_reviewed_scope((key+'_stocks',*(item.id for item in outputs)),source)
+ return f,v,pol
+
+def enriched(g,prefix,source):
+ f,_,pol=amplification_stocks(g,prefix+'_asymmetric',single=True)
  linear=g.product(prefix+'_linear','native one-primer ssDNA enrichment andoriginals',M.MOLECULAR,state=cdna('linear'))
  g.react(prefix+'_linear_amp','12asymmetric cycles withPartialRead1 only;95C3min;98C20s/64C30s/72C60s',K.EXTENSION,((source,I.TEMPLATE),(f,I.STRUCTURAL),(pol,I.CATALYST)),(linear,))
  x=recover(g,prefix+'_linear_spri',linear,'Source0.8XSPRIselect;two80%EtOHwashes')
+ f,v,pol=amplification_stocks(g,prefix+'_exponential')
  x=pcr(g,prefix+'_exponential',x,'Six two-primer exponentialcycles after actualasymmetric ssDNA mixture',cdna('amplified'),f,v,pol)
  x=recover(g,prefix+'_exponential_spri',x,'Source0.6XSPRIselect;two80%EtOHwashes;30µlEB')
  cap_input=g.product(prefix+'_cap_input','5 µL purified cDNA at 100 ng/µL for capture',
@@ -86,8 +106,13 @@ def enriched(g,prefix,source,f,v,pol):
  x=op(g,prefix+'_resuspend',x,'Resuspend washed capture beads in water',K.GENERIC,x.state,water,I.CONDITION)
  hold=g.input(prefix+'_hold_conditions','4 °C storage of the resuspended capture beads',M.CONDITION)
  x=op(g,prefix+'_hold',x,'Hold the bead-bound cDNA before on-bead PCR',K.GENERIC,x.state,hold,I.CONDITION)
+ f,v,pol=amplification_stocks(g,prefix+'_capture')
+ contact=StrandPCRGeometry(
+     x.state,(PCRStrandContact('daughter',v.id,v.state,len(PARTIAL_TSO)),),
+     'The selected previously amplified strand provides a checked PartialTSO footprint. '
+     'Native bead or probe occupancy, the opposing contact and full amplification remain unresolved.')
  x=pcr(g,prefix+'_capture_pcr',x,'On-bead12cycles98C20s/64C60s/72C3min after95C3min',
-       cdna('amplified on capture beads',captured=True),f,v,pol)
+       cdna('amplified on capture beads',captured=True),f,v,pol,geometry=contact)
  supernatant=g.product(prefix+'_supernatant','physical amplifiedDNA supernatant fromM270beads',M.MOLECULAR,state=cdna('amplified supernatant; exact carryover unassigned'))
  remainder=g.product(prefix+'_bead_remainder','M270beads/probe/template retainedfraction; exact DNApartitionunassigned',M.WASTE)
  select=g.input(prefix+'_supernatant_rule','sourceisolateamplifiedsupernatant fromM270beads',M.SELECTION)
@@ -98,13 +123,12 @@ def oligos():
  yield oligo('PartialTSO',[Segment('PartialTSO',PARTIAL_TSO)])
 def protocol_graph():
  g=ProtocolGraph(TITLE,authority=SOURCE)
- f=g.input('partial_r1','nativePartialRead1',M.OLIGO,state=PARTIAL_READ1)
- v=g.input('partial_tso','nativePartialTSO',M.OLIGO,state=PARTIAL_TSO)
- pol=g.input('polymerase','sourceKAPAHiFiHotStartReadyMix; exceptseparate10xfront-end',M.CATALYST)
+ g.input('amplification_supplies','Source primer and ReadyMix inventory for independent reactions',
+         M.MOLECULAR,source='Joglekar et al., published PMC11156538 Methods lines 210–216')
  pac_source=g.input('pac_source','30ngnative10x3primev3cDNA; independentPacBio-directed experimentalpreparation',M.BIOLOGICAL,state=cdna(),primary=True)
  ont_source=g.input('ont_source','30ngnative10x3primev3cDNA; independentONT-directed experimentalpreparation, not same unsupportedaliquot',M.BIOLOGICAL,state=cdna(),primary=True)
- pac=enriched(g,'pb',pac_source,f,v,pol)
- ont=enriched(g,'ont',ont_source,f,v,pol)
+ pac=enriched(g,'pb',pac_source)
+ ont=enriched(g,'ont',ont_source)
  rule=g.input('pac_allocation','source~500ngLAPCAPcDNA forPacBiokit2.0',M.CONDITION)
  pac_aliquot=g.product('pac_aliquot','~500ngnativeenrichedcDNA forPacBio',M.MOLECULAR,state=pac.state)
  pac_remaining=g.product('pac_remaining','PacBioexperiment enrichedDNA notallocated',M.MOLECULAR,state=pac.state)
@@ -169,4 +193,4 @@ def protocol_graph():
  return g.require_publishable()
 # Reviewed operations are explicitly listed for both independent preparations.
 _REVIEW_ENRICH=('linear_amp','linear_spri_selection','linear_spri','exponential','exponential_spri_selection','exponential_spri','cap_allocation','allocate_capture','blockers','block_conditions','block','probes','hyb_conditions','hybridize','beads','capture','wb1_selection','wb1','wb2_1_selection','wb2_1','wb2_2_selection','wb2_2','wb2_3_selection','wb2_3','resuspend_conditions','resuspend','hold_conditions','hold','capture_pcr','supernatant_rule','release_supernatant','capture_spri_selection','capture_spri')
-REVIEWED=('partial_r1','partial_tso','polymerase','pac_source','ont_source',*(p+'_'+k for p in('pb','ont') for k in _REVIEW_ENRICH),'pac_allocation','sample_pac','damage_mix','damage_repair','end_mix','end_prep','hairpins','pb_ligase','pb_ligate','pb_final_spri_selection','pb_final_spri','retain_pacbio','pacbio_library','ont_allocation','sample_ont','ont_kit','ont_boundary','ont_flow_cell','load_ont_flow_cell','ont_loaded_library')
+REVIEWED=('amplification_supplies','pac_source','ont_source',*(p+'_'+k for p in('pb','ont') for k in _REVIEW_ENRICH),'pac_allocation','sample_pac','damage_mix','damage_repair','end_mix','end_prep','hairpins','pb_ligase','pb_ligate','pb_final_spri_selection','pb_final_spri','retain_pacbio','pacbio_library','ont_allocation','sample_ont','ont_kit','ont_boundary','ont_flow_cell','load_ont_flow_cell','ont_loaded_library')
