@@ -159,9 +159,11 @@ def protocol_graph():
     nucleotides = inp('pcr_dntps', 'Source dNTP mix added before UNG incubation', K.MOLECULAR)
     buffer = inp('pcr_hf_buffer', 'HF buffer added before UNG and retained through PCR', K.CONDITION)
     water = inp('ung_dilution_water', 'Water added to the same pre-UNG reaction', K.CONDITION)
+    carried_pcr_components = ((f, R.STRUCTURAL), (r, R.STRUCTURAL),
+                              (nucleotides, R.STRUCTURAL), (buffer, R.CONDITION),
+                              (water, R.CONDITION))
     x=op('ung',x,'INFERRED eligible strand — UNG excises uracil; AP and RNA-remnant classes remain',
-         S.DIGESTION, ((ung,R.CATALYST),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(nucleotides,R.STRUCTURAL),
-          (buffer,R.CONDITION),(water,R.CONDITION)),
+         S.DIGESTION, ((ung,R.CATALYST), *carried_pcr_components),
          state=ungstate)
     g.declare_reviewed_scope((nucleotides.id, buffer.id, water.id), SOURCE)
     heat=inp('heat','98°C10min',K.CONDITION)
@@ -176,12 +178,12 @@ def protocol_graph():
     copied.note('top', 'This view preserves the copied duplex and the reported index interval. '
                 'Their exact position relative to the primers and companion template fates remain open.')
     x=op('pcr',x,'Source18cycle library PCR;strand survival/recovery not predicted',S.PCR,
-         ((f,R.STRUCTURAL),(r,R.STRUCTURAL),(pol,R.CATALYST),(nucleotides,R.STRUCTURAL),
-          (buffer,R.CONDITION)),state=copied,geometry=PCRGeometry.unavailable(
+         ((pol,R.CATALYST), *carried_pcr_components),state=copied,geometry=PCRGeometry.unavailable(
         x.state,
         reason="The representative post-UNG substrate retains an eligible adapter-bearing original DNA strand "
                "and separate products of uracil excision and heating. Historical adapter and primer sequences "
-               "remain unassigned, so no exact annealing footprints are drawn."))
+               "remain unassigned. Primer, nucleotide, buffer and water inputs are carried from the "
+               "pre-UNG mixture; Phusion is added after heating."))
     x=clean('final_cleanup',x,'Immediate Zymo final-library cleanup;Qubit/BioanalyzerQC')
     # Exact source12ul final eluate allocations; assay fractions never return.
     q=g.product('qubit_aliquot','Source1ul final eluate for Qubit',K.QC)

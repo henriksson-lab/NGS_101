@@ -4744,3 +4744,14 @@ prevents a source-backed contact and fix it where the cached originals
 qualify. Keep conditional examples distinct from actual templates.
 Evaluate public eligibility only after checking the whole library and
 sequencing route, and continue the source-blocked inventory in parallel.
+
+### Checkpoint 8180 publication requirements after PCR contact checks
+
+Reassess disabled protocols whose remaining graph hold names a specific
+unread original, stock revision or missing relation. The recent disabled
+batch verified local PCR contacts while leaving native library and
+sequencing requirements open. Prioritize recoverable original materials
+that could establish a complete route or narrow a concrete publication
+hold. Use the existing sequence, graph and site checks together before
+changing status. Check named kit editions and delegated originals before
+considering deposited reads.

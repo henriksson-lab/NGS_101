@@ -11,7 +11,7 @@ from endprep import EndPreparedDuplex, blunt_duplex_scene, dA_tailed_scene
 from illumina import PE_PCR_PRIMER_2, PE_READ2_PRIMER, TRUSEQ_P5_FULL, TRUSEQ_READ1
 import seqprimers as sp
 from page import head, info
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_graph import AnnotationSlot, DetailView, Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan, SourceItem, Terminal, StepKind
 from protocol_model import molecule, role
 from protocol_views import render_annotations
@@ -185,10 +185,11 @@ def protocol_graph():
                           MaterialKind.ADAPTER, state=adapter_reference, inferred=True, source=PE_PREP)
     ligase = graph.input("ligate_adaptors_ligase", "DNA ligase", MaterialKind.CATALYST, source=PE_PREP)
     insert_end, junction_base = tailed_clean.state.strands["top"].segs
-    adapter_arm = role("legacy PE adapter arm, sequence unassigned", inferred=True)
+    adapter_arm = Segment("legacy PE donor arm in the conditional ligated class",
+                          LEGACY_PE_ADAPTER_DONOR, inferred=True)
     product_view = Scene()
     product_view.strand("ligated", [insert_end, junction_base, adapter_arm],
-                        label="INFERRED — selected cDNA-to-adapter strand")
+                        label="INFERRED — cDNA-to-adapter strand in the named legacy PE reference")
     product_view.junction("ligated", junction_base.name, adapter_arm.name,
                           "Conditional cDNA-to-adapter junction")
     adapted = graph.product(
@@ -231,22 +232,24 @@ def protocol_graph():
     reference = second_copy.product("INFERRED — legacy PE reference amplicon")
     amplified = graph.product("pcr_product", "Amplified cDNA library mixture",
                               MaterialKind.MOLECULAR, state=reference, inferred=True)
-    geometry = PCRGeometry.unavailable(
-        template.state, reason="The study names both legacy PE PCR primers. Their local contacts "
-                               "can be checked on the conditional kit reference. The actual "
-                               "library precursor and full PCR assembly remain open.")
+    geometry = StrandPCRGeometry(
+        template.state, (PCRStrandContact(
+            "ligated", reverse.id, reverse.state, first_copy.anneal_nt,
+        ),),
+        "The named legacy Primer 2.0 matches the compatible ligation-side dA and PE donor "
+        "on the selected regional template. The Primer 1.0 contact follows a conditional "
+        "complete daughter. Native occupancy and full PCR assembly remain open.",
+    )
     graph.react("amplify", "INFERRED — legacy PE reference product after the study’s 20-cycle PCR",
                 StepKind.PCR,
                 ((template, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (catalyst, InputRole.CATALYST)),
                 (amplified,), geometry=geometry)
-    for label, contact in zip(("Primer 2.0 first copy", "Primer 1.0 subsequent copy"),
-                              (first_copy, second_copy)):
-        graph.annotate(DetailView(
-            "amplify", "INFERRED — legacy PE " + label,
-            contact.statement + " This view assumes the published legacy PE adapter order.",
-            state=contact,
-        ))
+    graph.annotate(DetailView(
+        "amplify", "INFERRED — legacy PE Primer 1.0 on a complete daughter",
+        second_copy.statement + " This view assumes the published legacy PE adapter order.",
+        state=second_copy,
+    ))
     post_pcr_recovery = graph.input("post_pcr_recovery_settings", "Recovery into 50 µL of 0.2× EB and concentration to 10 µL",
                                     MaterialKind.CONDITION, source=SOURCE)
     concentrated = graph.product("concentrated_pcr_product", "Concentrated amplified cDNA entering the second gel",

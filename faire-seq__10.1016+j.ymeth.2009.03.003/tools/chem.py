@@ -465,6 +465,7 @@ def protocol_graph():
     g.add_source_item(SourceItem('unreviewed_original', 'Original cultured-cell supplemental protocol',
                                  'The associated manuscript names this one-page bench protocol. '
                                  'The available associated manuscript specifies the intended 100–1,000 bp range '
-                                 'for a separately measured cleared-lysate aliquot. Its linked one-page '
-                                 'cultured-cell attachment remains inaccessible.'))
+                                 'for a separately measured cleared-lysate aliquot. The historical Solexa guide '
+                                 'covers library preparation; it does not supply the separately named '
+                                 'cultured-cell extraction attachment, which remains inaccessible.'))
     return g

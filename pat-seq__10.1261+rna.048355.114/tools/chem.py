@@ -353,6 +353,10 @@ def protocol_graph():
     pcr_program = g.input("pcr_program", "Supplemental Methods Step 7 thermal programme",
                           K.CONDITION)
     amplicon = conditional_indexed_product(production.state)
+    amplicon.strand("co-carried originals", [
+        Segment("Possible original cDNA and unused reaction material",
+                "[molecular fractions unresolved]", placeholder=True),
+    ], label="Independent possible residual material before sampling and cleanup")
     x = g.product("pcr_product", "Indexed PCR products with reaction companions",
                   K.MOLECULAR, state=amplicon, inferred=True)
     g.react("pcr", "Amplify and index the size-selected cDNA (16 cycles)", S.PCR,
@@ -363,7 +367,8 @@ def protocol_graph():
                 reason="The recovered 10 µL aliquot carries first-strand cDNA. The universal primer "
                        "contact depends on RT reaching the Splint A DNA arm. The ScriptSeq primer "
                        "can contact the complementary copy formed later. Initial cDNA extent and "
-                       "the selected index remain unresolved."),
+                       "the selected index remain unresolved. The legacy Protocol Exchange "
+                       "1889 link pertains to gel reagents and cannot assign a native PCR primer."),
             source=pcr_source)
     g.annotate(DetailView(
         'pcr', 'INFERRED — successive PAT-seq PCR contacts',

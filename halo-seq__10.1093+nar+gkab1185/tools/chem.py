@@ -171,8 +171,8 @@ def dot_blot_aliquot(graph, prefix, source_rna):
 
 
 def add_library(g, current, *, prefix, stock_description):
-    library_input=g.product(prefix + 'rna_100ng', f'100 ng RNA for library preparation {stock_description}', K.MOLECULAR)
-    untransferred=g.product(prefix + 'rna_untransferred', f'Untransferred RNA {stock_description}', K.MOLECULAR)
+    library_input=g.product(prefix + 'rna_100ng', f'100 ng RNA for library preparation {stock_description}', K.MOLECULAR, state=current.state)
+    untransferred=g.product(prefix + 'rna_untransferred', f'Untransferred RNA {stock_description}', K.MOLECULAR, state=current.state)
     g.react(prefix + 'library_input_allocation','Actual100ng RNA library-input allocation',S.SPLIT,((current,R.TEMPLATE),),(library_input,untransferred))
     g.mark_terminal(Terminal(untransferred.id,Disposition.UNRESOLVED,'No total eluate RNA mass, volume allocation or subsequent stock fate inferred.'))
     depletion_source = ('The defining RNAseq Methods report rRNA depletion. KR1351 is '

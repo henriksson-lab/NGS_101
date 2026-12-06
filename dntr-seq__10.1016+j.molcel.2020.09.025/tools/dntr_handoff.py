@@ -253,9 +253,10 @@ def protocol_graph():
     graph.add_source_item(SourceItem(
         'pending_library_sources', 'Published Table S4 and native library finishing',
         'The nuclear tagmentation is drawn through quenching. The exact Version 1 protocol '
-        'establishes a sampled-well quantification procedure and describes later operations. '
-        'The study index orders and '
-        'the mRNA cDNA tagmentation and indexed library finishing remain open.',
+        'establishes a sampled-well quantification procedure. Step 11 of the separate November '
+        '2020 Version 2 document describes the pooled nuclear library and a NextSeq run. '
+        'Table S4 orders and applicability of that version to the study library remain open, '
+        'as do the mRNA cDNA tagmentation and indexed library finishing.',
     ))
     return graph
 

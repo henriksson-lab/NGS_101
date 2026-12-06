@@ -8,7 +8,7 @@ from chemdraw import Construct, Scene, Segment, panel, oligo, revcomp
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SequencingPlan, SourceItem, SourceCoverage, Terminal, Disposition
 from protocol_model import role, molecule
 from adapter_ligation import AdapterLigationGeometry
-from pcr import PCRGeometry, PrimerExtension
+from pcr import PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from endprep import EndPreparedDuplex, dA_tailed_scene
 from illumina import P7_RC, TRUSEQ_P5_FULL, TRUSEQ_READ1
 import seqprimers as sp
@@ -217,12 +217,6 @@ def historical_kit(g, recovered):
     pcr_buffer = g.input('kit_pcr_buffer', 'Separate Phusion PCR buffer in the Rev. A reference',
                          K.CONDITION, source=KIT_SOURCE, inferred=True)
     donor = ready.state.strands['adapter donor'].segs
-    local_contact = PrimerExtension(
-        Construct(donor, name='Selected denatured strand in the recovered ligation class'),
-        primer_2.state, len(GENOMIC_PRIMER_2),
-        'Primer 2.1 checks the local contact on the retained adapter-bearing strand itself. '
-        'The opposite end is outside this view.',
-    )
     left = Segment('Opposite adapter partner joined at the 5′ end', TRUSEQ_READ1, inferred=True)
     genomic = Segment('Unknown genomic interval', 'X' * 24, placeholder=True)
     template = Construct([left, genomic, *donor[1:]], name='Selected denatured genomic library strand')
@@ -245,18 +239,21 @@ def historical_kit(g, recovered):
             ((ready, R.TEMPLATE), (primer_1, R.STRUCTURAL), (primer_2, R.STRUCTURAL),
              (phusion, R.CATALYST), (pcr_nt, R.STRUCTURAL), (pcr_buffer, R.CONDITION)),
             (amplified,),
-            geometry=PCRGeometry.unavailable(
-                ready.state, reason='The 2.1 contact is checked locally on the retained reference; '
-                                    'primer 1.1 uses a conditional complete daughter. Native occupancy '
-                                    'and loaded run primer remain open.'),
+            geometry=StrandPCRGeometry(
+                ready.state, (PCRStrandContact(
+                    'adapter donor', primer_2.id, primer_2.state, len(GENOMIC_PRIMER_2),
+                ),),
+                'The legacy Rev. A Primer 2.1 matches the source-qualified donor/insert junction '
+                'on a retained candidate. Primer 1.1 uses a conditional complete daughter. '
+                'Native occupancy, the full opposite end and the loaded sequencing primer remain open.',
+            ),
             source=KIT_SOURCE)
     read_primer = Construct([Segment('Legacy Genomic DNA Sequencing Primer', TRUSEQ_READ1,
                                      inferred=True)])
     read = PrimerExtension(first_copy, read_primer, len(TRUSEQ_READ1),
                            'The vendor Genomic DNA Sequencing Primer starts adjacent to the '
                            'unknown genomic insert on the selected amplified product.')
-    for title, extension in (('primer 2.1 on the retained local junction', local_contact),
-                             ('primer 1.1 after complete copying', second),
+    for title, extension in (('primer 1.1 after complete copying', second),
                              ('Genomic DNA Sequencing Primer on the selected product', read)):
         g.annotate(DetailView('kit_pcr', 'INFERRED — ' + title, extension.statement,
                               extension.rows()))

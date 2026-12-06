@@ -279,8 +279,9 @@ def protocol_graph():
                 ready.state,
                 reason='The incoming view shows representative bisulfite base classes with source adapter regions. '
                        'The defining NOMe-seq Methods name Illumina methylated adapters and cite '
-                       'Lister, Kelly and Berman for library preparation. Native PCR primer sites '
-                       'and strand assembly remain unresolved across that source boundary.'))
+                       'Lister, Kelly and Berman for library preparation. Those sources establish the delegated '
+                       'library scope. The historical adapter variant, exact ordered PCR primers and '
+                       'their contacts on this converted precursor remain open.'))
     gel = g.input('library_size_gel', '2% agarose for selection of the reported 200–500 bp fraction',
                   K.SELECTION, source=geo_methods)
     selected = g.product('selected_library', 'Purified 200–500 bp library input to clustering',

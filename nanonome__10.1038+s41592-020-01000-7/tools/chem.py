@@ -315,5 +315,7 @@ def protocol_graph():
         'historical_kit', 'Historical genomic SQK-LSK108 and native leader assembly',
         'The associated Methods name genomic ligation SQK-LSK108 and the Ultra II end-prep module. '
         'The period ONT lambda-control and PCR-barcoding documents describe different workflows. '
-        'The exact genomic-guide revision, selected leader assembly and final publication comparison remain open.'))
+        'The native genomic guide GDE_9002_v108_revT_18Oct2016 is a retrieval candidate documented '
+        'in other native studies, including doi:10.1128/genomea.00321-18. Its original and applicability '
+        'to this run, selected leader assembly, and final publication comparison remain open.'))
     return g

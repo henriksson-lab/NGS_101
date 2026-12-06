@@ -324,7 +324,10 @@ def protocol_graph():
         *primer_parts('P7T12',P7T12),
         role('Copied first-daughter interval; exact occupied termini unresolved', inferred=True),
     ], label='INFERRED — second-copy class, full pairing unassigned')
-    second_view.strand('other retained material', [role('Other original templates and copies')])
+    second_view.strand('retained parent candidates', [
+        role('Original TdT-tailed and dideoxy-C-capped DNA; survival unassigned'),
+    ], label='Independent original template class carried in the same PCR')
+    second_view.strand('other retained material', [role('Other initiation products and reaction components')])
     second = g.product('second_pcr_copy_mix', 'Same PCR preparation after the second initiation cycle',
                        K.MOLECULAR, state=second_view)
     g.react('second_pcr_copy', 'Run the second initiation cycle in the same PCR preparation',

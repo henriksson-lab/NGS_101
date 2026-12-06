@@ -142,8 +142,9 @@ def protocol_graph():
                      (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
                     (amplified,), source=SOURCE,
                     geometry=PCRGeometry.unavailable(
-                        fraction.state, reason="The original specifies paired-end PCR primers. "
-                        "Complete occupied template ends and the selected stock remain unresolved."))
+                        fraction.state, reason="The source amplifies each selected agarose eluate with paired-end PCR "
+                        "primers. The exact adapter variant installed before fractionation and occupied primer "
+                        "contacts on either recovered population remain unresolved."))
         library = graph.product(prefix + "_library", "AMPure-recovered library for sequencing",
                                 MaterialKind.LIBRARY, state=amplified.state, inferred=True)
         waste = graph.product(prefix + "_library_removed", "Removed library-cleanup fraction",

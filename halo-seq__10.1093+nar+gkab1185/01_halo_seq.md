@@ -130,3 +130,8 @@ shows the candidate depletion boundary ahead of fragmentation on both
 input and pulldown paths, using KR1351 only for the order. The original
 depletion stock and the physical identity of the excluded fraction remain
 unassigned.
+
+The input and pulldown paths carry their respective RNA preparations
+through the 100 ng allocation. The later authors' guide is evidence for
+a kit-family example. The exact study depletion formulation, adapter
+and index stocks still need source confirmation.

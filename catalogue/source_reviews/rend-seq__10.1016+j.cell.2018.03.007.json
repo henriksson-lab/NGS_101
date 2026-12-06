@@ -203,6 +203,21 @@
         "locations": "Lalanne et al. Cell associated manuscript PMC5978003 Rend-seq Methods lines 300–304; Ingolia et al. DOI 10.1038/nprot.2012.086 original downstream library protocol steps 45–65 via Duke facsimile; exact Table S4 attachment access checked.",
         "finding": "The cited 2012 method specifies circularized cDNA followed by a depletion step and indexing. Rend-seq explicitly moves depletion before RNA fragmentation and names its own downstream implementation. This closes the older comparator scope without replacing Rend-seq’s precursor or its library orders."
       }
+    },
+    {
+      "id": "published_cell_mmc4",
+      "role": "supplement",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S0092867418302873-mmc4.xlsx",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Published Cell173(2018), PII S0092867418302873",
+      "pass_1": {
+        "reviewer": "bounded-source-review-8180",
+        "date": "2026-12-06",
+        "locations": "Sheet1, Library preparation rows linker1, ocj485, o231 and indexing primers",
+        "finding": "The exact publisher attachment gives the modified linker and RT primer orders, the short o231 primer and the six-base indexing primer family. The starred methods assign these orders to the selected library route."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -312,12 +327,26 @@
         "Exact Cell Table S4 workbook and any still-unreviewed applicable chemistry in the Li 2014 procedural chain."
       ],
       "verification": "10 local checks passed; source review schema validated."
+    },
+    {
+      "round": "post-8160",
+      "reviewer": "bounded-source-review-8180",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native library oligo inventory",
+      "locations": "Published STAR Methods, Rend-seq library generation and linked Supplemental Table S4, Sheet1 Library preparation rows",
+      "findings": "Recovered and verified the official workbook. The modified linker and RT primer contact are supported. The source PCR orders are now shown; whole PCR and readout geometry remain open.",
+      "oligo_scraper": "Ran the original source bundle scraper.",
+      "deferred": [
+        "Exact native first-cycle PCR, traversal around the spacer, selected library index, and selected run geometry."
+      ],
+      "verification": "Focused protocol suite, private preview, source inventory and pairing pass."
     }
   ],
   "implementation_review": {
     "reviewer": "independent round23 DNA implementation reader",
     "date": "2026-10-30",
-    "scope": "Independent reader inspected associated author manuscript PMC5978003 Methods150\u2013156/294\u2013306 only, not newly fetched final PDF. Owner separately checked published final selected Methods/identity. Critical order/fate review, not independent full original/linked audit.",
+    "scope": "Independent reader inspected associated author manuscript PMC5978003 Methods150–156/294–306 only, not newly fetched final PDF. Owner separately checked published final selected Methods/identity. Critical order/fate review, not independent full original/linked audit.",
     "finding": "Cappable bead-preparation order corrected; actual postbinding physical washes explicit. Rend inherited postcircle precipitation retained and actual Rend instruments explicit. Other selected order/allocations/branch distinctions checked. Focused checks rerun after fixes."
   },
   "author_linker_primer_reference_review": {

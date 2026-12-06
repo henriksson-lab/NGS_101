@@ -456,8 +456,9 @@ def protocol_graph():
                 ((precursor, R.TEMPLATE), (forward, R.STRUCTURAL),
                  (reverse, R.STRUCTURAL), (kapa, R.CATALYST)), (amplified,),
                 geometry=PCRGeometry.unavailable(
-                    precursor.state, reason='The conditional copying view covers one adapter fork. '
-                    'The native occupied precursor and index member remain unresolved.'))
+                    precursor.state, reason='Each PCR receives an aliquot of the same captured and washed '
+                    'bead-bound preparation. Table 23 A1 is a conditional contact reference. '
+                    'The selected ordered index member and occupancy on native molecules remain open.'))
         products.append(amplified)
     pooled = g.product('pooled_pcr', 'Pooled PCR products from this whole-genome library',
                        K.MOLECULAR, state=products[0].state)

@@ -2,10 +2,27 @@
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'lib'))
-from chemdraw import Construct, Scene, Segment
-from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, DetailView, SourceItem, SequencingPlan, Terminal, Disposition
+from chemdraw import Construct, Scene, Segment, feature, revcomp, workflow_from_protocol_graph, workflow_panel
+from protocol_graph import ProtocolGraph, MaterialKind as K, InputRole as R, StepKind as S, AnnotationSlot, DetailView, SourceItem, SequencingPlan, Terminal, Disposition
 from pcr import PCRGeometry
 from adapter_ligation import AdapterLigationGeometry
+from protocol_model import role
+from protocol_views import render_annotations
+import illumina as il
+
+TABLE_S4 = 'Lalanne et al. 2018 Cell, Supplemental Table S4, Library preparation rows'
+LINKER1 = 'CTGTAGGCACCATCAAT'
+RT_BINDING = revcomp(LINKER1)
+OCJ485_PARTS = (
+    Segment('ocj485 5′ block', 'AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGT'),
+    Segment('Internal Spacer 18', '[iSp18]', placeholder=True),
+    Segment('ocj485 second block', il.P7),
+    Segment('ocj485 3′ contact', RT_BINDING),
+)
+O231 = il.P7[:21]
+INDEX_ARM = 'CGACAGGTTCAGAGTTC'
+PAGE_FILE = 'rend-seq.html'
+
 
 def scene(name, text):
     sc = Scene(); sc.strand(name, [Segment(name, text, placeholder=True)]); return sc
@@ -19,7 +36,7 @@ def op(g, key, x, label, kind=S.MAGIC, *, reagent='Source mixture; internal chem
     if kind == S.MAGIC:
         kwargs['reason'] = 'Source operation established; exact molecular transition/kit internals unassembled. No accepted absence claim.'
     if kind == S.PCR:
-        kwargs['geometry'] = PCRGeometry.unavailable(x.state, reason='The precipitated single-stranded cDNA circle is the precursor. Exact Table S4 primer orders and occupied contacts remain open.')
+        kwargs['geometry'] = PCRGeometry.unavailable(x.state, reason='The precipitated single-stranded cDNA circle is the precursor. Table S4 specifies o231 and the indexing primer family. The printed 3′ arms lack verified full contacts on the known blocks of the represented circle; native first-copy and subsequent primer geometry remain open.')
         if len(structural) < 2:
             for arm in ('f', 'r'):
                 inputs.append((g.input(key + '_' + arm, 'Source PCR primer; exact identity/landing unassembled', K.OLIGO, state=scene(key + '_' + arm, '[source primer]')), R.STRUCTURAL))
@@ -46,17 +63,17 @@ def aliquot(g,key,x,label):
     g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(take,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Retained outside selected path; not computationally discarded.'));return take
 
 def finish(g,x,readout):
-    lib=g.product('library','Source physical sequencing preparation; complete molecular endpoints unassembled',K.LIBRARY)
+    lib=g.product('library','Source physical sequencing preparation; complete molecular endpoints unassembled',K.LIBRARY, state=x.state)
     g.react('interface','Sequencing interface',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
     g.sequence(lib,SequencingPlan(limitation=readout+'; exact primer landing/cycle geometry unassembled.'))
     g.add_source_item(SourceItem(
-        'pending', 'Complete oligos, endpoint geometry and linked chemistry originals',
-        'Published STAR Methods, Key Resources Table and defining oligo workbook Table S4. '
-        'https://pmc.ncbi.nlm.nih.gov/articles/instance/5978003/bin/NIHMS964513-supplement-Table_S4.xlsx'))
+        'pending', 'Native PCR, endpoint geometry and remaining procedural sources',
+        'The recovered published Table S4 supplies the oligo orders. Native primer occupancy, '
+        'strand-copying across the non-nucleotide spacer and the selected read layout remain open.'))
     return g
 
 from circular import CircularizationGeometry, circularize_ssdna
-SOURCE='Published final author-hosted Cell173(2018) source_pdf_cb028449b9993071a147.pdf Methods1549–1568,1966–1989; AMPMC5978003 selected sections consistent; S4 unreviewed.'
+SOURCE='Published final author-hosted Cell173(2018) source_pdf_cb028449b9993071a147.pdf Methods1549–1568,1966–1989; AMPMC5978003 selected sections consistent; Published Table S4 Library preparation rows verified.'
 def protocol_graph_for(exonuclease=False):
     g=ProtocolGraph('Rend-seq'+(' Terminator control'if exonuclease else' baseline'),authority=SOURCE,representation='published_instance')
     x = g.input('rna', 'Extracted RNA from the documented E. coli K-12 MG1655 wild-type route',
@@ -102,7 +119,8 @@ def protocol_graph_for(exonuclease=False):
         'Published STAR Methods, Growth Conditions and Rend-seq library generation')
     x=clean(g,'short',x,'15percentTBE-ureaPAGE;physicallyexcise15–45ntRNA')
     rna = Segment('size-selected RNA', '[RNA fragment]', placeholder=True)
-    linker = Segment('linker1 DNA', '[linker1]', placeholder=True)
+    linker = Segment('linker1 DNA body', LINKER1)
+    blocked_c = Segment('linker1 terminal ddC', 'C', note='Printed 3′ dideoxycytidine')
     repaired_rna = Scene()
     repaired_rna.strand('RNA', [rna], mod3='OH',
                         label='Representative 3′-dephosphorylated RNA fragment')
@@ -111,15 +129,15 @@ def protocol_graph_for(exonuclease=False):
     x=op(g,'pnk',x,'T4 PNK removes RNA 3′ phosphate',S.DEPHOSPHORYLATION,
          reagent='Source T4 PNK; 5′ end status unassigned',state=repaired_rna)
     ends = Scene()
-    ends.strand('linker1', [linker], mod5='adenylated', mod3='blocked')
+    ends.strand('linker1', [linker, blocked_c], mod5='rApp', mod3='ddC')
     ends.ligation_end('linker1', linker.name, kind='single-strand', polarity='5-prime')
     linker_stock = Scene()
-    linker_stock.strand('linker1', [linker], mod5='adenylated', mod3='blocked')
+    linker_stock.strand('linker1', [linker, blocked_c], mod5='rApp', mod3='ddC')
     adapter = g.input('linker1', 'Table S4 linker1, 5′ adenylated and 3′ blocked',
-                      K.ADAPTER, state=linker_stock)
+                      K.ADAPTER, state=linker_stock, source=TABLE_S4)
     ligase = g.input('ligate_reagent','Truncated T4 RNA ligase 2 K277Q',K.CATALYST)
     joined = Scene()
-    joined.strand('joined RNA–DNA', [rna, linker], mod3='blocked')
+    joined.strand('joined RNA–DNA', [rna, linker, blocked_c], mod3='ddC')
     joined.junction('joined RNA–DNA', rna.name, linker.name, 'RNA 3′ to linker1 5′ bond')
     joined.strand('carryover', [Segment('companions','[unligated RNA, adapter and reaction material]',
                                        placeholder=True)])
@@ -133,37 +151,27 @@ def protocol_graph_for(exonuclease=False):
                           'a 5′-adenylated, 3′-blocked single-stranded DNA linker.'))
     x=ligated
     x=clean(g,'lig_clean',x,'10percentTBE-ureaPAGEsizeexcision')
-    primer=g.input('ocj485','SourceS4RTprimerocj485;exactsequenceunreviewed',K.OLIGO,state=scene('ocj485','[source RT primer]'))
-    reference_source = ('Johnson and Li, Genome-Wide Quantitation of Protein Synthesis Rates '
-                        'in Bacteria, §3.3 Common Oligos and §3.6.5')
+    primer_stock = Scene()
+    primer_stock.strand('ocj485', OCJ485_PARTS, mod5='P')
+    primer = g.input('ocj485', 'Table S4 ocj485 RT primer', K.OLIGO,
+                     state=primer_stock, source=TABLE_S4)
     contact = Scene()
-    linker_site = Segment('Reference Linker-1 body', 'CTGTAGGCACCATCAAT', inferred=True)
-    primer_site = Segment('Reference oCJ485 3′ arm', 'ATTGATGGTGCCTACAG', inferred=True)
-    contact.strand('adapted RNA', [rna, linker_site], mod3='ddC')
-    contact.junction('adapted RNA', rna.name, linker_site.name, 'RNA–linker bond')
-    primer_order = [
-        Segment('Reference oCJ485 5′ block', 'AGATCGGAAGAGCGTCGTGTAGGGAAAGAGTGT', inferred=True),
-        Segment('Internal Spacer 18', '[iSp18]', placeholder=True, inferred=True),
-        Segment('Reference oCJ485 3′ block', 'CAAGCAGAAGACGGCATACGAGAT', inferred=True),
-        primer_site,
-    ]
-    contact.anneal('ocj485 reference', primer_order, to='adapted RNA',
-                   pair=(primer_site.name, linker_site.name),
-                   label='Reference primer with its internal spacer and extendable 3′ hydroxyl',
-                   mod5='P', mod3='OH')
+    retained_rna = x.state.strands['joined RNA–DNA']
+    contact.strand('adapted RNA', retained_rna.segs, mod3=retained_rna.mod3)
+    contact.junction('adapted RNA', rna.name, linker.name, 'RNA–linker bond')
+    contact.anneal('ocj485', OCJ485_PARTS, to='adapted RNA',
+                   pair=(OCJ485_PARTS[-1].name, linker.name),
+                   unpaired=tuple(part.name for part in OCJ485_PARTS[:-1]), mod5='P')
     g.annotate(DetailView(
-        'lig_clean_kept', 'INFERRED — sequence-backed oCJ485 reference contact',
-        reference_source + ' specifies the published Linker-1 and oCJ485 orders for '
-        'the authors’ ribosome-profiling workflow. The full reference primer includes '
-        'the printed 5′ phosphate and internal Spacer 18. The matching 16-base local contact '
-        'is a reference for the identically named Rend-seq reagents. Native Rend-seq '
-        'orders and occupied geometry still require Table S4.',
+        'lig_clean_kept', 'ocj485 contact on the printed linker1',
+        'Table S4 supplies the two ordered oligos. The paired interval uses the linker body. '
+        'The terminal ddC and the primer’s non-nucleotide spacer remain explicit.',
         state=contact))
-    body = Construct([Segment('ocj485-derived region', '[primer-derived region]', placeholder=True),
-                      Segment('copied RNA region', '[cDNA; sequence unassigned]', placeholder=True)])
+    body = Construct([*OCJ485_PARTS, role('copied RNA insert', inferred=True)],
+                     name='Representative first-strand cDNA')
     first_copy = Scene()
-    first_copy.strand('cDNA', list(body), mod5='P', mod3='OH',
-                      label='Representative ligatable single-stranded cDNA')
+    first_copy.strand('cDNA', body.segments, mod5='P', mod3='OH',
+                      label='INFERRED — representative first-strand cDNA')
     x=op(g,'rt',x,'SuperScriptIII50C45min withocj485',S.REVERSE_TRANSCRIPTION,
          reagent='SourceSuperScriptIII',structural=(primer,),state=first_copy)
     x=clean(g,'rt_clean',x,'10percentTBE-ureaPAGEcDNAsizeexcision; RNA/remnants removed onlytoextentofphysicalseparation')
@@ -192,8 +200,17 @@ def protocol_graph_for(exonuclease=False):
         ('circligase', 'circle_first_hour', 'circligase_supplement', 'circle',
          'circle_clean_condition', 'circle_clean'), SOURCE)
 
-    forward = g.input('pcr_o231', 'Source o231 PCR primer', K.OLIGO)
-    reverse = g.input('pcr_index', 'Source indexing primer; member unassigned', K.OLIGO)
+    o231 = Construct([Segment('o231', O231)], name='Published o231')
+    index_primer = Construct([
+        Segment('Indexing primer 5′ block', il.P5[:24] + il.INDEX1_PRIMER[4:]),
+        Segment('Sample index', 'N' * 6, placeholder=True,
+                feature=feature('rend.sample', 'sample_index', 'fixed')),
+        Segment('Indexing primer 3′ arm', INDEX_ARM),
+    ], name='Table S4 indexing primer family')
+    forward = g.input('pcr_o231', 'Published o231 PCR primer', K.OLIGO,
+                      state=o231, source=TABLE_S4)
+    reverse = g.input('pcr_index', 'Published indexing primer family', K.OLIGO,
+                      state=index_primer, source=TABLE_S4)
     body = Segment('Amplified cDNA interior', 'N' * 24, placeholder=True,
                    note='Schematic span. Native termini and index placement remain open.')
     duplex = Scene()
@@ -204,11 +221,42 @@ def protocol_graph_for(exonuclease=False):
            reagent='Source Phusion DNA polymerase', structural=(forward, reverse), state=duplex,
            product='Amplified library mixture including independent reaction companions')
     x=clean(g,'pcr_clean',x,'8percentTBPAGEsizeexcision')
+    g.declare_reviewed_scope(('linker1', 'ocj485', 'pcr_o231', 'pcr_index'), TABLE_S4)
     return finish(g,x,'Published Rend HiSeq2000 orNextSeq500; runlength/primergeometry unassembled')
 def protocol_graph():return protocol_graph_for()
+def render_page():
+    from page import head, info
+    graph = protocol_graph()
+    return '\n'.join((
+        head('Rend-seq'), '<main class="wrap"><h1>Rend-seq</h1>',
+        '<p><a href="01_rend-seq.html">Research notes</a></p>',
+        info('Private schematic of the native baseline route. Table S4 supplies the '
+             'library oligos. Native PCR occupancy and sequencing geometry remain open.'),
+        workflow_panel(workflow_from_protocol_graph(graph, 'library')),
+        render_annotations(graph, AnnotationSlot.AFTER_WORKFLOW),
+        '</main>',
+    ))
+
+
 def selftest():
-    from checks import Check
+    from checks import Check, Source, have
+    from storage import sources_root
+
     c=Check();a=protocol_graph();b=protocol_graph_for(True)
+    cache = sources_root() / Path(__file__).resolve().parents[1].name
+    workbook_text = cache / '1-s2.0-S0092867418302873-mmc4.xlsx.txt'
+    if not workbook_text.is_file():
+        workbook_text = cache / 'cell_2018_302873_mmc4.xlsx.txt'
+    workbook = Source(workbook_text, 'Cell Table S4, library oligos')
+    if have(c, workbook):
+        orders = dict(tuple(line.split('\t', 2)[:2])
+                      for line in workbook.path.read_text().splitlines() if '\t' in line)
+        head, _, p7, contact = OCJ485_PARTS
+        c('Table S4 linker1 order', '/5rApp/'+LINKER1+'/3ddc', orders['linker1'])
+        c('Table S4 ocj485 order', '/5Phos/'+head.top+'/iSp18/'+p7.top+contact.top,
+          orders['ocj485'])
+        c('Table S4 o231 order', a.materials['pcr_o231'].state.top(), orders['o231'])
+        c('Table S4 indexing order', a.materials['pcr_index'].state.top(), orders['indexing primers'])
     c('Baseline rRNA processing precedes fragmentation',a.steps['preheat'].inputs[0].material,'rrna_clean_kept')
     c('Exonuclease route omits rRNAremoval','rrna'in b.steps,False)
     c('Exo route actually cleaned',b.steps['preheat'].inputs[0].material,'exo_clean_kept')

@@ -9,7 +9,7 @@ from protocol_model import role, molecule
 from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, AnnotationSlot, DepositedReadLayout, DetailView, Terminal, Disposition, SequencingPlan, SourceItem
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from endprep import dA_tailed_scene, repair_and_dA_tail
-from pcr import PCRGeometry, PCRPrimer, PrimerExtension
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, PrimerExtension, StrandPCRGeometry
 from protocol_views import render_annotations
 from page import head, info
 
@@ -341,7 +341,11 @@ def protocol_graph():
             source='PMCID PMC6589398, Methods: P5 adapter ligation')
     g.discard(spent_beads, 'The eluate supplies amplification; bead carryover remains unquantified.')
     forward=g.input('pcr_forward','source library forwardPCR primer',K.OLIGO,state=reagent('ForwardPCR',PCR_FORWARD))
-    reverse=g.input('pcr_reverse','source library reversePCR primer',K.OLIGO,state=reagent('ReversePCR',PCR_REVERSE))
+    reverse_state = reagent('ReversePCR', PCR_REVERSE)
+    reverse_primer = Construct(next(iter(reverse_state.strands.values())).segs,
+                               name='Published reverse PCR primer')
+    reverse = g.input('pcr_reverse', 'Source library reverse PCR primer', K.OLIGO,
+                      state=reverse_state, chemical_state=reverse_primer)
     q5stock=g.input('q5','Actual Q5HotStart high-fidelity master mix allocation; sourceamountunassigned',K.MOLECULAR)
     q5=g.product('q5_enzyme','Copresent Q5 polymerase in the actual master stock',K.CATALYST)
     q5nts=g.product('q5_nts','Copresent source master-stock dNTP component; no extra dose',K.MOLECULAR)
@@ -350,15 +354,20 @@ def protocol_graph():
     retained_original = Construct(clean.state.strands['sealed original'].segs,
                                    name='Selected recovered strand after P5 ligation')
     local_reverse = PrimerExtension(
-        retained_original, Construct(next(iter(reverse.state.strands.values())).segs),
+        retained_original, reverse_primer,
         len(PCR_REVERSE),
         'The source reverse primer places its 3′ end on the retained P7-bottom interval. '
         'The opposite native end and complete product remain unresolved.',
     )
-    g.annotate(DetailView(clean.id, 'INFERRED — reverse PCR contact on the recovered P7-bearing strand',
-                          local_reverse.statement, state=local_reverse.rows()))
     library=g.product('library','source amplified library roles',K.LIBRARY,state=APHistory('library', local_reverse.product()), inferred=True)
-    g.react('pcr','Source libraryPCR with verified oligos; full product unassembled',S.PCR,((clean,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),(q5,R.CATALYST),(q5nts,R.STRUCTURAL),(q5buffer,R.CONDITION)),(library,),geometry=PCRGeometry.unavailable(clean.state,reason='Exact oligos known locally, but full adapter/template/product geometry and runmask remain unresolved.'))
+    g.react('pcr', 'Amplify the recovered P5-bearing DNA', S.PCR,
+            ((clean, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
+             (q5, R.CATALYST), (q5nts, R.STRUCTURAL), (q5buffer, R.CONDITION)),
+            (library,), geometry=StrandPCRGeometry(
+                clean.state,
+                (PCRStrandContact('sealed original', reverse.id, reverse_primer,
+                                  local_reverse.anneal_nt),),
+                local_reverse.statement))
     qa=g.product('library_qa','Actual KAPA library-quantification analytical allocation; amountunassigned',K.QC,state=library.state)
     stock=g.product('library_stock','Actual source library stock after analytical allocation',K.LIBRARY,state=library.state)
     g.react('qa_allocate','Actual quantitative QA allocation separate from production stock',S.SPLIT,((library,R.TEMPLATE),),(qa,stock))
