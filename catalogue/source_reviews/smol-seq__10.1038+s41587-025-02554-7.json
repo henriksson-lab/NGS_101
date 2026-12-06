@@ -1,6 +1,6 @@
 {
   "dir": "smol-seq__10.1038+s41587-025-02554-7",
-  "status": "blocked",
+  "status": "in_progress",
   "source_checklist": [
     {
       "id": "original",
@@ -61,13 +61,36 @@
       }
     },
     {
-      "id": "sensor_predecessors",
+      "id": "coonahan_piperaquine_mefloquine_predecessor",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1126/scitranslmed.abe1535",
+      "availability": "unread",
+      "relevance": "relevant",
+      "reason": "Defining Methods line 61 and reference 12 point to the actual piperaquine/mefloquine sensor antecedent. Check which specific precursor architecture transferred into the sequencing sensor branch.",
+      "discovered_from": "original"
+    },
+    {
+      "id": "huizenga_szostak_atp_predecessor",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1021/bi00002a033",
+      "availability": "unread",
+      "relevance": "relevant",
+      "reason": "Defining Methods line 61 and reference 14 cite the ATP-binding aptamer. The inherited sensor domain and local barcode additions need a source comparison.",
+      "discovered_from": "original"
+    },
+    {
+      "id": "yang_2014_fluorescent_sensor_precedent",
       "role": "predecessor",
       "locator": "https://doi.org/10.1038/nchem.2058",
-      "availability": "unavailable",
-      "relevance": "relevant",
-      "reason": "Article Methods line 61 cites Yang et al. and other sensor designs; chemistry-specific ancestry has not been resolved.",
-      "discovered_from": "original"
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Reference 10 supplies precedent for the glucose fluorescent switch, outside the selected sequencing readout.",
+      "pass_1": {
+        "reviewer": "checkpoint 5140 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Defining PMC12807852 Reagents and barcode readout (lines 61, 75–89) and reference 10 (247–257). Published Supplementary Data 1 rows 1–9. Yang et al. 2014 DOI 10.1038/nchem.2058, Fig. 1c/Fig. 2 (PMC full text lines 153–165).",
+        "finding": "The cited Yang example measures fluorescent displacement for small molecules. The smol-seq supplement labels its glucose example under fluorescence and prints multiple physical SRO variants. The predecessor establishes a sensor-design precedent without supplying the sequencing barcode construction or the final library adapters for the ATP/PQ/MQ readout."
+      }
     }
   ],
   "linked_information": {
@@ -100,7 +123,7 @@
       }
     }
   ],
-  "conclusion": "Supplementary Data 1 prints many modified sensor oligos, but full source/linked review is pending.",
+  "conclusion": "Supplementary Data 1 prints modified sensor oligos. Reference 10 has been checked as fluorescence-only for the scoped readout. The exact cited ATP and piperaquine/mefloquine antecedents remain unread, and the linked source audit is in progress.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-19",
@@ -132,6 +155,20 @@
       ],
       "scope": "Second-reader re-adjudication of one missing claim; no accepted missing-information claim.",
       "verification": "audit_protocol_sources --check passes"
+    },
+    {
+      "round": "2026-12-06-source-curation-5140",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Defining PMC12807852 Reagents and barcode readout (lines 61, 75–89) and reference 10 (247–257). Published Supplementary Data 1 rows 1–9. Yang et al. 2014 DOI 10.1038/nchem.2058, Fig. 1c/Fig. 2 (PMC full text lines 153–165).",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded original and linked-source check for the native analytical readout.",
+      "findings": "The cited Yang example measures fluorescent displacement for small molecules. The smol-seq supplement labels its glucose example under fluorescence and prints multiple physical SRO variants. The predecessor establishes a sensor-design precedent without supplying the sequencing barcode construction or the final library adapters for the ATP/PQ/MQ readout.",
+      "deferred": [
+        "Read the direct Coonahan PQ/MQ (10.1126/scitranslmed.abe1535) and Huizenga–Szostak ATP (10.1021/bi00002a033) precedents and verify local adaptation boundaries."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }

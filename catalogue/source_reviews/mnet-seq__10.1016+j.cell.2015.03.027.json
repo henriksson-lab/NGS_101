@@ -186,7 +186,15 @@
         "date": "2026-10-16",
         "locations": "Fresh full-bundle scraper terminal 0 (145 hits / 5 files), then original Nojima 2013 JATS 117–123 and bibliography 241–243; original mmc2 text 1134–1149",
         "finding": "Both original nuclear-fractionation clauses explicitly delegate to West et al. 2008, DOI 10.1016/j.molcel.2007.12.019 / PMC2288634; neither clause supplies its detailed recipe. Adjacent UV/CstF64 nucleoplasmic IP belongs to the other study route and is not assigned to mNET-seq Pol II chemistry. This bounded reading does not exclude all 2013 supplements; the West source remains an identified pending child."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5140",
+          "date": "2026-12-06",
+          "locations": "Original Nojima 2013 Document S1 lines 1139–1146 and reference lines 1286–1288, Nuclear RNA fractionation",
+          "finding": "Identifies West et al. 2008 as a delegated fractionation source, with local native RNA fractionation detail."
+        }
+      ]
     },
     {
       "id": "fractionation_2013_table",
@@ -215,6 +223,30 @@
         "finding": "Contemporaneous source prints TGGAATTCTCGGGTGCCAAGG for the TruSeq Small RNA Sample Prep Kit; the existing current sequence document labels it RA3."
       },
       "pass_2": null
+    },
+    {
+      "id": "west_2008_nuclei",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1016/j.molcel.2007.12.019",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "fractionation_2013_supp",
+      "reason": "Explicit upstream fractionation method in Nojima 2013.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5140",
+        "date": "2026-12-06",
+        "locations": "Published West et al. 2008 PMC2288634 Experimental Procedures, Nuclear RNA Fractionation",
+        "finding": "The relevant native fractionation clause directs the reader to Dye et al. 2006. Other experimental constructs and procedures are outside the selected native mNET scope."
+      }
+    },
+    {
+      "id": "dye_2006_fractionation",
+      "role": "linked_material",
+      "locator": "https://doi.org/10.1016/j.molcel.2006.01.032",
+      "availability": "unread",
+      "relevance": "relevant",
+      "discovered_from": "west_2008_nuclei",
+      "reason": "Relevant source component is the native host fractionation only. Other assays and variants are out of scope."
     }
   ],
   "linked_information": {
@@ -410,5 +442,6 @@
       "verification": "Two visible sequence steps; ten local checks and pairing lint pass.",
       "reviewer": "protocol-curation"
     }
-  ]
+  ],
+  "checkpoint_5140_scope": "Registered the upstream fractionation chain and the remaining native-specific source obligation. Do not equate complete inherited fractionation with availability of an abstract."
 }

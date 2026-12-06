@@ -1,7 +1,9 @@
 """icSHAPE2016 native markedRNA, interruptedssDNA primer and circularPCR input."""
 from chemdraw import Construct,Scene,Segment,MolecularState,feature,circle_rows,panel
 from protocol_model import role
-from protocol_graph import ProtocolGraph,MaterialKind as M,InputRole as I,StepKind as K,SequencingPlan,Terminal,Disposition
+from protocol_graph import (AnnotationSlot, Disposition, InputRole as I, MaterialKind as M,
+                            ProtocolGraph, SequencingPlan, SourceClaim, SourceDiscrepancy,
+                            StepKind as K, Terminal)
 from adapter_ligation import AdapterLigationGeometry
 from circular import CircularizationGeometry
 from pcr import PCRGeometry
@@ -146,6 +148,16 @@ def protocol_graph():
          ((sample,I.TEMPLATE),(assay,I.CONDITION)),(measurement,),changes_molecule=False)
  g.mark_terminal(Terminal(measurement.id,Disposition.QC,'Step 68 library quantification.'))
  g.sequence(stock,SequencingPlan(acquired_roles=('Read 1',),read_lengths={'Read 1':75},read_uses={'Read 1':'extract_then_include'},limitation=SEQUENCING_ENDING))
+ g.annotate(SourceDiscrepancy(
+     'retained_library_stock', 'Barcode coordinates in the printed primer and demultiplexing example',
+     (SourceClaim('Flynn et al., Reagent Setup, RT-primer-1',
+                  'The primer places five degenerate bases before the four sample-barcode bases.'),
+      SourceClaim('Flynn et al., Procedure step 70',
+                  'The example describes positions 5–8 and passes 5:4 to the demultiplexer.')),
+     'The primer diagram places the sample barcode at one-based positions 6–9 within the 13-base prefix.',
+     'The 5:4 example is consistent with that placement if its offset starts at zero. The pipeline removes the entire 13-base prefix before alignment.',
+     'The example uses other sample barcodes. A physical sequencing primer contact and the offset basis of the archived program remain unverified.',
+     slot=AnnotationSlot.SEQUENCING))
  g.declare_reviewed_scope(REVIEWED,SOURCE)
  return g.require_publishable()
 REVIEWED=('cellular_rna','nai_n3','acylate','harvest_selection','harvest_cells','rna_phase_reagents','extract_aqueous_rna','isolate_rna_selection','isolate_rna','polya1_selection','polya1','polya2_selection','polya2','polya_rneasy_selection','polya_rneasy','dibo_biotin','click_condition','click','click_cleanup_selection','click_cleanup','fragmentation_condition','fragment','fragment_stop','stop_fragment','fragment_cleanup_selection','fragment_cleanup','end_repair','repair','adapter','t4_rnl1','ligate','ligation_cleanup_selection','ligation_cleanup','rna_page_selection','rna_page','rna_page_column_selection','rna_page_column','rt_primer','ssiii','rt','streptavidin','capture','capture_washes_selection','capture_washes','rnase_release','p3_primer','digest_rna','dmso_heat','elute','cdna_column_selection','cdna_column','cdna_page_selection','cdna_page','cdna_page_column_selection','cdna_page_column','circligase','circle_closure','circle_cleanup_selection','circle_cleanup','p5_primer','phusion','library_pcr','pcr_column_selection','pcr_column','library_page_selection','library_page','final_column_selection','final_column','final_column_out','allocate_final_qc','final_bioanalyzer','measure_final_library','retained_library_stock')

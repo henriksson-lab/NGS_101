@@ -3134,3 +3134,13 @@ how a verified separate validation branch can close a primary-library
 source obligation. Treat a cited method as part of the production route
 when it supplies the modeled operation, and record remaining reagent,
 lot and run choices separately from unread originals.
+
+### Checkpoint 5160 source priorities
+
+Continue through the published reviews from the closure screen that the
+recent batches have yet to cover. For reads derived from author code,
+separate physical input coordinates from a constructed processing record
+and show any disagreement with published prose. In parallel, prioritize
+disabled protocols with an exact historical manual or predecessor that
+can resolve a specific source gate. Retain the source identity and
+version even when only a limited operation transfers to the local route.

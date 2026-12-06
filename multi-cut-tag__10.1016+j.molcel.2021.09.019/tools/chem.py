@@ -23,7 +23,7 @@ SUMMARY = ("Each antibody is coupled to pA–Tn5 loaded with a distinct eight-ba
            "antibody-targeted transposomes made it.")
 CAVEAT = ("The final library diagram shows the paper’s bulk Multi-CUT&Tag branch. The "
           "single-cell branch passes the same target-coded fragments into the 10x Chromium "
-          "Single Cell ATAC workflow. The 10x CG000209 guide prints its invariant gel-bead "
+          "Single Cell ATAC workflow. The 10x CG000168 guide prints its invariant gel-bead "
           "arms, and vendor software distributes its barcode whitelist; the exact barcode "
           "acquired by a particular cell varies by experiment. INFERRED: the bulk barcoded "
           "i5/i7 amplification primers are named in the Methods but not printed in the "
@@ -113,15 +113,15 @@ STAGGERED = staggered_fragment()
 GAP_FILLED = transferred_fragment()
 
 SC_GUIDE = (
-    "https://cdn.10xgenomics.com/image/upload/v1660261285/support-documents/"
-    "CG000209_Chromium_NextGEM_SingleCell_ATAC_ReagentKits_v1.1_UserGuide_RevG.pdf"
+    "https://raw.githubusercontent.com/Teichlab/scg_lib_structs/master/data/10X-Genomics/"
+    "CG000168_ChromiumSingleCellATAC_ReagentKits_UserGuide_RevA.pdf"
 )
 
 
 def single_cell_gem_extension() -> Scene:
     """Illustrate an A-to-B extension in the single-cycle GEM product mixture."""
     if not READ1.startswith(nx.S5) or not READ2.startswith(nx.S7):
-        raise ValueError("Table S1 A/B termini must match the CG000209 priming arms")
+        raise ValueError("Table S1 A/B termini must match the CG000168 priming arms")
     cell_barcode = seg("10x cell barcode", "N" * 16, "cbc", placeholder=True, inferred=True,
                        feature=feature("tenx_cell_barcode", "cell_barcode", "whitelist",
                                        whitelist="737K-cratac-v1"))
@@ -334,7 +334,7 @@ def protocol_graph():
     gel_bead = graph.input(
         "gel_bead_oligo", "10x scATAC gel-bead cell-barcode oligo",
         MaterialKind.OLIGO, inferred=True,
-        source="10x CG000209 v1.1 guide and Cell Ranger ATAC barcode whitelist; experiment-specific barcode assignment")
+        source="10x CG000168 Rev A guide and Cell Ranger ATAC barcode whitelist; experiment-specific barcode assignment")
     sc_polymerase = graph.input("single_cell_polymerase", "Chromium barcoding master mix polymerase",
                                 MaterialKind.CATALYST)
     gem_population = single_cell_gem_extension()
@@ -343,7 +343,7 @@ def protocol_graph():
     cell_barcoded = graph.product(
         "cell_barcoded", "10x-cell-barcoded target-coded fragments",
         MaterialKind.MOLECULAR, state=gem_population,
-        inferred=True, source="10x CG000209 v1.1 guide; experiment-specific barcode assignment")
+        inferred=True, source="10x CG000168 Rev A guide; experiment-specific barcode assignment")
     graph.react("cell_barcode", "In GEMs: 72 °C 5 min, then only 1 cycle of 98/59/72 °C (vendor: >10)",
                 StepKind.EXTENSION,
                 ((single_cell, InputRole.TEMPLATE), (gel_bead, InputRole.STRUCTURAL),
@@ -355,16 +355,16 @@ def protocol_graph():
     gem_clean = graph.product("gem_cleaned", "post-GEM purified cell-barcoded fragments",
                               MaterialKind.MOLECULAR, state=single_cell_gem_extension(),
                               chemical_state=gem_reference, inferred=True,
-                              source="10x CG000209 v1.1 guide; experiment-specific barcode assignment")
+                              source="10x CG000168 Rev A guide; experiment-specific barcode assignment")
     gem_waste = graph.product("gem_waste", "GEM oil, reagents and bead supernatants", MaterialKind.WASTE)
     graph.react("post_gem_cleanup", "Post-GEM cleanup", StepKind.CLEANUP,
                 ((cell_barcoded, InputRole.TEMPLATE), (silane, InputRole.SELECTION)),
                 (gem_clean, gem_waste), changes_molecule=False)
     graph.discard(gem_waste, "is discarded")
-    sc_primer_source = "10x CG000209 v1.1 Rev G, Appendix A, Sample Index PCR"
+    sc_primer_source = "10x CG000168 Rev A, Appendix A, Sample Index PCR"
     sc_forward = graph.input("sc_forward", "10x scATAC SI-PCR Primer B",
                              MaterialKind.OLIGO,
-                             state=Construct([seg("Partial P5", il.P5[:22], inferred=True)]),
+                             state=Construct([seg("Partial P5", il.P5[:21], inferred=True)]),
                              inferred=True, source=sc_primer_source)
     contact = single_cell_pcr_contact()
     sc_reverse = graph.input("sc_reverse", "One representative Single Index Plate N oligo",
@@ -404,7 +404,7 @@ def protocol_graph():
     sc_amplified = graph.product(
         "single_cell_amplified", "amplified single-cell library before size selection",
         MaterialKind.MOLECULAR, state=complete, inferred=True,
-        source="10x CG000209 v1.1 guide, Appendix A; index and cell barcode vary by experiment")
+        source="10x CG000168 Rev A guide, Appendix A; index and cell barcode vary by experiment")
     graph.react("single_cell_pcr", "Sample-index PCR, 14 cycles", StepKind.PCR,
                 ((founded, InputRole.TEMPLATE), (sc_forward, InputRole.STRUCTURAL),
                  (sc_reverse, InputRole.STRUCTURAL),
@@ -421,7 +421,7 @@ def protocol_graph():
         state=gem_population))
     graph.annotate(DetailView(
         gem_clean.id, "INFERRED — first SI-PCR reverse-primer contact",
-        f'<a href="{SC_GUIDE}">CG000209 Rev G Appendix A</a> specifies the 10x primer arms. '
+        f'<a href="{SC_GUIDE}">CG000168 Rev A Appendix A</a> specifies the 10x primer arms. '
         "On the depicted A-to-B GEM "
         "extension, the reverse primer can pair to the copied B-end prefix. Its first extension "
         "would copy the P5-bearing strand before the forward primer has a complementary P5 site. "
@@ -432,7 +432,7 @@ def protocol_graph():
     sc_library = graph.product(
         "single_cell_library", "single-cell Multi-CUT&Tag sequencing library",
         MaterialKind.LIBRARY, state=sc_amplified.state, inferred=True,
-        source="10x CG000209 v1.1 guide, Appendix A; index and cell barcode vary by experiment")
+        source="10x CG000168 Rev A guide, Appendix A; index and cell barcode vary by experiment")
     size_waste = graph.product("size_selection_waste", "fragments outside the double size window",
                                MaterialKind.WASTE)
     graph.react("single_cell_size_selection", "Double-sided AMPure size selection",

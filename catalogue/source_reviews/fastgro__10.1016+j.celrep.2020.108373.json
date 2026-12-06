@@ -24,7 +24,12 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "AssociatedAMNIHMS1645786 Methods108–141/standard129/LI133/spike137/141; subordinate to recovered published article, no complete equivalence claimed.",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5140",
+        "date": "2026-12-06",
+        "locations": "Published PMC7702699 JATS lines 127–130 and original published Key Resources in supplement-2 PDF",
+        "finding": "Standard native fastGRO first fragments and enriches nascent RNA, then uses the named directional kit. The near-matched low-input and alternative library workflows are separate."
+      },
       "pass_2": null
     },
     {
@@ -57,6 +62,30 @@
         "finding": "The published article delegates TRIzol LS extraction and specifies ethanol precipitation. Vendor guide and cited export support chloroform phase separation and aqueous-phase transfer, but report isopropanol precipitation. The graph follows the published ethanol workup and exposes the difference."
       },
       "pass_2": null
+    },
+    {
+      "id": "neb_directional_v7",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en/-/media/nebus/files/manuals/manuale7760_e7765.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published",
+      "reason": "Revision-qualified comparator for the kit family already identified in the paper.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5140",
+        "date": "2026-12-06",
+        "locations": "Original E7760/E7765 v7.0_4/25, title, Considerations and §§4.2–4.9; original in NEB directional RNA source bundle",
+        "finding": "This later edition’s purified RNA section supports the common downstream stages as a reference. It does not authorize either its upstream preparation or a chosen historical kit revision."
+      }
+    },
+    {
+      "id": "neb_directional_historical",
+      "role": "vendor",
+      "locator": "Historical E7760S NEBNext Ultra II Directional RNA instructions for the named 2020 library preparation",
+      "availability": "unread",
+      "relevance": "relevant",
+      "discovered_from": "published",
+      "reason": "Exact study issue not assigned; current v7.0 was released later."
     }
   ],
   "bounded_checks": [
@@ -160,5 +189,6 @@
     "locator": "Published PMC7702699 JATS Methods line 129, fastGRO protocol, fragmentation and TapeStation clause",
     "finding": "Unfragmented and sonicated aliquots feed a comparative analytical run on Agilent 2200 with High Sensitivity RNA ScreenTape; neither enters production enrichment. GSE143844 confirms series-wide NextSeq 500, individual records checked were inaccessible on the reviewed GEO route."
   },
-  "checkpoint_4940_scope": "The selected graph records an independent enriched-RNA Qubit result. Exact kit edition and selected production index member remain open."
+  "checkpoint_4940_scope": "The selected graph records an independent enriched-RNA Qubit result. Exact kit edition and selected production index member remain open.",
+  "checkpoint_5140_scope": "Made exact vendor comparator and its downstream limit explicit in the standard native workflow."
 }

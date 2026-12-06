@@ -19,7 +19,15 @@
         "date": "2026-10-15",
         "locations": "Original JATS lines 161-183",
         "finding": "Published STAR Methods explicitly refer to published Table S1 for Tn5 adapter and custom read/index primer sequences, and name 10x ATAC v1.1 for single-cell branch."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5140",
+          "date": "2026-12-06",
+          "locations": "Published PMC8604773 STAR Methods lines 175–181, single-cell Multi-CUT&Tag",
+          "finding": "The source names Chip E, single GEM barcoding cycle, delegated SILANE/AMPure recovery and Single Index Kit PCR. Chip H is a separate generation."
+        }
+      ]
     },
     {
       "id": "preprint_table",
@@ -60,7 +68,7 @@
       "role": "linked_material",
       "locator": "10x Chromium Next GEM Single Cell ATAC v1.1 User Guide CG000209 Rev G; local /husky/henriksson/NGS101_papers/sources/10x-chromium-single-cell-atac guide",
       "availability": "read",
-      "relevance": "relevant",
+      "relevance": "not_relevant",
       "pass_1": {
         "reviewer": "audit_s_z",
         "date": "2026-10-15",
@@ -73,7 +81,16 @@
         "locations": "10x CG000209 Rev G PDF extracted text lines 915-961, 3729-3744",
         "finding": "Vendor guide provides barcoded bead architecture and sequencing primers for named ATAC v1.1 branch."
       },
-      "discovered_from": "paper"
+      "discovered_from": "paper",
+      "reason": "CG000209 Rev G cover identifies Next GEM Chip H; the defining article uses Chip E. Historical comparison only.",
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5140",
+          "date": "2026-12-06",
+          "locations": "Original CG000209 Rev G cover and contents lines 1–15; Appendix A SI-PCR Primer B line 3795",
+          "finding": "Distinct Next GEM Chip H generation. Its listed invariant forward arm also contains 21 bases, but Chip E’s CG000168 is the selected family source."
+        }
+      ]
     },
     {
       "id": "vendor_whitelist",
@@ -94,6 +111,30 @@
         "finding": "Vendor list contains candidate BC2 sequences but cannot identify a cell-specific assignment."
       },
       "discovered_from": "paper"
+    },
+    {
+      "id": "vendor_chip_e",
+      "role": "vendor",
+      "locator": "https://raw.githubusercontent.com/Teichlab/scg_lib_structs/master/data/10X-Genomics/CG000168_ChromiumSingleCellATAC_ReagentKits_UserGuide_RevA.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "reason": "Same-generation vendor guide matching Chromium Chip E.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5140",
+        "date": "2026-12-06",
+        "locations": "Period original CG000168 Rev A title, Chip E contents and Appendix A pp. 46–47; local 10x-Chromium-single-cell-ATAC source bundle",
+        "finding": "The guide prints the bead primer and the 21-base SI-PCR Primer B. It states opposite indexed oligo as separate Single Index Plate N stock. The legacy kit family matches the named chip; exact study revision and well remain open."
+      }
+    },
+    {
+      "id": "amini_barcode_predecessor",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1038/ng.3119",
+      "availability": "unread",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "reason": "The published STAR Methods cite Amini et al. 2014 for the barcoded loading adapter precedent. Full published supplementary-scope check remains open."
     }
   ],
   "linked_information": {
@@ -158,5 +199,6 @@
     "source": "Published PMC8604773 STAR Methods text lines 163–171, bulk multi-CUT&Tag preparation and sequencing; published mmc1 detailed protocol lines 265 and 314–318.",
     "finding": "Bulk mouse ESC/TSC Qubit quantification is a dedicated analytical branch from the cleaned indexed library, and the retained library continues to the existing NextSeq acquisition. Allocation volume and optional supplemental workflows remain distinct.",
     "scope": "Downstream bulk handoff only. No public sequencing reads sampled."
-  }
+  },
+  "checkpoint_5140_scope": "Corrected vendor generation and SI-PCR Primer B width in the staged native single-cell molecular graph. Preserve the single-cycle study modification."
 }

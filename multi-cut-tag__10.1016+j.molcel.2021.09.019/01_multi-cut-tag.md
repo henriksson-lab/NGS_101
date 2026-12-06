@@ -39,18 +39,18 @@
 
 🟢 The custom sequencing primers are Read1 `TCGTCGGCAGCGTCTCCACGC`, Read2 `GTCTCGTGGGCTCGGCTGTCCCTGTCC`, Index1 `GGACAGGGACAGCCGAGCCCACGAGAC`, and Index2 `GCGTGGAGACGCTGCCGACGA`.
 
-🟢 For single-cell Multi-CUT&Tag, the target-coded fragments enter the 10x Chromium Single Cell ATAC workflow. The paper uses one GEM amplification cycle and 16 Index 2 cycles. The named [10x CG000209 v1.1 guide](https://cdn.10xgenomics.com/image/upload/v1660261285/support-documents/CG000209_Chromium_NextGEM_SingleCell_ATAC_ReagentKits_v1.1_UserGuide_RevG.pdf) shows the gel-bead oligo's P5–16-base barcode–Read 1N architecture (Appendix A), and the vendor [Cell Ranger ATAC software](https://github.com/10XGenomics/cellranger-atac) distributes its barcode whitelist (`lib/python/barcodes/737K-cratac-v1.txt`). 🔴 The paper does not assign a particular whitelist barcode to a particular cell. The public schematic leaves that variable molecule abstract.
+🟢 For single-cell Multi-CUT&Tag, the target-coded fragments enter the 10x Chromium Single Cell ATAC workflow. The paper uses one GEM amplification cycle and 16 Index 2 cycles. The period [10x Chip E guide CG000168 Rev A](https://raw.githubusercontent.com/Teichlab/scg_lib_structs/master/data/10X-Genomics/CG000168_ChromiumSingleCellATAC_ReagentKits_UserGuide_RevA.pdf) shows the gel-bead oligo's P5–16-base barcode–Read 1N architecture (Appendix A), and the vendor [Cell Ranger ATAC software](https://github.com/10XGenomics/cellranger-atac) distributes its barcode whitelist (`lib/python/barcodes/737K-cratac-v1.txt`). 🔴 The paper does not assign a particular whitelist barcode to a particular cell. The public schematic leaves that variable molecule abstract.
 
 ## Single-cell GEM extension and first indexing-primer contact
 
 Published STAR Methods specifies one GEM cycle, post-GEM SILANE/AMPure
-cleanup and then 14 cycles using the 10x Single Index Kit. CG000209
-v1.1 Rev G Appendix A p. 52 specifies a 14-base 3′ gel-bead priming arm,
+cleanup and then 14 cycles using the 10x Single Index Kit. CG000168
+Rev A Appendix A pp. 46–47 for Chromium Chip E specifies a 14-base 3′ gel-bead priming arm,
 its P5 and 16-base barcode components, and a 15-base 3′ SI-PCR reverse
 arm. The first 14 and 15 bases of the study's Table S1 A and B ends
 match those two arms. The guide's usual genomic inserts and number of
 GEM cycles do not define the study's modified preparation.
-[10x CG000209 v1.1 Rev G](https://cdn.10xgenomics.com/image/upload/v1660261285/support-documents/CG000209_Chromium_NextGEM_SingleCell_ATAC_ReagentKits_v1.1_UserGuide_RevG.pdf)
+[10x CG000168 Rev A](https://raw.githubusercontent.com/Teichlab/scg_lib_structs/master/data/10X-Genomics/CG000168_ChromiumSingleCellATAC_ReagentKits_UserGuide_RevA.pdf)
 
 The diagram follows a conditional P5-bearing A-to-B extension into
 the purified GEM mixture and aligns the 15-base reverse-primer arm
@@ -62,3 +62,5 @@ schedule is 72 cycles each for Read 1 and Read 2, 8 cycles for Index 1
 and 16 cycles for the cell-barcode Index 2. No study reads were sampled.
 
 🟢 The published bulk mouse ESC/TSC method quantifies the cleaned library by Qubit before paired-end NextSeq 500 sequencing. The workflow separates assay material from the retained library; the bulk Methods do not give the assay allocation volume. The detailed supplemental protocol separately describes Fragment Analyzer sizing and allows Qubit or KAPA quantification.
+
+The original STAR Methods name the Chromium Chip E workflow. In the period 10x CG000168 Rev A guide, Appendix A identifies a 21-base SI-PCR Primer B and a distinct Single Index Plate N reverse primer. The representative first-copy views use those stock lengths while retaining the study’s single GEM-extension cycle and leaving the exact guide revision and selected indexes open.

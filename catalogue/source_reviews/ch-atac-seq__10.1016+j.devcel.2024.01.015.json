@@ -27,6 +27,12 @@
           "date": "2026-12-06",
           "locations": "Published Dev Cell STAR Methods, PDF p. e4, MGI library preparation and sequencing lines 1884\u20131888.",
           "finding": "The publication names the non-Universal VAHTS Circularization Kit for MGI and a separate MGI nanoball kit. The linear PCR product first becomes a single-stranded circle."
+        },
+        {
+          "reviewer": "bounded-precursor-source-check-5140",
+          "date": "2026-12-06",
+          "locations": "Published Dev Cell mmc3 STAR Methods lines 1884\u20131888, MGI library preparation and sequencing",
+          "finding": "The source explicitly delegates circularization and DNB formation, names DNBSEQ-T7 and prints a custom read mask. It does not identify a DNB kit catalogue or release."
         }
       ]
     },
@@ -156,6 +162,30 @@
         "locations": "Original Vazyme NM201 v22.1 manufacturer manual, cover, Product Components and single-stranded circularization sections.",
         "finding": "The kit matching the study name supplies Splint Oligo, Rapid Splint Buffer and Rapid DNA Ligase separately. The comparison supports roles without an exact study-lot, splint base or recipe assignment."
       }
+    },
+    {
+      "id": "mgi_h_t_012",
+      "role": "vendor",
+      "locator": "https://en.mgi-tech.com/Uploads/Temp/file/20221031/635f709bb78f6.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "reason": "Existing molecular comparator in current graph, not the study DNBSEQ-T7 supply guide.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5140",
+        "date": "2026-12-06",
+        "locations": "Original MGI H-T-012 v5.0 September 2022 cover and \u00a74.3.4, Tables 14\u201317",
+        "finding": "The existing cited comparator is an original G400RS HotMPS guide. Its rolling-circle mechanism supports a family-level interpretation. This is a distinct sequencer from the DNBSEQ-T7 used in the paper."
+      }
+    },
+    {
+      "id": "mgi_study_dnb_guide",
+      "role": "vendor",
+      "locator": "Study-era instructions for the MGI DNBSEQ DNB preparation kit named in CH-ATAC STAR Methods lines 1885\u20131887",
+      "availability": "unread",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "reason": "Exact sold kit module and revision unassigned; RCR family similarity gives no operative identity."
     }
   ],
   "linked_information": {
@@ -316,5 +346,6 @@
   "conclusion_update": "2026-10-17 (agent-K-second-reader): label correction. The conclusion above calls the Research Square item \"its preprint\"; rs-960203 is the CH-RNA-seq preprint (Crossref is-preprint-of 10.1038/s41467-022-31879-z), and no CH-ATAC-seq preprint is known. The CH-ATAC Developmental Cell main article and STAR Methods remain unavailable, so reaction detail stays blocked. The conclusion text is kept as the earlier state.",
   "conclusion_update_2": "2026-10-17 (agent-P4-source-reviews): the defining Dev Cell article is now on disk (mmc3) and was read once (row main pass_1). It prints the previously blocked reaction order, enzymes, PCR cycles and read recipe. Status is in_progress: the next action is an ordinary independent second reading of row main (and mmc2/mmc1 rows). The repository note and model have not yet been updated from these Methods (outside this package).",
   "conclusion_update_3": "2026-10-17 (agent-pkg6-source-review-followups): second reader agrees with pass_1 for rows main, mmc2_tables and mmc1_figures, and found one additional published discrepancy (Results '384 indexed P7 adapters' vs 96 printed MGI P7 primers). Note, model and page now follow the STAR Methods: pooled T4 PNK step, gap fill with T4 DNA polymerase + Ampligase in the final wells (no longer inferred), proteinase K/SDS lysis, 12-cycle KAPA HiFi PCR, printed read 1/read 2 lengths and dark windows in the sequencing plan, VAHTS MGI circularization stated. The missing claim is resolved. Status stays in_progress: linked information remains blocked on the unidentified circularization-kit document and context-only checks of refs 17/28.",
-  "checkpoint_4980_scope": "The circularization graph distinguishes named kit components in the source-qualified same-name comparison. The exact splint and near-end register remain open."
+  "checkpoint_4980_scope": "The circularization graph distinguishes named kit components in the source-qualified same-name comparison. The exact splint and near-end register remain open.",
+  "checkpoint_5140_scope": "Registered the actual comparator identity and narrowed the MGI production source label; study T7 kit and native primers remain open."
 }

@@ -75,6 +75,36 @@
         "locations": "Published MOESM3 XLSX Sheet1 rows 1–35",
         "finding": "Prints /5rApp/TGGAATTCTCGGGTGCCAAGG/3ddC/ 3′ adapter, GCCTTGGCACCCGAGAATTCCA RT primer, modified RNA 5′ adapter and a family of indexed PCR forward oligos."
       }
+    },
+    {
+      "id": "author_move_umi",
+      "role": "linked_material",
+      "locator": "https://github.com/mvanins/scRiboSeq_manuscript/blob/fc5579b299b1d0d5a5408d188d81532c3db2396a/data_processing/bin/moveUMI.pl",
+      "discovered_from": "paper",
+      "source_version": "fc5579b299b1d0d5a5408d188d81532c3db2396a",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "molecular-transition audit",
+        "date": "2026-12-06",
+        "locations": "Processed read records, lines 74–86.",
+        "finding": "The processed identifier mate is the original cell-barcode sequence followed by the UMI extracted from Read 1."
+      }
+    },
+    {
+      "id": "author_starsolo_sc_ribo",
+      "role": "linked_material",
+      "locator": "https://github.com/mvanins/scRiboSeq_manuscript/blob/fc5579b299b1d0d5a5408d188d81532c3db2396a/data_processing/conf/scRibo.config",
+      "discovered_from": "paper",
+      "source_version": "fc5579b299b1d0d5a5408d188d81532c3db2396a",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "molecular-transition audit",
+        "date": "2026-12-06",
+        "locations": "Default scRibo STARSolo settings, lines 16–22.",
+        "finding": "Cell barcode begins at position 1 and UMI begins at position 11 in the assembled identifier read."
+      }
     }
   ],
   "linked_information": {
@@ -138,13 +168,27 @@
       "date": "2026-12-03",
       "documents": 2,
       "scope": "Published human one-pot RNA library chemistry, local indexing geometry. No public sequencing reads sampled.",
-      "locations": "Published Nature version via Utrecht University repository, Methods lines 1100\u20131136 and the method overview lines 29\u201341; Published MOESM3 Supplementary Table 1 ordered 5-prime adapter, RT oligo and forward/RPI families.",
+      "locations": "Published Nature version via Utrecht University repository, Methods lines 1100–1136 and the method overview lines 29–41; Published MOESM3 Supplementary Table 1 ordered 5-prime adapter, RT oligo and forward/RPI families.",
       "oligo_scraper": "Published bundle rescanned and reported oligos checked in Methods and the original Supplementary Table 1 workbook.",
       "findings": "The first indexed forward primer extends on the actual representative RT cDNA via an 18-base site. A paired region of its product exposes the 21-base RPI footprint. Both actions belong to the same 10-cycle source PCR. The 10-base well and six-base plate indices remain symbolic, with their original identifier roles. The one-pot Small-RNA methods gives this PCR and orderings directly; introductory bulk protocol comparisons do not supply the depicted primer sequences or reactions.",
       "deferred": [
         "Actual well/plate index assignments and sequencing primer evidence beyond source run recipe"
       ],
       "verification": "Local suite, graph 18/21-nt direct placement checks, page builds and pairing, 5 exact source orderings, chemistry, notes, schema, diff."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-5120",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "VanInsberghe et al. deposited publisher PDF, Sequencing and Read processing, conversion lines 1157–1158 and 1172–1187; paired pinned moveUMI.pl and scRibo.config.",
+      "scope": "Raw acquisition versus processed barcode order",
+      "oligo_scraper": "Ran the study bundle scanner before checking the relevant original source sections.",
+      "findings": "The article states that the UMI is moved to the start of the cell barcode. The linked implementation writes barcode then UMI, which its STARSolo configuration confirms. The public discrepancy keeps those processed positions distinct from acquired Read 1 and i5 roles.",
+      "deferred": [
+        "Exact processing revision used for each library, selected study indexes and physical sequencing primer geometry."
+      ],
+      "verification": "Focused tests, public build and source discrepancy rendered; zero chemistry contradictions."
     }
   ]
 }

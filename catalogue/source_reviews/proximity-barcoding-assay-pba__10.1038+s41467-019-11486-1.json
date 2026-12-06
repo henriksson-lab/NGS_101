@@ -8,7 +8,7 @@
       "locator": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6710248.1/PMC6710248.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "PublishedmainFig1/Methods163\u2013187 andtagmeaning/sourceanalysisoverview"
+      "inspection_scope": "PublishedmainFig1/Methods163–187 andtagmeaning/sourceanalysisoverview"
     },
     {
       "id": "source2",
@@ -25,13 +25,13 @@
       "reviewer": "bounded-source-model-pass",
       "date": "2026-10-30",
       "documents": 2,
-      "scope": "PublishedmainFig1/Methods163\u2013187 andtagmeaning/sourceanalysisoverview; PublishedSI Note1 andTable1 selectedwholeAb1/padlock/template/blockorderings; originalp11 resolvesfive2primeO-methylUblocker andalternativeSTV-onlystarredrows",
+      "scope": "PublishedmainFig1/Methods163–187 andtagmeaning/sourceanalysisoverview; PublishedSI Note1 andTable1 selectedwholeAb1/padlock/template/blockorderings; originalp11 resolvesfive2primeO-methylUblocker andalternativeSTV-onlystarredrows",
       "findings": "CTB-captured antibody-labelled exosomes recruit uracil-containing RCA bundles; T4-polymerase extension copies a shared complex tag onto reporters before combined UNG/PCR, aliquoted indexing and sequencing-library amplification. The method uses a single RCA identifier transfer, with no borrowed MPX second-pixel cycle.",
       "deferred": [
         "Full linked-source review and molecular/read geometry; no absence conclusions."
       ],
       "oligo_scraper": "Mandatory source-bundle scraper executed; only selected original source pointers were evidence. All used modifications/orderings checked against selected originals.",
-      "locations": "PublishedmainFig1/Methods163\u2013187 andtagmeaning/sourceanalysisoverview; PublishedSI Note1 andTable1 selectedwholeAb1/padlock/template/blockorderings; originalp11 resolvesfive2primeO-methylUblocker andalternativeSTV-onlystarredrows",
+      "locations": "PublishedmainFig1/Methods163–187 andtagmeaning/sourceanalysisoverview; PublishedSI Note1 andTable1 selectedwholeAb1/padlock/template/blockorderings; originalp11 resolvesfive2primeO-methylUblocker andalternativeSTV-onlystarredrows",
       "verification": "44focusedchecks(PHOTON12/PSS16/PBA16);sourceguard9exact0failed0exceptions2unassembledover2graphs;scopedchemistry2established/57unresolved/0contradictory. PSS helper-only; complete products/read geometry unassembled."
     },
     {
@@ -48,6 +48,20 @@
       "reviewer": "primary-curator",
       "date": "2026-11-16",
       "scope": "Visible source-qualified molecular-class walkthrough; not full reaction/source validation or accepted absence review."
+    },
+    {
+      "round": "post-5140",
+      "reviewer": "bounded-source-review-5140",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a documented native analytical assay.",
+      "locations": "Published PMC6710248 JATS lines 159–163 and 185–191 and published MOESM1 Supplementary Table 2 extracted lines 1345–1475.",
+      "findings": "Verified the directly cited antibody list is within the same original supplement, separate from Table 1 DNA oligos. It tabulates target, supplier and catalogue, while the barcoded conjugate chemistry uses Table 1. The separately headed SP-PLA vendor delegation belongs to the comparison arm and does not apply to the selected PBA library.",
+      "deferred": [
+        "Per-antibody association of aliquots with index combinations, selected index members, and native acquisition settings."
+      ],
+      "verification": "all 29 checks passed; visible sequence passes; publication graph passes",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "linked_information": {

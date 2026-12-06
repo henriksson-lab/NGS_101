@@ -26,6 +26,21 @@
       "inspection_scope": "ActualTableS25 fullmodifiedoligo orders and context within publishedMOESM3 originalworkbook; other analytical tables not read as chemistry.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "author_minknow_configuration_readme",
+      "role": "linked_material",
+      "locator": "https://github.com/novoalab/Nano-tRNAseq/tree/main/conf",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Direct author documentation explains acquisition settings. The current documentation is not pinned to the historical configuration.",
+      "pass_1": {
+        "reviewer": "checkpoint 5140 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Defining PMC10791586 Methods around line 250, Extended Data Fig. 4 lines 298–300, and code availability line 370. Author repository conf/README, MinKNOW versions and troubleshooting.",
+        "finding": "The linked repository describes MinKNOW signal classification and gives version-specific configuration guidance. Its moving documentation does not pin the configuration actually used in the published runs. Signal segmentation governs what is accepted as a read and does not establish a physical RNA size selection."
+      },
+      "discovered_from": "source_0"
     }
   ],
   "bounded_checks": [
@@ -85,6 +100,20 @@
       "deferred": [
         "Exact study ONT manual revision, measured loading volume, and full RMX geometry"
       ]
+    },
+    {
+      "round": "2026-12-06-source-curation-5140",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Defining PMC10791586 Methods around line 250, Extended Data Fig. 4 lines 298–300, and code availability line 370. Author repository conf/README, MinKNOW versions and troubleshooting.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded original and linked-source check for the native analytical readout.",
+      "findings": "The linked repository describes MinKNOW signal classification and gives version-specific configuration guidance. Its moving documentation does not pin the configuration actually used in the published runs. Signal segmentation governs what is accepted as a read and does not establish a physical RNA size selection.",
+      "deferred": [
+        "Exact historical MinKNOW v21.06.0 configuration file and run assignment, plus original RNA002 vendor scope."
+      ],
+      "verification": "Source review schema validated."
     }
   ],
   "linked_information": {

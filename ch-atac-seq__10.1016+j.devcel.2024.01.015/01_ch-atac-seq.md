@@ -444,3 +444,5 @@ The study’s exact reagent revisions, selected circular strand, ligation
 junction and occupied DNB template remain open. The sequence panel
 continues to show the linear PCR product as the reference for reads.
 [VAHTS NM201 manual](https://www.biorbyt.com/images/pub/media/additional_documents/New_site/Manual/vazyme/NM201-01.pdf#page=6) · [MGI guide](https://en.mgi-tech.com/Uploads/Temp/file/20221031/635f709bb78f6.pdf#page=23)
+
+The MGI H-T-012 v5.0 manual describes DNB production on the G400RS platform. It supports the rolling-circle mechanism as a comparator. The defining study used DNBSEQ-T7 and does not identify a matching DNB kit revision or exact stock formulation. [MGI H-T-012, §4.3.4](https://en.mgi-tech.com/Uploads/Temp/file/20221031/635f709bb78f6.pdf#page=22).

@@ -31,6 +31,20 @@
         "finding": "The mouse-embryo library quality figure and quantitative-PCR primer inventory are separate contexts. Neither gives a standard-cell imaging threshold or identifies the exact standard-library sequencing stock."
       },
       "pass_2": null
+    },
+    {
+      "id": "neb_e7335_manual",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en/-/media/nebus/files/manuals/manuale7335.pdf?hash=132CB84541B80DED2A6D6C3797097FE7&rev=65665c840a79428aabd44dca154c8cdc",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Manufacturer identity for the paper's named illustrative PCR stock.",
+      "pass_1": {
+        "reviewer": "checkpoint 5140 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Defining PMC10864177 JATS Methods lines 218–220 and 242–246. Official NEB E7335 manual, product inventory (indexed lines 26–44) and oligo table (327–334).",
+        "finding": "Followed the named example stock E7335S to the manufacturer inventory. Universal and numbered index primers are supplied alongside other kit reagents. The study names E7335S as an example for PCR and does not thereby adopt the supplied adapter or USER enzyme, or assign a numbered index to a study library. The low-input Read 2 barcode handling is a separate scope."
+      }
     }
   ],
   "bounded_checks": [
@@ -79,6 +93,20 @@
       "reviewer": "primary-curator",
       "date": "2026-11-16",
       "scope": "Visible source-qualified molecular-class walkthrough; not full reaction/source validation or accepted absence review."
+    },
+    {
+      "round": "2026-12-06-source-curation-5140",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Defining PMC10864177 JATS Methods lines 218–220 and 242–246. Official NEB E7335 manual, product inventory (indexed lines 26–44) and oligo table (327–334).",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded original and linked-source check for the native analytical readout.",
+      "findings": "Followed the named example stock E7335S to the manufacturer inventory. Universal and numbered index primers are supplied alongside other kit reagents. The study names E7335S as an example for PCR and does not thereby adopt the supplied adapter or USER enzyme, or assign a numbered index to a study library. The low-input Read 2 barcode handling is a separate scope.",
+      "deferred": [
+        "Historical per-library index stock, manuscript-linked reporting form and remaining direct readout-source scope."
+      ],
+      "verification": "Source review schema validated."
     }
   ],
   "linked_information": {

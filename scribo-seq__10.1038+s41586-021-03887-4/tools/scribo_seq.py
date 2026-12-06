@@ -10,8 +10,8 @@ from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, MolecularState, Scene, Workflow, feature, revcomp
 from pcr import PCRGeometry, PCRPrimer, PrimerExtension
 from assembly_geometry import dna_window
-from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
-                            StepKind, Terminal)
+from protocol_graph import (AnnotationSlot, Disposition, InputRole, MaterialKind, ProtocolGraph,
+                            SequencingPlan, SourceClaim, SourceDiscrepancy, StepKind, Terminal)
 
 TITLE = "scRibo-seq — single-cell ribosome profiling"
 NOTES = "01_scribo-seq.html"
@@ -346,6 +346,16 @@ def protocol_graph():
     graph.sequence(library, SequencingPlan(library=FINAL_LIBRARY,
                                             primers=tuple(SEQ_PRIMERS),
                                             read_lengths=READ_LENGTHS))
+    graph.annotate(SourceDiscrepancy(
+        "library", "Order of identifiers in the processed barcode record",
+        (SourceClaim("VanInsberghe et al., Methods, Read processing",
+                     "Describes moving the Read 1 UMI to the start of the cell barcode in Read 2."),
+         SourceClaim("Author workflow fc5579b, moveUMI.pl lines 74–86 and scRibo.config lines 16–22",
+                     "Appends the UMI to the end of the cell barcode. STARSolo extracts the cell barcode first and the UMI second.")),
+        "The read diagram shows the acquisition positions. For the released processing workflow, the cell barcode occupies processed bases 1–10 and the UMI occupies bases 11–20.",
+        "The script writes the barcode followed by the UMI, and the matching STARSolo configuration uses those same positions.",
+        "The paper does not pin the exact processing commit used for every library.",
+        slot=AnnotationSlot.SEQUENCING))
     graph.declare_reviewed_scope((
         "translated_mrna", "mnase", "mnase_digest", "pnk", "end_repair", "adapter_3p",
         "rnl2", "ligate_3p", "rt_primer", "anneal_rt_primer", "adapter_5p", "rnl1", "ligate_5p",

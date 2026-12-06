@@ -28,6 +28,36 @@
       "availability": "unavailable",
       "relevance": "not_relevant",
       "reason": "Publisher formatted PDF manual in manifest, but original full-text JATS Methods is locally available and contains chemistry and oligo list."
+    },
+    {
+      "id": "author_split_fastq",
+      "role": "linked_material",
+      "locator": "https://github.com/qczhang/icSHAPE/blob/175bd97170287d8a34901c85e4e85eaf38754271/scripts/splitFastq.pl",
+      "discovered_from": "paper",
+      "source_version": "175bd97170287d8a34901c85e4e85eaf38754271",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "molecular-transition audit",
+        "date": "2026-12-06",
+        "locations": "CLI help and argument handoff, lines 22–29 and 150–152.",
+        "finding": "The wrapper accepts position and length, then hands those values to its compiled splitter. The wrapper does not establish the binary offset basis."
+      }
+    },
+    {
+      "id": "author_configure",
+      "role": "linked_material",
+      "locator": "https://github.com/qczhang/icSHAPE/blob/175bd97170287d8a34901c85e4e85eaf38754271/configure",
+      "discovered_from": "paper",
+      "source_version": "175bd97170287d8a34901c85e4e85eaf38754271",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "molecular-transition audit",
+        "date": "2026-12-06",
+        "locations": "Read collapse and trimming configuration, lines 17–30.",
+        "finding": "This released configuration removes the complete leading 13-base prefix after duplicate collapse and before mapping."
+      }
     }
   ],
   "linked_information": {
@@ -90,7 +120,29 @@
       ],
       "scope": "Independent code-only review ofowner boundedsourcepass. No originalsopened, no sourcebreadthexpansion, historicalstatus/absencegate unchanged.",
       "verification": "Re-readfinalfixes; combinedchemistry68steps/15established72unresolved0contradictory; pairing0; LASTrenderedindexnegativeacquisition absent. Owner reports suites2/5/8/4, guard12checked0failed5unassigned, builds/schema/staticOUT pass."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-5120",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Flynn et al. PMC4896316 JATS reagent list line 164 and Procedure steps 68–72, lines 808–872; pinned author splitFastq.pl and configure.",
+      "scope": "Inline barcode and coordinate conventions",
+      "oligo_scraper": "Ran the study bundle scanner before checking the relevant original source sections.",
+      "findings": "Mark the two coordinate expressions explicitly. The printed primer architecture places the sample barcode at one-based prefix positions 6–9, corresponding to zero-based offset 5 if that is the parser convention. The paper example says positions 5–8 and the released pipeline removes all of the leading 13-base prefix.",
+      "deferred": [
+        "Historical binary offset convention and exact primer landing; unverified ENCODE PDF and any distinct publisher-version chemistry."
+      ],
+      "verification": "5 focused checks, public build and source discrepancy rendered; zero chemistry contradictions."
     }
   ],
-  "checkpoint_4900_scope": "Original PMC4896316 JATS Procedure steps 61–68, text lines 774–809, checked after the prior two oligo passes. Step 68 reserves 1 µL per library for high-sensitivity Bioanalyzer quantification. The remaining library is the sequencing material. Optional multiplex pooling and any measurement-derived allocation are unassigned for the selected branch. The publisher PDF route redirected to an HTML abstract, so no publisher-format Methods pass was recorded."
+  "checkpoint_4900_scope": "Original PMC4896316 JATS Procedure steps 61–68, text lines 774–809, checked after the prior two oligo passes. Step 68 reserves 1 µL per library for high-sensitivity Bioanalyzer quantification. The remaining library is the sequencing material. Optional multiplex pooling and any measurement-derived allocation are unassigned for the selected branch. The publisher PDF route redirected to an HTML abstract, so no publisher-format Methods pass was recorded.",
+  "pending_linked_targets": [
+    {
+      "source": "paper",
+      "locator": "https://www.encodeproject.org/documents/8d2af6e5-2104-44c8-abd3-9ffc1894b621/@@download/attachment/nprot.2016.011.pdf",
+      "question": "The ENCODE submission points to this PDF. The standard fetcher received HTTP 405, and the Chang Lab-linked publisher PDF also did not open. Exact attachment identity and comparison with the author manuscript remain open.",
+      "alternate_locator": "https://www.nature.com/nprot/journal/v11/n2/pdf/nprot.2016.011.pdf"
+    }
+  ]
 }

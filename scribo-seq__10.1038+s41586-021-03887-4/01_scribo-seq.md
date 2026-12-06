@@ -65,3 +65,14 @@ events belong to the same published 10-cycle Q5 PCR.
 ### Plate pooling before PAGE
 
 The [published Methods, Pooling and purification](https://doi.org/10.1038/s41586-021-03887-4) pool indexed wells, recover and concentrate the aqueous phase, and use diluted AMPure XP to clean each plate pool. Only half of the recovered pool enters the 175–185 bp PAGE selection. The schematic preserves the other half as a separate remainder with unassigned fate.
+
+### Acquired reads and processed identifier order
+
+The acquired Read 1 begins with the ten-base UMI, and i5 carries the
+ten-base cell barcode. The article's Read processing paragraph places
+the transferred UMI at the start of the barcode. The released
+`moveUMI.pl` appends it to the cell barcode instead. Its STARSolo
+configuration extracts the cell barcode from processed bases 1–10
+and the UMI from bases 11–20. The published acquisition spans
+remain separate from that processed record.
+[Author UMI transfer script](https://github.com/mvanins/scRiboSeq_manuscript/blob/fc5579b299b1d0d5a5408d188d81532c3db2396a/data_processing/bin/moveUMI.pl#L74-L86) · [Author STARSolo configuration](https://github.com/mvanins/scRiboSeq_manuscript/blob/fc5579b299b1d0d5a5408d188d81532c3db2396a/data_processing/conf/scRibo.config#L16-L22)

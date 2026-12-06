@@ -122,6 +122,12 @@
         "date": "2026-12-05",
         "locations": "Published MOESM3 peer-review file, text lines 119–133, 585–607 and 717–735.",
         "finding": "Review and response place the quadruplex in the main CODEC construction and discuss downstream hybridization capture/blocker limitations. Relevant to interpreting the source and variant scope; it supplies no new assembly reaction or source order for the selected genomic route. Uninspected sections remain outside this bounded pass."
+      },
+      "pass_2": {
+        "reviewer": "checkpoint 5140 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Defining PMC10181940 Methods lines 209–220. Published Peer Review File MOESM3, PDF pp. 20–21 (extracted lines 716–730).",
+        "finding": "Independently read the peer-review response on enrichment. It discusses an optional capture branch and denominator differences between correctly read products and all products, and does not supply a verified physical blocker for the core library. The defining Methods retain the authoritative capture scope."
       }
     },
     {
@@ -295,6 +301,20 @@
       ],
       "oligo_scraper": "Ran the defining bundle scraper. No new oligo assignments in this pass.",
       "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
+    },
+    {
+      "round": "2026-12-06-source-curation-5140",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Defining PMC10181940 Methods lines 209–220. Published Peer Review File MOESM3, PDF pp. 20–21 (extracted lines 716–730).",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded original and linked-source check for the native analytical readout.",
+      "findings": "Independently read the peer-review response on enrichment. It discusses an optional capture branch and denominator differences between correctly read products and all products, and does not supply a verified physical blocker for the core library. The defining Methods retain the authoritative capture scope.",
+      "deferred": [
+        "Core CODECsuite GitHub/Zenodo identity, KAPA and separately named xGen source checks, and Supplementary Table 1 independent review."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }

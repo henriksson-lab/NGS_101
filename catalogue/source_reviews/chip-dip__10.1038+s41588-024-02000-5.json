@@ -8,7 +8,7 @@
       "locator": "https://guttmanlab.caltech.edu/wp-content/uploads/2024/12/PerezGoronzy2024.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Published final printedDOI/title/date andMethods3235\u20133285, separateDNA/antibody readclasses; no AM/finalmerge.",
+      "inspection_scope": "Published final printedDOI/title/date andMethods3235–3285, separateDNA/antibody readclasses; no AM/finalmerge.",
       "pass_1": null,
       "pass_2": null
     },
@@ -18,7 +18,7 @@
       "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41588-024-02000-5/MediaObjects/41588_2024_2000_MOESM1_ESM.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "PublishedSI1 Methods380\u2013587/actualrenderedp26 color-coded modified oligo, physicalbeadfactory/IP/barcoding/library and computationaldedup.",
+      "inspection_scope": "PublishedSI1 Methods380–587/actualrenderedp26 color-coded modified oligo, physicalbeadfactory/IP/barcoding/library and computationaldedup.",
       "pass_1": null,
       "pass_2": null
     },
@@ -28,7 +28,7 @@
       "locator": "https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41588-024-02000-5/MediaObjects/41588_2024_2000_MOESM4_ESM.xlsx",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Published SupplementaryData1 actualZIP/XML sharedstrings/worksheetA1\u2013A97; firstwholemodifiedordering verified; no exacttargetmapping adopted.",
+      "inspection_scope": "Published SupplementaryData1 actualZIP/XML sharedstrings/worksheetA1–A97; firstwholemodifiedordering verified; no exacttargetmapping adopted.",
       "pass_1": null,
       "pass_2": null
     },
@@ -38,7 +38,7 @@
       "locator": "https://doi.org/10.1038/s41596-021-00633-y",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Cited Nature Protocols SPRITE preparation, homologous author manuscript PMC12145137 XML lines 146\u2013170, 822\u2013902 and 934; ChIP-DIP SI1 reference 5 and published barcoding/sequencing methods.",
+      "inspection_scope": "Cited Nature Protocols SPRITE preparation, homologous author manuscript PMC12145137 XML lines 146–170, 822–902 and 934; ChIP-DIP SI1 reference 5 and published barcoding/sequencing methods.",
       "pass_1": null,
       "pass_2": null
     },
@@ -57,6 +57,22 @@
         "finding": "The study reports a Zymo IC column, six sample volumes of D4014 DNA Binding Buffer and a 21 µL water eluate. The period vendor guide establishes the reference load filtrate, column wash and elution sequence. Study wash settings and recovery of individual DNA species remain open."
       },
       "pass_2": null
+    },
+    {
+      "id": "neb_e6050_5_0_reference",
+      "role": "vendor",
+      "locator": "https://www.neb.com/en/-/media/nebus/files/manuals/manuale6050.pdf?rev=bf16557d729742b5bc79f34c8d941402",
+      "source_version": "NEB End Repair Module E6050S/L version 5.0_6/22",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5140",
+        "date": "2026-12-06",
+        "locations": "Published PMC12136341 JATS ChIP-DIP Methods line 209, MOESM1 Supplementary Methods on bead end repair, and NEB E6050 v5.0_6/22 pp. 1–2, kit components and Description.",
+        "finding": "The exact catalogue family supports phosphorylation and blunt ends. The vendor document scopes its default protocol to free fragmented DNA and separate bead cleanup. The source-specific immunoprecipitate bead substrate, quench and transfer remain under the article’s protocol."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -66,7 +82,7 @@
       "date": "2026-10-30",
       "documents": 3,
       "scope": "Published final author-hosted PDF verified printedDOI/title/25November2024 date; publishedSI1 and SupplementaryData1(MOESM4) actualZIP/XML. Three originals. AssociatedAM and supersededpreprint chemistry excluded.",
-      "locations": "Published final printedDOI/title/date andMethods3235\u20133285, separateDNA/antibody readclasses; no AM/finalmerge.; PublishedSI1 Methods380\u2013587/actualrenderedp26 color-coded modified oligo, physicalbeadfactory/IP/barcoding/library and computationaldedup.; Published SupplementaryData1 actualZIP/XML sharedstrings/worksheetA1\u2013A97; firstwholemodifiedordering verified; no exacttargetmapping adopted.",
+      "locations": "Published final printedDOI/title/date andMethods3235–3285, separateDNA/antibody readclasses; no AM/finalmerge.; PublishedSI1 Methods380–587/actualrenderedp26 color-coded modified oligo, physicalbeadfactory/IP/barcoding/library and computationaldedup.; Published SupplementaryData1 actualZIP/XML sharedstrings/worksheetA1–A97; firstwholemodifiedordering verified; no exacttargetmapping adopted.",
       "findings": "Actual antibody/oligo/bead conjugate pool beforeIP, shared bead-tag joining of separate DNA/antibody molecules, source-modifiedoligo features, aliquot indexing and distinct dedup meanings retained.",
       "deferred": [
         "Published MOESM2 and other supplementary data remain unread/deferred; metadata selection of MOESM2 replaced before opening with directly cited oligo workbookMOESM4.",
@@ -80,7 +96,7 @@
       "date": "2026-12-03",
       "documents": 3,
       "scope": "Existing documented ChIP-DIP implementation and original split-pool method provenance.",
-      "locations": "ChIP-DIP published article references 38\u201340; SI1 split-and-pool, library prep and sequencing; SPRITE Nature Protocols article text PMC12145137 lines 146\u2013170, 822\u2013902, 934.",
+      "locations": "ChIP-DIP published article references 38–40; SI1 split-and-pool, library prep and sequencing; SPRITE Nature Protocols article text PMC12145137 lines 146–170, 822–902, 934.",
       "findings": "SPRITE explicitly describes DPM plus Odd/Even/Odd/Terminal; ChIP-DIP describes DPM plus at least six further rounds and its own read configuration. Added source-qualified note; existing published model already contains a visible exact antibody-ID oligo.",
       "deferred": [
         "SPRITE cited tag-order workbook and study-specific ChIP-DIP per-round members, primer orders and index use remain open. No public reads sampled."
@@ -101,6 +117,20 @@
         "Exact DPM/split-pool tag occupancy, study kit lot and wash settings, PCR and sequencing footprints, exact primer orders and index use. No public sequence reads sampled."
       ],
       "verification": "11 checks, public build, zero duplex lint issues, notes build, and source review validation."
+    },
+    {
+      "round": "post-5140",
+      "reviewer": "bounded-source-review-5140",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Capped source provenance review for a documented native analytical assay.",
+      "locations": "Published PMC12136341 JATS ChIP-DIP Methods line 209, MOESM1 Supplementary Methods on bead end repair, and NEB E6050 v5.0_6/22 pp. 1–2, kit components and Description.",
+      "findings": "The exact catalogue family supports phosphorylation and blunt ends. The vendor document scopes its default protocol to free fragmented DNA and separate bead cleanup. The source-specific immunoprecipitate bead substrate, quench and transfer remain under the article’s protocol.",
+      "deferred": [
+        "Study kit revision and unresolved DPM/round membership and native acquisition assignments."
+      ],
+      "verification": "all 11 checks passed; visible sequence passes; publication graph passes",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "linked_information": {

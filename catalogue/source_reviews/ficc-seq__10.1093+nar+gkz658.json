@@ -31,6 +31,20 @@
         "finding": "The final native RNA-derived DNA library is recovered from the gel and enters HiSeq 4000 single-end 50-cycle acquisition. UMI-based and sample demultiplexing rules do not supply physical sequencing-primer landing."
       },
       "pass_2": null
+    },
+    {
+      "id": "konig_2010_uv_iclip_comparator",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1038/nsmb.1838",
+      "availability": "read",
+      "relevance": "not_relevant",
+      "reason": "Reference 19 is invoked for the separately headed UV-iCLIP output, outside the endogenous FICC library branch.",
+      "pass_1": {
+        "reviewer": "checkpoint 5140 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Defining PMC6821191 Methods lines 75–86 and reference 19 lines 294–299. Published Supplementary Methods lines 2–4. König 2010 PMC3000544 lines 109–115.",
+        "finding": "The defining text delegates full native FICC to its own Supplementary Methods, and cites König for a separately headed UV-iCLIP comparator. The independent predecessor reports its own library and acquisition, which cannot set the FICC read structure."
+      }
     }
   ],
   "bounded_checks": [
@@ -107,6 +121,20 @@
       ],
       "oligo_scraper": "Cached bundle scraped; no new oligo transcription.",
       "verification": "23 protocol checks, ordinary public render requiring publication readiness and visible sequence, duplex lint, review validation and diff check."
+    },
+    {
+      "round": "2026-12-06-source-curation-5140",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Defining PMC6821191 Methods lines 75–86 and reference 19 lines 294–299. Published Supplementary Methods lines 2–4. König 2010 PMC3000544 lines 109–115.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded original and linked-source check for the native analytical readout.",
+      "findings": "The defining text delegates full native FICC to its own Supplementary Methods, and cites König for a separately headed UV-iCLIP comparator. The independent predecessor reports its own library and acquisition, which cannot set the FICC read structure.",
+      "deferred": [
+        "Native FICC kit and actual library-to-run assignments. Independent scope reading of the cited comparator and remaining listed supplements."
+      ],
+      "verification": "Source review schema validated."
     }
   ],
   "linked_information": {

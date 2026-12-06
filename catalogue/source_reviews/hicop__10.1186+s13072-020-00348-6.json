@@ -35,6 +35,22 @@
         "locations": "Steps 42–60",
         "finding": "Steps 42–51 give delegated end repair and dA tailing. Steps 52–59 specify the predecessor indexed adapter generically; its 4–12-cycle PCR in step 60 points to Illumina (2007). The latter is not explicitly assigned to HiCoP, which has its own cycle range and capture support."
       }
+    },
+    {
+      "id": "vazyme_n411_product_definition",
+      "role": "vendor",
+      "locator": "https://bio.vazyme.com/product/210.html",
+      "source_version": "Vazyme N411 original product page and linked V22.1 landing https://bio.vazyme.com/companyfile/2139.html",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published_main",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5140",
+        "date": "2026-12-06",
+        "locations": "Published PMC7329539 JATS Methods lines 135 and 141–143, Vazyme N411 product page and manufacturer document landing V22.1.",
+        "finding": "The two defining branches reuse the N411 product family but have separate purification and library routes. The Vazyme product examples condition size selection on starting distributions. They do not turn the study’s 0.55–0.75-volume range into a measured exact insert window. The actual V22.1 manual file was not inspected."
+      },
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -83,6 +99,20 @@
         "Historical Illumina (2007) manual cited in Rao step 60; exact HiCoP adapter and primer identities; upstream fixation and OCEAN-C original review."
       ],
       "verification": "Focused suite, page, pairing lint, source guard, review schema and diff whitespace."
+    },
+    {
+      "round": "post-5140",
+      "reviewer": "bounded-source-review-5140",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Capped source provenance review for a documented native analytical assay.",
+      "locations": "Published PMC7329539 JATS Methods lines 135 and 141–143, Vazyme N411 product page and manufacturer document landing V22.1.",
+      "findings": "The two defining branches reuse the N411 product family but have separate purification and library routes. The Vazyme product examples condition size selection on starting distributions. They do not turn the study’s 0.55–0.75-volume range into a measured exact insert window. The actual V22.1 manual file was not inspected.",
+      "deferred": [
+        "Open the N411 V22.1 PDF and compare its date and scope with the study stock. Native finishing oligos and exact size selection remain unassigned."
+      ],
+      "verification": "all 25 checks passed; visible sequence passes; publication graph passes",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "linked_information": {

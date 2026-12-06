@@ -138,7 +138,7 @@ def protocol_graph():
                         (qubit, R.CONDITION)), (measured,), changes_molecule=False)
     g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Published measurement before library construction.'))
     b.aliquot('library_rna','Actual enriched RNA allocation for NEBNext UltraII Directional library; amount unassigned')
-    cdna_source = 'NEBNext Ultra II Directional RNA E7760/E7765 manual, §§2.5–2.8; kit named in the published Key Resources Table'
+    cdna_source = 'NEBNext Ultra II Directional RNA E7760/E7765 v7.0_4/25, §§4.2–4.4, downstream kit-family comparator; kit named in published Key Resources'
     rna_window = Segment('RNA-derived interval', 'N' * 24, placeholder=True)
     first_window = Segment('First-strand cDNA interval', 'N' * 24, placeholder=True)
     cDNA_hybrid = Scene()
@@ -166,7 +166,7 @@ def protocol_graph():
          product='Directional cDNA duplex preparation with dU on the second DNA strand',
          state=duplex, source=cdna_source)
     b.clean('kit_cdna_cleanup', 'INFERRED — recover the duplex cDNA eluate with SPRI beads')
-    finish_source = 'NEBNext Ultra II Directional RNA E7760/E7765 manual, §§2.9–2.13 and published Key Resources Table'
+    finish_source = 'NEBNext Ultra II Directional RNA E7760/E7765 v7.0_4/25, §§4.5–4.9, downstream kit-family comparator; kit named in published Key Resources'
     tailed, joined = nebnext_join_views()
     b.op('kit_end_prep', 'INFERRED — end-prepare and dA-tail the recovered cDNA',
          S.END_REPAIR,

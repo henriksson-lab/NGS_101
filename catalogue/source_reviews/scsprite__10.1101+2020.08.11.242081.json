@@ -296,6 +296,22 @@
         "locations": "Visually inspected complete original 846x139 image at pinned commit 2aeb96e7641fd90f1e7c00bab38f05a418977c7c",
         "finding": "The embedded image shows READ1 through DPM/DNA and opposing READ2 over a DPM reverse-complement–Odd–Even–Odd–Y chain. This five-part illustration differs from the article's explicit six-part scSPRITE identifier and cannot supply scSPRITE adapter bases, physical tag lengths or sequencing-primer sites. Its experimental scope is unassigned; the model follows explicit scSPRITE Methods."
       }
+    },
+    {
+      "id": "thermo_88826_man0011758",
+      "role": "vendor",
+      "locator": "https://documents.thermofisher.com/TFS-Assets/LSG/manuals/MAN0011758_Pierce_NHSActiv_Mag_Bead_UG.pdf",
+      "source_version": "Thermo document 2320.2, product 88826/88827",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "published",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5140",
+        "date": "2026-12-06",
+        "locations": "Published PMC11588347 Methods lines 177–183 and Thermo document 2320.2 (MAN0011758), product information and Protein Immobilization/Quench table.",
+        "finding": "The source and manufacturer name the same NHS magnetic bead catalogue 88826. The vendor guide confirms the chemical support and distinguishes coupling from quench but uses purified protein workflows. It provides no basis for importing workup or occupancy assumptions into the published crosslinked chromatin route."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -380,6 +396,20 @@
         "Exact Y-even order, native primer contacts and complete library geometry"
       ],
       "verification": "Seven checks, standard public build, duplex lint, flow and visible sequence assertions, source registry and diff validation."
+    },
+    {
+      "round": "post-5140",
+      "reviewer": "bounded-source-review-5140",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a documented native analytical assay.",
+      "locations": "Published PMC11588347 Methods lines 177–183 and Thermo document 2320.2 (MAN0011758), product information and Protein Immobilization/Quench table.",
+      "findings": "The source and manufacturer name the same NHS magnetic bead catalogue 88826. The vendor guide confirms the chemical support and distinguishes coupling from quench but uses purified protein workflows. It provides no basis for importing workup or occupancy assumptions into the published crosslinked chromatin route.",
+      "deferred": [
+        "Native coupled sites and recovery, complete Y-even order, and occupied amplification-primer contacts."
+      ],
+      "verification": "all 7 checks passed; visible sequence passes; publication graph passes",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ]
 }

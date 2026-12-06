@@ -82,6 +82,22 @@
         "locations": "p. 5, Set 1 adapter and primer table",
         "finding": "Verified the reference universal and six-base Index 1 primer with terminal phosphorothioates. This revision is a compatibility reference, not an assignment to the 2014 experiment."
       }
+    },
+    {
+      "id": "qiagen_epitect_59104_2009",
+      "role": "vendor",
+      "locator": "https://abcdocz.com/doc/261396/sample-andamp%3B-assay-technologies-epitect-bisulfite-handbook",
+      "source_version": "Printed Qiagen EpiTect Bisulfite Handbook 09/2009, manufacturer document mirror",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "accepted_article",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5140",
+        "date": "2026-12-06",
+        "locations": "Wu et al. associated PMC4269366 library Methods line 110 and Qiagen EpiTect Bisulfite Handbook 09/2009 pp. 17–19 (conversion and cleanup tables) and catalogue appendix.",
+        "finding": "Historical catalogue 59104 guide supplies the base workflow family. The article explicitly modifies it by repeating the thermal cycle twice. Retain the local exception and avoid assigning run-specific kit or replicate details from the general handbook."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -154,6 +170,20 @@
       ],
       "oligo_scraper": "Ran the defining source bundle scraper. No additional primer order assignments.",
       "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
+    },
+    {
+      "round": "post-5140",
+      "reviewer": "bounded-source-review-5140",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a documented native analytical assay.",
+      "locations": "Wu et al. associated PMC4269366 library Methods line 110 and Qiagen EpiTect Bisulfite Handbook 09/2009 pp. 17–19 (conversion and cleanup tables) and catalogue appendix.",
+      "findings": "Historical catalogue 59104 guide supplies the base workflow family. The article explicitly modifies it by repeating the thermal cycle twice. Retain the local exception and avoid assigning run-specific kit or replicate details from the general handbook.",
+      "deferred": [
+        "Exact study handbook revision, conversion trace, PCR primer contacts and sample-level index/run recipe."
+      ],
+      "verification": "all 10 checks passed; visible sequence passes; publication graph passes",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "pass_1": null,

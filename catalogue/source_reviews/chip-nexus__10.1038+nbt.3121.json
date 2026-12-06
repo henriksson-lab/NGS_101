@@ -50,7 +50,15 @@
         "date": "2026-12-06",
         "locations": "PMC4390430 associated manuscript Methods lines 130–157, digestion and ChIP-nexus library preparation.",
         "finding": "The source describes gel selection, MinElute recovery, analytical Bioanalyzer assessment and then HiSeq single-end acquisition. It does not give a Bioanalyzer acceptance threshold in this section."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5140",
+          "date": "2026-12-06",
+          "locations": "Published PMC4390430 JATS lines 101–105, Drosophila ChIP, and reference 35 lines 421–426",
+          "finding": "The cited antecedent supplies Drosophila chromatin IP context. On-bead Part C chemistry and finished library are separate."
+        }
+      ]
     },
     {
       "id": "read_2",
@@ -112,6 +120,30 @@
         "locations": "Original König et al. 2010 publisher Supplementary Methods, version-of-record supplement MOESM21, text lines 2136–2180.",
         "finding": "The cited procedure establishes the circle-to-hybrid-to-BamHI strategy. ChIP-nexus specifies a different substrate and dedicated oligos. The iCLIP RNA or repeat-specific acquisition rules do not transfer."
       }
+    },
+    {
+      "id": "he_2011_chromatin_ip",
+      "role": "predecessor",
+      "locator": "https://stowers-institute.files.svdcdn.com/production/files/2011_He.pdf?dm=1731708473",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "read_1",
+      "reason": "Ref. 35 is explicitly delegated for Drosophila IP, not the nuclease/exo library sequence.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5140",
+        "date": "2026-12-06",
+        "locations": "Actual 2011 He et al. original PDF author institutional copy, Online Methods printed p. 8, Chromatin immunoprecipitation and library preparation for Solexa sequencing",
+        "finding": "Read the directly cited starting chromatin IP method. He et al. explicitly adapt earlier labs’ IP protocols. The historical Solexa library route does not supply ChIP-nexus molecular junctions."
+      }
+    },
+    {
+      "id": "rhee_pugh_2012_chipexo",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1002/0471142727.mb2124s100",
+      "availability": "unread",
+      "relevance": "relevant",
+      "discovered_from": "read_0",
+      "reason": "Directly cited in Part C for specific inherited ChIP-exo handling. Exact complete source and study substitution review remain open."
     }
   ],
   "linked_information": {
@@ -189,5 +221,6 @@
     "scope": "Already-selectedcachedoriginalspotchecks/physicalorder,fates,strand/mark/copy/source-versionboundaries",
     "finding": "No remainingconsequentialdefectfoundinselectedscopeafterpublishedSINexus70%captionfix;27localchecks pass. Notfullsource/missing-informationaudit."
   },
-  "checkpoint_4900_scope": "Bioanalyzer analysis is modeled as an observation of a separate sample. The delegated ChIP-exo original and additional independent source passes remain open."
+  "checkpoint_4900_scope": "Bioanalyzer analysis is modeled as an observation of a separate sample. The delegated ChIP-exo original and additional independent source passes remain open.",
+  "checkpoint_5140_scope": "Registered the upstream ChIP precursor evidence and preserved the selected Part C through sequencing scope."
 }

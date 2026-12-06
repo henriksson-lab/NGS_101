@@ -89,3 +89,15 @@ The defining original, including reagent lines140–164/202–206 and procedure 
 ## RNA isolation before poly(A) selection
 
 Flynn et al. Procedure steps 4–9 specify TRIzol LS extraction, aqueous-phase transfer, and RNeasy midi cleanup. The graph shows these as consecutive operations on the treated RNA. The referenced RNeasy midi RNA Cleanup instructions and the study’s separate quality checks are outside this diagram segment.
+
+### Barcode coordinate conventions
+
+The printed primer defines five degenerate bases, four sample-barcode
+bases, then four random bases. In a one-based view of this prefix the
+sample barcode occupies bases 6–9. Step 70's example describes positions
+5–8 and passes an offset of 5 and a length of 4. A zero-based offset
+would agree with the physical prefix. The released wrapper forwards
+that offset to a compiled splitter, and the default pipeline strips
+all 13 bases before alignment. The example's raw primer contact and the
+binary's offset convention remain open.
+[Author demultiplexing wrapper](https://github.com/qczhang/icSHAPE/blob/175bd97170287d8a34901c85e4e85eaf38754271/scripts/splitFastq.pl) · [Author configuration](https://github.com/qczhang/icSHAPE/blob/175bd97170287d8a34901c85e4e85eaf38754271/configure)

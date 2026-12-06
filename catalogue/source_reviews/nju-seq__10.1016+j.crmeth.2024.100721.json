@@ -14,6 +14,12 @@
         "date": "2026-12-06",
         "locations": "Published PMC10985248 JATS, RNA-seq and quantification of gene expression section, text around line 566, and nearby NGS analysis headings.",
         "finding": "The PE150 NovaSeq 6000 statement belongs to the separate gene-expression RNA-seq assay. This source passage cannot assign that cycle length or read model to the main profiling library."
+      },
+      "pass_2": {
+        "reviewer": "checkpoint 5140 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Defining PMC10985248 JATS, RNA-seq subsection lines 564–566, profiling results lines 144–146, and Key Resources line 358.",
+        "finding": "Independently confirmed that the NovaSeq PE150 statement refers to the distinct gene-expression library and that the profiling key-resource table names E7580. No profiling run geometry follows from the adjacent gene-expression assay."
       }
     },
     {
@@ -89,6 +95,20 @@
         "Actual tail-ligation/MgR-compatible end geometry, selected native kit oligos, PAGE size assignment and study run/read/index geometry. No public sequencing reads sampled."
       ],
       "verification": "11 checks, public build and direct paired route checks, zero duplex lint issues, notes build, and source review validation."
+    },
+    {
+      "round": "2026-12-06-source-curation-5140",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Defining PMC10985248 JATS, RNA-seq subsection lines 564–566, profiling results lines 144–146, and Key Resources line 358.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded original and linked-source check for the native analytical readout.",
+      "findings": "Independently confirmed that the NovaSeq PE150 statement refers to the distinct gene-expression library and that the profiling key-resource table names E7580. No profiling run geometry follows from the adjacent gene-expression assay.",
+      "deferred": [
+        "Exact profiling acquisition recipe and study-specific historical oligo identities."
+      ],
+      "verification": "Source review schema validated."
     }
   ],
   "linked_information": {

@@ -57,9 +57,8 @@ permits alternative kits in its final library step; the illustrated
 preparation follows the kits named by the published study. Supplementary
 Table 2's iPSC/NPC qPCR primers remain outside the sequencing library.
 
-The [E7760/E7765 manual, §§1A.5–1A.9](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7760_e7765.pdf)
-documents directional cDNA synthesis, end preparation, adapter ligation,
-USER treatment and indexing PCR. The
+The [E7760/E7765 v7.0_4/25 manual, §§4.2–4.9](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7760_e7765.pdf)
+is a later kit-family comparator for the downstream directional cDNA synthesis, end preparation, adapter ligation, USER treatment and indexing PCR. The study first fragments and enriches nascent RNA, so the comparator supplies downstream component roles only. The
 [E7335/E7500 oligo manual, p. 3](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7335_e7500_-e7710_e7730.pdf)
 identifies a single dU-containing hairpin family for the indexed sets,
 with ligation to 3′ dA-tailed DNA. The

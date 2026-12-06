@@ -41,6 +41,12 @@
           "date": "2026-12-06",
           "locations": "Published Nature Cell Biology Methods, Reverse crosslinking, sub-library generation and sequencing, lines 3547–3559.",
           "finding": "The selected sublibrary protocol separately cleans PCR products with 1× SPRIselect B23318 and measures concentration by Qubit 3.0. The regular comparison ATAC branch has its own Bioanalyzer and cleanup conditions."
+        },
+        {
+          "reviewer": "bounded-precursor-source-check-5140",
+          "date": "2026-12-06",
+          "locations": "Published Nature Cell Biology PDF Methods lines 3362–3395, embryo and cell-line nuclei isolation",
+          "finding": "The distinct preparative clauses cite Corces 2017 and Cao 2019 for isolation with substitutions. The 10x v1.1 benchmark is separate from SPATAC-seq library construction."
         }
       ]
     },
@@ -146,6 +152,36 @@
         "date": "2026-12-06",
         "locations": "Original Beckman Coulter SPRIselect Reagent data sheet, AAG-4598DS12.18, ©2019, table of reagent kit sizes.",
         "finding": "Confirms B23318 as the 60 mL SPRIselect Reagent. The defining publication supplies the actual 1× selection condition; the vendor comparison supplies stock identity only."
+      }
+    },
+    {
+      "id": "corces_isolation",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1038/nmeth.4396",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "reason": "Native isolation precedent for selected SPATAC preparation.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5140",
+        "date": "2026-12-06",
+        "locations": "Published Omni-ATAC PMC5623106 JATS lines 285–320 and 384–399, Omni-ATAC and tissue nuclei scope; source bundle omni-atac",
+        "finding": "The predecessor’s nuclei preparation is relevant at the preparation stage only. SPATAC specifies its own sample handling and subsequent fixation and library process."
+      }
+    },
+    {
+      "id": "cao_embryo_nuclei",
+      "role": "predecessor",
+      "locator": "https://doi.org/10.1038/s41586-019-0969-x",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "paper",
+      "reason": "Native embryo nuclei isolation precedent; no transfer of RNA library procedure.",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5140",
+        "date": "2026-12-06",
+        "locations": "Published sci-RNA-seq3 PMC6434952 JATS lines 164–166, Mouse embryo nuclei extraction and fixation",
+        "finding": "The method is a cited embryo-nucleus isolation precedent. Its mammalian RNA-specific workflow and additional components do not carry into the zebrafish DNA graph."
       }
     }
   ],
@@ -269,5 +305,6 @@
     }
   ],
   "conclusion_update": "2026-10-17 (agent-P4-source-reviews): the published article is now retrieved and read once (row paper pass_1); it agrees with the modelled four-round chemistry and Supplementary Table 1, and differs from GEO only in the fixation volume (138 vs 140 ul), shown on the page. Status in_progress: next actions are an independent second reading of the article and re-inspection of MOESM5/6. 2026-10-17 (agent-pkg5-spatac-second-reader): row paper now has an independent second reading that agrees on the chemistry and adds a figure-internal Extended Data Fig. 1a discrepancy (7-N vs 8-N round-3 barcode), shown on the page. Status stays in_progress for the MOESM5/6 second inspection.",
-  "checkpoint_4980_scope": "Modeled per-sublibrary SPRIselect cleanup and concentration observations after the native PCR product. No assumed concentration-to-loading calculation or cross-branch Bioanalyzer transfer."
+  "checkpoint_4980_scope": "Modeled per-sublibrary SPRIselect cleanup and concentration observations after the native PCR product. No assumed concentration-to-loading calculation or cross-branch Bioanalyzer transfer.",
+  "checkpoint_5140_scope": "Recorded exact antecedents and the study’s limited modified isolation inheritance. Native downstream barcode workflow remains sourced locally."
 }

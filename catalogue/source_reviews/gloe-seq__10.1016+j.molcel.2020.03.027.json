@@ -94,6 +94,22 @@
         "locations": "Original manufacturer High Sensitivity DNA Kit Quick Start Guide G2938-90322, p. 1.",
         "finding": "The guide identifies 5067-4626 as the reorder number of the named Agilent 2100 kit. This differs from the publication’s printed number and leaves the study stock code open."
       }
+    },
+    {
+      "id": "neb_e7645_6_1_reference",
+      "role": "vendor",
+      "locator": "https://www.neb.com/-/media/nebus/files/manuals/manuale7645.pdf?rev=8b4c7f67ccca4b4a805ceed982ef49b6",
+      "source_version": "NEB E7645/E7103 instruction manual version 6.1_5/20, manufacturer comparator",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "methods_s1",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5140",
+        "date": "2026-12-06",
+        "locations": "Published Methods S1 Reagents and Steps 41–42, extracted lines 100 and 516–557, and NEB E7645 version 6.1_5/20 pp. 1–4 (kit components, End Prep, Adaptor Ligation).",
+        "finding": "The E7645 guide separates the enzyme/buffer and ligation stocks from the separately supplied NEB adaptor. GLOE Methods names the kit and specifies its own distal adaptor and handling. The default NEB adaptor and USER step are not inherited into this route."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -178,6 +194,20 @@
       ],
       "verification": "Native tests and schematic builds passed; pairing clean; zero chemistry contradictions.",
       "oligo_scraper": "Ran the cached bundle scraper with a 12-hit display limit. The pass makes no sequence edits."
+    },
+    {
+      "round": "post-5140",
+      "reviewer": "bounded-source-review-5140",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a documented native analytical assay.",
+      "locations": "Published Methods S1 Reagents and Steps 41–42, extracted lines 100 and 516–557, and NEB E7645 version 6.1_5/20 pp. 1–4 (kit components, End Prep, Adaptor Ligation).",
+      "findings": "The E7645 guide separates the enzyme/buffer and ligation stocks from the separately supplied NEB adaptor. GLOE Methods names the kit and specifies its own distal adaptor and handling. The default NEB adaptor and USER step are not inherited into this route.",
+      "deferred": [
+        "Exact date of the study kit stock and independent review of the still-open precursor and separate index/mate geometries."
+      ],
+      "verification": "all 10 checks passed; visible sequence passes; publication graph passes",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "checkpoint_4940_scope": "The public graph now distinguishes final Bioanalyzer sample and result, and shows the kit-number discrepancy and unresolved QC sample 3 withdrawal separately. Other delegated source reviews remain open."
