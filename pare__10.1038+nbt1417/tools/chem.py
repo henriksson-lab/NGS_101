@@ -247,10 +247,12 @@ def protocol_graph():
     x=op(g,'dna_adapter',x,'INFERRED representative — ligate the degenerate-overhang DNA adapter',S.LIGATION,reagent='Source 3′ DNA adapter pool; exact body sequences unassigned',product='Adapter-ligated DNA and retained ligation companions after the MmeI gel recovery',
          state=_ligated_tag_scene(x.state),geometry=_tag_adapter_geometry(x.state))
     x = clean(g, 'adapter_gel', x, 'Gel-purify DNA after ligating the second adapter', state=x.state)
+    copied_tag = deepcopy(x.state)
+    copied_tag.note('top', 'The copied tag retains the selected junction. Exact final primer additions are unassigned.')
     x=op(g,'final_pcr',x,'Amplify the ligated tag library for 18 cycles',S.PCR,
          reagent='Final PCR primer and polymerase orders remain unassigned',
          product='Amplified tag library with unquantified reaction companions',
-         state=_ligated_tag_scene())
+         state=copied_tag)
     x=clean(g,'page',x,'Gel-purify the final tag library; recovery is unquantified', state=x.state)
     x=qc_split(g,'qc',x,'SourceFig1QCbranchwithretainedSBSproductionpreparation; exactassay/aliquotunreviewed')
     g.sequence(x, SequencingPlan(

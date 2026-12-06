@@ -76,6 +76,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6980",
+      "reviewer": "checkpoint_6980_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native fCLIP library geometry hold",
+      "locations": "Published Molecular Cell Table S5 rows 3–7; publisher routes PII S1097276517302034 and S1046202318300641 checked for full methods",
+      "findings": "Published adapter and PCR orders remain available. Neither full procedural original was accessible from the checked publisher endpoints, so no additional library state is assigned from indexed abstracts.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Obtain defining STAR Methods and full Methods paper DOI 10.1016/j.ymeth.2018.06.004, then check actual occupied precursor and index assignment."
+      ],
+      "verification": "Focused builds and suites with cached and empty sources."
+    },
+    {
       "round": "post-6660",
       "reviewer": "checkpoint_6660_source_reader",
       "date": "2026-12-06",

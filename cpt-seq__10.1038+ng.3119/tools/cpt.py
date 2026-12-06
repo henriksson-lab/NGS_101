@@ -41,8 +41,8 @@ KNOWN_PRIMERS=(sp.custom('Read 1','Extended ME A',EXTENDED_A,SOURCE),
 
 GENOMIC_READ_LENGTHS = {'Read 1': 51, 'Read 2': 51}
 REPORTED_INDEX_WINDOWS = (
-    sp.read_spec('Index 1 (i7)', 16, 'T7, intervening dark cycles, then PCR i7 in the companion description', 'extract'),
-    sp.read_spec('Index 2 (i5)', 16, 'PCR i5, intervening dark cycles, then T5 in the companion description', 'extract'),
+    sp.read_spec('Index 1 (i7)', 'unassigned', 'T7 and PCR i7 (8 bases each), with intervening dark cycles in the companion description', 'extract'),
+    sp.read_spec('Index 2 (i5)', 'unassigned', 'PCR i5 and T5 (8 bases each), with intervening dark cycles in the companion description', 'extract'),
 )
 RUN_LIMIT = ('Final published Methods specify HiSeq 2000 paired-end 51-base genomic reads. '
              'Corrected Figure 4 reports two bipartite index segments. The companion study '
@@ -369,7 +369,8 @@ def protocol_graph():
     g.declare_reviewed_scope(('hiseq_2000', 'custom_index1_primer', 'custom_read2_primer', 'load_hiseq'),
                              clustering_source + '; Supplementary Table 4')
     g.sequence(acquired,SequencingPlan(library=final_reference(),primers=KNOWN_PRIMERS,
-        acquired_roles=tuple(GENOMIC_READ_LENGTHS),read_lengths=GENOMIC_READ_LENGTHS,limitation=RUN_LIMIT,
+        acquired_roles=(*GENOMIC_READ_LENGTHS, "Index 1 (i7)"),read_lengths=GENOMIC_READ_LENGTHS,
+        read_uses={"Index 1 (i7)": "Extract the T7 and PCR i7 component codes."},limitation=RUN_LIMIT,
         unplaced_reads=(REPORTED_INDEX_WINDOWS[1],)))
     g.declare_reviewed_scope(('hmw_dna','adapter_stock','tn5_protein','tn5_activity','loaded','load','allocate_transposome_qc','loaded_components','tagment_condition','complexes','transpose','edta','stopped','quench','allocate_transposition_pool','other_transposition_wells','pooled','pool_transposition','allocation','aliquot','other_aliquots','allocate_wells','i7_blocker','surface_blocking','sds','released','dissociate','pcr_i5','npm','pcr_water','initial_extension','extended','amplified','pcr','other_libraries','all_libraries','allocate_pcr_pool','pool_pcr','column','column_binding_buffer','bind_column','column_wash_buffer',
                               'wash_column','column_elution_buffer','library','column_waste','cleanup','library_qc_allocation','bioanalyzer','library_size_assay','library_for_sequencing'),SOURCE)
@@ -404,7 +405,7 @@ def render_page():
         info('Publisher correction: the first five Table4 rows were originally missing; the corrected20May2015 workbook is used. Figure3 appears to print connectorA ending TCCACCC, whereas that workbook prints TCCACGC. The model uses the workbook; the graphic-letter difference remains unadjudicated. No source value is silently repaired.'),
         *oligos(),workflow_panel(workflow_from_protocol_graph(g,'library_for_sequencing')),
         panel(sc.rows(),caption='INFERRED — four component codes separated by the source adapters/connectors; no contiguous index-cycle map assumed.'),
-        sp.section(final_reference(),KNOWN_PRIMERS,required_roles=tuple(GENOMIC_READ_LENGTHS),
+        sp.section(final_reference(),KNOWN_PRIMERS,required_roles=(*GENOMIC_READ_LENGTHS, "Index 1 (i7)"),
                    read_lengths=GENOMIC_READ_LENGTHS, show_read_content=False,
                    intro='Known source run-primer sites on the conditional reference. '
                          'The two 51-base genomic reads are explicit.'),

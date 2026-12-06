@@ -36,7 +36,11 @@ def render_page():
         parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
     for label, terminal in PREVIEWS:
         parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
-    parts.extend([info(READOUT),
+    for branch, (sample, runs) in PULSE_ARCHIVE.items():
+        links = ', '.join(f'<a href="https://www.ebi.ac.uk/ena/browser/api/xml/{run}">{run}</a>'
+                          for run in runs)
+        parts.append(info(f'Pulse {branch} ({sample}). Archive runs {links}.'))
+    parts.extend([info(READOUT), info(ARCHIVE_NOTE),
                   f'<p>The local linker interval is supported by the <a href="{HENIKOFF}">cited Henikoff method</a> '
                   f'and the <a href="{ILLUMINA_LEGACY}">Illumina legacy oligo specification</a>.</p>',
                   f'<p><a href="{SUPPLEMENT}">Published Supplemental Experimental Procedures</a></p>',
@@ -71,6 +75,10 @@ SOURCE = ('MINCE-seq associated manuscript NIHMS772603, Fig. 1B and Methods; '
           'library and October 2015 Illumina legacy oligo reference.')
 SUPPLEMENT = 'https://ars.els-cdn.com/content/image/1-s2.0-S0092867416302124-mmc1.pdf'
 HENIKOFF = 'https://pmc.ncbi.nlm.nih.gov/articles/PMC3215028/'
+PULSE_ARCHIVE = {
+    'input': ('GSM1974516', ('SRR3030191', 'SRR3030193')),
+    'output': ('GSM1974517', ('SRR3030194', 'SRR3030195')),
+}
 HENIKOFF_PCR = 'Henikoff et al. 2011, Solexa Sequencing and Analysis, p. 18323'
 HENIKOFF_SI = 'https://www.pnas.org/doi/suppl/10.1073/pnas.1110731108/suppl_file/pnas.201110731SI.pdf'
 PE_GUIDE = 'Illumina Paired-End Sample Preparation Guide, PE-930-1001, 1005063 Rev. B, pp. 16–19'
@@ -96,6 +104,11 @@ READOUT = ('The input and streptavidin-enriched libraries were sequenced indepen
            'The published supplement reports 25 cycles per end on an Illumina HiSeq 2500. '
            'Index assignments and exact primer landing remain open.')
 PREVIEWS = (('Pulse pull-down library', 'output_hiseq_clusters'), ('Pulse input library', 'input_hiseq_clusters'))
+ARCHIVE_NOTE = ('ENA records application-read starts at bases 1 and 25. '
+                'Its 96-base spot descriptor and the RunInfo average of 48 bases per spot '
+                'leave fixed deposited mate lengths unresolved.')
+
+
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE,representation='published_instance')
     x=g.input('cells','SourceS2 cellpreparation; no pooledcelltypes',K.BIOLOGICAL,state=pop('chromatinDNA/RNA/proteins and othercellmaterial'),primary=True)
@@ -261,10 +274,7 @@ def protocol_graph():
         g.declare_reviewed_scope((sequencer.id, branch+'_cluster', clustered.id), sequencing_source)
         g.sequence(clustered, SequencingPlan(
             acquired_roles=('Read 1','Read 2'), read_lengths={'Read 1':25,'Read 2':25},
-            limitation='Published Supplement and GEO report HiSeq 2500 paired-end 25 cycles. '
-                       'The matched pulse input and pull-down deposits each average 48 bases '
-                       'per paired spot. The archive does not explain the difference. Physical '
-                       'primer landing and index acquisition remain open.'))
+            limitation=ARCHIVE_NOTE + ' Physical primer landing and index acquisition remain open.'))
     g.declare_reviewed_scope(reviewed, SOURCE)
     g.add_source_item(SourceItem('library_geometry','Exact source-specific library geometry',
                                  'The 2011 Henikoff SI Experimental Procedures (' + HENIKOFF_SI + ') and study-specific '

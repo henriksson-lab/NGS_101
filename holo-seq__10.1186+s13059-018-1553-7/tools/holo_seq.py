@@ -411,7 +411,7 @@ def full_mrna_graph():
             changes_molecule=False, source=run_source)
     g.declare_reviewed_scope((instrument.id,'mrna_submit',loaded.id),run_source)
     g.sequence(loaded, SequencingPlan(
-        acquisition='unspecified',
+        acquired_roles=('Read 1',),
         limitation='NCBI PRJNA492821 HCC_dual_mRNA_1–32 describe single-end HiSeq 2500 deposits '
                    'averaging 50 bases per spot. The article’s 50-base raw-read processing statement '
                    'applies to the small-RNA branch. The selected mRNA instrument recipe, '

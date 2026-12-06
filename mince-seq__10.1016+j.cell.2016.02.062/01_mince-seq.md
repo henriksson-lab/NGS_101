@@ -134,3 +134,10 @@ primer occupancy.
 ### Checkpoint 4360
 
 Henikoff et al. 2011 Experimental Procedures confirms the PE-930-1001 workflow and its local changes. The linked SI Experimental Procedures could not be opened. The MINCE-seq supplement separately identifies HiSeq 2500 cluster generation and paired acquisition.
+
+The matched input runs SRR3030191 and SRR3030193 and the pull-down runs
+SRR3030194 and SRR3030195 have ENA application-read starts at bases 1
+and 25. The ENA spot descriptor says 96 bases, while RunInfo averages
+48 bases per spot. The schematic retains the published 25 cycles per
+mate. Fixed deposited mate lengths remain unassigned.
+[Input ENA run](https://www.ebi.ac.uk/ena/browser/api/xml/SRR3030191) · [Pull-down ENA run](https://www.ebi.ac.uk/ena/browser/api/xml/SRR3030194)

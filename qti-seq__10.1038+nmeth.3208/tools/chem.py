@@ -47,12 +47,12 @@ class B:
         # Source one bulk preparation: produced components are copresent, not physical fractions.
         chemicals=kw.pop('primer_chemicals',{})
         geometry=kw.pop('geometry')
-        stock=self.g.input(key+'_stock','Actual source prepared PCR reagent stock; quantitative internal recipe specified in step, components same tube',K.MOLECULAR)
+        stock=self.g.input(key+'_stock','Actual source prepared PCR reagent stock; quantitative internal recipe specified in step, components same tube',K.MOLECULAR, source=kw.get('source'))
         specs=[('f',K.OLIGO,forward,R.STRUCTURAL),('r',K.OLIGO,reverse,R.STRUCTURAL),('enzyme',K.CATALYST,None,R.CATALYST),('nt',K.MOLECULAR,None,R.STRUCTURAL),('buffer',K.CONDITION,None,R.CONDITION)]
         out=[];ins=[]
         for suffix,kind,state,role in specs:
             z=self.g.product(key+'_'+suffix,'Same prepared PCR stock '+suffix,kind,state=state,chemical_state=chemicals.get(suffix));out.append(z);ins.append((z,role))
-        self.g.react(key+'_components','Copresent components of ONE source PCR stock, not extra additions',S.GENERIC,((stock,R.TEMPLATE),),tuple(out),changes_molecule=False)
+        self.g.react(key+'_components','Copresent components of ONE source PCR stock, not extra additions',S.GENERIC,((stock,R.TEMPLATE),),tuple(out),changes_molecule=False,source=kw.get('source'))
         return self.op(key,label,S.PCR,ins,geometry=geometry,**kw)
     def finish(self, key, label, plan, run_inputs, source):
         library = self.g.product(key, label, K.LIBRARY, state=self.x.state)
@@ -206,10 +206,12 @@ def protocol_graph():
         'linear_band_gel', 'linear_band_select', 'linear_band_condition', 'linear_band',
     ), 'Gao et al., Online Methods, Reverse transcription and cDNA circularization.')
     first_contact, second_contact = conditional_pcr_contacts()
+    pcr_source = 'Gao et al., published PMC4344187 Online Methods, Deep sequencing, line 136'
     selected_duplex = Scene.duplex(
         tuple(second_contact.product()), label='INFERRED — representative daughter after both primer copies')
     b.pcr('pcr','SourcePhusion.5U/HF/.2mMdNTP/.5uMeachprimer12cycles98C10/60C20/72C10s',
           oligo(PCR_F, 'qNTI201'), oligo(PCR_R, 'qNTI200'), state=selected_duplex,
+          source=pcr_source,
           geometry=PCRGeometry.unavailable(
               b.x.state,
               reason='The opened reference supports the qNTI201 contact on the RT left arm '
@@ -218,7 +220,10 @@ def protocol_graph():
     for primer_name, contact in (('qNTI201', first_contact), ('qNTI200', second_contact)):
         g.annotate(DetailView('pcr', f'INFERRED — conditional {primer_name} contact',
                               contact.statement, state=contact))
+    g.declare_reviewed_scope(('pcr_stock', 'pcr_components', 'pcr'), pcr_source)
     b.recover_dna_band('pcr_band', '120 bp', '8% native TBE polyacrylamide gel')
+    g.declare_reviewed_scope(('pcr_band_gel', 'pcr_band_select',
+                              'pcr_band_condition', 'pcr_band'), pcr_source)
     run_source = 'Gao et al., Online Methods, Deep sequencing'
     sample = g.product('bioanalyzer_sample', 'Bioanalyzer DNA 1000 aliquot',
                        K.QC, state=b.x.state)
@@ -267,8 +272,6 @@ def protocol_graph():
         'RT-primer arm. The modeled register requires that APE1 reopening preserves that arm.',
         state=conditional_read_primer_view()))
     g.declare_reviewed_scope((
-        'pcr_stock', 'pcr_components', 'pcr', 'pcr_band_gel', 'pcr_band_select',
-        'pcr_band_condition', 'pcr_band',
         'bioanalyzer', 'measure_dna_amount', 'dna_amount_estimate', 'pool_input', 'other_barcoded_libraries', 'pool', 'loading',
         'library_load',
     ), 'Gao et al., final Online Methods, Deep sequencing, PDF p. 9.')

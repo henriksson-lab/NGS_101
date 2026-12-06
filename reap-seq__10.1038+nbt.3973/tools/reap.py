@@ -262,8 +262,24 @@ def protocol_graph():
                 'The guide specifies the R1 Adaptor Mix. The study-selected stock, exact adapter '
                 'strand and cDNA contacts remain unresolved.', tailed.state), source=ligation_guide)
     g.declare_reviewed_scope((adapter_stock.id,ligase.id,buffer.id,'rna_adapter_ligation'), ligation_guide)
-    g.mark_terminal(Terminal(rna_ligated.id, Disposition.UNRESOLVED,
-                             'Reference ligation only; exact geometry and study-library finishing remain open.'))
+    rna_retained = rna_ligated
+    for cleanup_no, section in enumerate(('4.5', '4.6'), start=1):
+        cleanup_source = (f'10x Genomics CG00026 Rev B §{section}; conditional v1 comparator; '
+                          'Peterson et al., published Supplementary Figure 3')
+        prefix = f'rna_post_ligation_{cleanup_no}'
+        cleanup_stock = g.input(prefix + '_beads', 'Reference SPRIselect reagent',
+                                K.SELECTION, inferred=True, source=cleanup_source)
+        recovered = g.product(prefix + '_retained', 'Recovered RNA-derived DNA',
+                              K.MOLECULAR, state=rna_retained.state, inferred=True)
+        excluded = g.product(prefix + '_excluded', 'Removed supernatant and washes', K.WASTE)
+        g.react(prefix, f'INFERRED — reference post-ligation SPRI cleanup {cleanup_no}',
+                S.CLEANUP, ((rna_retained, R.TEMPLATE), (cleanup_stock, R.SELECTION)),
+                (recovered, excluded), changes_molecule=False, source=cleanup_source)
+        g.discard(excluded, 'Removed during the corresponding reference bead cleanup.')
+        g.declare_reviewed_scope((cleanup_stock.id, prefix), cleanup_source)
+        rna_retained = recovered
+    g.mark_terminal(Terminal(rna_retained.id, Disposition.UNRESOLVED,
+                             'Reference post-ligation cleanup only. Exact native indexing and acquisition remain open.'))
     recovery_source = ('Peterson et al., published Online Methods, REAP-seq assay, PDF p. 6')
     recoveries = (
         ('protein_spri_recovery', 'Recover reporter DNA from the supernatant with 45 µL SPRI',

@@ -55,6 +55,20 @@
   "conclusion": "Bounded publication hold retained after contained physical/inventory improvements. Original required pending_assembly remains uncovered: full molecular end-transition assembly and source TruSeq PCR primer/run geometry remain unreviewed. Published source operational stages and known PG components are retained, but the full protected-end/product/TruSeq/run relation and a source-supported sequencing terminal remain unassembled. Literal inventory and typed components are not full molecular completion.",
   "bounded_checks": [
     {
+      "round": "post-6980",
+      "reviewer": "checkpoint_6980_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native human genomic stock before affinity capture",
+      "locations": "Wang et al., published PMC6294517 Methods, 6mACE-seq library preparation lines 82–84",
+      "findings": "Replace the opaque input conversion with separate fragmentation, RNA digestion and DNA recovery. Retain the same genomic fragment stock through digestion and expose the cleanup fraction without asserting complete RNA removal.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Full assembly of later DNA end transitions and exact TruSeq PCR/read geometry remain open."
+      ],
+      "verification": "Focused builds and suites with cached and empty sources."
+    },
+    {
       "round": "2026-10-29-ngs-expansion-08",
       "reviewer": "expansion_dna_round08",
       "date": "2026-10-29",

@@ -4124,3 +4124,13 @@ resolved. Revisit the remaining local geometry only after confirming the
 source governs that sample and route. Record individual source and
 molecular questions when one hold covers several gaps. Check that the
 model and rendered reaction agree before changing catalogue status.
+
+### Checkpoint 7000 source priorities
+
+Prioritize source-limited native libraries where published Methods
+identify the cleanup eluate or the next physical destination, but the
+schematic still drops that parent state. Compare the defining source
+with any delegated protocol and assign only their shared or explicitly
+inherited operations. Where a source gives acquisition cycles and
+archive metadata reports a different boundary, carry both observations
+with their respective scope.

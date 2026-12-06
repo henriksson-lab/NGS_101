@@ -278,7 +278,9 @@ def protocol_graph():
             geometry=PCRGeometry.unavailable(
                 ready.state,
                 reason='The incoming view shows representative bisulfite base classes with source adapter regions. '
-                       'Historical adapter and primer sequences, strand assembly and exact kit edition remain unresolved.'))
+                       'The defining NOMe-seq Methods name Illumina methylated adapters and cite '
+                       'Lister, Kelly and Berman for library preparation. Native PCR primer sites '
+                       'and strand assembly remain unresolved across that source boundary.'))
     gel = g.input('library_size_gel', '2% agarose for selection of the reported 200–500 bp fraction',
                   K.SELECTION, source=geo_methods)
     selected = g.product('selected_library', 'Purified 200–500 bp library input to clustering',

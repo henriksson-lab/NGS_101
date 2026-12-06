@@ -317,5 +317,11 @@
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "6 focused checks, private build and end-geometry inspection"
     }
-  ]
+  ],
+  "checkpoint_6980_library_evidence": {
+    "scope": "Chen et al. published JCB Methods, PMC6219710 JATS line 260, and KAPA Hyper Prep KR0961 v2.15 kit guide; source oligo scan",
+    "finding": "Show the representative PCR library duplex for both branches and retain its view through their pooled preparation. Leave the six-base index position unassigned.",
+    "open": "Native adapter orders, occupied primer sites and complete sequencing architecture remain open.",
+    "verification": "Eight focused checks, build and pairing lint."
+  }
 }

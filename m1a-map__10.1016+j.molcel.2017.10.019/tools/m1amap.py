@@ -114,10 +114,11 @@ def ligated_first_strand(group):
                      name=group + ' adapter-ligated first-strand cDNA')
 
 
-def paired_copy(group):
+def paired_copy(group, *, retained_template=None):
     primer = reverse_primer(group)
+    template = ligated_first_strand(group) if retained_template is None else retained_template
     first = PrimerExtension(
-        ligated_first_strand(group), primer, len(CDNA_CORE) - 1,
+        template, primer, len(CDNA_CORE) - 1,
         'Printed reverse primer initiates on the C3-blocked first strand.',
         template_mod3='C3 spacer')
     second = PrimerExtension(
@@ -277,7 +278,7 @@ def protocol_graph():
         pcr_nt=g.product(key('pcr_nts'),'Copresent actual PCR nucleotide functional class; no extra dose',K.MOLECULAR)
         pcr_buffer=g.product(key('pcr_buffer'),'Copresent PCR buffer functional class; formulation unreviewed',K.CONDITION)
         react(key('pcr_mix_inventory'),'Actual supply-class bookkeeping, not physical separation or a claimed premix factory',S.GENERIC,((pcr_supplies,R.TEMPLATE),),(polymerase,pcr_nt,pcr_buffer),changes_molecule=False)
-        first, duplex = paired_copy(group)
+        first, duplex = paired_copy(group, retained_template=adapted.chemical_state)
         founder = first.product()
         initial = g.product(key('first_pcr_copy'), 'INFERRED — selected founding cDNA copy',
                             K.MOLECULAR, state=strand_scene(founder), chemical_state=founder,

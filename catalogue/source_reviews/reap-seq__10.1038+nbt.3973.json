@@ -74,6 +74,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6980",
+      "reviewer": "checkpoint_6980_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native RNA-derived library post-ligation recovery",
+      "locations": "Peterson et al. published Supplementary Figure 3 extracted lines 233–247; 10x CG00026 Rev B §§4.5–4.6 extracted 3187–3285",
+      "findings": "Trace the RNA-derived adapter-ligation mixture through the two separately recovered and retained SPRI fractions of the applicable conditional v1 workflow. The paper supports its RNA downstream use.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact chosen adapter/index orders, native RNA-library acquisition and earlier GEM occupancy stay open."
+      ],
+      "verification": "Focused builds and suites with cached and empty sources."
+    },
+    {
       "round": "post-6680",
       "reviewer": "checkpoint_6680_source_reader",
       "date": "2026-12-06",

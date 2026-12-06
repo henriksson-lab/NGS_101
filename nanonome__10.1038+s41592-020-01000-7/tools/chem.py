@@ -291,10 +291,12 @@ def protocol_graph():
                              'Untransferred library amount and subsequent fate are unassigned.'))
     flow_cell = g.input('nanopore_flow_cell', 'Reported FLO-MIN106 or PRO-002 flow cell',
                         K.CONDITION, source=loading_source)
+    acquisition = g.input('minion_gridion_promethion', 'MinION Mk1b, GridION or PromethION; acquisition by MinKNOW v1.14',
+                          K.CONDITION, source=loading_source)
     running = g.product('flow_cell_library', 'Native loaded library on one reported flow-cell type',
                         K.LIBRARY, state=loaded.state, source=loading_source)
     g.react('load_flow_cell', 'Load the allocated native library onto the flow cell',
-            S.GENERIC, ((loaded, R.TEMPLATE), (flow_cell, R.CONDITION)), (running,),
+            S.GENERIC, ((loaded, R.TEMPLATE), (flow_cell, R.CONDITION), (acquisition, R.CONDITION)), (running,),
             changes_molecule=False, source=loading_source)
     g.sequence(running, SequencingPlan(
         acquired_roles=('Read 1',),
@@ -302,7 +304,7 @@ def protocol_graph():
                    'Exclude ambiguous GCG cytosines from provenance assignment.'},
         limitation=ACQUISITION + ' The source loaded greater than 400 ng per flow cell. '
                    'Full leader adapter orders and the study kit revision remain unresolved.'))
-    g.declare_reviewed_scope(('loaded_library', 'nanopore_flow_cell', 'load_flow_cell', running.id), loading_source)
+    g.declare_reviewed_scope(('loaded_library', flow_cell.id, acquisition.id, 'load_flow_cell', running.id), loading_source)
     # Literal associated-main operational scope; no graph-enumerated coverage.
     g.declare_reviewed_scope(('cells','nuclei_lysis_stock','nuclei_lysis','nuclei_pellet_condition','nuclei_pellet_step','mcvi','sam','gpc_mark','stop_stock','stop','proteinase_stock','proteinase','organic_condition','organic_step','ethanol_condition','ethanol_step','shear_first_stock','shear_first','shear_stock','shear','end_prep_stock','end_prep_mix_components','end_repair','end_prep','end_cleanup_condition','end_cleanup_step','leader_motor','adapter_components','ligase','ligate','library_bind_condition','library_bind_step','library_bind','allocate_loading'),g.authority)
     g.declare_reviewed_scope(

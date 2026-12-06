@@ -56,6 +56,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6980",
+      "reviewer": "checkpoint_6980_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native RNA-derived PCR and post-amplification gel provenance",
+      "locations": "Gao et al., published PMC4344187 Online Methods, reverse transcription and cDNA circularization and Deep sequencing lines 132–136",
+      "findings": "Attribute the modeled PCR stock, stock-component view, reaction and post-PCR gel purification to the published source. The two local contacts still apply to successive conditional copies.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Native AP site and recovered product distribution, occupied primer/read geometry and remaining reaction source scope remain open."
+      ],
+      "verification": "Focused builds and suites with cached and empty sources."
+    },
+    {
       "round": "post-6720",
       "reviewer": "checkpoint_6720_source_reader",
       "date": "2026-12-06",

@@ -86,14 +86,11 @@ def post_adapter_figure(*, adapted):
     return scene
 
 
-def post_digest_figure():
+def post_digest_figure(abasic):
     """The intact selected strand from Figure 1B and co-present broken material."""
     scene = Scene()
-    scene.strand('intact strand', (
-        role('adapter interval'),
-        Segment('Figure 1B surviving DNA sequence', 'ATTTA'),
-        role('opposite adapter interval'),
-    ), rev=True, label='Intact adapter-bearing strand in Figure 1B')
+    scene.strand('intact strand', list(abasic.strands['intact strand'].segs),
+                 rev=True, label='Intact adapter-bearing strand in Figure 1B')
     scene.strand('interrupted material', (
         role('Excision-interrupted opposite strand and released products'),
     ), label='Co-present material after digestion')
@@ -210,18 +207,21 @@ def protocol_graph():
             geometry=AdapterLigationGeometry.unavailable(
                 "Figure 1B shows ligation after polishing. Complete substrate "
                 "termini and adapter ends remain unresolved.", polished.state, post_adapter.state))
-    abasic_view = mixture(
-        ('Adapter-bearing duplex with abasic sites',
-         (role('adapter interval'), role('abasic genomic sites after UDG'), role('opposite adapter interval'))),
-        ('Released nucleobases', (role('Free uracil'),)),
-    )
+    abasic_view = Scene()
+    abasic_view.strand('intact strand', list(adapted.state.strands['lower'].segs), rev=True,
+                       label='Undamaged adapter-bearing opposite strand')
+    abasic_view.strand('abasic strand',
+                       (role('adapter interval'), role('abasic genomic sites after UDG'),
+                        role('opposite adapter interval')),
+                       label='Abasic strand; continuous until excision')
+    abasic_view.strand('released nucleobases', (role('Free uracil'),))
     post_abasic = g.product('post_abasic', 'Adapter-bearing DNA after uracil base excision',
                             K.MOLECULAR, state=abasic_view)
     g.react('post_base_excision', 'Reference UDG excision on the adapter-bearing DNA',
             S.DIGESTION, ((adapted,R.TEMPLATE),(udg,R.CATALYST)), (post_abasic,),
             source=PREPARATION_SOURCE)
     interrupted = g.product('post_interrupted','Intact and excision-interrupted DNA coexist',
-                            K.MOLECULAR,state=post_digest_figure())
+                            K.MOLECULAR,state=post_digest_figure(post_abasic.state))
     g.react('post_digest', 'Reference interruption of strands at abasic sites', S.DIGESTION,
             ((post_abasic,R.TEMPLATE),(endo,R.CATALYST)), (interrupted,), source=PREPARATION_SOURCE)
     g.annotate(DetailView(

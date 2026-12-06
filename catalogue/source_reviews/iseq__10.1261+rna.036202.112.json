@@ -89,6 +89,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6980",
+      "reviewer": "checkpoint_6980_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native mouse I-RNA size-selection publication hold",
+      "locations": "Cattenoz et al., PMC3543087 Results and Methods pp. 259 and 266; publisher Supplemental Material target https://rnajournal.cshlp.org/content/suppl/2012/12/10/rna.036202.112.DC1",
+      "findings": "The published Results and Methods still disagree on I-RNA selection. The published supplemental target did not provide an inspectable protocol; the existing visible discrepancy and both gates remain.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Retrieve the exact Supplemental Protocol and verify whether the disputed operation was applied to the sequenced I-RNA preparation."
+      ],
+      "verification": "Focused builds and suites with cached and empty sources."
+    },
+    {
       "round": "post-6820",
       "reviewer": "checkpoint_6820_source_reader",
       "date": "2026-12-06",

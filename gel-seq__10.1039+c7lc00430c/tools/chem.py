@@ -263,6 +263,11 @@ def protocol_graph():
                         'SMART handle and amplifies a recovered hybrid preparation. The exact '
                         'Primer II A order and first-copy contact on that preparation remain '
                         'unresolved. The companion view checks a conditional copied duplex.'))
+    g.annotate(DetailView(
+        'cdna_pcr', 'SYBR cycle selection on the production reaction',
+        'The Experimental section selects the cycle endpoint from starting input and curve shape. '
+        'The monitored reaction itself supplies the amplified cDNA taken to the AMPure cleanup.',
+        state=amplified.state))
     reference = primer_iia_reference()
     g.annotate(DetailView(tcon.id, 'INFERRED — Primer II A contacts on a copied SMART reference',
                           reference.statement, state=reference.rows()))

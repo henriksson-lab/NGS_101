@@ -170,5 +170,11 @@
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "10 focused checks; private build and pairing lint; visible sequence passes; library_geometry graph hold"
     }
-  ]
+  ],
+  "checkpoint_6980_library_evidence": {
+    "scope": "Published Supplementary Information, Sequencing, and ENA run XML SRR3030191, SRR3030193, SRR3030194, SRR3030195; source oligo scan",
+    "finding": "Link the two input and two pull-down deposits separately. Record the ENA forward and reverse coordinates and differing spot descriptor and RunInfo statistics without assigning fixed mate lengths.",
+    "open": "Henikoff SI Experimental Procedures, source-specific library geometry and index acquisition remain open.",
+    "verification": "Ten focused checks, build and pairing lint."
+  }
 }

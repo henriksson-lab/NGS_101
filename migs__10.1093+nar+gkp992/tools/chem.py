@@ -237,6 +237,8 @@ def historical_kit(g, recovered):
     amplified_state = Scene.duplex(list(product), label=product.name)
     amplified_state.strand('possible independent blocker carryover', [BLOCKER])
     amplified_state.blank('possible independent blocker carryover')
+    amplified_state.strand('unassigned PCR components',
+                           [role('Unused primers and other amplification components before workup')])
     amplified = g.product('library', 'MiGS library after kit enrichment PCR', K.LIBRARY,
                           state=amplified_state, inferred=True)
     g.react('kit_pcr', 'Enrich adapter-modified fragments by Phusion PCR', S.PCR,
@@ -262,7 +264,11 @@ def historical_kit(g, recovered):
                           'The paired example assumes complete two-end ligation and extension. '
                           'Native fragment ends and the GAII primer actually used remain open.',
                           amplified.state))
-    return cleanup(g, 'pcr_cleanup', 'MinElute after kit PCR', amplified, amplified.state, library=True)
+    recovered_view = Scene.duplex(list(product), label='Conditional amplicon in the MinElute eluate')
+    recovered_view.strand('possible independent co-recovered blocker', [BLOCKER])
+    recovered_view.blank('possible independent co-recovered blocker')
+    return cleanup(g, 'pcr_cleanup', 'INFERRED — MinElute after kit PCR; recover the EB eluate',
+                   amplified, recovered_view, library=True)
 
 
 def protocol_graph():

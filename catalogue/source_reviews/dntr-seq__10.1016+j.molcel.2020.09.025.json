@@ -71,6 +71,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6980",
+      "reviewer": "checkpoint_6980_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native cDNA dilution to tagmentation version boundary",
+      "locations": "Cached author detailed protocol printed DNTRseq Version 2, extracted lines 3–24 and 987–995",
+      "findings": "Verified that the cached export identifies itself as Version 2. Its cDNA dilution and tagmentation headings do not establish equivalence to the selected Version 1 sample and Table S4 orders.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "The exact Version 1 finishing and published study Table S4 remain procedural requirements for the unresolved routes."
+      ],
+      "verification": "Focused builds and suites with cached and empty sources."
+    },
+    {
       "round": "2026-10-28-ngs-expansion-04",
       "reviewer": "bounded-source-model-pass",
       "date": "2026-10-28",

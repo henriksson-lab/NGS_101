@@ -61,10 +61,10 @@ def allocate_library_qc(g, key, library, size_assay, concentration_assay):
     retained = g.product(key + '_for_pool', key + ' library stock for pooling',
                          MaterialKind.LIBRARY, state=library.state)
     size_sample = g.product(key + '_size_sample', key + ' library aliquot for Bioanalyzer',
-                            MaterialKind.MOLECULAR)
+                            MaterialKind.MOLECULAR, state=library.state)
     concentration_sample = g.product(key + '_concentration_sample',
                                      key + ' library aliquot for quantification',
-                                     MaterialKind.MOLECULAR)
+                                     MaterialKind.MOLECULAR, state=library.state)
     g.react(key + '_qa_allocate', 'Allocate library aliquots for size and concentration assays',
             StepKind.SPLIT, ((library, InputRole.TEMPLATE),),
             (retained, size_sample, concentration_sample))
@@ -204,7 +204,14 @@ def protocol_graph():
   f=g.input(key+'_forward','native KAPA-compatible PCR primerA',MaterialKind.OLIGO)
   r=g.input(key+'_reverse','native KAPA-compatible PCR primerB',MaterialKind.OLIGO)
   pol=g.input(key+'_polymerase','KAPA HiFi;8–16cycles',MaterialKind.CATALYST)
-  lib=g.product(key+'_library',key+' TSA sequencing library',MaterialKind.LIBRARY,state=FINAL_LIBRARY)
+  copied_interior = Segment('Copied genomic DNA interior', interior.top, placeholder=True)
+  product_view = Scene.duplex(
+      [Segment('Unassigned left library arm', 'X' * 8, placeholder=True),
+       copied_interior, Segment('Unassigned right library arm', 'X' * 8, placeholder=True)],
+      label='INFERRED — representative amplified DNA duplex')
+  product_view.strand('adapter index', [INDEX_ROLE],
+                      label='Source six-base adapter barcode; position unassigned')
+  lib=g.product(key+'_library',key+' TSA sequencing library',MaterialKind.LIBRARY,state=product_view,inferred=True)
   original=g.product(key+'_originals','original biotin-bearing DNA/carrier and nonamplified polymers; recovery unassigned',MaterialKind.MOLECULAR,state=ligation_eluate.state)
   g.react(key+'_pcr','Amplify adapted '+key+' DNA8–16cycles',StepKind.PCR,((ligation_eluate,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(lib,original),geometry=PCRGeometry.unavailable(ligation_eluate.state,reason='Actual native adapted precursor; final endpoint is not a template. Original covalent biotin is not automatically copied onto daughter DNA.'))
   g.mark_terminal(Terminal(original.id,Disposition.UNRESOLVED,'Nonamplification does not physically remove originals or carrier; native recovery unassigned.'))
@@ -222,7 +229,7 @@ def protocol_graph():
   g.declare_reviewed_scope((post_pcr_beads.id,key+'_post_pcr_cleanup'),post_pcr_source)
   retained_libraries.append(allocate_library_qc(g, key, recovered_library, size_assay, concentration_assay))
  pooled = g.product('pooled_library', 'Study sequencing pools containing independently prepared libraries; lane assignments open',
-                    MaterialKind.LIBRARY, state=FINAL_LIBRARY)
+                    MaterialKind.LIBRARY, state=retained_libraries[0].state, inferred=True)
  g.react('library_pool', 'Contribute quantified input and pulldown libraries to study sequencing pools',
          StepKind.POOL, tuple((stock, InputRole.TEMPLATE) for stock in retained_libraries),
          (pooled,), changes_molecule=False)
@@ -232,7 +239,7 @@ def protocol_graph():
          StepKind.GENERIC, ((pooled, InputRole.TEMPLATE),), (submitted,), changes_molecule=False,
          source='Published TSA-seq Methods, PMC6219710 JATS 260')
  g.declare_reviewed_scope(('submit_hiseq', submitted.id), 'Published TSA-seq Methods, PMC6219710 JATS 260')
- g.sequence(submitted, SequencingPlan(library=FINAL_LIBRARY, acquired_roles=('Read 1',),
+ g.sequence(submitted, SequencingPlan(acquired_roles=('Read 1',),
                                     read_lengths={'Read 1': REPORTED_READ_NT},
                                     limitation=SEQUENCING_UNAVAILABLE))
  qc_scope = (

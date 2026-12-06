@@ -77,10 +77,28 @@ PREVIEWS=(("Source-qualified partial molecular route","library"),)
 def protocol_graph():
     g=ProtocolGraph(TITLE,authority=SOURCE)
     current=g.input('dna','source human genomic DNA/chromatin; genomic bases unassigned',K.MOLECULAR,state=molecule('source DNA',(role('genomic DNA; coordinates and sequence unassigned'),)),primary=True)
-    reagent=g.input('shear_reagent','Covaris near150bp; RNaseA/T1 and AMPure source workup',K.CONDITION)
-    product=g.product('shear_product','Covaris near150bp; RNaseA/T1 and AMPure source workup',K.MOLECULAR,state=molecule('source product classes',(role('fragmented RNA-depleted genomic DNA; exact residual RNA unquantified'),)))
-    g.react('shear','Covaris near150bp; RNaseA/T1 and AMPure source workup',S.MAGIC,((current,R.TEMPLATE),(reagent,R.CONDITION)),(product,),reason='Source operation known; exact molecular assembly deliberately unreviewed.')
-    current=product
+    shear_source = "Wang et al., published 6mACE-seq library preparation, PMC6294517 JATS line 84"
+    acoustic = g.input('shear_reagent', 'Covaris physical fragmentation', K.CONDITION,
+                       source=shear_source)
+    fragments = g.product('shear_product', 'Fragmented human genomic DNA and co-present RNA',
+                          K.MOLECULAR, state=molecule('fragment mixture', (
+                              role('fragmented genomic DNA; molecular ends unassigned'),
+                              role('co-present RNA'))))
+    g.react('shear', 'Fragment genomic DNA by acoustic shearing', S.FRAGMENTATION,
+            ((current, R.TEMPLATE), (acoustic, R.CONDITION)), (fragments,), source=shear_source)
+    rnase = g.input('shear_rnase', 'Source RNase A/T1 stock', K.CATALYST, source=shear_source)
+    depleted = g.product('shear_rnase_product', 'Fragment mixture after RNA digestion',
+                         K.MOLECULAR, state=molecule('RNA digestion mixture', (
+                             role('fragmented genomic DNA; same DNA template'),
+                             role('RNA-derived material; extent unquantified'))))
+    g.react('shear_digest_rna', 'Digest co-present RNA without assigning DNA end chemistry',
+            S.DIGESTION, ((fragments, R.TEMPLATE), (rnase, R.CATALYST)), (depleted,),
+            source=shear_source)
+    current = cleanup(g, 'shear_cleanup', 'Recover genomic DNA fragments with AMPure XP',
+                      depleted, molecule('retained genomic DNA', (
+                          role('fragmented human genomic DNA; ends and RNA carryover unresolved'),)))
+    g.declare_reviewed_scope(('shear_rnase', 'shear_digest_rna', 'shear_cleanup_condition',
+                              'shear_cleanup_step'), shear_source)
     reagent=g.input('crosslink_reagent','Actual anti6mA antibody supply; overnight4C then254nmUV6x0.15J/cm2 source programme, no assumed complete binding/crosslinking',K.MOLECULAR)
     product=g.product('crosslink_product','Anti6mA incubation then254nmUV6x0.15J/cm2',K.MOLECULAR,state=molecule('source product classes',(role('genomic DNA population with UV antibody adducts at selected sites and uncrosslinked background'),)))
     crosslink_program=g.input('crosslink_program','Source antibody incubation overnight4C, split50ul UV aliquots and254nm6x0.15J/cm2',K.CONDITION)

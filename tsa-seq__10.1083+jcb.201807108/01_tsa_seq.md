@@ -129,3 +129,9 @@ the barcode width, without specifying the ordered study adapters.
 ### Checkpoint 4360
 
 The original library Methods put separate size and concentration measurements before equimolar pooling and HiSeq submission. The model carries the same pool into that handoff. The source does not identify a study-specific ordered primer or adapter sequence in the inspected sections.
+
+Both amplified library branches now carry a paired, symbolic genomic
+interior through cleanup, QC and sequencing submission. The depicted
+copy remains separate from original biotin-bearing DNA. The original
+specifies a six-base adapter barcode and leaves its placement on the
+library unresolved in this model.

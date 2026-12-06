@@ -271,6 +271,8 @@ def protocol_graph():
     g.declare_reviewed_scope((sequencer.id, 'submit_solexa', submitted.id), SOURCE)
     g.sequence(submitted,SequencingPlan(
         library=daughter, acquired_roles=('Read 1',),
+        read_uses={'Read 1': f'Identify the sample by its inline barcode and align the next '
+                              f'{RETAINED_AFTER_BARCODE} retained bases. Exclude ambiguous reads.'},
         limitation='Source Illumina Genome Analyzer/Solexa protocols. The genomic primer '
                    'reference is compatible with the selected library. Exact acquired cycles '
                    'and run-level primer identity remain open. Barcode plus 26 nt is a trimming rule. '
@@ -308,8 +310,8 @@ def render_page():
         sp.diagram(daughter, (GENOMIC_PRIMER_REFERENCE,),
                    caption='INFERRED — period genomic primer landing on the SbfI library reference'),
         info(f'The selected reference begins with the inline barcode at read positions '
-             f'{barcode_spans[0].cycles}. The Methods retain {RETAINED_AFTER_BARCODE} subsequent '
-             'bases for analysis. This does not assign the acquisition length.'),
+             f'{barcode_spans[0].cycles}. The Methods specify the downstream read use below.'),
+        info(graph.sequencing['solexa_submitted'].read_uses['Read 1']),
         info(f'<a href="{QUICK_BLUNTING_GUIDE}">NEB Quick Blunting kit reference</a>.'),
         info('Oligonucleotide sequences © 2006-2008 Illumina, Inc. All rights reserved.'),
         info('The December 2008 Illumina genomic sequencing primer is compatible with the '

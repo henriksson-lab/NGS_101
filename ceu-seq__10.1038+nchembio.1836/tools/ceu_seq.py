@@ -322,7 +322,8 @@ def add_linearization(graph, prepared):
                 (selected, excluded), changes_molecule=False, source=gel_source)
     spent_gel = graph.product('spent_library_gel', 'Gel matrix outside the recovered cDNA', K.WASTE)
     graph.react('purify_pcr', 'Recover cDNA from the selected gel region', S.CLEANUP,
-                ((selected, R.TEMPLATE),), (retained, spent_gel), source=gel_source)
+                ((selected, R.TEMPLATE),), (retained, spent_gel),
+                changes_molecule=False, source=gel_source)
     graph.discard(spent_gel, 'Residual gel and unassigned recovery losses.')
     graph.discard(excluded, 'Physical gel purification; excluded composition and recovery remain open.')
     acquisition_source = PUBLISHED_METHODS + ' (Library construction); GSM1554813 and linked SRR1663494'

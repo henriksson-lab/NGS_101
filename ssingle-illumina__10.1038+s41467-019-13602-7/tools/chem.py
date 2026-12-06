@@ -6,7 +6,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
-from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SequencingPlan, SourceItem
+from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, Terminal, Disposition, SequencingPlan, SourceItem
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from pcr import PCRGeometry
 from page import head, info
@@ -31,6 +31,8 @@ def end_boundary(label):
 
 def render_page():
     import html
+    from protocol_views import render_annotations
+
     g = protocol_graph()
     parts = [head(TITLE), '<main class="wrap"><h1>' + html.escape(TITLE) + '</h1>',
              '<p><a href="' + NOTES + '">Research notes</a></p>', info(SOURCE),
@@ -47,15 +49,7 @@ def render_page():
         panel(linear_primer_contact().rows(),
               caption='INFERRED — the terminal ribothymidines can pair in a local polyA window. '
                       'Tail length, cap position and full primer register remain open.'),
-        '<h2>Local P5G10 contact</h2>',
-        panel(p5g10_contact().rows(),
-              caption='INFERRED — Figure 1 places the P5G10 guanines on the '
-                      'copy’s polyC tail. This reference window has no fixed full tail length.'),
-        '<h2>Conditional P7T12 contact after the first copy</h2>',
-        panel(p7t12_contact().rows(),
-              caption='INFERRED — conditional contact on the copied dT region. '
-                      'The panel covers the dT12 tract. The VN anchor, original ribothymidines '
-                      'and complete paired library are outside the modeled window.'),
+        render_annotations(g, AnnotationSlot.AFTER_WORKFLOW),
         info(READOUT), '</main>',
     ])
     return '\n'.join(parts)
@@ -306,6 +300,12 @@ def protocol_graph():
         dna.state, reason='The source reports both primers and the cleaned capped polyC-tailed input. '
                           'Figure 1 supports a conditional local G10/polyC reference. The variable tail and genomic junctions leave full primer placement and '
                           'product assembly unresolved.'))
+    g.annotate(DetailView(dna.id, 'INFERRED — local P5G10 contact on the recovered template',
+                          'Figure 1 places the guanines within the variable polyC tail. The full '
+                          'tail, 3′ cap and HN register are unresolved.', p5g10_contact()))
+    g.annotate(DetailView('pcr', 'INFERRED — conditional P7T12 contact after the first copy',
+                          'The dT12 tract pairs to a copied interval from the primer’s deoxy-T block. '
+                          'The VN register and whole-library geometry remain open.', p7t12_contact()))
     library=cleanup(g,'library','Clean the PCR product with two sample volumes of VAHTS beads; elute in 20 µl water',amplified,amplified.state)
     aliquot = g.product('library_qa_aliquot', 'Analytical fraction of the final library eluate',
                         K.MOLECULAR, state=library.state)
