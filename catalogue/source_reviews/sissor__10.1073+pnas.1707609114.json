@@ -63,6 +63,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-7300",
+      "reviewer": "checkpoint_7300_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native single-cell DNA library branches and exact historical chemistry hold",
+      "locations": "Chu et al. published SI Appendix §§I.3–I.5, text 103–167; defining PMC5703283 Methods",
+      "findings": "Clarify resolved procedural support for the two separate library routes while retaining the historical native adapter/polymer and delegated Peters supplement hold. The preview also lacks a qualifying visible known sequence span.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Relevant Peters detailed supplementary handoff, complete native contacts and historical referenced oligo orders."
+      ],
+      "verification": "Cached and empty-source focused tests and builds; no visible sequence span or publication marker, and the graph source hold is intact."
+    },
+    {
       "round": "2026-10-29-ngs-expansion-10",
       "reviewer": "round10_coordinator",
       "date": "2026-10-29",

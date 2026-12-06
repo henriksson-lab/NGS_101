@@ -196,6 +196,20 @@
   "conclusion": "Source-positive private incomplete model with published version and actual branches retained. No full source review, public promotion or accepted absence.",
   "bounded_checks": [
     {
+      "round": "post-7300",
+      "reviewer": "checkpoint_7300_source_reader",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Native human 5TERA3 custom RTA vs historical direct RNA motor",
+      "locations": "Ibrahim et al. published PMC8599856 Methods lines 65, 69–73; published Supplementary Table 1, custom RTA and 3′ adapter entries; Otago archival thesis appendix H, DRS_9026_v1_revN_15Dec2016 modified RNA001 comparator",
+      "findings": "The article expressly assigns the custom RTA to the selected 5TERA3 library. The period secondary comparator concerns the supplied commercial RNA001 RTA and cannot establish the selected study lot, modified interface or physical motor geometry.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Actual RNA001/002 allocation, exact manufacturer original and native motor attachment."
+      ],
+      "verification": "Cached and empty-source focused tests and builds; visible-reaction and publication graph guards."
+    },
+    {
       "round": "post-6820",
       "reviewer": "checkpoint_6820_source_reader",
       "date": "2026-12-06",

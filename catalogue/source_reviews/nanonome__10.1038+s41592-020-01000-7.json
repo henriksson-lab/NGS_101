@@ -113,6 +113,20 @@
   "conclusion": "Bounded publication hold retained after contained physical/source-inventory corrections. Original historical_kit is untouched and uncovered: Original LSK-SQK108 and NEBNextUltraII documents; finalVOR applicability. Literal associated-main scope and same-stock motor/DNA decomposition do not fulfill historical whole adaptor/end/library documents or final-main equivalence. Actual sequencing eluate remains incorrectly typed and normal publication gate remains false.",
   "bounded_checks": [
     {
+      "round": "post-7300",
+      "reviewer": "checkpoint_7300_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native human genomic SQK-LSK108 exact guide and leader occupancy",
+      "locations": "Lee et al. associated PMC7704922 Nanopore sequencing preparation line 145; ONT PBE96_9015_v108_revS_18Oct2016, last updated 25 Oct 2017, cover and End-prep/Ligation p. 3",
+      "findings": "Record the historical PCR-barcoding original as a separate comparator. The study selected genomic ligation. The same kit number is insufficient to adopt barcoding-specific material or fill missing leader assembly.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact contemporaneous genomic-guide edition, native adapter and occupied ends."
+      ],
+      "verification": "Cached and empty-source focused tests and builds; visible-reaction and publication graph guards."
+    },
+    {
       "round": "post-7100",
       "reviewer": "checkpoint_7100_source_reader",
       "date": "2026-12-06",

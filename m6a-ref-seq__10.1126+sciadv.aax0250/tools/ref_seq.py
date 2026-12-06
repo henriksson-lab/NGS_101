@@ -171,8 +171,9 @@ def protocol_graph():
     g.declare_reviewed_scope(reviewed, SOURCE)
     g.add_source_item(SourceItem(
         'historical_nr801', 'Study-specific NR801 revision, oligo and library sequence geometry',
-        'Candidate manufacturer version 7.1 has a different documented input and standard PAGE route. '
-        'Its advertised library sequence is not assigned to the study-specific material.',
+        'Candidate manufacturer version 7.1 offers separate PAGE and magnetic-bead workups. '
+        'The study specifies fragmented mRNA and its own urea PAGE workup. The study '
+        'does not identify the kit revision or exact occupied adapter and primer sequences.',
     ))
     return g
 

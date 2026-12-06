@@ -310,5 +310,9 @@ def protocol_graph():
          'library_condition', 'library_step', 'library'),
         'ONT SQK-LSK108 1D Lambda Control CDE_9001_v108_revV_18Oct2016, p. 4, '
         'kit-family workup comparator; study genomic protocol revision open')
-    g.add_source_item(SourceItem('historical_kit','Original LSK-SQK108 and NEBNextUltraII documents; finalVOR applicability','Associated mainMethods145 names exact historical kits; exact versions/assembly unreviewed.'))
+    g.add_source_item(SourceItem(
+        'historical_kit', 'Historical genomic SQK-LSK108 and native leader assembly',
+        'The associated Methods name genomic ligation SQK-LSK108 and the Ultra II end-prep module. '
+        'The period ONT lambda-control and PCR-barcoding documents describe different workflows. '
+        'The exact genomic-guide revision, selected leader assembly and final publication comparison remain open.'))
     return g

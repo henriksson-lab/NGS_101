@@ -256,7 +256,10 @@ def graph_for_route(route='core'):
                    'adapter and index placement unassigned.' + selected_archive))
 
     g.declare_reviewed_scope(COMMON_SCOPE+(CORE_SCOPE if route=='core' else TRANSPOSON_SCOPE),SOURCE)
-    g.add_source_item(SourceItem('historical_geometry','Historical MDA/end chemistry,NEBNext/tagmentation primers and product/read geometry','Source main164 andSI I.3–I.5;Peters 2012 main Methods and Adey 2010 transposase Methods were checked. Peters supplementary handoff and study-specific native end assignments remain open.'))
+    g.add_source_item(SourceItem('historical_geometry','Historical MDA/end chemistry,NEBNext/tagmentation primers and product/read geometry','The defining SI §§I.3–I.5 assigns separate CoRE and transposon routes. '
+                                 'CoRE uses loop opening before indexed PCR; the transposon route uses protease '
+                                 'inactivation, end filling and two PCR stages. Peters supplementary handoff and '
+                                 'the occupied historical adapters and native read contacts remain open.'))
     return g
 
 

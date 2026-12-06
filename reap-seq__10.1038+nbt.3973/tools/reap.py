@@ -154,8 +154,12 @@ def protocol_graph():
     protein = g.product('protein_fraction',
                         'Short antibody-derived dsDNA in supernatant (~155 bp), with free ssDNA',
                         K.MOLECULAR, state=protein_reporter())
+    retained_cdna = Scene.duplex([
+        Segment('Retained longer cDNA interior', 'XXXXXXXX', placeholder=True),
+    ], label='Longer cDNA retained for RNA-library amplification')
+    retained_cdna.note('top', 'Exact source-derived primer-contact intervals and native ends remain open.')
     cdna = g.product('rna_fraction', 'Bead-retained longer RNA-derived cDNA (typically >500 bp)',
-                     K.MOLECULAR)
+                     K.MOLECULAR, state=retained_cdna)
     g.react('spri_split', 'Separate the recovered DNA by 0.6× SPRI selection', S.SELECTION,
             ((mixed, R.TEMPLATE), (spri, R.SELECTION)), (protein, cdna), source=assay_source)
     guide = '10x Genomics CG00026 Rev B, sections 3.3–3.4'
@@ -173,7 +177,7 @@ def protocol_graph():
             S.PCR, ((cdna, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
                     (master, R.CATALYST), (additive, R.CONDITION)), (amplified,),
             geometry=PCRGeometry.unavailable(
-                Construct([Segment('Retained RNA-derived cDNA', '[cDNA]', placeholder=True)]),
+                cdna.state,
                 reason='The guide identifies the mix but the primer orders and occupied contacts remain open.'),
             source=guide)
     beads = g.input('rna_cdna_cleanup_beads', 'SPRIselect cleanup stock', K.SELECTION, source=guide)

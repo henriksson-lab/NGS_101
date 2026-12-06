@@ -79,6 +79,18 @@
       ],
       "verification": "8 self-checks, private build and pairing lint.",
       "oligo_scraper": "Bundle scraper run; verified the two PE orders in the original table."
+    },
+    {
+      "round": "7300",
+      "reviewer": "audit_7300_publication",
+      "date": "2026-12-06",
+      "scope": "Native analytical library and exact remaining publication hold",
+      "documents": 2,
+      "locations": "PMC4337815 TCR sequencing and phenotyping, PCR primer design and Supplementary Figure 1",
+      "findings": "The first PCR and its sister aliquots show the conditional GATA3 amplicon alongside TCR and other phenotype classes from the same multiplex well. Specific occupied multiplex primer pairs and full representative final read geometry remain unassembled.",
+      "deferred": [
+        "Specific occupied multiplex primer pairs and full representative final read geometry remain unassembled."
+      ]
     }
   ],
   "linked_information": {

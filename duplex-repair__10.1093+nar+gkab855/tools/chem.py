@@ -275,8 +275,10 @@ def protocol_graph():
                            "HotStart ReadyMix for its post-capture reaction. The study names the xGen "
                            "capture kit and reports PCR after round two. It leaves PCR reagent selection "
                            "and contacts on the custom adapters open."))
-    quantification = graph.product("quantification_aliquot", "Library aliquot for quantification", MaterialKind.QC)
-    quantified = graph.product("quantified_library", "Quantified library stock", MaterialKind.LIBRARY, state=final)
+    quantification = graph.product("quantification_aliquot", "Library aliquot for quantification",
+                                   MaterialKind.MOLECULAR, state=post_capture.state)
+    quantified = graph.product("quantified_library", "Retained post-capture library stock",
+                                MaterialKind.LIBRARY, state=post_capture.state)
     graph.react("quantify", "Allocate a reference aliquot for post-capture quantification", StepKind.SPLIT,
                 ((post_capture, InputRole.TEMPLATE),), (quantified, quantification), changes_molecule=False)
     measured = graph.product("quantification_result", "Measured post-capture library quantity",

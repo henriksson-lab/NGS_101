@@ -96,7 +96,7 @@ def inferred_library(g, rna):
         stock = Scene()
         stock.strand(f'{end} SR adapter', [ADAPTER_5 if five_prime else ADAPTER_3],
                      mod5='' if five_prime else 'rApp', mod3='OH' if five_prime else 'NH2')
-        adapter = g.input(key + '_adapter', f'{end} SR adaptor from NEBNext E7300S',
+        adapter = g.input(key + '_adapter', f'{end} SR adaptor in the dataset-linked E7300S reference',
                           K.ADAPTER, state=stock)
         enzyme = g.input(key + '_enzyme', f'NEBNext {end} ligation enzyme mix', K.CATALYST)
         adapted = ligated_rna_scene(five_prime=five_prime, primed=five_prime)
@@ -129,7 +129,7 @@ def inferred_library(g, rna):
         return product
 
     ligated = ligand('ligate_3', rna, '3′')
-    primer = g.input('sr_rt_primer', 'SR RT primer from NEBNext E7300S', K.OLIGO,
+    primer = g.input('sr_rt_primer', 'SR RT primer in the dataset-linked E7300S reference', K.OLIGO,
                      state=molecule('Inferred SR RT primer', (RT_PRIMER,)))
     hybrid = g.product('rt_primed_rna', 'SR RT primer annealed to 3′ adaptor-bearing molecules',
                        K.MOLECULAR, state=ligated_rna_scene(primed=True))
@@ -288,7 +288,13 @@ def protocol_graph():
                         'Ethanol precipitation after aniline cleavage; other additives unspecified')
     inferred_library(g, final)
     g.declare_reviewed_scope(['small_rna','alkb_wt','alkb_d135s','alkb_treatment','hydride','free_m7gtp','reduce','first_precipitation_reagents','first_precipitation','aniline','cleave','second_precipitation_reagents','second_precipitation'],SOURCE)
-    g.add_source_item(SourceItem('unreviewed_full_chemistry','Remaining defining originals, Zueva cleavage predecessor, AlkB, historical kit and final read layout','Defining DOI10.1016/j.molcel.2018.06.001 and cited source methods'))
+    g.add_source_item(SourceItem(
+        'unreviewed_full_chemistry', 'Unresolved inherited methods and study library geometry',
+        'The 2018 TRAC-seq paragraph reports a cDNA library without naming its kit. '
+        'The adjacent meRIP-seq procedure names a NEBNext set. The 2019 authors’ '
+        'dataset-linked TRAC protocol gives the conditional E7300S reference; the '
+        '2018 kit edition and actual sequencing contacts remain open, along with '
+        'the outstanding cleavage and pretreatment originals.'))
     return g
 
 def selftest():

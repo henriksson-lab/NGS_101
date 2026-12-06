@@ -326,7 +326,13 @@ def endogenous_library(graph, cdna):
                        'Chromium v2 double-sided SPRI size selection', state=native_view)
     adapter = graph.input('endogenous_adapter', 'Chromium v2 Adaptor Mix', K.ADAPTER)
     ligase = graph.input('endogenous_ligase', 'Chromium v2 DNA Ligase mix', K.CATALYST)
-    adapted = graph.product('endogenous_adapted', 'Endogenous cDNA with library adaptors', K.MOLECULAR)
+    # Keep the retained cDNA interior visible through the delegated kit handoff.
+    ligated_view = Scene.duplex([
+        Segment('Selected endogenous cDNA interior', 'XXXXXXXX', placeholder=True),
+    ], label='Selected cDNA after adapter ligation')
+    ligated_view.note('top', 'Native adapter strands, occupied junctions and termini lie outside this view.')
+    adapted = graph.product('endogenous_adapted', 'Endogenous cDNA with library adaptors',
+                            K.MOLECULAR, state=ligated_view)
     graph.react('endogenous_ligation', 'Ligate Chromium v2 library adaptors to endogenous cDNA',
                 S.LIGATION, ((prepared, R.TEMPLATE), (adapter, R.STRUCTURAL),
                              (ligase, R.CATALYST)), (adapted,), source=source,
@@ -334,7 +340,7 @@ def endogenous_library(graph, cdna):
                     'The historical stock adapter ends and occupied study junction remain open.',
                     prepared.state))
     adapted = cleanup(graph, 'endogenous_ligation_cleanup', adapted, 'Recovered ligation products',
-                      'Chromium v2 post-ligation SPRI cleanup')
+                      'Chromium v2 post-ligation SPRI cleanup', state=adapted.state)
     forward = graph.input('endogenous_si_primer', 'Chromium v2 SI-PCR Primer', K.OLIGO)
     reverse = graph.input('endogenous_index_primer', 'Chromium v2 selected i7 index mix', K.OLIGO)
     enzyme = graph.input('endogenous_pcr_mix', 'Chromium v2 Amplification Master Mix', K.CATALYST)

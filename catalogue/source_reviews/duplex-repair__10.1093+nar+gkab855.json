@@ -203,6 +203,20 @@
       ],
       "verification": "Graph and source-review checks.",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-7280",
+      "reviewer": "root",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Published NAR JATS line 103, Processing of cfDNA sample and gDNA sample; published supplement PDF lines 54–64, ddPCR assay.",
+      "oligo_scraper": "Compared bundle scraper results with the published ddPCR method. Those primers are documented for the conversion assay and do not establish clinical PCR contact geometry.",
+      "findings": "Preserved post-capture library DNA in both the stock and quantification aliquot before the reported assay.",
+      "deferred": [
+        "The visible reaction sequence gate still fails. Custom IDT adapter junctions and clinical PCR contacts remain open."
+      ],
+      "scope": "Bounded native analytical route and visible sequence check.",
+      "verification": "Local build and suites passed, zero pairing problems and chemistry contradictions, visible sequence gate failed."
     }
   ],
   "checkpoint_5540_scope": "Native human clinical library readout and supporting assay scope only. Retained disabled status pending exact historical adapter and readout geometry.",

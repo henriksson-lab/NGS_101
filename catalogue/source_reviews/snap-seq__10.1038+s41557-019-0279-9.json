@@ -70,6 +70,20 @@
   "conclusion": "Keep notes status. Source oligos now support both adapter ends and the source Methods support a sequencing handoff. Full version-of-record, kit, substrate, and run geometry remain open.",
   "bounded_checks": [
     {
+      "round": "post-7300",
+      "reviewer": "checkpoint_7300_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native human AP analytical library VOR and custom adapter gate",
+      "locations": "Liu et al. associated PMC6589398 Methods lines 105–115; exact publisher page s41557-019-0279-9, version history and supplement listing",
+      "findings": "The publisher identity and appendix inventory are available while the full VOR Methods remained inaccessible on the checked route. Keep the native custom P7 library separate from the TruSeq indexed input library.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Full VOR procedural comparison, exact selected Ultra II edition and occupied contacts."
+      ],
+      "verification": "Cached and empty-source focused tests and builds; visible-reaction and publication graph guards."
+    },
+    {
       "round": "post-6840",
       "reviewer": "checkpoint_6840_source_reader",
       "date": "2026-12-06",

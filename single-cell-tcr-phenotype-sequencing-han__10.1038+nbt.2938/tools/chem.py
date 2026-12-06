@@ -57,11 +57,17 @@ def barcode_components():
 
 def gata3_first_product():
     forward, reverse = GATA3_FIRST
-    return Scene.duplex([
+    scene = Scene.duplex([
         Segment('GATA3 first-PCR primer A', forward),
         Segment('GATA3 cDNA interior', 'X' * 24, placeholder=True),
         Segment('GATA3 first-PCR primer B copy', revcomp(reverse), inferred=True),
     ], label='Selected GATA3 first-PCR duplex')
+    scene.strand('TCR and other phenotype products', [
+        Segment('Other first-round amplicons', '[TCR and other phenotype amplicon classes]',
+                placeholder=True),
+    ], label='Other classes in the same first-PCR mixture')
+    return scene
+
 
 def barcoding_geometry(phenotype):
     # The sites are the nested reaction's retained handles, before cell tags are added.

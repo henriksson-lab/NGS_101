@@ -79,6 +79,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-7300",
+      "reviewer": "checkpoint_7300_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native DNA/RNA hybrid directional downstream library gate",
+      "locations": "Nadel et al. published PMC4647656 Directional RDIP-seq lines 204–208; published Supplemental experimental procedures pp. 22–24",
+      "findings": "The source-supported direction assignment and physical UNG treatment are already explicit. Inheritance of directional selection supports removal of uracil from copied DNA but does not supply the actual primer or adaptor occupancies.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Historical reagent formats, native adapter geometry and distinct post-UNG molecular classes."
+      ],
+      "verification": "Cached and empty-source focused tests and builds; visible-reaction and publication graph guards."
+    },
+    {
       "round": "2026-10-29-ngs-expansion-11",
       "reviewer": "round11_coordinator",
       "date": "2026-10-29",

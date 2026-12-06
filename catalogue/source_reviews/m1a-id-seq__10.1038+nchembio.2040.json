@@ -184,6 +184,18 @@
       ],
       "oligo_scraper": "Defining cached bundle scanned. Any default large-file skips remain outside this bounded pass.",
       "verification": "5 focused checks, build and pairing pass; visible-sequence gate passes; graph remains blocked"
+    },
+    {
+      "round": "7300",
+      "reviewer": "audit_7300_publication",
+      "date": "2026-12-06",
+      "scope": "Native analytical library and exact remaining publication hold",
+      "documents": 2,
+      "locations": "Publisher nature.com/articles/nchembio.2040.pdf redirect and linked Supplementary Information original",
+      "findings": "Confirmed the publisher landing gives identity and native readout context, while the supplement supports RT comparator results. No native production primer or library procedure was assigned. Publisher PDF redirects to an abstract-only page. Detailed defining Methods and applicable NEB library stock remain unverified.",
+      "deferred": [
+        "Publisher PDF redirects to an abstract-only page. Detailed defining Methods and applicable NEB library stock remain unverified."
+      ]
     }
   ]
 }

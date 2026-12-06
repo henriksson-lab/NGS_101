@@ -80,6 +80,20 @@
   "conclusion": "The publisher early-online Methods support a private human mate-pair capture-to-PCR material graph. Historical oligos and exact chemistry remain open.",
   "bounded_checks": [
     {
+      "round": "post-7300",
+      "reviewer": "checkpoint_7300_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native human SOLiD mate-pair exact 2010 guide gate",
+      "locations": "Edwards et al. 2010 Genome Research PMC2892098 main Methods search listing; explicit related GEO assay GSM809301 and exact cms_059675 vendor locator test",
+      "findings": "The related 2011 deposit identifies the same named guide and a specific later adaptation. Neither it nor the later SOLiD4 manual fixes the exact 2010 procedure revision. The exact archived PDF route returned no readable original.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Original contemporary SOLiD mate-pair manual, exact native adapter stock and primer order."
+      ],
+      "verification": "Cached and empty-source focused tests and builds; visible-reaction and publication graph guards."
+    },
+    {
       "round": "2026-10-29-ngs-expansion-20",
       "reviewer": "dna_round20",
       "date": "2026-10-29",

@@ -128,6 +128,20 @@
   "conclusion": "Keep notes status. Dataset-linked 2019 library construction now informs the inferred 2018 graph. Exact study sequencing oligos and required source obligations remain open.",
   "bounded_checks": [
     {
+      "round": "post-7300",
+      "reviewer": "checkpoint_7300_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native analytical RNA downstream library handoff only",
+      "locations": "Lin et al. associated PMC6086580 Methods lines 349 and 353; New England Biolabs dated 21 Dec 2018 family guide landing page protocol V1",
+      "findings": "The adjacent RNA-IP assay names a NEBNext kit, while the defining 2018 TRAC paragraph does not. Clarify the E7300S supplier views belong to the separate dataset-linked reference.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact TRAC study library kit, occupied oligos and run layout; other source dependencies outside this pass."
+      ],
+      "verification": "Cached and empty-source focused tests and builds; visible-reaction and publication graph guards."
+    },
+    {
       "round": "2026-10-29-ngs-expansion-07",
       "reviewer": "rna_round07_reader",
       "date": "2026-10-29",

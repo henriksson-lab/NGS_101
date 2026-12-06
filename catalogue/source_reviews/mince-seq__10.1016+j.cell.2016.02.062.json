@@ -59,6 +59,20 @@
   "conclusion": "Private preview repaired with one inferred legacy PE adapter interval. The study supplement remains required and unread; retain notes-only status.",
   "bounded_checks": [
     {
+      "round": "post-7300",
+      "reviewer": "checkpoint_7300_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native observational chromatin library and Henikoff dependency gate",
+      "locations": "Ramachandran and Henikoff associated PMC4855302, MINCE library preparation; published SI mmc1 Sequencing lines 21–25; cited Henikoff 2011 PMC3215028 supplement target access check",
+      "findings": "The source distinguishes independent sample libraries and establishes instrument and reported PE25. The relevant cited supplement did not yield an inspectable body in the checked route.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Henikoff 2011 detailed procedures and actual occupied study adapter, primer and index geometry."
+      ],
+      "verification": "Cached and empty-source focused tests and builds; visible-reaction and publication graph guards."
+    },
+    {
       "round": "post-6160",
       "reviewer": "checkpoint_6160_source_reader",
       "date": "2026-12-06",

@@ -319,7 +319,9 @@ def protocol_graph():
         SOURCE,
     )
     graph.add_source_item(SourceItem("solid_protocol", "Exact source mate-pair adaptors and primer geometry",
-                                     SOLID_2_PROTOCOL + "; the study-specific revision and ordered oligos remain unresolved."))
+                                     SOLID_2_PROTOCOL + "; the later SOLiD System 4 guide and related GEO series "
+                                     "cannot identify the 2010 study’s selected manual revision, physical "
+                                     "adapter format or ordered oligos."))
     return graph
 
 

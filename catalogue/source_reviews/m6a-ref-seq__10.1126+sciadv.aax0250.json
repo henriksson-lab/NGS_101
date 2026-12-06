@@ -104,6 +104,20 @@
   "conclusion": "Bounded model/source hold with positive published preparation facts; no accepted absence claim.",
   "bounded_checks": [
     {
+      "round": "post-7300",
+      "reviewer": "checkpoint_7300_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native archived NR801 kit choices and study-specific library extraction",
+      "locations": "Zhang et al. published PMC6609220 PDF Library preparation lines 606–620; Vazyme NR801 Version 7.1 §§4–5 and Library Selection",
+      "findings": "Correct comparator scope to include both PAGE and bead workups. The study’s distinct fragmented mRNA input and urea PAGE remain selected locally without importing the comparator’s generic settings.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact study-selected NR801 issue, adapter orders, index member and occupied contacts."
+      ],
+      "verification": "Cached and empty-source focused tests and builds; visible-reaction and publication graph guards."
+    },
+    {
       "round": "2026-10-28-ngs-expansion-05",
       "reviewer": "round05_coordinator",
       "date": "2026-10-28",

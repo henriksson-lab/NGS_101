@@ -191,7 +191,7 @@ def protocol_graph():
             K.MOLECULAR, state=released_reporter(example=key == 'a'))
         residual=g.product(key+'_cell_residual','Actual residual cell/protein material after collected reporter release',K.MOLECULAR)
         g.react(key+'_release','Actual10mMDTT/BBS8.4,90minRT; mix every30min and collect DNA',S.CHEMICAL_CONVERSION,((well,R.TEMPLATE),mol(key+'_dtt','Actual source DTT molecular reductant'),cond(key+'_release_condition','Source20–50µlperwell release-buffer allocation')),(released,residual));g.mark_terminal(Terminal(residual.id,Disposition.UNRESOLVED,'Residual physical cell/protein fraction; source disposal unassigned'))
-        selected = g.product(key+'_pcr_input', 'Release-stock aliquot entering PCR1',
+        selected = g.product(key+'_pcr_input', 'Source 8–15 µL release-stock aliquot entering PCR1',
                              K.MOLECULAR, state=released.state)
         stock = g.product(key+'_release_stock', 'Untransferred released-DNA stock',
                           K.MOLECULAR, state=released.state)

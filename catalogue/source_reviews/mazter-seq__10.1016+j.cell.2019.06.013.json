@@ -91,6 +91,20 @@
   "conclusion": "The publisher supplement resolves the five library orders. Three checked extensions derive the selected duplex within the source PCR. Publication remains blocked on native sequencing geometry and remaining procedural sources.",
   "bounded_checks": [
     {
+      "round": "post-7300",
+      "reviewer": "checkpoint_7300_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native transcriptome library producer versus deposited acquisition",
+      "locations": "Garcia-Campos et al. published Cell STAR Methods, Library preparation lines 3370–3376; published Table S7 workbook",
+      "findings": "The defining methods identify the recovered library and NextSeq 500, and the workbook assigns library PCR orders. The existing 42-base deposited mates need no acquisition-cycle assignment.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Instrument program, index acquisitions, and occupied study sequencing-primer geometry."
+      ],
+      "verification": "Cached and empty-source focused tests and builds; visible-reaction and publication graph guards."
+    },
+    {
       "round": "post-6940",
       "reviewer": "checkpoint_6940_source_reader",
       "date": "2026-12-06",

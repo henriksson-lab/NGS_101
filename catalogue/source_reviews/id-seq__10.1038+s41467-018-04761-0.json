@@ -8,7 +8,7 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/id-seq__10.1038+s41467-018-04761-0/s41467-018-04761-0_PMC6008431.xml.txt",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Published PMC6008431 Methods126\u2013145:conjugation,staining/release,samplebarcoding and dataanalysis;Results54\u201358 antibodyUMI/reporting identity."
+      "inspection_scope": "Published PMC6008431 Methods126–145:conjugation,staining/release,samplebarcoding and dataanalysis;Results54–58 antibodyUMI/reporting identity."
     },
     {
       "id": "si",
@@ -16,7 +16,7 @@
       "locator": "/husky/henriksson/NGS101_papers/sources/id-seq__10.1038+s41467-018-04761-0/s41467-018-04761-0_supp_41467_2018_4761_MOESM1_ESM.pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Published SupplementaryNote1 lines20\u201366 and Figure1caption154\u2013166;template and twoPCR design."
+      "inspection_scope": "Published SupplementaryNote1 lines20–66 and Figure1caption154–166;template and twoPCR design."
     },
     {
       "id": "data3",
@@ -38,7 +38,7 @@
         "reviewer": "bounded_idseq_producer",
         "date": "2026-12-03",
         "locations": "Fig. 5, p. 6; p. 11 Production of TCO-PEG12-dsDNA and conjugation chemistry",
-        "finding": "Pfu blunt production PCR and Klenow exo\u2212 azido-dA at DNA 3\u2032 ends with two physical purifications. Applies to ID-seq producer by explicit delegation; 2018 Data 3 supplies sequence basis and 2018 Methods precedence for conjugation differences."
+        "finding": "Pfu blunt production PCR and Klenow exo− azido-dA at DNA 3′ ends with two physical purifications. Applies to ID-seq producer by explicit delegation; 2018 Data 3 supplies sequence basis and 2018 Methods precedence for conjugation differences."
       }
     }
   ],
@@ -49,7 +49,7 @@
       "date": "2026-10-29",
       "documents": 3,
       "scope": "Collected released antibody reporter through PKIS branch finalpurification;three original documents selected;private unresolved preview.",
-      "locations": "Published PMC6008431 Methods126\u2013145:conjugation,staining/release,samplebarcoding and dataanalysis;Results54\u201358 antibodyUMI/reporting identity.; Published SupplementaryNote1 lines20\u201366 and Figure1caption154\u2013166;template and twoPCR design.; Published Data3 README,Production_barcode_template FLD0001,FW_primer,Production_barcode_RV,well_barcode FLD0151 and plate_barcode_adapter25,including separate field orientations. Remaining families unreviewed.",
+      "locations": "Published PMC6008431 Methods126–145:conjugation,staining/release,samplebarcoding and dataanalysis;Results54–58 antibodyUMI/reporting identity.; Published SupplementaryNote1 lines20–66 and Figure1caption154–166;template and twoPCR design.; Published Data3 README,Production_barcode_template FLD0001,FW_primer,Production_barcode_RV,well_barcode FLD0151 and plate_barcode_adapter25,including separate field orientations. Remaining families unreviewed.",
       "findings": "Source-specific direct well-barcodingPCR then perplatepool/column/ExoI/heat/platePCR/column/ExoI and PKIS-only size-selection/finalpurification. Production template and modified releaseddsDNA end assembly explicitly distinct;UMI15,antibody10,well and plate identity structured. No hidden scID recipe reused.",
       "deferred": [
         "2016 detailed conjugation/modified dsDNA production original",
@@ -68,7 +68,7 @@
       "documents": 3,
       "scope": "Published 2018 native ID-seq methods and workbook production components, plus cited published 2016 production method.",
       "locations": "2018 PMC6008431 Methods 126 conjugation; Data 3 FW_primer, Production_barcode_RV, FLD0001 template; 2016 Figure 5 and p. 11 producer/adjacent conjugation procedures.",
-      "findings": "Modeled direct Pfu and Klenow exo\u2212 producer steps, both physical recoveries, a derived blunt reference duplex and opposing 3\u2032 azido-dA termini. Reference FLD0001 is not assigned to a specific experimental well.",
+      "findings": "Modeled direct Pfu and Klenow exo− producer steps, both physical recoveries, a derived blunt reference duplex and opposing 3′ azido-dA termini. Reference FLD0001 is not assigned to a specific experimental well.",
       "deferred": [
         "Complete post-coupling and DTT-released end structures; well/plate PCR, final sequencing primers and run structure; remaining SI and linked material including 2016 Table S1 for predecessor-specific validation oligos."
       ],
@@ -88,6 +88,18 @@
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "13 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "7300",
+      "reviewer": "audit_7300_publication",
+      "date": "2026-12-06",
+      "scope": "Native analytical library and exact remaining publication hold",
+      "documents": 2,
+      "locations": "Published PMC6008431 Immunostainings and release of DNA tags and NGS library preparation lines 132–140, plus Supplementary Note 1",
+      "findings": "Recorded the source 8–15 µL range on the actual released-tag aliquot entering the separate well PCR. Retained the boundary between the native analytical stock and the conditional workbook example. Modified released ends, sample-specific tag membership and complete native read geometry remain open.",
+      "deferred": [
+        "Modified released ends, sample-specific tag membership and complete native read geometry remain open."
+      ]
     }
   ],
   "linked_information": {
@@ -105,7 +117,7 @@
   "unlinked_page_adjudication": {
     "date": "2026-10-30",
     "result": "blocked_model_scope",
-    "source_scope": "s41467-018-04761-0_PMC6008431.xml.txt126\u2013145 fullactualconjugation/staining/DTTrelease/samplebarcodingandanalysis. MOESM1.pdf.txt20\u201366 sourceDNA-tagandtwoPCRdesign. MOESM6.xlsx.txtREADME andnamedFLD0001/FLD0151/productionFW-RV/plateadapterheaders; existingwholeData3primertranscriptions retainedaspriorproof, remainingfamilies/originalmodificationlayoutnotnewlycurated. No2016conjugationoriginal/vendor/scIDsourceopens orinheritance.",
+    "source_scope": "s41467-018-04761-0_PMC6008431.xml.txt126–145 fullactualconjugation/staining/DTTrelease/samplebarcodingandanalysis. MOESM1.pdf.txt20–66 sourceDNA-tagandtwoPCRdesign. MOESM6.xlsx.txtREADME andnamedFLD0001/FLD0151/productionFW-RV/plateadapterheaders; existingwholeData3primertranscriptions retainedaspriorproof, remainingfamilies/originalmodificationlayoutnotnewlycurated. No2016conjugationoriginal/vendor/scIDsourceopens orinheritance.",
     "originals_read": 3,
     "source_cap": 3,
     "source_investigation_closed": true,
@@ -118,7 +130,7 @@
   "conclusion": "Keep notes status. The cited producer now supports explicit blunt PCR and azido-dA tails for the 2018 reference family. Full released reporter and read assembly remain open.",
   "checkpoint_6160": {
     "sources_checked": "PMC6008431 JATS Sample barcoding and sequencing library preparation, line 138; defining-bundle oligo scraper rerun.",
-    "corrections": "First digestion receives its own 1\u00d7 PFU buffer and the second digestion consumes its fresh 1 \u00b5L Exonuclease I addition after PCR2 cleanup.",
+    "corrections": "First digestion receives its own 1× PFU buffer and the second digestion consumes its fresh 1 µL Exonuclease I addition after PCR2 cleanup.",
     "deferred": "Full released reporter and historical native primer/cycle geometry remain unassembled.",
     "verification": "13 checks and private build passed."
   }

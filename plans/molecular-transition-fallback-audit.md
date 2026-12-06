@@ -4280,3 +4280,13 @@ can resolve it. Where another workflow supplies a preparation, verify
 the actual versioned material and chemistry. Keep conditional
 reference sequences outside the native reaction unless their
 applicability is established.
+
+### Checkpoint 7320 source priorities
+
+Rank the remaining near-publication holds by whether a specific
+unreviewed original can settle the modeled reaction, product handoff
+or sequencing assignment. Use the recent ledgers to avoid repeating
+the same bounded inspection. Revisit a recorded hold when a newly
+available original or a test of material continuity can change the
+result. Treat mature graph structure and verified publication evidence
+as separate checks when selecting private previews for review.

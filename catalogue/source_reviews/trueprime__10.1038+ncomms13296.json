@@ -262,6 +262,20 @@
         "Exact Ion Torrent library preparation and matching acquisition record remain open."
       ],
       "verification": "Original comparison and bundle scraper; no reads sampled."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-7280",
+      "reviewer": "root",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Picher 2016 published article PDF pp. 13–14, Whole genome amplification Methods; publisher Supplementary Fig. 2, PDF lines 205–217.",
+      "oligo_scraper": "Bundle scraper identified the separate Fig. 3 synthetic assay and Dean predecessor primer. Neither establishes sequence in the native purified-DNA branch.",
+      "findings": "Retained both symbolic template strand classes through neutralization and carried amplified DNA into the PicoGreen aliquot.",
+      "deferred": [
+        "The visible reaction sequence gate still fails. Supplementary Fig. 2 Ion Torrent library preparation is unresolved."
+      ],
+      "scope": "Bounded native analytical route and visible sequence check.",
+      "verification": "Local build and suites passed, zero pairing problems and chemistry contradictions, visible sequence gate failed."
     }
   ]
 }

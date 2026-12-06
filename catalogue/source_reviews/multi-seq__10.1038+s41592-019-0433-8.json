@@ -154,6 +154,18 @@
       ],
       "verification": "all 15 checks passed; visible sequence passes; publication graph unverified or blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "7300",
+      "reviewer": "audit_7300_publication",
+      "date": "2026-12-06",
+      "scope": "Native analytical library and exact remaining publication hold",
+      "documents": 2,
+      "locations": "Published PMC6837808 library preparation Methods; 10x CG00052 Rev E §§3.3–3.5",
+      "findings": "Preserved a regional DNA duplex interior through the endogenous cDNA ligation and post-ligation cleanup. The revised PCR fallback receives the actual retained eluate view. No positive source evidence identifies all native adapter contacts, historical guide revision and selected sample index. Barcode-library holds remain independent.",
+      "deferred": [
+        "No positive source evidence identifies all native adapter contacts, historical guide revision and selected sample index. Barcode-library holds remain independent."
+      ]
     }
   ],
   "linked_information": {

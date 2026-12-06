@@ -153,14 +153,18 @@ def protocol_graph() -> ProtocolGraph:
                 ((dna,InputRole.TEMPLATE),(denaturation,InputRole.CONDITION)),alkaline_strands,
                 source=wga_source)
     neutralizer = graph.input("neutralization_buffer", "Buffer N", MaterialKind.CONDITION)
+    neutralized = Scene()
+    for label in ("a", "b"):
+        neutralized.strand(f"genomic strand class {label}",
+                           (role(f"single-stranded genomic template class {label}"),))
     single = graph.product("single_stranded", "Neutralized single-stranded genomic DNA preparation",
-                           MaterialKind.MOLECULAR,state=alkaline_strands[0].state)
+                           MaterialKind.MOLECULAR, state=neutralized)
     graph.react("neutralize","Neutralize the denatured DNA with Buffer N",StepKind.QUENCHING,
                 ((alkaline_strands[0],InputRole.TEMPLATE),(alkaline_strands[1],InputRole.TEMPLATE),
                  (neutralizer,InputRole.CONDITION)),(single,),changes_molecule=False,source=wga_source)
     amplified = add_amplification(graph, single, authority=wga_source, duration="3 h")
     aliquot = graph.product("wga_qc_aliquot", "Analytical allocation of the purified-DNA WGA product",
-                            MaterialKind.QC)
+                            MaterialKind.MOLECULAR, state=amplified.state)
     retained = graph.product("wga_qc_remainder", "Remaining purified-DNA WGA stock",
                              MaterialKind.MOLECULAR, state=amplified.state)
     graph.react("allocate_wga_qc", "Allocate amplified DNA for quantification", StepKind.SPLIT,

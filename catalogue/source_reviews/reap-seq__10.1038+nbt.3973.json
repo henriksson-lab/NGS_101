@@ -192,6 +192,18 @@
       ],
       "verification": "all 11 checks passed; visible sequence passes; publication graph unverified or blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "7300",
+      "reviewer": "audit_7300_publication",
+      "date": "2026-12-06",
+      "scope": "Native analytical library and exact remaining publication hold",
+      "documents": 2,
+      "locations": "Nature Biotechnology version-of-record Online Methods, REAP-seq assay, lines 242–250 and published Supplementary Information Fig. 3",
+      "findings": "The longer RNA-derived cDNA fraction retained after the SPRI split now supplies the actual PCR fallback geometry. The view keeps its native ends unassigned. Exact v1 guide revision applicability to the modified RNA branch, full native GEM contacts, and paired library finishing/readout remain open.",
+      "deferred": [
+        "Exact v1 guide revision applicability to the modified RNA branch, full native GEM contacts, and paired library finishing/readout remain open."
+      ]
     }
   ],
   "linked_information": {

@@ -58,7 +58,7 @@
     }
   },
   "missing_claims": [],
-  "conclusion": "Bounded publication hold retained after contained physical/inventory improvements. Original required pending_assembly remains uncovered: actual Supplementary text and Supplementary Figures are unreviewed. The seven-step associated-manuscript source scope still stops at streptavidin-selected DNA without an actual final NGS producer/terminal. Literal main-only source inventory and physical reagent typing do not fulfill the actual supplement, molecular or library finishing obligation.",
+  "conclusion": "The prior author-hosted supplement review establishes the selected downstream library route, PE1.0/PE2.0 primer identities, independent diagnostic aliquots and production cleanup. The current private graph includes this library and sequencing endpoint. Native occupied adapter junctions, complete PCR products and sequencing-primer contacts remain open.",
   "bounded_checks": [
     {
       "round": "post-6860",
@@ -129,6 +129,18 @@
       ],
       "verification": "all 8 checks passed; visible sequence passes; publication graph unverified or blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "7300",
+      "reviewer": "audit_7300_publication",
+      "date": "2026-12-06",
+      "scope": "Native analytical library and exact remaining publication hold",
+      "documents": 2,
+      "locations": "PMC2858594 published-associated Methods and prior author-hosted Science.Genome.Folding.Supplemental.pdf verification; current author-host retry",
+      "findings": "Reconciled the current source-review conclusion with the already verified author-hosted supplement, named paired-end primer orders and downstream sequencing endpoint. The physical occupied PE adapter junction and full PCR/read assembly remain open. The current retrieval attempt did not return the supplement body again.",
+      "deferred": [
+        "The physical occupied PE adapter junction and full PCR/read assembly remain open. The current retrieval attempt did not return the supplement body again."
+      ]
     }
   ],
   "checkpoint_6480_sequential_contacts": {
