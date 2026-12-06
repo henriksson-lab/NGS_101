@@ -74,6 +74,18 @@
   ],
   "bounded_checks": [
     {
+      "round": "7860",
+      "reviewer": "bounded-read-check-7860",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Native PBMC antibody library archive interval. The defining and delegated v1 chemistry originals had been reviewed.",
+      "locations": "Supplementary Table 1 list and Table 7 read roles, GSM2685243/SRR5758370 metadata, first 2,000 records of the single ENA FASTQ.",
+      "findings": "The sampled reads were eight bases. Exact comparison against the 82 distinct eight-base entries extracted from Table 1 identified 47 distinct observed matches in printed orientation and none in reverse-complement orientation. Table 7 assigns the corresponding antibody-barcode interval to i7.",
+      "deferred": [
+        "Cell barcode, sample index, UMI, PCR primer polarity, and physical library contacts cannot be established from the lone archived interval."
+      ]
+    },
+    {
       "round": "post-6980",
       "reviewer": "checkpoint_6980_source_reader",
       "date": "2026-12-06",

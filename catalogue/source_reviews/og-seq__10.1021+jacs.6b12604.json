@@ -18,10 +18,16 @@
     {
       "id": "supporting_information",
       "role": "supplement",
-      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5440228/bin/NIHMS860150-supplement-Supporting_Information.docx",
-      "availability": "unavailable",
+      "locator": "https://doi.org/10.1021/jacs.6b12604.s001",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Canonical request returned Preparing-to-download gate; relevant original not inspected."
+      "reason": "The vendor’s alternate index stocks do not identify the selected stock, occupied primer region, or assembled library contact.",
+      "pass_1": {
+        "reviewer": "audit_7860_disabled_source_gates",
+        "date": "2026-12-06",
+        "locations": "Validated original ACS Supporting Information DOI 10.1021/jacs.6b12604.s001 pp. S2–S3, and current review’s Swift manual scope",
+        "finding": "Corrected stale availability using the distinct ACS publisher supplement, which identifies Accel-NGS 1S Plus and paired HiSeq acquisition. The exact PMC manuscript supplement remains inaccessible."
+      }
     },
     {
       "id": "published_acs_si",
@@ -59,6 +65,14 @@
       "relevance": "relevant",
       "reason": "Identified by the published SI. Swift 1S Plus for Illumina, DL-IL1SP-12/48, pp. 5–11 and indexed adapter table, source revision for the particular run unassigned.",
       "discovered_from": "published_acs_si"
+    },
+    {
+      "id": "supporting_information_manuscript",
+      "role": "supplement",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/5440228/bin/NIHMS860150-supplement-Supporting_Information.docx",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "Canonical request returned Preparing-to-download gate; relevant original not inspected."
     }
   ],
   "linked_information": {
@@ -147,6 +161,18 @@
       ],
       "scope": "Selected WT complementary-strand route. No missing-information claim and no catalogue promotion.",
       "verification": "Mandatory bundle scraper, local suite, private page, visible-sequence gate, pairing lint and source schema checked."
+    },
+    {
+      "round": "7860",
+      "reviewer": "audit_7860_disabled_source_gates",
+      "date": "2026-12-06",
+      "scope": "Native disabled analytical library source and publication blockers",
+      "documents": 2,
+      "locations": "Validated original ACS Supporting Information DOI 10.1021/jacs.6b12604.s001 pp. S2–S3, and current review’s Swift manual scope",
+      "findings": "Corrected stale availability using the distinct ACS publisher supplement, which identifies Accel-NGS 1S Plus and paired HiSeq acquisition. The exact PMC manuscript supplement remains inaccessible.",
+      "deferred": [
+        "The vendor’s alternate index stocks do not identify the selected stock, occupied primer region, or assembled library contact."
+      ]
     }
   ],
   "pending_linked_targets": [

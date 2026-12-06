@@ -471,8 +471,9 @@ def protocol_graph():
                              acquisition_source)
     g.sequence(submitted, SequencingPlan(
         library=FINAL_LIBRARY, limitation=SEQUENCING_UNAVAILABLE +
-        ' The published Supplementary Methods describe mapping to a reduced representation '
-        'reference derived from the MspI fragment size window.',
+        ' Published Supplementary Table S2 describes 36-base end reads. The analysis '
+        'compares them to an MspI-derived reduced-representation reference for the selected '
+        'fragment window. The mapped genomic strand does not identify a physical run primer.',
         read_lengths={'Read 1': 36}, acquired_roles=('Read 1',),
         read_uses={'Read 1': 'include'}))
     g.declare_reviewed_scope(('dna','mspi','cut','digest','select_condition','select_dna','select_waste','select','repair','ended','end_processing','end_cleanup_condition','end_cleanup_dna','end_cleanup_waste','end_cleanup','adapter','ligation_kit','ligated','ligate','ligation_cleanup_condition','ligation_cleanup_dna','ligation_cleanup_waste','ligation_cleanup','bisulfite','converted','conversion','forward','reverse','pcr_condition','amplified','pcr_cleanup_condition','pcr_cleanup_dna','pcr_cleanup_waste','pcr_cleanup','final_condition','final_dna','final_waste','final'), g.authority)

@@ -29,7 +29,7 @@
       "source_version": "10x CG000338 Rev. D, vendor original",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "CAT-ATAC published JATS Method details, supplement Method S1 sequencing; 10x CG000338 Rev. D pp. 47–50 and 68–70",
+      "inspection_scope": "Published PMC12859477 STAR Methods and Document S1 Method S1, steps 7–8; existing CG000338 guide comparison. Verified the 10x reference applies to the native ATAC/GEX physical workup. Narrowed the pending feature-library evidence item so the guide is not presented as the source for unresolved feature primer occupancy.",
       "pass_1": null,
       "pass_2": null
     }
@@ -74,6 +74,18 @@
       "findings": "Reviewed native GEX and ATAC indexing as distinct routes. The named vendor primer roles remain qualified as guide comparators. No model change. The applicable 10x guide revision, ATAC and GEX physical contacts, and assigned sample indexes remain unverified.",
       "deferred": [
         "The applicable 10x guide revision, ATAC and GEX physical contacts, and assigned sample indexes remain unverified."
+      ]
+    },
+    {
+      "round": "7860",
+      "reviewer": "audit_7860_disabled_source_gates",
+      "date": "2026-12-06",
+      "scope": "Native disabled analytical library source and publication blockers",
+      "documents": 2,
+      "locations": "Published PMC12859477 STAR Methods and Document S1 Method S1, steps 7–8; existing CG000338 guide comparison",
+      "findings": "Verified the 10x reference applies to the native ATAC/GEX physical workup. Narrowed the pending feature-library evidence item so the guide is not presented as the source for unresolved feature primer occupancy.",
+      "deferred": [
+        "The private preview still lacks whole feature capture substrate and exact native product contacts."
       ]
     }
   ],

@@ -324,7 +324,8 @@ def protocol_graph():
     remaining = g.product('bioanalyzer_qc_remaining', 'Production stock after sizing allocation',
                           library.kind, state=library.state, chemical_state=library.chemical_state)
     g.react('bioanalyzer_qc', 'Separate the sizing aliquot from the production library',
-            S.SPLIT, ((library, R.TEMPLATE),), (sizing_aliquot, remaining), source=sizing_source)
+            S.SPLIT, ((library, R.TEMPLATE),), (sizing_aliquot, remaining),
+            changes_molecule=False, source=sizing_source)
     library = remaining
     sizing_instrument = g.input('bioanalyzer_instrument', 'Agilent BioAnalyzer',
                                 K.CONDITION, source=sizing_source)
@@ -341,7 +342,7 @@ def protocol_graph():
     instrument = g.input('sequencing_ga2', 'Illumina Genome Analyzer II', K.CONDITION,
                          source=acquisition_source)
     submitted = g.product('submitted_library', 'Source MiGS library at GAII acquisition',
-                          K.LIBRARY, state=library.state)
+                          K.LIBRARY, state=library.state, chemical_state=library.chemical_state)
     g.react('submit_library', 'Submit the selected library for GAII sequencing', S.GENERIC,
             ((library, R.TEMPLATE), (instrument, R.CONDITION)), (submitted,),
             changes_molecule=False, source=acquisition_source)

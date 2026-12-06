@@ -22,12 +22,17 @@
     {
       "id": "defining_article",
       "role": "defining",
-      "locator": "https://doi.org/10.1038/nchembio.1836",
+      "locator": "https://www.researchgate.net/publication/278330874_Chemical_pulldown_reveals_dynamic_pseudouridylation_of_the_mammalian_transcriptome",
       "original": "https://doi.org/10.1038/nchembio.1836",
-      "availability": "unavailable",
+      "availability": "read",
       "relevance": "relevant",
-      "reason": "Standard fetch found no open full text; publisher page authorization failed. Full Methods not inspected.",
-      "pass_1": null,
+      "reason": "Occupied PCR and sequencing contacts remain unresolved. The 50-base reported readout and 51 bases per archived spot are explicitly distinct.",
+      "pass_1": {
+        "reviewer": "audit_7860_disabled_source_gates",
+        "date": "2026-12-06",
+        "locations": "Published Nature Chemical Biology original mirrored at ResearchGate, Online Methods Library construction lines 2065–2114, plus local iCLIP original supplement scope",
+        "finding": "Corrected stale source availability. The actual original supplies the native RNA library operations, ordered primers, and 50-base single-end study statement already represented."
+      },
       "pass_2": null
     },
     {
@@ -180,6 +185,18 @@
       ],
       "verification": "all 5 checks passed; visible sequence passes; publication graph unverified or blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
+    },
+    {
+      "round": "7860",
+      "reviewer": "audit_7860_disabled_source_gates",
+      "date": "2026-12-06",
+      "scope": "Native disabled analytical library source and publication blockers",
+      "documents": 2,
+      "locations": "Published Nature Chemical Biology original mirrored at ResearchGate, Online Methods Library construction lines 2065–2114, plus local iCLIP original supplement scope",
+      "findings": "Corrected stale source availability. The actual original supplies the native RNA library operations, ordered primers, and 50-base single-end study statement already represented.",
+      "deferred": [
+        "Occupied PCR and sequencing contacts remain unresolved. The 50-base reported readout and 51 bases per archived spot are explicitly distinct."
+      ]
     }
   ],
   "blocking_condition": "Defining Methods inaccessible. The deposited wild-type sample confirms the modified iCLIP workflow and reported acquisition, while the exact iCLIP revision, local oligos and read geometry remain unresolved.",

@@ -373,7 +373,8 @@ def protocol_graph():
     g.declare_reviewed_scope(('hiseq_2000', 'custom_index1_primer', 'custom_read2_primer', 'load_hiseq'),
                              clustering_source + '; Supplementary Table 4')
     g.sequence(acquired,SequencingPlan(library=final_reference(),primers=KNOWN_PRIMERS,
-        acquired_roles=(*GENOMIC_READ_LENGTHS, "Index 1 (i7)"),read_lengths=GENOMIC_READ_LENGTHS,
+        acquired_roles=(*GENOMIC_READ_LENGTHS, "Index 1 (i7)", "Index 2 (i5)"),
+        read_lengths=GENOMIC_READ_LENGTHS,
         read_uses={"Index 1 (i7)": "extract"},limitation=RUN_LIMIT,
         unplaced_reads=(REPORTED_INDEX_WINDOWS[1],)))
     g.declare_reviewed_scope(('hmw_dna','adapter_stock','tn5_protein','tn5_activity','loaded','load','allocate_transposome_qc','loaded_components','tagment_condition','complexes','transpose','edta','stopped','quench','allocate_transposition_pool','other_transposition_wells','pooled','pool_transposition','allocation','aliquot','other_aliquots','allocate_wells','i7_blocker','surface_blocking','sds','released','dissociate','pcr_i5','npm','pcr_water','initial_extension','extended','amplified','pcr','other_libraries','all_libraries','allocate_pcr_pool','pool_pcr','column','column_binding_buffer','bind_column','column_wash_buffer',

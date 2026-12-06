@@ -28,7 +28,7 @@
       "availability": "unavailable",
       "relevance": "relevant",
       "reason": "Publisher preview and associated Methods identify the article and the cultured-cell scope. Complete publisher text and the separately identified one-page cultured-cell attachment were inaccessible through the tested publisher routes.",
-      "inspection_scope": "ScienceDirect PII S1046202309000504 and associated PMC2710428 Methods lines 44–46 and 99–103."
+      "inspection_scope": "Associated author manuscript PMC2710428 Methods, High-throughput sequencing, text lines 101–103. Added the documented 36-base observation to the declared GAII Read 1 metadata. The 200-base software extension remains separate."
     },
     {
       "id": "faire_2007",
@@ -184,6 +184,18 @@
       ],
       "oligo_scraper": "Reran scraper against the defining cached source bundle.",
       "verification": "Scoped build and model suite passed. Publication remains blocked."
+    },
+    {
+      "round": "7860",
+      "reviewer": "audit_7860_disabled_source_gates",
+      "date": "2026-12-06",
+      "scope": "Native disabled analytical library source and publication blockers",
+      "documents": 1,
+      "locations": "Associated author manuscript PMC2710428 Methods, High-throughput sequencing, text lines 101–103",
+      "findings": "Added the documented 36-base observation to the declared GAII Read 1 metadata. The 200-base software extension remains separate.",
+      "deferred": [
+        "Publisher version and one-page cultured-cell attachment remain inaccessible. Exact historical primer landing and full junction remain unresolved."
+      ]
     }
   ],
   "publication_review_2026_10_30": {

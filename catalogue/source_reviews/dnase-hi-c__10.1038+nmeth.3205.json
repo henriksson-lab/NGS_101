@@ -118,6 +118,18 @@
   "conclusion": "The fetched version of record verifies the selected whole-genome Methods. The native post-ligation strand assembly, actual index member and index acquisition remain open.",
   "bounded_checks": [
     {
+      "round": "7860",
+      "reviewer": "bounded-read-check-7860",
+      "date": "2026-12-06",
+      "documents": 3,
+      "scope": "Public read check for the native whole-genome K562 bridge tract after original procedural review.",
+      "locations": "GSM1370434 processing and SRX520273 relation, ENA run metadata and first 2,000 sequences per mate of SRR1248177/SRR1248178. Defining version-of-record whole-genome Methods and Table 23 were reviewed previously.",
+      "findings": "Searched the modeled 18-base bridge tract and reverse complement as exact substrings in unprocessed FASTQ streams. All four streams gave 2,000 101-base reads. Bridge matches recurred in both mates in both runs. This supports a sequenced interval and corroborates the Methods read length.",
+      "deferred": [
+        "Sample index and physical strand occupancy, chemical modifications, and complete bridge/insert assembly remain open. No reads were retained in the checkout."
+      ]
+    },
+    {
       "round": "2026-10-29-ngs-expansion-06",
       "reviewer": "expansion_dna_round06",
       "date": "2026-10-29",

@@ -3,6 +3,14 @@
   "status": "in_progress",
   "source_checklist": [
     {
+      "id": "pacbio_isoseq_101_070_200_v05",
+      "role": "vendor",
+      "locator": "https://www.pacb.com/wp-content/uploads/Procedure-Checklist-Iso-Seq-Template-Preparation-for-Sequel-Systems.pdf",
+      "availability": "unavailable",
+      "relevance": "relevant",
+      "reason": "The original manufacturer URL returned HTTP 404. The accessible version 02 and later Express checklist have distinct printed revisions. Jia et al. cite version 05 for pilot PCR optimization, which informs cycle choice for the selected MinION library. The unread exact original blocks sequencing-read analysis for that preparation."
+    },
+    {
       "id": "smarter_634926_pt4097_reference",
       "role": "vendor",
       "locator": "https://device.report/m/a31c6ba7a96ab077eba4b41a0262e1f3916ee91163d872c2d24aa1c9c8722247.pdf",

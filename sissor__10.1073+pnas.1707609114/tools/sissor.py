@@ -248,12 +248,13 @@ def graph_for_route(route='core'):
         if route == 'core' else ''
     )
     g.sequence(pooled, SequencingPlan(
-        acquisition='unspecified',
+        acquired_roles=('Read 1',),
         limitation='SI Appendix §I.5 reports successive sequencing rounds on the existing libraries: '
                    'the initial single-end pilot characterized library fragments, while later 100-base '
                    'runs supplied coverage for base calling. The main article reports paired-end '
-                   '100-base sequencing. The pooled endpoint leaves the selected round and primer, '
-                   'adapter and index placement unassigned.' + selected_archive))
+                   '100-base sequencing. Read 1 is common to the reported rounds. Read 2 was '
+                   'used for some third-round acquisitions. The pooled endpoint leaves the selected '
+                   'cycle counts and primer, adapter and index placement unresolved.' + selected_archive))
 
     g.declare_reviewed_scope(COMMON_SCOPE+(CORE_SCOPE if route=='core' else TRANSPOSON_SCOPE),SOURCE)
     g.add_source_item(SourceItem('historical_geometry','Historical MDA/end chemistry,NEBNext/tagmentation primers and product/read geometry','The defining SI §§I.3–I.5 assigns separate CoRE and transposon routes. '

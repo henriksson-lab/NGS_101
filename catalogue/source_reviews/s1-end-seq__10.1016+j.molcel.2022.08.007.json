@@ -28,7 +28,8 @@
       "source_version": "AssociatedAM-linkedSupplementaryFiguresoriginal,notread.",
       "reason": "StandardfetchreturnedPMCdownload/reCAPTCHAgate; hostcooldown respected.",
       "pass_1": null,
-      "pass_2": null
+      "pass_2": null,
+      "inspection_scope": "Associated manuscript PMC9547894 sequencing Methods line 209 and supplementary inventory line 237. Verified selected source descriptions of the usual single-end and alternate paired-end assays. Recorded the exact supplementary file identity and retry result."
     },
     {
       "id": "kapa_kk4824_kr0405_v917",
@@ -108,6 +109,18 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "12 direct graph checks; no renderer; publication graph blocked"
+    },
+    {
+      "round": "7860",
+      "reviewer": "audit_7860_disabled_source_gates",
+      "date": "2026-12-06",
+      "scope": "Native disabled analytical library source and publication blockers",
+      "documents": 1,
+      "locations": "Associated manuscript PMC9547894 sequencing Methods line 209 and supplementary inventory line 237",
+      "findings": "Verified selected source descriptions of the usual single-end and alternate paired-end assays. Recorded the exact supplementary file identity and retry result.",
+      "deferred": [
+        "Supplementary Figures PDF remains inaccessible. Exact branch-by-run assignment and historical kit contacts remain unresolved."
+      ]
     }
   ],
   "independent_implementation_recheck": {

@@ -196,7 +196,7 @@ def protocol_graph():
                    'recommends 100/8/24/100. The depicted 16-base cell barcode does not specify '
                    'all 24 Index 2 cycles. Sample-index identities and primer contacts remain open.'))
     g.declare_reviewed_scope(('pool_atac_crispr', 'atac_crispr_library'), pool_source)
-    g.add_source_item(SourceItem('local_partial','Exactsource5P/N12UMI/LNA5/3P/partial15bpinterface preserved; wholecapturebead/gRNA/template-switch/PCRproducts andLNATm unassembled.','Published main and SI; 10x CG000338 Rev. B supplies qualified ATAC/GEX library references. Actual study 10x revision and IDT scope remain open.'));return g
+    g.add_source_item(SourceItem('local_partial','Exactsource5P/N12UMI/LNA5/3P/partial15bpinterface preserved; wholecapturebead/gRNA/template-switch/PCRproducts andLNATm unassembled.','Published main and SI establish the local feature-library route. The separate 10x CG000338 Rev. B ATAC/GEX references supply modality-specific context. Actual study kit revision, feature-library contacts and IDT scope remain open.'));return g
 
 def selftest():
     from checks import Check,Source,have

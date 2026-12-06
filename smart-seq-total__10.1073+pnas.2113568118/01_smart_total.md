@@ -162,3 +162,14 @@ Both versions derive their conditional first PCR copy from the
 represented cDNA carried through UDG treatment. The RNA and
 abasic TSO remain in the reaction. The shown contacts apply to
 the selected full-length copy path.
+
+### Public read check of the v2 UMI boundary
+
+The first 2,000 records of each mate in the ENA FASTQs for the
+v2 HEK293T library were 30 bases and 112 bases respectively.
+The fixed `GCTGTAA` tract printed immediately after the UMI in
+Table S2 recurred beginning at Read 1 cycle 17. This supports
+the proposed 16-base UMI interval. It does not identify the
+loaded sequencing primer or establish index acquisition.
+[GEO sample GSM5211026](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM5211026)
+· [ENA run SRR14068615](https://www.ebi.ac.uk/ena/browser/view/SRR14068615)

@@ -140,3 +140,16 @@ concentration sampling and sequencing. The study does not identify
 the binding ratio or exact recovered size window in that paragraph.
 
 The defining workup measures proximity-ligated DNA concentration after QIAquick recovery and before dangling-end treatment. The graph separates a pre-library NanoDrop aliquot from retained contact DNA and keeps it distinct from the final sequencing-library concentration check. [Ma et al., Online Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC4281301/)
+
+### Public read check of the bridge interval
+
+For the selected whole-genome K562 library, the first 2,000 reads
+from each mate of SRR1248177 and SRR1248178 were streamed from the
+ENA FASTQs before the study's mapping-stage trimming. Every sampled
+read was 101 bases. An exact match on either orientation to the
+bridge tract derived from Supplementary Table 23 recurred in each
+mate of both runs. The sampled reads support the bridge sequence
+and the selected read length. Index acquisition, biotin placement
+and the physical strand-end geometry remain outside this check.
+[GEO sample GSM1370434](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM1370434)
+· [ENA experiment SRX520273](https://www.ebi.ac.uk/ena/browser/view/SRX520273)

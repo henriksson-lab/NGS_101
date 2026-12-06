@@ -189,7 +189,7 @@ def protocol_graph():
                                  ARTICLE + "; " + KIT + ", End Prep component list")
     graph.add_source_item(SourceItem(
         "open", "Study adapter and PCR oligo choice",
-        "Named E7645S kit has separate oligo packs. Exact ligating arms, primer contacts, "
+        "The E7645S library preparation kit is distinct from the separately supplied adapter and index oligos. Exact ligating arms, primer contacts, "
         "index acquisition and the preparation up to the purified MNase digest remain open."))
     return graph
 

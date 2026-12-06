@@ -4569,3 +4569,18 @@ remains unassigned.
 Finish the original-format review for the final TrAEL-seq workbook.
 Keep inaccessible documents identifiable by their actual delivery
 route and record the precise procedural section still needed.
+
+### Checkpoint 7860 source priorities
+
+Prioritize disabled native analytical graphs with assembled libraries
+and an identified publication blocker. Compare the graph's actual
+blockers with the original-source checklist. A checklist with no
+currently open rows is only a starting point for that comparison.
+
+Where delegated library and sequencing methods have been reviewed,
+verify the exact public sequencing deposit, including sample, layout
+and any trimming. If a surviving read interval can address a defined
+adapter or junction question, sample a bounded number of reads and
+record which positions the evidence covers. Inspectable processed
+pairs that have already lost the relevant interval cannot establish
+the physical end.

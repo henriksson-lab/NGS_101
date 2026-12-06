@@ -66,7 +66,8 @@
         "locations": "Esnault et al. HAL-designated author copy mirror, G4access library preparation lines 1727–1744, and NEB E7645/E7103 manual v7.0_9/22 pp. 1–5.",
         "finding": "The alternate author-copy identity and explicit Methods agree with the documented E7645S kit and selected fragment handoff. The separately stocked oligo families in v7.0 confirm why the cited E7645S number alone cannot select an adapter set or members. The actual author paper PDF route and complete substrate/contact scope remain open."
       },
-      "pass_2": null
+      "pass_2": null,
+      "inspection_scope": "Published G4access library-preparation Methods and named NEB E7645 source comparison, v7.0 component list and revision history. Verified that adapter and index stock choice lies outside the named E7645 preparation kit. Updated the scope wording to avoid treating separately ordered oligos as selectable members of the named kit."
     },
     {
       "id": "raji_datasets_and_peak_workbook",
@@ -155,6 +156,18 @@
       ],
       "verification": "all 4 checks passed; graph-only, no private renderer; publication blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+    },
+    {
+      "round": "7860",
+      "reviewer": "audit_7860_disabled_source_gates",
+      "date": "2026-12-06",
+      "scope": "Native disabled analytical library source and publication blockers",
+      "documents": 2,
+      "locations": "Published G4access library-preparation Methods and named NEB E7645 source comparison, v7.0 component list and revision history",
+      "findings": "Verified that adapter and index stock choice lies outside the named E7645 preparation kit. Updated the scope wording to avoid treating separately ordered oligos as selectable members of the named kit.",
+      "deferred": [
+        "Study-specific kit-version and oligo-stock identity, junctions and index acquisition remain open."
+      ]
     }
   ],
   "linked_information": {

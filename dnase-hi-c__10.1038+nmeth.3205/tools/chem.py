@@ -6,7 +6,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Scene, Segment, Construct, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
-from protocol_graph import (AnnotationSlot, DetailView, ProtocolGraph, InputRole as R,
+from protocol_graph import (AnnotationSlot, DetailView, Highlight, ProtocolGraph, InputRole as R,
                             MaterialKind as K, StepKind as S, SequencingPlan,
                             SourceItem, SourceDiscrepancy, SourceClaim, Terminal, Disposition)
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
@@ -292,6 +292,9 @@ def protocol_graph():
                        K.MOLECULAR, state=closed_bridge_contact(), inferred=True,
                        source='Table 23 bridge oligos; Gridina et al. 2021 Fig. 3a reference')
     g.react('proximity','In-gel proximity ligation; no exact genomic pairing/yield assigned',S.PROXIMITY_LIGATION,((phosphorylated,R.TEMPLATE),(gel,R.CONDITION),(ligase,R.CATALYST)),(joined,))
+    g.annotate(Highlight('proximity', 'Bridge sequence observed in archived reads',
+        'Both mates of SRR1248177 and SRR1248178 contain the modeled bridge sequence. '
+        'The reads support the sequenced interval. Strand-end chemistry and ligation occupancy remain inferred.'))
     melted=treatment(g,'melt','Melt agarose70C10min',S.THERMAL_TREATMENT,joined,'70C10min',K.CONDITION,R.CONDITION,joined.state)
     agarase=treatment(g,'agarase','Preincubate42C10min; agarase overnight',S.DIGESTION,melted,'source agarase; polymer digestion does not physically remove DNA',K.CATALYST,R.CATALYST,melted.state)
     concentrated=cleanup(g,'concentrate','AmiconUltra15,30kDa concentration to near1mL',agarase,agarase.state)

@@ -352,8 +352,9 @@ def graph_for_control(control):
         read_uses={'Read 2': 'Trim adapters, extract the 6-base UMI, then map reads longer '
                                'than 39 nt and deduplicate uniquely mapped reads.'},
         limitation=acquisition_source + 'The published data processing assigns the UMI to '
-                   'the first six Read 2 bases after adapter trimming. Exact cycles, index '
-                   'acquisitions, historical primer orders and binding sites remain unresolved.'))
+                   'the first six Read 2 bases after adapter trimming. The longer-than-39-base '
+                   'rule applies to Read 2 after barcode extraction, not to the programmed run. '
+                   'Exact cycles, index acquisitions, historical primer orders and binding sites remain unresolved.'))
     g.add_source_item(SourceItem(
         'final_route', 'Production-library version and study-specific acquisition',
         'The accepted manuscript gives the selected library-making procedure, and GEO GSM6463599 '

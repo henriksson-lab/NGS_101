@@ -364,8 +364,9 @@ def protocol_graph():
                    "The standard Illumina i5 read acquires the eight-base sample index. "
                    "Read 2 acquires the ten-base UMI. Primer coordinates are inferred. "
                    "The deposited PBMC protein sample GSM2685243/SRR5758370 records a single 8-base "
-                   "HiSeq 2500 archive read. Its processing notes describe renaming the instrument "
-                   "reads for Cell Ranger. The archive does not establish all original instrument reads. "
+                   "HiSeq 2500 archive read. Exact matches to the printed Table 1 barcode dictionary "
+                   "identify this archive interval as the antibody-barcode read, which Table 7 assigns to i7. "
+                   "Other instrument reads are specified by Table 7. "
                    "The i5 standard orientation and upstream PCR primer polarity remain unresolved. "
                    "This route follows the Online Methods branch that needs no BluePippin cleanup."))
     g.declare_reviewed_scope((

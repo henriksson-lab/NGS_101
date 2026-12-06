@@ -200,6 +200,18 @@
   "preliminary_history": "2026-10-28 task paused before completed source review. Preliminary pointers/fetches are not a separate independent reader or completed pass. Resumed2026-10-29 inspection scope is listed here.",
   "bounded_checks": [
     {
+      "round": "7860",
+      "reviewer": "bounded-read-check-7860",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Archived v2 HEK293T sample, after review of published Methods, Table S2 and the cited instrument guidance.",
+      "locations": "GSM5211026/SRR14068615 metadata and first 2,000 records per mate from the paired ENA FASTQs.",
+      "findings": "The sampled R1 and R2 lengths were 30 and 112 bases. Exact GCTGTAA was checked over offsets 10 to 22 in both files and enriched at zero-based offset 16 specifically in mate 1. This supports the modeled UMI boundary in the submitted register.",
+      "deferred": [
+        "Obtaining the loaded custom sequencing primer order or original index acquisition is outside the evidence of the deposited FASTQs."
+      ]
+    },
+    {
       "round": "post-6140",
       "reviewer": "checkpoint_6140_source_reader",
       "date": "2026-12-06",
