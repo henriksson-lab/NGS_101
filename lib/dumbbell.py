@@ -106,10 +106,12 @@ def dumbbell_rows(molecule: Dumbbell) -> list[Row]:
         top.visual,
         HairpinCapVisual(start, "left", "left hairpin", molecule.left_adapter,
                          molecule.left_stem_length, len(molecule.adapter_overhang),
-                         adapter_title("left", molecule.left_adapter)),
+                         adapter_title("left", molecule.left_adapter),
+                         placeholder=molecule.junction_unavailable),
         HairpinCapVisual(end, "right", "right hairpin", molecule.right_adapter,
                          molecule.right_stem_length, len(molecule.adapter_overhang),
-                         adapter_title("right", molecule.right_adapter)),
+                         adapter_title("right", molecule.right_adapter),
+                         placeholder=molecule.junction_unavailable),
     )
     # The bottom strand still receives its own directional box; the cap geometry on the
     # top row joins both strand ends one row apart and asserts the molecule has no free end.
@@ -160,6 +162,7 @@ class OpenedDumbbell:
                 self._title("left Read 2 arm", self.left.left_arm,
                             self.left.left_new_end),
                 self.closed.left_stem_length,
+                placeholder=self.closed.junction_unavailable,
             ),
             YAdapterVisual(
                 top.visual.end, "right", "Read 2 arm",
@@ -171,6 +174,7 @@ class OpenedDumbbell:
                 self._title("right Read 1 arm", self.right.right_arm,
                             self.right.right_new_end),
                 self.closed.right_stem_length,
+                placeholder=self.closed.junction_unavailable,
             ),
         )
         return [Row(), Row(), top, bottom, Row(), Row()]

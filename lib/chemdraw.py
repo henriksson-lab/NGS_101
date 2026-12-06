@@ -392,10 +392,13 @@ class Row:
              "SpanVisual | ArrowVisual | CommentVisual | HairpinCapVisual | "
              "YAdapterVisual | CircleClosureVisual, ...] | None") = None
     chunk_titles: list[str | None] = field(default_factory=list)
+    placeholder_chunks: frozenset[int] = frozenset()
 
     def __post_init__(self) -> None:
         if self.chunk_titles and len(self.chunk_titles) != len(self.chunks):
             raise ValueError("chunk_titles must be empty or parallel to chunks")
+        if any(not 0 <= i < len(self.chunks) for i in self.placeholder_chunks):
+            raise ValueError("placeholder chunk index is outside the row")
 
     def plain(self) -> str:
         return " " * self.indent + self.prefix + "".join(c[0] for c in self.chunks) + self.suffix
@@ -500,6 +503,7 @@ class HairpinCapVisual:
     stem_length: int = 0
     overhang_length: int = 0
     title: str = ""
+    placeholder: bool = False
 
     def __post_init__(self) -> None:
         if self.side not in ("left", "right"):
@@ -529,6 +533,7 @@ class YAdapterVisual:
     lower_sequence: str
     lower_title: str
     stem_length: int
+    placeholder: bool = False
 
     def __post_init__(self) -> None:
         if self.side not in ("left", "right"):
@@ -1047,15 +1052,18 @@ def strand_row(con: Construct, strand: str = "top", indent: int = 0,
         prefix = "5'- " if strand == "top" else "3'- "
     if suffix is None:
         suffix = " -3'" if strand == "top" else " -5'"
+    segments = [s for s in con if len(s)]
     chunks = [
         ((s.top if strand == "top" else s.bottom_text()), s.tag, s.inferred)
-        for s in con if len(s)
+        for s in segments
     ]
     start = indent + len(prefix)
     return Row(chunks=chunks, indent=indent, prefix=prefix, suffix=suffix,
                visual=StrandVisual(start, start + len(con),
                                    "right" if strand == "top" else "left"),
-               chunk_titles=[s.hover_text() for s in con if len(s)])
+               chunk_titles=[s.hover_text() for s in segments],
+               placeholder_chunks=frozenset(i for i, s in enumerate(segments)
+                                            if s.placeholder))
 
 
 def annotation_rows(con: Construct, indent: int = 0, prefix_width: int = 4,
@@ -1271,9 +1279,10 @@ def sample_routed_points(vertices: Sequence[tuple[float, float]], count: int
 
 
 def _routed_base_text(sequence: str, points: Sequence[tuple[float, float]],
-                      css_class: str = "chem-routed-base") -> str:
+                      *, placeholder: bool = False) -> str:
     if len(sequence) != len(points):
         raise ValueError("one routed point is required for every displayed base")
+    css_class = "chem-routed-base chem-placeholder" if placeholder else "chem-routed-base"
     return "".join(
         f'<text class="{css_class}" x="{x:.2f}" y="{y + 3.8:.2f}" '
         f'text-anchor="middle">{html.escape(base)}</text>'
@@ -1393,7 +1402,7 @@ def _svg_row(row: Row, *, x: float, y: float, font: float, cell: float) -> list[
         out.append(
             f'<g><title>{title}</title><polygon class="chem-routed-strand chem-hairpin-cap" '
             f'points="{routed_strand_polygon(route)}"/>'
-            f'{_routed_base_text(cap.sequence, base_points)}</g>'
+            f'{_routed_base_text(cap.sequence, base_points, placeholder=cap.placeholder)}</g>'
         )
         anchor = "end" if cap.side == "left" else "start"
         label_x = far_x + sign * 7.0
@@ -1431,11 +1440,11 @@ def _svg_row(row: Row, *, x: float, y: float, font: float, cell: float) -> list[
         out.append(f'<g><title>{html.escape(adapter.upper_title)}</title>'
                    f'<polygon class="chem-routed-strand chem-y-adapter-arm" '
                    f'points="{routed_strand_polygon(upper_route, arrow_at="end")}"/>'
-                   f'{_routed_base_text(adapter.upper_sequence, upper_points)}</g>')
+                   f'{_routed_base_text(adapter.upper_sequence, upper_points, placeholder=adapter.placeholder)}</g>')
         out.append(f'<g><title>{html.escape(adapter.lower_title)}</title>'
                    f'<polygon class="chem-routed-strand chem-y-adapter-arm" '
                    f'points="{routed_strand_polygon(lower_route, arrow_at="end")}"/>'
-                   f'{_routed_base_text(adapter.lower_sequence, lower_points)}</g>')
+                   f'{_routed_base_text(adapter.lower_sequence, lower_points, placeholder=adapter.placeholder)}</g>')
         anchor = "end" if adapter.side == "left" else "start"
         label_x = (min(upper_arm_x, lower_arm_x) if adapter.side == "left"
                    else max(upper_arm_x, lower_arm_x)) + sign * 4.0
@@ -1454,8 +1463,10 @@ def _svg_row(row: Row, *, x: float, y: float, font: float, cell: float) -> list[
     start = " " * row.indent + row.prefix
     pieces = [html.escape(start, quote=False)]
     titles = row.chunk_titles or [None] * len(row.chunks)
-    for (text, tag, inferred), title in zip(row.chunks, titles):
+    for i, ((text, tag, inferred), title) in enumerate(zip(row.chunks, titles)):
         classes = _svg_classes(tag, inferred)
+        if i in row.placeholder_chunks:
+            classes = (classes + " chem-placeholder").strip()
         if title:
             classes = (classes + " chem-has-tip").strip()
         attr = f' class="{classes}"' if classes else ""
@@ -2104,7 +2115,9 @@ class Scene:
                                + [(r_end, None, False)],
                                visual=(strand_visual, *component_visuals),
                                chunk_titles=[None]
-                               + [s.hover_text() for s in drawn] + [None]))
+                               + [s.hover_text() for s in drawn] + [None],
+                               placeholder_chunks=frozenset(i for i, s in enumerate(drawn, 1)
+                                                            if s.placeholder)))
                 keys.append(key)
             elif kind == "blank":
                 out.append(Row())
@@ -2141,6 +2154,8 @@ class Scene:
                 chunks=h + [(lead[len(left):], None, False)] + list(out[gi].chunks[1:]),
                 visual=host_visuals + guest_visuals,
                 chunk_titles=host_titles + [None] + guest_titles[1:],
+                placeholder_chunks=out[hi].placeholder_chunks | frozenset(
+                    len(h) + i for i in out[gi].placeholder_chunks),
             )
             out[gi] = None
         drop = {i for i, k in enumerate(keys) if k is not None and k in omit}

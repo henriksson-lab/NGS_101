@@ -6,6 +6,8 @@ import sys
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT/'lib')]
 from checks import Check
+from chemdraw import Construct, MolecularState, Reaction, Scene, Segment, Workflow, workflow_panel
+from dumbbell import Dumbbell
 from presentation_audit import has_contiguous_sequence_step,has_sequence_step,measure,priority
 from model_completeness import SIGNALS
 
@@ -24,6 +26,39 @@ c('Open inner details do not override a closed outer details',measure('<details>
 c('Repeated display spines do not inflate unique coverage',measure(visible+visible)['visible_steps'],3)
 c('SVG/CSS words do not masquerade as prose',measure('<style>word '*100+'</style>'+visible)['visible_words'],0)
 c('Final-state diagrams alone are not reaction steps',measure('<svg>'+row()+'</svg>')['visible_steps'],0)
+
+def rendered_reaction_rows(rows):
+    state = MolecularState('Template', tuple(rows))
+    workflow = Workflow(state, track_graph=False)
+    workflow.reactions.append(Reaction('Carry the displayed strand', state, state))
+    return workflow_panel(workflow)
+
+def rendered_reaction(segments):
+    scene = Scene()
+    scene.strand('template', segments)
+    return rendered_reaction_rows(scene.rows())
+
+c('Base-looking placeholder cannot pass publication',
+  has_sequence_step(rendered_reaction([Segment('unknown', 'AAAA', placeholder=True)])), False)
+c('Placeholder breaks a run between two known fragments',
+  has_sequence_step(rendered_reaction([Segment('known 5′ end', 'AC'),
+                                      Segment('unknown', 'A', placeholder=True),
+                                      Segment('known 3′ end', 'GT')])), False)
+c('Known sequence adjacent to a placeholder still passes publication',
+  has_sequence_step(rendered_reaction([Segment('known 5′ end', 'ACT'),
+                                      Segment('unknown', 'AAAA', placeholder=True)])), True)
+scene = Scene()
+scene.strand('host', [Segment('known two-base end', 'AC')])
+scene.strand('guest', [Segment('guest placeholder', 'AAAA', placeholder=True)], label='', at=20)
+scene.same_line('host', 'guest')
+c('Collinear placeholder strand cannot supply known bases',
+  has_sequence_step(rendered_reaction_rows(scene.rows())), False)
+insert = Construct([Segment('unknown insert', 'AAAA', placeholder=True)])
+for unavailable in (True, False):
+    cap = Dumbbell(insert, 'ACGT', 'ACGT', insert_overhang='', adapter_overhang='',
+                   junction_unavailable=unavailable)
+    c(f'Only known routed caps supply fixed sequence (unavailable={unavailable})',
+      has_sequence_step(rendered_reaction_rows(cap.rows())), not unavailable)
 empty=measure(workflow(('[unassembled product]',)*4))
 c('Placeholder text is not fixed sequence',empty['visible_sequence_steps'],0)
 c('Concrete bases alongside a variable insert count',measure(workflow(('ACGTACGTNNNNNN','ACTGACTGNNNNNN')))['visible_sequence_steps'],1)

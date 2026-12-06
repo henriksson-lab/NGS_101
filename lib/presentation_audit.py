@@ -131,6 +131,9 @@ class Presentation(HTMLParser):
                 # A literal adapter alongside N/X insert placeholders still counts.
                 # Descriptive role tokens and tooltip lengths never become bases.
                 row=frame['bases']
+                if 'chem-placeholder' in frame['classes']:
+                    row['chunks'].append(' ')
+                    continue
                 if re.fullmatch('[ACGTUNRYSWKMBDHVXacgtunryswkmbdhvx]+',text):
                     row['group']['fixed_bases']+=sum(c in 'ACGTUacgtu' for c in text)
                 visible_text=''.join(frame['text'])
@@ -138,11 +141,12 @@ class Presentation(HTMLParser):
                     row['chunks'].append(visible_text)
                 else:
                     row['chunks'].append(' ')
-            if 'fold_bases' in frame:
+            if 'fold_bases' in frame and 'chem-placeholder' not in frame['classes']:
                 frame['fold_bases']['fixed_bases']+=sum(c in 'ACGTUacgtu' for c in text)
             if 'routed_base' in frame:
                 strand=frame['routed_base']
-                strand['chunks'].append(text if len(text)==1 else ' ')
+                strand['chunks'].append(text if len(text)==1
+                                        and 'chem-placeholder' not in frame['classes'] else ' ')
             if 'report' in frame:
                 try:self.reports.append(json.loads(text))
                 except (ValueError,TypeError):self.reports.append(None)

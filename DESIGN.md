@@ -70,6 +70,8 @@ strand in the input or output of a visible reaction step. This minimum admits
 intact short recognition motifs and excludes dispersed bases, isolated end
 symbols and two-base cleavage fragments. The presentation audit also reports
 a six-base diagnostic for prioritizing richer sequence coverage.
+Rendered placeholder segments break the sequence run even when their display
+letters resemble a concrete nucleotide sequence.
 The public index and search list only schematics that pass. A catalogue
 entry can be marked `disabled` while a known issue is being repaired.
 The normal site build skips its diagram builder and omits the entry

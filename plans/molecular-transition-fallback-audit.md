@@ -3620,3 +3620,17 @@ with the arbitrary text `AAAA` as fixed sequence. Reproduced through
 placeholder flag through SVG rendering and have the verifier break the
 sequence run at those spans. Add the rendered regression and check the
 public catalogue before promoting any affected private diagrams.
+
+The verifier now skips placeholder chunks in ordinary strand rows and
+placeholder glyphs on routed strands. The stricter check exposed an
+AIRR UMI 5′ RACE diagram that relied on base-looking placeholders.
+Its first reaction now renders the documented poly(A) RNA substrate.
+The proprietary primer and barcode regions retain their source limits.
+
+### Checkpoint 6020 source priorities
+
+Return to disabled analytical graphs whose missing information can
+be located in an exact, accessible original. Check the corrected
+visible-sequence gate as part of each repair. A typed placeholder
+may preserve a known molecular length, polarity or pairing geometry
+while its bases remain unresolved.

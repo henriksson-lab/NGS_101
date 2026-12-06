@@ -71,7 +71,10 @@ SEQUENCING_ENDING = ("The chapter specifies MiSeq Reagent Kit v3, paired-end 2 �
                      "Dual eight-base indexes (D701–D712 i7 on the universal forward primers, D501–D504 i5 on the constant-region reverse primers) identify the sample.")
 SEQUENCING_UNAVAILABLE = "The source explicitly says the vendor primers are unavailable. It gives the read orientation and index/UMI lengths, but not exact sequencing-primer sequences from which binding could be computed."
 
-_initial = Scene(); _initial.strand("mRNA", [seg("BCR transcript", "R" * 54, placeholder=True), seg("poly(A)", "A" * 18)], label="polyadenylated BCR mRNA")
+_initial = Scene()
+_initial.strand("mRNA", [seg("BCR transcript", "R" * 54, placeholder=True),
+                         seg("representative poly(A) interval", "A" * 18)],
+                label="polyadenylated BCR mRNA")
 INITIAL_ROWS = tuple(_initial.rows()); INITIAL_NAME = "Bulk BCR mRNA"
 
 
@@ -97,7 +100,7 @@ def workflow():
 def protocol_graph():
     graph=ProtocolGraph(TITLE,authority=SOURCE)
     rna=graph.input("bcr_mrna","polyadenylated BCR mRNA",MaterialKind.MOLECULAR,
-                    primary=True)
+                    primary=True, state=INITIAL_ROWS)
     oligo_dt=graph.input("oligo_dt","proprietary oligo-dT RT primer",MaterialKind.OLIGO,
                          inferred=True,source=SOURCE+" (vendor sequence unavailable)")
     rt=graph.input("reverse_transcriptase","SMARTScribe reverse transcriptase (42 °C 90 min, 70 °C 10 s)",

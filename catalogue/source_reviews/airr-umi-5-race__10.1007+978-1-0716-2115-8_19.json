@@ -100,5 +100,10 @@
       "scope": "Second-reader re-adjudication of the chapter row only; no accepted missing-information claim.",
       "verification": "audit_protocol_sources --check passes"
     }
-  ]
+  ],
+  "checkpoint_6000": {
+    "source": "Gupta et al., AIRR Community (2022), chapter 19, Fig. 1 and cDNA synthesis section; local NBK586949_ch19.pdf.txt lines 25–45 and 282–287.",
+    "finding": "The visible reverse-transcription graph now carries its documented polyadenylated RNA substrate. The poly(A) interval depicts known composition without assigning an exact tail length.",
+    "remaining": "Vendor primer and handle polymers remain unresolved. The UMI, index and constant-region placeholders contribute no bases to the publication check."
+  }
 }
