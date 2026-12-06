@@ -158,22 +158,33 @@ def extend_kit_reference(b, tailed):
                              "The E7335 universal primer binds the copied opposite arm.")
     daughter = Scene.duplex(tuple(second.product()),
                             label="INFERRED — reference daughter duplex through both PCR contacts")
+    pcr_source = f"{KIT_REFERENCE}; §4.8.1A and {OLIGO_REFERENCE}, separate-primer reference"
+    stock = b.g.input("kit_q5_stock", "NEBNext Ultra II Q5 Master Mix aliquot",
+                      K.MOLECULAR, source=pcr_source, inferred=True)
+    enzyme = b.g.product("kit_pcr_enzyme", "Q5 polymerase contribution", K.CATALYST, inferred=True)
+    nucleotides = b.g.product("kit_pcr_nts", "Nucleotides from the same Q5 aliquot",
+                              K.MOLECULAR, inferred=True)
+    buffer = b.g.product("kit_pcr_buffer", "Buffer from the same Q5 aliquot",
+                         K.CONDITION, inferred=True)
+    b.g.react("kit_q5_components", "INFERRED kit reference — identify co-present Q5 mix roles",
+              S.GENERIC, ((stock, R.TEMPLATE),), (enzyme, nucleotides, buffer),
+              changes_molecule=False, source=pcr_source)
     b.op("library_construct", "INFERRED kit reference — amplify with barcoded primers",
          S.PCR,
-         (b.stock("kit_pcr_forward", "Forward PCR primer contribution", K.OLIGO,
-                  source=KIT_REFERENCE, inferred=True),
-          b.stock("kit_pcr_reverse", "Reverse PCR primer contribution", K.OLIGO,
-                  source=KIT_REFERENCE, inferred=True),
-          b.cat("kit_pcr_enzyme", "NEBNext Ultra II Q5 Master Mix")),
+         (b.stock("kit_pcr_forward", "Separate Index/i7 primer aliquot", K.OLIGO,
+                  source=pcr_source, inferred=True),
+          b.stock("kit_pcr_reverse", "Separate Universal/i5 primer aliquot", K.OLIGO,
+                  source=pcr_source, inferred=True),
+          (enzyme, R.CATALYST), (nucleotides, R.STRUCTURAL), (buffer, R.CONDITION)),
          product="Barcoded stranded RNA library; historical oligos and read sites unassigned",
          state=daughter,
-         geometry=PCRGeometry.unavailable(opened, reason=limit),
-         source=KIT_REFERENCE)
+         geometry=PCRGeometry.unavailable(b.x.state, reason=limit),
+         source=pcr_source)
     b.clean("kit_pcr_cleanup", "INFERRED kit reference — recover amplified library on beads",
             state=daughter, source=KIT_REFERENCE)
 
     b.g.declare_reviewed_scope(
-        ("kit_pcr_forward", "kit_pcr_reverse", "kit_pcr_enzyme", "library_construct",
+        ("kit_pcr_forward", "kit_pcr_reverse", "kit_q5_stock", "kit_q5_components", "library_construct",
          "kit_pcr_cleanup_condition", "kit_pcr_cleanup"),
         f"{KIT_REFERENCE}; {OLIGO_REFERENCE}; current-kit conditional reference only")
 

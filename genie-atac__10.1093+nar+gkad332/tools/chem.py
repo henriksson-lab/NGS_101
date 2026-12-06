@@ -8,8 +8,8 @@ from chemdraw import (Construct, MolecularState, Scene, Segment, Workflow, featu
 from tagmentation import loaded_tn5_adapter
 from pcr import PCRGeometry,PCRPrimer,PrimerExtension
 from assembly_geometry import pcr_product
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
-                            StepKind)
+from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
+                            SequencingPlan, StepKind, Terminal)
 
 
 TITLE = "GenIE-ATAC — targeted allelic chromatin accessibility"
@@ -311,10 +311,19 @@ def protocol_graph() -> ProtocolGraph:
                           MaterialKind.CATALYST,source="Published Methods, Barcoding and sequencing")
     library=graph.product("library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY,
                           inferred=True,source=inferred_source)
+    pcr1_aliquot=graph.product("barcoding_template","1 µL of retained ATAC PCR1 product",
+                               MaterialKind.MOLECULAR,state=amplicon.state)
+    pcr1_remainder=graph.product("barcoding_template_remainder","Untransferred ATAC PCR1 product",
+                                 MaterialKind.MOLECULAR,state=amplicon.state)
+    graph.react("allocate_barcoding_template","Transfer 1 µL of PCR1 for barcoding",StepKind.SPLIT,
+                ((amplicon,InputRole.TEMPLATE),),(pcr1_aliquot,pcr1_remainder),
+                changes_molecule=False,source="Published Methods, Barcoding and sequencing")
+    graph.mark_terminal(Terminal(pcr1_remainder.id,Disposition.UNRESOLVED,
+                                 "Untransferred PCR1 material has unassigned fate."))
     graph.react("barcoding_pcr","Add MiSeq barcodes in a second PCR",StepKind.PCR,
-                ((amplicon,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),
+                ((pcr1_aliquot,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),
                  (i7,InputRole.STRUCTURAL),(index_mix,InputRole.CATALYST)),(library,),
-                geometry=PCRGeometry.unavailable(nested_product,
+                geometry=PCRGeometry.unavailable(pcr1_aliquot.state,
                     reason="The paper cites a barcoding PCR (ref 31) but prints neither its primers nor which amplicon end receives P5."))
     graph.sequence(library,SequencingPlan(
         library=FINAL_LIBRARY,primers=SEQ_PRIMERS,
@@ -326,5 +335,5 @@ def protocol_graph() -> ProtocolGraph:
         "chromatin","meds_a_transposome","tn5","tagment","tagmentation_column","purify_tagmented_dna","polymerase","gap_fill",
         "biotin_linear_primer","linear_extension","kapa_spike","continue_linear_extension","streptavidin_beads","capture","capture_wash","wash_capture",
         "nested_locus_primer","tn5a_primer","nested_polymerase","nested_first_copy","nested_pcr","miseq_i5","miseq_i7",
-        "index_pcr_mix","barcoding_pcr","library"),source)
+        "index_pcr_mix","allocate_barcoding_template","barcoding_pcr","library"),source)
     return graph.require_publishable()

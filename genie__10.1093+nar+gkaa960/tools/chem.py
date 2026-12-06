@@ -2,11 +2,12 @@
 import illumina as il
 import seqprimers as sp
 from batch_ngs import seg
-from chemdraw import Construct, feature, revcomp
+from chemdraw import Construct, Scene, feature, revcomp
 from pcr import PCRGeometry, PCRPrimer
 from assembly_geometry import pcr_product
-from protocol_graph import (InputRole, MaterialKind, ProtocolGraph, SequencingPlan,
-                            StepKind)
+from protocol_graph import (Disposition, InputRole, MaterialKind, ProtocolGraph,
+                            SequencingPlan, StepKind, Terminal)
+from protocol_model import molecule, role
 
 TITLE = "GenIE — endogenous variant editing with targeted cDNA sequencing"
 NOTES = "01_genie.html"
@@ -39,7 +40,8 @@ CAVEAT = ("The adaptor tails, the gene-specific RT primer and the amplicon prime
           "are verbatim from Supplementary Table 3 for one locus; every locus has its own "
           "set. The paper delegates the barcoding PCR to ref 8 and prints neither its "
           "primers nor which amplicon end receives P5, so only the outer flow-cell and "
-          "index shell is inferred.")
+          "index shell is inferred. INFERRED — the cDNA PCR1 product is representative; "
+          "its primer-derived ends are drawn and the native first-strand register remains open.")
 
 _UNPRINTED = ("the second PCR adds the MiSeq barcodes of ref 8 (Kozarewa & Turner 2011); "
               "the paper prints neither those primers nor which amplicon end receives P5")
@@ -136,7 +138,8 @@ def protocol_graph():
                           MaterialKind.OLIGO,state=RT_PRIMER)
     rt=graph.input("reverse_transcriptase","SuperScript IV reverse transcriptase",
                    MaterialKind.CATALYST)
-    cdna=graph.product("cdna","locus-containing first-strand cDNA",MaterialKind.MOLECULAR)
+    cdna=graph.product("cdna","locus-containing first-strand cDNA",MaterialKind.MOLECULAR,
+                        state=molecule("First-strand cDNA", (role("Locus-specific register unassigned"),)))
     graph.react("reverse_transcription",
                 "Reverse-transcribe with a gene-specific primer 30-50 bp outside the amplicon",
                 StepKind.REVERSE_TRANSCRIPTION,
@@ -153,13 +156,22 @@ def protocol_graph():
     rev=graph.input("reverse_primer",f"tailed {TARGET} reverse amplicon primer",
                     MaterialKind.OLIGO,state=reverse_body)
     polymerase=graph.input("polymerase","PowerUp SYBR Green master mix",MaterialKind.CATALYST)
+    cdna_product = Scene.duplex(
+        [seg("forward adaptor tail", FORWARD_TAIL, "r1", inferred=True),
+         seg("forward locus arm", FORWARD_LOCUS, inferred=True),
+         seg("RNA-derived amplicon interval", "X" * 12, placeholder=True),
+         seg("copied reverse locus arm", revcomp(REVERSE_LOCUS), inferred=True),
+         seg("copied reverse adaptor tail", revcomp(REVERSE_TAIL), "r2", inferred=True)],
+        label="INFERRED — representative tailed cDNA PCR1 product",
+    )
     cdna_amplicon=graph.product("cdna_amplicon","tailed cDNA amplicon across the edited site",
-                                MaterialKind.MOLECULAR)
-    graph.react("cdna_pcr","Amplify the edited locus from cDNA (PCR1, 30 cycles)",StepKind.PCR,
+                                MaterialKind.MOLECULAR,state=cdna_product,inferred=True)
+    graph.react("cdna_pcr","INFERRED daughter — amplify the edited locus from cDNA (PCR1, 30 cycles)",StepKind.PCR,
                 ((cdna,InputRole.TEMPLATE),(fwd,InputRole.STRUCTURAL),
                  (rev,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(cdna_amplicon,),
-                geometry=PCRGeometry.unavailable(FINAL_LIBRARY,
-                    reason="The amplified genomic interval is locus-specific; the drawn molecule keeps one tabulated primer pair and a placeholder interval."))
+                geometry=PCRGeometry.unavailable(cdna.state,
+                    reason="The first-strand cDNA register is unresolved. The representative "
+                           "PCR1 daughter derives its ends from the tabulated source primer pair."))
     genomic_geometry=PCRGeometry.exact(
         native_gdna,
         PCRPrimer("MUL1 forward", FORWARD_OLIGO, anneal_nt=len(FORWARD_LOCUS)),
@@ -180,21 +192,34 @@ def protocol_graph():
                    inferred=True,source=inferred_source)
     i7=graph.input("index_reverse","MiSeq barcoding reverse primer",MaterialKind.OLIGO,
                    inferred=True,source=inferred_source)
+    aliquots = []
+    for branch, amplicon in (("cdna", cdna_amplicon), ("gdna", gdna_amplicon)):
+        aliquot = graph.product(branch + "_barcoding_input", "1 µL of retained PCR1 product",
+                                MaterialKind.MOLECULAR,state=amplicon.state,inferred=amplicon.inferred)
+        remainder = graph.product(branch + "_pcr1_remainder", "Untransferred PCR1 product",
+                                  MaterialKind.MOLECULAR,state=amplicon.state,inferred=amplicon.inferred)
+        graph.react(branch + "_allocate_barcoding", "Transfer 1 µL of PCR1 for barcoding",
+                    StepKind.SPLIT,((amplicon,InputRole.TEMPLATE),),(aliquot,remainder),
+                    changes_molecule=False,source="Published Methods, Sequencing")
+        graph.mark_terminal(Terminal(remainder.id,Disposition.UNRESOLVED,
+                                     "Untransferred PCR1 material has unassigned fate."))
+        aliquots.append(aliquot)
+    cdna_barcoding, gdna_barcoding = aliquots
     library=graph.product("cdna_library",FINAL_LIBRARY.name,MaterialKind.LIBRARY,
                           state=FINAL_LIBRARY,inferred=True,source=inferred_source)
     graph.react("cdna_barcoding_pcr","Add MiSeq barcodes to the cDNA amplicon (PCR2)",
                 StepKind.PCR,
-                ((cdna_amplicon,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),
+                ((cdna_barcoding,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),
                  (i7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(library,),
-                geometry=PCRGeometry.unavailable(FINAL_LIBRARY,
+                geometry=PCRGeometry.unavailable(cdna_barcoding.state,
                     reason="The barcoding primers are delegated to ref 8, so only the terminal shell is inferred."))
     gdna_library=graph.product("gdna_library",GDNA_LIBRARY.name,MaterialKind.LIBRARY,
                                state=GDNA_LIBRARY,inferred=True,source=inferred_source)
     graph.react("gdna_barcoding_pcr","Add MiSeq barcodes to the genomic amplicon (PCR2)",
                 StepKind.PCR,
-                ((gdna_amplicon,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),
+                ((gdna_barcoding,InputRole.TEMPLATE),(i5,InputRole.STRUCTURAL),
                  (i7,InputRole.STRUCTURAL),(polymerase,InputRole.CATALYST)),(gdna_library,),
-                geometry=PCRGeometry.unavailable(genomic_product,
+                geometry=PCRGeometry.unavailable(gdna_barcoding.state,
                     reason="The PCR1 product is known at its ends. The barcoding primers are "
                            "delegated to ref 8; their study-specific assignment remains open."))
     plan=dict(primers=SEQ_PRIMERS,acquired_roles=tuple(p.role for p in SEQ_PRIMERS),
@@ -207,6 +232,6 @@ def protocol_graph():
         "cells","guide","hdr_donor","editor","edit","rna_extraction","extract_rna",
         "gdna_extraction","extract_gdna","rt_primer","reverse_transcriptase",
         "reverse_transcription","forward_primer","reverse_primer","polymerase",
-        "cdna_pcr","gdna_pcr","index_forward","index_reverse","cdna_barcoding_pcr",
+        "cdna_pcr","gdna_pcr","cdna_allocate_barcoding","gdna_allocate_barcoding","index_forward","index_reverse","cdna_barcoding_pcr",
         "gdna_barcoding_pcr","cdna_library","gdna_library"),source)
     return graph.require_publishable()

@@ -134,12 +134,16 @@ def _gotcha_graph(d, final):
     reviewed.extend(("atac_index", "atac_library_prep", "atac_library"))
     nested_forward = graph.input("nested_forward", "P5 primer", MaterialKind.OLIGO,
                                  state=single("P5", (Segment("P5", P5),)))
+    nested_primer = Scene()
+    nested_primer.strand(
+        "molecule", [Segment("published nested handle", NESTED_HANDLE),
+                     role("unassigned locus-specific annealing segment")],
+        label="GoT-ChA_nested", mod5="/5BiosG/",
+    )
     nested_reverse = graph.input(
         "nested_reverse",
-        "GoT-ChA_nested: /5BiosG/CCTTGGCACCCGAGAATTCCA-[20–22-bp locus], partial TruSeq Small RNA Read 2 handle",
-        MaterialKind.OLIGO,
-        state=single("GoT-ChA_nested", (Segment("published nested handle", NESTED_HANDLE),
-                                      role("unassigned locus-specific annealing segment"))))
+        "Biotinylated GoT-ChA_nested with partial TruSeq Small RNA Read 2 handle",
+        MaterialKind.OLIGO, state=nested_primer)
     nested_polymerase = graph.input("nested_polymerase", "target PCR polymerase",
                                     MaterialKind.CATALYST)
     enriched = graph.product("enriched_target", "biotinylated variant-spanning genotype amplicon",
@@ -150,7 +154,9 @@ def _gotcha_graph(d, final):
                  (nested_reverse, InputRole.STRUCTURAL),
                  (nested_polymerase, InputRole.CATALYST)), (enriched,),
                 geometry=PCRGeometry.unavailable(
-                    target.state, reason="The locus-specific panel determines the target-primer geometry."))
+                    target.state, reason="The aliquot contains ATAC and target-locus products. "
+                    "The Methods specify the P5 handle and the nested primer’s biotinylated "
+                    "5′ tail. The drawn founder lacks strand-specific P5 and locus registers."))
     spri = graph.input("nested_spri", "1.2X SPRIselect", MaterialKind.CONDITION)
     purified = graph.product("purified_target", "SPRI-purified biotinylated amplicon",
                              MaterialKind.MOLECULAR, state=enriched.state)

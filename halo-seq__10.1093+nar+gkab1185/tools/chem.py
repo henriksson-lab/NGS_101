@@ -266,26 +266,33 @@ def add_library(g, current, *, prefix, stock_description):
     g.react(prefix + 'pre_pcr_cleanup', 'INFERRED — retain ligated cDNA after bead cleanup',
             S.CLEANUP, ((ligated, R.TEMPLATE), (cleanup, R.SELECTION)), (pre, rejected))
     g.discard(rejected, 'Physical cleanup rejects in the reference route; composition unassigned.')
+    amplification_reference = 'KAPA RNA HyperPrep KR1350 v1.16, Table 5 and step 8.1; conditional reference.'
     primer_mix = g.input(prefix + 'pcr_primer_mix', 'KAPA Library Amplification Primer Mix',
-                         K.MOLECULAR, inferred=True, source=HYPERPREP_REFERENCE)
-    f = g.product(prefix + 'pcr_forward', 'Forward-binding role of the primer mix',
-                  K.OLIGO, inferred=True, source=HYPERPREP_REFERENCE)
-    r = g.product(prefix + 'pcr_reverse', 'Reverse-binding role of the same primer mix',
-                  K.OLIGO, inferred=True, source=HYPERPREP_REFERENCE)
-    g.react(prefix + 'indexing_primer_inventory', 'INFERRED — represent the two primer roles in the same kit mix',
-            S.GENERIC, ((primer_mix, R.TEMPLATE),), (f, r), changes_molecule=False,
-            source=HYPERPREP_REFERENCE)
+                         K.MOLECULAR, inferred=True, source=amplification_reference)
     ready_mix = g.input(prefix + 'pcr_ready_mix', 'KAPA HiFi HotStart ReadyMix reference stock',
-                        K.MOLECULAR, inferred=True, source=HYPERPREP_REFERENCE)
+                        K.MOLECULAR, inferred=True, source=amplification_reference)
+    amplification_mix = g.product(prefix + 'pcr_amplification_mix',
+                                  'Prepared KAPA library amplification master mix',
+                                  K.MOLECULAR, inferred=True, source=amplification_reference)
+    g.react(prefix + 'prepare_amplification_mix',
+            'INFERRED — combine the ReadyMix and Library Amplification Primer Mix',
+            S.GENERIC, ((ready_mix, R.STRUCTURAL), (primer_mix, R.STRUCTURAL)),
+            (amplification_mix,), changes_molecule=False, source=amplification_reference)
+    f = g.product(prefix + 'pcr_forward', 'Forward-binding role of the supplied primer mix',
+                  K.OLIGO, inferred=True, source=amplification_reference)
+    r = g.product(prefix + 'pcr_reverse', 'Reverse-binding role of the same primer mix',
+                  K.OLIGO, inferred=True, source=amplification_reference)
     enzyme = g.product(prefix + 'pcr_enzyme', 'Polymerase from that ReadyMix',
                        K.CATALYST, inferred=True)
     nucleotides = g.product(prefix + 'pcr_dntps', 'Nucleotide contribution from that ReadyMix',
                             K.MOLECULAR, inferred=True)
     buffer = g.product(prefix + 'pcr_buffer', 'Buffer contribution from that ReadyMix',
                        K.CONDITION, inferred=True)
-    g.react(prefix + 'pcr_ready_mix_inventory', 'INFERRED — identify same-stock ReadyMix contributions',
-            S.GENERIC, ((ready_mix, R.TEMPLATE),), (enzyme, nucleotides, buffer),
-            changes_molecule=False, source=HYPERPREP_REFERENCE)
+    g.react(prefix + 'pcr_ready_mix_inventory',
+            'INFERRED — identify the co-present contributions to the prepared master mix',
+            S.GENERIC, ((amplification_mix, R.TEMPLATE),),
+            (f, r, enzyme, nucleotides, buffer), changes_molecule=False,
+            source=amplification_reference)
     retained_strand = Construct(list(pre.state.strands['top'].segs),
                                  name='Selected unmarked strand of recovered ligated cDNA')
     copied = ligation_product_scene(
@@ -305,7 +312,7 @@ def add_library(g, current, *, prefix, stock_description):
                 'Study-specific adapter stock, primer identities and binding sites remain open.'))
     g.declare_reviewed_scope(
         (prefix + suffix for suffix in ('ligation', 'ligated_cdna', 'pre_pcr_cleanup',
-                                        'pre_pcr', 'pcr_primer_mix', 'indexing_primer_inventory',
+                                        'pre_pcr', 'pcr_primer_mix', 'prepare_amplification_mix',
                                         'pcr_ready_mix', 'pcr_ready_mix_inventory')),
         HYPERPREP_REFERENCE,
     )

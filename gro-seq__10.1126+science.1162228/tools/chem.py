@@ -4,7 +4,7 @@ from types import SimpleNamespace
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct, Scene, Segment, revcomp
 from illumina import TRUSEQ_SMALL_RNA_RA5
-from pcr import PCRGeometry
+from pcr import PCRGeometry, PrimerExtension
 from protocol_graph import (AnnotationSlot, DetailView, Disposition, Highlight, InputRole, MaterialKind,
                             ProtocolGraph, SequencingPlan, StepKind, Terminal)
 from protocol_model import molecule, role
@@ -291,16 +291,19 @@ def protocol_graph():
     contact_bases = TRUSEQ_SMALL_RNA_RA5[:21]
     primer_arm = Segment("GX2 3′ contact", GX2_REFERENCE[-len(contact_bases):], inferred=True)
     primer_tail = Segment("GX2 5′ tail", GX2_REFERENCE[:-len(contact_bases)], inferred=True)
-    copied_arm = Segment("Copied 5′ RNA adapter window", revcomp(contact_bases), inferred=True)
-    gx2_window = Scene()
-    gx2_window.strand("cDNA reference", [copied_arm])
-    gx2_window.anneal("GX2 reference", [primer_tail, primer_arm], to="cDNA reference",
-                      pair=(primer_arm.name, copied_arm.name), unpaired=(primer_tail.name,))
+    retained_cdna = template.state.strands["molecule"]
+    gx2_window = PrimerExtension(
+        Construct(retained_cdna.segs, name=retained_cdna.label),
+        Construct((primer_tail, primer_arm), name="GX2 reference"),
+        len(contact_bases),
+        "The contemporaneous miRNA study prints GX2. Its terminal arm pairs with the "
+        "copied 5′ adapter on the retained representative cDNA.",
+        template_mod3=retained_cdna.mod3,
+    )
     graph.annotate(DetailView(
         "pcr", "INFERRED — period GX2 contact on the copied 5′ adapter",
-        "The contemporaneous miRNA study prints GX2. Its terminal arm pairs with the "
-        "selected copied 5′ adapter in this reference. The exact GRO-seq order and "
-        "the opposite PCR contact stay unassigned.", state=gx2_window,
+        gx2_window.statement + " The exact GRO-seq order and the opposite PCR contact stay unassigned.",
+        state=gx2_window.rows(),
     ))
     gel = graph.input("gel", "native 8% TBE PAGE; excise cDNA greater than 90 nt", MaterialKind.SELECTION)
     band = graph.product("gel_band", "Excised cDNA band larger than 90 nucleotides",

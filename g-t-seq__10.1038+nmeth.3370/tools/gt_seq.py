@@ -232,6 +232,8 @@ def protocol_graph():
     g.discard(wwaste,"sourcephysicalAMPure purification")
     guide = ('Illumina Nextera XT Sample Preparation Guide 15031942 Rev. C (October 2012), '
              'Tagmentation of Input DNA, PCR Amplification and PCR Clean-Up')
+    mix_source = ("Illumina Nextera XT 15031942 v07, Kit Contents and Amplify Libraries. "
+                  "Contemporary comparator for an NPM addition separate from the indexes.")
     for prefix, template, final in (("rna", rclean, RNA), ("dna", wclean, DNA)):
         allocation_scope = source + "; Online Methods, Library preparation and sequencing"
         selected = g.product(prefix + "_xt_input", "Selected 1–5 ng of purified amplified material",
@@ -265,17 +267,28 @@ def protocol_graph():
                      MaterialKind.OLIGO, source=guide)
         i7 = g.input(prefix + "_xt_i7", "Nextera XT i7 primer contribution; member unassigned",
                      MaterialKind.OLIGO, source=guide)
-        pcr_mix = g.input(prefix + "_xt_pcr_mix", "Nextera PCR Master Mix polymerase contribution",
-                          MaterialKind.CATALYST, source=guide)
+        pcr_mix = g.input(prefix + "_xt_pcr_mix", "Nextera PCR Master Mix stock",
+                          MaterialKind.MOLECULAR, source=mix_source, inferred=True)
+        polymerase = g.product(prefix + "_xt_polymerase", "Polymerase in Nextera PCR Master Mix",
+                               MaterialKind.CATALYST, inferred=True)
+        nucleotides = g.product(prefix + "_xt_nucleotides", "Nucleotides in Nextera PCR Master Mix",
+                                MaterialKind.MOLECULAR, inferred=True)
+        graph_buffer = g.product(prefix + "_xt_pcr_buffer", "Buffer in Nextera PCR Master Mix",
+                                 MaterialKind.CONDITION, inferred=True)
+        g.react(prefix + "_xt_mix_inventory", "INFERRED — identify PCR master-mix roles",
+                StepKind.GENERIC, ((pcr_mix, InputRole.TEMPLATE),),
+                (polymerase, nucleotides, graph_buffer), changes_molecule=False, source=mix_source)
         duplex = Scene.duplex(
             [Segment("Unassigned library sequence", "XXXX", placeholder=True, inferred=True)],
             label="INFERRED — selected indexed library duplex",
         )
+        g.declare_reviewed_scope((pcr_mix.id, prefix + "_xt_mix_inventory"), mix_source)
         amplified = g.product(prefix + "_xt_amplified", "Indexed " + prefix + " preparation",
                               MaterialKind.MOLECULAR, state=duplex, inferred=True)
         g.react(prefix + "_xt_pcr", "Amplify and index the neutralized fragments", StepKind.PCR,
                 ((stopped, InputRole.TEMPLATE), (i5, InputRole.STRUCTURAL),
-                 (i7, InputRole.STRUCTURAL), (pcr_mix, InputRole.CATALYST)), (amplified,),
+                 (i7, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST),
+                 (nucleotides, InputRole.STRUCTURAL), (graph_buffer, InputRole.CONDITION)), (amplified,),
                 geometry=PCRGeometry.unavailable(
                     stopped.state,
                     reason="This input is the neutralized tagmentation preparation from the selected "
@@ -292,7 +305,7 @@ def protocol_graph():
         g.discard(removed, "Outside the library eluate; exact partition remains unassigned.")
         g.declare_reviewed_scope(tuple(prefix + suffix for suffix in (
             "_xt_transposase", "_xt_oligos", "_xt_buffer", "_xt_tagment", "_xt_stop",
-            "_xt_neutralize", "_xt_i5", "_xt_i7", "_xt_pcr_mix", "_xt_pcr",
+            "_xt_neutralize", "_xt_i5", "_xt_i7", "_xt_pcr",
             "_xt_cleanup_beads", "_xt_cleanup", "_library",
         )), source + "; " + guide)
         peer_state = molecule("Independent indexed library populations",

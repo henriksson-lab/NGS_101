@@ -262,14 +262,43 @@ def protocol_graph():
                     statement="The dated guide specifies blunt stem-loop ligation to the genomic "
                               "5′ end and a remaining nick at the genomic 3′ end. These local "
                               "windows are conditional on that kit-family reconstruction."))
-    kit_mix = graph.input("kit_amplification", "ThruPLEX extension/cleavage/index-amplification reagents reference", MaterialKind.CATALYST, inferred=True)
-    kit_fwd = graph.input("kit_forward", "conditional kit forward primer reference", MaterialKind.OLIGO, state=Construct([role("unassigned kit forward primer", inferred=True)]), inferred=True)
-    kit_rev = graph.input("kit_reverse", "conditional kit reverse/index primer reference", MaterialKind.OLIGO, state=Construct([role("unassigned kit reverse primer", inferred=True)]), inferred=True)
+    guide = "QAM-108-003 September 2016, §D.III, stages 1–5"
+    kit_mix = graph.input("kit_amplification", "Prepared Library Amplification Master Mix",
+                          MaterialKind.CATALYST, inferred=True)
+    kit_index = graph.input("kit_index_mix", "Selected indexing reagent supplied separately",
+                            MaterialKind.MOLECULAR, inferred=True)
+    kit_fwd = graph.product("kit_forward", "Forward primer role in the indexing reagent",
+                            MaterialKind.OLIGO, inferred=True)
+    kit_rev = graph.product("kit_reverse", "Reverse/index primer role in the indexing reagent",
+                            MaterialKind.OLIGO, inferred=True)
+    graph.react("kit_index_roles", "INFERRED — identify primer roles in the selected indexing reagent",
+                StepKind.GENERIC, ((kit_index, InputRole.TEMPLATE),), (kit_fwd, kit_rev),
+                changes_molecule=False, source=guide)
+    opened = Scene.duplex([joined_stem, joined_dna],
+                          label="INFERRED — extended, opened adapter-bearing duplex")
+    opened.note("top", "The guide specifies extension and stem-loop cleavage before indexing. "
+                       "The strand ends, cleavage positions and displayed widths are unassigned.")
+    extended = graph.product("kit_extended", "Opened library intermediate before indexing",
+                             MaterialKind.MOLECULAR, state=opened, inferred=True)
+    carried_mix = graph.product("kit_carried_mix", "Amplification master mix carried in the same tube",
+                               MaterialKind.CATALYST, inferred=True)
+    carried_fwd = graph.product("kit_carried_forward", "Forward primer role carried in the same tube",
+                               MaterialKind.OLIGO, inferred=True)
+    carried_rev = graph.product("kit_carried_reverse", "Reverse primer role carried in the same tube",
+                               MaterialKind.OLIGO, inferred=True)
+    graph.react("kit_extend_open", "INFERRED — extend templates and open stem loops before cycling",
+                StepKind.EXTENSION,
+                ((kit_ligated, InputRole.TEMPLATE), (kit_mix, InputRole.CATALYST),
+                 (kit_fwd, InputRole.STRUCTURAL), (kit_rev, InputRole.STRUCTURAL)),
+                (extended, carried_mix, carried_fwd, carried_rev), source=guide)
     library = graph.product("library", "i-BLESS sequencing library", MaterialKind.LIBRARY, state=FINAL_LIBRARY)
-    graph.react("kit_amplify", "INFERRED — dated guide reference: extension, cleavage and indexed amplification", StepKind.PCR,
-                ((kit_ligated, InputRole.TEMPLATE), (kit_mix, InputRole.CATALYST), (kit_fwd, InputRole.STRUCTURAL), (kit_rev, InputRole.STRUCTURAL)), (library,),
-                geometry=PCRGeometry.unavailable(kit_ligated.state,
-                    reason="Conditional September 2016 guide reference; study index product/member, whole primer identities and binding geometry remain unassigned."))
+    graph.react("kit_amplify", "INFERRED — index and amplify the opened library in the same tube",
+                StepKind.PCR,
+                ((extended, InputRole.TEMPLATE), (carried_mix, InputRole.CATALYST),
+                 (carried_fwd, InputRole.STRUCTURAL), (carried_rev, InputRole.STRUCTURAL)),
+                (library,), source=guide, geometry=PCRGeometry.unavailable(
+                    extended.state, reason="Conditional September 2016 guide reference. The study "
+                    "index product/member, whole primer identities and binding geometry remain open."))
     graph.sequence(library, SequencingPlan(library=FINAL_LIBRARY, acquired_roles=ACQUIRED_ROLES,
                     read_lengths=READ_LENGTHS,
                     read_uses={role: "Remove tags and map proximal-tagged reads"
@@ -283,7 +312,8 @@ def protocol_graph():
         "insert_forward", "insert_reverse", "insert_polymerase", "insert_pcr", "insert_cleanup",
         "purify_insert", "xhoi", "trim_tags"), "i-BLESS Methods labeling paragraph and Supplementary Table 4; unresolved implementation choices explicitly marked")
     graph.declare_reviewed_scope(("kit_repair_reagent", "kit_repair", "kit_adapter", "kit_ligase",
-        "kit_ligate", "kit_amplification", "kit_forward", "kit_reverse", "kit_amplify", "library"),
+        "kit_ligate", "kit_amplification", "kit_index_mix", "kit_index_roles", "kit_forward",
+        "kit_reverse", "kit_extend_open", "kit_amplify", "library"),
         "QAM-108-003 September 2016 guide Principle/Workflow; conditional reference, not assigned historical study revision")
     return graph.require_publishable()
 

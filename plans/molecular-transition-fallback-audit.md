@@ -5354,3 +5354,10 @@ Check whether the source distinguishes analytical and production aliquots,
 and track the source-supported precursor interval through each modeled
 product. Keep conditional daughter boundaries and native primer contacts
 explicitly unresolved where the defining and delegated methods leave them open.
+
+### Checkpoint 9520 distinguish the first copy from its reciprocal PCR template
+
+Check whether a supported primer contact is on the retained first strand or
+on a copy made during cycling. Use strand-contact geometry when the retained
+input supports it. Keep mixed primer stocks and kit components tied to their
+respective branch and retain the evidence limits on complete amplification.

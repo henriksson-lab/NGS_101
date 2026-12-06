@@ -3,11 +3,11 @@ from dataclasses import replace
 from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
-from chemdraw import (Scene, Segment, feature, iupac_complement, revcomp,
+from chemdraw import (Construct, Scene, Segment, feature, iupac_complement, revcomp,
                       workflow_from_protocol_graph, workflow_panel)
-from circular import CircularizationGeometry
-from protocol_model import closed_circle, role
-from pcr import PCRGeometry
+from circular import CircularizationGeometry, circularize_ssdna
+from protocol_model import role
+from pcr import PCRGeometry, PCRStrandContact, StrandPCRGeometry
 from page import head,info
 
 PAGE_FILE = "flash.html"
@@ -126,8 +126,11 @@ def protocol_graph():
     b.clean('cdna_column','SourceZymo150ulbinding/300ulEtOH/elute6.5ul',state=precursor)
     b.aliquot('circle_input','Actual6of6.5ulcDNAeluate','Actual6ulforcircle',
               'Actual.5uluntransferredcDNAeluate',state=precursor)
-    circle = closed_circle('Representative FLASH cDNA circle', parts,
-                           closure_label='INFERRED — cDNA 3′ end joined to the first DNA arm')
+    circle = circularize_ssdna(
+        Construct(parts, 'INFERRED — representative FLASH cDNA circle'),
+        five_prime_phosphate=precursor.strands['cDNA'].mod5 == 'phosphate',
+        three_prime_oh=precursor.strands['cDNA'].mod3 == 'OH',
+    )
     circ = b.op('circle', 'INFERRED — close the compatible first-strand cDNA',
                 S.CIRCULARIZATION,
                 (b.cat('circligase','Actual.5ulCircLigaseII'),
@@ -143,17 +146,22 @@ def protocol_graph():
     prod = g.product('production_aliquot', 'Actual9ulcircleforproductionPCR', K.MOLECULAR, state=circle)
     g.react('circle_allocation', 'SelectedsourceqPCRguidedroute1ulqPCR/9ulproduction', S.SPLIT,
             ((circ,R.TEMPLATE),), (q,prod), changes_molecule=False)
+    analytical_forward = Construct(
+        oligo_scene('410a').strands['oligo'].segs, 'Table S1 analytical primer 410a')
     qpf = g.input('qpcr_410a', 'Analytical primer 410a', K.OLIGO,
-                  state=oligo_scene('410a'), chemical_state={'source_ordering': SOURCE_ORDERINGS['410a']})
+                  state=analytical_forward)
     qpr = g.input('qpcr_410b', 'Analytical primer 410b', K.OLIGO,
                   state=oligo_scene('410b'), chemical_state={'source_ordering': SOURCE_ORDERINGS['410b']})
+    contact = PCRStrandContact('circle', qpf.id, analytical_forward, len(LEFT))
     qpcr_pol = g.input('qpcr_polymerase', 'Analytical qPCR polymerase contribution', K.CATALYST)
     qdone = g.product('qpcr_readout', 'Products of the separate cycle-estimating qPCR', K.MOLECULAR)
     g.react('qpcr', 'Amplify the separate circular cDNA aliquot for quantification', S.PCR,
             ((q, R.TEMPLATE), (qpf, R.STRUCTURAL), (qpr, R.STRUCTURAL), (qpcr_pol, R.CATALYST)),
-            (qdone,), geometry=PCRGeometry.unavailable(
-                q.state, reason='The two analytical primers are assigned by the source. '
-                                'The native contacts and analytical PCR products remain open.'))
+            (qdone,), geometry=StrandPCRGeometry(
+                q.state, (contact,),
+                'The Table S1 410a primer has a checked terminal contact on the '
+                'first DNA arm of the representative circularized cDNA. Full-length '
+                'cDNA recovery, the 410b landing and analytical products remain open.'))
     assay = g.product('qpcr_assessment', 'Measured analytical qPCR fraction', K.QC)
     cycles = g.product('production_cycle_choice', 'Production cycling decision from the measured Ct',
                        K.CONDITION)

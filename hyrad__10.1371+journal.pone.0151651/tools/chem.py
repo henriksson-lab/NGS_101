@@ -70,15 +70,19 @@ def target_ligation_product(blunted):
     return scene
 
 
-def target_pcr_reference():
+def target_pcr_reference(ligated=None):
     """Conditional filled target with the two source-local adapter bodies."""
-    p1_body, barcode = segments('P1.1')
+    if ligated is None:
+        p1_body, barcode = segments('P1.1')
+        insert = Segment('Target insert (symbolic length)', 'NNNNNNNN', placeholder=True)
+    else:
+        p1_body, barcode, insert = ligated.strands['joined'].segs
     p2_body = ORDERS['P2'][:-5]
     reverse = ORDERS['ILLPCR2_01']
     template = Construct([
         Segment(p1_body.name, p1_body.top, inferred=True),
         barcode,
-        Segment('Target insert (symbolic length)', 'NNNNNNNN', placeholder=True),
+        insert,
         Segment('Copied P2 body', revcomp(p2_body), inferred=True),
     ], name='Conditional filled target duplex')
     return PCRGeometry.exact(
@@ -221,15 +225,15 @@ def protocol_graph():
     tp1=anneal('target_p1','P1.1','P1.2','shotgun_p1')
     op('target_ligate','Source20ul/10DNA/1ul25uMP1/400UT4ligase16Covernight',((tp1,R.STRUCTURAL),inp('target_ligase','Actualfresh400UT4DNAligase',K.CATALYST,R.CATALYST),inp('target_lig_buffer','Actual1xT4ligasebuffer')),kind=S.LIGATION,state=target_ligation_product(x.state),geometry=AdapterLigationGeometry.known('blunt',x.state,tp1.state,statement='Source5P-treatedbluntDNArecipientandlocallypairedP1endclass; adapterchemicalendmods/fullsealedproductunassembled.'))
     clean('target_lig_clean', 'Purify ligated target DNA with 1× AMPure', state=x.state)
-    reference = target_pcr_reference()
+    reference = target_pcr_reference(x.state)
     filled = Scene.duplex(list(reference.template),
                           label='INFERRED — conditional filled target duplex')
     filled.note('top', 'Selected reference after P1 fill-in and P2 copying. The native insert and product population remain unresolved.')
     op('bst_fill','Source40ul/20DNA/12UBst/.25mMdNTPeach/ThermoPol37C20min',(inp('bst','Actual12UBstpolymerase',K.CATALYST,R.CATALYST),inp('bst_nts','Actual.25mMdNTPeach',K.MOLECULAR,R.STRUCTURAL),inp('bst_conditions','Actual1xThermoPolbuffer')),kind=S.EXTENSION,state=filled)
     alloc('target_pcr_input','Actual10ulof40ulBstfillstock','Actualnominal30ulBstfillstocknottransferred; fateunassigned')
-    g.annotate(DetailView(x.id, 'INFERRED — conditional target PCR contacts',
-                          reference.statement, state=reference))
     op('target_pcr','Source10ultemplate+15ulpreparedmix:5buffer/.2dNTP/2.5primerpair/.5UQ5;25cycles98C10s60C20s72C25s',pcr_supplies('target_pcr_mix','ONEactual15ulpreparedQ5PCRmix; exactlistedcomponentvolumes/balanceunassigned',True))
+    g.annotate(DetailView('target_pcr', 'INFERRED — conditional target PCR contacts',
+                          reference.statement, state=reference))
     alloc('target_gel_qc','ActualgelQCaliquotofPCR; amountunassigned',qc=True)
     clean('target_pcr_clean','Source.7xAMPure')
     alloc('target_pool_allocation','Actualequimolarsamplelibrarycontribution; amountunassigned')

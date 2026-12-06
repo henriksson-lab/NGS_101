@@ -9,7 +9,7 @@ from dataclasses import replace
 from protocol_model import molecule,role
 from adapter_ligation import AdapterLigationGeometry
 from chemdraw import Construct,MolecularState,Row,Scene,Segment,Workflow,feature,oligo,revcomp
-from pcr import PCRGeometry,PCRPrimer
+from pcr import PCRGeometry, PCRPrimer, PCRStrandContact, StrandPCRGeometry
 from protocol_graph import InputRole,MaterialKind,ProtocolGraph,StepKind,SequencingPlan,Terminal,Disposition,DetailView,Highlight
 seg=Segment
 CELL1=feature("gage_cell_round1","cell_barcode","combinatorial",group="gage_cell",part="ligation round 1",whitelist="96-well adapter set")
@@ -144,25 +144,6 @@ def p5_cap_geometry():
     return geometry, joined
 
 
-def capped_p5_landing():
-    tip, core, distal = p5_cap_parts(NEXTERA_P5_AD_F_TA, "TA")
-    # The primer's 3′ suffix begins on the cap's duplex core in the annealed view.
-    paired_template = core.top + distal.top[:-1]
-    footprint = revcomp(paired_template)
-    if not DNA_PRE_F.endswith(footprint):
-        raise ValueError("The printed Nextera-P5-pre-primer does not fit the representative cap")
-    site = Segment("capped-end primer site", paired_template, "me")
-    scene = Scene()
-    scene.strand("capped strand", [role("contact DNA flank"), tip, site,
-                                  Segment("distal terminal base", distal.top[-1:])],
-                 label="representative capped strand after PCR denaturation")
-    scene.anneal("pre-primer", [Segment("unpaired 5′ extension", DNA_PRE_F[:-len(footprint)]),
-                               Segment("3′ landing", footprint)], to="capped strand",
-                 pair=("3′ landing", site.name), unpaired=("unpaired 5′ extension",),
-                 label="Nextera-P5-pre-primer")
-    return scene
-
-
 def oligos():
  for name,seq,mods in (("BiodT-dT(20)VN RT primer",RT_DT,"/5Phos/; base 16 is /iBiodT/"),("BiodT random-hexamer RT primer",RT_RANDOM,"/5Phos/; base 16 is /iBiodT/"),("RNA-ligation linker-1",RNA_LINKER1,""),("RNA-ligation linker-2",RNA_LINKER2_RNA,"RNA"),("RNA Ligation-1-blocker","CGAAGTCAGTGTCCTGTC",""),("Round1_01",RNA_R1_LEFT+RNA_R1_BC+RNA_R1_RIGHT,"/5Phos/"),("Round2_01",RNA_R2_LEFT+"N"*10+RNA_R2_BC+RNA_R2_RIGHT,""),("Post-TdT-PolyC12-S",POST_TDT_POLYC,""),("Post-TdT-P5(T7)-primer",POST_TDT_P5_T7,""),("Hi-C AD-1_F_1 (TNA)",DNA_AD1_F_TNA,"/5Phos/"),("Hi-C AD-1_R_1",DNA_AD1_R,"/5Phos/"),("Hi-C AD2 low A1",DNA_AD2_LO,""),("Hi-C AD2 high A1",DNA_AD2_HI,""),("Nextera-P5-AD-F-TNA",NEXTERA_P5_AD_F_TNA,"/5Phos/"),("Nextera-P5-AD-F-TA",NEXTERA_P5_AD_F_TA,"/5Phos/"),("Nextera-P5-AD-R",NEXTERA_P5_AD_R,""),("Nextera-P5-pre-primer",DNA_PRE_F,""),("TruSeq-P7-pre-P-S",DNA_PRE_R,""),("Nextera-P5-2A",DNA_FINAL_F,""),("TruSeq-8bp-R1",DNA_FINAL_R,""),("TruSeq-F-L-1",RNA_FINAL_F,""),("Nextera-P7-6A",RNA_FINAL_R,"")):
   yield oligo(name,[Segment(name,seq,placeholder=any(x in seq for x in "N"))],mods=mods)
@@ -281,15 +262,20 @@ def protocol_graph():
             (capped,),geometry=AdapterLigationGeometry.known(
                 cap_geometry.kind, dna.state, *cap_geometry.scenes, statement=cap_geometry.statement))
     capped=cleanup(g,"dna_ligation",capped,"80µlAMPure")
-    g.annotate(DetailView(capped.id, "Local Nextera-P5 preamplification primer landing",
-                         "INFERRED — the printed primer binds the installed cap after "
-                         "denaturation. The opposite primer site on the same native "
-                         "contact molecule remains unassigned.",
-                         state=capped_p5_landing()))
-    df=g.input("dna_pre_f","Nextera-P5-pre-primer",MaterialKind.OLIGO,state=Construct([Segment("DNApreF",DNA_PRE_F)]))
+    dna_pre_forward = Construct([Segment("DNApreF", DNA_PRE_F)],
+                                 name="Nextera-P5-pre-primer")
+    df=g.input("dna_pre_f","Nextera-P5-pre-primer",MaterialKind.OLIGO,state=dna_pre_forward)
+    _, cap_core, cap_distal = capped.state.strands["TA"].segs[1:]
+    cap_contact = PCRStrandContact("TA", df.id, dna_pre_forward,
+                                   len(cap_core) + len(cap_distal) - 1)
+    dna_pre_geometry = StrandPCRGeometry(
+        capped.state, (cap_contact,),
+        "INFERRED — the printed pre-primer pairs to the retained representative TA-cap "
+        "strand. The opposite site and its same-molecule linkage remain unresolved.",
+    )
     dr=g.input("dna_pre_r","TruSeq-P7-pre-P-S",MaterialKind.OLIGO,state=Construct([Segment("DNApreR",DNA_PRE_R)]))
     dna_pre=g.product("dna_preamp","preamplified contact DNA",MaterialKind.MOLECULAR,state=dna_scene("pre-amplified contact DNA"))
-    g.react("amplify_dna_pre","Pre-amplify contact DNA9cycles98/60/65°C",StepKind.PCR,((capped,InputRole.TEMPLATE),(df,InputRole.STRUCTURAL),(dr,InputRole.STRUCTURAL),(q5,InputRole.CATALYST)),(dna_pre,),geometry=PCRGeometry.unavailable(capped.state,reason="The P5 cap landing is shown on the precursor. The paired pre-PCR reference with the opposite site remains unassigned."))
+    g.react("amplify_dna_pre","INFERRED local contact — pre-amplify contact DNA9cycles98/60/65°C",StepKind.PCR,((capped,InputRole.TEMPLATE),(df,InputRole.STRUCTURAL),(dr,InputRole.STRUCTURAL),(q5,InputRole.CATALYST)),(dna_pre,),geometry=dna_pre_geometry)
     dna_pre=cleanup(g,"dna_pre",dna_pre,"0.75×AMPure;42µl elution")
     rna_pre=cleanup(g,"rna_pre",rna_pre,"0.8×AMPure;32µl elution")
     for prefix,stock,final,primers,fs,rs,mass,recipe in (

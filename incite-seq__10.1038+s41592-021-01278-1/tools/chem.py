@@ -111,13 +111,27 @@ def protocol_graph():
     g.react('tag_aliquots','Actual6ulHTO+6ulADT aliquots fromsame24ulstock',S.SPLIT,((tags,R.TEMPLATE),),(h,d,r));g.mark_terminal(Terminal(r.id,Disposition.UNRESOLVED,'Actualunusedtagstock.'))
     libs=[('gex',a)]
     for name,part in [('hto',h),('adt',d)]:
-        forward=add(g,name+'_forward','Forward primer component of the '+name.upper()+' index mix',K.OLIGO)
-        reverse=add(g,name+'_reverse','Reverse primer component of the same '+name.upper()+' index mix',K.OLIGO)
-        catalyst=add(g,name+'_polymerase','Polymerase component of NEBNext 2× M0541L',K.CATALYST,R.CATALYST)
+        pcr_source = 'Published inCITE-seq Methods, HTO/ADT library construction'
+        index_stock = g.input(name+'_index_mix', name.upper()+' index primer mix',
+                              K.MOLECULAR, source=pcr_source)
+        forward = g.product(name+'_forward', 'Forward primer contribution', K.OLIGO)
+        reverse = g.product(name+'_reverse', 'Reverse primer contribution', K.OLIGO)
+        g.react(name+'_index_mix_inventory', 'Identify the primer roles in this index mix',
+                S.GENERIC, ((index_stock,R.TEMPLATE),), (forward,reverse),
+                source=pcr_source, changes_molecule=False)
+        master_mix = g.input(name+'_master_mix', 'NEBNext 2× Master Mix (M0541L) for this PCR',
+                             K.MOLECULAR, source=pcr_source)
+        catalyst = g.product(name+'_polymerase', 'Polymerase in the NEBNext master mix', K.CATALYST)
+        other_components = g.product(name+'_master_mix_components',
+                                     'Other components of the same NEBNext master mix', K.MOLECULAR)
+        g.react(name+'_master_mix_inventory', 'Identify co-present master mix contributions',
+                S.GENERIC, ((master_mix,R.TEMPLATE),), (catalyst,other_components),
+                source=pcr_source, changes_molecule=False)
         amplified=g.product(name+'_index_pcr_product','Amplified '+name.upper()+' library and reaction companions',
                             K.MOLECULAR)
         g.react(name+'_index_pcr','Index the separate '+name.upper()+' aliquot in the reported 21-cycle PCR',
-                S.PCR,((part,R.TEMPLATE),forward,reverse,catalyst),(amplified,),
+                S.PCR,((part,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL),
+                       (catalyst,R.CATALYST),(other_components,R.STRUCTURAL)),(amplified,),
                 geometry=PCRGeometry.unavailable(part.state,reason='The study names the modality-specific index mix. Exact oligos and precursor footprints remain unresolved.'))
         part=cleanup(g,name+'_cleanup','Source2xSPRI10min/5minmagnet/2xethanol/elute20ulEB',amplified);libs.append((name,part))
     chosen=[]

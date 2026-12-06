@@ -2,8 +2,9 @@
 from pathlib import Path
 import sys
 H=Path(__file__).resolve().parent; sys.path[:0]=[str(H),str(H.parents[1]/"lib")]
-import chem  # construction validates the final library and primer sites
+import chem
 from checks import Check
+chem.protocol_graph()  # Validate the modeled reaction and sequencing states.
 c=Check()
 # Supplementary Table 3 transcriptions (common tails and one complete locus set).
 c("forward primer adaptor tail", chem.FORWARD_TAIL,

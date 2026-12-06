@@ -154,19 +154,21 @@ def protocol_graph_for(high_mw=False):
                               'DNA. The SOLiD 4 guide supports a blunt duplex interface at kit-reference '
                               'scope; the historical adapter strands and complete seals remain open.'))
         x = tagged
-    finish_reference = 'Applied Biosystems SOLiD 4 guide PN 4445673B, Chapter 2, p. 33'
+    finish_reference = 'Applied Biosystems SOLiD 4 guide PN 4445673B, Chapter 2, Fig. 4 (p. 15) and p. 33'
     primer1 = g.input('solid_pcr_primer1', 'Library PCR Primer 1', K.OLIGO,
                       source=finish_reference, inferred=True)
     primer2 = g.input('solid_pcr_primer2', 'Library PCR Primer 2', K.OLIGO,
                       source=finish_reference, inferred=True)
     mix = g.input('solid_pcr_mix', 'Platinum PCR Amplification Mix', K.CATALYST,
                   source=finish_reference, inferred=True)
-    precursor = Scene()
-    precursor.strand('Representative adapter-bearing fragment', [
-        Segment('P1 region', '[P1]', placeholder=True),
-        Segment('mapped genomic DNA', '[genomic DNA]', placeholder=True),
-        Segment('P2 region', '[P2]', placeholder=True),
-    ])
+    precursor = Scene.duplex([
+        Segment('P1 region', 'XXXX', placeholder=True),
+        Segment('mapped genomic DNA', 'XXXXXXXX', placeholder=True),
+        Segment('P2 region', 'XXXX', placeholder=True),
+    ], label='INFERRED — nick-translated P1/P2 fragment in the SOLiD 4 guide')
+    precursor.note('top', 'Figure 4 shows PCR Primer 1 and PCR Primer 2 facing inward '
+                          'from the P1 and P2 arms of the reference duplex. Widths here '
+                          'are symbolic, and the historical study reagent revision is unassigned.')
     translated = g.product('nick_translation_product', 'Nick-translated library mixture',
                            K.MOLECULAR, state=precursor, inferred=True)
     carried_primer1 = g.product('translated_primer1', 'Co-present Library PCR Primer 1 from the same reaction',

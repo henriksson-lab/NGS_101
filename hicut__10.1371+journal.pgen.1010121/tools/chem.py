@@ -185,9 +185,11 @@ def protocol_graph():
     f=g.input('universal_i5','Actual2ulsourceuniversal i5',K.OLIGO,state=primer_scene('i5'));i=g.input('indexed_i7','Actualsource10uMi7primer, VOLUMEunassigned/notassumed2ul; studyindexunassigned',K.OLIGO,state=primer_scene('i7'))
     pm=components('pcr_master','ONEactual25ulCUTANAHighFidelity2xPCRMasterMix',[
         ('polymerase',K.CATALYST,R.CATALYST,'ActualPCRpolymeraseclasscopresentinsame25ulstock'),('nts',K.MOLECULAR,R.STRUCTURAL,'ActualPCRnucleotideclasscopresentinsame25ulstock'),('conditions',K.CONDITION,R.CONDITION,'ActualPCRbufferco-componentsinsame25ulstock')])
-    prepared = Scene()
-    prepared.strand('prepared DNA', [role('post-fill tagmented fragments and possible other DNA')],
-                    label='DNA mixture after initial fill-in and extension')
+    prepared = Scene.duplex(
+        x.state.strands['top'].segs,
+        label='Representative genomic interval retained after the initial fill-in',
+    )
+    prepared.note('top', 'The native tag sequence and post-fill adapter boundaries remain open.')
     primers = ((f,R.STRUCTURAL),(i,R.STRUCTURAL))
     for primer in (f, i):
         prepared.strand(primer.id, primer.state.strands['primer'].segs,
@@ -206,10 +208,10 @@ def protocol_graph():
     op('pcr', 'Amplify in the same mixture: 98°C 45 s, then 18 cycles at 98°C 15 s, '
               '60°C 10 s and 72°C 1 min',
        tuple(carried), kind=S.PCR,
-       state=Scene.duplex([
-           Segment('Indexed DNA library architecture unresolved', '[Indexed DNA library architecture unresolved]', placeholder=True),
-       ], label='Paired amplified DNA; sequence and size unassigned',
-        unpaired=("Indexed DNA library architecture unresolved'",)),
+       state=Scene.duplex(
+           filled.state.strands['top'].segs,
+           label='Paired amplified genomic interval; indexed arms unassigned',
+       ),
        geometry=PCRGeometry.unavailable(
            filled.state, reason='The primer arms and their possible local contacts are shown separately. '
                             'The actual post-fill strand ends and both occupied contact sites remain unresolved.'))
