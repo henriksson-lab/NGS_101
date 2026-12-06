@@ -82,6 +82,20 @@
   "conclusion": "Illumina Rev. A kit workflow and COMPARE-MS reagent origin documented; exact sequence evidence for a visible MiGS workflow step remains open.",
   "bounded_checks": [
     {
+      "round": "post-6860",
+      "reviewer": "checkpoint_6860_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Legacy MiGS preparation and independent PCR stock components",
+      "locations": "Published PMC2811030 Methods line 48 and original Illumina 11257047 Rev. A PCR procedure pp. 11–12",
+      "findings": "Add the separately named reference Phusion buffer to the adapter-modified fragment PCR inventory. Maintain dated guide scope.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact study kit lot and occupied GAII adapter and primer features remain open."
+      ],
+      "verification": "18 scoped checks and built preview."
+    },
+    {
       "round": "2026-10-28-expansion-round05",
       "reviewer": "expansion_dna_round05",
       "date": "2026-10-28",

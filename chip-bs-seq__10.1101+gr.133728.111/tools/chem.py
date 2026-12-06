@@ -182,18 +182,40 @@ def protocol_graph():
         sample = recover(branch + '_epitect_elute', desulfonated,
                          'INFERRED — Wash and elute converted DNA from the EpiTect column')
         sample, cycles = diagnostic(branch + '_post_qc', sample, ' after bisulfite')
-        pcr_input = g.product(branch + '_pcr_input', 'Source24µl across eight3µl preparative PCR aliquots', K.MOLECULAR, state=sample.state)
+        pcr_input = g.product(branch + '_pcr_input', 'Representative 3 µL preparative PCR aliquot',
+                              K.MOLECULAR, state=sample.state)
+        peer_templates = g.product(branch + '_pcr_peer_templates', 'Seven separately allocated 3 µL PCR aliquots',
+                                   K.MOLECULAR, state=sample.state)
         backup = g.product(branch + '_backup', 'Source untransferred bisulfite DNA after diagnostic consumption and24ul preparative allocation; remaining volume unassigned, stored−80C', K.MOLECULAR)
-        g.react(branch + '_pcr_split', 'Retain backup separately from preparative PCR aliquots', S.SPLIT, ((sample, R.TEMPLATE),), (pcr_input, backup))
+        g.react(branch + '_pcr_split', 'Retain backup separately from preparative PCR aliquots', S.SPLIT, ((sample, R.TEMPLATE),), (pcr_input, peer_templates, backup))
         g.mark_terminal(Terminal(backup.id, Disposition.STORED, 'Source backup stored at−80°C; not chemically destroyed or added to the library.'))
         f = g.input(branch + '_lpx1', 'Source Illumina LPX1.1; full body unreviewed', K.OLIGO)
         r = g.input(branch + '_lpx2', 'Source Illumina LPX2.1; full body unreviewed', K.OLIGO)
         nts=g.input(branch+'_pcr_nt','Actual0.25mMeachdNTP for each25ul preparativePCR; stockcount unassigned',K.MOLECULAR)
         buffer=g.input(branch+'_pcr_buffer','Actual1xTurboCx buffer for preparativePCR',K.CONDITION)
         enzyme = g.input(branch + '_polymerase', 'Source1.25UPfuTurboCx Hotstart per25ul preparative reaction; cycle count chosen from analytical gels, not universally22', K.CATALYST)
-        product = g.product(branch + '_pcr', 'Actual eight-PCR reaction collection with new DNA, residual original templates/carrier and reagents; no one-product cloning', K.MOLECULAR)
-        g.react(branch + '_amplify', 'Source allocate3ul per eight independent25ul preparativePCR reactions BEFORE amplification; modified templates distinct from copies', S.PCR, ((pcr_input, R.TEMPLATE), (f, R.STRUCTURAL), (r, R.STRUCTURAL), (enzyme, R.CATALYST),(nts,R.STRUCTURAL),(buffer,R.CONDITION),
-                 (cycles,R.CONDITION)), (product,), geometry=PCRGeometry.unavailable(pcr_input.state, reason='Exact historical LPX primers, methylated adapter topology and full product strands unreviewed.'))
+        pcr_source = 'Published PMC3371717 Methods, ChIP-BS post-bisulfite amplification, line 150'
+        pcr_products = []
+        extra_inputs = ((f, R.STRUCTURAL), (r, R.STRUCTURAL), (enzyme, R.CATALYST),
+                        (nts, R.STRUCTURAL), (buffer, R.CONDITION), (cycles, R.CONDITION))
+        for suffix, template, label in (
+            ('', pcr_input, 'Amplify the representative preparative aliquot'),
+            ('_peers', peer_templates, 'Amplify the seven remaining aliquots separately'),
+        ):
+            output = g.product(branch + '_amplified' + suffix, label + '; copies and residual material',
+                               K.MOLECULAR)
+            pcr_products.append(output)
+            g.react(branch + '_amplify' + suffix, label, S.PCR,
+                    ((template, R.TEMPLATE), *extra_inputs), (output,),
+                    source=pcr_source, geometry=PCRGeometry.unavailable(
+                        template.state, reason='Exact historical LPX primers, methylated adapter topology '
+                                               'and full product strands remain unreviewed.'))
+        product = g.product(branch + '_pcr', 'Eight preparations entering the MinElute workup',
+                            K.MOLECULAR)
+        g.react(branch + '_collect_pcrs', 'Track the completed preparations for purification',
+                S.GENERIC, tuple((result, R.TEMPLATE) for result in pcr_products), (product,),
+                changes_molecule=False, source=pcr_source)
+        g.declare_reviewed_scope((branch + '_amplify_peers', branch + '_collect_pcrs'), pcr_source)
         minelute = 'QIAGEN MinElute Handbook 03/2008, PCR Purification Kit spin protocol, pp. 18–19'
         bound_pcr = recover(branch + '_column_bound', product,
                             'INFERRED — load the PCR product with PB and retain DNA on MinElute',

@@ -191,11 +191,27 @@ def protocol_graph():
         S.PCR, ((filled,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(taq,R.CATALYST),
                 (nts,R.STRUCTURAL),(other,R.STRUCTURAL)), (copied,), geometry=copy_contacts)
     copied=recover('pcr_cleanup',copied,'Source PCRcleanup,30µl final elution;no fragment-size excision')
-    copied=qc('experion',copied,'Source1µl Experion assay;dimer-size assessment is not molecular size selection')
+    assessment_source = SOURCE + ' Main Methods line 107; Supplemental Figures S1 and S2'
+    assay = g.product('experion_assay', 'One µL analytical aliquot for Experion', K.QC)
+    retained = g.product('experion', 'Library stock after the one µL analytical withdrawal',
+                         K.MOLECULAR, state=copied.state)
+    g.react('experion_allocate', 'Separate the Experion aliquot from the production library',
+            S.SPLIT, ((copied, R.TEMPLATE),), (retained, assay), source=assessment_source)
+    copied = retained
+    analyzer = g.input('experion_analyzer', 'Bio-Rad Experion automated electrophoresis',
+                       K.CONDITION, source=assessment_source)
+    analyzed = g.product('experion_analyzed', 'Analyzed library aliquot', K.QC)
+    result = g.product('experion_result', 'Observed adapter-dimer and library fragment size profile',
+                       K.CONDITION)
+    g.react('measure_experion', 'Measure adapter dimers and fragment size in the separate aliquot',
+            S.GENERIC, ((assay, R.TEMPLATE), (analyzer, R.CONDITION)), (analyzed, result),
+            changes_molecule=False, source=assessment_source)
+    g.mark_terminal(Terminal(analyzed.id, Disposition.QC, 'Analytical material outside the retained stock.'))
+    g.declare_reviewed_scope((analyzer.id, 'measure_experion'), assessment_source)
     accepted=g.product('accepted_stock','Accepted GBS stock; composition and residual species unassigned',K.LIBRARY,
                        state=copied.state,inferred=True)
     g.react('assessment','Accept the library for sequencing or reconstruct a new library if excess dimers are detected',
-            S.GENERIC,((copied,R.TEMPLATE),),(accepted,),changes_molecule=False)
+            S.GENERIC,((copied,R.TEMPLATE),(result,R.CONDITION)),(accepted,),changes_molecule=False)
     lib=g.product('library','Selected sequencing contribution from accepted GBS stock; volume unassigned',K.LIBRARY,
                   state=accepted.state,inferred=True)
     rest=g.product('loading_remainder','Untransferred library stock; presence, volume and fate unassigned',K.LIBRARY)
@@ -234,7 +250,11 @@ def selftest():
     c('Homotypic copies remain limited-readout classes',NickedFragment(('barcode','barcode')).selected_copy().source_readout_class,'homotypic source limited-readout class')
     c('Source adapters have no5prime phosphate',tuple(s.mod5 for sc in (barcode_adapter(),common_adapter()) for s in sc.strands.values()),('OH',)*4)
     c('Ligation consumes the same already-adapter-bearing mixture',{x.role for x in g.steps['ligate'].inputs if x.material=='digest'},{R.TEMPLATE,R.STRUCTURAL})
-    c('Experion aliquot is QC rather than production',g.terminals['experion_assay'].disposition,Disposition.QC)
+    c('Assayed Experion aliquot remains outside production',
+      g.terminals['experion_analyzed'].disposition, Disposition.QC)
+    c('Library acceptance uses the separate Experion observation',
+      [(port.material, port.role) for port in g.steps['assessment'].inputs],
+      [('experion', R.TEMPLATE), ('experion_result', R.CONDITION)])
     c('Ligation ATP and enzyme derive from same actual added solution',tuple(g.producer_of(k).id for k in ('ligase','ligation_atp')),('ligation_components','ligation_components'))
     c('Library acceptance uses the non-assayed stock',g.steps['assessment'].inputs[0].material,'experion')
     c('Library acceptance precedes loading',g.steps['loading_allocate'].inputs[0].material,'accepted_stock')

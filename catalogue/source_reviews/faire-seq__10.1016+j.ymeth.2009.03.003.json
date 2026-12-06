@@ -88,6 +88,20 @@
   "conclusion": "Capped first source pass; source versions explicit. Not a complete independent two-reader review or accepted absence finding.",
   "bounded_checks": [
     {
+      "round": "post-6860",
+      "reviewer": "checkpoint_6860_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native FAIRE genomic reads and density-track processing",
+      "locations": "Associated PMC2710428 Methods High-throughput sequencing lines 99–103 and DOI-matched publisher sections",
+      "findings": "Keep the reported 36-base read context and 200-base analytical extension separate from an exact instrument cycle mask.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Cultured-cell supplemental bench file remains inaccessible. Exact run recipe and occupied sequencing primer remain open."
+      ],
+      "verification": "Focused graph and render check and built preview."
+    },
+    {
       "round": "2026-10-28-expansion-round05",
       "reviewer": "expansion_dna_round05",
       "date": "2026-10-28",

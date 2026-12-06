@@ -34,7 +34,22 @@ def oligo_scene(name,seq,mod5='',mod3=''):
  s=Scene();s.strand(name,[Segment(name,seq)],mod5=mod5,mod3=mod3);return s
 
 def finish(g,x,limitation):
- lib=g.product('library','Source recovered sequencing preparation; complete molecular state unassembled',K.LIBRARY);g.react('library_identity','Source recovered sequencing library',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(acquired_roles=("Read 1", "Read 2"), read_lengths={"Read 1":100, "Read 2":100}, limitation=limitation));g.add_source_item(SourceItem('pending','Full source-specific substrate/adapter/end/read geometry and historical kit originals','Selected original scope only; ordinary unresolved work is not confirmed source absence.'));return g
+ acquisition_source = 'Ali et al. 2016, Sequencing, alignments, and coverage analysis, pp. 398–399'
+ platform = g.input('hiseq_2500', 'Illumina HiSeq 2500 for paired-end 100-base sequencing',
+                    K.CONDITION, source=acquisition_source)
+ lib = g.product('library', 'Recovered rainbow trout capture-library preparation at sequencing',
+                 K.LIBRARY, state=x.state)
+ g.react('library_identity', 'Submit the recovered capture library to HiSeq 2500', S.GENERIC,
+         ((x, R.TEMPLATE), (platform, R.CONDITION)), (lib,), changes_molecule=False,
+         source=acquisition_source)
+ g.declare_reviewed_scope((platform.id, 'library_identity', lib.id), acquisition_source)
+ g.sequence(lib, SequencingPlan(acquired_roles=('Read 1', 'Read 2'),
+                               read_lengths={'Read 1': 100, 'Read 2': 100},
+                               read_uses={'Read 1': 'extract_then_include', 'Read 2': 'extract_then_include'},
+                               limitation=limitation))
+ g.add_source_item(SourceItem('pending', 'Full source-specific substrate/adapter/end/read geometry and historical kit originals',
+                             'Selected original scope only; ordinary unresolved work is not confirmed source absence.'))
+ return g
 
 from illumina import P5,P7,TRUSEQ_READ1
 SOURCE='Published Genetics2016 main PMC4788223, NewRADMethods270–278/readlayout280–281/Fig1 caption151–152 (primary browser original; standard local acquisition blocked). TraditionalRAD comparator not imported.'
@@ -166,13 +181,15 @@ def render_page():
  from page import head, info
 
  title = "Rapture — private newRAD preparation preview"
+ graph = protocol_graph()
  return "\n".join((
      head(title), '<main class="wrap">', f"<h1>{title}</h1>",
      '<p><a href="01_chem.html">Research notes</a></p>',
      info("The representative SbfI junction shows how the compatible adapter "
           "can restore the site used for DNA release. The complete adapter order "
           "and historical downstream library geometry remain unresolved."),
-     workflow_panel(workflow_from_protocol_graph(protocol_graph(), "library")),
+     workflow_panel(workflow_from_protocol_graph(graph, "library")),
+     info(graph.sequencing['library'].limitation),
      "</main>",
  ))
 

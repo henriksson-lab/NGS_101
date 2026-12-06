@@ -250,8 +250,19 @@ def protocol_graph():
     g.mark_terminal(Terminal(rest.id, Disposition.UNRESOLVED,
                              "Optional pilot and later fate are unassigned."))
     x = preparative_pcr(g, chosen)
-    x=cleanup(g,'gel',x,'Source2%gel350–550bpband/QIAgel/elute50ulEB')
     run_source = 'Corrected published TCC Supplementary Information, pp. 44–45'
+    matrix = g.input('preparative_gel', '2% low-range agarose gel with SYBR Safe visualization',
+                     K.SELECTION, source=run_source)
+    excised = g.product('excised_library_band', 'Excised 350–550 bp TCC band',
+                        K.MOLECULAR, state=x.state)
+    rest = g.product('unselected_gel', 'Gel outside selected size interval', K.WASTE)
+    g.react('select_library_band', 'Excise the target region of the stained TCC gel',
+            S.SELECTION, ((x, R.TEMPLATE), (matrix, R.SELECTION)), (excised, rest),
+            changes_molecule=False, source=run_source)
+    g.discard(rest, 'Gel regions left outside the extracted band.')
+    g.declare_reviewed_scope((matrix.id, 'select_library_band'), run_source)
+    x = cleanup(g, 'gel', excised, 'Extract the excised TCC band with QIAgel and elute in EB',
+                state=excised.state)
     keep = g.product('library_qpcr_retained', 'Size-selected production stock', K.LIBRARY, state=x.state)
     aliquot = g.product('library_qpcr_assay', 'Separate library aliquot for quantification', K.QC)
     g.react('library_qpcr', 'Allocate a separate library aliquot for quantification', S.SPLIT,

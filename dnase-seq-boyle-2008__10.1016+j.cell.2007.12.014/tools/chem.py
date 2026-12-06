@@ -19,7 +19,8 @@ def mixture(*species):
 
 def cleanup(g, ident, source, x, state, *, library=False):
     condition = g.input(ident + '_condition', source, K.CONDITION)
-    out = g.product(ident + '_dna', 'recovered DNA', K.LIBRARY if library else K.MOLECULAR, state=state)
+    out = g.product(ident + '_dna', 'recovered DNA', K.LIBRARY if library else K.MOLECULAR,
+                    state=state, chemical_state=x.chemical_state)
     waste = g.product(ident + '_waste', 'physically removed fractions', K.WASTE)
     g.react(ident, source, S.CLEANUP, ((x, R.TEMPLATE), (condition, R.CONDITION)), (out, waste))
     g.discard(waste, 'Actual source-described physical separation; no complete-purity assumption.')
@@ -43,7 +44,7 @@ def render_page():
     from protocol_views import render_annotations
     parts.append(render_annotations(g, AnnotationSlot.AFTER_WORKFLOW))
     parts.extend(['<h2>Sequencing boundary</h2>',
-                  sp.diagram(FINAL_LIBRARY, SEQ_PRIMERS, caption=FINAL_CAPTION),
+                  sp.diagram(plan.library, plan.primers, caption=FINAL_CAPTION),
                   '<p>' + html.escape(SEQUENCING_UNAVAILABLE) + '</p>',
                   sp.read_content_table(plan.library, plan.primers, acquired_roles=plan.acquired_roles,
                                         unassigned_roles=plan.unassigned_roles, read_uses=plan.read_uses),
@@ -282,13 +283,15 @@ def protocol_graph():
         g.annotate(DetailView(adapted.id, 'INFERRED — ' + title, extension.statement,
                               state=extension.rows()))
     amplified = g.product('amplified', 'Linker-PCR products with a conditional amplicon view', K.MOLECULAR,
-                          state=Scene.duplex(list(FINAL_LIBRARY), label=FINAL_LIBRARY.name), inferred=True)
+                          state=Scene.duplex(list(FINAL_LIBRARY), label=FINAL_LIBRARY.name),
+                          chemical_state=FINAL_LIBRARY, inferred=True)
     g.react('pcr', 'INFERRED — selected product of PCR with the printed linker-specific primers', S.PCR, ((adapted,R.TEMPLATE),(forward,R.STRUCTURAL),(reverse,R.STRUCTURAL), (polymerase,R.CATALYST), (pcr,R.CONDITION)), (amplified,), geometry=PCRGeometry.unavailable(adapted.state, reason='See the conditional ordered copy reference. Native template continuity through the original linker junctions remains unassigned.'))
     page_source = 'Boyle et al., published Cell p. 320, Experimental Procedures'
     gel = g.input('page_selection_gel', 'Source PAGE separation matrix', K.SELECTION,
                   source=page_source)
     selected_band = g.product('page_selected_band', 'PCR library material selected from PAGE',
-                              K.MOLECULAR, state=amplified.state, inferred=True)
+                              K.MOLECULAR, state=amplified.state,
+                              chemical_state=amplified.chemical_state, inferred=True)
     excluded = g.product('page_excluded_fraction', 'Gel fractions outside the selected material',
                          K.WASTE)
     g.react('page_select', 'Separate the PCR material and select the library fraction',
@@ -301,9 +304,11 @@ def protocol_graph():
     acquisition_source = 'GSE8486 / GSM252783, CD4+ Solexa sequencing, and Cell Experimental Procedures'
     sequencing_primer = g.input(
         'solexa_seq_primer', 'Printed Solexa linker-I sequencing primer',
-        K.OLIGO, state=SEQUENCING_PRIMER, source=acquisition_source)
+        K.OLIGO, state=molecule('Solexa linker-I sequencing primer',
+                                (Segment('Printed primer', SEQUENCING_PRIMER),)),
+        source=acquisition_source)
     loaded = g.product('solexa_acquisition_library', 'Library in the reported Solexa sequencing context',
-                       K.LIBRARY, state=library.state, inferred=True)
+                       K.LIBRARY, state=library.state, chemical_state=library.chemical_state, inferred=True)
     solexa = g.input('solexa_instrument', 'Illumina Solexa sequencing platform',
                      K.CONDITION, source=acquisition_source)
     g.react('solexa_acquisition', 'Submit the recovered library for Solexa sequencing',
@@ -312,7 +317,7 @@ def protocol_graph():
             source=acquisition_source)
     g.declare_reviewed_scope((sequencing_primer.id, solexa.id, 'solexa_acquisition', loaded.id), acquisition_source)
     g.sequence(loaded, SequencingPlan(
-        library=FINAL_LIBRARY, primers=SEQ_PRIMERS,
+        library=loaded.chemical_state, primers=SEQ_PRIMERS,
         limitation='Study GEO GSE8486 identifies GSM252783 as the CD4+ Solexa sample. '
                    'The final article reports that Illumina and 454 used the same DNase I sample. '
                    'This pathway shows the Solexa context; the 454 finishing interface is unresolved. '

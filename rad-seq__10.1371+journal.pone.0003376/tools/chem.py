@@ -263,9 +263,12 @@ def protocol_graph():
             ((dna, R.TEMPLATE), (dilution, R.CONDITION)), (lib,), changes_molecule=False)
     submitted = g.product('solexa_submitted', 'Diluted RAD preparation submitted for Solexa acquisition',
                           K.LIBRARY, state=lib.state, inferred=True)
+    sequencer = g.input('solexa_instrument', 'Illumina Genome Analyzer (Solexa)',
+                        K.CONDITION, source=SOURCE)
     g.react('submit_solexa', 'Submit the diluted RAD library for acquisition',
-            S.GENERIC, ((lib,R.TEMPLATE),), (submitted,), changes_molecule=False)
-    g.declare_reviewed_scope(('submit_solexa', submitted.id), SOURCE)
+            S.GENERIC, ((lib, R.TEMPLATE), (sequencer, R.CONDITION)), (submitted,),
+            changes_molecule=False, source=SOURCE)
+    g.declare_reviewed_scope((sequencer.id, 'submit_solexa', submitted.id), SOURCE)
     g.sequence(submitted,SequencingPlan(
         library=daughter, acquired_roles=('Read 1',),
         limitation='Source Illumina Genome Analyzer/Solexa protocols. The genomic primer '

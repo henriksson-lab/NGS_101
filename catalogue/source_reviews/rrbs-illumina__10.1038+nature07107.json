@@ -247,5 +247,10 @@
     "assessment": "Verified that final stained library slices remain size-class specific before 1G acquisition. The source confirms the Illumina kit family and methylated adapters, with no basis to transfer exact adapter stocks from later RRBS protocols.",
     "open": "unreviewed_original remains unaccounted for. Exact historical kit/end/read-primer assignments remain open.",
     "verification": "Private testing and render passed with 15 sequence-bearing states; ordinary publication gate remains open."
+  },
+  "checkpoint_6860_publication_check": {
+    "scope": "Final published Online Methods, p. 6, preparative-scale PCR and final cleanup.",
+    "finding": "The Methods describe eight preparative PCRs. Each template and product is now represented separately. The selected size fraction is isolated from the other fraction.",
+    "open": "The point at which the preparative products were combined is inferred. Historical kit applicability and native primer contacts remain open."
   }
 }

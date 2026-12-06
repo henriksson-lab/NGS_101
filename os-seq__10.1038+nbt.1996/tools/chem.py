@@ -54,7 +54,22 @@ def oligo_scene(name,seq,mod5='',mod3=''):
  s=Scene();s.strand(name,[Segment(name,seq)],mod5=mod5,mod3=mod3);return s
 
 def finish(g,x,limitation):
- lib=g.product('library','Source recovered sequencing preparation; complete molecular state unassembled',K.LIBRARY);g.react('library_identity','Source recovered sequencing library',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 40, 'Read 2': 40}, limitation=limitation));g.add_source_item(SourceItem('pending','Full source-specific substrate/adapter/end/read geometry and historical kit originals','Selected original scope only; ordinary unresolved work is not confirmed source absence.'));return g
+ source = 'OS-Seq associated PMC4336783, Flow cell processing and sequencing, lines 96–98'
+ ga2x = g.input('ga2x_acquisition', 'Illumina Genome Analyzer IIx', K.CONDITION, source=source)
+ lib = g.product('library', 'Selected OS-Seq-366 flow-cell library for acquisition',
+                 K.LIBRARY, state=x.state, source=source)
+ g.react('library_identity', 'Present the retained flow-cell library for paired acquisition',
+         S.GENERIC, ((x,R.TEMPLATE),(ga2x,R.CONDITION)), (lib,),
+         changes_molecule=False, source=source)
+ g.declare_reviewed_scope((ga2x.id, 'library_identity', lib.id), source)
+ g.sequence(lib, SequencingPlan(
+     acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 40, 'Read 2': 40},
+     read_uses={'Read 1': 'Read native genomic target DNA',
+                'Read 2': 'Identify the synthetic primer probe used for target capture'},
+     limitation=limitation))
+ g.add_source_item(SourceItem('pending', 'Full source-specific substrate, adapters, ends and read geometry',
+                              'Exact historical kit applicability and remaining molecular assembly stay open.'))
+ return g
 
 from dataclasses import dataclass
 from illumina import P5_RC, P7, TRUSEQ_READ1

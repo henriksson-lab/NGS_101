@@ -138,8 +138,11 @@ def protocol_graph():
     g.react('bind_run_polymerase', 'INFERRED — bind polymerase to the primed template',
             S.BINDING, ((primed,R.TEMPLATE),(enzyme,R.STRUCTURAL)), (loaded,),source=loading_reference)
     g.sequence(loaded, SequencingPlan(
-        limitation='PacBio RS small-insert acquisition reads the retained adduct through '
-        'polymerase kinetics. Historical primer docking and full hairpin geometry remain open.'))
+        acquired_roles=('Polymerase read',),
+        read_uses={'Polymerase read': 'Map polymerase interpulse durations to the genomic reference'},
+        limitation='Published small-insert PacBio RS acquisition records polymerase kinetics. '
+                   'No fixed read length, historical primer docking position or exact hairpin '
+                   'geometry is established for this genomic library.'))
     g.add_source_item(SourceItem(
         'pending', 'Historical genomic hairpin sequences and PacBio RS run preparation',
         'The cited Travers 2010 route establishes staging and topology. Study-specific '

@@ -72,6 +72,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-6860",
+      "reviewer": "checkpoint_6860_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native genomic selected main PCR product through library QC and acquisition",
+      "locations": "Published PMC4720449 Results line 114 and Two-tube barcode pairing Methods lines 185–187",
+      "findings": "Draw the selected main PCR duplex with open internal bases and ends. Preserve that state through cleanup and the independent sizing, qPCR and acquisition allocations.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact native junctions, complete final oligo assignment and variant-specific run primer identity remain open."
+      ],
+      "verification": "24 scoped checks and built preview."
+    },
+    {
       "round": "2026-10-29-ngs-expansion-09",
       "reviewer": "bounded-source-model-pass",
       "date": "2026-10-29",

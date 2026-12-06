@@ -385,11 +385,13 @@ def protocol_graph():
                           'the separate Mpx 01 example. Native occupied read sites remain open.',
                           state=mpx03))
     g.sequence(lib, SequencingPlan(acquired_roles=tuple(read.read for read in READS),
+                                  read_uses={'Read 1': 'include', 'Read 2': 'demultiplex'},
                                   limitation='The cBot-prepared, T-filled clusters proceed to HiSeq 2000. Exact '
                                              'native primer landing and cycle counts remain open. The matched '
                                              'GSM985061 run SRR539265 is paired-end HiSeq 2000 and '
                                              'averages 202 deposited bases per spot across both mates. '
-                                             'The archive total leaves the mate cycle allocation unassigned.'))
+                                             'The archive total leaves the mate cycle allocation unassigned. The methods '
+                                             'trim poly(A) and adapter sequence from demultiplexed reads before alignment.'))
     g.declare_reviewed_scope((
         'rna', 'fragment', 'fragment_reagent', 'rna_clean', 'rna_clean_condition', 'rna_aliquot',
         'rt', 'rt_reagent', 'rt_stop_heat', 'stop_rt', 'rt_clean', 'rt_clean_condition', 'second_strand', 'second_strand_reagent',

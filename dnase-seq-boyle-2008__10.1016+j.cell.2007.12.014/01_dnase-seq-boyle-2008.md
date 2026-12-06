@@ -198,3 +198,13 @@ The conditional linker II ligation product now displays the retained complementa
 
 
 The PAGE-selected library now carries a separate handoff to the CD4+ Solexa acquisition specified for GSM252783. Exact loading and the supplemental attachment remain unresolved. [GEO sample GSM252783](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM252783)
+
+The private Solexa primer view follows the conditional PCR duplex through
+PAGE selection, recovery and loading. It uses the primer order printed
+in the Experimental Procedures. The source supplement and exact
+instrument cycles remain open.
+[Boyle et al., Experimental Procedures](https://pmc.ncbi.nlm.nih.gov/articles/PMC2669738/)
+
+The selected GEO sample record has no supplementary file or direct
+SRA link. No sequencing reads were examined.
+[GEO GSM252783](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSM252783)

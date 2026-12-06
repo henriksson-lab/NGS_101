@@ -198,8 +198,19 @@ def graph_for_channel(channel='hpaii'):
     if channel=='hpaii':
         selected=g.product('pcr_input','Sourceapproximately80%gel-purifiedDNAforPCR',K.MOLECULAR,state=x.state);rest=g.product('gel_remainder','Sourceotherapproximately20%gel-purifiedDNA, laterfateunassigned',K.MOLECULAR,state=x.state);g.react('allocate_pcr','Source80%PCRallocationandindependentremainder',S.SPLIT,((x,R.TEMPLATE),),(selected,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Notinferredstoredordiscarded.'))
         x=unknown_pcr(g,'pcr',selected,'SourceiProof8cycles98C10s/67C15s/72C15s;98C30sinitial/72C5minfinal','Source iProof high-fidelity DNA polymerase');x=cleanup(g,'qiaquick',x,'SourceQIAquickPCRcleanup')
-    lib=g.product('library','SourceMSCCphysicalsequencinglibrary;'+('PCR-amplified' if channel=='hpaii' else 'noPCRaftergelpurification')+';fulladapter/readgeometryunassembled',K.LIBRARY);g.react('library_identity','Sourcefinalpreparationidentity',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)
-    g.sequence(lib,SequencingPlan(limitation='ActualIlluminaGenomeAnalyzerMSCC/HpaII,MspIcontrolandinverselibraries verifiedTableS7. 18–19bpgenomictagsnotrawreadcyclecount. Restriction-tagcounts/methylationestimationcomputational;nativeCnotphysicallyrewrittenasT,noperfectenzymespecificityorlinearcalibrationguaranteed.'))
+    run_source = 'Published MSCC sequencing and read placement, PMC3566772 line 165, and Table S7'
+    instrument = g.input('genome_analyzer', 'Illumina Genome Analyzer', K.CONDITION,
+                         source=run_source)
+    lib = g.product('library', 'Retained channel-specific MSCC library for sequencing',
+                    K.LIBRARY, state=x.state, source=run_source)
+    g.react('library_identity', 'Present the separately prepared channel library',
+            S.GENERIC, ((x,R.TEMPLATE),(instrument,R.CONDITION)), (lib,),
+            changes_molecule=False, source=run_source)
+    g.declare_reviewed_scope((instrument.id, 'library_identity', lib.id), run_source)
+    g.sequence(lib, SequencingPlan(acquisition='unspecified',
+        limitation='Published Illumina Genome Analyzer acquisition includes adapter-derived bases '
+                   'and an 18–19-base genomic tag. The source leaves read cycles, mate structure '
+                   'and exact primer geometry unresolved. Genomic tags are matched after sequencing.'))
     g.add_source_item(SourceItem('pending','Full custom adapter, primer, end and read geometry','Final Methods and selected supplement reviewed. 61MBMSCCdatatablewasnotsequence-scanned;S6headeridentifieddatacolumns,nosequencedisclosureabsenceclaimed. BSPPmethodinsamepaperexcludedfromMSCCrecipe.'))
     return g
 def protocol_graph():return graph_for_channel()

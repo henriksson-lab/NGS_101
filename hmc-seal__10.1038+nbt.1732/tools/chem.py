@@ -156,18 +156,29 @@ def protocol_graph():
                 x.state,
                 reason="The guide names primer stocks; exact primer and adapter sequences and their binding geometry remain open."))
     x = cleanup(g, "pcr_cleanup", amplified, "MinElute cleanup after PCR")
-    qc = g.product("bioanalyzer_sample", "Library aliquot for Bioanalyzer quantification", K.QC)
+    qc = g.product("bioanalyzer_sample", "Library aliquot for Bioanalyzer quantification",
+                   K.QC, state=x.state)
     retained = g.product("retained_library", "Cleaned library retained for loading preparation",
                          K.LIBRARY, state=x.state)
     g.react("allocate_qc", "Take a Bioanalyzer aliquot; retain sequencing library", S.SPLIT,
             ((x, R.TEMPLATE),), (qc, retained), changes_molecule=False, source=SEQUENCING_METHOD)
-    g.mark_terminal(Terminal(qc.id, Disposition.QC, "Online Methods used an Agilent 2100 Bioanalyzer."))
+    bioanalyzer = g.input("bioanalyzer", "Agilent 2100 Bioanalyzer", K.CONDITION,
+                          source=SEQUENCING_METHOD)
+    assayed = g.product("bioanalyzer_assayed", "Analyzed aliquot outside the library stock", K.QC)
+    concentration = g.product("measured_library_concentration", "Measured library concentration",
+                              K.CONDITION)
+    g.react("measure_library_concentration", "Measure the library concentration on the aliquot",
+            S.GENERIC, ((qc, R.TEMPLATE), (bioanalyzer, R.CONDITION)),
+            (assayed, concentration), changes_molecule=False, source=SEQUENCING_METHOD)
+    g.mark_terminal(Terminal(assayed.id, Disposition.QC, "Separate analytical sample."))
+    g.declare_reviewed_scope((bioanalyzer.id, "measure_library_concentration"), SEQUENCING_METHOD)
     dilution = g.input("library_dilution", "Dilute to 6 pM; formulation unassigned",
                        K.CONDITION, source=SEQUENCING_METHOD)
     library = g.product("sequence_library", "6 pM library for cluster generation",
                         K.LIBRARY, state=retained.state)
     g.react("dilute_library", "Dilute the retained library for cluster generation", S.GENERIC,
-            ((retained, R.TEMPLATE), (dilution, R.CONDITION)), (library,),
+            ((retained, R.TEMPLATE), (dilution, R.CONDITION), (concentration, R.CONDITION)),
+            (library,),
             changes_molecule=False, source=SEQUENCING_METHOD)
     g.sequence(library, SequencingPlan(acquired_roles=("Read 1",), read_lengths={"Read 1": 38},
         limitation="Online Methods reports 38-cycle single-end sequencing, "

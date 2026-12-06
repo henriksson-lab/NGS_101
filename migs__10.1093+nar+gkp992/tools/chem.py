@@ -125,7 +125,7 @@ KIT_SCOPE = (
     'tail_enzyme', 'tail_datp', 'kit_a_tail', 'tail_cleanup_condition', 'tail_cleanup',
     'kit_adapter_mix', 'kit_ligase', 'kit_ligation',
     'ligation_cleanup_condition', 'ligation_cleanup', 'gel_selection_condition', 'gel_selection', 'gel_recovery_condition', 'gel_recovery',
-    'kit_pcr_primer_1', 'kit_pcr_primer_2', 'kit_pcr_enzyme', 'kit_pcr_nucleotides',
+    'kit_pcr_primer_1', 'kit_pcr_primer_2', 'kit_pcr_enzyme', 'kit_pcr_nucleotides', 'kit_pcr_buffer',
     'kit_pcr', 'pcr_cleanup_condition', 'pcr_cleanup',
 )
 
@@ -214,6 +214,8 @@ def historical_kit(g, recovered):
                        state=Construct((Segment('genomic PCR primer 2.1', GENOMIC_PRIMER_2),)),source=LEGACY_OLIGOS)
     phusion = g.input('kit_pcr_enzyme', 'Kit Phusion polymerase; Rev. A specifies 18 cycles', K.CATALYST)
     pcr_nt = g.input('kit_pcr_nucleotides', 'Kit dNTP mix for PCR', K.MOLECULAR)
+    pcr_buffer = g.input('kit_pcr_buffer', 'Separate Phusion PCR buffer in the Rev. A reference',
+                         K.CONDITION, source=KIT_SOURCE, inferred=True)
     donor = ready.state.strands['adapter donor'].segs
     local_contact = PrimerExtension(
         Construct(donor, name='Selected denatured strand in the recovered ligation class'),
@@ -239,7 +241,8 @@ def historical_kit(g, recovered):
                           state=amplified_state, inferred=True)
     g.react('kit_pcr', 'Enrich adapter-modified fragments by Phusion PCR', S.PCR,
             ((ready, R.TEMPLATE), (primer_1, R.STRUCTURAL), (primer_2, R.STRUCTURAL),
-             (phusion, R.CATALYST), (pcr_nt, R.STRUCTURAL)), (amplified,),
+             (phusion, R.CATALYST), (pcr_nt, R.STRUCTURAL), (pcr_buffer, R.CONDITION)),
+            (amplified,),
             geometry=PCRGeometry.unavailable(
                 ready.state, reason='The 2.1 contact is checked locally on the retained reference; '
                                     'primer 1.1 uses a conditional complete daughter. Native occupancy '

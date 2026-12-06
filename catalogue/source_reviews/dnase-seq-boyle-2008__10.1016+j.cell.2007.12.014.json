@@ -195,5 +195,10 @@
     "assessment": "Computes the first projected contact on the retained linker-bearing strand and derives the later linker-II contact from that same first daughter.",
     "open": "The native linker seals and continuous first-copy path remain conditional.",
     "verification": "Focused selftest and private workflow rendering passed."
+  },
+  "checkpoint_6860_publication_check": {
+    "scope": "Boyle et al. published Experimental Procedures p. 320 and original GEO GSM252783, full sample record.",
+    "finding": "The printed Solexa primer view follows the same conditional amplicon through PAGE and loading. The selected GEO record lists no supplementary file or direct SRA relation.",
+    "open": "The linked original supplementary PDF is still unreadable. The exact native ligation junctions and physical cycle settings remain open. No reads were sampled."
   }
 }

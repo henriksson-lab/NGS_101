@@ -61,6 +61,20 @@
   "conclusion": "Bounded publication hold retained after contained physical/inventory improvements. Original required pending_assembly remains uncovered: actual Supplementary text and Supplementary Figures are unreviewed. The seven-step associated-manuscript source scope still stops at streptavidin-selected DNA without an actual final NGS producer/terminal. Literal main-only source inventory and physical reagent typing do not fulfill the actual supplement, molecular or library finishing obligation.",
   "bounded_checks": [
     {
+      "round": "post-6860",
+      "reviewer": "checkpoint_6860_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native GM06990 retained Hi-C library and lane allocations",
+      "locations": "Published Science p. 290 and original Supporting Online Material sections I–II lines 69–88",
+      "findings": "Carry the source-supported amplified DNA duplex through cleanup and the two separate loading allocations. Keep the 76-base read specification tied to alignment.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact adapter assembly, occupied sequencing primer and instrument cycle mask remain open."
+      ],
+      "verification": "9 scoped checks and built preview."
+    },
+    {
       "round": "2026-10-29-ngs-expansion-08",
       "reviewer": "expansion_dna_round08",
       "date": "2026-10-29",

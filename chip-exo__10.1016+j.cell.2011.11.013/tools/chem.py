@@ -194,7 +194,8 @@ def protocol_graph():
     g.discard(off_band, 'Outside the source-selected gel-purified library fraction.')
     lib = g.product('library', 'Library recovered from the gel for SOLiD acquisition',
                     K.LIBRARY, state=selected.state, source=source)
-    recovery = g.input('gel_recovery_condition', 'Recovery method unresolved', K.CONDITION)
+    recovery = g.input('gel_recovery_condition', 'Published gel purification; extraction method unassigned',
+                       K.CONDITION, source=source)
     g.react('recover_library', 'Recover the selected library for SOLiD sequencing',
             S.EXTRACTION, ((selected, R.TEMPLATE), (recovery, R.CONDITION)), (lib,),
             changes_molecule=False,
@@ -203,11 +204,12 @@ def protocol_graph():
     platform = g.input('solid_platform', 'Applied Biosystems SOLiD genome sequencer',
                        K.CONDITION, source=source)
     submitted = g.product('submitted_solid_library', 'Recovered ChIP-exo library submitted for sequencing',
-                          K.LIBRARY, state=lib.state)
+                          K.LIBRARY, state=lib.state, source=source)
     g.react('submit_solid_library', 'Submit the gel-purified ChIP-exo library for sequencing',
             S.GENERIC, ((lib, R.TEMPLATE), (platform, R.CONDITION)),
             (submitted,), changes_molecule=False, source=source)
-    g.declare_reviewed_scope((platform.id, 'submit_solid_library', submitted.id), source)
+    g.declare_reviewed_scope((recovery.id, 'recover_library', platform.id,
+                              'submit_solid_library', submitted.id), source)
     g.sequence(submitted, SequencingPlan(
         acquisition="unspecified",
         limitation="Published Experimental Procedures report an Applied Biosystems SOLiD genome "

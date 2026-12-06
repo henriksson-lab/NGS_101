@@ -130,10 +130,11 @@ FINAL_CAPTION = 'INFERRED GAII library from the two checked primer extensions on
 SEQ_PRIMERS = (
     sp.custom('Read 1', 'Legacy Genomic DNA sequencing primer', TRUSEQ_READ1, OLIGO_SOURCE),
 )
-SEQUENCING_UNAVAILABLE = ('GAII genomic end sequencing, 36 bp. The vendor listing gives the '
-                          'Genomic DNA sequencing primer; its assignment to the study run remains inferred.')
+SEQUENCING_UNAVAILABLE = ('The paper describes 36-base genomic end reads and a Genome Analyzer II. '
+                          'The exact cycle mask and study primer remain unassigned. The vendor '
+                          'Genomic DNA sequencing primer is a compatible reference.')
 SEQUENCING_ENDING = 'The paper computationally extends mapped 36 bp reads to 200 bp for density estimation. That operation does not synthesize DNA or acquire 200 sequenced bases.'
-READ_SPECS = (sp.read_spec('Read 1', 36, 'FAIRE-enriched genomic end', 'include'),)
+READ_SPECS = (sp.read_spec('Read 1', None, 'Reported 36-base genomic end aligned for FAIRE mapping', 'include'),)
 def chromatin(crosslinked=False, fragmented=False):
     sc = mixture(('genomic DNA', (role('fragmented genomic DNA' if fragmented else 'genomic DNA'),)), ('protein-associated genomic DNA', (role('protein-crosslinked genomic DNA' if crosslinked else 'chromatin-associated DNA'),)))
     sc.note('species_1', 'Source chromatin association; protein crosslinks are labelled, not base-resolved covalent structures.')
@@ -438,7 +439,7 @@ def protocol_graph():
         limitation=SEQUENCING_UNAVAILABLE + ' The reported analysis extends each aligned 36-base '
                                             'read to 200 bases in software to build the density track. '
                                             'This extension does not add acquired bases or identify a mate read.',
-        read_lengths={'Read 1': 36}, acquired_roles=('Read 1',),
+        acquired_roles=('Read 1',),
         read_uses={'Read 1': 'include'},
     ))
     g.declare_reviewed_scope(('cells','formaldehyde','fixed','fix','glycine','quenched','quench','cell_wash_condition','cell_wash_dna','cell_wash_waste','cell_wash','lysed','lysis','sonication','sheared','shear','clear_condition','clear_dna','clear_waste','clear','precipitate_condition','precipitate_dna','precipitate_waste','precipitate','rnase','rnase_treated','rna_digest','dna_cleanup_condition','dna_cleanup_dna','dna_cleanup_waste','dna_cleanup','end_repair_reagent','blunt','end_repair','a_tail_reagent','tailed','a_tail','adapter','ligation_condition','ligated','ligate','gel_select_condition','gel_select_dna','gel_select_waste','gel_select','forward','reverse','pfu','library','pcr'), g.authority)

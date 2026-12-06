@@ -130,10 +130,10 @@ def variant_graph(variant):
     def clean(key,x,label,*,kind=K.MOLECULAR):
         sel=inp(key+'_selection',label,K.SELECTION);y=g.product(key+'_kept','Retained source DNA fraction',kind,state=x.state);w=g.product(key+'_waste','Removed physical workup fractions',K.WASTE)
         g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(sel,R.SELECTION)),(y,w));g.discard(w,'Physical source separation only;no perfect recovery or specificity assumed.');return y
-    def pcr(key,x,primers,label,symmetric=False,enzyme=None):
+    def pcr(key,x,primers,label,symmetric=False,enzyme=None,*,state=None):
         if enzyme is None:
             enzyme=inp(key+'_polymerase','Source Phusion HF for 18-cycle lcPCR')
-        return op(key,x,label,S.PCR,tuple((p,R.STRUCTURAL) for p in primers)+((enzyme,R.CATALYST),),PCRGeometry.unavailable(x.state or unknown_scene(),reason='Complete source strands/primer sites unassembled;physical primer inventory is source-specific.',symmetric_species=symmetric))
+        return op(key,x,label,S.PCR,tuple((p,R.STRUCTURAL) for p in primers)+((enzyme,R.CATALYST),),PCRGeometry.unavailable(x.state or unknown_scene(),reason='Complete source strands/primer sites unassembled;physical primer inventory is source-specific.',symmetric_species=symmetric), state=state)
     def ligate(key,x,adapter,label,geometry=None):
         enzyme=inp(key+'_ligase','Source NEB TA/Blunt ligase master mix')
         scenes = (x.state, adapter.state) if key == 'barcode_ligation' else (unknown_scene(),)
@@ -278,14 +278,23 @@ def variant_graph(variant):
     primers=(five,six)
     if variant.endswith('single_tube'):
         ten=inp('oligo10','Additional source single-tube pairing primerOligo10',K.OLIGO,state=OL10);primers+=(ten,)
-    main=pcr('main_pcr',main,primers,'Source18cyclelcPCR;single-tube addsOligo10 only inits own variant')
+    indexed_duplex = Scene.duplex(
+        [Segment('Amplified DNA interval with unassigned termini', 'XXXXXXXX', placeholder=True)],
+        label='Selected main library duplex',
+    )
+    main = pcr('main_pcr', main, primers, 'Source 18-cycle main library PCR',
+               state=indexed_duplex)
     main=clean('main_release',main,'Retain PCR supernatant;discard beads')
     main=clean('main_size',main,'Source0.7×AMPure OR500–900bpgel recovery;selection alternative not merged')
     def library_allocations(key, stock, size_method):
-        size = g.product(key+'_size_sample', 'Analytical sample for fragment sizing', K.QC)
-        quant = g.product(key+'_quant_sample', 'Analytical sample for cluster-forming DNA qPCR', K.QC)
-        loading = g.product(key+'_loading', 'Source contribution to the sequencing run', K.LIBRARY)
-        rest = g.product(key+'_stock', 'Untransferred library material, if any', K.LIBRARY)
+        size = g.product(key+'_size_sample', 'Analytical sample for fragment sizing', K.QC,
+                         state=stock.state)
+        quant = g.product(key+'_quant_sample', 'Analytical sample for cluster-forming DNA qPCR', K.QC,
+                          state=stock.state)
+        loading = g.product(key+'_loading', 'Source contribution to the sequencing run', K.LIBRARY,
+                            state=stock.state)
+        rest = g.product(key+'_stock', 'Untransferred library material, if any', K.LIBRARY,
+                         state=stock.state)
         g.react(key+'_allocate', 'Allocate separate sample material for sizing, qPCR and sequencing',
                 S.SPLIT, ((stock, R.TEMPLATE),), (size, quant, loading, rest))
         for sample, method, label in (
@@ -337,7 +346,8 @@ def variant_graph(variant):
         pair=pcr('pair_pcr',pair,(six,nine),'Pairing18cyclelcPCR')
         pair=clean('pair_release',pair,'Retain pairingPCR supernatant;discard beads');pair=clean('pair_size',pair,'1.8×AMPure pairing-library cleanup')
         pair = library_allocations('pair', pair, 'Agarose gel electrophoresis and Agilent Bioanalyzer')
-        mixed=g.product('run_pool','Physical sequencing pool with1–5% pairing-library molecules',K.LIBRARY)
+        mixed = g.product('run_pool', 'Main and pairing libraries in the reported sequencing pool',
+                          K.LIBRARY, state=main.state)
         g.react('run_pooling','Mix pairing and main libraries at source1–5% pairing abundance',S.POOL,((main,R.TEMPLATE),(pair,R.TEMPLATE)),(mixed,));main=mixed
     limitation = (LIMIT + ' The paper reports standard MiSeq, NextSeq and HiSeq primer mixtures. '
                   'Exact platform assignment, occupied contacts and read cycles remain open here. '

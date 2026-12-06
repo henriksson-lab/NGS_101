@@ -4063,3 +4063,14 @@ early Illumina library methods where the defining Methods or a cited
 original is retrievable and the next molecular assignment is concrete.
 Check the publication verifier after each proposed repair. Record the
 specific evidence still required wherever the repair cannot clear it.
+
+### Checkpoint 6880 source priorities
+
+Prioritize source-supported geometry on partially specified DNA.
+Revisit ChIA-Drop and ChIPmentation, then compare nearby unresolved
+ligation and tagmentation cases. Check whether each incoming stock
+keeps its known strand count, polarity, terminal bases and affinity
+association through the next reaction. A representative oligo contact
+can be checked on that stock only when the source identifies the
+precursor. Keep unresolved bases symbolic and record the precise
+missing source or linkage.

@@ -82,6 +82,20 @@
   "conclusion": "Capped source-read private incomplete graph only;no finished schematic,full source review or accepted absence claim.",
   "bounded_checks": [
     {
+      "round": "post-6860",
+      "reviewer": "checkpoint_6860_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native model-organism restriction-associated library acquisition",
+      "locations": "Published PMC2557064 Methods lines 141 and 145 and published article Sections Methods and Results",
+      "findings": "Bind the recovered and diluted preparation to the named Illumina Genome Analyzer. Preserve the 26-nt computational processing scope rather than inferring the instrument cycle count.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact historical first-generation Solexa and Phusion revisions, acquired cycles and study primer remain open."
+      ],
+      "verification": "13 scoped checks and built preview."
+    },
+    {
       "round": "2026-10-29-ngs-expansion-15",
       "reviewer": "round15_coordinator",
       "date": "2026-10-29",

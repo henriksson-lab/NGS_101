@@ -79,6 +79,10 @@ def selftest():
     c('ligation catalyst supply explicit','ligation_catalysts' in ports('ligate'),True)
     c('bisulfite is actual molecular reagent','bisulfite_reactive' in ports('conversion'),True)
     c('PCR structural nucleotide supply','pcr_nucleotides' in ports('pcr'),True)
+    prep_templates = tuple(g.producer_of(product).inputs[0].material
+                           for product in ports('pool_preparative_pcr'))
+    c('preparative PCR products trace to eight separate aliquots',
+      (len(set(prep_templates)), prep_templates), (8, g.steps['allocate_preparative_pcr'].outputs))
     c('actual source final stain contributes','sybr_green' in ports('stain_final_gel'),True)
     c('the stained-gel observation determines the excised slice before recovery',
       ('stained_library' in ports('locate_final_size_window'),
@@ -334,8 +338,39 @@ def protocol_graph():
     g.mark_terminal(Terminal(measured.id, Disposition.QC, 'Cycle selection only.'))
     g.declare_reviewed_scope(('pcr_allocation', 'pcr_titration_conditions', 'pcr_titration', 'choose_pcr_cycles'),
                              'Meissner et al., final Online Methods, MspI RRBS library construction.')
-    amplified = g.product('amplified', 'copied RRBS library', K.MOLECULAR, state=BisulfiteState('copied', adapters=True, debris=True))
-    g.react('pcr', 'Eight separate 25 µL preparative PCRs copy U-derived sequence as T', S.PCR, ((production, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL), (pcr, R.CONDITION), (selected_cycles, R.CONDITION), (pcr_enzyme,R.CATALYST),(pcr_nt,R.STRUCTURAL),(pcr_buffer,R.CONDITION)), (amplified,), geometry=PCRGeometry.unavailable(pcr_ready.state, reason='Historical kit-family PCR primers are displayed; the exact study adapter-bearing converted strands and full primer footprints remain unassembled.'))
+    prep_source = 'Meissner et al., final Online Methods, MspI RRBS library construction.'
+    aliquots = tuple(
+        g.product(f'preparative_aliquot_{tube}', f'Converted DNA allocated to PCR tube {tube}',
+                  K.MOLECULAR, state=production.state)
+        for tube in range(1, 9)
+    )
+    g.react('allocate_preparative_pcr', 'Divide the selected size fraction among eight PCR tubes',
+            S.SPLIT, ((production, R.TEMPLATE),), aliquots, changes_molecule=False,
+            source=prep_source)
+    copied_state = BisulfiteState('copied', adapters=True, debris=True)
+    amplified_tubes = []
+    for tube, aliquot in enumerate(aliquots, start=1):
+        reaction = 'pcr' if tube == 1 else f'pcr_tube_{tube}'
+        amplified = g.product(f'amplified_tube_{tube}', f'Copied RRBS library in tube {tube}',
+                              K.MOLECULAR, state=copied_state)
+        g.react(reaction, f'Preparative PCR tube {tube} copies U-derived sequence as T', S.PCR,
+                ((aliquot, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
+                 (pcr, R.CONDITION), (selected_cycles, R.CONDITION), (pcr_enzyme, R.CATALYST),
+                 (pcr_nt, R.STRUCTURAL), (pcr_buffer, R.CONDITION)),
+                (amplified,), geometry=PCRGeometry.unavailable(
+                    aliquot.state, reason='The historical kit-family primers are displayed. '
+                                          'The study adapter-bearing converted strands and full footprints remain open.'),
+                source=prep_source)
+        g.declare_reviewed_scope((reaction,), prep_source)
+        amplified_tubes.append(amplified)
+    amplified = g.product('amplified', 'Preparative PCR products of the selected size fraction',
+                          K.MOLECULAR, state=copied_state, inferred=True, source=prep_source)
+    g.react('pool_preparative_pcr', 'INFERRED — collect the eight preparative PCR products for purification',
+            S.POOL, tuple((product, R.TEMPLATE) for product in amplified_tubes), (amplified,),
+            changes_molecule=False, source=prep_source,
+            reason='The source describes eight reactions and purification of their products. '
+                   'The point at which the tubes were combined remains open.')
+    g.declare_reviewed_scope(('allocate_preparative_pcr', 'pool_preparative_pcr'), prep_source)
     reference_template = Construct([
         Segment('Candidate methylated long adapter arm', ADAPTER_LONG, inferred=True),
         Segment('Unknown genomic flank', 'XXXX', placeholder=True),
@@ -440,7 +475,7 @@ def protocol_graph():
         'reference derived from the MspI fragment size window.',
         read_lengths={'Read 1': 36}, acquired_roles=('Read 1',),
         read_uses={'Read 1': 'include'}))
-    g.declare_reviewed_scope(('dna','mspi','cut','digest','select_condition','select_dna','select_waste','select','repair','ended','end_processing','end_cleanup_condition','end_cleanup_dna','end_cleanup_waste','end_cleanup','adapter','ligation_kit','ligated','ligate','ligation_cleanup_condition','ligation_cleanup_dna','ligation_cleanup_waste','ligation_cleanup','bisulfite','converted','conversion','forward','reverse','pcr_condition','amplified','pcr','pcr_cleanup_condition','pcr_cleanup_dna','pcr_cleanup_waste','pcr_cleanup','final_condition','final_dna','final_waste','final'), g.authority)
+    g.declare_reviewed_scope(('dna','mspi','cut','digest','select_condition','select_dna','select_waste','select','repair','ended','end_processing','end_cleanup_condition','end_cleanup_dna','end_cleanup_waste','end_cleanup','adapter','ligation_kit','ligated','ligate','ligation_cleanup_condition','ligation_cleanup_dna','ligation_cleanup_waste','ligation_cleanup','bisulfite','converted','conversion','forward','reverse','pcr_condition','amplified','pcr_cleanup_condition','pcr_cleanup_dna','pcr_cleanup_waste','pcr_cleanup','final_condition','final_dna','final_waste','final'), g.authority)
     g.declare_reviewed_scope(
         ('end_extract_condition', 'end_extract_dna', 'end_extract_waste', 'end_extract'),
         'Published RRBS library preparation; associated manuscript PMC2896277 Methods line 116')

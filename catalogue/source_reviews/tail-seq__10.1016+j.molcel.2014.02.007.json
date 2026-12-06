@@ -107,6 +107,20 @@
   "conclusion": "The published defining article and published supplemental procedures and oligo orders are read. The exact study HiSeq 2500 cartridge revision and run primer stocks remain open. No absence claim is accepted.",
   "bounded_checks": [
     {
+      "round": "post-6860",
+      "reviewer": "checkpoint_6860_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native library retained through independently prepared controls and loading",
+      "locations": "Published original Molecular Cell mmc1 Construction of TAIL-seq library, p.6 lines 1112–1123",
+      "findings": "Carry the actual recovered sample library state through the control pool and use that retained representative in the acquisition plan.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Study index member and index read cycle assignment remain open."
+      ],
+      "verification": "8 scoped checks and built preview."
+    },
+    {
       "round": "2026-10-17-breadth-first-20",
       "reviewer": "root",
       "date": "2026-10-17",

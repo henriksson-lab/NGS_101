@@ -260,7 +260,7 @@ def protocol_graph():
     controls = graph.input("poly_a_controls", "Independently amplified and gel-purified barcoded poly(A) calibrators",
                            MaterialKind.LIBRARY, source=controls_source)
     library = graph.product("library", "TAIL-seq sequencing mixture with independent controls",
-                            MaterialKind.LIBRARY, state=FINAL_LIBRARY, source=controls_source)
+                            MaterialKind.LIBRARY, state=purified.state, source=controls_source)
     graph.react("pool_controls", "Combine the sample library with the prepared PhiX and poly(A) controls",
                 StepKind.POOL,
                 ((purified, InputRole.TEMPLATE), (phix, InputRole.TEMPLATE),
@@ -274,6 +274,6 @@ def protocol_graph():
                 StepKind.GENERIC, ((library, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
                 (loaded,), changes_molecule=False, source=acquisition_source)
     graph.declare_reviewed_scope((instrument.id, "load_pool", loaded.id), acquisition_source)
-    graph.sequence(loaded,SequencingPlan(library=FINAL_LIBRARY,primers=SEQ_PRIMERS,acquired_roles=("Read 1","Read 2"),read_lengths=READ_LENGTHS,read_uses={"Read 1":"include","Read 2":"extract_then_include"}))
+    graph.sequence(loaded,SequencingPlan(library=loaded.state,primers=SEQ_PRIMERS,acquired_roles=("Read 1","Read 2"),read_lengths=READ_LENGTHS,read_uses={"Read 1":"include","Read 2":"extract_then_include"}))
     graph.declare_reviewed_scope(["total_rna","ribozero","deplete","gel_selection","size_select","three_prime_adapter","three_prime_ligase","ligate_three_prime","rnase_t1","digest","streptavidin","capture","end_repair","repair","five_prime_adapter","five_prime_ligase","ligate_five_prime","rt_primer","anneal_rtp","reverse_transcriptase","reverse_transcribe","pcr_forward","pcr_reverse","pcr_polymerase","pcr_first_copy","pcr_second_copy","library_pcr","amplified_library","library_cleanup_medium","library_cleanup","library_cleanup_excluded","phix_library","poly_a_controls","pool_controls","library"],authority)
     return graph.require_publishable()

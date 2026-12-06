@@ -187,3 +187,10 @@ single-end context. The exact study adapter stock and loading primer
 remain open. [Associated manuscript](https://pmc.ncbi.nlm.nih.gov/articles/PMC2896277/)
 
 The final PCR workup now separates electrophoretic resolution on preparative agarose from SYBR Green staining, band excision and recovery. The graph follows one of the source size fractions. [Published Online Methods](https://www.whba1990.org/uploads/4/0/1/1/4011882/dna_methylation_4.pdf#page=6)
+
+The final Online Methods describe eight preparative PCR reactions per
+selected size fraction. The schematic now follows eight separate
+template aliquots through amplification. The products are shown entering
+a shared cleanup, with the point of pooling marked as inferred. The
+two insert-size fractions remain separate.
+[Final Online Methods](https://www.whba1990.org/uploads/4/0/1/1/4011882/dna_methylation_4.pdf#page=6)

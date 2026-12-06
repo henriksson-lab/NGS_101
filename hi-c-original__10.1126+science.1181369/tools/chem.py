@@ -68,6 +68,10 @@ def selftest():
     c('The four trial reactions consume separate aliquots',
       tuple(g.steps[f'trial_pcr_{cycles}'].inputs[0].material for cycles in (9, 12, 15, 18)),
       ('trial_template_9', 'trial_template_12', 'trial_template_15', 'trial_template_18'))
+    c('The two reported Genome Analyzer lanes consume separate aliquots from the same library',
+      tuple(g.steps[step].inputs[0].material
+            for step in ('load_paired_library', 'load_paired_library_lane_2')),
+      ('lane_1_allocation', 'lane_2_allocation'))
     c('Private preview has no finished marker', 'data-protocol-complete=' not in render_page())
     c('Every physical DNA output has a declared downstream operation or terminal', not any(m.kind in {K.MOLECULAR,K.LIBRARY} and m.id not in g.terminals and not any(port.material==m.id for step in g.steps.values() for port in step.inputs) for m in g.materials.values()))
     c.report()
@@ -232,25 +236,34 @@ def finish_library(g, captured, substrate):
             S.SELECTION, (*((trial, R.TEMPLATE) for trial in trial_products),
                           (trial_gel, R.SELECTION)), (analysed, programme))
     g.mark_terminal(Terminal(analysed.id, Disposition.QC, 'Analytical material stays on the trial gel.'))
-    amplified = g.product('production_pcr_product', 'Production Hi-C PCR preparation', K.MOLECULAR)
+    amplified_duplex = Scene.duplex(
+        [Segment('Amplified Hi-C interval with unassigned adapter and genomic bases',
+                 'XXXXXXXX', placeholder=True)],
+        label='Selected amplified Hi-C library duplex',
+    )
+    amplified = g.product('production_pcr_product', 'Production Hi-C PCR preparation',
+                          K.MOLECULAR, state=amplified_duplex)
     g.react('production_pcr', 'Amplify the retained on-bead DNA at the selected cycle count',
             S.PCR, ((bulk, R.TEMPLATE), (forward, R.STRUCTURAL), (reverse, R.STRUCTURAL),
                     (pol, R.CATALYST), (programme, R.CONDITION)), (amplified,), geometry=unresolved)
     retained = g.product('production_retained', 'Production library retained for purification',
-                         K.MOLECULAR)
-    qc = g.product('before_ampure_qc', 'Pre-cleanup production PCR gel aliquot', K.QC)
+                         K.MOLECULAR, state=amplified.state)
+    qc = g.product('before_ampure_qc', 'Pre-cleanup production PCR gel aliquot',
+                   K.QC, state=amplified.state)
     g.react('pre_cleanup_qc', 'Allocate the pre-cleanup PCR gel aliquot', S.SPLIT,
             ((amplified, R.TEMPLATE),), (retained, qc))
     pre_cleanup_qc = qc
     ampure_reference = 'Original SOM section I and Agencourt AMPure XP 000387v001 steps 4–9; conditional recovery geometry'
     bead_bound = cleanup(g, 'ampure_bound_library', 'INFERRED — retain production PCR DNA on magnetic beads',
-                         retained, None)
+                         retained, retained.state)
     cleaned = cleanup(g, 'ampure_library', 'INFERRED — wash retained beads and transfer the purified eluate',
-                      bead_bound, None)
+                      bead_bound, bead_bound.state)
     g.declare_reviewed_scope(('ampure_bound_library_condition', 'ampure_bound_library_step'),
                              ampure_reference)
-    library = g.product('paired_library', 'Purified Hi-C library after the analytical split', K.MOLECULAR)
-    qc = g.product('after_ampure_qc', 'Post-cleanup library gel aliquot', K.QC)
+    library = g.product('paired_library', 'Purified Hi-C library after the analytical split',
+                        K.MOLECULAR, state=cleaned.state)
+    qc = g.product('after_ampure_qc', 'Post-cleanup library gel aliquot',
+                   K.QC, state=cleaned.state)
     g.react('post_cleanup_qc', 'Allocate the post-cleanup library gel aliquot', S.SPLIT,
             ((cleaned, R.TEMPLATE),), (library, qc))
     comparison_gel = g.input('comparison_gel', '5% polyacrylamide comparison gel', K.CONDITION)
@@ -268,16 +281,34 @@ def finish_library(g, captured, substrate):
         'ampure_library_condition', 'ampure_library_step', 'post_cleanup_qc', 'comparison_gel',
         'compare_production_gel', 'paired_library',
     ), SOM_SOURCE)
-    loaded = g.product('sequencing_library', 'Purified Hi-C library submitted for paired acquisition',
-                       K.LIBRARY, state=library.state)
-    g.react('load_paired_library', 'Carry the retained purified Hi-C library into paired-end sequencing',
-            S.GENERIC, ((library, R.TEMPLATE),), (loaded,), changes_molecule=False, source=SOM_SOURCE)
-    g.declare_reviewed_scope(('load_paired_library', 'sequencing_library'), SOM_SOURCE)
-    g.sequence(loaded, SequencingPlan(
-        acquired_roles=('Read 1', 'Read 2'), read_lengths={'Read 1': 76, 'Read 2': 76},
-        limitation='The original Supporting Online Material analyzes paired 76-base reads. '
-                   'Sequencing-primer contacts, complete molecular products and actual '
-                   'production PCR cycle selection remain open.'))
+    acquisition_source = 'Lieberman-Aiden et al. 2009, Science p. 290 and SOM Sections I–II'
+    sequencer = g.input('genome_analyzer', 'Illumina Genome Analyzer', K.CONDITION,
+                        source=acquisition_source)
+    allocations = tuple(
+        g.product(f'lane_{i}_allocation', f'Purified Hi-C library allocated to lane {i}',
+                  K.LIBRARY, state=library.state)
+        for i in (1, 2)
+    )
+    g.react('allocate_lanes', 'Allocate the purified GM06990 library to its two reported lanes',
+            S.SPLIT, ((library, R.TEMPLATE),), allocations, changes_molecule=False,
+            source=acquisition_source)
+    g.declare_reviewed_scope((sequencer.id, 'allocate_lanes', *(part.id for part in allocations)),
+                             acquisition_source)
+    for i, allocation in enumerate(allocations, 1):
+        suffix = '' if i == 1 else '_lane_2'
+        loaded = g.product('sequencing_library' + suffix,
+                           f'Purified Hi-C library submitted on lane {i}',
+                           K.LIBRARY, state=allocation.state)
+        load_step = 'load_paired_library' + suffix
+        g.react(load_step, f'Load the selected Hi-C allocation on lane {i}',
+                S.GENERIC, ((allocation, R.TEMPLATE), (sequencer, R.CONDITION)), (loaded,),
+                changes_molecule=False, source=acquisition_source)
+        g.declare_reviewed_scope((load_step, loaded.id), acquisition_source)
+        g.sequence(loaded, SequencingPlan(
+            acquired_roles=('Read 1', 'Read 2'),
+            limitation='SOM Section II aligns paired 76-base reads. The exact instrument '
+                       'cycle mask, occupied primer contacts and production PCR cycle selection remain open.',
+        ))
 
 
 def protocol_graph():
