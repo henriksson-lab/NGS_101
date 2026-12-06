@@ -141,7 +141,7 @@ def protocol_graph():
             buffer=g.product(key+'_buffer','Actual1xTurboCx buffer contribution',K.CONDITION)
             g.react(key+'_components','Expose actual diagnostic supply classes; not a documented premix',S.GENERIC,((supplies,R.STRUCTURAL),),(f,r,cat,nt,buffer),changes_molecule=False)
             qc=g.product(key+'_qc','Diagnostic PCR products for analytical gel',K.MOLECULAR)
-            g.react(key+'_amplify','Source three independent diagnostic10ul reactions; cycle comparison'+('15/19/22' if 'after' in stage else '10/15/20'),S.PCR,((aliquot,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST),(nt,R.STRUCTURAL),(buffer,R.CONDITION)),(qc,),geometry=PCRGeometry.unavailable(aliquot.state,reason='Source diagnostic reaction recipe known; exact LPX/whole-template geometry unreviewed.'))
+            g.react(key+'_amplify','Source three independent diagnostic10ul reactions; cycle comparison'+('15/19/22' if 'after' in stage else '10/15/20'),S.PCR,((aliquot,R.TEMPLATE),(f,R.STRUCTURAL),(r,R.STRUCTURAL),(cat,R.CATALYST),(nt,R.STRUCTURAL),(buffer,R.CONDITION)),(qc,),geometry=PCRGeometry.unavailable(aliquot.state,reason='The diagnostic PCR uses an analytical aliquot of the '+('converted stock' if 'after' in stage else 'unconverted stock')+'. The LPX orders and local contacts on that aliquot remain open.'))
             gel = g.input(key + '_gel', 'Analytical gel for comparing diagnostic PCR cycle counts',
                           K.CONDITION)
             assay = g.product(key + '_gel_assay', 'Diagnostic PCR material analyzed on the gel', K.QC)

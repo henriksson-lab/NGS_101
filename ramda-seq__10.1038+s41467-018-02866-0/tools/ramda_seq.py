@@ -124,9 +124,26 @@ def protocol_graph():
                                  (nt, InputRole.CONDITION)), (stopped,), source=neutralization_source)
     f=g.input('xt_forward','native XT indexing primer first binding role; member/strand unassigned',MaterialKind.OLIGO)
     r=g.input('xt_reverse','native XT indexing primer opposite binding role; member/strand unassigned',MaterialKind.OLIGO)
-    pol=g.input('xt_pcr','kit PCR polymerase;13cycles standard plate',MaterialKind.CATALYST)
-    amp=g.product('amplified_library','standard plate indexed library',MaterialKind.MOLECULAR,state=FINAL_LIBRARY,inferred=True)
-    g.react('index_pcr','INFERRED adapter interval — complete XT library in 13 cycles',StepKind.PCR,((stopped,InputRole.TEMPLATE),(f,InputRole.STRUCTURAL),(r,InputRole.STRUCTURAL),(pol,InputRole.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(stopped.state,reason='Actual pre-PCR tagged strands, not final duplex, enter PCR. The mosaic end is assigned regionally; historical PCR oligo members and exact first-cycle geometry remain open.'))
+    pcr_source = "Hayashi et al. Methods, PMC5809388 JATS line 182; Nextera XT 15031942 Rev C, PCR Amplification"
+    mix = g.input('xt_pcr_mix', 'Nextera PCR Master Mix (NPM) for the standard plate',
+                  MaterialKind.MOLECULAR, source=pcr_source)
+    pol = g.product('xt_pcr', 'Polymerase contribution of NPM', MaterialKind.CATALYST)
+    remaining_mix = g.product('xt_pcr_mix_remainder', 'Other contributions of the same NPM stock',
+                              MaterialKind.MOLECULAR)
+    g.react('xt_pcr_mix_components', 'Identify the polymerase in the Nextera PCR Master Mix',
+            StepKind.GENERIC, ((mix, InputRole.TEMPLATE),), (pol, remaining_mix),
+            source=pcr_source, changes_molecule=False)
+    amp = g.product('amplified_library', 'standard plate indexed library', MaterialKind.MOLECULAR,
+                    state=FINAL_LIBRARY, inferred=True)
+    g.react('index_pcr', 'INFERRED adapter interval — complete XT library in 13 cycles', StepKind.PCR,
+            ((stopped, InputRole.TEMPLATE), (f, InputRole.STRUCTURAL), (r, InputRole.STRUCTURAL),
+             (pol, InputRole.CATALYST), (remaining_mix, InputRole.STRUCTURAL)), (amp,),
+            source=pcr_source, geometry=PCRGeometry.unavailable(
+                stopped.state,
+                reason='The retained, neutralized reaction contains the tagged strands. The mosaic '
+                       'end is assigned regionally; historical PCR oligo members and exact first-cycle '
+                       'geometry remain open.'))
+    g.declare_reviewed_scope(('xt_pcr_mix', 'xt_pcr_mix_components'), pcr_source)
     library=cleanup(g,'post_pcr',amp,'1.2×AMPureXP;24µlTE elution',library=True)
     qc_source = "Published Hayashi et al. Methods, Sequencing, PMC5809388 JATS line 202"
     sample_for_qc = g.product('multina_aliquot', 'Analytical aliquot for MultiNA DNA-12000',

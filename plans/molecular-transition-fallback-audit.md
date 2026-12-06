@@ -5313,3 +5313,10 @@ Trace the actual intermediate between local first-copy views and later
 amplification. Check the primer footprint when the retained strand and
 stock order permit it. Record the point at which actual product extent,
 primer occupancy, or indexing remains unresolved.
+
+### Checkpoint 9400 preserve the known primer site without inventing its partner
+
+Trace each source-ordered primer against the retained substrate. Prefer
+a verified local site when the other end or extent of copying remains
+open. For historical kit references, keep precursor geometry and the
+conditional comparison distinct and record the exact evidence gap.

@@ -265,8 +265,9 @@ def protocol_graph():
     amplified=g.product('amplified','New PCR descendants, original converted molecules, unextended primers and other reaction companions; no faithful inheritance of synthetic methyl marks asserted',K.MOLECULAR)
     g.react('pcr','Source PE-PCR amplification; full copy/end geometry unresolved',S.PCR,((x,R.TEMPLATE),*((p,R.STRUCTURAL) for p in primers),(enzyme,R.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(
         x.state,
-        reason='The selected A-to-B strand carries the B-side PE-PCR 2 site. '
-        'The reciprocal primer needs a complementary copy. Insert conversion and complete products remain unresolved.'), source=LAB_PROTOCOL)
+        reason='On the conditionally reconstructed converted A-to-B strand, the printed PE-PCR 2 order '
+        'pairs to the retained B-side arm. The PE-PCR 1 reference uses its daughter. '
+        'The native recovered population and complete products remain unresolved.'), source=LAB_PROTOCOL)
     # The source recipe pools the selected PCR with three independent like reactions.
     peers = g.input('peer_pcr_products', 'Products of the other three species-pool PCR reactions',
                     K.MOLECULAR, source=LAB_PROTOCOL)

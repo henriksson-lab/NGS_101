@@ -640,18 +640,28 @@ def protocol_graph():
     seeded = g.product("rna_pcr_first_daughter", "Representative first copy and retained original",
                        MaterialKind.MOLECULAR, state=daughter_view,
                        chemical_state=daughter, inferred=True)
+    prior_ports = ((rna_forward, InputRole.STRUCTURAL),
+                   (rna_reverse, InputRole.STRUCTURAL), (rna_pol, InputRole.CATALYST))
+    carried_ports = tuple(
+        (g.product(stock.id + "_carried", stock.label + " in the same PCR mixture",
+                   stock.kind, state=stock.state, inferred=stock.inferred, source=stock.source), port)
+        for stock, port in prior_ports
+    )
     g.react("rna_pcr_first_extension", "INFERRED — extend the cited RP1 on selected cDNA",
-            StepKind.EXTENSION, ((rna_adapted, InputRole.TEMPLATE),
-                                 (rna_forward, InputRole.STRUCTURAL),
-                                 (rna_pol, InputRole.CATALYST)), (seeded,),
+            StepKind.EXTENSION, ((rna_adapted, InputRole.TEMPLATE), *prior_ports),
+            (seeded, *(stock for stock, _ in carried_ports)),
             geometry=first_pcr_copy, source=cel_ligation_source)
     rna_library=g.product("rna_library","cell-barcoded transcriptome sequencing library",MaterialKind.LIBRARY,state=RNA)
     g.react("rna_library_pcr","PCR-complete the CEL-Seq-derived library",StepKind.PCR,
-        ((seeded,InputRole.TEMPLATE),(rna_forward,InputRole.STRUCTURAL),(rna_reverse,InputRole.STRUCTURAL),(rna_pol,InputRole.CATALYST)),(rna_library,),
-        geometry=PCRGeometry.unavailable(
-            seeded.state,
-            reason="The source-qualified RP1 first copy is shown alongside the original. "
-                   "The exact indexed primer, its contact, and full PCR product remain unassigned."))
+        ((seeded,InputRole.TEMPLATE), *carried_ports), (rna_library,),
+        geometry=StrandPCRGeometry(
+            seeded.state, (PCRStrandContact(
+                "original cDNA", carried_ports[0][0].id, rp1, first_pcr_copy.anneal_nt,
+            ),),
+            "The same RT-derived strand supports the checked RP1 contact in the selected "
+            "inferred lineage. The exact indexed primer, its landing on the daughter and "
+            "the full PCR product remain unassigned.",
+        ), source=cel_ligation_source)
     g.sequence(rna_library,SequencingPlan(library=RNA,acquired_roles=("Read 1","Read 2"),read_lengths={"Read 1":100,"Read 2":100},limitation="Published paired100 RNA run retained; actual CEL-Seq primer/index geometry and exact read allocations remain unassigned."))
     reviewed.extend(("rna_forward","rna_reverse","rna_polymerase","rna_pcr_first_extension","rna_library_pcr","rna_library"))
     g.annotate(SourceDiscrepancy(

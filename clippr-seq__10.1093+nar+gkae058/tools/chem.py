@@ -56,8 +56,12 @@ def _finish(g,x,prefix,ng):
  rt_buffer = g.product(prefix + '_kit_rt_buffer', 'Reference RT buffer',
                        K.CONDITION, inferred=True)
  index_mix = g.product(prefix + '_kit_index_mix', 'Reference Index Primer Mix', K.MOLECULAR, inferred=True)
- pcr_f = g.product(prefix + '_kit_pcr_f', 'Reference forward indexing primer', K.OLIGO, inferred=True)
- pcr_r = g.product(prefix + '_kit_pcr_r', 'Reference reverse indexing primer', K.OLIGO, inferred=True)
+ pcr_f = g.product(prefix + '_kit_pcr_f', 'Reference forward indexing primer', K.OLIGO,
+                   state=unresolved_strand('Forward indexing contribution; ordered oligo unassigned'),
+                   source=vendor, inferred=True)
+ pcr_r = g.product(prefix + '_kit_pcr_r', 'Reference reverse indexing primer', K.OLIGO,
+                   state=unresolved_strand('Reverse indexing contribution; ordered oligo unassigned'),
+                   source=vendor, inferred=True)
  polymerase = g.product(prefix + '_kit_polymerase', 'Reference library amplification master mix',
                         K.CATALYST, inferred=True)
  rnase = g.product(prefix + '_kit_rnase', 'Reference RNase III', K.CATALYST, inferred=True)
@@ -113,11 +117,15 @@ def _finish(g,x,prefix,ng):
       state=cdna, source=vendor)
  b.clean(prefix + '_cdna_cleanup', 'INFERRED — recover the first-strand preparation using beads',
          ports=((beads[1], R.SELECTION),))
- indexed = Scene.duplex([
-     Segment('unassigned indexed library end', 'X' * 8, placeholder=True, inferred=True),
+ library_regions = [
+     role('indexed library end; sequence and width unassigned', inferred=True),
      Segment('copied cDNA interval', 'X' * 24, placeholder=True, inferred=True),
-     Segment('opposite library end, order unassigned', 'X' * 8, placeholder=True, inferred=True),
- ], label='INFERRED indexed cDNA duplex')
+     role('opposite library end; sequence and width unassigned', inferred=True),
+ ]
+ indexed = Scene.duplex(
+     library_regions, label='INFERRED indexed cDNA with a representative copied interval',
+     unpaired=tuple(part.name + "'" for part in library_regions if part.is_role_token()))
+ indexed.note('top', 'The terminal regions are schematic. Their strand pairing and widths remain open.')
  b.op(prefix + '_library_finish', 'INFERRED — amplify and index the first-strand preparation',
       ((pcr_f, R.STRUCTURAL), (pcr_r, R.STRUCTURAL), (polymerase, R.CATALYST)),
       kind=S.PCR, state=indexed, source=vendor,

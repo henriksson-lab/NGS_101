@@ -352,6 +352,8 @@ def protocol_graph():
                 StepKind.GENERIC, ((qpcr_mix, InputRole.STRUCTURAL),), (qpcr_d5, qpcr_d7),
                 source=day4_source, changes_molecule=False)
     power_sybr = graph.input("power_sybr", "PowerSYBR qPCR master mix", MaterialKind.CATALYST)
+    qpcr_mastermix_water = graph.input("qpcr_mastermix_water", "Water added to the qPCR master mix",
+                                        MaterialKind.MOLECULAR, source=day4_source)
     measured = graph.product("qpcr_spent", "Spent analytical qPCR reaction", MaterialKind.QC)
     cycle_plan = graph.product("pcr_cycle_plan", "Production cycle estimate from the observed Cq",
                                MaterialKind.CONDITION)
@@ -359,7 +361,8 @@ def protocol_graph():
                                     MaterialKind.MOLECULAR)
     graph.react("measure_qpcr", "Amplify the diluted cDNA in the analytical qPCR well",
                 StepKind.PCR, ((diluted_assay, InputRole.TEMPLATE), (qpcr_d5, InputRole.STRUCTURAL),
-                               (qpcr_d7, InputRole.STRUCTURAL), (power_sybr, InputRole.CATALYST)),
+                               (qpcr_d7, InputRole.STRUCTURAL), (power_sybr, InputRole.CATALYST),
+                               (qpcr_mastermix_water, InputRole.STRUCTURAL)),
                 (amplified_assay,), source=day4_source,
                 geometry=PCRGeometry.unavailable(
                     diluted_assay.state,
@@ -371,6 +374,7 @@ def protocol_graph():
                 StepKind.GENERIC, ((amplified_assay, InputRole.TEMPLATE),), (measured, cycle_plan),
                 changes_molecule=False, source=day4_source)
     graph.mark_terminal(Terminal(measured.id, Disposition.QC, "Separate analytical reaction."))
+    graph.declare_reviewed_scope((qpcr_mastermix_water.id,), day4_source)
     graph.declare_reviewed_scope((
         "ligated_cdna_silane", "cleanup_ligated_cdna", "allocate_qpcr", "qpcr_mix",
         "qpcr_dilution_water", "dilute_qpcr_cdna", "qpcr_mix_components", "power_sybr", "measure_qpcr", "estimate_production_cycles",

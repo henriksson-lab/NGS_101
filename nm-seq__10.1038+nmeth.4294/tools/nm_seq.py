@@ -74,9 +74,12 @@ def _finish_small_rna_kit(g, ligated, remainder, *, prefix, library_id):
             (rt_primer, adapter5, ligase5, finishing_supplies), changes_molecule=False, source=guide)
     annealed = g.product(prefix + 'kit_annealed', 'Ligation material with free 3′ adapter and primer complexes',
                          K.MOLECULAR, state=ligated.state)
+    carried_primer = g.product(prefix + 'kit_carried_rt_primer',
+                               'RT primer retained in the annealed preparation', K.OLIGO,
+                               state=rt_primer.state, source=guide)
     g.react(prefix + 'kit_anneal', 'Hybridize the RT primer before 5′ adapter ligation',
             S.HYBRIDIZATION, ((ligated, R.TEMPLATE), (rt_primer, R.STRUCTURAL)),
-            (annealed,), source=guide)
+            (annealed, carried_primer), source=guide)
     adapted_view = None
     if "nm" in annealed.state.strands:
         selected = annealed.state.strands["nm"]
@@ -93,9 +96,13 @@ def _finish_small_rna_kit(g, ligated, remainder, *, prefix, library_id):
                             label="Susceptible RNA class; ligation occupancy at 5′ is unassigned")
     adapted = g.product(prefix + 'kit_adapted', 'Selected dual-adapter RNA and residual reaction material',
                         K.MOLECULAR, state=adapted_view, inferred=adapted_view is not None)
+    priming_component = g.product(prefix + 'kit_ligated_rt_primer',
+                                  'RT primer carried through the 5′ ligation', K.OLIGO,
+                                  state=carried_primer.state, source=guide)
     g.react(prefix + 'kit_ligate5', 'Ligate the 5′ adapter in the retained mixture', S.LIGATION,
-            ((annealed, R.TEMPLATE), (adapter5, R.STRUCTURAL), (ligase5, R.CATALYST)),
-            (adapted,), geometry=AdapterLigationGeometry.unavailable(
+            ((annealed, R.TEMPLATE), (adapter5, R.STRUCTURAL), (ligase5, R.CATALYST),
+             (carried_primer, R.STRUCTURAL)),
+            (adapted, priming_component), geometry=AdapterLigationGeometry.unavailable(
                 'The later guide gives the order and reagent classes. Historical adapter bodies '
                 'and occupied junctions remain open.', annealed.state), source=guide)
     finishing_guide = 'NEB E7330 small RNA manual v9.0 (July 2025), §§4–5, later kit reference'
@@ -115,7 +122,7 @@ def _finish_small_rna_kit(g, ligated, remainder, *, prefix, library_id):
                      K.MOLECULAR, state=precursor, inferred=True)
     g.react(prefix + 'kit_reverse_transcription', 'INFERRED — copy the selected adapter-bearing RNA',
             S.REVERSE_TRANSCRIPTION,
-            ((adapted, R.TEMPLATE), (rt_primer, R.STRUCTURAL), (polymerase, R.CATALYST)),
+            ((adapted, R.TEMPLATE), (priming_component, R.STRUCTURAL), (polymerase, R.CATALYST)),
             (cdna,), source=finishing_guide)
     library = g.product(library_id, 'Amplified DNA-library material from the named kit', K.LIBRARY)
     g.react(prefix + 'kit_pcr', 'INFERRED — amplify the first-strand preparation',

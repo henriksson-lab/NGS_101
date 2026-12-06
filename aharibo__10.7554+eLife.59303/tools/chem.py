@@ -327,7 +327,10 @@ def stranded_library(g, rna):
                 ((template,R.TEMPLATE), (f,R.STRUCTURAL), (r,R.STRUCTURAL),
                  (enzyme,R.CATALYST), *extras), (product,),
                 geometry=PCRGeometry.unavailable(template.state,
-                    reason='Kit guide gives primer roles and reaction order. Study primer bodies and exact sites remain open.'),
+                    reason=('The kit guide assigns regional primer roles to the template-switched cDNA and its reciprocal copy.'
+                            if key == 'stranded_pcr1' else
+                            'The kit guide assigns a distinct universal mix to the heat-inactivated depletion product.')
+                           + ' Study primer orders and occupied contacts remain open.'),
                 source=guide)
         return product
 

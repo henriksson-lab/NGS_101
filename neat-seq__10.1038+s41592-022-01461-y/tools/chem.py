@@ -148,8 +148,9 @@ def protocol_graph():
     pre = g.product('preamp_product', 'Pre-amplification mixture with genomic, cDNA and reporter products',
                     K.MOLECULAR)
     preamp_geometry = PCRGeometry.unavailable(
-        Scene(), reason='The mixed Multiome preparation and reporter primer stocks are source-identified. '
-                        'The incoming strands, Multiome primer sequences and occupied contacts remain unresolved.')
+        Scene(), reason='Supplementary Protocol step 10 adds one ADT/HTO primer mix to the Rev A '
+                        'Multiome preamplification. The actual input is the mixed partition recovery. '
+                        'The reporter orders and generic kit roles do not locate its founding contacts.')
     g.react('preamp', 'Pre-amplify with the Rev A Multiome stocks and added ADT/HTO primer mix',
             S.PCR, ((x, R.TEMPLATE), (kit_preamp, R.CATALYST), (kit_primers, R.STRUCTURAL),
                     (preadt, R.STRUCTURAL), (prehto, R.STRUCTURAL)),

@@ -185,8 +185,9 @@ def protocol_graph():
          ((pol,R.CATALYST), *carried_pcr_components),state=copied,geometry=PCRGeometry.unavailable(
         x.state,
         reason="The representative post-UNG substrate retains an eligible adapter-bearing original DNA strand "
-               "and separate products of uracil excision and heating. Historical adapter and primer sequences "
-               "remain unassigned. Primer, nucleotide, buffer and water inputs are carried from the "
+               "and separate products of uracil excision and heating. The reported adapter index interval "
+               "does not locate either 3′ primer contact on the retained original strand. Primer, "
+               "nucleotide, buffer and water inputs are carried from the "
                "pre-UNG mixture; Phusion is added after heating."))
     x=clean('final_cleanup',x,'Immediate Zymo final-library cleanup;Qubit/BioanalyzerQC')
     # Exact source12ul final eluate allocations; assay fractions never return.

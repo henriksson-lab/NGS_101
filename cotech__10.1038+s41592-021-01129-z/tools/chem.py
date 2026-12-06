@@ -144,7 +144,10 @@ def protocol_graph():
                              'dna_native_finish'),branch_source)
   f=g.input(key+'_forward','native '+key+' forward-library primer assignment/member unverified',M.OLIGO);r=g.input(key+'_reverse','native '+key+' opposite-library primer assignment/member unverified',M.OLIGO);pol=g.input(key+'_polymerase','native '+key+' library PCRenzyme/cycling unverified',M.CATALYST)
   amp=g.product(key+'_library',lib.name,M.LIBRARY,state=mixed_state('native amplified/cocarried classes',True),inferred=True)
-  g.react(key+'_pcr','INFERRED — native '+key+' library amplification relation',K.PCR,((pre,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(pol,I.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(pre.state,reason='Incoming native mixed precursor is explicit and source-bounded; completed library is not substituted as PCR template. Exact sourceprimer assignment/native first-cycle geometry not established.'))
+  g.react(key+'_pcr','INFERRED — native '+key+' library amplification relation',K.PCR,((pre,I.TEMPLATE),(f,I.STRUCTURAL),(r,I.STRUCTURAL),(pol,I.CATALYST)),(amp,),geometry=PCRGeometry.unavailable(pre.state,reason=('The RNA index PCR uses the tagmented cDNA fraction. Primer contacts on the '
+                    'recovered transposon ends remain open.' if key == 'rna' else
+                    'The DNA index PCR uses the first enrichment product. Native first-round '
+                    'ends and index-primer landing sites remain open.')),source=branch_source)
   instrument = ('HiSeq X Ten or NovaSeq 6000, standard Illumina TruSeq acquisition'
                 if key == 'dna' else 'NovaSeq 6000 with both Nextera and TruSeq read primers')
   g.sequence(amp, SequencingPlan(library=lib, acquired_roles=('Read 1', 'Read 2'),

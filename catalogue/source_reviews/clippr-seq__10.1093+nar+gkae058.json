@@ -211,6 +211,18 @@
       "deferred": [
         "Exact historical kit revision and native ligation/primer registers remain unassigned."
       ]
+    },
+    {
+      "round": "checkpoint-9400",
+      "reviewer": "checkpoint-9400-root",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Primer stock continuity and indexed product inference",
+      "locations": "Published PMC11014417 Methods line 69, with the existing Collibri MAN0017583 Rev D.0 review",
+      "findings": "Preserved both contributions from the same reference index primer mix. Replaced assigned-looking terminal lengths in the product view with explicitly open widths and pairing.",
+      "deferred": [
+        "Actual Collibri revision, ordered index primers and occupied precursor sites remain open."
+      ]
     }
   ],
   "linked_information": {

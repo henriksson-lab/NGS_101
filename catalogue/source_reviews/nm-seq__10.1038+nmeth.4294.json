@@ -192,6 +192,18 @@
       ],
       "oligo_scraper": "Ran the defining source bundle scraper. No additional primer order assignments.",
       "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
+    },
+    {
+      "round": "checkpoint-9400",
+      "reviewer": "checkpoint-9400-root",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Primer stock continuity and indexed product inference",
+      "locations": "Published Nm-seq supplementary protocol MOESM3 steps 18–19, with the existing E7330 family reference",
+      "findings": "Carried the named RT primer through its annealing and the 5′ adapter ligation into reverse transcription. The retained first-strand preparation still supplies PCR.",
+      "deferred": [
+        "The 2017 kit revision, ordered oligos and occupied PCR sites remain unassigned."
+      ]
     }
   ],
   "pass_1": null,

@@ -186,7 +186,10 @@ def protocol_graph():
     g.declare_reviewed_scope((cdna_mix.id, "inventory_cdna_primer_mix", pool.id, pool_r.id), cdna_primer_source)
     amp_pol=g.input("cdna_polymerase","10x cDNA amplification master mix",MaterialKind.CATALYST)
     amplified=g.product("amplified_pool","amplified cDNA with antibody-derived tags",MaterialKind.MOLECULAR,state=population("post-cDNA-PCR CITE-seq products",(role("amplified cDNA >300 bp; native ends unassigned"),),tuple(adt_precursor().segments)))
-    g.react("amplify_cdna","Amplify cDNA for 10 cycles (manufacturer workflow)",StepKind.PCR,((cdna,InputRole.TEMPLATE),(copied,InputRole.TEMPLATE),(pool,InputRole.STRUCTURAL),(pool_r,InputRole.STRUCTURAL),(amp_pol,InputRole.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(population("incoming cDNA-PCR mixture",tuple(cdna.state.strands["molecule"].segs),tuple(copied.state.strands["molecule"].segs)),reason="CG000108 prints both primer sequences. The reverse primer requires a template-switch-derived end, whose occurrence on the antibody-tag copies remains unassigned."))
+    g.react("amplify_cdna","Amplify cDNA for 10 cycles (manufacturer workflow)",StepKind.PCR,((cdna,InputRole.TEMPLATE),(copied,InputRole.TEMPLATE),(pool,InputRole.STRUCTURAL),(pool_r,InputRole.STRUCTURAL),(amp_pol,InputRole.CATALYST)),(amplified,),geometry=PCRGeometry.unavailable(population("incoming cDNA-PCR mixture",tuple(cdna.state.strands["molecule"].segs),tuple(copied.state.strands["molecule"].segs)),reason="The transcript and antibody-tag copies enter the same amplification. "
+        "CG000108 prints both primers. The ADT strand carries the bead handle in forward-primer "
+        "orientation, so that primer needs the complementary daughter. A switch-derived "
+        "reverse-primer site on the ADT copy remains unassigned."),source=cdna_primer_source)
     fractionation_source = "Stoeckius et al., published CITE-seq protocol, p. 4, post-amplification SPRI selection"
     spri=g.input("spri_06x","0.6X SPRI beads",MaterialKind.SELECTION,source=fractionation_source)
     rna=g.product("rna_branch","bead-bound cDNA >300 bp",MaterialKind.MOLECULAR,state=molecule("post-PCR transcript fraction",(role("amplified transcript cDNA; native ends unassigned"),)))

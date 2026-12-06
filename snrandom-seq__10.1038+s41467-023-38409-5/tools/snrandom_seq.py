@@ -215,9 +215,9 @@ def protocol_graph():
  g.react('library_pcr','Kit library amplification',StepKind.PCR,
          ((selected,InputRole.TEMPLATE),(kitf,InputRole.STRUCTURAL),(kitr,InputRole.STRUCTURAL),(kitpcr,InputRole.CATALYST)),
          (libraryamp,),geometry=PCRGeometry.unavailable(
-             selected.state, reason='The guide lists Primer Mix 3 for full-length adapters and '
+             selected.state, reason='The selected adapter-ligated stock is the PCR input. The guide lists Primer Mix 3 for full-length adapters and '
              'separate DM5XX/DM7XX primers for N321/N322. The study leaves its working adapter '
-             'and primer stock unspecified, so neither contact can be assigned on this precursor.'))
+             'and primer stock unspecified, so neither contact can be assigned on this precursor.'),source=SOURCE)
  library=g.product('library',FINAL_LIBRARY.name,MaterialKind.LIBRARY,state=FINAL_LIBRARY)
  waste=g.product('final_cleanup_waste','final AMPure non-retained fraction; composition unassigned',MaterialKind.WASTE)
  g.react('final_cleanup','Final AMPure XP purification',StepKind.CLEANUP,((libraryamp,InputRole.TEMPLATE),(beads,InputRole.SELECTION)),(library,waste))

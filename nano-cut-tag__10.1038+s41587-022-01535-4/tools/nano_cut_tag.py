@@ -325,10 +325,10 @@ def protocol_graph():
                 ((twice_tagged, InputRole.TEMPLATE), (zymo, InputRole.SELECTION)),
                 (pcr_template, zymo_waste))
     graph.discard(zymo_waste, "is removed by the column")
-    forward = graph.input("si_pcr_forward", "10x scATAC SI-PCR forward primer",
+    forward = graph.input("si_pcr_forward", "10x SI-PCR Primer B, forward role",
                           MaterialKind.OLIGO, state=si_pcr_forward(), source=ATAC_GUIDE)
-    reverse = graph.input("si_pcr_reverse", "10x scATAC SI-PCR reverse primer",
-                          MaterialKind.OLIGO, state=si_pcr_reverse(), source=ATAC_GUIDE)
+    reverse = graph.input("si_pcr_reverse", "10x Single Index N Set A reverse primer, A1 shown as reference",
+                          MaterialKind.OLIGO, state=si_pcr_reverse(), inferred=True, source=ATAC_GUIDE)
     polymerase = graph.input("pcr_polymerase", "10x Amp Mix polymerase", MaterialKind.CATALYST)
     library = graph.product("sequencing_library", FINAL_LIBRARY.name,
                             MaterialKind.LIBRARY, state=FINAL_LIBRARY)
@@ -337,8 +337,9 @@ def protocol_graph():
                 ((pcr_template, InputRole.TEMPLATE), (forward, InputRole.STRUCTURAL),
                  (reverse, InputRole.STRUCTURAL), (polymerase, InputRole.CATALYST)),
                 (library,), geometry=PCRGeometry.unavailable(
-                    pcr_template.state, reason="The recovered twice-tagmented mixture does not establish "
-                                               "the precise end-completion state or occupied PCR sites."))
+                    pcr_template.state, reason="The Zymo eluate enters SI-PCR with Primer B and a Set A index. "
+                                               "The study does not identify the selected well or the completed "
+                                               "founding ends in the recovered mixture."))
     graph.annotate(DetailView(
         "library_pcr", "INFERRED — SI-PCR contacts on an end-completed reference",
         "This view uses a candidate with both termini completed. The defining source does not establish "

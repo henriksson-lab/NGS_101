@@ -280,7 +280,7 @@ def protocol_graph():
                 S.PCR, ((assay, R.TEMPLATE), (qc_pcr, R.CONDITION), (qc_forward, R.STRUCTURAL),
                         (qc_reverse, R.STRUCTURAL)), (qc_products,),
                 geometry=PCRGeometry.unavailable(assay.state,
-                    reason="The analytical primer and enzyme identities remain unassigned."))
+                    reason="The small ligation-inspection aliquot has its own PCR before native PAGE. The source does not assign its primer and enzyme identities or the occupied contacts."))
     qc_gel = graph.input("qc_native_gel", "5% native polyacrylamide gel", K.CONDITION)
     assessed = graph.product("qc_assessed", "Analyzed ligation QC material", K.QC)
     graph.react("inspect_ligation_qc", "Inspect the analytical PCR products by native PAGE",
@@ -302,7 +302,7 @@ def protocol_graph():
                         ((forward, R.STRUCTURAL), (reverse, R.STRUCTURAL), (q5, R.CATALYST)),
                         state=indexed_library_reference(productive.state),
                         geometry=PCRGeometry.unavailable(productive.state,
-                           reason="The source identifies the primer family. Its exact study members and occupied sites remain open."))
+                           reason="Production PCR consumes the remaining Ad2-ligated preparation. The named multiplex primer family supports a conditional universal contact on Ad2-F. The exact ordered member and occupied sites remain unassigned."))
     graph.annotate(DetailView(
         "pcr", "INFERRED — universal primer reference on retained Ad2-F",
         "NEB single-index primer manual p. 5 and ACS Table S1 support this local contact "
