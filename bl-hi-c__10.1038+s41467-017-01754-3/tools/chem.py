@@ -5,7 +5,7 @@ import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment
 from endprep import EndPreparedDuplex, dA_tailed_scene
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry
 
@@ -174,7 +174,27 @@ def protocol_graph():
     inputs=[(x,R.TEMPLATE)]
     for name in ('universal','index','ntr_f','ntr_r'):
         primer=g.input('primer_'+name,'Sourcefour-primerQ5 '+name,K.OLIGO,state=oligo_state(name));inputs.append((primer,R.STRUCTURAL))
-    cat=g.input('q5','SourceQ5HotStartHigh-FidelityDNApolymerase0.5ul; separateQ5buffer/dNTP sourceconditions',K.CATALYST);inputs.append((cat,R.CATALYST));y=g.product('pcr_product','DNAcopies plus originalDNA/possibleblockingDNA,freeprimers and beads; exact firstcopy/readgeometry unassembled',K.MOLECULAR);g.react('pcr','SourceQ5four-primerPCR9–12cycles',S.PCR,inputs,(y,),geometry=PCRGeometry.unavailable(x.state,reason='The retained local Y-F seal leaves the opposite arm and PCR contacts unresolved.'))
+    cat=g.input('q5','SourceQ5HotStartHigh-FidelityDNApolymerase0.5ul; separateQ5buffer/dNTP sourceconditions',K.CATALYST);inputs.append((cat,R.CATALYST));y=g.product('pcr_product','DNAcopies plus originalDNA/possibleblockingDNA,freeprimers and beads; exact firstcopy/readgeometry unassembled',K.MOLECULAR);g.react('pcr','SourceQ5four-primerPCR9–12cycles',S.PCR,inputs,(y,),geometry=PCRGeometry.unavailable(x.state,reason='The local index-primer register is shown separately. Native two-strand template assignment and the remaining contacts are unresolved.'))
+    # Compare the documented index-primer suffix with the retained Y-F arm.
+    index = oligo_state('index').strands['index'].segs
+    suffix = index[-1]
+    forward = x.state.strands['joined DNA'].segs[-1]
+    footprint = revcomp(suffix.top)
+    offset = forward.top.index(footprint)
+    paired_arm = Segment('Index Primer 1.0 footprint on Y-F', footprint, inferred=True)
+    view = Scene()
+    view.strand('retained Y-F arm', [
+        *([Segment('Y-F upstream flank', forward.top[:offset], inferred=True)] if offset else []),
+        paired_arm,
+        Segment('Y-F terminal flank', forward.top[offset + len(footprint):], inferred=True),
+    ], label='INFERRED — locally retained Y-F arm')
+    view.anneal('Index Primer 1.0', index, to='retained Y-F arm',
+                pair=(suffix.name, paired_arm.name),
+                unpaired=tuple(seg.name for seg in index[:-1]))
+    g.annotate(DetailView('pcr', 'INFERRED — local Index Primer 1.0 contact',
+                          'Supplementary Methods §§1 and 10 identify the ordered oligos. The '
+                          'primer suffix matches the retained Y-F arm. This local view omits '
+                          'the other strand and does not assign template occupancy or first copies.', view))
     x=cleanup(g,'remove_dynabeads',y,'SourcePCRproduct transferred withoutDynabeads')
     x=cleanup(g,'ampure_large',x,'Source0.6xAMPure: retainSUPERNATANT/removebeads')
     x=cleanup(g,'ampure_small',x,'Sourceadditional7.5ul/cumulative0.75xAMPure: retainBEADS/removeSUPERNATANT;80%EtOHwash2/elute20ulwater')

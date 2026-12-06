@@ -137,6 +137,24 @@ def sld3_short_adapter_contact():
     return scene
 
 
+def sld4_short_adapter_contact():
+    """Local annealing register on the ordinary adapter 2 core."""
+    primer = p4_family().segments
+    complementary = revcomp(SHORT2.core)
+    nt = max(n for n in range(1, len(SHORT2.core) + 1)
+             if complementary.startswith(primer[-1].top[-n:]))
+    contact = Segment('sld-4 3′ contact', primer[-1].top[-nt:], inferred=True)
+    template = Segment('Complementary adapter 2 core', SHORT2.core[-nt:], inferred=True)
+    flank = Segment('Adapter 2 bases beyond the contact', SHORT2.core[:-nt])
+    tail = Segment('Unpaired fixed sld-4 region', primer[-1].top[:-nt])
+    scene = Scene()
+    scene.strand('short', [flank, template], mod3='inverted dT follows the core')
+    scene.anneal('sld4', [*primer[:-1], tail, contact],
+                 to='short', pair=(contact.name, template.name),
+                 unpaired=tuple(part.name for part in (*primer[:-1], tail)))
+    return scene
+
+
 def protocol_graph():
     g=ProtocolGraph('2b-RAD — publishedSOLiDAlfIdetailedprotocol',authority=SOURCE,representation='published_instance')
     x=g.input('genomic','Source1ugintactgenomicDNAin4ul;sourcequality/dry-resuspensionworkupbeforeentry',K.MOLECULAR,primary=True)
@@ -195,7 +213,9 @@ def protocol_graph():
             inputs.append((cycles, R.CONDITION))
         g.react(key, label, S.PCR, inputs, (out,), source=pcr_source,
                 geometry=PCRGeometry.unavailable(
-                    substrate.state, reason='Native DNA and end marks are not assumed to be retained on new copies.'))
+                    substrate.state, reason='The incoming ligated tag class has a drawn duplex interior. '
+                    'Local sld-3 and sld-4 contacts match the ordinary short adapter cores; occupancy on '
+                    'the ligated tag, inverted cap geometry and subsequent sld-5/sld-6 sites remain open.'))
         if key == 'test_pcr':
             assay = g.product('test_pcr_gel', 'Analytical gel lanes from the four cycle checkpoints', K.QC)
             cycles = g.product('cycle_choice', 'Minimum cycle count giving a visible band near 130 bp',
@@ -257,6 +277,9 @@ def render_page():
         workflow_panel(workflow_from_protocol_graph(graph, 'solid_submitted')),
         panel(sld3_short_adapter_contact().rows(),
               caption='INFERRED — sld-3 contact on the isolated adapter 1 short core. The primer reaches the core’s 5′ end.'),
+        panel(sld4_short_adapter_contact().rows(),
+              caption='INFERRED — sld-4 contact on the isolated adapter 2 short core. '
+                      'The study barcode and additional fixed sequence are outside the paired tract.'),
         '</main></body></html>',
     ))
 

@@ -4234,3 +4234,13 @@ precursor, orientation and extent of the contact together before
 replacing a fallback. Keep a contact conditional when it depends on an
 unassigned physical population and record any independent publication
 hold that remains.
+
+### Checkpoint 7220 source priorities
+
+Review PCR fallbacks where a single-stranded or asymmetric
+intermediate enters amplification. Check which primer can bind the
+incoming strand and whether the first copy creates a verified site
+for the other primer. Treat sequential primer extension and duplex
+amplification as separate model claims. Preserve uncertainty when
+the first copy crosses an unassigned boundary, modified base or
+non-nucleotide spacer.

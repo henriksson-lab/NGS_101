@@ -29,7 +29,7 @@ def protocol_graph():
         g.react(key,label,kind,((x,R.TEMPLATE),(c,R.CATALYST if enzyme else R.CONDITION)),(y,),**kw);x=y
     def clean(key,label):
         nonlocal x
-        c=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Source physically recovered nucleic-acid preparation; yield/carryover unquantified',K.MOLECULAR);w=g.product(key+'_removed','Physical source separated workup fractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(y,w));g.discard(w,'Actual physical source separation, no perfect molecular partition.');x=y
+        c=g.input(key+'_condition',label,K.CONDITION);y=g.product(key+'_kept','Source physically recovered nucleic-acid preparation; yield/carryover unquantified',K.MOLECULAR,state=x.state);w=g.product(key+'_removed','Physical source separated workup fractions',K.WASTE);g.react(key,label,S.CLEANUP,((x,R.TEMPLATE),(c,R.CONDITION)),(y,w));g.discard(w,'Actual physical source separation, no perfect molecular partition.');x=y
     def aliquot(key,label,selected,remaining):
         nonlocal x
         y=g.product(key+'_used',selected,K.MOLECULAR);rest=g.product(key+'_rest',remaining,K.MOLECULAR);g.react(key,label,S.SPLIT,((x,R.TEMPLATE),),(y,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Actual remaining source material; current selected route does not assign its ultimate fate.'));x=y
@@ -146,8 +146,12 @@ def protocol_graph():
             (cooled,), source=prepamp_reference)
     fresh_polymerase = g.input('prepamp_fresh_polymerase', 'Fresh PrepAmp polymerase for cycle two',
                               K.CATALYST, source=prepamp_reference)
+    prepamp_view = Scene()
+    prepamp_view.strand('PrepAmp preparation', [
+        Segment('PrepAmp-derived DNA copies', '[PrepAmp-derived DNA copies]', placeholder=True),
+    ], label='Vendor-reference products recovered for LibraryAmp')
     primed = g.product('prepamp_product', 'Reference two-cycle products and reaction companions',
-                       K.MOLECULAR, inferred=True)
+                       K.MOLECULAR, state=prepamp_view, inferred=True)
     g.react('prepamp_repeat', 'INFERRED — add only fresh PrepAmp polymerase for the second extension',
             S.EXTENSION, ((cooled, R.TEMPLATE), (fresh_polymerase, R.CATALYST)),
             (primed,), source=prepamp_reference)
@@ -182,15 +186,17 @@ def protocol_graph():
                 S.GENERIC, ((primers, R.TEMPLATE),), ends, changes_molecule=False,
                 source=kit_reference)
         mix = g.input(key + '_mix', 'LibraryAmp Master Mix', K.CATALYST, source=kit_reference)
+        product_name = 'Indexed library DNA' if key == 'index_pcr' else 'LibraryAmp amplicons'
+        product_view = Scene.duplex([
+            Segment(product_name, 'NNNNNNNN', placeholder=True),
+        ], label=product_name)
         product = g.product(key + '_product', label + ' products and reaction companions',
-                            K.MOLECULAR)
-        precursor = Scene()
-        precursor.strand('template', [Segment('recovered DNA', '[recovered DNA]', placeholder=True)])
+                            K.MOLECULAR, state=product_view)
         g.react(key, label, S.PCR,
                 ((x, R.TEMPLATE), (ends[0], R.STRUCTURAL), (ends[1], R.STRUCTURAL),
                  (mix, R.CATALYST)), (product,),
                 geometry=PCRGeometry.unavailable(
-                    precursor, reason='The primer orders and study-specific landing sites are open.'),
+                    x.state, reason='The primer orders and study-specific landing sites are open.'),
                 source=kit_reference)
         if index_view is not None:
             g.annotate(DetailView(key, 'INFERRED — vendor index reference',

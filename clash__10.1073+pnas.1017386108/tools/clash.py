@@ -138,13 +138,14 @@ def protocol_graph():
                        "Copy of first RNA arm", "Copy of the direct RNA junction")
     cdna_view.note("first-strand cDNA", "Release conditions, residual crosslink material and the exact RT "
                    "primer placement remain unresolved.")
-    cdna = g.product('first_cdna', 'Representative first-strand cDNA contribution',
+    cdna = g.product('first_cdna', 'RT mixture containing a representative first-strand cDNA contribution',
                      K.MOLECULAR, state=cdna_view, inferred=True)
     g.react('cdna_library', 'INFERRED — copy the selected linker-bearing RNA by RT',
             S.REVERSE_TRANSCRIPTION,
             ((released, R.TEMPLATE), (rt_primer, R.STRUCTURAL), (rt_enzyme, R.CATALYST)),
             (cdna,), reason='This source-bounded handoff groups unreviewed workup '
-                            'before RT. The view tracks only the cDNA contribution.')
+                            'before RT. The view tracks only the copied strand in the RT mixture. '
+                            'RNA removal or second-strand purification before PCR is unverified.')
 
     pcr_fwd = g.input('pcr_fwd', 'PCR primer contribution at one library end; order unresolved',
                       K.OLIGO, inferred=True)

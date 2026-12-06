@@ -310,6 +310,9 @@ def graph_for_direction(direction='reverse'):
     p.state.strand('primer', [Segment('sourceRT', rt_primer(direction))])
     cat = g.input('ssiii', 'Source SuperScript III', K.CATALYST)
     first_strand = scene('selected first-strand cDNA', '[cDNA extent and ends unassigned]')
+    adapted_rna = z.state.strands['selected ligation product'].segs
+    first_strand.strand('carried RNA', adapted_rna,
+                        label='Representative adapted RNA before PCR; hybrid occupancy unassigned')
     x = g.product('rt_product', 'RT mixture containing cDNA and carried RNA and reagents',
                   K.MOLECULAR, state=first_strand)
     g.react('rt', 'Reverse-transcribe the adapted RNA', S.REVERSE_TRANSCRIPTION,
@@ -332,6 +335,9 @@ def graph_for_direction(direction='reverse'):
                  'XXXXXXXX', placeholder=True)],
         label='Selected amplified DNA duplex',
     )
+    amplified_duplex.strand('RNA-derived material',
+                            [role('Possible adapted RNA and thermal fragments')],
+                            label='Separate population; integrity and physical fate unassigned')
     y = g.product('pcr_product', 'Amplification mixture containing DNA copies and carried material',
                   K.MOLECULAR, state=amplified_duplex)
     geometry = PCRGeometry.unavailable(

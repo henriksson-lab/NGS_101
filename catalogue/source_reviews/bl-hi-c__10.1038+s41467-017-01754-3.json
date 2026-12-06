@@ -112,6 +112,18 @@
       ],
       "verification": "all 11 checks passed; graph-only, no private renderer; publication blocked",
       "oligo_scraper": "Ran the defining source bundle scraper. Sequence evidence follows the originals."
+    },
+    {
+      "round": "7200",
+      "reviewer": "audit_7200_precursor",
+      "date": "2026-12-06",
+      "scope": "Native analytical PCR-primer contacts on retained material",
+      "documents": 1,
+      "locations": "Nature Communications published Supplementary Methods original 41467_2017_1754_MOESM1_ESM, §§1 setup and 9–10",
+      "findings": "Added a conditional local scene comparing the index-primer suffix with the Y-F arm on the washed, selected aliquot. The four-primer PCR operator keeps its unresolved declaration. The complete incoming duplex, native contacts, and subsequent first-copy participation of the NTR primers remain unresolved.",
+      "deferred": [
+        "The complete incoming duplex, native contacts, and subsequent first-copy participation of the NTR primers remain unresolved."
+      ]
     }
   ],
   "independent_implementation_review": {

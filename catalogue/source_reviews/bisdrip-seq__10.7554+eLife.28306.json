@@ -72,13 +72,25 @@
       "date": "2026-12-06",
       "documents": 1,
       "scope": "Capped native nonpathogen analytical library review with separate graph and visible-sequence gate checks.",
-      "locations": "Published Dumelie and Jaffrey eLife v2 Methods, D5455 resource listing and preparation for sequencing lines 588\u2013590.",
+      "locations": "Published Dumelie and Jaffrey eLife v2 Methods, D5455 resource listing and preparation for sequencing lines 588–590.",
       "findings": "The selected source kit describes native library construction but the available example index motif belongs to a generic vendor reference. No study assignment or contact supports using it in a visible preparative reaction. Keep the existing graph source hold.",
       "deferred": [
         "Study-matched historical D5455 revision and occupied primer and index geometry."
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "12 direct graph checks; no renderer; publication graph blocked"
+    },
+    {
+      "round": "7200",
+      "reviewer": "audit_7200_precursor",
+      "date": "2026-12-06",
+      "scope": "Native analytical PCR-primer contacts on retained material",
+      "documents": 2,
+      "locations": "eLife.28306 v2 Methods, Library preparation and sequencing lines 584–592; Zymo D5455/D5456 v1.2.0 §§3–5, Appendix item 8",
+      "findings": "The LibraryAmp fallback now shows the recovered PrepAmp preparation and the index PCR fallback its distinct recovered LibraryAmp duplex class. Selected stock is carried through workup. The kit table identifies an index motif but leaves the relevant historical primer order, selected study index, and contacts open.",
+      "deferred": [
+        "The kit table identifies an index motif but leaves the relevant historical primer order, selected study index, and contacts open."
+      ]
     }
   ],
   "independent_implementation_review": {

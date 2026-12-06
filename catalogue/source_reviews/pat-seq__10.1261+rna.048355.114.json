@@ -211,6 +211,20 @@
   "conclusion": "Private source-qualified partial model; no public promotion, complete source audit or accepted absence.",
   "bounded_checks": [
     {
+      "round": "post-7200",
+      "reviewer": "checkpoint_7200_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native yeast first-strand cDNA aliquot at PCR",
+      "locations": "Harrison et al. published Supplemental Methods, extraction lines 151–153 and Step 7 lines 153–170",
+      "findings": "Tie the physical selected-cDNA withdrawal and amplification to the exact published source. Order of universal versus indexed reference contacts remains conditioned on full selected first-strand reach and copy.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact retained native cDNA extent and selected ScriptSeq index."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-6620",
       "reviewer": "checkpoint_6620_source_reader",
       "date": "2026-12-06",

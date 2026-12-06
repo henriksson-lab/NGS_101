@@ -285,7 +285,11 @@ def protocol_graph():
                      'representative retained P7 junction shown', K.MOLECULAR, state=x.state)
     left = g.product('bead_remainder', '26 µL beads; fate unassigned',
                      K.MOLECULAR, state=x.state)
-    g.react('pcr_aliquot','Actual24of50ulPCRinput',S.SPLIT,((x,R.TEMPLATE),),(prod,left));g.mark_terminal(Terminal(left.id,Disposition.UNRESOLVED,'Unassignedremainder'))
+    pcr_source = 'Wilkening et al. published Library preparation, PMC3597643 line 52'
+    g.react('pcr_aliquot', 'Transfer 24 µL of the 50 µL bead resuspension to PCR',
+            S.SPLIT, ((x, R.TEMPLATE),), (prod, left), changes_molecule=False, source=pcr_source)
+    g.mark_terminal(Terminal(left.id, Disposition.UNRESOLVED,
+                             'Bead resuspension outside the source PCR aliquot.'))
     g.annotate(DetailView(
         prod.id, 'PE Primer 2.0 contact on the selected P7-ligated strand',
         'The full primer pairs to the P7-derived region on the selected strand after denaturation. '
@@ -318,7 +322,8 @@ def protocol_graph():
              (primers[0], R.STRUCTURAL), (primers[1], R.STRUCTURAL)), (x,),
             geometry=PCRGeometry.unavailable(
                 prod.state, reason='The PE2 contact and conditional PE1 contact are checked separately. '
-                'The complete native bead-bound duplex and PCR product remain unresolved.'))
+                'The complete native bead-bound duplex and PCR product remain unresolved.'),
+            source=pcr_source)
     x = clean(g, 'pcr_clean', x, 'Recover the amplified library with 1.8× AMPure',
               retain_state=True)
     cassette = g.input('library_size_selection_condition', '2% e-Gel SizeSelect cassette', K.SELECTION)

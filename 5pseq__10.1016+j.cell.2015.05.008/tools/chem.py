@@ -214,6 +214,19 @@ def protocol_graph():
          geometry=PCRGeometry.unavailable(
              b.x.state, reason='The deposited sample names the two PCR inputs. '
              'Complete orders, index member and sites on the bead-bound precursor remain open.'))
+    later_table = 'Pelechano et al. 2016, PMC4732566 Table 1 and step 68'
+    pe1 = Segment('Later Table 1 PE1.0 footprint', TRUSEQ_P5_FULL, inferred=True)
+    p5_copy = Segment('Complementary copy of the biotin-primer P5 arm',
+                      revcomp(SECOND_STRAND_PRIMER[-len(pe1.top):]), inferred=True)
+    pe1_reference = Scene()
+    pe1_reference.strand('P5 copy', (p5_copy,))
+    pe1_reference.anneal('PE1.0', (pe1,), to='P5 copy', pair=(pe1.name, p5_copy.name))
+    g.annotate(DetailView(
+        'library_pcr', 'INFERRED — PE1.0 contact if the full P5 arm has been copied',
+        later_table + ' identifies the PE1.0 order. The deposited BioNotI-P5-PET primer '
+        'introduces the P5 arm. A full complementary copy can bind PE1.0, but its '
+        'presence in the native bead-bound first-cycle input remains unresolved.',
+        state=pe1_reference))
     size_source = 'Author-deposited S. cerevisiae GSM1541704 in GSE63120, extraction protocol'
     beads = g.input('library_size_selection_condition', 'HighPrep beads for the 300–500 bp library',
                     K.SELECTION, source=size_source)

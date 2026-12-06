@@ -42,6 +42,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "post-7200",
+      "reviewer": "checkpoint_7200_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native yeast bead-bound library PCR and conditional later PE1 contact",
+      "locations": "Pelechano et al. published original PMC4461875 Fig. 1A/Methods; later PMC4732566 Steps 35–39 and 68, Table 1 lines 1222–1236",
+      "findings": "Compute conditional PE1.0 pairing on a full complement of the P5 arm incorporated by BioNotI-P5-PET. The reference explicitly requires copying the full P5 arm before PE1 can bind.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Later author orders cannot assign the historical selected PE2 index member, first native occupancy, or sealed P7 junction."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "post-6620",
       "reviewer": "checkpoint_6620_source_reader",
       "date": "2026-12-06",

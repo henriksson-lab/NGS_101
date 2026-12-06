@@ -76,7 +76,12 @@
         "locations": "Li et al. 2015 publisher-formatted Online Methods, Library construction and read preprocessing; reference 46",
         "finding": "Verified exact published local iCLIP modifications and their scope, including the linker, indexed RT primer, circle opening, both amplification orders and reported single-end 50 bp. These are local source evidence for the existing reference model."
       },
-      "pass_2": null
+      "pass_2": {
+        "reviewer": "checkpoint_7200_source_reader",
+        "date": "2026-12-06",
+        "locations": "Publisher-formatted Online Methods author copy, printed DOI 10.1038/nchembio.1836, Library construction, indexed text lines 2086–2114",
+        "finding": "The local library construction uses gel-selected cDNA, circularization, a cut oligo and BamHI before PCR. Both primer orders are printed. The modeled reference pairs P5 to the opened strand and P7 to its next copy. The original does not assign individual occupied sites in the recovered population."
+      }
     }
   ],
   "linked_information": {
@@ -107,6 +112,20 @@
   "source_version_limit": "Explicit source versions recorded per original. Manuscript/VOR equivalence is not assumed.",
   "conclusion": "Private partial model of selected probe chemistry and author-deposited cDNA opening. Exact production oligos and complete full-text/source-version review remain open; no missing-information claim.",
   "bounded_checks": [
+    {
+      "round": "post-7200",
+      "reviewer": "checkpoint_7200_source_reader",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "Native human opened first-strand cDNA then successive PCR contacts",
+      "locations": "Li et al. publisher-formatted Online Methods author copy, DOI 10.1038/nchembio.1836, Library construction lines 2086–2114",
+      "findings": "Second reader confirms that local BamHI opening precedes amplification with both explicitly printed primer orders. Each modeled footprint belongs to a different stage of the existing conditional copy lineage.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Complete native cDNA register and occupancy, independent linked-source or publication gates."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
     {
       "round": "2026-10-28-ngs-expansion-05",
       "reviewer": "rna_round05_reader",

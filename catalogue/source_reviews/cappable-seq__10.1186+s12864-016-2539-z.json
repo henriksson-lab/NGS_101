@@ -120,6 +120,20 @@
   "conclusion": "Capped positive source scope only; no full original/linked or accepted absence audit. Source-qualified private partial graph; no public promotion.",
   "bounded_checks": [
     {
+      "round": "post-7200",
+      "reviewer": "checkpoint_7200_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Native K-12 analytical first-versus-successive PCR cycles",
+      "locations": "Ettwiller et al. original PMC4782308 Methods Sequencing line 178 and Supplemental Text, comparison discussion and figures",
+      "findings": "The paper names NEBNext Small RNA library kit and 15 PCR cycles. The existing conditional family-derived copied strands do not supply the actual primer stock or independent occupied sites on native daughter molecules.",
+      "oligo_scraper": "Source bundle scraper run as a locator. Source statements verified in originals.",
+      "deferred": [
+        "Exact study kit edition and selected Index Primer sequence and occupancy."
+      ],
+      "verification": "Cached and empty-source focused tests and builds."
+    },
+    {
       "round": "2026-10-30-ngs-expansion-23",
       "reviewer": "round23_RNA_source_reader",
       "date": "2026-10-30",

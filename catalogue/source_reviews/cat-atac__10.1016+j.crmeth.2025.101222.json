@@ -63,6 +63,18 @@
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "28 focused checks pass; publication graph blocked; no local renderer"
+    },
+    {
+      "round": "7200",
+      "reviewer": "audit_7200_precursor",
+      "date": "2026-12-06",
+      "scope": "Native analytical PCR-primer contacts on retained material",
+      "documents": 3,
+      "locations": "Published PMC12859477 Methods native GEX/ATAC sequencing and Document S1 Method S1 library allocation; 10x CG000338 Rev. D pp. 47–50 and 68–70",
+      "findings": "Reviewed native GEX and ATAC indexing as distinct routes. The named vendor primer roles remain qualified as guide comparators. No model change. The applicable 10x guide revision, ATAC and GEX physical contacts, and assigned sample indexes remain unverified.",
+      "deferred": [
+        "The applicable 10x guide revision, ATAC and GEX physical contacts, and assigned sample indexes remain unverified."
+      ]
     }
   ],
   "linked_information": {

@@ -121,6 +121,18 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "6 focused checks; private build and pairing lint; visible sequence passes; supporting-methods graph hold"
+    },
+    {
+      "round": "7200",
+      "reviewer": "audit_7200_precursor",
+      "date": "2026-12-06",
+      "scope": "Native analytical PCR-primer contacts on retained material",
+      "documents": 2,
+      "locations": "Published PMC3814878 Methods lines 225–231; cached supplement archive inventory and publisher Supplemental Material link",
+      "findings": "Removed the unreachable generic PCR fallback. The selected origin-clone graph continues to show an explicitly unresolved library-preparation boundary. The adjacent cDNA workflow does not establish how the separately cloned genomic preparation acquired its primers. The inspected archive does not include the publisher methods supplement, and its direct link was inaccessible.",
+      "deferred": [
+        "The adjacent cDNA workflow does not establish how the separately cloned genomic preparation acquired its primers. The inspected archive does not include the publisher methods supplement, and its direct link was inaccessible."
+      ]
     }
   ],
   "checkpoint_3620": {

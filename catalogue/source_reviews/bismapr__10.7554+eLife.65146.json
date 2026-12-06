@@ -95,6 +95,18 @@
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "8 focused checks pass; private build passes; visible sequence blocked; publication graph blocked"
+    },
+    {
+      "round": "7200",
+      "reviewer": "audit_7200_precursor",
+      "date": "2026-12-06",
+      "scope": "Native analytical PCR-primer contacts on retained material",
+      "documents": 2,
+      "locations": "eLife.65146 published JATS Methods lines 150–154; NEB E7600S v6.0_6/24 p. 3",
+      "findings": "Reviewed the adapter and indexing product identities against the UDG-treated preparation supplied to PCR. No model change. The later guide supplies a kit-family arm design. The historical adapter variant, UDG survivor end and matching study primer/member remain open.",
+      "deferred": [
+        "The later guide supplies a kit-family arm design. The historical adapter variant, UDG survivor end and matching study primer/member remain open."
+      ]
     }
   ],
   "checkpoint_6400_retained_geometry": {

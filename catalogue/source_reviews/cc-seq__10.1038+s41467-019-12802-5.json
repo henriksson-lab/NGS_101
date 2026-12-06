@@ -50,6 +50,19 @@
         "finding": "The selected budding-yeast Top2 archive SRP186446 contains twelve paired runs. Six MiSeq runs average 148 deposited bases per spot and six NextSeq 500 runs average 83. The published Methods report paired 75-base and paired 42-base acquisition respectively. Exact archive processing, loaded primer contacts and index acquisition remain open."
       },
       "pass_2": null
+    },
+    {
+      "id": "neb_e7645_e7103_v70_comparator",
+      "role": "vendor",
+      "locator": "NEB E7103/E7645 Ultra II kit manual v7.0_9/22, archived original manuale7103-e7645.pdf under nebnext-ultra-ii-dna-library-prep-user-adaptor",
+      "availability": "read",
+      "relevance": "relevant",
+      "pass_1": {
+        "reviewer": "audit_7200_precursor",
+        "date": "2026-12-06",
+        "locations": "Cover and §4.1.1A PCR enrichment, p. 8",
+        "finding": "Separates the Master Mix from kit-dependent primer stocks and delegates oligo choice to a separately purchased kit. Later reference only."
+      }
     }
   ],
   "linked_information": {
@@ -126,6 +139,18 @@
       ],
       "oligo_scraper": "Ran required scraper against the local defining bundle; source observations were verified in original text, and empty hits establish no absence.",
       "verification": "18 focused checks, private build and end-geometry inspection"
+    },
+    {
+      "round": "7200",
+      "reviewer": "audit_7200_precursor",
+      "date": "2026-12-06",
+      "scope": "Native analytical PCR-primer contacts on retained material",
+      "documents": 3,
+      "locations": "Gittens et al. PMC6813358 Methods line 221; published SI Table 5 and Supplementary Fig. 8; NEB E7103/E7645 v7.0_9/22 §4.1.1A",
+      "findings": "Reviewed the 15 μL template aliquot and existing representative sealed P7 arm against the source primer roles. Recorded the newly inspected v7.0 as a later comparator separately from the prior review of v6.1. The prep-kit guide delegates exact primers to separately sold oligo kits. Study-specific primer bodies, occupied contacts and native distal seal remain open.",
+      "deferred": [
+        "The prep-kit guide delegates exact primers to separately sold oligo kits. Study-specific primer bodies, occupied contacts and native distal seal remain open."
+      ]
     }
   ],
   "independent_implementation_recheck": {

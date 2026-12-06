@@ -339,7 +339,12 @@ def protocol_graph():
     production = g.product("pcr_input", "10 µL of 30 µL selected cDNA", K.MOLECULAR, state=x.state)
     remaining = g.product("remaining_cdna", "Remaining 20 µL cDNA, fate unassigned",
                           K.MOLECULAR, state=x.state)
-    g.react('aliquot','Physicalone-thirdPCRinput',S.SPLIT,((x,R.TEMPLATE),),(production,remaining));g.mark_terminal(Terminal(remaining.id,Disposition.UNRESOLVED,'SourcePCRuses10of30ul;remainingfatenotassigned'))
+    pcr_source = 'Published Supplemental Methods, Step 7, together with the preceding 30 µL resuspension'
+    g.react('aliquot', 'Transfer 10 µL of the resuspended first-strand cDNA into PCR',
+            S.SPLIT, ((x, R.TEMPLATE),), (production, remaining),
+            changes_molecule=False, source=pcr_source)
+    g.mark_terminal(Terminal(remaining.id, Disposition.UNRESOLVED,
+                             'Source assigns no fate to the remaining 20 µL cDNA.'))
     f = oligo(g, "universal", "Published universal primer", UNIVERSAL)
     index = g.input("index_primer", "ScriptSeq Index PCR reverse primer, member unresolved",
                     K.OLIGO, state=scriptseq_index_primer())
@@ -358,7 +363,8 @@ def protocol_graph():
                 reason="The recovered input is first-strand cDNA. The ScriptSeq primer 3′ suffix "
                        "can bind a later complementary copy. The universal primer contact is "
                        "conditional on RT reaching the Splint A DNA arm. Actual cDNA extent "
-                       "and the selected index remain unresolved."))
+                       "and the selected index remain unresolved."),
+            source=pcr_source)
     g.annotate(DetailView(
         'pcr', 'INFERRED — successive PAT-seq PCR contacts',
         'The universal primer can bind the copied Splint A DNA arm. The ScriptSeq '

@@ -40,6 +40,20 @@
         "locations": "Supplementary Methods headings, FigS1–S2legends and TableS1/S2identity",
         "finding": "Verified selected source components/version and boundaries; not a whole-document absence audit."
       }
+    },
+    {
+      "id": "illumina_truseq_small_rna_v00",
+      "role": "vendor",
+      "locator": "https://dnatech.ucdavis.edu/sites/g/files/dgvnsk15531/files/inline-files/illumina-adapter-sequences_1000000002694-00.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Period comparator; the selected study names TruSeq primers but does not state the exact product or index set.",
+      "pass_1": {
+        "reviewer": "round-7200-original-scope",
+        "date": "2026-12-06",
+        "locations": "Illumina Adapter Sequences 1000000002694 v00, p. 18, TruSeq Small RNA RA5/RP1; published gky1104 Table S1 PG163 and defining Methods line 84",
+        "finding": "PG163 matches the RA5 base order. The published RP1 family can pair to the complementary PG163 interval if that interval is present in the recovered DNA and RP1 was used. Exact study stock and native occupancy stay unresolved."
+      }
     }
   ],
   "linked_information": {

@@ -7,9 +7,11 @@ sys.path[:0] = [str(HERE), str(HERE.parents[1] / 'lib')]
 from chemdraw import Scene, Segment, Construct, complement_segments, feature, revcomp, oligo, panel, workflow_from_protocol_graph, workflow_panel
 from protocol_model import role, molecule
 from endprep import blunt_duplex_scene
-from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SequencingPlan, SourceItem
+from protocol_graph import ProtocolGraph, InputRole as R, MaterialKind as K, StepKind as S, SequencingPlan, SourceItem, DetailView, AnnotationSlot
+from protocol_views import render_annotations
 from adapter_ligation import AdapterLigationGeometry, reported_adapter_end
 from pcr import PCRGeometry, PrimerExtension
+from illumina import P5, TRUSEQ_SMALL_RNA_RA5
 from page import head, info
 
 def mixture(*species):
@@ -41,6 +43,7 @@ def render_page():
         parts.extend(['<h2>Source ordering oligos</h2>', *oligos()])
     for label, terminal in PREVIEWS:
         parts.extend(['<h2>' + html.escape(label) + '</h2>', workflow_panel(workflow_from_protocol_graph(g, terminal))])
+    parts.append(render_annotations(g, AnnotationSlot.AFTER_WORKFLOW))
     parts.extend([info(READOUT), info(g.sequencing['library'].limitation), '</main>'])
     return '\n'.join(parts)
 
@@ -234,6 +237,25 @@ def protocol_graph():
     purified=cleanup(g,'forward_cleanup','Source1.7xAMPure purification',ligated,ligated.state)
     amplified = source_pcr(g, 'pcr', 'Amplify the human library with Phusion and TruSeq primers (18 cycles)',
                            purified)
+    # Illumina document 1000000002694 v00 prints RP1 as P5 followed by this RA5 prefix.
+    pg163 = SOURCE_OLIGOS['PG163'][0]
+    if pg163 != TRUSEQ_SMALL_RNA_RA5:
+        raise ValueError('The RP1 comparator requires the published PG163/RA5 identity')
+    tail = Segment('Reference RP1 3′ arm', pg163[:21], inferred=True)
+    paired = Segment('Complement of the PG163 interval', revcomp(tail.top), inferred=True)
+    reference = Scene()
+    reference.strand('PG163 complement', [
+        Segment('Remaining PG163 complement', revcomp(pg163[len(tail):]),
+                inferred=True), paired,
+    ])
+    reference.anneal('Reference RP1', [Segment('RP1 P5 tail', P5, inferred=True), tail],
+                     to='PG163 complement', pair=(tail.name, paired.name),
+                     unpaired=('RP1 P5 tail',))
+    g.annotate(DetailView('pcr', 'INFERRED — TruSeq Small RNA RP1 family comparator',
+                         'Illumina Adapter Sequences 1000000002694 v00 and published Table S1. '
+                         'The local contact applies if the PG163 complement is present and '
+                         'the study used RP1. The occupied sites and actual index primer stay open.',
+                         reference))
     current = cleanup(g, 'library', 'Recover library after 0.8× AMPure XP dimer depletion',
                       amplified, amplified.state, kind=K.LIBRARY)
     g.sequence(current, SequencingPlan(

@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Construct, Scene, Segment, feature, revcomp
-from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
+from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition,DetailView
 from adapter_ligation import AdapterLigationGeometry
 from pcr import PCRGeometry, PCRPrimer
 import nextera as nx
@@ -109,11 +109,20 @@ def graph_for_enrichment(enrichment='exo',attenuated=True):
             changes_molecule=False, source=gel_source)
     g.mark_terminal(Terminal(assayed.id,Disposition.QC,'Gel-tested material is an analytical contribution.'))
     amplified=g.product('library_pcr_product','SourceamplifiedDNA plusoriginaltemplates/reagents; nativecircle/gappedintermediate/linearcopiedlibrary aredistinct',K.MOLECULAR,state=indexed_xt_reference(filled.state),inferred=True)
-    g.react('library_pcr','Continue the same PCR program at the gel-informed cycle count',S.PCR,((filled,R.TEMPLATE),(retained_f,R.STRUCTURAL),(retained_r,R.STRUCTURAL),(retained_pol,R.CATALYST),(retained_nt,R.STRUCTURAL),(cycle_choice,R.CONDITION)),(amplified,),geometry=PCRGeometry.exact(
+    g.react('library_pcr', 'Continue the same PCR program at the gel-informed cycle count', S.PCR,
+            ((filled,R.TEMPLATE),(retained_f,R.STRUCTURAL),(retained_r,R.STRUCTURAL),
+             (retained_pol,R.CATALYST),(retained_nt,R.STRUCTURAL),(cycle_choice,R.CONDITION)),
+            (amplified,), geometry=PCRGeometry.unavailable(
+                filled.state, reason='The reaction uses the actual first-cycle material. The '
+                'selected primer members and site occupancy on that mixture remain open.'))
+    reference = PCRGeometry.exact(
         filled.state,
         PCRPrimer('Nextera XT-compatible S5 primer arm', nx.S5, len(nx.S5), inferred=True),
         PCRPrimer('Nextera XT-compatible S7 primer arm', nx.S7, len(nx.S7), inferred=True),
-        statement='Conditional A/B duplex using the named Nextera XT family. The study stock and sample index assignments remain open.'));x=amplified
+        statement='Conditional A/B duplex using the named Nextera XT family. The study stock and sample index assignments remain open.')
+    g.annotate(DetailView('library_pcr', 'INFERRED — Nextera XT A/B primer reference',
+                         reference.statement, state=reference.rows()[:-1]))
+    x=amplified
     g.declare_reviewed_scope(('cycle_trial_products','cycle_gel','analytical_gel'),gel_source)
     loaded=g.product('loading_selected','ActualselectedsourceDNA-librarysequencingcontribution; amountunassigned',K.LIBRARY,state=x.state);rest=g.product('loading_remainder','UntransferredsourceDNAstock; fateunassigned',K.MOLECULAR)
     g.react('loading','ActualsourceDNA-libraryallocation afteranalyticalQA',S.SPLIT,((x,R.TEMPLATE),),(loaded,rest));g.mark_terminal(Terminal(rest.id,Disposition.UNRESOLVED,'Actualuntransferredstock.'))
