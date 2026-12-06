@@ -338,8 +338,14 @@ def protocol_graph():
                        'Recovered size-selected single-stranded cDNA',
                        'Nonretained precipitation fractions', state=copied)
     circ = g.input('circligase', 'CircLigase II', K.CATALYST)
+    circ_source = 'PMC4376666 accepted manuscript, p. 13, hiCLIP circularization and linearization'
+    manganese = g.input('circularization_manganese', 'MnCl₂ cofactor added to the ligation mixture',
+                        K.CONDITION, source=circ_source)
+    circ_buffer = g.input('circularization_buffer', 'CircLigase buffer II and water',
+                          K.CONDITION, source=circ_source)
+    g.declare_reviewed_scope((manganese.id, circ_buffer.id), circ_source)
     circular = stage('circularize_cdna', 'Circularize the selected cDNA', S.CIRCULARIZATION,
-                     selected, ((circ, R.CATALYST),),
+                     selected, ((circ, R.CATALYST), (manganese, R.CONDITION), (circ_buffer, R.CONDITION)),
                      state=circularize_ssdna(cDNA_body, five_prime_phosphate=True),
                      geometry=CircularizationGeometry.known(
                          'single-strand intramolecular ligation',
@@ -347,7 +353,7 @@ def protocol_graph():
                                    'The copied terminal base and junction sequence remain open.'))
     cut_oligo = g.input('cut_oligo', 'Published Cut_oligo',
                         K.OLIGO, state=Construct([Segment('Cut_oligo', CUT_OLIGO)]))
-    anneal_source = 'PMC4376666 accepted manuscript, p. 13, hiCLIP circularization and linearization'
+    anneal_source = circ_source
     annealing = g.input('cut_oligo_annealing_conditions',
                         'FastDigest buffer, water and gradual cooling after heating', K.CONDITION,
                         source=anneal_source)

@@ -90,3 +90,7 @@ reads were sampled.
 ## Source follow-up
 
 The original untreated 5′ sample GSM463298 delegates library amplification to the Illumina Small RNA cloning procedure. Rev D of the historical Illumina guide includes separate post-PCR 6% PAGE recovery of the amplified library. The preview adds this as a reference handoff for that branch. The native band, exact revision and applicability to the other sample’s custom linker route remain open.
+
+## Source follow-up
+
+Both official sample records, untreated 5′ GSM463298 and LacZ-depleted 3′ GSM463301, describe excision of the 25–100-nt RNA interval and subsequent extraction of that RNA before polyphosphatase. The graph now tracks the gel slice and recovered RNA separately from the spent gel. Extraction reagents remain open.

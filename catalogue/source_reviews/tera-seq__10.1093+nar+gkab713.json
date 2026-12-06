@@ -151,6 +151,21 @@
         "finding": "The official MinION run and workbook identify 5TERA3 replicate 1 through sample name and the matching 1,721,453 spots. No sequence reads were downloaded."
       },
       "pass_2": null
+    },
+    {
+      "id": "ibrahim_tera_2024_chapter",
+      "role": "other",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12013618/",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Associated author manuscript, later Methods in Molecular Biology protocol",
+      "pass_1": {
+        "reviewer": "checkpoint_3780_source_reader",
+        "date": "2026-12-06",
+        "locations": "Materials \u00a72.2, Oligonucleotides, and publicly indexed 5TERA3 elution excerpt",
+        "finding": "The later author protocol prints the corresponding 5\u2032 RNA adapter, mixed 3\u2032 adapter and custom RTA top and bottom; it also describes formamide elution. The original paper and Supplementary Table S1 remain the chemistry authority. The follow-up does not establish historical commercial kit assignment."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {

@@ -202,3 +202,8 @@ The submitted ArrayExpress sample table pairs the HEK293 hiCLIP library LUs27 wi
 
 The accepted manuscript's circularization and linearization section adds the Cut_oligo in water and FastDigest buffer and cools it gradually before adding BamHI. The annealing step now has its own condition input, separate from the restriction enzyme. The accepted-manuscript scope remains conditional pending access to the version of record.
 [Accepted manuscript, p. 13](https://pmc.ncbi.nlm.nih.gov/articles/PMC4376666/pdf/#page=13)
+
+## Circularization mixture
+
+The accepted manuscript, p. 13, lists MnCl₂, CircLigase buffer II and water alongside CircLigase II when the selected cDNA pellet is resuspended for ligation. The graph identifies the cofactor and buffer contributions separately. The version-of-record coverage remains open.
+[Accepted manuscript, p. 13](https://pmc.ncbi.nlm.nih.gov/articles/PMC4376666/pdf/#page=13)

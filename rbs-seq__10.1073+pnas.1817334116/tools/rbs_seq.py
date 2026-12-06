@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'lib'))
 from chemdraw import Scene,Segment,revcomp,workflow_from_protocol_graph,workflow_panel
-from illumina import TRUSEQ_SMALL_RNA_RA5
+from illumina import P7, TRUSEQ_SMALL_RNA_RA5
 from page import head, info
 from protocol_graph import AnnotationSlot, DetailView, ProtocolGraph,MaterialKind as K,InputRole as R,StepKind as S,SourceItem,SequencingPlan,Terminal,Disposition
 from protocol_views import render_annotations
@@ -330,6 +330,26 @@ def graph_for_sample(fraction='polyA',bs=True):
     rt_view.note("RNA template class", "Copresent material. Pairing and occupancy remain unresolved.")
     hybrid=g.product('hybrid','Source cDNA with original RNA retained; conditional Psi bypass changes cDNA only, native m1A copy distribution unassigned',K.MOLECULAR,state=rt_view,chemical_state={'RNA_retained':True,'copy_scope':'selected classes; no RNA residue deletion','Psi_mechanism':'heat/Mg-qualified bypass explanation; exact library exposure/conformation unassembled'})
     g.react('rt','Source first-strand synthesis; copying outcomes not physical RNA base substitution',S.REVERSE_TRANSCRIPTION,((rt_input,R.TEMPLATE),(primer,R.STRUCTURAL),(rt,R.CATALYST)),(hybrid,));scope+=['rt_primer','ssii','rt']
+    reference_primer = Segment('Small RNA v1.5 reference RT primer', P7[:20], inferred=True)
+    reference_adapter = legacy_3.strands['Illumina v1.5 reference adapter'].segs[0]
+    paired_suffix = revcomp(reference_primer.top)
+    if not reference_adapter.top.endswith(paired_suffix):
+        raise ValueError('The reference RT primer must pair at the v1.5 adapter suffix')
+    contact = Segment('Reference adapter pairing region', paired_suffix, inferred=True)
+    rt_reference = Scene()
+    rt_reference.strand('adapter-bearing RNA', [
+        Segment('RNA insert', 'X' * 24, placeholder=True),
+        Segment('Reference adapter prefix', reference_adapter.top[:-len(paired_suffix)], inferred=True),
+        contact,
+        Segment('Terminal dideoxycytidine', 'C', inferred=True),
+    ], mod3='no 3′ OH')
+    rt_reference.anneal('reference RT primer', [reference_primer], to='adapter-bearing RNA',
+                        pair=(reference_primer.name, contact.name))
+    g.annotate(DetailView('rt', 'INFERRED — reference v1.5 RNA library RT contact',
+                          'Illumina Adapter Sequences #1000000002694 v22 prints the reference '
+                          'primer and adapter. The bound interval belongs to that pair. The '
+                          'study specifies a barcoded primer and leaves its sequence open.',
+                          state=rt_reference))
     pcr_template = g.product('pcr_input', '10 µL of source first-strand preparation',
                              K.MOLECULAR, state=hybrid.state)
     remainder = g.product('rt_stock_remainder', 'Unassigned remainder of first-strand preparation',

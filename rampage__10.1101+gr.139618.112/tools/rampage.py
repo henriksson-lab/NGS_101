@@ -166,15 +166,23 @@ def protocol_graph():
                       MaterialKind.MOLECULAR, primary=True)
     tex = graph.input("tex", "Terminator 5′-phosphate-dependent exonuclease, 30 °C 90 min",
                       MaterialKind.CATALYST)
-    tex_rna = graph.product("tex_rna", "RNA depleted of 5′-monophosphate species (rRNA)",
+    tex_source = "Batut and Gingeras, RAMPAGE detailed protocol, steps 3–4"
+    digested = graph.product("tex_reaction", "TEX-treated RNA and co-present digestion fragments",
+                             MaterialKind.MOLECULAR)
+    graph.react("tex_digest_step", "Digest susceptible 5′-monophosphate RNA with TEX",
+                StepKind.DIGESTION, ((rna, InputRole.TEMPLATE), (tex, InputRole.CATALYST)),
+                (digested,), source=tex_source)
+    beads = graph.input("tex_cleanup_beads", "RNAClean XP beads", MaterialKind.SELECTION,
+                        source=tex_source)
+    tex_rna = graph.product("tex_rna", "RNAClean eluate enriched for resistant RNA",
                             MaterialKind.MOLECULAR)
-    tex_digest = graph.product("tex_digest", "digested 5′-monophosphate RNA",
-                               MaterialKind.WASTE)
-    graph.react("tex_digest_step", "Degrade 5′-monophosphate RNA, then RNAClean XP cleanup",
-                StepKind.DIGESTION,
-                ((rna, InputRole.TEMPLATE), (tex, InputRole.CATALYST)),
-                (tex_rna, tex_digest))
-    graph.discard(tex_digest, "digestion products are not recovered by the RNAClean XP cleanup")
+    waste = graph.product("tex_digest", "Removed RNAClean supernatant and wash fractions",
+                          MaterialKind.WASTE)
+    graph.react("tex_cleanup", "Recover treated RNA using RNAClean XP",
+                StepKind.CLEANUP, ((digested, InputRole.TEMPLATE), (beads, InputRole.SELECTION)),
+                (tex_rna, waste), source=tex_source)
+    graph.discard(waste, "Removed by RNAClean; exact residual digestion products remain open.")
+    graph.declare_reviewed_scope((beads.id, "tex_cleanup"), tex_source)
     rt_primer = graph.input("rt_primer", "rampage_RT: RT handle plus (N)15",
                             MaterialKind.OLIGO,
                             state=Construct(rt_primer_oligo(), name="rampage_RT"))

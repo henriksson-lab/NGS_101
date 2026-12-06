@@ -344,7 +344,21 @@ def protocol_graph():
         ligated_scene = ligated_footprint_scene() if key == 'ligate5' else None
         out = replace(out, state=ligated_scene)
         g.react(key,label,S.LIGATION,((warmed,R.TEMPLATE),(warm_adapter,R.STRUCTURAL),(cat,R.CATALYST)),(out,),geometry=geometry)
-        x = clean(g, key + '_gel', out, 'Source ligation gel excision and salt/filter/ethanol RNA extraction',
+        if key == 'ligate3':
+            guide = 'Published MOESM3 steps 88–91, 3′ ligation gel'
+            gel_selection = g.input('ligation3_gel_selection',
+                                    'Denaturing gel and ligated 19/35-nt size-marker reference',
+                                    K.SELECTION, source=guide)
+            band = g.product('ligation3_selected_band', 'Excised 3′ adapter-ligated RNA band', K.MOLECULAR)
+            excluded = g.product('ligation3_gel_reject', 'Material outside the collected gel band', K.WASTE)
+            g.react('select_ligation3_band', 'Excise the 3′ ligation band relative to the ligated size marker',
+                    S.SELECTION, ((out, R.TEMPLATE), (gel_selection, R.SELECTION)), (band, excluded),
+                    source=guide)
+            g.discard(excluded, 'Gel material outside the collected 3′ ligation band.')
+            g.declare_reviewed_scope((gel_selection.id, 'select_ligation3_band'), guide)
+            out = band
+        x = clean(g, key + '_gel', out, ('Source salt/filter/ethanol RNA extraction from the excised band' if key == 'ligate3'
+                   else 'Source ligation gel excision and salt/filter/ethanol RNA extraction'),
                   state=ligated_scene)
     rt_heat = g.input('rt_heat_condition', '90 °C for 1 minute, then chill to 50 °C', K.CONDITION)
     heated_rna = g.product('rt_heated_rna', 'Denatured adapter-ligated RNA input', K.MOLECULAR,

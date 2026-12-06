@@ -82,3 +82,7 @@ The defining Adapter ligation Methods add water after free-adapter digestion to 
 ### Checkpoint 3760 source follow-up
 
 The defining Reverse transcription Methods add RNase H and a distinct RNase A/T1 mix to the completed reverse-transcription reaction. The graph distinguishes these two catalyst inputs and carries the digest mixture into the subsequent DNA Clean & Concentrator-5 recovery. The barcoded RT and circular-library PCR orders remain open. [Published Reverse transcription Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8854666/)
+
+### Checkpoint 3780 source follow-up
+
+The Zymo DNA Clean & Concentrator-5 v1.2.1 manual describes column binding, washing and elution and explicitly includes post-RT cDNA recovery. The graph shows these as conditional product-family operations across the selected cDNA recovery boundary. The study’s exact lot, revision and cleanup conditions remain open. [Zymo instruction manual](https://files.zymoresearch.com/protocols/_D4003T_D4003_D4004_D4013_D4014_DNA_Clean_Concentrator_-5_ver_1_2_1_LKN-SW__1.pdf)

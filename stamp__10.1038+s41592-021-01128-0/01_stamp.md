@@ -82,3 +82,7 @@ The two software environment manifests record package versions. The published MO
 ### Checkpoint 3760 source follow-up
 
 The author laboratory’s copy of the version of record confirms the two bulk preparation kit options and states single-end 100-nt bulk reads under RNA-seq analysis. Both bulk graph branches declare that acquisition. The exact kit versions, occupied primer and index acquisition are open. [Published Methods, PDF p. 14](https://yeolab.github.io/papers/2021/brannan_2021.pdf#page=14)
+
+### Checkpoint 3780 source follow-up
+
+A period KAPA RNA HyperPrep with RiboErase HMR guide, KR1351 v1.16, gives the order of probe hybridization, RNase H, first bead recovery, transfer of RNA off those beads in DNase mixture, DNA digestion, and recovery on fresh beads before fragmentation. These transitions now appear as a conditional comparator for the named KAPA bulk route. Actual historical kit revision, probe orders and finishing contacts remain open. [KAPA manufacturer guide, Steps 2–5](https://genome.med.harvard.edu/documents/libraryPrep/KAPAHyperPrepKitwithRiboEraseProtocol.pdf)

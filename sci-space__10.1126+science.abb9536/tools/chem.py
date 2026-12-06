@@ -184,6 +184,17 @@ def protocol_graph():
  g.mark_terminal(Terminal(qubit.id,Disposition.QC,"Used for Qubit concentration measurement."))
  g.mark_terminal(Terminal(sizing.id,Disposition.QC,"Used for TapeStation visualization."))
  g.declare_reviewed_scope(("allocate_final_qc",retained.id),SOURCE)
- g.sequence(retained,SequencingPlan(acquired_roles=("Read 1","Index 1 (i7)","Index 2 (i5)","Read 2"),read_lengths={"Read 1":18,"Index 1 (i7)":10,"Index 2 (i5)":10,"Read 2":52},limitation=SEQUENCING_ENDING))
+ run_source = "Published sci-Space Supplemental Methods p. 5, Sequencing"
+ loading = g.input("nextseq_prep_conditions", "Source library denaturation and dilution to 2 pM",
+                   MaterialKind.CONDITION, source=run_source)
+ strands = Scene()
+ strands.strand("strand population", [role("Denatured library strands; exact loading populations unassigned")])
+ ready = out("nextseq_loading_library", "Denatured 2 pM library ready for NextSeq", strands,
+             MaterialKind.LIBRARY)
+ g.react("prepare_nextseq_loading", "Denature and dilute the library to 2 pM",
+         StepKind.GENERIC, ((retained,InputRole.TEMPLATE),(loading,InputRole.CONDITION)),(ready,),
+         changes_molecule=False,source=run_source)
+ g.declare_reviewed_scope((loading.id,"prepare_nextseq_loading",ready.id),run_source)
+ g.sequence(ready,SequencingPlan(acquired_roles=("Read 1","Index 1 (i7)","Index 2 (i5)","Read 2"),read_lengths={"Read 1":18,"Index 1 (i7)":10,"Index 2 (i5)":10,"Read 2":52},limitation=SEQUENCING_ENDING))
  g.declare_reviewed_scope(("tissue","section_hash","permeabilization","section_label","grid","grid_transfer","pfa","fix","nuclei_recovery_selection","nuclei_recovery","thaw_perm","permeabilize","rt_primer","rt_dntp","rt_anneal","ssiv","rt","peer_rt_wells","pool_rt","sort_rule","redistribute","second_mix","second_strand","n7_transposome","tn5","tagment","zymo_stop","stop_tagment","tag_cleanup_selection","tag_cleanup","p5","p7","pcr_mix","initial_extension","pcr","peer_pcr_wells","pool_pcr","concentrate_selection","concentrate","final_cleanup_selection","final_cleanup","final_cleanup_out"),SOURCE)
  return g.require_publishable()

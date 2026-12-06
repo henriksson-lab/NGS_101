@@ -177,3 +177,7 @@ The duplicate PMC Cloud PDF and JATS entries resolve to the already cached defin
 ### Checkpoint 3760 source follow-up
 
 The published 5TERA3 procedure recovers double-adapted RNA in formamide/EDTA, captures it on RNAClean XP, then elutes it into a separate water fraction before ligation of the custom RTA. The graph now preserves the adapted species across these separate physical states into the RTA input. Historical motor-adapter assignment remains open. [Published 5TERA3 Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8599856/)
+
+### Checkpoint 3780 source follow-up
+
+The 2021 defining TERA3 Methods specify storing annealed custom RTA as frozen aliquots. The graph allocates material from the annealed duplex into the selected ligation contribution and separately records the stored aliquots. The authors’ later protocol corroborates the custom oligo orders for this comparison. Historical commercial kit assignment and motor interface remain open. [Defining Methods](https://pmc.ncbi.nlm.nih.gov/articles/PMC8599856/) [Later author protocol, §2.2](https://pmc.ncbi.nlm.nih.gov/articles/PMC12013618/)

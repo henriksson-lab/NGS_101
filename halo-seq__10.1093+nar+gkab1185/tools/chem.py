@@ -133,15 +133,23 @@ def protocol_graph():
     g.declare_reviewed_scope(('directzol',), 'Published Methods, Streptavidin purification of biotinylated RNA')
     current, after_blot = dot_blot_aliquot(g, "post_capture", current)
     blot_source = 'Published Methods, RNA dot blot, PMC8887463 PDF p. 3'
-    blot_assay = g.input('rna_blot_assay', 'Hybond-N+ RNA dot blot with total-RNA stain and streptavidin–HRP detection',
+    blot_assay = g.input('rna_blot_assay', 'Hybond-N+ membrane wetted with SSC and source UV exposure',
                          K.CONDITION)
-    blot = g.product('rna_blot', 'Before- and after-pulldown samples on the analytical membrane', K.QC)
-    g.react('compare_rna_biotinylation', 'Compare RNA biotinylation before and after the pulldown',
-            S.GENERIC, ((before_blot, R.TEMPLATE), (after_blot, R.TEMPLATE), (blot_assay, R.CONDITION)),
+    membrane = g.product('immobilized_blot', 'Crosslinked RNA in separate before- and after-pulldown spots',
+                         K.QC)
+    g.react('immobilize_blot', 'Spot the two aliquots separately, dry and UV-crosslink to the membrane',
+            S.CROSS_LINKING, ((before_blot, R.TEMPLATE), (after_blot, R.TEMPLATE),
+                              (blot_assay, R.CONDITION)), (membrane,))
+    detection = g.input('rna_blot_detection', 'Methylene blue stain, streptavidin–HRP and chemiluminescent detection',
+                        K.CONDITION)
+    blot = g.product('rna_blot', 'Total RNA and biotin detection on the analytical blot', K.QC)
+    g.react('compare_rna_biotinylation', 'Detect total RNA and biotin in the immobilized spots',
+            S.GENERIC, ((membrane, R.TEMPLATE), (detection, R.CONDITION)),
             (blot,), changes_molecule=False)
-    g.mark_terminal(Terminal(blot.id, Disposition.QC, 'RNA spotted for a membrane assay.'))
+    g.mark_terminal(Terminal(blot.id, Disposition.QC, 'Readout of the analytical aliquots.'))
     g.declare_reviewed_scope(('pre_capture_blot_allocation', 'post_capture_blot_allocation',
-                              'rna_blot_assay', 'compare_rna_biotinylation'), blot_source)
+                              'rna_blot_assay', 'immobilize_blot', 'rna_blot_detection',
+                              'compare_rna_biotinylation'), blot_source)
     add_library(g, current, prefix='', stock_description='from the 10 µL pulldown eluate')
     add_library(g, input_rna, prefix='input_', stock_description='from the pre-enrichment RNA stock')
     g.add_source_item(SourceItem('pending_originals', 'Named photochemistry predecessors and study-era vendor originals',

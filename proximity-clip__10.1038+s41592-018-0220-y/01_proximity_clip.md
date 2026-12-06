@@ -102,3 +102,8 @@ The published Supplementary Table 1 RPI components and forward primer support a 
 
 Published Supplementary Protocol steps 80–83 identify the gel bands by autoradiography, then excise the selected band for salt extraction, filtration, ethanol precipitation and resuspension. The graph distinguishes the gel material from the subsequently recovered RNA used for adapter ligation. The published protocol gives 20–40 and 41–~80 nt, whereas the associated manuscript Methods gives 20–40 and 41–70 nt. The graph leaves the larger numerical cutoff unassigned and shows one selected fraction at a time.
 [Supplementary Protocol](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-018-0220-y/MediaObjects/41592_2018_220_MOESM3_ESM.pdf)
+
+## Gel selection after 3′ adapter ligation
+
+In published Supplementary Protocol steps 88–91, the ligated size marker guides excision before RNA extraction. The selected gel band now feeds a separate recovery step. The marker is a sizing reference and the graph makes no claim about how much survives in the recovered RNA.
+[Published protocol, steps 88–91](https://media.springernature.com/original/springer-static/esm/art%3A10.1038%2Fs41592-018-0220-y/MediaObjects/41592_2018_220_MOESM3_ESM.pdf)

@@ -173,3 +173,8 @@ Publisher workbooks MOESM20 and MOESM21 supply downstream DNMT2 and mouse compar
 
 Illumina Directional mRNA-Seq guide 15018460 Rev. A, p. 27, traces the reserved aliquot to a DNA-chip measurement on an Agilent 2100 Bioanalyzer. The conditional workflow now separates the submitted aliquot from its measurement and keeps the sequencing stock off that measurement branch. The historical study kit revision and native oligo contacts remain unassigned.
 [Illumina guide, p. 27](https://www.bu.edu/iscf/files/2010/08/Directional_mRNA-Seq_SamplePrep_Guide_15018460_A.pdf#page=27)
+
+## Directional reference 5′ adapter contact
+
+The directional guide 15018460 Rev. A lists the SRA 5′ Adapter, and the manufacturer’s obsolete v1/v1.5 table prints the RNA order. The selected reference substrate uses the adapter’s 3′ hydroxyl and an eligible RNA 5′ phosphate. The cut ends actually present in the study, kit revision and native ligated sequence remain open.
+[Directional guide](https://www.bu.edu/iscf/files/2010/08/Directional_mRNA-Seq_SamplePrep_Guide_15018460_A.pdf) · [Illumina v1/v1.5 orders](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsSmallRNA.htm)

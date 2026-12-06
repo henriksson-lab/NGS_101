@@ -370,7 +370,17 @@ def protocol_graph():
                 x.state, reason="The recovered cDNA includes the RT primer. The extent of "
                                 "5′ adapter copying and actual PCR occupancy remain open. The reverse primer does not exactly match the expected RT-primer prefix."))
     x = amplified
-    x = clean(g, "finishing_gel", x, "INFERRED — purify the amplified library by gel")
+    x = clean(g, "finishing_pcr_precipitation", x, "Precipitate amplified DNA with ethanol")
+    gel = g.input("finishing_pcr_gel", "2% agarose gel with SYBR Gold visualization",
+                  K.SELECTION, source=finishing_source)
+    selected = g.product("finishing_pcr_gel_band", "Excised interval containing 150–375 bp DNA",
+                         K.MOLECULAR)
+    excluded = g.product("finishing_pcr_gel_excluded", "Gel outside the excised interval", K.WASTE)
+    g.react("select_finishing_pcr_band", "Select the reported 150–375 bp DNA interval",
+            S.SELECTION, ((x, R.TEMPLATE), (gel, R.SELECTION)), (selected, excluded),
+            changes_molecule=False, source=finishing_source)
+    g.discard(excluded, "Outside the selected library interval.")
+    x = clean(g, "finishing_gel", selected, "Recover selected DNA using the MinElute gel kit")
     g.add_source_item(SourceItem("finishing_sources", finishing_source,
                                  "The original lab protocol resolves the finishing reagents; complete PCR and sequencing contact assembly remains open."))
     lib=g.product('library','Source3P-seqDNAsequencinglibrary;fullgeometryunassembled',K.LIBRARY);g.react('identity','Sourcefinallibraryidentity',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False)

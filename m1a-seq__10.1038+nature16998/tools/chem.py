@@ -207,13 +207,20 @@ def graph_for_branch(rearranged=True, *, elution_method='competitive'):
     g.declare_reviewed_scope(('cdna_adapter', 'cdna_ligase', 'ligate_cdna_adapter',
                               'cdna_user', 'open_cdna_adapter'), adapter_source)
     finish_source = 'E7530 manual v10.1 §§3.6–3.8 and E7335/E7500 oligo table; later kit-family comparator'
+    water = g.input('enrichment_cleanup_water', 'Comparator nuclease-free dilution water',
+                    K.CONDITION, inferred=True)
+    diluted = g.product('enrichment_cleanup_input', 'Diluted opened-adapter cDNA before bead capture',
+                        K.MOLECULAR, state=opened.state, inferred=True)
+    g.react('enrichment_cleanup_dilution', 'INFERRED — bring the ligation mixture to 100 µL',
+            S.GENERIC, ((opened, R.TEMPLATE), (water, R.CONDITION)), (diluted,),
+            changes_molecule=False, source=finish_source)
     pre_pcr_beads = g.input('enrichment_cleanup_beads', 'Comparator post-ligation AMPure cleanup',
                            K.SELECTION, inferred=True)
     precursor = g.product('enrichment_template', 'Representative recovered opened-adapter cDNA',
                           K.MOLECULAR, state=duplex, inferred=True)
     rejected = g.product('enrichment_cleanup_waste', 'Separated pre-PCR workup material', K.WASTE)
     g.react('enrichment_cleanup', 'INFERRED — purify opened-adapter cDNA before enrichment',
-            S.CLEANUP, ((opened, R.TEMPLATE), (pre_pcr_beads, R.SELECTION)), (precursor, rejected),
+            S.CLEANUP, ((diluted, R.TEMPLATE), (pre_pcr_beads, R.SELECTION)), (precursor, rejected),
             source=finish_source)
     g.discard(rejected, 'Excluded by the comparator bead cleanup.')
     universal = Segment('NEBNext universal primer-derived arm', NEBNEXT_UNIVERSAL_PRIMER,

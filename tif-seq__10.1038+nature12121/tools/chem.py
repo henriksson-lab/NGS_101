@@ -267,9 +267,20 @@ def protocol_graph():
                 ((digest, R.TEMPLATE), (heating, R.CONDITION)), (cooled,), changes_molecule=False,
                 source=noti_workup_source)
         cleanup_id = 'noti_clean_' + key
-        recovered.append(clean(g, cleanup_id, cooled, 'INFERRED — recover the digest on AMPure XP'))
-        g.declare_reviewed_scope((heating.id, 'stop_noti_' + key, cleanup_id + '_condition', cleanup_id),
-                                 noti_workup_source)
+        eluate = clean(g, cleanup_id, cooled, 'INFERRED — recover the digest on AMPure XP')
+        result = g.product('noti_yield_' + key, 'Reported DNA yield measurement for this digest', K.QC,
+                           inferred=True)
+        measured = g.product('noti_quantified_' + key, 'Source DNA stock after yield assessment',
+                             K.MOLECULAR, state=eluate.state, inferred=True)
+        assay = g.input('noti_yield_condition_' + key, 'DNA quantification method left open', K.CONDITION)
+        assessment = 'assess_noti_yield_' + key
+        g.react(assessment, 'INFERRED — assess DNA yield in the recovered digest', S.GENERIC,
+                ((eluate, R.TEMPLATE), (assay, R.CONDITION)), (measured, result), changes_molecule=False,
+                source=noti_workup_source)
+        g.mark_terminal(Terminal(result.id, Disposition.QC, 'The source reports a yield measurement.'))
+        recovered.append(measured)
+        g.declare_reviewed_scope((heating.id, 'stop_noti_' + key, cleanup_id + '_condition',
+                                  cleanup_id, assay.id, assessment), noti_workup_source)
     a, b = recovered
     pooled = g.product('pooled', 'Pooled separately barcoded A-A and B-B cDNA preparations',
                        K.MOLECULAR, state=Drawing(tuple(a.state.rows() + b.state.rows())))
@@ -397,8 +408,8 @@ def selftest():
     c('Second barcode branch uses independent RNA',g.steps['rt_b_copy'].inputs[0].material,'aliquot_b')
     c('Exonuclease does not directly discard linear fragments',g.steps['exonuclease'].outputs,('exonuclease_product',))
     c('Biotin capture explicitly separates physical unbound fraction',g.terminals['unbound'].disposition,Disposition.DISCARD)
-    c('PublishedSIpoolingusesdigestedApreparation',g.steps['pool'].inputs[0].material,'noti_clean_a_kept')
-    c('PublishedSIpoolingusesdigestedBpreparation',g.steps['pool'].inputs[1].material,'noti_clean_b_kept')
+    c('PublishedSIpoolingusesdigestedApreparation',g.steps['pool'].inputs[0].material,'noti_quantified_a')
+    c('PublishedSIpoolingusesdigestedBpreparation',g.steps['pool'].inputs[1].material,'noti_quantified_b')
     c('Partial source graph cannot publish',bool(g.publication_problems()),True)
     src=Source(sources_root()/'tif-seq__10.1038+nature12121'/'nature12121_41586_2013_BFnature12121_MOESM98_ESM.pdf.txt','get_sources --slugs tif-seq__10.1038+nature12121')
     if have(c,src,label='published Table2'):

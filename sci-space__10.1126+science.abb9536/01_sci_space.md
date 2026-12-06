@@ -162,3 +162,7 @@ nine barcode bases are synthesized during extension. The model
 retains a single ten-base identity across those two segments on
 each separate spot or sector copy. The actual primer lot, occupied
 register, section-hash structure and native PCR ends remain open.
+
+## Source follow-up
+
+Published Supplemental Methods p. 5, Sequencing, explicitly describe denaturation and dilution of the cleaned libraries to 2 pM for onboard-primer NextSeq 500 acquisition. The graph separates the denatured loading material from the pre-loading duplex pool. Exact denaturant, transferred volume and native primer contacts remain open.

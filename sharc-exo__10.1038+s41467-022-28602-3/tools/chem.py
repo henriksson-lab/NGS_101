@@ -199,7 +199,20 @@ def graph_for_branch(branch='vivo',trim=True):
     circle = circular_cdna_reference()
     linear_view = Scene()
     linear_view.strand('cDNA', list(circle.linear), label='Representative linear cDNA before closure')
-    x=clean(g,'dna_cleanup',x,'SourceZymoDNAcleanConcentrator5',state=linear_view)
+    column_source = 'Zymo DNA Clean & Concentrator-5 v1.2.1, comparator column protocol'
+    column = g.input('dna_cleanup_column', 'Comparator DNA-binding column and binding solution',
+                     K.SELECTION, source=column_source, inferred=True)
+    retained = g.product('dna_cleanup_bound', 'Representative linear cDNA retained on the column',
+                         K.MOLECULAR, state=linear_view, inferred=True)
+    flow = g.product('dna_cleanup_flow', 'Separated column flow-through', K.WASTE)
+    g.react('dna_cleanup_bind', 'INFERRED — retain cDNA on the named product-family column',
+            S.AFFINITY_CAPTURE, ((x, R.TEMPLATE), (column, R.SELECTION)), (retained, flow),
+            source=column_source)
+    g.discard(flow, 'Column flow-through does not enter circularization.')
+    washed = clean(g, 'dna_cleanup_wash', retained, 'INFERRED — wash DNA while retained on the column',
+                   state=linear_view)
+    x = clean(g, 'dna_cleanup', washed, 'INFERRED — elute retained cDNA before circularization',
+              state=linear_view)
     cat=g.input('circligaseii','Actual1ul sourceCircLigaseII catalyst; Mn2+ and buffer supplied separately',K.CATALYST);y=g.product('circles','Circular cDNA population with unclosed material and reaction companions', K.MOLECULAR, state=circle)
     circle_mn=g.input('circle_mn','Actual1ul50mMMnCl2 contribution',K.MOLECULAR)
     circle_buffer=g.input('circle_buffer','Actual10xCircLigaseIIbuffer contribution; volume unassigned',K.CONDITION)

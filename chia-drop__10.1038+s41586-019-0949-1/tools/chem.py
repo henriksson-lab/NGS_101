@@ -262,8 +262,12 @@ def _chia_graph(spec):
                 ((copied, InputRole.TEMPLATE), (recovery, InputRole.CONDITION)), (released, oil),
                 changes_molecule=False, source=recovery_guide)
     graph.discard(oil, "The guide comparator removes this phase before DNA purification.")
-    purification = graph.input("gem_purification", "Source post-release DNA purification",
-                               MaterialKind.CONDITION)
+    purification = graph.input(
+        "gem_purification",
+        "Source post-release DNA purification; native supplies unassigned. "
+        "CG00043 Rev A §3.1 uses MyOne Silane beads, Buffer Sample Clean Up 1 and Additive A "
+        "in its comparator cleanup.",
+        MaterialKind.CONDITION)
     recovered = graph.product("recovered", "Purified pool of independent barcoded DNA copies",
                               MaterialKind.MOLECULAR, state=released.state)
     excluded = graph.product("recovery_excluded", "Post-release purification residue",

@@ -407,6 +407,21 @@
       "pass_2": null,
       "source_version": "Manifest identity only; original not inspected",
       "reason": "Original uninspected or actual manifest access barrier; figure/data inventories are not chemical-source review. No absence/irrelevance assertion."
+    },
+    {
+      "id": "zymo_dcc5_v121",
+      "role": "vendor",
+      "locator": "https://files.zymoresearch.com/protocols/_D4003T_D4003_D4004_D4013_D4014_DNA_Clean_Concentrator_-5_ver_1_2_1_LKN-SW__1.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Zymo DNA Clean & Concentrator-5 instruction manual v1.2.1",
+      "pass_1": {
+        "reviewer": "checkpoint_3780_source_reader",
+        "date": "2026-12-06",
+        "locations": "Protocol and DNA Purification Applications tables",
+        "finding": "The named product family binds DNA to the supplied column, performs separate washes and elutes DNA. The manual explicitly supports recovery of cDNA from RT workflows. Exact kit revision and binding/wash conditions of the study remain unassigned."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {

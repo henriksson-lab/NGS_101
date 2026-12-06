@@ -202,3 +202,7 @@ assignment. No reads were sampled.
 ## Source follow-up
 
 Mahat et al., published PRO-seq procedure steps 144–146, reserve a separate aliquot of the recovered library for Qubit or Bioanalyzer quantification. The ChRO-seq Methods delegate closely related library preparation to this route. The figure now gives the reference allocation with the remaining library proceeding to sequencing. The exact aliquot and instrument used for the selected Jurkat libraries remain open.
+
+## Source follow-up
+
+The defining chromatin run-on Methods (PMC6204104 JATS line 154) distinguish Trizol LS stopping and extraction from GlycoBlue-assisted visualization of the recovered RNA pellet. The graph records GlycoBlue as a physical component of the extraction/recovery, separate from the Trizol condition. Residual carrier amount and exact RNA recovery remain open.

@@ -142,3 +142,7 @@ The defining paper cites Buenrostro et al. for the PCR primer design. The schema
 ## Source follow-up
 
 Schmidl et al., Online Methods, “Library amplification” (PMC4589892 JATS line 76) list 1× SYBR Green separately from the KAPA HiFi HotStart ReadyMix for analytical qPCR. The graph records the dye as a physical contributor on that aliquot, with the selected production cycle count as the analytical output carried forward. The native primer indexing and template contacts remain open.
+
+## Source follow-up
+
+The published Supplementary Note, ChIP version 2 (MOESM629, extracted lines 131–135) specifies two RIPA washes followed by two RIPA-500 washes before the RIPA-LiCl step. The graph now follows the retained immunoprecipitated bead fraction through both wash stages and shows each removed fraction. Native ChIPmentated ends and the selected index remain open.

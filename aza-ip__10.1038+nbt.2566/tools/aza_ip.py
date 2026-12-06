@@ -7,7 +7,7 @@ from protocol_graph import ProtocolGraph,MaterialKind as K,InputRole as R,StepKi
 from chemdraw import (Scene, Segment, complement_segments, revcomp,
                       workflow_from_protocol_graph, workflow_panel)
 from adapter_ligation import AdapterLigationGeometry
-from illumina import P7, P7_RC
+from illumina import P7, P7_RC, TRUSEQ_SMALL_RNA_RA5
 from pcr import PCRGeometry
 from protocol_model import role
 from page import head,info
@@ -94,7 +94,9 @@ def protocol_graph():
     insert = Segment('fragmented RNA', 'X' * 12, placeholder=True, inferred=True)
     # The vendor's v1.5 adapter body matches P7_RC. Its role here is RNA ligation.
     tag3 = Segment('v1.5 small RNA 3′ adapter DNA', P7_RC, inferred=True)
-    tag5 = role('SRA 5′ adapter', inferred=True)
+    five_oligo_reference = 'Illumina Adapter Sequences #1000000002694 v22, Small RNA v1/v1.5 5′ RNA Adapter'
+    tag5 = Segment('Reference SRA 5′ RNA adapter', TRUSEQ_SMALL_RNA_RA5.replace('T', 'U'),
+                   inferred=True)
     substrate = rna
     parts = [insert]
     for end, key, tag, catalyst in (
@@ -116,11 +118,18 @@ def protocol_graph():
                           'its rApp activation and distal ddC. The study guide revision and '
                           'occupancy remain open.')
         else:
-            geometry = AdapterLigationGeometry.unavailable(
-                'The guide specifies this adapter order. The actual study revision, '
-                'adapter ends and occupied junctions remain unresolved.', adapter_view)
+            adapter_view.ligation_end('adapter', tag.name, kind='single-strand', polarity='3-prime')
+            target = Scene()
+            target.strand('eligible RNA', [insert, tag3], mod5='P', mod3='ddC')
+            target.ligation_end('eligible RNA', insert.name, kind='single-strand', polarity='5-prime',
+                                owner='substrate')
+            geometry = AdapterLigationGeometry.known(
+                'single-strand', target, adapter_view,
+                statement='The guide names SRA 5′ adapter. Compatible RNA carries a 5′ phosphate; '
+                          'the vendor reference order and eligible ends do not identify the study stock.')
+        order_source = OLIGO_REFERENCE if key == 'three' else five_oligo_reference
         adapter = g.input(f'{key}_adapter', f'Reference {end} adapter', K.ADAPTER,
-                          state=adapter_view, inferred=True, source=guide)
+                          state=adapter_view, inferred=True, source=guide + '; ' + order_source)
         ligation_inputs = ()
         if key == 'five':
             heat = g.input('five_adapter_heat', 'Reference adapter heat treatment and cooling',
@@ -146,7 +155,7 @@ def protocol_graph():
         g.react(f'{key}_ligation', f'INFERRED — attach the {end} directional adapter',
                 S.LIGATION, ((substrate, R.TEMPLATE), (adapter, R.STRUCTURAL),
                              (ligase, R.CATALYST), *ligation_inputs), (adapted,),
-                geometry=geometry, source=guide + ' ' + OLIGO_REFERENCE if key == 'three' else guide)
+                geometry=geometry, source=guide + '; ' + order_source)
         substrate = adapted
 
     rt_source = 'Illumina Directional mRNA-Seq guide 15018460 Rev. A, pp. 21–23'

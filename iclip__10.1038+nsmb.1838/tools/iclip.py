@@ -240,7 +240,14 @@ def protocol_graph():
     blue2=g.input('cdna_glycoblue','Source0.5µlGlycoBlue for cDNA precipitation',K.MOLECULAR)
     recovered=clean('cdna_precipitation',digested,'TE/acetate/ethanol precipitation;6µlresuspension',blue2)
     gel=clean('cdna_size_gel',recovered,'6percentTBEurea gel;100–175nt and175–350nt selected classes')
-    sized=split('cdna_size_fraction',gel,'One actual selected cDNA size class; other selected class unexpanded')
+    sized = g.product('cdna_size_fraction_selected', 'Excised L2 gel slice (100–175 nt cDNA)',
+                      K.MOLECULAR, state=gel.state)
+    upper = g.product('cdna_size_fraction_remaining', 'Excised H2 gel slice (175–350 nt cDNA)',
+                      K.MOLECULAR, state=gel.state)
+    g.react('cdna_size_fraction', 'Excise the two reported cDNA size fractions separately',
+            S.SPLIT, ((gel, R.TEMPLATE),), (sized, upper), changes_molecule=False)
+    g.mark_terminal(Terminal(upper.id, Disposition.UNRESOLVED,
+                             'The source also recovers and processes H2 separately. The displayed route follows L2.'))
     glycogen=g.input('gel_glycogen','Source0.5µlglycogen recovery carrier',K.MOLECULAR)
     cdna=clean('gel_recovery',sized,'Published literal400 mlTE gel crush/SpinX/ethanol; unit unresolved;12µlresuspension',glycogen)
     lig2=g.input('circligase','Source0.75µlCircLigaseII+MnCl2;60C1h',K.CATALYST)

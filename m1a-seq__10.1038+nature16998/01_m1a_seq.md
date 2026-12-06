@@ -143,3 +143,7 @@ Publisher workbooks MOESM121–123 distinguish the yeast outputs, the human HeLa
 ### Checkpoint 3760 source follow-up
 
 NCBI RunInfo links the published series GSE70485 to the HeLa mRNA IP and input replicate B runs, SRR2086046 and SRR2086047. Both list single-end HiSeq 2000 and 50 mean deposited bases per spot. The deposited read length leaves the study’s actual cycle settings and occupied primer open. [Official RunInfo](https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=GSE70485)
+
+### Checkpoint 3780 source follow-up
+
+Section 3.6.1 of the E7530 kit-family reference adds nuclease-free water to the completed ligation mixture before the AMPure step. The private workflow now carries that diluted preparation into the beads before enrichment. This follows the documented later comparator revision; the historical study’s preparation remains open. [NEB E7530 manual v10.1 §3.6](https://www.neb.com/en/-/media/nebus/files/manuals/manuale7530.pdf#page=24)

@@ -87,11 +87,20 @@ def protocol_graph():
                     state=state('nuclear RNA','short capped and other nuclear RNAs'))
         reviewed.append(rna.id)
         gel=reagent('size_rule',f"{RNA_RANGE[0]}–{RNA_RANGE[1]}-nt nuclear RNA gel selection",MaterialKind.SELECTION)
-        short=product('short_rna','size-selected nuclear RNA',parts=('variable 25–100-nt nuclear RNA',))
-        excluded=product('excluded_sizes','gel-excluded RNA sizes',MaterialKind.WASTE)
-        react('select_size','Gel-select 25–100-nt nuclear RNA',StepKind.SELECTION,
-              ((rna,InputRole.TEMPLATE),(gel,InputRole.SELECTION)),(short,excluded))
-        g.discard(excluded,'The original deposit selects the excised 25–100-nt RNA interval; other gel material is excluded.')
+        slice_ = product('selected_rna_gel', 'Excised gel containing the 25–100-nt RNA interval',
+                         parts=('25–100-nt nuclear RNA within the gel',))
+        excluded = product('excluded_sizes', 'Gel left outside the excised interval', MaterialKind.WASTE)
+        react('select_size', 'Excise the 25–100-nt gel interval', StepKind.SELECTION,
+              ((rna, InputRole.TEMPLATE), (gel, InputRole.SELECTION)), (slice_, excluded))
+        g.discard(excluded, 'Gel left outside the excised interval.')
+        recovery = reagent('extract_rna_condition', 'RNA extraction from selected gel; reagent unassigned',
+                           MaterialKind.CONDITION)
+        short = product('short_rna', 'RNA recovered from the selected gel',
+                        parts=('variable 25–100-nt nuclear RNA',))
+        spent = product('spent_rna_gel', 'Gel and material outside the recovered RNA fraction', MaterialKind.WASTE)
+        react('extract_short_rna', 'Recover the selected RNA from the excised gel', StepKind.CLEANUP,
+              ((slice_, InputRole.TEMPLATE), (recovery, InputRole.CONDITION)), (short, spent))
+        g.discard(spent, 'Separated material outside the recovered input to polyphosphatase.')
         poly=polyphosphatase
         treated=product('poly_treated','polyphosphatase-treated short RNA')
         react('treat_polyphosphate','Treat short RNA with 5′ polyphosphatase',StepKind.DEPHOSPHORYLATION,

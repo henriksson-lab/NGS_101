@@ -136,3 +136,8 @@ Dataset S1 documents candidate calling and filtering, S2 documents GO enrichment
 
 The Supplementary Information Appendix, Sequencing-library preparation, names RNase inhibitor added alongside the magnesium, reaction buffer and truncated T4 RNA ligase 2 after heating RNA with the 3′ adapter. The graph accounts for this condition without changing the historical adapter and RT-primer uncertainty.
 [Published SI Appendix](https://www.pnas.org/doi/suppl/10.1073/pnas.1817334116/suppl_file/pnas.1817334116.sapp.pdf)
+
+## Conditional vendor RT primer contact
+
+Illumina's obsolete Small RNA v1/v1.5 oligonucleotide table gives a 20-base RT primer that pairs to the suffix of its printed v1.5 adapter body. The RT detail shows this contact and the remaining terminal dideoxycytidine. The RBS-seq SI instead identifies the native reagent as a barcoded Illumina RT primer. The vendor view leaves the study stock, barcode and occupied contact unassigned.
+[Illumina v1/v1.5 orders](https://support-docs.illumina.com/SHARE/AdapterSequences/Content/OligoSeqsSmallRNA.htm)

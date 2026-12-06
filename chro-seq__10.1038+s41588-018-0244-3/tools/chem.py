@@ -153,11 +153,14 @@ def protocol_graph():
     graph.react("run_on", "Extend already-engaged nascent transcripts", StepKind.RUN_ON,
                 ((suspended, InputRole.TEMPLATE), (polymerase, InputRole.CATALYST),
                  (ntps, InputRole.STRUCTURAL), (run_condition, InputRole.CONDITION)), (labelled,))
-    trizol = graph.input("stop_trizol", "Trizol LS stop and GlycoBlue-assisted RNA recovery", MaterialKind.CONDITION)
+    trizol = graph.input("stop_trizol", "Trizol LS stopping and extraction reagent", MaterialKind.CONDITION)
+    carrier = graph.input("recovery_carrier", "GlycoBlue RNA pellet visualization coprecipitant",
+                          MaterialKind.MOLECULAR, source=source)
     recovered = graph.product("recovered_rna", "recovered run-on RNA", MaterialKind.MOLECULAR, state=labelled.state)
     removed = graph.product("run_on_removed", "run-on extraction removed fraction", MaterialKind.WASTE)
     graph.react("recover_rna", "Stop run-on and recover RNA", StepKind.EXTRACTION,
-                ((labelled, InputRole.TEMPLATE), (trizol, InputRole.CONDITION)), (recovered, removed))
+                ((labelled, InputRole.TEMPLATE), (trizol, InputRole.CONDITION),
+                 (carrier, InputRole.STRUCTURAL)), (recovered, removed))
     graph.discard(removed, "is removed during source RNA extraction/precipitation")
     heat = graph.input("rna_denaturation_heat", "65 °C for 40 s", MaterialKind.CONDITION)
     denatured = graph.product("denatured_rna", "Heat-denatured run-on RNA before fragmentation",
@@ -323,7 +326,7 @@ def protocol_graph():
                             "leChRO is length-extension ChRO: RNase cocktail replaces inhibitor during initial isolation and post-run-on hydrolysis is omitted. It is not a linear-amplification branch."))
     graph.annotate(Highlight("library_for_run", "Sample-specific six-base molecule identifiers",
                             "The article says first six sequenced bases only for marked libraries. Original Supplementary Table 1 marks UMU94-13_leChr, GBM-88-04_Chr and PDX-88-04_P57 among others. Blank aggregate/subsample cells are not a universal oligo assignment.", slot=AnnotationSlot.SEQUENCING))
-    targets = ["sample", "nun", "isolate", "sonication", "suspend", "engaged_polymerase", "run_on_ntps", "run_condition", "run_on", "stop_trizol", "recover_rna", "hydrolysis_base", "hydrolyse", "first_wash_buffers", "first_wash_beads", "adapter3", "ligase3", "ligate3", "rpph", "decap", "pnk", "phosphorylate", "repair_trizol", "purify5", "adapter5", "ligase5", "ligate5", "rt_primer", "rtase", "reverse_transcribe", "pcr_forward", "pcr_reverse", "pcr_enzyme", "library_pcr", "library"]
+    targets = ["sample", "nun", "isolate", "sonication", "suspend", "engaged_polymerase", "run_on_ntps", "run_condition", "run_on", "stop_trizol", "recovery_carrier", "recover_rna", "hydrolysis_base", "hydrolyse", "first_wash_buffers", "first_wash_beads", "adapter3", "ligase3", "ligate3", "rpph", "decap", "pnk", "phosphorylate", "repair_trizol", "purify5", "adapter5", "ligase5", "ligate5", "rt_primer", "rtase", "reverse_transcribe", "pcr_forward", "pcr_reverse", "pcr_enzyme", "library_pcr", "library"]
     for prefix in ("first", "second", "third"):
         targets.extend(prefix + suffix for suffix in ("_beads", "_capture", "_trizol", "_release"))
     graph.declare_reviewed_scope(targets, source)

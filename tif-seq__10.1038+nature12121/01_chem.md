@@ -86,3 +86,8 @@ The institutional copy of the publisher PDF exposes the final Methods on p. 6 an
 
 The published supplement establishes that A and B have their cohesive ends produced independently before pooling. The associated manuscript's library-preparation section supplies a reference heat inactivation and separate AMPure XP recovery for the NotI digests. Both private routes now preserve their own cut products across that qualified workup before pooling. The main-source scope does not resolve historical kit orders or native read contacts.
 [Associated manuscript, library preparation](https://pmc.ncbi.nlm.nih.gov/articles/PMC3705217/)
+
+## Digest yield before ligation
+
+The associated manuscript, Library preparation, says the NotI digests were purified and DNA yield was measured before the circularization recipe. The preview records the measurement for each separate preparation before pooling. The source does not identify a measurement method or allocation volume.
+[Associated manuscript, Library preparation](https://pmc.ncbi.nlm.nih.gov/articles/PMC3705217/)

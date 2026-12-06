@@ -158,3 +158,7 @@ The linked November 2010 protocol lists the three existing Solexa primer orders 
 ### Checkpoint 3760 source follow-up
 
 Published Figure 1a shows a 5′ hydroxyl on the selected RNA recovered from the RNase H supernatant. The graph preserves that end through attachment of the 3′ finishing adapter prior to the separate 5′ phosphorylation. The original figure was inspected from the bitmap embedded in MOESM33. MOESM34 and MOESM35 show UTR and cleavage-site analyses. [Published article and figures](https://www.nature.com/articles/nature09616)
+
+### Checkpoint 3780 source follow-up
+
+Bartel Lab’s November 2010 protocol, Step 5d on p. 8, separates post-PCR ethanol precipitation, selection of 150–375 bp DNA on agarose, and MinElute recovery. These workups now have separate graph transitions. The exact final-library contacts remain open, and the original PDF is still unavailable to the local source-oligo guard. [November 2010 protocol, p. 8](https://bartellab.wi.mit.edu/protocols/3PSeqProtocol.pdf#page=8)

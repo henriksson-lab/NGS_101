@@ -2461,3 +2461,12 @@ state through the physical recovery and next reaction, and route analytical
 measurements to the production decisions that use them. Keep conditional
 references qualified until the actual study stock or occupied site is
 supported.
+
+### Checkpoint 3800 source priorities
+
+Prioritize gaps where a cited original can settle an occupied primer site
+or change publication status. Use explicit fractions where the source
+names parallel size classes or aliquots and carry each selected fraction
+into its actual recovery. Distinguish analytical assay reagents and
+readouts from production reagents. Keep comparator-only stock
+identifications qualified at the reaction that uses them.

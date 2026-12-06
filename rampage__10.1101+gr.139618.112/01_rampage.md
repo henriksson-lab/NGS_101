@@ -75,3 +75,7 @@ biotinylation mixture passes directly to RNase I.
 ## Source follow-up
 
 The detailed RAMPAGE protocol steps 38–39 track two distinct AMPure separations. The first removes its bead pellet and transfers its supernatant. The second uses a separately prepared bead-enriched suspension and recovers DNA from its pellet by washing and elution. The schematic now preserves those fraction fates. The selected insert identities and recovery proportions remain open.
+
+## Source follow-up
+
+The detailed protocol (PMC4372803, steps 3–4) describes TEX digestion followed by cleanup with RNAClean XP. The graph now retains digestion products in the same reaction until bead separation. The recovered eluate proceeds to reverse transcription, and its exact digestion product carryover remains open.

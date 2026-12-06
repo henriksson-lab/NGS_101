@@ -432,6 +432,21 @@
       "availability": "read",
       "relevance": "relevant",
       "inspection_scope": "PN 101-763-800 Version 02 (October 2019), workflow p. 2, RT and template switching p. 4, cDNA amplification p. 5, and barcoded examples appendix 2. Vendor-domain copy read via indexed PDF view. Exact lot and physical sequence beyond study primer arms remain unresolved."
+    },
+    {
+      "id": "kapa_kr1351_v116",
+      "role": "vendor",
+      "locator": "https://genome.med.harvard.edu/documents/libraryPrep/KAPAHyperPrepKitwithRiboEraseProtocol.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "KAPA Biosystems KR1351 v1.16",
+      "pass_1": {
+        "reviewer": "checkpoint_3780_source_reader",
+        "date": "2026-12-06",
+        "locations": "Workflow p. 6 and detailed steps 2\u20135, pp. 11\u201312",
+        "finding": "The named KAPA RiboErase HMR comparator hybridizes DNA probes, digests RNA using RNase H, cleans up, elutes into a DNase mixture, digests DNA probes in transferred liquid, and recovers the RNA on fresh beads. The study kit revision and oligos are not assigned."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {

@@ -148,9 +148,17 @@ def assemble_rta(graph):
     graph.react('assemble_rta', 'Anneal the two custom RTA oligos and cool to room temperature',
                 S.HYBRIDIZATION, ((top_stock,R.TEMPLATE),(bottom_stock,R.STRUCTURAL),(buffer,R.CONDITION)),
                 (duplex,), changes_molecule=False, source=RTA_SOURCE)
-    graph.declare_reviewed_scope(('rta_top', 'rta_bottom', 'rta_annealing_buffer', 'assemble_rta'),
-                                 RTA_SOURCE)
-    return duplex
+    use = graph.product('rta_ligation_aliquot', 'Annealed RTA aliquot selected for ligation',
+                        K.ADAPTER, state=duplex.state, source=RTA_SOURCE)
+    reserve = graph.product('rta_storage', 'Other annealed RTA aliquots stored at −20 °C',
+                            K.ADAPTER, state=duplex.state, source=RTA_SOURCE)
+    graph.react('allocate_rta', 'Aliquot annealed RTA for use and frozen storage',
+                S.SPLIT, ((duplex, R.TEMPLATE),), (use, reserve),
+                changes_molecule=False, source=RTA_SOURCE)
+    graph.mark_terminal(Terminal(reserve.id, Disposition.STORED, 'Source −20 °C stock outside this reaction.'))
+    graph.declare_reviewed_scope(('rta_top', 'rta_bottom', 'rta_annealing_buffer', 'assemble_rta',
+                                  'allocate_rta', use.id, reserve.id), RTA_SOURCE)
+    return use
 
 
 NATIVE_RNA = 'selected native RNA; internal sequence unassigned'

@@ -189,7 +189,42 @@ def graph_for_branch(branch='bulk_kapa'):
         x=handoff(g,'extraction',x,'Source TRIzol/DirectZol RNA extraction'+(' withDNase treatment in stated long-read preparation' if branch in {'nanopore_cdna','pacbio_cdna'} else ' following manufacturer procedure'))
         if branch in {'bulk_kapa','bulk_truseq'}:
             x=bulk_rna_allocation(g,x)
-            x=handoff(g,'library',x,'Source500ngRNA '+('KAPARNAHyperPrep withRiboErase' if branch=='bulk_kapa' else 'TruSeqStrandedmRNA')+' library; source calls totalRNAseq but kit names kept distinct',product_kind=K.LIBRARY)
+            if branch == 'bulk_kapa':
+                guide = 'KAPA RNA HyperPrep with RiboErase HMR KR1351 v1.16, steps 2–5; conditional kit comparator.'
+                probes = g.input('kapa_hybridization_probes', 'Comparator HMR DNA hybridization oligos',
+                                 K.OLIGO, source=guide)
+                hybrid = g.product('kapa_hybrid', 'Comparator RNA with hybridized depletion probes',
+                                   K.MOLECULAR, inferred=True)
+                g.react('kapa_hybridize', 'INFERRED — hybridize RiboErase depletion probes',
+                        S.HYBRIDIZATION, ((x, R.TEMPLATE), (probes, R.STRUCTURAL)),
+                        (hybrid,), source=guide, changes_molecule=False)
+                x = op(g, 'kapa_rnase', hybrid, 'INFERRED — digest probe-bound rRNA',
+                       S.DIGESTION, reagent='Comparator RNase H', catalyst=True)
+                x = clean(g, 'kapa_rnase_cleanup', x,
+                          'INFERRED — retain comparator RNA through the first bead cleanup')
+                dnase_mix = g.input('kapa_dnase_mix', 'Comparator DNase elution mixture',
+                                    K.MOLECULAR, source=guide)
+                liquid = g.product('kapa_dnase_liquid', 'RNA and DNA probe remnants in transferred liquid',
+                                   K.MOLECULAR, inferred=True)
+                dnase = g.product('kapa_dnase_in_liquid', 'DNase carried in the transferred liquid',
+                                  K.CATALYST, inferred=True)
+                beads = g.product('kapa_dnase_old_beads', 'Separated first cleanup beads', K.WASTE)
+                g.react('kapa_dnase_elution',
+                        'INFERRED — elute into DNase mixture and transfer liquid off the beads',
+                        S.CLEANUP, ((x, R.TEMPLATE), (dnase_mix, R.STRUCTURAL)),
+                        (liquid, dnase, beads), source=guide)
+                g.discard(beads, 'The first bead fraction does not enter the digestion incubation.')
+                x = g.product('kapa_dnase_digest', 'Comparator RNA with digested DNA probe remnants',
+                              K.MOLECULAR, inferred=True)
+                g.react('kapa_dnase', 'INFERRED — digest depletion DNA probes in transferred liquid',
+                        S.DIGESTION, ((liquid, R.TEMPLATE), (dnase, R.CATALYST)), (x,), source=guide)
+                x = clean(g, 'kapa_dnase_cleanup', x,
+                          'INFERRED — recover the RNA on fresh beads before fragmentation')
+                x = handoff(g, 'library', x, 'Remaining KAPA cDNA, adapter and library preparation',
+                            product_kind=K.LIBRARY)
+            else:
+                x = handoff(g, 'library', x, 'Source 500 ng RNA TruSeq Stranded mRNA preparation',
+                            product_kind=K.LIBRARY)
             g.sequence(x, SequencingPlan(acquired_roles=('Read 1',),
                 read_lengths={'Read 1': 100},
                 limitation='Version of record, RNA-seq analysis: bulk RNA sequencing used single-end '
@@ -254,7 +289,9 @@ def selftest():
     c('cytidine deamination cannot silently edit adenosine',bad,True)
     c('all five source branches retain explicit publication limits',all(graph_for_branch(b).publication_problems() for b in ('bulk_kapa','bulk_truseq','nanopore_cdna','pacbio_cdna','single_cell')),True)
     bulk=graph_for_branch('bulk_kapa')
-    c('bulk library receives selected 500ng RNA, not analytical material',bulk.steps['library'].inputs[0].material,'rna_500ng')
+    c('KAPA preparation receives the selected 500ng RNA and carries its recovered RNA into library construction',
+      (bulk.steps['kapa_hybridize'].inputs[0].material, bulk.steps['library'].inputs[0].material),
+      ('rna_500ng', 'kapa_dnase_cleanup_kept'))
     c('source analytical RNA and stock have distinct fates',(bulk.terminals['rna_qa_assayed'].disposition,bulk.terminals['rna_untransferred'].disposition),(Disposition.QC,Disposition.UNRESOLVED))
     c('known bulk DNA endpoint kind does not waive historical source gate',(bulk.materials['library_product'].kind,any("'pending'" in p for p in bulk.publication_problems())),(K.LIBRARY,True))
     g=graph_for_branch('single_cell');c('feature-library path consumes saved cleanup supernatant',g.steps['feature_amplify'].inputs[0].material,'saved_feature_supernatant')
