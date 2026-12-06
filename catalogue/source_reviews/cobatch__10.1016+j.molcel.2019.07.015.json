@@ -14,7 +14,8 @@
         "date": "2026-10-17",
         "locations": "mmc7.pdf.txt STAR Methods lines1346-1348 (Oligonucleotides: see Table S1), 1418-1528 (PAT assembly QC, low-input in situ ChIP, Nextera library/sequencing strategy, fixed and native single-cell CoBATCH), 1605-1610; mmc6.pdf.txt Methods S1 steps1-27",
         "finding": "Published conditions agree with the preprint; Methods S1 step24 adds pooling of PCR wells and TIANGEN column purification before AMPure; PE150 HiSeq X Ten/NovaSeq6000; i5/i7 PCR primers printed with bracketed index windows; no loaded sequencing primers or index-read lengths printed."
-      }
+      },
+      "pass_2": null
     },
     {
       "id": "author_preprint",
@@ -111,7 +112,15 @@
         "date": "2026-10-16",
         "locations": "Original mmc1 captions274–287,408–410,573–578,594–599 and cover; full bundle scraper",
         "finding": "Supplement contains FiguresS1–S4 experimental signal/reproducibility/fragment-length/cell-state analyses. Their captions do not identify custom genomic sequencing oligos or an acquired50-cycle run."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5380",
+          "date": "2026-12-06",
+          "locations": "Published original Supplemental Information mmc1 cover and sample context",
+          "finding": "Published supplement inventory identifies native mammalian library context, while the separate final Methods S1 provides acquisition and workup."
+        }
+      ]
     },
     {
       "id": "published_supplement_workbook_2",
@@ -192,6 +201,21 @@
         "date": "2026-10-16",
         "locations": "Original mmc5 all11lines",
         "finding": "Tissue-specific dissociation buffers/times are real preparation conditions; they do not prescribe the library ends/loaded sequencing primers. Exclusion is only from missing library-oligo/read-site scope."
+      }
+    },
+    {
+      "id": "methods_s1_mmc6",
+      "role": "supplement",
+      "locator": "https://ars.els-cdn.com/content/image/1-s2.0-S1097276519305453-mmc6.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Published original Methods S1 finishing procedure verified in the cache.",
+      "discovered_from": "published_article",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5380",
+        "date": "2026-12-06",
+        "locations": "Published original Methods S1 mmc6 pp. 4–5 Steps 24–27",
+        "finding": "The pooled second-plate PCR products undergo column recovery, an initial cleanup, two physical size cuts and PE150 acquisition on either named sequencer."
       }
     }
   ],
@@ -346,5 +370,6 @@
       ],
       "verification": "Targeted protocol self-test and schematic build passed. Full review schema validated."
     }
-  ]
+  ],
+  "checkpoint_5380_scope": "Verified and modeled presentation of the size-selected pool for PE150. Do not select one platform or exact run-index cycle count. The published article abstract was checked for identity. Full-article independent reading remains open."
 }

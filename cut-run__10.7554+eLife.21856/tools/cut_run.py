@@ -293,7 +293,16 @@ def protocol_graph() -> ProtocolGraph:
                 (purified,rejected), changes_molecule=False, source=cleanup_source)
     graph.discard(rejected, "Separated during the referenced kit workup.")
     graph.declare_reviewed_scope(("kit_pcr_cleanup","purify_kit_library",purified.id), cleanup_source)
-    graph.sequence(purified,SequencingPlan(library=FINAL_LIBRARY,primers=(),acquired_roles=ACQUIRED_ROLES,
+    run_source = "Skene and Henikoff, eLife v3, Library preparation, sequencing and data processing"
+    instrument = graph.input("hiseq_2500", "Illumina HiSeq 2500 paired-end run",
+                             MaterialKind.CONDITION, source=run_source)
+    submitted = graph.product("submitted_cut_run_library", "Soluble-branch library submitted for sequencing",
+                              MaterialKind.LIBRARY,state=purified.state)
+    graph.react("submit_cut_run_library", "Submit the recovered library for paired-end sequencing",
+                StepKind.GENERIC, ((purified, InputRole.TEMPLATE),(instrument, InputRole.CONDITION)),
+                (submitted,), changes_molecule=False, source=run_source)
+    graph.declare_reviewed_scope((instrument.id, "submit_cut_run_library", submitted.id), run_source)
+    graph.sequence(submitted,SequencingPlan(library=FINAL_LIBRARY,primers=(),acquired_roles=ACQUIRED_ROLES,
                    read_lengths=READ_LENGTHS,
                    read_uses={"Read 1": "released DNA from one fragment end",
                               "Read 2": "released DNA from the opposite fragment end"},

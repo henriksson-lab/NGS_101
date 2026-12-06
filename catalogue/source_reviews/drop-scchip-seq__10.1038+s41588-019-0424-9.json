@@ -144,6 +144,21 @@
         "locations": "Original Springer MOESM5_ESM.mp4, ffprobe video duration and 2-second video frame; publisher supplement title",
         "finding": "Droplet fusion microscopy only in inspected frame, no base-level molecular sequence or chemistry. Full-video exclusion awaits independent reader."
       }
+    },
+    {
+      "id": "neb_paci_r0547",
+      "role": "vendor",
+      "availability": "read",
+      "relevance": "relevant",
+      "locator": "https://www.neb.com/en-us/products/r0547-paci",
+      "discovered_from": "paper",
+      "reason": "Exact catalog stock cited in defining sequencing library Methods. Product supplies enzyme recognition and cleavage boundaries, while the actual concatemer duplex is a separate study question.",
+      "pass_1": {
+        "reviewer": "checkpoint 5380 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Author-hosted defining paper text lines 1870–1893 and 1933–1952, original MOESM3 Supp_Table_5 lines 4750–4758 and NEB R0547 original Product Information.",
+        "finding": "The paper expressly applies PacI to barcode concatemers before eluting immunoprecipitated DNA. The workbook separately records terminal synthesis stocks, and the manufacturer supplies enzyme-specific cleavage behavior. Exact connectivity and strand occupancy at the over-ligated barcode junction remain unproven from those independently identified records."
+      }
     }
   ],
   "linked_information": {
@@ -196,6 +211,20 @@
       ],
       "scope": "Founding PCR contacts only",
       "verification": "4 protocol checks, 10 source oligos, page build and pairing passed"
+    },
+    {
+      "round": "2026-12-06-source-curation-5380",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Author-hosted defining paper text lines 1870–1893 and 1933–1952, original MOESM3 Supp_Table_5 lines 4750–4758 and NEB R0547 original Product Information.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical chromatin and companion transcript acquisition boundaries.",
+      "findings": "The paper expressly applies PacI to barcode concatemers before eluting immunoprecipitated DNA. The workbook separately records terminal synthesis stocks, and the manufacturer supplies enzyme-specific cleavage behavior. Exact connectivity and strand occupancy at the over-ligated barcode junction remain unproven from those independently identified records.",
+      "deferred": [
+        "Independent inspection of the R0547 product and reconstruction of the actual duplicated substrate from the original figures and stocks."
+      ],
+      "verification": "Source review schema validated."
     }
   ]
 }

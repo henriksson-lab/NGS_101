@@ -9,7 +9,7 @@
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6305572.1/PMC6305572.1.xml",
       "availability": "read",
       "relevance": "relevant",
-      "source_version": "Published2018main39\u201361: dualbarcodefactory/lookupDNAvsRNA/cellbarcodelength12/opticaldecoding/batchscope. NoSCOPE2sourceused.",
+      "source_version": "Published2018main39–61: dualbarcodefactory/lookupDNAvsRNA/cellbarcodelength12/opticaldecoding/batchscope. NoSCOPE2sourceused.",
       "pass_1": null,
       "pass_2": null
     },
@@ -20,7 +20,7 @@
       "original": "https://pmc-oa-opendata.s3.amazonaws.com/PMC6305572.1/13059_2018_1607_MOESM1_ESM.docx",
       "availability": "read",
       "relevance": "relevant",
-      "source_version": "PublishedAdditionalFile1 SupplementaryMethods3\u20138actualbeadfactory/bothlibrarypreparations;97analysisidentifiers;99optical12cycles. FullhistoricalDropseqbead/TSObody/wholelookupcellmappingunassembled.",
+      "source_version": "PublishedAdditionalFile1 SupplementaryMethods3–8actualbeadfactory/bothlibrarypreparations;97analysisidentifiers;99optical12cycles. FullhistoricalDropseqbead/TSObody/wholelookupcellmappingunassembled.",
       "pass_1": null,
       "pass_2": null
     },
@@ -45,6 +45,22 @@
       "inspection_scope": "SCOPE-Seq Additional file 1 regional RNA-library preparation; Additional file 4 Table S2; KAPA KR0370 v8.17 pp. 1–2",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "macosko_dropseq_original",
+      "role": "predecessor",
+      "locator": "https://mccarrolllab.org/wp-content/uploads/2014/12/Macosko_Cell_1-s2.0-S0092867415005498-main.pdf",
+      "source_version": "Macosko et al. Cell 2015, DOI 10.1016/j.cell.2015.05.002, author-hosted published PDF",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "source_1",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5380",
+        "date": "2026-12-06",
+        "locations": "SCOPE-Seq Additional File 1 bead-factory opening; Macosko 2015 publisher-format original Methods bead synthesis and Fig. 1A",
+        "finding": "The predecessor distinguishes capture, bead barcode, and molecular identifier roles for its Drop-seq bead. The SCOPE source names the commercial MACOSKO-2011-10(V+) base bead and adds its own optical chemistry. No predecessor TSO or full bead sequence is assigned to the selected study lot."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -68,7 +84,7 @@
       "date": "2026-10-30",
       "documents": 3,
       "scope": "Original2018SCOPE-seq source-specificfactory/lookup/optical/cellularRNAprep; source-definedquantities/fates maintained.",
-      "locations": "Published2018main39\u201361: dualbarcodefactory/lookupDNAvsRNA/cellbarcodelength12/opticaldecoding/batchscope. NoSCOPE2sourceused.; PublishedAdditionalFile1 SupplementaryMethods3\u20138actualbeadfactory/bothlibrarypreparations;97analysisidentifiers;99optical12cycles. FullhistoricalDropseqbead/TSObody/wholelookupcellmappingunassembled.; PublishedAdditionalFile4 originalTableS2 whole12OBO/Cy5probeorderings andselectedwholeP7primer1/universalP5/NexterapolyA/SMRTpcr/customRead1. TableS1GOheaderidentityonly. Full128indexwellassignmentunassembled.",
+      "locations": "Published2018main39–61: dualbarcodefactory/lookupDNAvsRNA/cellbarcodelength12/opticaldecoding/batchscope. NoSCOPE2sourceused.; PublishedAdditionalFile1 SupplementaryMethods3–8actualbeadfactory/bothlibrarypreparations;97analysisidentifiers;99optical12cycles. FullhistoricalDropseqbead/TSObody/wholelookupcellmappingunassembled.; PublishedAdditionalFile4 originalTableS2 whole12OBO/Cy5probeorderings andselectedwholeP7primer1/universalP5/NexterapolyA/SMRTpcr/customRead1. TableS1GOheaderidentityonly. Full128indexwellassignmentunassembled.",
       "deferred": [
         "SourcecommercialChemGenesMacosko-2011-10(V+)capturebeadwholeconstruct/TSO/UMIlength/covalentjunction/readlandingunassembled; noimportedDropseq/SCOPE2recipe.",
         "64wellcombinations/128lookupindexassignments/10regionindicesactualchoicesunassigned; no prematureDNAtemplatepooling.",
@@ -116,6 +132,20 @@
       ],
       "oligo_scraper": "Ran defining cached bundle scraper and checked relevant hit locations against the originals.",
       "verification": "49 focused checks pass; private build passes; visible sequence passes; publication graph blocked"
+    },
+    {
+      "round": "post-5380",
+      "reviewer": "bounded-source-review-5380",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "SCOPE-Seq Additional File 1 bead-factory opening; Macosko 2015 publisher-format original Methods bead synthesis and Fig. 1A",
+      "findings": "The predecessor distinguishes capture, bead barcode, and molecular identifier roles for its Drop-seq bead. The SCOPE source names the commercial MACOSKO-2011-10(V+) base bead and adds its own optical chemistry. No predecessor TSO or full bead sequence is assigned to the selected study lot.",
+      "deferred": [
+        "Resolve exact commercial bead oligo ordering, RNA-branch TSO and occupied library sites from matching historical originals."
+      ],
+      "verification": "all 49 checks passed; visible sequence passes; publication graph unverified or blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "independent_implementation_recheck": {

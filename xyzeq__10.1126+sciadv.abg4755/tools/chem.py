@@ -49,7 +49,7 @@ def finish(g,x,limitation):
  lib=g.product('library','Source recovered sequencing preparation; complete molecular state unassembled',K.LIBRARY,state=x.state);g.react('library_identity','Source recovered sequencing library',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(acquired_roles=('Read 1', 'Read 2', 'Index 1', 'Index 2'), read_lengths={'Read 1': 26, 'Read 2': 98, 'Index 1': 8, 'Index 2': 8}, limitation=limitation));g.add_source_item(SourceItem('pending','Full source-specific substrate/adapter/end/read geometry and historical kit originals','Selected original scope only; ordinary unresolved work is not confirmed source absence.'));return g
 
 from illumina import P5,TRUSEQ_READ1
-SOURCE='Published XYZeq main PMC8059935, Results136/Fig1A-B and Methods210–222/238; rendered original Fig1B p3. Selected tissue route; complete supplementary cocktail/template-switch/tagmentation geometry remains unassembled.'
+SOURCE='Published XYZeq main PMC8059935, Results136/Fig1A-B and Methods210–222/238; rendered original Fig1B p3. Selected tissue route; The recovered DC1 supplement contains figures and gene-analysis tables. Exact template-switch and tagmentation geometry remains open.'
 def rt_primer():
  s=Scene();s.strand('well_rt',[Segment('R1 3prime partial body',TRUSEQ_READ1[-22:]),Segment('UMI','N'*10,placeholder=True,feature=feature('xyz_umi','umi','random')),Segment('spatial microwell barcode','N'*16,placeholder=True,feature=feature('xyz_spatial','spatial_barcode','unknown')),Segment('oligo dT','T'*18)]);return s
 

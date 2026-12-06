@@ -26,6 +26,12 @@
           "date": "2026-12-06",
           "locations": "Published PMC4589892, native bead-bound ChIPmentation and amplification, lines 68–76",
           "finding": "The bead-bound route uses commercial Tagment DNA Enzyme in a locally specified reaction. The standard Nextera kit workflow belongs to the separate purified ChIP DNA comparison."
+        },
+        {
+          "reviewer": "bounded-precursor-source-check-5380",
+          "date": "2026-12-06",
+          "locations": "Published PMC4589892, native ChIPmentation and amplification sequencing methods, lines 68–76",
+          "finding": "The analytical endpoint qPCR aliquot and production PCR are separate. The published Methods direct readers to Supplementary Table 2 for source-specific runs."
         }
       ]
     },
@@ -126,7 +132,15 @@
         "locations": "Original NIHMS64423 SupTab2 XLSX extracted sheet Sequencing Summary lines 1–89; header and all 87 rows",
         "finding": "Sequencing summary lists run metrics rather than oligos. Among ChIPmentation rows, 44 are single-read 50 cycles and 9 paired-end 100 cycles; therefore the public page should describe both read configurations, not imply every run was paired-end. No loaded-Tn5 strand identity is printed."
       },
-      "reason": "Run layout and metrics are informative for sequencing presentation, but do not identify loaded-Tn5 strands or oligo sequences."
+      "reason": "Run layout and metrics are informative for sequencing presentation, but do not identify loaded-Tn5 strands or oligo sequences.",
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5380",
+          "date": "2026-12-06",
+          "locations": "Author Supplementary Table 2 original, Sequencing Summary, K562 H3K4me1 rows 23–26",
+          "finding": "The workbook separately reports single-read 50 and paired-end 100 acquisitions for K562 H3K4me1 entries. The depicted single-read example stays source-scoped and does not determine index cycles or establish a universal mask."
+        }
+      ]
     },
     {
       "id": "buenrostro2013",
@@ -281,5 +295,6 @@
       "verification": "Original comparison and scraper; no reads sampled."
     }
   ],
-  "checkpoint_5200_scope": "Preserve the native bead-bound branch and do not transfer the commercial full-library recipe or claim a verified historical loaded adapter."
+  "checkpoint_5200_scope": "Preserve the native bead-bound branch and do not transfer the commercial full-library recipe or claim a verified historical loaded adapter.",
+  "checkpoint_5380_scope": "Independently verify downstream selected run example and source-specific paired alternatives. No historical kit transfer."
 }

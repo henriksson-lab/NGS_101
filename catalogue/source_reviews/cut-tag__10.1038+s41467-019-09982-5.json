@@ -373,6 +373,20 @@
         "Actual allocation and acquisition configuration remain open."
       ],
       "verification": "6 native checks, page build, pairing lint and diff check; no reads sampled."
+    },
+    {
+      "round": "2026-12-06-source-curation-5380",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Defining PMC6488672 lines 145–156. Original cited bench-top protocols.io v1 text lines 459–477 and 489–495.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical chromatin and companion transcript acquisition boundaries.",
+      "findings": "The defining publication separates pooled bulk paired-end sequencing from the indexed single-cell acquisition. The bench-top v1 pooling example belongs to the bulk preparation and provides no single-cell sample index or oligo assignment.",
+      "deferred": [
+        "Exact selected indices and independently applicable sequencing configuration for each branch."
+      ],
+      "verification": "Source review schema validated."
     }
   ],
   "checkpoint_3440": {

@@ -223,9 +223,11 @@ def protocol_graph():
                            MaterialKind.CONDITION, source=finishing_source)
     profile = graph.product("tapestation_profile", "Library fragment-size and concentration assessment",
                             MaterialKind.QC)
+    pool_measurement = graph.product("pool_concentration", "TapeStation concentration estimate for pooling",
+                                     MaterialKind.CONDITION)
     graph.react("measure_tapestation", "Assess the withdrawn library sample by TapeStation",
                 StepKind.GENERIC, ((qc, InputRole.TEMPLATE), (analyzer, InputRole.CONDITION)),
-                (profile,), changes_molecule=False, source=finishing_source)
+                (profile, pool_measurement), changes_molecule=False, source=finishing_source)
     graph.mark_terminal(Terminal(profile.id, Disposition.QC, "Independent analytical material."))
     graph.declare_reviewed_scope((analyzer.id, "measure_tapestation"), finishing_source)
     other = graph.input("other_indexed_libraries", "Other independently indexed CUTAC libraries",
@@ -233,7 +235,8 @@ def protocol_graph():
     pooled = graph.product("sequencing_pool", "Pool of selected indexed CUTAC libraries",
                            MaterialKind.LIBRARY,state=retained.state,inferred=retained.inferred)
     graph.react("pool_libraries", "Combine independently indexed production libraries",
-                StepKind.POOL,((retained,InputRole.TEMPLATE),(other,InputRole.TEMPLATE)),(pooled,),
+                StepKind.POOL, ((retained, InputRole.TEMPLATE), (other, InputRole.TEMPLATE),
+                                 (pool_measurement, InputRole.CONDITION)), (pooled,),
                 changes_molecule=False,source=finishing_source)
     pool_beads = graph.input("pool_cleanup_beads", "SPRI beads for source pooled cleanup",
                              MaterialKind.SELECTION,source=finishing_source)

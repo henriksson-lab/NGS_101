@@ -33,6 +33,14 @@
           "locations": "Original main290–325",
           "finding": "Independent in-house/commercial distinction, low-salt options, SDS/Triton/P5P7/NEBNext/SPRI confirmed. Actual links include nuclei bcuhiwt6, CUTAC bmbfk2jn, loading8yrhxv6, analysis bjk2kkye and cell culture4DN."
         }
+      ],
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5380",
+          "date": "2026-12-06",
+          "locations": "Published eLife v2 63274 Methods, Library preparation and sequencing line 313",
+          "finding": "Two microliters of eluate enter TapeStation assessment while the retained barcoded libraries are mixed for sequencing. Concentration information pertains to allocation of the production library, not physical addition of the assayed material."
+        }
       ]
     },
     {
@@ -66,6 +74,14 @@
           "date": "2026-10-16",
           "locations": "Same original title1–70,132–158,492–573",
           "finding": "Independent source/version and primer restriction; release/neutralization/nonhotstartNEBnext/gapfill/PCR order confirmed."
+        }
+      ],
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5380",
+          "date": "2026-12-06",
+          "locations": "Author protocol original CUT&Tag-direct with CUTAC, 18 September 2020, Steps 50–52",
+          "finding": "The author protocol identifies fragment size/concentration measurement, subsequent pooling and paired Illumina acquisition. Its PE25 example belongs to a separately described library run."
         }
       ]
     },
@@ -326,5 +342,6 @@
     "scope": "Downstream QC and sequencing handoff for selected human CUTAC workflow. No public reads sampled.",
     "sources": "Published eLife v2 Methods, PDF text lines 1027–1037 (cleanup, TapeStation, sequencing and alignment); linked CUT&Tag-direct with CUTAC Version 2, 2020-09-18, steps 50–52.",
     "finding": "The model now separates the paper’s 2 µL capillary electrophoresis aliquot from the indexed library retained for the sequencing pool. The paired insert reads remain explicit with no study-wide cycle assignments; step 52 PE25 is a recommendation/example."
-  }
+  },
+  "checkpoint_5380_scope": "Carry the concentration estimate into pooling. Preserve exact missing pool allocation and acquired cycle counts."
 }

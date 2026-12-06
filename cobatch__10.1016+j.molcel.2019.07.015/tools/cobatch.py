@@ -242,7 +242,16 @@ def protocol_graph():
              changes_molecule=False,source=METHODS_S1)
  graph.discard(rejected,"Removed by the final bead recovery.")
  graph.declare_reviewed_scope((cleanup.id,"clean_pooled_library",upper.id,"select_upper"),METHODS_S1)
- graph.sequence(library,SequencingPlan(
+ finishing_source = "Wang et al. 2019 Methods S1 (mmc6.pdf), Step 27"
+ platform = graph.input("sequencing_platform", "Illumina HiSeq X Ten or NovaSeq 6000",
+                        MaterialKind.CONDITION, source=finishing_source)
+ loaded = graph.product("loaded_library", "Size-selected CoBATCH pool presented for PE150 acquisition",
+                        MaterialKind.LIBRARY, state=library.state)
+ graph.react("present_library", "Present the size-selected pool for sequencing",
+             StepKind.GENERIC, ((library, InputRole.TEMPLATE), (platform, InputRole.CONDITION)),
+             (loaded,), changes_molecule=False, source=finishing_source)
+ graph.declare_reviewed_scope((platform.id, "present_library", loaded.id), finishing_source)
+ graph.sequence(loaded,SequencingPlan(
      library=FINAL_LIBRARY,primers=SEQ_PRIMERS,
      acquired_roles=("Read 1","Read 2"),read_lengths=READ_LENGTHS,
      read_uses={"Read 1":"include","Read 2":"include"},

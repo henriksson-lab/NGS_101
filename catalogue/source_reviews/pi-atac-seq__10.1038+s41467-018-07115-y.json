@@ -35,6 +35,14 @@
             "finding": "Confirms article/protocol values differ; step25 internal concentration arithmetic has1000-fold unit mismatch, actualperformed conditions not established. APIversion13224/version0 names overview/header images but contains later metadata; do not date whole API2018. Vendor/material links require source-specific scope checks."
           }
         }
+      ],
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5380",
+          "date": "2026-12-06",
+          "locations": "Published PMC6214962, native single-cell Pi-ATAC library purification and sequencing line 226",
+          "finding": "The post-gel supernatant is purified by D5205 before chip-based assessment. Recovering the eluate is a material transfer distinct from analytical quantification."
+        }
       ]
     },
     {
@@ -750,6 +758,21 @@
         "finding": "Read the actual child linked by the previously reviewed NextSeq/MiniSeq pooling bulletin. It explains instrument-level optical chemistry and notes variation between two-channel systems. No physical Pi HiSeq4000 oligos, well assignment, or cycle mask can be derived from this scope."
       },
       "pass_2": null
+    },
+    {
+      "id": "zymo_d5205_v110",
+      "role": "vendor",
+      "locator": "https://fnkprddata.blob.core.windows.net/domestic/data/datasheet/ZYR/D5205.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "reason": "Historical manufacturer original distributed as D5205.pdf, inspected for stock identity.",
+      "discovered_from": "chen_2018_article",
+      "pass_1": {
+        "reviewer": "bounded-precursor-source-check-5380",
+        "date": "2026-12-06",
+        "locations": "Original Zymo ChIP DNA Clean & Concentrator v1.1.0, Product Contents p. 1",
+        "finding": "D5205 is the capped column option and uses the named binding, wash and elution stocks. The source does not establish exact assay-specific wash or elution decisions from this catalogue identity."
+      }
     }
   ],
   "linked_information": {
@@ -913,5 +936,6 @@
       "verification": "Focused suite exits 0; visible sequence passes; publication graph passes",
       "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
-  ]
+  ],
+  "checkpoint_5380_scope": "Verify exact named kit and independent assay; only the capped column identity is derived from the historical manufacturer comparison."
 }

@@ -131,10 +131,16 @@
       "id": "amini_barcode_predecessor",
       "role": "predecessor",
       "locator": "https://doi.org/10.1038/ng.3119",
-      "availability": "unread",
+      "availability": "read",
       "relevance": "relevant",
       "discovered_from": "paper",
-      "reason": "The published STAR Methods cite Amini et al. 2014 for the barcoded loading adapter precedent. Full published supplementary-scope check remains open."
+      "reason": "Original linked article inspected for attribution and acquisition limits. Published supplemental order-table scope still requires checking.",
+      "pass_1": {
+        "reviewer": "checkpoint 5380 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Defining PMC8604773 lines 61–63, 161 and 169–171; original published mmc1 Table S1; Amini PMC4409979 lines 119–130 (identity and acquisition scope).",
+        "finding": "Verified the exact named predecessor is cited for its indexed adapter precedent. The defining study identifies its own Table S1 and custom raw read/index organization. Amini's genomic workflow and separate indexing system do not assign Multi-CUT&Tag study PCR primer members or acquisition."
+      }
     }
   ],
   "linked_information": {
@@ -193,6 +199,20 @@
       ],
       "scope": "Local representative A/B fragment and source provenance only. No absence conclusion.",
       "verification": "Protocol suite 8/8, page build, pairing lint, source guard, review schema and diff whitespace check."
+    },
+    {
+      "round": "2026-12-06-source-curation-5380",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 3,
+      "locations": "Defining PMC8604773 lines 61–63, 161 and 169–171; original published mmc1 Table S1; Amini PMC4409979 lines 119–130 (identity and acquisition scope).",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical chromatin and companion transcript acquisition boundaries.",
+      "findings": "Verified the exact named predecessor is cited for its indexed adapter precedent. The defining study identifies its own Table S1 and custom raw read/index organization. Amini's genomic workflow and separate indexing system do not assign Multi-CUT&Tag study PCR primer members or acquisition.",
+      "deferred": [
+        "Independent scoped review, relevant published Amini attachment and exact bulk PCR primer assignment."
+      ],
+      "verification": "Source review schema validated."
     }
   ],
   "checkpoint_3440": {

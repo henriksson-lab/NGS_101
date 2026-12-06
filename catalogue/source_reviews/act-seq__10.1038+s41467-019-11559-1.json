@@ -13,6 +13,12 @@
         "date": "2026-10-28",
         "locations": "Published title/DOI and correction relation; Results lines41-71; Methods bulk/single-cell preparation through oligos lines75-109; cited references14/15 lines238-249.",
         "finding": "Bulk complex assembly, antibody-first targeting, washes, Mg tagmentation, extraction, initial extension, PCR and gel selection; paired HiSeq2500. Results5000 versus Methods10000 first-well cells retained as single-cell discrepancy."
+      },
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5380",
+        "date": "2026-12-06",
+        "locations": "Published PMC6702168, native bulk DNA purification and Sequencing and data analysis lines 85\u2013101",
+        "finding": "Native bulk preparation yields gel-recovered DNA for paired-end Illumina HiSeq 2500 sequencing. The Methods identify the platform and mate acquisition without resolving lengths or index cycles."
       }
     },
     {
@@ -26,6 +32,12 @@
         "date": "2026-10-28",
         "locations": "Local publisher workbook s41467-019-11559-1_41467_2019_11559_MOESM3_ESM.xlsx; md5 faf90e8f9fa86272817fa1c3ccda94d7; Sheet1 all oligo rows; text lines1-132.",
         "finding": "Corrected oligo list with full bulk adapter/PCR polymers and pMENTS phosphate; single-cell families inspected for scope. Complete extracted bases present; no image-only table substitution needed."
+      },
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5380",
+        "date": "2026-12-06",
+        "locations": "Original corrected MOESM3 Supplementary Data 2 workbook, headings and applicable library primer rows",
+        "finding": "The workbook supplies library primer evidence limited to its printed species. The previous duplicate attachment does not provide authoritative ordering sequences."
       }
     },
     {
@@ -39,6 +51,12 @@
         "date": "2026-10-28",
         "locations": "Full one-paragraph correction notice on primary Nature page; published1September2020; PMC7463242.",
         "finding": "Data2 originally duplicated Data1; correction replaces workbook. Local PMC-mirrored MOESM3 md5 7bc556f080952a6bdd587304ace63fef contains statistics; not used as oligo source."
+      },
+      "pass_2": {
+        "reviewer": "bounded-precursor-source-check-5380",
+        "date": "2026-12-06",
+        "locations": "Author Correction 2020, published Nature Communications article 4424, text and corrected Data 2 pointer",
+        "finding": "The original supplemental data duplicated Data 1. The corrected publisher attachment is the relevant oligo table for the modeled native branch."
       }
     },
     {
@@ -189,5 +207,6 @@
         "Exact Protocol Exchange original 10.1038/protex.2019.026 and matching historical Illumina guide revision"
       ]
     }
-  ]
+  ],
+  "checkpoint_5380_scope": "Verify the correction and native library finishing only. No upstream targeting reagent work."
 }

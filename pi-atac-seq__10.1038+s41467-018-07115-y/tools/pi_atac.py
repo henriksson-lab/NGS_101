@@ -145,8 +145,9 @@ def protocol_graph():
              StepKind.EXTRACTION, ((transferred, InputRole.TEMPLATE), (buffer, InputRole.CONDITION)),
              (eluate, spent_gel), source=quant_source)
  graph.discard(spent_gel, "Only the supernatant is recovered for DNA purification.")
- recovery = graph.input("gel_recovery", "Zymo D5205 DNA cleanup of the recovered supernatant",
-                        MaterialKind.SELECTION, source=quant_source)
+ column_source = quant_source + "; Zymo ChIP DNA Clean & Concentrator D5205 manual v1.1.0, Product Contents"
+ recovery = graph.input("gel_recovery", "Zymo D5205 capped spin-column cleanup of the recovered supernatant",
+                        MaterialKind.SELECTION, source=column_source)
  cleaned = graph.product("purified_pool", "Purified Pi-ATAC pool", MaterialKind.LIBRARY,
                          state=eluate.state)
  residual = graph.product("gel_cleanup_waste", "Nonretained Zymo cleanup fraction", MaterialKind.WASTE)

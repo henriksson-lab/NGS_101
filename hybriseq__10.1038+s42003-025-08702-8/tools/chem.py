@@ -162,7 +162,7 @@ def protocol_graph(*, gel_purification=True):
         read_lengths={'Read 1': 75, 'Read 2': 75},
         read_uses={'Read 1': 'cell barcode', 'Read 2': 'probe and UMI'},
         limitation='MiSeq v3 paired-end DNA reporter reads. The complete production amplicon and sequencing primer sites remain unassigned.'))
-    g.add_source_item(SourceItem('pending','Whole96wellfractions/sealedreporters/allpanelstrands/productionP5P7 andreadlandingunassembled.SI1ordinarydeferred; sourcepositiveprivatepartialscope.','Noabsenceorcompletechemistryclaim.'));return g
+    g.add_source_item(SourceItem('pending','Whole96wellfractions/sealedreporters/allpanelstrands/productionP5P7 andreadlandingunassembled.Supplementary Fig. 4 documents barcode extraction and sequencing validation; exact production primer contacts remain open.','Noabsenceorcompletechemistryclaim.'));return g
 
 def selftest():
     from checks import Check,Source,have

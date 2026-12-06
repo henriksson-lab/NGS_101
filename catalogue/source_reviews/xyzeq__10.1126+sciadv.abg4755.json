@@ -12,7 +12,7 @@
       "pass_1": {
         "reviewer": "coordinator_round24",
         "date": "2026-10-30",
-        "locations": "PublishedResults136/Fig1A-B renderedPDFp3,Methods210\u2013222/238,same-originalreferences17/18.",
+        "locations": "PublishedResults136/Fig1A-B renderedPDFp3,Methods210–222/238,same-originalreferences17/18.",
         "finding": "Actual source preparation and two oligo patterns verified; full cocktail/end/read geometry unassembled."
       },
       "pass_2": null
@@ -26,6 +26,22 @@
       "relevance": "relevant",
       "reason": "Exact printed SI index returnedHTTP403. Fetched ePMCZIP contains only mainfigureimages; filenames of actual SI originals unassigned.",
       "pass_1": null,
+      "pass_2": null
+    },
+    {
+      "id": "dc1_institutional_copy",
+      "role": "supplement",
+      "locator": "https://innovativegenomics.org/wp-content/uploads/2024/08/Lee-2021.pdf#page=16",
+      "source_version": "Lee et al. publisher-formatted DC1 in combined institutional copy, DOI 10.1126/sciadv.abg4755",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "main",
+      "pass_1": {
+        "reviewer": "bounded-source-review-5380",
+        "date": "2026-12-06",
+        "locations": "Institutional copy of published Methods and official DC1 supplement pp. 16 onward, title, figures and Table S1",
+        "finding": "Recovered DOI-matched published supplementary text through the institutional joint PDF. It distinguishes comparator measurements and reports analytical figures and gene results. No physical oligo order or loaded transposase identity is assigned by those sections."
+      },
       "pass_2": null
     }
   ],
@@ -59,7 +75,7 @@
       "date": "2026-10-30",
       "documents": 1,
       "scope": "One published original inXML/PDF render; no additional original read. Bounded source inspection closed before modelling.",
-      "locations": "PublishedResults136;Methods210\u2013222/238;same-mainrefs17/18;Fig1A/B originalPDFp3.",
+      "locations": "PublishedResults136;Methods210–222/238;same-mainrefs17/18;Fig1A/B originalPDFp3.",
       "findings": "SpatialRT and subsequent secondRT/PCRwelli5,sourceoligos/UMIspatialroles/readcycles checked. Full cocktails/loadedNexteraends and separate-inputpoolgeometryunassembled.",
       "oligo_scraper": "Mandatory6candidates acrossPDF/XMLtwins; relevantactualoriginal pointersverified, notabsenceevidence.",
       "deferred": [
@@ -67,6 +83,20 @@
         "Whole molecular/readgeometry and directlycitedmethodcomponents"
       ],
       "verification": "7focusedchecks;1exactsourceinput/0failed/0exempt/6unassembledinputs;17unresolved/0contradictory. Independentcriticalreviewpending."
+    },
+    {
+      "round": "post-5380",
+      "reviewer": "bounded-source-review-5380",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Institutional copy of published Methods and official DC1 supplement pp. 16 onward, title, figures and Table S1",
+      "findings": "Recovered DOI-matched published supplementary text through the institutional joint PDF. It distinguishes comparator measurements and reports analytical figures and gene results. No physical oligo order or loaded transposase identity is assigned by those sections.",
+      "deferred": [
+        "Resolve exact kit stock, independently pooled well products and native sequencing contacts. Continue source-only until the full required kit originals are reviewed."
+      ],
+      "verification": "all 7 checks passed; visible sequence passes; publication graph unverified or blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "independent_implementation_recheck": {

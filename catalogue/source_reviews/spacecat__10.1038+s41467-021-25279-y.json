@@ -76,6 +76,20 @@
         "Exact specimen/oligo lot assignments, early cDNA product fractions, historical Nextera XT finishing and complete library/read geometry."
       ],
       "verification": "Local suite, temporary pairing lint, source guard, review schema and diff whitespace."
+    },
+    {
+      "round": "post-5380",
+      "reviewer": "bounded-source-review-5380",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Published PMC8371137 Methods sequencing subsection and original MOESM1 Supplementary Table 1 CR1P row",
+      "findings": "The source prints the custom Read 1 primer. The physical array-library pool now reaches submission together with that distinct sequencing primer input. Exact final template and occupied primer contact remain open.",
+      "deferred": [
+        "Establish the exact historical Nextera XT loaded adapter members, sealed products, and CR1P template contact."
+      ],
+      "verification": "all 10 checks passed; no private renderer; publication graph blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "linked_information": {

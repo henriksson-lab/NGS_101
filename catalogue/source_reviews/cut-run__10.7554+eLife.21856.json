@@ -336,6 +336,20 @@
   ],
   "bounded_checks": [
     {
+      "round": "2026-12-06-molecular-transition-post-5360",
+      "reviewer": "central_curation",
+      "date": "2026-12-06",
+      "documents": 1,
+      "locations": "Skene and Henikoff, eLife version 3 original PDF, Library preparation, sequencing and data processing, extracted lines 839–849, verified against the associated JATS.",
+      "oligo_scraper": "Ran cached study bundle scraper. No new oligo assignment.",
+      "scope": "Bounded review of the final sequencing handoffs. No public reads sampled.",
+      "findings": "Trace the selected soluble-yeast library from recovery into the original HiSeq 2500 paired-end 25-cycle acquisition. Keep the separately reported total-DNA selection and human analysis distinct.",
+      "deferred": [
+        "Exact ordered PCR primers and native occupied sequencing sites remain unassigned."
+      ],
+      "verification": "5 focused checks, build and duplex lint pass"
+    },
+    {
       "round": "2026-12-03-publication-gate",
       "reviewer": "curation",
       "date": "2026-12-03",

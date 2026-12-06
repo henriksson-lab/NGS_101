@@ -128,10 +128,20 @@
       "locator": "https://pmc.ncbi.nlm.nih.gov/articles/instance/7612972/bin/EMS145971-supplement-Supplementary_Material.docx",
       "availability": "read",
       "relevance": "relevant",
-      "reason": "Hand-downloaded by the maintainer on the institutional network 2026-10-17 and placed as science.abg7216_supp_EMS145971-supplement-Supplementary_Material.docx (MANIFEST row); identity checked (title 'Spatial-CUT&Tag: Spatially Resolved Chromatin Modification Profiling at Cellular Level', Deng...Fan); read in one capped single-reader pass (deferred-followup-03). Not an independent two-pass check.",
+      "reason": "The exact author supplement was acquired through the documented browser route and now has two located reviews within the scoped native measurement.",
       "discovered_from": "source_5",
-      "pass_1": null,
-      "pass_2": null,
+      "pass_1": {
+        "reviewer": "deferred-followup-03",
+        "date": "2026-10-17",
+        "locations": "Original Science Supplementary Materials DOCX lines 887–932 and Tables S1–S3, prior bounded review recorded below.",
+        "finding": "The defining published supplement assigns the primary chemistry workflow, Tn5ME-A source order, two barcode ligations and sequencing details."
+      },
+      "pass_2": {
+        "reviewer": "checkpoint 5380 native analytical source review",
+        "date": "2026-12-06",
+        "locations": "Defining PMC7612972 main workflow legend and Methods referral; original EMS145971 Supplementary Materials DOCX lines 920–932, sequencing-specific orders in Table S1.",
+        "finding": "Reread the original printed A/B workflow and library acquisition. Physical deposition is the two perpendicular ligations; pixel filtering and extraction of barcodes are later computational operations. The original methods name a custom Read 1 and actual sequencer configuration."
+      },
       "acquisition": {
         "date": "2026-10-17",
         "reviewer": "maintainer (hand download); identity checked by root",
@@ -183,7 +193,7 @@
       "disposition": "blocked"
     }
   ],
-  "conclusion": "Two independent passes cover the 2021 preprint, the 2024 supplementary figure and the preprint-linked historical code URL. The defining 2022 Supplementary Materials DOCX was obtained and read in a single capped pass (2026-10-17); it prints the pA-Tn5 Tn5ME-A that the model now uses. The historical processing repository remains unavailable; no missing-information claim is accepted.",
+  "conclusion": "The 2022 defining Supplementary Materials DOCX has two located native measurement reviews. The historical processing repository remains unavailable; no missing-information claim is accepted.",
   "bounded_checks": [
     {
       "round": "2026-10-17-breadth-first-19",
@@ -269,6 +279,20 @@
       ],
       "oligo_scraper": "Ran the defining source bundle scraper; checked exact SEC-seq barcode against the dated vendor row.",
       "verification": "Protocol self-test, schematic build, duplex lint and scoped source oligo guard."
+    },
+    {
+      "round": "2026-12-06-source-curation-5380",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Defining PMC7612972 main workflow legend and Methods referral; original EMS145971 Supplementary Materials DOCX lines 920–932, sequencing-specific orders in Table S1.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical chromatin and companion transcript acquisition boundaries.",
+      "findings": "Reread the original printed A/B workflow and library acquisition. Physical deposition is the two perpendicular ligations; pixel filtering and extraction of barcodes are later computational operations. The original methods name a custom Read 1 and actual sequencer configuration.",
+      "deferred": [
+        "The historical processing repository and exact executable pipeline remain open. No absence is accepted."
+      ],
+      "verification": "Source review schema validated."
     }
   ],
   "checkpoint_3460": {

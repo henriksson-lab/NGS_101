@@ -3243,3 +3243,12 @@ replace each supported portion with the explicit operation, its inputs,
 and its outputs. Keep analytical withdrawals and molecular pools
 separate. Record the precise dependency that remains open when a
 published figure or accessible extract covers only part of the route.
+
+### Checkpoint 5400 source priorities
+
+Prioritize chromatin contact and proximity libraries where a cited
+method can establish a known molecular end, an independent precursor,
+or the scope of a sequencing entry. Confirm which portions of the
+workflow the original delegates and which the study implements locally.
+Keep repeat reviews tied to an exact newly accessible original or a
+specific unverified chemistry relation.

@@ -100,7 +100,15 @@
         "locations": "Published PMC10264246 PDF text lines 131–138, 2813–2833, 2936–2978",
         "finding": "Independent PDF rendering confirms same published JATS chemistry: MeA barcoded nano-Tn5, Chromium ATAC v1.1 cell barcoding, MeB second tagmentation, SI-PCR, and R1/I2 custom 36-8-48-36 run. PDF has no alternate primer member table; original Supplementary Table 1 supplies bases."
       },
-      "discovered_from": "source_6"
+      "discovered_from": "source_6",
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5380",
+          "date": "2026-12-06",
+          "locations": "Published PMC10264246 PDF Methods single-cell indexing and library preparation and Sequencing setup, lines 2948–2980",
+          "finding": "The post-GEM Qubit determination is distinct from final library assessment. The native sequencing setup gives the custom mate and index acquisition roles, with a different stage for downstream modality extraction."
+        }
+      ]
     },
     {
       "id": "source_6",
@@ -767,7 +775,15 @@
         "date": "2026-10-16",
         "locations": "Original pinned gh_config.yaml complete sample blocks1–38 and general/result configuration; fresh expanded source-bundle oligo scraper run before these original checks",
         "finding": "Study configs independently confirm ATAC=TATAGCCT (BcdA), H3K27ac=ATAGAGGC (BcdB), H3K27me3=CCTATCCT (BcdC). Both ATAC and histone samples are explicitly enumerated. These are study assignments, not universal affinities; the local H3K27ac example now uses BcdB."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-precursor-source-check-5380",
+          "date": "2026-12-06",
+          "locations": "Study-pinned author original configuration commit 7657a3a9f15e798b0a8d2ba01ab7f3006a238d21, first native sample keys and modality barcode fields",
+          "finding": "The configuration assigns three modality barcode values for a defined sample. It cannot establish an all-sample index order or rewrite the raw sequencing length."
+        }
+      ]
     },
     {
       "id": "author_single_modality_workflow",
@@ -957,5 +973,6 @@
       ],
       "verification": "Original comparison and scraper; no reads sampled."
     }
-  ]
+  ],
+  "checkpoint_5380_scope": "Reconfirm readout and quantitative stage scope without reviewing upstream reagent engineering or examining sequence reads."
 }

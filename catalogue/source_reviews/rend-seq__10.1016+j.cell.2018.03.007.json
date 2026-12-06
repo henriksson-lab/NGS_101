@@ -185,7 +185,7 @@
       "pass_1": {
         "reviewer": "checkpoint_2680_source_reader",
         "date": "2026-12-05",
-        "locations": "Fig. 1 and \u00a7\u00a7II.B\u2013D; compared published Rend-seq Methods lines 1966\u20131975",
+        "locations": "Fig. 1 and §§II.B–D; compared published Rend-seq Methods lines 1966–1975",
         "finding": "The named kit anneals capture oligos to rRNA, uses complementary oligo magnetic beads and recovers supernatant plus bead wash. The paper explicitly specifies an isopropanol precipitation after depletion and omits depletion in its Terminator control. The historical study kit revision remains open."
       }
     }
@@ -218,7 +218,7 @@
       "date": "2026-10-30",
       "documents": 2,
       "scope": "Capped10min/three-original investigation including administrative identity; selected defining sources first across batch.",
-      "locations": "Published final author-hosted Cell173(2018) PDF printed identity/DOI, Methods1549\u20131568 and1966\u20131989; associated AM PMC5978003 Methods150\u2013156/294\u2013306 selected earlier. Final controls current claims; selected scope agrees.",
+      "locations": "Published final author-hosted Cell173(2018) PDF printed identity/DOI, Methods1549–1568 and1966–1989; associated AM PMC5978003 Methods150–156/294–306 selected earlier. Final controls current claims; selected scope agrees.",
       "findings": "Actual preparation/components recorded with source version and physical fates; unread sources do not establish absence.",
       "deferred": [
         "Published Table S4 actual linker1/ocj485/o231/indexing and depletion oligos remain unreviewed; PMC gate on linked supplements is actual access barrier.",
@@ -234,13 +234,27 @@
       "date": "2026-12-05",
       "documents": 1,
       "scope": "Selected E. coli K-12 MG1655 wild-type route and fragmentation-to-recovery handoff.",
-      "locations": "Published final author-hosted PDF, STAR Methods Growth Conditions lines 1533\u20131544 and Rend-seq library generation lines 1966\u20131989.",
+      "locations": "Published final author-hosted PDF, STAR Methods Growth Conditions lines 1533–1544 and Rend-seq library generation lines 1966–1989.",
       "findings": "The selected source route uses a distinct stop-buffer addition and transfer to ice following cleavage and before RNA recovery. The graph models that handoff for both baseline and exonuclease variants.",
       "deferred": [
         "Table S4 sequences, occupied primer footprints, library ends and run geometry remain open. No reads sampled."
       ],
       "oligo_scraper": "Ran the acquired bundle scraper. Table S4 is absent from the cached bundle; this does not establish sequence absence.",
       "verification": "10 local tests, direct quench-to-precipitation check on both routes and source-review schema validation. No private builder is declared."
+    },
+    {
+      "round": "post-5380",
+      "reviewer": "bounded-source-review-5380",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for a disabled native analytical assay.",
+      "locations": "Author issue PDF bibliographic identity and STAR Methods library references; PMC original Table S4 attachment retrieval",
+      "findings": "Established the journal version’s native laboratory isolate scope and retried the linked Table S4 workbook. Its exact endpoint still did not open. Related 5′ RACE is a separate measurement with its own primers and cannot restore the native Rend-seq oligo set.",
+      "deferred": [
+        "Obtain the exact Table S4 workbook and match named native samples before primer/cycle assignment."
+      ],
+      "verification": "all 10 checks passed; no private renderer; publication graph blocked",
+      "oligo_scraper": "Ran the defining source bundle scraper. Source assignments follow the original documents."
     }
   ],
   "implementation_review": {

@@ -30,8 +30,21 @@ def assay(g,key,x,label):
 def oligo_scene(name,seq,mod5='',mod3=''):
  s=Scene();s.strand(name,[Segment(name,seq)],mod5=mod5,mod3=mod3);return s
 
-def finish(g,x,limitation):
- lib=g.product('library','Source recovered sequencing preparation; complete molecular state unassembled',K.LIBRARY);g.react('library_identity','Source recovered sequencing library',S.GENERIC,((x,R.TEMPLATE),),(lib,),changes_molecule=False);g.sequence(lib,SequencingPlan(acquired_roles=('Read 1','Read 2','Index 1'), read_lengths={'Read 1':20,'Read 2':50,'Index 1':8}, limitation=limitation));g.add_source_item(SourceItem('pending','Full source-specific substrate/adapter/end/read geometry and historical kit originals','Selected original scope only; ordinary unresolved work is not confirmed source absence.'));return g
+def finish(g, x, limitation):
+ source = SOURCE + '; Methods, sequencing, and Supplementary Table 1 CR1P ordering'
+ primer = g.input('seqwell_cr1p', 'Seq-Well custom Read 1 primer', K.OLIGO,
+                  state=oligo_scene('CR1P', CR1P), source=source)
+ lib = g.product('library', 'Source recovered sequencing preparation', K.LIBRARY)
+ g.react('library_identity', 'Submit the array library pool and custom Read 1 primer',
+         S.GENERIC, ((x, R.TEMPLATE), (primer, R.STRUCTURAL)), (lib,),
+         changes_molecule=False, source=source)
+ g.sequence(lib, SequencingPlan(acquired_roles=('Read 1', 'Read 2', 'Index 1'),
+                               read_lengths={'Read 1': 20, 'Read 2': 50, 'Index 1': 8},
+                               limitation=limitation))
+ g.add_source_item(SourceItem(
+     'pending', 'Historical Nextera XT kit and occupied sequencing template',
+     'The study prints CR1P. Native contacts, exact adapter ends and index members remain open.'))
+ return g
 
 SOURCE = ("Published PMC8371137 Methods and Supplementary Table 1, plus the formal "
           "figure correction PMC8417131.")

@@ -182,7 +182,7 @@ def protocol_graph():
         y.state, 'P1 joins at the reported exonuclease-defined boundary after P2-primed copying. '
         'The exact native end chemistry and strand pairing remain open.'))
     x=unknown_pcr(g,'pcr',x,'SourcePCRamplification;cycles/completegeometryunreviewed','SourceoriginalSOLiDlibraryPCR')
-    source = 'Rhee and Pugh 2011, Experimental Procedures, PMC3243364 JATS line 132.'
+    source = 'Rhee and Pugh 2011, published Cell p. 1417, Experimental Procedures.'
     gel = g.input('gel_selection', 'Preparative gel purification; selected interval unresolved',
                   K.SELECTION, source=source)
     selected = g.product('selected_gel_fraction', 'Gel fraction containing amplified library',
@@ -200,7 +200,15 @@ def protocol_graph():
             changes_molecule=False,
             reason='The main article specifies gel purification but gives no recovery recipe.',
             source=source)
-    g.sequence(lib, SequencingPlan(
+    platform = g.input('solid_platform', 'Applied Biosystems SOLiD genome sequencer',
+                       K.CONDITION, source=source)
+    submitted = g.product('submitted_solid_library', 'Recovered ChIP-exo library submitted for sequencing',
+                          K.LIBRARY, state=lib.state)
+    g.react('submit_solid_library', 'Submit the gel-purified ChIP-exo library for sequencing',
+            S.GENERIC, ((lib, R.TEMPLATE), (platform, R.CONDITION)),
+            (submitted,), changes_molecule=False, source=source)
+    g.declare_reviewed_scope((platform.id, 'submit_solid_library', submitted.id), source)
+    g.sequence(submitted, SequencingPlan(
         acquisition="unspecified",
         limitation="Published Experimental Procedures report an Applied Biosystems SOLiD genome "
                    "sequencer. Read roles, cycle counts and colour-space primer placement remain "

@@ -24,7 +24,13 @@
       "locator": "https://www.cell.com/article/S0092867411013511/pdf",
       "availability": "read",
       "relevance": "relevant",
-      "inspection_scope": "Cell Experimental Procedures pp. 1416–1417 and supplementary inventory."
+      "inspection_scope": "Cell Experimental Procedures pp. 1416–1417 and supplementary inventory.",
+      "pass_1": {
+        "reviewer": "central_curator_5380",
+        "date": "2026-12-06",
+        "locations": "Publisher Cell PDF p. 1417, Experimental Procedures and Supplemental Information.",
+        "finding": "The publisher version confirms that gel-purified P1/P2 libraries were submitted to the SOLiD platform. It delegates the complete chemistry to its Extended Experimental Procedures."
+      }
     },
     {
       "id": "barrier_0",
@@ -33,7 +39,7 @@
       "original": "https://pmc.ncbi.nlm.nih.gov/articles/instance/3243364/bin/NIHMS338311-supplement-01.doc",
       "availability": "unavailable",
       "relevance": "relevant",
-      "reason": "ExistingPMChostchallengecooldown;notrequested",
+      "reason": "Bookkeeping updated after direct PMC canonical and PMC Cloud URLs did not yield an accessible attachment in this pass. The publisher PDF confirms the Extended Experimental Procedures are a separate supplement.",
       "pass_1": null,
       "pass_2": null
     },
@@ -89,6 +95,21 @@
   "missing_claims": [],
   "conclusion": "Privateincompletegraph/notesfromselectedoriginals;no publicpromotion/fullrevieworacceptedabsence.",
   "bounded_checks": [
+    {
+      "round": "2026-12-06-molecular-transition-post-5360",
+      "reviewer": "central_curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Rhee and Pugh 2011 Cell version of record p. 1417, Experimental Procedures; PMC3243364 associated JATS Experimental Procedures and supplement inventory.",
+      "oligo_scraper": "Ran cached study bundle scraper. No new oligo assignment.",
+      "scope": "Bounded review of the final sequencing handoffs. No public reads sampled.",
+      "findings": "Track the gel-recovered ChIP-exo library through submission to the source-named Applied Biosystems SOLiD platform. Confirm the final Cell version preserves the P2 extension and P1 ligation order.",
+      "deferred": [
+        "The named Extended Experimental Procedures DOC is still inaccessible through the tested publisher and PMC routes.",
+        "Exact feedstock adapter and primer assignments, run cycles and colour-space primer placement remain open."
+      ],
+      "verification": "8 focused checks pass; private graph without renderer"
+    },
     {
       "round": "2026-10-29-ngs-expansion-18",
       "reviewer": "dna_round18",

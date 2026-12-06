@@ -308,6 +308,24 @@
         "Existing unassigned source/geometry boundaries and linked-source review targets remain open."
       ],
       "verification": "construction and workflow suite passes; page builds; chemistry 0 established/0 conditional/17 unresolved/0 contradictory. Combined five-protocol guard:17 exact checked,0 failed,1 existing inherited-source exemption,23 inputs without exact states. Pairing0 problems; review schema/diff check pass."
+    },
+    {
+      "round": "2026-12-06-source-curation-5380",
+      "reviewer": "curation",
+      "date": "2026-12-06",
+      "documents": 2,
+      "locations": "Defining PMC7510185 Sequencing and analysis: scCC libraries line 300. Illumina NextSeq Custom Primers Guide 15057456 v03 printed p. 4, v2 or later combinations table.",
+      "oligo_scraper": "Mandatory protocol source-bundle oligo scraper reviewed.",
+      "scope": "Bounded defining and linked originals for native analytical chromatin and companion transcript acquisition boundaries.",
+      "findings": "Data acquisition provenance only. The article's ordinary Read 1/Index 2 and custom Read 2/Index 1 matches the manufacturer’s documented v2 cartridge combination. This agreement supports acquisition configuration independently of the sequencing-read transformation.",
+      "deferred": [
+        "Model geometry remains as previously qualified. No source or reagent inheritance was inferred outside acquisition."
+      ],
+      "verification": "Source review schema validated."
     }
-  ]
+  ],
+  "checkpoint_5380_acquisition_reference": {
+    "locator": "https://support.illumina.com/content/dam/illumina-support/documents/documentation/system_documentation/nextseq/nextseq-500-550-custom-primers-guide-15057456-03.pdf#page=4",
+    "disposition": "Supplementary manufacturer comparison of the already reported paired-primer selection, no newly delegated construction step."
+  }
 }
