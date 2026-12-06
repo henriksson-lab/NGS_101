@@ -36,6 +36,17 @@
       "reason": "ExistingPMChostchallengecooldown;notrequested",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "venters_pugh_2009_chip",
+      "role": "predecessor",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2661807/",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Venters and Pugh, Genome Research 19:360–371 (2009), doi:10.1101/gr.084970.108",
+      "inspection_scope": "Defining Cell associated full text, Experimental Procedures line 132; Venters and Pugh published Methods, Chromatin immunoprecipitation. Inspect the direct original for the standard yeast immunoprecipitation leading into the resin-bound sample. The predecessor performed Affymetrix ChIP-chip and in turn refers to Zanton and Pugh 2004 for ChIP. Its downstream array preparation does not establish the ChIP-exo SOLiD adapter or read geometry.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -77,6 +88,20 @@
       "deferred": [
         "Supplemental Extended Experimental Procedures; cited Venters and Pugh 2009 source scope; exact library oligos and acquired mask"
       ]
+    },
+    {
+      "round": "post-4740",
+      "reviewer": "checkpoint_4740_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for the disabled native analytical route.",
+      "locations": "Defining Cell associated full text, Experimental Procedures line 132; Venters and Pugh published Methods, Chromatin immunoprecipitation",
+      "findings": "Inspect the direct original for the standard yeast immunoprecipitation leading into the resin-bound sample. The predecessor performed Affymetrix ChIP-chip and in turn refers to Zanton and Pugh 2004 for ChIP. Its downstream array preparation does not establish the ChIP-exo SOLiD adapter or read geometry.",
+      "deferred": [
+        "Zanton and Pugh 2004 for delegated ChIP, exact Cell supplemental methods DOC and contemporaneous SOLiD library/read orders."
+      ],
+      "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
+      "verification": "8 focused checks pass; publication graph blocked; no local renderer"
     }
   ],
   "independent_implementation_review": {

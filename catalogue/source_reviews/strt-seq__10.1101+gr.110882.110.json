@@ -38,7 +38,15 @@
         "date": "2026-10-15",
         "locations": "Original SI extracted text beginning STARTv2-1",
         "finding": "Barcode list, not a custom sequencing-primer oligo list."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-source-review-4740",
+          "date": "2026-12-06",
+          "locations": "Publisher Genome Research Supplementary Information PDF mirrored under scg_STRT_GenomeRes_2011_SI.pdf, source manifest and oligo table; defining article Methods around lines 1286–1298 and discussion around lines 1255–1257.",
+          "finding": "The supplement gives the historical oligo list and it was reviewed for the sequencing handoff. The article establishes GAIIx cluster formation and about 55-base reads, while the actual occupied custom primer site remains unresolved."
+        }
+      ]
     },
     {
       "id": "ga2x_manual",
@@ -48,6 +56,22 @@
       "relevance": "relevant",
       "reason": "Manufacturer protocol/version not identified in local source bundle; needed to verify whether custom run primer is disclosed.",
       "discovered_from": "paper"
+    },
+    {
+      "id": "ga2x_period_datasheet",
+      "role": "vendor",
+      "locator": "https://support.illumina.com/content/dam/illumina-marketing/documents/products/datasheets/datasheet_genome_analyzeriix.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "ga2x_manual",
+      "reason": "Period manufacturer specification, distinct from the user manual.",
+      "pass_1": {
+        "reviewer": "bounded-source-review-4740",
+        "date": "2026-12-06",
+        "locations": "Original GAIIx specification sheet, cluster generation and SBS pp. 1–2, printed publication #770-2009-017 current 27 April 2011.",
+        "finding": "Confirms cluster generation followed by SBS on the GAIIx platform. It does not assign STRT custom oligos or individual cycle settings."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {

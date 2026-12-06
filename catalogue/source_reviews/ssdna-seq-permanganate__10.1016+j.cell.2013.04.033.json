@@ -72,6 +72,19 @@
       ],
       "oligo_scraper": "/tmp/unlinked18-ssdna-scraper.log completed0sequences/0eligiblefiles. Actual main read directly; no absence inference.",
       "verification": "7focused checks and temporary private render pass; pairing0problems. Initial conversion-shape failure corrected by explicit exposure-condition port alongside molecular oxidant. Original gated_original_si remains uncovered; no completion marker."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4740",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "native chromatin cleavage and sequencing boundary",
+      "locations": "Associated manuscript PMC3684982 Results 104–110 and Figure 3A caption 474",
+      "findings": "The caption separates the blocked original ends from the recognition route for subsequently available ends. It does not establish exact library junctions or primer contacts.",
+      "deferred": [
+        "2013 Extended Experimental Procedures and companion workbook remain access-blocked in the existing source record. No later alternative method assigned."
+      ],
+      "verification": "Original comparison and bundle scraper; no reads sampled."
     }
   ]
 }

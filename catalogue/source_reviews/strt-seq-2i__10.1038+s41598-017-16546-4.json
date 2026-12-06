@@ -19,7 +19,15 @@
         "date": "2026-10-15",
         "locations": "JATS lines 128–174, Table 1 and Methods through sequencing",
         "finding": "Independently verified Table 1 modified biotin RT/TSO oligos, dual index PCR and barcoded Tn5 oligos; Methods place indexed PCR before tagmentation and name Read 1 plus 8/5-cycle index reads."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-source-review-4740",
+          "date": "2026-12-06",
+          "locations": "Original Scientific Reports PMC5703850 JATS, Table 1 rows 152–156 and Illumina high-throughput sequencing lines 172–174; compared with final publication Supplementary Figure S1.",
+          "finding": "The 45-base first read was acquired with a 50-cycle kit and two independent 8- and 5-base index reads. The degenerate sequence cited as DI-Read1-Seq in Table 1 does not by itself establish the occupied site on the represented library."
+        }
+      ]
     },
     {
       "id": "supp_figures",

@@ -226,6 +226,19 @@
       ],
       "oligo_scraper": "Cached defining bundle scraped; no new oligo letters assigned.",
       "verification": "Wrapper self-test, ordinary public render/visible reaction sequence, typed acquisition handoff assertions, duplex lint, review validation and diff check."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4740",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "native RNA QuantSeq FWD delegation",
+      "locations": "Published PMC5712218 QuantSeq Methods and existing 2017 Protocol Exchange and 015UG009V0220 source review",
+      "findings": "Retain the distinction between source naming of QuantSeq and the vendor-supported reference reaction ordering. The actual study stock is not assigned by a guide that documents formulation changes.",
+      "deferred": [
+        "Study stock revision, exact acquired index layout and primer orders remain open."
+      ],
+      "verification": "Original comparison and bundle scraper; no reads sampled."
     }
   ]
 }

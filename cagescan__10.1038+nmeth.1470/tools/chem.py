@@ -256,7 +256,24 @@ def protocol_graph():
     graph.react("adjust_library_concentration", "Adjust the production library to 10 nM",
                 StepKind.GENERIC, ((library, InputRole.TEMPLATE), (concentration, InputRole.CONDITION)),
                 (adjusted,), changes_molecule=False)
-    graph.sequence(adjusted, SequencingPlan(library=FINAL_LIBRARY, acquired_roles=ACQUIRED_ROLES,
+    sequencing_source = "Original CAGEscan Online Methods, p. 17, CAGEscan cDNA sequencing."
+    peer_libraries = graph.input("other_barcoded_libraries", "Other independently barcoded CAGEscan libraries",
+                                 MaterialKind.LIBRARY, source=sequencing_source)
+    pooled = graph.product("multiplexed_library", "CAGEscan pool with independently barcoded libraries",
+                           MaterialKind.LIBRARY, state=adjusted.state)
+    graph.react("pool_barcoded_libraries", "Pool libraries identified by their template-switch barcodes",
+                StepKind.POOL, ((adjusted, InputRole.TEMPLATE), (peer_libraries, InputRole.TEMPLATE)),
+                (pooled,), changes_molecule=False, source=sequencing_source)
+    loading_rule = graph.input("ga2_loading_concentration", "Genome Analyzer II final 10 pM load",
+                               MaterialKind.CONDITION, source=sequencing_source)
+    loaded = graph.product("loaded_cagescan_pool", "Multiplexed CAGEscan pool presented for sequencing",
+                           MaterialKind.LIBRARY, state=pooled.state)
+    graph.react("prepare_ga2_load", "Prepare the pooled library at the reported final concentration",
+                StepKind.GENERIC, ((pooled, InputRole.TEMPLATE), (loading_rule, InputRole.CONDITION)),
+                (loaded,), changes_molecule=False, source=sequencing_source)
+    graph.declare_reviewed_scope(("other_barcoded_libraries", "pool_barcoded_libraries", "ga2_loading_concentration",
+                                  "prepare_ga2_load", "loaded_cagescan_pool"), sequencing_source)
+    graph.sequence(loaded, SequencingPlan(library=FINAL_LIBRARY, acquired_roles=ACQUIRED_ROLES,
                    limitation=SEQUENCING_UNAVAILABLE + " Genome Analyzer II final sequencing concentration was 10 pM."))
     graph.annotate(SourceDiscrepancy("semi_pcr", "Apparent primer concentration unit issue in the source",
                     (SourceClaim("Online Methods printed p.17, CAGEscan cDNA amplification", "100 mM semi-suppressive primers"),

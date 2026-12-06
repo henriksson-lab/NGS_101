@@ -439,8 +439,10 @@ def protocol_graph() -> ProtocolGraph:
     graph.mark_terminal(Terminal(bioanalyzer.id, Disposition.QC, "The author protocol specifies 1 µL."))
     note("allocate_library_qc", "sequencing_stock")
     graph.sequence(retained, SequencingPlan(
-        limitation=("The published read roles are retained below, but the defining "
-                    "sources have not yet been used to assign the exact sequencing-primer sites.")))
+        acquired_roles=("Read 1", "Index 1 (i7)", "Read 2"),
+        read_lengths={"Read 1": READ1_CYCLES, "Index 1 (i7)": INDEX1_CYCLES, "Read 2": READ2_CYCLES},
+        read_uses={"Read 1": "extract", "Index 1 (i7)": "demultiplex", "Read 2": "include"},
+        limitation="Published Methods report paired-end HiSeq 2500 rapid mode. Exact loaded sequencing-primer sites remain unassigned."))
     graph.annotate(SourceDiscrepancy(
         "rt_primer", "Size of the CEL-Seq2 barcode set",
         (SourceClaim(f"{PROTOCOL_FILE}, Primers paragraph (docx text line 48)",

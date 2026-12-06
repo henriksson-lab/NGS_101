@@ -186,6 +186,19 @@
       ],
       "scope": "Independent code-only implementation peer review; zero new originals and no missing-information/status upgrade.",
       "verification": "Focused suites1/5/5 pass; all3pages build; chemistry0contradictions; pairing0; sourceguard5checked0failed2historicalPCRstrand exceptions8unassigned. Schema checked after append."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4720",
+      "reviewer": "primary-curator",
+      "date": "2026-12-06",
+      "scope": "Bounded historical native-library acquisition check",
+      "locations": "Published article pdf mmc5 Experimental Procedures, Library Construction and Sequencing lines 485–493; detailed author protocol pdf mmc4 lines 422–429.",
+      "findings": "The detailed protocol distinguishes facility calibration of loading concentration from independent analytical checks. Its example concentration is not assigned to all selected libraries. The submitted aliquot now has a distinct handoff.",
+      "documents": 2,
+      "oligo_scraper": "Ran local source primer scanner and checked original source scope.",
+      "deferred": [
+        "Exact index extent, historical library primer assignments and production loading amount"
+      ]
     }
   ],
   "conclusion_update": "2026-10-17 (agent-K-second-reader): the detailed 9-page supplement (mmc4) is now retrieved from the publisher CDN and read by two readers. Review status changed from blocked to in_progress: the supplement barrier is resolved and the remaining action is ordinary retrieval and reading of the 2012 TruSeq Small RNA kit guide. The conclusion above is kept as the earlier state."

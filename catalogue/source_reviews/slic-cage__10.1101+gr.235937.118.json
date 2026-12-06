@@ -127,6 +127,19 @@
       ],
       "oligo_scraper": "Ran the cached defining bundle scraper; neither of the attempted Murata retrievals produced an eligible input.",
       "verification": "Manually matched the chapter title, DOI, table page and full printed order. Local source guard continues to flag cage_second_primer."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4740",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "nAnT-iCAGE delegation and carrier depletion",
+      "locations": "Published PMC6280763 Methods 183–187 and Supplemental Fig. S20 locator; existing Murata chapter review",
+      "findings": "The defining Methods explicitly delegate baseline library preparation to Murata and add carrier-specific handling. Keep chapter-derived linker regions distinct from child-specific digestion and recovery.",
+      "deferred": [
+        "Complete inherited reaction states and exact sample-specific oligos remain open."
+      ],
+      "verification": "Original comparison and bundle scraper; no reads sampled."
     }
   ],
   "independent_implementation_recheck": {

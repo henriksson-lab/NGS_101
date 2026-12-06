@@ -397,7 +397,8 @@ def protocol_graph():
     graph.react("normalize_library", "Adjust the retained production stock to 10 nM",
                 StepKind.GENERIC, ((retained, InputRole.TEMPLATE),), (stock,),
                 changes_molecule=False, source=qc_source)
-    acquisition_source = "Batut and Gingeras detailed RAMPAGE protocol, Sequencing, PMC4372803 JATS lines 726–734"
+    acquisition_source = ("Batut et al. 2012, Library preparation and sequencing; "
+                          "Batut and Gingeras detailed protocol, PMC4372803 JATS lines 726–734.")
     instrument = graph.input("hiseq", "Illumina HiSeq, defining study 2 × 101 branch",
                              MaterialKind.CONDITION, source=acquisition_source)
     loaded = graph.product("loaded_library", "RAMPAGE library presented for paired-end acquisition",
@@ -409,7 +410,9 @@ def protocol_graph():
     graph.declare_reviewed_scope((instrument.id, "load_library", loaded.id), acquisition_source)
     graph.sequence(loaded, SequencingPlan(library=FINAL_LIBRARY,
                                            primers=tuple(SEQ_PRIMERS),
-                                           read_lengths=READ_LENGTHS))
+                                           read_lengths=READ_LENGTHS,
+                                           limitation="The defining study uses 2 × 101 on HiSeq for immature stages "
+                                                      "and 2 × 76 on GAIIx for the adult library."))
     graph.declare_reviewed_scope((
         "rna", "tex", "tex_digest_step", "rt_primer", "tso", "reverse_transcriptase",
         "reverse_transcribe", "template_switch", "pooling", "pool", "periodate", "oxidize",

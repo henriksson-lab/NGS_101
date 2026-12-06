@@ -248,7 +248,10 @@ def protocol_graph() -> ProtocolGraph:
         acquired_roles=tuple(p.role for p in S.TWO_I_INDEX_PRIMERS),
         read_lengths={"Index 1 (i7)":8,"Index 2 (i5)":5},
         unplaced_reads=(read_spec("Read 1",45,"6-base UMI, 3 G bases and transcript",
-                                  "extract_then_include"),)))
+                                  "extract_then_include"),),
+        limitation="The published High-throughput sequencing Methods report 45 acquired Read 1 bases "
+                   "with a nominal single-end 50-cycle kit. Table 1 prints a degenerate DI-Read1-Seq "
+                   "pattern; the occupied sequencing site remains unassigned."))
     reviewed.extend([
         "indexed_p1b_primer", "indexed_pcr_polymerase", "indexed_pcr_dntp", "graft_well_index",
         "p1a_primer", "indexed_pcr", "streptavidin_beads", "capture", "capture_tnt", "wash_capture", "exosap",

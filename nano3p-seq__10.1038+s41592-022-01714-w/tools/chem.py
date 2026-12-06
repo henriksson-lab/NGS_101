@@ -15,7 +15,7 @@ FINAL_CAPTION='PCR-free cDNA contains the actual D_DNA handle and RNA-derived co
 SEQUENCING_MECHANISM='nanopore_motor'
 MOTOR_ADAPTER_NAME='SQK-DCS109 AMX motor adapter'
 READ_LENGTHS=None
-SEQUENCING_INTRO='Source uses R9.4.1 Flongle orMinION flowcells, MinKNOW3.5.5; no fixed read-cycle plan.'
+SEQUENCING_INTRO="The selected article Methods route uses MinION R9.4.1 with MinKNOW 3.5.5 and variable-length nanopore reads."
 SEQUENCING_ENDING=SEQUENCING_INTRO
 SEQUENCING_UNAVAILABLE='The exact AMX motor-adapter body and opposite strand junction remain unresolved.'
 
@@ -93,7 +93,7 @@ def protocol_graph():
     loading_source = "Published Nano3P-seq Methods, Nano3P-Seq library preparation"
     load_mix = g.input('sequencing_buffer_and_beads', 'Sequencing buffer and loading beads',
                        MaterialKind.CONDITION, source=loading_source)
-    flow_cell = g.input('primed_flow_cell', 'Primed R9.4.1 Flongle or MinION flow cell',
+    flow_cell = g.input('primed_flow_cell', 'Primed R9.4.1 flow cell on MinION for the selected article route',
                         MaterialKind.CONDITION, source=loading_source)
     loaded = g.product('loaded_library', 'AMX-ligated cDNA preparation at the flow cell',
                        MaterialKind.LIBRARY, state=lib.state, inferred=True)

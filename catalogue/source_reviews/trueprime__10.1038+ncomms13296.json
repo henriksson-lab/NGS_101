@@ -249,6 +249,19 @@
       ],
       "scope": "Purified-DNA WGA and separately reported Ion Torrent experiment. No exact missing-information or broad archive absence claim.",
       "verification": "Native test and page build, pairing lint, Markdown build and source-review schema pass. Checked graph provenance explicitly: Ion Torrent library consumes ion_wga, never the 3 h Figure 4 product. Visible-sequence gate still fails."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4740",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "purified human DNA library boundary",
+      "locations": "Published Supplementary Fig. 2 legend 211–216 and existing source record",
+      "findings": "The caption assigns the Ion Torrent acquisition to amplified purified genomic DNA and does not identify a library kit for that branch. Keep the existing private boundary.",
+      "deferred": [
+        "Exact Ion Torrent library preparation and matching acquisition record remain open."
+      ],
+      "verification": "Original comparison and bundle scraper; no reads sampled."
     }
   ]
 }

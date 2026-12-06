@@ -2926,3 +2926,12 @@ inputs, product or fate need evidence. Prefer an original that can close
 that gap over another read of an already checked summary. Verify the
 physical path through the graph and the publication gates before a
 catalogue status change.
+
+### Checkpoint 4760 source priorities
+
+Prioritize source-backed fixes to disabled graphs whose remaining problems
+can be traced to a specific operation or a missing renderer. Record the
+source version and exact evidence for each repair. If a sequence can be
+verified in the original but the source guard cannot access the copy, fix
+the retrieval record before treating the passage as automatically checked.
+Keep the catalogue status tied to the graph and visible-sequence gates.

@@ -34,6 +34,17 @@
       "source_version": "WholeTableS1 primer ordering/templates/barcode rows, original XLSX cells/headers/columns/sheets/no ancillary drawings or comments; other sheet identities checked. Main/SI apparent barcode conflict, no accepted missing claim.",
       "pass_1": null,
       "pass_2": null
+    },
+    {
+      "id": "ont_lsk109_rev_aj",
+      "role": "vendor",
+      "locator": "https://crtp.ccr.cancer.gov/wp-content/uploads/fsgc-protocols/gDNA-sqk-lsk109-GDE_9063_v109_revAJ_14Aug2019-minion.pdf.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Oxford Nanopore SQK-LSK109 Genomic DNA by Ligation, GDE_9063_v109_revAJ_14Aug2019, MinION export",
+      "inspection_scope": "Published NanoStrand-seq Methods line 194 and ONT SQK-LSK109 Rev AJ pp. 1, 7–10, end preparation and adapter ligation. Identify a dated original for the named kit family. The study specifies the adaptor in SQK-LSK109 on pooled, separately amplified material and PromethION R9.4.1. The archived MinION guide establishes comparator identity, leaving the full study finish and instrument-loading applicability open.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "linked_information": {
@@ -58,6 +69,20 @@
       ],
       "oligo_scraper": "Mandatory completebundle scrape: scEdU12hits/4representations;Nano154hits/4representations;LABS4hits/2representations. Only exact originals/sections listed here were treated as read.",
       "verification": "49focusedchecks(15scEdU/19Nano/15LABS)pass;guard9exact0fail0exemptions4unassembledinputs;chemistry84unresolved0contradictory. Selected implementation check, not complete molecular validation."
+    },
+    {
+      "round": "post-4740",
+      "reviewer": "checkpoint_4740_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for the disabled native analytical route.",
+      "locations": "Published NanoStrand-seq Methods line 194 and ONT SQK-LSK109 Rev AJ pp. 1, 7–10, end preparation and adapter ligation",
+      "findings": "Identify a dated original for the named kit family. The study specifies the adaptor in SQK-LSK109 on pooled, separately amplified material and PromethION R9.4.1. The archived MinION guide establishes comparator identity, leaving the full study finish and instrument-loading applicability open.",
+      "deferred": [
+        "Study-era PromethION guide revision, exact adapted ends/motor/adapter geometry and resolution of reported barcode length inconsistency."
+      ],
+      "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
+      "verification": "19 focused checks pass; publication graph blocked; no local renderer"
     }
   ],
   "pending_linked_targets": [

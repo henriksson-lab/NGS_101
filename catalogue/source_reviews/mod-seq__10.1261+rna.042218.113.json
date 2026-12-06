@@ -217,6 +217,19 @@
         "Exact C18-circle traversal and PCR primer sites; complete source audit."
       ],
       "verification": "Twelve protocol checks, four ligation graph assertions, private render and pairing lint passed."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4740",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "circular cDNA and PCR provenance",
+      "locations": "Published PMC3988572 Methods 112–116 and existing Ingolia 2012 predecessor review",
+      "findings": "Mod-seq places CircLigase before indexed PCR and prints a spacer-bearing backbone. Cite Ingolia for the reviewed shared backbone, while retaining the Mod-seq order and its published corrigendum.",
+      "deferred": [
+        "Native index identity and complete copy path across the circular template remain open."
+      ],
+      "verification": "Original comparison and bundle scraper; no reads sampled."
     }
   ]
 }

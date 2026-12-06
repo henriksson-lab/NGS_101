@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "Official Nature Methods article doi:10.1038/s41592-022-01714-w web Methods lines 262-270, Supplementary information lines 624-635; scraper on local bundle (original unavailable locally)",
         "finding": "Article prints modified R_RNA /3SpC3/, /5Phos/ D_DNA and CompA_DNA, preannealing/TGIRT and ligation; cites ONT direct cDNA protocol and a separate Supplementary Protocol plus software with adapter sequences."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-source-review-4740",
+          "date": "2026-12-06",
+          "locations": "Published Nano3P original PMC9834059 Methods, Native RNA branch, capture and original MinION R9.4.1 acquisition text around lines 243–247.",
+          "finding": "The modeled article route uses a MinION R9.4.1 flow cell with MinKNOW 3.5.5. The modified cDNA branch uses named kit AMX and prep components. Its native substrate-specific motor junction and cited February 2019 vendor revision remain open."
+        }
+      ]
     },
     {
       "id": "ont_dcb_9091",
@@ -94,6 +102,22 @@
         "locations": "ONT original DCS_9090_v109_revL_14Aug2019, last update 2020-12-22, pp. 4–5 End Prep and Adapter Ligation",
         "finding": "Same SQK-DCS109 kit Adapter Mix ligates onto dA-tailed cDNA in the Blunt/TA mix. Supports an inferred donor end only; differs from cited DCB9091 revision."
       }
+    },
+    {
+      "id": "ont_dcs109_sds_2021",
+      "role": "vendor",
+      "locator": "https://assets.ctfassets.net/obrbum38fjyj/ueQhdgC5OYGXNw5aDb3pX/b0592439fe1f72c51a64b924920f0418/SDS_-_SQK-DCS109.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "discovered_from": "ont_sqk_dcs109",
+      "reason": "Period manufacturer kit component inventory. Distinct from the exact cited 2019 operating protocol.",
+      "pass_1": {
+        "reviewer": "bounded-source-review-4740",
+        "date": "2026-12-06",
+        "locations": "Official 13 May 2021 safety data sheet, sections 1 and 3.2, pp. 1–2.",
+        "finding": "Confirms manufacturer component names Adapter Mix, Wash Buffer, Elution Buffer, Sequencing Buffer and Library Beads. It gives no molecular motor-adapter geometry and does not resolve DCB_9091 revision C."
+      },
+      "pass_2": null
     }
   ],
   "linked_information": {

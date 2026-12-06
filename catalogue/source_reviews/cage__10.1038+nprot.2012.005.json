@@ -54,12 +54,17 @@
     {
       "id": "predecessor_cage",
       "role": "linked_material",
-      "locator": "Earlier cap-trapper CAGE protocol cited in defining article",
-      "availability": "unavailable",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4094367/",
+      "availability": "read",
       "relevance": "relevant",
-      "pass_1": null,
+      "pass_1": {
+        "reviewer": "bounded-source-review-4740",
+        "date": "2026-12-06",
+        "locations": "Original Takahashi et al. author manuscript PMC4094367, printed DOI 10.1007/978-1-61779-292-2_11, sections 3.6 cap trapping and Conclusions; defining Nature Protocols Procedure step 61.",
+        "finding": "The reference 22 protocol corroborates cap-trap capture by streptavidin and its own GA2-X endpoint. The defining Nature Protocols procedure establishes the selected HiSeq 2000 Read 1 at 50 cycles and an alternate 36-cycle GAIIx run. Predecessor acquisition is not inherited."
+      },
       "pass_2": null,
-      "reason": "Predecessor implementation source not yet traced/read.",
+      "reason": "Defining paper reference 22 is the earlier companion method; the 2012 Nature Protocols route remains authoritative.",
       "discovered_from": "protocol"
     }
   ],

@@ -472,9 +472,20 @@ def graph_for(protocol: str) -> ProtocolGraph:
                 ((excised, InputRole.TEMPLATE), (extraction, InputRole.CONDITION)),
                 (library, residue))
     graph.discard(residue, "Material outside the recovered library eluate.")
-    graph.sequence(library, SequencingPlan(
+    acquisition_source = "Islam et al. 2011, Sample preparation for high-throughput sequencing."
+    instrument = graph.input("genome_analyzer_iix", "Illumina Genome Analyzer IIx cluster generation and SBS",
+                             MaterialKind.CONDITION, source=acquisition_source)
+    loaded = graph.product("loaded_strt_library", "Gel-recovered STRT library presented on the GAIIx",
+                           MaterialKind.LIBRARY, state=library.state)
+    graph.react("present_ga2x_library", "Present the selected strand library for GAIIx acquisition",
+                StepKind.GENERIC, ((library, InputRole.TEMPLATE), (instrument, InputRole.CONDITION)),
+                (loaded,), changes_molecule=False, source=acquisition_source)
+    graph.declare_reviewed_scope(("genome_analyzer_iix", "present_ga2x_library", "loaded_strt_library"),
+                                  acquisition_source)
+    graph.sequence(loaded, SequencingPlan(
         library=final, primers=(S.STRT_READ1,), acquired_roles=("Read 1",),
-        read_lengths={"Read 1": 55}, limitation="Custom primer is a derived reference site; original supplement remains deferred."))
+        read_lengths={"Read 1": 55}, limitation="The GAIIx run is source-described. The custom primer site remains a derived reference; "
+                                   "the reviewed oligo supplement does not identify a full tested binding site."))
     reviewed.extend([
         "cleanup_beads", "bind_well_cdna", "pooled_bead_workup", "pool_cleanup", "preamp_primer", "preamp_polymerase",
         "preamp", "allocate_preamp_qc", "amplify_preamp_qc", "streptavidin_beads", "immobilize", "dnase_i", "fragment",

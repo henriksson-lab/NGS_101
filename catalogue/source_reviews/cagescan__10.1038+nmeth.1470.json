@@ -89,7 +89,15 @@
         "date": "2026-10-16",
         "locations": "Fresh actual OnlineMethods text1–118 and original printedp17/PDFp3 visual inspection",
         "finding": "Independent reading confirms two qPCR/mainPCR rounds and three named bead cleanups, source-specific enzymes/inline3or6barcode and GAII custom primers. Original visibly prints100mM/200mM primer concentrations distinct from nearbyµM dNTP. No replacement concentration warranted."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-source-review-4740",
+          "date": "2026-12-06",
+          "locations": "Original NIHMS207200 Online Methods printed p. 17, CAGEscan cDNA sequencing, text lines 96–118.",
+          "finding": "The final preparation uses agarose and NanoDrop checks, adjusts the library to 10 nM, pools libraries with inline template-switch barcodes and reports a 10 pM Genome Analyzer II load. Custom end primers and acquisition lengths remain open."
+        }
+      ]
     }
   ],
   "linked_information": {

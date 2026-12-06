@@ -261,6 +261,19 @@
         "Actual random-hexamer register and RPIX member",
         "Full sequencing-primer assignment and alternative C1 route"
       ]
+    },
+    {
+      "round": "2026-12-06-molecular-transition-post-4720",
+      "reviewer": "primary-curator",
+      "date": "2026-12-06",
+      "scope": "Bounded historical native-library acquisition check",
+      "locations": "DOI-matched published CEL-Seq2 PMC4848782 JATS Methods line 131, Paired-end sequencing.",
+      "findings": "The original Methods directly specify the run mode and the lengths of both reads and Illumina index read. These independently documented acquisition roles now populate the graph plan without assigning primer contacts.",
+      "documents": 1,
+      "oligo_scraper": "Ran local source primer scanner and checked original source scope.",
+      "deferred": [
+        "Exact loaded sequencing primers and complete attachment geometry"
+      ]
     }
   ],
   "checkpoint_3480": {

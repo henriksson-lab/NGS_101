@@ -25,6 +25,17 @@
         "finding": "All 63 budding-yeast GSE116853 archive records report paired HiSeq 2500 sequencing and 50 mean deposited bases per spot, consistent with the published 25 cycles per mate. These series-level fields leave the exact native adapter, primer contacts and index mask open."
       },
       "pass_2": null
+    },
+    {
+      "id": "skene_henikoff_2017",
+      "role": "predecessor",
+      "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5310842/",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Skene and Henikoff, eLife 6:e21856 (2017), doi:10.7554/eLife.21856",
+      "inspection_scope": "Defining Molecular Cell Methods lines 123–127; 2017 original yeast CUT&RUN and Library preparation, sequencing and data processing sections. Confirm that the cited native CUT&RUN original extracts DNA from the recovered soluble fraction for sequencing. The serial ChIP variant instead retains the native complexes for downstream immunoprecipitation. The original specifies a separate KAPA library preparation and PE25 but does not establish the variant’s exact TruSeq oligo assignments.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -40,6 +51,20 @@
         "Cited Skene2017/2018 detailed CUTRUN original methods and source-linked KAPA HyperPrep guide unread within bounded scope; no inherited whole kit recipe."
       ],
       "oligo_scraper": "Mandatory wholebundle scraper; Mint/CUT0hits notabsence. ChIPselectedhit verified actualSIp26 and originalworkbookZIP/XML, nonselectedSI2 unopened."
+    },
+    {
+      "round": "post-4740",
+      "reviewer": "checkpoint_4740_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for the disabled native analytical route.",
+      "locations": "Defining Molecular Cell Methods lines 123–127; 2017 original yeast CUT&RUN and Library preparation, sequencing and data processing sections",
+      "findings": "Confirm that the cited native CUT&RUN original extracts DNA from the recovered soluble fraction for sequencing. The serial ChIP variant instead retains the native complexes for downstream immunoprecipitation. The original specifies a separate KAPA library preparation and PE25 but does not establish the variant’s exact TruSeq oligo assignments.",
+      "deferred": [
+        "Skene et al. 2018 detailed original, historical KAPA HyperPrep guide and study adapter, PCR and sequencing primer orders."
+      ],
+      "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
+      "verification": "16 focused checks and private build pass; visible sequence blocked; publication graph blocked"
     }
   ],
   "linked_information": {

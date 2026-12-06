@@ -19,7 +19,15 @@
         "date": "2026-10-16",
         "locations": "Batut 2013 original JATS Methods lines 143–147 and supplement pointer",
         "finding": "Defining source states RT and template switching combined with cap trapping, pooling after RT, and paired-end 2×76/2×101 sequencing; detailed oligos delegated to linked protocol/supplement."
-      }
+      },
+      "additional_passes": [
+        {
+          "reviewer": "bounded-source-review-4740",
+          "date": "2026-12-06",
+          "locations": "Original Batut et al. Genome Research PMC3530677 JATS, Library preparation and sequencing lines 141–143; compared with detailed 2013 Methods Sequencing section.",
+          "finding": "Defining immature-stage libraries used paired-end 101 bases on HiSeq; adult libraries used paired-end 76 on GAIIx. Later general paired-end specification does not impose a universal cycle count."
+        }
+      ]
     },
     {
       "id": "detailed",
@@ -69,7 +77,7 @@
       "relevance": "relevant",
       "pass_1": null,
       "pass_2": null,
-      "reason": "Original PMC JATS links NIHMS665960-supplement-Supp.pdf at https://pmc.ncbi.nlm.nih.gov/articles/instance/4372803/bin/NIHMS665960-supplement-Supp.pdf; PMC download remains gated and direct PMC Cloud object returned HTTP 404 on 2026-10-16. Author thesis indexed with a 01–40 table also timed out, so no primary full membership can be checked.",
+      "reason": "Original PMC JATS links NIHMS665960-supplement-Supp.pdf at https://pmc.ncbi.nlm.nih.gov/articles/instance/4372803/bin/NIHMS665960-supplement-Supp.pdf; PMC download remains gated and direct PMC Cloud object returned HTTP 404 on 2026-10-16. Author thesis indexed with a 01–40 table also timed out, so no primary full membership can be checked. The original Current Protocols PMC text directly links NIHMS665960-supplement-Supp.pdf. The exact linked PDF was checked again and remained inaccessible. Author thesis remains a separately reviewed reproduction.",
       "discovered_from": "detailed",
       "scope_note": "2026-10-17: the 40 sequences this file is cited for are printed in the typeset published unit as Table 25B.11.1, read by two readers from the author thesis reproduction (row author_thesis_barcode_table). The author-manuscript Supplementary File 1 itself remains unretrieved; availability stays unavailable."
     },

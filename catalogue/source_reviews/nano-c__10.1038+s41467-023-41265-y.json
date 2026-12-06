@@ -47,6 +47,17 @@
         "finding": "RMX uses recovered material after RTA and reverse transcription. Available guide bead dosage differs from article-described baseline."
       },
       "pass_2": null
+    },
+    {
+      "id": "garalde_2018_direct_rna",
+      "role": "predecessor",
+      "locator": "https://cmb.i-learn.unito.it/pluginfile.php/13256/mod_folder/content/0/Biblio_Nanopore_NatMethods2018.pdf",
+      "availability": "read",
+      "relevance": "relevant",
+      "source_version": "Garalde et al., Nature Methods 15:201–206 (2018), doi:10.1038/nmeth.4577, typeset original",
+      "inspection_scope": "Published Nano-C Methods, native analytical direct RNA finish and ref. 86; Garalde et al. native yeast direct RNA library and acquisition sections. Inspect the named direct-RNA antecedent. Its final native RNA library is assigned to FLO-MIN106 on an early MinION instrument, whereas the study cites it for the direct RNA principle and names its own RNA002 workup. Neither platform or cleanup nor individual adapter orders can be inherited through this citation alone.",
+      "pass_1": null,
+      "pass_2": null
     }
   ],
   "bounded_checks": [
@@ -80,6 +91,20 @@
         "Historical revision substantiating published 40 uL baseline",
         "Exact commercial RNA002 adapter sequences and verified ligation geometry"
       ]
+    },
+    {
+      "round": "post-4740",
+      "reviewer": "checkpoint_4740_source_reader",
+      "date": "2026-12-06",
+      "documents": 2,
+      "scope": "Capped source provenance review for the disabled native analytical route.",
+      "locations": "Published Nano-C Methods, native analytical direct RNA finish and ref. 86; Garalde et al. native yeast direct RNA library and acquisition sections",
+      "findings": "Inspect the named direct-RNA antecedent. Its final native RNA library is assigned to FLO-MIN106 on an early MinION instrument, whereas the study cites it for the direct RNA principle and names its own RNA002 workup. Neither platform or cleanup nor individual adapter orders can be inherited through this citation alone.",
+      "deferred": [
+        "Historical matching RNA002 revision and exact running adapter structure, and upstream cited 3C preparation."
+      ],
+      "oligo_scraper": "Defining cached bundle scanned; linked-source evidence here concerns documented scope and explicitly named vendor material.",
+      "verification": "25 focused checks and private build pass; visible sequence passes; publication graph blocked"
     }
   ],
   "linked_information": {

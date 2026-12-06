@@ -99,6 +99,19 @@
       "scope": "Defining Methods and directly cited mRNA design. No accepted absence claim.",
       "verification": "Source identities and section headings verified.",
       "oligo_scraper": "Local DNTR bundle scrape returned zero hits in zero files. Key Resources Table inspected in the browser mirror."
+    },
+    {
+      "round": "2026-12-06-molecular-transition-checkpoint-4740",
+      "reviewer": "molecular-transition audit",
+      "date": "2026-12-06",
+      "documents": 1,
+      "scope": "paired native fractions and study indexing",
+      "locations": "Published Molecular Cell version of record STAR Methods e2–e3 and study source record",
+      "findings": "Treat the cytosolic transfer and retained nucleus as distinct source materials with shared cell provenance. The study-era source remains controlling for the index assignment.",
+      "deferred": [
+        "Table S4 and detailed supplement not inspected. Study-era protocols.io bdthi6j6 remains inaccessible in existing record."
+      ],
+      "verification": "Original comparison and bundle scraper; no reads sampled."
     }
   ],
   "linked_information": {

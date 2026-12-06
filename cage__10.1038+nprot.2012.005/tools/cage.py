@@ -563,8 +563,9 @@ def protocol_graph():
                                   "load_tags"), loading_source)
     graph.sequence(library, SequencingPlan(
         library=FINAL_LIBRARY, primers=tuple(SEQ_PRIMERS),
-        limitation="Step 61 specifies single-read acquisition: 36 cycles on GAIIx "
-                   "or 50 cycles on HiSeq 2000. Both use the Table 1 custom primer. "
+        acquired_roles=("Read 1",), read_lengths={"Read 1": 50},
+        limitation="This plan selects the Step 61 HiSeq 2000 single-read run. "
+                   "The GAIIx alternative uses 36 cycles. Both use the Table 1 custom primer. "
                    "The duplex reference locates its binding site before strand separation.",
     ))
     graph.declare_reviewed_scope((
